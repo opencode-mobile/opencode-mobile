@@ -43,10 +43,14 @@ internal fun highlighted(source: String) = HighlightBenchOutput("Highlighted", s
 
 internal val fast = FakeEngine { _, source, _ -> highlighted(source) }
 
-/** Busy-waits until [cancel] fires, like an engine that checks cancellation every line. */
-internal fun honorsCancel() =
+/**
+ * Busy-waits until [cancel] fires, like an engine that checks cancellation every line. Opens
+ * [started], when given, as the measured call begins.
+ */
+internal fun honorsCancel(started: Latch? = null) =
     FakeEngine { _, source, cancel ->
         if (source.isMarker()) {
+            started?.isOpen = true
             while (!cancel.isCancelled) Unit
             HighlightBenchOutput("Cancelled", 0, highlighted = false)
         } else {

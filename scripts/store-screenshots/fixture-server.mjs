@@ -186,6 +186,9 @@ function queryMap(url) {
     context: params.get("context"),
     path: params.get("path"),
     messageId: params.get("messageID"),
+    projectID: params.get("projectID"),
+    project: params.get("project"),
+    archived: params.get("archived"),
   };
 }
 
@@ -193,6 +196,7 @@ function projectForDirectory(world, directory) {
   const wanted = directory || world.bootDirectory;
   return (
     world.projects.find((project) => project.directory === wanted || project.worktree === wanted) ??
+    world.projects.find((project) => (project.worktrees ?? []).some((tree) => tree.directory === wanted)) ??
     world.projects[0]
   );
 }
@@ -261,13 +265,20 @@ function publicMessage(message) {
 
 function sessionsFor(world, query) {
   let sessions = world.sessions;
-  if (query.parentId) {
+  if (query.parentId && query.parentId !== "null") {
     sessions = sessions.filter((session) => session.parentID === query.parentId);
   } else {
     sessions = sessions.filter((session) => !session.parentID);
   }
-  if (query.directory) {
+  if (query.project) {
+    sessions = sessions.filter((session) => session.projectID === query.project);
+  } else if (query.directory) {
     sessions = sessions.filter((session) => session.location?.directory === query.directory);
+  }
+  if (query.archived === "true") {
+    sessions = sessions.filter((session) => session.archived);
+  } else if (query.archived === "false") {
+    sessions = sessions.filter((session) => !session.archived);
   }
   return sessions;
 }
@@ -386,6 +397,12 @@ function handleGet(url, pathname, world, req, res) {
     sendJson(res, 200, publicProject(projectForDirectory(world, query.directory)));
     return;
   }
+  if (pathname === "/api/worktree") {
+    const project = world.projects.find((item) => item.id === query.projectID);
+    const trees = (project?.worktrees ?? []).map((tree) => ({ directory: tree.directory, strategy: "git" }));
+    sendJson(res, 200, trees);
+    return;
+  }
   if (pathname === "/api/location") {
     sendJson(res, 200, locationFor(world, query.directory));
     return;
@@ -462,7 +479,9 @@ function handleGet(url, pathname, world, req, res) {
   }
   if (pathname === "/api/vcs") {
     const project = projectForDirectory(world, query.directory);
-    sendJson(res, 200, locatedEnvelope(world, query.directory, { provider: project.vcs, branch: project.branch }));
+    const tree = (project.worktrees ?? []).find((item) => item.directory === query.directory);
+    const branch = tree ? { current: tree.branch, default: project.branch?.default ?? "main" } : project.branch;
+    sendJson(res, 200, locatedEnvelope(world, query.directory, { provider: project.vcs, branch }));
     return;
   }
   if (pathname === "/api/vcs/status") {

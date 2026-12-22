@@ -1,5 +1,7 @@
 package dev.opencode.mobile.domain.connection
 
+import dev.opencode.mobile.domain.icon.BadgeIconRecords
+import dev.opencode.mobile.domain.icon.ItemIcon
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 
@@ -64,4 +66,29 @@ interface ConnectionProfileStore {
     )
 
     suspend fun clearAll()
+
+    /** Badge data for the saved profiles: automatic colors and project icons (device-local). */
+    suspend fun badgeIconRecords(): BadgeIconRecords = BadgeIconRecords()
+
+    /** Sets or clears [profileId]'s server icon; never sent to the server. */
+    suspend fun setServerIcon(
+        profileId: String,
+        icon: ItemIcon?,
+    ) = Unit
+
+    /** Sets or clears the icon of the project at [path] on [profileId]. */
+    suspend fun setProjectIcon(
+        profileId: String,
+        path: String,
+        icon: ItemIcon?,
+    ) = Unit
+
+    /**
+     * Stores resolved automatic colors: [servers] when not null, and each profile's project
+     * colors in [projects].
+     */
+    suspend fun saveBadgeColors(
+        servers: Map<String, String>?,
+        projects: Map<String, Map<String, String>>,
+    ) = Unit
 }

@@ -5,17 +5,27 @@
 //  Created by Ivan Fenenko on 04.05.26.
 //
 
+import FactoryKit
 import Foundation
 import SwiftUI
 
 @main
 struct OpenCode_MobileApp: App {
+    /// Push notifications (#1171): APNs token, silent pushes and the notification center delegate.
+    @UIApplicationDelegateAdaptor(OpenCodeAppDelegate.self) private var appDelegate
+    @Environment(\.scenePhase) private var scenePhase
+
     init() {
+        guard !UnitTestHost.isActive else { return }
         _ = ThemeManager.shared
         _ = OpenCodeTextInputFocusMonitor.shared
         _ = OpenCodeKeyboardFocusState.shared
         OpenCodeReleaseObservability.initialize()
         MainThreadHangWatchdog.shared.start()
+        BadgeIconResolver.shared.configure(
+            profileStore: Container.shared.connectionProfileStore(),
+            iconStore: Container.shared.badgeIconStore()
+        )
         #if DEBUG
         ComponentCaptureLaunch.prepareIfRequested()
         #endif
@@ -24,6 +34,7 @@ struct OpenCode_MobileApp: App {
     var body: some Scene {
         WindowGroup {
             launchView
+                .externalOpener(.app)
                 .openCodeWindowMetrics()
                 .openCodeTheme()
                 .openCodeAppearanceMode()
@@ -41,6 +52,16 @@ struct OpenCode_MobileApp: App {
                     OpenCodeKeyboardAnchorView()
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
+                }
+                .onChange(of: scenePhase) { _, phase in
+                    switch phase {
+                    case .active:
+                        Task { await Container.shared.pushNotificationService().appBecameActive() }
+                    case .background:
+                        Task { await Container.shared.pushNotificationService().appEnteredBackground() }
+                    default:
+                        break
+                    }
                 }
         }
         .commands {
@@ -72,6 +93,8 @@ struct OpenCode_MobileApp: App {
         #if DEBUG
         if let capture = ComponentCaptureLaunch.requested {
             ComponentCaptureHost(launch: capture)
+        } else if UnitTestHost.isActive {
+            Color.clear
         } else if ProcessInfo.processInfo.environment["OPENCODE_UI_TEST_CHANGES"] == "1" {
             NavigationStack {
                 ChangesView(

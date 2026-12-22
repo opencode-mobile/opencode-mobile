@@ -73,6 +73,34 @@ struct SessionChatImageGalleryBlocksTests {
         #expect(gallery.images.map(\.id) == ["a1_call:file:0", "a2_call:file:0"])
     }
 
+    @Test(arguments: ["collapse", "stepRail", "activityCard"])
+    func mergedRepliesWithARepeatedToolCallIdKeepEachImageIdOnce(style: String) {
+        // Providers can reuse a call id across replies; merged messages then repeat image ids.
+        let bodies = [("a1", 2), ("a2", 1)].map { id, count in
+            body(id, parts: [tool("call_0_x", name: "bash", images: count)], collapse: true)
+        }
+        let merged = SessionChatTimelineBlocks.mergeConsecutiveToolOnlyAssistantBodies(
+            bodies,
+            collapseConsecutiveToolCalls: true,
+            stepRail: style == "stepRail",
+            activityCard: style == "activityCard"
+        )
+        let galleries = merged.flatMap(\.blocks).compactMap { block -> SessionChatImageGalleryBlock? in
+            if case .imageGallery(_, let gallery) = block { gallery } else { nil }
+        }
+        #expect(galleries.count == 1)
+        #expect(galleries.first?.images.map(\.id) == ["call_0_x:file:0", "call_0_x:file:1"])
+    }
+
+    @Test func aRepeatedSentImageIdShowsOnceInTheGallery() {
+        let blocks = build(role: .user, parts: [file("f1"), file("f2"), file("f1")])
+        guard case .imageGallery(_, let gallery) = blocks.first else {
+            Issue.record("Expected a gallery, got \(blocks)")
+            return
+        }
+        #expect(gallery.images.map(\.id) == ["f1", "f2"])
+    }
+
     @Test func textBetweenToolsKeepsEachToolsGalleryUnderItsCard() {
         let blocks = build(
             parts: [
@@ -117,19 +145,6 @@ struct SessionChatImageGalleryBlocksTests {
         }
         #expect(first.images.map(\.id) == ["t1:file:0"])
         #expect(second.images.map(\.id) == ["t2:file:0"])
-    }
-
-    @Test func chipGalleryFollowsItsParagraphWithAnIdThatSurvivesNewTools() {
-        let before = styled([tool("t1", name: "bash", images: 1)], chips: true)
-        let after = styled([tool("t1", name: "bash", images: 1), tool("t2", name: "bash", images: 1)], chips: true)
-        guard case .stepParagraph = before.first, case .imageGallery(let beforeID, _) = before.last,
-              case .stepParagraph = after.first, case .imageGallery(let afterID, let gallery) = after.last
-        else {
-            Issue.record("Expected a paragraph then a gallery")
-            return
-        }
-        #expect(beforeID == afterID)
-        #expect(gallery.images.count == 2)
     }
 
     // MARK: - Attached images
@@ -236,14 +251,12 @@ struct SessionChatImageGalleryBlocksTests {
 
     private func styled(
         _ parts: [MessagePart],
-        chips: Bool = false,
         stepRail: Bool = false,
         activityCard: Bool = false
     ) -> [SessionChatTimelineBlock] {
         guard case .ok(let blocks) = SessionChatTimelineBlocks.build(
             role: .assistant,
             parts: parts,
-            chipTimeline: chips,
             stepRail: stepRail,
             activityCard: activityCard
         ) else {
@@ -408,7 +421,8 @@ struct SessionChatImageViewerStateTests {
     }
 
     private func waitUntil(_ condition: @MainActor () -> Bool) async -> Bool {
-        for _ in 0..<200 {
+        let deadline = ContinuousClock.now + TestWait.backstop
+        while ContinuousClock.now < deadline {
             if condition() { return true }
             try? await Task.sleep(for: .milliseconds(10))
         }

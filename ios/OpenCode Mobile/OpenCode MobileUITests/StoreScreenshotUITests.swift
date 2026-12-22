@@ -180,19 +180,34 @@ final class StoreScreenshotUITests: XCTestCase {
         let code = app.staticTexts.matching(
             NSPredicate(format: "label CONTAINS %@", "OpenCodeButtonVariant")
         ).firstMatch
-        if code.waitForExistence(timeout: 8) {
-            return
-        }
-        for _ in 0 ..< 10 {
-            app.swipeDown()
-            if code.waitForExistence(timeout: 1.2) {
-                return
+        if !code.waitForExistence(timeout: 8) {
+            for _ in 0 ..< 10 {
+                app.swipeDown()
+                if code.waitForExistence(timeout: 1.2) { break }
             }
         }
         XCTAssertTrue(
             code.waitForExistence(timeout: 2),
             "Kotlin code block was not visible in the session transcript."
         )
+        frameReplyIntro(in: app)
+    }
+
+    /// Scrolls in small steps until the reply's first line sits below the top bar and pills,
+    /// so the whole code block is in view, as on Android.
+    @MainActor
+    private func frameReplyIntro(in app: XCUIApplication) {
+        let intro = app.staticTexts.matching(
+            NSPredicate(format: "label BEGINSWITH %@", "Here is a variant-first button primitive")
+        ).firstMatch
+        let clearTop = app.frame.height * 0.2
+        for _ in 0 ..< 8 {
+            if intro.exists, intro.frame.minY > clearTop { return }
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
+            let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.57))
+            start.press(forDuration: 0.05, thenDragTo: end)
+            settle(0.4)
+        }
     }
 
     private func sessionButton(named title: String, in app: XCUIApplication) -> XCUIElement {

@@ -16,7 +16,7 @@ struct SettingsView: View {
     /// Pair again was tapped in Server details: the scan cover opens once the sheet has gone.
     @State private var pairsAgain = false
     @State private var showsSpeechLab = false
-    @Environment(\.openURL) private var openURL
+    @Environment(\.externalOpener) private var externalOpener
 
     var body: some View {
         VStack(spacing: 0) {
@@ -94,7 +94,7 @@ struct SettingsView: View {
                         subtitle: String(localized: "settings.sample.sub", defaultValue: "Try it with a made-up project. Your session waits.")
                     ) { main.openSample() }
                     HexRow(icon: .lock, LocalizedStringResource("app.privacy_policy", defaultValue: "Privacy policy")) {
-                        openURL(HexPrivacyPolicy.url)
+                        externalOpener.request(.web(HexPrivacyPolicy.url))
                     }
                     HexRow(
                         icon: .info,

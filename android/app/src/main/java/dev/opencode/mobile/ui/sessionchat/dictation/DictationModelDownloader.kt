@@ -6,7 +6,7 @@ import android.os.Looper
 import android.os.SystemClock
 import android.speech.ModelDownloadListener
 import android.speech.SpeechRecognizer
-import dev.opencode.mobile.ui.sessionchat.ComposerDictationPhase
+import dev.opencode.mobile.ui.components.OpenCodeDictationUnavailableReason
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -248,10 +248,10 @@ private fun systemModelDownloadRequest(
 }
 
 /** The card phase for a download update; null for [DictationModelDownloadUpdate.Installed], which starts listening. */
-internal fun DictationModelDownloadUpdate.cardPhase(): Pair<ComposerDictationPhase, Float?>? =
+internal fun DictationModelDownloadUpdate.cardPhase(): Pair<OpenCodeDictationUnavailableReason, Float?>? =
     when (this) {
-        is DictationModelDownloadUpdate.Downloading -> ComposerDictationPhase.ModelDownloading to progress
-        DictationModelDownloadUpdate.Queued -> ComposerDictationPhase.ModelDownloadQueued to null
-        DictationModelDownloadUpdate.Failed -> ComposerDictationPhase.ModelDownloadFailed to null
+        is DictationModelDownloadUpdate.Downloading -> OpenCodeDictationUnavailableReason.ModelDownloading to progress
+        DictationModelDownloadUpdate.Queued -> OpenCodeDictationUnavailableReason.ModelDownloadQueued to null
+        DictationModelDownloadUpdate.Failed -> OpenCodeDictationUnavailableReason.ModelDownloadFailed to null
         DictationModelDownloadUpdate.Installed -> null
     }

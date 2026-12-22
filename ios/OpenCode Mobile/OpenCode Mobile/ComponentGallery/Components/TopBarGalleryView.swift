@@ -19,6 +19,7 @@ private enum GalleryTopBarLeading: String, CaseIterable, Identifiable {
 private enum GalleryTopBarActions: String, CaseIterable, Identifiable {
     case none
     case icons
+    case paste
     case label
 
     var id: String { rawValue }
@@ -27,6 +28,7 @@ private enum GalleryTopBarActions: String, CaseIterable, Identifiable {
         switch self {
         case .none: "None"
         case .icons: "Icons"
+        case .paste: "Paste"
         case .label: "Label"
         }
     }
@@ -52,6 +54,8 @@ struct TopBarGalleryView: View {
             "Component Gallery"
         case .icons:
             "Session actions"
+        case .paste:
+            "Terminal"
         case .label:
             "Project settings"
         }
@@ -92,6 +96,11 @@ struct TopBarGalleryView: View {
             [
                 .icon(.search, accessibilityLabel: "Search", enabled: actionsEnabled, action: {}),
                 .icon(.moreVert, accessibilityLabel: "More actions", enabled: actionsEnabled, action: {}),
+            ]
+        case .paste:
+            [
+                .paste(accessibilityLabel: "Paste", enabled: actionsEnabled, onPaste: { _ in }),
+                .icon(.textSelect, accessibilityLabel: "Select text", enabled: actionsEnabled, action: {}),
             ]
         case .label:
             [

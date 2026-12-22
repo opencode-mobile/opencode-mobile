@@ -32,7 +32,7 @@ struct HomeSessionRowsTests {
         #expect(result.items.count == 10_000)
         #expect(result.unresolvedBusyIDs.isEmpty)
         #expect(result.items.first?.id == "root-9999")
-        let working = Set(result.items.filter { $0.statusLabel == "Working" }.map(\.id))
+        let working = Set(result.items.filter { $0.busyStatus == .running }.map(\.id))
         #expect(working == Set((0 ..< 50).map { "root-\($0 * 200)" }))
     }
 
@@ -76,6 +76,35 @@ struct HomeSessionRowsTests {
 
         #expect(HomeSessionRows.build(input("prj")).items.map(\.id) == ["root", "other"])
         #expect(HomeSessionRows.build(input(nil)).items.map(\.id) == ["root"])
+    }
+
+    @Test func beforeStatusIsSeededAnUnreadFinishShowsItsOutcomeUnlessKnownToRunAgain() {
+        // Both finished a run nobody opened (v2 read state); "again" is known to run once more.
+        var done = row("done", updatedAt: 2)
+        done.idleAtEpochMs = 30
+        var again = row("again", updatedAt: 1)
+        again.idleAtEpochMs = 30
+        let cached = SessionActivitySnapshot(
+            entries: ["again": SessionActivityEntry(activity: .running, source: .cached, observedAtMs: 1)],
+            seeded: false,
+            fromCache: true
+        )
+
+        let items = HomeSessionRows.build(HomeSessionRowsInput(
+            worktree: "/Users/example/project",
+            sessions: [done, again],
+            activity: cached,
+            readyIDs: [],
+            ancestry: .empty,
+            readsServerUnread: true
+        )).items
+        let byID = Dictionary(uniqueKeysWithValues: items.map { ($0.id, $0) })
+
+        // Done before status arrives, so Recent keeps the session from the first paint.
+        #expect(byID["done"]?.unreadOutcome == .succeeded)
+        // Running instead of a stale Done; either way it stays in Recent.
+        #expect(byID["again"]?.unreadOutcome == nil)
+        #expect(byID["again"]?.busyStatus == .running)
     }
 
     private func row(_ id: String, parent: String? = nil, updatedAt: Int64) -> Session {

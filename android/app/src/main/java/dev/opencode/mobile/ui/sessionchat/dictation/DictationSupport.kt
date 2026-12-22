@@ -11,6 +11,7 @@ import android.speech.RecognitionSupport
 import android.speech.RecognitionSupportCallback
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
+import androidx.annotation.RequiresApi
 import androidx.core.content.ContextCompat
 import java.util.Locale
 import kotlin.coroutines.resume
@@ -45,16 +46,6 @@ sealed interface DictationSupport {
         get() = this !is Hidden
 }
 
-internal fun formatDictationElapsed(
-    startedAtEpochMs: Long,
-    nowEpochMs: Long,
-): String {
-    val totalSeconds = ((nowEpochMs - startedAtEpochMs).coerceAtLeast(0L) / 1000L)
-    val minutes = totalSeconds / 60
-    val seconds = totalSeconds % 60
-    return "%d:%02d".format(minutes, seconds)
-}
-
 internal fun hasRecordAudioPermission(context: Context): Boolean =
     ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
         PackageManager.PERMISSION_GRANTED
@@ -70,8 +61,21 @@ internal fun dictationRecognitionIntent(
         putExtra(RecognizerIntent.EXTRA_LANGUAGE, language)
         putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, context.packageName)
         putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+        // Segmented mode keeps one session open across pauses and reports each pause as a
+        // segment, so speech after a pause is not lost to a recognizer restart. Recognizers
+        // without it ignore these extras and end on the first pause as before.
+        if (Build.VERSION.SDK_INT >= 33) {
+            putExtra(
+                RecognizerIntent.EXTRA_SEGMENTED_SESSION,
+                RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS,
+            )
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, DictationSessionSilenceMs)
+        }
     }
 }
+
+/** Silence that ends a segmented session; the card then restarts listening. */
+private const val DictationSessionSilenceMs = 30_000L
 
 internal fun dictationLanguageLabel(locale: Locale = Locale.getDefault()): String =
     locale.displayLanguage.ifBlank { locale.toLanguageTag() }
@@ -114,7 +118,11 @@ private fun likelyLanguageTag(language: String): String? =
  * Probe on-device dictation. API < 33 and a missing recognizer are [DictationSupport.Hidden].
  * Must be started on the main thread; the support callback also runs on the main executor.
  */
-suspend fun probeDictationSupport(context: Context): DictationSupport {
+suspend fun probeDictationSupport(
+    context: Context,
+    /** The language to dictate in: the "I speak" language, else the device's. */
+    locale: Locale = Locale.getDefault(),
+): DictationSupport {
     if (Build.VERSION.SDK_INT < 33) return DictationSupport.Hidden
     if (Looper.myLooper() != Looper.getMainLooper()) return DictationSupport.Hidden
     if (!SpeechRecognizer.isOnDeviceRecognitionAvailable(context)) return DictationSupport.Hidden
@@ -124,7 +132,6 @@ suspend fun probeDictationSupport(context: Context): DictationSupport {
         } catch (_: RuntimeException) {
             return DictationSupport.Hidden
         }
-    val locale = Locale.getDefault()
     return try {
         suspendCancellableCoroutine { continuation ->
             var released = false
@@ -166,6 +173,7 @@ suspend fun probeDictationSupport(context: Context): DictationSupport {
     }
 }
 
+@RequiresApi(33)
 internal fun interpretRecognitionSupport(
     context: Context,
     support: RecognitionSupport,

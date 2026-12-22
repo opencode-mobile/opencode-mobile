@@ -33,6 +33,9 @@ object ProductAnalytics {
     object Event {
         const val SCREEN_VIEW = "product_screen_view"
         const val USER_ACTION = "product_user_action"
+
+        /** The system took none of the app's hand-offs: a link, a settings screen, a share sheet (#1229). */
+        const val EXTERNAL_OPEN_FAILED = "external_open_failed"
     }
 
     object Presentation {
@@ -97,8 +100,6 @@ object ProductAnalytics {
         const val SESSION_PENDING_PROMPTS = "session_pending_prompts"
         const val SESSION_TOOL_DETAIL = "session_tool_detail"
         const val SESSION_TOOL_GROUP = "session_tool_group"
-        const val SESSION_SKILLS = "session_skills"
-        const val SESSION_CHIP_TIMELINE_INTRO = "session_chip_timeline_intro"
         const val SESSION_TIMELINE_STYLE_PICKER = "session_timeline_style_picker"
         const val SESSION_TODOS = "session_todos"
         const val SESSION_SUBAGENTS = "session_subagents"
@@ -110,11 +111,20 @@ object ProductAnalytics {
         const val FILES_VIEWER = "files_viewer"
         const val SETTINGS = "settings"
         const val SETTINGS_APPEARANCE = "settings_appearance"
+        const val SETTINGS_LANGUAGE = "settings_language"
+        const val SETTINGS_SPEECH_MODELS = "settings_speech_models"
+        const val SETTINGS_SPEECH_MODELS_STORAGE = "settings_speech_models_storage"
+        const val SETTINGS_AGENTS = "settings_agents"
         const val SETTINGS_THEME_PICKER = "settings_theme_picker"
         const val SETTINGS_SYNTAX_PICKER = "settings_syntax_picker"
         const val SETTINGS_RECENT_WINDOW_PICKER = "settings_recent_window_picker"
         const val SETTINGS_CLEAR_CACHE_CONFIRM = "settings_clear_cache_confirm"
         const val SETTINGS_CLEAR_ALL_DATA_CONFIRM = "settings_clear_all_data_confirm"
+        const val SETTINGS_PRIVACY_SECURITY = "settings_privacy_security"
+        const val SETTINGS_STORAGE = "settings_storage"
+        const val SETTINGS_ABOUT = "settings_about"
+        const val HOME_VIEW_OPTIONS = "home_view_options"
+        const val SESSION_VIEW_OPTIONS = "session_view_options"
         const val SERVER_HEALTH = "server_health"
     }
 
@@ -132,6 +142,7 @@ object ProductAnalytics {
         const val HOME_OPEN_SETTINGS = "home_open_settings"
         const val HOME_OPEN_MENU = "home_open_menu"
         const val HOME_OPEN_WORKTREES = "home_open_worktrees"
+        const val HOME_OPEN_VIEW_OPTIONS = "home_open_view_options"
         const val HOME_OPEN_TERMINAL = "home_open_terminal"
         const val HOME_PULL_TO_REFRESH = "home_pull_to_refresh"
         const val HOME_OPEN_SESSION = "home_open_session"
@@ -195,6 +206,7 @@ object ProductAnalytics {
         // Chat chrome
         const val CHAT_BACK = "chat_back"
         const val CHAT_OPEN_OVERFLOW = "chat_open_overflow"
+        const val CHAT_OPEN_VIEW_OPTIONS = "chat_open_view_options"
         const val CHAT_OPEN_SESSION_CONTEXT = "chat_open_session_context"
         const val CHAT_OPEN_CHANGES = "chat_open_changes"
         const val CHAT_OPEN_CHANGES_FROM_TOOL = "chat_open_changes_from_tool"
@@ -205,13 +217,12 @@ object ProductAnalytics {
         const val CHAT_OPEN_MESSAGE_ACTIONS = "chat_open_message_actions"
         const val CHAT_OPEN_TOOL_DETAIL = "chat_open_tool_detail"
         const val CHAT_OPEN_TOOL_GROUP = "chat_open_tool_group"
-        const val CHAT_OPEN_SKILLS = "chat_open_skills"
         const val CHAT_DISMISS_SNACKBAR = "chat_dismiss_snackbar"
         const val CHAT_OVERFLOW_RENAME = "chat_overflow_rename"
         const val CHAT_OVERFLOW_REVIEW_CHANGES = "chat_overflow_review_changes"
+        const val CHAT_OVERFLOW_NEW_SESSION = "chat_overflow_new_session"
         const val CHAT_OVERFLOW_FORK = "chat_overflow_fork"
         const val CHAT_OVERFLOW_MOVE_TO_WORKTREE = "chat_overflow_move_to_worktree"
-        const val CHAT_OVERFLOW_BROWSE_FILES = "chat_overflow_browse_files"
         const val CHAT_OVERFLOW_SESSION_CONTEXT = "chat_overflow_session_context"
         const val CHAT_OVERFLOW_COPY_SESSION_ID = "chat_overflow_copy_session_id"
         const val CHAT_OVERFLOW_ARCHIVE = "chat_overflow_archive"
@@ -311,10 +322,6 @@ object ProductAnalytics {
         const val PENDING_PROMPTS_DELETE = "pending_prompts_delete"
         const val PENDING_PROMPTS_CLEAR = "pending_prompts_clear"
         const val TOOL_DETAIL_DISMISS = "tool_detail_dismiss"
-        const val SKILLS_DISMISS = "skills_dismiss"
-        const val CHIP_TIMELINE_INTRO_ENABLE = "chip_timeline_intro_enable"
-        const val CHIP_TIMELINE_INTRO_LATER = "chip_timeline_intro_later"
-        const val CHIP_TIMELINE_INTRO_NEVER = "chip_timeline_intro_never"
         const val TIMELINE_STYLE_PICKER_USE = "timeline_style_picker_use"
         const val TIMELINE_STYLE_PICKER_DISMISS = "timeline_style_picker_dismiss"
         const val SESSION_TOOL_GROUP_BACK = "session_tool_group_back"
@@ -354,6 +361,9 @@ object ProductAnalytics {
         const val FILES_CLOSE_TAB = "files_close_tab"
         const val FILES_VIEWER_BACK = "files_viewer_back"
         const val FILES_VIEWER_COPY_PATH = "files_viewer_copy_path"
+        const val FILES_VIEWER_COPY_CONTENTS = "files_viewer_copy_contents"
+        const val FILES_VIEWER_SHARE_FILE = "files_viewer_share_file"
+        const val FILES_VIEWER_SAVE_FILE = "files_viewer_save_file"
         const val FILES_VIEWER_TOGGLE_WRAP = "files_viewer_toggle_wrap"
         const val FILES_VIEWER_TOGGLE_MARKDOWN_SOURCE = "files_viewer_toggle_markdown_source"
         const val FILES_VIEWER_RETRY = "files_viewer_retry"
@@ -362,6 +372,15 @@ object ProductAnalytics {
         const val SETTINGS_BACK = "settings_back"
         const val SETTINGS_OPEN_CONNECTION = "settings_open_connection"
         const val SETTINGS_OPEN_APPEARANCE = "settings_open_appearance"
+        const val SETTINGS_OPEN_LANGUAGE = "settings_open_language"
+        const val SETTINGS_OPEN_SPEECH_MODELS = "settings_open_speech_models"
+        const val SETTINGS_OPEN_PRIVACY_SECURITY = "settings_open_privacy_security"
+        const val SETTINGS_OPEN_STORAGE = "settings_open_storage"
+        const val SETTINGS_OPEN_ABOUT = "settings_open_about"
+        const val SETTINGS_OPEN_HOME_OPTIONS = "settings_open_home_options"
+        const val SETTINGS_OPEN_SESSION_CHAT_OPTIONS = "settings_open_session_chat_options"
+        const val LANGUAGE_TOGGLE_DEVICE = "language_toggle_device"
+        const val LANGUAGE_SELECT = "language_select"
         const val SETTINGS_OPEN_THEME_PICKER = "settings_open_theme_picker"
         const val SETTINGS_OPEN_SYNTAX_PICKER = "settings_open_syntax_picker"
         const val SETTINGS_APPEARANCE_MODE = "settings_appearance_mode"
@@ -374,7 +393,8 @@ object ProductAnalytics {
         const val SETTINGS_SESSION_ROWS = "settings_session_rows"
         const val SETTINGS_OPEN_RECENT_WINDOW_PICKER = "settings_open_recent_window_picker"
         const val SETTINGS_TOGGLE_COLLAPSE_CONSECUTIVE_TOOL_CALLS = "settings_toggle_collapse_consecutive_tool_calls"
-        const val SETTINGS_TOGGLE_CHIP_TIMELINE = "settings_toggle_chip_timeline"
+        const val SETTINGS_TOGGLE_LINK_CARDS = "settings_toggle_link_cards"
+        const val SETTINGS_TIMELINE_STYLE = "settings_timeline_style"
         const val SETTINGS_CLEAR_SESSION_CACHE = "settings_clear_session_cache"
         const val SETTINGS_OPEN_PRIVACY_POLICY = "settings_open_privacy_policy"
         const val SETTINGS_TOGGLE_PRODUCT_ANALYTICS = "settings_toggle_product_analytics"
@@ -413,9 +433,16 @@ object ProductAnalytics {
         const val SYNTAX_PRESET = "syntax_preset"
         const val TEXT_REGION = "text_region"
         const val TEXT_SIZE = "text_size"
+        const val LANGUAGE = "language"
         const val HAS_ATTACHMENTS = "has_attachments"
         const val IS_EDIT = "is_edit"
         const val ERROR_CLASS = "error_class"
+
+        /** What was being opened (`web`, `share`, `app_settings`…). An identifier, never the link. */
+        const val KIND = "kind"
+
+        /** Why it did not open: `no_handler` or `blocked`. */
+        const val REASON = "reason"
     }
 
     fun logScreenView(
@@ -448,5 +475,14 @@ object ProductAnalytics {
                 putAll(parameters)
             },
         )
+    }
+
+    /** [kind] and [reason] are identifiers from a fixed list; the link itself is never sent. */
+    fun logExternalOpenFailed(
+        kind: String,
+        reason: String,
+    ) {
+        if (isSuppressed) return
+        sink(Event.EXTERNAL_OPEN_FAILED, mapOf(Param.KIND to kind, Param.REASON to reason))
     }
 }

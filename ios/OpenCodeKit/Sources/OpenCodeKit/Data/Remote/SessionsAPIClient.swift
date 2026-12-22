@@ -27,6 +27,16 @@ public nonisolated struct SessionsAPIClient: Sendable {
         )
     }
 
+    /// Identifies the bound server for caches keyed per connection: profile and base URL, no
+    /// credentials. Empty without a connection.
+    ///
+    /// Never log this value or put it in diagnostics, analytics or exports: it holds the
+    /// server URL. Use it only as an in-memory or on-device cache key.
+    public var connectionIdentity: String {
+        guard let connection = connectionProvider() else { return "" }
+        return "\(connection.profileID)|\(connection.baseURL.absoluteString)"
+    }
+
     public func resolvedURLSession() -> URLSession {
         resolveURLSession()
     }
@@ -166,9 +176,14 @@ public nonisolated struct SessionsAPIClient: Sendable {
         return try decoder.decode(APIDataEnvelope<V2InterruptResultDTO>.self, from: data).data.interrupted ?? false
     }
 
-    /// `POST /api/session/{id}/interrupt`: stops the session's run.
+    /// `POST /api/session/{id}/interrupt?resume=true`: stops the session's run. `resume=true`
+    /// starts input steered in during the run once the stop settles, as the desktop app and the
+    /// TUI do; without it that input stays parked. Queued next-turn prompts stay parked either way.
     private func interruptV2(id: String) async throws -> Data {
-        try await data(for: try requireConnection().authorizedRequest(path: "api/session/\(id)/interrupt", method: "POST"))
+        let request = try requireConnection()
+            .authorizedRequest(path: "api/session/\(id)/interrupt", method: "POST")
+            .appendingQueryItems([URLQueryItem(name: "resume", value: "true")])
+        return try await data(for: request)
     }
 
     /// `POST /api/session/{id}/view` → 204. Moves the server-wide viewed watermark to `idle`.

@@ -36,8 +36,17 @@ extension Container {
         onMainActor { UserDefaultsConnectionProfileStore() }.singleton
     }
 
+    var badgeIconStore: Factory<any BadgeIconStore> {
+        onMainActor { UserDefaultsBadgeIconStore() }.singleton
+    }
+
     var sessionModelSelectionStore: Factory<any SessionModelSelectionStore> {
         onMainActor { UserDefaultsSessionModelSelectionStore() }.singleton
+    }
+
+    /// Model favorites, visibility overrides and speeds, per Connection Profile (#1278).
+    var modelPreferencesStore: Factory<ModelPreferencesStore> {
+        onMainActor { ModelPreferencesStore() }.singleton
     }
 
     var composerDraftStore: Factory<any ComposerDraftStore> {
@@ -145,7 +154,9 @@ extension Container {
             DefaultProjectRepository(
                 api: self.projectsAPIClient(),
                 adapter: self.projectDomainAdapter(),
-                activeConnectionManager: self.activeConnectionManager()
+                activeConnectionManager: self.activeConnectionManager(),
+                locations: self.v2ListScopes(),
+                connectionIdentity: { [api = self.sessionsAPIClient()] in api.connectionIdentity }
             )
         }.singleton
     }
@@ -177,7 +188,24 @@ extension Container {
                 adapter: self.sessionDomainAdapter(),
                 sessionModelSelectionStore: self.sessionModelSelectionStore(),
                 composerDraftStore: self.composerDraftStore(),
-                activeConnectionManager: self.activeConnectionManager()
+                activeConnectionManager: self.activeConnectionManager(),
+                listScopes: self.v2ListScopes()
+            )
+        }.singleton
+    }
+
+    /// v2 list scopes: persisted in the Session Cache for cold starts and revalidated as
+    /// background (P3) sync work (#1263).
+    var v2ListScopes: Factory<V2LocationCache> {
+        onMainActor {
+            let cache = self.sessionCache()
+            let coordinator = self.syncCoordinator()
+            return V2LocationCache(
+                seed: { await cache.seedListScope(worktree: $0) },
+                persist: { cache.rememberListScope(worktree: $0, scope: $1) },
+                revalidateInBackground: { work in
+                    Task { _ = await coordinator.runBackground { await work() } }
+                }
             )
         }.singleton
     }
@@ -272,7 +300,9 @@ extension Container {
 
     var syncCoordinator: Factory<DefaultSyncCoordinator> {
         onMainActor {
-            DefaultSyncCoordinator(
+            // Request counts by route class for the sync timing line (paths only, no hosts).
+            NetworkActivity.shared.observeRequests { ResumeTiming.shared.countRequest(path: $0) }
+            return DefaultSyncCoordinator(
                 connection: self.foregroundEventStream(),
                 worldSignals: self.worldSignals(),
                 eventStream: self.foregroundEventStream()
@@ -318,7 +348,11 @@ extension Container {
                     )
                 },
                 sessionCache: self.sessionCache(),
-                syncCoordinator: self.syncCoordinator()
+                syncCoordinator: self.syncCoordinator(),
+                twoStepFirstPaint: true,
+                knownSessionUpdatedAt: { [loops = self.sessionListLoops()] id in
+                    loops.session(id: id)?.updatedAtEpochMs
+                }
             )
         }.singleton
     }
@@ -499,7 +533,9 @@ extension Container {
         onMainActor {
             EventsAPIClient(
                 connectionProvider: self.connectionProvider(),
-                onConnectBudgetExceeded: { OpenCodeURLSessions.replaceRest() }
+                // Only when nothing else got through lately: a slow SSE connect next to working
+                // REST must not cancel unrelated reads.
+                onConnectBudgetExceeded: { OpenCodeURLSessions.replaceRestIfQuiet() }
             )
         }.singleton
     }
@@ -612,7 +648,8 @@ extension Container {
                 hasActiveConnection: {
                     manager.connection != nil || manager.currentProfile() != nil
                 },
-                activeConnectionManager: manager
+                activeConnectionManager: manager,
+                backgroundExecution: UIKitBackgroundExecution()
             )
         }.singleton
     }
@@ -640,7 +677,11 @@ extension Container {
                 worldSignals: self.worldSignals(),
                 syncCoordinator: self.syncCoordinator(),
                 sessionCache: self.sessionCache(),
-                connectionEpoch: { [manager = self.activeConnectionManager()] in manager.connectionEpoch }
+                connectionEpoch: { [manager = self.activeConnectionManager()] in manager.connectionEpoch },
+                capabilities: { [manager = self.activeConnectionManager()] in manager.capabilities },
+                onActivity: { [prefetcher = self.transcriptPrefetcher()] directory, busy in
+                    prefetcher.activity(directory: directory, busy: busy)
+                }
             )
         }.singleton
     }
@@ -698,7 +739,34 @@ extension Container {
                 worldSignals: self.worldSignals(),
                 syncCoordinator: self.syncCoordinator(),
                 capabilities: { manager.capabilities },
-                connectionEpoch: { manager.connectionEpoch }
+                connectionEpoch: { manager.connectionEpoch },
+                onListFresh: { [prefetcher = self.transcriptPrefetcher()] directory, sessions, observed in
+                    prefetcher.listRows(directory: directory, sessions: sessions, observed: observed)
+                },
+                loops: self.sessionListLoops()
+            )
+        }.singleton
+    }
+
+    /// The sessions Home lists, shared with MessageSync (transcript freshness, #1263).
+    var sessionListLoops: Factory<SessionListLoopRegistry> {
+        onMainActor { SessionListLoopRegistry() }.singleton
+    }
+
+    /// Warms up to three transcripts per foreground once Home lists are fresh (#1263).
+    var transcriptPrefetcher: Factory<TranscriptPrefetcher> {
+        onMainActor {
+            let stream = self.foregroundEventStream()
+            let path = self.deviceNetworkPath()
+            let messageSync = self.messageSync()
+            return TranscriptPrefetcher(
+                coordinator: self.syncCoordinator(),
+                worldSignals: self.worldSignals(),
+                isHot: { TranscriptPrefetchPolicy.isHot(directory: $0, snapshot: stream.snapshot) },
+                isConstrained: { path.isConstrained },
+                prefetch: { session, directory in
+                    try await messageSync.prefetchTail(session: session, directory: directory)
+                }
             )
         }.singleton
     }
@@ -712,6 +780,25 @@ extension Container {
                 eventStream: self.foregroundEventStream(),
                 capabilities: { manager.capabilities }
             )
+        }.singleton
+    }
+
+    /// Push notifications (#1171). Unavailable in Debug, Lab and builds without a relay.
+    var pushNotificationService: Factory<PushNotificationService> {
+        onMainActor {
+            let manager = self.activeConnectionManager()
+            let service = PushNotificationService(
+                messaging: PushMessagingFactory.make(),
+                profileStore: self.connectionProfileStore(),
+                probing: self.connectionProbing(),
+                activeProfileID: { manager.currentProfile()?.id },
+                focusedSessionID: { Container.shared.sessionViewReporter().focusedSession }
+            )
+            // Leaving a session posts what push held back while it was on screen (#1176).
+            self.sessionViewReporter().onFocusLeft = { [weak service] _ in
+                Task { await service?.releaseHeld() }
+            }
+            return service
         }.singleton
     }
 
@@ -755,6 +842,7 @@ extension Container {
                 worldSignals: self.worldSignals(),
                 appOnboardingPreferences: AppOnboardingPreferences.shared,
                 sessionChatDisplayPreferences: SessionChatDisplayPreferences.shared,
+                homeDisplayPreferences: HomeDisplayPreferences.shared,
                 newFeatures: NewFeatureStore.shared,
                 whatsNew: WhatsNewStore.shared,
                 makeHomeViewModel: { Container.shared.projectListHomeViewModel() }
@@ -775,6 +863,8 @@ extension Container {
                 sessionStatusLiveStore: self.sessionStatusLiveStore(),
                 sessionReadyStore: self.sessionReadyStore(),
                 connectionSessionCoordinator: self.connectionSessionCoordinator(),
+                permissionLiveStore: self.permissionLiveStore(),
+                questionLiveStore: self.questionLiveStore(),
                 sessionCache: self.sessionCache(),
                 liveUpdates: self.liveUpdates(),
                 worktreeRepository: self.worktreeRepository(),
@@ -834,7 +924,8 @@ extension Container {
                 worktreeInventoryCache: self.worktreeInventoryCache(),
                 agentShellRepository: self.agentShellRepository(),
                 newSessionDraftStore: self.newSessionDraftStore(),
-                goalRepository: self.sessionGoalRepository()
+                goalRepository: self.sessionGoalRepository(),
+                modelPreferencesStore: self.modelPreferencesStore()
             )
         }
     }
@@ -965,24 +1056,30 @@ extension Container {
     @MainActor
     static func makeWorktreesViewModel(feed: HomeWorktreesFeed) -> WorktreesViewModel {
         let sessions = shared.sessionRepository()
+        let manager = shared.activeConnectionManager()
         return WorktreesViewModel(
             feed: feed,
             repository: shared.worktreeRepository(),
-            changeCount: { directory in try? await sessions.getVcsStatus(directory: directory).count }
+            changeCount: { directory in try? await sessions.getVcsStatus(directory: directory).count },
+            serverProtocol: { manager.serverProtocol ?? manager.protocolHint() }
         )
     }
 
-    /// One removed profile's Ready records and New session draft; nil is Clear All, which also
+    /// One removed profile's Ready records, Recents removals and New session draft; nil is Clear All, which also
     /// drops Last Turn summaries and decoded attachment previews.
     @MainActor
     static func purgeProfileState(_ profile: ConnectionProfile?) {
         guard let profile else {
+            shared.modelPreferencesStore().clearAll()
             shared.newSessionDraftStore().clearAll()
             shared.lastTurnReviewChangesStore().clearAll()
             AttachmentPreviewCache.shared.removeAll()
             return
         }
         shared.sessionReadyStore().forgetProfile(profileID: profile.id)
+        shared.modelPreferencesStore().clear(identity: ModelSelectionConnectionIdentity(profile: profile))
+        RecentsRemovalStore.forget(profile: profile)
+        Task { await shared.pushNotificationService().forget(profile: profile) }
         if let key = WorktreeInventoryCache.serverKey(profile: profile, fallbackBaseURL: profile.baseURL) {
             shared.worktreeInventoryCache().remove(server: key)
         }
@@ -995,6 +1092,8 @@ extension Container {
     @MainActor
     static func clearAllData() {
         Task { @MainActor in
+            // Before the credentials go: each server is told to stop pushing to this phone.
+            await shared.pushNotificationService().forgetAll()
             await shared.connectionSessionCoordinator().clearConnectionData()
             await shared.sessionCache().clearAll()
             await purgeServerHealth(profileID: nil)
@@ -1010,10 +1109,15 @@ extension Container {
             AppLockPreferences.shared.clear()
             AppOnboardingPreferences.shared.clear()
             PerformanceOverlayPreferences.shared.clear()
+            DeveloperToolsPreferences.shared.clear()
+            // Downloaded speech models and the "I speak" choice (#1347).
+            await SpeechModelsStore.shared.clearAll()
             await codeHighlighter.trim(.critical)
             SessionChatDisplayPreferences.shared.clear()
-            // A wipe is a fresh install: settle the timeline now so the update-only picker never shows.
+            // A wipe is a fresh install: settle the timeline and the Recents promo now, so the
+            // update-only picker never shows and the promo waits for Home to load again.
             SessionChatDisplayPreferences.shared.resolveTimelineForInstall(existingInstall: false)
+            HomeDisplayPreferences.shared.resolveRecentsPromo(existingInstall: false)
             SplitPanePreferences.shared.clear()
             FeatureFlags.shared.clearOverrides()
             MessageContentPreparer.shared.clearDocumentCache()

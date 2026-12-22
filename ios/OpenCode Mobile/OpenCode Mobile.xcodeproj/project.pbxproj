@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		VEK000000000000000000003 /* VoiceEngineKit in Frameworks */ = {isa = PBXBuildFile; productRef = VEK000000000000000000002 /* VoiceEngineKit */; };
 		OCK000000000000000000003 /* OpenCodeKit in Frameworks */ = {isa = PBXBuildFile; productRef = OCK000000000000000000002 /* OpenCodeKit */; };
 		638DA94C2FCB348E0055985D /* Factory in Frameworks */ = {isa = PBXBuildFile; productRef = 63OC00022FA93400002BDFFC /* Factory */; };
 		638DA94D2FCB348E0055985D /* Factory in Frameworks */ = {isa = PBXBuildFile; productRef = 63OC00022FA93400002BDFFC /* Factory */; };
@@ -15,6 +16,9 @@
 		63OCFIREBF00300002BDFFC /* FirebaseRemoteConfig in Frameworks */ = {isa = PBXBuildFile; productRef = 63OCFIREPROD003002BDFFC /* FirebaseRemoteConfig */; };
 		63OCFIREBF00400002BDFFC /* FirebaseAppCheck in Frameworks */ = {isa = PBXBuildFile; productRef = 63OCFIREPROD004002BDFFC /* FirebaseAppCheck */; };
 		63OCRELNOTES001002BDFFC0 /* release-notes.json in Resources */ = {isa = PBXBuildFile; fileRef = 63OCRELNOTES002002BDFFC0 /* release-notes.json */; };
+		63OCPUSH0018000002BDFFC0 /* FirebaseMessaging in Frameworks */ = {isa = PBXBuildFile; productRef = 63OCPUSH0017000002BDFFC0 /* FirebaseMessaging */; };
+		63OCPUSH0016000002BDFFC0 /* OpenCodeKit in Frameworks */ = {isa = PBXBuildFile; productRef = 63OCPUSH0015000002BDFFC0 /* OpenCodeKit */; };
+		63OCPUSH0012000002BDFFC0 /* OpenCode Mobile Notifications.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 63OCPUSH0002000002BDFFC0 /* OpenCode Mobile Notifications.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -32,13 +36,35 @@
 			remoteGlobalIDString = 63369C0E2FA933AE002BDFFC;
 			remoteInfo = "OpenCode Mobile";
 		};
+		63OCPUSH0013000002BDFFC0 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 63369C072FA933AE002BDFFC /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 63OCPUSH0001000002BDFFC0;
+			remoteInfo = "OpenCode Mobile Notifications";
+		};
 /* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		63OCPUSH0011000002BDFFC0 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				63OCPUSH0012000002BDFFC0 /* OpenCode Mobile Notifications.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		63369C0F2FA933AE002BDFFC /* OpenCode Mobile.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "OpenCode Mobile.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		63369C1E2FA933AF002BDFFC /* OpenCode MobileTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "OpenCode MobileTests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
 		63369C282FA933AF002BDFFC /* OpenCode MobileUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "OpenCode MobileUITests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
 		63OCRELNOTES002002BDFFC0 /* release-notes.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = "release-notes.json"; path = "../../release-notes/release-notes.json"; sourceTree = SOURCE_ROOT; };
+		63OCPUSH0002000002BDFFC0 /* OpenCode Mobile Notifications.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = "OpenCode Mobile Notifications.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -57,6 +83,11 @@
 			path = "OpenCode MobileUITests";
 			sourceTree = "<group>";
 		};
+		63OCPUSH0003000002BDFFC0 /* OpenCode Mobile Notifications */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = "OpenCode Mobile Notifications";
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -66,10 +97,12 @@
 			files = (
 				638DA94C2FCB348E0055985D /* Factory in Frameworks */,
 				OCK000000000000000000003 /* OpenCodeKit in Frameworks */,
+				VEK000000000000000000003 /* VoiceEngineKit in Frameworks */,
 				63OCFIREBF00100002BDFFC /* FirebaseAnalyticsCore in Frameworks */,
 				63OCFIREBF00200002BDFFC /* FirebaseCrashlytics in Frameworks */,
 				63OCFIREBF00300002BDFFC /* FirebaseRemoteConfig in Frameworks */,
 				63OCFIREBF00400002BDFFC /* FirebaseAppCheck in Frameworks */,
+				63OCPUSH0018000002BDFFC0 /* FirebaseMessaging in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -88,6 +121,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		63OCPUSH0005000002BDFFC0 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				63OCPUSH0016000002BDFFC0 /* OpenCodeKit in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -97,6 +138,7 @@
 				63369C112FA933AE002BDFFC /* OpenCode Mobile */,
 				63369C212FA933AF002BDFFC /* OpenCode MobileTests */,
 				63369C2B2FA933AF002BDFFC /* OpenCode MobileUITests */,
+				63OCPUSH0003000002BDFFC0 /* OpenCode Mobile Notifications */,
 				63OCRELNOTES002002BDFFC0 /* release-notes.json */,
 				63369C102FA933AE002BDFFC /* Products */,
 			);
@@ -108,6 +150,7 @@
 				63369C0F2FA933AE002BDFFC /* OpenCode Mobile.app */,
 				63369C1E2FA933AF002BDFFC /* OpenCode MobileTests.xctest */,
 				63369C282FA933AF002BDFFC /* OpenCode MobileUITests.xctest */,
+				63OCPUSH0002000002BDFFC0 /* OpenCode Mobile Notifications.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -123,6 +166,7 @@
 				63369C0B2FA933AE002BDFFC /* Sources */,
 				63369C0C2FA933AE002BDFFC /* Frameworks */,
 				63369C0D2FA933AE002BDFFC /* Resources */,
+				63OCPUSH0011000002BDFFC0 /* Embed Foundation Extensions */,
 				63OCVER001FCB5000002BDFFC /* Set marketing version from VERSION */,
 				63OCFIRESTRIP00102BDFFC /* Strip Firebase config from Debug and Lab */,
 				63OCFIRESCRIPT00102BDFFC /* Upload Crashlytics dSYMs */,
@@ -130,6 +174,7 @@
 			buildRules = (
 			);
 			dependencies = (
+				63OCPUSH0014000002BDFFC0 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				63369C112FA933AE002BDFFC /* OpenCode Mobile */,
@@ -141,7 +186,9 @@
 				63OCFIREPROD002002BDFFC /* FirebaseCrashlytics */,
 				63OCFIREPROD003002BDFFC /* FirebaseRemoteConfig */,
 				63OCFIREPROD004002BDFFC /* FirebaseAppCheck */,
+				63OCPUSH0017000002BDFFC0 /* FirebaseMessaging */,
 				OCK000000000000000000002 /* OpenCodeKit */,
+				VEK000000000000000000002 /* VoiceEngineKit */,
 			);
 			productName = "OpenCode Mobile";
 			productReference = 63369C0F2FA933AE002BDFFC /* OpenCode Mobile.app */;
@@ -194,6 +241,30 @@
 			productReference = 63369C282FA933AF002BDFFC /* OpenCode MobileUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
+		63OCPUSH0001000002BDFFC0 /* OpenCode Mobile Notifications */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 63OCPUSH0007000002BDFFC0 /* Build configuration list for PBXNativeTarget "OpenCode Mobile Notifications" */;
+			buildPhases = (
+				63OCPUSH0004000002BDFFC0 /* Sources */,
+				63OCPUSH0005000002BDFFC0 /* Frameworks */,
+				63OCPUSH0006000002BDFFC0 /* Resources */,
+				63OCPUSH0019000002BDFFC0 /* Set marketing version from VERSION */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				63OCPUSH0003000002BDFFC0 /* OpenCode Mobile Notifications */,
+			);
+			name = "OpenCode Mobile Notifications";
+			packageProductDependencies = (
+				63OCPUSH0015000002BDFFC0 /* OpenCodeKit */,
+			);
+			productName = "OpenCode Mobile Notifications";
+			productReference = 63OCPUSH0002000002BDFFC0 /* OpenCode Mobile Notifications.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -215,6 +286,9 @@
 						CreatedOnToolsVersion = 26.2;
 						TestTargetID = 63369C0E2FA933AE002BDFFC;
 					};
+					63OCPUSH0001000002BDFFC0 = {
+						CreatedOnToolsVersion = 26.2;
+					};
 				};
 			};
 			buildConfigurationList = 63369C0A2FA933AE002BDFFC /* Build configuration list for PBXProject "OpenCode Mobile" */;
@@ -223,6 +297,68 @@
 			knownRegions = (
 				en,
 				Base,
+				am,
+				ar,
+				az,
+				bg,
+				bn,
+				bs,
+				ca,
+				cs,
+				da,
+				de,
+				dv,
+				dz,
+				el,
+				es,
+				et,
+				fa,
+				fi,
+				fo,
+				fr,
+				hi,
+				hr,
+				hu,
+				hy,
+				id,
+				is,
+				it,
+				he,
+				ja,
+				ka,
+				km,
+				ko,
+				lo,
+				lt,
+				lv,
+				mk,
+				mn,
+				ms,
+				my,
+				nb,
+				ne,
+				nl,
+				"pa-Arab",
+				pl,
+				"pt-BR",
+				ro,
+				ru,
+				si,
+				sk,
+				sl,
+				sq,
+				sr,
+				sv,
+				tg,
+				th,
+				tk,
+				tr,
+				uk,
+				ur,
+				uz,
+				vi,
+				"zh-Hans",
+				"zh-Hant",
 			);
 			mainGroup = 63369C062FA933AE002BDFFC;
 			minimizedProjectReferenceProxies = 1;
@@ -230,6 +366,7 @@
 				63OC00012FA93400002BDFFC /* XCRemoteSwiftPackageReference "Factory" */,
 				63OCFIREPKG00100002BDFFC /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
 				OCK000000000000000000001 /* XCLocalSwiftPackageReference "../OpenCodeKit" */,
+				VEK000000000000000000001 /* XCLocalSwiftPackageReference "../../shared/voice-engine" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 63369C102FA933AE002BDFFC /* Products */;
@@ -239,6 +376,7 @@
 				63369C0E2FA933AE002BDFFC /* OpenCode Mobile */,
 				63369C1D2FA933AF002BDFFC /* OpenCode MobileTests */,
 				63369C272FA933AF002BDFFC /* OpenCode MobileUITests */,
+				63OCPUSH0001000002BDFFC0 /* OpenCode Mobile Notifications */,
 			);
 		};
 /* End PBXProject section */
@@ -266,6 +404,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		63OCPUSH0006000002BDFFC0 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
@@ -278,6 +423,7 @@
 			inputFileListPaths = (
 			);
 			inputPaths = (
+				"$(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)",
 			);
 			name = "Set marketing version from VERSION";
 			outputFileListPaths = (
@@ -347,9 +493,29 @@
 			);
 			outputPaths = (
 			);
-			runOnlyForDeploymentPostprocessing = 0;
+			runOnlyForDeploymentPostprocessing = 1;
 			shellPath = /bin/sh;
 			shellScript = "if [ \"${CONFIGURATION}\" != \"Release\" ]; then\n  exit 0\nfi\nif [ ! -f \"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/GoogleService-Info.plist\" ]; then\n  echo \"warning: GoogleService-Info.plist missing; skipping Crashlytics dSYM upload.\"\n  exit 0\nfi\n\"${BUILD_DIR%/Build/*}/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/run\"\n";
+		};
+		63OCPUSH0019000002BDFFC0 /* Set marketing version from VERSION */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"$(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)",
+			);
+			name = "Set marketing version from VERSION";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "/bin/sh \"$SRCROOT/../../scripts/set-ios-info-marketing-version.sh\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -375,6 +541,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		63OCPUSH0004000002BDFFC0 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -387,6 +560,11 @@
 			isa = PBXTargetDependency;
 			target = 63369C0E2FA933AE002BDFFC /* OpenCode Mobile */;
 			targetProxy = 63369C292FA933AF002BDFFC /* PBXContainerItemProxy */;
+		};
+		63OCPUSH0014000002BDFFC0 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 63OCPUSH0001000002BDFFC0 /* OpenCode Mobile Notifications */;
+			targetProxy = 63OCPUSH0013000002BDFFC0 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -581,7 +759,7 @@
 				ENABLE_PREVIEWS = YES;
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
-					"$(SRCROOT)/../../shared/markdown-core/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)",
+					"$(BUILD_DIR)/OpenCodeMarkdownCore/$(CONFIGURATION)/$(SDK_NAME)",
 				);
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "OpenCode Mobile/AppTransportSecurity.plist";
@@ -604,6 +782,7 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = dev.opencode.mobile;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				PUSH_RELAY_URL = "";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "HIGHLIGHT_LAB $(inherited)";
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
@@ -627,7 +806,7 @@
 				ENABLE_PREVIEWS = YES;
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
-					"$(SRCROOT)/../../shared/markdown-core/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)",
+					"$(BUILD_DIR)/OpenCodeMarkdownCore/$(CONFIGURATION)/$(SDK_NAME)",
 				);
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "OpenCode Mobile/AppTransportSecurity.plist";
@@ -650,6 +829,7 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = dev.opencode.mobile;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				PUSH_RELAY_URL = "";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
@@ -672,7 +852,7 @@
 				ENABLE_PREVIEWS = YES;
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
-					"$(SRCROOT)/../../shared/markdown-core/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)",
+					"$(BUILD_DIR)/OpenCodeMarkdownCore/$(CONFIGURATION)/$(SDK_NAME)",
 				);
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "OpenCode Mobile/AppTransportSecurity.plist";
@@ -695,6 +875,7 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = dev.opencode.mobile;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				PUSH_RELAY_URL = "";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
@@ -832,6 +1013,93 @@
 			};
 			name = Lab;
 		};
+		63OCPUSH0008000002BDFFC0 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = "OpenCode Mobile Notifications/OpenCode Mobile Notifications.entitlements";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 677MTXPXZZ;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "OpenCode Mobile Notifications Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "OpenCode Mobile Notifications";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.5;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = dev.opencode.mobile.NotificationService;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		63OCPUSH0009000002BDFFC0 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = "OpenCode Mobile Notifications/OpenCode Mobile Notifications.entitlements";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 677MTXPXZZ;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "OpenCode Mobile Notifications Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "OpenCode Mobile Notifications";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.5;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = dev.opencode.mobile.NotificationService;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		63OCPUSH0010000002BDFFC0 /* Lab */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = "OpenCode Mobile Notifications/OpenCode Mobile Notifications.entitlements";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 677MTXPXZZ;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "OpenCode Mobile Notifications Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "OpenCode Mobile Notifications";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.5;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = dev.opencode.mobile.NotificationService;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Lab;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -875,12 +1143,26 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		63OCPUSH0007000002BDFFC0 /* Build configuration list for PBXNativeTarget "OpenCode Mobile Notifications" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				63OCPUSH0008000002BDFFC0 /* Debug */,
+				63OCPUSH0009000002BDFFC0 /* Release */,
+				63OCPUSH0010000002BDFFC0 /* Lab */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
 		OCK000000000000000000001 /* XCLocalSwiftPackageReference "../OpenCodeKit" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = ../OpenCodeKit;
+		};
+		VEK000000000000000000001 /* XCLocalSwiftPackageReference "../../shared/voice-engine" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../../shared/voice-engine;
 		};
 /* End XCLocalSwiftPackageReference section */
 
@@ -890,7 +1172,7 @@
 			repositoryURL = "https://github.com/hmlongco/Factory";
 			requirement = {
 				kind = upToNextMajorVersion;
-				minimumVersion = 3.5.3;
+				minimumVersion = 3.6.2;
 			};
 		};
 		63OCFIREPKG00100002BDFFC /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */ = {
@@ -898,7 +1180,7 @@
 			repositoryURL = "https://github.com/firebase/firebase-ios-sdk.git";
 			requirement = {
 				kind = upToNextMajorVersion;
-				minimumVersion = 13.2.0;
+				minimumVersion = 13.3.0;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */
@@ -933,6 +1215,21 @@
 			isa = XCSwiftPackageProductDependency;
 			package = OCK000000000000000000001 /* XCLocalSwiftPackageReference "../OpenCodeKit" */;
 			productName = OpenCodeKit;
+		};
+		63OCPUSH0017000002BDFFC0 /* FirebaseMessaging */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 63OCFIREPKG00100002BDFFC /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseMessaging;
+		};
+		63OCPUSH0015000002BDFFC0 /* OpenCodeKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = OCK000000000000000000001 /* XCLocalSwiftPackageReference "../OpenCodeKit" */;
+			productName = OpenCodeKit;
+		};
+		VEK000000000000000000002 /* VoiceEngineKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = VEK000000000000000000001 /* XCLocalSwiftPackageReference "../../shared/voice-engine" */;
+			productName = VoiceEngineKit;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

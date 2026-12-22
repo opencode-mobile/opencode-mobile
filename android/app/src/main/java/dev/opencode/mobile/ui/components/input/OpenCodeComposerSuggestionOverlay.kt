@@ -37,7 +37,9 @@ import dev.opencode.mobile.ui.icons.OpenCodeIcons
 
 data class OpenCodeComposerSuggestionItem(
     val id: String,
+    /** What gets inserted: a `/command`, `@mention` or path. Reads left to right in every language. */
     val title: String,
+    /** A description from the server; takes its own direction. */
     val subtitle: String? = null,
     val badge: String? = null,
     val leadingIcon: OpenCodeComposerSuggestionLeadingIcon? = null,
@@ -177,7 +179,7 @@ private fun ComposerSuggestionText(item: OpenCodeComposerSuggestionItem) {
             }
             Text(
                 text = item.title,
-                style = MaterialTheme.typography.bodyLarge,
+                style = MaterialTheme.typography.bodyLarge.leftToRightLiteral(),
                 color = openCodeColor("text-strong"),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -187,7 +189,7 @@ private fun ComposerSuggestionText(item: OpenCodeComposerSuggestionItem) {
         item.subtitle?.takeIf { it.isNotBlank() }?.let { description ->
             Text(
                 text = description,
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodyMedium.ownDirectionLabel(),
                 color = openCodeColor("text-base"),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

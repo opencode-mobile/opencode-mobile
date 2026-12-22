@@ -96,39 +96,47 @@ internal object TimelineDisplayOrder {
                         }
                     }
                 }.map { it.value }
-                .toMutableList()
 
-        var i = 0
-        while (i < timeSorted.size) {
-            val current = timeSorted[i]
-            if (current.message.role != MessageRole.Assistant) {
-                i += 1
-                continue
-            }
-            val assistantInput = inputIndex[current.id] ?: i
-            val displaced = mutableListOf<DisplayMessage>()
-            val rest = mutableListOf<DisplayMessage>()
-            for (message in timeSorted.drop(i + 1)) {
-                val messageInput = inputIndex[message.id] ?: Int.MAX_VALUE
-                if (message.message.role == MessageRole.User && messageInput < assistantInput) {
-                    displaced += message
-                } else {
-                    rest += message
+        // A user moves in front of the first earlier assistant the store placed after it. That
+        // assistant always has a higher input position than every assistant before it, so only
+        // those "leaders" are searched. This runs on every frame: one pass, not one per assistant.
+        val inputs = IntArray(timeSorted.size) { inputIndex[timeSorted[it].id] ?: Int.MAX_VALUE }
+        val leaderInputs = ArrayList<Int>()
+        val leaderPositions = ArrayList<Int>()
+        val displaced = HashMap<Int, MutableList<Int>>()
+        val moved = BooleanArray(timeSorted.size)
+        for (position in timeSorted.indices) {
+            val input = inputs[position]
+            when (timeSorted[position].message.role) {
+                MessageRole.Assistant -> {
+                    if (leaderInputs.isEmpty() || input > leaderInputs.last()) {
+                        leaderInputs += input
+                        leaderPositions += position
+                    }
                 }
+                MessageRole.User -> {
+                    var low = 0
+                    var high = leaderInputs.size
+                    while (low < high) {
+                        val middle = (low + high) / 2
+                        if (leaderInputs[middle] > input) high = middle else low = middle + 1
+                    }
+                    if (low < leaderInputs.size) {
+                        displaced.getOrPut(leaderPositions[low]) { mutableListOf() } += position
+                        moved[position] = true
+                    }
+                }
+                else -> Unit
             }
-            if (displaced.isEmpty()) {
-                i += 1
-                continue
-            }
-            displaced.sortBy { inputIndex[it.id] ?: 0 }
-            val prefix = timeSorted.take(i)
-            timeSorted.clear()
-            timeSorted += prefix
-            timeSorted += displaced
-            timeSorted += current
-            timeSorted += rest
-            i += displaced.size + 1
         }
-        return timeSorted
+        if (displaced.isEmpty()) return timeSorted
+
+        val ordered = ArrayList<DisplayMessage>(timeSorted.size)
+        for (position in timeSorted.indices) {
+            if (moved[position]) continue
+            displaced[position]?.sortedBy { inputs[it] }?.forEach { ordered += timeSorted[it] }
+            ordered += timeSorted[position]
+        }
+        return ordered
     }
 }

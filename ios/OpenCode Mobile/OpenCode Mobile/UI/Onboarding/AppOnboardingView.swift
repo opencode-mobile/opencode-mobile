@@ -154,6 +154,7 @@ private struct AppOnboardingPageView: View {
                         OpenCodeListItem(
                             title: row.title,
                             subtitle: row.detail,
+                            textFlow: .wrapped,
                             startDecorator: .icon(
                                 AppOnboardingCopy.featureIcon(for: row.id),
                                 accessibilityLabel: row.title
@@ -170,6 +171,7 @@ private struct AppOnboardingPageView: View {
 
 private struct AppOnboardingSetupGuideView: View {
     let onBack: () -> Void
+    @Environment(\.externalOpener) private var externalOpener
 
     var body: some View {
         VStack(spacing: 0) {
@@ -224,7 +226,7 @@ private struct AppOnboardingSetupGuideView: View {
                         screenId: ProductAnalytics.Screen.appOnboardingSetupGuide,
                         actionId: ProductAnalytics.Action.setupGuideOpenDocs
                     )
-                    UIApplication.shared.open(AppOnboardingCopy.serverDocsURL)
+                    externalOpener.request(.web(AppOnboardingCopy.serverDocsURL))
                 }
             )
             .padding(.horizontal, 24)

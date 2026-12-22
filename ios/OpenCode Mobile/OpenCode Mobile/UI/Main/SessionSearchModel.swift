@@ -15,13 +15,10 @@ struct SessionSearchHome: Equatable {
     var extraDirectories: [String: [String]] = [:]
 }
 
-/// A choice in the scope menu: All projects, or one Home project.
+/// A search scope: All projects, or one Home project.
 struct SessionSearchScopeOption: Identifiable, Equatable {
     let id: String
     let title: String
-    /// Nil for All projects.
-    let letter: Character?
-    let accent: LetterAccent?
 
     var isAll: Bool { id == HomeScope.allID }
 }
@@ -55,7 +52,7 @@ enum SessionSearchContent: Equatable {
     case noMatch(query: String, scopeTitle: String, offerAllProjects: Bool, offerArchived: Bool)
 }
 
-/// Screen Model for searching session titles from Home (#929). Home's own rows answer on every
+/// Screen Model for searching session titles on All sessions (#929, #1336). Home's own rows answer on every
 /// keystroke; the server is asked 250 ms after the last keystroke (at once on a scope change),
 /// and what it adds joins the list. Stale replies are dropped; a failed request keeps the local
 /// results. On servers that list archived sessions, every Home project's archived sessions are
@@ -71,7 +68,7 @@ final class SessionSearchModel {
     private(set) var scope = HomeScope.allID
     /// A server search for the current query and scope is pending or running.
     private(set) var busy = false
-    /// Bumped when the field should take keyboard focus (opening, ⌘F).
+    /// Unhandled requests for keyboard focus (⋯ Search sessions, ⌘F); 0 when nothing is waiting.
     private(set) var focusRequest = 0
 
     private var home = SessionSearchHome()
@@ -109,14 +106,9 @@ final class SessionSearchModel {
     // MARK: State
 
     var scopeOptions: [SessionSearchScopeOption] {
-        [SessionSearchScopeOption(id: HomeScope.allID, title: Self.allProjectsTitle, letter: nil, accent: nil)]
+        [SessionSearchScopeOption(id: HomeScope.allID, title: Self.allProjectsTitle)]
             + home.projects.map { project in
-                SessionSearchScopeOption(
-                    id: project.key,
-                    title: project.displayName,
-                    letter: letterCharacter(for: project.displayName),
-                    accent: letterAccent(for: project.primaryPath)
-                )
+                SessionSearchScopeOption(id: project.key, title: project.displayName)
             }
     }
 
@@ -162,19 +154,25 @@ final class SessionSearchModel {
     // MARK: Actions
 
     /// Opens search with an empty query on Home's scope; a worktree scope searches its project.
-    func open(homeScopeId: String) {
+    /// `focusesField` asks for the keyboard at once.
+    func open(homeScopeId: String, focusesField: Bool = false) {
         cancelServerSearch()
         query = ""
         serverRows = [:]
         scope = Self.searchScope(homeScopeId: homeScopeId, home: home)
         isPresented = true
-        focusRequest += 1
+        focusRequest = focusesField ? 1 : 0
         loadArchivedSessions()
     }
 
-    /// ⌘F while search is already open: back to the field.
+    /// ⋯ Search sessions or ⌘F while search is already open: back to the field.
     func focusField() {
         focusRequest += 1
+    }
+
+    /// The field took focus; coming back to the screen later does not ask again.
+    func focusRequestHandled() {
+        focusRequest = 0
     }
 
     func close() {
@@ -228,15 +226,6 @@ final class SessionSearchModel {
     /// Waits for the archived listing in flight (tests).
     func settleArchived() async {
         await archiveTask?.value
-    }
-
-    /// Esc: a query is cleared first; an empty search closes.
-    func escape() {
-        if query.isEmpty {
-            close()
-        } else {
-            clearQuery()
-        }
     }
 
     func homeChanged(_ snapshot: SessionSearchHome) {
@@ -383,8 +372,7 @@ final class SessionSearchModel {
             worktree: section.worktree,
             displayName: section.displayName,
             pathSubtitle: section.pathSubtitle,
-            letter: section.letter,
-            letterAccent: section.letterAccent,
+            badge: section.badge,
             allSessions: items,
             loadError: nil,
             projectID: section.projectID,

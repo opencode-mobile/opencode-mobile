@@ -10,6 +10,11 @@ internal class ProtocolSelectedSessionRemote(
 ) : SessionRemote {
     private suspend fun selected(): SessionRemote = if (activeConnectionManager?.currentProtocolOrProbe() == ServerProtocol.V2) v2 else v1
 
+    override fun invalidateListScope(directory: String?) {
+        v1.invalidateListScope(directory)
+        v2.invalidateListScope(directory)
+    }
+
     override suspend fun listPendingPermissions(directory: String?): List<PermissionRequest> = selected().listPendingPermissions(directory)
 
     override suspend fun listPendingQuestions(directory: String?): List<QuestionRequest> = selected().listPendingQuestions(directory)

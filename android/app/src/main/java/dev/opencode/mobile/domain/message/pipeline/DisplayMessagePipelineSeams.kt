@@ -56,11 +56,11 @@ interface DisplayMessagePreparing {
      * Colors the fences in a streaming block after the structure frame has
      * published. Does not touch the preparer LRU. A newer token drops the
      * result; the engine re-lexes from the last changed line and stops on its
-     * deadline. Returns null when markdown is not detected (or parse fails).
+     * deadline. Reuse the published frame's parse even on deadline retries.
      */
     suspend fun highlightStreamingTextBlock(
         blockID: String,
-        plain: String,
+        structure: MarkdownDocument,
         sessionKey: String = "",
     ): StreamingHighlight?
 }
@@ -107,12 +107,12 @@ fun MessageContentPreparer.asDisplayMessagePreparing(): DisplayMessagePreparing 
 
         override suspend fun highlightStreamingTextBlock(
             blockID: String,
-            plain: String,
+            structure: MarkdownDocument,
             sessionKey: String,
         ): StreamingHighlight? =
             this@asDisplayMessagePreparing.highlightStreamingTextBlock(
                 blockID = blockID,
-                plain = plain,
+                structure = structure,
                 sessionKey = sessionKey,
             )
     }

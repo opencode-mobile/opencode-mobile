@@ -59,8 +59,7 @@ struct OpenCodeServerAddressInput: View {
                         Text(scheme.label)
                             .font(OpenCodeTypography.body)
                             .foregroundStyle(OpenCodeColors.textStrong)
-                        OpenCodeIconImage(icon: .chevronRight, size: schemeIconSize)
-                            .rotationEffect(.degrees(90))
+                        OpenCodeIconImage(icon: .keyboardArrowDown, size: schemeIconSize)
                     }
                     .padding(.leading, fieldStartPadding)
                     .padding(.trailing, schemeEndPadding)
@@ -96,6 +95,8 @@ struct OpenCodeServerAddressInput: View {
                     )
             }
             .frame(minHeight: minHeight, maxHeight: minHeight)
+            // The scheme and host form one URL, which reads left to right in every language.
+            .environment(\.layoutDirection, .leftToRight)
             .background(OpenCodeColors.surfaceRaisedBase, in: RoundedRectangle(cornerRadius: cornerRadius))
             .overlay {
                 RoundedRectangle(cornerRadius: cornerRadius)

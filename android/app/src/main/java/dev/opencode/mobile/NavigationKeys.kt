@@ -13,14 +13,32 @@ import kotlinx.serialization.Serializable
 
 @Serializable data object ServersHome : NavKey
 
+/** The Notifications screen (#1273); [focusProfileId] is the server it opens on, from Edit server. */
+@Serializable data class NotificationsHome(
+    val focusProfileId: String? = null,
+) : NavKey
+
 /** Server Health of Connection Profile [profileId]. */
 @Serializable data class ServerHealth(
     val profileId: String,
 ) : NavKey
 
+/** Settings › Agents (#1278). */
+@Serializable data object AgentsHome : NavKey
+
 @Serializable data object AppearanceHome : NavKey
 
+@Serializable data object LanguageHome : NavKey
+
 @Serializable data object ThemePickerHome : NavKey
+
+/** Settings › Speech models (#1347); [openSearch] opens it on Find more models, from a composer's card. */
+@Serializable data class SpeechModelsHome(
+    val openSearch: Boolean = false,
+) : NavKey
+
+/** Settings › Speech models › Storage. */
+@Serializable data object SpeechModelsStorageHome : NavKey
 
 @Serializable data object SyntaxPickerHome : NavKey
 
@@ -29,6 +47,12 @@ import kotlinx.serialization.Serializable
 @Serializable data object DeveloperToolsHome : NavKey
 
 @Serializable data object WhatsNewHome : NavKey
+
+@Serializable data object PrivacySecurityHome : NavKey
+
+@Serializable data object StorageHome : NavKey
+
+@Serializable data object AboutHome : NavKey
 
 @Serializable data object FeatureFlagsHome : NavKey
 
@@ -48,6 +72,16 @@ import kotlinx.serialization.Serializable
 ) : NavKey
 
 @Serializable data object WorktreesHome : NavKey
+
+/**
+ * All sessions (#1217), opened from Home with Home's scope [homeFilterId]; its project chips
+ * start there and never change Home's own scope. Search sessions (#1336) opens it with
+ * [focusSearch], so its field takes focus.
+ */
+@Serializable data class AllSessionsHome(
+    val homeFilterId: String,
+    val focusSearch: Boolean = false,
+) : NavKey
 
 /** Root of the Home split view's trailing pane stack while no session is selected. */
 @Serializable data object HomeSessionPanePlaceholder : NavKey

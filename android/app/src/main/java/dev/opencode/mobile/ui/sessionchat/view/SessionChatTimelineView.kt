@@ -19,8 +19,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -62,7 +60,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
-
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -70,27 +67,28 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.opencode.mobile.ProductAnalytics
 import dev.opencode.mobile.R
 import dev.opencode.mobile.domain.featureflags.SessionComposerStyle
 import dev.opencode.mobile.domain.goal.SessionGoalAction
+import dev.opencode.mobile.domain.text.UiTextLookup
 import dev.opencode.mobile.ui.components.OpenCodeComposerScrim
 import dev.opencode.mobile.domain.message.TimelineNotice
 import dev.opencode.mobile.domain.preferences.AppearanceTextRegion
+import dev.opencode.mobile.domain.preferences.SessionChatDisplayPreferences
 import dev.opencode.mobile.domain.text.UiText
 import dev.opencode.mobile.theme.OpenCodeTextRegion
 import dev.opencode.mobile.ui.components.OpenCodeOutgoingMessageLabel
 import dev.opencode.mobile.ui.sessionchat.SessionChatGoalTimeline
 import dev.opencode.mobile.ui.sessionchat.SessionChatGoalUiState
 import dev.opencode.mobile.ui.text.ResourcesUiTextLookup
+import dev.opencode.mobile.ui.text.currentLocale
+import dev.opencode.mobile.ui.text.rememberUiTextLookup
 import dev.opencode.mobile.ui.text.resolve
 import dev.opencode.mobile.domain.message.MessageRole
 import dev.opencode.mobile.domain.message.MessageStopReason
-
 import dev.opencode.mobile.domain.message.ToolStatus
 import dev.opencode.mobile.markdown.MarkdownDocument
 import dev.opencode.mobile.theme.OpenCodeMediumShape
@@ -136,9 +134,6 @@ import dev.opencode.mobile.ui.components.OpenCodeTimelineNoticeState
 import dev.opencode.mobile.ui.components.OpenCodeTimelineNoticeVariant
 import dev.opencode.mobile.ui.components.OpenCodeToolCallCard
 import dev.opencode.mobile.ui.components.OpenCodeToolCallCardStatus
-import dev.opencode.mobile.ui.components.OpenCodeToolChip
-import dev.opencode.mobile.ui.components.OpenCodeToolChipStatus
-import dev.opencode.mobile.ui.components.OpenCodeToolChipVariant
 import dev.opencode.mobile.ui.components.OpenCodeReasoningRow
 import dev.opencode.mobile.ui.components.OpenCodeFloatingPillLayout
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
@@ -173,14 +168,13 @@ import dev.opencode.mobile.ui.sessionchat.SessionChatTimelineBlock
 import dev.opencode.mobile.ui.sessionchat.SessionChatTimelineBlocks
 import dev.opencode.mobile.ui.sessionchat.ToolResultInspector
 import dev.opencode.mobile.ui.sessionchat.SessionChatTimelineState
-import dev.opencode.mobile.ui.sessionchat.StepParagraphChips
 import dev.opencode.mobile.ui.sessionchat.TimelineApply
 import dev.opencode.mobile.ui.sessionchat.TimelineFrame
-import dev.opencode.mobile.ui.sessionchat.ToolChipKind
-import dev.opencode.mobile.ui.sessionchat.displayLabel
+import dev.opencode.mobile.ui.sessionchat.displayLabelRes
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.yield
+import java.util.Locale
 
 private val LocalHideLiveRetryFailures = staticCompositionLocalOf { false }
 private val LocalRetryCountdownBlockId = staticCompositionLocalOf<String?> { null }
@@ -202,8 +196,10 @@ internal data class SessionChatTimelineViewProps(
     val errorMessage: String?,
     val sessionBranchPill: SessionBranchPillUiState? = null,
     val syncingIndicatorLabel: UiText? = null,
-    val workingIndicatorLabel: String? = null,
+    val workingIndicatorLabel: UiText? = null,
     val workingIndicatorFading: Boolean = false,
+    /** A thought streams at the end of the turn: the turn pill reads Thinking and opens it (#1118). */
+    val isThinking: Boolean = false,
     val sessionTodosVisible: Boolean = false,
     val sessionTodoCompletedCount: Int = 0,
     val sessionTodoTotalCount: Int = 0,
@@ -238,16 +234,9 @@ internal data class SessionChatTimelineViewProps(
     val onMessageActionsTap: (SessionChatMessageActionsTarget) -> Unit,
     val onToolDetailTap: (SessionChatToolDetailTarget) -> Unit = {},
     val onToolGroupTap: (SessionChatToolGroupTarget) -> Unit = {},
-    val onSkillsTap: (SessionChatSkillsTarget) -> Unit = {},
     val onChildSessionTap: (sessionId: String, sessionTitle: String) -> Unit = { _, _ -> },
     val onChangesReviewTap: (assistantMessageId: String, initialFilePath: String?) -> Unit = { _, _ -> },
     val supportsSessionMessageDiff: Boolean = true,
-    /**
-     * Chip-timeline paragraphs expanded past `+N more` (expansion id to chip
-     * count at tap time); owned by the Session Chat screen model.
-     */
-    val expandedStepParagraphs: Map<String, Int> = emptyMap(),
-    val onExpandStepParagraph: (expansionId: String, chipCount: Int) -> Unit = { _, _ -> },
     /** Step rails unfolded past `N earlier steps` (#779); owned by the Session Chat screen model. */
     val unfoldedStepRails: Set<String> = emptySet(),
     val onToggleStepRailFold: (railId: String) -> Unit = {},
@@ -315,6 +304,7 @@ private fun SessionChatTimelineActivityOnlySlot(
             keyboardVisible = props.keyboardVisible,
             awayFromEnd = false,
             text = ResourcesUiTextLookup(LocalResources.current),
+            thinking = props.isThinking,
         )
     val fold = rememberSessionChatPillRowFold(turnStatus, slot, trailing = emptyList(), availablePx = rowWidthPx)
     Box(
@@ -422,6 +412,7 @@ private fun SessionChatTimelineStateContent(
                 syncingIndicatorLabel = props.syncingIndicatorLabel?.resolve(),
                 workingIndicatorLabel = props.workingIndicatorLabel,
                 workingIndicatorFading = props.workingIndicatorFading,
+                isThinking = props.isThinking,
                 sessionTodosVisible = props.sessionTodosVisible,
                 sessionTodoCompletedCount = props.sessionTodoCompletedCount,
                 sessionTodoTotalCount = props.sessionTodoTotalCount,
@@ -444,12 +435,9 @@ private fun SessionChatTimelineStateContent(
                 onMessageActionsTap = props.onMessageActionsTap,
                 onToolDetailTap = props.onToolDetailTap,
                 onToolGroupTap = props.onToolGroupTap,
-                onSkillsTap = props.onSkillsTap,
                 onChildSessionTap = props.onChildSessionTap,
                 onChangesReviewTap = props.onChangesReviewTap,
                 supportsSessionMessageDiff = props.supportsSessionMessageDiff,
-                expandedStepParagraphs = props.expandedStepParagraphs,
-                onExpandStepParagraph = props.onExpandStepParagraph,
                 unfoldedStepRails = props.unfoldedStepRails,
                 onToggleStepRailFold = props.onToggleStepRailFold,
                 activityCardChildren = props.activityCardChildren,
@@ -483,8 +471,9 @@ private fun SessionChatTimelineReadyView(
     isLoadingOlder: Boolean,
     sessionBranchPill: SessionBranchPillUiState?,
     syncingIndicatorLabel: String?,
-    workingIndicatorLabel: String?,
+    workingIndicatorLabel: UiText?,
     workingIndicatorFading: Boolean,
+    isThinking: Boolean,
     sessionTodosVisible: Boolean,
     sessionTodoCompletedCount: Int,
     sessionTodoTotalCount: Int,
@@ -507,12 +496,9 @@ private fun SessionChatTimelineReadyView(
     onMessageActionsTap: (SessionChatMessageActionsTarget) -> Unit,
     onToolDetailTap: (SessionChatToolDetailTarget) -> Unit,
     onToolGroupTap: (SessionChatToolGroupTarget) -> Unit,
-    onSkillsTap: (SessionChatSkillsTarget) -> Unit,
     onChildSessionTap: (sessionId: String, sessionTitle: String) -> Unit,
     onChangesReviewTap: (assistantMessageId: String, initialFilePath: String?) -> Unit,
     supportsSessionMessageDiff: Boolean,
-    expandedStepParagraphs: Map<String, Int>,
-    onExpandStepParagraph: (expansionId: String, chipCount: Int) -> Unit,
     unfoldedStepRails: Set<String>,
     onToggleStepRailFold: (railId: String) -> Unit,
     activityCardChildren: Map<String, SessionChatChildActivity>,
@@ -556,6 +542,7 @@ private fun SessionChatTimelineReadyView(
                 keyboardVisible = keyboardVisible,
                 awayFromEnd = false,
                 text = pillText,
+                thinking = isThinking,
             )?.reservesRow == true
     val hasActivityRow = activitySlot.primary != null || turnStatusHoldsRow
     var reservesActivityRow by remember { mutableStateOf(hasActivityRow) }
@@ -613,12 +600,20 @@ private fun SessionChatTimelineReadyView(
         remember(committedMessages, committedFrame) {
             committedMessages.map { committedFrame?.listKey(it.id) ?: it.id }
         }
+    // Optimistic rows of a send from this device: their arrival scrolls to the end.
+    val localSendIds =
+        remember(committedMessages, committedFrame) {
+            committedMessages
+                .filter { it.role == MessageRole.User && it.isPending }
+                .mapTo(mutableSetOf()) { committedFrame?.listKey(it.id) ?: it.id }
+        }
     val timeline =
         rememberMessageListTimeline(
             messageCount = committedMessages.size,
             layoutAffectingRevision = layoutAffectingRevision,
             structureAffectingRevision = structureAffectingRevision,
             growBottomRevision = growBottomRevision,
+            localSendIds = localSendIds,
             autoFollowEnabled = true,
             messageIdsChronological = messageIds,
             listState = listState,
@@ -740,21 +735,21 @@ private fun SessionChatTimelineReadyView(
                         onMessageActionsTap = onMessageActionsTap,
                         onToolDetailTap = onToolDetailTap,
                         onToolGroupTap = onToolGroupTap,
-                        onSkillsTap = onSkillsTap,
                         onChildSessionTap = onChildSessionTap,
                         onChangesReviewTap = onChangesReviewTap,
                         supportsSessionMessageDiff = supportsSessionMessageDiff,
-                        expandedStepParagraphs = expandedStepParagraphs,
-                        onExpandStepParagraph = onExpandStepParagraph,
                         unfoldedStepRails = unfoldedStepRails,
                         onToggleStepRailFold = onToggleStepRailFold,
                         activityCardChildren = activityCardChildren,
                         activityCardFooters = activityCardFooters,
                         debouncedStepIds = debouncedStepIds,
                         onOpenActivityCard = onOpenActivityCard,
-                        // Streaming height growth is GrowBottom + unanimated layout; do not
-                        // animateContentSize on production Session Chat (gallery may still demo it).
-                        animateSizeChanges = false,
+                        // While following the end, the newest row's height glides as text
+                        // streams in, so each batch slides the thread up instead of jumping it.
+                        // Off the end nothing animates: the reader's place must not move.
+                        animateSizeChanges =
+                            timeline.isPinnedToEnd &&
+                                message.id == committedMessages.lastOrNull()?.id,
                         onContentSizeAnimationFinished = onContentSizeSettled,
                         modifier =
                             Modifier
@@ -840,6 +835,7 @@ private fun SessionChatTimelineReadyView(
                 keyboardVisible = keyboardVisible,
                 awayFromEnd = awayFromEnd,
                 text = pillText,
+                thinking = isThinking,
             )
         // Kept while Syncing animates out, so it does not flash the default text on exit.
         val syncingText = rememberLastNonNull(displayedSyncingLabel, stringResource(R.string.timeline_syncing))
@@ -973,12 +969,9 @@ private fun SessionChatMessageRow(
     onMessageActionsTap: (SessionChatMessageActionsTarget) -> Unit,
     onToolDetailTap: (SessionChatToolDetailTarget) -> Unit,
     onToolGroupTap: (SessionChatToolGroupTarget) -> Unit,
-    onSkillsTap: (SessionChatSkillsTarget) -> Unit,
     onChildSessionTap: (sessionId: String, sessionTitle: String) -> Unit,
     onChangesReviewTap: (assistantMessageId: String, initialFilePath: String?) -> Unit,
     supportsSessionMessageDiff: Boolean,
-    expandedStepParagraphs: Map<String, Int>,
-    onExpandStepParagraph: (expansionId: String, chipCount: Int) -> Unit,
     unfoldedStepRails: Set<String>,
     onToggleStepRailFold: (railId: String) -> Unit,
     activityCardChildren: Map<String, SessionChatChildActivity>,
@@ -996,12 +989,9 @@ private fun SessionChatMessageRow(
             onMessageActionsTap = onMessageActionsTap,
             onToolDetailTap = onToolDetailTap,
             onToolGroupTap = onToolGroupTap,
-            onSkillsTap = onSkillsTap,
             onChildSessionTap = onChildSessionTap,
             onChangesReviewTap = onChangesReviewTap,
             supportsSessionMessageDiff = supportsSessionMessageDiff,
-            expandedStepParagraphs = expandedStepParagraphs,
-            onExpandStepParagraph = onExpandStepParagraph,
             unfoldedStepRails = unfoldedStepRails,
             onToggleStepRailFold = onToggleStepRailFold,
             activityCardChildren = activityCardChildren,
@@ -1021,12 +1011,9 @@ private fun SessionChatMessageRowContent(
     onMessageActionsTap: (SessionChatMessageActionsTarget) -> Unit,
     onToolDetailTap: (SessionChatToolDetailTarget) -> Unit,
     onToolGroupTap: (SessionChatToolGroupTarget) -> Unit,
-    onSkillsTap: (SessionChatSkillsTarget) -> Unit,
     onChildSessionTap: (sessionId: String, sessionTitle: String) -> Unit,
     onChangesReviewTap: (assistantMessageId: String, initialFilePath: String?) -> Unit,
     supportsSessionMessageDiff: Boolean,
-    expandedStepParagraphs: Map<String, Int>,
-    onExpandStepParagraph: (expansionId: String, chipCount: Int) -> Unit,
     unfoldedStepRails: Set<String>,
     onToggleStepRailFold: (railId: String) -> Unit,
     activityCardChildren: Map<String, SessionChatChildActivity>,
@@ -1081,6 +1068,7 @@ private fun SessionChatMessageRowContent(
                         message.goalKickoffId?.let {
                             OpenCodeOutgoingMessageLabel(stringResource(R.string.session_chat_goal_bubble_label), SessionChatGoalIcon)
                         },
+                    links = sessionChatLinkCards(message.renderedMarkdown, enabled = SessionChatDisplayPreferences.linkCards),
                 )
 
             MessageRole.Assistant ->
@@ -1094,12 +1082,9 @@ private fun SessionChatMessageRowContent(
                     },
                     onToolDetailTap = onToolDetailTap,
                     onToolGroupTap = onToolGroupTap,
-                    onSkillsTap = onSkillsTap,
                     onChildSessionTap = onChildSessionTap,
                     onChangesReviewTap = onChangesReviewTap,
                     supportsSessionMessageDiff = supportsSessionMessageDiff,
-                    expandedStepParagraphs = expandedStepParagraphs,
-                    onExpandStepParagraph = onExpandStepParagraph,
                     unfoldedStepRails = unfoldedStepRails,
                     onToggleStepRailFold = onToggleStepRailFold,
                     activityCardChildren = activityCardChildren,
@@ -1120,7 +1105,7 @@ private fun SessionChatMessageRowContent(
 
             MessageRole.Command, MessageRole.Tool, MessageRole.Unknown ->
                 FallbackMessageBubble(
-                    roleLabel = message.role.displayLabel(),
+                    roleLabel = stringResource(message.role.displayLabelRes()),
                     text = message.text,
                 )
         }
@@ -1160,13 +1145,16 @@ internal fun SessionChatMessageItem.fullMessageTarget(): SessionChatMessageActio
         isFullMessage = true,
     )
 
-private fun SessionChatMessageItem.outgoingContent(
+internal fun SessionChatMessageItem.outgoingContent(
     onShowFullMessage: ((SessionChatMessageActionsTarget) -> Unit)?,
 ): List<OpenCodeOutgoingMessageContent> {
     val textBlockCount = blocks.count { it is SessionChatTimelineBlock.Text }
-    // A gallery of sent images sits above the text it came with.
-    val (galleries, rest) = blocks.partition { it is SessionChatTimelineBlock.ImageGallery }
-    val ordered = galleries + rest
+    // Sent attachments and image galleries sit above the text they came with, as on iOS.
+    val (media, rest) =
+        blocks.partition {
+            it is SessionChatTimelineBlock.ImageGallery || it is SessionChatTimelineBlock.Attachment
+        }
+    val ordered = media + rest
     return ordered.mapNotNull { block ->
         when (block) {
             is SessionChatTimelineBlock.Text ->
@@ -1198,7 +1186,6 @@ private fun SessionChatMessageItem.outgoingContent(
             is SessionChatTimelineBlock.ToolCard, is SessionChatTimelineBlock.ToolGroup,
             is SessionChatTimelineBlock.ChildSessionRow,
             is SessionChatTimelineBlock.Reasoning,
-            is SessionChatTimelineBlock.StepParagraph,
             is SessionChatTimelineBlock.StepRail,
             is SessionChatTimelineBlock.ActivityCard,
             is SessionChatTimelineBlock.StopNote,
@@ -1216,12 +1203,9 @@ private fun AssistantMessageContent(
     onOpenMessageActions: (OpenCodeMessageTapTarget) -> Unit,
     onToolDetailTap: (SessionChatToolDetailTarget) -> Unit,
     onToolGroupTap: (SessionChatToolGroupTarget) -> Unit,
-    onSkillsTap: (SessionChatSkillsTarget) -> Unit,
     onChildSessionTap: (sessionId: String, sessionTitle: String) -> Unit,
     onChangesReviewTap: (assistantMessageId: String, initialFilePath: String?) -> Unit,
     supportsSessionMessageDiff: Boolean,
-    expandedStepParagraphs: Map<String, Int>,
-    onExpandStepParagraph: (expansionId: String, chipCount: Int) -> Unit,
     unfoldedStepRails: Set<String>,
     onToggleStepRailFold: (railId: String) -> Unit,
     activityCardChildren: Map<String, SessionChatChildActivity>,
@@ -1232,10 +1216,7 @@ private fun AssistantMessageContent(
     // Rows never render empty — unpaintable blocks are filtered and an empty
     // result falls back to the live placeholder.
     val blocks = SessionChatTimelineBlocks.paintedBlocks(message)
-    val streamingStepParagraphBlockId =
-        SessionChatTimelineBlocks.streamingStepParagraphBlockId(blocks, message.isStreaming)
-    // A sole narration carrier (text block or step paragraph with text) takes
-    // the message-scoped markdown, as before the chip timeline.
+    // A sole text block takes the message-scoped markdown.
     val textBlockCount = blocks.count { it.markdownText != null }
 
     val toolTaps =
@@ -1246,6 +1227,7 @@ private fun AssistantMessageContent(
             onChangesReviewTap = onChangesReviewTap,
             onToolDetailTap = onToolDetailTap,
             toolDetails = LocalSessionChatToolDetailResolver.current,
+            text = rememberUiTextLookup(),
         )
 
     fun toolCardAction(block: SessionChatTimelineBlock.ToolCard): (() -> Unit)? = toolTaps.toolCardAction(block)
@@ -1257,10 +1239,7 @@ private fun AssistantMessageContent(
         horizontalAlignment = Alignment.Start,
     ) {
         blocks.forEach { block ->
-            // A step paragraph's block id grows with every tool; key on its
-            // stable expansion id so a new chip updates the row in place.
-            val rowKey = if (block is SessionChatTimelineBlock.StepParagraph) block.expansionID else block.blockID
-            key(rowKey) {
+            key(block.blockID) {
                 when (block) {
                     is SessionChatTimelineBlock.Text -> {
                         val renderedMarkdown =
@@ -1329,22 +1308,21 @@ private fun AssistantMessageContent(
                                     }
                                 },
                         )
-                    is SessionChatTimelineBlock.Reasoning ->
+                    is SessionChatTimelineBlock.Reasoning -> {
+                        val durationLabel = SessionChatTimelineBlocks.thoughtDurationLabel(block.durationMs, rememberUiTextLookup())
                         OpenCodeReasoningRow(
                             state = OpenCodeChatActivityState.Expanded,
-                            durationLabel = SessionChatTimelineBlocks.thoughtDurationLabel(block.durationMs),
+                            durationLabel = durationLabel,
                             onClick =
                                 block.text.takeIf { it.isNotBlank() }?.let { body ->
                                     {
                                         onToolDetailTap(
-                                            thoughtDetailTarget(
-                                                body,
-                                                SessionChatTimelineBlocks.thoughtDurationLabel(block.durationMs),
-                                            ),
+                                            thoughtDetailTarget(body, durationLabel),
                                         )
                                     }
                                 },
                         )
+                    }
                     is SessionChatTimelineBlock.StopNote ->
                         OpenCodeMessageNote(
                             variant =
@@ -1363,35 +1341,6 @@ private fun AssistantMessageContent(
                             )
                         }
                     }
-                    is SessionChatTimelineBlock.StepParagraph ->
-                        StepParagraphBlock(
-                            block = block,
-                            renderedMarkdown =
-                                block.renderedMarkdown
-                                    ?: message.renderedMarkdown.takeIf { textBlockCount == 1 && block.text != null },
-                            isStreaming = block.blockID == streamingStepParagraphBlockId,
-                            onOpenMessageActions = onOpenMessageActions,
-                            chipAction = { chip ->
-                                if (chip.kind == ToolChipKind.Skill) {
-                                    { onSkillsTap(SessionChatSkillsTarget(SessionChatTimelineBlocks.skillUses(blocks))) }
-                                } else {
-                                    toolCardAction(chip.card)
-                                }
-                            },
-                            exploreAction = { summary ->
-                                onToolGroupTap(
-                                    SessionChatToolGroupTarget(
-                                        blockID = summary.blockID,
-                                        title = summary.title,
-                                        subtitle = summary.subtitle,
-                                        members = summary.members,
-                                        messageId = message.id,
-                                    ),
-                                )
-                            },
-                            expandedThrough = expandedStepParagraphs[block.expansionID],
-                            onExpand = { onExpandStepParagraph(block.expansionID, block.chips.size) },
-                        )
                     is SessionChatTimelineBlock.StepRail ->
                         StepRailBlock(
                             block = block,
@@ -1496,6 +1445,7 @@ private class ToolTapTargets(
     val onChangesReviewTap: (assistantMessageId: String, initialFilePath: String?) -> Unit,
     val onToolDetailTap: (SessionChatToolDetailTarget) -> Unit,
     val toolDetails: SessionChatToolDetailResolver,
+    val text: UiTextLookup,
 ) {
     fun toolCardAction(block: SessionChatTimelineBlock.ToolCard): (() -> Unit)? =
         when {
@@ -1522,14 +1472,14 @@ private class ToolTapTargets(
         return when {
             card != null -> toolCardAction(card)
             stepOpensDetail(step, supportsSessionMessageDiff) -> {
-                { sessionChatStepDetail(step, supportsSessionMessageDiff, toolDetails)?.let(onToolDetailTap) }
+                { sessionChatStepDetail(step, supportsSessionMessageDiff, toolDetails, text)?.let(onToolDetailTap) }
             }
             else -> null
         }
     }
 }
 
-private fun thoughtDetailTarget(
+internal fun thoughtDetailTarget(
     text: String,
     durationLabel: String?,
 ): SessionChatToolDetailTarget {
@@ -1541,11 +1491,14 @@ private fun thoughtDetailTarget(
     )
 }
 
-private fun stepThoughtDuration(step: SessionChatStep): String? {
+private fun stepThoughtDuration(
+    step: SessionChatStep,
+    text: UiTextLookup,
+): String? {
     val start = step.startedAtMs
     val end = step.endedAtMs
     if (start == null || end == null || end < start) return null
-    return SessionChatTimelineBlocks.thoughtDurationLabel(end - start)
+    return SessionChatTimelineBlocks.thoughtDurationLabel(end - start, text)
 }
 
 /** A child session card's title is its agent name, which is server content. */
@@ -1561,13 +1514,14 @@ internal fun sessionChatStepDetail(
     step: SessionChatStep,
     supportsSessionMessageDiff: Boolean,
     toolDetails: SessionChatToolDetailResolver,
+    text: UiTextLookup,
 ): SessionChatToolDetailTarget? {
     if (!stepOpensDetail(step, supportsSessionMessageDiff)) return null
     val card = step.card
     val thoughtText = step.thoughtText
     return when {
         card != null -> toolDetails.detail(card)
-        thoughtText != null -> thoughtDetailTarget(thoughtText, stepThoughtDuration(step))
+        thoughtText != null -> thoughtDetailTarget(thoughtText, stepThoughtDuration(step, text))
         else -> null
     }
 }
@@ -1699,6 +1653,7 @@ private fun ActivityCardSheet(props: SessionChatTimelineViewProps) {
     val visible = resolved != null
     val content = resolved ?: lastContent.value
     val toolDetails = LocalSessionChatToolDetailResolver.current
+    val text = rememberUiTextLookup()
     val taps =
         content?.let {
             ToolTapTargets(
@@ -1708,6 +1663,7 @@ private fun ActivityCardSheet(props: SessionChatTimelineViewProps) {
                 onChangesReviewTap = props.onChangesReviewTap,
                 onToolDetailTap = props.onToolDetailTap,
                 toolDetails = toolDetails,
+                text = text,
             )
         }
     val stepsById = content?.let { sheet -> (sheet.steps + sheet.agents.map { it.step }).associateBy { it.id } }.orEmpty()
@@ -1730,8 +1686,8 @@ private fun ActivityCardSheet(props: SessionChatTimelineViewProps) {
     val detailStep = detailStepId?.let(stepsById::get)?.takeIf(::opensDetail)
     // Built from the tool part only for the open step, again when the timeline changes.
     val detailTarget =
-        remember(detailStep, props.messages, toolDetails) {
-            detailStep?.let { sessionChatStepDetail(it, props.supportsSessionMessageDiff, toolDetails) }
+        remember(detailStep, props.messages, toolDetails, text) {
+            detailStep?.let { sessionChatStepDetail(it, props.supportsSessionMessageDiff, toolDetails, text) }
         }
     val detail = detailTarget?.let { target -> detailStepId?.let { OpenCodeActivitySheetDetail(stepId = it, title = target.title.resolve()) } }
     OpenCodeActivitySheet(
@@ -1832,130 +1788,6 @@ private fun FailureLineBlock(
     )
 }
 
-private val StepParagraphTextPaddingHorizontal = 4.dp
-
-/**
- * Chip timeline paragraph: narration (or the muted placeholder), a wrapping
- * chip row led by the explore summary and collapsed by
- * [StepParagraphChips.visibility] with one trailing `+N more`, then one error
- * caption per failed chip.
- */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun StepParagraphBlock(
-    block: SessionChatTimelineBlock.StepParagraph,
-    renderedMarkdown: MarkdownDocument?,
-    isStreaming: Boolean,
-    onOpenMessageActions: (OpenCodeMessageTapTarget) -> Unit,
-    chipAction: (SessionChatTimelineBlock.ToolChip) -> (() -> Unit)?,
-    exploreAction: (SessionChatTimelineBlock.ExploreSummary) -> Unit,
-    expandedThrough: Int?,
-    onExpand: () -> Unit,
-) {
-    val (visible, hiddenCount) = StepParagraphChips.visibility(block.chips, expandedThrough)
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        if (block.text != null) {
-            AssistantMessageBubble(
-                text = block.text,
-                renderedMarkdown = renderedMarkdown,
-                isStreaming = isStreaming,
-                onTextTap = onOpenMessageActions,
-                presentation = OpenCodeAssistantMessagePresentation.Plain,
-            )
-        } else {
-            Text(
-                text = stringResource(R.string.timeline_step_no_commentary),
-                style = MaterialTheme.typography.bodyMedium.copy(fontStyle = FontStyle.Italic),
-                color = openCodeColor("text-weak"),
-                modifier = Modifier.padding(horizontal = StepParagraphTextPaddingHorizontal),
-            )
-        }
-        if (block.chips.isNotEmpty() || block.exploreSummary != null) {
-            FlowRow(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = StepParagraphTextPaddingHorizontal),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                block.exploreSummary?.let { summary ->
-                    key("explore") {
-                        OpenCodeToolChip(
-                            variant = OpenCodeToolChipVariant.Explore(summary.label.resolve()),
-                            status = summary.status.toToolChipStatus(),
-                            onClick = { exploreAction(summary) },
-                        )
-                    }
-                }
-                visible.forEach { chip ->
-                    key(chip.id) {
-                        val elapsed = rememberElapsedLabel(chip.runningSinceEpochMs)
-                        OpenCodeToolChip(
-                            variant = chip.toToolChipVariant(),
-                            status = chip.status.toToolChipStatus(interrupted = chip.card.isInterrupted),
-                            trailingText =
-                                listOfNotNull(chip.displayTrailingText, elapsed)
-                                    .takeIf { it.isNotEmpty() }
-                                    ?.joinToString(" \u00b7 "),
-                            onClick = chipAction(chip),
-                        )
-                    }
-                }
-                if (hiddenCount > 0) {
-                    OpenCodeToolChip(
-                        variant = OpenCodeToolChipVariant.More(hiddenCount),
-                        onClick = onExpand,
-                    )
-                }
-            }
-        }
-        block.errorLines.forEach { line ->
-            Text(
-                text = line.resolve(),
-                style = MaterialTheme.typography.bodySmall,
-                color = openCodeColor("error"),
-                modifier = Modifier.padding(horizontal = StepParagraphTextPaddingHorizontal),
-            )
-        }
-        block.noteLines.forEach { line ->
-            Text(
-                text = line.resolve(),
-                style = MaterialTheme.typography.bodySmall,
-                color = openCodeColor("text-weak"),
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(horizontal = StepParagraphTextPaddingHorizontal),
-            )
-        }
-    }
-}
-
-@Composable
-private fun SessionChatTimelineBlock.ToolChip.toToolChipVariant(): OpenCodeToolChipVariant {
-    val label = label.resolve()
-    return when (kind) {
-        ToolChipKind.File -> OpenCodeToolChipVariant.File(label = label, additions = additions, deletions = deletions)
-        ToolChipKind.Command -> OpenCodeToolChipVariant.Command(label = label)
-        ToolChipKind.Agent -> OpenCodeToolChipVariant.Agent(name = label, brief = brief)
-        ToolChipKind.Skill -> OpenCodeToolChipVariant.Skill(name = label)
-    }
-}
-
-private fun ToolStatus.toToolChipStatus(interrupted: Boolean = false): OpenCodeToolChipStatus =
-    when {
-        this == ToolStatus.Error && interrupted -> OpenCodeToolChipStatus.Interrupted
-        else -> toToolChipStatusBase()
-    }
-
-private fun ToolStatus.toToolChipStatusBase(): OpenCodeToolChipStatus =
-    when (this) {
-        ToolStatus.Pending -> OpenCodeToolChipStatus.Pending
-        ToolStatus.Running -> OpenCodeToolChipStatus.Running
-        ToolStatus.Completed -> OpenCodeToolChipStatus.Completed
-        ToolStatus.Error -> OpenCodeToolChipStatus.Error
-    }
-
 @Composable
 private fun AssistantMessageBubble(
     text: String,
@@ -2003,6 +1835,12 @@ private fun AssistantMessageBubble(
         modifier = modifier,
         presentation = presentation,
         onTextTap = onTextTap,
+        links =
+            sessionChatLinkCards(
+                document = renderedMarkdown.takeIf { paintMarkdown },
+                enabled = SessionChatDisplayPreferences.linkCards,
+                isStreaming = isStreaming,
+            ),
     )
 }
 

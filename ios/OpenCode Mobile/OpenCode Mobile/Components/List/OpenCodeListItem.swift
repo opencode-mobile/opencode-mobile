@@ -31,6 +31,9 @@ private func listItemCompactPathFont(_ scale: CGFloat) -> Font { Font.system(siz
 private let listItemCompactPathSpacing: CGFloat = 5
 /// Same size as the path beside it, one weight up.
 private func listItemCompactStatusFont(_ scale: CGFloat) -> Font { Font.system(size: 13.5 * scale, weight: .semibold) }
+/// The `captionMark` glyph and its gap before the caption.
+private let listItemCaptionMarkSize: CGFloat = 14
+private let listItemCaptionMarkSpacing: CGFloat = 4
 private let listItemPulseDuration: Double = 1.2
 private let listItemPulseMinOpacity: Double = 0.3
 private let listItemPressedScale: CGFloat = 0.965
@@ -120,9 +123,19 @@ struct OpenCodeListItemStatus: Equatable {
     let tone: OpenCodeListItemStatusTone
 }
 
+/// A small muted glyph just before a row's caption (its time), such as the mark of a session
+/// removed from Recents. Decorative to the eye: VoiceOver reads `accessibilityLabel` with the
+/// caption, and the glyph takes no focus of its own. The caption and the mark are never cut;
+/// the title gives way.
+struct OpenCodeListItemCaptionMark: Equatable {
+    let icon: OpenCodeIcon
+    let accessibilityLabel: OpenCodeText
+}
+
 /// How a standard row's title and subtitle use the width they have.
 enum OpenCodeListItemTextFlow {
-    /// One line each, ending in an ellipsis.
+    /// One line each, ending in an ellipsis. `.card` rows name a setting or destination, so
+    /// their title and plain subtitle wrap instead, keeping longer translations whole.
     case singleLine
     /// Every word shows, for rows whose text is the choice being made. The start decorator stays
     /// beside the first line. Put these rows in a container that scrolls.
@@ -141,6 +154,13 @@ enum OpenCodeListItemTextFlow {
         case .wrapped: .top
         }
     }
+}
+
+/// Its own tap target on the start decorator, such as editing a server's icon from its badge.
+/// The rest of the row keeps `action`. VoiceOver offers it as a named action on the row.
+struct OpenCodeListItemDecoratorAction {
+    let accessibilityLabel: OpenCodeText
+    let action: () -> Void
 }
 
 /// Built-in trailing control. Custom trailing views stay available for anything else.
@@ -166,6 +186,8 @@ struct OpenCodeListItem<Trailing: View>: View {
     let path: OpenCodeListItemPath?
     let status: OpenCodeListItemStatus?
     let caption: OpenCodeText?
+    /// Small muted glyph just before `caption`, such as a session removed from Recents.
+    let captionMark: OpenCodeListItemCaptionMark?
     /// Small tag after the title, such as "git". The title truncates first; the tag stays.
     let titleTag: OpenCodeText?
     /// Accent "New" badge after the title, for a feature the person has not opened yet.
@@ -176,6 +198,7 @@ struct OpenCodeListItem<Trailing: View>: View {
     /// Standard rows only; compact rows keep their two fixed lines.
     let textFlow: OpenCodeListItemTextFlow
     let startDecorator: StartDecorator
+    let startDecoratorAction: OpenCodeListItemDecoratorAction?
     let accessory: OpenCodeListItemAccessory?
     let action: (() -> Void)?
     let onLongPress: (() -> Void)?
@@ -200,6 +223,7 @@ struct OpenCodeListItem<Trailing: View>: View {
         path: OpenCodeListItemPath? = nil,
         status: OpenCodeListItemStatus? = nil,
         caption: OpenCodeText? = nil,
+        captionMark: OpenCodeListItemCaptionMark? = nil,
         titleTag: OpenCodeText? = nil,
         isNew: Bool = false,
         selected: Bool = false,
@@ -207,6 +231,7 @@ struct OpenCodeListItem<Trailing: View>: View {
         style: OpenCodeListItemStyle = .plain,
         textFlow: OpenCodeListItemTextFlow = .singleLine,
         startDecorator: StartDecorator = .none,
+        startDecoratorAction: OpenCodeListItemDecoratorAction? = nil,
         accessory: OpenCodeListItemAccessory? = nil,
         action: (() -> Void)? = nil,
         onLongPress: (() -> Void)? = nil,
@@ -224,6 +249,7 @@ struct OpenCodeListItem<Trailing: View>: View {
         self.path = path
         self.status = status
         self.caption = caption
+        self.captionMark = captionMark
         self.titleTag = titleTag?.isEmpty == true ? nil : titleTag
         self.isNew = isNew
         self.selected = selected
@@ -231,6 +257,7 @@ struct OpenCodeListItem<Trailing: View>: View {
         self.style = style
         self.textFlow = textFlow
         self.startDecorator = startDecorator
+        self.startDecoratorAction = startDecoratorAction
         self.accessory = accessory
         self.action = action
         self.onLongPress = onLongPress
@@ -269,11 +296,34 @@ struct OpenCodeListItem<Trailing: View>: View {
         }
     }
 
+    @ViewBuilder
     private var row: some View {
-        rowBody
+        let base = rowBody
             .openCodeKeyboardFocusable(focusRing, enabled: enabled && keyboardActivate != nil, activate: keyboardActivate)
             // Right-click opens what a long-press opens.
             .openCodeSecondaryClick(enabled ? onLongPress : nil)
+        if let startDecoratorAction, enabled {
+            base.accessibilityAction(named: Text(openCode: startDecoratorAction.accessibilityLabel)) {
+                startDecoratorAction.action()
+            }
+        } else {
+            base
+        }
+    }
+
+    /// The start decorator, as its own button when `startDecoratorAction` is set.
+    @ViewBuilder
+    private var startDecoratorSlot: some View {
+        if let startDecoratorAction, enabled {
+            Button(action: startDecoratorAction.action) {
+                startDecoratorContent
+                    .contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(openCode: startDecoratorAction.accessibilityLabel)
+        } else {
+            startDecoratorContent
+        }
     }
 
     /// Return / Space: the row action; a toggle row flips its switch; a row with
@@ -398,7 +448,12 @@ struct OpenCodeListItem<Trailing: View>: View {
     }
 
     private var hasMeta: Bool {
-        status != nil || (caption?.isEmpty == false)
+        status != nil || hasCaptionContent
+    }
+
+    /// A caption or a caption mark to draw.
+    private var hasCaptionContent: Bool {
+        caption?.isEmpty == false || captionMark != nil
     }
 
     private var content: some View {
@@ -431,7 +486,7 @@ struct OpenCodeListItem<Trailing: View>: View {
 
     private var compactContent: some View {
         HStack(alignment: .center, spacing: 12) {
-            startDecoratorContent
+            startDecoratorSlot
 
             VStack(alignment: .leading, spacing: listItemCompactLineSpacing * textScale) {
                 HStack(spacing: 8) {
@@ -440,12 +495,13 @@ struct OpenCodeListItem<Trailing: View>: View {
                         .foregroundStyle(enabled ? OpenCodeColors.textStrong : OpenCodeColors.textWeaker)
                         .lineLimit(1)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    if let caption, !caption.isEmpty {
-                        Text(openCode: caption)
-                            .font(OpenCodeTypography.Style.caption.font(scale: textScale).monospacedDigit())
-                            .foregroundStyle(enabled ? OpenCodeColors.textWeak : OpenCodeColors.textWeaker)
-                            .lineLimit(1)
-                            .fixedSize()
+                    // The mark sits right before the time; the title gives way, never the two.
+                    if hasCaptionContent {
+                        captionWithMark(
+                            font: OpenCodeTypography.Style.caption.font(scale: textScale).monospacedDigit(),
+                            color: enabled ? OpenCodeColors.textWeak : OpenCodeColors.textWeaker
+                        )
+                        .fixedSize()
                     }
                 }
 
@@ -482,17 +538,28 @@ struct OpenCodeListItem<Trailing: View>: View {
         }
     }
 
+    private var textLineLimit: Int? {
+        style == .card ? nil : textFlow.lineLimit
+    }
+
+    /// Wrapped rows align to the top for the start decorator; next to a switch a single line of
+    /// text centers on it instead.
+    private var standardRowAlignment: VerticalAlignment {
+        if case .toggle = accessory { return .center }
+        return textFlow.rowAlignment
+    }
+
     private var standardContent: some View {
-        HStack(alignment: textFlow.rowAlignment, spacing: 12) {
-            startDecoratorContent
+        HStack(alignment: standardRowAlignment, spacing: 12) {
+            startDecoratorSlot
 
             VStack(alignment: .leading, spacing: listItemTitleSubtitleSpacing * textScale) {
                 HStack(spacing: 6) {
                     titleText
                         .font(OpenCodeTypography.Style.body.font(scale: textScale).weight(.semibold))
                         .foregroundStyle(enabled ? OpenCodeColors.textStrong : OpenCodeColors.textWeaker)
-                        .lineLimit(textFlow.lineLimit)
-                        .fixedSize(horizontal: false, vertical: textFlow == .wrapped)
+                        .lineLimit(textLineLimit)
+                        .fixedSize(horizontal: false, vertical: textLineLimit == nil)
                     if let titleTag {
                         OpenCodeTag(titleTag, size: .small)
                     }
@@ -509,8 +576,8 @@ struct OpenCodeListItem<Trailing: View>: View {
                     Text(openCode: subtitle)
                         .font(OpenCodeTypography.Style.caption.font(scale: textScale))
                         .foregroundStyle(enabled ? OpenCodeColors.textBase : OpenCodeColors.textWeaker)
-                        .lineLimit(textFlow.lineLimit)
-                        .fixedSize(horizontal: false, vertical: textFlow == .wrapped)
+                        .lineLimit(textLineLimit)
+                        .fixedSize(horizontal: false, vertical: textLineLimit == nil)
                 }
 
                 if let detailSegments {
@@ -535,13 +602,13 @@ struct OpenCodeListItem<Trailing: View>: View {
 
     private var metaColumn: some View {
         VStack(alignment: .trailing, spacing: listItemMetaSpacing) {
-            if let caption, !caption.isEmpty {
-                Text(openCode: caption)
-                    .font(OpenCodeTypography.Style.caption.font(scale: textScale))
-                    .foregroundStyle(enabled ? OpenCodeColors.textBase : OpenCodeColors.textWeaker)
-                    .lineLimit(1)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
-                    .padding(.trailing, 2)
+            if hasCaptionContent {
+                captionWithMark(
+                    font: OpenCodeTypography.Style.caption.font(scale: textScale),
+                    color: enabled ? OpenCodeColors.textBase : OpenCodeColors.textWeaker
+                )
+                .frame(maxWidth: .infinity, alignment: .trailing)
+                .padding(.trailing, 2)
             }
             if let status {
                 statusPill(status)
@@ -549,6 +616,34 @@ struct OpenCodeListItem<Trailing: View>: View {
             }
         }
         .fixedSize(horizontal: true, vertical: false)
+    }
+
+    /// The caption, after the `captionMark` glyph when there is one. One VoiceOver element:
+    /// the mark's label, then the caption.
+    @ViewBuilder
+    private func captionWithMark(font: Font, color: Color) -> some View {
+        let caption = caption.flatMap { $0.isEmpty ? nil : $0 }
+        if let captionMark {
+            HStack(spacing: listItemCaptionMarkSpacing) {
+                OpenCodeIconImage(icon: captionMark.icon, size: listItemCaptionMarkSize * textScale)
+                    .foregroundStyle(enabled ? OpenCodeColors.textWeak : OpenCodeColors.textWeaker)
+                if let caption {
+                    Text(openCode: caption)
+                        .font(font)
+                        .foregroundStyle(color)
+                        .lineLimit(1)
+                }
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(verbatim: [captionMark.accessibilityLabel.resolved, caption?.resolved]
+                .compactMap { $0 }
+                .joined(separator: ", ")))
+        } else if let caption {
+            Text(openCode: caption)
+                .font(font)
+                .foregroundStyle(color)
+                .lineLimit(1)
+        }
     }
 
     private func statusPill(_ status: OpenCodeListItemStatus) -> some View {
@@ -668,9 +763,9 @@ struct OpenCodeListItem<Trailing: View>: View {
         switch startDecorator {
         case .none:
             EmptyView()
-        case let .letter(character, accent, statusDot, worktree):
+        case let .letter(glyph, accent, statusDot, worktree, editable):
             ZStack {
-                letterBadge(character, accent, size: listItemLetterBadgeSize * textScale, glyphSize: listItemLetterGlyphSize * textScale)
+                letterBadge(glyph, accent, size: listItemLetterBadgeSize * textScale, glyphSize: listItemLetterGlyphSize * textScale)
 
                 if let statusDot, worktree {
                     OpenCodeIconImage(icon: .callSplit, size: 10)
@@ -705,10 +800,15 @@ struct OpenCodeListItem<Trailing: View>: View {
                             .accessibilityLabel(Text("component.worktree"))
                     }
                 }
+                if editable {
+                    BadgeEditMark(ring: OpenCodeColors.backgroundBase)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                        .offset(x: 3, y: 3)
+                }
             }
             .frame(width: listItemLetterBadgeSize * textScale, height: listItemLetterBadgeSize * textScale)
-        case let .compactLetter(character, accent, statusDot, pulsing):
-            letterBadge(character, accent, size: listItemCompactBadgeSize * textScale, glyphSize: listItemCompactGlyphSize * textScale)
+        case let .compactLetter(glyph, accent, statusDot, pulsing):
+            letterBadge(glyph, accent, size: listItemCompactBadgeSize * textScale, glyphSize: listItemCompactGlyphSize * textScale)
                 .overlay(alignment: .topTrailing) {
                     if let statusDot {
                         OpenCodeListItemCompactStatusDot(color: statusForeground(statusDot), pulsing: pulsing)
@@ -720,11 +820,11 @@ struct OpenCodeListItem<Trailing: View>: View {
                 .foregroundStyle(OpenCodeColors.iconStrongBase)
                 .accessibilityHidden(accessibilityLabel == nil)
                 .accessibilityLabel(openCode: accessibilityLabel ?? .empty)
-        case let .iconCircle(icon, accessibilityLabel):
+        case let .iconCircle(icon, accessibilityLabel, tone):
             OpenCodeIconImage(icon: icon, size: listItemIconCircleGlyphSize)
-                .foregroundStyle(OpenCodeColors.textStrong)
+                .foregroundStyle(tone.map(statusForeground) ?? OpenCodeColors.textStrong)
                 .frame(width: listItemLetterBadgeSize, height: listItemLetterBadgeSize)
-                .background(OpenCodeColors.textStrong.opacity(0.10), in: Circle())
+                .background(tone.map(statusBackground) ?? OpenCodeColors.textStrong.opacity(0.10), in: Circle())
                 .accessibilityHidden(accessibilityLabel == nil)
                 .accessibilityLabel(openCode: accessibilityLabel ?? .empty)
         }
@@ -851,20 +951,12 @@ private struct OpenCodeListItemPathLayout: Layout {
     }
 }
 
-/// Round letter badge in the letter accent colours.
-private func letterBadge(_ character: Character, _ accent: LetterAccent, size: CGFloat, glyphSize: CGFloat) -> some View {
-    Text(normalizedBadgeLetter(character))
-        .font(.system(size: glyphSize, weight: .bold, design: .rounded))
-        .foregroundStyle(accent.badgeTint)
+/// Round badge in the accent colours with a letter or an untinted emoji.
+private func letterBadge(_ glyph: BadgeGlyph, _ accent: LetterAccent, size: CGFloat, glyphSize: CGFloat) -> some View {
+    BadgeGlyphText(glyph: glyph, tint: accent.badgeTint, letterSize: glyphSize)
         .frame(width: size, height: size)
         .background(accent.badgeFill, in: Circle())
         .accessibilityHidden(true)
-}
-
-private func normalizedBadgeLetter(_ character: Character) -> String {
-    let upper = String(character).uppercased(with: .current)
-    guard let first = upper.first else { return "?" }
-    return first.isLetter || first.isNumber ? String(first) : "?"
 }
 
 /// Selection/press highlight shape. Plain rows inset the highlight inside the row
@@ -927,7 +1019,7 @@ private struct OpenCodeListItemPressStyle: ButtonStyle {
             subtitle: "http://127.0.0.1:4096/",
             status: OpenCodeListItemStatus(text: "Working · 14m", tone: .interactive),
             caption: "sidebar-v2-concepts",
-            startDecorator: .letter(Character("A"), .violet)
+            startDecorator: .letter("A", .violet)
         )
         OpenCodeListItem(
             title: "contact.html",
@@ -943,28 +1035,28 @@ private struct OpenCodeListItemPressStyle: ButtonStyle {
             subtitle: "~/Projects/opencode-mobile",
             status: OpenCodeListItemStatus(text: "Running", tone: .interactive),
             caption: "now",
-            startDecorator: .letter(Character("t"), .blue)
+            startDecorator: .letter("t", .blue)
         )
         OpenCodeListItem(
             title: "Retrying session",
             subtitle: "~/Projects/opencode-mobile",
             status: OpenCodeListItemStatus(text: "Retrying · 2", tone: .warning),
             caption: "now",
-            startDecorator: .letter(Character("R"), .amber)
+            startDecorator: .letter("R", .amber)
         )
         OpenCodeListItem(
             title: "Idle session",
             subtitle: "~/Projects/playground",
             status: OpenCodeListItemStatus(text: "Idle", tone: .info),
             caption: "14m ago",
-            startDecorator: .letter(Character("P"), .teal)
+            startDecorator: .letter("P", .cyan)
         )
         OpenCodeListItem(
             title: "Cached running session",
             subtitle: "~/Projects/opencode-mobile",
             status: OpenCodeListItemStatus(text: "Running", tone: .stale),
             caption: "14m ago",
-            startDecorator: .letter(Character("C"), .violet)
+            startDecorator: .letter("C", .violet)
         )
         OpenCodeListItem(
             title: "Keep split pane in step with the sidebar",
@@ -975,7 +1067,7 @@ private struct OpenCodeListItemPressStyle: ButtonStyle {
             ],
             status: OpenCodeListItemStatus(text: "Running", tone: .interactive),
             caption: "13m ago",
-            startDecorator: .letter(Character("O"), .red)
+            startDecorator: .letter("O", .red)
         )
         OpenCodeListItem(
             title: "All projects",

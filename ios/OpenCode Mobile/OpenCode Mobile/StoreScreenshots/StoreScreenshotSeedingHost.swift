@@ -70,6 +70,8 @@ enum StoreScreenshotSeeder {
         await wipePriorState()
         ThemeManager.shared.clearAll()
         AppOnboardingPreferences.shared.markCompleted()
+        // Past onboarding reads as an existing install, which would get the Recents promo over Home.
+        HomeDisplayPreferences.shared.finishRecentsPromo()
         // Past onboarding reads as an existing install, which would get the Timeline Style picker.
         SessionChatDisplayPreferences.shared.setTimelineStyle(.activityCard)
         AnalyticsConsentPreferences.shared.setProductAnalyticsConsented(true)
@@ -81,7 +83,7 @@ enum StoreScreenshotSeeder {
             username: ConnectionProfile.defaultUsername,
             password: StoreScreenshotLaunchEnvironment.serverPassword,
             serverProtocol: nil,
-            name: "Fixture server"
+            name: "Studio Mac"
         )
         do {
             try await Container.shared.connectionSessionCoordinator().saveProfile(profile)
@@ -103,6 +105,8 @@ enum StoreScreenshotSeeder {
                 ? [
                     "/Users/example/Projects/opencode-mobile",
                     "/Users/example/Projects/artifact-publisher",
+                    "/Users/example/Projects/web-app",
+                    "/Users/example/Projects/api-server",
                 ]
                 : worktrees
             await store.setAddedWorktrees(serverBaseURL: saved.normalizedBaseURL, worktrees: seeded)
@@ -124,6 +128,7 @@ enum StoreScreenshotSeeder {
         AnalyticsConsentPreferences.shared.clear()
         AppOnboardingPreferences.shared.clear()
         PerformanceOverlayPreferences.shared.clear()
+        DeveloperToolsPreferences.shared.clear()
         SessionChatDisplayPreferences.shared.clear()
         SplitPanePreferences.shared.clear()
         FeatureFlags.shared.clearOverrides()

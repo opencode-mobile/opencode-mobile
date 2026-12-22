@@ -7,8 +7,14 @@ nonisolated enum DeviceNetworkPathStatus: Equatable, Sendable {
 
 protocol DeviceNetworkPath: Sendable {
     var status: DeviceNetworkPathStatus { get }
+    /// Low Data Mode: background work such as transcript prefetch stays off.
+    var isConstrained: Bool { get }
     func updates() -> AsyncStream<DeviceNetworkPathStatus>
     func waitUntilReady() async
+}
+
+extension DeviceNetworkPath {
+    var isConstrained: Bool { false }
 }
 
 struct ReadyDeviceNetworkPath: DeviceNetworkPath {

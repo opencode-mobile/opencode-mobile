@@ -1,0 +1,26 @@
+{
+  "description": "Push crypto vectors generated with the Node calls in opencode packages/core/src/push/crypto.ts. Keys are throwaway test values.",
+  "context": "OpenCode mobile notifications v2",
+  "vectors": [
+    {
+      "name": "turn-finished",
+      "ref": "3f1c2b8e-9d4a-4c6e-8b7f-2a1d0e9c8b7a",
+      "phonePrivateKeyRawBase64": "Hy49TFtqeYgfLj1MW2p5iB8uPUxbanmIHy49TFtqeYg=",
+      "phonePublicKeyX963Base64": "BL18c7iLLptM7aYgIrLai+Exk6W1btwm5994QuJM0LXrBgWtp72oOsaiuA1+MUBA+kf/Frg7rIXO2wFEUbt85xo=",
+      "serverPublicKeyX963Base64": "BBYLBhUVnrvff9SxGU1CsphsayzMrXmVIbizJikrZBmzk6IOEkrSpW7Op0+NroTY2R0PWsSjPyISJtFoHNElUso=",
+      "sharedKeyBase64": "bVQ6w2kBlrv8hmPoQYySU7UAsv09YNKJ8A3qqXCGuQI=",
+      "plaintext": "{\"v\":1,\"type\":\"turn\",\"id\":\"ses_parent\",\"time\":1795644290720,\"sessionID\":\"ses_parent\",\"directory\":\"/Users/example/project\",\"title\":\"Fix the login bug\",\"body\":\"Finished\",\"data\":{\"outcome\":\"succeeded\",\"messageID\":\"msg_9\",\"idleMessageID\":\"msg_10\",\"text\":\"All tests pass.\"}}",
+      "box": "AAECAwQFBgcICQoLP+k2Npa3b+7RJLknowYIuvA9O5RJbhAykAx9rASNH29Y86ZC3+1s9b9WuMKGOCZVbAValHAOK/anTqMx9gMZgb843lE5WcRXc0txgTDGPaPYtOlD0dd552qdZxELbvpvqo/o93Ye9TLqT5pkePK92SD6Egat6EBc5l+T2zCr09xvJJPgY4cDlu/OimwV5ZLyStLKlVf5DHJ0AqsagvQjdHr2L+UgvYiM9PjDt2XM4FzzFbtl4ciiXrklqzTEDlfv6YM0LJEPb6EfWRBMxCIlMtc2BppABgW+UFb0GF+NrkHLXTbXnzwymICTBNJ6a31qgVLOO+pp8MM856Y7c8Q6INsoFCT6C8Ink4ph0RdOHeYOSnbWOOt5lqyfpj5B"
+    },
+    {
+      "name": "permission-unicode",
+      "ref": "a0b1c2d3-e4f5-4a6b-8c7d-9e0f1a2b3c4d",
+      "phonePrivateKeyRawBase64": "fGtaSTgnFgUfLj1MW2p5iHxrWkk4JxYFHy49TFtqeYg=",
+      "phonePublicKeyX963Base64": "BDAHkuhP1T7i5+j+zAs+K+VoQ+uFvbIcJQ6sdegEfXWxla9KUeSsp2bAj3Wj+rjWF/ap9sGL+i/+8veQuuH3/2A=",
+      "serverPublicKeyX963Base64": "BD993Yi6TWX3J4BQHFvyd8NIVDw7hRZvaglel8XSjr/3xG0xuYn889z4O8BVFhY1wzWInVMPq8a/mKMf5dNVd5o=",
+      "sharedKeyBase64": "tHQYxOESLC8VQpBjhslI8MHGQzEpVO5ytD+hUEfpoKo=",
+      "plaintext": "{\"v\":1,\"type\":\"permission\",\"id\":\"per_1\",\"time\":1795644290721,\"sessionID\":\"ses_parent\",\"attention\":true,\"title\":\"Café ☕ refactor\",\"body\":\"Needs permission: shell\",\"data\":{\"requestID\":\"per_1\",\"replySessionID\":\"ses_child\",\"action\":\"shell\",\"resources\":[\"git push origin main\"],\"decisions\":[\"once\",\"always\",\"reject\"]}}",
+      "box": "/+7dzLuqmYh3ZlVEDsTuHIDjeKmiT0vmRsWIp72/YtJIJC+ejyuBvdgPmOtC9j9HKO0l6Rsz9eMwAftIIYN45NCWfRmE0kV1T21pKCb2a+/13ahS7ueTkWdMNJW79zp0ZyLoMZYNVAeSXhzE6U0FqHq9TOnB0QrKbm6GuezikSpjYq7iVVcUy77dszW+vdgd7oI1xIFXHjaGPskoJHB0Y2x7jMk9/rJ4c8A1lijd6bocc0K3ccjBdjlq+ntvc1neDPui5k2765XvKkNvDrf50+5PsVktykx1GlZB8+mrfkTVSoi4aZJKwJJHXsR1IH+E25Ng3k968wX0cdKQ7j2f/L1MBVvmE6AoPEWzp80dnHUzsPv7Sj0Y0De2CkRNfAn3cipt+0Z/s7+/Y9ZvEk8ATBG81NUtT7MPVYOox5ErcvnN+Gz+wUmGemCQkax46t7bG+DV2aFvvHY="
+    }
+  ]
+}

@@ -8,6 +8,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -18,20 +21,26 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.opencode.mobile.R
 import dev.opencode.mobile.domain.preferences.AppearanceTextRegion
+import dev.opencode.mobile.platform.ExternalTarget
+import dev.opencode.mobile.platform.LocalExternalOpener
 import dev.opencode.mobile.theme.LocalOpenCodeDarkTheme
 import dev.opencode.mobile.theme.ThemeManager
 import dev.opencode.mobile.theme.ThemeResolver
-import dev.opencode.mobile.theme.letterAccentForWorktree
-import dev.opencode.mobile.theme.letterCharacterForProject
 import dev.opencode.mobile.theme.openCodeRegionTextSize
+import dev.opencode.mobile.ui.components.BadgeSubject
 import dev.opencode.mobile.ui.components.OpenCodeEmptyState
 import dev.opencode.mobile.ui.components.OpenCodeEmptyStateAction
 import dev.opencode.mobile.ui.components.OpenCodeReadableColumn
 import dev.opencode.mobile.ui.components.OpenCodeSplitPaneDetailControl
 import dev.opencode.mobile.ui.components.OpenCodeStatusStack
 import dev.opencode.mobile.ui.components.OpenCodeTopBar
+import dev.opencode.mobile.ui.components.OpenCodeTopBarAction
 import dev.opencode.mobile.ui.components.OpenCodeTopBarSubtitleLeading
 import dev.opencode.mobile.ui.components.openCodeDetailLeading
+import dev.opencode.mobile.ui.components.resolvedBadge
+import dev.opencode.mobile.ui.icons.OpenCodeIcons
+import dev.opencode.mobile.ui.sessionchat.view.SessionChatMessageActionsTarget
+import dev.opencode.mobile.ui.sessionchat.view.SessionChatSelectTextSheet
 
 @Composable
 fun TerminalScreen(
@@ -52,16 +61,34 @@ fun TerminalScreen(
     }
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val controller = remember { TerminalEmulatorController() }
+    var selectTextTarget by remember { mutableStateOf<SessionChatMessageActionsTarget?>(null) }
+    SessionChatSelectTextSheet(target = selectTextTarget, onDismiss = { selectTextTarget = null })
+    val isLive = uiState is TerminalUiState.Live || uiState is TerminalUiState.Reconnecting
+    val selectTextLabel = stringResource(R.string.terminal_select_text)
+    val pasteLabel = stringResource(R.string.terminal_paste)
     Column(modifier = modifier.fillMaxSize()) {
         OpenCodeTopBar(
             title = stringResource(R.string.terminal_title),
             subtitle = projectTitle,
             subtitleLeading =
-                OpenCodeTopBarSubtitleLeading.Letter(
-                    letterCharacterForProject(projectTitle),
-                    letterAccentForWorktree(worktree),
-                ),
+                resolvedBadge(BadgeSubject.project(path = worktree, name = projectTitle)).let { badge ->
+                    OpenCodeTopBarSubtitleLeading.Letter(badge.glyph, badge.accent)
+                },
             leading = openCodeDetailLeading(detailControl, onNavigateBack),
+            actions =
+                if (isLive) {
+                    listOf(
+                        OpenCodeTopBarAction.Paste(pasteLabel, onPaste = controller::paste),
+                        OpenCodeTopBarAction.Icon(OpenCodeIcons.TextSelect, selectTextLabel) {
+                            controller.readText { text ->
+                                if (text.isNotEmpty()) selectTextTarget = terminalSelectTextTarget(text)
+                            }
+                        },
+                    )
+                } else {
+                    emptyList()
+                },
             showDivider = true,
         )
         val terminalBody: @Composable () -> Unit = {
@@ -75,7 +102,7 @@ fun TerminalScreen(
                 is TerminalUiState.Live,
                 is TerminalUiState.Reconnecting,
                 ->
-                    TerminalLivePane(viewModel = viewModel)
+                    TerminalLivePane(viewModel = viewModel, controller = controller)
                 TerminalUiState.ConnectFailed ->
                     TerminalErrorContent(
                         title = stringResource(R.string.terminal_connect_failed_title),
@@ -99,9 +126,13 @@ fun TerminalScreen(
 }
 
 @Composable
-private fun TerminalLivePane(viewModel: TerminalViewModel) {
+private fun TerminalLivePane(
+    viewModel: TerminalViewModel,
+    controller: TerminalEmulatorController,
+) {
     val isDark = LocalOpenCodeDarkTheme.current
     val tokens = if (isDark) ThemeManager.resolvedDark else ThemeManager.resolvedLight
+    val externalOpener = LocalExternalOpener.current
     Column(
         modifier =
             Modifier
@@ -115,11 +146,13 @@ private fun TerminalLivePane(viewModel: TerminalViewModel) {
             backgroundHex = tokens["background-base"],
             foregroundHex = tokens["text-strong"],
             fontSizePx = fontSizePx,
+            controller = controller,
             onEvent = { event ->
                 when (event) {
                     TerminalEmulatorEvent.Ready -> Unit
                     is TerminalEmulatorEvent.Data -> viewModel.sendInput(event.text)
                     is TerminalEmulatorEvent.Resize -> viewModel.resize(event.cols, event.rows)
+                    is TerminalEmulatorEvent.OpenLink -> externalOpener.open(ExternalTarget.Web(event.url))
                 }
             },
             modifier =
@@ -130,6 +163,10 @@ private fun TerminalLivePane(viewModel: TerminalViewModel) {
         TerminalControlStrip(onSend = viewModel::sendInput)
     }
 }
+
+/** The Select text sheet re-keys on the target id; the terminal only ever shows one. */
+private fun terminalSelectTextTarget(text: String) =
+    SessionChatMessageActionsTarget(id = "terminal", text = text, showsRevertMessage = false)
 
 @Composable
 private fun TerminalErrorContent(

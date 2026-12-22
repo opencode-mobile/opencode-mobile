@@ -17,12 +17,13 @@ class FeatureFlagTest {
 
     @Test
     fun `fromKey resolves known keys only`() {
-        assertEquals(FeatureFlag.SessionChatChipTimeline, FeatureFlag.fromKey("session_chat_chip_timeline"))
+        assertEquals(FeatureFlag.SessionComposerDocked, FeatureFlag.fromKey("session_composer_docked"))
         assertNull(FeatureFlag.fromKey("unknown_flag"))
     }
 
     @Test
-    fun `chip timeline defaults on`() {
-        assertTrue(FeatureFlag.SessionChatChipTimeline.defaultValue)
+    fun `push notifications is retired, so its stored override is still cleared`() {
+        assertNull(FeatureFlag.fromKey("push_notifications"))
+        assertTrue("push_notifications" in FeatureFlag.RETIRED_KEYS)
     }
 }

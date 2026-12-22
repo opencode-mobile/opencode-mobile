@@ -21,6 +21,10 @@ data class WhatsNewSheetUiState(
     val installedVersion: String = "",
     /** Newest first; more than one when updates were skipped. */
     val releases: List<ReleaseNote> = emptyList(),
+    /** The launch decision has loaded; [offeredThisLaunch] is final from then on. */
+    val launchDecided: Boolean = false,
+    /** This launch had notes to show, whether or not the sheet has appeared yet. */
+    val offeredThisLaunch: Boolean = false,
 ) {
     /** Releases after the first, which the subtitle counts as skipped updates. */
     val skippedCount: Int
@@ -49,6 +53,7 @@ class WhatsNewSheetViewModel internal constructor(
     init {
         viewModelScope.launch {
             pending = withContext(ioDispatcher) { whatsNew.pendingReleases() }
+            _state.update { it.copy(launchDecided = true, offeredThisLaunch = whatsNew.offeredThisLaunch) }
             presentIfReady()
         }
     }

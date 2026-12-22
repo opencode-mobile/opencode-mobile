@@ -20,16 +20,18 @@ import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.Collections
 
 class ModelProtocolRepositoryTest {
     @Test
     fun v2ListModelOptions_joinsProviderAndModelLists() =
         runTest {
-            val requests = mutableListOf<HttpRequestData>()
+            // The three reads run concurrently, so each is answered by its path, not by order.
+            val requests = Collections.synchronizedList(mutableListOf<HttpRequestData>())
             val responses =
-                ArrayDeque(
-                    listOf(
-                        """{"data":[{"id":"anthropic","name":"Anthropic","disabled":false}]}""",
+                mapOf(
+                    "/api/provider" to """{"data":[{"id":"anthropic","name":"Anthropic","disabled":false}]}""",
+                    "/api/model" to
                         """
                         {"data":[{
                           "id":"claude-sonnet",
@@ -42,6 +44,7 @@ class ModelProtocolRepositoryTest {
                           "limit":{"context":200000,"output":8192}
                         }]}
                         """.trimIndent(),
+                    "/api/model/default" to
                         """
                         {"location":{"directory":"/repo"},"data":{
                           "id":"claude-sonnet",
@@ -52,12 +55,12 @@ class ModelProtocolRepositoryTest {
                           "status":"active"
                         }}
                         """.trimIndent(),
-                    ),
                 )
             val client =
                 testClient { request ->
                     requests += request
-                    respondJson(responses.removeFirst())
+                    val body = responses[request.url.encodedPath]
+                    if (body == null) respond("", HttpStatusCode.NotFound) else respondJson(body)
                 }
             val repository =
                 DefaultModelRepository(
@@ -77,10 +80,8 @@ class ModelProtocolRepositoryTest {
             assertEquals(false, catalog.options.single().supportsPdfInput)
             assertEquals("claude-sonnet", catalog.serverDefault?.modelId)
             assertEquals(3, requests.size)
-            assertTrue(requests[0].url.encodedPath.contains("/api/provider"))
-            assertTrue(requests[1].url.encodedPath.contains("/api/model"))
-            assertTrue(requests[2].url.encodedPath.contains("/api/model/default"))
-            assertEquals("/repo", requests[0].url.parameters["location[directory]"])
+            assertEquals(responses.keys, requests.map { it.url.encodedPath }.toSet())
+            assertTrue(requests.all { it.url.parameters["location[directory]"] == "/repo" })
         }
 
     private suspend fun manager(protocol: ServerProtocol): ActiveConnectionManager {

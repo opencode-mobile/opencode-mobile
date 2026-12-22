@@ -82,8 +82,8 @@ struct NewSessionProjectOption: Equatable, Identifiable {
     let key: String
     let name: String
     let path: String
-    let letter: Character
-    let accent: LetterAccent
+    /// Resolved while drawing, so a changed icon shows at once.
+    let badge: BadgeSubject
     let selected: Bool
 
     var id: String { key }
@@ -138,10 +138,7 @@ enum NewSessionDraftPresentation {
             NewSessionCardRow(
                 kind: .project,
                 row: RunSessionInRow(
-                    tile: .letter(
-                        letterCharacter(for: projectName),
-                        letterAccent(for: project?.primaryPath ?? draft.projectDirectory)
-                    ),
+                    tile: .subject(.project(path: project?.primaryPath ?? draft.projectDirectory, name: projectName)),
                     label: OpenCodeText(NewSessionDraftCopy.project),
                     value: .verbatim(projectName),
                     accessibilityIdentifier: "newSessionProjectRow"
@@ -246,8 +243,7 @@ enum NewSessionDraftPresentation {
                 key: project.key,
                 name: project.displayName,
                 path: project.primaryPath,
-                letter: letterCharacter(for: project.displayName),
-                accent: letterAccent(for: project.primaryPath),
+                badge: .project(path: project.primaryPath, name: project.displayName),
                 selected: project.key == selectedKey
             )
         }

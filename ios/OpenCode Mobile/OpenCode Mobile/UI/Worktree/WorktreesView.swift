@@ -1,7 +1,7 @@
 import FactoryKit
 import SwiftUI
 
-/// Every worktree of Home's projects, grouped by project, and removing one.
+/// Every worktree of Home's projects, one group per project, with creating and removing one.
 struct WorktreesView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var viewModel: WorktreesViewModel
@@ -30,16 +30,18 @@ struct WorktreesView: View {
                     projects: viewModel.projectCount
                 )),
                 leading: .back(action: { dismiss() }),
+                // A text action: the icon catalog has no info glyph.
+                actions: [.label(title: "settings.about.title", action: { viewModel.openAbout() })],
                 showDivider: true
             )
             ScrollView {
-                VStack(spacing: 0) {
+                VStack(spacing: 12) {
                     ForEach(viewModel.groups) { group in
                         groupSection(group)
                     }
-                    note("worktrees.footer")
-                        .padding(.top, 8)
                 }
+                .padding(.horizontal, 16)
+                .padding(.top, 16)
                 .padding(.bottom, 88)
             }
             .openCodeReadableColumn()
@@ -82,16 +84,47 @@ struct WorktreesView: View {
             title: .verbatim(viewModel.actions?.name ?? ""),
             pinnedTop: {
                 if let actions = viewModel.actions {
-                    // The project only: Home loads a window of sessions, so it has no count to show.
-                    Text(verbatim: actions.projectName)
-                        .font(OpenCodeTypography.caption)
-                        .foregroundStyle(OpenCodeColors.textWeak)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .openCodeBottomSheetContentInset()
+                    // The project and the whole server path, which shows nowhere else on the
+                    // screen. No session count: Home loads a window of sessions.
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(verbatim: actions.projectName)
+                        Text(verbatim: actions.directory)
+                            .lineLimit(3)
+                            .accessibilityIdentifier("worktreeActionsPath")
+                    }
+                    .font(OpenCodeTypography.caption)
+                    .foregroundStyle(OpenCodeColors.textWeak)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .openCodeBottomSheetContentInset()
                 }
             },
             content: { actionsSheet }
         )
+        .openCodeBottomSheet(
+            isPresented: Binding(
+                get: { viewModel.createForm.isPresented },
+                set: { if !$0 { viewModel.dismissCreate() } }
+            ),
+            title: OpenCodeText(WorktreeCreateCopy.formTitle),
+            // Only the base list has somewhere to go back to; the form itself closes.
+            leadingAction: viewModel.createForm.state?.basePickerVisible == true
+                ? WorktreeCreateSheetChrome.backAction(viewModel.createForm)
+                : nil,
+            keyboard: WorktreeCreateSheetChrome.keyboard(viewModel.createForm)
+        ) {
+            WorktreeCreateForm(model: viewModel.createForm) {
+                Task { await viewModel.submitCreate() }
+            }
+        }
+        .openCodeBottomSheet(
+            isPresented: Binding(
+                get: { viewModel.aboutVisible },
+                set: { if !$0 { viewModel.dismissAbout() } }
+            ),
+            title: "worktrees.about.title"
+        ) {
+            aboutSheet
+        }
         .openCodeDialog(
             isPresented: Binding(
                 get: { if case .confirm? = viewModel.dialog { true } else { false } },
@@ -122,35 +155,57 @@ struct WorktreesView: View {
         )
     }
 
-    @ViewBuilder
+    /// One project: its row, its worktrees, then "New worktree…". An empty project is the two outer rows.
     private func groupSection(_ group: WorktreesGroupItem) -> some View {
-        OpenCodeSectionHeader(
-            title: .verbatim(group.displayName),
-            variant: .plain,
-            trailing: group.worktrees.isEmpty ? nil : .count(group.worktrees.count)
-        )
-        OpenCodeListItem(
-            title: "worktrees.main_checkout",
-            subtitle: .verbatim(group.mainCheckout),
-            caption: "worktrees.cannot_remove",
-            startDecorator: .letter(letterCharacter(for: group.displayName), letterAccent(for: group.primaryPath))
-        )
-        ForEach(group.worktrees) { row in
-            worktreeRow(row)
+        OpenCodeListGroup(GroupRow.rows(of: group), id: \.id) { row in
+            switch row {
+            case .project:
+                OpenCodeListItem(
+                    title: .verbatim(group.displayName),
+                    subtitle: "worktrees.main_checkout",
+                    captionMark: OpenCodeListItemCaptionMark(icon: .lock, accessibilityLabel: "worktrees.cannot_remove"),
+                    startDecorator: .badge(projectBadge(path: group.primaryPath, name: group.displayName))
+                )
+            case let .worktree(item):
+                worktreeRow(item)
+            case .newWorktree:
+                NewWorktreeRow(
+                    availability: group.newWorktree,
+                    accessibilityIdentifier: "worktreesNewWorktree:\(group.projectKey)",
+                    action: { viewModel.openCreate(projectKey: group.projectKey) }
+                )
+            }
         }
-        if group.worktrees.isEmpty {
-            note("worktrees.none_in_project")
+        .accessibilityIdentifier("worktreesGroup:\(group.projectKey)")
+    }
+
+    /// The rows of one project group, in order.
+    private enum GroupRow {
+        case project
+        case worktree(WorktreeRowItem)
+        case newWorktree
+
+        var id: String {
+            switch self {
+            case .project: "project"
+            case let .worktree(item): "worktree:\(item.directory)"
+            case .newWorktree: "new"
+            }
+        }
+
+        static func rows(of group: WorktreesGroupItem) -> [GroupRow] {
+            [.project] + group.worktrees.map(GroupRow.worktree) + [.newWorktree]
         }
     }
 
     private func worktreeRow(_ row: WorktreeRowItem) -> some View {
         OpenCodeListItem(
             title: .verbatim(row.name),
-            detailSegments: [OpenCodeListItemSubtitleSegment(text: row.directory, tone: .tertiary)],
+            // Unknown until the server answers; the path is in the actions sheet.
+            subtitle: row.isRemoving ? nil : row.changeCount.map { .verbatim(WorktreesCopy.changes($0)) },
             status: row.isRemoving
                 ? OpenCodeListItemStatus(text: "worktrees.removing", tone: .stale)
                 : row.isRunning ? OpenCodeListItemStatus(text: "session_list.status.running", tone: .interactive) : nil,
-            titleTag: row.isRemoving ? nil : row.changeCount.flatMap { $0 > 0 ? .verbatim(WorktreesCopy.changed($0)) : nil },
             enabled: !row.isRemoving,
             startDecorator: .icon(.callSplit),
             action: { viewModel.openActions(directory: row.directory) },
@@ -171,13 +226,22 @@ struct WorktreesView: View {
         .accessibilityIdentifier("worktreeRow:\(row.directory)")
     }
 
-    private func note(_ text: OpenCodeText) -> some View {
-        Text(openCode: text)
-            .font(OpenCodeTypography.caption)
-            .foregroundStyle(OpenCodeColors.textWeak)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 8)
+    /// What a worktree is and what removing one does: the screen's former captions.
+    private var aboutSheet: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            OpenCodeFeatureItem(
+                icon: .callSplit,
+                title: "worktrees.about.copy_title",
+                body: "worktrees.about.copy_body"
+            )
+            OpenCodeFeatureItem(
+                icon: .delete,
+                title: "worktrees.about.remove_title",
+                body: "worktrees.about.remove_body"
+            )
+        }
+        .openCodeBottomSheetContentInset()
+        .accessibilityIdentifier("worktreesAbout")
     }
 
     @ViewBuilder
@@ -226,6 +290,11 @@ enum WorktreesCopy {
 
     static func changed(_ count: Int) -> String {
         String(localized: LocalizedStringResource("worktrees.changed", defaultValue: "\(count) changed"))
+    }
+
+    /// A worktree row's subtitle: "3 changed", or "No changes".
+    static func changes(_ count: Int) -> String {
+        count > 0 ? changed(count) : String(localized: "worktrees.no_changes", defaultValue: "No changes")
     }
 
     static func more(_ name: String) -> String {

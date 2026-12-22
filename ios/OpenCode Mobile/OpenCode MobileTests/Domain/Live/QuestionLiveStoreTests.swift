@@ -27,10 +27,11 @@ struct QuestionLiveStoreTests {
 
         _ = try await collector.awaitEmission { $0.isEmpty }
 
-        let started = ContinuousClock.now
         eventStream.emit(OpencodeEvent(type: "question.asked", sessionID: "ses-1"))
         _ = try await collector.awaitEmission { $0.map(\.id) == ["que-1"] }
-        #expect(started.duration(to: ContinuousClock.now) < .milliseconds(LiveStoreRefreshPolicy.statusDebounceMs))
+        // Each event refetches at once: a debounce would merge the two events below into one
+        // fetch, which the fetch count catches. Wall-clock latency is not asserted: on a busy
+        // parallel run, scheduling alone took longer than the debounce window.
 
         eventStream.emit(OpencodeEvent(type: "question.asked", sessionID: "ses-1"))
         eventStream.emit(OpencodeEvent(type: "question.asked", sessionID: "ses-1"))
@@ -56,6 +57,8 @@ struct QuestionLiveStoreTests {
         eventStream.setConnectionState(.connected)
         eventStream.emit(OpencodeEvent(type: "stream.reconnected", sessionID: nil))
         eventStream.emit(OpencodeEvent(type: "server.connected", sessionID: nil))
+        // Wait for the reconnect fetch, then check that no second one follows.
+        try await pollUntil { repository.questionFetchCount >= 2 }
         await settleBeyondDebounce()
 
         #expect(repository.questionFetchCount == 2)
@@ -65,21 +68,31 @@ struct QuestionLiveStoreTests {
         let repository = QuestionLiveStoreFakeSessionRepository(script: [[], []])
         let eventStream = FakeForegroundEventStream()
         let world = FakeWorldSignals()
+        let coordinator = DefaultSyncCoordinator(
+            connection: eventStream.asLiveConnection(),
+            worldSignals: world,
+            eventStream: eventStream
+        )
         let store = DefaultQuestionLiveStore(
             sessionRepository: repository,
             eventStream: eventStream,
-            worldSignals: world
+            worldSignals: world,
+            syncCoordinator: coordinator
         )
         let collector = QuestionCollector(store: store, directory: "/repo")
         defer { collector.cancel() }
+        let key = ProjectionKey.questions(directory: "/repo")
 
         _ = try await collector.awaitEmission { $0.isEmpty }
         eventStream.setConnectionState(.connected)
-        await settleBeyondDebounce()
+        try await pollUntil { coordinator.state(of: key) == .fresh }
         let afterInitial = repository.questionFetchCount
         #expect(afterInitial == 1)
 
         world.emit(.backgroundStop)
+        // The coordinator hears occupancy and the stream on separate tasks: wait until it has
+        // taken Stopped (every key goes stale) before the stream reconnects.
+        try await pollUntil { coordinator.state(of: key) == .stale }
         eventStream.openGap()
         eventStream.setConnectionState(.connected)
         eventStream.emit(OpencodeEvent(type: "stream.reconnected", sessionID: nil))
@@ -87,8 +100,7 @@ struct QuestionLiveStoreTests {
         #expect(repository.questionFetchCount == afterInitial)
 
         world.emit(.foreground)
-        await settleBeyondDebounce()
-        #expect(repository.questionFetchCount > afterInitial)
+        try await pollUntil { repository.questionFetchCount > afterInitial }
     }
 
     @Test func unchangedList_doesNotReEmit() async throws {
@@ -146,8 +158,9 @@ private final class QuestionCollector {
         }
     }
 
+    /// Waits for an emission the store's tasks will publish; the timeout only ends a broken test.
     func awaitEmission(
-        timeout: Duration = .seconds(3),
+        timeout: Duration = .seconds(30),
         matching predicate: @escaping ([QuestionRequest]) -> Bool
     ) async throws -> [QuestionRequest] {
         let deadline = ContinuousClock.now + timeout
@@ -170,7 +183,7 @@ private struct QuestionLiveStoreTimeoutError: Error {}
 
 @MainActor
 private func pollUntil(
-    timeout: Duration = .seconds(3),
+    timeout: Duration = .seconds(30),
     predicate: () -> Bool
 ) async throws {
     let deadline = ContinuousClock.now + timeout

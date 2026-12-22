@@ -13,6 +13,9 @@ enum OpenCodeFloatingPillLayout: Equatable {
     case closable(label: String)
     /// Plain short label with no mark and no close, e.g. a "+3" overflow button.
     case label(String)
+    /// A download: a ring that fills to `fraction` (0 to 1) and a label such as "Speech model 26%". A nil
+    /// fraction spins a part of the ring, for work without a known end.
+    case progress(label: String, fraction: Double?)
     /// Round pill that stands for a whole stack of items: the mark of the lead item's state
     /// (↑ needs attention, ! error, ✓ ready or done, a spinner while live, ⋯ when `pending`) and a
     /// small count badge when `count` is more than one.
@@ -20,7 +23,7 @@ enum OpenCodeFloatingPillLayout: Equatable {
 
     var label: String {
         switch self {
-        case let .iconLabel(_, label), let .counter(label, _), let .closable(label), let .label(label): label
+        case let .iconLabel(_, label), let .counter(label, _), let .closable(label), let .label(label), let .progress(label, _): label
         case let .iconOnly(_, accessibilityLabel): accessibilityLabel
         case let .summary(count, _): count > 1 ? "\(count) activities" : "Activity"
         }
@@ -60,11 +63,11 @@ enum OpenCodeFloatingPillState: CaseIterable, Equatable {
     /// Spoken after the label.
     var spokenName: String {
         switch self {
-        case .live: "In progress"
-        case .ready: "Ready"
-        case .needsAttention: "Needs attention"
-        case .error: "Error"
-        case .done: "Done"
+        case .live: String(localized: "component.floating_pill.state.live", defaultValue: "In progress")
+        case .ready: String(localized: "component.floating_pill.state.ready", defaultValue: "Ready")
+        case .needsAttention: String(localized: "component.floating_pill.state.needs_attention", defaultValue: "Needs attention")
+        case .error: String(localized: "component.floating_pill.state.error", defaultValue: "Error")
+        case .done: String(localized: "component.floating_pill.state.done", defaultValue: "Done")
         }
     }
 }
@@ -80,6 +83,8 @@ enum OpenCodeFloatingPillLeading: Equatable {
     case doneCheck
     /// Compact fallback for layouts without a mark: a small dot in the state's tone.
     case stateDot
+    /// A progress ring, filled to the fraction; nil spins.
+    case ring(Double?)
 }
 
 /// Semantic colour role of a floating pill's text and icon.
@@ -113,6 +118,8 @@ enum OpenCodeFloatingPillStyle {
             }
         case .closable, .label:
             return .none
+        case let .progress(_, fraction):
+            return .ring(fraction)
         }
     }
 
@@ -142,8 +149,10 @@ enum OpenCodeFloatingPillStyle {
 
     /// Live and waiting counters tell assistive tech their text changes often. Other pills stay quiet.
     static func announcesUpdates(layout: OpenCodeFloatingPillLayout, state: OpenCodeFloatingPillState) -> Bool {
-        guard case .counter = layout else { return false }
-        return state == .live || state == .needsAttention
+        switch layout {
+        case .counter, .progress: return state == .live || state == .needsAttention
+        default: return false
+        }
     }
 
     static func tone(_ state: OpenCodeFloatingPillState) -> OpenCodeFloatingPillTone {
@@ -165,11 +174,15 @@ enum OpenCodeFloatingPillStyle {
         state: OpenCodeFloatingPillState,
         override: String? = nil
     ) -> String {
-        override ?? "\(layout.label), \(state.spokenName)"
+        if let override { return override }
+        let label = layout.label
+        let spokenState = state.spokenName
+        return String(localized: "component.floating_pill.accessibility_label", defaultValue: "\(label), \(spokenState)")
     }
 
     static func closeAccessibilityLabel(layout: OpenCodeFloatingPillLayout, override: String? = nil) -> String {
-        "Dismiss \(override ?? layout.label)"
+        let label = override ?? layout.label
+        return String(localized: "component.floating_pill.dismiss", defaultValue: "Dismiss \(label)")
     }
 }
 
@@ -342,7 +355,7 @@ struct OpenCodeFloatingPill: View {
         case let .icon(icon):
             OpenCodeIconImage(icon: icon, size: Self.iconSize)
         case .spinner:
-            OpenCodeArcSpinner(color: contentColor)
+            OpenCodeBinaryIndicator(color: contentColor)
         case .pulsingDot:
             OpenCodeFloatingPillPulsingDot(color: contentColor)
         case let .glyph(text):
@@ -355,6 +368,9 @@ struct OpenCodeFloatingPill: View {
             Circle()
                 .fill(contentColor)
                 .frame(width: Self.dotSize, height: Self.dotSize)
+                .frame(width: Self.iconSize, height: Self.iconSize)
+        case let .ring(fraction):
+            OpenCodeProgressRing(fraction: fraction, color: contentColor)
                 .frame(width: Self.iconSize, height: Self.iconSize)
         }
     }

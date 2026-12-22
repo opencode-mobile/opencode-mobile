@@ -1932,6 +1932,27 @@ class MessageDomainAdapterTest {
         assertEquals(TimelineNotice.AgentChanged(agent = "build", previous = null), notice)
     }
 
+    /** Servers before opencode v2.4.2 recorded a switch for every `/agent` post, even an unchanged one. */
+    @Test
+    fun projectV2_dropsAnAgentNoticeThatKeepsTheSameAgent() {
+        val messages =
+            projectV2(
+                """
+                [
+                  {"id":"a1","type":"agent-switched","agent":"build","time":{"created":1}},
+                  {"id":"a2","type":"agent-switched","agent":"build","previous":"build","time":{"created":2}},
+                  {"id":"a3","type":"agent-switched","agent":"plan","previous":"build","time":{"created":3}},
+                  {"id":"u1","type":"user","text":"hi","time":{"created":4}}
+                ]
+                """.trimIndent(),
+            )
+
+        assertEquals(listOf("a1", "a3", "u1"), messages.map { it.id })
+        assertEquals(TimelineNotice.AgentChanged(agent = "build", previous = null), messages[0].notice())
+        assertEquals(TimelineNotice.AgentChanged(agent = "plan", previous = "build"), messages[1].notice())
+        assertEquals("plan", messages[2].mode)
+    }
+
     @Test
     fun projectV2_modelNoticeTellsAVariantOnlyChangeFromAModelChange() {
         val messages =

@@ -55,12 +55,18 @@ internal object HomeSessionRows {
                     val sourceId = sourceByRoot[session.id] ?: session.id
                     adapter.toSessionSummary(
                         session,
-                        statusLabel = if (showsStatus) activity.entries[sourceId]?.activity?.statusLabel() else null,
+                        busyStatus = if (showsStatus) activity.entries[sourceId]?.activity?.busyStatus() else null,
                         isReady = !serverReadState && session.id in readyIds,
                         statusStale = activity.fromCache && !activity.seeded,
-                        // Waits for seeded status (iOS parity): a session running again with an
-                        // older unviewed `time.idle` must not paint Done/Failed before its status is known.
-                        unreadOutcome = if (activity.seeded) session.homeUnreadOutcome(serverReadState) else null,
+                        // Before status is seeded, the cached read state still shows Done/Failed, so
+                        // Recent keeps its members from the first paint. A session known to run again
+                        // shows Running instead; either way it stays in Recent.
+                        unreadOutcome =
+                            if (activity.seeded || activity.entries[sourceId]?.activity?.busyStatus() == null) {
+                                session.homeUnreadOutcome(serverReadState)
+                            } else {
+                                null
+                            },
                     )
                 }
         return Result(summaries = summaries, unresolvedBusyIds = unresolved)

@@ -1,7 +1,12 @@
 package dev.opencode.mobile.ui.files
 
+import android.app.Activity
 import android.content.ClipData
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.webkit.MimeTypeMap
+import androidx.activity.result.contract.ActivityResultContract
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -25,6 +30,11 @@ import dev.opencode.mobile.ProductAnalytics
 import dev.opencode.mobile.R
 import dev.opencode.mobile.backwardRouteTransition
 import dev.opencode.mobile.forwardRouteTransition
+import dev.opencode.mobile.platform.AppClipboard
+import dev.opencode.mobile.platform.ExternalLaunchResult
+import dev.opencode.mobile.platform.ExternalTarget
+import dev.opencode.mobile.platform.LocalExternalOpener
+import dev.opencode.mobile.platform.rememberGuardedLauncher
 import dev.opencode.mobile.ui.components.OpenCodeEmptyState
 import dev.opencode.mobile.ui.components.OpenCodeFileTab
 import dev.opencode.mobile.ui.components.OpenCodeFileTabs
@@ -37,6 +47,7 @@ import dev.opencode.mobile.ui.components.OpenCodeTopBarLeading
 import dev.opencode.mobile.ui.components.currentOpenCodeUsesSplitLayout
 import dev.opencode.mobile.ui.components.openCodeDetailLeading
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
+import dev.opencode.mobile.ui.text.resolve
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -65,12 +76,14 @@ fun FilesScreen(
     val backStack = rememberNavBackStack(FilesTreeRoute)
     val useSplitLayout = currentOpenCodeUsesSplitLayout()
     val context = LocalContext.current
+    val externalOpener = LocalExternalOpener.current
     var snackbar by remember { mutableStateOf<OpenCodeSnackbarMessage?>(null) }
     val pathCopied = stringResource(R.string.files_path_copied)
     val copyPath: (String) -> Unit = { path ->
         logFilesAction(ProductAnalytics.Action.FILES_VIEWER_COPY_PATH, viewer = true)
-        copyFilePathToClipboard(context, path)
-        snackbar = OpenCodeSnackbarMessage(pathCopied)
+        if (AppClipboard.copyText(context, path)) {
+            snackbar = OpenCodeSnackbarMessage(pathCopied)
+        }
     }
     val treeActions =
         FilesTreeActions(
@@ -114,6 +127,59 @@ fun FilesScreen(
     val retryFile: (String) -> Unit = { path ->
         logFilesAction(ProductAnalytics.Action.FILES_VIEWER_RETRY, viewer = true)
         viewModel.retryFile(path)
+    }
+    val contentsCopied = stringResource(R.string.file_viewer_contents_copied)
+    val shareChooserTitle = stringResource(R.string.file_viewer_share_file)
+    val copyContents: (String) -> Unit = { path ->
+        logFilesAction(ProductAnalytics.Action.FILES_VIEWER_COPY_CONTENTS, viewer = true)
+        viewModel.copyContents(path)
+    }
+    val exportFile: (String, FilesExportTarget) -> Unit = { path, target ->
+        logFilesAction(
+            when (target) {
+                FilesExportTarget.Share -> ProductAnalytics.Action.FILES_VIEWER_SHARE_FILE
+                FilesExportTarget.Save -> ProductAnalytics.Action.FILES_VIEWER_SAVE_FILE
+            },
+            viewer = true,
+        )
+        viewModel.exportFile(path, target)
+    }
+    var pendingSave by remember { mutableStateOf<StagedProjectFile?>(null) }
+    val saveLauncher =
+        rememberGuardedLauncher(CreateProjectFileDocument()) { uri ->
+            pendingSave?.let { viewModel.finishSave(it, uri?.toString()) }
+            pendingSave = null
+        }
+    val effect = state.effect
+    LaunchedEffect(effect) {
+        when (effect) {
+            null -> return@LaunchedEffect
+            is FilesViewerEffect.CopyText -> {
+                if (AppClipboard.copyText(context, effect.text)) {
+                    snackbar = OpenCodeSnackbarMessage(contentsCopied)
+                }
+            }
+            is FilesViewerEffect.Export ->
+                when (effect.target) {
+                    FilesExportTarget.Share -> externalOpener.open(ExternalTarget.Share(shareSend(effect.file), shareChooserTitle))
+                    FilesExportTarget.Save -> {
+                        pendingSave = effect.file
+                        if (saveLauncher.launch(effect.file) != ExternalLaunchResult.Opened) {
+                            // No document provider: drop the staged file; Share still works.
+                            viewModel.finishSave(effect.file, null)
+                            pendingSave = null
+                        }
+                    }
+                }
+        }
+        viewModel.consumeEffect()
+    }
+    val message = state.message?.resolve()
+    LaunchedEffect(state.message) {
+        if (message != null) {
+            snackbar = OpenCodeSnackbarMessage(message)
+            viewModel.consumeMessage()
+        }
     }
     val toggleMarkdownSource: (String) -> Unit = { path ->
         logFilesAction(ProductAnalytics.Action.FILES_VIEWER_TOGGLE_MARKDOWN_SOURCE, viewer = true)
@@ -163,6 +229,9 @@ fun FilesScreen(
                             leading = openCodeDetailLeading(control) {},
                             onCopyPath = { copyPath(viewer.path) },
                             onToggleWrap = toggleWrap,
+                            onCopyContents = { copyContents(viewer.path) },
+                            onExport = { target -> exportFile(viewer.path, target) },
+                            isExporting = state.exportingPath != null,
                             onRetry = { retryFile(viewer.path) },
                             onToggleMarkdownSource = { toggleMarkdownSource(viewer.path) },
                             onOpenInHighlightingLab = onOpenInHighlightingLab,
@@ -235,6 +304,9 @@ fun FilesScreen(
                                         ),
                                     onCopyPath = { copyPath(viewer.path) },
                                     onToggleWrap = toggleWrap,
+                                    onCopyContents = { copyContents(viewer.path) },
+                                    onExport = { target -> exportFile(viewer.path, target) },
+                                    isExporting = state.exportingPath != null,
                                     onRetry = { retryFile(viewer.path) },
                                     onToggleMarkdownSource = { toggleMarkdownSource(viewer.path) },
                                     onOpenInHighlightingLab = onOpenInHighlightingLab,
@@ -265,10 +337,35 @@ private fun logFilesAction(
     )
 }
 
-private fun copyFilePathToClipboard(
-    context: Context,
-    path: String,
-) {
-    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-    clipboard.setPrimaryClip(ClipData.newPlainText("File path", path))
+/** What the share sheet sends for a staged project file, readable by the app the user picks. */
+private fun shareSend(file: StagedProjectFile): Intent {
+    val uri = Uri.parse(file.contentUri)
+    return Intent(Intent.ACTION_SEND).apply {
+        type = file.mimeType
+        putExtra(Intent.EXTRA_STREAM, uri)
+        putExtra(Intent.EXTRA_TITLE, file.filename)
+        clipData = ClipData.newRawUri(file.filename, uri)
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+}
+
+/** "Save to device": a new document named after the file, in a folder the user picks. */
+private class CreateProjectFileDocument : ActivityResultContract<StagedProjectFile, Uri?>() {
+    override fun createIntent(
+        context: Context,
+        input: StagedProjectFile,
+    ): Intent =
+        Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type =
+                FilesExportRules.saveMimeType(input.mimeType, input.filename) {
+                    MimeTypeMap.getSingleton().getExtensionFromMimeType(it)
+                }
+            putExtra(Intent.EXTRA_TITLE, input.filename)
+        }
+
+    override fun parseResult(
+        resultCode: Int,
+        intent: Intent?,
+    ): Uri? = intent?.takeIf { resultCode == Activity.RESULT_OK }?.data
 }

@@ -31,16 +31,25 @@ struct HexChunk: View {
     var interactive = true
     var style: HexTextStyle = .draft
     let onTap: (UUID) -> Void
+    /// The action above this view: the app's opener.
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
         Text(attributed)
             .hexFont(style)
             .tint(HexColor.text1)
+            // A chunk's own link is a tap on it; anything else goes on to the app's opener.
             .environment(\.openURL, OpenURLAction { url in
-                if let id = url.host().flatMap(UUID.init(uuidString:)) { onTap(id) }
+                if url.scheme == Self.chunkScheme {
+                    if let id = url.host().flatMap(UUID.init(uuidString:)) { onTap(id) }
+                } else {
+                    openURL(url)
+                }
                 return .handled
             })
     }
+
+    private static let chunkScheme = "chunk"
 
     private var attributed: AttributedString {
         var out = AttributedString()
@@ -63,7 +72,7 @@ struct HexChunk: View {
                     span.foregroundColor = HexColor.text1
                 }
                 if tappable {
-                    span.link = URL(string: "chunk://\(item.id.uuidString)")
+                    span.link = URL(string: "\(Self.chunkScheme)://\(item.id.uuidString)")
                     if selected {
                         span.backgroundColor = HexColor.tint(15)
                     } else if selectedID == nil {

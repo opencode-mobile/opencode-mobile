@@ -1,6 +1,8 @@
 import Foundation
 
 protocol SessionRepository: Sendable {
+    /// Forgets cached list scopes (v2 locations): `worktree.updated`, manual refresh. v1 keeps none.
+    func invalidateListScopes(directory: String?)
     func listPendingPermissions(directory: String?) async throws -> [PermissionRequest]
     func listPendingQuestions(directory: String?) async throws -> [QuestionRequest]
     func listSessions(directory: String?) async throws -> [Session]
@@ -79,6 +81,8 @@ nonisolated enum CompactionStart: Sendable, Equatable {
 }
 
 extension SessionRepository {
+    func invalidateListScopes(directory _: String?) {}
+
     /// Lists everything and keeps the newest roots. The protocol remotes ask the server for one page.
     func listRootSessionsWindow(directory: String, limit: Int) async throws -> SessionWindow {
         SessionWindow.prefix(of: try await listSessions(directory: directory), limit: limit)
@@ -191,17 +195,22 @@ struct DefaultSessionRepository: SessionRepository, Sendable {
         adapter: SessionDomainAdapter,
         sessionModelSelectionStore: (any SessionModelSelectionStore)? = nil,
         composerDraftStore: (any ComposerDraftStore)? = nil,
-        activeConnectionManager: ActiveConnectionManager? = nil
+        activeConnectionManager: ActiveConnectionManager? = nil,
+        listScopes: V2LocationCache = V2LocationCache()
     ) {
         self.remote = ProtocolSelectedSessionRemote(
             v1: V1SessionRemote(api: api, adapter: adapter),
-            v2: V2SessionRemote(api: api, adapter: adapter),
+            v2: V2SessionRemote(api: api, adapter: adapter, locations: listScopes),
             activeConnectionManager: activeConnectionManager
         )
         self.adapter = adapter
         self.sessionModelSelectionStore = sessionModelSelectionStore
         self.composerDraftStore = composerDraftStore
         self.activeConnectionManager = activeConnectionManager
+    }
+
+    func invalidateListScopes(directory: String?) {
+        remote.invalidateListScopes(directory: directory)
     }
 
     func listPendingPermissions(directory: String?) async throws -> [PermissionRequest] {

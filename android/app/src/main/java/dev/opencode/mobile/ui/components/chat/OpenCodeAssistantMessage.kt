@@ -14,6 +14,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.opencode.mobile.markdown.MarkdownDocument
+import dev.opencode.mobile.markdown.MarkdownLinkPreview
 import dev.opencode.mobile.theme.OpenCodeRadius
 import dev.opencode.mobile.theme.OpenCodeTheme
 import dev.opencode.mobile.theme.openCodeColor
@@ -29,7 +30,7 @@ internal fun assistantMessageDisplayText(text: String): String = text.ifBlank { 
 
 /**
  * How the assistant text sits in the timeline: the raised bubble, or plain
- * prose for the chip timeline where the tool chips follow the paragraph.
+ * prose without the bubble chrome.
  */
 enum class OpenCodeAssistantMessagePresentation {
     Bubble,
@@ -83,6 +84,8 @@ fun OpenCodeAssistantMessage(
     isStreaming: Boolean = false,
     presentation: OpenCodeAssistantMessagePresentation = OpenCodeAssistantMessagePresentation.Bubble,
     onTextTap: ((OpenCodeMessageTapTarget) -> Unit)? = null,
+    /** Link Cards under the text; none draws the message as before. */
+    links: List<MarkdownLinkPreview> = emptyList(),
 ) {
     val shape = RoundedCornerShape(AssistantMessageCornerRadius)
     val bubbleModifier =
@@ -105,20 +108,40 @@ fun OpenCodeAssistantMessage(
                     .padding(horizontal = AssistantMessagePlainPaddingHorizontal)
         }
 
+    if (links.isEmpty()) {
+        AssistantMessageText(text, renderedMarkdown, isStreaming, onTextTap, bubbleModifier)
+    } else {
+        // Link Cards end the message inside its bubble.
+        Column(modifier = bubbleModifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            AssistantMessageText(text, renderedMarkdown, isStreaming, onTextTap, Modifier)
+            OpenCodeLinkCards(links = links)
+        }
+    }
+}
+
+@Composable
+private fun AssistantMessageText(
+    text: String,
+    renderedMarkdown: MarkdownDocument?,
+    isStreaming: Boolean,
+    onTextTap: ((OpenCodeMessageTapTarget) -> Unit)?,
+    modifier: Modifier,
+) {
     if (renderedMarkdown != null) {
         OpenCodeRenderedMarkdown(
             document = renderedMarkdown,
             variant = OpenCodeRenderedMarkdownVariant.AssistantMessage,
             isStreaming = isStreaming,
-            modifier = bubbleModifier,
+            modifier = modifier,
             onTextTap = onTextTap,
         )
     } else {
         OpenCodeSelectionContainer(modifier = Modifier.opensMessageActionsOnTextTap(onTextTap)) {
             Text(
                 text = assistantMessageDisplayText(text),
-                modifier = bubbleModifier,
-                style = MaterialTheme.typography.bodyLarge,
+                modifier = modifier,
+                // A message reads in its own direction, as Rendered Markdown does.
+                style = MaterialTheme.typography.bodyLarge.ownParagraphDirection(),
                 color = openCodeColor("text-strong"),
             )
         }

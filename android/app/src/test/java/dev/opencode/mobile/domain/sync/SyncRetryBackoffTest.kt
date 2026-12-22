@@ -5,12 +5,17 @@ import org.junit.Test
 
 class SyncRetryBackoffTest {
     @Test
-    fun delayMs_is500Then1s2s4sCappedAt5s() {
-        assertEquals(500L, SyncRetryBackoff.delayMs(0))
-        assertEquals(1_000L, SyncRetryBackoff.delayMs(1))
-        assertEquals(2_000L, SyncRetryBackoff.delayMs(2))
-        assertEquals(4_000L, SyncRetryBackoff.delayMs(3))
-        assertEquals(5_000L, SyncRetryBackoff.delayMs(4))
-        assertEquals(5_000L, SyncRetryBackoff.delayMs(8))
+    fun baseSequenceIsHalfOneTwoFourEightAndCapsAtEight() {
+        assertEquals(listOf(500L, 1_000L, 2_000L, 4_000L, 8_000L, 8_000L, 8_000L), (0..6).map(SyncRetryBackoff::baseDelayMs))
+        assertEquals(8_000L, SyncRetryBackoff.baseDelayMs(40))
+    }
+
+    @Test
+    fun jitterIsPlusMinusTwentyPercentFromTheInjectedSource() {
+        assertEquals(400L, SyncRetryBackoff.delayMs(0, unitRandom = 0.0))
+        assertEquals(500L, SyncRetryBackoff.delayMs(0, unitRandom = 0.5))
+        assertEquals(600L, SyncRetryBackoff.delayMs(0, unitRandom = 1.0))
+        assertEquals(6_400L, SyncRetryBackoff.delayMs(9, unitRandom = 0.0))
+        assertEquals(9_600L, SyncRetryBackoff.delayMs(9, unitRandom = 1.0))
     }
 }

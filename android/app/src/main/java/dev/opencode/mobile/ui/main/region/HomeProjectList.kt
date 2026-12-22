@@ -3,7 +3,6 @@ package dev.opencode.mobile.ui.main.region
 import androidx.annotation.StringRes
 import dev.opencode.mobile.R
 import dev.opencode.mobile.domain.connection.ConnectionProfileStore
-import dev.opencode.mobile.domain.connection.userMessage
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLog
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLogArea
 import dev.opencode.mobile.domain.event.ForegroundEventStream
@@ -14,19 +13,22 @@ import dev.opencode.mobile.domain.event.sessionMoved
 import dev.opencode.mobile.domain.filesystem.ServerPathPolicy
 import dev.opencode.mobile.domain.home.HomeProject
 import dev.opencode.mobile.domain.home.HomeScope
+import dev.opencode.mobile.domain.home.RecentWindow
 import dev.opencode.mobile.domain.live.HomeSessionPaging
 import dev.opencode.mobile.domain.live.SessionAncestry
 import dev.opencode.mobile.domain.live.SessionListSnapshot
 import dev.opencode.mobile.domain.live.SessionLiveStore
 import dev.opencode.mobile.domain.live.SessionReadyStore
 import dev.opencode.mobile.domain.live.SessionStatusLiveStore
+import dev.opencode.mobile.domain.message.PrefetchCandidate
 import dev.opencode.mobile.domain.preferences.HomeDisplayPreferences
+import dev.opencode.mobile.domain.preferences.HomeStyle
 import dev.opencode.mobile.domain.project.ProjectDomainAdapter
 import dev.opencode.mobile.domain.project.ProjectRepository
 import dev.opencode.mobile.domain.project.ServerProbeError
-import dev.opencode.mobile.domain.session.SessionActivitySnapshot
 import dev.opencode.mobile.domain.session.NewSessionDraftStart
 import dev.opencode.mobile.domain.session.NewSessionDraftStore
+import dev.opencode.mobile.domain.session.SessionActivitySnapshot
 import dev.opencode.mobile.domain.session.SessionDomainAdapter
 import dev.opencode.mobile.domain.session.SessionRepository
 import dev.opencode.mobile.domain.session.SessionSummary
@@ -34,8 +36,6 @@ import dev.opencode.mobile.domain.session.activeSessions
 import dev.opencode.mobile.domain.session.rootSessions
 import dev.opencode.mobile.domain.sessioncache.SessionCache
 import dev.opencode.mobile.domain.text.UiText
-import dev.opencode.mobile.theme.letterAccentForWorktree
-import dev.opencode.mobile.theme.letterCharacterForProject
 import dev.opencode.mobile.ui.components.SessionListScrollPin
 import dev.opencode.mobile.ui.main.AddProjectSheetUi
 import dev.opencode.mobile.ui.main.HomeDirectoryRows
@@ -43,6 +43,7 @@ import dev.opencode.mobile.ui.main.HomeProjectFirstLoads
 import dev.opencode.mobile.ui.main.HomeScopeRequest
 import dev.opencode.mobile.ui.main.HomeSessionPagingState
 import dev.opencode.mobile.ui.main.HomeSessionRows
+import dev.opencode.mobile.ui.main.homeUnreadOutcome
 import dev.opencode.mobile.ui.main.MainScreenUiState
 import dev.opencode.mobile.ui.main.ProjectFirstLoad
 import dev.opencode.mobile.ui.main.ProjectFirstLoadTiming
@@ -51,10 +52,10 @@ import dev.opencode.mobile.ui.main.ProjectSectionUi
 import dev.opencode.mobile.ui.main.SessionOpenTarget
 import dev.opencode.mobile.ui.main.newSessionOpenTarget
 import dev.opencode.mobile.ui.main.withSessionMoved
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -106,6 +107,10 @@ internal class HomeProjectList(
     /** A probe answered; capabilities other regions wait for may have changed. */
     private val onProbed: () -> Unit,
     private val onChange: (HomeProjectListState) -> Unit,
+    /** Wall clock for the Recents in-window fill (#1217). */
+    private val now: () -> Long = System::currentTimeMillis,
+    /** Home's lists are fresh: warm a few likely transcripts (bounded, Background priority). */
+    private val prefetch: (List<PrefetchCandidate>) -> Unit = {},
 ) {
     var state = HomeProjectListState()
         private set
@@ -118,6 +123,16 @@ internal class HomeProjectList(
     var homeRowsDispatcher: CoroutineDispatcher = Dispatchers.Default
 
     private var loadMoreJob: Job? = null
+
+    /** The running load-more's generation; a stop or a newer load-more moves it on. */
+    private var loadMoreGeneration = 0L
+    private var loadMoreRunning = false
+
+    /** Latest live list of each directory paging tracks, for the Recents in-window fill. */
+    private val latestSnapshots = mutableMapOf<String, SessionListSnapshot>()
+
+    /** Recents style: sessions each directory had loaded when its last in-window fill started. */
+    private val recentsFillCounts = mutableMapOf<String, Int>()
 
     /** Identifies the newest [load]; an older one stops at its next check. */
     private var currentLoad = 0L
@@ -239,10 +254,17 @@ internal class HomeProjectList(
         }
     }
 
-    fun consumePendingOpenSession() {
+    /**
+     * Takes [target] when it is still the pending open; false once another screen took it. Home
+     * and All sessions both watch it, and both can be composed during a transition.
+     */
+    fun consumePendingOpenSession(target: SessionOpenTarget): Boolean {
+        val loaded = content as? MainScreenUiState.Loaded ?: return false
+        if (loaded.pendingOpenSession != target) return false
         updateContent { state ->
             if (state is MainScreenUiState.Loaded) state.copy(pendingOpenSession = null) else state
         }
+        return true
     }
 
     fun requestScope(request: HomeScopeRequest) {
@@ -397,6 +419,7 @@ internal class HomeProjectList(
                         livePaintedWorktrees += worktree
                         recordMoreSessions(worktree, rows.snapshot)
                         updateSectionFromLiveData(worktree, rows.summaries, sessionsFromCache = rows.snapshot.isFromCache)
+                        offerPrefetch(worktree, rows)
                     }
                 }
             } +
@@ -414,14 +437,47 @@ internal class HomeProjectList(
         homeWorktrees.syncExtraObservations()
     }
 
+    /** Each observed worktree's latest live (not cached) rows, for prefetch once all are fresh. */
+    private val freshRows = mutableMapOf<String, List<SessionSummary>>()
+
+    private fun offerPrefetch(
+        worktree: String,
+        rows: HomeDirectoryRows,
+    ) {
+        if (rows.snapshot.isFromCache || rows.snapshot.loadFailed) {
+            freshRows.remove(worktree)
+            return
+        }
+        freshRows[worktree] = rows.summaries
+        if (!observedWorktrees.all { it in freshRows }) return
+        prefetch(
+            observedWorktrees.flatMap { directory ->
+                freshRows[directory].orEmpty().map { summary ->
+                    PrefetchCandidate(
+                        sessionId = summary.id,
+                        directory = summary.directory ?: directory,
+                        updatedAtEpochMs = summary.updatedAtEpochMs,
+                        running = summary.busyStatus != null,
+                        unread = summary.unreadOutcome != null,
+                    )
+                }
+            },
+        )
+    }
+
     /** Stops every live list, load-more and worktree reload, and resets paging (H-AH-7). */
     fun stopLiveObservations() {
         loadMoreJob?.cancel()
         loadMoreJob = null
+        loadMoreGeneration += 1
+        loadMoreRunning = false
+        latestSnapshots.clear()
+        recentsFillCounts.clear()
         updatePaging { it.copy(loadingMoreScopeId = null) }
         updatePaging { it.copy(moreSessionDirectories = emptySet()) }
         liveObservationJobs.forEach { it.cancel() }
         liveObservationJobs = emptyList()
+        freshRows.clear()
         homeWorktrees.stopExtraObservations()
         observedWorktrees = emptyList()
         livePaintedWorktrees.clear()
@@ -464,11 +520,34 @@ internal class HomeProjectList(
             val more = paging.moreSessionDirectories
             paging.copy(moreSessionDirectories = if (snapshot.hasMore && !snapshot.loadFailed) more + directory else more - directory)
         }
+        latestSnapshots[directory] = snapshot
+        fillRecentWindow()
     }
 
     /** Directories whose lists stopped; paging forgets them. */
     fun dropMoreSessions(stopped: Set<String>) {
         updatePaging { it.copy(moreSessionDirectories = it.moreSessionDirectories - stopped) }
+        latestSnapshots.keys.removeAll(stopped)
+        recentsFillCounts.keys.removeAll(stopped)
+    }
+
+    /**
+     * Recents style (#1217): grows each tracked directory's window while its oldest loaded session
+     * is still inside the Recent window, so Recent lists every in-window session without the user
+     * scrolling (Recent has no load-more footer, and this fill shows none). Bounded by
+     * [HomeSessionPaging.recentsWindowNeedsMore]. Runs again when a fill ends.
+     */
+    fun fillRecentWindow() {
+        if (HomeDisplayPreferences.homeStyle != HomeStyle.Recents || loadMoreRunning) return
+        val cutoff = RecentWindow.cutoffEpochMs(HomeDisplayPreferences.recentWindowHours, now())
+        val directories =
+            latestSnapshots
+                .filter { (directory, snapshot) ->
+                    HomeSessionPaging.recentsWindowNeedsMore(snapshot, recentsFillCounts[directory], cutoff)
+                }.keys
+                .sorted()
+        directories.forEach { directory -> recentsFillCounts[directory] = latestSnapshots.getValue(directory).sessions.size }
+        startLoadMore(directories, footerScopeId = null)
     }
 
     /** Whether a directory of [scopeId] in [moreSessionDirectories] has older sessions to load. */
@@ -489,10 +568,20 @@ internal class HomeProjectList(
         scopeId: String,
         worktreesEnabled: Boolean,
     ) {
-        if (loadMoreJob?.isActive == true) return
+        if (loadMoreRunning) return
         val directories = scopeDirectories(scopeId, worktreesEnabled).filter { it in state.paging.moreSessionDirectories }
-        if (directories.isEmpty()) return
-        updatePaging { it.copy(loadingMoreScopeId = scopeId) }
+        startLoadMore(directories, footerScopeId = scopeId)
+    }
+
+    /** Lists one more page of [directories]; [footerScopeId] shows the loading footer, null hides it. */
+    private fun startLoadMore(
+        directories: List<String>,
+        footerScopeId: String?,
+    ) {
+        if (loadMoreRunning || directories.isEmpty()) return
+        val generation = ++loadMoreGeneration
+        loadMoreRunning = true
+        updatePaging { it.copy(loadingMoreScopeId = footerScopeId) }
         loadMoreJob =
             scope.launch {
                 try {
@@ -500,8 +589,13 @@ internal class HomeProjectList(
                         directories.forEach { directory -> launch { sessionLiveStore.loadMore(directory) } }
                     }
                 } finally {
-                    updatePaging { it.copy(loadingMoreScopeId = null) }
+                    if (generation == loadMoreGeneration) {
+                        loadMoreRunning = false
+                        updatePaging { it.copy(loadingMoreScopeId = null) }
+                    }
                 }
+                // Reached only when the load ended normally: the Recents fill may want one more page.
+                if (generation == loadMoreGeneration) fillRecentWindow()
             }
     }
 
@@ -513,23 +607,27 @@ internal class HomeProjectList(
         baseUrl: String,
         id: String,
         isCurrent: () -> Boolean,
+        /** Whether the target server keeps read state (v2), so its cached rows show Done/Failed. */
+        serverReadState: Boolean = false,
+        /** Runs in the same step as the paint, with no suspension between, so both land in one frame. */
+        beforePaint: () -> Unit = {},
     ) {
         invalidateLoads()
         val worktrees = connectionProfileStore.addedWorktreesForProfile(id, baseUrl)
-        val sections = worktrees.map { worktree -> sectionFromCache(worktree, connectionId = id) }
+        val sections = worktrees.map { worktree -> sectionFromCache(worktree, connectionId = id, serverReadState = serverReadState) }
+        val seeds = homeWorktrees.readSwitchSeeds(worktrees, connectionId = id)
         if (!isCurrent()) return
-        homeWorktrees.reset()
-        homeWorktrees.seedResolutions(worktrees, connectionId = id)
-        if (!isCurrent()) return
-        homeWorktrees.seedLayouts(worktrees, connectionId = id, server = baseUrl)
-        if (!isCurrent()) return
+        // From here to the paint nothing suspends, so the rows on screen never see a reset index.
+        homeWorktrees.resetTo(seeds, server = baseUrl)
         resetLoads()
         probeWaitsOnAddressCheck = false
         if (sections.isEmpty()) {
+            beforePaint()
             content = MainScreenUiState.Empty()
             return
         }
         awaitServer(sections.filterNot { it.sessionsFromCache }.map { it.worktree })
+        beforePaint()
         content =
             MainScreenUiState.Loaded(
                 sections = sections,
@@ -685,12 +783,23 @@ internal class HomeProjectList(
         }
     }
 
-    private suspend fun loadSectionsFromCache(worktrees: List<String>): List<ProjectSectionUi> =
-        worktrees.map { worktree -> sectionFromCache(worktree) }
+    private suspend fun loadSectionsFromCache(worktrees: List<String>): List<ProjectSectionUi> {
+        // Same server: a session Home already shows running stays running on the repaint.
+        val known =
+            (content as? MainScreenUiState.Loaded)
+                ?.sections
+                ?.flatMap { it.allSessions }
+                ?.associateBy { it.id }
+                .orEmpty()
+        return worktrees.map { worktree -> sectionFromCache(worktree, known = known) }
+    }
 
     private suspend fun sectionFromCache(
         worktree: String,
         connectionId: String? = null,
+        serverReadState: Boolean = supportsSessionViewed(),
+        /** Rows Home shows now for this server, by id; their running status carries over. */
+        known: Map<String, SessionSummary> = emptyMap(),
     ): ProjectSectionUi {
         val seeded =
             runCatching {
@@ -706,15 +815,23 @@ internal class HomeProjectList(
                 ?.rootSessions()
                 ?.sortedByDescending { it.updatedAtEpochMs ?: 0L }
                 .orEmpty()
-        // No status here, so no unread outcome: the live paint adds both once seeded.
-        val summaries = sessions.map { session -> sessionDomainAdapter.toSessionSummary(session) }
+        // The server's read state comes with the cached session, so a finished run nobody opened
+        // shows Done/Failed (and stays in Recent) from this first paint; live status corrects it.
+        // A session Home already shows running stays running instead.
+        val summaries =
+            sessions.map { session ->
+                val running = known[session.id]?.busyStatus
+                if (running != null) {
+                    sessionDomainAdapter.toSessionSummary(session, busyStatus = running, statusStale = true)
+                } else {
+                    sessionDomainAdapter.toSessionSummary(session, unreadOutcome = session.homeUnreadOutcome(serverReadState))
+                }
+            }
         val displayName = ProjectDomainAdapter.displayNameFromWorktree(worktree)
         return ProjectSectionUi(
             worktree = worktree,
             displayName = displayName,
             pathSubtitle = worktree,
-            letter = letterCharacterForProject(displayName),
-            letterAccent = letterAccentForWorktree(worktree),
             allSessions = summaries,
             loadError = null,
             sessionsFromCache = seeded != null,
@@ -746,8 +863,6 @@ internal class HomeProjectList(
                                     worktree = worktree,
                                     displayName = ProjectDomainAdapter.displayNameFromWorktree(worktree),
                                     pathSubtitle = worktree,
-                                    letter = letterCharacterForProject(ProjectDomainAdapter.displayNameFromWorktree(worktree)),
-                                    letterAccent = letterAccentForWorktree(worktree),
                                     allSessions = emptyList(),
                                     loadError = throwable.message ?: "Unable to load sessions",
                                 )
@@ -766,21 +881,35 @@ internal class HomeProjectList(
                 .activeSessions()
                 .rootSessions()
                 .sortedByDescending { it.updatedAtEpochMs ?: 0L }
-        // No status here, so no unread outcome: the live paint adds both once seeded.
-        val summaries = sessions.map { session -> sessionDomainAdapter.toSessionSummary(session) }
+        // Done/Failed from the listed read state, as on the cached paint; live status corrects it.
+        val serverReadState = supportsSessionViewed()
+        val summaries =
+            sessions.map { session ->
+                sessionDomainAdapter.toSessionSummary(session, unreadOutcome = session.homeUnreadOutcome(serverReadState))
+            }
         return ProjectSectionUi(
             worktree = worktree,
             displayName = ProjectDomainAdapter.displayNameFromWorktree(worktree),
             pathSubtitle = worktree,
-            letter = letterCharacterForProject(ProjectDomainAdapter.displayNameFromWorktree(worktree)),
-            letterAccent = letterAccentForWorktree(worktree),
             allSessions = summaries,
             loadError = null,
         )
     }
 
-    /** The domain's probe message, shown as is (the shared domain messages are not keyed yet). */
-    private fun probeErrorMessage(error: ServerProbeError): UiText = UiText.verbatim(error.userMessage())
+    /** A probe failure in the app's own words; the kit returns only the typed error. */
+    private fun probeErrorMessage(error: ServerProbeError): UiText =
+        UiText.resource(
+            when (error) {
+                is ServerProbeError.Http ->
+                    if (error.statusCode == 401 || error.statusCode == 403) {
+                        R.string.connection_error_auth_failed
+                    } else {
+                        R.string.connection_error_unreachable
+                    }
+                is ServerProbeError.Transport -> R.string.connection_error_unreachable
+                is ServerProbeError.Unhealthy -> R.string.connection_error_unhealthy
+            },
+        )
 
     /** The error's own text, verbatim, else the keyed [fallback]. */
     private fun serverMessage(

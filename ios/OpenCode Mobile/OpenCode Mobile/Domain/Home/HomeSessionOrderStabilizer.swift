@@ -16,6 +16,7 @@ enum HomeSessionOrderStabilizer {
         itemId: (Item) -> String,
         isAttention: (Item) -> Bool,
         isReady: (Item) -> Bool,
+        needsInput: (Item) -> Bool = { _ in false },
         nowEpochMs: Int64,
         reorderIntervalMs: Int64 = Self.reorderIntervalMs
     ) -> HomeSessionOrderResult<Item> {
@@ -30,7 +31,10 @@ enum HomeSessionOrderStabilizer {
         let desiredItems = desired.flatMap(\.items)
         let forceApply = desiredItems.contains { item in
             guard let previous = previousById[itemId(item)] else { return true }
-            return isAttention(previous) != isAttention(item) || (!isReady(previous) && isReady(item))
+            return isAttention(previous) != isAttention(item)
+                || (!isReady(previous) && isReady(item))
+                // Needs input reorders at once, even from Running (#1217).
+                || (!needsInput(previous) && needsInput(item))
         }
         let intervalElapsed =
             previousLastAppliedAtEpochMs == nil

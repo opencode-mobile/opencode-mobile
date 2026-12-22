@@ -26,6 +26,7 @@ jobs:
     # GitHub-hosted on purpose: a plain check with no secrets.
     if: github.repository == 'opencode-mobile/opencode-mobile' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
@@ -56,6 +57,7 @@ jobs:
     if: github.repository == 'opencode-mobile/opencode-mobile' && github.ref == 'refs/heads/main'
     needs: version
     runs-on: [self-hosted, macOS, mac-mini]
+    timeout-minutes: 45
     environment: ios-release
     defaults:
       run:
@@ -250,6 +252,7 @@ jobs:
     # ios-v* tags that release-notes.mjs reads for OpenCode Mobile.
     needs: [version, release]
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       contents: write
     steps:

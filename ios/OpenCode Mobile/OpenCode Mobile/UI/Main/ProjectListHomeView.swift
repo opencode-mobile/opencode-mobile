@@ -4,6 +4,12 @@ import SwiftUI
 struct ProjectListHomeView: View {
     @State private var viewModel: ProjectListHomeViewModel
     @State private var showSettings = false
+    /// The icon editor opened from a server badge in the Servers sheet or a project in Filter by project.
+    @State private var iconEditor: ItemIconEditorModel?
+    /// Sub-screen Settings opens on: Servers from the servers sheet's "Manage in Settings".
+    @State private var settingsInitialDetail: SettingsDetail?
+    /// Home's View options sheet (#1250), from the ⋯ menu.
+    @State private var showViewOptions = false
     @State private var homeMenuPresented = false
     /// Home's stack as typed routes, so a layout flip can find the open session.
     /// The `NavigationStack` itself binds a type-erased `NavigationPath`: a typed
@@ -19,10 +25,21 @@ struct ProjectListHomeView: View {
     /// A New session draft's Project sheet opened Add project; it takes the added path.
     @State private var draftAddProjectCallback: (@MainActor (String) -> Void)?
     @State private var showProjectPicker = false
+    /// The Recent window picker, opened from an empty Recent (#1217).
+    @State private var showRecentWindowPicker = false
     /// Expanded project, Show all and Edit in the project picker; reset on every open.
     @State private var projectPickerState = HomeProjectPickerState()
     @State private var homeDisplayPreferences = HomeDisplayPreferences.shared
-    @State private var selectedSessionFilterId = SessionListFilterTab.allId
+    /// Each server keeps its own project scope: a server with one project must not narrow the
+    /// next server's Home to that project, and switching back restores where the user was.
+    @State private var scopeByServer: [String: String] = [:]
+    private var selectedSessionFilterId: String {
+        get { scopeByServer[viewModel.uiState.servers.active?.id ?? ""] ?? SessionListFilterTab.allId }
+        nonmutating set { scopeByServer[viewModel.uiState.servers.active?.id ?? ""] = newValue }
+    }
+    /// Filter of the All sessions screen (#1217): All or a project key. Set from Home's filter on
+    /// each push and never written back to it.
+    @State private var allSessionsFilterId = HomeScope.allID
     /// Trailing-pane chat in the regular-width split view. Unused on compact.
     @State private var splitSelection: SplitSessionSelection?
     /// Session ids from the last fully loaded Home list; detects a selected session disappearing.
@@ -32,11 +49,17 @@ struct ProjectListHomeView: View {
     @State private var displayedSessions: [SessionListSession] = []
     /// Bumped when a keyboard shortcut selects a row so the list scrolls it into view.
     @State private var revealSelectedSessionToken = 0
+    /// Height of the list's floating dock; Home's snackbar sits above it.
+    @State private var homeDockHeight: CGFloat = 0
     /// The split's sidebar control, so ⌘F can reopen a collapsed sidebar to show search.
     @State private var splitSidebar = HomeSplitSidebarHandle()
     /// What's new sheet (#1027): shown once over an idle Home after an update.
     @State private var whatsNew = WhatsNewSheetModel()
     @State private var appLockState = AppLockState.shared
+    /// Notification taps (#1171).
+    @State private var pushNavigation = PushNavigation.shared
+    /// A tap for another server: opened once Home shows that server.
+    @State private var pushOpen = PushOpenSequence()
     @Environment(\.scenePhase) private var scenePhase
     var splitGate = OpenCodeSplitLayoutGate()
     @Binding private var presentConnectionSetupOnAppear: Bool
@@ -83,13 +106,21 @@ struct ProjectListHomeView: View {
             // Custom OpenCodeTopBar owns chrome; keep the system bar out of this stack
             // so pushes do not animate in the Liquid Glass back button.
             .toolbar(.hidden, for: .navigationBar)
+            .onPreferenceChange(SessionListDockHeightKey.self) { height in
+                guard abs(homeDockHeight - height) > 0.5 else { return }
+                homeDockHeight = height
+            }
             .overlay(alignment: .bottom) {
                 OpenCodeSnackbarHost(
-                    message: viewModel.uiState.snackbar,
+                    // All sessions shows the snackbar over itself while it is on top.
+                    message: homeRoutes.last == .allSessions ? nil : viewModel.uiState.snackbar,
                     onDismissed: {
                         viewModel.consumeProjectRemovalSnackbar()
-                    }
+                    },
+                    onAction: { message in viewModel.onSnackbarAction(message) }
                 )
+                // Above the floating dock (Add project, New session) while Home's list shows.
+                .padding(.bottom, snackbarDockLift)
             }
             .navigationDestination(isPresented: $showSettings) {
                 SettingsView(
@@ -100,7 +131,8 @@ struct ProjectListHomeView: View {
                             mode: .edit
                         )
                     },
-                    serversRefreshToken: serversRefreshToken
+                    serversRefreshToken: serversRefreshToken,
+                    initialDetail: settingsInitialDetail
                 )
             }
             .navigationDestination(for: HomeRoute.self) { route in
@@ -123,6 +155,8 @@ struct ProjectListHomeView: View {
                     ArchivedSessionsView(scopeID: scopeID) { session in
                         openSession(session)
                     }
+                case .allSessions:
+                    allSessionsScreen
                 case .worktrees:
                     WorktreesView(
                         feed: viewModel.homeWorktreesFeed,
@@ -156,16 +190,29 @@ struct ProjectListHomeView: View {
                 // Popped chats release their view models.
                 let open = Set(routes.compactMap { $0.session?.navigationID })
                 stackedChatViewModels = stackedChatViewModels.filter { open.contains($0.key) }
+                // A popped All sessions ends its search.
+                if !routes.contains(.allSessions), allSessionsSearch.isPresented {
+                    allSessionsSearch.close()
+                }
             }
-            .onChange(of: viewModel.uiState.servers.active?.id) { _, _ in
+            .onChange(of: viewModel.uiState.servers.active?.id) { _, activeID in
+                // The next server's Home painted in this same step: the previous one fades out over it.
+                ServerSwitchSnapshot.shared.release(animated: true)
                 // Clear All Data (active profile becomes nil) and profile switches
                 // drop every session the trailing pane could be showing.
                 selectedSession = nil
                 lastLoadedSessions = nil
-                sessionSearch.close()
+                closeAllSessions()
+                // A notification tap that switched servers opens its session once the switch landed.
+                if let request = pushOpen.activeServerChanged(to: activeID) {
+                    openPushSession(request)
+                }
             }
-            .onChange(of: searchHomeWhilePresented) { _, snapshot in
-                if let snapshot { sessionSearch.homeChanged(snapshot) }
+            .onChange(of: pushNavigation.pending, initial: true) { _, _ in
+                handlePushOpen()
+            }
+            .onChange(of: allSessionsSearch.isPresented ? searchHome : nil) { _, snapshot in
+                if let snapshot { allSessionsSearch.homeChanged(snapshot) }
             }
             .onChange(of: loadedSessions) { _, current in
                 guard let current else { return }
@@ -206,6 +253,7 @@ struct ProjectListHomeView: View {
                     viewModel.onHomeRevealed()
                 }
             }
+            .homeViewOptionsSheet(isPresented: $showViewOptions)
             .openCodeBottomSheet(
                 isPresented: addProjectPresentedBinding,
                 title: "add_project.title",
@@ -266,6 +314,7 @@ struct ProjectListHomeView: View {
                     onRemoveProject: { projectKey in
                         viewModel.requestRemoveProject(worktree: projectKey)
                     },
+                    onEditProjectIcon: { tabID in openProjectIconEditor(tabID: tabID) },
                     onReorderProjects: { projectKeys in
                         let byKey: [String: [String]] = Dictionary(
                             viewModel.uiState.projects.map { ($0.key, $0.memberPaths) },
@@ -285,14 +334,17 @@ struct ProjectListHomeView: View {
                         OpenCodeListItem(
                             title: .verbatim(active.displayName),
                             subtitle: .verbatim(active.baseURL.trimmingCharacters(in: CharacterSet(charactersIn: "/"))),
-                            status: ConnectionProfileListMeta.status(active, isActive: true),
+                            status: ConnectionProfileListMeta.status(
+                                active,
+                                isActive: true,
+                                signInFailed: viewModel.uiState.activeServerSignInFailed
+                            ),
                             caption: .verbatim(ifPresent: ConnectionProfileListMeta.caption(active, isActive: true)),
                             style: .card,
-                            startDecorator: .letter(
-                                letterCharacter(for: active.displayName),
-                                letterAccent(for: active.id.isEmpty ? active.displayName : active.id)
-                            ),
-                            action: { viewModel.dismissServersSheet() }
+                            startDecorator: .badge(serverBadge(active), editable: true),
+                            startDecoratorAction: serverIconAction(active),
+                            action: { viewModel.dismissServersSheet() },
+                            footer: viewModel.uiState.activeServerSignInFailed ? AnyView(serversSheetRepairFooter) : nil
                         )
                     }
                     if !viewModel.uiState.servers.others.isEmpty {
@@ -303,11 +355,12 @@ struct ProjectListHomeView: View {
                                 subtitle: .verbatim(ConnectionProfileIdentity.hostLabel(profile.baseURL)),
                                 status: ConnectionProfileListMeta.status(profile, isActive: false),
                                 caption: .verbatim(ifPresent: ConnectionProfileListMeta.caption(profile, isActive: false)),
-                                startDecorator: .letter(
-                                    letterCharacter(for: profile.displayName),
-                                    letterAccent(for: profile.id.isEmpty ? profile.displayName : profile.id)
-                                ),
+                                startDecorator: .badge(serverBadge(profile), editable: true),
+                                startDecoratorAction: serverIconAction(profile),
                                 action: {
+                                    // The screen as it is now stays on top until the next server's
+                                    // Home paints, then fades out over it.
+                                    ServerSwitchSnapshot.shared.capture()
                                     withAnimation(.easeInOut(duration: 0.18)) {
                                         viewModel.switchProfile(id: profile.id)
                                         homeRoutes = []
@@ -327,14 +380,46 @@ struct ProjectListHomeView: View {
                     }
                     OpenCodeButton(variant: .fullWidthText(title: "home.servers_sheet.manage"), contrast: .low) {
                         viewModel.dismissServersSheet()
+                        settingsInitialDetail = .servers
                         showSettings = true
                     }
                 }
             }
+            .itemIconEditorSheet(model: $iconEditor)
             .openCodeBottomSheet(
                 isPresented: sessionActionsSheetBinding,
                 title: "home.session_actions.title"
             ) {
+                // Recents (#1217): Mark as read, then the Recents entry, first as on Android.
+                if viewModel.uiState.sessionActions.canMarkRead {
+                    OpenCodeBottomSheetEntry(
+                        title: SessionListRecentsCopy.markAsRead,
+                        startDecorator: .icon(.check),
+                        action: { viewModel.chooseSessionMarkRead() }
+                    )
+                }
+                switch viewModel.uiState.sessionActions.recentsAction {
+                case .remove:
+                    // An active session stays in Recents: shown disabled with the reason, not hidden.
+                    let blocked = viewModel.uiState.sessionActions.recentsRemovalBlocked
+                    OpenCodeBottomSheetEntry(
+                        title: SessionListRecentsCopy.remove,
+                        subtitle: blocked.map(SessionListRecentsCopy.staysInRecents),
+                        enabled: blocked == nil,
+                        startDecorator: .icon(.close),
+                        action: { viewModel.chooseSessionRecentsAction() }
+                    )
+                case .show:
+                    // Explains the All sessions row mark it clears.
+                    OpenCodeBottomSheetEntry(
+                        title: "recents.show_in_recents",
+                        subtitle: SessionListRecentsCopy.removedLabel,
+                        startDecorator: .icon(.clock),
+                        action: { viewModel.chooseSessionRecentsAction() }
+                    )
+                case nil:
+                    EmptyView()
+                }
                 OpenCodeBottomSheetEntry(
                     title: "home.session_actions.rename",
                     startDecorator: .icon(.edit),
@@ -465,12 +550,19 @@ struct ProjectListHomeView: View {
                 )
             )
             .whatsNewSheet(whatsNew)
+            .recentsPromoSheet(
+                isPresented: viewModel.uiState.recentsPromoVisible,
+                onTry: viewModel.tryRecentsFromPromo,
+                onDismiss: viewModel.dismissRecentsPromo
+            )
             .task(id: isIdleForWhatsNew) {
                 guard isIdleForWhatsNew else { return }
                 // Let Home settle first; anything that opens meanwhile cancels this.
                 try? await Task.sleep(for: .milliseconds(600))
                 guard !Task.isCancelled, isIdleForWhatsNew else { return }
                 whatsNew.homeIsIdle()
+                // What's new goes first; on a launch with notes the Recents promo waits.
+                viewModel.homeIsIdleForRecentsPromo(whatsNewOfferedThisLaunch: whatsNew.offeredThisLaunch)
             }
         }
         // Session Chat's "Move to worktree…" lists the session's project worktrees from Home.
@@ -478,6 +570,10 @@ struct ProjectListHomeView: View {
         // and refreshes them after it creates one.
         .environment(\.refreshHomeWorktrees, { [viewModel] directory in
             await viewModel.refreshWorktreeInventory(containing: directory)
+        })
+        // …and tells Home which worktree branches its lists show (#1124).
+        .environment(\.showHomeWorktreeBranches, { [viewModel] owner, directories in
+            viewModel.showSessionChatBranches(owner: owner, directories)
         })
         // A New session draft's Project sheet adds projects through Home (#1004)…
         .environment(\.homeAddProject, HomeAddProjectAction { onAdded in
@@ -498,6 +594,33 @@ struct ProjectListHomeView: View {
         homeWorktreesSnapshot.sessions
             .filter(\.isRunning)
             .reduce(into: [:]) { counts, session in counts[session.directory, default: 0] += 1 }
+    }
+
+    /// The Servers sheet badge's own tap: edit that server's icon. The rest of the row keeps its action.
+    private func serverIconAction(_ profile: ConnectionProfile) -> OpenCodeListItemDecoratorAction? {
+        guard !profile.id.isEmpty else { return nil }
+        return OpenCodeListItemDecoratorAction(accessibilityLabel: "item_icon.edit") {
+            iconEditor = ItemIconEditorModel(target: .server(
+                profileID: profile.id,
+                name: profile.displayName,
+                host: ConnectionProfileIdentity.hostLabel(profile.baseURL)
+            ))
+        }
+    }
+
+    /// Filter by project: a project's icon editor, keyed by its primary path on the active server.
+    private func openProjectIconEditor(tabID: String) {
+        guard let project = viewModel.uiState.projects.first(where: { HomeScope.project($0.key).id == tabID }),
+              let active = viewModel.uiState.servers.active,
+              !active.id.isEmpty
+        else { return }
+        iconEditor = ItemIconEditorModel(target: .project(
+            profileID: active.id,
+            serverName: active.displayName,
+            path: project.primaryPath,
+            name: project.displayName,
+            subtitle: compactHomePath(project.primaryPath, hideUserDirectoryPrefix: true)
+        ))
     }
 
     private var serversSheetBinding: Binding<Bool> {
@@ -573,9 +696,14 @@ struct ProjectListHomeView: View {
         homeRoutes.isEmpty && !showSettings && scenePhase == .active
     }
 
+    /// How far Home's snackbar rises to clear the list's dock; 0 over a pushed screen.
+    private var snackbarDockLift: CGFloat {
+        homeRoutes.isEmpty && !showSettings ? homeDockHeight : 0
+    }
+
     /// Home is the visible screen with nothing over it: no connection setup or
-    /// onboarding, sheet, dialog, menu, search or App Lock, and no pushed screen
-    /// (so not a Session Chat the app opened into).
+    /// onboarding, sheet, dialog, menu or App Lock, and no pushed screen (so not
+    /// All sessions or a Session Chat the app opened into).
     private var isIdleForWhatsNew: Bool {
         guard isHomeVisible,
               !appLockState.isLocked,
@@ -583,7 +711,8 @@ struct ProjectListHomeView: View {
               !presentConnectionSetupOnAppear,
               !homeMenuPresented,
               !showProjectPicker,
-              !sessionSearch.isPresented,
+              !showViewOptions,
+              !showRecentWindowPicker,
               !viewModel.uiState.addProject.isPresented,
               !viewModel.uiState.servers.sheetVisible,
               !viewModel.uiState.sessionActions.sheetVisible,
@@ -591,6 +720,7 @@ struct ProjectListHomeView: View {
               !viewModel.uiState.sessionActions.forkDialog.isVisible,
               !viewModel.uiState.sessionActions.forkResult.isVisible,
               !viewModel.uiState.sessionActions.deleteConfirmVisible,
+              !viewModel.uiState.recentsPromoVisible,
               viewModel.uiState.pendingProjectRemoval == nil,
               viewModel.uiState.pendingSessionOpen == nil
         else { return false }
@@ -692,6 +822,8 @@ struct ProjectListHomeView: View {
     }
 
     private func openSession(_ session: SessionListItem) {
+        // Opening a session brings it back to Recent (#1217).
+        viewModel.noteSessionOpened(sessionId: session.id)
         if isSplitLayout {
             withAnimation(.easeInOut(duration: 0.2)) {
                 selectedSession = session
@@ -700,6 +832,44 @@ struct ProjectListHomeView: View {
             stackedChatViewModels[session.navigationID] = Self.makeChatViewModel(session)
             homeRoutes.append(.session(session))
         }
+    }
+
+    /// Opens a tapped notification's server and session (#1171).
+    private func handlePushOpen() {
+        guard let request = pushNavigation.consume() else { return }
+        // A tap or the plugin setup can come from Settings or the server editor; the session
+        // opens on Home's stack once those are closed.
+        let covered = connectionSetupPresentation != nil || showSettings
+        connectionSetupPresentation = nil
+        showSettings = false
+        Task {
+            // The store, not Home's chrome: on a cold launch from the tap, Home has not loaded
+            // its servers yet.
+            let store = Container.shared.connectionProfileStore()
+            let activeID = await store.activeProfile()?.id
+            let savedIDs = Set(await store.listProfiles().map(\.id))
+            switch pushOpen.start(request, activeProfileID: activeID, savedProfileIDs: savedIDs) {
+            case .missing:
+                return
+            case .active:
+                if covered { try? await Task.sleep(for: .milliseconds(450)) }
+                openPushSession(request)
+            case .switched:
+                // Like a pick in the server switcher: the previous server's chats close now, so
+                // Back from the notification's session never lands in one of them. The session
+                // opens once Home shows the new server (`activeServerChanged`), after it bound.
+                homeRoutes = []
+                selectedSession = nil
+                await Container.shared.connectionSessionCoordinator().switchProfile(id: request.profileID)
+            }
+        }
+    }
+
+    /// Without a session and folder the tap only brings the server's Home forward.
+    private func openPushSession(_ request: PushOpenRequest) {
+        let openIDs = Set([homeRoutes.last?.session?.id, selectedSession?.id].compactMap { $0 })
+        guard let session = PushOpenSequence.session(for: request, openSessionIDs: openIDs) else { return }
+        openSession(session)
     }
 
     private static func makeChatViewModel(_ session: SessionListItem) -> SessionChatViewModel {
@@ -740,34 +910,10 @@ struct ProjectListHomeView: View {
     }
 
     private var homePane: some View {
-        ZStack {
-            homeListPane
-                .accessibilityHidden(sessionSearch.isPresented)
-            if sessionSearch.isPresented {
-                SessionSearchView(
-                    model: sessionSearch,
-                    rowStyle: homeDisplayPreferences.sessionRowStyle,
-                    selectedSessionId: isSplitLayout ? selectedSession?.id : nil,
-                    onOpen: { session in openListSession(session) },
-                    onLongPress: { session in
-                        viewModel.onSessionLongPress(
-                            sessionId: session.id,
-                            title: session.title,
-                            worktree: session.directory
-                        )
-                    }
-                )
-                // Esc clears the query, then closes, while search is the visible screen.
-                .openCodeScreenEscape(isHomeVisible && connectionSetupPresentation == nil ? { sessionSearch.escape() } : nil)
-                .transition(.opacity)
-            }
-        }
-        .animation(.easeInOut(duration: 0.18), value: sessionSearch.isPresented)
-    }
-
-    private var homeListPane: some View {
-        VStack(spacing: 0) {
-            OpenCodeTopBarOverflowHost(isPresented: $homeMenuPresented, entries: homeMenuEntries) {
+        let entries = homeMenuEntries
+        let markAllVisible = homeMenuPresented ? entries.contains { $0.id == HomeMenu.markAllAsReadID } : nil
+        return VStack(spacing: 0) {
+            OpenCodeTopBarOverflowHost(isPresented: $homeMenuPresented, entries: entries) {
                 OpenCodeTopBar(
                     title: viewModel.uiState.servers.title,
                     subtitleAccessory: showsLiveUpdatesStatus
@@ -778,12 +924,66 @@ struct ProjectListHomeView: View {
                     titleMenuExpanded: viewModel.uiState.servers.sheetVisible
                 )
             }
+            .onChange(of: markAllVisible, initial: true) { _, visible in
+                if let visible { viewModel.markAllVisibilityChanged(visible: visible) }
+            }
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .id(viewModel.uiState.servers.active?.id ?? "")
                 .transition(.opacity)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    /// Pushes All sessions, filtered like Home to start with. Recents' "All sessions" link leaves
+    /// the field alone; search (`focusesField`) puts the caret in it, and on an All sessions
+    /// already open goes back to it and focuses the field again.
+    private func openAllSessions(focusesField: Bool = false) {
+        if let index = homeRoutes.firstIndex(of: .allSessions) {
+            guard focusesField else { return }
+            homeRoutes = Array(homeRoutes.prefix(through: index))
+            allSessionsSearch.focusField()
+            return
+        }
+        let filter = liveHomeFilter
+        let tabs = filter.tabs
+        allSessionsFilterId = AllSessionsFilter.resolvedID(
+            AllSessionsFilter.initialID(
+                homeScopeId: filter.selectedId,
+                projects: filter.projects,
+                worktreesEnabled: filter.worktreesEnabled
+            ),
+            tabs: tabs
+        )
+        allSessionsSearch.homeChanged(searchHome)
+        allSessionsSearch.open(homeScopeId: allSessionsFilterId, focusesField: focusesField)
+        homeRoutes.append(.allSessions)
+    }
+
+    /// Back from All sessions: drops it and whatever was pushed over it.
+    private func closeAllSessions() {
+        guard let index = homeRoutes.firstIndex(of: .allSessions) else { return }
+        homeRoutes = Array(homeRoutes.prefix(index))
+    }
+
+    private func selectAllSessionsFilter(_ id: String) {
+        ProductAnalytics.logUserAction(
+            screenId: ProductAnalytics.Screen.home,
+            actionId: ProductAnalytics.Action.homeSelectSessionFilter
+        )
+        allSessionsFilterId = id
+        allSessionsSearch.selectScope(id)
+    }
+
+    /// What Home's list shows for the Home style.
+    private var sessionListMode: SessionListMode {
+        switch homeDisplayPreferences.homeStyle {
+        case .timeLadder: .timeLadder
+        case .recents: .recents(
+            removals: viewModel.uiState.recentsRemovals,
+            clockEpochMs: viewModel.uiState.recentsClockEpochMs
+        )
+        }
     }
 
     /// Trailing pane root. Its own stack keeps chat pushes (context, changes,
@@ -922,23 +1122,19 @@ struct ProjectListHomeView: View {
         viewModel.openNewSessionDraft(start)
     }
 
-    private var sessionSearch: SessionSearchModel {
-        viewModel.sessionSearch
+    private var allSessionsSearch: SessionSearchModel {
+        viewModel.allSessionsSearch
     }
 
-    /// Search needs Home's sessions: a loaded Home, visible, like Settings.
+    /// Search needs Home's sessions: a loaded Home, visible or under All sessions.
     private var acceptsSearchShortcut: Bool {
-        acceptsHomeShortcuts && homeLoaded
+        scenePhase == .active && !showSettings && connectionSetupPresentation == nil && homeLoaded &&
+            HomeKeyboardShortcutContext.acceptsSearch(topRoute: homeRoutes.last)
     }
 
     private var homeLoaded: Bool {
         if case .loaded = viewModel.uiState.content { return true }
         return false
-    }
-
-    /// What search reads from Home, kept current only while it is open.
-    private var searchHomeWhilePresented: SessionSearchHome? {
-        sessionSearch.isPresented ? searchHome : nil
     }
 
     private var searchHome: SessionSearchHome {
@@ -955,18 +1151,14 @@ struct ProjectListHomeView: View {
         )
     }
 
-    /// From the Home menu or ⌘F: opens search on Home's scope, or puts the caret back in its field.
+    /// From the Home menu or ⌘F, in either Home style: All sessions on Home's scope with the
+    /// field focused, or the caret back in its field when it is already open.
     private func openSearch() {
         homeMenuPresented = false
         if let control = splitSidebar.control, isSplitLayout, control.isCollapsed {
             control.toggle()
         }
-        if sessionSearch.isPresented {
-            sessionSearch.focusField()
-            return
-        }
-        sessionSearch.homeChanged(searchHome)
-        sessionSearch.open(homeScopeId: liveHomeFilter.selectedId)
+        openAllSessions(focusesField: true)
     }
 
     /// From the Home menu or ⌘,.
@@ -976,7 +1168,17 @@ struct ProjectListHomeView: View {
             actionId: ProductAnalytics.Action.homeOpenSettings
         )
         homeMenuPresented = false
+        settingsInitialDetail = nil
         showSettings = true
+    }
+
+    private func openViewOptions() {
+        ProductAnalytics.logUserAction(
+            screenId: ProductAnalytics.Screen.home,
+            actionId: ProductAnalytics.Action.homeOpenViewOptions
+        )
+        homeMenuPresented = false
+        showViewOptions = true
     }
 
     private func selectProjectFromKeyboard(_ index: Int) {
@@ -1089,8 +1291,26 @@ struct ProjectListHomeView: View {
             ),
         ] : []
         return HomeMenu.entries(
-            features: search + [archivedMenuEntry, worktreesMenuEntry].compactMap { $0 },
+            features: search + [markAllAsReadMenuEntry, archivedMenuEntry, worktreesMenuEntry].compactMap { $0 }
+                + [HomeMenu.viewOptionsEntry(action: openViewOptions)],
             openSettings: openSettings
+        )
+    }
+
+    /// Recents' Mark all as read: shown while the selected scope lists an unread finished session.
+    private var markAllAsReadMenuEntry: OpenCodeOverflowMenuEntry? {
+        guard homeDisplayPreferences.homeStyle == .recents else { return nil }
+        let unread = homeSessions.visibleForFilter(selectedSessionFilterId).filter(\.canMarkAsRead).map(\.id)
+        guard !unread.isEmpty else { return nil }
+        return OpenCodeOverflowMenuEntry(
+            id: HomeMenu.markAllAsReadID,
+            title: SessionListRecentsCopy.markAllAsRead,
+            icon: .check,
+            accessibilityIdentifier: HomeMenu.markAllAsReadID,
+            action: {
+                homeMenuPresented = false
+                viewModel.markAllAsRead(sessionIds: unread)
+            }
         )
     }
 
@@ -1187,6 +1407,7 @@ struct ProjectListHomeView: View {
         return OpenCodeBottomSheetHeaderAction(
             text: editing ? "common.done" : "common.edit",
             enabled: editing || viewModel.uiState.projects.count >= 2,
+            active: editing,
             accessibilityIdentifier: "projectPickerEditButton",
             action: {
                 withAnimation(.easeInOut(duration: 0.2)) {
@@ -1214,7 +1435,21 @@ struct ProjectListHomeView: View {
         )
     }
 
-    @ViewBuilder
+    /// Under the active server when its sign-in failed: Re-pair opens setup for that server.
+    private var serversSheetRepairFooter: some View {
+        HStack(alignment: .center, spacing: 12) {
+            Text("home.servers_sheet.sign_in_failed_hint")
+                .font(OpenCodeTypography.caption)
+                .foregroundStyle(OpenCodeColors.textBase)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            OpenCodeButton(variant: .compactText(title: "home.servers_sheet.repair")) {
+                viewModel.dismissServersSheet()
+                presentConnectionSetup(mode: .edit)
+            }
+            .accessibilityIdentifier("homeServersRepair")
+        }
+    }
 
     private func presentConnectionSetup(mode: ConnectionSetupMode = .first) {
         switch mode {
@@ -1307,6 +1542,93 @@ struct ProjectListHomeView: View {
         )
     }
 
+    /// All sessions, pushed from Recents or search (#1217, #1336). Reads Home's data, with its own filter.
+    private var allSessionsScreen: some View {
+        let filterTabs = liveHomeFilter.tabs
+        let selectedFilterId = AllSessionsFilter.resolvedID(allSessionsFilterId, tabs: filterTabs)
+        return AllSessionsScreen(
+            search: allSessionsSearch,
+            filterTabs: filterTabs,
+            selectedFilterId: selectedFilterId,
+            rowStyle: homeDisplayPreferences.sessionRowStyle,
+            selectedSessionId: isSplitLayout ? selectedSession?.id : nil,
+            snackbar: homeRoutes.last == .allSessions ? viewModel.uiState.snackbar : nil,
+            onSelectFilter: selectAllSessionsFilter,
+            onOpen: { session in openListSession(session) },
+            onLongPress: { session in
+                viewModel.onSessionLongPress(
+                    sessionId: session.id,
+                    title: session.title,
+                    worktree: session.directory
+                )
+            },
+            onSnackbarDismissed: { viewModel.consumeProjectRemovalSnackbar() },
+            onSnackbarAction: { message in viewModel.onSnackbarAction(message) },
+            onBack: closeAllSessions
+        ) {
+            allSessionsList(filterTabs: filterTabs, selectedFilterId: selectedFilterId)
+        }
+        .onChange(of: selectedFilterId) { _, resolved in
+            // A removed project falls back to All; search follows.
+            if allSessionsFilterId != resolved { selectAllSessionsFilter(resolved) }
+        }
+    }
+
+    @ViewBuilder
+    private func allSessionsList(filterTabs: [SessionListFilterTab], selectedFilterId: String) -> some View {
+        switch viewModel.uiState.content {
+        case let .loaded(sections, _, _, _):
+            let worktreesEnabled = homeDisplayPreferences.showsWorktrees
+            let projects = viewModel.uiState.projects
+            SessionList(
+                sessions: sections.crossProjectSessionListSessions(
+                    projects: projects,
+                    worktreesEnabled: worktreesEnabled,
+                    removedDirectories: viewModel.uiState.worktrees.removedDirectories
+                ),
+                filterTabs: filterTabs,
+                selectedFilterId: selectedFilterId,
+                selectedSessionId: isSplitLayout ? selectedSession?.id : nil,
+                onSessionSelected: { session in openListSession(session) },
+                onSessionLongPress: { session in
+                    viewModel.onSessionLongPress(
+                        sessionId: session.id,
+                        title: session.title,
+                        worktree: session.directory
+                    )
+                },
+                onAddProject: {},
+                onNewSession: {},
+                onRetryScopeLoad: { scopeID in
+                    let paths = projects.first { $0.key == scopeID }?.memberPaths ?? [scopeID]
+                    for path in paths where viewModel.uiState.projectLoadStates[path] != nil {
+                        Task { await viewModel.retryProjectLoad(worktree: path) }
+                    }
+                },
+                onRefresh: { await viewModel.pullToRefresh() },
+                onVisibleSessionsChange: { visible in
+                    viewModel.showBranches(.allSessionsRows, visible.map(\.directory))
+                },
+                onNearEnd: { viewModel.loadMoreSessions(scopeId: selectedFilterId) },
+                showsLoadingFooter: viewModel.showsLoadMoreFooter(scopeId: selectedFilterId),
+                canLoadMore: viewModel.canLoadMoreSessions(scopeId: selectedFilterId),
+                mode: .allSessions(
+                    // "Removed from Recents" marks only mean something while Home shows Recents (#1336).
+                    removals: homeDisplayPreferences.homeStyle == .recents ? viewModel.uiState.recentsRemovals : [:],
+                    clockEpochMs: viewModel.uiState.recentsClockEpochMs
+                ),
+                onRecentsReorderTick: { viewModel.onRecentsReorderTick() }
+            )
+            .openCodeTextScale(.homeList)
+        default:
+            OpenCodeStatusStack(
+                title: "common.loading_sessions",
+                subtitle: "common.checking_server",
+                reveal: .afterGrace
+            )
+        }
+    }
+
     @ViewBuilder
     private func homeProjectsList(
         sections: [ProjectSectionItem],
@@ -1326,6 +1648,8 @@ struct ProjectListHomeView: View {
             projects: projects,
             worktreesEnabled: worktreesEnabled
         )
+        let mode = sessionListMode
+        let loadMore: (() -> Void)? = mode.isRecents ? nil : { viewModel.loadMoreSessions(scopeId: selectedFilterId) }
         SessionList(
             sessions: sessions,
             filterTabs: filterTabs,
@@ -1386,18 +1710,45 @@ struct ProjectListHomeView: View {
                     displayedSessions = rendered
                 }
             },
-            onNearEnd: { viewModel.loadMoreSessions(scopeId: selectedFilterId) },
-            showsLoadingFooter: viewModel.showsLoadMoreFooter(scopeId: selectedFilterId),
-            canLoadMore: viewModel.canLoadMoreSessions(scopeId: selectedFilterId),
+            onVisibleSessionsChange: { visible in
+                viewModel.showBranches(.homeRows, visible.map(\.directory))
+            },
+            // Recent is about the newest sessions; older ones page in on All sessions.
+            onNearEnd: loadMore,
+            showsLoadingFooter: !mode.isRecents && viewModel.showsLoadMoreFooter(scopeId: selectedFilterId),
+            canLoadMore: !mode.isRecents && viewModel.canLoadMoreSessions(scopeId: selectedFilterId),
             showsEmptyContent: sections.isEmpty,
+            mode: mode,
+            onRemoveFromRecents: { session in
+                viewModel.removeFromRecents(sessionId: session.id, title: session.title)
+            },
+            onMarkAsRead: { session in viewModel.markAsRead(sessionId: session.id) },
+            onSwipeCancelled: { viewModel.recentsSwipeCancelled(sessionId: $0) },
+            onRecentsReorderTick: { viewModel.onRecentsReorderTick() },
+            onShowAllSessions: { openAllSessions() },
+            onChangeRecentWindow: { showRecentWindowPicker = true },
             emptyContent: { NoProjectsEmptyState() }
         )
+        .openCodeRecentWindowPicker(isPresented: $showRecentWindowPicker)
         .openCodeTextScale(.homeList)
         .onChange(of: selectedFilterId, initial: true) { _, resolved in
             if selectedSessionFilterId != resolved {
                 selectedSessionFilterId = resolved
             }
         }
+        .onChange(
+            of: SessionListHomeChrome.shownBranchDirectories(
+                projects: projects,
+                state: projectPickerState,
+                pickerShown: showProjectPicker,
+                selectedFilterId: selectedFilterId,
+                worktreesEnabled: worktreesEnabled
+            ),
+            initial: true
+        ) { _, directories in
+            viewModel.showBranches(.picker, directories)
+        }
+        .onDisappear { viewModel.showBranches(.picker, []) }
     }
 }
 
@@ -1405,8 +1756,8 @@ nonisolated struct SessionListItem: Identifiable, Hashable {
     let id: String
     let title: String
     let worktree: String
-    let statusLabel: String?
-    let updatedAtLabel: String?
+    /// What the row says about a busy session; nil while it is idle.
+    let busyStatus: SessionBusyStatus?
     let updatedAtEpochMs: Int64?
     let isReady: Bool
     /// v2 server unread: how the unseen run ended (Done / Failed / Stopped). Nil when read,
@@ -1418,26 +1769,30 @@ nonisolated struct SessionListItem: Identifiable, Hashable {
     let parentID: String?
     /// Directory the session runs in. Nil when the row should use the added project path.
     let directory: String?
+    /// A permission or question for this session (or a child rolled up to it) waits on the user.
+    var needsInput: Bool
+    /// v2: when the unseen run finished (`time.idle`). Nil when read, and on v1.
+    var finishedAtEpochMs: Int64?
 
     init(
         id: String,
         title: String,
         worktree: String,
-        statusLabel: String? = nil,
-        updatedAtLabel: String? = nil,
+        busyStatus: SessionBusyStatus? = nil,
         updatedAtEpochMs: Int64? = nil,
         isReady: Bool = false,
         unreadOutcome: SessionIdleOutcome? = nil,
         statusIsStale: Bool = false,
         optimisticNavigationInstanceID: UUID? = nil,
         parentID: String? = nil,
-        directory: String? = nil
+        directory: String? = nil,
+        needsInput: Bool = false,
+        finishedAtEpochMs: Int64? = nil
     ) {
         self.id = id
         self.title = title
         self.worktree = worktree
-        self.statusLabel = statusLabel
-        self.updatedAtLabel = updatedAtLabel
+        self.busyStatus = busyStatus
         self.updatedAtEpochMs = updatedAtEpochMs
         self.isReady = isReady
         self.unreadOutcome = unreadOutcome
@@ -1445,21 +1800,33 @@ nonisolated struct SessionListItem: Identifiable, Hashable {
         self.optimisticNavigationInstanceID = optimisticNavigationInstanceID
         self.parentID = parentID
         self.directory = directory
+        self.needsInput = needsInput
+        self.finishedAtEpochMs = finishedAtEpochMs
     }
 }
 
 extension SessionListItem {
+    /// The session as Recent membership and the removal store read it (#1217).
+    var recentsCandidate: RecentsCandidate {
+        RecentsCandidate(
+            id: id,
+            updatedAtEpochMs: updatedAtEpochMs,
+            isBusy: busyStatus != nil,
+            isUnseen: sessionListStatus(hasPendingPermission: needsInput).isReady,
+            needsInput: needsInput,
+            finishedAtEpochMs: finishedAtEpochMs
+        )
+    }
+
+    /// Needs input > Running / Retrying > Ready or unseen > Idle (#1217).
     func sessionListStatus(hasPendingPermission: Bool = false) -> SessionListStatus {
-        _ = hasPendingPermission // Reserved for a future home Needs approval pill.
-        switch statusLabel {
-        case "Working":
+        if hasPendingPermission { return .needsInput }
+        switch busyStatus {
+        case .running:
             return SessionListStatus.running
-        case "Retrying":
-            return SessionListStatus.retrying(attempt: nil)
-        case let label? where label.hasPrefix("Retrying · "):
-            let attempt = Int(label.dropFirst("Retrying · ".count))
+        case let .retrying(attempt):
             return SessionListStatus.retrying(attempt: attempt)
-        default:
+        case nil:
             switch unreadOutcome {
             case .succeeded: return SessionListStatus.done
             case .failed: return SessionListStatus.failed
@@ -1580,10 +1947,12 @@ extension Array where Element == ProjectSectionItem {
                 id: session.id,
                 title: session.title,
                 worktree: project?.key ?? section.worktree,
-                letter: project.map { letterCharacter(for: $0.displayName) } ?? section.letter,
-                letterAccent: project.map { letterAccent(for: $0.primaryPath) } ?? section.letterAccent,
+                badge: .project(
+                    path: project?.primaryPath ?? section.worktree,
+                    name: project?.displayName ?? section.displayName
+                ),
                 subtitle: section.pathSubtitle,
-                status: session.sessionListStatus(),
+                status: session.sessionListStatus(hasPendingPermission: session.needsInput),
                 statusIsStale: session.statusIsStale,
                 caption: session.updatedAtEpochMs.map { RelativeTimeFormatting.format(epochMs: $0) } ?? "",
                 updatedAtEpochMs: session.updatedAtEpochMs,
@@ -1609,7 +1978,8 @@ extension Array where Element == ProjectSectionItem {
                 worktreeRemoved: project.map { project in
                     let canonical = ServerPathPolicy.canonical(directory)
                     return project.worktree(at: canonical) == nil && HomeRowLocation.isRemoved(canonical, in: removedDirectories)
-                } ?? false
+                } ?? false,
+                finishedAtEpochMs: session.finishedAtEpochMs
             )
         }
     }
@@ -1798,6 +2168,12 @@ nonisolated enum HomeKeyboardShortcutContext {
     /// another pushed screen (terminal). `topRouteIsSession` is nil with nothing pushed.
     static func acceptsNewSession(topRouteIsSession: Bool?) -> Bool {
         topRouteIsSession ?? true
+    }
+
+    /// ⌘F fires on Home itself or over All sessions, where it focuses the field again.
+    /// `topRoute` is nil with nothing pushed.
+    static func acceptsSearch(topRoute: HomeRoute?) -> Bool {
+        topRoute == nil || topRoute == .allSessions
     }
 
     /// The chat ⌘N takes its project from: the chat pushed on Home, else the split's

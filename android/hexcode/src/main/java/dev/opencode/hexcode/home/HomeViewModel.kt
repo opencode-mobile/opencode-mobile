@@ -33,6 +33,7 @@ import dev.opencode.voiceengine.NoSpeechException
 import dev.opencode.voiceengine.SpeechModels
 import dev.opencode.voiceengine.VoiceEngine
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -42,6 +43,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.ChannelResult
 import kotlinx.coroutines.channels.SendChannel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -53,6 +55,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -105,6 +108,9 @@ interface Dictation {
 
     /** The speech model sheet's Try now: a download waiting to retry tries again at once. */
     fun tryNow() = Unit
+
+    /** The speech model sheet's Use: dictation switches to the model [id], downloading it if needed, and loads it. */
+    fun useModel(id: String) = Unit
 
     /** The model and pause detector, for the speech model sheet; null when there's nothing to describe. */
     val model: StateFlow<SpeechModelInfo?> get() = SpeechModelInfo.None
@@ -198,6 +204,8 @@ class VoiceEngineDictation(
     failOnce: Boolean = false,
     /** A talk press: the speech model downloads if needed and loads now, if that hasn't started. */
     private val startLoad: () -> Unit = {},
+    /** The speech model sheet's Use. */
+    private val switchModel: (String) -> Unit = {},
 ) : Dictation {
     private val threads = DictationThreads()
     private val audio = threads.audio
@@ -253,6 +261,8 @@ class VoiceEngineDictation(
     override fun loadNow() = startLoad()
 
     override fun tryNow() = engine.tryNow()
+
+    override fun useModel(id: String) = switchModel(id)
 
     override val model: StateFlow<SpeechModelInfo?> = gate.model
 
@@ -409,9 +419,13 @@ class SpeechGate(
             },
         )
 
-    /** Try again: clears a held-back failure, and loads the model again. */
+    /**
+     * Try again: clears a held-back failure, and loads the model again. While a Wi-Fi-first model waits on a network
+     * that charges for data, asking again is taken as choosing mobile data for it.
+     */
     fun reload() {
         failing.value = false
+        if (engine.waitingForWifi.value) engine.store.useMobileData(engine.activeModel.value)
         loadModel()
     }
 
@@ -420,7 +434,7 @@ class SpeechGate(
         SpeechModelInfo.of(engine).stateIn(
             scope,
             SharingStarted.Eagerly,
-            SpeechModelInfo.of(engine.activeModel.value, engine.options, engine.pauses.value, engine.modelState.value),
+            SpeechModelInfo.now(engine),
         )
 }
 
@@ -1789,8 +1803,9 @@ class HomeViewModel(
 
     /**
      * A take's parts (app-plan.md, Dictation › Locked takes). The pause detector listens from the start of every take,
-     * so a take locked after a few seconds keeps the cuts already found; its parts are only turned into text once it's
-     * locked, one at a time, in order. A take released while held is turned into text whole, and its cuts are let go.
+     * so a take locked after a few seconds keeps the cuts already found. Its parts are turned into text, one at a time,
+     * in order, once it's locked or has been held long ([LONG_HELD_SAMPLES]). A shorter take released while held is
+     * turned into text whole, and its cuts are let go.
      */
     private class Split(
         val id: Long,
@@ -1802,10 +1817,13 @@ class HomeViewModel(
             var failed: Boolean = false,
         )
 
-        /** The parts received since the take was locked, in order, with their text once they have it. */
+        /** The parts cut so far, in order, with their text once they have it. */
         val parts = mutableListOf<Part>()
 
-        /** Turning the parts into text, from the lock on. */
+        /** Done once the parts are to be turned into text: at the lock, or when a held take ran long. */
+        val inParts = CompletableDeferred<Unit>()
+
+        /** Receiving the parts and, once [inParts], turning them into text. */
         var job: Job? = null
 
         /** The cutting broke: the take is turned into text whole after release, as one not cut. */
@@ -1848,7 +1866,90 @@ class HomeViewModel(
         val take = state.value.draft.live ?: return
         split?.stop()
         val incoming = Channel<TakePart>(Channel.UNLIMITED)
-        split = if (dictation.split(incoming)) Split(take.id, incoming) else null
+        if (!dictation.split(incoming)) {
+            split = null
+            return
+        }
+        val cutting = Split(take.id, incoming)
+        // Assigned before the job starts: it may run at once, and looks at it.
+        split = cutting
+        cutting.job = viewModelScope.launch { receiveParts(cutting) }
+    }
+
+    /**
+     * Receives [cutting]'s parts as they're cut. A part that ends [LONG_HELD_SAMPLES] or more into a take still held
+     * makes it a long one: its parts are turned into text from then on, as a locked take's are, so the wait after
+     * release is for the last part only. Until then, and until a lock, the parts are only kept.
+     */
+    private suspend fun receiveParts(cutting: Split) {
+        var nextPart = 0
+        try {
+            while (true) {
+                // The next part, or the lock, whichever comes first.
+                val next =
+                    select<ChannelResult<TakePart>?> {
+                        cutting.incoming.onReceiveCatching { it }
+                        if (!cutting.inParts.isCompleted) cutting.inParts.onAwait { null }
+                    }
+                if (next != null) {
+                    val audio = next.getOrNull()
+                    if (audio == null) {
+                        next.exceptionOrNull()?.let { throw it }
+                        break
+                    }
+                    cutting.parts += Split.Part(audio)
+                    if (heldLong(cutting, audio)) {
+                        if (state.value.speech == SpeechStatus.Ready) {
+                            Log.i(TalkLog.TAG, "take ${cutting.id} is held long: its parts are transcribed from now on")
+                            cutting.inParts.complete(Unit)
+                        } else {
+                            // The parts are kept: a later part, or a lock once the model is ready, still uses them.
+                            Log.i(TalkLog.TAG, "take ${cutting.id} is held long before the speech model is ready")
+                        }
+                    }
+                }
+                if (!cutting.inParts.isCompleted) continue
+                while (nextPart < cutting.parts.size) {
+                    transcribePart(cutting, cutting.parts[nextPart++])
+                }
+            }
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Throwable) {
+            // The parts closed with an error: the cutting broke.
+            cutting.broken = true
+        }
+    }
+
+    /** Whether [part], just cut, shows that the take still held has run long. */
+    private fun heldLong(
+        cutting: Split,
+        part: TakePart,
+    ) = split === cutting &&
+        !cutting.inParts.isCompleted &&
+        state.value.talk == TalkMode.Holding &&
+        !part.last &&
+        part.start + part.samples.size >= LONG_HELD_SAMPLES
+
+    /** A locked take's parts are turned into text from now on, if the speech model is ready; else it waits whole. */
+    private fun useParts(cutting: Split) {
+        if (cutting.inParts.isCompleted) return
+        if (state.value.speech != SpeechStatus.Ready) {
+            Log.i(TalkLog.TAG, "take ${cutting.id} is locked before the speech model is ready: it waits whole")
+            if (split === cutting) split = null
+            cutting.stop()
+            return
+        }
+        cutting.inParts.complete(Unit)
+    }
+
+    /**
+     * Shows [cutting]'s text so far, unless its take is still held: a held take looks as it always did, and its text
+     * shows from the lock or the release on.
+     */
+    private fun showSoFar(cutting: Split) {
+        if (split === cutting && state.value.talk == TalkMode.Holding) return
+        state.update { it.copy(draft = it.draft.withSoFar(cutting.id, cutting.soFar)) }
     }
 
     /**
@@ -1920,8 +2021,8 @@ class HomeViewModel(
 
     /**
      * The take went hands-free: its parts are turned into text from now on, the ones cut before the lock first, if the
-     * speech model is ready (app-plan.md, Dictation › Locked takes). Otherwise, or without the pause detector, it's
-     * turned into text whole after release, as before.
+     * speech model is ready (app-plan.md, Dictation › Locked takes), and the text a long hold already has shows at
+     * once. Otherwise, or without the pause detector, it's turned into text whole after release, as before.
      */
     private fun transcribeParts() {
         val take = state.value.draft.live ?: return
@@ -1930,32 +2031,12 @@ class HomeViewModel(
             Log.i(TalkLog.TAG, "take ${take.id} is locked, but pauses can't be found yet: it's transcribed whole")
             return
         }
-        if (cutting.job != null) return
-        if (state.value.speech != SpeechStatus.Ready) {
-            Log.i(TalkLog.TAG, "take ${take.id} is locked before the speech model is ready: it waits whole")
-            cutting.stop()
-            split = null
-            return
-        }
-        cutting.job =
-            viewModelScope.launch {
-                try {
-                    for (audio in cutting.incoming) {
-                        val part = Split.Part(audio)
-                        cutting.parts += part
-                        transcribePart(cutting, part)
-                    }
-                } catch (error: CancellationException) {
-                    throw error
-                } catch (error: Throwable) {
-                    // The parts closed with an error: the cutting broke.
-                    cutting.broken = true
-                }
-            }
+        useParts(cutting)
+        if (cutting.inParts.isCompleted) showSoFar(cutting)
     }
 
     /**
-     * Turns one part of a locked take into text, and shows the take's text so far. A part that fails keeps its audio
+     * Turns one part of a take into text, and shows the take's text so far ([showSoFar]). A part that fails keeps its audio
      * for Try again; the parts after it still go on.
      */
     private suspend fun transcribePart(
@@ -1968,7 +2049,7 @@ class HomeViewModel(
             try {
                 part.text = dictation.transcribe(audio.samples)
                 part.failed = false
-                state.update { it.copy(draft = it.draft.withSoFar(cutting.id, cutting.soFar)) }
+                showSoFar(cutting)
                 val now = SystemClock.uptimeMillis()
                 Log.i(
                     TalkLog.TAG,
@@ -2002,9 +2083,9 @@ class HomeViewModel(
         if (take == null) return
         val found = split?.takeIf { it.id == take.id }
         split = null
-        // Only a locked take's parts are used; a take released while held is turned into text whole.
-        val cutting = found?.takeIf { it.job != null }
-        if (cutting == null) found?.stop()
+        // Only the parts of a locked take, or of one held long, are used; a shorter held take is turned into text whole.
+        val cutting = found?.takeIf { it.inParts.isCompleted }
+        if (cutting == null) found?.stop() else showSoFar(cutting)
         // Undispatched, so the end is queued behind this take's start now, before a next press can start another.
         viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
             val samples = dictation.end()
@@ -2036,7 +2117,7 @@ class HomeViewModel(
     }
 
     /**
-     * A locked take ended: once its last part has text, the take has its parts' text, joined. Send waits for that, as
+     * A take turned into text in parts (locked, or held long) ended: once its last part has text, the take has its parts' text, joined. Send waits for that, as
      * the chunk is Transcribing until then. A take with no cut at all, or whose cutting broke, is turned into text
      * whole. If a part failed, the chunk reads "Couldn't turn this take into text", and Try again redoes only the
      * failed parts.
@@ -2354,6 +2435,9 @@ class HomeViewModel(
     /** The sheet's Try now: a download waiting to retry after a dropped connection tries again at once. */
     fun speechTryNow() = dictation.tryNow()
 
+    /** The sheet's Use, on another model: dictation switches to it and gets it ready. */
+    fun speechUseModel(id: String) = dictation.useModel(id)
+
     /** The sheet's Try again: loads the model again, then turns the waiting takes into text ([retryTakes]). */
     fun speechTryAgain() = retryTakes()
 
@@ -2442,6 +2526,12 @@ private const val RECENT_DELAY_MS = 1_000L
 const val STOP_HOLD_MS = 3_000L
 const val STOP_TAP_MS = 350L
 
+/**
+ * A take still held is turned into text in parts, as a locked one is, once a part of it ends this far in: 12 s, where
+ * the pause detector starts closing a part with no pause in it ([PartCutter.SOFT_CAP]). Shorter held takes stay whole.
+ */
+const val LONG_HELD_SAMPLES = PartCutter.SOFT_CAP
+
 /** How often a locked take's new audio goes to the pause detector. */
 private const val VAD_POLL_MS = 50L
 
@@ -2476,6 +2566,7 @@ class ClipDictation(
     holdMs: Long = 0,
     failOnce: Boolean = false,
     private val startLoad: () -> Unit = {},
+    private val switchModel: (String) -> Unit = {},
 ) : Dictation {
     private val clips = SpeechModels.clips(context)
     private var next = 0
@@ -2519,6 +2610,8 @@ class ClipDictation(
     override fun loadNow() = startLoad()
 
     override fun tryNow() = engine.tryNow()
+
+    override fun useModel(id: String) = switchModel(id)
 
     override val model: StateFlow<SpeechModelInfo?> get() = gate.model
 

@@ -168,9 +168,10 @@ internal fun ChartsGalleryListItemFooter() {
     OpenCodeListItem(
         title = "Workstation",
         subtitle = "192.168.1.2:4096",
+        subtitleReadsLeftToRight = true,
         status = OpenCodeListItemStatus("Active", OpenCodeListItemStatusTone.Success),
         style = OpenCodeListItemStyle.Card,
-        startDecorator = StartDecorator.Letter('W', LetterAccent.Teal),
+        startDecorator = StartDecorator.Letter('W', LetterAccent.Cyan),
         onClick = {},
         footer = { ChartsGalleryFooterSparkline() },
     )

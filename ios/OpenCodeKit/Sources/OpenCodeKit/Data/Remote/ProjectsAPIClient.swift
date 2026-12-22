@@ -43,7 +43,16 @@ public nonisolated struct ProjectsAPIClient: Sendable {
     }
 
     public func getCurrentProjectV2(directory: String? = nil) async throws -> ProjectDTO {
-        let location: V2LocationInfoDTO = try await get(path: "api/location", locationDirectory: directory)
+        try Self.currentProject(from: try await locationV2(directory: directory))
+    }
+
+    /// v2 `GET /api/location` for `directory`.
+    public func locationV2(directory: String?) async throws -> V2LocationInfoDTO {
+        try await get(path: "api/location", locationDirectory: directory)
+    }
+
+    /// The current project a v2 location names; `invalidResponse` when it names none.
+    public static func currentProject(from location: V2LocationInfoDTO) throws -> ProjectDTO {
         guard let id = location.project?.id, let projectDirectory = location.project?.directory else {
             throw ProjectsAPIError.invalidResponse
         }
@@ -91,14 +100,25 @@ public nonisolated struct ProjectsAPIClient: Sendable {
 
     /// Probe health endpoints and return the detected protocol with the
     /// health `version` of the payload that decided it.
-    public func detectServer() async throws -> ServerProbeOutcome {
-        try await detectServer(expecting: nil)
+    public func detectServer(
+        globalGrace: @escaping @Sendable () async -> Void = ProjectsAPIClient.waitConfirmGlobalGrace
+    ) async throws -> ServerProbeOutcome {
+        try await detectServer(expecting: nil, globalGrace: globalGrace)
     }
 
-    /// With `expected`, stops at the first answer that confirms it; an endpoint that hangs then
-    /// cannot hold up a server already known. Any other result waits for all three, as a full
-    /// detection does, so a server that changed protocol is still found.
-    public func detectServer(expecting expected: ServerProtocol?) async throws -> ServerProbeOutcome {
+    /// Same rules as Android's `ServerProtocolDetector.detectServer`:
+    /// - Saved v1: a healthy `/global/health` settles alone; otherwise all three answers decide.
+    /// - Saved v2: the first usable v2 answer settles once `/global/health` had a short grace to
+    ///   say the server is v1 now; with no usable v2 answer, all three decide.
+    /// - Nothing saved: the first decisive answer settles. A healthy `/global/health` is v1 on its
+    ///   own; a usable v2 answer gives `/global/health` the same grace.
+    ///
+    /// `globalGrace` returns when that grace has run out (``confirmGlobalGrace`` of wall time);
+    /// detection cancels it once it settles.
+    public func detectServer(
+        expecting expected: ServerProtocol?,
+        globalGrace: @escaping @Sendable () async -> Void = ProjectsAPIClient.waitConfirmGlobalGrace
+    ) async throws -> ServerProbeOutcome {
         var globalResult = HealthFetch(health: nil, error: nil)
         var infoResult = HealthFetch(health: nil, error: nil)
         var apiHealthResult = HealthFetch(health: nil, error: nil)
@@ -119,32 +139,34 @@ public nonisolated struct ProjectsAPIClient: Sendable {
                     group.cancelAll()
                     return
                 }
-                switch expected {
-                case .v1:
+                if expected == .v1 {
+                    // Only the saved protocol's own answer settles early.
                     if globalResult.health?.healthy == true {
                         group.cancelAll()
                         return
                     }
-                case .v2:
-                    let usable = [infoResult.health, apiHealthResult.health].contains {
-                        $0?.pid != nil && $0?.healthy != false
+                    continue
+                }
+                if expected == nil, globalResult.health?.healthy == true {
+                    group.cancelAll()
+                    return
+                }
+                let usableV2 = [infoResult.health, apiHealthResult.health].contains {
+                    $0?.pid != nil && $0?.healthy != false
+                }
+                guard usableV2 else { continue }
+                // A healthy global endpoint means v1 even beside a v2 answer, so give it a
+                // moment to say so. One that hangs costs only this grace.
+                if globalAnswered {
+                    group.cancelAll()
+                    return
+                }
+                if !graceStarted {
+                    graceStarted = true
+                    group.addTask {
+                        await globalGrace()
+                        return (.graceExpired, HealthFetch(health: nil, error: nil))
                     }
-                    guard usable else { break }
-                    // A healthy global endpoint means v1 even beside a v2 answer, so give it a
-                    // moment to say so. One that hangs costs only this grace.
-                    if globalAnswered {
-                        group.cancelAll()
-                        return
-                    }
-                    if !graceStarted {
-                        graceStarted = true
-                        group.addTask {
-                            try? await Task.sleep(for: Self.confirmGlobalGrace)
-                            return (.graceExpired, HealthFetch(health: nil, error: nil))
-                        }
-                    }
-                case nil:
-                    break
                 }
             }
         }
@@ -197,7 +219,14 @@ public nonisolated struct ProjectsAPIClient: Sendable {
         case global, info, apiHealth, graceExpired
     }
 
-    private static let confirmGlobalGrace = Duration.milliseconds(750)
+    /// How long `/global/health` may still say the server is v1 after a usable v2 answer
+    /// (Android's `CONFIRM_GLOBAL_GRACE_MS`).
+    public static let confirmGlobalGrace = Duration.milliseconds(750)
+
+    /// Waits out ``confirmGlobalGrace``; returns early when cancelled.
+    public static let waitConfirmGlobalGrace: @Sendable () async -> Void = {
+        try? await Task.sleep(for: ProjectsAPIClient.confirmGlobalGrace)
+    }
 
     private struct HealthFetch: Sendable {
         public var health: HealthDTO?
@@ -213,7 +242,7 @@ public nonisolated struct ProjectsAPIClient: Sendable {
         } catch {
             let mapped = adapter.mapProbeError(error)
             // Cancelled once another endpoint confirmed the server: not a failed probe.
-            if !Task.isCancelled {
+            if !Task.isCancelled, !OpenCodeAPITrace.isCancellation(error) {
                 DiagnosticLog.warning(.connection, "probe /\(path) failed \(describeProbeFailure(error, mapped: mapped))")
             }
             return HealthFetch(health: nil, error: mapped)

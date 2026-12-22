@@ -62,6 +62,24 @@ struct OpenCodeImageGalleryItem: Identifiable {
     }
 }
 
+/// The SwiftUI identity of a gallery tile or viewer page. `ForEach` ids must be unique, and an
+/// image id can repeat in one list (a provider can reuse a tool call id across the replies a
+/// timeline merges), so a repeat is told apart by how many times its id came before.
+struct OpenCodeImagePageID: Hashable {
+    let imageID: String
+    let occurrence: Int
+
+    /// One identity per item of `items`, in order; every one is distinct.
+    static func of(_ items: [OpenCodeImageGalleryItem]) -> [OpenCodeImagePageID] {
+        var seen: [String: Int] = [:]
+        return items.map { item in
+            let occurrence = seen[item.id, default: 0]
+            seen[item.id] = occurrence + 1
+            return OpenCodeImagePageID(imageID: item.id, occurrence: occurrence)
+        }
+    }
+}
+
 /// Which arrangement a gallery uses for its number of images.
 enum OpenCodeImageGalleryLayout: Equatable {
     /// One image at its own aspect ratio, height capped.
@@ -135,7 +153,9 @@ struct OpenCodeImageGallery: View {
             )
         } else {
             OpenCodeImageMosaicLayout(layout: layout, spacing: Self.spacing, maxWidth: Self.maxMosaicWidth) {
-                ForEach(Array(items.prefix(layout.tileCount).enumerated()), id: \.element.id) { index, item in
+                let tiles = Array(items.prefix(layout.tileCount))
+                ForEach(Array(zip(OpenCodeImagePageID.of(tiles), tiles).enumerated()), id: \.element.0) { index, tile in
+                    let item = tile.1
                     OpenCodeImageTile(
                         item: item,
                         accessibilityLabel: tileLabel(index: index, item: item),

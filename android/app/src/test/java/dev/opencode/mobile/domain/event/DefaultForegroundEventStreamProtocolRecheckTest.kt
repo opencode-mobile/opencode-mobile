@@ -10,7 +10,6 @@ import dev.opencode.mobile.domain.diagnostic.DiagnosticLogger
 import dev.opencode.mobile.domain.project.ServerProbeError
 import dev.opencode.mobile.network.ActiveConnectionManager
 import io.ktor.client.HttpClient
-import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.request.HttpRequestData
@@ -22,7 +21,8 @@ import io.ktor.utils.io.ByteChannel
 import io.ktor.utils.io.writeStringUtf8
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
@@ -35,7 +35,7 @@ import java.util.concurrent.atomic.AtomicInteger
 class DefaultForegroundEventStreamProtocolRecheckTest {
     @Test
     fun savedV1_serverNowV2_movesToApiEventAndSavesProfile() =
-        runBlocking {
+        runTest {
             val requests = Collections.synchronizedList(mutableListOf<String>())
             val client = v2ServerClient(requests)
             val store = SavingProfileStore()
@@ -59,7 +59,7 @@ class DefaultForegroundEventStreamProtocolRecheckTest {
 
     @Test
     fun http500OnSavedProtocol_rechecksAndFollowsDetectedProtocol() =
-        runBlocking {
+        runTest {
             val requests = Collections.synchronizedList(mutableListOf<String>())
             val client = v2ServerClient(requests)
             val store = SavingProfileStore()
@@ -91,7 +91,7 @@ class DefaultForegroundEventStreamProtocolRecheckTest {
 
     @Test
     fun noProtocolAnswers_showsDisconnectedInsteadOfConnecting() =
-        runBlocking {
+        runTest {
             val client = v2ServerClient(mutableListOf())
             val store = SavingProfileStore()
             val manager =
@@ -115,8 +115,8 @@ class DefaultForegroundEventStreamProtocolRecheckTest {
 
     @Test
     fun rejectedCredential_isNotAProtocolChange() =
-        runBlocking {
-            val client = HttpClient(MockEngine { respond(content = "", status = HttpStatusCode.Unauthorized) })
+        runTest {
+            val client = virtualMockClient { respond(content = "", status = HttpStatusCode.Unauthorized) }
             val store = SavingProfileStore()
             val probes = AtomicInteger(0)
             val manager =
@@ -150,20 +150,18 @@ class DefaultForegroundEventStreamProtocolRecheckTest {
 
     @Test
     fun reconnectAfterDrop_rechecksAndFollowsServerBackToV1() =
-        runBlocking {
+        runTest {
             val requests = Collections.synchronizedList(mutableListOf<String>())
             // Like opencode 1.19, the v1 server also answers `/api/event`, so only a check finds it.
             val client =
-                HttpClient(
-                    MockEngine { request ->
-                        requests += request.url.encodedPath
-                        when (request.url.encodedPath) {
-                            "/api/event" -> eventStream(CONNECTED_V2)
-                            "/global/event" -> eventStream(CONNECTED_V1)
-                            else -> respond(content = "", status = HttpStatusCode.NotFound)
-                        }
-                    },
-                )
+                virtualMockClient { request ->
+                    requests += request.url.encodedPath
+                    when (request.url.encodedPath) {
+                        "/api/event" -> eventStream(CONNECTED_V2)
+                        "/global/event" -> eventStream(CONNECTED_V1)
+                        else -> respond(content = "", status = HttpStatusCode.NotFound)
+                    }
+                }
             val store = SavingProfileStore()
             val probes = AtomicInteger(0)
             val manager =
@@ -193,27 +191,25 @@ class DefaultForegroundEventStreamProtocolRecheckTest {
 
     @Test
     fun launchedWhileServerDown_thenV1Starts_recheckInsideWindowIsDeferredNotDropped() =
-        runBlocking {
+        runTest {
             val requests = Collections.synchronizedList(mutableListOf<String>())
             val apiEventAttempts = AtomicInteger(0)
             // The server is down for the first attempts, then v1 starts; v1 also answers `/api/event`.
             val client =
-                HttpClient(
-                    MockEngine { request ->
-                        requests += request.url.encodedPath
-                        when (request.url.encodedPath) {
-                            "/api/event" ->
-                                if (apiEventAttempts.incrementAndGet() <= 2) {
-                                    throw java.net.ConnectException("Connection refused")
-                                } else {
-                                    // Stays open: the recovery is the only hint that v1 is back.
-                                    openEventStream(CONNECTED_V2)
-                                }
-                            "/global/event" -> eventStream(CONNECTED_V1)
-                            else -> respond(content = "", status = HttpStatusCode.NotFound)
-                        }
-                    },
-                )
+                virtualMockClient { request ->
+                    requests += request.url.encodedPath
+                    when (request.url.encodedPath) {
+                        "/api/event" ->
+                            if (apiEventAttempts.incrementAndGet() <= 2) {
+                                throw java.net.ConnectException("Connection refused")
+                            } else {
+                                // Stays open: the recovery is the only hint that v1 is back.
+                                openEventStream(CONNECTED_V2)
+                            }
+                        "/global/event" -> eventStream(CONNECTED_V1)
+                        else -> respond(content = "", status = HttpStatusCode.NotFound)
+                    }
+                }
             val store = SavingProfileStore()
             val probes = AtomicInteger(0)
             val manager =
@@ -249,16 +245,14 @@ class DefaultForegroundEventStreamProtocolRecheckTest {
         }
 
     /** opencode v2: the v1 event paths answer 500, `/api/event` streams. */
-    private fun v2ServerClient(requests: MutableList<String>): HttpClient =
-        HttpClient(
-            MockEngine { request: HttpRequestData ->
-                requests += request.url.encodedPath
-                when (request.url.encodedPath) {
-                    "/api/event" -> eventStream(CONNECTED_V2)
-                    else -> respond(content = "", status = HttpStatusCode.InternalServerError)
-                }
-            },
-        )
+    private fun TestScope.v2ServerClient(requests: MutableList<String>): HttpClient =
+        virtualMockClient { request: HttpRequestData ->
+            requests += request.url.encodedPath
+            when (request.url.encodedPath) {
+                "/api/event" -> eventStream(CONNECTED_V2)
+                else -> respond(content = "", status = HttpStatusCode.InternalServerError)
+            }
+        }
 
     private suspend fun MockRequestHandleScope.openEventStream(firstFrame: String): HttpResponseData {
         val channel = ByteChannel(autoFlush = true)
@@ -277,7 +271,7 @@ class DefaultForegroundEventStreamProtocolRecheckTest {
             headers = headersOf(HttpHeaders.ContentType, "text/event-stream"),
         )
 
-    private fun stream(
+    private fun TestScope.stream(
         client: HttpClient,
         manager: ActiveConnectionManager,
         store: ConnectionProfileStore,
@@ -290,6 +284,8 @@ class DefaultForegroundEventStreamProtocolRecheckTest {
         connectionProfileStore = store,
         idleTimeoutMs = 45_000L,
         protocolRecheckIntervalMs = recheckIntervalMs,
+        streamContext = streamDispatcher(),
+        clock = streamClock(),
     )
 
     private val sampleProfile =

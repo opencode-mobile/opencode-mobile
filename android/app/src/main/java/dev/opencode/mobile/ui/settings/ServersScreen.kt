@@ -15,8 +15,7 @@ import androidx.compose.ui.unit.dp
 import dev.opencode.mobile.R
 import dev.opencode.mobile.domain.connection.ConnectionProfile
 import dev.opencode.mobile.domain.connection.ConnectionProfileIdentity
-import dev.opencode.mobile.theme.letterAccentForWorktree
-import dev.opencode.mobile.theme.letterCharacterForProject
+import dev.opencode.mobile.ui.components.BadgeSubject
 import dev.opencode.mobile.ui.components.OpenCodeButton
 import dev.opencode.mobile.ui.components.OpenCodeButtonContrast
 import dev.opencode.mobile.ui.components.OpenCodeButtonVariant
@@ -26,7 +25,7 @@ import dev.opencode.mobile.ui.components.OpenCodeReadableColumn
 import dev.opencode.mobile.ui.components.OpenCodeSectionHeader
 import dev.opencode.mobile.ui.components.OpenCodeSplitPaneDetailControl
 import dev.opencode.mobile.ui.components.OpenCodeTopBar
-import dev.opencode.mobile.ui.components.StartDecorator
+import dev.opencode.mobile.ui.components.badgeDecorator
 import dev.opencode.mobile.ui.components.openCodeDetailLeading
 import dev.opencode.mobile.ui.connection.listCaption
 import dev.opencode.mobile.ui.connection.listStatus
@@ -70,14 +69,11 @@ fun ServersScreen(
                             OpenCodeListItem(
                                 title = profile.displayName,
                                 subtitle = ConnectionProfileIdentity.hostLabel(profile.baseUrl),
+                                subtitleReadsLeftToRight = true,
                                 caption = profile.listCaption(isActive = isActive),
                                 status = profile.listStatus(isActive = isActive, activeLabel = activeLabel),
                                 style = OpenCodeListItemStyle.Card,
-                                startDecorator =
-                                    StartDecorator.Letter(
-                                        letterCharacterForProject(profile.displayName),
-                                        letterAccentForWorktree(profile.id.ifBlank { profile.displayName }),
-                                    ),
+                                startDecorator = badgeDecorator(BadgeSubject.server(profile.id, profile.displayName)),
                                 // A tap makes the server active; Edit (and Remove inside it) is the trailing button.
                                 onClick = if (isActive) null else ({ onSelectProfile(profile) }),
                                 trailing = {

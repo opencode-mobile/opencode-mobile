@@ -1,5 +1,7 @@
 package dev.opencode.mobile.domain.connection
 
+import dev.opencode.mobile.domain.icon.ItemIcon
+import dev.opencode.mobile.theme.LetterAccent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
@@ -121,4 +123,30 @@ class ConnectionProfileCatalogTest {
             name = name,
             serverUrls = serverUrls,
         )
+}
+
+class ConnectionProfileCatalogIconTest {
+    private val profile = ConnectionProfile(id = "a", baseUrl = "http://192.0.2.10:4096/", username = "opencode", name = "Studio")
+
+    @Test
+    fun formSaveKeepsTheStoredIcon() {
+        val icon = ItemIcon(emoji = "🚀", color = LetterAccent.Blue)
+        val catalog = ConnectionProfileCatalog().save(profile).setIcon("a", icon)
+
+        val renamed = catalog.save(profile.copy(name = "Renamed"))
+
+        assertEquals(icon, renamed.profiles.single().icon)
+        assertEquals("Renamed", renamed.profiles.single().name)
+    }
+
+    @Test
+    fun automaticIconIsStoredAsNone() {
+        val catalog =
+            ConnectionProfileCatalog()
+                .save(profile)
+                .setIcon("a", ItemIcon(color = LetterAccent.Red))
+                .setIcon("a", ItemIcon.Automatic)
+
+        assertNull(catalog.profiles.single().icon)
+    }
 }

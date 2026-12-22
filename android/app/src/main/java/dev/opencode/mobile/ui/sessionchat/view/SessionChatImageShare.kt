@@ -10,7 +10,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
- * Shares a timeline image through the system share sheet. The bytes go to one file in the
+ * Builds what the system share sheet sends for a timeline image. The bytes go to one file in the
  * cache's `shared-images/` FileProvider path (replacing the previous share), never anywhere
  * another app can list.
  */
@@ -18,7 +18,7 @@ internal object SessionChatImageShare {
     private const val DIRECTORY = "shared-images"
 
     /** Null when the image could not be written. Call from a coroutine; the write runs on IO. */
-    suspend fun chooser(
+    suspend fun sendIntent(
         context: Context,
         bytes: ByteArray,
         filename: String,
@@ -34,14 +34,12 @@ internal object SessionChatImageShare {
                     FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
                 }.getOrNull()
             } ?: return null
-        val send =
-            Intent(Intent.ACTION_SEND).apply {
-                type = AttachmentDataUrl.mimeFromFilename(name) ?: "image/*"
-                putExtra(Intent.EXTRA_STREAM, uri)
-                clipData = ClipData.newUri(context.contentResolver, name, uri)
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
-        return Intent.createChooser(send, "Share image")
+        return Intent(Intent.ACTION_SEND).apply {
+            type = AttachmentDataUrl.mimeFromFilename(name) ?: "image/*"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            clipData = ClipData.newUri(context.contentResolver, name, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
     }
 
     /** A plain file name: no directories, no characters a share target could trip on. */

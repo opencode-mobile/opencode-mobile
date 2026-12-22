@@ -138,14 +138,35 @@ nonisolated enum FeedbackSubmitResult: Equatable, Sendable {
     case shareInstead(FeedbackSharePayload)
 }
 
+/// The public GitHub issue a report became (#1151).
+nonisolated struct FeedbackPublicIssue: Equatable, Sendable {
+    let number: Int
+    let url: URL
+}
+
+/// One read of the backend's status record for a sent report (#1151).
+nonisolated enum FeedbackIssueStatus: Equatable, Sendable {
+    /// Not filed yet, or the read failed: ask again.
+    case pending
+    case posted(FeedbackPublicIssue)
+    /// Filed without a public link, rejected, or given up on: no issue to show.
+    case unavailable
+}
+
 /// Domain seam for sending a report. Feature code never imports Firebase.
 nonisolated protocol FeedbackSubmitter: Sendable {
     func submit(_ submission: FeedbackSubmission) async -> FeedbackSubmitResult
+    /// Reads whether the report sent as `reportID` is a public issue yet.
+    func issueStatus(reportID: String) async -> FeedbackIssueStatus
 }
 
 /// Debug submitter: never touches the network; the screen opens the share sheet.
 nonisolated struct ShareFeedbackSubmitter: FeedbackSubmitter {
     func submit(_ submission: FeedbackSubmission) async -> FeedbackSubmitResult {
         .shareInstead(FeedbackSharePayloadBuilder.payload(for: submission))
+    }
+
+    func issueStatus(reportID _: String) async -> FeedbackIssueStatus {
+        .unavailable
     }
 }

@@ -45,7 +45,10 @@ private val ActionBarDividerThickness = 1.dp
 /** What the bar's action applies to, shown above the button. */
 data class OpenCodeActionBarTarget(
     val title: String,
-    /** Usually the full path; truncates at the start so the end stays readable. */
+    /**
+     * The full path; reads left to right in every language and truncates at the start so the end
+     * stays readable.
+     */
     val subtitle: String,
     /** Small tag after the title, such as "git". */
     val tag: String? = null,
@@ -137,7 +140,7 @@ private fun ActionBarTargetRow(
             }
             Text(
                 text = target.subtitle,
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodySmall.leftToRightLiteral(),
                 color = openCodeColor("text-weak"),
                 maxLines = 1,
                 overflow = TextOverflow.StartEllipsis,

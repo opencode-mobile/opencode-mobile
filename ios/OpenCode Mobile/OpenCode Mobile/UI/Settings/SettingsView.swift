@@ -5,10 +5,17 @@ import UIKit
 /// Settings sub-screen shown in the trailing pane of the tablet split view.
 enum SettingsDetail: Hashable {
     case servers
+    case notifications
+    case agents
     case appearance
+    case language
+    case speechModels
     case diagnosticLogs
     case developerTools
     case whatsNew
+    case privacySecurity
+    case storage
+    case about
 }
 
 struct SettingsView: View {
@@ -17,33 +24,43 @@ struct SettingsView: View {
     var serversRefreshToken: Int = 0
     var version: String = AppVersion.current().version
     var build: String = AppVersion.current().build
+    /// Sub-screen to open with Settings, such as Servers from Home's "Manage in Settings".
+    var initialDetail: SettingsDetail? = nil
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.openURL) private var openURL
+    @Environment(\.externalOpener) private var externalOpener
     var splitGate = OpenCodeSplitLayoutGate()
     /// Trailing-pane sub-screen in the regular-width split view. Unused on compact.
     @State private var selectedDetail: SettingsDetail = .servers
     @State private var showDiagnosticLogs = false
     @State private var showDeveloperTools = false
-    @State private var showClearConfirmation = false
-    @State private var showClearSessionCacheConfirmation = false
     @State private var sessionCacheSizeLabel = String(localized: "settings.session_cache.empty", defaultValue: "Empty")
     @State private var showAppearance = false
+    @State private var showLanguage = false
+    @State private var showSpeechModels = false
+    @State private var speechModels = SpeechModelsStore.shared
+    @State private var showPrivacySecurity = false
+    @State private var showStorage = false
+    @State private var showAbout = false
+    @State private var showHomeViewOptions = false
+    @State private var showSessionChatViewOptions = false
+    @State private var languagePreferences = AppLanguagePreferences.shared
     @State private var showWhatsNew = false
     @State private var whatsNewStore = WhatsNewStore.shared
-    @State private var showRecentWindowPicker = false
-    @State private var showFollowUpPicker = false
-    @State private var showTimelineStylePicker = false
-    @State private var showSessionRowsPicker = false
     @State private var themeManager = ThemeManager.shared
     @State private var homeDisplayPreferences = HomeDisplayPreferences.shared
-    @State private var analyticsConsentPreferences = AnalyticsConsentPreferences.shared
-    @State private var appLockPreferences = AppLockPreferences.shared
-    private let appLockAuthenticator: any AppLockAuthenticating = LocalAuthenticationAppLockAuthenticator()
     @State private var sessionChatDisplayPreferences = SessionChatDisplayPreferences.shared
+    @State private var developerToolsPreferences = DeveloperToolsPreferences.shared
+    /// Set once the opening route (`initialDetail`) has been applied.
+    @State private var appliedInitialDetail = false
     @State private var showServers = false
+    @State private var showNotifications = false
+    /// Shared by the Notifications row and screen: loaded once when Settings appears (#1273).
+    @State private var notifications = NotificationsSettingsViewModel.live()
+    @State private var showAgents = false
+    @State private var agents = AgentsSettingsViewModel.live()
     @State private var serversSubtitleState: OpenCodeText = "settings.servers_summary.none"
-    @State private var serversLetter: Character = "S"
-    @State private var serversLetterAccent: LetterAccent = .blue
+    /// The active server the Servers row badges; nil draws the "Servers" letter.
+    @State private var serversActiveProfile: ConnectionProfile?
     /// False while another screen is pushed over Settings.
     @State private var isOnScreen = false
     /// Report-a-problem sheet (#721); set to open it.
@@ -70,7 +87,10 @@ struct SettingsView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(OpenCodeColors.backgroundBase)
         .feedbackSheet(model: $feedbackModel)
-        .onAppear { isOnScreen = true }
+        .onAppear {
+            isOnScreen = true
+            applyInitialDetail()
+        }
         .onDisappear { isOnScreen = false }
         .navigationDestination(isPresented: $showDeveloperTools) {
             DeveloperToolsView()
@@ -81,90 +101,31 @@ struct SettingsView: View {
         .navigationDestination(isPresented: $showAppearance) {
             AppearanceSettingsView()
         }
+        .navigationDestination(isPresented: $showLanguage) {
+            LanguageSettingsView()
+        }
+        .navigationDestination(isPresented: $showSpeechModels) {
+            SpeechModelsView()
+        }
         .navigationDestination(isPresented: $showWhatsNew) {
             WhatsNewHistoryView()
         }
         .typeErased()
-        .openCodeBottomSheet(
-            isPresented: recentWindowPickerBinding,
-            title: "settings.recent_window.title",
-            scrollTargetID: "hours-\(homeDisplayPreferences.recentWindowHours)"
-        ) {
-            Text("settings.recent_window.message")
-                .font(OpenCodeTypography.caption)
-                .foregroundStyle(OpenCodeColors.textBase)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .openCodeBottomSheetContentInset()
-                .padding(.bottom, 8)
-
-            ForEach(HomeSessionLadder.allowedWindowHours, id: \.self) { hours in
-                OpenCodeBottomSheetEntry(
-                    title: Self.recentWindowHoursLabel(hours),
-                    selected: hours == homeDisplayPreferences.recentWindowHours,
-                    action: {
-                        ProductAnalytics.logUserAction(
-                            screenId: ProductAnalytics.Screen.settingsRecentWindowPicker,
-                            actionId: ProductAnalytics.Action.recentWindowSelectHours,
-                            parameters: [ProductAnalytics.Param.hours: String(hours)]
-                        )
-                        homeDisplayPreferences.setRecentWindowHours(hours)
-                        showRecentWindowPicker = false
-                    }
-                )
-                .id("hours-\(hours)")
-            }
+        .navigationDestination(isPresented: $showPrivacySecurity) {
+            PrivacySecuritySettingsView()
         }
-        .openCodeBottomSheet(isPresented: $showTimelineStylePicker, title: "settings.timeline_style.title") {
-            ForEach(sessionChatDisplayPreferences.availableTimelineStyles, id: \.self) { style in
-                OpenCodeBottomSheetEntry(
-                    title: style.settingsTitle,
-                    subtitle: style.settingsSubtitle,
-                    selected: style == sessionChatDisplayPreferences.effectiveTimelineStyle,
-                    action: {
-                        ProductAnalytics.logUserAction(
-                            screenId: ProductAnalytics.Screen.settings,
-                            actionId: style == .chips
-                                ? ProductAnalytics.Action.settingsToggleChipTimeline
-                                : ProductAnalytics.Action.settingsTimelineStyle,
-                            parameters: [ProductAnalytics.Param.mode: style.wireValue]
-                        )
-                        sessionChatDisplayPreferences.setTimelineStyle(style)
-                        showTimelineStylePicker = false
-                    }
-                )
-            }
+        .navigationDestination(isPresented: $showStorage) {
+            StorageSettingsView(onSizeLabelChange: { sessionCacheSizeLabel = $0 })
         }
-        .openCodeBottomSheet(isPresented: $showSessionRowsPicker, title: "settings.session_rows.title") {
-            ForEach(HomeSessionRowStyle.allCases, id: \.self) { style in
-                OpenCodeBottomSheetEntry(
-                    title: style.settingsTitle,
-                    subtitle: style.settingsSubtitle,
-                    selected: style == homeDisplayPreferences.sessionRowStyle,
-                    action: {
-                        ProductAnalytics.logUserAction(
-                            screenId: ProductAnalytics.Screen.settings,
-                            actionId: ProductAnalytics.Action.settingsSessionRows,
-                            parameters: [ProductAnalytics.Param.mode: style.wireValue]
-                        )
-                        homeDisplayPreferences.setSessionRowStyle(style)
-                        showSessionRowsPicker = false
-                    }
-                )
-            }
+        .navigationDestination(isPresented: $showAbout) {
+            AboutSettingsView(version: version, build: build)
         }
-        .openCodeBottomSheet(isPresented: $showFollowUpPicker, title: "settings.follow_up.title") {
-            ForEach(FollowUpDelivery.allCases, id: \.self) { mode in
-                OpenCodeBottomSheetEntry(
-                    title: mode == .steer ? "settings.follow_up.steer" : "settings.follow_up.queue",
-                    startDecorator: .icon(mode == .steer ? .arrowWarmUp : .arrowUpward),
-                    selected: mode == sessionChatDisplayPreferences.followUpDelivery,
-                    action: {
-                        sessionChatDisplayPreferences.setFollowUpDelivery(mode)
-                        showFollowUpPicker = false
-                    }
-                )
-            }
-        }
+        .typeErased()
+        .homeViewOptionsSheet(isPresented: $showHomeViewOptions)
+        .sessionChatViewOptionsSheet(
+            isPresented: $showSessionChatViewOptions,
+            supportsFollowUpDelivery: supportsFollowUpDelivery
+        )
         .typeErased()
         .task {
             ProductAnalytics.logScreenView(
@@ -173,52 +134,6 @@ struct SettingsView: View {
             )
             sessionCacheSizeLabel = await Container.refreshSessionCacheSizeLabel()
         }
-        .openCodeDialog(
-            isPresented: $showClearSessionCacheConfirmation,
-            title: "settings.clear_session_cache.dialog_title",
-            subtitle: "settings.clear_session_cache.dialog_message",
-            primaryOption: OpenCodeDialogOption(title: "settings.clear") {
-                ProductAnalytics.logUserAction(
-                    screenId: ProductAnalytics.Screen.settingsClearCacheConfirm,
-                    actionId: ProductAnalytics.Action.clearCacheConfirm
-                )
-                Task {
-                    await Container.clearSessionCache()
-                    sessionCacheSizeLabel = await Container.refreshSessionCacheSizeLabel()
-                }
-                showClearSessionCacheConfirmation = false
-            },
-            secondaryOption: OpenCodeDialogOption(title: "common.cancel") {
-                ProductAnalytics.logUserAction(
-                    screenId: ProductAnalytics.Screen.settingsClearCacheConfirm,
-                    actionId: ProductAnalytics.Action.clearCacheCancel
-                )
-                showClearSessionCacheConfirmation = false
-            }
-        )
-        .openCodeDialog(
-            isPresented: $showClearConfirmation,
-            title: "settings.clear_all_data.dialog_title",
-            subtitle: "settings.clear_all_data.dialog_message",
-            primaryOption: OpenCodeDialogOption(title: "settings.clear") {
-                ProductAnalytics.logUserAction(
-                    screenId: ProductAnalytics.Screen.settingsClearAllDataConfirm,
-                    actionId: ProductAnalytics.Action.clearAllDataConfirm
-                )
-                Container.clearAllData()
-                Task {
-                    sessionCacheSizeLabel = await Container.refreshSessionCacheSizeLabel()
-                }
-                showClearConfirmation = false
-            },
-            secondaryOption: OpenCodeDialogOption(title: "common.cancel") {
-                ProductAnalytics.logUserAction(
-                    screenId: ProductAnalytics.Screen.settingsClearAllDataConfirm,
-                    actionId: ProductAnalytics.Action.clearAllDataCancel
-                )
-                showClearConfirmation = false
-            }
-        )
         .typeErased()
         .navigationDestination(isPresented: $showServers) {
             ServersView(
@@ -227,7 +142,18 @@ struct SettingsView: View {
                 refreshToken: serversRefreshToken
             )
         }
+        .navigationDestination(isPresented: $showNotifications) {
+            NotificationsSettingsView(model: notifications)
+        }
+        .navigationDestination(isPresented: $showAgents) {
+            AgentsSettingsView(model: agents)
+        }
         .task { await refreshServersSubtitle() }
+        .task { await notifications.loadIfNeeded() }
+        .onChange(of: serversRefreshToken) { _, _ in
+            Task { await notifications.load() }
+            agents = AgentsSettingsViewModel.live()
+        }
         .onChange(of: showServers) { _, visible in
             if !visible {
                 Task { await refreshServersSubtitle() }
@@ -247,56 +173,57 @@ struct SettingsView: View {
         }
     }
 
-    private var appLockSubtitle: OpenCodeText {
-        appLockAuthenticator.canAuthenticate()
-            ? "settings.app_lock.subtitle_available"
-            : "settings.app_lock.subtitle_unavailable"
+    private var sections: [SettingsRootSection] {
+        SettingsRootLayout.sections(
+            pinDeveloperTools: developerToolsPreferences.pinInSettings,
+            speechModels: speechModels.isAvailable
+        )
     }
 
-    private var serverSection: some View {
-        Group {
-            OpenCodeSectionHeader(title: "settings.section.server")
-
+    @ViewBuilder
+    private func row(_ row: SettingsRootRow) -> some View {
+        switch row {
+        case .pinnedDeveloperTools:
+            SettingsDeveloperToolsRow(selected: isDetailSelected(.developerTools), action: { open(.developerTools) })
+        case .servers:
             OpenCodeListItem(
                 title: "servers.title",
                 subtitle: serversSubtitleState,
                 selected: isDetailSelected(.servers),
                 style: .card,
-                startDecorator: .letter(serversLetter, serversLetterAccent),
+                startDecorator: .badge(serversActiveProfile.map(serverBadge) ?? BadgeIdentity(glyph: "S", accent: .blue)),
                 accessory: .disclosure,
                 action: {
-                    ProductAnalytics.logUserAction(
-                        screenId: ProductAnalytics.Screen.settings,
-                        actionId: ProductAnalytics.Action.settingsOpenConnection
-                    )
+                    logSettingsAction(ProductAnalytics.Action.settingsOpenConnection)
                     open(.servers)
                 }
             )
             .padding(.horizontal, 16)
-
-            OpenCodeSectionHeader(title: "settings.section.help_feedback")
-
+        case .notifications:
             OpenCodeListItem(
-                title: "settings.send_feedback.title",
-                subtitle: "settings.send_feedback.subtitle",
+                title: "push.settings.title",
+                subtitle: notifications.isLoaded ? notifications.rowSummary : nil,
+                selected: isDetailSelected(.notifications),
                 style: .card,
-                startDecorator: .icon(.edit, accessibilityLabel: "settings.send_feedback.title"),
-                action: {
-                    // No capture here: the screen behind is Settings.
-                    // "+ Screenshot" picks from Photos instead.
-                    feedbackModel = Container.makeFeedbackViewModel(screen: .settings, screenshot: nil)
-                }
+                startDecorator: .icon(.bell, accessibilityLabel: "push.settings.title"),
+                accessory: .disclosure,
+                action: { open(.notifications) }
             )
             .padding(.horizontal, 16)
-            .accessibilityIdentifier("settingsSendFeedback")
-        }
-        .typeErased()
-    }
-
-    private var appearanceSection: some View {
-        Group {
-            OpenCodeSectionHeader(title: "settings.section.appearance")
-
+            .accessibilityIdentifier("settingsNotifications")
+        case .agents:
+            OpenCodeListItem(
+                title: "settings.agents.title",
+                subtitle: "settings.agents.row_subtitle",
+                selected: isDetailSelected(.agents),
+                style: .card,
+                startDecorator: .icon(.agent, accessibilityLabel: "settings.agents.title"),
+                accessory: .disclosure,
+                action: { open(.agents) }
+            )
+            .padding(.horizontal, 16)
+            .accessibilityIdentifier("settingsAgents")
+        case .appearance:
             OpenCodeListItem(
                 title: "appearance.title",
                 subtitle: appearanceSubtitle,
@@ -310,261 +237,136 @@ struct SettingsView: View {
                 }
             )
             .padding(.horizontal, 16)
-
+            .accessibilityIdentifier("settingsAppearance")
+        case .language:
             OpenCodeListItem(
-                title: "settings.hide_user_directory.title",
-                subtitle: "settings.hide_user_directory.subtitle",
+                title: "language.title",
+                subtitle: languagePreferences.summary,
+                selected: isDetailSelected(.language),
                 style: .card,
-                startDecorator: .icon(.folder, accessibilityLabel: "settings.hide_user_directory.title"),
-                accessory: .toggle(
-                    isOn: Binding(
-                        get: { homeDisplayPreferences.hideUserDirectoryPrefix },
-                        set: { newValue in
-                            logSettingsAction(
-                                ProductAnalytics.Action.settingsToggleHideUserDirectory
-                            )
-                            homeDisplayPreferences.setHideUserDirectoryPrefix(newValue)
-                        }
-                    ),
-                    accessibilityLabel: "settings.hide_user_directory.title"
-                )
-            )
-            .padding(.horizontal, 16)
-
-            OpenCodeListItem(
-                title: "settings.recent_window.title",
-                subtitle: Self.recentWindowHoursLabel(homeDisplayPreferences.recentWindowHours),
-                style: .card,
-                startDecorator: .icon(.list, accessibilityLabel: "settings.recent_window.title"),
+                startDecorator: .icon(.language, accessibilityLabel: "language.title"),
+                accessory: .disclosure,
                 action: {
-                    logSettingsAction(ProductAnalytics.Action.settingsOpenRecentWindowPicker)
-                    ProductAnalytics.logScreenView(
-                        screenId: ProductAnalytics.Screen.settingsRecentWindowPicker,
-                        presentation: ProductAnalytics.Presentation.sheet,
-                        trigger: ProductAnalytics.Trigger.present
-                    )
-                    showRecentWindowPicker = true
+                    logSettingsAction(ProductAnalytics.Action.settingsOpenLanguage)
+                    open(.language)
                 }
             )
             .padding(.horizontal, 16)
-
+            .accessibilityIdentifier("settingsLanguage")
+        case .home:
             OpenCodeListItem(
-                title: "settings.collapse_tool_calls.title",
-                subtitle: "settings.collapse_tool_calls.subtitle",
-                style: .card,
-                startDecorator: .icon(.collapseContent, accessibilityLabel: "settings.collapse_tool_calls.title"),
-                accessory: .toggle(
-                    isOn: Binding(
-                        get: { sessionChatDisplayPreferences.collapseConsecutiveToolCalls },
-                        set: { newValue in
-                            logSettingsAction(
-                                ProductAnalytics.Action.settingsToggleCollapseConsecutiveToolCalls
-                            )
-                            sessionChatDisplayPreferences.setCollapseConsecutiveToolCalls(newValue)
-                        }
-                    ),
-                    accessibilityLabel: "settings.collapse_tool_calls.title"
-                )
-            )
-            .padding(.horizontal, 16)
-
-            OpenCodeListItem(
-                title: "settings.timeline_style.title",
-                subtitle: sessionChatDisplayPreferences.effectiveTimelineStyle.settingsTitle,
-                style: .card,
-                startDecorator: .icon(.widgets, accessibilityLabel: "settings.timeline_style.title"),
-                accessory: .disclosure,
-                action: { showTimelineStylePicker = true }
-            )
-            .padding(.horizontal, 16)
-
-            OpenCodeListItem(
-                title: "settings.follow_up.title",
-                subtitle: followUpSubtitle,
-                enabled: supportsFollowUpDelivery,
-                style: .card,
-                startDecorator: .icon(
-                    followUpIcon,
-                    accessibilityLabel: "settings.follow_up.title"
+                title: "settings.home.title",
+                subtitle: ViewOptionsText.homeSummary(
+                    style: homeDisplayPreferences.homeStyle,
+                    rows: homeDisplayPreferences.sessionRowStyle
                 ),
-                accessory: supportsFollowUpDelivery ? .disclosure : nil,
-                action: supportsFollowUpDelivery ? { showFollowUpPicker = true } : nil
-            )
-            .padding(.horizontal, 16)
-
-            if let loadError = themeManager.loadError {
-                // ThemeManager's own message; it moves to a key with the theme code.
-                OpenCodeInlineNotice(message: loadError, tone: .error)
-                    .padding(.horizontal, 16)
-                    .padding(.top, 4)
-            }
-        }
-        .typeErased()
-    }
-
-    private var homeSection: some View {
-        Group {
-            OpenCodeSectionHeader(title: "settings.section.home")
-
-            OpenCodeListItem(
-                title: "settings.worktrees.title",
-                subtitle: "settings.worktrees.subtitle",
                 style: .card,
-                startDecorator: .icon(.callSplit, accessibilityLabel: "settings.worktrees.title"),
-                accessory: .toggle(
-                    isOn: Binding(
-                        get: { homeDisplayPreferences.showsWorktrees },
-                        set: { newValue in
-                            logSettingsAction(ProductAnalytics.Action.settingsToggleWorktrees)
-                            homeDisplayPreferences.setShowsWorktrees(newValue)
-                        }
-                    ),
-                    accessibilityLabel: "settings.worktrees.title"
-                )
-            )
-            .padding(.horizontal, 16)
-            .accessibilityIdentifier("settingsWorktreesToggle")
-
-            OpenCodeListItem(
-                title: "settings.session_rows.title",
-                subtitle: homeDisplayPreferences.sessionRowStyle.settingsTitle,
-                style: .card,
-                startDecorator: .icon(.list, accessibilityLabel: "settings.session_rows.title"),
+                startDecorator: .icon(.list, accessibilityLabel: "settings.home.title"),
                 accessory: .disclosure,
                 action: {
-                    logSettingsAction(ProductAnalytics.Action.settingsOpenSessionRowsPicker)
-                    showSessionRowsPicker = true
+                    logSettingsAction(ProductAnalytics.Action.settingsOpenHomeOptions)
+                    showHomeViewOptions = true
                 }
             )
             .padding(.horizontal, 16)
-            .accessibilityIdentifier("settingsSessionRows")
-
-            OpenCodeSectionHeader(title: "settings.section.session_cache")
-
+            .accessibilityIdentifier("settingsHomeOptions")
+        case .sessionChat:
             OpenCodeListItem(
-                title: "settings.session_cache.size",
+                title: "settings.session_chat.title",
+                subtitle: sessionChatDisplayPreferences.timelineStyle.settingsTitle,
+                style: .card,
+                startDecorator: .icon(.messageSquare, accessibilityLabel: "settings.session_chat.title"),
+                accessory: .disclosure,
+                action: {
+                    logSettingsAction(ProductAnalytics.Action.settingsOpenSessionChatOptions)
+                    showSessionChatViewOptions = true
+                }
+            )
+            .padding(.horizontal, 16)
+            .accessibilityIdentifier("settingsSessionChatOptions")
+        case .speechModels:
+            OpenCodeListItem(
+                title: "speech_models.title",
+                subtitle: .localized(SpeechModelsText.rowSummary(speechModels)),
+                selected: isDetailSelected(.speechModels),
+                style: .card,
+                startDecorator: .icon(.mic, accessibilityLabel: "speech_models.title"),
+                accessory: .disclosure,
+                action: {
+                    logSettingsAction(ProductAnalytics.Action.settingsOpenSpeechModels)
+                    open(.speechModels)
+                }
+            )
+            .padding(.horizontal, 16)
+            .accessibilityIdentifier("settingsSpeechModels")
+        case .privacySecurity:
+            OpenCodeListItem(
+                title: "settings.privacy_security.title",
+                subtitle: "settings.privacy_security.subtitle",
+                selected: isDetailSelected(.privacySecurity),
+                style: .card,
+                startDecorator: .icon(.lock, accessibilityLabel: "settings.privacy_security.title"),
+                accessory: .disclosure,
+                action: {
+                    logSettingsAction(ProductAnalytics.Action.settingsOpenPrivacySecurity)
+                    open(.privacySecurity)
+                }
+            )
+            .padding(.horizontal, 16)
+            .accessibilityIdentifier("settingsPrivacySecurity")
+        case .storage:
+            OpenCodeListItem(
+                title: "settings.storage.title",
                 // Already localized by SessionCacheSizeFormatter.
-                subtitle: .verbatim(sessionCacheSizeLabel),
+                subtitle: .localized(sessionCacheSizeLabel),
+                selected: isDetailSelected(.storage),
                 style: .card,
-                startDecorator: .icon(.archive, accessibilityLabel: "settings.session_cache.size_label")
-            )
-            .padding(.horizontal, 16)
-
-            OpenCodeListItem(
-                title: "settings.clear_session_cache.title",
-                subtitle: "settings.clear_session_cache.subtitle",
-                style: .card,
-                startDecorator: .icon(.close, accessibilityLabel: "settings.clear_session_cache.title"),
-                action: {
-                    logSettingsAction(ProductAnalytics.Action.settingsClearSessionCache)
-                    ProductAnalytics.logScreenView(
-                        screenId: ProductAnalytics.Screen.settingsClearCacheConfirm,
-                        presentation: ProductAnalytics.Presentation.dialog,
-                        trigger: ProductAnalytics.Trigger.present
-                    )
-                    showClearSessionCacheConfirmation = true
-                }
-            )
-            .padding(.horizontal, 16)
-        }
-        .typeErased()
-    }
-
-    private var privacySection: some View {
-        Group {
-            OpenCodeSectionHeader(title: "settings.section.privacy")
-
-            OpenCodeListItem(
-                title: "settings.app_lock.title",
-                subtitle: appLockSubtitle,
-                style: .card,
-                startDecorator: .icon(.lock, accessibilityLabel: "settings.app_lock.title"),
-                accessory: .toggle(
-                    isOn: Binding(
-                        get: { appLockPreferences.enabled },
-                        set: { newValue in
-                            guard !newValue || appLockAuthenticator.canAuthenticate() else { return }
-                            appLockPreferences.setEnabled(newValue)
-                            logSettingsAction(ProductAnalytics.Action.settingsToggleAppLock)
-                        }
-                    ),
-                    accessibilityLabel: "settings.app_lock.title"
-                )
-            )
-            .padding(.horizontal, 16)
-
-            OpenCodeListItem(
-                title: "settings.privacy_policy.title",
-                subtitle: "settings.privacy_policy.subtitle",
-                style: .card,
-                startDecorator: .icon(.description, accessibilityLabel: "settings.privacy_policy.title"),
+                startDecorator: .icon(.archive, accessibilityLabel: "settings.storage.title"),
                 accessory: .disclosure,
                 action: {
-                    logSettingsAction(ProductAnalytics.Action.settingsOpenPrivacyPolicy)
-                    openURL(PrivacyPolicy.url)
+                    logSettingsAction(ProductAnalytics.Action.settingsOpenStorage)
+                    open(.storage)
                 }
             )
             .padding(.horizontal, 16)
-
+            .accessibilityIdentifier("settingsStorage")
+        case .sendFeedback:
             OpenCodeListItem(
-                title: "settings.analytics.title",
-                subtitle: "settings.analytics.subtitle",
+                title: "settings.send_feedback.title",
+                subtitle: "settings.send_feedback.subtitle",
                 style: .card,
-                startDecorator: .icon(.description, accessibilityLabel: "settings.analytics.label"),
-                accessory: .toggle(
-                    isOn: Binding(
-                        get: { analyticsConsentPreferences.productAnalyticsConsented },
-                        set: { newValue in
-                            // Log after applying consent: opting out is
-                            // dropped by the gate rather than reported. Goes through
-                            // the observability seam so Crashlytics and automatic
-                            // Analytics follow the switch right away.
-                            OpenCodeReleaseObservability
-                                .setProductAnalyticsConsented(newValue)
-                            logSettingsAction(
-                                ProductAnalytics.Action.settingsToggleProductAnalytics
-                            )
-                        }
-                    ),
-                    accessibilityLabel: "settings.analytics.label"
-                )
+                startDecorator: .icon(.edit, accessibilityLabel: "settings.send_feedback.title"),
+                action: {
+                    // No capture here: the screen behind is Settings.
+                    // "+ Screenshot" picks from Photos instead.
+                    feedbackModel = Container.makeFeedbackViewModel(screen: .settings, screenshot: nil)
+                }
             )
             .padding(.horizontal, 16)
-
+            .accessibilityIdentifier("settingsSendFeedback")
+        case .gitHubIssue:
+            OpenCodeListItem(
+                title: "settings.github_issue.title",
+                subtitle: "settings.github_issue.subtitle",
+                style: .card,
+                startDecorator: .icon(.gitFork, accessibilityLabel: "settings.github_issue.title"),
+                action: { externalOpener.request(.web(FeedbackGitHubLinks.chooser)) }
+            )
+            .padding(.horizontal, 16)
+            .accessibilityIdentifier("settingsOpenGitHubIssue")
+        case .diagnosticLogs:
             OpenCodeListItem(
                 title: "diagnostics.title",
                 subtitle: "settings.diagnostic_logs.subtitle",
                 selected: isDetailSelected(.diagnosticLogs),
                 style: .card,
                 startDecorator: .icon(.description, accessibilityLabel: "diagnostics.title"),
+                accessory: .disclosure,
                 action: { open(.diagnosticLogs) }
             )
             .padding(.horizontal, 16)
-
-            OpenCodeListItem(
-                title: "settings.clear_all_data.title",
-                subtitle: "settings.clear_all_data.subtitle",
-                style: .card,
-                startDecorator: .icon(.close, accessibilityLabel: "settings.clear_all_data.title"),
-                action: {
-                    logSettingsAction(ProductAnalytics.Action.settingsClearAllData)
-                    ProductAnalytics.logScreenView(
-                        screenId: ProductAnalytics.Screen.settingsClearAllDataConfirm,
-                        presentation: ProductAnalytics.Presentation.dialog,
-                        trigger: ProductAnalytics.Trigger.present
-                    )
-                    showClearConfirmation = true
-                }
-            )
-            .padding(.horizontal, 16)
-        }
-        .typeErased()
-    }
-
-    private var aboutSection: some View {
-        Group {
-            OpenCodeSectionHeader(title: "settings.section.about")
-
+            .accessibilityIdentifier("settingsDiagnosticLogs")
+        case .whatsNew:
             OpenCodeListItem(
                 title: "whats_new.title",
                 subtitle: "whats_new.settings_subtitle",
@@ -577,91 +379,22 @@ struct SettingsView: View {
             )
             .padding(.horizontal, 16)
             .accessibilityIdentifier("settings.whatsNew")
-
+        case .about:
             OpenCodeListItem(
-                title: "settings.version",
-                subtitle: .verbatim(version),
+                title: "settings.about.title",
+                subtitle: .verbatim(AboutSettingsView.versionLabel(version: version, build: build)),
+                selected: isDetailSelected(.about),
                 style: .card,
-                startDecorator: .icon(.description, accessibilityLabel: "settings.version"),
-                action: { UIPasteboard.general.string = version }
-            )
-            .padding(.horizontal, 16)
-
-            OpenCodeListItem(
-                title: "settings.build",
-                subtitle: .verbatim(build),
-                style: .card,
-                startDecorator: .icon(.settings, accessibilityLabel: "settings.build"),
-                action: { UIPasteboard.general.string = build }
-            )
-            .padding(.horizontal, 16)
-
-            OpenCodeListItem(
-                title: "settings.source_code.title",
-                subtitle: "settings.source_code.subtitle",
-                style: .card,
-                startDecorator: .icon(.code, accessibilityLabel: "settings.source_code.title"),
-                accessory: .disclosure,
-                action: { openURL(SourceCode.url) }
-            )
-            .padding(.horizontal, 16)
-
-            OpenCodeListItem(
-                title: "settings.rate_app.title",
-                subtitle: "settings.rate_app.subtitle",
-                style: .card,
-                startDecorator: .icon(.rateReview, accessibilityLabel: "settings.rate_app.title"),
+                startDecorator: .icon(.description, accessibilityLabel: "settings.about.title"),
                 accessory: .disclosure,
                 action: {
-                    logSettingsAction(ProductAnalytics.Action.settingsRateApp)
-                    openURL(SupportLinks.appStoreReview)
+                    logSettingsAction(ProductAnalytics.Action.settingsOpenAbout)
+                    open(.about)
                 }
             )
             .padding(.horizontal, 16)
-            .accessibilityIdentifier("settings.rateApp")
-
-            OpenCodeListItem(
-                title: "settings.star_on_github.title",
-                subtitle: .verbatim("opencode-mobile/opencode-mobile"),
-                style: .card,
-                startDecorator: .icon(.star, accessibilityLabel: "settings.star_on_github.title"),
-                accessory: .disclosure,
-                action: {
-                    logSettingsAction(ProductAnalytics.Action.settingsStarOnGitHub)
-                    openURL(SupportLinks.gitHub)
-                }
-            )
-            .padding(.horizontal, 16)
-            .accessibilityIdentifier("settings.starOnGitHub")
-
-            OpenCodeListItem(
-                title: "settings.follow_on_x.title",
-                subtitle: .verbatim(SupportLinks.xHandle),
-                style: .card,
-                startDecorator: .icon(.atSign, accessibilityLabel: "settings.follow_on_x.title"),
-                accessory: .disclosure,
-                action: {
-                    logSettingsAction(ProductAnalytics.Action.settingsFollowOnX)
-                    openURL(SupportLinks.xProfile)
-                }
-            )
-            .padding(.horizontal, 16)
-            .accessibilityIdentifier("settings.followOnX")
-
-            // Developer Tools rows are developer-only and stay English.
-            OpenCodeListItem(
-                title: .verbatim("Developer Tools"),
-                subtitle: .verbatim("Gallery, playground, and flags"),
-                selected: isDetailSelected(.developerTools),
-                style: .card,
-                startDecorator: .icon(.terminal, accessibilityLabel: .verbatim("Developer Tools")),
-                accessory: .disclosure,
-                action: { open(.developerTools) }
-            )
-            .padding(.horizontal, 16)
-            .accessibilityIdentifier("settings.developerTools")
+            .accessibilityIdentifier("settingsAbout")
         }
-        .typeErased()
     }
 
     private var settingsPane: some View {
@@ -680,12 +413,16 @@ struct SettingsView: View {
 
             ScrollView {
                 VStack(spacing: 8) {
-                    serverSection
-                    appearanceSection
-                    homeSection
-                    privacySection
-                    aboutSection
+                    ForEach(sections, id: \.self) { section in
+                        if let header = section.header {
+                            OpenCodeSectionHeader(title: header)
+                        }
+                        ForEach(section.rows, id: \.self) { item in
+                            row(item)
+                        }
+                    }
                 }
+                .padding(.top, developerToolsPreferences.pinInSettings ? 8 : 0)
             }
             .openCodeFocusGroup(.vertical)
             .openCodeReadableColumn()
@@ -712,13 +449,31 @@ struct SettingsView: View {
         push(detail)
     }
 
+    /// Applies `initialDetail` once, when Settings first shows.
+    private func applyInitialDetail() {
+        guard !appliedInitialDetail else { return }
+        appliedInitialDetail = true
+        let route = SettingsOpening.route(initialDetail: initialDetail, isSplit: isSplitLayout)
+        selectedDetail = route.selected
+        if let push = route.push {
+            self.push(push)
+        }
+    }
+
     private func push(_ detail: SettingsDetail) {
         switch detail {
         case .servers: showServers = true
+        case .notifications: showNotifications = true
+        case .agents: showAgents = true
         case .appearance: showAppearance = true
+        case .language: showLanguage = true
+        case .speechModels: showSpeechModels = true
         case .diagnosticLogs: showDiagnosticLogs = true
         case .developerTools: showDeveloperTools = true
         case .whatsNew: showWhatsNew = true
+        case .privacySecurity: showPrivacySecurity = true
+        case .storage: showStorage = true
+        case .about: showAbout = true
         }
     }
 
@@ -743,23 +498,35 @@ struct SettingsView: View {
                 refreshToken: serversRefreshToken,
                 detailControl: control
             )
+        case .notifications:
+            NotificationsSettingsView(model: notifications, detailControl: control)
+        case .agents:
+            AgentsSettingsView(model: agents, detailControl: control)
         case .appearance:
             AppearanceSettingsView(detailControl: control)
+        case .language:
+            LanguageSettingsView(detailControl: control)
+        case .speechModels:
+            SpeechModelsView(detailControl: control)
         case .diagnosticLogs:
             DiagnosticLogsView(detailControl: control)
         case .developerTools:
             DeveloperToolsView(detailControl: control)
         case .whatsNew:
             WhatsNewHistoryView(detailControl: control)
+        case .privacySecurity:
+            PrivacySecuritySettingsView(detailControl: control)
+        case .storage:
+            StorageSettingsView(detailControl: control, onSizeLabelChange: { sessionCacheSizeLabel = $0 })
+        case .about:
+            AboutSettingsView(version: version, build: build, detailControl: control)
         }
     }
 
     private func refreshServersSubtitle() async {
         let profiles = await Container.shared.connectionSessionCoordinator().listProfiles()
         let active = Container.shared.connectionSessionCoordinator().currentProfile()
-        let name = active?.displayName ?? "Servers"
-        serversLetter = letterCharacter(for: name)
-        serversLetterAccent = letterAccent(for: active?.id ?? name)
+        serversActiveProfile = active
         serversSubtitleState = Self.serversSubtitle(count: profiles.count, activeName: active?.displayName)
     }
 
@@ -767,17 +534,11 @@ struct SettingsView: View {
         Container.shared.activeConnectionManager().capabilities.supportsFollowUpDelivery
     }
 
-    private var followUpSubtitle: OpenCodeText {
-        guard supportsFollowUpDelivery else { return "settings.follow_up.unsupported" }
-        return sessionChatDisplayPreferences.followUpDelivery == .steer
-            ? "settings.follow_up.subtitle_steer"
-            : "settings.follow_up.subtitle_queue"
-    }
-
-    /// Preset names are theme data, shown as is.
+    /// Theme and syntax preset names are theme data, except the keyed Match theme.
     private var appearanceSubtitle: OpenCodeText {
-        let names = [themeManager.currentTheme.name, themeManager.currentSyntaxPreset.name]
-        return .verbatim(names.joined(separator: " · "))
+        let theme = themeManager.currentTheme.name
+        let syntax = themeManager.currentSyntaxPreset.displayName
+        return OpenCodeText(LocalizedStringResource("settings.appearance.subtitle", defaultValue: "\(theme) · \(syntax)"))
     }
 
     /// The active profile name is user content and stays an argument.
@@ -795,22 +556,6 @@ struct SettingsView: View {
         ))
     }
 
-    /// "4 hours" for the Recent Window row and picker.
-    static func recentWindowHoursLabel(_ hours: Int) -> OpenCodeText {
-        let sanitized = HomeSessionLadder.sanitizeWindowHours(hours)
-        return OpenCodeText(LocalizedStringResource(
-            "settings.recent_window.hours",
-            defaultValue: "\(sanitized) hours"
-        ))
-    }
-
-    private var followUpIcon: OpenCodeIcon {
-        if supportsFollowUpDelivery, sessionChatDisplayPreferences.followUpDelivery == .steer {
-            return .arrowWarmUp
-        }
-        return .arrowUpward
-    }
-
     private func logSettingsAction(_ actionId: String) {
         ProductAnalytics.logUserAction(
             screenId: ProductAnalytics.Screen.settings,
@@ -818,57 +563,6 @@ struct SettingsView: View {
         )
     }
 
-    private var recentWindowPickerBinding: Binding<Bool> {
-        Binding(
-            get: { showRecentWindowPicker },
-            set: { presented in
-                if !presented {
-                    ProductAnalytics.logUserAction(
-                        screenId: ProductAnalytics.Screen.settingsRecentWindowPicker,
-                        actionId: ProductAnalytics.Action.recentWindowDismiss
-                    )
-                }
-                showRecentWindowPicker = presented
-            }
-        )
-    }
-
-}
-
-extension SessionChatTimelineStyle {
-    var settingsTitle: OpenCodeText {
-        switch self {
-        case .standard: "settings.timeline_style.standard.title"
-        case .chips: "settings.timeline_style.chips.title"
-        case .stepRail: "settings.timeline_style.step_rail.title"
-        case .activityCard: "settings.timeline_style.activity_card.title"
-        }
-    }
-
-    var settingsSubtitle: OpenCodeText {
-        switch self {
-        case .standard: "settings.timeline_style.standard.subtitle"
-        case .chips: "settings.timeline_style.chips.subtitle"
-        case .stepRail: "settings.timeline_style.step_rail.subtitle"
-        case .activityCard: "settings.timeline_style.activity_card.subtitle"
-        }
-    }
-}
-
-extension HomeSessionRowStyle {
-    var settingsTitle: OpenCodeText {
-        switch self {
-        case .compact: "settings.session_rows.compact.title"
-        case .classic: "settings.session_rows.classic.title"
-        }
-    }
-
-    var settingsSubtitle: OpenCodeText {
-        switch self {
-        case .compact: "settings.session_rows.compact.subtitle"
-        case .classic: "settings.session_rows.classic.subtitle"
-        }
-    }
 }
 
 #Preview {

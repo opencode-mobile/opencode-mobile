@@ -22,6 +22,14 @@ data class MarkdownDocument(
     val sourceHash: Int,
     val blocks: List<MarkdownBlock>,
     val diagnostics: List<MarkdownDiagnostic> = emptyList(),
+    /**
+     * The text's own direction, "rtl" or "ltr", from its first letter outside code; null when it
+     * has none. The apps lay the message out in this direction, so an English reply reads left
+     * to right in a right-to-left app and an Arabic reply right to left in a left-to-right one.
+     */
+    val direction: String? = null,
+    /** The web links in the text, once each, in reading order; the apps show them as Link Cards. */
+    val links: List<MarkdownLinkPreview> = emptyList(),
 )
 
 @Serializable
@@ -230,21 +238,6 @@ object OpenCodeMarkdownJson {
     }
 }
 
-object OpenCodeMarkdownDetector {
-    private val blockPattern =
-        Regex(
-            pattern =
-                """(?m)(^#{1,6}\s)|(^\s*[-*+]\s+)|(^\s*\d+[.)]\s+)|(^>\s)|(^```)|(^~~~)|(^\s*\|.+\|\s*$)|(^\s{4,}\S)|(^\s*(-{3,}|\*{3,}|_{3,})\s*$)""",
-        )
-    private val inlinePattern =
-        Regex(
-            pattern =
-                """(`[^`]+`)|(!?\[[^]]+]\([^)]+\))|(https?://\S+)|(<(https?://[^>\s]+)>)|(\*\*[^*\n]+\*\*)|(__[^_\n]+__)|((^|[^\*])\*[^*\n]+\*($|[^\*]))|((^|[^_])_[^_\n]+_($|[^_]))""",
-        )
-
-    fun shouldRender(text: String): Boolean = blockPattern.containsMatchIn(text) || inlinePattern.containsMatchIn(text)
-}
-
 object OpenCodeMarkdownParser {
     /**
      * Parses [markdown] into blocks, coloring code fences with [codeHighlighter]. Pass
@@ -370,6 +363,8 @@ object OpenCodeMarkdownParser {
             sourceHash = stableMarkdownSourceHash(markdown),
             blocks = blocks,
             diagnostics = diagnostics.distinct(),
+            direction = markdownTextDirection(blocks),
+            links = markdownLinkPreviews(blocks),
         )
     }
 

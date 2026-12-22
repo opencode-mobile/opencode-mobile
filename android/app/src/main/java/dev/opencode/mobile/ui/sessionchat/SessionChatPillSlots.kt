@@ -89,6 +89,35 @@ sealed interface SessionChatActivityItem {
         override val id = "queued"
         override val priority = SessionChatActivityPriority.Queued
     }
+
+    /**
+     * The turn pill while a thought streams; tapping opens the live thought sheet (#1118).
+     * Only the turn pill carries it, never the secondary pills.
+     */
+    data object Thinking : SessionChatActivityItem {
+        override val id = "thinking"
+        override val priority = SessionChatActivityPriority.Running
+    }
+
+    /** A speech model downloading with its setup card hidden: "Speech model 42%". Tapping opens the card. */
+    data class SpeechModelDownloading(
+        val fraction: Float,
+    ) : SessionChatActivityItem {
+        override val id = "speech-model"
+        override val priority = SessionChatActivityPriority.Running
+    }
+
+    /** The speech model's download failed with its card hidden. Tapping opens the card. */
+    data object SpeechModelFailed : SessionChatActivityItem {
+        override val id = "speech-model-failed"
+        override val priority = SessionChatActivityPriority.Error
+    }
+
+    /** Briefly after the model the mic uses arrived. Tapping starts a take. */
+    data object DictationReady : SessionChatActivityItem {
+        override val id = "dictation-ready"
+        override val priority = SessionChatActivityPriority.AnswerReady
+    }
 }
 
 /**
@@ -221,6 +250,7 @@ object SessionChatPillSlots {
                 SessionChatActivityItem.ReviewPermission,
                 SessionChatActivityItem.AnswerQuestion,
                 is SessionChatActivityItem.RequestFailed,
+                SessionChatActivityItem.Thinking,
                 -> null
                 is SessionChatActivityItem.Subagents ->
                     if (item.pill.needsInput) item.pill.stillRunning?.let(SessionChatActivityItem::Subagents) else item
@@ -233,13 +263,14 @@ object SessionChatPillSlots {
      * request, a subagent's request, then the active label or Done. Null with no turn to show.
      */
     internal fun turnStatus(
-        label: String?,
+        label: UiText?,
         fading: Boolean,
         isAwaitingUser: Boolean,
         items: List<SessionChatActivityItem>,
         keyboardVisible: Boolean,
         awayFromEnd: Boolean,
         text: UiTextLookup,
+        thinking: Boolean = false,
     ): SessionChatTurnStatusSlot? {
         fun attention(
             label: UiText,
@@ -265,7 +296,12 @@ object SessionChatPillSlots {
                         SessionChatActivityItem.Subagents(blockedSubagent.blocker)
                 label == null -> return null
                 WorkingTurnIndicator.showsIdleMark(label) -> OpenCodeTurnStatusPillPhase.Done to null
-                else -> OpenCodeTurnStatusPillPhase.Working(label) to null
+                // A thought streams at the end of the turn: a plain Working reads Thinking and
+                // opens it. Compacting, Retrying and Sending keep their own label.
+                thinking && !fading && label == SessionChatStatusText.working ->
+                    OpenCodeTurnStatusPillPhase.Working(UiText.resource(R.string.component_thinking).resolve(text)) to
+                        SessionChatActivityItem.Thinking
+                else -> OpenCodeTurnStatusPillPhase.Working(label.resolve(text)) to null
             }
         val canFold = SessionChatTurnStatusSlot.canFold(phase)
         return SessionChatTurnStatusSlot(

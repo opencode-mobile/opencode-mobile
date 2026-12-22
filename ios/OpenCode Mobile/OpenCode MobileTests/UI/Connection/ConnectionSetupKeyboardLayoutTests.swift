@@ -2,9 +2,15 @@ import Testing
 @testable import OpenCode_Mobile
 
 struct ConnectionSetupKeyboardLayoutTests {
-    @Test func pinsPrimaryActions_onlyWhenKeyboardHidden() {
-        #expect(ConnectionSetupKeyboardLayout.pinsPrimaryActions(keyboardVisible: false))
-        #expect(ConnectionSetupKeyboardLayout.pinsPrimaryActions(keyboardVisible: true) == false)
+    @Test func pinsPrimaryActions_onlyWhenKeyboardHiddenAndNothingFocused() {
+        #expect(ConnectionSetupKeyboardLayout.pinsPrimaryActions(keyboardVisible: false, fieldFocused: false))
+        #expect(ConnectionSetupKeyboardLayout.pinsPrimaryActions(keyboardVisible: true, fieldFocused: true) == false)
+        #expect(ConnectionSetupKeyboardLayout.pinsPrimaryActions(keyboardVisible: true, fieldFocused: false) == false)
+    }
+
+    /// The keyboard can be on screen with no frame reported; a focused field keeps the action in flow.
+    @Test func pinsPrimaryActions_notWhileAFieldIsFocusedWithoutAKeyboardFrame() {
+        #expect(ConnectionSetupKeyboardLayout.pinsPrimaryActions(keyboardVisible: false, fieldFocused: true) == false)
     }
 
     @Test func needsRescroll_whenKeyboardAppears() {

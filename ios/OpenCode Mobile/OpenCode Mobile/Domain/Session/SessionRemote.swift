@@ -24,6 +24,10 @@ struct ProtocolSelectedSessionRemote: SessionRemote, Sendable {
         return v1
     }
 
+    func invalidateListScopes(directory: String?) {
+        v2.invalidateLocations(directory: directory)
+    }
+
     func listPendingPermissions(directory: String?) async throws -> [PermissionRequest] {
         try await selected().listPendingPermissions(directory: directory)
     }

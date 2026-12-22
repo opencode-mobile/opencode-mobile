@@ -40,7 +40,7 @@ struct RunSessionInCardGalleryView: View {
             caption: "Run session in",
             entries: [
                 .init(id: "project", row: RunSessionInRow(
-                    tile: .letter("N", .teal), label: "Project", value: .verbatim("notes"),
+                    tile: .letter("N", .cyan), label: "Project", value: .verbatim("notes"),
                     accessibilityIdentifier: "galleryRunSessionInNotGitProject"
                 ), action: {}),
                 .init(id: "worktree", row: RunSessionInRow(

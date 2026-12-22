@@ -10,6 +10,8 @@ import dev.opencode.mobile.data.remote.dto.RevertSessionRequestDto
 import dev.opencode.mobile.data.remote.dto.SummarizeSessionRequestDto
 import dev.opencode.mobile.data.remote.dto.UpdateSessionRequestDto
 import dev.opencode.mobile.data.remote.dto.UpdateSessionTimeDto
+import dev.opencode.mobile.domain.event.ResumeTiming
+import dev.opencode.mobile.domain.event.SyncRouteClass
 
 internal class V1SessionRemote(
     private val api: SessionsApi,
@@ -28,6 +30,7 @@ internal class V1SessionRemote(
         directory: String?,
         limit: Int,
     ): SessionWindow {
+        ResumeTiming.countRequest(SyncRouteClass.List)
         val rows = api.listSessions(directory, rootsOnly = true, limit = limit)
         return SessionWindow(sessions = rows.map(adapter::toSession), hasMore = rows.size == limit)
     }
@@ -50,8 +53,10 @@ internal class V1SessionRemote(
             api.createSession(CreateSessionRequestDto(parentId = parentId, title = title), directory),
         )
 
-    override suspend fun getAllSessionStatuses(directory: String?): List<SessionStatus> =
-        api.getAllSessionStatuses(directory).map { (id, status) -> adapter.toSessionStatus(id, status) }
+    override suspend fun getAllSessionStatuses(directory: String?): List<SessionStatus> {
+        ResumeTiming.countRequest(SyncRouteClass.Status)
+        return api.getAllSessionStatuses(directory).map { (id, status) -> adapter.toSessionStatus(id, status) }
+    }
 
     override suspend fun getSession(
         id: String,

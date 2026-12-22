@@ -36,9 +36,12 @@ final class SessionChatPlaygroundModel: Identifiable {
     @ObservationIgnored private var isolation: PlaygroundIsolation?
     @ObservationIgnored private var prepareTask: Task<Void, Never>?
     @ObservationIgnored private let now: () -> Int64
+    /// Sandboxed while the playground is open, so a style picked here stays here.
+    @ObservationIgnored let preferences: SessionChatDisplayPreferences
 
     init(now: @escaping () -> Int64 = PlaygroundWorld.systemNow, preferences: SessionChatDisplayPreferences = .shared) {
         self.now = now
+        self.preferences = preferences
         let builtAt = now()
         stepCounts = Dictionary(uniqueKeysWithValues: PlaygroundScenarioID.allCases.map { id in
             (id, PlaygroundScenarios.build(id, now: builtAt).steps.count)
@@ -48,6 +51,15 @@ final class SessionChatPlaygroundModel: Identifiable {
     }
 
     var isClosed: Bool { isolation == nil }
+
+    /// The Timeline Style the chat shows: the one from Settings until the overflow menu picks another.
+    var timelineStyle: SessionChatTimelineStyle { preferences.timelineStyle }
+
+    /// Shows `style` in the playground only; Settings keeps its own once the playground closes.
+    func setTimelineStyle(_ style: SessionChatTimelineStyle) {
+        guard !isClosed else { return }
+        preferences.setTimelineStyle(style)
+    }
 
     /// Opens `id` fresh, a new world and screen model; the previous one stops. A scripted
     /// scenario plays at once, at the speed the last one had.
@@ -90,14 +102,17 @@ final class SessionChatPlaygroundModel: Identifiable {
         session?.close()
         isolation?.end()
         isolation = nil
+        PlaygroundPictures.clear()
     }
 }
 
 /// Developer Tools → Session Chat Playground: the real Session Chat screen over a
-/// `PlaygroundWorld`. The chat title picks the scenario; a floating capsule plays its script.
+/// `PlaygroundWorld`. The chat title picks the scenario; floating controls switch between the
+/// scenarios of a section and play a script; the overflow menu switches the Timeline Style.
 struct SessionChatPlaygroundView: View {
     let model: SessionChatPlaygroundModel
     @State private var sheetVisible = false
+    @State private var timelineStyleSheetVisible = false
     /// Kept across scenarios, so the capsule stays where it was put.
     @State private var capsule = PlaygroundCapsulePlacement()
 
@@ -110,15 +125,14 @@ struct SessionChatPlaygroundView: View {
                     } else {
                         OpenCodeStatusStack(spinner: "Loading scenario")
                     }
-                    if session.scenario.isScripted {
-                        PlaygroundPlaybackCapsule(
-                            code: session.scenario.id.code,
-                            player: session.player,
-                            idleLabel: session.scenario.hint ?? "Ready",
-                            placement: $capsule,
-                            onRestart: { model.restart() }
-                        )
-                    }
+                    PlaygroundPlaybackCapsule(
+                        scenario: session.scenario.id,
+                        player: session.scenario.isScripted ? session.player : nil,
+                        idleLabel: session.scenario.isScripted ? session.scenario.hint ?? "Ready" : session.scenario.id.title,
+                        placement: $capsule,
+                        onSelect: { model.select($0) },
+                        onRestart: { model.restart() }
+                    )
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -138,7 +152,43 @@ struct SessionChatPlaygroundView: View {
                 onPrevious: { model.selectPrevious() },
                 onNext: { model.selectNext() }
             )
+            .openCodeBottomSheet(isPresented: $timelineStyleSheetVisible, title: "settings.timeline_style.title") {
+                ForEach(SessionChatTimelineStyle.allCases, id: \.self) { style in
+                    OpenCodeBottomSheetEntry(
+                        title: style.settingsTitle,
+                        subtitle: style.settingsSubtitle,
+                        selected: style == model.timelineStyle,
+                        action: {
+                            model.setTimelineStyle(style)
+                            timelineStyleSheetVisible = false
+                        }
+                    )
+                    .accessibilityIdentifier("playgroundTimelineStyle.\(style.wireValue)")
+                }
+            }
         }
+    }
+
+    /// The playground's own entries, above the session's in the chat's overflow menu.
+    private var menuEntries: [OpenCodeOverflowMenuEntry] {
+        [
+            OpenCodeOverflowMenuEntry(
+                id: "playgroundTimelineStyle",
+                title: "settings.timeline_style.title",
+                subtitle: model.timelineStyle.settingsTitle,
+                icon: .widgets,
+                accessibilityIdentifier: "playgroundTimelineStyleMenu",
+                action: { timelineStyleSheetVisible = true }
+            ),
+            OpenCodeOverflowMenuEntry(
+                id: "playgroundScenarios",
+                title: .verbatim("Scenarios"),
+                subtitle: .verbatim(model.session?.scenario.id.label ?? ""),
+                icon: .list,
+                accessibilityIdentifier: "playgroundScenariosMenu",
+                action: { sheetVisible = true }
+            ),
+        ]
     }
 
     private func chat(_ session: PlaygroundSession) -> some View {
@@ -154,7 +204,7 @@ struct SessionChatPlaygroundView: View {
             ),
             viewModel: session.chatViewModel,
             onUnavailableRoute: { session.world.notice($0) },
-            titleMenu: SessionChatTitleMenu(title: session.scenario.id.title) { sheetVisible = true }
+            titleMenu: SessionChatTitleMenu(title: session.scenario.id.title, menuEntries: menuEntries) { sheetVisible = true }
         )
     }
 }

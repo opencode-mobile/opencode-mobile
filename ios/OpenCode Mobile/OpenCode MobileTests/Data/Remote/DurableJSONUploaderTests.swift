@@ -127,7 +127,8 @@ struct DurableJSONUploaderTests {
     }
 
     private func waitUntil(_ condition: @escaping () -> Bool) async throws {
-        for _ in 0 ..< 200 where !condition() {
+        let deadline = ContinuousClock.now + TestWait.backstop
+        while !condition(), ContinuousClock.now < deadline {
             try await Task.sleep(for: .milliseconds(10))
         }
         #expect(condition())

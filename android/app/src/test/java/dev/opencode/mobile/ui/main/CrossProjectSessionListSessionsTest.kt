@@ -3,9 +3,10 @@ package dev.opencode.mobile.ui.main
 import dev.opencode.mobile.domain.home.HomeProjectGrouping
 import dev.opencode.mobile.domain.home.HomeScope
 import dev.opencode.mobile.domain.home.ResolvedHomePath
+import dev.opencode.mobile.domain.session.SessionBusyStatus
 import dev.opencode.mobile.domain.session.SessionSummary
 import dev.opencode.mobile.domain.text.UiText
-import dev.opencode.mobile.theme.LetterAccent
+import dev.opencode.mobile.ui.components.BadgeSubject
 import dev.opencode.mobile.ui.components.OpenCodeListItemSubtitleSegment
 import dev.opencode.mobile.ui.components.OpenCodeListItemSubtitleTone
 import dev.opencode.mobile.ui.components.SessionListLocationPart
@@ -195,8 +196,7 @@ class CrossProjectSessionListSessionsTest {
             id = "s",
             title = "T",
             worktree = "prj",
-            letter = 'R',
-            letterAccent = LetterAccent.Red,
+            badge = BadgeSubject.project("prj", "R"),
             subtitle = "/repo",
             status = SessionListStatus.Idle,
             caption = UiText.verbatim(""),
@@ -334,7 +334,7 @@ class CrossProjectSessionListSessionsTest {
                 section(
                     worktree = "/repo",
                     session(id = "main", title = "Main", updatedAtEpochMs = 10L, directory = "/repo"),
-                    session(id = "wt", title = "Checkout", updatedAtEpochMs = 20L, directory = "/repo-wt", statusLabel = "Working"),
+                    session(id = "wt", title = "Checkout", updatedAtEpochMs = 20L, directory = "/repo-wt", busyStatus = SessionBusyStatus.Running),
                 ),
                 section(worktree = "/repo-wt"),
             )
@@ -393,8 +393,6 @@ class CrossProjectSessionListSessionsTest {
             worktree = worktree,
             displayName = worktree,
             pathSubtitle = worktree,
-            letter = 'P',
-            letterAccent = LetterAccent.Violet,
             allSessions = sessions.toList(),
         )
 
@@ -403,13 +401,13 @@ class CrossProjectSessionListSessionsTest {
         title: String,
         updatedAtEpochMs: Long?,
         directory: String? = null,
-        statusLabel: String? = null,
+        busyStatus: SessionBusyStatus? = null,
     ): SessionSummary =
         SessionSummary(
             id = id,
             title = title,
             updatedAtEpochMs = updatedAtEpochMs,
             directory = directory,
-            statusLabel = statusLabel,
+            busyStatus = busyStatus,
         )
 }

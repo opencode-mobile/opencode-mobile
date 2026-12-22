@@ -40,6 +40,7 @@ private enum class SessionComposerGalleryScenario(
 ) {
     Empty("Empty"),
     Prompt("Prompt"),
+    SpeechModel("Mic, model 42%"),
     Mentions("Mentions"),
     Active("Active"),
     Attachments("Attachments"),
@@ -118,6 +119,8 @@ fun SessionComposerGalleryScreen(modifier: Modifier = Modifier) {
         when (scenario) {
             SessionComposerGalleryScenario.Empty -> promptState(text = "")
             SessionComposerGalleryScenario.Prompt -> promptState(text = draftText)
+            SessionComposerGalleryScenario.SpeechModel ->
+                promptState(text = "").copy(showDictationButton = true, dictationProgress = 0.42f)
             SessionComposerGalleryScenario.Mentions ->
                 promptState(
                     text = mentionText,
@@ -564,8 +567,17 @@ private val OpenCodeSessionComposerAction.label: String
             is OpenCodeSessionComposerAction.DismissQuestion -> "Dismiss"
             OpenCodeSessionComposerAction.BackToMainSession -> "Back to main session"
             OpenCodeSessionComposerAction.BeginDictation -> "Dictate"
-            OpenCodeSessionComposerAction.DictationCancel -> "Cancel dictation"
-            OpenCodeSessionComposerAction.DictationInsert -> "Insert transcript"
+            OpenCodeSessionComposerAction.DictationCancelRecording -> "Cancel recording"
+            OpenCodeSessionComposerAction.DictationDone -> "Done"
+            OpenCodeSessionComposerAction.DictationDiscard -> "Discard dictation"
+            OpenCodeSessionComposerAction.DictationClearSelection -> "Clear selection"
+            OpenCodeSessionComposerAction.DictationRecordMore -> "Record more"
+            OpenCodeSessionComposerAction.DictationRerecord -> "Re-record"
+            OpenCodeSessionComposerAction.DictationInsert -> "Insert"
+            is OpenCodeSessionComposerAction.DictationSelect -> "Select recording"
+            OpenCodeSessionComposerAction.DictationDelete -> "Delete recording"
+            OpenCodeSessionComposerAction.DictationClear -> "Clear"
+            OpenCodeSessionComposerAction.DictationCancel -> "Close dictation"
             OpenCodeSessionComposerAction.DictationOpenSettings -> "Open Settings"
             OpenCodeSessionComposerAction.DictationDownload -> "Download"
             OpenCodeSessionComposerAction.DictationRetry -> "Retry"

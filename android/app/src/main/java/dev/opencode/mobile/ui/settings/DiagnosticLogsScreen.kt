@@ -4,7 +4,6 @@ import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -37,7 +36,9 @@ import dev.opencode.mobile.domain.diagnostic.DiagnosticLogBuffer
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLogExportWindow
 import dev.opencode.mobile.domain.feedback.FeedbackLogRedactor
 import dev.opencode.mobile.domain.text.UiText
+import dev.opencode.mobile.domain.text.bidiIsolated
 import dev.opencode.mobile.network.ActiveConnectionManager
+import dev.opencode.mobile.platform.rememberGuardedLauncher
 import dev.opencode.mobile.theme.OpenCodeTheme
 import dev.opencode.mobile.theme.openCodeColor
 import dev.opencode.mobile.ui.components.BottomSheetEntryDecorator
@@ -248,7 +249,7 @@ fun DiagnosticLogsScreen(
     var showExportWindowPicker by remember { mutableStateOf(false) }
 
     val saveLauncher =
-        rememberLauncherForActivityResult(
+        rememberGuardedLauncher(
             contract = ActivityResultContracts.CreateDocument(EXPORT_MIME_TYPE),
         ) { uri ->
             if (uri != null) {
@@ -336,7 +337,11 @@ fun DiagnosticLogsScreen(
                                         if (oldest == newest) {
                                             oldest
                                         } else {
-                                            stringResource(R.string.diagnostics_range_value, oldest, newest)
+                                            stringResource(
+                                                R.string.diagnostics_range_value,
+                                                oldest.bidiIsolated(),
+                                                newest.bidiIsolated(),
+                                            )
                                         },
                                     style = OpenCodeListItemStyle.Card,
                                 )

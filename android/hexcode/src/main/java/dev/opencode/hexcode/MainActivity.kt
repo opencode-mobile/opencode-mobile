@@ -54,6 +54,7 @@ import dev.opencode.hexcode.app.DemoSetup
 import dev.opencode.hexcode.app.HexFirstRunEnvironment
 import dev.opencode.hexcode.app.HexPrefs
 import dev.opencode.hexcode.app.HexServices
+import dev.opencode.hexcode.app.ProvideHexExternalOpener
 import dev.opencode.hexcode.app.ServerAddresses
 import dev.opencode.hexcode.designsystem.HexGallery
 import dev.opencode.hexcode.designsystem.HexMotion
@@ -151,13 +152,12 @@ class MainActivity : ComponentActivity() {
         val sample = if (BuildConfig.DEBUG) intent.getStringExtra("HexCodeSample") else null
         // debug builds: `--es HexCodeLab <model ids, comma separated, or all>` opens the lab and tests those models
         val labRun = if (BuildConfig.DEBUG) intent.getStringExtra("HexCodeLab") else null
-        // with `--es HexCodeLabOptions <allCores, cpu|xnnpack|nnapi>` (comma separated) for that run
+        // with `--es HexCodeLabOptions <allCores, lang=<code>>` (comma separated) for that run: lang is Whisper's language
         val labOptions =
             intent.getStringExtra("HexCodeLabOptions")?.split(",")?.map { it.trim() }?.let { words ->
                 EngineOptions(
                     allCores = "allCores" in words,
-                    provider =
-                        words.firstOrNull { it in listOf("cpu", "xnnpack", "nnapi") } ?: "cpu",
+                    language = words.firstOrNull { it.startsWith("lang=") }?.removePrefix("lang="),
                 )
             }
         // and `--es HexCodeLabSet <name>` for a clip set copied into files/lab-sets instead of the bundled one
@@ -237,38 +237,41 @@ class MainActivity : ComponentActivity() {
                     else -> isSystemInDarkTheme()
                 }
             HexTheme(dark = dark) {
-                var tool by remember {
-                    mutableStateOf(
-                        if (labRun != null) {
-                            Tool.Lab
-                        } else if (sample != null) {
-                            Tool.Dictation
-                        } else {
-                            null
-                        },
-                    )
-                }
-                // The lab and dictation tools have nothing to wait for.
-                if (tool != null) SideEffect { coldStart.ready() }
-                when (tool) {
-                    Tool.Lab ->
-                        LabScreen(
-                            services.voice,
-                            lab.value,
-                            onBack = { tool = null },
-                            autoRun = labRun,
-                            autoOptions = labOptions,
-                            autoSet = labSet,
+                // Every link, settings screen and share sheet goes through the external opener (#1229).
+                ProvideHexExternalOpener {
+                    var tool by remember {
+                        mutableStateOf(
+                            if (labRun != null) {
+                                Tool.Lab
+                            } else if (sample != null) {
+                                Tool.Dictation
+                            } else {
+                                null
+                            },
                         )
-                    Tool.Dictation -> {
-                        SystemBarIcons(darkScreen = true)
-                        DictationScreen(services.voice, sampleFile = sample, onOpenLab = { tool = Tool.Lab })
                     }
-                    null ->
-                        prefs?.let {
-                            val shown = if (services.demoSetup || playground) DemoSetup.prefs(it) else it
-                            HexCodeRoot(services, lab, shown, pairLink, clips, draftText, coldStart, drawn)
+                    // The lab and dictation tools have nothing to wait for.
+                    if (tool != null) SideEffect { coldStart.ready() }
+                    when (tool) {
+                        Tool.Lab ->
+                            LabScreen(
+                                services.voice,
+                                lab.value,
+                                onBack = { tool = null },
+                                autoRun = labRun,
+                                autoOptions = labOptions,
+                                autoSet = labSet,
+                            )
+                        Tool.Dictation -> {
+                            SystemBarIcons(darkScreen = true)
+                            DictationScreen(services.voice, sampleFile = sample, onOpenLab = { tool = Tool.Lab })
                         }
+                        null ->
+                            prefs?.let {
+                                val shown = if (services.demoSetup || playground) DemoSetup.prefs(it) else it
+                                HexCodeRoot(services, lab, shown, pairLink, clips, draftText, coldStart, drawn)
+                            }
+                    }
                 }
             }
         }
@@ -415,8 +418,10 @@ private fun AfterFirstRun(
     // A new sample (or Off) is a new home: the session starts again from opening. Each visit to the playground starts
     // it afresh; today's own home is kept meanwhile, and comes back as it was.
     val homeKey = if (playground) "playground-${services.playgroundVisit}" else sample?.label ?: "live"
+    // Forget and a switch to another computer start home afresh.
+    val setupGeneration by services.setupGeneration.collectAsStateWithLifecycle()
     val homeModel =
-        viewModel(key = "home-$homeKey-${services.setupGeneration.value}") {
+        viewModel(key = "home-$homeKey-$setupGeneration") {
             HomeViewModel(
                 if (clips) {
                     ClipDictation(
@@ -426,6 +431,7 @@ private fun AfterFirstRun(
                         services.speechHoldMs,
                         services.speechFailOnce,
                         services::loadSpeechNow,
+                        services::useSpeechModel,
                     )
                 } else {
                     val app = context.applicationContext
@@ -438,6 +444,7 @@ private fun AfterFirstRun(
                         services.speechHoldMs,
                         services.speechFailOnce,
                         services::loadSpeechNow,
+                        services::useSpeechModel,
                     )
                 },
                 // A sample keeps its takes in memory and uploads nothing: it never touches what the real home keeps.
@@ -652,6 +659,7 @@ private fun AfterFirstRun(
                                 onDone = onDone,
                                 onTryNow = homeModel::speechTryNow,
                                 onTryAgain = homeModel::speechTryAgain,
+                                onUseModel = homeModel::speechUseModel,
                             )
                         },
                     )

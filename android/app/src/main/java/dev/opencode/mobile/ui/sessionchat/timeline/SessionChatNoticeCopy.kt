@@ -5,6 +5,7 @@ import dev.opencode.mobile.domain.agent.SelectableAgent
 import dev.opencode.mobile.domain.message.TimelineNotice
 import dev.opencode.mobile.domain.model.ModelSelectionOption
 import dev.opencode.mobile.domain.text.UiText
+import dev.opencode.mobile.domain.text.bidiIsolated
 
 /**
  * One notice row's copy: [label] in the weak tone, then [value] in the info tint.
@@ -71,7 +72,12 @@ object SessionChatNoticeCopy {
                     label = AGENT_CHANGED,
                     value =
                         if (previous != null) {
-                            UiText.resource(R.string.timeline_notice_agent_change, previous, agent)
+                            // Isolated so the arrow follows right-to-left text around Latin agent names.
+                            UiText.resource(
+                                R.string.timeline_notice_agent_change,
+                                previous.bidiIsolated(),
+                                agent.bidiIsolated(),
+                            )
                         } else {
                             UiText.verbatim(agent)
                         },

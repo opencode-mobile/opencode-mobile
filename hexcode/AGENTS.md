@@ -29,10 +29,10 @@ through them changes the real files; git, CI, and GitHub use the real paths.
 
 ## Shared Code
 
-- `android/opencode-kit/` and `ios/OpenCodeKit/` are used by both apps. A
-  change there affects OpenCode Mobile too: build and test both apps
-  (`:app` and `:hexcode` on Android, the `OpenCode Mobile` and `Hex Code`
-  schemes on iOS). CI runs both apps' checks for kit changes.
+- `android/opencode-kit/`, `ios/OpenCodeKit/` and `shared/voice-engine/` are
+  used by both apps. A change there affects OpenCode Mobile too: build and
+  test both apps (`:app` and `:hexcode` on Android, the `OpenCode Mobile` and
+  `Hex Code` schemes on iOS). CI runs both apps' checks for these changes.
 - The kits hold no Hex Code screens or design; those stay in the Hex Code
   paths above.
 
@@ -64,15 +64,16 @@ launch argument `-HexCodeGallery YES`.
 
 ## Checks
 
-- `.github/workflows/hexcode-android-checks.yml`: ktlint and Android Lint
-  (soft-fail) and unit tests for `:hexcode` and `:voice-engine`.
+- `.github/workflows/hexcode-android-checks.yml`: ktlint (soft-fail),
+  Android Lint (errors fail), and unit tests for `:hexcode` and
+  `:voice-engine`.
 - `.github/workflows/hexcode-ios-checks.yml`: builds the `Hex Code` scheme
   and runs its unit tests.
 - Each one runs only when a pull request touches its app's paths; its
   `changes` job lists them. Those paths include the shared kits and
   `shared/voice-engine/`. OpenCode Mobile's `android-checks.yml` and
-  `ios-checks.yml` leave out the Hex Code paths but still run for kit
-  changes.
+  `ios-checks.yml` leave out the Hex Code paths but still run for kit and
+  voice engine changes.
 
 ## Test Builds
 

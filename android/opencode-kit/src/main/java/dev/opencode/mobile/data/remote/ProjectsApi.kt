@@ -36,20 +36,26 @@ class ProjectsApi private constructor(
                 applyDirectory(directory)
             }.body()
 
-    suspend fun getCurrentProjectV2(directory: String? = null): ProjectDto {
-        val location =
-            httpClient
-                .get()
-                .get("api/location") {
-                    applyLocationDirectory(directory)
-                }.body<V2LocationInfoDto>()
-        val project = requireNotNull(location.project)
-        // `canonical` is the main checkout shared by every worktree of the project.
-        return ProjectDto(
-            id = requireNotNull(project.id),
-            worktree = project.canonical?.takeIf { it.isNotBlank() },
-            directory = requireNotNull(project.directory),
-        )
+    suspend fun getCurrentProjectV2(directory: String? = null): ProjectDto = currentProjectFromLocation(locationV2(directory))
+
+    /** `GET /api/location`: where [directory] runs and which project it belongs to (v2). */
+    suspend fun locationV2(directory: String? = null): V2LocationInfoDto =
+        httpClient
+            .get()
+            .get("api/location") {
+                applyLocationDirectory(directory)
+            }.body()
+
+    companion object {
+        /** The project a v2 location answer names; `canonical` is the main checkout every worktree shares. */
+        fun currentProjectFromLocation(location: V2LocationInfoDto): ProjectDto {
+            val project = requireNotNull(location.project)
+            return ProjectDto(
+                id = requireNotNull(project.id),
+                worktree = project.canonical?.takeIf { it.isNotBlank() },
+                directory = requireNotNull(project.directory),
+            )
+        }
     }
 
     private fun interface ClientProvider {

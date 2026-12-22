@@ -10,6 +10,8 @@
 
     <string name="common_cancel">Cancel</string>
     <string name="common_remove">Remove</string>
+    <!-- Short button that adds an item to a list, such as a model to favorites in an edit mode. -->
+    <string name="common_add">Add</string>
 
     <string name="common_loading_sessions">Loading sessions</string>
     <string name="common_checking_server">Checking server…</string>
@@ -58,6 +60,29 @@
     <string name="connection_setup_address_saved">Saved</string>
     <string name="connection_setup_pair_again_unreachable">Can\'t reach the saved address. Pair again.</string>
     <string name="connection_setup_pair_again_unauthorized">This server rejected the saved sign-in. Pair again. A new password logs every device out.</string>
+    <!-- Add server steps and Edit server tabs (#1350). -->
+    <!-- Step name under the "Add server" title: the step that asks for the server's address. -->
+    <string name="connection_setup_step_address">Address</string>
+    <!-- Step name under the "Add server" title: the step that asks for a password or pairing code. Noun. -->
+    <string name="connection_setup_step_sign_in">Sign-in</string>
+    <!-- Step name under the "Add server" title: the step that offers an optional name and icon for the server. -->
+    <string name="connection_setup_step_details">Name and icon</string>
+    <!-- Button on the address step: checks the server, then goes on. -->
+    <string name="connection_setup_action_continue">Continue</string>
+    <!-- The Continue button while the server is being checked. Disabled. -->
+    <string name="connection_setup_action_checking">Checking…</string>
+    <!-- Help under the address field. "Sign in" is a verb here. -->
+    <string name="connection_setup_sign_in_next_help">You sign in next if the server asks for it.</string>
+    <!-- Notice on the sign-in step. %1$s is the server host, such as studio.example.com:4096. -->
+    <string name="connection_setup_needs_sign_in">%1$s needs a sign-in.</string>
+    <!-- Row title on the last Add server step: the app reached the server and saved it. Status, not a button. -->
+    <string name="connection_setup_connected_title">Connected</string>
+    <!-- Under "Connected". %1$s is the server host, %2$s the server API version: v1 or v2. -->
+    <string name="connection_setup_connected_detail">%1$s · API %2$s</string>
+    <!-- Edit server tab: the server's name, icon and notifications. -->
+    <string name="connection_setup_tab_details">Details</string>
+    <!-- Edit server tab: the server's address and sign-in. Noun. -->
+    <string name="connection_setup_tab_connection">Connection</string>
 
     <string name="connection_cleartext_title">Connection isn\'t encrypted</string>
     <!-- %1$s is one server host. -->
@@ -75,8 +100,20 @@
     <string name="connection_error_enter_pairing_code">Enter a pairing code</string>
     <string name="connection_error_pairing_link_expired">This pairing link expired or was already used</string>
     <string name="connection_error_duplicate_profile">A server with this host and username is already saved</string>
+    <string name="connection_save_conflict_title">Update saved server?</string>
+    <!-- %1$s is the saved server's name. -->
+    <string name="connection_save_conflict_message">“%1$s” already uses this address and username. Update it with the new sign-in? Its sessions stay.</string>
+    <string name="connection_save_conflict_update">Update</string>
     <string name="connection_error_qr_scan_failed">QR didn\'t connect. OpenCode 2\'s pairing API is still changing, so a scan can fail while this app is working. Enter the host and connect. Password is optional. A pairing code works too.</string>
     <string name="connection_error_unreachable">Unable to reach the server</string>
+    <!-- The app's own words for server errors it recognises; other server errors show the server's text. -->
+    <string name="server_error_pairing_expired">Pairing expired, pair again</string>
+    <string name="server_error_not_found">Folder or file not found</string>
+    <!-- The argument is the server's path. -->
+    <string name="server_error_not_found_path">Folder or file not found · %1$s</string>
+    <string name="server_error_session_busy">Session is busy</string>
+    <!-- The server's error message, then its error reference id. -->
+    <string name="server_error_with_ref">%1$s (%2$s)</string>
     <string name="connection_error_auth_failed">Authentication failed</string>
     <string name="connection_error_unhealthy">Server reported unhealthy</string>
 
@@ -135,11 +172,7 @@
     </plurals>
     <string name="servers_saved">Saved</string>
     <string name="server_health_title">Server health</string>
-    <string name="server_health_ms_ping">ms ping</string>
-    <string name="server_health_last_30_min">Last 30 min</string>
-    <string name="server_health_30_min_ago">30 min ago</string>
     <string name="server_health_now">now</string>
-    <string name="server_health_p95">p95 %1$s</string>
     <string name="server_health_range_hour">1 h</string>
     <string name="server_health_range_day">24 h</string>
     <string name="server_health_range_week">7 d</string>
@@ -169,13 +202,8 @@
         <item quantity="other">%1$d reconnects</item>
     </plurals>
     <string name="server_health_errors">Errors</string>
-    <string name="server_health_errors_empty">No errors in this range.</string>
-    <string name="server_health_error_log">Error log</string>
     <string name="server_health_error_log_check">Health check</string>
     <string name="server_health_error_log_stream">Live connection</string>
-    <string name="server_health_error_log_repeated">%1$d in a row over %2$s</string>
-    <string name="server_health_error_log_show_all">Show all %1$d</string>
-    <string name="server_health_error_log_show_less">Show less</string>
     <string name="server_health_error_log_capped">Latest %1$d of %2$d</string>
     <string name="server_health_category_network">Network</string>
     <string name="server_health_category_timeout">Timeout</string>
@@ -213,7 +241,91 @@
     <string name="server_health_open_details">Open server health</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s ago</string>
-    <string name="server_health_hero_streams">%1$d of %2$d event streams live</string>
+    <!-- Section title above the list of connection events. -->
+    <string name="server_health_activity">Activity</string>
+    <!-- Button: copies the server health report as text. -->
+    <string name="server_health_copy_all">Copy all</string>
+    <!-- Accessibility label of the copy button in the top bar. -->
+    <string name="server_health_copy_report">Copy report</string>
+    <string name="server_health_report_copied">Report copied</string>
+    <!-- Filter chip: every kind of event. -->
+    <string name="server_health_filter_all">All</string>
+    <!-- Filter chip: server restarts. -->
+    <string name="server_health_filter_restarts">Restarts</string>
+    <!-- Filter chip: its name, then how many events it holds. -->
+    <string name="server_health_filter_count">%1$s · %2$d</string>
+    <string name="server_health_activity_empty">Nothing of this kind in this range.</string>
+    <string name="server_health_show_charts">Show charts</string>
+    <string name="server_health_hide_charts">Hide charts</string>
+    <!-- After a connection status: the time it began, such as 9:38 AM. -->
+    <string name="server_health_since">since %1$s</string>
+    <!-- Tag on an event that repeated: how many times in a row. -->
+    <string name="server_health_run_count">×%1$d</string>
+    <!-- Event title: live updates reconnected after a drop. -->
+    <string name="server_health_event_live_again">Live again</string>
+    <string name="server_health_event_live_detail">Connected to live updates</string>
+    <!-- Event detail: how long live updates were away, such as 37 s. -->
+    <string name="server_health_event_back_in">Back in %1$s</string>
+    <string name="server_health_event_restart">Server restarted</string>
+    <!-- Event title: a health check got no answer in time. -->
+    <string name="server_health_event_check_timeout">Check timed out</string>
+    <!-- Event title: a health check could not reach the server. -->
+    <string name="server_health_event_check_network">Check could not connect</string>
+    <!-- Event title: the server refused a health check's sign-in. -->
+    <string name="server_health_event_check_auth">Check rejected</string>
+    <!-- Event title: a health check failed. -->
+    <string name="server_health_event_check_other">Check failed</string>
+    <string name="server_health_event_stream_stalled">Live updates stalled</string>
+    <string name="server_health_event_stream_timeout">Live updates timed out</string>
+    <!-- Event title: the server refused the sign-in for live updates. -->
+    <string name="server_health_event_stream_rejected">Live updates rejected</string>
+    <string name="server_health_event_stream_closed">Server closed live updates</string>
+    <string name="server_health_event_stream_failed">Live updates failed</string>
+    <string name="server_health_event_stream_dropped">Live updates dropped</string>
+    <!-- Event detail: the request, then what came back, such as GET /api/info · HTTP 503. -->
+    <string name="server_health_request_result">%1$s · %2$s</string>
+    <!-- An HTTP status code, such as HTTP 503. -->
+    <string name="server_health_result_http">HTTP %1$d</string>
+    <!-- What came back from a request: nothing in time. -->
+    <string name="server_health_result_no_response">no response</string>
+    <!-- What came back from a request: no connection. -->
+    <string name="server_health_result_no_connection">could not connect</string>
+    <string name="server_health_result_unhealthy">server reported unhealthy</string>
+    <string name="server_health_result_unexpected">unexpected response</string>
+    <string name="server_health_result_heartbeat">No heartbeat or data for 45 s</string>
+    <string name="server_health_result_stream_ended">The server ended the stream</string>
+    <!-- A change from one value to the next, such as Live → Reconnecting. -->
+    <string name="server_health_state_change">%1$s → %2$s</string>
+    <!-- Label in the event details. -->
+    <string name="server_health_detail_time">Time</string>
+    <!-- Label in the event details: where the event was seen. -->
+    <string name="server_health_detail_source">Source</string>
+    <string name="server_health_detail_source_state">Connection state</string>
+    <!-- Label in the event details. -->
+    <string name="server_health_detail_category">Category</string>
+    <!-- Label in the event details: the HTTP request. -->
+    <string name="server_health_detail_request">Request</string>
+    <!-- Label in the event details: what came back. -->
+    <string name="server_health_detail_result">Result</string>
+    <!-- Label in the event details: the connection state change. -->
+    <string name="server_health_detail_state">State</string>
+    <!-- Label in the event details. -->
+    <string name="server_health_detail_repeated">Repeated</string>
+    <!-- How often an event repeated, with the first and last time. -->
+    <string name="server_health_detail_repeated_value">%1$d in a row, %2$s to %3$s</string>
+    <!-- Label in the event details: the server address. -->
+    <string name="server_health_detail_address">Address</string>
+    <string name="server_health_summary_live_clear">Connected. No drops or failed checks in this range.</string>
+    <!-- Then the reconnect count and the failed checks, such as 4 reconnects · 13 of 116 checks failed. -->
+    <string name="server_health_summary_live_range">Connected. %1$s · %2$s</string>
+    <string name="server_health_summary_connecting">Connecting to live updates.</string>
+    <!-- An event title, then its detail, such as Live updates dropped: could not connect. -->
+    <string name="server_health_summary_cause">%1$s: %2$s</string>
+    <!-- A time such as 9:38 AM, then a count. -->
+    <string name="server_health_summary_failed_checks">Failed health checks since %1$s: %2$d</string>
+    <string name="server_health_summary_reconnecting">Live updates dropped. The app is reconnecting.</string>
+    <string name="server_health_summary_offline">The app cannot reach this server.</string>
+    <string name="server_health_summary_auth_failed">The server rejected the username or password.</string>
     <string name="servers_status_active">Active</string>
     <string name="servers_add">Add server</string>
     <string name="servers_edit_profile">Edit %1$s</string>
@@ -234,6 +346,9 @@
     <string name="home_servers_sheet_using_now">Using now</string>
     <string name="home_servers_sheet_switch_to">Switch to</string>
     <string name="home_servers_sheet_manage">Manage in Settings</string>
+    <string name="home_servers_sheet_sign_in_failed">Sign-in failed</string>
+    <string name="home_servers_sheet_sign_in_failed_hint">The server rejected the saved sign-in.</string>
+    <string name="home_servers_sheet_repair">Re-pair</string>
     <string name="home_more_options">More options</string>
     <string name="home_filter_sheet_title">Filter by project</string>
     <string name="home_empty_title">No projects yet</string>
@@ -276,7 +391,7 @@
     <string name="home_show_fewer">Show fewer</string>
     <string name="home_show_worktrees">Show worktrees of %1$s</string>
     <string name="home_hide_worktrees">Hide worktrees of %1$s</string>
-    <string name="home_reorder_note">Drag to reorder. Worktrees stay with their project.</string>
+    <string name="home_reorder_note">Tap a project to change its icon. Drag to reorder. Worktrees stay with their project.</string>
     <string name="home_session_actions_title">Session actions</string>
     <string name="home_session_actions_rename">Rename session</string>
     <string name="home_session_actions_fork">Fork session</string>
@@ -384,9 +499,13 @@
     </plurals>
     <string name="worktree_submit_run_in">Create and start</string>
     <string name="worktree_submit_move">Create and move</string>
+    <!-- Button of the New worktree form on the Worktrees screen: creates the worktree and stays there. -->
+    <string name="worktree_submit_create">Create</string>
     <string name="worktree_submitting">Creating…</string>
     <string name="worktree_create_failed">Couldn\'t create the worktree: %1$s</string>
     <string name="worktree_unknown_error">Unknown error</string>
+    <!-- A worktree request failed and the server sent no readable message. The number is the HTTP status code. -->
+    <string name="worktree_request_failed_http">Request failed (HTTP %1$d)</string>
     <!-- Files and Terminal -->
     <string name="files_title">Files</string>
     <string name="files_more_options">More options</string>
@@ -407,10 +526,33 @@
     <string name="files_find_no_match">No files match “%1$s”</string>
     <string name="files_find_no_match_detail">Server search skips ignored folders.</string>
     <string name="files_error_check_server_connection">Check the connection to the server and try again.</string>
+    <string name="files_error_server_status">The server responded with %1$d.</string>
     <string name="files_no_file_title">Open a file from the tree</string>
     <string name="files_no_file_message">Opened files stay as tabs</string>
     <string name="files_path_copied">Path copied</string>
     <string name="file_viewer_copy_path">Copy path</string>
+    <!-- File Viewer menu: copies the whole text file to the clipboard. -->
+    <string name="file_viewer_copy_contents">Copy contents</string>
+    <!-- Snackbar after Copy contents. -->
+    <string name="file_viewer_contents_copied">Contents copied</string>
+    <!-- Snackbar: the file is cut in the viewer or too big for the clipboard. -->
+    <string name="file_viewer_copy_too_large">Too large to copy. Share or save the file instead.</string>
+    <!-- File Viewer menu: sends the file through the system share sheet. -->
+    <string name="file_viewer_share_file">Share file</string>
+    <!-- File Viewer menu: saves a copy of the file in a folder the user picks on the phone. -->
+    <string name="file_viewer_save_to_device">Save to device</string>
+    <!-- Snackbar while the app downloads the whole file from the server to share or save it. -->
+    <string name="file_viewer_downloading">Downloading file…</string>
+    <!-- Snackbar. %1$s is a file size such as "25 MB". -->
+    <string name="file_viewer_download_too_large">Too large to download. Files up to %1$s can be shared or saved.</string>
+    <!-- Snackbar: older servers don't send the bytes of binary files that are not images. -->
+    <string name="file_viewer_download_unavailable">This server doesn\'t send this file\'s contents.</string>
+    <!-- Snackbar when downloading the file failed. -->
+    <string name="file_viewer_download_failed">Couldn\'t download the file.</string>
+    <!-- Snackbar after Save to device wrote the file. -->
+    <string name="file_viewer_saved">File saved</string>
+    <!-- Snackbar when writing the saved file failed. -->
+    <string name="file_viewer_save_failed">Couldn\'t save the file.</string>
     <string name="file_viewer_wrap_lines">Wrap lines</string>
     <string name="file_viewer_wrap_lines_on">Wrap lines, on</string>
     <string name="file_viewer_wrap_lines_off">Wrap lines, off</string>
@@ -435,6 +577,14 @@
         <item quantity="other">%1$d lines</item>
     </plurals>
     <string name="file_viewer_meta">%1$s · %2$s</string>
+    <!-- A size in kilobytes, such as 1.5 KB. %1$s is the number, already written in the reader's locale. -->
+    <string name="byte_count_kilobytes">%1$s KB</string>
+    <!-- A size in megabytes, such as 1.5 MB. %1$s is the number, already written in the reader's locale. -->
+    <string name="byte_count_megabytes">%1$s MB</string>
+    <!-- A size in gigabytes, such as 1.5 GB. %1$s is the number, already written in the reader's locale. -->
+    <string name="byte_count_gigabytes">%1$s GB</string>
+    <!-- A size in terabytes, such as 1.5 TB. %1$s is the number, already written in the reader's locale. -->
+    <string name="byte_count_terabytes">%1$s TB</string>
     <plurals name="file_viewer_size_bytes">
         <item quantity="one">%1$d byte</item>
         <item quantity="other">%1$d bytes</item>
@@ -467,13 +617,22 @@
     <string name="terminal_key_down">Down</string>
     <string name="terminal_key_left">Left</string>
     <string name="terminal_key_right">Right</string>
+    <!-- Button in the terminal's top bar that pastes the clipboard text into the shell. -->
+    <string name="terminal_paste">Paste</string>
+    <!-- Button in the terminal's top bar that opens the terminal output as selectable text. -->
+    <string name="terminal_select_text">Select text</string>
     <!-- Session Chat screen and timeline -->
     <string name="session_chat_loading">Loading session</string>
     <string name="session_chat_more_options">More options</string>
+    <!-- Heading of the first group in Session Chat's ⋯ menu: actions on the session itself (new, fork, rename, move). -->
+    <string name="session_chat_menu_section_session">Session</string>
+    <!-- Heading of the group in Session Chat's ⋯ menu that looks at the session: review changes, session context, copy its ID. -->
+    <string name="session_chat_menu_section_inspect">Inspect</string>
+    <!-- Session Chat ⋯ menu entry that starts a new session in the same project, like the /new command. -->
+    <string name="session_chat_menu_new_session">Start a new session</string>
     <string name="session_chat_menu_rename">Rename session</string>
     <string name="session_chat_menu_review_changes">Review changes</string>
     <string name="session_chat_menu_fork">Fork session</string>
-    <string name="session_chat_menu_browse_files">Browse files</string>
     <string name="session_chat_menu_session_context">Session context</string>
     <string name="session_chat_menu_copy_session_id">Copy session ID</string>
     <string name="session_chat_menu_archive">Archive</string>
@@ -501,6 +660,12 @@
     <string name="session_chat_commands_title">Commands</string>
     <string name="session_chat_commands_mcp_title">MCP servers</string>
     <string name="session_chat_commands_back">Back to commands</string>
+    <!-- Heading of the Commands sheet group with New, Fork and Btw: commands about the session. -->
+    <string name="session_chat_commands_group_session">Session</string>
+    <!-- Heading of the Commands sheet group with Undo, Redo and Compact: commands on the conversation's history. -->
+    <string name="session_chat_commands_group_history">History</string>
+    <!-- Heading of the Commands sheet group with Files, Terminal and MCP servers: tools for the project. -->
+    <string name="session_chat_commands_group_project">Project</string>
     <string name="session_chat_commands_new_label">New</string>
     <string name="session_chat_commands_new_description">Start a new session</string>
     <string name="session_chat_commands_fork_label">Fork</string>
@@ -525,6 +690,51 @@
     <string name="session_chat_suggestion_badge_skill">skill</string>
     <string name="session_chat_suggestion_badge_mcp">mcp</string>
     <string name="session_chat_move_worktree_current">Current worktree</string>
+    <string name="session_chat_move_worktree_menu_title">Move to worktree…</string>
+    <string name="session_chat_move_worktree_sheet_title">Move to worktree</string>
+    <string name="session_chat_move_worktree_no_other">This project has no other worktrees</string>
+    <string name="session_chat_move_worktree_moves_after_turn">Moves to %1$s after this turn.</string>
+    <string name="session_chat_move_worktree_failed">Couldn\'t move the session: %1$s</string>
+    <string name="session_chat_variant_default">Default</string>
+    <string name="session_chat_model_chip_placeholder">Model</string>
+    <string name="session_chat_model_chip_loading">Loading model…</string>
+    <string name="session_chat_model_notice_load_failed">Unable to load models. Tap Model to retry.</string>
+    <string name="session_chat_model_notice_none_usable">No usable models are available. Tap Model to retry.</string>
+    <string name="session_chat_model_notice_variant_unavailable">Remembered Variant is unavailable. Using Default.</string>
+    <string name="session_chat_model_notice_model_unavailable">Selected model is unavailable. Using %1$s.</string>
+    <string name="session_chat_side_question_unsupported">/btw needs an opencode v2 server that answers side questions. This server can\'t answer without adding to the conversation.</string>
+    <string name="session_chat_side_question_unavailable">/btw needs a newer opencode server.</string>
+    <string name="session_chat_side_question_copied">Answer copied</string>
+    <string name="session_chat_side_question_failed">/btw failed: “%1$s”</string>
+    <string name="attachment_error_folder">Folders can\'t be attached.</string>
+    <string name="attachment_error_duplicate">This file has already been uploaded</string>
+    <string name="attachment_error_too_large">This file is larger than %1$d MB.</string>
+    <string name="attachment_error_unsupported_type">Only images, PDFs, or text files can be attached here.</string>
+    <string name="attachment_error_model_no_images">This model does not support image attachments.</string>
+    <string name="attachment_error_model_no_pdf">This model does not support PDF attachments.</string>
+    <string name="attachment_error_model_some">This model does not support some of the selected attachments.</string>
+    <string name="attachment_error_unreadable">The attachment could not be read.</string>
+    <string name="attachment_error_upload_failed">Upload failed</string>
+    <string name="attachment_drop_reject_one">Can\'t attach this</string>
+    <string name="attachment_drop_reject_many">Can\'t attach these</string>
+    <plurals name="attachment_drop_attach_images_count">
+        <item quantity="one">Drop to attach %1$d image</item>
+        <item quantity="other">Drop to attach %1$d images</item>
+    </plurals>
+    <plurals name="attachment_drop_attach_files_count">
+        <item quantity="one">Drop to attach %1$d file</item>
+        <item quantity="other">Drop to attach %1$d files</item>
+    </plurals>
+    <string name="attachment_drop_attach_images">Drop to attach images</string>
+    <string name="attachment_drop_attach_files">Drop to attach files</string>
+    <string name="attachment_drop_adds_to_draft">Adds them to the message you are writing</string>
+    <plurals name="attachment_drop_skipped_count">
+        <item quantity="one">%1$d will be skipped</item>
+        <item quantity="other">%1$d will be skipped</item>
+    </plurals>
+    <string name="attachment_drop_some_skipped">Some will be skipped</string>
+    <!-- How many are skipped, then why: "2 will be skipped · Folders can't be attached." -->
+    <string name="attachment_drop_skipped_detail">%1$s · %2$s</string>
     <string name="session_chat_activity_review_permission">Review permission</string>
     <string name="session_chat_activity_review_permission_request">Review permission request</string>
     <string name="session_chat_activity_answer_question">Answer question</string>
@@ -563,6 +773,7 @@
     <string name="session_chat_activity_action_retry">Retry</string>
     <string name="session_chat_activity_action_open">Open</string>
     <string name="session_chat_activity_action_open_up_next">Open Up next</string>
+    <string name="session_chat_activity_action_show_thought">Show thought</string>
     <plurals name="session_chat_activity_collapsed_show_count">
         <item quantity="one">Show %1$d activity</item>
         <item quantity="other">Show %1$d activities</item>
@@ -615,7 +826,6 @@
     <string name="timeline_message_actions_hint_long_press">Long press to show message actions</string>
     <string name="timeline_message_actions_hint">Shows message actions</string>
     <string name="timeline_fallback_message">%1$s: %2$s</string>
-    <string name="timeline_step_no_commentary">Worked without commentary</string>
     <string name="timeline_failure_copy">Copy</string>
     <string name="timeline_retry_retrying_in">retrying in %1$ds</string>
     <string name="timeline_retry_attempt_retrying_in">attempt %1$d, retrying in %2$ds</string>
@@ -650,7 +860,7 @@
         <item quantity="other">%1$d deleted</item>
     </plurals>
     <!-- Session Chat timeline, tool cards, activity and chat screen messages -->
-    <!-- Tool name on a tool card, chip or step. -->
+    <!-- Tool name on a tool card or step. -->
     <string name="tool_title_read">Read</string>
     <string name="tool_title_grep">Grep</string>
     <string name="tool_title_glob">Glob</string>
@@ -749,11 +959,12 @@
         <item quantity="one">%1$d path</item>
         <item quantity="other">%1$d paths</item>
     </plurals>
-    <!-- %1$d is how many times a tool ran, %2$s the tool name. -->
-    <string name="tool_count_named">%1$d %2$s</string>
+    <!-- %1$d is how many times a tool ran (two or more), %2$s the tool name as the server sends it, such as mcp_lookup. Known tools have their own plurals, such as tool_count_read. -->
+    <plurals name="tool_count_named">
+        <item quantity="one">%1$d %2$s</item>
+        <item quantity="other">%1$d %2$s</item>
+    </plurals>
     <string name="tool_error_malformed">Not run: malformed tool call</string>
-    <!-- Error line under a failed tool chip. %1$s is the chip label, %2$s the error. -->
-    <string name="tool_error_line">%1$s: %2$s</string>
     <string name="tool_error_failed">Failed</string>
     <string name="tool_error_exit_code">Exited with code %1$d</string>
     <string name="tool_status_declined">Declined</string>
@@ -803,11 +1014,16 @@
     <!-- %1$s is a tool title (LSP, Plan), %2$s its argument. -->
     <string name="timeline_step_tool_named">%1$s %2$s</string>
     <!-- %1$s is a list of counts, such as 4 reads · 2 greps. -->
-    <string name="timeline_explore_label">Explored · %1$s</string>
-    <string name="timeline_explore_label_running">Exploring · %1$s</string>
     <string name="timeline_explore_title">Explored — %1$s</string>
     <!-- Joins two parts of a list. -->
     <string name="timeline_list_separator">%1$s · %2$s</string>
+    <!-- Who wrote a message the timeline shows as plain text (the "<role>: <text>" fallback row). -->
+    <string name="timeline_role_you">You</string>
+    <string name="timeline_role_assistant">Assistant</string>
+    <string name="timeline_role_command">Command</string>
+    <string name="timeline_role_tool">Tool</string>
+    <string name="timeline_role_notice">Notice</string>
+    <string name="timeline_role_message">Message</string>
     <!-- Joins two tool names in a list. -->
     <string name="timeline_list_comma">%1$s, %2$s</string>
     <plurals name="timeline_activity_count_step">
@@ -849,6 +1065,8 @@
     <string name="timeline_failure_pick_model">Pick a model</string>
     <string name="timeline_failure_compact">Compact</string>
     <string name="session_chat_compact_status">Compacting…</string>
+    <string name="session_chat_turn_sending">Sending…</string>
+    <string name="session_chat_turn_sending_percent">Sending %1$d%%</string>
     <string name="session_chat_compact_success">Session compacted.</string>
     <!-- Context usage before and after, in percent. -->
     <string name="session_chat_compact_success_usage">Context compacted · %1$d%% → %2$d%%</string>
@@ -893,8 +1111,11 @@
     <string name="session_chat_sheet_mcp_error_message">The MCP server list didn\'t load.</string>
     <string name="session_chat_sheet_mcp_empty_title">No MCP servers</string>
     <string name="session_chat_sheet_mcp_empty_message">None are configured on this opencode server.</string>
-    <!-- %1$d connected MCP servers, %2$d configured. -->
-    <string name="session_chat_sheet_mcp_headline">%1$d of %2$d connected</string>
+    <!-- %1$d connected MCP servers, %2$d configured. The plural follows %2$d. -->
+    <plurals name="session_chat_sheet_mcp_headline">
+        <item quantity="one">%1$d of %2$d connected</item>
+        <item quantity="other">%1$d of %2$d connected</item>
+    </plurals>
     <string name="session_chat_sheet_mcp_status_connected">Connected</string>
     <string name="session_chat_sheet_mcp_status_connecting">Connecting</string>
     <string name="session_chat_sheet_mcp_status_disabled">Disabled</string>
@@ -910,15 +1131,6 @@
     <string name="session_chat_sheet_pending_prompts_move_to_queue">Move to queue</string>
     <string name="session_chat_sheet_pending_prompts_steer_now">Steer now</string>
     <string name="session_chat_sheet_pending_prompts_delete">Delete</string>
-    <string name="session_chat_sheet_chip_timeline_intro_glance_title">See the work at a glance</string>
-    <string name="session_chat_sheet_chip_timeline_intro_glance_body">Tool calls show as chips under the sentence that explains them.</string>
-    <string name="session_chat_sheet_chip_timeline_intro_long_runs_title">Long runs, short timeline</string>
-    <string name="session_chat_sheet_chip_timeline_intro_long_runs_body">Twenty tool calls take a few chips instead of a screen of rows.</string>
-    <string name="session_chat_sheet_chip_timeline_intro_details_title">Details stay one tap away</string>
-    <string name="session_chat_sheet_chip_timeline_intro_details_body">Tap a chip for its diffs, command output, or files.</string>
-    <string name="session_chat_sheet_chip_timeline_intro_enable">Turn on Chip timeline</string>
-    <string name="session_chat_sheet_chip_timeline_intro_later">Later</string>
-    <string name="session_chat_sheet_chip_timeline_intro_never">Don\'t show again</string>
     <string name="session_chat_sheet_side_question_done">Done</string>
     <string name="session_chat_sheet_side_question_not_added">Not added to the conversation</string>
     <string name="session_chat_sheet_todos_title">Session todos</string>
@@ -994,9 +1206,61 @@
     <string name="session_chat_goal_resume_failed_reason">Couldn’t resume the goal: %1$s</string>
     <string name="session_chat_goal_clear_failed">Couldn’t clear the goal</string>
     <string name="session_chat_goal_clear_failed_reason">Couldn’t clear the goal: %1$s</string>
-    <string name="session_chat_sheet_skills_title">Skills</string>
-    <string name="session_chat_sheet_skills_status_loading">Loading</string>
-    <string name="session_chat_sheet_skills_status_failed">Failed</string>
+    <!-- Snackbar after the Timeline Style picker; the argument is the chosen style's name (Standard, Step Rail, Activity Card). -->
+    <string name="session_chat_timeline_style_notice">Timeline: %1$s. Change it any time in Settings.</string>
+    <!-- Snackbar after the branch pill copied the branch name. -->
+    <string name="session_chat_branch_copied">Branch name copied</string>
+    <!-- Snackbar after the follow-up delivery toggle. -->
+    <string name="session_chat_follow_up_switched_steer">Switched to Steer</string>
+    <string name="session_chat_follow_up_switched_queue">Switched to Queue</string>
+    <!-- Countdown under a rate-limited failure: whole seconds up to 90, then minutes. -->
+    <string name="session_chat_failure_retry_after_seconds">Try again in %1$d s</string>
+    <string name="session_chat_failure_retry_after_minutes">Try again in %1$d min</string>
+    <!-- Caption under a steering message that waits for the next step. -->
+    <string name="component_outgoing_message_pending_caption">Pending · sends at the next step</string>
+    <!-- Shown under a permission or question prompt while a hardware keyboard is connected. -->
+    <string name="component_keyboard_hint_prompt">Press Tab to answer with the keyboard</string>
+    <!-- Session status bar context ring, for screen readers. -->
+    <string name="component_session_status_bar_context_usage">Context usage %1$d percent</string>
+    <string name="component_session_status_bar_context_usage_unavailable">Context usage unavailable</string>
+    <!-- System biometric or passcode prompt title when App Lock is on. -->
+    <string name="app_lock_prompt_title">Unlock OpenCode Mobile</string>
+    <!-- Session Branch Pill: the label when the changes have no line counts. -->
+    <plurals name="component_branch_pill_files">
+        <item quantity="one">%1$d file</item>
+        <item quantity="other">%1$d files</item>
+    </plurals>
+    <!-- Session Branch Pill popover: how many files have uncommitted changes. -->
+    <plurals name="component_branch_pill_uncommitted_files">
+        <item quantity="one">%1$d uncommitted file</item>
+        <item quantity="other">%1$d uncommitted files</item>
+    </plurals>
+    <!-- Session Branch Pill accessibility. The branch name is the argument. -->
+    <string name="component_branch_pill_a11y_branch">Branch %1$s</string>
+    <string name="component_branch_pill_a11y_worktree_branch">Worktree branch %1$s</string>
+    <!-- Session Branch Pill accessibility: the branch or file, then what changed. -->
+    <string name="component_branch_pill_a11y_no_changes">%1$s, no changes</string>
+    <string name="component_branch_pill_a11y_detail">%1$s, %2$s</string>
+    <string name="component_branch_pill_a11y_added">%1$s, %2$d added</string>
+    <string name="component_branch_pill_a11y_removed">%1$s, %2$d removed</string>
+    <string name="session_chat_archive_failed">Couldn\'t archive session.</string>
+    <string name="session_chat_delete_failed">Couldn\'t delete session.</string>
+    <string name="session_chat_mcp_load_failed">Couldn\'t load MCP servers. Check the connection and try again.</string>
+    <string name="session_chat_create_failed">Unable to create session</string>
+    <!-- Android: a queued send the server never picked up. -->
+    <string name="session_chat_send_timed_out">Couldn\'t send. Try again.</string>
+    <string name="session_chat_shell_cannot_queue">Shell commands can\'t be queued. Switch to Steer to run it now.</string>
+    <!-- A permission or question reply failed. The _reason forms end with the server's reason. -->
+    <string name="session_chat_reply_error_permission">Couldn\'t send your reply. Try again.</string>
+    <string name="session_chat_reply_error_permission_reason">Couldn\'t send your reply. %1$s.</string>
+    <string name="session_chat_reply_error_question">Couldn\'t send your answer. Try again.</string>
+    <string name="session_chat_reply_error_question_reason">Couldn\'t send your answer. %1$s.</string>
+    <string name="session_chat_reply_error_dismiss">Couldn\'t dismiss the question. Try again.</string>
+    <string name="session_chat_reply_error_dismiss_reason">Couldn\'t dismiss the question. %1$s.</string>
+    <string name="session_chat_permission_unavailable">Permission request is no longer available</string>
+    <string name="session_chat_question_unavailable">Question request is no longer available</string>
+    <string name="session_chat_permission_tree_failed">Unable to refresh permission session tree</string>
+    <string name="session_chat_question_tree_failed">Unable to refresh question session tree</string>
     <string name="session_chat_sheet_timeline_style_picker_title">New: choose your timeline</string>
     <string name="session_chat_sheet_timeline_style_picker_explainer">This update adds new ways to follow what the agent is doing.</string>
     <string name="session_chat_sheet_timeline_style_picker_footnote">You can change this any time in Settings → Timeline Style.</string>
@@ -1006,18 +1270,67 @@
     <string name="session_chat_sheet_timeline_style_picker_current">Current</string>
     <string name="session_chat_sheet_timeline_style_picker_standard_title">Standard</string>
     <string name="session_chat_sheet_timeline_style_picker_standard_subtitle">Tool cards and groups between the agent\'s messages</string>
-    <string name="session_chat_sheet_timeline_style_picker_chips_title">Chips</string>
-    <string name="session_chat_sheet_timeline_style_picker_chips_subtitle">Tools as chips under the agent\'s narration</string>
     <string name="session_chat_sheet_timeline_style_picker_step_rail_title">Step Rail</string>
     <string name="session_chat_sheet_timeline_style_picker_step_rail_subtitle">One line per step on a rail, live while the agent works</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_title">Activity Card</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_subtitle">Running steps on one live card that folds into a summary</string>
     <string name="session_chat_sheet_picker_model">Model</string>
     <string name="session_chat_sheet_picker_agent_mode">Agent mode</string>
-    <string name="session_chat_sheet_picker_variant">Variant</string>
     <string name="session_chat_sheet_picker_back_to_providers">Back to providers</string>
     <string name="session_chat_sheet_picker_no_models_match">No models match your filter</string>
     <string name="session_chat_sheet_picker_filter_models_hint">Filter models...</string>
+    <!-- Title of the sheet the effort chip opens: reasoning effort and, for some models, a Fast switch. -->
+    <string name="session_chat_sheet_picker_model_options">Model options</string>
+    <!-- Section header above the reasoning effort choices (Low, Medium, High) in Model options. -->
+    <string name="session_chat_model_options_effort">Reasoning effort</string>
+    <!-- Switch in Model options that runs the model at its faster, pricier speed. -->
+    <string name="session_chat_model_options_fast">Fast</string>
+    <!-- Under the Fast switch. %1$s is a number such as 2 or 1.5: how many times the standard price the fast speed costs. -->
+    <string name="session_chat_model_options_fast_cost_factor">Faster replies at about %1$s× the price</string>
+    <!-- Under the Fast switch when the server gives no prices to compare. -->
+    <string name="session_chat_model_options_fast_cost_more">Faster replies at a higher price</string>
+    <!-- Segment of the model sheet listing starred models. -->
+    <string name="session_chat_model_picker_tab_favorites">Favorites</string>
+    <!-- Segment of the model sheet listing model providers (OpenAI, Anthropic…). -->
+    <string name="session_chat_model_picker_tab_providers">Providers</string>
+    <!-- Section header in the model sheet's Favorites above the model the session uses now. -->
+    <string name="session_chat_model_picker_section_current">Current</string>
+    <!-- Section header in the model sheet above the starred models. -->
+    <string name="session_chat_model_picker_section_favorites">Favorites</string>
+    <!-- Favorites segment with no starred model shown. -->
+    <string name="session_chat_model_picker_favorites_empty">Star a model to keep it here</string>
+    <!-- Providers segment when every model is hidden in Manage models. -->
+    <string name="session_chat_model_picker_all_hidden">All models are hidden</string>
+    <!-- Entry and sheet title: turn models on or off in the model picker. -->
+    <string name="session_chat_model_picker_manage">Manage models</string>
+    <!-- Accessibility label of the star on a model row. %1$s is the model name. -->
+    <string name="session_chat_model_picker_favorite_add">Add %1$s to favorites</string>
+    <!-- Accessibility label of the filled star on a starred model row. %1$s is the model name. -->
+    <string name="session_chat_model_picker_favorite_remove">Remove %1$s from favorites</string>
+    <!-- Small badge on a model that costs nothing. -->
+    <string name="session_chat_model_badge_free">Free</string>
+    <!-- Small badge on a model the provider names as its latest version (an alias that moves to new releases). -->
+    <string name="session_chat_model_badge_latest">Latest</string>
+    <!-- Model detail. %1$s is the context window size, such as 200K or 1M tokens. -->
+    <string name="session_chat_model_badge_context">%1$s context</string>
+    <!-- Model detail. %1$s is the input price and %2$s the output price per million tokens, such as $3 and $15. -->
+    <string name="session_chat_model_badge_price">%1$s / %2$s per 1M tokens</string>
+    <!-- Manage models: turns on every model of one provider. -->
+    <string name="session_chat_manage_models_show_all">Show all</string>
+    <!-- Manage models: turns off every model of one provider. -->
+    <string name="session_chat_manage_models_hide_all">Hide all</string>
+    <!-- Manage models: drops the user's choices for one provider so its models follow the automatic rule again. -->
+    <string name="session_chat_manage_models_reset">Reset to default</string>
+    <!-- Manage models: a model hidden because a newer one of its family exists or it is older than six months. -->
+    <string name="session_chat_manage_models_auto_hidden">Hidden automatically</string>
+    <!-- Manage models: a model the user turned on. -->
+    <string name="session_chat_manage_models_shown_by_you">Shown by you</string>
+    <!-- Manage models: a model the user turned off. -->
+    <string name="session_chat_manage_models_hidden_by_you">Hidden by you</string>
+    <!-- Manage models: how many of one provider's models are shown, beside the provider's name, such as "5 of 7". -->
+    <string name="session_chat_manage_models_shown_count">%1$d of %2$d</string>
+    <!-- Manage models note under the list. -->
+    <string name="session_chat_manage_models_intro">Hidden models leave the picker and Favorites. Sessions using them keep running.</string>
     <string name="session_chat_sheet_tool_detail_provider_response">Provider response</string>
     <string name="session_chat_sheet_tool_detail_tool">Tool</string>
     <!-- Process exit code of a tool command. -->
@@ -1113,45 +1426,67 @@
     <!-- Settings, Diagnostics, Appearance, Feature Flags, Feedback, keyboard shortcuts -->
     <string name="settings_title">Settings</string>
     <string name="settings_section_server">Server</string>
-    <string name="settings_section_help_feedback">Help &amp; Feedback</string>
-    <string name="settings_section_appearance">Appearance</string>
-    <string name="settings_section_home">Home</string>
-    <string name="settings_section_session_cache">Session Cache</string>
-    <string name="settings_section_privacy">Privacy</string>
-    <string name="settings_section_about">About</string>
+    <!-- Settings section header above Appearance, Language, Home, Session Chat and Privacy & security. -->
+    <string name="settings_section_app">App</string>
+    <!-- Settings section header above Storage (the session cache and Clear All Data). -->
+    <string name="settings_section_data">Data</string>
+    <!-- Settings section header above feedback, diagnostic logs, What's new and About. -->
+    <string name="settings_section_help">Help</string>
+    <!-- Settings row that opens the Home screen's View options sheet. Its subtitle shows the Home style and the session row style. -->
+    <string name="settings_home_title">Home</string>
+    <!-- Settings row that opens the Session Chat screen's View options sheet. Its subtitle shows the timeline style. -->
+    <string name="settings_session_chat_title">Session Chat</string>
+    <!-- Settings row and screen title: App Lock, analytics consent and the privacy policy. -->
+    <string name="settings_privacy_security_title">Privacy &amp; security</string>
+    <!-- Subtitle of the Privacy & security Settings row. -->
+    <string name="settings_privacy_security_subtitle">App Lock, analytics and privacy policy</string>
+    <!-- Settings row and screen title: the session cache size, Clear Session Cache and Clear All Data. -->
+    <string name="settings_storage_title">Storage</string>
+    <!-- Settings row and screen title: version, source code, store and social links, Developer Tools. -->
+    <string name="settings_about_title">About</string>
+    <!-- Appearance row subtitle: the UI theme's name, then the code highlight preset's name. -->
+    <string name="settings_appearance_subtitle">%1$s · %2$s</string>
     <string name="settings_servers_summary_none">No servers saved</string>
     <plurals name="settings_servers_summary_saved">
         <item quantity="one">%1$d saved</item>
         <item quantity="other">%1$d saved</item>
     </plurals>
-    <string name="settings_servers_summary_saved_active">%1$d saved · %2$s active</string>
+    <!-- %1$d is how many servers are saved, %2$s the active server's name. -->
+    <plurals name="settings_servers_summary_saved_active">
+        <item quantity="one">%1$d saved · %2$s active</item>
+        <item quantity="other">%1$d saved · %2$s active</item>
+    </plurals>
     <string name="settings_send_feedback_title">Send Feedback</string>
     <string name="settings_send_feedback_subtitle">Report a bug or share an idea</string>
-    <string name="settings_hide_user_directory_title">Hide User Directory</string>
+    <!-- Settings row in Help & feedback: opens GitHub's new-issue page for this app in the browser. -->
+    <string name="settings_github_issue_title">Open a GitHub Issue</string>
+    <!-- Subtitle of the "Open a GitHub Issue" settings row. -->
+    <string name="settings_github_issue_subtitle">Post it yourself under your GitHub account</string>
+    <string name="settings_hide_user_directory_title">Short paths</string>
     <string name="settings_hide_user_directory_subtitle">Show ~/Projects/… instead of /Users/you/Projects/…</string>
-    <string name="settings_recent_window_title">Recent Window</string>
+    <string name="settings_recent_window_title">Recent window</string>
     <string name="settings_recent_window_message">Sessions stay in Recent while Running or Ready, or when updated within this window.</string>
     <plurals name="settings_recent_window_hours">
         <item quantity="one">%1$d hour</item>
         <item quantity="other">%1$d hours</item>
     </plurals>
-    <string name="settings_collapse_tool_calls_title">Collapse Consecutive Tool Calls</string>
-    <string name="settings_collapse_tool_calls_subtitle">Group back-to-back tools into one summary card</string>
+    <string name="settings_collapse_tool_calls_title">Group back-to-back tools</string>
+    <string name="settings_collapse_tool_calls_subtitle">Show consecutive tool calls as one summary card</string>
+    <!-- Settings toggle: when on, each web link in a Session Chat message also shows as a tappable card at the end of that message. -->
+    <string name="settings_link_cards_title">Link Cards</string>
+    <string name="settings_link_cards_subtitle">Show a card for each web link at the end of a message</string>
     <string name="settings_timeline_style_title">Timeline Style</string>
     <string name="settings_timeline_style_standard_title">Standard</string>
     <string name="settings_timeline_style_standard_subtitle">Tool cards and groups between the agent\'s messages</string>
-    <string name="settings_timeline_style_chips_title">Chips</string>
-    <string name="settings_timeline_style_chips_subtitle">Tools as chips under the agent\'s narration</string>
     <string name="settings_timeline_style_step_rail_title">Step Rail</string>
     <string name="settings_timeline_style_step_rail_subtitle">One line per step on a rail, live while the agent works</string>
     <string name="settings_timeline_style_activity_card_title">Activity Card</string>
     <string name="settings_timeline_style_activity_card_subtitle">Running steps on one live card that folds into a summary</string>
-    <string name="settings_follow_up_title">Follow-up send</string>
+    <string name="settings_follow_up_title">Send while working</string>
     <string name="settings_follow_up_steer">Steer</string>
     <string name="settings_follow_up_queue">Queue</string>
-    <string name="settings_follow_up_subtitle_steer">Steer · V2 servers only. V1 does not support this.</string>
-    <string name="settings_follow_up_subtitle_queue">Queue · V2 servers only. V1 does not support this.</string>
-    <string name="settings_follow_up_unsupported">Not supported on V1. This server always sends immediately.</string>
+    <!-- Under Send while working, after the chosen mode (Steer or Queue): holding the Send button picks the other mode for that one message. -->
+    <string name="settings_follow_up_long_press_hint">Long-press Send to switch for one message</string>
     <string name="settings_worktrees_title">Worktrees</string>
     <string name="settings_worktrees_subtitle">Show each project’s worktrees and branches on Home, and let New session pick a worktree when you hold it.</string>
     <string name="settings_session_rows_title">Session rows</string>
@@ -1159,21 +1494,29 @@
     <string name="settings_session_rows_compact_subtitle">Two lines: title and time, then project / worktree</string>
     <string name="settings_session_rows_classic_title">Classic</string>
     <string name="settings_session_rows_classic_subtitle">Project and worktree on their own lines</string>
+    <string name="settings_home_style_title">Home style</string>
+    <string name="settings_home_style_time_ladder_title">By date</string>
+    <string name="settings_home_style_time_ladder_subtitle">Every session, grouped under Recent, Today, Yesterday and earlier days</string>
+    <string name="settings_home_style_recents_title">Recents</string>
+    <string name="settings_home_style_recents_subtitle">Recent sessions and sessions waiting on you, with All sessions a tap away</string>
+    <plurals name="settings_recent_window_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
     <string name="settings_session_cache_size">Size</string>
     <string name="settings_session_cache_size_label">Session Cache Size</string>
     <string name="settings_session_cache_empty">Empty</string>
     <string name="settings_session_cache_bytes">%1$d B</string>
-    <string name="settings_session_cache_kilobytes">%1$d KB</string>
-    <string name="settings_session_cache_megabytes">%1$s MB</string>
-    <string name="settings_session_cache_gigabytes">%1$s GB</string>
     <string name="settings_clear_session_cache_title">Clear Session Cache</string>
     <string name="settings_clear_session_cache_subtitle">Remove cached sessions and messages</string>
     <string name="settings_clear_session_cache_dialog_title">Clear session cache?</string>
     <string name="settings_clear_session_cache_dialog_message">Removes cached sessions and messages. Your connection and credentials stay.</string>
     <string name="settings_clear">Clear</string>
     <string name="settings_app_lock_title">App Lock</string>
-    <string name="settings_app_lock_subtitle_available">Require your face, fingerprint or device passcode when the app returns from the background</string>
-    <string name="settings_app_lock_subtitle_unavailable">Set a device passcode to use App Lock</string>
+    <!-- App Lock uses each platform's own names for the unlock methods, so the
+         English differs from iOS on purpose. -->
+    <string name="settings_app_lock_subtitle_available">Require your fingerprint, face or screen lock when the app returns from the background</string>
+    <string name="settings_app_lock_subtitle_unavailable">Set a screen lock on this device to use App Lock</string>
     <string name="settings_privacy_policy_title">Privacy Policy</string>
     <string name="settings_privacy_policy_subtitle">How the apps handle data</string>
     <string name="settings_analytics_title">Analytics &amp; crash reports</string>
@@ -1185,7 +1528,6 @@
     <string name="settings_clear_all_data_dialog_title">Clear all data?</string>
     <string name="settings_clear_all_data_dialog_message">This cannot be undone.</string>
     <string name="settings_version">Version</string>
-    <string name="settings_build">Build</string>
     <string name="settings_source_code_title">Source Code</string>
     <string name="settings_source_code_subtitle">GPL-3.0 on GitHub</string>
     <string name="settings_rate_app_title">Rate on Google Play</string>
@@ -1229,6 +1571,30 @@
     <string name="diagnostics_error_save">Couldn\'t save diagnostic log.</string>
     <string name="diagnostics_saved">Saved diagnostic log.</string>
     <string name="appearance_title">Appearance</string>
+    <!-- Title of the bottom sheet, opened from the Home and Session Chat ⋯ menus and from Settings, with options for how that screen shows content. Also the menu entry that opens it. -->
+    <string name="view_options_title">View options</string>
+    <!-- View options sheet: label of the slider that sets that screen's text size. -->
+    <string name="view_options_text_size">Text size</string>
+    <!-- Session Chat View options sheet: section header above the message composer's options. -->
+    <string name="view_options_composer">Composer</string>
+    <!-- Settings › Language: the screen title and the Settings row that opens it. -->
+    <string name="language_title">Language</string>
+    <!-- Language row subtitle while the app follows the device. %1$s is the language the app shows, named in that language (Deutsch, 日本語). -->
+    <string name="language_device_summary">Device language · %1$s</string>
+    <!-- Language screen: the first option in the list of languages; the app follows the device's language. -->
+    <string name="language_use_device_title">Use device language</string>
+    <!-- Under "Use device language". %1$s is the device's language, named in that language (Deutsch, 日本語). -->
+    <string name="language_use_device_subtitle">Device: %1$s</string>
+    <!-- Under "Use device language" when the app isn't translated into the device's language. %1$s is that language, named in itself. -->
+    <string name="language_use_device_unavailable">%1$s isn\'t available yet, so the app uses English</string>
+    <!-- Language screen: header above the list of languages the app is translated into. -->
+    <string name="language_section_languages">Languages</string>
+    <!-- Language screen footnote: the setting translates the app's own text, not session content. -->
+    <string name="language_note">Changes the app\'s text only. Messages, code and server output aren\'t translated.</string>
+    <!-- Language screen: hint in the search field above the list of languages. -->
+    <string name="language_search_hint">Search languages</string>
+    <!-- Language screen: shown instead of the list when no language matches the search. %1$s is the typed search text. -->
+    <string name="language_search_no_match">No languages match “%1$s”</string>
     <string name="appearance_theme_title">Theme</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">Code highlight</string>
@@ -1237,6 +1603,14 @@
     <string name="appearance_theme_blurb_signal">True white / true black</string>
     <string name="appearance_theme_blurb_hotline">Neutral chrome, loud pink</string>
     <string name="appearance_theme_blurb_phosphor">Neutral chrome, CRT green</string>
+    <!-- The code highlight preset that uses the UI theme's own syntax colors. -->
+    <string name="appearance_syntax_name_match">Match theme</string>
+    <string name="appearance_syntax_blurb_match">Use the UI theme’s own tokens</string>
+    <!-- Built-in code highlight presets' descriptions: the editor theme family each one follows (proper names). -->
+    <string name="appearance_syntax_blurb_nocturne">One Dark family</string>
+    <string name="appearance_syntax_blurb_citrus">Solarized family</string>
+    <string name="appearance_syntax_blurb_paper">GitHub family</string>
+    <string name="appearance_syntax_blurb_neon">Dracula family</string>
     <string name="appearance_preview_light">Light</string>
     <string name="appearance_preview_dark">Dark</string>
     <string name="appearance_preview_sample_message">Walk the token store.</string>
@@ -1263,17 +1637,6 @@
     <string name="appearance_text_size_large">Large</string>
     <string name="appearance_text_size_extra_large">Extra large</string>
     <string name="appearance_text_code_note">Terminal, Changes, the file viewer and tool output.</string>
-    <string name="appearance_text_session_chat_note">Code blocks inside messages and the composer follow the Session Chat size.</string>
-    <string name="appearance_sample_project" translatable="false">web-app</string>
-    <string name="appearance_sample_session_one">Fix the flaky login redirect test</string>
-    <string name="appearance_sample_session_two">Migrate settings to the new store</string>
-    <string name="appearance_sample_branch_two" translatable="false">settings-store</string>
-    <string name="appearance_sample_time_now">now</string>
-    <string name="appearance_sample_time_minutes">12m</string>
-    <string name="appearance_sample_user_message">Why does the login redirect test fail one run in five?</string>
-    <string name="appearance_sample_assistant_message">The test reads the session cookie right after `login()` resolves, but the cookie is written one tick later.</string>
-    <string name="appearance_sample_tool_title">Edited</string>
-    <string name="appearance_sample_tool_subtitle" translatable="false">src/auth/redirect.ts</string>
     <string name="feature_flags_title">Feature Flags</string>
     <string name="feature_flags_clear_overrides">Clear overrides</string>
     <string name="feature_flags_more_options">More options</string>
@@ -1287,7 +1650,12 @@
     <string name="feedback_kind_idea">Idea</string>
     <string name="feedback_placeholder_bug">What happened? What did you expect?</string>
     <string name="feedback_placeholder_idea">What would make OpenCode better for you?</string>
-    <string name="feedback_privacy_note">Goes to the OpenCode Mobile team only. Never includes your server address, username or password. Logs are redacted on this phone.</string>
+    <!-- Note under the report message: the report text becomes a public GitHub issue; logs and screenshot stay private. -->
+    <string name="feedback_privacy_note">Posted as a public GitHub issue you can follow. Logs and the screenshot go only to the OpenCode Mobile team and are redacted on this phone. Never includes your server address, username or password.</string>
+    <!-- Banner on the report form offering to file the report on GitHub under the user's own account instead. -->
+    <string name="feedback_github_prompt">Prefer to post it yourself under your GitHub account?</string>
+    <!-- Banner button: opens a pre-filled GitHub issue form in the browser. "GitHub" is a product name. -->
+    <string name="feedback_github_open">Open GitHub</string>
     <string name="feedback_error_offline">You\'re offline. Your report is kept here — try again when you\'re connected.</string>
     <plurals name="feedback_error_rate_limited">
         <item quantity="one">You just sent a report. Try again in %1$d s.</item>
@@ -1342,10 +1710,27 @@
     <string name="feedback_sent_bug">The team will look into it.</string>
     <string name="feedback_sent_idea">Thanks for the idea.</string>
     <string name="feedback_sent_reference">Ref %1$s</string>
+    <!-- Progress line after a report is sent, while the app waits for it to appear as a GitHub issue. -->
+    <string name="feedback_sent_posting">Posting it on GitHub…</string>
+    <!-- Disabled button shown after sending while the app waits for the report's GitHub issue link. -->
+    <string name="feedback_sent_getting_link">Getting your link…</string>
+    <!-- Sent page title once the report is a public GitHub issue. -->
+    <string name="feedback_sent_github_title">Thanks — it\'s on GitHub</string>
+    <!-- Sent page message once the report is a public GitHub issue; logs and screenshot were not made public. -->
+    <string name="feedback_sent_github_message">Follow it for replies and fixes. Your logs and screenshot stayed private.</string>
+    <!-- Row title for the GitHub issue created from the report. %1$s is the GitHub issue number, e.g. 1142. -->
+    <string name="feedback_sent_issue">Issue #%1$s</string>
+    <!-- Sent page message when the GitHub issue is not available yet; the user can search GitHub for the report. -->
+    <string name="feedback_sent_later_message">It will be on GitHub shortly. Search for your report there to follow replies.</string>
+    <!-- Row title that opens a GitHub search for the sent report. -->
+    <string name="feedback_sent_find">Find it on GitHub</string>
+    <!-- Button: opens the report's GitHub issue in the browser. -->
+    <string name="feedback_sent_open_issue">Open issue</string>
+    <!-- Button: opens the GitHub search for the report in the browser. -->
+    <string name="feedback_sent_open_search">Open search</string>
+    <!-- Accessibility label of the button that copies the GitHub link to the clipboard. -->
+    <string name="feedback_sent_copy_link">Copy link</string>
     <string name="feedback_share_chooser_title">Share report</string>
-    <string name="feedback_dictation_microphone_off">Microphone access is off</string>
-    <string name="feedback_dictation_listening">Listening · %1$s</string>
-    <string name="feedback_dictation_listening_on_device">Listening · %1$s · on-device</string>
     <string name="session_search_title">Search sessions</string>
     <string name="session_search_clear">Clear search</string>
     <string name="session_search_placeholder">Search in %1$s</string>
@@ -1363,7 +1748,6 @@
     <string name="session_search_include_archived_count">Include archived · %1$d</string>
     <string name="session_search_archived_section">Archived</string>
     <string name="session_search_archived_tag">Archived</string>
-    <string name="session_search_scope_selected">%1$s, selected</string>
     <string name="keyboard_shortcuts_group_session">Session</string>
     <string name="keyboard_shortcuts_group_prompt">Prompt</string>
     <string name="keyboard_shortcuts_group_go">Go</string>
@@ -1450,10 +1834,75 @@
     <string name="changes_accessibility_summary">%1$s, %2$s, %3$s</string>
     <!-- Accessibility label of a changed file. %1$s path, %2$s status (Added, Deleted, Modified), %3$d position, %4$d file count, %5$s additions, %6$s deletions. -->
     <string name="changes_accessibility_file">%1$s, %2$s, file %3$d of %4$d, %5$s, %6$s</string>
-    <string name="component_unified_diff_summary_added">Added file %1$s, %2$d additions, %3$d deletions</string>
+    <!-- Visible label and accessibility part of the Review Changes pill. -->
+    <plurals name="component_review_changes_pill_files">
+        <item quantity="one">%1$d file</item>
+        <item quantity="other">%1$d files</item>
+    </plurals>
+    <string name="component_review_changes_pill_title">Review changes</string>
+    <!-- Accessibility label of a diff. %1$s is the path, %2$s the additions (changes_count_additions), %3$s the deletions (changes_count_deletions). -->
+    <string name="component_unified_diff_summary_added">Added file %1$s, %2$s, %3$s</string>
     <string name="component_activity_status_running">running</string>
+    <!-- Where a subagent is, on task and child session rows; shown and spoken in lowercase after the title. -->
+    <string name="component_subagent_state_running">running</string>
+    <!-- Spoken after a todo's text. %1$s is the todo, %2$s its status, such as in progress. -->
+    <string name="component_todo_item_accessibility_label">%1$s, %2$s</string>
+    <string name="component_todo_item_status_pending">pending</string>
+    <string name="component_todo_item_status_in_progress">in progress</string>
+    <string name="component_todo_item_status_completed">completed</string>
+    <string name="component_todo_item_status_cancelled">cancelled</string>
+    <!-- Accessibility label of the todos pill. %1$d completed todos, %2$d todos in total. -->
+    <string name="component_todos_pill_accessibility_label">Session todos, %1$d of %2$d completed</string>
+    <!-- Accessibility label of the todos pill. %1$d completed todos, %2$d todos in total, %3$s the todo in progress. -->
+    <string name="component_todos_pill_accessibility_label_active">Session todos, %1$d of %2$d completed, %3$s</string>
+    <!-- A settled thought. %1$s is how long it took, such as 4s. -->
+    <string name="component_reasoning_row_thought_duration">Thought · %1$s</string>
+    <!-- How long a thought took, under a minute: the number is already written in the reader's locale ("6.4"); "s" is the seconds unit. -->
+    <string name="component_reasoning_row_duration_seconds">%1$ss</string>
+    <!-- How long a thought took, in the TUI's compact units: milliseconds, then minutes and seconds, then hours and minutes. -->
+    <string name="component_reasoning_row_duration_ms">%1$dms</string>
+    <string name="component_reasoning_row_duration_minutes_seconds">%1$dm %2$ds</string>
+    <string name="component_reasoning_row_duration_hours_minutes">%1$dh %2$dm</string>
+    <!-- Accessibility hint on a thought row that opens the full thought. -->
+    <string name="component_reasoning_row_shows_thought_hint">Shows the full thought</string>
+    <!-- Accessibility: a diff row's kind, read before its line numbers. -->
+    <string name="component_unified_diff_row_kind_hunk">hunk</string>
+    <string name="component_unified_diff_row_kind_metadata">metadata</string>
+    <string name="component_unified_diff_row_kind_context">context</string>
+    <string name="component_unified_diff_row_kind_addition">addition</string>
+    <string name="component_unified_diff_row_kind_deletion">deletion</string>
+    <string name="component_unified_diff_old_line">old line %1$d</string>
+    <string name="component_unified_diff_new_line">new line %1$d</string>
+    <!-- Accessibility: a floating pill's state, read after its label. -->
+    <string name="component_floating_pill_state_live">In progress</string>
+    <string name="component_floating_pill_state_ready">Ready</string>
+    <string name="component_floating_pill_state_needs_attention">Needs attention</string>
+    <string name="component_floating_pill_state_error">Error</string>
+    <string name="component_floating_pill_state_done">Done</string>
+    <!-- %1$s is the pill's label, %2$s its state, such as Ready. -->
+    <string name="component_floating_pill_accessibility_label">%1$s, %2$s</string>
+    <!-- Close button of a floating pill. %1$s is the pill's label. -->
+    <string name="component_floating_pill_dismiss">Dismiss %1$s</string>
+    <!-- Accessibility state of a folder or a toggling row. -->
+    <string name="common_expanded">Expanded</string>
+    <string name="common_collapsed">Collapsed</string>
+    <!-- Accessibility value of a folder that is loading its children. -->
+    <string name="component_tree_row_loading">Loading</string>
+    <!-- Accessibility hints of a timeline notice whose value can expand. -->
+    <string name="component_timeline_notice_shows_one_line_hint">Shows one line</string>
+    <string name="component_timeline_notice_shows_full_value_hint">Shows the full value</string>
+    <!-- Accessibility label of an attachment. %1$s is the file name, %2$s its kind or detail, such as Image. -->
+    <string name="component_attachment_accessibility_label">%1$s, %2$s</string>
+    <string name="component_subagent_state_waiting_for_input">waiting for input</string>
+    <string name="component_subagent_state_done">done</string>
+    <string name="component_subagent_state_failed">failed</string>
+    <string name="component_subagent_state_stopped">stopped</string>
     <!-- Accessibility: read after a filter tab that has something new since it was last viewed. -->
     <string name="component_filter_tabs_unseen">new</string>
+    <!-- One letter drawn small before the text size slider and large after it, to show smaller and larger text. Not read aloud. Use a common capital letter of your script. -->
+    <string name="component_text_size_slider_sample_letter">A</string>
+    <!-- The day under a message's send time when it was sent yesterday, shown by dragging the message and read by screen readers. -->
+    <string name="component_message_time_yesterday">Yesterday</string>
     <string name="component_composer_reverting_title">Reverting this message</string>
     <!-- Title of a session that has none yet. -->
     <string name="session_new_title">New Session</string>
@@ -1461,7 +1910,8 @@
     <string name="theme_error_preset_not_found">Theme preset not found</string>
     <string name="component_composer_submit">Submit</string>
     <string name="component_composer_select_all_that_apply">Select all that apply</string>
-    <string name="component_unified_diff_summary_modified">Modified file %1$s, %2$d additions, %3$d deletions</string>
+    <!-- Accessibility label of a diff. %1$s is the path, %2$s the additions (changes_count_additions), %3$s the deletions (changes_count_deletions). -->
+    <string name="component_unified_diff_summary_modified">Modified file %1$s, %2$s, %3$s</string>
     <string name="component_hunk_navigation_collapse_context">Collapse context</string>
     <!-- %1$s is the project letter, %2$s the subtitle. -->
     <string name="component_top_bar_project_subtitle">Project %1$s %2$s</string>
@@ -1469,11 +1919,47 @@
     <string name="dictation_model_downloading_detail">This is a system download. It keeps going if you close this card.</string>
     <string name="session_list_scope_load_loading">Loading sessions…</string>
     <string name="dictation_insert">Insert</string>
+    <string name="dictation_record_more">Record more</string>
+    <!-- Button: record a new take that replaces only the selected recording. -->
+    <string name="dictation_rerecord">Re-record</string>
+    <!-- Button: insert every recording, shown while one recording is selected. -->
+    <string name="dictation_insert_all">Insert all</string>
+    <string name="dictation_discard">Discard dictation</string>
+    <string name="dictation_clear_selection">Clear selection</string>
+    <string name="dictation_delete_recording">Delete recording</string>
+    <string name="dictation_cancel_recording">Cancel recording</string>
+    <!-- Button: stop recording and transcribe what was said. -->
+    <string name="dictation_done">Done</string>
+    <!-- Dictation review header: how many recordings the dictation holds. %d is the count. -->
+    <plurals name="dictation_recording_count">
+        <item quantity="one">%d recording</item>
+        <item quantity="other">%d recordings</item>
+    </plurals>
+    <!-- Dictation review header with a recording selected: "2 of 4". %1$d is its position, %2$d the number of recordings. -->
+    <string name="dictation_selected_position">%1$d of %2$d</string>
+    <!-- Screen reader label of one recording: "2 of 4: Run the tests". %1$d is its position, %2$d the number of recordings, %3$s its text. -->
+    <string name="dictation_recording_position_description">%1$d of %2$d: %3$s</string>
+    <!-- Status while the microphone records. Shown in capitals. -->
+    <string name="dictation_status_recording">Recording</string>
+    <!-- Status after Done while speech is turned into text. Shown in capitals. -->
+    <string name="dictation_status_transcribing">Transcribing</string>
+    <!-- Status while recording a replacement for one recording. %1$d is that recording's position. Shown in capitals. -->
+    <string name="dictation_status_rerecording">Re-recording %1$d</string>
+    <string name="dictation_hint_select">Tap text to select a recording</string>
+    <string name="dictation_hint_rerecord">Re-record replaces only the selected text</string>
+    <string name="dictation_pause_hint">Text appears when you pause</string>
+    <!-- Button: remove every recording and start recording again. -->
+    <string name="dictation_clear">Clear</string>
+    <string name="dictation_cleared">Dictation cleared</string>
+    <string name="dictation_undo">Undo</string>
+    <string name="dictation_recording_deleted">Recording deleted</string>
+    <string name="dictation_discarded">Dictation discarded</string>
+    <!-- After a cancelled or silent re-record: the recording it would have replaced is still there. -->
+    <string name="dictation_original_kept">Original recording kept</string>
+    <string name="dictation_no_speech">No speech detected</string>
     <string name="dictation_action_check_again">Check Again</string>
     <string name="component_activity_sheet_steps">Steps</string>
     <string name="component_list_item_show_actions">Show actions</string>
-    <!-- %1$s is Listening or Ready to insert, %2$s the language. -->
-    <string name="dictation_status_line">%1$s · %2$s</string>
     <string name="component_attachment_kind_image">Image</string>
     <string name="component_composer_hide_question">Hide question</string>
     <string name="live_updates_status_connecting">connecting</string>
@@ -1508,6 +1994,9 @@
         <item quantity="other">Also denies %1$d other waiting requests.</item>
     </plurals>
     <string name="dictation_stopped">Dictation stopped</string>
+    <!-- Android speech recognizer errors. -->
+    <string name="dictation_microphone_failed">Couldn\'t use the microphone</string>
+    <string name="dictation_busy">Dictation is busy</string>
     <string name="component_composer_question_position">%1$d of %2$d</string>
     <string name="session_list_status_ready">Ready</string>
     <string name="session_list_dock_hint_swipe">Opens the project filter. Swipe to switch projects.</string>
@@ -1557,7 +2046,6 @@
     <string name="component_reorderable_list_move_up">Move up</string>
     <!-- %1$s is the project name. -->
     <string name="session_list_scope_load_failed_title">Couldn\'t load %1$s</string>
-    <string name="dictation_status_listening">Listening</string>
     <string name="dictation_downloading_model">Downloading speech model</string>
     <string name="session_list_worktree_empty_every_worktree">Clear the filter to see every worktree.</string>
     <string name="component_overflow_menu_more_options">More options</string>
@@ -1579,7 +2067,8 @@
         <item quantity="other">%1$d steps</item>
     </plurals>
     <string name="theme_error_apply_failed">Failed to apply theme preset</string>
-    <string name="component_unified_diff_summary_deleted">Deleted file %1$s, %2$d additions, %3$d deletions</string>
+    <!-- Accessibility label of a diff. %1$s is the path, %2$s the additions (changes_count_additions), %3$s the deletions (changes_count_deletions). -->
+    <string name="component_unified_diff_summary_deleted">Deleted file %1$s, %2$s, %3$s</string>
     <string name="session_list_status_running">Running</string>
     <!-- %1$s is the number of earlier steps, such as 3 earlier steps. -->
     <string name="component_step_rail_expands">%1$s, expands</string>
@@ -1609,7 +2098,7 @@
     </plurals>
     <!-- Shown for two or more agents. -->
     <plurals name="component_activity_card_agent_count">
-        <item quantity="one">%1$d agents</item>
+        <item quantity="one">%1$d agent</item>
         <item quantity="other">%1$d agents</item>
     </plurals>
     <string name="theme_error_syntax_preset_not_found">Syntax highlight preset not found</string>
@@ -1678,8 +2167,72 @@
     <string name="component_truncation_row_full_message_title">Show full message</string>
     <string name="component_truncation_row_full_message_caption">%1$s of %2$s characters shown</string>
     <string name="component_truncation_row_full_message_hint">Opens the whole message</string>
+    <!-- Row under a message's first three link cards; a tap shows the rest. %1$d is how many links are hidden. -->
+    <plurals name="component_link_cards_more">
+        <item quantity="one">+%1$d more link</item>
+        <item quantity="other">+%1$d more links</item>
+    </plurals>
     <string name="component_outgoing_message_label">Outgoing message</string>
     <string name="session_list_status_stopped">Stopped</string>
+    <string name="session_list_status_needs_input">Needs input</string>
+    <string name="recents_title">Recent</string>
+    <string name="recents_all_sessions_title">All sessions</string>
+    <!-- Subtitle of the All sessions row at the end of the Recent list. -->
+    <string name="recents_all_sessions_subtitle">By day, with search</string>
+    <!-- Section header above older sessions when nothing is recent. -->
+    <string name="recents_earlier">Earlier</string>
+    <!-- Placeholder row when Recent is empty. %1$s is the Recent window, such as "24 hours" or "3 days". -->
+    <string name="recents_nothing_recent">Nothing in the last %1$s</string>
+    <!-- Subtitle of the placeholder row when Recent is empty: tapping it opens the Recent window picker to choose a longer window. -->
+    <string name="recents_widen_window">Tap to widen the Recent window</string>
+    <!-- Subtitle of the placeholder row when Recent is empty and the Recent window is already the longest option. -->
+    <string name="recents_change_window">Tap to change the Recent window</string>
+    <!-- Row that replaces the empty Recent placeholder after the user removed every recent session from Recents. -->
+    <string name="recents_cleared_title">All clear</string>
+    <!-- Subtitle of the All clear row. %1$d is how many sessions the user removed from Recents inside the Recent window. -->
+    <plurals name="recents_cleared_subtitle">
+        <item quantity="one">%1$d cleared · New work shows up here</item>
+        <item quantity="other">%1$d cleared · New work shows up here</item>
+    </plurals>
+    <!-- Session sheet entry (long press a Recent row): hides the session from the Recent list on this device. It stays in All sessions and keeps its unread status. -->
+    <string name="recents_remove">Hide from Recents</string>
+    <!-- Label revealed behind a Recent row while it is swiped far to the left; releasing hides the session from Recents. Keep it very short. -->
+    <string name="recents_hide_swipe">Hide</string>
+    <!-- Mark on a session row in All sessions: the user hid it from the Recent list. -->
+    <string name="recents_removed_label">Hidden from Recents</string>
+    <string name="recents_show_in_recents">Show in Recents</string>
+    <!-- Second line under a disabled Remove from Recents in the session sheet: a running (or retrying) session cannot be removed from Recents. -->
+    <string name="recents_stays_running">Running · stays in Recents</string>
+    <!-- Second line under a disabled Remove from Recents in the session sheet: a session waiting on a permission or question cannot be removed from Recents. -->
+    <string name="recents_stays_needs_input">Needs input · stays in Recents</string>
+    <!-- Snackbar after hiding a session from Recents; its button is Undo. -->
+    <string name="recents_hidden_snackbar">Hidden from Recents</string>
+    <!-- Action on a finished session the user has not opened yet (swipe label, session sheet entry, screen reader action): clears its unread status without opening it. -->
+    <string name="recents_mark_as_read">Mark as read</string>
+    <!-- Home menu entry: clears the unread status of every finished session in the current project scope without opening them. -->
+    <string name="recents_mark_all_as_read">Mark all as read</string>
+    <!-- Snackbar after Mark as read cleared the unread status of one session. Shown with an Undo button where the server allows it. -->
+    <string name="recents_marked_read_snackbar">Marked as read</string>
+    <!-- Snackbar after Mark all as read cleared the unread status of several sessions. %1$d is how many sessions. Shown with an Undo button where the server allows it. -->
+    <plurals name="recents_marked_read_count_snackbar">
+        <item quantity="one">Marked %1$d session as read</item>
+        <item quantity="other">Marked %1$d sessions as read</item>
+    </plurals>
+    <!-- Error snackbar when the server did not accept Mark as read for a session; it stays unread. -->
+    <string name="recents_mark_read_failed">Couldn’t mark as read</string>
+    <string name="recents_undo">Undo</string>
+    <!-- Title of the one-time sheet that invites people to try the Recents Home style. -->
+    <string name="recents_promo_title">Home, but only what’s recent</string>
+    <!-- Body of the Recents promo sheet. Recents and All sessions are screen names. -->
+    <string name="recents_promo_body">Recents keeps the last 24 hours and anything that needs you. Older sessions move to All sessions.</string>
+    <!-- Primary button on the Recents promo sheet; switches Home to the Recents style. -->
+    <string name="recents_promo_try">Try Recents</string>
+    <!-- Secondary button on the Recents promo sheet; closes it for good. -->
+    <string name="recents_promo_not_now">Not now</string>
+    <!-- Hint under the Recents promo sheet's buttons. -->
+    <string name="recents_promo_switch_back">Switch back anytime in Settings → Home</string>
+    <!-- Snackbar after Try Recents on the promo sheet; its button is Undo. -->
+    <string name="recents_promo_switched">Home is now Recents</string>
     <!-- %1$s is the file name. -->
     <string name="component_attachment_cancel_upload">Cancel upload of %1$s</string>
     <string name="dictation_cancel_description">Cancel dictation</string>
@@ -1731,7 +2284,6 @@
     <string name="dictation_listening_placeholder">Listening…</string>
     <!-- Badge in an illustration; shown in capitals. -->
     <string name="component_skeleton_illustration_unofficial">Unofficial</string>
-    <string name="dictation_status_ready">Ready to insert</string>
     <string name="dictation_starting">Starting…</string>
     <!-- %1$s is the dictation language, such as English. -->
     <string name="dictation_language_speech_model">%1$s speech model</string>
@@ -1745,10 +2297,7 @@
     <string name="component_split_pane_hide_sidebar">Hide sidebar</string>
     <string name="component_composer_select_range">Select %1$d to %2$d</string>
     <string name="component_image_viewer_position">%1$d of %2$d</string>
-    <!-- %1$s is Listening or Ready to insert, %2$s the language. -->
-    <string name="dictation_status_line_on_device">%1$s · %2$s · on-device</string>
     <string name="component_composer_select_at_least">Select at least %1$d</string>
-    <string name="dictation_insert_description">Insert transcript</string>
     <!-- Worktrees screen (#833). -->
     <string name="worktrees_title">Worktrees</string>
     <string name="worktrees_subtitle">%1$s · %2$s</string>
@@ -1757,13 +2306,22 @@
         <item quantity="other">%1$d worktrees</item>
     </plurals>
     <string name="worktrees_main_checkout">Main checkout</string>
+    <!-- Accessibility label of the lock mark on a project's main checkout row. -->
     <string name="worktrees_cannot_remove">Can’t be removed</string>
     <plurals name="worktrees_changed">
         <item quantity="one">%1$d changed</item>
         <item quantity="other">%1$d changed</item>
     </plurals>
-    <string name="worktrees_none_in_project">No worktrees. New session → Choose project or worktree creates one.</string>
-    <string name="worktrees_footer">Removing a worktree deletes its folder on the server. Its sessions stay, but can’t run in it again.</string>
+    <!-- Subtitle of a worktree row that has no uncommitted changes. -->
+    <string name="worktrees_no_changes">No changes</string>
+    <!-- Title of the sheet that explains worktrees. -->
+    <string name="worktrees_about_title">About worktrees</string>
+    <!-- About worktrees sheet: what a worktree is. -->
+    <string name="worktrees_about_copy_title">A separate copy of the project</string>
+    <string name="worktrees_about_copy_body">A session in a worktree leaves your main checkout alone.</string>
+    <!-- About worktrees sheet: what removing a worktree does. -->
+    <string name="worktrees_about_remove_title">Removing deletes its folder on the server</string>
+    <string name="worktrees_about_remove_body">Its sessions stay, but can’t run in it again.</string>
     <string name="worktrees_more">More actions for %1$s</string>
     <string name="worktrees_removing">Removing…</string>
     <string name="worktrees_actions_show_on_home">Show sessions on Home</string>
@@ -1800,4 +2358,348 @@
     <string name="whats_new_find_again">Find this again in Settings → What’s new</string>
     <string name="whats_new_installed">Installed</string>
     <string name="whats_new_settings_subtitle">Release notes for every version</string>
+    <!-- Push notifications (#1171) -->
+    <!-- Section title in a server's settings. -->
+    <string name="push_settings_title">Notifications</string>
+    <!-- Note under the Notifications section title in a server's settings: a choice takes effect when tapped, without the screen's Save button. -->
+    <string name="push_settings_footnote">Changes apply right away.</string>
+    <!-- Shown with a spinner under the notification levels while the chosen level is sent to the server. -->
+    <string name="push_settings_saving">Saving…</string>
+    <!-- Notification level: no notifications from this server. -->
+    <string name="push_settings_level_off">Off</string>
+    <!-- Subtitle of the Off notification level. -->
+    <string name="push_settings_level_off_subtitle">No notifications from this server</string>
+    <!-- Notification level: only permissions and questions. -->
+    <string name="push_settings_level_needs_me">Needs me</string>
+    <!-- Subtitle of the Needs me notification level. -->
+    <string name="push_settings_level_needs_me_subtitle">Permissions and questions</string>
+    <!-- Notification level: all notifications. -->
+    <string name="push_settings_level_everything">Everything</string>
+    <!-- Subtitle of the Everything notification level. -->
+    <string name="push_settings_level_everything_subtitle">Also finished and failed sessions</string>
+    <!-- Notifications setting note in builds without push support. -->
+    <string name="push_settings_status_unavailable">Not available in this build</string>
+    <!-- Notifications setting note for a server on the older API. -->
+    <string name="push_settings_status_requires_v2">Requires opencode v2</string>
+    <!-- Notifications setting note when the system permission is denied; shown with an Open Settings button. -->
+    <string name="push_settings_status_permission_denied">Notifications are turned off for OpenCode in system settings.</string>
+    <!-- Notifications setting note when the server couldn't be reached to save the choice; the choice stays selected and is sent again when the app next opens. Shown with a Retry button on Android. -->
+    <string name="push_settings_status_retry_later">Couldn’t reach the server. OpenCode will try again the next time it opens.</string>
+    <!-- Notifications setting note when the server's opencode is too old for core push notifications; shown with a Retry button on Android. Keep opencode and 2.4.5 as written. -->
+    <string name="push_settings_status_update_server">Update opencode on this server to 2.4.5 or newer to get notifications.</string>
+    <!-- Notifications screen in Settings (#1273) -->
+    <!-- Intro at the top of the Notifications screen, which lists every saved server. Keep opencode and 2.4.5 as written. -->
+    <string name="push_settings_intro">Get a notification when a session needs permission, asks a question, or finishes. Each server sends its own, so choose for each one. Servers need opencode 2.4.5 or newer.</string>
+    <!-- Notifications screen section header: servers that can send notifications. -->
+    <string name="push_settings_section_ready">Ready</string>
+    <!-- Notifications screen section header: servers that need opencode updated or installed before they can send notifications. -->
+    <string name="push_settings_section_needs_setup">Needs setup on the server</string>
+    <!-- Summary of notifications across servers, in the Settings row and the Notifications screen's top bar. %1$d is how many servers have notifications on, %2$d is how many servers are saved; the quantity follows %2$d. -->
+    <plurals name="push_settings_summary_on">
+        <item quantity="one">On for %1$d of %2$d server</item>
+        <item quantity="other">On for %1$d of %2$d servers</item>
+    </plurals>
+    <!-- Settings row summary when no server is saved. -->
+    <string name="push_settings_summary_no_servers">No servers saved</string>
+    <!-- Settings row summary when no server has notifications on. -->
+    <string name="push_settings_summary_off_all">Off for all servers</string>
+    <!-- Added to the Settings row summary after a separator: how many servers need opencode updated before they can send notifications. -->
+    <plurals name="push_settings_summary_needs_update">
+        <item quantity="one">%d needs an update</item>
+        <item quantity="other">%d need an update</item>
+    </plurals>
+    <!-- Settings row summary: %1$s is the summary such as "On for 1 of 4 servers", %2$s is the update count such as "1 needs an update". -->
+    <string name="push_settings_summary_joined">%1$s · %2$s</string>
+    <!-- Settings row summary, and a server's Notifications row in Edit server, when the system blocks the app's notifications. -->
+    <string name="push_settings_summary_system_off">Turned off in system settings</string>
+    <!-- A server card's second line: the opencode version the server runs, such as "opencode 2.4.7". Keep opencode as written. -->
+    <string name="push_settings_version">opencode %1$s</string>
+    <!-- Status pill on a server card: notifications are on for this server. -->
+    <string name="push_settings_pill_on">On</string>
+    <!-- Status pill on a server card: a level is chosen but the system blocks the app's notifications. -->
+    <string name="push_settings_pill_blocked">Blocked</string>
+    <!-- Status pill on a server card: the server's opencode is too old for notifications. -->
+    <string name="push_settings_pill_update_needed">Update needed</string>
+    <!-- Status pill on a server card: the server uses the older opencode API, which has no notifications. -->
+    <string name="push_settings_pill_not_supported">Not supported</string>
+    <!-- How to update a server too old for notifications, above the command to run. %1$s is the server name, %2$s its opencode version such as 2.3.1. Keep opencode, 2.4.5 and opencode serve as written. -->
+    <string name="push_settings_update_instructions">%1$s runs opencode %2$s. Notifications need 2.4.5 or newer. Run this on that machine, then restart opencode serve:</string>
+    <!-- Like push_settings_update_instructions, when the server didn't report its version. %1$s is the server name. Keep opencode, 2.4.5 and opencode serve as written. -->
+    <string name="push_settings_update_instructions_unknown">%1$s runs an opencode older than 2.4.5. Run this on that machine, then restart opencode serve:</string>
+    <!-- Accessibility label of the button that copies the update command. -->
+    <string name="push_settings_copy_command">Copy command</string>
+    <!-- Snackbar after the update command was copied. -->
+    <string name="push_settings_copied">Copied</string>
+    <!-- Button that checks a server's opencode version again after the user updated it. -->
+    <string name="push_settings_check_again">Check again</string>
+    <!-- Shown with a spinner on the Check again button while the server is checked. -->
+    <string name="push_settings_checking">Checking…</string>
+    <!-- Snackbar when Check again found the server still too old. %1$s is the server name, %2$s its opencode version. Keep opencode as written. -->
+    <string name="push_settings_still_outdated">%1$s still runs opencode %2$s</string>
+    <!-- Like push_settings_still_outdated, when the server didn't report its version. %1$s is the server name. Keep opencode and 2.4.5 as written. -->
+    <string name="push_settings_still_outdated_unknown">%1$s still runs an opencode older than 2.4.5</string>
+    <!-- On a v1 server's card. Keep opencode, v2 and 2.4.5 as written. -->
+    <string name="push_settings_requires_v2_detail">This server uses the older opencode API. Install opencode v2 (2.4.5 or newer) on it to get notifications.</string>
+    <!-- Subtitle of the Notifications row in Edit server when the server's opencode is too old. Keep opencode and 2.4.5+ as written. -->
+    <string name="push_settings_row_update">Update opencode to 2.4.5+</string>
+    <!-- Subtitle of the Notifications row in Edit server for a server on the older API. Keep opencode and v2 as written. -->
+    <string name="push_settings_row_requires_v2">Needs opencode v2</string>
+    <!-- Notification button: approve this permission request and save its patterns for the project. -->
+    <!-- Notification button that opens a text field to answer an agent's question. -->
+    <string name="push_action_answer">Answer</string>
+    <!-- Notification button that opens a text field to send a new message to a finished session. -->
+    <string name="push_action_reply">Reply</string>
+    <!-- Replaces a notification whose button action failed. -->
+    <string name="push_action_failed">Couldn’t send that. Open OpenCode to try again.</string>
+    <!-- Name of the Android notification channel for permission requests and questions. -->
+    <string name="push_channel_needs_you">Needs you</string>
+    <!-- Description of the Needs you notification channel in Android settings. -->
+    <string name="push_channel_needs_you_description">Permission requests and questions from your sessions</string>
+    <!-- Name of the Android notification channel for sessions that finished or failed. -->
+    <string name="push_channel_finished">Finished</string>
+    <!-- Description of the Finished notification channel in Android settings. -->
+    <string name="push_channel_finished_description">Sessions that finished or failed</string>
+    <!-- Notification text on a lock screen that hides notification content, for a permission or question. -->
+    <string name="push_public_needs_you">A session needs you</string>
+    <!-- Notification text on a lock screen that hides notification content, for other notifications. -->
+    <string name="push_public_activity">New activity</string>
+    <!-- Opening something outside the app -->
+    <!-- Snackbar after a tap on a link when the device has no browser or other app that opens it. -->
+    <string name="external_open_no_handler_link">No app on this device can open this link</string>
+    <!-- Snackbar after Share, or picking a photo or file, when the device has no app for it. -->
+    <string name="external_open_no_app_action">No app on this device can do this</string>
+    <!-- Snackbar when the system Settings app did not open. -->
+    <string name="external_open_settings_failed">Couldn\'t open Settings</string>
+    <!-- Snackbar after a tap on a link when the device (a work profile, parental controls) did not allow opening it. -->
+    <string name="external_open_link_blocked">This device blocked opening the link</string>
+    <!-- Button on the snackbar shown when a link could not be opened: copies the link to the clipboard. -->
+    <string name="external_open_copy_link">Copy link</string>
+    <!-- Title of the system share sheet when sharing an image from a session. -->
+    <string name="session_chat_image_share_chooser_title">Share image</string>
+    <!-- Settings › Agents: default model per agent (#1278) -->
+    <!-- Settings row and screen title: each agent's default model. -->
+    <string name="settings_agents_title">Agents</string>
+    <!-- Settings › Agents row subtitle. -->
+    <string name="settings_agents_row_subtitle">Default model per agent</string>
+    <!-- Settings › Agents intro when the server can save agent models. -->
+    <string name="settings_agents_intro">Choose the model each agent starts with. It is saved to the server\'s global config and applies on every device.</string>
+    <!-- Settings › Agents notice when the server cannot save agent models (older or v1 servers). -->
+    <string name="settings_agents_read_only">This server can\'t change agent models from the app. Edit the agent\'s model in its config instead.</string>
+    <!-- Settings › Agents section header for agents you can switch to in the composer. -->
+    <string name="settings_agents_section_primary">Primary agents</string>
+    <!-- Settings › Agents section header for agents other agents call (subagents). -->
+    <string name="settings_agents_section_subagents">Subagents</string>
+    <!-- Settings › Agents: an agent with no model of its own; it runs with the session's model. -->
+    <string name="settings_agents_model_none">Session default</string>
+    <!-- Settings › Agents: the agent's model is not in the server's model list. %1$s is the model id. -->
+    <string name="settings_agents_model_unavailable">%1$s (unavailable)</string>
+    <!-- Settings › Agents with no server connected. -->
+    <string name="settings_agents_no_server">Connect to a server to see its agents.</string>
+    <!-- Settings › Agents when the agent list could not be read. -->
+    <string name="settings_agents_load_failed">Couldn\'t load agents</string>
+    <!-- Settings › Agents when the server has no agents to list. -->
+    <string name="settings_agents_empty">This server lists no agents</string>
+    <!-- Title of the sheet that picks an agent's default model. %1$s is the agent name. -->
+    <string name="settings_agents_pick_title">%1$s model</string>
+    <!-- First entry in the agent model sheet: remove the agent's own model. -->
+    <string name="settings_agents_use_session_default">Use session default</string>
+    <!-- Snackbar after the agent model was saved. %1$s is the agent name. -->
+    <string name="settings_agents_saved">%1$s model saved</string>
+    <!-- Snackbar when saving the agent model failed. -->
+    <string name="settings_agents_save_failed">Couldn\'t save the agent\'s model</string>
+    <!-- Icon editor (#1218): title of the sheet that edits a saved server's badge. -->
+    <string name="item_icon_title_server">Server icon</string>
+    <!-- Icon editor: title of the sheet that edits a project's badge. -->
+    <string name="item_icon_title_project">Project icon</string>
+    <!-- Icon editor: segment that shows the name's first letter on the badge. -->
+    <string name="item_icon_glyph_letter">Letter</string>
+    <!-- Icon editor: segment that shows one emoji on the badge. -->
+    <string name="item_icon_glyph_emoji">Emoji</string>
+    <!-- Icon editor: section header above the color swatches. -->
+    <string name="item_icon_color">Color</string>
+    <!-- Icon editor: swatch that lets the app pick the badge color. -->
+    <string name="item_icon_auto">Auto</string>
+    <!-- Icon editor: color section detail while the color is automatic; %1$s is the color it resolved to, such as Blue. -->
+    <string name="item_icon_auto_color">Auto · %1$s</string>
+    <!-- Edit server Icon row subtitle when nothing is customised; %1$s is the automatic color, such as Blue. -->
+    <string name="item_icon_summary_automatic">Automatic · %1$s</string>
+    <!-- Edit server Icon row subtitle for an emoji badge; %1$s is the emoji, %2$s the color (or "Auto · Blue"). -->
+    <string name="item_icon_summary_emoji">Emoji %1$s · %2$s</string>
+    <!-- Edit server Icon row subtitle for a letter badge; %1$s is the color (or "Auto · Blue"). -->
+    <string name="item_icon_summary_letter">Letter · %1$s</string>
+    <!-- Icon editor: button that clears the custom emoji and color. -->
+    <string name="item_icon_reset">Reset to automatic</string>
+    <!-- Icon editor: placeholder of the field for typing any emoji. -->
+    <string name="item_icon_emoji_field_placeholder">Or type any emoji</string>
+    <!-- Edit server: section header and row title for the server's badge icon. -->
+    <string name="item_icon_row_title">Icon</string>
+    <!-- Action on a server or project badge that opens its icon editor. -->
+    <string name="item_icon_edit">Edit icon</string>
+    <!-- Icon editor: emoji grid category of computers, buildings and tools. -->
+    <string name="item_icon_category_places">Places &amp; machines</string>
+    <!-- Icon editor: emoji grid category of objects. -->
+    <string name="item_icon_category_things">Things</string>
+    <!-- Icon editor: emoji grid category of plants, animals and weather. -->
+    <string name="item_icon_category_nature">Nature</string>
+    <!-- Icon editor caption under the colors of a server. -->
+    <string name="item_icon_caption_server">Auto picks the color fewest other servers use. A number shows how many already use a color.</string>
+    <!-- Icon editor caption under the colors of a project; %1$s is the server name. -->
+    <string name="item_icon_caption_project">Auto picks the color fewest other projects on %1$s use. A number shows how many already use a color.</string>
+    <!-- Icon editor footnote for a server icon. -->
+    <string name="item_icon_footnote_server">Saved with this server on this device. Not sent to the opencode server.</string>
+    <!-- Icon editor footnote for a project icon; %1$s is the server name. -->
+    <string name="item_icon_footnote_project">Saved on this device for %1$s. Not sent to the opencode server.</string>
+    <!-- Icon editor: accessibility detail of a color swatch; %1$d is how many other servers or projects use the color. -->
+    <string name="item_icon_swatch_used_by">Used by %1$d</string>
+    <!-- Badge color names, shown in the icon editor. -->
+    <string name="item_icon_accent_red">Red</string>
+    <string name="item_icon_accent_amber">Amber</string>
+    <string name="item_icon_accent_lime">Lime</string>
+    <string name="item_icon_accent_green">Green</string>
+    <string name="item_icon_accent_cyan">Cyan</string>
+    <string name="item_icon_accent_blue">Blue</string>
+    <string name="item_icon_accent_violet">Violet</string>
+    <string name="item_icon_accent_rose">Rose</string>
+
+    <!-- Print dictation phase 2: speech models (#1347). Keys and texts follow the shared table with iOS. -->
+    <!-- Settings row (App section, after Session Chat) and the screen title. -->
+    <string name="speech_models_title">Speech models</string>
+    <!-- Joins two parts of one line: "English · Parakeet V2", "465 MB · Ready". Chain it for three parts. -->
+    <string name="speech_models_joined">%1$s · %2$s</string>
+    <!-- Section header above "I speak" and the dictation card. -->
+    <string name="speech_models_section_dictation">Dictation</string>
+    <!-- Row title and the language sheet's title. Subtitle is the language name. -->
+    <string name="speech_models_spoken_language">I speak</string>
+    <!-- Title of the main dictation card: "English dictation". -->
+    <string name="speech_models_dictation_in">%s dictation</string>
+    <!-- Card subtitle after the model name before a download: "Parakeet V2 · Works offline". -->
+    <string name="speech_models_works_offline">Works offline</string>
+    <!-- Card subtitle once installed: "Parakeet V2 · 465 MB · Ready". -->
+    <string name="speech_models_ready">Ready</string>
+    <!-- Card subtitle while another model keeps working. -->
+    <string name="speech_models_using_until_ready">%1$s · using %2$s until ready</string>
+    <!-- The gap card and the picker note when no model knows the language. -->
+    <string name="speech_models_no_model">No %1$s model for %2$s yet</string>
+    <!-- Redux's first load; indeterminate bar caption and pill label. -->
+    <!-- The download is held on a network that charges for data. -->
+    <string name="speech_models_waiting_for_wifi">Waiting for Wi-Fi</string>
+    <!-- Button: allow this download on mobile data. Try Again is never consent. -->
+    <string name="speech_models_use_mobile_data">Use mobile data</string>
+    <!-- The card's primary button. -->
+    <string name="speech_models_download_size">Download · %s</string>
+    <!-- Failure banner on the card (network). -->
+    <string name="speech_models_download_failed">Couldn’t download. Check the connection.</string>
+    <!-- Failure banner: out of space. -->
+    <string name="speech_models_failed_storage">Not enough free storage on this phone.</string>
+    <!-- Failure banner: a file didn't match its hash. -->
+    <string name="speech_models_failed_damaged">The download was damaged. Try again.</string>
+    <!-- Failure banner: repo or file gone or gated. -->
+    <string name="speech_models_failed_missing">This model is no longer available.</string>
+    <!-- Failure banner: downloaded but didn't load. -->
+    <string name="speech_models_failed_setup">Couldn’t set up this model.</string>
+    <!-- Announced when a download fails. -->
+    <!-- Accessibility label of the progress bar. -->
+    <string name="speech_models_downloading_named">Downloading %s</string>
+    <!-- Card button once ready: opens the dictation card in try-out mode. -->
+    <string name="speech_models_try_it">Try it</string>
+    <!-- Tag on the try-out dictation card. -->
+    <string name="speech_models_trying">Trying %1$s · %2$s</string>
+    <!-- Primary button of the try-out card's review; nothing is inserted. -->
+    <string name="speech_models_back_to_models">Back to models</string>
+    <!-- Section header above Model and Storage. -->
+    <string name="speech_models_section_models">Models</string>
+    <!-- Row title (subtitle: chosen model name) and the picker sheet's title. -->
+    <string name="speech_models_model">Model</string>
+    <!-- Last picker row, the gap card's second button, the search sheet title. -->
+    <string name="speech_models_find_more">Find more models</string>
+    <string name="speech_models_change_language">Change language</string>
+    <!-- Search field placeholder and label. -->
+    <string name="speech_models_search_hint">Search speech models</string>
+    <!-- While a search runs. -->
+    <string name="speech_models_searching">Searching…</string>
+    <!-- Search header after the trusted publisher's own name. -->
+    <string name="speech_models_other_publishers">Other publishers</string>
+    <!-- Tag on a search row already in the picker. -->
+    <string name="speech_models_in_picker">In picker</string>
+    <!-- Tag on a search row from another publisher, and in its picker row. -->
+    <string name="speech_models_not_tested">Not tested</string>
+    <!-- Why a search row is disabled. -->
+    <string name="speech_models_no_support">No support for %s</string>
+    <!-- Search sheet footer. -->
+    <string name="speech_models_compatible_only">Only Hugging Face models that run on this phone are shown.</string>
+    <!-- Search empty state. -->
+    <string name="speech_models_no_matches">No compatible models for “%s”</string>
+    <!-- Search failure, with Try Again. -->
+    <string name="speech_models_search_failed">Couldn’t search. Check the connection.</string>
+    <!-- Row title and the Storage sub-screen title. -->
+    <string name="speech_models_storage">Storage</string>
+    <!-- Storage row subtitle with the total size: "2 models · 685 MB". -->
+    <plurals name="speech_models_model_count">
+        <item quantity="one">%d model</item>
+        <item quantity="other">%d models</item>
+    </plurals>
+    <!-- Storage row subtitle part for the model dictation uses. -->
+    <string name="speech_models_in_use">In use</string>
+    <!-- Storage empty state title. -->
+    <string name="speech_models_empty_title">No models on this phone</string>
+    <!-- Storage empty state text. -->
+    <string name="speech_models_empty_text">Downloaded models show up here.</string>
+    <!-- Picker note and the search header before typing. -->
+    <string name="speech_models_for_language">For %s</string>
+    <!-- Tag on the suggested picker row. -->
+    <string name="speech_models_suggested">Suggested</string>
+    <!-- Picker subtitle part and search tag for an installed model. -->
+    <string name="speech_models_on_phone">On this phone</string>
+    <!-- Coverage of the v3 family. -->
+    <string name="speech_models_languages_european">25 European languages</string>
+    <!-- Coverage of Whisper and similar. -->
+    <string name="speech_models_languages_many">About 100 languages</string>
+    <!-- Coverage of a found model with 4 or more listed languages (1–3 are named). -->
+    <plurals name="speech_models_languages_count">
+        <item quantity="one">%d language</item>
+        <item quantity="other">%d languages</item>
+    </plurals>
+    <!-- Android Parakeet 110M note (key exists on both platforms). -->
+    <string name="speech_models_note_fastest">Fastest</string>
+    <!-- Android Parakeet V2 note. -->
+    <string name="speech_models_note_more_accurate_slower">More accurate, slower</string>
+    <!-- Android Whisper Small note. -->
+    <string name="speech_models_note_weaker_outside_major">Weaker outside major languages</string>
+    <!-- Android Whisper Large v3 Turbo note. -->
+    <string name="speech_models_note_accurate_but_slow">Accurate but slow on a phone</string>
+    <!-- iPhone Parakeet Redux note. -->
+    <!-- Built-in dictation note. -->
+    <string name="speech_models_note_built_in">No download, less accurate</string>
+    <!-- Name of the system recogniser entry. -->
+    <string name="speech_models_built_in">Built-in dictation</string>
+    <!-- Gap card primary button (only when built-in exists). -->
+    <string name="speech_models_use_built_in">Use built-in dictation</string>
+    <!-- Remove dialog title. -->
+    <string name="speech_models_remove_title">Remove %s?</string>
+    <!-- Remove dialog text, first sentence. -->
+    <string name="speech_models_frees">Frees %s.</string>
+    <!-- Remove dialog, second sentence, when removing the model in use and another fits. -->
+    <string name="speech_models_switches_to">Dictation switches to %s.</string>
+    <!-- Remove dialog, second sentence, when nothing else fits. -->
+    <string name="speech_models_stops">Dictation stops until you download a model.</string>
+    <!-- Accessibility label of a Storage row's trash button. -->
+    <string name="speech_models_remove_named">Remove %s</string>
+    <!-- Snackbar after removing. -->
+    <string name="speech_models_removed">Removed %s</string>
+    <!-- Snackbar on the Speech models screen and the brief composer pill. -->
+    <string name="speech_models_model_ready">%s is ready</string>
+    <!-- Accessibility name of the setup card in the composer's place. -->
+    <string name="dictation_setup_title">Set up dictation</string>
+    <!-- Setup card caption above Download. -->
+    <string name="dictation_setup_info">Download a speech model for your language to dictate offline. Your voice stays on this device.</string>
+    <!-- Setup card: closes it. -->
+    <string name="dictation_not_now">Not now</string>
+    <!-- Setup card while downloading or failed: tucks it into the pill. -->
+    <string name="dictation_hide">Hide</string>
+    <!-- Download pill label and the mic's label while downloading (iOS writes `%lld%%`). -->
+    <string name="dictation_speech_model_progress">Speech model %d%%</string>
+    <!-- Failed pill. -->
+    <string name="dictation_download_interrupted">Download interrupted</string>
+    <!-- Brief pill after the download finished from the composer. -->
+    <string name="dictation_ready">Dictation ready</string>
 </resources>

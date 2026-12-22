@@ -297,6 +297,7 @@ public nonisolated final class EventsAPIClient: @unchecked Sendable {
                     let line = String(data: lineData, encoding: .utf8) ?? ""
                     lineData.removeAll(keepingCapacity: true)
                     await onActivity?()
+                    NetworkActivity.shared.noteActivity()
                     for payload in parser.ingest(line) {
                         await onDataLine(payload)
                     }

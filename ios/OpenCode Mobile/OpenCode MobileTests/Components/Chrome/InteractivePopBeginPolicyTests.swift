@@ -55,6 +55,30 @@ struct InteractivePopBeginPolicyTests {
     }
 }
 
+struct ContentPopDirectionPolicyTests {
+    @Test func rightwardHorizontalDrag_isBackSwipe() {
+        #expect(ContentPopDirectionPolicy.isBackSwipe(velocity: CGPoint(x: 400, y: 50), isRightToLeft: false))
+    }
+
+    @Test func leftwardDrag_isNotBackSwipe() {
+        #expect(!ContentPopDirectionPolicy.isBackSwipe(velocity: CGPoint(x: -400, y: 0), isRightToLeft: false))
+    }
+
+    @Test func mostlyVerticalScroll_isNotBackSwipe() {
+        #expect(!ContentPopDirectionPolicy.isBackSwipe(velocity: CGPoint(x: 100, y: 600), isRightToLeft: false))
+        #expect(!ContentPopDirectionPolicy.isBackSwipe(velocity: CGPoint(x: 100, y: -600), isRightToLeft: false))
+    }
+
+    @Test func stationaryTouch_isNotBackSwipe() {
+        #expect(!ContentPopDirectionPolicy.isBackSwipe(velocity: .zero, isRightToLeft: false))
+    }
+
+    @Test func rightToLeft_backSwipeMovesLeftward() {
+        #expect(ContentPopDirectionPolicy.isBackSwipe(velocity: CGPoint(x: -400, y: 50), isRightToLeft: true))
+        #expect(!ContentPopDirectionPolicy.isBackSwipe(velocity: CGPoint(x: 400, y: 0), isRightToLeft: true))
+    }
+}
+
 @MainActor
 struct InteractivePopGestureReaderOwnershipTests {
     @Test func overlayOnTopViewController_isOwnedByThatController() {

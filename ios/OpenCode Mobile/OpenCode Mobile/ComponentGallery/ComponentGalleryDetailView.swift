@@ -96,6 +96,8 @@ struct ComponentGalleryDetailView: View {
             TagGalleryView()
         case .segmentedControl:
             SegmentedControlGalleryView()
+        case .iconEditor:
+            IconEditorGalleryView()
         case .stepSlider:
             StepSliderGalleryView()
         case .keyValueRow:
@@ -120,10 +122,10 @@ struct ComponentGalleryDetailView: View {
             AssistantMessageGalleryView()
         case .toolCallCard:
             ToolCallCardGalleryView()
-        case .toolChip:
-            ToolChipGalleryView()
         case .messageNote:
             MessageNoteGalleryView()
+        case .linkCards:
+            LinkCardsGalleryView()
         case .timelineNotice:
             TimelineNoticeGalleryView()
         case .childSessionRow:
@@ -172,8 +174,8 @@ struct ComponentGalleryDetailView: View {
             ChoiceBadgeGalleryView()
         case .menuChip:
             MenuChipGalleryView()
-        case .filterTabs:
-            FilterTabsGalleryView()
+        case .chipRows:
+            ChipRowsGalleryView()
         case .actionPill:
             ActionPillGalleryView()
         case .actionTile:
@@ -200,6 +202,8 @@ struct ComponentGalleryDetailView: View {
             ButtonGalleryView()
         case .splitButton:
             SplitButtonGalleryView()
+        case .buttonGroup:
+            ButtonGroupGalleryView()
         case .textInput:
             TextInputGalleryView()
         case .serverAddressInput:
@@ -228,6 +232,10 @@ struct ComponentGalleryDetailView: View {
             SessionComposerGalleryView()
         case .dictationCard:
             DictationCardGalleryView()
+        case .speechModels:
+            SpeechModelsGalleryView()
+        case .progressBar:
+            ProgressBarGalleryView()
         case .dropOverlay:
             DropOverlayGalleryView()
         case .composerSuggestionOverlay:

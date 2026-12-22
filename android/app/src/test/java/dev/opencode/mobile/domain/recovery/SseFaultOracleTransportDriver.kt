@@ -11,9 +11,11 @@ import dev.opencode.mobile.domain.event.DefaultForegroundEventStream
 import dev.opencode.mobile.domain.event.EventDomainAdapter
 import dev.opencode.mobile.domain.event.StreamOccupancy
 import dev.opencode.mobile.domain.event.composeLiveUpdates
+import dev.opencode.mobile.domain.event.streamClock
+import dev.opencode.mobile.domain.event.streamDispatcher
+import dev.opencode.mobile.domain.event.virtualMockClient
 import dev.opencode.mobile.network.ActiveConnectionManager
 import io.ktor.client.HttpClient
-import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.request.HttpRequestData
 import io.ktor.http.HttpHeaders
@@ -29,6 +31,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
@@ -38,8 +42,9 @@ import java.util.concurrent.CopyOnWriteArrayList
 
 class SseFaultOracleTransportDriver {
     fun run(trace: SseFaultTrace) =
-        runBlocking {
-            val host = TransportHost(trace)
+        runTest {
+            // Trace times, retry backoff, and idle timeouts all pass in virtual time.
+            val host = TransportHost(trace, this)
             try {
                 var lastT = 0L
                 val heartbeatJobs = mutableListOf<Job>()
@@ -90,6 +95,7 @@ class SseFaultOracleTransportDriver {
 
     private class TransportHost(
         private val trace: SseFaultTrace,
+        testScope: TestScope,
     ) {
         private var protocol = SseFaultOracleDriver.protocolOf(trace.serverProtocol)
         private val directories = CopyOnWriteArrayList(trace.seed.directories.ifEmpty { listOf(trace.seed.directory) })
@@ -116,24 +122,22 @@ class SseFaultOracleTransportDriver {
 
         init {
             client =
-                HttpClient(
-                    MockEngine { request ->
-                        val target = targetKey(request)
-                        val path = openedPath(request)
-                        allowOpen.getOrPut(target) { CompletableDeferred() }.await()
-                        val channel = ByteChannel(autoFlush = true)
-                        channels[target] = channel
-                        opened += path
-                        live.add(target)
-                        openedSignals.getOrPut(target) { CompletableDeferred() }.complete(Unit)
-                        channel.writeStringUtf8(CONNECTED_FRAME)
-                        respond(
-                            content = channel,
-                            status = HttpStatusCode.OK,
-                            headers = headersOf(HttpHeaders.ContentType, "text/event-stream"),
-                        )
-                    },
-                )
+                testScope.virtualMockClient { request ->
+                    val target = targetKey(request)
+                    val path = openedPath(request)
+                    allowOpen.getOrPut(target) { CompletableDeferred() }.await()
+                    val channel = ByteChannel(autoFlush = true)
+                    channels[target] = channel
+                    opened += path
+                    live.add(target)
+                    openedSignals.getOrPut(target) { CompletableDeferred() }.complete(Unit)
+                    channel.writeStringUtf8(CONNECTED_FRAME)
+                    respond(
+                        content = channel,
+                        status = HttpStatusCode.OK,
+                        headers = headersOf(HttpHeaders.ContentType, "text/event-stream"),
+                    )
+                }
             manager =
                 ActiveConnectionManager(
                     store,
@@ -152,6 +156,8 @@ class SseFaultOracleTransportDriver {
                     connectionProfileStore = store,
                     idleTimeoutMs =
                         if (trace.steps.any { it.op == "target.silence" }) 150L else 45_000L,
+                    streamContext = testScope.streamDispatcher(),
+                    clock = testScope.streamClock(),
                 )
             collectJob =
                 writerScope.launch {
@@ -290,9 +296,9 @@ class SseFaultOracleTransportDriver {
             }
         }
 
-        fun close() {
+        suspend fun close() {
             collectJob?.cancel()
-            runBlocking { stream.stop() }
+            stream.stop()
             client.close()
         }
 

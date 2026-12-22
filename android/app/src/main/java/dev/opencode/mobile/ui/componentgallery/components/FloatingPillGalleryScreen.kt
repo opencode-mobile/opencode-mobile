@@ -14,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.opencode.mobile.ui.components.OpenCodeChoiceBadge
 import dev.opencode.mobile.ui.components.OpenCodeFloatingPill
@@ -32,6 +33,7 @@ internal val floatingPillGalleryLayouts =
         "Live counter, waiting item" to OpenCodeFloatingPillLayout.Counter("general needs input · 2 running", waiting = true),
         "Label + close" to OpenCodeFloatingPillLayout.Closable("Request failed"),
         "Label only" to OpenCodeFloatingPillLayout.Label("+3"),
+        "Progress ring" to OpenCodeFloatingPillLayout.Progress("Speech model 42%", 0.42f),
     )
 
 @Composable
@@ -41,7 +43,7 @@ fun FloatingPillGalleryScreen(modifier: Modifier = Modifier) {
         Text(
             text =
                 "Every layout in every state, then compact. Needs attention adds an amber ring; a waiting counter swaps its " +
-                    "spinner for a pulsing dot; done shows a check.",
+                    "working dots for a pulsing dot; done shows a check.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -51,7 +53,7 @@ fun FloatingPillGalleryScreen(modifier: Modifier = Modifier) {
                 OpenCodeFloatingPillState.entries.forEach { state ->
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text(
-                            text = state.spokenName,
+                            text = stringResource(state.spokenName),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.width(104.dp),
@@ -59,7 +61,7 @@ fun FloatingPillGalleryScreen(modifier: Modifier = Modifier) {
                         OpenCodeFloatingPill(
                             layout = layout,
                             state = state,
-                            onClick = { log = "Tapped ${layout.label}, ${state.spokenName}" },
+                            onClick = { log = "Tapped ${layout.label}, ${state.name}" },
                             onClose = { log = "Dismissed ${layout.label}" },
                         )
                     }
@@ -70,7 +72,7 @@ fun FloatingPillGalleryScreen(modifier: Modifier = Modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(text = "Turn status", style = MaterialTheme.typography.titleMedium)
             Text(
-                text = "One pill: the spinner bends into the check, full and round.",
+                text = "One pill: the working dots fade into the check, full and round.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -138,7 +140,7 @@ fun FloatingPillGalleryScreen(modifier: Modifier = Modifier) {
             OpenCodeFloatingPillState.entries.forEach { state ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(
-                        text = state.spokenName,
+                        text = stringResource(state.spokenName),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.width(96.dp),
@@ -149,7 +151,7 @@ fun FloatingPillGalleryScreen(modifier: Modifier = Modifier) {
                                 layout = layout,
                                 state = state,
                                 compact = true,
-                                onClick = { log = "Tapped compact ${layout.label}, ${state.spokenName}" },
+                                onClick = { log = "Tapped compact ${layout.label}, ${state.name}" },
                             )
                         }
                     }

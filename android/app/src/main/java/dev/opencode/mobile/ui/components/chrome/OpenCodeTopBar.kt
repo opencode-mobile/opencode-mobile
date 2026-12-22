@@ -1,5 +1,7 @@
 package dev.opencode.mobile.ui.components
 
+import android.content.ClipboardManager
+import android.content.Context
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -24,8 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -40,7 +41,6 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.opencode.mobile.R
@@ -75,9 +75,11 @@ sealed interface OpenCodeTopBarSubtitleAccessory {
 
 sealed interface OpenCodeTopBarSubtitleLeading {
     data class Letter(
-        val character: Char,
+        val glyph: BadgeGlyph,
         val accent: LetterAccent,
-    ) : OpenCodeTopBarSubtitleLeading
+    ) : OpenCodeTopBarSubtitleLeading {
+        constructor(character: Char, accent: LetterAccent) : this(BadgeGlyph.letter(character), accent)
+    }
 
     /** Worktree checkout. The icon is CallSplit; the subtitle is the checkout name. */
     data object Worktree : OpenCodeTopBarSubtitleLeading
@@ -117,6 +119,16 @@ sealed interface OpenCodeTopBarAction {
         val title: String,
         val enabled: Boolean = true,
         val onClick: () -> Unit,
+    ) : OpenCodeTopBarAction
+
+    /**
+     * Pastes the clipboard's text: a tap reads it and hands it to [onPaste], and does nothing
+     * while the clipboard holds no text. iOS draws the system paste control for the same action.
+     */
+    class Paste(
+        val contentDescription: String,
+        val enabled: Boolean = true,
+        val onPaste: (String) -> Unit,
     ) : OpenCodeTopBarAction
 }
 
@@ -300,7 +312,7 @@ private fun TopBarSubtitleLine(
         modifier = Modifier.fillMaxWidth(),
     ) {
         if (letter != null && hasSubtitle) {
-            TopBarLetterBadge(character = letter.character, accent = letter.accent)
+            TopBarLetterBadge(glyph = letter.glyph, accent = letter.accent)
         }
         if (worktree && hasSubtitle) {
             Icon(
@@ -340,18 +352,19 @@ private fun TopBarSubtitleLine(
 
 @Composable
 private fun TopBarLetterBadge(
-    character: Char,
+    glyph: BadgeGlyph,
     accent: LetterAccent,
 ) {
     val dark = LocalOpenCodeDarkTheme.current
     val (fill, tint) = accent.badgeColors(dark)
-    val letter = character.uppercaseChar().toString()
+    val letter = glyph.text
+    val isEmoji = glyph is BadgeGlyph.Emoji
     val textMeasurer = rememberTextMeasurer()
     val textStyle =
         TextStyle(
             color = tint,
-            fontSize = TopBarLetterGlyphSize,
-            fontWeight = FontWeight.Bold,
+            fontSize = if (isEmoji) BadgeGlyphScale.TopBar.emoji else TopBarLetterGlyphSize,
+            fontWeight = if (isEmoji) FontWeight.Normal else FontWeight.Bold,
             platformStyle = PlatformTextStyle(includeFontPadding = false),
             lineHeightStyle =
                 LineHeightStyle(
@@ -368,6 +381,14 @@ private fun TopBarLetterBadge(
                 .semantics { hideFromAccessibility() },
     ) {
         val layout = textMeasurer.measure(text = AnnotatedString(letter), style = textStyle)
+        if (isEmoji) {
+            // An emoji is one picture across several chars: center its whole line box.
+            drawText(
+                textLayoutResult = layout,
+                topLeft = Offset((size.width - layout.size.width) / 2f, (size.height - layout.size.height) / 2f),
+            )
+            return@Canvas
+        }
         // Center on glyph ink bounds; layout width/side bearings leave O/etc. visually left-biased.
         val ink = layout.getBoundingBox(0)
         drawText(
@@ -392,9 +413,8 @@ private fun titleBlockAccessibilityLabel(
     if (subtitle != null) {
         val letter =
             (subtitleLeading as? OpenCodeTopBarSubtitleLeading.Letter)
-                ?.character
-                ?.uppercaseChar()
-                ?.toString()
+                ?.glyph
+                ?.text
         parts +=
             when {
                 letter != null -> stringResource(R.string.component_top_bar_project_subtitle, letter, subtitle)
@@ -416,8 +436,7 @@ private fun LeadingControl(leading: OpenCodeTopBarLeading) {
     when (leading) {
         OpenCodeTopBarLeading.None -> Unit
         is OpenCodeTopBarLeading.Back -> {
-            // Back points toward the leading edge, so it flips in right-to-left layouts.
-            val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+            // ArrowBack auto-mirrors (icons/manifest.yaml), so it points to the leading edge in RTL.
             OpenCodeButton(
                 variant =
                     OpenCodeButtonVariant.IconCircle(
@@ -426,7 +445,6 @@ private fun LeadingControl(leading: OpenCodeTopBarLeading) {
                     ),
                 contrast = OpenCodeButtonContrast.Low,
                 onClick = leading.onClick,
-                modifier = if (rtl) Modifier.graphicsLayer { scaleX = -1f } else Modifier,
             )
         }
         is OpenCodeTopBarLeading.Close ->
@@ -472,9 +490,25 @@ private fun TrailingActions(actions: List<OpenCodeTopBarAction>) {
                         contrast = OpenCodeButtonContrast.Low,
                         onClick = action.onClick,
                     )
+                is OpenCodeTopBarAction.Paste -> {
+                    val context = LocalContext.current
+                    OpenCodeButton(
+                        variant = OpenCodeButtonVariant.IconCircle(OpenCodeIcons.ContentPaste, action.contentDescription),
+                        enabled = action.enabled,
+                        contrast = OpenCodeButtonContrast.Low,
+                        onClick = { context.clipboardText()?.let(action.onPaste) },
+                    )
+                }
             }
         }
     }
+}
+
+/** The clipboard's first item as text, or null when it is empty or holds no text. */
+private fun Context.clipboardText(): String? {
+    val clipboard = getSystemService(ClipboardManager::class.java) ?: return null
+    val item = clipboard.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0) ?: return null
+    return item.coerceToText(this)?.toString()?.takeIf { it.isNotEmpty() }
 }
 
 @Composable

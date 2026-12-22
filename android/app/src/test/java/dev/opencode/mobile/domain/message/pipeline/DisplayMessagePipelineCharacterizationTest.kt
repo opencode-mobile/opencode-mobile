@@ -20,6 +20,8 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -527,8 +529,8 @@ class DisplayMessagePipelineCharacterizationTest {
                             ),
                     )
                 }
-            harness.preparer.streamingHighlight = { plain ->
-                if (plain == fenced) StreamingHighlight(colored, partial = false) else null
+            harness.preparer.streamingHighlight = { structure ->
+                if (structure.sourceHash == colored.sourceHash) StreamingHighlight(colored, partial = false) else null
             }
             harness.preparer.holdNextHighlight()
 
@@ -537,6 +539,7 @@ class DisplayMessagePipelineCharacterizationTest {
             advanceUntilIdle()
 
             val structureFrame = harness.emissions.single() as DisplayMessageListUpdate.Messages
+            assertTrue(harness.preparer.highlightInvocations.single() === structureFrame.messages.single().renderedMarkdown)
             assertTrue(structureFrame.messages.single().renderedMarkdown!!.blocks.filterIsInstance<MarkdownBlock.CodeBlock>().single().spans.isEmpty())
 
             harness.preparer.releaseNextHighlight()
@@ -557,8 +560,8 @@ class DisplayMessagePipelineCharacterizationTest {
                             ),
                         ),
                 )
-            harness.preparer.streamingHighlight = { plain ->
-                if (plain == fenced) StreamingHighlight(marker, partial = false) else null
+            harness.preparer.streamingHighlight = { structure ->
+                if (structure.sourceHash == colored.sourceHash) StreamingHighlight(marker, partial = false) else null
             }
             harness.preparer.holdNextHighlight()
             val longer = "$fenced\nmore"
@@ -745,6 +748,8 @@ class DisplayMessagePipelineCharacterizationTest {
                 harness.emissions.filterIsInstance<DisplayMessageListUpdate.Messages>()
             assertEquals(1, messages.size)
             assertFalse(messages.single().isFromCache)
+            // #1263 E2E: the rows still came from the cache seed; sync timing labels the paint `cache`.
+            assertTrue(messages.single().contentFromCache)
             assertEquals(
                 "cached",
                 messages
@@ -773,6 +778,167 @@ class DisplayMessagePipelineCharacterizationTest {
             )
             advanceUntilIdle()
 
+            assertTrue(harness.emissions.last() is DisplayMessageListUpdate.CacheSyncConfirmed)
+        }
+
+    @Test
+    fun reasoningDeltasShareOnePublishInsideOpenWindow() =
+        runTest(testDispatcher) {
+            val harness = startHarness(holdDelays = true)
+            harness.source.emit(MessageListUpdate.Messages(listOf(plainAssistant("seed"))))
+            advanceUntilIdle()
+
+            // The first live frame is never held back.
+            harness.source.emit(MessageListUpdate.Messages(listOf(plainAssistant("seed"), reasoningAssistant("a"))))
+            advanceUntilIdle()
+            assertEquals(2, harness.emissions.size)
+            harness.emissions.clear()
+            harness.preparer.prepareMessagesInvocations.clear()
+            harness.delay.resetCallCount()
+
+            for (thought in listOf("ab", "abc", "abcd")) {
+                harness.source.emit(
+                    MessageListUpdate.Messages(listOf(plainAssistant("seed"), reasoningAssistant(thought))),
+                )
+            }
+            assertTrue(harness.emissions.isEmpty())
+            assertTrue(harness.preparer.prepareMessagesInvocations.isEmpty())
+            assertEquals(1, harness.delay.callCount)
+            assertEquals(STREAMING_PREPARE_DEBOUNCE_MS, harness.delay.pendingMs())
+
+            harness.delay.release()
+            advanceUntilIdle()
+
+            assertEquals(1, harness.preparer.prepareMessagesInvocations.size)
+            val frame = harness.emissions.single() as DisplayMessageListUpdate.Messages
+            assertEquals("abcd", frame.messages.last().reasoningText())
+        }
+
+    @Test
+    fun toolArgumentDeltasShareOnePublishInsideOpenWindow() =
+        runTest(testDispatcher) {
+            val harness = startHarness(holdDelays = true)
+            harness.source.emit(MessageListUpdate.Messages(listOf(plainAssistant("seed"))))
+            advanceUntilIdle()
+            harness.source.emit(MessageListUpdate.Messages(listOf(plainAssistant("seed"), receivingTool("{"))))
+            advanceUntilIdle()
+            harness.emissions.clear()
+            harness.preparer.prepareMessagesInvocations.clear()
+
+            harness.source.emit(MessageListUpdate.Messages(listOf(plainAssistant("seed"), receivingTool("{\"con"))))
+            harness.source.emit(MessageListUpdate.Messages(listOf(plainAssistant("seed"), receivingTool("{\"content"))))
+            assertTrue(harness.emissions.isEmpty())
+
+            harness.delay.release()
+            advanceUntilIdle()
+
+            assertEquals(1, harness.preparer.prepareMessagesInvocations.size)
+            val frame = harness.emissions.single() as DisplayMessageListUpdate.Messages
+            assertEquals(receivingTool("{\"content"), frame.messages.last().message)
+        }
+
+    @Test
+    fun liveDeltaPublishesAtOnceWhenMaxBatchAgeExceeded() =
+        runTest(testDispatcher) {
+            val harness = startHarness(holdDelays = true)
+            harness.source.emit(MessageListUpdate.Messages(listOf(plainAssistant("seed"))))
+            advanceUntilIdle()
+            harness.source.emit(MessageListUpdate.Messages(listOf(plainAssistant("seed"), reasoningAssistant("a"))))
+            advanceUntilIdle()
+            harness.emissions.clear()
+
+            harness.timeSource += STREAMING_PREPARE_MAX_BATCH_MS.milliseconds
+            harness.source.emit(MessageListUpdate.Messages(listOf(plainAssistant("seed"), reasoningAssistant("ab"))))
+            advanceUntilIdle()
+
+            val frame = harness.emissions.single() as DisplayMessageListUpdate.Messages
+            assertEquals("ab", frame.messages.last().reasoningText())
+        }
+
+    @Test
+    fun settledSnapshotReplacesAHeldLiveDelta() =
+        runTest(testDispatcher) {
+            val harness = startHarness(holdDelays = true)
+            harness.source.emit(MessageListUpdate.Messages(listOf(plainAssistant("seed"))))
+            advanceUntilIdle()
+            harness.source.emit(MessageListUpdate.Messages(listOf(plainAssistant("seed"), reasoningAssistant("a"))))
+            advanceUntilIdle()
+            harness.source.emit(MessageListUpdate.Messages(listOf(plainAssistant("seed"), reasoningAssistant("ab"))))
+            harness.emissions.clear()
+
+            // The thought ends: published at once, and the held frame never follows it.
+            val settled = listOf(plainAssistant("seed"), reasoningAssistant("abc", isStreaming = false))
+            harness.source.emit(MessageListUpdate.Messages(settled))
+            advanceUntilIdle()
+            harness.delay.release()
+            advanceUntilIdle()
+
+            val frame = harness.emissions.single() as DisplayMessageListUpdate.Messages
+            assertEquals(settled, frame.messages.map { it.message })
+        }
+
+    @Test
+    fun streamingTextReplacesAHeldLiveDelta() =
+        runTest(testDispatcher) {
+            val harness = startHarness(holdDelays = true)
+            harness.source.emit(MessageListUpdate.Messages(listOf(plainAssistant("seed"))))
+            advanceUntilIdle()
+            harness.source.emit(MessageListUpdate.Messages(listOf(plainAssistant("seed"), reasoningAssistant("a"))))
+            advanceUntilIdle()
+            harness.source.emit(MessageListUpdate.Messages(listOf(plainAssistant("seed"), reasoningAssistant("ab"))))
+            harness.emissions.clear()
+
+            harness.timeSource += STREAMING_PREPARE_MAX_BATCH_MS.milliseconds
+            harness.source.emit(
+                MessageListUpdate.Messages(listOf(plainAssistant("seed"), streamingAssistant("msg-live", "Hi"))),
+            )
+            advanceUntilIdle()
+            harness.delay.release()
+            advanceUntilIdle()
+
+            val frame = harness.emissions.single() as DisplayMessageListUpdate.Messages
+            assertEquals("Hi", frame.messages.last().text)
+            assertTrue(frame.messages.last().isStreaming)
+        }
+
+    @Test
+    fun textStreamEndingIntoReasoningFinalizesAtOnce() =
+        runTest(testDispatcher) {
+            val harness = startHarness(holdDelays = true)
+            harness.source.emit(MessageListUpdate.Messages(listOf(streamingAssistant("msg-1", "# Hi"))))
+            advanceUntilIdle()
+            harness.emissions.clear()
+            harness.preparer.prepareMessagesInvocations.clear()
+            harness.delay.resetCallCount()
+
+            harness.source.emit(
+                MessageListUpdate.Messages(listOf(finalAssistant("msg-1", "# Hi"), reasoningAssistant("a"))),
+            )
+            advanceUntilIdle()
+
+            assertEquals(0, harness.delay.callCount)
+            assertEquals(
+                listOf(MessagePreparationMode.FinalPlaceholder, MessagePreparationMode.Final),
+                harness.preparer.prepareMessagesInvocations.map { it.mode },
+            )
+            assertEquals(2, harness.emissions.size)
+        }
+
+    @Test
+    fun cacheSeededLiveDeltaIsNotHeldAndStillConfirms() =
+        runTest(testDispatcher) {
+            val harness = startHarness(holdDelays = true)
+            val cached = listOf(plainAssistant("seed"), reasoningAssistant("a"))
+            harness.source.emit(MessageListUpdate.Messages(cached, isFromCache = true))
+            advanceUntilIdle()
+            harness.source.emit(MessageListUpdate.Messages(cached, isFromCache = true))
+            advanceUntilIdle()
+            harness.delay.resetCallCount()
+
+            harness.source.emit(MessageListUpdate.Messages(cached, isFromCache = false))
+            advanceUntilIdle()
+
+            assertEquals(0, harness.delay.callCount)
             assertTrue(harness.emissions.last() is DisplayMessageListUpdate.CacheSyncConfirmed)
         }
 
@@ -947,8 +1113,8 @@ class DisplayMessagePipelineCharacterizationTest {
             )
         }
 
-        var streamingHighlight: ((String) -> StreamingHighlight?)? = null
-        val highlightInvocations = mutableListOf<String>()
+        var streamingHighlight: ((MarkdownDocument) -> StreamingHighlight?)? = null
+        val highlightInvocations = mutableListOf<MarkdownDocument>()
         private var highlightHold: CompletableDeferred<Unit>? = null
         private var activeHighlightHold: CompletableDeferred<Unit>? = null
 
@@ -962,10 +1128,10 @@ class DisplayMessagePipelineCharacterizationTest {
 
         override suspend fun highlightStreamingTextBlock(
             blockID: String,
-            plain: String,
+            structure: MarkdownDocument,
             sessionKey: String,
         ): StreamingHighlight? {
-            highlightInvocations += plain
+            highlightInvocations += structure
             val hold = highlightHold
             highlightHold = null
             if (hold != null) {
@@ -973,7 +1139,7 @@ class DisplayMessagePipelineCharacterizationTest {
                 hold.await()
                 activeHighlightHold = null
             }
-            return streamingHighlight?.invoke(plain)
+            return streamingHighlight?.invoke(structure)
         }
 
         override suspend fun prepareStructureOnlyTextBlock(
@@ -1052,6 +1218,38 @@ class DisplayMessagePipelineCharacterizationTest {
             text = text,
             parts = listOf(MessagePart.Text(text = text, isStreaming = true)),
         )
+
+    private fun reasoningAssistant(
+        thought: String,
+        isStreaming: Boolean = true,
+    ): Message =
+        Message(
+            id = "msg-live",
+            role = MessageRole.Assistant,
+            text = "",
+            parts = listOf(MessagePart.Reasoning(text = thought, isStreaming = isStreaming, id = "prt-reasoning")),
+        )
+
+    private fun receivingTool(rawArguments: String): Message =
+        Message(
+            id = "msg-live",
+            role = MessageRole.Assistant,
+            text = "",
+            parts =
+                listOf(
+                    MessagePart.Tool(
+                        toolName = "write",
+                        status = ToolStatus.Pending,
+                        input = JsonObject(mapOf(ToolArgumentsPreview.INPUT_KEY to JsonPrimitive(rawArguments))),
+                        id = "prt-tool",
+                    ),
+                ),
+        )
+
+    private fun DisplayMessage.reasoningText(): String? {
+        val reasoning = message.parts.filterIsInstance<MessagePart.Reasoning>()
+        return reasoning.singleOrNull()?.text
+    }
 
     private fun finalAssistant(
         id: String,

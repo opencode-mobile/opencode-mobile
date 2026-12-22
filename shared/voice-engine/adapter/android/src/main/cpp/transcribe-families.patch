@@ -1,0 +1,17 @@
+--- a/src/transcribe-arch.cpp
++++ b/src/transcribe-arch.cpp
+@@ -103,11 +103,10 @@
+         return nullptr;
+     }
+ 
++    // opencode voice engine: only Parakeet, Whisper and Silero VAD, so the linker drops every other family's code.
+     static const Arch * const k_archs[] = {
+-        &parakeet::arch,         &cohere::arch,      &canary::arch,     &qwen3_asr::arch,    &voxtral::arch,
+-        &voxtral_realtime::arch, &canary_qwen::arch, &whisper::arch,    &moonshine::arch,    &moonshine_streaming::arch,
+-        &sensevoice::arch,       &funasr_nano::arch, &gigaam::arch,     &granite::arch,      &granite_nar::arch,
+-        &medasr::arch,           &moss::arch,        &sortformer::arch, &granite5_ctc::arch, &ecapa_tdnn::arch,
++        &parakeet::arch,
++        &whisper::arch,
+         &silero_vad::arch,
+     };
+     constexpr size_t k_n = sizeof(k_archs) / sizeof(k_archs[0]);

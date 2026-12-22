@@ -43,9 +43,7 @@ struct TimelineScrollControllerTests {
         #expect(performer.calls == [.init(animated: true)])
         #expect(controller.isProgrammaticScrolling)
 
-        try? await Task.sleep(for: .milliseconds(300))
-
-        #expect(!controller.isProgrammaticScrolling)
+        #expect(await settles(controller))
         #expect(controller.isPinnedToEnd)
         controller.updateMessageCount(3)
         #expect(performer.calls.count == 2)
@@ -71,9 +69,7 @@ struct TimelineScrollControllerTests {
         ])
         #expect(controller.isProgrammaticScrolling)
 
-        try? await Task.sleep(for: .milliseconds(400))
-
-        #expect(!controller.isProgrammaticScrolling)
+        #expect(await settles(controller))
         #expect(performer.calls.count == 2)
     }
 
@@ -217,8 +213,8 @@ struct TimelineScrollControllerTests {
             contentHeight: 1_200
         )
 
-        try? await Task.sleep(for: .milliseconds(80))
-
+        // The first settle finds the view short of the end and retries.
+        #expect(await performs(performer, count: 2))
         #expect(performer.calls.count == 2)
         #expect(performer.calls.last == .init(animated: false))
 
@@ -227,7 +223,7 @@ struct TimelineScrollControllerTests {
             viewportHeight: 400,
             contentHeight: 1_200
         )
-        try? await Task.sleep(for: .milliseconds(80))
+        #expect(await settles(controller))
 
         controller.updateMessageCount(3)
         #expect(performer.calls.last == .init(animated: false))
@@ -330,6 +326,42 @@ struct TimelineScrollControllerTests {
         )
         controller.notifyContentGrew()
         controller.updateMessageCount(9)
+
+        #expect(performer.calls.isEmpty)
+        #expect(controller.userUnpinnedContentOffsetY == 640)
+    }
+
+    @Test func localSendAfterUserScrollAwayScrollsToEnd() {
+        let performer = FakeTimelineScrollPerformer()
+        let controller = TimelineScrollController(initialMessageCount: 8)
+        controller.attach(performer)
+        controller.updateGeometry(
+            distanceFromBottom: 400,
+            viewportHeight: 800,
+            contentHeight: 2_000
+        )
+        controller.beginUserScrolling()
+        controller.endUserScrolling(contentOffsetY: 640)
+
+        controller.updateMessageCount(9, appendedLocalSend: true)
+
+        #expect(performer.calls == [.init(animated: true)])
+        #expect(controller.userUnpinnedContentOffsetY == nil)
+    }
+
+    @Test func otherAppendAfterUserScrollAwayHoldsPlace() {
+        let performer = FakeTimelineScrollPerformer()
+        let controller = TimelineScrollController(initialMessageCount: 8)
+        controller.attach(performer)
+        controller.updateGeometry(
+            distanceFromBottom: 400,
+            viewportHeight: 800,
+            contentHeight: 2_000
+        )
+        controller.beginUserScrolling()
+        controller.endUserScrolling(contentOffsetY: 640)
+
+        controller.updateMessageCount(9, appendedLocalSend: false)
 
         #expect(performer.calls.isEmpty)
         #expect(controller.userUnpinnedContentOffsetY == 640)
@@ -443,4 +475,25 @@ struct TimelineScrollControllerTests {
         controller.notifyContentGrew()
         #expect(!controller.isPinnedToEnd)
     }
+}
+
+/// Waits for the controller's settle task instead of sleeping past it. The settle task finishes
+/// its bookkeeping synchronously after clearing the flag, so the state is final once it reads false.
+@MainActor
+private func settles(_ controller: TimelineScrollController, timeoutMs: Int = TestWait.backstopMs) async -> Bool {
+    let deadline = ContinuousClock.now + .milliseconds(timeoutMs)
+    while controller.isProgrammaticScrolling, ContinuousClock.now < deadline {
+        try? await Task.sleep(for: .milliseconds(5))
+    }
+    return !controller.isProgrammaticScrolling
+}
+
+/// Waits until the performer has been asked to scroll at least `count` times.
+@MainActor
+private func performs(_ performer: FakeTimelineScrollPerformer, count: Int) async -> Bool {
+    let deadline = ContinuousClock.now + TestWait.backstop
+    while performer.calls.count < count, ContinuousClock.now < deadline {
+        try? await Task.sleep(for: .milliseconds(5))
+    }
+    return performer.calls.count >= count
 }

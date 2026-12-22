@@ -1,7 +1,8 @@
 package dev.opencode.mobile.ui.serverhealth
 
-import android.text.format.DateUtils
+import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,26 +18,27 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.opencode.mobile.R
+import dev.opencode.mobile.domain.serverhealth.ServerHealthActivityEntry
+import dev.opencode.mobile.domain.serverhealth.ServerHealthActivityFilter
 import dev.opencode.mobile.domain.serverhealth.ServerHealthBucketCondition
-import dev.opencode.mobile.domain.serverhealth.ServerHealthErrorLogEntry
-import dev.opencode.mobile.domain.serverhealth.ServerHealthErrorSource
-import dev.opencode.mobile.domain.serverhealth.ServerHealthFailureCategory
+import dev.opencode.mobile.domain.serverhealth.ServerHealthConnectionState
 import dev.opencode.mobile.domain.serverhealth.ServerHealthRange
 import dev.opencode.mobile.domain.serverhealth.ServerHealthReport
-import dev.opencode.mobile.domain.serverhealth.ServerHealthReportBuilder
+import dev.opencode.mobile.platform.AppClipboard
 import dev.opencode.mobile.theme.openCodeColor
 import dev.opencode.mobile.ui.components.OpenCodeBandChart
 import dev.opencode.mobile.ui.components.OpenCodeBandChartBackground
@@ -51,19 +53,20 @@ import dev.opencode.mobile.ui.components.OpenCodeChartLegendSwatch
 import dev.opencode.mobile.ui.components.OpenCodeChartSurface
 import dev.opencode.mobile.ui.components.OpenCodeChartTone
 import dev.opencode.mobile.ui.components.OpenCodeEmptyState
-import dev.opencode.mobile.ui.components.OpenCodeFilterTab
-import dev.opencode.mobile.ui.components.OpenCodeFilterTabs
-import dev.opencode.mobile.ui.components.OpenCodeFilterTabsStyle
 import dev.opencode.mobile.ui.components.OpenCodeKeyValueRow
-import dev.opencode.mobile.ui.components.OpenCodeProportionRow
-import dev.opencode.mobile.ui.components.OpenCodeProportionTone
 import dev.opencode.mobile.ui.components.OpenCodeReadableColumn
-import dev.opencode.mobile.ui.components.OpenCodeSparkline
+import dev.opencode.mobile.ui.components.OpenCodeSegmentedControl
+import dev.opencode.mobile.ui.components.OpenCodeSegmentedControlOption
+import dev.opencode.mobile.ui.components.OpenCodeSnackbarHost
+import dev.opencode.mobile.ui.components.OpenCodeSnackbarMessage
 import dev.opencode.mobile.ui.components.OpenCodeStatTile
 import dev.opencode.mobile.ui.components.OpenCodeStatusStrip
 import dev.opencode.mobile.ui.components.OpenCodeStatusStripSegment
 import dev.opencode.mobile.ui.components.OpenCodeTopBar
+import dev.opencode.mobile.ui.components.OpenCodeTopBarAction
 import dev.opencode.mobile.ui.components.OpenCodeTopBarLeading
+import dev.opencode.mobile.ui.icons.OpenCodeIcons
+import dev.opencode.mobile.ui.text.currentLocale
 import dev.opencode.mobile.ui.text.resolve
 
 @Composable
@@ -75,11 +78,49 @@ fun ServerHealthScreen(
 ) {
     LaunchedEffect(profileId) { viewModel.bind(profileId) }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    ServerHealthContent(
-        uiState = uiState,
-        onNavigateBack = onNavigateBack,
-        onSelectRange = viewModel::selectRange,
-        modifier = modifier,
+    val context = LocalContext.current
+    val resources = LocalResources.current
+    var snackbar by remember { mutableStateOf<OpenCodeSnackbarMessage?>(null) }
+    var openEntry by remember { mutableStateOf<ServerHealthActivityEntry?>(null) }
+    var showsEntry by remember { mutableStateOf(false) }
+
+    // Android 13 and later confirm a copy themselves.
+    fun copied(messageRes: Int) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            snackbar = OpenCodeSnackbarMessage(resources.getString(messageRes))
+        }
+    }
+    val copyReport: () -> Unit = {
+        val text = viewModel.reportText()
+        if (text != null && AppClipboard.copyText(context, text)) copied(R.string.server_health_report_copied)
+    }
+    Box(modifier = modifier.fillMaxSize()) {
+        ServerHealthContent(
+            uiState = uiState,
+            onNavigateBack = onNavigateBack,
+            onSelectRange = viewModel::selectRange,
+            onSelectFilter = viewModel::selectFilter,
+            onOpenEntry = { entry ->
+                openEntry = entry
+                showsEntry = true
+            },
+            onCopyReport = copyReport,
+        )
+        OpenCodeSnackbarHost(
+            message = snackbar,
+            onDismissed = { snackbar = null },
+            modifier = Modifier.align(Alignment.BottomCenter),
+        )
+    }
+    ServerHealthEventSheet(
+        entry = openEntry,
+        visible = showsEntry,
+        address = uiState.address,
+        onDismiss = { showsEntry = false },
+        onCopy = { entry ->
+            showsEntry = false
+            if (AppClipboard.copyText(context, viewModel.eventText(entry))) copied(R.string.push_settings_copied)
+        },
     )
 }
 
@@ -89,12 +130,27 @@ fun ServerHealthContent(
     onNavigateBack: () -> Unit,
     onSelectRange: (ServerHealthRange) -> Unit,
     modifier: Modifier = Modifier,
+    onSelectFilter: (ServerHealthActivityFilter) -> Unit = {},
+    onOpenEntry: (ServerHealthActivityEntry) -> Unit = {},
+    onCopyReport: () -> Unit = {},
 ) {
+    // Charts sit behind a link so the activity feed comes first.
+    var showsCharts by rememberSaveable { mutableStateOf(false) }
+    val report = uiState.report
     Column(modifier = modifier.fillMaxSize()) {
         OpenCodeTopBar(
             title = uiState.profileName,
             subtitle = stringResource(R.string.server_health_title),
             leading = OpenCodeTopBarLeading.Back(onClick = onNavigateBack),
+            actions =
+                listOf(
+                    OpenCodeTopBarAction.Icon(
+                        imageVector = OpenCodeIcons.ContentCopy,
+                        contentDescription = stringResource(R.string.server_health_copy_report),
+                        enabled = report != null && !report.isEmpty,
+                        onClick = onCopyReport,
+                    ),
+                ),
             showDivider = true,
         )
         OpenCodeReadableColumn(modifier = Modifier.weight(1f)) {
@@ -103,123 +159,122 @@ fun ServerHealthContent(
                     Modifier
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                        .padding(vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                ServerHealthHero(uiState)
-                val report = uiState.report
+                // The chip rows run edge to edge with their own inset; everything else is inset here.
+                val inset = Modifier.padding(horizontal = 16.dp)
+                ServerHealthSummaryCard(uiState, modifier = inset)
                 if (report != null && report.isEmpty) {
                     OpenCodeEmptyState(
                         title = stringResource(R.string.server_health_empty_title),
                         message = stringResource(R.string.server_health_empty_message),
-                        modifier = Modifier.padding(vertical = 24.dp),
+                        modifier = inset.padding(vertical = 24.dp),
                     )
                 } else if (report != null) {
-                    OpenCodeFilterTabs(
-                        tabs =
+                    OpenCodeSegmentedControl(
+                        options =
                             ServerHealthRange.entries.map {
-                                OpenCodeFilterTab(
-                                    it.name,
+                                OpenCodeSegmentedControlOption(
+                                    it,
                                     stringResource(ServerHealthFormat.rangeLabel(it)),
                                 )
                             },
-                        selectedTabId = uiState.range.name,
-                        onTabSelected = { id -> onSelectRange(ServerHealthRange.valueOf(id)) },
-                        style = OpenCodeFilterTabsStyle.Segmented,
+                        selection = uiState.range,
+                        onSelect = onSelectRange,
+                        modifier = inset,
                     )
-                    ServerHealthTiles(report)
-                    ServerHealthCharts(report)
-                    ServerHealthErrors(report)
-                    ServerHealthErrorLog(report)
-                    ServerHealthServerCard(uiState, report)
+                    Column(modifier = inset) { ServerHealthTiles(report) }
+                    ServerHealthActivitySection(
+                        uiState = uiState,
+                        report = report,
+                        onSelectFilter = onSelectFilter,
+                        onOpenEntry = onOpenEntry,
+                        onCopyAll = onCopyReport,
+                    )
+                    Column(modifier = inset, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        OpenCodeButton(
+                            variant =
+                                OpenCodeButtonVariant.Link(
+                                    stringResource(if (showsCharts) R.string.server_health_hide_charts else R.string.server_health_show_charts),
+                                ),
+                            onClick = { showsCharts = !showsCharts },
+                        )
+                        if (showsCharts) ServerHealthCharts(report)
+                        ServerHealthServerCard(uiState, report)
+                    }
                 }
                 Text(
                     text = stringResource(R.string.server_health_footnote),
                     style = MaterialTheme.typography.labelSmall,
                     color = openCodeColor("text-weaker"),
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                    modifier = inset.fillMaxWidth().padding(vertical = 8.dp),
                 )
             }
         }
     }
 }
 
+/** Status, since when, one or two sentences on what is going on, and the connection strip. */
 @Composable
-private fun ServerHealthHero(uiState: ServerHealthUiState) {
-    val weak = openCodeColor("text-weaker")
-    OpenCodeChartSurface(modifier = Modifier.fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+private fun ServerHealthSummaryCard(
+    uiState: ServerHealthUiState,
+    modifier: Modifier = Modifier,
+) {
+    val report = uiState.report
+    OpenCodeChartSurface(modifier = modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ServerHealthStatusChip(state = uiState.status)
             Spacer(modifier = Modifier.weight(1f))
-            Text(stringResource(R.string.server_health_last_30_min), style = MaterialTheme.typography.labelSmall, color = weak)
+            ServerHealthActivityText.since(uiState)?.let { since ->
+                Text(text = since, style = MaterialTheme.typography.labelSmall, color = openCodeColor("text-weaker"))
+            }
         }
-        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        // An empty record already says the same in the empty state below.
+        if (report?.isEmpty != true || uiState.status != ServerHealthConnectionState.Stopped) {
             Text(
-                text = uiState.currentPingMs?.toString() ?: stringResource(R.string.server_health_unknown_value),
-                style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.SemiBold),
+                text = ServerHealthActivityText.summary(uiState),
+                style = MaterialTheme.typography.bodyMedium,
                 color = openCodeColor("text-strong"),
             )
-            Text(
-                text = stringResource(R.string.server_health_ms_ping),
-                style = MaterialTheme.typography.bodySmall,
-                color = openCodeColor("text-base"),
-                modifier = Modifier.padding(bottom = 6.dp),
-            )
         }
-        if (uiState.isActiveProfile && uiState.requiredTargets > 0) {
-            Text(
-                text = stringResource(R.string.server_health_hero_streams, uiState.liveTargets, uiState.requiredTargets),
-                style = MaterialTheme.typography.labelSmall,
-                color = openCodeColor("text-base"),
-            )
-        }
-        OpenCodeSparkline(
-            values = uiState.recentPings.map { it?.toDouble() },
-            tone = uiState.status.sparklineTone(),
-            showsGaps = true,
-            modifier = Modifier.fillMaxWidth().height(56.dp),
-        )
-        Row(modifier = Modifier.fillMaxWidth()) {
-            Text(
-                stringResource(R.string.server_health_30_min_ago),
-                style = MaterialTheme.typography.labelSmall,
-                color = weak,
-                modifier = Modifier.weight(1f),
-            )
-            Text(
-                text =
-                    stringResource(
-                        R.string.server_health_p95,
-                        uiState.recentP95Ms?.let(ServerHealthFormat::milliseconds) ?: stringResource(R.string.server_health_unknown_value),
-                    ),
-                style = MaterialTheme.typography.labelSmall,
-                color = weak,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.weight(1f),
-            )
-            Text(
-                stringResource(R.string.server_health_now),
-                style = MaterialTheme.typography.labelSmall,
-                color = weak,
-                textAlign = TextAlign.End,
-                modifier = Modifier.weight(1f),
-            )
+        if (report != null && report.openBuckets.isNotEmpty()) {
+            OpenCodeStatusStrip(segments = report.openBuckets.map { it.condition.stripSegment() })
+            val axis = openAxisLabels(report)
+            Row(modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    text = axis.start,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = openCodeColor("text-weaker"),
+                    modifier = Modifier.weight(1f),
+                )
+                Text(text = axis.end, style = MaterialTheme.typography.labelSmall, color = openCodeColor("text-weaker"))
+            }
         }
     }
 }
+
+private fun ServerHealthBucketCondition.stripSegment(): OpenCodeStatusStripSegment =
+    when (this) {
+        ServerHealthBucketCondition.Live -> OpenCodeStatusStripSegment.Success
+        ServerHealthBucketCondition.Degraded -> OpenCodeStatusStripSegment.Warning
+        ServerHealthBucketCondition.Down -> OpenCodeStatusStripSegment.Error
+        ServerHealthBucketCondition.Unobserved -> OpenCodeStatusStripSegment.Unobserved
+    }
 
 @Composable
 private fun ServerHealthTiles(report: ServerHealthReport) {
     val unknown = stringResource(R.string.server_health_unknown_value)
     val noDrops = stringResource(R.string.server_health_no_drops)
+    val locale = currentLocale()
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OpenCodeStatTile(
                 label = stringResource(R.string.server_health_uptime),
-                value = report.uptimePercent?.let(ServerHealthFormat::percent) ?: unknown,
+                value = report.uptimePercent?.let { ServerHealthFormat.percent(it).resolve() } ?: unknown,
                 detail =
-                    ServerHealthFormat.measuredDuration(report.observedMs)?.let {
+                    ServerHealthFormat.measuredDuration(report.observedMs, locale)?.let {
                         stringResource(R.string.server_health_uptime_detail, it)
                     },
                 modifier = Modifier.weight(1f),
@@ -231,7 +286,7 @@ private fun ServerHealthTiles(report: ServerHealthReport) {
                     when {
                         report.drops == 0 -> noDrops
                         report.medianRecoveryMs != null ->
-                            stringResource(R.string.server_health_reconnects_detail, ServerHealthFormat.duration(report.medianRecoveryMs))
+                            stringResource(R.string.server_health_reconnects_detail, ServerHealthFormat.duration(report.medianRecoveryMs, locale))
                         else -> null
                     },
                 modifier = Modifier.weight(1f),
@@ -240,13 +295,13 @@ private fun ServerHealthTiles(report: ServerHealthReport) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OpenCodeStatTile(
                 label = stringResource(R.string.server_health_error_rate),
-                value = report.errorRatePercent?.let(ServerHealthFormat::percent) ?: unknown,
+                value = report.errorRatePercent?.let { ServerHealthFormat.percent(it).resolve() } ?: unknown,
                 detail = stringResource(R.string.server_health_error_rate_detail, report.failedChecks, report.checks),
                 modifier = Modifier.weight(1f),
             )
             OpenCodeStatTile(
                 label = stringResource(R.string.server_health_between_drops),
-                value = report.meanTimeBetweenDropsMs?.let(ServerHealthFormat::duration) ?: unknown,
+                value = report.meanTimeBetweenDropsMs?.let { ServerHealthFormat.duration(it, locale) } ?: unknown,
                 detail = if (report.drops == 0) noDrops else stringResource(R.string.server_health_between_drops_detail),
                 modifier = Modifier.weight(1f),
             )
@@ -256,16 +311,16 @@ private fun ServerHealthTiles(report: ServerHealthReport) {
 
 /** When the first and last shown stretch of open-app time happened. */
 @Composable
-private fun openAxisLabels(report: ServerHealthReport): OpenCodeChartAxisLabels {
+internal fun openAxisLabels(report: ServerHealthReport): OpenCodeChartAxisLabels {
     val first = report.openBuckets.firstOrNull()?.startMs ?: report.rangeStartMs
     val last = report.openBuckets.lastOrNull()?.endMs ?: report.nowMs
     return OpenCodeChartAxisLabels(
-        start = stringResource(R.string.server_health_axis_ago, ServerHealthFormat.axisDuration(report.nowMs - first)),
+        start = stringResource(R.string.server_health_axis_ago, ServerHealthFormat.axisDuration(report.nowMs - first, currentLocale())),
         end =
             if (last >= report.nowMs) {
                 stringResource(R.string.server_health_now)
             } else {
-                stringResource(R.string.server_health_axis_ago, ServerHealthFormat.axisDuration(report.nowMs - last))
+                stringResource(R.string.server_health_axis_ago, ServerHealthFormat.axisDuration(report.nowMs - last, currentLocale()))
             },
     )
 }
@@ -336,7 +391,7 @@ private fun ServerHealthCharts(report: ServerHealthReport) {
     }
     val connectionSummary =
         report.uptimePercent?.let {
-            stringResource(R.string.server_health_connection_summary, ServerHealthFormat.percent(it))
+            stringResource(R.string.server_health_connection_summary, ServerHealthFormat.percent(it).resolve())
         }
     OpenCodeChartCard(
         title = stringResource(R.string.server_health_connection),
@@ -350,15 +405,7 @@ private fun ServerHealthCharts(report: ServerHealthReport) {
             ) + closed,
     ) {
         OpenCodeStatusStrip(
-            segments =
-                report.openBuckets.map { bucket ->
-                    when (bucket.condition) {
-                        ServerHealthBucketCondition.Live -> OpenCodeStatusStripSegment.Success
-                        ServerHealthBucketCondition.Degraded -> OpenCodeStatusStripSegment.Warning
-                        ServerHealthBucketCondition.Down -> OpenCodeStatusStripSegment.Error
-                        ServerHealthBucketCondition.Unobserved -> OpenCodeStatusStripSegment.Unobserved
-                    }
-                },
+            segments = report.openBuckets.map { it.condition.stripSegment() },
             contentDescription = connectionSummary,
         )
     }
@@ -381,115 +428,6 @@ private fun ServerHealthCharts(report: ServerHealthReport) {
     }
 }
 
-private fun ServerHealthFailureCategory.proportionTone(): OpenCodeProportionTone =
-    when (this) {
-        ServerHealthFailureCategory.Auth, ServerHealthFailureCategory.Server -> OpenCodeProportionTone.Error
-        ServerHealthFailureCategory.Network,
-        ServerHealthFailureCategory.Timeout,
-        ServerHealthFailureCategory.Heartbeat,
-        -> OpenCodeProportionTone.Warning
-        ServerHealthFailureCategory.Other -> OpenCodeProportionTone.Info
-    }
-
-@Composable
-private fun ServerHealthErrors(report: ServerHealthReport) {
-    OpenCodeChartCard(title = stringResource(R.string.server_health_errors)) {
-        if (report.failuresByCategory.isEmpty()) {
-            Text(
-                text = stringResource(R.string.server_health_errors_empty),
-                style = MaterialTheme.typography.bodySmall,
-                color = openCodeColor("text-base"),
-            )
-        } else {
-            val total = report.failuresByCategory.sumOf { it.count }.coerceAtLeast(1)
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                report.failuresByCategory.forEach { failure ->
-                    OpenCodeProportionRow(
-                        label = stringResource(ServerHealthFormat.categoryLabel(failure.category)),
-                        count = failure.count.toString(),
-                        fraction = failure.count.toDouble() / total,
-                        tone = failure.category.proportionTone(),
-                    )
-                }
-            }
-        }
-    }
-}
-
-private const val ERROR_LOG_PREVIEW = 8
-
-@Composable
-private fun ServerHealthErrorLog(report: ServerHealthReport) {
-    if (report.errorLog.isEmpty()) return
-    var showsAll by rememberSaveable(report.range) { mutableStateOf(false) }
-    val visible = if (showsAll) report.errorLog else report.errorLog.take(ERROR_LOG_PREVIEW)
-    val summary =
-        if (report.errorLogTotal > ServerHealthReportBuilder.ERROR_LOG_LIMIT) {
-            stringResource(R.string.server_health_error_log_capped, report.errorLog.size, report.errorLogTotal)
-        } else {
-            null
-        }
-    OpenCodeChartCard(title = stringResource(R.string.server_health_error_log), summary = summary) {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            visible.forEach { entry -> ServerHealthErrorLogRow(entry) }
-            if (report.errorLog.size > ERROR_LOG_PREVIEW) {
-                val title =
-                    if (showsAll) {
-                        stringResource(R.string.server_health_error_log_show_less)
-                    } else {
-                        stringResource(R.string.server_health_error_log_show_all, report.errorLog.size)
-                    }
-                OpenCodeButton(variant = OpenCodeButtonVariant.Link(title), onClick = { showsAll = !showsAll })
-            }
-        }
-    }
-}
-
-@Composable
-private fun ServerHealthErrorLogRow(entry: ServerHealthErrorLogEntry) {
-    val source =
-        stringResource(
-            when (entry.source) {
-                ServerHealthErrorSource.Check -> R.string.server_health_error_log_check
-                ServerHealthErrorSource.Stream -> R.string.server_health_error_log_stream
-            },
-        )
-    val detail =
-        if (entry.count > 1) {
-            val repeated =
-                stringResource(
-                    R.string.server_health_error_log_repeated,
-                    entry.count,
-                    ServerHealthFormat.duration(entry.lastAtMs - entry.firstAtMs),
-                )
-            "$source · $repeated"
-        } else {
-            source
-        }
-    val context = LocalContext.current
-    val flags =
-        if (DateUtils.isToday(entry.lastAtMs)) {
-            DateUtils.FORMAT_SHOW_TIME
-        } else {
-            DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_MONTH
-        }
-    Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = stringResource(ServerHealthFormat.categoryLabel(entry.category)),
-                style = MaterialTheme.typography.bodySmall,
-                color = openCodeColor("text-strong"),
-            )
-            Text(text = detail, style = MaterialTheme.typography.labelSmall, color = openCodeColor("text-weaker"))
-        }
-        Text(
-            text = DateUtils.formatDateTime(context, entry.lastAtMs, flags),
-            style = MaterialTheme.typography.labelSmall,
-            color = openCodeColor("text-base"),
-        )
-    }
-}
-
 @Composable
 private fun ServerHealthServerCard(
     uiState: ServerHealthUiState,
@@ -507,7 +445,7 @@ private fun ServerHealthServerCard(
                 label = stringResource(R.string.server_health_last_restart),
                 value =
                     report.lastRestartAtMs?.let {
-                        stringResource(R.string.server_health_last_restart_ago, ServerHealthFormat.duration(report.nowMs - it))
+                        stringResource(R.string.server_health_last_restart_ago, ServerHealthFormat.duration(report.nowMs - it, currentLocale()))
                     } ?: stringResource(R.string.server_health_last_restart_none),
             )
             OpenCodeKeyValueRow(

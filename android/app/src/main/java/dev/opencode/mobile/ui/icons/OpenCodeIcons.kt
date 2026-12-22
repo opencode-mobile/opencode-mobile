@@ -16,12 +16,15 @@ private var _arrow_back: ImageVector? = null
 private var _arrow_forward: ImageVector? = null
 private var _arrow_upward: ImageVector? = null
 private var _arrow_warm_up: ImageVector? = null
+private var _link: ImageVector? = null
+private var _external_link: ImageVector? = null
 private var _arrow_downward: ImageVector? = null
 private var _check: ImageVector? = null
 private var _chevron_right: ImageVector? = null
 private var _keyboard_arrow_down: ImageVector? = null
 private var _close: ImageVector? = null
 private var _content_copy: ImageVector? = null
+private var _content_paste: ImageVector? = null
 private var _text_select: ImageVector? = null
 private var _collapse_content: ImageVector? = null
 private var _delete: ImageVector? = null
@@ -57,6 +60,7 @@ private var _mic: ImageVector? = null
 private var _plug: ImageVector? = null
 private var _code: ImageVector? = null
 private var _lock: ImageVector? = null
+private var _eye_off: ImageVector? = null
 private var _git_branch: ImageVector? = null
 private var _chevron_left: ImageVector? = null
 private var _play: ImageVector? = null
@@ -77,8 +81,12 @@ private var _clock: ImageVector? = null
 private var _target: ImageVector? = null
 private var _git_fork: ImageVector? = null
 private var _wrench: ImageVector? = null
+private var _language: ImageVector? = null
 private var _smartphone: ImageVector? = null
 private var _message_square: ImageVector? = null
+private var _share: ImageVector? = null
+private var _download: ImageVector? = null
+private var _bell: ImageVector? = null
 
   val Add: ImageVector
     get() {
@@ -121,6 +129,7 @@ private var _message_square: ImageVector? = null
         defaultHeight = 24.dp,
         viewportWidth = 24f,
         viewportHeight = 24f,
+        autoMirror = true,
       ).apply {
     addPath(
       pathData = PathParser().parsePathString("m12 19-7-7 7-7").toNodes(),
@@ -153,6 +162,7 @@ private var _message_square: ImageVector? = null
         defaultHeight = 24.dp,
         viewportWidth = 24f,
         viewportHeight = 24f,
+        autoMirror = true,
       ).apply {
     addPath(
       pathData = PathParser().parsePathString("M5 12h14").toNodes(),
@@ -217,6 +227,7 @@ private var _message_square: ImageVector? = null
         defaultHeight = 24.dp,
         viewportWidth = 24f,
         viewportHeight = 24f,
+        autoMirror = true,
       ).apply {
     addPath(
       pathData = PathParser().parsePathString("M7 7h10v10").toNodes(),
@@ -238,6 +249,79 @@ private var _message_square: ImageVector? = null
     )
       }.build()
       return _arrow_warm_up!!
+    }
+
+  val Link: ImageVector
+    get() {
+      if (_link != null) return _link!!
+      _link = ImageVector.Builder(
+        name = "Link",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f,
+      ).apply {
+    addPath(
+      pathData = PathParser().parsePathString("M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71").toNodes(),
+      fill = null,
+      stroke = SolidColor(Color.Black),
+      strokeLineWidth = 1.5f,
+      strokeLineCap = StrokeCap.Round,
+      strokeLineJoin = StrokeJoin.Round,
+      pathFillType = PathFillType.NonZero,
+    )
+    addPath(
+      pathData = PathParser().parsePathString("M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71").toNodes(),
+      fill = null,
+      stroke = SolidColor(Color.Black),
+      strokeLineWidth = 1.5f,
+      strokeLineCap = StrokeCap.Round,
+      strokeLineJoin = StrokeJoin.Round,
+      pathFillType = PathFillType.NonZero,
+    )
+      }.build()
+      return _link!!
+    }
+
+  val ExternalLink: ImageVector
+    get() {
+      if (_external_link != null) return _external_link!!
+      _external_link = ImageVector.Builder(
+        name = "ExternalLink",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f,
+      ).apply {
+    addPath(
+      pathData = PathParser().parsePathString("M15 3h6v6").toNodes(),
+      fill = null,
+      stroke = SolidColor(Color.Black),
+      strokeLineWidth = 1.5f,
+      strokeLineCap = StrokeCap.Round,
+      strokeLineJoin = StrokeJoin.Round,
+      pathFillType = PathFillType.NonZero,
+    )
+    addPath(
+      pathData = PathParser().parsePathString("M10 14 21 3").toNodes(),
+      fill = null,
+      stroke = SolidColor(Color.Black),
+      strokeLineWidth = 1.5f,
+      strokeLineCap = StrokeCap.Round,
+      strokeLineJoin = StrokeJoin.Round,
+      pathFillType = PathFillType.NonZero,
+    )
+    addPath(
+      pathData = PathParser().parsePathString("M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6").toNodes(),
+      fill = null,
+      stroke = SolidColor(Color.Black),
+      strokeLineWidth = 1.5f,
+      strokeLineCap = StrokeCap.Round,
+      strokeLineJoin = StrokeJoin.Round,
+      pathFillType = PathFillType.NonZero,
+    )
+      }.build()
+      return _external_link!!
     }
 
   val ArrowDownward: ImageVector
@@ -304,6 +388,7 @@ private var _message_square: ImageVector? = null
         defaultHeight = 24.dp,
         viewportWidth = 24f,
         viewportHeight = 24f,
+        autoMirror = true,
       ).apply {
     addPath(
       pathData = PathParser().parsePathString("m9 18 6-6-6-6").toNodes(),
@@ -405,6 +490,65 @@ private var _message_square: ImageVector? = null
       return _content_copy!!
     }
 
+  val ContentPaste: ImageVector
+    get() {
+      if (_content_paste != null) return _content_paste!!
+      _content_paste = ImageVector.Builder(
+        name = "ContentPaste",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f,
+      ).apply {
+    addPath(
+      pathData = PathParser().parsePathString("M11 14h10").toNodes(),
+      fill = null,
+      stroke = SolidColor(Color.Black),
+      strokeLineWidth = 1.5f,
+      strokeLineCap = StrokeCap.Round,
+      strokeLineJoin = StrokeJoin.Round,
+      pathFillType = PathFillType.NonZero,
+    )
+    addPath(
+      pathData = PathParser().parsePathString("M16 4h2a2 2 0 0 1 2 2v1.344").toNodes(),
+      fill = null,
+      stroke = SolidColor(Color.Black),
+      strokeLineWidth = 1.5f,
+      strokeLineCap = StrokeCap.Round,
+      strokeLineJoin = StrokeJoin.Round,
+      pathFillType = PathFillType.NonZero,
+    )
+    addPath(
+      pathData = PathParser().parsePathString("m17 18 4-4-4-4").toNodes(),
+      fill = null,
+      stroke = SolidColor(Color.Black),
+      strokeLineWidth = 1.5f,
+      strokeLineCap = StrokeCap.Round,
+      strokeLineJoin = StrokeJoin.Round,
+      pathFillType = PathFillType.NonZero,
+    )
+    addPath(
+      pathData = PathParser().parsePathString("M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 1.793-1.113").toNodes(),
+      fill = null,
+      stroke = SolidColor(Color.Black),
+      strokeLineWidth = 1.5f,
+      strokeLineCap = StrokeCap.Round,
+      strokeLineJoin = StrokeJoin.Round,
+      pathFillType = PathFillType.NonZero,
+    )
+    addPath(
+      pathData = PathParser().parsePathString("M 9 2 h 6 a 1 1 0 0 1 1 1 v 2 a 1 1 0 0 1 -1 1 h -6 a 1 1 0 0 1 -1 -1 v -2 a 1 1 0 0 1 1 -1 z").toNodes(),
+      fill = null,
+      stroke = SolidColor(Color.Black),
+      strokeLineWidth = 1.5f,
+      strokeLineCap = StrokeCap.Round,
+      strokeLineJoin = StrokeJoin.Round,
+      pathFillType = PathFillType.NonZero,
+    )
+      }.build()
+      return _content_paste!!
+    }
+
   val TextSelect: ImageVector
     get() {
       if (_text_select != null) return _text_select!!
@@ -414,6 +558,7 @@ private var _message_square: ImageVector? = null
         defaultHeight = 24.dp,
         viewportWidth = 24f,
         viewportHeight = 24f,
+        autoMirror = true,
       ).apply {
     addPath(
       pathData = PathParser().parsePathString("M14 21h1").toNodes(),
@@ -672,6 +817,7 @@ private var _message_square: ImageVector? = null
         defaultHeight = 24.dp,
         viewportWidth = 24f,
         viewportHeight = 24f,
+        autoMirror = true,
       ).apply {
     addPath(
       pathData = PathParser().parsePathString("M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z").toNodes(),
@@ -995,6 +1141,7 @@ private var _message_square: ImageVector? = null
         defaultHeight = 24.dp,
         viewportWidth = 24f,
         viewportHeight = 24f,
+        autoMirror = true,
       ).apply {
     addPath(
       pathData = PathParser().parsePathString("M3 5h.01").toNodes(),
@@ -1168,6 +1315,7 @@ private var _message_square: ImageVector? = null
         defaultHeight = 24.dp,
         viewportWidth = 24f,
         viewportHeight = 24f,
+        autoMirror = true,
       ).apply {
     addPath(
       pathData = PathParser().parsePathString("M 5 3 h 14 a 2 2 0 0 1 2 2 v 14 a 2 2 0 0 1 -2 2 h -14 a 2 2 0 0 1 -2 -2 v -14 a 2 2 0 0 1 2 -2 z").toNodes(),
@@ -1469,6 +1617,7 @@ private var _message_square: ImageVector? = null
         defaultHeight = 24.dp,
         viewportWidth = 24f,
         viewportHeight = 24f,
+        autoMirror = true,
       ).apply {
     addPath(
       pathData = PathParser().parsePathString("m15 10 5 5-5 5").toNodes(),
@@ -1501,6 +1650,7 @@ private var _message_square: ImageVector? = null
         defaultHeight = 24.dp,
         viewportWidth = 24f,
         viewportHeight = 24f,
+        autoMirror = true,
       ).apply {
     addPath(
       pathData = PathParser().parsePathString("M9 14 4 9l5-5").toNodes(),
@@ -1533,6 +1683,7 @@ private var _message_square: ImageVector? = null
         defaultHeight = 24.dp,
         viewportWidth = 24f,
         viewportHeight = 24f,
+        autoMirror = true,
       ).apply {
     addPath(
       pathData = PathParser().parsePathString("m15 14 5-5-5-5").toNodes(),
@@ -1626,6 +1777,15 @@ private var _message_square: ImageVector? = null
         viewportHeight = 24f,
       ).apply {
     addPath(
+      pathData = PathParser().parsePathString("M10 12H8").toNodes(),
+      fill = null,
+      stroke = SolidColor(Color.Black),
+      strokeLineWidth = 1.5f,
+      strokeLineCap = StrokeCap.Round,
+      strokeLineJoin = StrokeJoin.Round,
+      pathFillType = PathFillType.NonZero,
+    )
+    addPath(
       pathData = PathParser().parsePathString("M12 22v-6").toNodes(),
       fill = null,
       stroke = SolidColor(Color.Black),
@@ -1644,7 +1804,7 @@ private var _message_square: ImageVector? = null
       pathFillType = PathFillType.NonZero,
     )
     addPath(
-      pathData = PathParser().parsePathString("M4 12H2").toNodes(),
+      pathData = PathParser().parsePathString("m15 19-3-3-3 3").toNodes(),
       fill = null,
       stroke = SolidColor(Color.Black),
       strokeLineWidth = 1.5f,
@@ -1653,7 +1813,7 @@ private var _message_square: ImageVector? = null
       pathFillType = PathFillType.NonZero,
     )
     addPath(
-      pathData = PathParser().parsePathString("M10 12H8").toNodes(),
+      pathData = PathParser().parsePathString("m15 5-3 3-3-3").toNodes(),
       fill = null,
       stroke = SolidColor(Color.Black),
       strokeLineWidth = 1.5f,
@@ -1680,16 +1840,7 @@ private var _message_square: ImageVector? = null
       pathFillType = PathFillType.NonZero,
     )
     addPath(
-      pathData = PathParser().parsePathString("m15 19-3-3-3 3").toNodes(),
-      fill = null,
-      stroke = SolidColor(Color.Black),
-      strokeLineWidth = 1.5f,
-      strokeLineCap = StrokeCap.Round,
-      strokeLineJoin = StrokeJoin.Round,
-      pathFillType = PathFillType.NonZero,
-    )
-    addPath(
-      pathData = PathParser().parsePathString("m15 5-3 3-3-3").toNodes(),
+      pathData = PathParser().parsePathString("M4 12H2").toNodes(),
       fill = null,
       stroke = SolidColor(Color.Black),
       strokeLineWidth = 1.5f,
@@ -1993,6 +2144,56 @@ private var _message_square: ImageVector? = null
       return _lock!!
     }
 
+  val EyeOff: ImageVector
+    get() {
+      if (_eye_off != null) return _eye_off!!
+      _eye_off = ImageVector.Builder(
+        name = "EyeOff",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f,
+      ).apply {
+    addPath(
+      pathData = PathParser().parsePathString("M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49").toNodes(),
+      fill = null,
+      stroke = SolidColor(Color.Black),
+      strokeLineWidth = 1.5f,
+      strokeLineCap = StrokeCap.Round,
+      strokeLineJoin = StrokeJoin.Round,
+      pathFillType = PathFillType.NonZero,
+    )
+    addPath(
+      pathData = PathParser().parsePathString("M14.084 14.158a3 3 0 0 1-4.242-4.242").toNodes(),
+      fill = null,
+      stroke = SolidColor(Color.Black),
+      strokeLineWidth = 1.5f,
+      strokeLineCap = StrokeCap.Round,
+      strokeLineJoin = StrokeJoin.Round,
+      pathFillType = PathFillType.NonZero,
+    )
+    addPath(
+      pathData = PathParser().parsePathString("M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143").toNodes(),
+      fill = null,
+      stroke = SolidColor(Color.Black),
+      strokeLineWidth = 1.5f,
+      strokeLineCap = StrokeCap.Round,
+      strokeLineJoin = StrokeJoin.Round,
+      pathFillType = PathFillType.NonZero,
+    )
+    addPath(
+      pathData = PathParser().parsePathString("m2 2 20 20").toNodes(),
+      fill = null,
+      stroke = SolidColor(Color.Black),
+      strokeLineWidth = 1.5f,
+      strokeLineCap = StrokeCap.Round,
+      strokeLineJoin = StrokeJoin.Round,
+      pathFillType = PathFillType.NonZero,
+    )
+      }.build()
+      return _eye_off!!
+    }
+
   val GitBranch: ImageVector
     get() {
       if (_git_branch != null) return _git_branch!!
@@ -2043,6 +2244,7 @@ private var _message_square: ImageVector? = null
         defaultHeight = 24.dp,
         viewportWidth = 24f,
         viewportHeight = 24f,
+        autoMirror = true,
       ).apply {
     addPath(
       pathData = PathParser().parsePathString("m15 18-6-6 6-6").toNodes(),
@@ -2326,6 +2528,7 @@ private var _message_square: ImageVector? = null
         defaultHeight = 24.dp,
         viewportWidth = 24f,
         viewportHeight = 24f,
+        autoMirror = true,
       ).apply {
     addPath(
       pathData = PathParser().parsePathString("M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z").toNodes(),
@@ -2867,6 +3070,74 @@ private var _message_square: ImageVector? = null
       return _wrench!!
     }
 
+  val Language: ImageVector
+    get() {
+      if (_language != null) return _language!!
+      _language = ImageVector.Builder(
+        name = "Language",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f,
+      ).apply {
+    addPath(
+      pathData = PathParser().parsePathString("m5 8 6 6").toNodes(),
+      fill = null,
+      stroke = SolidColor(Color.Black),
+      strokeLineWidth = 1.5f,
+      strokeLineCap = StrokeCap.Round,
+      strokeLineJoin = StrokeJoin.Round,
+      pathFillType = PathFillType.NonZero,
+    )
+    addPath(
+      pathData = PathParser().parsePathString("m4 14 6-6 2-3").toNodes(),
+      fill = null,
+      stroke = SolidColor(Color.Black),
+      strokeLineWidth = 1.5f,
+      strokeLineCap = StrokeCap.Round,
+      strokeLineJoin = StrokeJoin.Round,
+      pathFillType = PathFillType.NonZero,
+    )
+    addPath(
+      pathData = PathParser().parsePathString("M2 5h12").toNodes(),
+      fill = null,
+      stroke = SolidColor(Color.Black),
+      strokeLineWidth = 1.5f,
+      strokeLineCap = StrokeCap.Round,
+      strokeLineJoin = StrokeJoin.Round,
+      pathFillType = PathFillType.NonZero,
+    )
+    addPath(
+      pathData = PathParser().parsePathString("M7 2h1").toNodes(),
+      fill = null,
+      stroke = SolidColor(Color.Black),
+      strokeLineWidth = 1.5f,
+      strokeLineCap = StrokeCap.Round,
+      strokeLineJoin = StrokeJoin.Round,
+      pathFillType = PathFillType.NonZero,
+    )
+    addPath(
+      pathData = PathParser().parsePathString("m22 22-5-10-5 10").toNodes(),
+      fill = null,
+      stroke = SolidColor(Color.Black),
+      strokeLineWidth = 1.5f,
+      strokeLineCap = StrokeCap.Round,
+      strokeLineJoin = StrokeJoin.Round,
+      pathFillType = PathFillType.NonZero,
+    )
+    addPath(
+      pathData = PathParser().parsePathString("M14 18h6").toNodes(),
+      fill = null,
+      stroke = SolidColor(Color.Black),
+      strokeLineWidth = 1.5f,
+      strokeLineCap = StrokeCap.Round,
+      strokeLineJoin = StrokeJoin.Round,
+      pathFillType = PathFillType.NonZero,
+    )
+      }.build()
+      return _language!!
+    }
+
   val Smartphone: ImageVector
     get() {
       if (_smartphone != null) return _smartphone!!
@@ -2908,6 +3179,7 @@ private var _message_square: ImageVector? = null
         defaultHeight = 24.dp,
         viewportWidth = 24f,
         viewportHeight = 24f,
+        autoMirror = true,
       ).apply {
     addPath(
       pathData = PathParser().parsePathString("M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z").toNodes(),
@@ -2920,5 +3192,119 @@ private var _message_square: ImageVector? = null
     )
       }.build()
       return _message_square!!
+    }
+
+  val Share: ImageVector
+    get() {
+      if (_share != null) return _share!!
+      _share = ImageVector.Builder(
+        name = "Share",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f,
+      ).apply {
+    addPath(
+      pathData = PathParser().parsePathString("M12 2v13").toNodes(),
+      fill = null,
+      stroke = SolidColor(Color.Black),
+      strokeLineWidth = 1.5f,
+      strokeLineCap = StrokeCap.Round,
+      strokeLineJoin = StrokeJoin.Round,
+      pathFillType = PathFillType.NonZero,
+    )
+    addPath(
+      pathData = PathParser().parsePathString("m16 6-4-4-4 4").toNodes(),
+      fill = null,
+      stroke = SolidColor(Color.Black),
+      strokeLineWidth = 1.5f,
+      strokeLineCap = StrokeCap.Round,
+      strokeLineJoin = StrokeJoin.Round,
+      pathFillType = PathFillType.NonZero,
+    )
+    addPath(
+      pathData = PathParser().parsePathString("M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8").toNodes(),
+      fill = null,
+      stroke = SolidColor(Color.Black),
+      strokeLineWidth = 1.5f,
+      strokeLineCap = StrokeCap.Round,
+      strokeLineJoin = StrokeJoin.Round,
+      pathFillType = PathFillType.NonZero,
+    )
+      }.build()
+      return _share!!
+    }
+
+  val Download: ImageVector
+    get() {
+      if (_download != null) return _download!!
+      _download = ImageVector.Builder(
+        name = "Download",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f,
+      ).apply {
+    addPath(
+      pathData = PathParser().parsePathString("M12 15V3").toNodes(),
+      fill = null,
+      stroke = SolidColor(Color.Black),
+      strokeLineWidth = 1.5f,
+      strokeLineCap = StrokeCap.Round,
+      strokeLineJoin = StrokeJoin.Round,
+      pathFillType = PathFillType.NonZero,
+    )
+    addPath(
+      pathData = PathParser().parsePathString("M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4").toNodes(),
+      fill = null,
+      stroke = SolidColor(Color.Black),
+      strokeLineWidth = 1.5f,
+      strokeLineCap = StrokeCap.Round,
+      strokeLineJoin = StrokeJoin.Round,
+      pathFillType = PathFillType.NonZero,
+    )
+    addPath(
+      pathData = PathParser().parsePathString("m7 10 5 5 5-5").toNodes(),
+      fill = null,
+      stroke = SolidColor(Color.Black),
+      strokeLineWidth = 1.5f,
+      strokeLineCap = StrokeCap.Round,
+      strokeLineJoin = StrokeJoin.Round,
+      pathFillType = PathFillType.NonZero,
+    )
+      }.build()
+      return _download!!
+    }
+
+  val Bell: ImageVector
+    get() {
+      if (_bell != null) return _bell!!
+      _bell = ImageVector.Builder(
+        name = "Bell",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f,
+      ).apply {
+    addPath(
+      pathData = PathParser().parsePathString("M10.268 21a2 2 0 0 0 3.464 0").toNodes(),
+      fill = null,
+      stroke = SolidColor(Color.Black),
+      strokeLineWidth = 1.5f,
+      strokeLineCap = StrokeCap.Round,
+      strokeLineJoin = StrokeJoin.Round,
+      pathFillType = PathFillType.NonZero,
+    )
+    addPath(
+      pathData = PathParser().parsePathString("M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326").toNodes(),
+      fill = null,
+      stroke = SolidColor(Color.Black),
+      strokeLineWidth = 1.5f,
+      strokeLineCap = StrokeCap.Round,
+      strokeLineJoin = StrokeJoin.Round,
+      pathFillType = PathFillType.NonZero,
+    )
+      }.build()
+      return _bell!!
     }
 }

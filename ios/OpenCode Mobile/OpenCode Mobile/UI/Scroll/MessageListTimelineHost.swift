@@ -31,6 +31,9 @@ where Item.ID == String {
     /// below the overlay while content can still scroll under it.
     var topOverlayInset: CGFloat = 0
     var interItemSpacing: CGFloat = MessageListTimelineDefaults.messageSpacing
+    /// A newly inserted item this device just sent. Its arrival scrolls to the end
+    /// even when the reader is scrolled away.
+    var isLocalSend: ((Item) -> Bool)? = nil
     @ViewBuilder var itemContent: (Item) -> ItemContent
 
     func makeUIViewController(context: Context) -> MessageListTimelineViewController<Item, ItemContent> {
@@ -48,6 +51,7 @@ where Item.ID == String {
         viewController.onUserScrollDismissKeyboard = onUserScrollDismissKeyboard
         viewController.canLoadOlder = canLoadOlder
         viewController.onNearOldestVisible = onNearOldestVisible
+        viewController.isLocalSend = isLocalSend
         viewController.updateTextScale(context.environment.openCodeTextScale)
         scrollController.attach(viewController)
         viewController.loadViewIfNeeded()
@@ -69,6 +73,7 @@ where Item.ID == String {
         viewController.onUserScrollDismissKeyboard = onUserScrollDismissKeyboard
         viewController.canLoadOlder = canLoadOlder
         viewController.onNearOldestVisible = onNearOldestVisible
+        viewController.isLocalSend = isLocalSend
         viewController.itemContent = itemContent
         viewController.updateBottomOverlayInset(bottomOverlayInset, animation: bottomOverlayAnimation)
         viewController.updateTopOverlayInset(topOverlayInset)
@@ -97,6 +102,7 @@ where Item.ID == String {
     var onUserScrollDismissKeyboard: (() -> Void)?
     var canLoadOlder = false
     var onNearOldestVisible: (() -> Void)?
+    var isLocalSend: ((Item) -> Bool)?
     var itemContent: (Item) -> ItemContent
     /// One keyboard focus group across every row: the timeline is a single Tab
     /// stop and the arrow keys move between its controls.
@@ -124,6 +130,8 @@ where Item.ID == String {
     private var isRestoringOlderPrepend = false
     private var isSettlingInitialLoad = true
     private var initialLoadSettlingTask: Task<Void, Never>?
+    /// How long heights settle after open before growth may glide; tests shorten it.
+    var initialLoadSettlingDuration: Duration = .milliseconds(MessageListTimelineDefaults.initialLoadSettlingMilliseconds)
     /// Extra top inset so short threads (new session, first message) sit on the
     /// bottom edge instead of the top of the viewport.
     private var bottomAlignmentTopInset: CGFloat = 0
@@ -160,6 +168,10 @@ where Item.ID == String {
     private(set) var diffableSnapshotApplyCount = 0
     /// Test seam: current collection offset (navigation cover restore).
     var testContentOffsetY: CGFloat { collectionView.contentOffset.y }
+    /// Test seam: a follow glide is easing the offset toward the end.
+    var testIsFollowGliding: Bool { isFollowGliding }
+    /// Test seam: the open settle in flight, to await its end instead of sleeping past it.
+    var testInitialLoadSettlingTask: Task<Void, Never>? { initialLoadSettlingTask }
     /// Test seam: true bottom pin offset for simulating a UIKit jump-to-end.
     var testBottomContentOffsetY: CGFloat { bottomContentOffsetY() }
     /// Test seam: composer overlay line in view coordinates.
@@ -279,15 +291,49 @@ where Item.ID == String {
         }
         updateBottomAlignmentInset()
         guard repinIfNeeded, wasPinned || scrollController?.isPinnedToEnd == true else { return }
-        performScrollToEnd(animated: false)
-        startPendingGlideIfInsetApplied()
+        repinAndGlideForInsetChange()
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
             defer { self.pendingGlide = nil }
             guard wasPinned || self.scrollController?.isPinnedToEnd == true else { return }
-            self.pinToBottomWithoutAnimation()
-            self.startPendingGlideIfInsetApplied()
+            self.repinAndGlideForInsetChange()
         }
+    }
+
+    /// Re-pin, then start the inset glide once the new inset has reached the scroll view. Both
+    /// land in one transaction, with no implicit animation, so the offset and the glide's
+    /// starting transforms draw in the same frame.
+    private func repinAndGlideForInsetChange() {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        UIView.performWithoutAnimation {
+            repinForInsetChange()
+            startPendingGlideIfInsetApplied()
+        }
+        CATransaction.commit()
+    }
+
+    /// Re-pins an end-following list after an overlay inset change, in one step. The inset
+    /// glide (`glideRows`) animates the change, so it must not go through the follow glide too:
+    /// that animated the inset a second time and left the inset glide no shift to animate. A
+    /// follow glide in flight keeps its gap to the new end and goes on closing it.
+    private func repinForInsetChange() {
+        guard !collectionView.isDragging, !collectionView.isDecelerating else { return }
+        guard !isHoldingUserScrollPlace else {
+            restoreHeldUserPlaceIfNeeded()
+            return
+        }
+        guard !orderedIDs.isEmpty else { return }
+        let y = MessageListTimelineMotion.insetRepinOffset(
+            end: bottomContentOffsetY(),
+            followGlideGap: isFollowGliding ? followGlideGap : 0
+        )
+        guard abs(collectionView.contentOffset.y - y) > 0.5 else { return }
+        collectionView.setContentOffset(CGPoint(x: 0, y: y), animated: false)
+        if orderedIDs.count <= 8 {
+            updateBottomAlignmentInset()
+        }
+        reportGeometry()
     }
 
     /// A visible row captured before an inset change: its item, frame on screen, and a
@@ -462,6 +508,7 @@ where Item.ID == String {
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         isCoveredByNavigation = true
+        stopFollowGlide()
         if let collectionView {
             // A pending deceleration end or idle check must not read cover
             // geometry as the user reaching the end.
@@ -627,6 +674,21 @@ where Item.ID == String {
         if isOlderPrepend {
             isRestoringOlderPrepend = true
         }
+        // Rows new at the newest edge while following: they fade and rise in when displayed.
+        // Not on open or while the reader holds a place up the thread. `arrivalIDs` ignores
+        // an older page on its own, so an update that prepends a page and appends a row
+        // still fades the new row in, as on Android.
+        if !UIAccessibility.isReduceMotionEnabled,
+           hasCompletedInitialScroll, !isSettlingInitialLoad,
+           scrollController?.isPinnedToEnd == true || isFollowGliding
+        {
+            pendingArrivalIDs = MessageListTimelineMotion.arrivalIDs(
+                previous: previousOrderedIDs,
+                next: newOrderedIDs
+            )
+        } else {
+            pendingArrivalIDs = []
+        }
 
         itemsByID = Dictionary(uniqueKeysWithValues: uniqueItems.map { ($0.id, $0) })
         orderedIDs = newOrderedIDs
@@ -649,6 +711,10 @@ where Item.ID == String {
         // Difference animations are off for now — initial load and short-thread
         // bottom alignment still fight estimated heights when inserts animate.
         _ = animatingDifferences
+        let appendedLocalSend: Bool = {
+            guard let isLocalSend, !isOlderPrepend, newOrderedIDs.count > previousCount else { return false }
+            return uniqueItems.contains { !previousIDSet.contains($0.id) && isLocalSend($0) }
+        }()
         let applySnapshot = { [weak self] in
             guard let self else { return }
             self.dataSource.apply(snapshot, animatingDifferences: false) { [weak self] in
@@ -717,7 +783,10 @@ where Item.ID == String {
                     self.scrollController?.noteObservedMessageCount(self.orderedIDs.count)
                     self.isRestoringOlderPrepend = false
                 } else if self.orderedIDs.count != previousCount {
-                    self.scrollController?.updateMessageCount(self.orderedIDs.count)
+                    self.scrollController?.updateMessageCount(
+                        self.orderedIDs.count,
+                        appendedLocalSend: appendedLocalSend
+                    )
                 } else if !structureAffecting.isEmpty {
                     // Declared structure growth with stable count — not decorate-only.
                     self.scrollController?.notifyContentGrew()
@@ -901,9 +970,13 @@ where Item.ID == String {
             && remaining <= max(collectionView.bounds.height * 2.5, 900)
 
         if allowAnimation {
+            stopFollowGlide()
             // Animated scrolls must not sit inside performWithoutAnimation /
             // CATransaction.disableActions or UIKit cancels the animation.
             collectionView.setContentOffset(CGPoint(x: 0, y: bottomOffset), animated: true)
+        } else if glideToBottomIfPossible() {
+            // Following growth: the glide reaches the end over a few frames.
+            return
         } else {
             CATransaction.begin()
             CATransaction.setDisableActions(true)
@@ -936,6 +1009,8 @@ where Item.ID == String {
         else { return }
         preservedOffsetY = nil
         pendingRevealID = id
+        // A follow glide would drag the offset back to the end and cancel the reveal scroll.
+        stopFollowGlide()
         let visible = collectionView.bounds.inset(by: collectionView.adjustedContentInset)
         if visible.contains(attributes.frame) {
             // Already on screen: no scroll animation will end, so flash now.
@@ -995,12 +1070,15 @@ where Item.ID == String {
 
     func scrollViewDidChangeAdjustedContentInset(_ scrollView: UIScrollView) {
         guard repinOnAdjustedInsetChange, !isCoveredByNavigation, !isHoldingUserScrollPlace else { return }
-        pinToBottomWithoutAnimation()
-        startPendingGlideIfInsetApplied()
+        repinAndGlideForInsetChange()
     }
 
     func scrollViewDidScroll(_ scrollView: UIScrollView) {
-        reportGeometry()
+        // A follow glide reports when it starts and stops (always "at the end"); reporting
+        // each of its frames would only republish the same geometry to SwiftUI.
+        if !isFollowGliding {
+            reportGeometry()
+        }
         guard scrollView.isDragging || scrollView.isTracking else { return }
         scrollController?.beginUserScrolling()
         scrollController?.noteUserScrollOffset(scrollView.contentOffset.y)
@@ -1043,6 +1121,7 @@ where Item.ID == String {
     }
 
     func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
+        stopFollowGlide()
         onUserScrollDismissKeyboard?()
         scrollController?.beginUserScrolling()
         pendingOlderLoadFromUserScroll = true
@@ -1237,7 +1316,9 @@ where Item.ID == String {
         let viewportHeight = collectionView.bounds.height
         guard viewportHeight > 1 else { return }
         let contentHeight = collectionView.contentSize.height
-        let distanceFromBottom = max(
+        // A follow glide is on its way to the end: report it there, so the gap it is closing
+        // never reads as the reader scrolling away (which would disarm follow).
+        let distanceFromBottom = isFollowGliding ? 0 : max(
             0,
             contentHeight
                 - collectionView.contentOffset.y
@@ -1315,6 +1396,7 @@ where Item.ID == String {
             return
         }
         guard !orderedIDs.isEmpty else { return }
+        if glideToBottomIfPossible() { return }
 
         CATransaction.begin()
         CATransaction.setDisableActions(true)
@@ -1343,6 +1425,7 @@ where Item.ID == String {
         guard shouldAnchor, !collectionView.isDragging, !collectionView.isDecelerating else {
             return
         }
+        if glideToBottomIfPossible() { return }
 
         CATransaction.begin()
         CATransaction.setDisableActions(true)
@@ -1350,6 +1433,149 @@ where Item.ID == String {
             collectionView.contentOffset.y += delta
         }
         CATransaction.commit()
+    }
+
+    // MARK: - Follow glide
+
+    private var followGlideLink: CADisplayLink?
+    private var followGlideLastTimestamp: CFTimeInterval = 0
+    /// Points per second toward the end, kept when a new batch moves the target mid-glide.
+    private var followGlideVelocity: CGFloat = 0
+    /// How far the glide still is from the end, as of its last frame or retarget. An inset
+    /// change re-pins to this gap from the new end, whether or not UIKit has already clamped
+    /// the offset for the new inset.
+    private var followGlideGap: CGFloat = 0
+    private var isFollowGliding: Bool { followGlideLink != nil }
+
+    /// Following the end in a list taller than the viewport, with nobody touching it.
+    /// Short threads keep the bottom-alignment inset path; open settle keeps snapping.
+    private var canFollowGlide: Bool {
+        !UIAccessibility.isReduceMotionEnabled
+            && hasCompletedInitialScroll
+            && !isSettlingInitialLoad
+            && !isRestoringOlderPrepend
+            && pendingRevealID == nil
+            && !isHoldingUserScrollPlace
+            && !isCoveredByNavigation
+            && bottomAlignmentTopInset < 0.5
+            && !collectionView.isDragging
+            && !collectionView.isDecelerating
+    }
+
+    /// Starts (or retargets) a glide to the end. False when the caller should snap instead.
+    private func glideToBottomIfPossible() -> Bool {
+        guard canFollowGlide else {
+            stopFollowGlide()
+            return false
+        }
+        let distance = bottomContentOffsetY() - collectionView.contentOffset.y
+        let limit = collectionView.bounds.height * MessageListTimelineMotion.followGlideMaxViewports
+        guard distance > 0.5, distance <= limit else {
+            // Already there (keep any glide in flight), or too far to be worth animating.
+            if distance > limit { stopFollowGlide() }
+            return isFollowGliding && distance > 0.5
+        }
+        if followGlideLink == nil {
+            let proxy = MessageListTimelineDisplayLinkProxy(owner: self) { owner, link in
+                owner.stepFollowGlide(link)
+            }
+            let link = CADisplayLink(
+                target: proxy,
+                selector: #selector(MessageListTimelineDisplayLinkProxy.step(_:))
+            )
+            link.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
+            followGlideLastTimestamp = 0
+            followGlideVelocity = 0
+            link.add(to: .main, forMode: .common)
+            followGlideLink = link
+        }
+        followGlideGap = distance
+        reportGeometry()
+        return true
+    }
+
+    private func stepFollowGlide(_ link: CADisplayLink) {
+        guard canFollowGlide else {
+            stopFollowGlide()
+            return
+        }
+        let target = bottomContentOffsetY()
+        let y = collectionView.contentOffset.y
+        let dt = followGlideLastTimestamp == 0
+            ? link.targetTimestamp - link.timestamp
+            : link.timestamp - followGlideLastTimestamp
+        followGlideLastTimestamp = link.timestamp
+        let step = MessageListTimelineMotion.followGlideStep(
+            from: y,
+            to: target,
+            velocity: followGlideVelocity,
+            dt: dt
+        )
+        let next = step.offset
+        followGlideVelocity = step.velocity
+        followGlideGap = target - next
+        let done = next == target
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        UIView.performWithoutAnimation {
+            collectionView.contentOffset.y = next
+        }
+        CATransaction.commit()
+        if done { stopFollowGlide() }
+    }
+
+    private func stopFollowGlide() {
+        guard let link = followGlideLink else { return }
+        link.invalidate()
+        followGlideLink = nil
+        followGlideGap = 0
+        reportGeometry()
+    }
+
+    // MARK: - Row arrival
+
+    /// Rows inserted at the newest edge while following; each fades and rises in once.
+    private var pendingArrivalIDs: Set<String> = []
+
+    func collectionView(
+        _ collectionView: UICollectionView,
+        willDisplay cell: UICollectionViewCell,
+        forItemAt indexPath: IndexPath
+    ) {
+        guard let id = dataSource.itemIdentifier(for: indexPath),
+              pendingArrivalIDs.remove(id) != nil
+        else {
+            // A reused cell may still carry an unfinished arrival.
+            if cell.contentView.alpha < 1 || cell.contentView.transform != .identity {
+                cell.contentView.layer.removeAllAnimations()
+                cell.contentView.alpha = 1
+                cell.contentView.transform = .identity
+            }
+            return
+        }
+        cell.contentView.alpha = 0
+        cell.contentView.transform = CGAffineTransform(translationX: 0, y: MessageListTimelineMotion.arrivalRise)
+        // willDisplay runs inside the apply's performWithoutAnimation; animate on the next turn.
+        DispatchQueue.main.async { [weak self, weak cell] in
+            guard let self, let cell else { return }
+            // The cell may have been reused for another row before this turn: settle it
+            // without animating rather than fade in the wrong row.
+            guard let indexPath = self.collectionView.indexPath(for: cell),
+                  self.dataSource.itemIdentifier(for: indexPath) == id
+            else {
+                cell.contentView.alpha = 1
+                cell.contentView.transform = .identity
+                return
+            }
+            UIView.animate(
+                withDuration: MessageListTimelineMotion.arrivalDuration,
+                delay: 0,
+                options: [.curveEaseOut, .allowUserInteraction, .beginFromCurrentState]
+            ) {
+                cell.contentView.alpha = 1
+                cell.contentView.transform = .identity
+            }
+        }
     }
 
     private func scheduleUserScrollEnd() {
@@ -1370,9 +1596,7 @@ where Item.ID == String {
         isSettlingInitialLoad = true
         initialLoadSettlingTask?.cancel()
         initialLoadSettlingTask = Task { @MainActor in
-            try? await Task.sleep(
-                for: .milliseconds(MessageListTimelineDefaults.initialLoadSettlingMilliseconds)
-            )
+            try? await Task.sleep(for: self.initialLoadSettlingDuration)
             guard !Task.isCancelled else { return }
             self.isSettlingInitialLoad = false
         }

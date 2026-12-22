@@ -53,7 +53,7 @@ class SessionChatNoticeCopyTest {
     @Test
     fun agentChanged_titleCasesAndArrowsOnlyWhenThePreviousAgentDiffers() {
         assertEquals(
-            EnglishLine(label = "Agent changed", value = "Build → Plan"),
+            EnglishLine(label = "Agent changed", value = "\u2068Build\u2069 → \u2068Plan\u2069"),
             line(TimelineNotice.AgentChanged("plan", previous = "build")),
         )
         assertEquals(

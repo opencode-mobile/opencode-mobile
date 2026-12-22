@@ -151,6 +151,10 @@ nonisolated final class DisplayMessagePipeline: @unchecked Sendable {
                 /// True while coalescing a live streaming reply (including in-flight prepare).
                 var isStreamingSession = false
                 var sourceIsFromCache = false
+                /// The origin of the newest snapshot's rows; a cache confirm does not change it.
+                var contentIsFromCache = false
+                /// When a reasoning / tool-argument snapshot last started a settled publish.
+                var lastLiveDeltaPublishAt: Duration?
 
                 func isDueForMaxBatch() -> Bool {
                     guard let lastPublishedAt else { return true }
@@ -164,8 +168,8 @@ nonisolated final class DisplayMessagePipeline: @unchecked Sendable {
                 }
 
                 func emitDisplayMessages(_ messages: [DisplayMessage]) {
-                    let fromCache = synced { sourceIsFromCache }
-                    continuation.yield(.messages(messages, isFromCache: fromCache))
+                    let (fromCache, contentFromCache) = synced { (sourceIsFromCache, contentIsFromCache) }
+                    continuation.yield(.messages(messages, isFromCache: fromCache, contentFromCache: contentFromCache))
                 }
 
                 func invalidateInFlightWork() {
@@ -218,22 +222,34 @@ nonisolated final class DisplayMessagePipeline: @unchecked Sendable {
                     }
                 }
 
-                                func buildStructureFirstStreamingFrame(messages: [Message]) async -> [DisplayMessage] {
+                typealias HighlightTarget = (id: String, blockID: String, plain: String, structure: NativeMarkdownDocument)
+
+                func buildStructureFirstStreamingFrame(messages: [Message]) async -> ([DisplayMessage], [HighlightTarget]) {
                     var out: [DisplayMessage] = []
+                    var targets: [HighlightTarget] = []
                     out.reserveCapacity(messages.count)
                     for message in messages {
+                        let previous = synced { previousByID[message.id] }
                         guard messageHasStreamingText(message) else {
-                            let previous = synced { previousByID[message.id] }
                             if let previous,
                                previous.text == message.text,
-                               previous.renderedMarkdown != nil {
+                               !previous.isStreaming {
                                 // Preserve upgrade metadata so concurrent streams do not
                                 // clear HistoryPlainFirst / enrichment pending flags.
+                                out.append(previous.replacingMessage(message))
+                            } else if let previous,
+                                      OpenCodeRenderedMarkdownDetector.shouldRender(message.markdownSourceText) {
+                                // Finished since the last frame, and the pass that finishes it
+                                // was cancelled (the next turn started in the same update) or
+                                // has not run: format it now rather than show it plain until
+                                // the stream ends. Colors follow with the next Final. A message
+                                // first seen here stays plain so a long history does not hold
+                                // up the frame.
                                 out.append(
-                                    DisplayMessage(
-                                        message: message,
-                                        renderedMarkdown: previous.renderedMarkdown,
-                                        awaitingTextMateUpgrade: previous.awaitingTextMateUpgrade
+                                    await contentPreparer.prepareMessage(
+                                        message,
+                                        previous: previous,
+                                        mode: .historyPlainFirst
                                     )
                                 )
                             } else {
@@ -243,13 +259,16 @@ nonisolated final class DisplayMessagePipeline: @unchecked Sendable {
                         }
                         let target = StreamingTextBlockIdentity.resolveStreaming(message: message)
                         let parsed: NativeMarkdownDocument?
-                        if let target,
-                           OpenCodeRenderedMarkdownDetector.shouldRender(target.plain) {
+                        if let target {
                             parsed = await contentPreparer.prepareStructureOnlyTextBlock(
                                 blockID: target.blockID,
                                 plain: target.plain,
                                 sessionKey: sessionID
                             )
+                            // Keep the exact parse for this frame, before carrying old colors into it.
+                            if let parsed, parsed.hasCodeFence() {
+                                targets.append((message.id, target.blockID, target.plain, parsed))
+                            }
                         } else {
                             parsed = nil
                         }
@@ -275,16 +294,52 @@ nonisolated final class DisplayMessagePipeline: @unchecked Sendable {
                             DisplayMessage(
                                 message: message,
                                 renderedMarkdown: bridge,
-                                awaitingTextMateUpgrade: structure?.hasUncoloredCodeFence() == true
+                                awaitingTextMateUpgrade: structure?.hasUncoloredCodeFence() == true,
+                                textRunMarkdown: await settledTextRunMarkdown(
+                                    message: message,
+                                    streamingBlockID: target?.blockID,
+                                    previous: previous
+                                )
                             )
                         )
                     }
-                    return out
+                    return (out, targets)
+                }
+
+                /// Documents for the runs of a streaming message other than the one being
+                /// streamed. The streaming block cache is small and keyed by streaming state, so
+                /// it cannot be what keeps an earlier run formatted while a later one streams.
+                func settledTextRunMarkdown(
+                    message: Message,
+                    streamingBlockID: String?,
+                    previous: DisplayMessage?
+                ) async -> [String: TextRunMarkdown] {
+                    let runs = StreamingTextBlockIdentity.splitTextRuns(in: message)
+                    var documents: [String: TextRunMarkdown] = [:]
+                    for run in runs where run.blockID != streamingBlockID {
+                        if let reused = previous?.textRunMarkdown[run.blockID], reused.matches(run.plain) {
+                            documents[run.blockID] = reused
+                        } else if let cached = decorationCache.get(
+                            sessionKey: sessionID,
+                            blockID: run.blockID,
+                            contentRevision: ContentRevision.of(run.plain),
+                            isStreaming: true
+                        ) {
+                            documents[run.blockID] = TextRunMarkdown(plain: run.plain, document: cached, settled: false)
+                        } else if let parsed = await contentPreparer.prepareStructureOnlyTextBlock(
+                            blockID: run.blockID,
+                            plain: run.plain,
+                            sessionKey: sessionID
+                        ) {
+                            documents[run.blockID] = TextRunMarkdown(plain: run.plain, document: parsed, settled: false)
+                        }
+                    }
+                    return documents
                 }
 
                 func publishPlainStreamingFrame(generation: UInt64, messages: [Message]) async {
                     guard isCurrent(generation) else { return }
-                    let frame = await buildStructureFirstStreamingFrame(messages: messages)
+                    let (frame, targets) = await buildStructureFirstStreamingFrame(messages: messages)
                     let published = synced { () -> Bool in
                         guard generation == currentGeneration else { return false }
                         previousByID = Dictionary(
@@ -297,30 +352,18 @@ nonisolated final class DisplayMessagePipeline: @unchecked Sendable {
                         return true
                     }
                     guard published else { return }
-                    OpenCodeLog.messageContent.info(
+                    OpenCodeLog.messageContent.debug(
                         "displayPublish reason=streaming-structure-first chars=\(streamingMessageCharCount(messages)) generation=\(generation)"
                     )
                     emitDisplayMessages(frame)
-                    scheduleStreamingHighlight(generation: generation, messages: messages)
+                    scheduleStreamingHighlight(generation: generation, targets: targets)
                 }
 
-                func scheduleStreamingHighlight(generation: UInt64, messages: [Message]) {
+                func scheduleStreamingHighlight(generation: UInt64, targets: [HighlightTarget]) {
                     let epoch: UInt64 = synced {
                         highlightTask?.cancel()
                         highlightEpoch &+= 1
                         return highlightEpoch
-                    }
-                    let targets: [(id: String, blockID: String, plain: String)] = synced {
-                        messages.compactMap { message in
-                            guard messageHasStreamingText(message),
-                                  let target = StreamingTextBlockIdentity.resolveStreaming(message: message),
-                                  OpenCodeRenderedMarkdownDetector.shouldRender(target.plain),
-                                  streamingDocs[message.id]?.hasCodeFence() == true
-                            else {
-                                return nil
-                            }
-                            return (message.id, target.blockID, target.plain)
-                        }
                     }
                     guard !targets.isEmpty else { return }
                     let task = Task {
@@ -330,7 +373,7 @@ nonisolated final class DisplayMessagePipeline: @unchecked Sendable {
                             while partial && !Task.isCancelled && isCurrent(generation) && synced({ highlightEpoch == epoch }) {
                                 guard let highlighted = await contentPreparer.highlightStreamingTextBlock(
                                     blockID: target.blockID,
-                                    plain: target.plain,
+                                    structure: target.structure,
                                     sessionKey: sessionID
                                 ) else {
                                     break
@@ -401,7 +444,8 @@ nonisolated final class DisplayMessagePipeline: @unchecked Sendable {
                                 previousByID[message.id] = DisplayMessage(
                                     message: message,
                                     renderedMarkdown: sole ? document : nil,
-                                    awaitingTextMateUpgrade: partial
+                                    awaitingTextMateUpgrade: partial,
+                                    textRunMarkdown: previousByID[message.id]?.textRunMarkdown ?? [:]
                                 )
                             }
                         }
@@ -491,7 +535,7 @@ nonisolated final class DisplayMessagePipeline: @unchecked Sendable {
                             synced { lastPublishedMessages = messages }
                             // Format-first history is publishable; do not hold Ready on
                             // unprocessed plain while highlight-core enrichment catches up.
-                            OpenCodeLog.messageContent.info(
+                            OpenCodeLog.messageContent.debug(
                                 "displayPublish reason=\(reason) streaming=\(streaming) chars=\(streamingChars) sinceLastMs=\(meta.sinceLastPublishMs) generation=\(generation)"
                             )
                             emitDisplayMessages(prepared)
@@ -534,7 +578,7 @@ nonisolated final class DisplayMessagePipeline: @unchecked Sendable {
                                     lastPublishedMessages = messages
                                     lastPublishedAt = clock.now
                                 }
-                                OpenCodeLog.messageContent.info(
+                                OpenCodeLog.messageContent.debug(
                                     "displayPublish reason=\(reason)-\(label) generation=\(generation)"
                                 )
                                 emitDisplayMessages(frame)
@@ -594,7 +638,7 @@ nonisolated final class DisplayMessagePipeline: @unchecked Sendable {
                                 mode: .finalPlaceholder
                             ) else { return }
                             synced { lastPublishedMessages = messages }
-                            OpenCodeLog.messageContent.info(
+                            OpenCodeLog.messageContent.debug(
                                 "displayPublish reason=final-placeholder generation=\(generation)"
                             )
                             emitDisplayMessages(placeholder)
@@ -614,7 +658,7 @@ nonisolated final class DisplayMessagePipeline: @unchecked Sendable {
                                 mode: .final
                             ) else { return }
                             synced { lastPublishedMessages = messages }
-                            OpenCodeLog.messageContent.info(
+                            OpenCodeLog.messageContent.debug(
                                 "displayPublish reason=final generation=\(generation)"
                             )
                             emitDisplayMessages(finalized)
@@ -664,7 +708,7 @@ nonisolated final class DisplayMessagePipeline: @unchecked Sendable {
                                 lastPublishedMessages = messages
                                 lastPublishedAt = clock.now
                             }
-                            OpenCodeLog.messageContent.info(
+                            OpenCodeLog.messageContent.debug(
                                 "displayPublish reason=\(reason) count=\(count) generation=\(generation)"
                             )
                             emitDisplayMessages(snapshot)
@@ -733,6 +777,99 @@ nonisolated final class DisplayMessagePipeline: @unchecked Sendable {
                     }
                 }
 
+                func isDueForLiveDeltaBatch() -> Bool {
+                    guard let lastLiveDeltaPublishAt else { return true }
+                    return clock.now - lastLiveDeltaPublishAt >= streamingPrepareMaxBatchDuration
+                }
+
+                /// A snapshot with no streaming reply text: finalize, plain-first, or a final
+                /// prepare. One locked step, so a held snapshot and a newer one from the intake
+                /// loop cannot interleave and leave the older one published last.
+                func publishSettledSnapshot(messages: [Message], isFromCache: Bool) {
+                    let confirmsCache = synced { () -> Bool in
+                        if !isFromCache, lastPublishedMessages == messages, !isStreamingSession {
+                            // A correction back to the displayed state supersedes a queued delta.
+                            debounceTask?.cancel()
+                            debounceTask = nil
+                            pendingMessages = nil
+                            // A network frame identical to the cache-seeded one confirms the
+                            // cache. Skipping it silently left Syncing… up (e.g. a compacted
+                            // v2 tail never passes the settled tail-identity confirm).
+                            let confirmsCache = sourceIsFromCache
+                            sourceIsFromCache = false
+                            return confirmsCache
+                        }
+                        sourceIsFromCache = isFromCache
+                        contentIsFromCache = isFromCache
+                        streamingDocs = streamingDocumentsStillStreaming(streamingDocs, in: messages)
+                        currentGeneration &+= 1
+                        let generation = currentGeneration
+                        invalidateInFlightWork()
+                        pendingMessages = nil
+                        isStreamingSession = false
+                        if previousByID.values.contains(where: \.isStreaming) {
+                            scheduleFinalization(generation: generation, messages: messages)
+                        } else if hasCompletePreparedMarkdownCache(messages: messages, previousByID: previousByID) {
+                            schedulePrepare(
+                                generation: generation,
+                                messages: messages,
+                                reason: "cache-hit",
+                                mode: .final
+                            )
+                        } else if isFromCache ||
+                            shouldPlainFirstHistoryPublish(messages: messages, previousByID: previousByID)
+                        {
+                            schedulePlainFirstNewestFirst(
+                                generation: generation,
+                                messages: messages,
+                                reason: isFromCache ? "cache-seed-plain-first" : "plain-first",
+                                onCommitted: {
+                                    guard isCurrent(generation) else { return }
+                                    enrichHistoryInBackground(generation: generation, messages: messages)
+                                }
+                            )
+                        } else {
+                            schedulePrepare(
+                                generation: generation,
+                                messages: messages,
+                                reason: "final",
+                                mode: .final
+                            )
+                        }
+                        return false
+                    }
+                    if confirmsCache { continuation.yield(.cacheSyncConfirmed) }
+                }
+
+                /// Publishes the newest held reasoning / tool-argument snapshot when the window
+                /// closes. Any snapshot that is not held cancels this and publishes itself, so a
+                /// held one is never shown after a newer one.
+                func scheduleLiveDeltaPublish(generation: UInt64) {
+                    synced {
+                        // Like Android's `debounceJob?.isActive`, a cancelled task left in
+                        // the slot never blocks a new window.
+                        if let debounceTask, !debounceTask.isCancelled { return }
+                        debounceTask = Task {
+                            await clock.sleep(for: .nanoseconds(Int64(streamingPrepareDebounceNs)))
+                            synced {
+                                // A cancelled task has already been replaced or cleared, so
+                                // it must not touch the slot.
+                                guard !Task.isCancelled else { return }
+                                guard generation == currentGeneration,
+                                      let latest = pendingMessages
+                                else {
+                                    debounceTask = nil
+                                    return
+                                }
+                                pendingMessages = nil
+                                debounceTask = nil
+                                lastLiveDeltaPublishAt = clock.now
+                                publishSettledSnapshot(messages: latest, isFromCache: false)
+                            }
+                        }
+                    }
+                }
+
                 for await update in snapshotSource.observeMessages(sessionID: sessionID, directory: directory) {
                     switch update {
                     case .loadFailed(let error):
@@ -746,142 +883,67 @@ nonisolated final class DisplayMessagePipeline: @unchecked Sendable {
                         }
                         continuation.yield(.loadFailed(error))
                     case .messages(let messages, let isFromCache):
-                        if !messagesContainStreamingText(messages) {
-                            let noop = synced { () -> (skip: Bool, confirmsCache: Bool) in
-                                guard !isFromCache,
-                                      lastPublishedMessages == messages,
-                                      !isStreamingSession
-                                else { return (false, false) }
-                                // A network frame identical to the cache-seeded one confirms the
-                                // cache. Skipping it silently left Syncing… up (e.g. a compacted
-                                // v2 tail never passes the settled tail-identity confirm).
-                                let confirmsCache = sourceIsFromCache
-                                sourceIsFromCache = false
-                                return (true, confirmsCache)
-                            }
-                            if noop.skip {
-                                if noop.confirmsCache { continuation.yield(.cacheSyncConfirmed) }
-                                continue
-                            }
-                        }
-                        let plan = synced { () -> (
-                            generation: UInt64,
-                            dueForMaxBatch: Bool,
-                            latest: [Message]?,
-                            scheduleStreaming: Bool,
-                            hadStreamingPrevious: Bool,
-                            hasCompleteMarkdownCache: Bool,
-                            sourceIsFromCache: Bool,
-                            previousByID: [String: DisplayMessage]
-                        ) in
-                            sourceIsFromCache = isFromCache
-                            streamingDocs = streamingDocumentsStillStreaming(streamingDocs, in: messages)
-                            if messagesContainStreamingText(messages) {
-                                // Coalesce streaming tokens into `pendingMessages`. Do not bump
-                                // generation on every delta — prepare stays generation-gated
-                                // and rejects on text-identity mismatch within the session.
-                                if !isStreamingSession {
-                                    isStreamingSession = true
-                                    currentGeneration &+= 1
-                                    debounceTask?.cancel()
-                                    debounceTask = nil
-                                    prepareTask?.cancel()
-                                    prepareTask = nil
-                                    enrichmentTask?.cancel()
-                                    enrichmentTask = nil
-                                } else {
-                                    enrichmentTask?.cancel()
-                                    enrichmentTask = nil
-                                    // Keep the open coalesce window. Later deltas replace
-                                    // pendingMessages instead of restarting the quiet timer.
+                        guard messagesContainStreamingText(messages) else {
+                            // Reasoning and tool-argument deltas change no reply text, so they
+                            // share one settled publish per coalesce window. A frame that ends
+                            // a text stream, comes from the cache, or is the first one is
+                            // never held back.
+                            let held = synced { () -> Bool in
+                                guard messagesContainLiveNonTextDelta(messages),
+                                      !isFromCache,
+                                      !sourceIsFromCache,
+                                      !isStreamingSession,
+                                      lastPublishedMessages != nil,
+                                      !previousByID.values.contains(where: \.isStreaming)
+                                else { return false }
+                                if isDueForLiveDeltaBatch() {
+                                    lastLiveDeltaPublishAt = clock.now
+                                    return false
                                 }
+                                contentIsFromCache = false
                                 pendingMessages = messages
-                                let dueForMaxBatch = isDueForMaxBatch()
-                                let latest: [Message]?
-                                if dueForMaxBatch {
-                                    debounceTask?.cancel()
-                                    debounceTask = nil
-                                    latest = pendingMessages ?? messages
-                                    pendingMessages = nil
-                                } else {
-                                    latest = nil
-                                }
-                                return (
-                                    currentGeneration,
-                                    dueForMaxBatch,
-                                    latest,
-                                    !dueForMaxBatch,
-                                    false,
-                                    false,
-                                    isFromCache,
-                                    previousByID
-                                )
+                                return true
+                            }
+                            if held {
+                                scheduleLiveDeltaPublish(generation: synced { currentGeneration })
                             } else {
+                                publishSettledSnapshot(messages: messages, isFromCache: isFromCache)
+                            }
+                            continue
+                        }
+                        let plan = synced { () -> (generation: UInt64, latest: [Message]?) in
+                            sourceIsFromCache = isFromCache
+                            contentIsFromCache = isFromCache
+                            streamingDocs = streamingDocumentsStillStreaming(streamingDocs, in: messages)
+                            // Coalesce streaming tokens into `pendingMessages`. Do not bump
+                            // generation on every delta — prepare stays generation-gated
+                            // and rejects on text-identity mismatch within the session.
+                            if !isStreamingSession {
+                                isStreamingSession = true
                                 currentGeneration &+= 1
-                                let generation = currentGeneration
                                 debounceTask?.cancel()
                                 debounceTask = nil
                                 prepareTask?.cancel()
                                 prepareTask = nil
                                 enrichmentTask?.cancel()
                                 enrichmentTask = nil
-                                pendingMessages = nil
-                                isStreamingSession = false
-                                return (
-                                    generation,
-                                    false,
-                                    nil,
-                                    false,
-                                    previousByID.values.contains(where: \.isStreaming),
-                                    hasCompletePreparedMarkdownCache(
-                                        messages: messages,
-                                        previousByID: previousByID
-                                    ),
-                                    isFromCache,
-                                    previousByID
-                                )
+                            } else {
+                                enrichmentTask?.cancel()
+                                enrichmentTask = nil
+                                // Keep the open coalesce window. Later deltas replace
+                                // pendingMessages instead of restarting the quiet timer.
                             }
+                            pendingMessages = messages
+                            guard isDueForMaxBatch() else { return (currentGeneration, nil) }
+                            debounceTask?.cancel()
+                            debounceTask = nil
+                            pendingMessages = nil
+                            return (currentGeneration, messages)
                         }
-                        if messagesContainStreamingText(messages) {
-                            if plan.dueForMaxBatch, let latest = plan.latest {
-                                await publishPlainStreamingFrame(generation: plan.generation, messages: latest)
-                            } else if plan.scheduleStreaming {
-                                scheduleStreamingPublish(generation: plan.generation)
-                            }
-                        } else if plan.hadStreamingPrevious {
-                            scheduleFinalization(generation: plan.generation, messages: messages)
-                        } else if plan.hasCompleteMarkdownCache {
-                            schedulePrepare(
-                                generation: plan.generation,
-                                messages: messages,
-                                reason: "cache-hit",
-                                mode: .final
-                            )
-                        } else if plan.sourceIsFromCache ||
-                            shouldPlainFirstHistoryPublish(
-                                messages: messages,
-                                previousByID: plan.previousByID
-                            )
-                        {
-                            schedulePlainFirstNewestFirst(
-                                generation: plan.generation,
-                                messages: messages,
-                                reason: plan.sourceIsFromCache ? "cache-seed-plain-first" : "plain-first",
-                                onCommitted: {
-                                    guard isCurrent(plan.generation) else { return }
-                                    enrichHistoryInBackground(
-                                        generation: plan.generation,
-                                        messages: messages
-                                    )
-                                }
-                            )
+                        if let latest = plan.latest {
+                            await publishPlainStreamingFrame(generation: plan.generation, messages: latest)
                         } else {
-                            schedulePrepare(
-                                generation: plan.generation,
-                                messages: messages,
-                                reason: "final",
-                                mode: .final
-                            )
+                            scheduleStreamingPublish(generation: plan.generation)
                         }
                     case .cacheSyncConfirmed:
                         // Network agreed with the cache. Clear the flag so in-flight
@@ -977,6 +1039,23 @@ nonisolated private func messagesContainStreamingText(_ messages: [Message]) -> 
     messages.contains(where: messageHasStreamingText)
 }
 
+/// A reasoning part still streaming, or a tool still receiving its arguments: live deltas that
+/// change no reply text. Markdown preparation keeps its own text-only streaming checks.
+nonisolated func messagesContainLiveNonTextDelta(_ messages: [Message]) -> Bool {
+    messages.contains { message in
+        message.parts.contains { part in
+            switch part {
+            case .reasoning(let reasoning):
+                return reasoning.isStreaming
+            case .tool(let tool):
+                return ToolArgumentsPreview.isReceiving(tool)
+            default:
+                return false
+            }
+        }
+    }
+}
+
 /// The live streaming documents of the messages still streaming in `messages`: an entry goes
 /// once its message finalizes or leaves the list.
 nonisolated func streamingDocumentsStillStreaming(
@@ -1004,7 +1083,7 @@ nonisolated private func streamingMessageCharCount(_ messages: [Message]) -> Int
     }
 }
 
-extension NativeMarkdownDocument {
+nonisolated extension NativeMarkdownDocument {
     /// Copies stable fence colors onto a newly parsed structure so a growing stream does not flash plain.
     func carryingCodeSpans(from previous: NativeMarkdownDocument?) -> NativeMarkdownDocument {
         guard let previous else { return self }
@@ -1030,7 +1109,8 @@ extension NativeMarkdownDocument {
             renderTreeVersion: renderTreeVersion,
             sourceHash: sourceHash,
             blocks: updated,
-            diagnostics: diagnostics
+            diagnostics: diagnostics,
+            direction: direction
         )
     }
 
@@ -1062,7 +1142,7 @@ extension NativeMarkdownDocument {
     }
 }
 
-private func carryCodeSpans(
+nonisolated private func carryCodeSpans(
     oldCode: String,
     oldSpans: [NativeCodeSpan],
     newCode: String

@@ -18,6 +18,13 @@ nonisolated protocol SessionCache: AnyObject, Sendable {
     func seedWorktreeLayout(worktree: String, connectionID: String?) async -> HomeWorktreeLayout?
     /// Queued like ``rememberProjectResolution(worktree:resolution:)``.
     func rememberWorktreeLayout(worktree: String, layout: HomeWorktreeLayout)
+    /// The v2 list scope `worktree` last resolved to under the bound connection (#1263).
+    func seedListScope(worktree: String) async -> V2LocationCache.Scope?
+    /// Queued like ``rememberProjectResolution(worktree:resolution:)``.
+    func rememberListScope(worktree: String, scope: V2LocationCache.Scope)
+    /// The session `updatedAt` its transcript was last fetched against, also for an empty one.
+    func seedTranscriptFreshness(sessionID: String, worktree: String) async -> Int64?
+    func rememberTranscriptFreshness(sessionID: String, worktree: String, updatedAtEpochMs: Int64) async
     func openMessages(sessionID: String, worktree: String) -> SessionMessageCacheHandle
     func purgeWorktree(serverBaseURL: String, worktree: String) async
     /// Everything cached for one removed Connection Profile, under its id and under its URL.
@@ -37,6 +44,10 @@ extension SessionCache {
     func rememberProjectResolution(worktree: String, resolution: HomeProjectResolution) {}
     func seedWorktreeLayout(worktree: String, connectionID: String?) async -> HomeWorktreeLayout? { nil }
     func rememberWorktreeLayout(worktree: String, layout: HomeWorktreeLayout) {}
+    func seedListScope(worktree: String) async -> V2LocationCache.Scope? { nil }
+    func rememberListScope(worktree: String, scope: V2LocationCache.Scope) {}
+    func seedTranscriptFreshness(sessionID _: String, worktree _: String) async -> Int64? { nil }
+    func rememberTranscriptFreshness(sessionID _: String, worktree _: String, updatedAtEpochMs _: Int64) async {}
     func purgeConnection(profileID: String, serverBaseURL: String) async {}
     func maintainThumbnails() async {}
 }

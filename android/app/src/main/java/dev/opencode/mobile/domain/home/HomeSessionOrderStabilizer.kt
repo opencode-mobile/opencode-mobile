@@ -18,6 +18,7 @@ object HomeSessionOrderStabilizer {
         isReady: (T) -> Boolean,
         nowEpochMs: Long,
         reorderIntervalMs: Long = REORDER_INTERVAL_MS,
+        needsInput: (T) -> Boolean = { false },
     ): HomeSessionOrderResult<T> {
         if (previousSections.isEmpty()) {
             return apply(desired, nowEpochMs)
@@ -30,7 +31,9 @@ object HomeSessionOrderStabilizer {
                 val previous = previousById[itemId(item)]
                 previous == null ||
                     isAttention(previous) != isAttention(item) ||
-                    (!isReady(previous) && isReady(item))
+                    (!isReady(previous) && isReady(item)) ||
+                    // Needs input applies the reorder immediately (#1217).
+                    (!needsInput(previous) && needsInput(item))
             }
         val intervalElapsed =
             previousLastAppliedAtEpochMs == null ||

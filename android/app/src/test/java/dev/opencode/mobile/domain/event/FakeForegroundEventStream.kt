@@ -62,6 +62,11 @@ class FakeForegroundEventStream : LiveConnection {
         }
     }
 
+    /** Last frame per lease for [lastFrameAtMs]; tests set it on their clock. */
+    val lastFrames = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
+    override fun lastFrameAtMs(target: String): Long? = lastFrames[target]?.takeIf { target in _snapshot.value.liveTargets }
+
     fun emit(event: OpencodeEvent) {
         _events.tryEmit(event)
     }

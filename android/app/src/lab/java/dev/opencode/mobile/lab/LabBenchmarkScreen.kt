@@ -14,8 +14,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import dev.opencode.mobile.platform.LocalExternalOpener
 import dev.opencode.mobile.theme.openCodeColor
 import dev.opencode.mobile.ui.components.OpenCodeButton
 import dev.opencode.mobile.ui.components.OpenCodeButtonContrast
@@ -44,7 +44,7 @@ internal fun LabBenchmarkScreen(
     onRun: () -> Unit,
     onStop: () -> Unit,
 ) {
-    val context = LocalContext.current
+    val externalOpener = LocalExternalOpener.current
     Column(Modifier.fillMaxSize()) {
         OpenCodeTopBar(
             title = "Benchmark",
@@ -164,12 +164,12 @@ internal fun LabBenchmarkScreen(
                                 OpenCodeButton(
                                     variant = OpenCodeButtonVariant.CompactText("Share Markdown"),
                                     contrast = OpenCodeButtonContrast.Low,
-                                    onClick = { shareLabReport(context, "Highlighting Lab report", report.markdown) },
+                                    onClick = { shareLabReport(externalOpener, "Highlighting Lab report", report.markdown) },
                                 )
                                 OpenCodeButton(
                                     variant = OpenCodeButtonVariant.CompactText("Share JSON"),
                                     contrast = OpenCodeButtonContrast.Low,
-                                    onClick = { shareLabReport(context, "Highlighting Lab report (JSON)", report.json) },
+                                    onClick = { shareLabReport(externalOpener, "Highlighting Lab report (JSON)", report.json) },
                                 )
                             }
                         }

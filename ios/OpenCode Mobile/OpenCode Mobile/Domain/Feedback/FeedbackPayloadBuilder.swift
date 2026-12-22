@@ -4,10 +4,14 @@ import Foundation
 /// `shared/feedback/report.example.json` is the contract. `createdAt` is never
 /// part of the payload: the commit sets it with a `REQUEST_TIME` transform.
 nonisolated enum FeedbackPayloadBuilder {
+    /// Every report from this version is filed as a public GitHub issue; the privacy note says so (#1151).
+    static let visibility = "public"
+
     /// The report as plain JSON values (strings, ints, maps, lists).
     static func report(_ submission: FeedbackSubmission, uid: String) -> [String: Any] {
         [
             "uid": uid,
+            "visibility": visibility,
             "kind": submission.kind.rawValue,
             "message": submission.message,
             "app": app(submission.metadata),

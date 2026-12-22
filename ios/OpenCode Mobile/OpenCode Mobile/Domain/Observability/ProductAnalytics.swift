@@ -38,6 +38,8 @@ enum ProductAnalytics {
     enum Event {
         static let screenView = "product_screen_view"
         static let userAction = "product_user_action"
+        /// A link or Settings page the system didn't open (#1229).
+        static let externalOpenFailed = ExternalOpenFailure.eventName
     }
 
     enum Presentation {
@@ -103,8 +105,6 @@ enum ProductAnalytics {
         static let sessionPendingPrompts = "session_pending_prompts"
         static let sessionToolDetail = "session_tool_detail"
         static let sessionToolGroup = "session_tool_group"
-        static let sessionSkills = "session_skills"
-        static let sessionChipTimelineIntro = "session_chip_timeline_intro"
         static let sessionTimelineStylePicker = "session_timeline_style_picker"
         static let sessionTodos = "session_todos"
         static let sessionSubagents = "session_subagents"
@@ -116,6 +116,13 @@ enum ProductAnalytics {
         static let filesViewer = "files_viewer"
         static let settings = "settings"
         static let settingsAppearance = "settings_appearance"
+        static let settingsLanguage = "settings_language"
+        static let settingsSpeechModels = "settings_speech_models"
+        static let settingsPrivacySecurity = "settings_privacy_security"
+        static let settingsStorage = "settings_storage"
+        static let settingsAbout = "settings_about"
+        static let homeViewOptions = "home_view_options"
+        static let sessionViewOptions = "session_view_options"
         static let settingsThemePicker = "settings_theme_picker"
         static let settingsSyntaxPicker = "settings_syntax_picker"
         static let settingsRecentWindowPicker = "settings_recent_window_picker"
@@ -135,6 +142,7 @@ enum ProductAnalytics {
         static let homeOpenSettings = "home_open_settings"
         static let homeOpenMenu = "home_open_menu"
         static let homeOpenWorktrees = "home_open_worktrees"
+        static let homeOpenViewOptions = "home_open_view_options"
         static let homeOpenTerminal = "home_open_terminal"
         static let homePullToRefresh = "home_pull_to_refresh"
         static let homeOpenSession = "home_open_session"
@@ -205,13 +213,13 @@ enum ProductAnalytics {
         static let chatOpenMessageActions = "chat_open_message_actions"
         static let chatOpenToolDetail = "chat_open_tool_detail"
         static let chatOpenToolGroup = "chat_open_tool_group"
-        static let chatOpenSkills = "chat_open_skills"
         static let chatDismissSnackbar = "chat_dismiss_snackbar"
         static let chatOverflowRename = "chat_overflow_rename"
+        static let chatOpenViewOptions = "chat_open_view_options"
         static let chatOverflowReviewChanges = "chat_overflow_review_changes"
+        static let chatOverflowNewSession = "chat_overflow_new_session"
         static let chatOverflowFork = "chat_overflow_fork"
         static let chatOverflowMoveToWorktree = "chat_overflow_move_to_worktree"
-        static let chatOverflowBrowseFiles = "chat_overflow_browse_files"
         static let chatOverflowSessionContext = "chat_overflow_session_context"
         static let chatOverflowCopySessionId = "chat_overflow_copy_session_id"
         static let chatOverflowArchive = "chat_overflow_archive"
@@ -308,10 +316,6 @@ enum ProductAnalytics {
         static let pendingPromptsDelete = "pending_prompts_delete"
         static let pendingPromptsClear = "pending_prompts_clear"
         static let toolDetailDismiss = "tool_detail_dismiss"
-        static let skillsDismiss = "skills_dismiss"
-        static let chipTimelineIntroEnable = "chip_timeline_intro_enable"
-        static let chipTimelineIntroLater = "chip_timeline_intro_later"
-        static let chipTimelineIntroNever = "chip_timeline_intro_never"
         static let timelineStylePickerUse = "timeline_style_picker_use"
         static let timelineStylePickerDismiss = "timeline_style_picker_dismiss"
         static let sessionToolGroupBack = "session_tool_group_back"
@@ -348,6 +352,9 @@ enum ProductAnalytics {
         static let filesCloseTab = "files_close_tab"
         static let filesViewerBack = "files_viewer_back"
         static let filesViewerCopyPath = "files_viewer_copy_path"
+        static let filesViewerCopyContents = "files_viewer_copy_contents"
+        static let filesViewerShareFile = "files_viewer_share_file"
+        static let filesViewerSaveFile = "files_viewer_save_file"
         static let filesViewerToggleWrap = "files_viewer_toggle_wrap"
         static let filesViewerToggleMarkdownSource = "files_viewer_toggle_markdown_source"
         static let filesViewerRetry = "files_viewer_retry"
@@ -355,6 +362,15 @@ enum ProductAnalytics {
         static let settingsBack = "settings_back"
         static let settingsOpenConnection = "settings_open_connection"
         static let settingsOpenAppearance = "settings_open_appearance"
+        static let settingsOpenLanguage = "settings_open_language"
+        static let settingsOpenSpeechModels = "settings_open_speech_models"
+        static let settingsOpenPrivacySecurity = "settings_open_privacy_security"
+        static let settingsOpenStorage = "settings_open_storage"
+        static let settingsOpenAbout = "settings_open_about"
+        static let settingsOpenHomeOptions = "settings_open_home_options"
+        static let settingsOpenSessionChatOptions = "settings_open_session_chat_options"
+        static let languageToggleDevice = "language_toggle_device"
+        static let languageSelect = "language_select"
         static let settingsOpenThemePicker = "settings_open_theme_picker"
         static let settingsOpenSyntaxPicker = "settings_open_syntax_picker"
         static let settingsAppearanceMode = "settings_appearance_mode"
@@ -367,7 +383,7 @@ enum ProductAnalytics {
         static let settingsSessionRows = "settings_session_rows"
         static let settingsOpenRecentWindowPicker = "settings_open_recent_window_picker"
         static let settingsToggleCollapseConsecutiveToolCalls = "settings_toggle_collapse_consecutive_tool_calls"
-        static let settingsToggleChipTimeline = "settings_toggle_chip_timeline"
+        static let settingsToggleLinkCards = "settings_toggle_link_cards"
         static let settingsTimelineStyle = "settings_timeline_style"
         static let settingsClearSessionCache = "settings_clear_session_cache"
         static let settingsOpenPrivacyPolicy = "settings_open_privacy_policy"
@@ -397,6 +413,7 @@ enum ProductAnalytics {
         static let trigger = "trigger"
         static let outcome = "outcome"
         static let mode = "mode"
+        static let language = "language"
         static let changeSource = "change_source"
         static let clientSlash = "client_slash"
         static let permissionDecision = "permission_decision"
@@ -409,6 +426,8 @@ enum ProductAnalytics {
         static let hasAttachments = "has_attachments"
         static let isEdit = "is_edit"
         static let errorClass = "error_class"
+        static let kind = "kind"
+        static let reason = "reason"
     }
 
     static func logScreenView(
@@ -434,5 +453,14 @@ enum ProductAnalytics {
         merged[Param.screenId] = screenId
         merged[Param.actionId] = actionId
         sink(Event.userAction, merged)
+    }
+
+    /// A failed open: what kind of target and why. Never the link.
+    static func logExternalOpenFailed(_ failure: ExternalOpenFailure) {
+        guard !isSuppressed else { return }
+        sink(Event.externalOpenFailed, [
+            Param.kind: failure.kind.rawValue,
+            Param.reason: failure.reason.rawValue,
+        ])
     }
 }

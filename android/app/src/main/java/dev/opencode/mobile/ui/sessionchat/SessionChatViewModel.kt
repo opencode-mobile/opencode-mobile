@@ -1,15 +1,15 @@
 package dev.opencode.mobile.ui.sessionchat
 
-import dev.opencode.mobile.R
 import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.opencode.mobile.ProductAnalytics
+import dev.opencode.mobile.R
 import dev.opencode.mobile.domain.agent.AgentRepository
 import dev.opencode.mobile.domain.command.ClientSlashAction
-import dev.opencode.mobile.domain.command.ComposerShellCommand
 import dev.opencode.mobile.domain.command.CommandRepository
+import dev.opencode.mobile.domain.command.ComposerShellCommand
 import dev.opencode.mobile.domain.composer.ComposerDraftStore
 import dev.opencode.mobile.domain.connection.ConnectionProfileStore
 import dev.opencode.mobile.domain.connection.ConnectionSessionCoordinator
@@ -22,13 +22,13 @@ import dev.opencode.mobile.domain.event.isWorktreeUpdated
 import dev.opencode.mobile.domain.event.namedProjectId
 import dev.opencode.mobile.domain.event.sessionMoved
 import dev.opencode.mobile.domain.event.sessionRevertUpdate
+import dev.opencode.mobile.domain.filesystem.FilesystemRepository
+import dev.opencode.mobile.domain.filesystem.UnavailableFilesystemRepository
 import dev.opencode.mobile.domain.goal.EmptySessionGoalRepository
 import dev.opencode.mobile.domain.goal.SessionGoalAction
 import dev.opencode.mobile.domain.goal.SessionGoalDraft
 import dev.opencode.mobile.domain.goal.SessionGoalLimits
 import dev.opencode.mobile.domain.goal.SessionGoalRepository
-import dev.opencode.mobile.domain.filesystem.FilesystemRepository
-import dev.opencode.mobile.domain.filesystem.UnavailableFilesystemRepository
 import dev.opencode.mobile.domain.home.HomeProjectAdded
 import dev.opencode.mobile.domain.home.HomeProjectGrouping
 import dev.opencode.mobile.domain.home.HomeProjectsSnapshot
@@ -47,6 +47,7 @@ import dev.opencode.mobile.domain.mcp.McpServer
 import dev.opencode.mobile.domain.message.Attachment
 import dev.opencode.mobile.domain.message.AttachmentDataUrl
 import dev.opencode.mobile.domain.message.AttachmentIngestionResult
+import dev.opencode.mobile.domain.message.AttachmentRejection
 import dev.opencode.mobile.domain.message.AttachmentUploadService
 import dev.opencode.mobile.domain.message.FollowUpDelivery
 import dev.opencode.mobile.domain.message.Message
@@ -55,19 +56,17 @@ import dev.opencode.mobile.domain.message.MessageRole
 import dev.opencode.mobile.domain.message.ServerFilePreviews
 import dev.opencode.mobile.domain.message.UnavailableAttachmentUploadService
 import dev.opencode.mobile.domain.message.UnavailableServerFilePreviews
-import dev.opencode.mobile.domain.text.UiText
-import dev.opencode.mobile.network.ConnectionChangedException
-import dev.opencode.mobile.ui.changes.TurnDiffUnavailable
+import dev.opencode.mobile.domain.model.InMemoryModelPreferencesStore
 import dev.opencode.mobile.domain.model.ModelCatalogStore
+import dev.opencode.mobile.domain.model.ModelPreferencesStore
 import dev.opencode.mobile.domain.model.ModelSelectionOption
 import dev.opencode.mobile.domain.model.NewSessionModelSelectionResolver
+import dev.opencode.mobile.domain.model.ProviderVisibilityAction
 import dev.opencode.mobile.domain.model.SessionModelSelectionStore
 import dev.opencode.mobile.domain.preferences.SessionChatDisplayPreferences
 import dev.opencode.mobile.domain.preferences.SessionChatTimelineStyle
 import dev.opencode.mobile.domain.project.ProjectRepository
 import dev.opencode.mobile.domain.project.UnavailableProjectRepository
-import dev.opencode.mobile.ui.main.AddProjectFlow
-import dev.opencode.mobile.ui.main.AddProjectResult
 import dev.opencode.mobile.domain.session.NewSessionDraft
 import dev.opencode.mobile.domain.session.NewSessionDraftStore
 import dev.opencode.mobile.domain.session.NewSessionPlace
@@ -85,28 +84,35 @@ import dev.opencode.mobile.domain.shell.EmptyAgentShellRepository
 import dev.opencode.mobile.domain.sync.NoOpSyncCoordinator
 import dev.opencode.mobile.domain.sync.ProjectionKey
 import dev.opencode.mobile.domain.sync.SyncCoordinator
+import dev.opencode.mobile.domain.text.UiText
 import dev.opencode.mobile.domain.worktree.UnavailableWorktreeRepository
 import dev.opencode.mobile.domain.worktree.WorktreeInventoryCache
 import dev.opencode.mobile.domain.worktree.WorktreeRepository
 import dev.opencode.mobile.network.ActiveConnectionManager
+import dev.opencode.mobile.network.ConnectionChangedException
+import dev.opencode.mobile.ui.changes.TurnDiffUnavailable
+import dev.opencode.mobile.ui.main.AddProjectFlow
+import dev.opencode.mobile.ui.main.AddProjectResult
+import dev.opencode.mobile.ui.sessionchat.dictation.ComposerDictationControls
+import dev.opencode.mobile.ui.sessionchat.dictation.ComposerDictationRegion
+import dev.opencode.mobile.ui.sessionchat.dictation.spliceDictationText
 import dev.opencode.mobile.ui.sessionchat.region.NewSessionProfileChanged
 import dev.opencode.mobile.ui.sessionchat.region.PinnedFirstSend
 import dev.opencode.mobile.ui.sessionchat.region.SessionChatCommands
 import dev.opencode.mobile.ui.sessionchat.region.SessionChatComposer
-import dev.opencode.mobile.ui.sessionchat.region.SessionChatDictation
 import dev.opencode.mobile.ui.sessionchat.region.SessionChatGoal
-import dev.opencode.mobile.ui.sessionchat.region.SessionChatSideQuestionNotice
-import dev.opencode.mobile.ui.sessionchat.region.SessionChatShells
-import dev.opencode.mobile.ui.sessionchat.region.SessionChatSideQuestions
 import dev.opencode.mobile.ui.sessionchat.region.SessionChatInbox
 import dev.opencode.mobile.ui.sessionchat.region.SessionChatNewSessionDraft
+import dev.opencode.mobile.ui.sessionchat.region.SessionChatPendingPromptAction
 import dev.opencode.mobile.ui.sessionchat.region.SessionChatProjectHeader
 import dev.opencode.mobile.ui.sessionchat.region.SessionChatRepoStrip
 import dev.opencode.mobile.ui.sessionchat.region.SessionChatReviewChanges
+import dev.opencode.mobile.ui.sessionchat.region.SessionChatShells
+import dev.opencode.mobile.ui.sessionchat.region.SessionChatSideQuestionNotice
+import dev.opencode.mobile.ui.sessionchat.region.SessionChatSideQuestions
 import dev.opencode.mobile.ui.sessionchat.region.SessionChatTimeline
-import dev.opencode.mobile.ui.sessionchat.region.SessionChatTimelinePresentationHost
 import dev.opencode.mobile.ui.sessionchat.region.SessionChatTimelineOffers
-import dev.opencode.mobile.ui.sessionchat.region.SessionChatPendingPromptAction
+import dev.opencode.mobile.ui.sessionchat.region.SessionChatTimelinePresentationHost
 import dev.opencode.mobile.ui.sessionchat.region.SessionChatTurnStatus
 import dev.opencode.mobile.ui.sessionchat.region.SessionChatWorktreeMove
 import dev.opencode.mobile.ui.sessionchat.region.SessionChatWorktreeMoveUiState
@@ -167,6 +173,7 @@ class SessionChatViewModel
         homeWorktreesFeed: HomeWorktreesFeed = HomeWorktreesFeed(),
         sessionGoalRepository: SessionGoalRepository = EmptySessionGoalRepository,
         filesystemRepository: FilesystemRepository = UnavailableFilesystemRepository,
+        modelPreferencesStore: ModelPreferencesStore = InMemoryModelPreferencesStore(),
     ) : ViewModel() {
         internal var ioDispatcher: CoroutineDispatcher = Dispatchers.IO
             set(value) {
@@ -231,6 +238,7 @@ class SessionChatViewModel
                 foregroundEventStream = foregroundEventStream,
                 projectFilesRepository = projectFilesRepository,
                 attachmentUploads = attachmentUploads,
+                modelPreferencesStore = modelPreferencesStore,
             )
         private val sessionInfo =
             SessionInfo(
@@ -287,7 +295,7 @@ class SessionChatViewModel
             ).also { region ->
                 region.canPresentAnswer = {
                     val state = _uiState.value
-                    !screenSheetOpen && !state.blocksChipTimelineIntro() && state.presentedActivityCard == null
+                    !screenSheetOpen && !state.blocksOneTimeSheet() && state.presentedActivityCard == null
                 }
             }
 
@@ -310,22 +318,22 @@ class SessionChatViewModel
             )
 
         /** Composer dictation card; Insert splices through [updateComposerText]. */
-        private val dictation =
-            SessionChatDictation(
-                scope = viewModelScope,
+        private val dictationRegion =
+            ComposerDictationRegion(
                 nowMs = { nowMs() },
+                logArea = DiagnosticLogArea.Chat,
                 onChange = { publishUiState() },
-                onCommit = { transcript -> spliceDictationTranscript(transcript) },
+                onCommit = { text -> spliceDictationTranscript(text) },
             )
 
-        /** The one-time Chip timeline intro (OPE-270) and Timeline Style picker (#805). */
+        /** The dictation card's actions and the recognizer's reports. */
+        val dictation: ComposerDictationControls get() = dictationRegion
+
+        /** The one-time Timeline Style picker (#805). */
         private val timelineOffers =
             SessionChatTimelineOffers(
                 scope = viewModelScope,
-                nowMs = { nowMs() },
-                loadedMessages = { timeline.loadedMessages() },
-                isBlocked = { _uiState.value.blocksChipTimelineIntro() },
-                isSessionBusy = { isSessionBusy() },
+                isBlocked = { _uiState.value.blocksOneTimeSheet() },
                 onChange = { publishUiState() },
             )
 
@@ -413,6 +421,9 @@ class SessionChatViewModel
 
         /** A sheet or dialog the screen owns is up; see [setScreenSheetOpen]. */
         private var screenSheetOpen = false
+
+        /** The thought the thought sheet follows; null while the sheet is closed. */
+        private var presentedThoughtPartId: String? = null
         private var boundSessionTitle: String? = null
         private var boundWorktree: String? = null
 
@@ -426,14 +437,8 @@ class SessionChatViewModel
         private var lastSnackbarKey: String? = null
         private var suppressedSnackbarKey: String? = null
         private var snackbarSequence: Long = 0L
-        private var turnDiffNotice: String? = null
-        private var branchCopiedNotice: String? = null
-
-        internal var dictationFinishDelayMs: Long
-            get() = dictation.finishDelayMs
-            set(value) {
-                dictation.finishDelayMs = value
-            }
+        private var turnDiffNotice: UiText? = null
+        private var branchCopiedNotice: UiText? = null
 
         // Title / custom-answer fields change per keystroke; report the first edit per
         // dialog appearance so analytics measures engagement instead of typing volume.
@@ -497,7 +502,6 @@ class SessionChatViewModel
                     )
                     if (infoState.hasResolvedSessionStatus) {
                         repoStrip.updateTurnActive(isTurnActive)
-                        timelineOffers.updateTurnActive(isTurnActive)
                     }
                     commands.updateVisibility(
                         messages = timelineState.messages,
@@ -555,13 +559,6 @@ class SessionChatViewModel
                     }
             }
             viewModelScope.launch {
-                snapshotFlow { SessionChatDisplayPreferences.chipTimeline }
-                    .distinctUntilChanged()
-                    .collect { enabled ->
-                        timeline.updateChipTimeline(enabled)
-                    }
-            }
-            viewModelScope.launch {
                 snapshotFlow {
                     SessionChatDisplayPreferences.stepRailTimeline to SessionChatDisplayPreferences.activityCardTimeline
                 }.distinctUntilChanged()
@@ -614,8 +611,7 @@ class SessionChatViewModel
             _uiState.value =
                 SessionChatUiState.initial(sessionId = sessionId, sessionTitle = sessionTitle).copy(
                     projectLabel = projectIdentity.label,
-                    projectLetter = projectIdentity.letter,
-                    projectLetterAccent = projectIdentity.accent,
+                    projectBadge = projectIdentity.badge,
                     worktreeCheckout = projectIdentity.isWorktreeCheckout,
                 )
             projectHeader.refine(worktree)
@@ -874,17 +870,6 @@ class SessionChatViewModel
             loadMessages()
         }
 
-        /**
-         * Shows the [chipCount] chips a chip-timeline paragraph had when its
-         * `+N more` was tapped; chips that arrive later still collapse.
-         */
-        fun expandStepParagraph(
-            expansionId: String,
-            chipCount: Int,
-        ) {
-            timeline.expandStepParagraph(expansionId, chipCount)
-        }
-
         fun refreshMessages() {
             timeline.refreshMessages()
             composer.loadServerCommands(force = true)
@@ -1015,63 +1000,18 @@ class SessionChatViewModel
             sideQuestions.updateDraft("")
         }
 
-        fun beginDictation(
-            languageLabel: String,
-            onDevice: Boolean,
-        ) {
-            dictation.begin(languageLabel, onDevice)
-        }
-
-        fun beginDictationUnavailable(
-            phase: ComposerDictationPhase,
-            message: String? = null,
-            languageLabel: String = "",
-        ) {
-            dictation.beginUnavailable(phase, message, languageLabel)
-        }
-
-        /** Applies a model download update only while the card still shows the model. */
-        fun dictationModelDownload(
-            phase: ComposerDictationPhase,
-            progress: Float? = null,
-        ) {
-            dictation.modelDownload(phase, progress)
-        }
-
-        fun dictationPartial(
-            committed: String,
-            volatile: String,
-        ) {
-            dictation.partial(committed, volatile)
-        }
-
-        fun dictationLevel(level: Float) {
-            dictation.level(level)
-        }
-
-        /** Listening ended but the transcript stays on the card so Insert still works. */
-        fun dictationStopped() {
-            dictation.stopped()
-        }
-
-        fun dictationInsert() {
-            dictation.insert()
-        }
-
-        fun dictationCancel() {
-            dictation.cancel()
-        }
-
-        fun cancelDictationForModeChange() {
-            dictation.cancelIfActive()
-        }
-
+        /** Background: an active take stops, the review stays. */
         fun cancelDictationForBackground() {
-            dictation.cancelIfActive()
+            dictationRegion.cancelForBackground()
+        }
+
+        /** A permission, question or child lockout takes the composer: the dictation is dropped. */
+        fun cancelDictationForModeChange() {
+            dictationRegion.discardAll(reason = "lockout")
         }
 
         fun cancelDictationForDismiss() {
-            dictation.cancelIfActive()
+            dictationRegion.discardAll(reason = "dismiss")
         }
 
         fun selectSlashSuggestion(commandName: String) {
@@ -1128,8 +1068,8 @@ class SessionChatViewModel
             composer.removeAttachment(id)
         }
 
-        fun reportAttachmentError(message: String) {
-            composer.reportAttachmentError(message)
+        fun reportAttachmentError(rejection: AttachmentRejection) {
+            composer.reportAttachmentError(rejection)
         }
 
         fun retryModelCatalog() {
@@ -1160,6 +1100,36 @@ class SessionChatViewModel
                 screenId = ProductAnalytics.Screen.SESSION_VARIANT_PICKER,
             )
             composer.selectVariant(variant)
+        }
+
+        /** Done in Model options: reasoning effort and speed together (#1278). */
+        fun applyModelOptions(
+            variant: String,
+            fast: Boolean,
+        ) {
+            logAction(
+                actionId = ProductAnalytics.Action.VARIANT_PICKER_SELECT,
+                screenId = ProductAnalytics.Screen.SESSION_VARIANT_PICKER,
+            )
+            composer.applyModelOptions(variant, fast)
+        }
+
+        fun toggleFavoriteModel(option: ModelSelectionOption) {
+            composer.toggleFavorite(option)
+        }
+
+        fun setModelVisible(
+            option: ModelSelectionOption,
+            visible: Boolean,
+        ) {
+            composer.setModelVisible(option, visible)
+        }
+
+        fun setProviderVisibility(
+            providerId: String,
+            action: ProviderVisibilityAction,
+        ) {
+            composer.setProviderVisibility(providerId, action)
         }
 
         fun restoreComposerText(text: String) {
@@ -1247,7 +1217,7 @@ class SessionChatViewModel
             val beforeFraction = _uiState.value.contextUsageFraction
             commands.runCompact(
                 providerId = model.option.providerId,
-                modelId = model.option.modelId,
+                modelId = model.wireModelId,
                 beforeContextFraction = beforeFraction,
                 awaitAfterContextFraction = {
                     sessionInfo.contextUsageFraction(
@@ -1257,6 +1227,16 @@ class SessionChatViewModel
                     )
                 },
             )
+        }
+
+        /** Overflow menu "Start a new session": the same new session as the `/new` command. */
+        fun startNewSessionFromMenu() {
+            if (!hasCreatedSession()) return
+            logAction(
+                actionId = ProductAnalytics.Action.CHAT_OVERFLOW_NEW_SESSION,
+                screenId = ProductAnalytics.Screen.SESSION_OVERFLOW,
+            )
+            commands.runNew(prepareNewSessionDraft())
         }
 
         /** Overflow menu "Fork session": forks the whole session (no message id). */
@@ -1344,7 +1324,7 @@ class SessionChatViewModel
                 actionId = ProductAnalytics.Action.CHAT_OVERFLOW_MOVE_TO_WORKTREE,
                 screenId = ProductAnalytics.Screen.SESSION_OVERFLOW,
             )
-            worktreeMove.openSheet()
+            worktreeMove.openSheet(boundWorktree)
         }
 
         fun dismissMoveToWorktree() {
@@ -1384,22 +1364,6 @@ class SessionChatViewModel
             commands.consumePendingFilesOpen()
         }
 
-        fun enableChipTimelineFromIntro() {
-            if (timelineOffers.enableChipTimeline()) logChipTimelineIntro(ProductAnalytics.Action.CHIP_TIMELINE_INTRO_ENABLE)
-            publishUiState()
-        }
-
-        /** Later button, swipe, scrim, or back. */
-        fun postponeChipTimelineIntro() {
-            if (timelineOffers.postponeChipTimelineIntro(nowMs())) logChipTimelineIntro(ProductAnalytics.Action.CHIP_TIMELINE_INTRO_LATER)
-            publishUiState()
-        }
-
-        fun dismissChipTimelineIntro() {
-            if (timelineOffers.dismissChipTimelineIntro()) logChipTimelineIntro(ProductAnalytics.Action.CHIP_TIMELINE_INTRO_NEVER)
-            publishUiState()
-        }
-
         /** Use button of the Timeline Style picker. */
         fun chooseTimelineStyleFromPicker(style: SessionChatTimelineStyle) {
             if (!timelineOffers.chooseTimelineStyle(style)) return
@@ -1421,13 +1385,9 @@ class SessionChatViewModel
             publishUiState()
         }
 
-        private fun logChipTimelineIntro(actionId: String) {
-            logAction(actionId, screenId = ProductAnalytics.Screen.SESSION_CHIP_TIMELINE_INTRO)
-        }
-
         /** The last turn moved folders, so its combined diff cannot be shown. Stay on this screen. */
         fun presentTurnDiffUnavailable() {
-            turnDiffNotice = TurnDiffUnavailable.MESSAGE
+            turnDiffNotice = UiText.resource(R.string.changes_error_turn_moved_folders)
             lastSnackbarKey = null
             suppressedSnackbarKey = null
             publishUiState()
@@ -1508,6 +1468,12 @@ class SessionChatViewModel
             )
             if (!isConnectionLive()) return
             sessionInfo.confirmRenameSession()
+        }
+
+        /** Session Chat › View options' Send while working: the preference and the open composer (#1250). */
+        fun setFollowUpDelivery(mode: FollowUpDelivery) {
+            SessionChatDisplayPreferences.updateFollowUpDelivery(mode)
+            composer.applyFollowUpDelivery(mode)
         }
 
         fun toggleFollowUp() {
@@ -1618,13 +1584,13 @@ class SessionChatViewModel
                     )
                     publishUiState()
                 },
-                onSendFailed = { optimisticId, error ->
+                onSendFailed = { optimisticId, error, appCaused ->
                     newSessionDraft.endCreating()
                     armedSendAcceptance = null
                     pendingSend = null
                     // Server and transport errors stay the timeline error; app text goes to the snackbar.
-                    timeline.failOptimisticSend(optimisticId, (error as? UiText.Verbatim)?.value)
-                    if (error !is UiText.Verbatim) commands.reportActionError(error)
+                    timeline.failOptimisticSend(optimisticId, error.takeUnless { appCaused })
+                    if (appCaused) commands.reportActionError(error)
                     publishUiState()
                 },
                 serverAlreadyAccepted = ::serverAlreadyAccepted,
@@ -1887,6 +1853,22 @@ class SessionChatViewModel
         fun showPermissionDock() {
             logAction(ProductAnalytics.Action.PERMISSION_SHOW)
             inbox.showPermissionDock()
+        }
+
+        /**
+         * Opens the sheet on the thought streaming now. It keeps following that thought, also
+         * after it ends, until [closeThought].
+         */
+        fun openLiveThought() {
+            val partId = _uiState.value.liveThoughtPartId ?: return
+            presentedThoughtPartId = partId
+            publishUiState()
+        }
+
+        fun closeThought() {
+            if (presentedThoughtPartId == null) return
+            presentedThoughtPartId = null
+            publishUiState()
         }
 
         /**
@@ -2177,19 +2159,21 @@ class SessionChatViewModel
                     when {
                         draftSendError != null -> draftSendError
                         infoState.unarchiveFailed -> UiText.resource(R.string.archived_sessions_unarchive_failed)
-                        infoState.lifecycleErrorMessage != null -> UiText.verbatim(infoState.lifecycleErrorMessage)
-                        worktreeMove.state.value.errorMessage != null -> TimelineText.verbatim(worktreeMove.state.value.errorMessage)
-                        composerState.errorMessage != null -> UiText.verbatim(composerState.errorMessage)
-                        composerState.abortErrorMessage != null -> UiText.verbatim(composerState.abortErrorMessage)
+                        infoState.lifecycleErrorMessage != null -> infoState.lifecycleErrorMessage
+                        worktreeMove.state.value.errorMessage != null -> worktreeMove.state.value.errorMessage
+                        composerState.errorMessage != null -> composerState.errorMessage
+                        composerState.abortErrorMessage != null -> composerState.abortErrorMessage
                         commandsState.actionErrorMessage != null -> commandsState.actionErrorMessage
                         goal.state.value.notice != null -> goal.state.value.notice
-                        turnDiffNotice != null -> TimelineText.verbatim(turnDiffNotice)
-                        infoState.errorMessage != null -> UiText.verbatim(infoState.errorMessage)
+                        turnDiffNotice != null -> turnDiffNotice
+                        infoState.errorMessage != null ->
+                            infoState.errorMessage.takeIf { it.isNotBlank() }?.let(UiText::verbatim)
+                                ?: UiText.resource(R.string.timeline_failure_session_work_failed)
                         inboxSnapshot.permissionRequests.isEmpty() &&
-                            inboxSnapshot.permissionTopologyError != null -> TimelineText.verbatim(inboxSnapshot.permissionTopologyError)
+                            inboxSnapshot.permissionTopologyError != null -> inboxSnapshot.permissionTopologyError
                         inboxSnapshot.questionRequests.isEmpty() &&
-                            inboxSnapshot.questionTopologyError != null -> TimelineText.verbatim(inboxSnapshot.questionTopologyError)
-                        timelineState.errorMessage != null -> UiText.verbatim(timelineState.errorMessage)
+                            inboxSnapshot.questionTopologyError != null -> inboxSnapshot.questionTopologyError
+                        timelineState.errorMessage != null -> timelineState.errorMessage
                         else -> null
                     }
                 }
@@ -2199,13 +2183,15 @@ class SessionChatViewModel
                     transientError,
                     retryNewSessionDraft = transientError != null && transientError == draftSendError,
                     sideQuestions.state.value.notice,
-                    TimelineText.verbatim(composerState.followUpNotice ?: worktreeMove.state.value.notice)
+                    composerState.followUpNotice
+                        ?: worktreeMove.state.value.notice
                         ?: commandsState.actionSuccessMessage
-                        ?: TimelineText.verbatim(branchCopiedNotice ?: timelineOffersState.chipTimelineIntroNotice),
+                        ?: branchCopiedNotice
+                        ?: timelineOffersState.notice,
                 )
             val sessionStatusLabel =
                 if (isCompacting) {
-                    SessionCompactChrome.STATUS_LABEL
+                    SessionCompactChrome.statusLabel
                 } else {
                     infoState.sessionStatusLabel
                 }
@@ -2232,6 +2218,15 @@ class SessionChatViewModel
             val subagents = turn.subagents
             val shellsState = shells.state.value
             val projectIdentity = projectHeader.identity
+            val loadedMessages = timeline.loadedMessages()
+            val turnWorking =
+                boundSessionId != null &&
+                    sessionStatusLabel != null &&
+                    inboxSnapshot.permissionRequests.isEmpty() &&
+                    inboxSnapshot.questionRequests.isEmpty()
+            val liveThoughtPartId = if (turnWorking) SessionChatLiveThought.streamingPartId(loadedMessages) else null
+            val presentedThought = presentedThoughtPartId?.let { SessionChatLiveThought.sheet(it, loadedMessages) }
+            if (presentedThought == null) presentedThoughtPartId = null
             return SessionChatUiState(
                 sessionId = infoState.sessionId,
                 sessionTitle = infoState.sessionTitle,
@@ -2255,6 +2250,8 @@ class SessionChatViewModel
                 retryCard = infoState.retryCard,
                 isRetrying = infoState.isRetrying,
                 workingIndicatorFading = turn.workingIndicatorFading,
+                liveThoughtPartId = liveThoughtPartId,
+                presentedThought = presentedThought,
                 syncingIndicatorLabel = syncingIndicatorLabel,
                 sessionTodos = inboxSnapshot.sessionTodos,
                 sessionTodosVisible = SessionTodoList.isVisible(inboxSnapshot.sessionTodos),
@@ -2341,22 +2338,19 @@ class SessionChatViewModel
                 forkedSessionTitle = commandsState.forkedSessionTitle,
                 pendingSessionReplace = commandsState.pendingSessionReplace,
                 moveToWorktree = moveToWorktreeUiState(),
-                expandedStepParagraphs = timeline.expandedStepParagraphs,
                 unfoldedStepRails = timeline.unfoldedStepRails,
                 presentedActivityCard = timeline.presentedActivityCard,
                 activityCardDetailStepId = timeline.activityCardDetailStepId,
                 activityCardChildren = timeline.activityCardChildren,
                 activityCardFooters = timeline.activityCardFooters,
                 debouncedStepIds = timeline.debouncedStepIds,
-                chipTimelineIntroVisible = timelineOffersState.chipTimelineIntroVisible,
                 timelineStylePickerVisible = timelineOffersState.timelineStylePickerVisible,
                 timelineStylePickerOptions = timelineOffersState.timelineStylePickerOptions,
                 pendingTerminalOpen = commandsState.pendingTerminalOpen,
                 pendingFilesOpen = commandsState.pendingFilesOpen,
                 hasPendingRevert = commandsState.hasPendingRevert,
                 projectLabel = projectIdentity.label,
-                projectLetter = projectIdentity.letter,
-                projectLetterAccent = projectIdentity.accent,
+                projectBadge = projectIdentity.badge,
                 worktreeCheckout = projectIdentity.isWorktreeCheckout,
                 sessionBranchPill =
                     repoStrip.state.value.toSessionBranchPill(isWorktree = projectIdentity.isWorktreeCheckout),
@@ -2373,7 +2367,8 @@ class SessionChatViewModel
                     ),
                 goalCommandAvailable = composerState.serverCommands.any { it.name == SessionGoalLimits.COMMAND },
                 worktree = boundWorktree.orEmpty(),
-                dictation = dictation.state.value.dictation,
+                dictation = dictationRegion.state.value.dictation,
+                dictationNotice = dictationRegion.state.value.notice,
                 sideQuestions =
                     sideQuestions.state.value.ui.let { side ->
                         val supported = supportsSideQuestion()
@@ -2440,7 +2435,7 @@ class SessionChatViewModel
                     lastSnackbarKey = key
                 }
                 return SessionChatSnackbar(
-                    message = UiText.verbatim(sideQuestionNotice.message),
+                    message = sideQuestionNotice.message,
                     tone = if (sideQuestionNotice.isError) SessionChatSnackbarTone.Error else SessionChatSnackbarTone.Default,
                     id = snackbarSequence,
                     action = sideQuestionNotice.retryId?.let { SessionChatSnackbarAction.RetrySideQuestion(it) },
@@ -2486,7 +2481,7 @@ class SessionChatViewModel
 
         private fun effectiveCompacting(
             localCompacting: Boolean,
-            sessionStatusLabel: String?,
+            sessionStatusLabel: UiText?,
         ): Boolean {
             if (localCompacting) return true
             return SessionCompactionPresence.isActive(
@@ -2497,7 +2492,7 @@ class SessionChatViewModel
 
         override fun onCleared() {
             newSessionDraft.leave()
-            dictation.discardInsert()
+            dictationRegion.dispose()
             composer.flushDraft()
             inbox.stop()
             turnStatus.resetFooter()
@@ -2508,10 +2503,8 @@ class SessionChatViewModel
 
         private fun spliceDictationTranscript(transcript: String) {
             val composerState = composer.state.value.composer
-            val text = composerState.text
-            val cursor = composerState.cursor.coerceIn(0, text.length)
-            val updated = text.substring(0, cursor) + transcript + text.substring(cursor)
-            updateComposerText(updated, cursor + transcript.length)
+            val (updated, cursor) = spliceDictationText(composerState.text, composerState.cursor, transcript)
+            updateComposerText(updated, cursor)
         }
 
         private fun logI(message: String) {
@@ -2533,13 +2526,12 @@ class SessionChatViewModel
         companion object {
             const val ModelFilterThreshold: Int = SessionChatComposer.ModelFilterThreshold
             const val PENDING_SEND_TIMEOUT_MS = 8_000L
-            const val CHIP_TIMELINE_INTRO_ENABLED_NOTICE = SessionChatTimelineOffers.CHIP_TIMELINE_INTRO_ENABLED_NOTICE
-            const val BRANCH_COPIED_MESSAGE = "Branch name copied"
+            val BRANCH_COPIED_MESSAGE: UiText = UiText.resource(R.string.session_chat_branch_copied)
 
             /** Pause after the first history load before the Timeline Style picker rises (#805). */
             const val TIMELINE_STYLE_PICKER_DELAY_MILLIS = SessionChatTimelineOffers.TIMELINE_STYLE_PICKER_DELAY_MILLIS
 
-            fun timelineStylePickerNotice(style: SessionChatTimelineStyle): String =
+            fun timelineStylePickerNotice(style: SessionChatTimelineStyle): UiText =
                 SessionChatTimelineOffers.timelineStylePickerNotice(style)
         }
     }
@@ -2676,5 +2668,11 @@ internal object EmptyProjectFilesRepository : dev.opencode.mobile.domain.filesys
         worktree: String,
         relativePath: String,
     ): dev.opencode.mobile.domain.filesystem.ProjectFileContent =
+        throw dev.opencode.mobile.domain.filesystem.ProjectFilesException("No project files", detail = "No project files")
+
+    override suspend fun downloadFile(
+        worktree: String,
+        relativePath: String,
+    ): dev.opencode.mobile.domain.filesystem.ProjectFileDownload =
         throw dev.opencode.mobile.domain.filesystem.ProjectFilesException("No project files", detail = "No project files")
 }

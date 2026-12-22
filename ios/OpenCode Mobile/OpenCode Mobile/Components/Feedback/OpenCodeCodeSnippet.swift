@@ -35,6 +35,8 @@ struct OpenCodeCodeSnippet: View {
             .font(OpenCodeTypography.code)
             .modifier(CodeSnippetForeground(applies: appliesForeground))
             .frame(maxWidth: .infinity, alignment: .leading)
+            // Code reads left to right regardless of the app's layout direction, as in Code File.
+            .environment(\.layoutDirection, .leftToRight)
             .padding(.horizontal, Self.paddingHorizontal)
             .padding(.vertical, Self.paddingVertical)
             .background(fill, in: RoundedRectangle(cornerRadius: Self.cornerRadius, style: .continuous))

@@ -210,14 +210,12 @@ nonisolated final class MessageContentPreparer: @unchecked Sendable {
     /// highlight-core session re-lexes a growing fence from its last changed line.
     nonisolated func highlightStreamingTextBlock(
         blockID: String,
-        plain: String,
+        structure: NativeMarkdownDocument,
         sessionKey: String = ""
     ) async -> StreamingHighlight? {
         let textMateEngine = textMateEngine
         let highlightRevisions = highlightRevisions
         return await Task.detached(priority: .userInitiated) {
-            guard OpenCodeRenderedMarkdownDetector.shouldRender(plain) else { return nil }
-            let structure = OpenCodeRenderedMarkdownParser.parse(plain, structureOnly: true)
             let revision = highlightRevisions.next()
             let fences = structure.textMateFences(
                 ownerKey: "\(sessionKey.utf16.count):\(sessionKey):\(blockID)",
@@ -245,6 +243,89 @@ nonisolated final class MessageContentPreparer: @unchecked Sendable {
     }
 
     nonisolated private static func prepareMessageOnWorker(
+        _ message: Message,
+        previous: DisplayMessage?,
+        mode: MessagePreparationMode,
+        sessionKey: String,
+        documentCache: MessageMarkdownDocumentCache,
+        textMateEngine: any TextMateHighlighting,
+        highlightRevisions: TextMateHighlightRevisionSource
+    ) async -> DisplayMessage {
+        let display = await prepareMessageDocument(
+            message,
+            previous: previous,
+            mode: mode,
+            sessionKey: sessionKey,
+            documentCache: documentCache,
+            textMateEngine: textMateEngine,
+            highlightRevisions: highlightRevisions
+        )
+        let runs = await prepareTextRuns(
+            message,
+            previous: previous,
+            mode: mode,
+            sessionKey: sessionKey,
+            documentCache: documentCache,
+            textMateEngine: textMateEngine,
+            highlightRevisions: highlightRevisions
+        )
+        guard !runs.isEmpty else { return display }
+        return DisplayMessage(
+            message: display.message,
+            renderedMarkdown: display.renderedMarkdown,
+            // A run still waiting for colors keeps the message in line for the next pass.
+            awaitingTextMateUpgrade: display.awaitingTextMateUpgrade || runs.values.contains { !$0.settled },
+            textRunMarkdown: runs
+        )
+    }
+
+    /// One document per text run of a finished message that shows several text blocks. The
+    /// message-wide document only fits a sole text block, so without these every run of a reply
+    /// split by tools or files would stay plain once it finished. A still-streaming message gets
+    /// its runs from the display pipeline's streaming frame instead.
+    nonisolated private static func prepareTextRuns(
+        _ message: Message,
+        previous: DisplayMessage?,
+        mode: MessagePreparationMode,
+        sessionKey: String,
+        documentCache: MessageMarkdownDocumentCache,
+        textMateEngine: any TextMateHighlighting,
+        highlightRevisions: TextMateHighlightRevisionSource
+    ) async -> [String: TextRunMarkdown] {
+        guard mode != .streaming, !messageIsStreaming(message) else { return [:] }
+        let runs = StreamingTextBlockIdentity.splitTextRuns(in: message)
+        guard !runs.isEmpty else { return [:] }
+        let structureOnly = mode == .historyPlainFirst || mode == .finalPlaceholder
+        var prepared: [String: TextRunMarkdown] = [:]
+        for run in runs where OpenCodeRenderedMarkdownDetector.shouldRender(run.plain) {
+            if let reused = previous?.textRunMarkdown[run.blockID],
+               reused.matches(run.plain),
+               reused.settled || structureOnly {
+                prepared[run.blockID] = reused
+                continue
+            }
+            if structureOnly {
+                let document = OpenCodeRenderedMarkdownParser.parse(run.plain, structureOnly: true)
+                prepared[run.blockID] = TextRunMarkdown(plain: run.plain, document: document, settled: false)
+                continue
+            }
+            if let document = await parseDocumentSafely(
+                sessionKey: sessionKey,
+                blockID: run.blockID,
+                text: run.plain,
+                isStreaming: false,
+                intent: mode.textMateHighlightIntent,
+                documentCache: documentCache,
+                textMateEngine: textMateEngine,
+                highlightRevisions: highlightRevisions
+            ) {
+                prepared[run.blockID] = TextRunMarkdown(plain: run.plain, document: document, settled: true)
+            }
+        }
+        return prepared
+    }
+
+    nonisolated private static func prepareMessageDocument(
         _ message: Message,
         previous: DisplayMessage?,
         mode: MessagePreparationMode,

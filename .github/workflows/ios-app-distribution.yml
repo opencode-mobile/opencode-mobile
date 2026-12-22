@@ -1,4 +1,7 @@
 name: iOS App Distribution
+# Names each run after the variant and commit it distributes, so the nightly can
+# skip a commit a manual or /distribute run already shipped.
+run-name: ${{ github.workflow }} ${{ inputs.variant || 'release' }} ${{ (!inputs.source_ref || inputs.source_ref == 'main') && github.sha || inputs.source_ref }}
 
 on:
   schedule:
@@ -32,6 +35,7 @@ jobs:
   changes:
     if: github.repository == 'opencode-mobile/opencode-mobile'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       contents: read
     outputs:
@@ -49,17 +53,27 @@ jobs:
           fi
           since="$(date -u -d '26 hours ago' +%Y-%m-%dT%H:%M:%SZ)"
           count="$(gh api "repos/$GITHUB_REPOSITORY/commits?sha=main&since=$since&per_page=1" --jq 'length')"
-          if [[ "$count" -gt 0 ]]; then
-            echo "should_run=true" >> "$GITHUB_OUTPUT"
-          else
+          if [[ "$count" -eq 0 ]]; then
             echo "No commits on main since $since; skipping nightly distribution."
             echo "should_run=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # A manual or /distribute run may already have shipped main's head.
+          head="$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq '.sha')"
+          shipped="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ios-app-distribution.yml/runs?status=success&per_page=50" \
+            --jq "[.workflow_runs[] | select(.display_title | endswith(\" release $head\"))] | length")"
+          if [[ "$shipped" -gt 0 ]]; then
+            echo "main's head $head was already distributed; skipping nightly distribution."
+            echo "should_run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "should_run=true" >> "$GITHUB_OUTPUT"
           fi
 
   distribute:
     needs: changes
     if: needs.changes.outputs.should_run == 'true'
     runs-on: [self-hosted, macOS, mac-mini]
+    timeout-minutes: 45
     environment: ios-release
     defaults:
       run:
@@ -72,6 +86,9 @@ jobs:
       # Isolate build numbers from the manual iOS Release / TestFlight sequence.
       EXPECTED_TEAM_ID: 677MTXPXZZ
       EXPECTED_BUNDLE_ID: dev.opencode.mobile
+      # Notification relay origin for push (#1171). A repository variable, not a secret;
+      # empty leaves push unavailable in the build.
+      PUSH_RELAY_URL: ${{ vars.PUSH_RELAY_URL }}
       FIREBASE_APP_ID: 1:569439646238:ios:2ffd276bbaf8a1528df40f
       FIREBASE_TESTER_GROUP: ios-internal
       FIREBASE_TOOLS_VERSION: 15.24.0
@@ -150,11 +167,15 @@ jobs:
           distribution: temurin
           java-version: 17
 
+      # The self-hosted runner keeps its Gradle user home between jobs; the Actions
+      # cache would only add a restore and a 1–3 minute post-job upload (see ios-checks.yml).
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
-      - name: Install Android compile SDK 37
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-disabled: true
+      - name: Install Android compile SDK 37.1
         working-directory: .
-        run: ./scripts/ensure-android-platform.sh 37
+        run: ./scripts/ensure-android-platform.sh 37.1
 
       - name: Prepare App Store Connect API key
         shell: bash
@@ -234,6 +255,8 @@ jobs:
         run: bash ../../.github/scripts/resolve-ios-packages.sh
 
       - name: Archive for iOS device
+        # Normally 5-8 minutes; a hung build would otherwise hold the runner until the job limit.
+        timeout-minutes: 15
         run: |
           set -euo pipefail
           archive_path="$RUNNER_TEMP/OpenCode-Mobile-AppDistribution.xcarchive"
@@ -258,8 +281,7 @@ jobs:
             MARKETING_VERSION="$IOS_MARKETING_VERSION" \
             CURRENT_PROJECT_VERSION="$IOS_BUILD_NUMBER" \
             DEVELOPMENT_TEAM="$EXPECTED_TEAM_ID" \
-            SWIFT_OPTIMIZATION_LEVEL=-Onone \
-            SWIFT_COMPILATION_MODE=singlefile
+            PUSH_RELAY_URL="${PUSH_RELAY_URL:-}"
           security set-key-partition-list \
             -S apple-tool:,apple:,codesign: \
             -s -k "$keychain_password" \

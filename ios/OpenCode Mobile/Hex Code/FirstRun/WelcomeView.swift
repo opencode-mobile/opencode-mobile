@@ -1,3 +1,4 @@
+import OpenCodeKit
 import SwiftUI
 
 /// First run, step 1: the one rule and how to connect, and a sample session to try with no
@@ -5,7 +6,7 @@ import SwiftUI
 struct WelcomeView: View {
     let onScan: () -> Void
     var onSample: () -> Void = {}
-    @Environment(\.openURL) private var openURL
+    @Environment(\.externalOpener) private var externalOpener
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -64,7 +65,7 @@ struct WelcomeView: View {
     /// Settings is only reachable once paired, so first run links the privacy policy too. A quiet
     /// text link, no Hex component draws one; it opens the system browser.
     private var privacyLink: some View {
-        Button { openURL(HexPrivacyPolicy.url) } label: {
+        Button { externalOpener.request(.web(HexPrivacyPolicy.url)) } label: {
             Text(LocalizedStringResource("app.privacy_policy", defaultValue: "Privacy policy"))
                 .hexFont(.footnote)
                 .foregroundStyle(HexColor.text2)

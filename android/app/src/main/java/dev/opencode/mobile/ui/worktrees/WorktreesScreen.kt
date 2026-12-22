@@ -1,5 +1,6 @@
 package dev.opencode.mobile.ui.worktrees
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -23,16 +24,18 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.opencode.mobile.R
-import dev.opencode.mobile.theme.letterAccentForWorktree
-import dev.opencode.mobile.theme.letterCharacterForProject
+import dev.opencode.mobile.domain.text.resolve
 import dev.opencode.mobile.theme.openCodeColor
+import dev.opencode.mobile.ui.components.BadgeSubject
 import dev.opencode.mobile.ui.components.BottomSheetEntryDecorator
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheet
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheetEntry
+import dev.opencode.mobile.ui.components.OpenCodeBottomSheetKeyboard
 import dev.opencode.mobile.ui.components.OpenCodeButton
 import dev.opencode.mobile.ui.components.OpenCodeButtonContrast
 import dev.opencode.mobile.ui.components.OpenCodeButtonVariant
@@ -40,34 +43,48 @@ import dev.opencode.mobile.ui.components.OpenCodeDialog
 import dev.opencode.mobile.ui.components.OpenCodeDialogNote
 import dev.opencode.mobile.ui.components.OpenCodeDialogNoteTone
 import dev.opencode.mobile.ui.components.OpenCodeDialogOption
+import dev.opencode.mobile.ui.components.OpenCodeFeatureItem
+import dev.opencode.mobile.ui.components.OpenCodeLayout
+import dev.opencode.mobile.ui.components.OpenCodeListGroup
 import dev.opencode.mobile.ui.components.OpenCodeListItem
+import dev.opencode.mobile.ui.components.OpenCodeListItemCaptionMark
 import dev.opencode.mobile.ui.components.OpenCodeListItemStatus
 import dev.opencode.mobile.ui.components.OpenCodeListItemStatusTone
-import dev.opencode.mobile.ui.components.OpenCodeListItemSubtitleSegment
-import dev.opencode.mobile.ui.components.OpenCodeListItemSubtitleTone
 import dev.opencode.mobile.ui.components.OpenCodeReadableColumn
-import dev.opencode.mobile.ui.components.OpenCodeSectionHeader
-import dev.opencode.mobile.ui.components.OpenCodeSectionHeaderTrailing
-import dev.opencode.mobile.ui.components.OpenCodeSectionHeaderVariant
 import dev.opencode.mobile.ui.components.OpenCodeSnackbarHost
 import dev.opencode.mobile.ui.components.OpenCodeSnackbarMessage
 import dev.opencode.mobile.ui.components.OpenCodeSnackbarVariant
 import dev.opencode.mobile.ui.components.OpenCodeTopBar
+import dev.opencode.mobile.ui.components.OpenCodeTopBarAction
 import dev.opencode.mobile.ui.components.OpenCodeTopBarLeading
 import dev.opencode.mobile.ui.components.StartDecorator
+import dev.opencode.mobile.ui.components.badgeDecorator
 import dev.opencode.mobile.ui.components.openCodeBottomSheetContentInset
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
+import dev.opencode.mobile.ui.text.ResourcesUiTextLookup
+import dev.opencode.mobile.ui.worktree.NewWorktreeRow
+import dev.opencode.mobile.ui.worktree.WorktreeCreateFormActions
+import dev.opencode.mobile.ui.worktree.WorktreeCreateFormBody
+import dev.opencode.mobile.ui.worktree.WorktreeCreateFormCallbacks
+import dev.opencode.mobile.ui.worktree.WorktreeCreateFormState
+import dev.opencode.mobile.ui.worktree.worktreeCreateBackAction
 
 object WorktreesTags {
     const val LIST = "worktreesList"
     const val MENU_ENTRY = "homeMenuWorktrees"
+    const val ABOUT_SHEET = "worktreesAbout"
+    const val ACTIONS_PATH = "worktreeActionsPath"
+
+    fun group(projectKey: String) = "worktreesGroup:$projectKey"
+
+    fun newWorktree(projectKey: String) = "worktreesNewWorktree:$projectKey"
 
     fun row(directory: String) = "worktreeRow:$directory"
 
     fun more(directory: String) = "worktreeMore:$directory"
 }
 
-/** Every worktree of Home's projects, grouped by project, and removing one. */
+/** Every worktree of Home's projects, one group per project, with creating and removing one. */
 @Composable
 fun WorktreesScreen(
     onNavigateBack: () -> Unit,
@@ -97,12 +114,15 @@ fun WorktreesScreen(
                         pluralStringResource(R.plurals.home_project_count, state.projectCount, state.projectCount),
                     ),
                 leading = OpenCodeTopBarLeading.Back(onClick = onNavigateBack),
+                // A text action: the icon catalog has no info glyph.
+                actions = listOf(OpenCodeTopBarAction.Label(stringResource(R.string.settings_about_title), onClick = viewModel::openAbout)),
                 showDivider = true,
             )
             OpenCodeReadableColumn(modifier = Modifier.weight(1f)) {
                 WorktreesList(
                     groups = state.groups,
                     onOpenActions = viewModel::openActions,
+                    onNewWorktree = viewModel::openCreate,
                 )
             }
         }
@@ -117,6 +137,8 @@ fun WorktreesScreen(
         )
     }
     WorktreeActionsSheet(state.actions, viewModel)
+    WorktreeCreateSheet(state.createForm, viewModel)
+    WorktreesAboutSheet(state.aboutVisible, viewModel::dismissAbout)
     WorktreeRemoveDialog(state.dialog, viewModel)
 }
 
@@ -124,45 +146,53 @@ fun WorktreesScreen(
 private fun WorktreesList(
     groups: List<WorktreesGroupUi>,
     onOpenActions: (String) -> Unit,
+    onNewWorktree: (String) -> Unit,
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize().testTag(WorktreesTags.LIST),
-        contentPadding = PaddingValues(bottom = 88.dp),
+        contentPadding =
+            PaddingValues(
+                start = OpenCodeLayout.ScreenGutter,
+                top = OpenCodeLayout.ScreenGutter,
+                end = OpenCodeLayout.ScreenGutter,
+                bottom = 88.dp,
+            ),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        groups.forEach { group ->
-            item(key = "header:${group.projectKey}") {
-                OpenCodeSectionHeader(
-                    title = group.displayName,
-                    variant = OpenCodeSectionHeaderVariant.Plain,
-                    trailing = group.worktrees.size.takeIf { it > 0 }?.let { OpenCodeSectionHeaderTrailing.Count(it) },
-                    modifier = Modifier.animateItem(),
-                )
-            }
-            item(key = "main:${group.projectKey}") {
-                OpenCodeListItem(
-                    title = stringResource(R.string.worktrees_main_checkout),
-                    subtitle = group.mainCheckout,
-                    caption = stringResource(R.string.worktrees_cannot_remove),
-                    startDecorator =
-                        StartDecorator.Letter(
-                            letterCharacterForProject(group.displayName),
-                            letterAccentForWorktree(group.primaryPath),
-                        ),
-                    modifier = Modifier.animateItem(),
-                )
-            }
-            items(group.worktrees, key = { "worktree:${it.directory}" }) { row ->
-                WorktreeRow(row, onOpenActions, Modifier.animateItem())
-            }
-            if (group.worktrees.isEmpty()) {
-                item(key = "empty:${group.projectKey}") {
-                    WorktreesNote(stringResource(R.string.worktrees_none_in_project), Modifier.animateItem())
-                }
-            }
+        items(groups, key = { "group:${it.projectKey}" }) { group ->
+            WorktreesGroup(group, onOpenActions, onNewWorktree, Modifier.animateItem())
         }
-        item(key = "footer") {
-            // Animated too, so it moves up with the list instead of jumping under a leaving row.
-            WorktreesNote(stringResource(R.string.worktrees_footer), Modifier.animateItem().padding(top = 8.dp))
+    }
+}
+
+/** One project: its row, its worktrees, then "New worktree…". An empty project is the two outer rows. */
+@Composable
+private fun WorktreesGroup(
+    group: WorktreesGroupUi,
+    onOpenActions: (String) -> Unit,
+    onNewWorktree: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val worktrees = group.worktrees
+    OpenCodeListGroup(
+        itemCount = worktrees.size + 2,
+        modifier = modifier.fillMaxWidth().testTag(WorktreesTags.group(group.projectKey)),
+    ) { index ->
+        when (index) {
+            0 ->
+                OpenCodeListItem(
+                    title = group.displayName,
+                    subtitle = stringResource(R.string.worktrees_main_checkout),
+                    captionMark = OpenCodeListItemCaptionMark(OpenCodeIcons.Lock, stringResource(R.string.worktrees_cannot_remove)),
+                    startDecorator = badgeDecorator(BadgeSubject.project(path = group.primaryPath, name = group.displayName)),
+                )
+            worktrees.size + 1 ->
+                NewWorktreeRow(
+                    availability = group.newWorktree,
+                    testTag = WorktreesTags.newWorktree(group.projectKey),
+                    onClick = { onNewWorktree(group.projectKey) },
+                )
+            else -> WorktreeRow(worktrees[index - 1], onOpenActions)
         }
     }
 }
@@ -174,12 +204,14 @@ private fun WorktreeRow(
     modifier: Modifier = Modifier,
 ) {
     // No session count: Home lists a window of sessions, so it could only count those (#981).
-    val changed =
-        row.changeCount?.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.worktrees_changed, it, it) }
+    // The change count is unknown until the server answers; the path is in the actions sheet.
+    val changes =
+        row.changeCount?.takeIf { !row.isRemoving }?.let { count ->
+            if (count > 0) pluralStringResource(R.plurals.worktrees_changed, count, count) else stringResource(R.string.worktrees_no_changes)
+        }
     OpenCodeListItem(
         title = row.name,
-        detailSegments = listOf(OpenCodeListItemSubtitleSegment(row.directory, OpenCodeListItemSubtitleTone.Tertiary)),
-        titleTag = changed.takeIf { !row.isRemoving },
+        subtitle = changes,
         status =
             when {
                 row.isRemoving -> OpenCodeListItemStatus(stringResource(R.string.worktrees_removing), OpenCodeListItemStatusTone.Stale)
@@ -214,19 +246,6 @@ private fun WorktreeRow(
 }
 
 @Composable
-private fun WorktreesNote(
-    text: String,
-    modifier: Modifier = Modifier,
-) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.bodySmall,
-        color = openCodeColor("text-weak"),
-        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-    )
-}
-
-@Composable
 private fun WorktreeActionsSheet(
     actions: WorktreeActionsUi?,
     viewModel: WorktreesViewModel,
@@ -241,12 +260,22 @@ private fun WorktreeActionsSheet(
         onDismissRequest = viewModel::dismissActions,
         pinnedTop = {
             if (target != null) {
-                Text(
-                    text = target.projectName,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = openCodeColor("text-weak"),
-                    modifier = Modifier.openCodeBottomSheetContentInset(),
-                )
+                Column(modifier = Modifier.openCodeBottomSheetContentInset()) {
+                    Text(
+                        text = target.projectName,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = openCodeColor("text-weak"),
+                    )
+                    // The whole server path: this is the one place the screen shows it.
+                    Text(
+                        text = target.directory,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = openCodeColor("text-weak"),
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.testTag(WorktreesTags.ACTIONS_PATH),
+                    )
+                }
             }
         },
     ) {
@@ -269,6 +298,66 @@ private fun WorktreeActionsSheet(
             startDecorator = BottomSheetEntryDecorator.Icon(OpenCodeIcons.Delete),
             onClick = { viewModel.requestRemove(target.directory) },
         )
+    }
+}
+
+/** "New worktree…": the form Move to worktree uses, in its own sheet. Back and close both leave it. */
+@Composable
+private fun WorktreeCreateSheet(
+    form: WorktreeCreateFormState?,
+    viewModel: WorktreesViewModel,
+) {
+    // The sheet keeps its last form while it plays its exit motion.
+    val shown = remember { arrayOfNulls<WorktreeCreateFormState>(1) }
+    if (form != null) shown[0] = form
+    val target = form ?: shown[0]
+    val callbacks =
+        remember(viewModel) {
+            WorktreeCreateFormCallbacks(
+                onNameChange = viewModel::updateCreateName,
+                onShowBasePicker = viewModel::showCreateBasePicker,
+                onHideBasePicker = viewModel::hideCreateBasePicker,
+                onSelectBase = viewModel::selectCreateBase,
+                onSubmit = viewModel::submitCreate,
+                onBack = viewModel::dismissCreate,
+            )
+        }
+    OpenCodeBottomSheet(
+        visible = form != null,
+        title = stringResource(R.string.worktree_form_title),
+        onDismissRequest = viewModel::dismissCreate,
+        // Only the base list has somewhere to go back to; the form itself closes.
+        headerTrailingAction = target?.takeIf { it.basePickerVisible }?.let { worktreeCreateBackAction(it, callbacks) },
+        keyboard = if (target?.basePickerVisible == false) OpenCodeBottomSheetKeyboard.Keep else OpenCodeBottomSheetKeyboard.Dismiss,
+        pinnedBottom = target?.let { { WorktreeCreateFormActions(it, callbacks) } },
+    ) {
+        if (target != null) WorktreeCreateFormBody(target, callbacks)
+    }
+}
+
+/** What a worktree is and what removing one does: the screen's former captions. */
+@Composable
+private fun WorktreesAboutSheet(
+    visible: Boolean,
+    onDismiss: () -> Unit,
+) {
+    OpenCodeBottomSheet(
+        visible = visible,
+        title = stringResource(R.string.worktrees_about_title),
+        onDismissRequest = onDismiss,
+    ) {
+        Column(modifier = Modifier.testTag(WorktreesTags.ABOUT_SHEET)) {
+            OpenCodeFeatureItem(
+                title = stringResource(R.string.worktrees_about_copy_title),
+                body = stringResource(R.string.worktrees_about_copy_body),
+                icon = OpenCodeIcons.CallSplit,
+            )
+            OpenCodeFeatureItem(
+                title = stringResource(R.string.worktrees_about_remove_title),
+                body = stringResource(R.string.worktrees_about_remove_body),
+                icon = OpenCodeIcons.Delete,
+            )
+        }
     }
 }
 
@@ -358,7 +447,9 @@ private fun WorktreesSnackbar(
             is WorktreesSnackbarUi.Failed ->
                 OpenCodeSnackbarMessage(
                     text =
-                        snackbar.message?.let { resources.getString(R.string.worktrees_remove_failed, snackbar.name, it) }
+                        snackbar.message?.let {
+                            resources.getString(R.string.worktrees_remove_failed, snackbar.name, it.resolve(ResourcesUiTextLookup(resources)))
+                        }
                             ?: resources.getString(R.string.worktrees_remove_failed_connection, snackbar.name),
                     variant = OpenCodeSnackbarVariant.Error,
                     actionLabel = resources.getString(R.string.common_retry),

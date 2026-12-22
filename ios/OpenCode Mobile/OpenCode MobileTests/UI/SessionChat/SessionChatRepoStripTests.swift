@@ -120,7 +120,7 @@ struct SessionChatRepoStripTests {
         )
     }
 
-    private func settle(timeoutMs: Int = 2000, _ predicate: @escaping @MainActor () -> Bool) async {
+    private func settle(timeoutMs: Int = TestWait.backstopMs, _ predicate: @escaping @MainActor () -> Bool) async {
         let deadline = Date().addingTimeInterval(Double(timeoutMs) / 1000)
         while !predicate(), Date() < deadline {
             try? await Task.sleep(for: .milliseconds(5))

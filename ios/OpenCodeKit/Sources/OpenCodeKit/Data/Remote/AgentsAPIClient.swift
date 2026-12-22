@@ -35,6 +35,18 @@ public nonisolated struct AgentsAPIClient: Sendable {
         return envelope.data
     }
 
+    /// v2 `PATCH /api/experimental/config {agents: {<id>: {model}}}`: sets the agent's default
+    /// model in the global config, or clears it with `nil`. Answers 204.
+    public func setAgentModelV2(agentID: String, model: String?) async throws {
+        var request = try requireConnection().authorizedRequest(path: "api/experimental/config", method: "PATCH")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONSerialization.data(
+            withJSONObject: ["agents": [agentID: ["model": model.map { $0 as Any } ?? NSNull()]]],
+            options: [.sortedKeys]
+        )
+        _ = try await data(for: request)
+    }
+
     private func requireConnection() throws -> ServerConnection {
         guard let connection = connectionProvider() else {
             throw AgentsAPIError.noActiveConnection

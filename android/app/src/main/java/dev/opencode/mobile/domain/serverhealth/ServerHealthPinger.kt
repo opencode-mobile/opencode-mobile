@@ -21,6 +21,7 @@ sealed interface ServerHealthPingResult {
 
     data class Failure(
         val category: ServerHealthFailureCategory,
+        val detail: ServerHealthFailureDetail? = null,
     ) : ServerHealthPingResult
 }
 
@@ -52,12 +53,16 @@ class KtorServerHealthPinger(
     ): ServerHealthPingResult {
         val client = clientFor(connection)
         val path = if (protocol == ServerProtocol.V2) "api/info" else "global/health"
+        val request = ServerHealthFailureDetail.request(path)
         val started = clock()
         return try {
             val response = client.get(path)
             val status = response.status.value
             if (!response.status.isSuccess()) {
-                return ServerHealthPingResult.Failure(ServerHealthFailureClassifier.classifyStatus(status))
+                return ServerHealthPingResult.Failure(
+                    ServerHealthFailureClassifier.classifyStatus(status),
+                    ServerHealthFailureDetail(request = request, httpStatus = status),
+                )
             }
             val health =
                 try {
@@ -65,24 +70,35 @@ class KtorServerHealthPinger(
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (_: Throwable) {
-                    return ServerHealthPingResult.Failure(ServerHealthFailureCategory.Other)
+                    return ServerHealthPingResult.Failure(
+                        ServerHealthFailureCategory.Other,
+                        ServerHealthFailureDetail(request = request, httpStatus = status, error = UNDECODABLE_ERROR),
+                    )
                 }
             val latencyMs = ((clock() - started) / 1_000_000L).toInt().coerceAtLeast(0)
             if (health.healthy == false) {
-                ServerHealthPingResult.Failure(ServerHealthFailureCategory.Server)
+                ServerHealthPingResult.Failure(
+                    ServerHealthFailureCategory.Server,
+                    ServerHealthFailureDetail(request = request, httpStatus = status, error = UNHEALTHY_ERROR),
+                )
             } else {
                 ServerHealthPingResult.Success(latencyMs = latencyMs, pid = health.pid, version = health.version)
             }
         } catch (cancelled: CancellationException) {
             if (ServerHealthFailureClassifier.isTimeout(cancelled)) {
-                ServerHealthPingResult.Failure(ServerHealthFailureCategory.Timeout)
+                ServerHealthPingResult.Failure(ServerHealthFailureCategory.Timeout, transportDetail(request, cancelled))
             } else {
                 throw cancelled
             }
         } catch (error: Throwable) {
-            ServerHealthPingResult.Failure(ServerHealthFailureClassifier.classifyTransport(error))
+            ServerHealthPingResult.Failure(ServerHealthFailureClassifier.classifyTransport(error), transportDetail(request, error))
         }
     }
+
+    private fun transportDetail(
+        request: String,
+        error: Throwable,
+    ): ServerHealthFailureDetail = ServerHealthFailureDetail.of(request = request, error = ServerHealthFailureDetail.errorText(error))
 
     private fun clientFor(connection: ServerConnection): HttpClient =
         synchronized(lock) {
@@ -93,4 +109,10 @@ class KtorServerHealthPinger(
             cached = connection to client
             client
         }
+
+    companion object {
+        /** What the stored detail says when the server answered 2xx without being healthy. */
+        const val UNHEALTHY_ERROR: String = "healthy: false"
+        const val UNDECODABLE_ERROR: String = "response did not decode"
+    }
 }

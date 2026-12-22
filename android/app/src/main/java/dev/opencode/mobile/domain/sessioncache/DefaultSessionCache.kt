@@ -8,6 +8,7 @@ import dev.opencode.mobile.domain.message.Message
 import dev.opencode.mobile.domain.message.ToolImageThumbnails
 import dev.opencode.mobile.domain.session.Session
 import dev.opencode.mobile.domain.session.SessionActivity
+import dev.opencode.mobile.domain.session.SessionListScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -333,6 +334,51 @@ class DefaultSessionCache(
                 .onFailure { logSessionCacheIo("encode worktree layout", it) }
                 .getOrNull() ?: return
         queueHomeRecord(worktree, SessionCacheKind.WorktreeLayout, payload)
+    }
+
+    override suspend fun seedTranscriptFreshness(
+        sessionId: String,
+        worktree: String,
+    ): Long? {
+        val connectionId = connectionIdProvider() ?: return null
+        val key = SessionCacheKey(connectionId, worktree, SessionCacheKind.TranscriptFreshness, entryId = sessionId)
+        val record =
+            catchingExceptions { store.load(key) }
+                .onFailure { logSessionCacheIo("load transcript freshness", it) }
+                .getOrNull() ?: return null
+        return record.value.payloadJson.toLongOrNull()
+    }
+
+    override suspend fun rememberTranscriptFreshness(
+        sessionId: String,
+        worktree: String,
+        updatedAtEpochMs: Long,
+    ) {
+        val connectionId = connectionIdProvider() ?: return
+        val key = SessionCacheKey(connectionId, worktree, SessionCacheKind.TranscriptFreshness, entryId = sessionId)
+        catchingExceptions {
+            store.commit(
+                key = key,
+                value = SessionCacheValue(payloadJson = updatedAtEpochMs.toString(), schemaVersion = SessionCacheCodec.SCHEMA_VERSION),
+                meta = SessionCacheCommitMeta(syncedAtEpochMs = clock()),
+            )
+        }.onFailure { logSessionCacheIo("commit transcript freshness", it) }
+    }
+
+    override suspend fun seedListScope(worktree: String): SessionListScope? {
+        val payload = loadHomeRecord(worktree, null, SessionCacheKind.ListScope) ?: return null
+        return SessionCacheCodec.decodeListScope(payload, json)
+    }
+
+    override fun rememberListScope(
+        worktree: String,
+        scope: SessionListScope,
+    ) {
+        val payload =
+            runCatching { SessionCacheCodec.encodeListScope(scope, json) }
+                .onFailure { logSessionCacheIo("encode list scope", it) }
+                .getOrNull() ?: return
+        queueHomeRecord(worktree, SessionCacheKind.ListScope, payload)
     }
 
     private suspend fun loadHomeRecord(

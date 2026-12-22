@@ -1,7 +1,7 @@
 package dev.opencode.mobile.ui.main
 
-import dev.opencode.mobile.domain.home.HomeProjectAdded
-import dev.opencode.mobile.domain.home.HomeProjectsSnapshot
+import dev.opencode.mobile.R
+import dev.opencode.mobile.domain.composer.ComposerDraft
 import dev.opencode.mobile.domain.connection.ConnectionProbing
 import dev.opencode.mobile.domain.connection.ConnectionProfile
 import dev.opencode.mobile.domain.connection.ConnectionProfileCatalog
@@ -21,13 +21,18 @@ import dev.opencode.mobile.domain.filesystem.DirectoryNode
 import dev.opencode.mobile.domain.filesystem.DirectoryNotFoundException
 import dev.opencode.mobile.domain.filesystem.FilesystemRepository
 import dev.opencode.mobile.domain.filesystem.ServerPaths
+import dev.opencode.mobile.domain.home.HomeProjectAdded
+import dev.opencode.mobile.domain.home.HomeProjectsSnapshot
+import dev.opencode.mobile.domain.home.RecentsActiveReason
+import dev.opencode.mobile.domain.home.WorktreeLayout
 import dev.opencode.mobile.domain.live.DefaultSessionLiveStore
-import dev.opencode.mobile.domain.live.SessionAncestry
 import dev.opencode.mobile.domain.live.DefaultSessionReadyStore
 import dev.opencode.mobile.domain.live.DefaultSessionStatusLiveStore
 import dev.opencode.mobile.domain.live.InMemorySessionReadyPersistence
 import dev.opencode.mobile.domain.live.LiveStoreScope
+import dev.opencode.mobile.domain.live.SessionAncestry
 import dev.opencode.mobile.domain.live.SessionReadyClock
+import dev.opencode.mobile.domain.live.SessionReadyMarks
 import dev.opencode.mobile.domain.live.SessionReadyStore
 import dev.opencode.mobile.domain.live.SessionStatusLiveStore
 import dev.opencode.mobile.domain.message.DisplayMessage
@@ -46,7 +51,6 @@ import dev.opencode.mobile.domain.model.SessionModelSelectionStore
 import dev.opencode.mobile.domain.project.Project
 import dev.opencode.mobile.domain.project.ProjectRepository
 import dev.opencode.mobile.domain.project.ServerProbeError
-import dev.opencode.mobile.domain.composer.ComposerDraft
 import dev.opencode.mobile.domain.session.NewSessionDraftStart
 import dev.opencode.mobile.domain.session.NewSessionDraftStore
 import dev.opencode.mobile.domain.session.NewSessionPlace
@@ -56,14 +60,15 @@ import dev.opencode.mobile.domain.session.SessionActivity
 import dev.opencode.mobile.domain.session.SessionActivityEntry
 import dev.opencode.mobile.domain.session.SessionActivitySnapshot
 import dev.opencode.mobile.domain.session.SessionActivitySource
+import dev.opencode.mobile.domain.session.SessionBusyStatus
 import dev.opencode.mobile.domain.session.SessionDomainAdapter
+import dev.opencode.mobile.domain.session.SessionError
 import dev.opencode.mobile.domain.session.SessionIdleOutcome
 import dev.opencode.mobile.domain.session.SessionRepository
 import dev.opencode.mobile.domain.session.SessionStatus
 import dev.opencode.mobile.domain.session.SessionSummary
 import dev.opencode.mobile.domain.session.SessionWindow
 import dev.opencode.mobile.domain.session.VcsInfo
-import dev.opencode.mobile.domain.home.WorktreeLayout
 import dev.opencode.mobile.domain.sessioncache.DefaultSessionCache
 import dev.opencode.mobile.domain.sessioncache.InMemorySessionCacheStore
 import dev.opencode.mobile.domain.sessioncache.NoOpSessionCache
@@ -77,10 +82,12 @@ import dev.opencode.mobile.domain.worktree.WorktreeRepository
 import dev.opencode.mobile.network.ActiveConnectionManager
 import dev.opencode.mobile.network.OpencodeHttpClient
 import dev.opencode.mobile.network.OpencodeSseHttpClient
+import dev.opencode.mobile.ui.components.OpenCodeSnackbarVariant
 import dev.opencode.mobile.ui.components.SessionListFilterTab
 import dev.opencode.mobile.ui.components.SessionListLocationPart
 import dev.opencode.mobile.ui.components.SessionListScrollPin
 import dev.opencode.mobile.ui.components.SessionListStatus
+import dev.opencode.mobile.ui.components.visibleForFilter
 import dev.opencode.mobile.ui.text.english
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -196,6 +203,288 @@ class MainScreenViewModelTest {
         }
 
     @Test
+    fun switchProfile_everyFrameShowsTheTargetServersRecents() =
+        runTest(testDispatcher) {
+            val now = 10_000_000L
+            val other = "http://192.0.2.2:4096/"
+            val store = SwitchingProfileStore()
+            // A lists two folders, B one of them: two machines with the same checkout.
+            store.add(ConnectionProfile(id = "a", baseUrl = serverUrl, username = "opencode", password = "", name = "A"), listOf("/r/tool", "/r/app"))
+            store.add(ConnectionProfile(id = "b", baseUrl = other, username = "opencode", password = "", name = "B"), listOf("/r/app"))
+            store.applyProfile("a")
+            fun session(
+                id: String,
+                directory: String,
+            ) = Session(id = id, title = id, directory = directory, updatedAtEpochMs = now - 60_000L)
+            val byProfile =
+                mapOf(
+                    "a" to mapOf("/r/app" to listOf(session("a1", "/r/app"), session("a2", "/r/app")), "/r/tool" to listOf(session("a3", "/r/tool"))),
+                    "b" to mapOf("/r/app" to listOf(session("b1", "/r/app"), session("b2", "/r/app"), session("b3", "/r/app"))),
+                )
+            // The same repository resolves to the same project id on both servers.
+            val resolutions =
+                mapOf(
+                    "/r/app" to dev.opencode.mobile.domain.home.ResolvedHomePath("p-app", "/r/app", "app", isRepository = true),
+                    "/r/tool" to dev.opencode.mobile.domain.home.ResolvedHomePath("p-tool", "/r/tool", "tool", isRepository = true),
+                )
+            lateinit var coordinator: ConnectionSessionCoordinator
+            val activeId = { coordinator.currentProfile()?.id ?: "a" }
+            val sessions =
+                object : HashMap<String, List<Session>>() {
+                    override fun get(key: String): List<Session>? = byProfile.getValue(activeId())[key]
+                }
+            val removals = dev.opencode.mobile.domain.home.InMemoryRecentsRemovalStore()
+            removals.save(
+                "b",
+                listOf("b2", "b3").map { dev.opencode.mobile.domain.home.RecentsRemoval(it, updatedAtEpochMs = now - 60_000L, removedAtEpochMs = now - 30_000L) },
+            )
+            val viewModel =
+                createViewModel(
+                    connectionProfileStore = store,
+                    initialProfile = store.profile("a"),
+                    onCoordinator = { coordinator = it },
+                    sessionRepository = FakeSessionRepository(sessions),
+                    projectRepository =
+                        FakeProjectRepository(
+                            projectsByDirectory =
+                                resolutions.mapValues { (path, resolved) ->
+                                    Project(id = resolved.projectId, worktree = path, displayName = resolved.name.orEmpty(), isRepository = true)
+                                },
+                        ),
+                    recentsRemovalStore = removals,
+                    switchClearsLiveStores = true,
+                    sessionCache =
+                        object : SessionCache by NoOpSessionCache {
+                            override suspend fun seedSessions(worktree: String): List<Session>? = byProfile.getValue(activeId())[worktree]
+
+                            override suspend fun seedSessions(
+                                worktree: String,
+                                connectionId: String,
+                            ): List<Session>? = byProfile.getValue(connectionId)[worktree]
+
+                            override suspend fun seedProjectResolution(
+                                worktree: String,
+                                connectionId: String?,
+                            ): dev.opencode.mobile.domain.home.ResolvedHomePath? = resolutions[worktree]
+                        },
+                ).apply { clock = { now } }
+            advanceUntilIdle()
+            // Home's scope as MainScreen keeps it: one selection per server, resolved against each frame's tabs.
+            val selected = mutableMapOf<String, String>()
+            val text = dev.opencode.mobile.ui.text.EnglishStrings
+            val frames = mutableListOf<String>()
+            // Dispatched, not unconfined: writes made in one step without suspending land as one
+            // frame, as they do for Compose.
+            backgroundScope.launch {
+                viewModel.uiState
+                    .map { state ->
+                        val loaded = state.content as? MainScreenUiState.Loaded ?: return@map "<${state.content::class.simpleName}>"
+                        val server = state.servers.active?.id.orEmpty()
+                        val rows = loaded.homeSessions()
+                        val chrome = homeChromeProjects(loaded.projects, rows, loaded.projectLoads)
+                        val scope =
+                            SessionListHomeChrome.resolvedFilterId(
+                                selectedId = homeScopeId(selected[server] ?: SessionListFilterTab.ALL_ID, loaded.projects),
+                                tabs = SessionListHomeChrome.filterTabs(chrome, text),
+                                worktreeTabs = SessionListHomeChrome.worktreeTabs(chrome, text),
+                            )
+                        selected[server] = scope
+                        val recent =
+                            dev.opencode.mobile.ui.components
+                                .recentsSections(rows.visibleForFilter(scope), windowHours = 12, clockEpochMs = now, removedIds = state.recents.removedIds)
+                                .flatMap { section -> section.items.map { it.id } }
+                                .sorted()
+                        "${(state.servers.title as UiText.Verbatim).value} $scope ${recent.joinToString(",")}"
+                    }.distinctUntilChanged()
+                    .collect { frames += it }
+            }
+            // Every state, not only frames: once painted, a project never drops back to an
+            // unresolved folder (which narrows the scope to nothing and empties Recent).
+            val unresolved = mutableListOf<String>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                viewModel.uiState.collect { state ->
+                    val loaded = state.content as? MainScreenUiState.Loaded ?: return@collect
+                    loaded.projects
+                        .filter { it.key.startsWith(dev.opencode.mobile.domain.home.HomeProjectGrouping.PATH_KEY_PREFIX) }
+                        .forEach { unresolved += "${state.servers.active?.id} ${it.key}" }
+                }
+            }
+            runCurrent()
+
+            // The cached paint lands while the server still binds (about 100 ms on a device).
+            val holdBind = CompletableDeferred<Unit>()
+            store.holdApply = holdBind
+            viewModel.switchProfile("b")
+            runCurrent()
+            assertEquals("B p-app b1", frames.last())
+            store.holdApply = null
+            holdBind.complete(Unit)
+            advanceUntilIdle()
+            viewModel.switchProfile("a")
+            advanceUntilIdle()
+            viewModel.switchProfile("b")
+            advanceUntilIdle()
+
+            assertEquals(listOf("A all a1,a2,a3", "B p-app b1", "A all a1,a2,a3", "B p-app b1"), frames)
+            assertEquals(emptyList<String>(), unresolved)
+        }
+
+    @Test
+    fun switchProfile_bindsTheServerOnlyAfterASlowCachedPaint() =
+        runTest(testDispatcher) {
+            val other = "http://192.0.2.2:4096/"
+            val store = SwitchingProfileStore()
+            store.add(ConnectionProfile(id = "a", baseUrl = serverUrl, username = "opencode", password = "", name = "A"), listOf("/a"))
+            store.add(ConnectionProfile(id = "b", baseUrl = other, username = "opencode", password = "", name = "B"), listOf("/b"))
+            store.applyProfile("a")
+            val slowCache = CompletableDeferred<Unit>()
+            lateinit var coordinator: ConnectionSessionCoordinator
+            val viewModel =
+                createViewModel(
+                    connectionProfileStore = store,
+                    initialProfile = store.profile("a"),
+                    onCoordinator = { coordinator = it },
+                    sessionCache =
+                        object : SessionCache by NoOpSessionCache {
+                            override suspend fun seedSessions(
+                                worktree: String,
+                                connectionId: String,
+                            ): List<Session>? {
+                                slowCache.await()
+                                return listOf(Session(id = "b1", title = "b1", directory = "/b", updatedAtEpochMs = 1L))
+                            }
+                        },
+                )
+            advanceUntilIdle()
+
+            viewModel.switchProfile("b")
+            advanceUntilIdle()
+            // The cache read is still running: nothing moved, and the server is not bound yet.
+            assertEquals(UiText.verbatim("A"), viewModel.uiState.value.servers.title)
+            assertEquals("a", coordinator.currentProfile()?.id)
+            assertEquals(listOf("/a"), (viewModel.uiState.value.content as MainScreenUiState.Loaded).sections.map { it.worktree })
+
+            slowCache.complete(Unit)
+            runCurrent()
+            assertEquals(UiText.verbatim("B"), viewModel.uiState.value.servers.title)
+            assertEquals(listOf("/b"), (viewModel.uiState.value.content as MainScreenUiState.Loaded).sections.map { it.worktree })
+            advanceUntilIdle()
+            assertEquals("b", coordinator.currentProfile()?.id)
+        }
+
+    @Test
+    fun switchProfile_aBranchAnswerDuringTheCachedReadsKeepsTheRowsOnScreenResolved() =
+        runTest(testDispatcher) {
+            val other = "http://192.0.2.2:4096/"
+            val store = SwitchingProfileStore()
+            store.add(ConnectionProfile(id = "a", baseUrl = serverUrl, username = "opencode", password = "", name = "A"), listOf("/r/app"))
+            store.add(ConnectionProfile(id = "b", baseUrl = other, username = "opencode", password = "", name = "B"), listOf("/r/app"))
+            store.applyProfile("a")
+            val resolution = dev.opencode.mobile.domain.home.ResolvedHomePath("p-app", "/r/app", "app", isRepository = true)
+            val switchedRead = CompletableDeferred<Unit>()
+            val sessions = mutableMapOf("/r/app" to listOf(Session(id = "a1", title = "a1", directory = "/r/app", updatedAtEpochMs = 1L)))
+            val repository = FakeSessionRepository(sessions, branches = mapOf("/r/app" to "main"))
+            val viewModel =
+                createViewModel(
+                    connectionProfileStore = store,
+                    initialProfile = store.profile("a"),
+                    sessionRepository = repository,
+                    projectRepository = FakeProjectRepository(projectsByDirectory = mapOf("/r/app" to Project(id = "p-app", worktree = "/r/app", displayName = "app", isRepository = true))),
+                    sessionCache =
+                        object : SessionCache by NoOpSessionCache {
+                            override suspend fun seedSessions(
+                                worktree: String,
+                                connectionId: String,
+                            ): List<Session>? = listOf(Session(id = "b1", title = "b1", directory = "/r/app", updatedAtEpochMs = 1L))
+
+                            override suspend fun seedProjectResolution(
+                                worktree: String,
+                                connectionId: String?,
+                            ): dev.opencode.mobile.domain.home.ResolvedHomePath? {
+                                if (connectionId == "b") switchedRead.await()
+                                return resolution
+                            }
+                        },
+                )
+            viewModel.showBranches(HomeBranchLookups.Source.HomeRows, listOf("/r/app"))
+            advanceUntilIdle()
+            val unresolved = mutableListOf<String>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                viewModel.uiState.collect { state ->
+                    val loaded = state.content as? MainScreenUiState.Loaded ?: return@collect
+                    loaded.projects
+                        .filter { it.key.startsWith(dev.opencode.mobile.domain.home.HomeProjectGrouping.PATH_KEY_PREFIX) }
+                        .forEach { unresolved += it.key }
+                }
+            }
+
+            viewModel.switchProfile("b")
+            runCurrent()
+            // The rows still on screen ask for their branch again, and the answer lands while the
+            // switch still reads B's cached projects.
+            viewModel.showBranches(HomeBranchLookups.Source.HomeRows, emptyList())
+            viewModel.showBranches(HomeBranchLookups.Source.HomeRows, listOf("/r/app"))
+            runCurrent()
+            switchedRead.complete(Unit)
+            advanceUntilIdle()
+
+            assertEquals(emptyList<String>(), unresolved)
+            assertEquals(listOf("p-app"), (viewModel.uiState.value.content as MainScreenUiState.Loaded).projects.map { it.key })
+        }
+
+    @Test
+    fun switchProfile_paintsAnUnreadFinishOfAV2ServerAsDoneBeforeItBinds() =
+        runTest(testDispatcher) {
+            val other = "http://192.0.2.2:4096/"
+            val store = SwitchingProfileStore()
+            store.add(ConnectionProfile(id = "a", baseUrl = serverUrl, username = "opencode", password = "", name = "A"), listOf("/a"))
+            store.add(
+                ConnectionProfile(
+                    id = "b",
+                    baseUrl = other,
+                    username = "opencode",
+                    password = "",
+                    name = "B",
+                    serverProtocol = ServerProtocol.V2,
+                ),
+                listOf("/b"),
+            )
+            store.applyProfile("a")
+            // A finished run nobody opened (v2 read state).
+            val unreadFinish = Session(id = "b-done", title = "Done", directory = "/b", updatedAtEpochMs = 1L, idleAtEpochMs = 30L)
+            val viewModel =
+                createViewModel(
+                    connectionProfileStore = store,
+                    initialProfile = store.profile("a"),
+                    sessionCache =
+                        object : SessionCache by NoOpSessionCache {
+                            override suspend fun seedSessions(
+                                worktree: String,
+                                connectionId: String,
+                            ): List<Session>? = listOf(unreadFinish)
+                        },
+                )
+            advanceUntilIdle()
+            val holdBind = CompletableDeferred<Unit>()
+            store.holdApply = holdBind
+
+            viewModel.switchProfile("b")
+            runCurrent()
+
+            // The cached paint, before B binds: Done comes from the cached read state, so Recent
+            // keeps the session from this first frame instead of adding it when status arrives.
+            val painted =
+                (viewModel.uiState.value.content as MainScreenUiState.Loaded)
+                    .sections
+                    .single()
+                    .allSessions
+                    .single()
+            assertEquals(SessionIdleOutcome.Succeeded, painted.unreadOutcome)
+            holdBind.complete(Unit)
+            advanceUntilIdle()
+        }
+
+    @Test
     fun staleHomeLoad_fromThePreviousServer_doesNotPaintOverTheNewOne() =
         runTest(testDispatcher) {
             val other = "http://192.0.2.2:4096/"
@@ -259,9 +548,15 @@ class MainScreenViewModelTest {
             store.failApply = true
             val viewModel = createViewModel(connectionProfileStore = store, initialProfile = store.profile("a"))
             advanceUntilIdle()
+            val holdBind = CompletableDeferred<Unit>()
+            store.holdApply = holdBind
 
             viewModel.switchProfile("b")
+            runCurrent()
+            // B's title came with B's painted rows, before the switch failed.
             assertEquals(UiText.verbatim("B"), viewModel.uiState.value.servers.title)
+            assertEquals(listOf("/b"), (viewModel.uiState.value.content as MainScreenUiState.Loaded).sections.map { it.worktree })
+            holdBind.complete(Unit)
             advanceUntilIdle()
 
             assertEquals(UiText.verbatim("A"), viewModel.uiState.value.servers.title)
@@ -316,6 +611,342 @@ class MainScreenViewModelTest {
             advanceUntilIdle()
             assertEquals(emptyList<String>(), store.added(serverUrl))
             assertTrue(viewModel.uiState.value.content is MainScreenUiState.Empty)
+        }
+
+    @Test
+    fun recents_pendingPermissionMarksTheRowNeedsInputAndBringsARemovedSessionBack() =
+        runTest(testDispatcher) {
+            val now = 1_785_967_200_000L
+            val pending = kotlinx.coroutines.flow.MutableStateFlow<List<dev.opencode.mobile.domain.session.PermissionRequest>>(emptyList())
+            val observed = mutableListOf<String>()
+            val permissions =
+                object : dev.opencode.mobile.domain.live.PermissionLiveStore {
+                    override fun observePermissions(directory: String) = pending.also { observed += directory }
+
+                    override fun clearCache() = Unit
+                }
+            val viewModel =
+                createViewModel(
+                    connectionProfileStore = FakeConnectionProfileStore(initial = listOf("/repo")),
+                    sessionsByWorktree =
+                        mapOf(
+                            "/repo" to
+                                listOf(
+                                    Session(id = "ses-1", title = "Fix login", updatedAtEpochMs = now - 60_000L, directory = "/repo"),
+                                    Session(id = "ses-old", title = "Old", updatedAtEpochMs = now - 30L * 86_400_000L, directory = "/repo"),
+                                ),
+                        ),
+                    permissionLiveStore = permissions,
+                )
+            viewModel.clock = { now }
+            viewModel.refresh()
+            advanceUntilIdle()
+
+            // Only the directory with a recent session is watched.
+            assertEquals(listOf("/repo"), observed.distinct())
+
+            viewModel.removeFromRecents("ses-1")
+            assertEquals(setOf("ses-1"), viewModel.uiState.value.recents.removedIds)
+            val snackbar = requireNotNull(viewModel.uiState.value.snackbar)
+            assertEquals(UiText.resource(R.string.recents_hidden_snackbar), snackbar.text)
+            assertTrue(snackbar.action is HomeSnackbarAction.UndoRecentsRemoval)
+
+            viewModel.onSnackbarAction(snackbar.id)
+            assertEquals(emptySet<String>(), viewModel.uiState.value.recents.removedIds)
+
+            viewModel.removeFromRecents("ses-1")
+            pending.value =
+                listOf(
+                    dev.opencode.mobile.domain.session.PermissionRequest(
+                        id = "per-1",
+                        sessionId = "ses-1",
+                        permission = "bash",
+                        patterns = emptyList(),
+                        metadata = kotlinx.serialization.json.buildJsonObject { },
+                        always = emptyList(),
+                        toolMessageId = null,
+                        toolCallId = null,
+                    ),
+                )
+            advanceUntilIdle()
+
+            assertEquals(setOf("ses-1"), viewModel.uiState.value.recents.needsInputIds)
+            assertEquals(emptySet<String>(), viewModel.uiState.value.recents.removedIds)
+            val loaded = viewModel.uiState.value.content as MainScreenUiState.Loaded
+            val rows = loaded.homeSessions(needsInputIds = viewModel.uiState.value.recents.needsInputIds).associateBy { it.id }
+            assertEquals(SessionListStatus.NeedsInput, rows.getValue("ses-1").status)
+            assertEquals(SessionListStatus.Idle, rows.getValue("ses-old").status)
+
+            // Opening a removed session brings it back.
+            pending.value = emptyList()
+            advanceUntilIdle()
+            viewModel.removeFromRecents("ses-old")
+            viewModel.onSessionOpened("ses-old")
+            assertEquals(emptySet<String>(), viewModel.uiState.value.recents.removedIds)
+        }
+
+    @Test
+    fun recentsPromo_showsOnceOverLoadedHome_andTryRecentsCanBeUndone() =
+        runTest(testDispatcher) {
+            val prefs = dev.opencode.mobile.domain.preferences.HomeDisplayPreferences
+            prefs.initialize(dev.opencode.mobile.domain.preferences.InMemoryPreferences())
+            prefs.resolveRecentsPromo(existingInstall = true)
+            try {
+                val now = 1_785_967_200_000L
+                val viewModel =
+                    createViewModel(
+                        connectionProfileStore = FakeConnectionProfileStore(initial = listOf("/repo")),
+                        sessionsByWorktree =
+                            mapOf(
+                                "/repo" to
+                                    listOf(
+                                        Session(id = "ses-1", title = "Fix login", updatedAtEpochMs = now - 60_000L, directory = "/repo"),
+                                    ),
+                            ),
+                    )
+                viewModel.clock = { now }
+                viewModel.refresh()
+                advanceUntilIdle()
+
+                viewModel.onHomeIdleForRecentsPromo(whatsNewOfferedThisLaunch = true)
+                assertFalse(viewModel.uiState.value.recentsPromoVisible)
+
+                viewModel.onHomeIdleForRecentsPromo(whatsNewOfferedThisLaunch = false)
+                assertTrue(viewModel.uiState.value.recentsPromoVisible)
+                assertEquals(dev.opencode.mobile.domain.home.RecentsPromoState.Done, prefs.recentsPromo)
+
+                viewModel.tryRecentsFromPromo()
+                assertFalse(viewModel.uiState.value.recentsPromoVisible)
+                assertEquals(dev.opencode.mobile.domain.preferences.HomeStyle.Recents, prefs.homeStyle)
+                val snackbar = requireNotNull(viewModel.uiState.value.snackbar)
+                assertEquals(UiText.resource(R.string.recents_promo_switched), snackbar.text)
+                viewModel.onSnackbarAction(snackbar.id)
+                assertEquals(dev.opencode.mobile.domain.preferences.HomeStyle.TimeLadder, prefs.homeStyle)
+
+                viewModel.onHomeIdleForRecentsPromo(whatsNewOfferedThisLaunch = false)
+                assertFalse(viewModel.uiState.value.recentsPromoVisible)
+            } finally {
+                prefs.initialize(dev.opencode.mobile.domain.preferences.InMemoryPreferences())
+                prefs.clear()
+            }
+        }
+
+    @Test
+    fun recents_sheetOffersRemoveOnlyForSessionsHomeLists() =
+        runTest(testDispatcher) {
+            val now = 1_785_967_200_000L
+            val previousStyle = dev.opencode.mobile.domain.preferences.HomeDisplayPreferences.homeStyle
+            dev.opencode.mobile.domain.preferences.HomeDisplayPreferences
+                .updateHomeStyle(dev.opencode.mobile.domain.preferences.HomeStyle.Recents)
+            try {
+                val viewModel =
+                    createViewModel(
+                        connectionProfileStore = FakeConnectionProfileStore(initial = listOf("/repo")),
+                        sessionsByWorktree =
+                            mapOf(
+                                "/repo" to
+                                    listOf(
+                                        Session(id = "ses-1", title = "Fix login", updatedAtEpochMs = now - 60_000L, directory = "/repo"),
+                                    ),
+                            ),
+                    )
+                viewModel.clock = { now }
+                viewModel.refresh()
+                advanceUntilIdle()
+
+                viewModel.onSessionLongPress(sessionId = "ses-1", title = "Fix login", worktree = "/repo")
+                assertEquals(HomeRecentsSheetAction.RemoveFromRecents, viewModel.uiState.value.sessionActions.recentsAction)
+                viewModel.dismissSessionActionsSheet()
+
+                // A search result Home does not list: nothing to remove.
+                viewModel.onSessionLongPress(sessionId = "ses-search", title = "Elsewhere", worktree = "/repo")
+                assertNull(viewModel.uiState.value.sessionActions.recentsAction)
+                viewModel.dismissSessionActionsSheet()
+
+                // A removed session offers Show in Recents.
+                viewModel.removeFromRecents("ses-1")
+                viewModel.onSessionLongPress(sessionId = "ses-1", title = "Fix login", worktree = "/repo")
+                assertEquals(HomeRecentsSheetAction.ShowInRecents, viewModel.uiState.value.sessionActions.recentsAction)
+            } finally {
+                dev.opencode.mobile.domain.preferences.HomeDisplayPreferences
+                    .updateHomeStyle(previousStyle)
+            }
+        }
+
+    @Test
+    fun recents_runningSessionCannotBeRemoved_sheetShowsRemoveDisabledWithTheReason() =
+        runTest(testDispatcher) {
+            val now = 1_785_967_200_000L
+            val previousStyle = dev.opencode.mobile.domain.preferences.HomeDisplayPreferences.homeStyle
+            dev.opencode.mobile.domain.preferences.HomeDisplayPreferences
+                .updateHomeStyle(dev.opencode.mobile.domain.preferences.HomeStyle.Recents)
+            try {
+                val activity =
+                    MutableStateFlow(
+                        SessionActivitySnapshot(
+                            entries =
+                                mapOf(
+                                    "ses-1" to
+                                        SessionActivityEntry(
+                                            activity = SessionActivity.Running,
+                                            source = SessionActivitySource.Server,
+                                            observedAtMs = 0L,
+                                        ),
+                                ),
+                            seeded = true,
+                        ),
+                    )
+                val viewModel =
+                    createViewModel(
+                        connectionProfileStore = FakeConnectionProfileStore(initial = listOf("/repo")),
+                        sessionsByWorktree =
+                            mapOf(
+                                "/repo" to
+                                    listOf(
+                                        Session(id = "ses-1", title = "Fix login", updatedAtEpochMs = now - 60_000L, directory = "/repo"),
+                                    ),
+                            ),
+                        statusLiveStoreOverride = FakeHomeStatusLiveStore(activity),
+                    )
+                viewModel.clock = { now }
+                viewModel.refresh()
+                advanceUntilIdle()
+
+                // A swipe that got through anyway is a no-op: no removal, no snackbar.
+                viewModel.removeFromRecents("ses-1")
+                assertEquals(emptySet<String>(), viewModel.uiState.value.recents.removedIds)
+                assertNull(viewModel.uiState.value.snackbar)
+
+                viewModel.onSessionLongPress(sessionId = "ses-1", title = "Fix login", worktree = "/repo")
+                val sheet = viewModel.uiState.value.sessionActions
+                assertEquals(HomeRecentsSheetAction.RemoveFromRecents, sheet.recentsAction)
+                assertEquals(RecentsActiveReason.Running, sheet.recentsRemovalBlocked)
+                viewModel.chooseRecentsAction()
+                assertTrue(viewModel.uiState.value.sessionActions.sheetVisible)
+                assertEquals(emptySet<String>(), viewModel.uiState.value.recents.removedIds)
+                viewModel.dismissSessionActionsSheet()
+
+                // Idle again: removable.
+                activity.value = SessionActivitySnapshot(entries = emptyMap(), seeded = true)
+                advanceUntilIdle()
+                viewModel.onSessionLongPress(sessionId = "ses-1", title = "Fix login", worktree = "/repo")
+                assertNull(viewModel.uiState.value.sessionActions.recentsRemovalBlocked)
+                viewModel.chooseRecentsAction()
+                assertEquals(setOf("ses-1"), viewModel.uiState.value.recents.removedIds)
+            } finally {
+                dev.opencode.mobile.domain.preferences.HomeDisplayPreferences
+                    .updateHomeStyle(previousStyle)
+            }
+        }
+
+    @Test
+    fun recents_needsInputSessionCannotBeRemoved() =
+        runTest(testDispatcher) {
+            val now = 1_785_967_200_000L
+            val previousStyle = dev.opencode.mobile.domain.preferences.HomeDisplayPreferences.homeStyle
+            dev.opencode.mobile.domain.preferences.HomeDisplayPreferences
+                .updateHomeStyle(dev.opencode.mobile.domain.preferences.HomeStyle.Recents)
+            try {
+                val pending =
+                    MutableStateFlow(
+                        listOf(
+                            dev.opencode.mobile.domain.session.PermissionRequest(
+                                id = "per-1",
+                                sessionId = "ses-1",
+                                permission = "bash",
+                                patterns = emptyList(),
+                                metadata = kotlinx.serialization.json.buildJsonObject { },
+                                always = emptyList(),
+                                toolMessageId = null,
+                                toolCallId = null,
+                            ),
+                        ),
+                    )
+                val permissions =
+                    object : dev.opencode.mobile.domain.live.PermissionLiveStore {
+                        override fun observePermissions(directory: String) = pending
+
+                        override fun clearCache() = Unit
+                    }
+                val viewModel =
+                    createViewModel(
+                        connectionProfileStore = FakeConnectionProfileStore(initial = listOf("/repo")),
+                        sessionsByWorktree =
+                            mapOf(
+                                "/repo" to
+                                    listOf(
+                                        Session(id = "ses-1", title = "Fix login", updatedAtEpochMs = now - 60_000L, directory = "/repo"),
+                                    ),
+                            ),
+                        permissionLiveStore = permissions,
+                    )
+                viewModel.clock = { now }
+                viewModel.refresh()
+                advanceUntilIdle()
+                assertEquals(setOf("ses-1"), viewModel.uiState.value.recents.needsInputIds)
+
+                viewModel.removeFromRecents("ses-1")
+                assertEquals(emptySet<String>(), viewModel.uiState.value.recents.removedIds)
+                assertNull(viewModel.uiState.value.snackbar)
+
+                viewModel.onSessionLongPress(sessionId = "ses-1", title = "Fix login", worktree = "/repo")
+                assertEquals(HomeRecentsSheetAction.RemoveFromRecents, viewModel.uiState.value.sessionActions.recentsAction)
+                assertEquals(RecentsActiveReason.NeedsInput, viewModel.uiState.value.sessionActions.recentsRemovalBlocked)
+            } finally {
+                dev.opencode.mobile.domain.preferences.HomeDisplayPreferences
+                    .updateHomeStyle(previousStyle)
+            }
+        }
+
+    @Test
+    fun recents_reorderTickMovesTheClock_andTheRemovalOutlastsTheWindow() =
+        runTest(testDispatcher) {
+            val hour = 3_600_000L
+            var now = 1_785_967_200_000L
+            val viewModel =
+                createViewModel(
+                    connectionProfileStore = FakeConnectionProfileStore(initial = listOf("/repo")),
+                    sessionsByWorktree =
+                        mapOf(
+                            "/repo" to listOf(Session(id = "ses-1", title = "Fix login", updatedAtEpochMs = now - 60_000L, directory = "/repo")),
+                        ),
+                )
+            viewModel.clock = { now }
+            viewModel.refresh()
+            advanceUntilIdle()
+            assertEquals(now, viewModel.uiState.value.recents.clockEpochMs)
+
+            viewModel.removeFromRecents("ses-1")
+            assertEquals(setOf("ses-1"), viewModel.uiState.value.recents.removedIds)
+
+            // Time passes with nothing else happening: neither clock moves on its own.
+            now += 25 * hour
+            advanceUntilIdle()
+            assertEquals(now - 25 * hour, viewModel.uiState.value.recents.clockEpochMs)
+            assertEquals(setOf("ses-1"), viewModel.uiState.value.recents.removedIds)
+
+            // The reorder tick rebuilds membership with a fresh clock. The removal is not pruned
+            // for age (#1275): only a return rule, opening, or Show in Recents brings it back.
+            viewModel.onRecentsReorderTick()
+            assertEquals(now, viewModel.uiState.value.recents.clockEpochMs)
+            assertEquals(setOf("ses-1"), viewModel.uiState.value.recents.removedIds)
+        }
+
+    @Test
+    fun recents_removingASessionHomeDoesNotListShowsNoSnackbar() =
+        runTest(testDispatcher) {
+            val viewModel =
+                createViewModel(
+                    connectionProfileStore = FakeConnectionProfileStore(initial = listOf("/repo")),
+                    sessionsByWorktree = mapOf("/repo" to listOf(Session(id = "ses-1", title = "Fix login", directory = "/repo"))),
+                )
+            viewModel.refresh()
+            advanceUntilIdle()
+
+            viewModel.removeFromRecents("ses-missing")
+
+            assertNull(viewModel.uiState.value.snackbar)
+            assertEquals(emptySet<String>(), viewModel.uiState.value.recents.removedIds)
         }
 
     @Test
@@ -2416,6 +3047,12 @@ class MainScreenViewModelTest {
             assertEquals("forked-s1", loaded.pendingOpenSession?.sessionId)
             assertEquals("/repo", loaded.pendingOpenSession?.worktree)
             assertEquals(HomeSessionActionsUiState(), viewModel.uiState.value.sessionActions)
+
+            // Home and All sessions both watch it: only the first to take it opens the fork.
+            val target = requireNotNull(loaded.pendingOpenSession)
+            assertTrue(viewModel.consumePendingOpenSession(target))
+            assertFalse(viewModel.consumePendingOpenSession(target))
+            assertNull((viewModel.uiState.value.content as MainScreenUiState.Loaded).pendingOpenSession)
         }
 
     @Test
@@ -2471,12 +3108,12 @@ class MainScreenViewModelTest {
             advanceUntilIdle()
             val loaded = viewModel.uiState.value.content as MainScreenUiState.Loaded
             assertEquals(
-                "Retrying · 2",
+                SessionBusyStatus.Retrying(2),
                 loaded.sections
                     .single()
                     .allSessions
                     .single()
-                    .statusLabel,
+                    .busyStatus,
             )
         }
 
@@ -2494,12 +3131,12 @@ class MainScreenViewModelTest {
             advanceUntilIdle()
             val loaded = viewModel.uiState.value.content as MainScreenUiState.Loaded
             assertEquals(
-                "Working",
+                SessionBusyStatus.Running,
                 loaded.sections
                     .single()
                     .allSessions
                     .single()
-                    .statusLabel,
+                    .busyStatus,
             )
         }
 
@@ -2535,7 +3172,7 @@ class MainScreenViewModelTest {
                     .single()
                     .allSessions
                     .single()
-                    .statusLabel,
+                    .busyStatus,
             )
         }
 
@@ -2572,7 +3209,7 @@ class MainScreenViewModelTest {
                     .single()
                     .allSessions
                     .single()
-            assertEquals("Working", summary.statusLabel)
+            assertEquals(SessionBusyStatus.Running, summary.busyStatus)
             assertTrue(summary.statusStale)
         }
 
@@ -2629,7 +3266,7 @@ class MainScreenViewModelTest {
             advanceUntilIdle()
 
             val byId = homeSummaries(viewModel)
-            assertEquals("Working", byId.getValue("root").statusLabel)
+            assertEquals(SessionBusyStatus.Running, byId.getValue("root").busyStatus)
             assertEquals(SessionListStatus.Running, byId.getValue("root").toSessionListStatus())
             assertNull(byId["child"])
         }
@@ -2668,7 +3305,7 @@ class MainScreenViewModelTest {
 
             val byId = homeSummaries(viewModel)
             assertEquals(51, byId.size)
-            assertEquals("Working", byId.getValue("old").statusLabel)
+            assertEquals(SessionBusyStatus.Running, byId.getValue("old").busyStatus)
             assertNull(byId["agent"])
 
             activity.value = SessionActivitySnapshot(seeded = true)
@@ -2776,6 +3413,132 @@ class MainScreenViewModelTest {
             assertEquals(SessionListStatus.Idle, byId.getValue("ses-done").toSessionListStatus())
             assertEquals(SessionListStatus.Idle, byId.getValue("ses-failed").toSessionListStatus())
             assertTrue(byId.values.all { it.unreadOutcome == null })
+        }
+
+    @Test
+    fun v2MarkAsRead_postsTheViewAndClearsUnreadWithoutUndo() =
+        runTest(testDispatcher) {
+            val repository = FakeSessionRepository(mutableMapOf("/repo" to readStateSessions()))
+            val viewModel =
+                createViewModel(
+                    connectionProfileStore = FakeConnectionProfileStore(initial = listOf("/repo"), serverProtocol = ServerProtocol.V2),
+                    sessionsByWorktree = mapOf("/repo" to readStateSessions()),
+                    sessionRepository = repository,
+                    serverProtocol = ServerProtocol.V2,
+                )
+            advanceUntilIdle()
+
+            viewModel.markAsRead("ses-done")
+            advanceUntilIdle()
+
+            assertEquals(listOf("ses-done" to 30L), repository.viewed)
+            assertEquals(SessionListStatus.Idle, homeSummaries(viewModel).getValue("ses-done").toSessionListStatus())
+            val snackbar = requireNotNull(viewModel.uiState.value.snackbar)
+            assertEquals(UiText.resource(R.string.recents_marked_read_snackbar), snackbar.text)
+            // The server keeps the newest view only: a read cannot go back.
+            assertNull(snackbar.action)
+
+            // A read session has nothing to mark.
+            viewModel.markAsRead("ses-read")
+            advanceUntilIdle()
+            assertEquals(listOf("ses-done" to 30L), repository.viewed)
+        }
+
+    @Test
+    fun v2MarkAllAsRead_marksEveryUnreadOutcomeInScope() =
+        runTest(testDispatcher) {
+            val repository = FakeSessionRepository(mutableMapOf("/repo" to readStateSessions()))
+            val viewModel =
+                createViewModel(
+                    connectionProfileStore = FakeConnectionProfileStore(initial = listOf("/repo"), serverProtocol = ServerProtocol.V2),
+                    sessionsByWorktree = mapOf("/repo" to readStateSessions()),
+                    sessionRepository = repository,
+                    serverProtocol = ServerProtocol.V2,
+                )
+            advanceUntilIdle()
+
+            viewModel.markAllAsRead(SessionListFilterTab.ALL_ID)
+            advanceUntilIdle()
+
+            assertEquals(setOf("ses-done", "ses-failed", "ses-stopped"), repository.viewed.map { it.first }.toSet())
+            assertTrue(homeSummaries(viewModel).values.all { it.unreadOutcome == null })
+            assertEquals(
+                UiText.plural(R.plurals.recents_marked_read_count_snackbar, 3),
+                requireNotNull(viewModel.uiState.value.snackbar).text,
+            )
+        }
+
+    @Test
+    fun v2MarkAllAsRead_withAFailure_showsTheFailureNotTheSuccess() =
+        runTest(testDispatcher) {
+            val repository =
+                FakeSessionRepository(mutableMapOf("/repo" to readStateSessions())).apply { viewFailures += "ses-failed" }
+            val viewModel =
+                createViewModel(
+                    connectionProfileStore = FakeConnectionProfileStore(initial = listOf("/repo"), serverProtocol = ServerProtocol.V2),
+                    sessionsByWorktree = mapOf("/repo" to readStateSessions()),
+                    sessionRepository = repository,
+                    serverProtocol = ServerProtocol.V2,
+                )
+            advanceUntilIdle()
+
+            viewModel.markAllAsRead(SessionListFilterTab.ALL_ID)
+            advanceUntilIdle()
+
+            assertEquals(setOf("ses-done", "ses-stopped"), repository.viewed.map { it.first }.toSet())
+            // The failed one stays unread, and the snackbar says so instead of claiming success.
+            assertNotNull(homeSummaries(viewModel).getValue("ses-failed").unreadOutcome)
+            val snackbar = requireNotNull(viewModel.uiState.value.snackbar)
+            assertEquals(UiText.resource(R.string.recents_mark_read_failed), snackbar.text)
+            assertEquals(OpenCodeSnackbarVariant.Error, snackbar.variant)
+        }
+
+    @Test
+    fun v1MarkAsRead_clearsLocalReadyAndUndoBringsItBack() =
+        runTest(testDispatcher) {
+            val readyStore = MarkableReadyStore(setOf("ses-read"))
+            val repository = FakeSessionRepository(mutableMapOf("/repo" to readStateSessions()))
+            val viewModel =
+                createViewModel(
+                    connectionProfileStore = FakeConnectionProfileStore(initial = listOf("/repo"), serverProtocol = ServerProtocol.V1),
+                    sessionsByWorktree = mapOf("/repo" to readStateSessions()),
+                    sessionRepository = repository,
+                    readyStoreOverride = readyStore,
+                    serverProtocol = ServerProtocol.V1,
+                )
+            advanceUntilIdle()
+            assertEquals(SessionListStatus.Ready, homeSummaries(viewModel).getValue("ses-read").toSessionListStatus())
+
+            viewModel.markAsRead("ses-read")
+            advanceUntilIdle()
+
+            // v1 servers have no read state: nothing goes over the network.
+            assertEquals(emptyList<Pair<String, Long>>(), repository.viewed)
+            assertEquals(SessionListStatus.Idle, homeSummaries(viewModel).getValue("ses-read").toSessionListStatus())
+            val snackbar = requireNotNull(viewModel.uiState.value.snackbar)
+            assertEquals(UiText.resource(R.string.recents_marked_read_snackbar), snackbar.text)
+            assertTrue(snackbar.action is HomeSnackbarAction.UndoMarkRead)
+
+            viewModel.onSnackbarAction(snackbar.id)
+            advanceUntilIdle()
+            assertEquals(SessionListStatus.Ready, homeSummaries(viewModel).getValue("ses-read").toSessionListStatus())
+        }
+
+    @Test
+    fun hideFromRecents_keepsTheSessionUnread() =
+        runTest(testDispatcher) {
+            val viewModel =
+                createViewModel(
+                    connectionProfileStore = FakeConnectionProfileStore(initial = listOf("/repo"), serverProtocol = ServerProtocol.V2),
+                    sessionsByWorktree = mapOf("/repo" to readStateSessions()),
+                    serverProtocol = ServerProtocol.V2,
+                )
+            advanceUntilIdle()
+
+            viewModel.removeFromRecents("ses-done")
+
+            assertEquals(setOf("ses-done"), viewModel.uiState.value.recents.removedIds)
+            assertEquals(SessionListStatus.Done, homeSummaries(viewModel).getValue("ses-done").toSessionListStatus())
         }
 
     private fun homeSummaries(viewModel: MainScreenViewModel): Map<String, SessionSummary> =
@@ -2917,18 +3680,21 @@ class MainScreenViewModelTest {
                         mainWorktree: String?,
                     ): WorktreeLoad = WorktreeLoad.Loaded(listOf("/repo", "/wt/tax"), listsSessions = false)
                 }
-            createViewModel(
-                connectionProfileStore = FakeConnectionProfileStore(initial = listOf("/repo")),
-                projectRepository = FakeProjectRepository(projectsByDirectory = repoProjects),
-                sessionRepository =
-                    FakeSessionRepository(
-                        mutableMapOf("/repo" to sessions),
-                        branches = mapOf("/repo" to "main", "/wt/tax" to "feature/tax-rounding"),
-                    ),
-                sessionCache = cache,
-                worktreeRepository = listedWorktrees,
-                serverProtocol = ServerProtocol.V2,
-            )
+            val live =
+                createViewModel(
+                    connectionProfileStore = FakeConnectionProfileStore(initial = listOf("/repo")),
+                    projectRepository = FakeProjectRepository(projectsByDirectory = repoProjects),
+                    sessionRepository =
+                        FakeSessionRepository(
+                            mutableMapOf("/repo" to sessions),
+                            branches = mapOf("/repo" to "main", "/wt/tax" to "feature/tax-rounding"),
+                        ),
+                    sessionCache = cache,
+                    worktreeRepository = listedWorktrees,
+                    serverProtocol = ServerProtocol.V2,
+                )
+            advanceUntilIdle()
+            live.showRowsOnScreen()
             advanceUntilIdle()
             assertEquals(
                 WorktreeLayout(
@@ -2990,6 +3756,8 @@ class MainScreenViewModelTest {
                             branches = mapOf("/repo" to "dev", "/repo-wt" to "feature/x"),
                         ),
                 )
+            advanceUntilIdle()
+            viewModel.showRowsOnScreen()
             advanceUntilIdle()
 
             val loaded = viewModel.uiState.value.content as MainScreenUiState.Loaded
@@ -3192,6 +3960,75 @@ class MainScreenViewModelTest {
             assertEquals(2, sessionRepository.vcsCalls)
         }
 
+    @Test
+    fun aBranchLookupTheServerRefusesIsDecidedAndNotAskedAgain() =
+        runTest(testDispatcher) {
+            val sessionRepository = FakeSessionRepository(mutableMapOf("/repo" to emptyList()))
+            sessionRepository.vcsError = SessionError.Http(404, "Location not found")
+            createViewModel(
+                connectionProfileStore = FakeConnectionProfileStore(initial = listOf("/repo")),
+                projectRepository = FakeProjectRepository(projectsByDirectory = repoProjects),
+                sessionRepository = sessionRepository,
+            )
+            advanceUntilIdle()
+            advanceTimeBy(60_000)
+            runCurrent()
+
+            assertEquals(1, sessionRepository.vcsCalls)
+        }
+
+    @Test
+    fun branchLookupsAskTheMainCheckoutAndThenOnlyWhatHomeShows() =
+        runTest(testDispatcher) {
+            // #1124: a repository with dozens of worktrees must not make the server open a
+            // location for each of them.
+            val inventory = listOf("/repo") + (0 until 40).map { "/wt/w%02d".format(it) }
+            val worktrees =
+                object : WorktreeRepository by UnavailableWorktreeRepository {
+                    override suspend fun loadRefreshed(
+                        addedPath: String,
+                        projectId: String?,
+                        mainWorktree: String?,
+                    ): WorktreeLoad = WorktreeLoad.Loaded(inventory, listsSessions = false)
+                }
+            val sessionRepository =
+                FakeSessionRepository(
+                    mutableMapOf(
+                        "/repo" to
+                            listOf(
+                                Session(id = "a", title = "A", directory = "/wt/w03", updatedAtEpochMs = 3L),
+                                Session(id = "b", title = "B", directory = "/wt/w07", updatedAtEpochMs = 2L),
+                                Session(id = "c", title = "C", directory = "/repo", updatedAtEpochMs = 1L),
+                            ),
+                    ),
+                )
+            val viewModel =
+                createViewModel(
+                    connectionProfileStore = FakeConnectionProfileStore(initial = listOf("/repo")),
+                    projectRepository = FakeProjectRepository(projectsByDirectory = repoProjects),
+                    sessionRepository = sessionRepository,
+                    worktreeRepository = worktrees,
+                )
+            advanceUntilIdle()
+            assertEquals(listOf<String?>("/repo"), sessionRepository.vcsDirectories)
+
+            // The list reports the rows on screen; the picker lists the first five worktrees.
+            viewModel.showRowsOnScreen()
+            viewModel.showBranches(HomeBranchLookups.Source.Picker, inventory.take(5))
+            advanceUntilIdle()
+            assertEquals(
+                setOf("/repo", "/wt/w00", "/wt/w01", "/wt/w02", "/wt/w03", "/wt/w07"),
+                sessionRepository.vcsDirectories.toSet(),
+            )
+            assertEquals(6, sessionRepository.vcsDirectories.size)
+        }
+
+    /** What Home's list reports once its rows are on screen. */
+    private fun MainScreenViewModel.showRowsOnScreen() {
+        val loaded = uiState.value.content as MainScreenUiState.Loaded
+        showBranches(HomeBranchLookups.Source.HomeRows, loaded.homeSessions().map { it.directory })
+    }
+
     private val repoProjects =
         mapOf(
             "/repo" to Project(id = "proj", worktree = "/repo", displayName = "repo", isRepository = true),
@@ -3232,11 +4069,20 @@ class MainScreenViewModelTest {
                 .WorktreeInventoryCache(),
         newSessionDraftStore: NewSessionDraftStore = NewSessionDraftStore(),
         homeProjectsSnapshot: HomeProjectsSnapshot = HomeProjectsSnapshot(),
+        permissionLiveStore: dev.opencode.mobile.domain.live.PermissionLiveStore =
+            dev.opencode.mobile.domain.live.IdlePermissionLiveStore,
+        recentsRemovalStore: dev.opencode.mobile.domain.home.RecentsRemovalStore =
+            dev.opencode.mobile.domain.home
+                .InMemoryRecentsRemovalStore(),
+        /** A switch clears the live stores and restarts their sync, as the app's coordinator does. */
+        switchClearsLiveStores: Boolean = false,
     ): MainScreenViewModel {
         val activeConnectionManager = ActiveConnectionManager(connectionProfileStore, connectionProbing)
         runBlocking {
             activeConnectionManager.applyProfile(initialProfile, serverProtocol = serverProtocol)
         }
+        lateinit var liveStores: List<() -> Unit>
+        lateinit var liveSync: dev.opencode.mobile.domain.sync.SyncCoordinator
         val coordinator =
             testConnectionSessionCoordinator(
                 activeConnectionManager = activeConnectionManager,
@@ -3249,6 +4095,26 @@ class MainScreenViewModelTest {
                 httpClient = OpencodeHttpClient(json, activeConnectionManager),
                 sseHttpClient = OpencodeSseHttpClient(json, activeConnectionManager),
                 eventStream = eventStream,
+                projectionCaches =
+                    if (switchClearsLiveStores) {
+                        object : dev.opencode.mobile.domain.live.ProjectionCaches {
+                            override fun clearAll() = clearLiveProjections()
+
+                            override fun clearLiveProjections() = liveStores.forEach { it() }
+
+                            override fun bindProfile(profileId: String?) = Unit
+                        }
+                    } else {
+                        dev.opencode.mobile.domain.live.NoOpProjectionCaches
+                    },
+                syncCoordinator =
+                    if (switchClearsLiveStores) {
+                        object : dev.opencode.mobile.domain.sync.SyncCoordinator by dev.opencode.mobile.domain.sync.NoOpSyncCoordinator {
+                            override fun beginProfileSwitch(generation: Long) = liveSync.beginProfileSwitch(generation)
+                        }
+                    } else {
+                        dev.opencode.mobile.domain.sync.NoOpSyncCoordinator
+                    },
             ).also(onCoordinator)
         if (sessionStatuses.isNotEmpty()) {
             sessionRepository.statuses = sessionStatuses
@@ -3278,10 +4144,12 @@ class MainScreenViewModelTest {
                 sessionRepository,
                 eventStream,
                 liveStoreScope,
-                NoOpSessionCache,
+                if (switchClearsLiveStores) sessionCache else NoOpSessionCache,
                 coordinatorSync,
                 sessionAncestry = sessionAncestry,
             )
+        liveSync = coordinatorSync
+        liveStores = listOf(sessionLiveStore::clearCache, sessionStatusLiveStore::clearCache)
         val sessionReadyStore =
             readyStoreOverride ?: DefaultSessionReadyStore(
                 sessionStatusLiveStore,
@@ -3309,6 +4177,8 @@ class MainScreenViewModelTest {
             worktreeInventoryCache = worktreeInventoryCache,
             newSessionDraftStore = newSessionDraftStore,
             homeProjectsSnapshot = homeProjectsSnapshot,
+            permissionLiveStore = permissionLiveStore,
+            recentsRemovalStore = recentsRemovalStore,
         ).apply { homeRowsDispatcher = testDispatcher }
     }
 }
@@ -3385,6 +4255,20 @@ private class FakeSessionRepository(
     /** Directory and limit of each Home window request. */
     val windowLimits = mutableListOf<Pair<String?, Int>>()
 
+    /** Session and idle watermark of each view post (v2 Mark as read). */
+    val viewed = mutableListOf<Pair<String, Long>>()
+
+    /** Sessions whose view post fails. */
+    val viewFailures = mutableSetOf<String>()
+
+    override suspend fun markSessionViewed(
+        sessionId: String,
+        idleAtEpochMs: Long,
+    ) {
+        if (sessionId in viewFailures) throw java.io.IOException("offline")
+        viewed += sessionId to idleAtEpochMs
+    }
+
     /** Pages like a server: newest first, [limit] rows, more when the page is full. */
     override suspend fun listRootSessionsWindow(
         directory: String?,
@@ -3407,12 +4291,14 @@ private class FakeSessionRepository(
     /** Overrides [branches] when set: one scripted answer per call. */
     var vcsAnswers: ArrayDeque<VcsInfo>? = null
     var vcsCalls = 0
+    val vcsDirectories = mutableListOf<String?>()
 
     /** Thrown by every VCS lookup when set. */
     var vcsError: Throwable? = null
 
     override suspend fun getVcsInfo(directory: String?): VcsInfo {
         vcsCalls += 1
+        vcsDirectories += directory
         vcsError?.let { throw it }
         vcsAnswers?.let { answers -> return answers.removeFirstOrNull() ?: answers.lastOrNull() ?: VcsInfo(null, null) }
         return VcsInfo(currentBranch = branches[directory], defaultBranch = "main")
@@ -3838,6 +4724,42 @@ private class FakeHomeStatusLiveStore(
     private val snapshots: MutableStateFlow<SessionActivitySnapshot>,
 ) : SessionStatusLiveStore {
     override fun observeActivity(directory: String): Flow<SessionActivitySnapshot> = snapshots
+
+    override fun clearCache() = Unit
+}
+
+/** Local Ready ids that Mark as read clears and its Undo puts back. */
+private class MarkableReadyStore(
+    initial: Set<String>,
+) : SessionReadyStore {
+    private val ids = MutableStateFlow(initial)
+
+    override fun observeReadyIds(directory: String): Flow<Set<String>> = ids
+
+    override fun markRead(sessionIds: Collection<String>): SessionReadyMarks {
+        val cleared = sessionIds.filter { it in ids.value }
+        ids.value = ids.value - cleared.toSet()
+        return SessionReadyMarks(profileId = "p", records = cleared.map { SessionReadyMarks.Record(it, "/repo", 1L) })
+    }
+
+    override fun restoreRead(marks: SessionReadyMarks): Int {
+        ids.value = ids.value + marks.sessionIds
+        return marks.records.size
+    }
+
+    override fun notifyPromptSent(
+        sessionId: String,
+        directory: String,
+    ) = Unit
+
+    override fun setFocusedSession(
+        sessionId: String?,
+        directory: String?,
+    ) = Unit
+
+    override fun releaseFocusedSession(sessionId: String) = Unit
+
+    override fun bindProfile(profileId: String?) = Unit
 
     override fun clearCache() = Unit
 }

@@ -40,5 +40,17 @@ class HomeMenuTest {
         assertEquals(1, opened)
     }
 
+    @Test
+    fun viewOptionsEntry_carriesItsTagAndOpensTheSheet() {
+        var opened = 0
+        val entry = HomeMenu.viewOptionsEntry(title = "View options", onClick = { opened++ })
+
+        assertEquals(HomeMenu.VIEW_OPTIONS_TEST_TAG, entry.testTag)
+        assertEquals("homeMenuViewOptions", entry.testTag)
+        assertFalse(entry.dividerAbove)
+        entry.onClick()
+        assertEquals(1, opened)
+    }
+
     private fun feature(title: String) = OpenCodeOverflowMenuEntry(title = title, icon = OpenCodeIcons.Search, onClick = {})
 }

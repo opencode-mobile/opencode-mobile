@@ -67,7 +67,8 @@ nonisolated final class DefaultForegroundEventStream: LiveConnection, @unchecked
     private var protocolUnverified = false
     /// Counts leases going live, so a recheck can tell its no-answer result went stale.
     private var leaseLiveEpoch: UInt64 = 0
-    private let reconnectWake = ReconnectWakeGate()
+    private let reconnectWake: ReconnectWakeGate
+    private let time: StreamTime
 
     private let idleTimeout: Duration
     private let firstFrameTimeout: Duration
@@ -91,8 +92,11 @@ nonisolated final class DefaultForegroundEventStream: LiveConnection, @unchecked
         protocolProbe: (@Sendable () async -> ServerProtocol)? = nil,
         protocolRedetect: (@Sendable () async -> ProtocolRedetection)? = nil,
         protocolRecheckInterval: Duration = ProtocolRecheckPolicy.minInterval,
-        healthObserver: any ServerHealthStreamObserver = NoOpServerHealthStreamObserver()
+        healthObserver: any ServerHealthStreamObserver = NoOpServerHealthStreamObserver(),
+        time: StreamTime = .live
     ) {
+        self.time = time
+        self.reconnectWake = ReconnectWakeGate(sleep: time.sleep)
         self.healthObserver = healthObserver
         self.api = api
         self.eventIngress = SseEventIngress(adapter: adapter)
@@ -536,7 +540,7 @@ nonisolated final class DefaultForegroundEventStream: LiveConnection, @unchecked
     }
 
     private func startLease(_ target: SseSubscribeTargets.Target, generation: UInt64) -> Lease {
-        let lease = Lease(target: target)
+        let lease = Lease(target: target, now: time.now)
         let retry = RetryBox()
         lease.retry = retry
         lease.setLoopTask(Task { [weak self, weak lease] in
@@ -550,7 +554,7 @@ nonisolated final class DefaultForegroundEventStream: LiveConnection, @unchecked
                 _ = self.reconnectWake.consumePending()
                 lease.activity.touch()
                 let attemptId = lease.nextAttempt()
-                let handshake = HandshakeBox()
+                let handshake = HandshakeBox(sleep: self.time.sleep)
                 let streamTask = Task<SseAttemptOutcome, Error> {
                     handshake.attachCurrentStream()
                     self.api.installFreshStreamingSession(token: generation)
@@ -585,6 +589,7 @@ nonisolated final class DefaultForegroundEventStream: LiveConnection, @unchecked
                                 await self.publishDataLine(
                                     dataLine,
                                     generation: generation,
+                                    target: target,
                                     handshake: handshake,
                                     onConnected: {
                                         guard lease.currentAttempt() == attemptId else { return }
@@ -611,12 +616,12 @@ nonisolated final class DefaultForegroundEventStream: LiveConnection, @unchecked
                         if remaining <= .zero {
                             DiagnosticLog.warning(.sse, "foreground SSE idle timeout target=\(target.key); reconnecting")
                             if healthReport.claim() {
-                                self.healthObserver.onStreamFailure(.heartbeat)
+                                self.healthObserver.onStreamFailure(.heartbeat(path: target.path))
                             }
                             streamTask.cancel()
                             return
                         }
-                        try? await Task.sleep(for: remaining)
+                        try? await self.time.sleep(remaining)
                     }
                 }
                 let pathTask = Task {
@@ -664,8 +669,8 @@ nonisolated final class DefaultForegroundEventStream: LiveConnection, @unchecked
                 }
                 guard generation == self.currentGeneration(), self.isRequired(target.key) else { return }
                 self.logAttemptOutcome(target.key, outcome)
-                if let category = ServerHealthFailureCategory.streamOutcome(outcome), healthReport.claim() {
-                    self.healthObserver.onStreamFailure(category)
+                if let failure = ServerHealthStreamFailure.outcome(outcome, path: target.path), healthReport.claim() {
+                    self.healthObserver.onStreamFailure(failure)
                 }
                 if ProtocolRecheckPolicy.suggestsProtocolChange(
                     outcome: outcome,
@@ -750,6 +755,7 @@ nonisolated final class DefaultForegroundEventStream: LiveConnection, @unchecked
     private func publishDataLine(
         _ dataLine: String,
         generation: UInt64,
+        target: SseSubscribeTargets.Target,
         handshake: HandshakeBox,
         onConnected: @escaping @Sendable () -> Void,
         onUnexpectedFirstFrame: @escaping @Sendable () -> Void
@@ -769,10 +775,12 @@ nonisolated final class DefaultForegroundEventStream: LiveConnection, @unchecked
         } else if handshake.failed {
             return
         }
-        await publishDataLine(dataLine, generation: generation)
+        await publishDataLine(dataLine, generation: generation, target: target)
     }
 
-    private func publishDataLine(_ dataLine: String, generation: UInt64) async {
+    /// Stamps the lease the frame arrived on, and its directory (v1 `/event?directory=`) on
+    /// events the frame does not attribute itself.
+    private func publishDataLine(_ dataLine: String, generation: UInt64, target: SseSubscribeTargets.Target) async {
         guard generation == currentGeneration() else { return }
         let result = eventIngress.accept(dataLine)
         if result.parsed.isEmpty {
@@ -780,7 +788,7 @@ nonisolated final class DefaultForegroundEventStream: LiveConnection, @unchecked
                 DiagnosticLog.warning(.sse, SseDiagnosticLogging.parseFailedMessage(dataLine))
                 publishSnapshot()
                 for event in result.toEmit {
-                    _ = publishIfCurrent(event, generation: generation)
+                    _ = publishIfCurrent(event.arrived(on: target.key, directory: target.directory), generation: generation)
                 }
             } else if let droppedType = result.droppedType {
                 DiagnosticLog.debug(.sse, SseDiagnosticLogging.droppedMessage(type: droppedType))
@@ -795,7 +803,7 @@ nonisolated final class DefaultForegroundEventStream: LiveConnection, @unchecked
             }
         }
         for event in result.toEmit {
-            _ = publishIfCurrent(event, generation: generation)
+            _ = publishIfCurrent(event.arrived(on: target.key, directory: target.directory), generation: generation)
         }
     }
 
@@ -881,7 +889,7 @@ nonisolated final class DefaultForegroundEventStream: LiveConnection, @unchecked
         lock.lock()
         defer { lock.unlock() }
         guard occupancyTask != nil, streamGeneration == generation else { return }
-        let now = ContinuousClock.now
+        let now = time.now()
         let wait = ProtocolRecheckPolicy.delayUntilDue(
             now: now,
             lastRecheck: lastProtocolRecheck,
@@ -908,13 +916,13 @@ nonisolated final class DefaultForegroundEventStream: LiveConnection, @unchecked
             guard let self else { return }
             self.lock.lock()
             let wait = ProtocolRecheckPolicy.delayUntilDue(
-                now: .now,
+                now: self.time.now(),
                 lastRecheck: self.lastProtocolRecheck,
                 minInterval: self.protocolRecheckInterval
             )
             self.lock.unlock()
             if wait > .zero {
-                try? await Task.sleep(for: wait)
+                try? await self.time.sleep(wait)
             }
             guard !Task.isCancelled else { return }
             self.lock.lock()
@@ -1011,6 +1019,15 @@ nonisolated final class DefaultForegroundEventStream: LiveConnection, @unchecked
         for continuation in conts {
             continuation.yield(state)
         }
+    }
+
+    func lastFrameAgeMs(targetKey: String) -> Int64? {
+        lock.lock()
+        let lease = leases[targetKey]
+        lock.unlock()
+        guard let lease, lease.isLive else { return nil }
+        let elapsed = lease.activity.elapsed()
+        return elapsed.components.seconds * 1_000 + elapsed.components.attoseconds / 1_000_000_000_000_000
     }
 
     private func publishSnapshot() {
@@ -1155,7 +1172,7 @@ nonisolated final class DefaultForegroundEventStream: LiveConnection, @unchecked
 
     private final class Lease: @unchecked Sendable {
         let target: SseSubscribeTargets.Target
-        let activity = ActivityBox()
+        let activity: ActivityBox
         private let liveLock = NSLock()
         private var _live = false
         // The loop task writes `streamTask` while `stop()` cancels the lease from another thread, so
@@ -1186,8 +1203,9 @@ nonisolated final class DefaultForegroundEventStream: LiveConnection, @unchecked
             return _live
         }
 
-        init(target: SseSubscribeTargets.Target) {
+        init(target: SseSubscribeTargets.Target, now: @escaping @Sendable () -> ContinuousClock.Instant) {
             self.target = target
+            self.activity = ActivityBox(now: now)
         }
 
         func setLive(_ live: Bool) {
@@ -1261,11 +1279,17 @@ nonisolated final class DefaultForegroundEventStream: LiveConnection, @unchecked
 
     private final class ActivityBox: @unchecked Sendable {
         private let lock = NSLock()
-        private var last = ContinuousClock.now
+        private let now: @Sendable () -> ContinuousClock.Instant
+        private var last: ContinuousClock.Instant
+
+        init(now: @escaping @Sendable () -> ContinuousClock.Instant) {
+            self.now = now
+            last = now()
+        }
 
         func touch() {
             lock.lock()
-            last = .now
+            last = now()
             lock.unlock()
         }
 
@@ -1273,7 +1297,7 @@ nonisolated final class DefaultForegroundEventStream: LiveConnection, @unchecked
             lock.lock()
             let last = last
             lock.unlock()
-            return ContinuousClock.now - last
+            return now() - last
         }
     }
 
@@ -1284,6 +1308,11 @@ nonisolated final class DefaultForegroundEventStream: LiveConnection, @unchecked
         private var _error: SseHandshakeError?
         private var timeoutTask: Task<Void, Never>?
         private var cancelStream: (@Sendable () -> Void)?
+        private let sleep: @Sendable (Duration) async throws -> Void
+
+        init(sleep: @escaping @Sendable (Duration) async throws -> Void) {
+            self.sleep = sleep
+        }
 
         private enum State {
             case pending
@@ -1347,7 +1376,7 @@ nonisolated final class DefaultForegroundEventStream: LiveConnection, @unchecked
             lock.lock()
             timeoutTask?.cancel()
             timeoutTask = Task {
-                try? await Task.sleep(for: timeout)
+                try? await self.sleep(timeout)
                 if self.fail(.timeout) {
                     onTimeout()
                 }
@@ -1386,6 +1415,11 @@ nonisolated final class DefaultForegroundEventStream: LiveConnection, @unchecked
         private let lock = NSLock()
         private var waiters: [UUID: CheckedContinuation<Bool, Never>] = [:]
         private var pending = false
+        private let sleep: @Sendable (Duration) async throws -> Void
+
+        init(sleep: @escaping @Sendable (Duration) async throws -> Void) {
+            self.sleep = sleep
+        }
 
         func signal() {
             lock.lock()
@@ -1431,7 +1465,7 @@ nonisolated final class DefaultForegroundEventStream: LiveConnection, @unchecked
                     waiters[id] = continuation
                     lock.unlock()
                     Task {
-                        try? await Task.sleep(for: .milliseconds(milliseconds))
+                        try? await self.sleep(.milliseconds(milliseconds))
                         self.finish(id, woke: false)
                     }
                 }

@@ -12,6 +12,8 @@ private let bottomSheetHeaderBottomPadding: CGFloat = 8
 /// matching the header and entry rows.
 private let bottomSheetContentHorizontalPadding: CGFloat = 20
 private let bottomSheetEntryMinHeight: CGFloat = 48
+/// Corner of a tint-selected entry; the same as the pressed highlight.
+private let bottomSheetEntrySelectionRadius: CGFloat = 10
 private let bottomSheetEntryHorizontalPadding: CGFloat = 20
 private let bottomSheetEntryVerticalPadding: CGFloat = 12
 private let bottomSheetEntryDecoratorSize: CGFloat = 24
@@ -33,6 +35,73 @@ enum BottomSheetEntryDecorator {
     case icon(OpenCodeIcon)
     /// Small skeleton illustration thumbnail, for pickers whose options are easier to see than read.
     case illustration(OpenCodeSkeletonIllustrationTopic)
+    /// A switch showing an on/off option; tapping the row flips it. End slot only.
+    case toggle(isOn: Bool)
+}
+
+/// A short label after an entry's title, such as "Free" or "Latest".
+struct OpenCodeBottomSheetEntryTag: Hashable {
+    let title: OpenCodeText
+    var tone: OpenCodeTagTone = .neutral
+}
+
+/// How a selected entry shows its selection.
+enum OpenCodeBottomSheetEntrySelectionStyle {
+    /// A check in the end slot (the default for single-choice pickers).
+    case check
+    /// A rounded interactive-weak tint behind the whole row and no check, for rows whose end
+    /// slot carries an action of its own (the model sheet's active model and provider).
+    case tint
+}
+
+/// A second, independent action at the end of an entry, such as starring a model or removing a
+/// favorite. It is its own button beside the row, so tapping it never triggers the row.
+struct OpenCodeBottomSheetEntryToggleAction {
+    enum Content {
+        /// An icon at full strength while on, weak while off.
+        case icon(OpenCodeIcon)
+        /// The favorite star: filled interactive while on, an outline in the weak icon color off.
+        case favoriteStar
+        /// A short text button, such as Remove.
+        case text(OpenCodeText)
+    }
+
+    let content: Content
+    let isOn: Bool
+    /// Names the action ("Add Sonnet to favorites"); the on state reads as selected.
+    let accessibilityLabel: OpenCodeText
+    var accessibilityIdentifier: String? = nil
+    let action: () -> Void
+
+    init(
+        icon: OpenCodeIcon,
+        isOn: Bool,
+        accessibilityLabel: OpenCodeText,
+        accessibilityIdentifier: String? = nil,
+        action: @escaping () -> Void
+    ) {
+        self.init(
+            content: .icon(icon),
+            isOn: isOn,
+            accessibilityLabel: accessibilityLabel,
+            accessibilityIdentifier: accessibilityIdentifier,
+            action: action
+        )
+    }
+
+    init(
+        content: Content,
+        isOn: Bool = false,
+        accessibilityLabel: OpenCodeText,
+        accessibilityIdentifier: String? = nil,
+        action: @escaping () -> Void
+    ) {
+        self.content = content
+        self.isOn = isOn
+        self.accessibilityLabel = accessibilityLabel
+        self.accessibilityIdentifier = accessibilityIdentifier
+        self.action = action
+    }
 }
 
 /// How a bottom sheet's title reads.
@@ -207,11 +276,20 @@ enum OpenCodeBottomSheetLayoutMath {
         measured: CGSize,
         lockedScrollable: Bool
     ) -> CGFloat? {
-        guard measured.width > 0, !lockedScrollable, measured.height > 0, measured.height != current else {
+        // Early passes lay the body out at no width or a sliver of it, where text wraps
+        // into a column far taller than the card will hold. Acting on one of those locks
+        // a short sheet onto its scrollable detent for the whole presentation.
+        guard measured.width >= minMeasuredBodyWidth, !lockedScrollable, measured.height > 0,
+              measured.height != current
+        else {
             return nil
         }
         return measured.height
     }
+
+    /// Narrower than any sheet body on a supported screen; a measure below it is a
+    /// layout pass still settling, not the body's height.
+    static let minMeasuredBodyWidth: CGFloat = 200
     /// Tight bottom inset shared with Android, so a short picker (Model,
     /// Commands) does not grow a second empty band.
     static let compactBottomClearance: CGFloat = 20
@@ -396,8 +474,9 @@ struct OpenCodeBottomSheetStops: Equatable {
 }
 
 /// A header button beside the title: an icon (leading, such as Back) or a short
-/// text label (trailing, before Close, such as Edit / Done). Disabled stays
-/// visible.
+/// text label (trailing, such as Edit / Done). A trailing text action joins Close
+/// in one `OpenCodeButtonGroup`; `active` marks the mode it toggles as on (Done
+/// while editing). Disabled stays visible.
 struct OpenCodeBottomSheetHeaderAction {
     enum Content: Equatable {
         case icon(OpenCodeIcon)
@@ -407,6 +486,7 @@ struct OpenCodeBottomSheetHeaderAction {
     let content: Content
     let accessibilityLabel: OpenCodeText
     let enabled: Bool
+    let active: Bool
     let accessibilityIdentifier: String?
     let action: () -> Void
 
@@ -420,6 +500,7 @@ struct OpenCodeBottomSheetHeaderAction {
         self.content = .icon(icon)
         self.accessibilityLabel = accessibilityLabel
         self.enabled = enabled
+        self.active = false
         self.accessibilityIdentifier = accessibilityIdentifier
         self.action = action
     }
@@ -428,14 +509,29 @@ struct OpenCodeBottomSheetHeaderAction {
         text: OpenCodeText,
         accessibilityLabel: OpenCodeText? = nil,
         enabled: Bool = true,
+        active: Bool = false,
         accessibilityIdentifier: String? = nil,
         action: @escaping () -> Void
     ) {
         self.content = .text(text)
         self.accessibilityLabel = accessibilityLabel ?? text
         self.enabled = enabled
+        self.active = active
         self.accessibilityIdentifier = accessibilityIdentifier
         self.action = action
+    }
+
+    /// The segment this text action becomes in the header's Edit | Close group.
+    var buttonGroupItem: OpenCodeButtonGroupItem? {
+        guard case let .text(title) = content else { return nil }
+        return OpenCodeButtonGroupItem(
+            id: "headerAction",
+            variant: .text(title),
+            accessibilityLabel: accessibilityLabel,
+            state: !enabled ? .disabled : active ? .active : .normal,
+            accessibilityIdentifier: accessibilityIdentifier,
+            action: action
+        )
     }
 }
 
@@ -1324,6 +1420,13 @@ private struct OpenCodeBottomSheetOverlayContent<PinnedTop: View, SheetContent: 
                 )
             }
             .frame(width: geometry.size.width, height: geometry.size.height)
+            // The sheet covers the root's host, so a link that fails to open says so here.
+            .externalOpenFeedbackHost(
+                .app,
+                placement: .overlay,
+                // The overlay fills the window: keep the message off the home indicator and keyboard.
+                bottomInset: max(displaySafeAreaBottom, keyboardInset)
+            )
             .onChange(of: keyboard) { _, _ in
                 receivedKeyboardNotification = false
                 notifiedKeyboardOverlap = 0
@@ -1416,6 +1519,12 @@ struct OpenCodeBottomSheetEntry: View {
     let tag: OpenCodeText?
     /// Shows a small accent "New" tag after the title (and after `tag`).
     let isNew: Bool
+    /// More short labels after the title, each with its tone.
+    let tags: [OpenCodeBottomSheetEntryTag]
+    let toggleAction: OpenCodeBottomSheetEntryToggleAction?
+    let selectionStyle: OpenCodeBottomSheetEntrySelectionStyle
+    /// Identifies the row's own button only, so it never overrides the toggle action's identifier.
+    let rowAccessibilityIdentifier: String?
     let action: () -> Void
 
     init(
@@ -1428,12 +1537,20 @@ struct OpenCodeBottomSheetEntry: View {
         selected: Bool = false,
         tag: OpenCodeText? = nil,
         isNew: Bool = false,
+        tags: [OpenCodeBottomSheetEntryTag] = [],
+        toggleAction: OpenCodeBottomSheetEntryToggleAction? = nil,
+        selectionStyle: OpenCodeBottomSheetEntrySelectionStyle = .check,
+        accessibilityIdentifier: String? = nil,
         action: @escaping () -> Void
     ) {
+        self.selectionStyle = selectionStyle
+        self.rowAccessibilityIdentifier = accessibilityIdentifier
         self.title = title
         self.subtitle = subtitle
         self.tag = tag
         self.isNew = isNew
+        self.tags = tags
+        self.toggleAction = toggleAction
         self.enabled = enabled
         self.destructive = destructive
         self.startDecorator = startDecorator
@@ -1454,6 +1571,37 @@ struct OpenCodeBottomSheetEntry: View {
     }
 
     var body: some View {
+        Group {
+            if let toggleAction {
+                HStack(spacing: 0) {
+                    row
+                    OpenCodeBottomSheetEntryToggleButton(toggle: toggleAction, enabled: enabled)
+                }
+            } else {
+                row
+            }
+        }
+        .background {
+            if showsSelectionTint {
+                RoundedRectangle(cornerRadius: bottomSheetEntrySelectionRadius, style: .continuous)
+                    .fill(OpenCodeColors.surfaceInteractiveWeak)
+            }
+        }
+    }
+
+    private var showsSelectionTint: Bool { selected && selectionStyle == .tint }
+
+    private var isToggleRow: Bool {
+        if case .toggle = endDecorator { return true }
+        return false
+    }
+
+    private var isToggleOn: Bool {
+        if case let .toggle(isOn) = endDecorator { return isOn }
+        return false
+    }
+
+    private var row: some View {
         Button(action: action) {
             HStack(spacing: 12) {
                 BottomSheetEntryDecoration(
@@ -1472,6 +1620,9 @@ struct OpenCodeBottomSheetEntry: View {
                         if let tag, !tag.isEmpty {
                             OpenCodeTag(tag, size: .small)
                         }
+                        ForEach(tags, id: \.self) { tag in
+                            OpenCodeTag(tag.title, size: .small, tone: tag.tone)
+                        }
                         if isNew {
                             OpenCodeTag("common.new", size: .small, tone: .accent)
                         }
@@ -1487,7 +1638,7 @@ struct OpenCodeBottomSheetEntry: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
 
                 BottomSheetEntryDecoration(
-                    decorator: selected ? .icon(.check) : endDecorator,
+                    decorator: selected && selectionStyle == .check ? .icon(.check) : endDecorator,
                     enabled: enabled,
                     destructive: destructive
                 )
@@ -1501,7 +1652,69 @@ struct OpenCodeBottomSheetEntry: View {
         .buttonStyle(OpenCodeBottomSheetEntryPressStyle(enabled: enabled))
         .disabled(!enabled)
         .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityAddTraits(isToggleRow ? .isToggle : [])
+        .accessibilityAddTraits(isToggleOn ? .isSelected : [])
+        .modifier(OptionalAccessibilityIdentifier(identifier: rowAccessibilityIdentifier))
         .openCodeKeyboardFocusable(.insetRoundedRectangle(cornerRadius: OpenCodeRadius.small), enabled: enabled, activate: action)
+    }
+}
+
+/// Sets an accessibility identifier only when there is one, leaving the default otherwise.
+private struct OptionalAccessibilityIdentifier: ViewModifier {
+    let identifier: String?
+
+    func body(content: Content) -> some View {
+        if let identifier {
+            content.accessibilityIdentifier(identifier)
+        } else {
+            content
+        }
+    }
+}
+
+/// The end-of-row action button of an entry: an icon, the favorite star, or a short text.
+private struct OpenCodeBottomSheetEntryToggleButton: View {
+    let toggle: OpenCodeBottomSheetEntryToggleAction
+    let enabled: Bool
+
+    var body: some View {
+        switch toggle.content {
+        case let .text(title):
+            OpenCodeButton(
+                variant: .compactText(title: title),
+                enabled: enabled,
+                contrast: .low,
+                action: toggle.action
+            )
+            .accessibilityLabel(Text(openCode: toggle.accessibilityLabel))
+            .modifier(OptionalAccessibilityIdentifier(identifier: toggle.accessibilityIdentifier))
+            .padding(.trailing, bottomSheetEntryHorizontalPadding - 8)
+        case .icon, .favoriteStar:
+            Button(action: toggle.action) {
+                glyph
+                    .frame(width: bottomSheetEntryMinHeight, height: bottomSheetEntryMinHeight)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(!enabled)
+            .accessibilityLabel(Text(openCode: toggle.accessibilityLabel))
+            .accessibilityAddTraits(toggle.isOn ? .isSelected : [])
+            .modifier(OptionalAccessibilityIdentifier(identifier: toggle.accessibilityIdentifier))
+            .padding(.trailing, bottomSheetEntryHorizontalPadding - 12)
+        }
+    }
+
+    @ViewBuilder
+    private var glyph: some View {
+        switch toggle.content {
+        case let .icon(icon):
+            OpenCodeIconImage(icon: icon, size: bottomSheetEntryIconSize)
+                .foregroundStyle(toggle.isOn ? OpenCodeColors.textInteractiveBase : OpenCodeColors.textWeaker)
+        case .favoriteStar:
+            OpenCodeFavoriteStar(isOn: toggle.isOn, size: bottomSheetEntryIconSize)
+        case .text:
+            EmptyView()
+        }
     }
 }
 
@@ -1701,15 +1914,27 @@ private struct OpenCodeBottomSheetContainer<PinnedTop: View, SheetContent: View,
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
 
-            if let trailingAction {
-                OpenCodeBottomSheetHeaderActionButton(headerAction: trailingAction)
-            }
+            if let groupItem = trailingAction?.buttonGroupItem {
+                OpenCodeButtonGroup(items: [
+                    groupItem,
+                    OpenCodeButtonGroupItem(
+                        id: "close",
+                        variant: .icon(.close),
+                        accessibilityLabel: "bottom_sheet.close",
+                        action: onDismiss
+                    ),
+                ])
+            } else {
+                if let trailingAction {
+                    OpenCodeBottomSheetHeaderActionButton(headerAction: trailingAction)
+                }
 
-            OpenCodeButton(
-                variant: .iconCircle(.close, accessibilityLabel: "bottom_sheet.close"),
-                contrast: .low,
-                action: onDismiss
-            )
+                OpenCodeButton(
+                    variant: .iconCircle(.close, accessibilityLabel: "bottom_sheet.close"),
+                    contrast: .low,
+                    action: onDismiss
+                )
+            }
         }
         .padding(.horizontal, bottomSheetHeaderHorizontalPadding)
         .padding(.top, bottomSheetHeaderTopPadding)
@@ -1885,6 +2110,13 @@ private struct BottomSheetEntryDecoration: View {
                         .strokeBorder(OpenCodeColors.borderWeakBase, lineWidth: 1)
                 }
                 .opacity(enabled ? 1 : 0.5)
+                .accessibilityHidden(true)
+        case let .toggle(isOn):
+            // The row is the control: the switch only shows the state.
+            Toggle(isOn: .constant(isOn)) { EmptyView() }
+                .labelsHidden()
+                .tint(OpenCodeColors.interactive)
+                .allowsHitTesting(false)
                 .accessibilityHidden(true)
         }
     }

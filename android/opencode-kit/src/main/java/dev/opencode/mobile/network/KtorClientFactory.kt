@@ -17,6 +17,7 @@ import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.plugins.logging.LogLevel
 import io.ktor.client.plugins.logging.Logger
 import io.ktor.client.plugins.logging.Logging
+import io.ktor.client.utils.HttpResponseReceived
 import io.ktor.http.HttpHeaders
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
@@ -118,6 +119,9 @@ object KtorClientFactory {
                     }
                 }
             }
+        if (!sse && !probe) {
+            client.monitor.subscribe(HttpResponseReceived) { NetworkActivity.shared.markRestResponse() }
+        }
         if (!sse) {
             client.monitor.subscribe(HttpRequestRetryEvent) { event ->
                 DiagnosticLog.warning(
@@ -146,12 +150,21 @@ object KtorClientFactory {
                 { runnable -> Thread(runnable, "OkHttp Dispatcher").apply { isDaemon = true } },
                 ThreadPoolExecutor.DiscardPolicy(),
             )
-        return Dispatcher(executor)
+        // Sync uses at most 4 concurrent loads, leaving two calls for user actions (send,
+        // permission reply) that must never queue behind sync. Same limit on iOS.
+        return Dispatcher(executor).apply { maxRequestsPerHost = MAX_REQUESTS_PER_HOST }
     }
+
+    /**
+     * Concurrent calls per host on one client: the sync coordinator's `MAX_CONCURRENT_LOADS` (4)
+     * plus two for user actions (send, permission reply), which must never queue behind sync.
+     * Change both together. Same value on iOS (`httpMaximumConnectionsPerHost`).
+     */
+    const val MAX_REQUESTS_PER_HOST = 6
 
     private object AndroidApiLogger : Logger {
         override fun log(message: String) {
-            DiagnosticLog.debug(DiagnosticLogArea.Connection, message)
+            DiagnosticLog.debug(DiagnosticLogArea.Connection, ApiLogLines.describe(message))
         }
     }
 }

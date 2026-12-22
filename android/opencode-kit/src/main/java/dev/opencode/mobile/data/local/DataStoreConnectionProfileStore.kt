@@ -15,6 +15,10 @@ import dev.opencode.mobile.domain.connection.SecureCredentialStoreException
 import dev.opencode.mobile.domain.connection.ServerProtocol
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLog
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLogArea
+import dev.opencode.mobile.domain.icon.BadgeIconRecords
+import dev.opencode.mobile.domain.icon.ItemIcon
+import dev.opencode.mobile.domain.icon.toItemIcon
+import dev.opencode.mobile.domain.icon.toStored
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -32,6 +36,8 @@ class DataStoreConnectionProfileStore
         private val json: Json,
         private val secureCredentialStore: SecureCredentialStore,
     ) : ConnectionProfileStore {
+        private val badgeIcons = BadgeIconPreferences(json)
+
         override fun configurationRevisions(): Flow<Unit> = context.connectionProfileDataStore.data.map { }
 
         override suspend fun activeProfile(): ConnectionProfile? {
@@ -95,6 +101,7 @@ class DataStoreConnectionProfileStore
                 context.connectionProfileDataStore.edit { prefs ->
                     prefs.remove(worktreeKey(existing.id))
                     prefs.remove(stringPreferencesKey(existing.baseUrl))
+                    badgeIcons.removeProfile(prefs, existing.id)
                 }
             }
         }
@@ -155,6 +162,44 @@ class DataStoreConnectionProfileStore
         override suspend fun clearAll() {
             context.connectionProfileDataStore.edit { prefs ->
                 prefs.clear()
+            }
+        }
+
+        override suspend fun badgeIconRecords(): BadgeIconRecords {
+            val catalog = migratedCatalog()
+            val prefs = context.connectionProfileDataStore.data.first()
+            return badgeIcons.read(prefs, catalog.profiles.map { it.id })
+        }
+
+        override suspend fun setServerIcon(
+            profileId: String,
+            icon: ItemIcon?,
+        ) {
+            mutateCatalog { catalog -> catalog.setIcon(profileId, icon) }
+        }
+
+        override suspend fun setProjectIcon(
+            profileId: String,
+            path: String,
+            icon: ItemIcon?,
+        ) {
+            context.connectionProfileDataStore.edit { prefs ->
+                // A removed profile keeps no project data.
+                if (catalogFrom(prefs).profiles.none { it.id == profileId }) return@edit
+                badgeIcons.writeProjectIcon(prefs, profileId, path, icon)
+            }
+        }
+
+        override suspend fun saveBadgeColors(
+            servers: Map<String, String>?,
+            projects: Map<String, Map<String, String>>,
+        ) {
+            context.connectionProfileDataStore.edit { prefs ->
+                val known = catalogFrom(prefs).profiles.map { it.id }.toSet()
+                if (servers != null) badgeIcons.writeServerColors(prefs, servers.filterKeys { it in known })
+                projects.forEach { (profileId, colors) ->
+                    if (profileId in known) badgeIcons.writeProjectColors(prefs, profileId, colors)
+                }
             }
         }
 
@@ -238,6 +283,7 @@ class DataStoreConnectionProfileStore
                                     ServerProtocol.entries.firstOrNull { it.wireValue == wire }
                                 },
                             serverUrls = record.serverUrls,
+                            icon = record.icon?.toItemIcon(),
                         )
                     },
             )
@@ -260,6 +306,7 @@ class DataStoreConnectionProfileStore
                                     username = profile.username,
                                     serverProtocol = profile.serverProtocol?.wireValue,
                                     serverUrls = profile.serverUrls,
+                                    icon = profile.icon?.orNullIfAutomatic()?.toStored(),
                                 )
                             },
                     ),

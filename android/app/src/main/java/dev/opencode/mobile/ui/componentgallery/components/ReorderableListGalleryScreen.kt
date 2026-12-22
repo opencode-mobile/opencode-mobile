@@ -89,6 +89,7 @@ fun ReorderableListGalleryScreen(modifier: Modifier = Modifier) {
             OpenCodeListItem(
                 title = item.title,
                 subtitle = item.path,
+                subtitleReadsLeftToRight = !item.isAll,
                 startDecorator =
                     if (item.isAll) {
                         StartDecorator.IconCircle(OpenCodeIcons.Widgets, null)
@@ -109,7 +110,7 @@ internal val reorderableGalleryProjects =
             "~/Projects/opencode-mobile",
             LetterAccent.Violet,
         ),
-        ReorderableGalleryProject("/Users/example/Projects/playground", "playground", "~/Projects/playground", LetterAccent.Teal),
+        ReorderableGalleryProject("/Users/example/Projects/playground", "playground", "~/Projects/playground", LetterAccent.Cyan),
         ReorderableGalleryProject("/Users/example/Projects/website", "website", "~/Projects/website", LetterAccent.Amber),
         ReorderableGalleryProject("/Users/example/Projects/docs", "docs", "~/Projects/docs", LetterAccent.Blue),
     )

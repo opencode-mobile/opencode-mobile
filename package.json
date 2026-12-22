@@ -13,6 +13,11 @@
     "icons:audit": "node scripts/audit-icon-usage.mjs",
     "strings:check": "node scripts/check-string-keys.mjs",
     "strings:hardcoded": "node scripts/check-hardcoded-text.mjs",
+    "strings:translations": "node scripts/check-translations.mjs",
+    "strings:translate": "node scripts/translate.mjs all",
+    "strings:l10n-test": "node --test scripts/l10n/*.test.mjs",
+    "launches:check": "node scripts/check-external-launch.mjs",
+    "launches:test": "node --test scripts/check-external-launch.test.mjs",
     "api:fetch": "node scripts/fetch-openapi.mjs",
     "api:generate": "node scripts/generate-api-clients.mjs",
     "api:sync": "npm run api:fetch && npm run api:generate",
@@ -29,17 +34,21 @@
     "gallery:build": "node scripts/component-gallery/build.mjs",
     "gallery:check": "node scripts/component-gallery/check.mjs",
     "gallery:html-captures": "node scripts/component-gallery/render-html-captures.mjs",
+    "terminal-web:test": "node --test scripts/terminal-web/*.test.mjs",
     "themes:generate-syntax": "node scripts/generate-syntax-presets.mjs"
   },
   "devDependencies": {
-    "@fontsource/ibm-plex-mono": "5.3.0",
-    "@fontsource/ibm-plex-sans": "5.3.0",
-    "@openapitools/openapi-generator-cli": "^2.42.2",
-    "@shikijs/themes": "4.6.0",
+    "@fontsource/ibm-plex-mono": "5.3.2",
+    "@fontsource/ibm-plex-sans": "5.3.1",
+    "@openapitools/openapi-generator-cli": "^2.44.1",
+    "@shikijs/themes": "4.6.1",
     "html-to-image": "1.11.13",
-    "lucide-static": "^1.73.0",
-    "puppeteer-core": "25.17.0",
+    "lucide-static": "^1.91.0",
+    "puppeteer-core": "25.19.0",
     "svg2vectordrawable": "^2.9.1",
     "yaml": "^2.9.1"
+  },
+  "overrides": {
+    "glob": "^14.0.6"
   }
 }

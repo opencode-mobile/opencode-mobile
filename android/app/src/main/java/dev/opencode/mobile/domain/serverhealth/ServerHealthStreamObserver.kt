@@ -6,9 +6,45 @@ import io.ktor.client.plugins.HttpRequestTimeoutException
 import kotlinx.coroutines.TimeoutCancellationException
 import java.net.SocketTimeoutException
 
+/** One failed live-updates attempt: why, and what was asked for and came back. */
+data class ServerHealthStreamFailure(
+    val category: ServerHealthFailureCategory,
+    val detail: ServerHealthFailureDetail? = null,
+) {
+    companion object {
+        /** The idle watchdog fired on the stream at [path]. */
+        fun heartbeat(path: String): ServerHealthStreamFailure =
+            ServerHealthStreamFailure(
+                ServerHealthFailureCategory.Heartbeat,
+                ServerHealthFailureDetail(request = ServerHealthFailureDetail.request(path)),
+            )
+
+        /** How a finished SSE attempt on [path] counts. A null [category] (a cancelled attempt) is not a failure. */
+        fun outcome(
+            outcome: SseAttemptOutcome,
+            path: String,
+            category: ServerHealthFailureCategory? = ServerHealthFailureClassifier.classify(outcome),
+        ): ServerHealthStreamFailure? {
+            if (category == null) return null
+            val request = ServerHealthFailureDetail.request(path)
+            val detail =
+                when (outcome) {
+                    SseAttemptOutcome.Cancelled, SseAttemptOutcome.Ended -> ServerHealthFailureDetail(request = request)
+                    is SseAttemptOutcome.Http -> ServerHealthFailureDetail(request = request, httpStatus = outcome.statusCode)
+                    is SseAttemptOutcome.Transport ->
+                        ServerHealthFailureDetail.of(
+                            request = request,
+                            error = outcome.cause?.let(ServerHealthFailureDetail::errorText),
+                        )
+                }
+            return ServerHealthStreamFailure(category, detail)
+        }
+    }
+}
+
 /** Told why a foreground SSE attempt failed, so Server Health can break drops down by cause. */
 fun interface ServerHealthStreamObserver {
-    fun onStreamFailure(category: ServerHealthFailureCategory)
+    fun onStreamFailure(failure: ServerHealthStreamFailure)
 
     companion object {
         val None = ServerHealthStreamObserver { }

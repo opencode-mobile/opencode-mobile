@@ -9,14 +9,18 @@ final class ServerHealthPingRecord {
     var failure: String?
     var pid: Int?
     var version: String?
+    /// Encoded `ServerHealthFailureDetail` of a failed check. Added after the first release of
+    /// this store: optional, so SwiftData adds the column to an existing store and keeps its rows.
+    var detail: String?
 
-    init(profileID: String, atMs: Int64, latencyMs: Int?, failure: String?, pid: Int?, version: String?) {
+    init(profileID: String, atMs: Int64, latencyMs: Int?, failure: String?, pid: Int?, version: String?, detail: String? = nil) {
         self.profileID = profileID
         self.atMs = atMs
         self.latencyMs = latencyMs
         self.failure = failure
         self.pid = pid
         self.version = version
+        self.detail = detail
     }
 }
 
@@ -52,18 +56,24 @@ nonisolated final class SwiftDataServerHealthStore: ServerHealthStore, @unchecke
     }
 
     static func makePersistentContainer() throws -> ModelContainer {
-        let schema = schema
         // Same protection class as the session cache: SQLite reopens its -wal/-shm files on
         // background saves, which fails under `completeUnlessOpen` once the device locks.
         let protection = ProtectedStorage.backgroundProtection
         let directory = try ProtectedStorage.directory("ServerHealth", protection: protection)
         let url = directory.appendingPathComponent("server_health.store", isDirectory: false)
-        let configuration = ModelConfiguration("server_health", schema: schema, url: url)
-        let container = try ModelContainer(for: schema, configurations: [configuration])
+        let container = try makeContainer(at: url)
         for suffix in ["", "-wal", "-shm"] {
             ProtectedStorage.protect(file: URL(fileURLWithPath: url.path + suffix), protection: protection)
         }
         return container
+    }
+
+    /// Opens the store file at `url`, creating it when missing. A store written before a column
+    /// was added migrates in place (every added column is optional) and keeps its rows.
+    static func makeContainer(at url: URL) throws -> ModelContainer {
+        let schema = schema
+        let configuration = ModelConfiguration("server_health", schema: schema, url: url)
+        return try ModelContainer(for: schema, configurations: [configuration])
     }
 
     static func makeInMemoryContainer() throws -> ModelContainer {
@@ -80,7 +90,8 @@ nonisolated final class SwiftDataServerHealthStore: ServerHealthStore, @unchecke
                 latencyMs: ping.latencyMs,
                 failure: ping.failure?.rawValue,
                 pid: ping.pid,
-                version: ping.version
+                version: ping.version,
+                detail: ping.detail?.encoded
             ))
         }
     }
@@ -187,7 +198,8 @@ nonisolated final class SwiftDataServerHealthStore: ServerHealthStore, @unchecke
             latencyMs: record.latencyMs,
             failure: record.failure.flatMap(ServerHealthFailureCategory.init(rawValue:)),
             pid: record.pid,
-            version: record.version
+            version: record.version,
+            detail: ServerHealthFailureDetail.decode(record.detail)
         )
     }
 

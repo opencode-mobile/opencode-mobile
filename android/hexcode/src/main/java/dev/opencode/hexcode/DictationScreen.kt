@@ -2,7 +2,6 @@ package dev.opencode.hexcode
 
 import android.Manifest
 import android.content.pm.PackageManager
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -48,6 +47,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.opencode.hexcode.app.rememberHexGuardedLauncher
 import dev.opencode.voiceengine.VoiceEngine
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -86,7 +86,7 @@ fun DictationScreen(
     var startedAt by remember { mutableLongStateOf(0L) }
     val ready = modelState == VoiceEngine.ModelState.Ready && phase != Phase.Transcribing
     val permission =
-        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        rememberHexGuardedLauncher(ActivityResultContracts.RequestPermission()) { granted ->
             if (!granted) errorText = "Microphone access is off. Turn it on in Settings."
         }
 

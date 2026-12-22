@@ -892,6 +892,21 @@ struct SessionProtocolRepositoryTests {
         let request = try #require(ProtocolRoutingURLProtocol.requests.first)
         #expect(request.httpMethod == "POST")
         #expect(request.url?.path.hasSuffix("/api/session/ses_1/interrupt") == true)
+        // Input steered in during the run starts once the stop settles instead of staying parked.
+        #expect(queryValue(try #require(request.url), "resume") == "true")
+    }
+
+    @Test func v1AbortSessionPostsAbortWithoutResume() async throws {
+        ProtocolRoutingURLProtocol.reset(responses: [.json("true")])
+        let repository = makeSessionRepository(serverProtocol: .v1)
+
+        _ = try await repository.abortSession(id: "ses_1", directory: "/repo")
+
+        let request = try #require(ProtocolRoutingURLProtocol.requests.first)
+        let url = try #require(request.url)
+        #expect(request.httpMethod == "POST")
+        #expect(url.path.hasSuffix("/session/ses_1/abort"))
+        #expect(queryValue(url, "resume") == nil)
     }
 
     @Test func v2SummarizeSessionPostsCompactWithSteerDelivery() async throws {
@@ -1156,7 +1171,12 @@ struct SessionProtocolRepositoryTests {
     }
 
     @Test func v2RunCommandSwitchesAgentAndModelBeforeCommand() async throws {
-        ProtocolRoutingURLProtocol.reset(responses: [.noContent, .noContent, .noContent])
+        ProtocolRoutingURLProtocol.reset(responses: [
+            .json(#"{"data":{"id":"ses_1","agent":"plan"}}"#),
+            .noContent,
+            .noContent,
+            .noContent
+        ])
         let manager = makeManager(serverProtocol: .v2)
         let session = makeURLSession()
         let repository = DefaultCommandRepository(
@@ -1178,17 +1198,51 @@ struct SessionProtocolRepositoryTests {
             directory: "/repo"
         )
 
-        #expect(ProtocolRoutingURLProtocol.requests.count == 3)
-        #expect(ProtocolRoutingURLProtocol.requests[0].url?.path.hasSuffix("/api/session/ses_1/agent") == true)
-        #expect(ProtocolRoutingURLProtocol.bodies[0]?.contains(#""agent":"build""#) == true)
-        #expect(ProtocolRoutingURLProtocol.requests[1].url?.path.hasSuffix("/api/session/ses_1/model") == true)
-        #expect(ProtocolRoutingURLProtocol.bodies[1]?.contains(#""id":"gpt-4""#) == true)
-        #expect(ProtocolRoutingURLProtocol.bodies[1]?.contains(#""providerID":"openai""#) == true)
-        #expect(ProtocolRoutingURLProtocol.requests[2].url?.path.hasSuffix("/api/session/ses_1/command") == true)
-        #expect(ProtocolRoutingURLProtocol.bodies[2]?.contains(#""name":"init""#) == true)
-        #expect(ProtocolRoutingURLProtocol.bodies[2]?.contains(#""text":"""#) == true)
-        #expect(ProtocolRoutingURLProtocol.bodies[2]?.contains(#""agent""#) == false)
-        #expect(ProtocolRoutingURLProtocol.bodies[2]?.contains(#""model""#) == false)
+        #expect(ProtocolRoutingURLProtocol.requests.count == 4)
+        #expect(ProtocolRoutingURLProtocol.requests[0].httpMethod == "GET")
+        #expect(ProtocolRoutingURLProtocol.requests[0].url?.path.hasSuffix("/api/session/ses_1") == true)
+        #expect(ProtocolRoutingURLProtocol.requests[1].url?.path.hasSuffix("/api/session/ses_1/agent") == true)
+        #expect(ProtocolRoutingURLProtocol.bodies[1]?.contains(#""agent":"build""#) == true)
+        #expect(ProtocolRoutingURLProtocol.requests[2].url?.path.hasSuffix("/api/session/ses_1/model") == true)
+        #expect(ProtocolRoutingURLProtocol.bodies[2]?.contains(#""id":"gpt-4""#) == true)
+        #expect(ProtocolRoutingURLProtocol.bodies[2]?.contains(#""providerID":"openai""#) == true)
+        #expect(ProtocolRoutingURLProtocol.requests[3].url?.path.hasSuffix("/api/session/ses_1/command") == true)
+        #expect(ProtocolRoutingURLProtocol.bodies[3]?.contains(#""name":"init""#) == true)
+        #expect(ProtocolRoutingURLProtocol.bodies[3]?.contains(#""text":"""#) == true)
+        #expect(ProtocolRoutingURLProtocol.bodies[3]?.contains(#""agent""#) == false)
+        #expect(ProtocolRoutingURLProtocol.bodies[3]?.contains(#""model""#) == false)
+    }
+
+    @Test func v2RunCommandSessionAlreadyOnAgentAndModelPostsOnlyCommand() async throws {
+        ProtocolRoutingURLProtocol.reset(responses: [
+            .json(#"{"data":{"id":"ses_1","agent":"build","model":{"id":"gpt-4","providerID":"openai","variant":"high"}}}"#),
+            .noContent
+        ])
+        let manager = makeManager(serverProtocol: .v2)
+        let session = makeURLSession()
+        let repository = DefaultCommandRepository(
+            api: CommandsAPIClient(connectionProvider: { manager.connection }, urlSession: session),
+            adapter: CommandDomainAdapter(),
+            messages: MessagesAPIClient(connectionProvider: { manager.connection }, urlSession: session),
+            activeConnectionManager: manager
+        )
+
+        try await repository.runCommand(
+            sessionID: "ses_1",
+            options: CommandRunOptions(
+                command: "init",
+                arguments: "",
+                model: PromptModelSelection(providerID: "openai", modelID: "gpt-4"),
+                variant: "high",
+                mode: "build"
+            ),
+            directory: "/repo"
+        )
+
+        #expect(ProtocolRoutingURLProtocol.requests.map { "\($0.httpMethod ?? "") \($0.url?.path ?? "")" } == [
+            "GET /api/session/ses_1",
+            "POST /api/session/ses_1/command"
+        ])
     }
 
     @Test func v2ListAgentsMapsIdAndFiltersPrimary() async throws {
@@ -1244,9 +1298,10 @@ struct SessionProtocolRepositoryTests {
     }
 
     @Test func v2ListModelOptionsJoinsProviderAndModelLists() async throws {
-        ProtocolRoutingURLProtocol.reset(responses: [
-            .json(#"{"data":[{"id":"anthropic","name":"Anthropic","disabled":false}]}"#),
-            .json(#"""
+        // The three catalog reads run concurrently, so answers are routed by path, not order.
+        ProtocolRoutingURLProtocol.reset(responses: [], byPathSuffix: [
+            "/api/provider": .json(#"{"data":[{"id":"anthropic","name":"Anthropic","disabled":false}]}"#),
+            "/api/model": .json(#"""
             {"data":[{
               "id":"claude-sonnet",
               "providerID":"anthropic",
@@ -1258,7 +1313,7 @@ struct SessionProtocolRepositoryTests {
               "limit":{"context":200000,"output":8192}
             }]}
             """#),
-            .json(#"""
+            "/api/model/default": .json(#"""
             {"location":{"directory":"/repo"},"data":{
               "id":"claude-sonnet",
               "modelID":"claude-sonnet",
@@ -1287,11 +1342,12 @@ struct SessionProtocolRepositoryTests {
         #expect(option.supportsImageInput)
         #expect(!option.supportsPdfInput)
         #expect(catalog.serverDefault?.modelID == "claude-sonnet")
-        #expect(ProtocolRoutingURLProtocol.requests.count == 3)
-        #expect(ProtocolRoutingURLProtocol.requests[0].url?.path.hasSuffix("/api/provider") == true)
-        #expect(ProtocolRoutingURLProtocol.requests[1].url?.path.hasSuffix("/api/model") == true)
-        #expect(ProtocolRoutingURLProtocol.requests[2].url?.path.hasSuffix("/api/model/default") == true)
-        #expect(queryValue(try #require(ProtocolRoutingURLProtocol.requests[0].url), "location[directory]") == "/repo")
+        let requests = ProtocolRoutingURLProtocol.requests
+        #expect(requests.count == 3)
+        #expect(Set(requests.compactMap { $0.url?.path.split(separator: "/api/").last.map(String.init) }) == ["provider", "model", "model/default"])
+        for request in requests {
+            #expect(queryValue(try #require(request.url), "location[directory]") == "/repo")
+        }
     }
 
     @Test func v1SearchSessionsSendsSearchAndRootsThenFiltersLocally() async throws {
@@ -1459,11 +1515,15 @@ private final class ProtocolRoutingURLProtocol: URLProtocol {
     static var requests: [URLRequest] = []
     static var bodies: [String?] = []
     static var responses: [StubResponse] = []
+    /// Answers matched by request path suffix before falling back to `responses` in order.
+    static var responsesByPathSuffix: [String: StubResponse] = [:]
+    private static let lock = NSLock()
 
-    static func reset(responses: [StubResponse]) {
+    static func reset(responses: [StubResponse], byPathSuffix: [String: StubResponse] = [:]) {
         requests = []
         bodies = []
         self.responses = responses
+        responsesByPathSuffix = byPathSuffix
     }
 
     override class func canInit(with request: URLRequest) -> Bool { true }
@@ -1471,9 +1531,17 @@ private final class ProtocolRoutingURLProtocol: URLProtocol {
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
 
     override func startLoading() {
+        // Concurrent requests start on different threads.
+        Self.lock.lock()
         Self.requests.append(request)
         Self.bodies.append(request.readBodyText())
-        let stub = Self.responses.isEmpty ? StubResponse.json("{}") : Self.responses.removeFirst()
+        let path = request.url?.path ?? ""
+        let routed = Self.responsesByPathSuffix
+            .filter { path.hasSuffix($0.key) }
+            .max { $0.key.count < $1.key.count }?
+            .value
+        let stub = routed ?? (Self.responses.isEmpty ? StubResponse.json("{}") : Self.responses.removeFirst())
+        Self.lock.unlock()
         let response = HTTPURLResponse(
             url: request.url!,
             statusCode: stub.statusCode,

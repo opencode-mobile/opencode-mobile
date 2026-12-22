@@ -1,6 +1,7 @@
 package dev.opencode.mobile.di
 
 import dagger.Binds
+import dagger.BindsOptionalOf
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -38,6 +39,8 @@ import dev.opencode.mobile.domain.worktree.WorktreeRepository
 import dev.opencode.mobile.network.ActiveConnectionManager
 import dev.opencode.mobile.network.OpencodeHttpClient
 import dev.opencode.mobile.network.OpencodeSseHttpClient
+import dev.opencode.mobile.ui.files.CacheProjectFileExportStaging
+import dev.opencode.mobile.ui.files.ProjectFileExportStaging
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -71,6 +74,13 @@ abstract class ProjectModule {
     @Singleton
     abstract fun bindProjectFileHighlighter(impl: HighlightCoreProjectFileHighlighter): ProjectFileHighlighter
 
+    @Binds
+    abstract fun bindProjectFileExportStaging(impl: CacheProjectFileExportStaging): ProjectFileExportStaging
+
+    /** Present in this app (shared v2 location answers); Hex Code builds its repository without it. */
+    @BindsOptionalOf
+    abstract fun optionalV2LocationSource(): dev.opencode.mobile.domain.project.V2LocationSource
+
     companion object {
         @Provides
         @Singleton
@@ -91,6 +101,11 @@ abstract class ProjectModule {
         @Provides
         @Singleton
         fun provideProjectDomainAdapter(): ProjectDomainAdapter = ProjectDomainAdapter()
+
+        @Provides
+        fun provideV2LocationSource(
+            reads: dev.opencode.mobile.domain.session.V2SessionReads,
+        ): dev.opencode.mobile.domain.project.V2LocationSource = reads.location
 
         @Provides
         @Singleton

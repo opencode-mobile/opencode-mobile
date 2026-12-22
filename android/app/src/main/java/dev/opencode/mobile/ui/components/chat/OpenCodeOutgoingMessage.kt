@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import dev.opencode.mobile.R
 import dev.opencode.mobile.domain.command.commandTokenHighlightRanges
 import dev.opencode.mobile.markdown.MarkdownDocument
+import dev.opencode.mobile.markdown.MarkdownLinkPreview
 import dev.opencode.mobile.theme.OpenCodeSmallShape
 import dev.opencode.mobile.theme.OpenCodeTheme
 import dev.opencode.mobile.theme.openCodeColor
@@ -75,7 +76,6 @@ sealed interface OpenCodeOutgoingMessageSteering {
 
     companion object {
         const val LABEL = "↱ Steering"
-        const val PENDING_CAPTION = "Pending · sends at the next step"
     }
 }
 
@@ -114,11 +114,12 @@ private fun OutgoingLimitedTextLayout(
         val height = texts.sumOf { it.height } + (row?.height ?: 0)
         layout(width, height) {
             var y = 0
+            // The text reads from the start edge when the row is wider (#1198).
             texts.forEach { text ->
-                text.place(width - text.width, y)
+                text.placeRelative(0, y)
                 y += text.height
             }
-            row?.place(0, y)
+            row?.placeRelative(0, y)
         }
     }
 }
@@ -153,8 +154,8 @@ sealed interface OpenCodeOutgoingMessageContent {
 }
 
 /**
- * A user message, trailing-aligned. [metadataLabel] (agent, model, time) is read by
- * TalkBack but not drawn; dragging the message left reveals [sentAtEpochMs].
+ * A user message, trailing-aligned. [metadataLabel] (agent, model) and [sentAtEpochMs] are
+ * read by TalkBack but not drawn; dragging the message left reveals [sentAtEpochMs].
  */
 @Composable
 fun OpenCodeOutgoingMessage(
@@ -175,6 +176,8 @@ fun OpenCodeOutgoingMessage(
     onImageClick: ((contentId: String, index: Int) -> Unit)? = null,
     /** Drawn above the bubble in the caption style, like the Steering label. */
     label: OpenCodeOutgoingMessageLabel? = null,
+    /** Link Cards at the end of the last text bubble; none draws the message as before. */
+    links: List<MarkdownLinkPreview> = emptyList(),
 ) {
     BoxWithConstraints(
         modifier = modifier.fillMaxWidth(),
@@ -193,6 +196,7 @@ fun OpenCodeOutgoingMessage(
         val isPending = steering is OpenCodeOutgoingMessageSteering.Pending
         val captionColor = openCodeColor("text-weak")
         val dashColor = openCodeColor("text-weaker")
+        val linkCardsPart = resolvedContent.lastOrNull { it is OpenCodeOutgoingMessageContent.Text }
 
         OpenCodeTimeReveal(time = time) {
             Column(
@@ -280,7 +284,8 @@ fun OpenCodeOutgoingMessage(
                                                             }
                                                         }
                                                     },
-                                                style = MaterialTheme.typography.bodyLarge,
+                                                // A message reads in its own direction, as Rendered Markdown does.
+                                                style = MaterialTheme.typography.bodyLarge.ownParagraphDirection(),
                                                 color = bubbleTextColor,
                                                 overflow = TextOverflow.Clip,
                                                 modifier = Modifier.widthIn(max = maxBubbleWidth - OutgoingMessagePaddingHorizontal * 2),
@@ -302,6 +307,15 @@ fun OpenCodeOutgoingMessage(
                                                         .padding(top = if (part.text.isEmpty()) 0.dp else 8.dp),
                                             )
                                         }
+                                    }
+                                    if (part === linkCardsPart && links.isNotEmpty()) {
+                                        OpenCodeLinkCards(
+                                            links = links,
+                                            modifier =
+                                                Modifier
+                                                    .widthIn(max = maxBubbleWidth - OutgoingMessagePaddingHorizontal * 2)
+                                                    .padding(top = 10.dp),
+                                        )
                                     }
                                 }
                             }
@@ -329,7 +343,7 @@ fun OpenCodeOutgoingMessage(
                 }
                 if (isPending) {
                     Text(
-                        text = OpenCodeOutgoingMessageSteering.PENDING_CAPTION,
+                        text = stringResource(R.string.component_outgoing_message_pending_caption),
                         style = MaterialTheme.typography.labelMedium,
                         color = captionColor,
                     )
@@ -359,15 +373,15 @@ private fun Modifier.pendingSteerOutline(color: Color): Modifier =
     }
 
 /**
- * The agent, model and time the drag reveal hides from TalkBack, plus the day when
- * the message is not from today.
+ * The agent and model ([metadataLabel]) and the time the drag reveal hides from TalkBack,
+ * plus the day when the message is not from today. [time] is already in the reader's locale.
  */
 fun outgoingMessageAccessibilityValue(
     metadataLabel: String,
     time: OpenCodeMessageTime?,
 ): String {
-    if (metadataLabel.isEmpty()) return time?.spokenLabel.orEmpty()
-    return listOfNotNull(time?.day, metadataLabel).joinToString(", ")
+    val details = listOfNotNull(metadataLabel.ifEmpty { null }, time?.time).joinToString(" · ")
+    return listOfNotNull(time?.day, details.ifEmpty { null }).joinToString(", ")
 }
 
 @Composable
@@ -413,7 +427,7 @@ private fun OpenCodeOutgoingMessageShortPreview() {
     OpenCodeTheme(darkTheme = false) {
         OpenCodeOutgoingMessage(
             text = "Based on the standard 2026 pricing for DHL in Germany, confirm the package class.",
-            metadataLabel = "Build · DeepSeek V4 Flash · 9:05 PM",
+            metadataLabel = "Build · DeepSeek V4 Flash",
             sentAtEpochMs = System.currentTimeMillis(),
         )
     }
@@ -425,7 +439,7 @@ private fun OpenCodeOutgoingMessageLongPreview() {
     OpenCodeTheme(darkTheme = true) {
         OpenCodeOutgoingMessage(
             text = OutgoingMessageLongPreviewText,
-            metadataLabel = "Build · DeepSeek V4 Flash · 9:05 PM",
+            metadataLabel = "Build · DeepSeek V4 Flash",
         )
     }
 }
@@ -437,12 +451,12 @@ private fun OpenCodeOutgoingMessageSteeringPreview() {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             OpenCodeOutgoingMessage(
                 text = "Use the staging bucket instead.",
-                metadataLabel = "Build · DeepSeek V4 Flash · 9:05 PM",
+                metadataLabel = "Build · DeepSeek V4 Flash",
                 steering = OpenCodeOutgoingMessageSteering.Delivered(showsLabel = true),
             )
             OpenCodeOutgoingMessage(
                 text = "And skip the migration step.",
-                metadataLabel = "Build · DeepSeek V4 Flash · 9:06 PM",
+                metadataLabel = "Build · DeepSeek V4 Flash",
                 steering = OpenCodeOutgoingMessageSteering.Pending(showsLabel = false),
             )
         }

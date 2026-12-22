@@ -58,7 +58,9 @@ android {
     }
 
     namespace = "dev.opencode.hexcode"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
 
     defaultConfig {
         applicationId = "dev.opencode.hexcode"
@@ -68,6 +70,13 @@ android {
         // App Distribution reads the marketing version from versionName; keep it MAJOR.MINOR.PATCH.
         versionCode = releaseVersionCode ?: 1
         versionName = releaseVersionName ?: "0.1.0"
+    }
+
+    lint {
+        // Tests are not shipped, and lint on them roughly doubled lint time.
+        ignoreTestSources = true
+        // Network lookups that slow lint and vary run to run; Dependabot tracks versions.
+        disable += listOf("NewerVersionAvailable", "GradleDependency", "AndroidGradlePluginVersion")
     }
 
     signingConfigs {
@@ -99,6 +108,10 @@ android {
         compose = true
         buildConfig = true
     }
+
+    // The speech lab's test clips (Labs, and debug takes on an emulator). They live outside :voice-engine's own assets
+    // so OpenCode Mobile doesn't ship them.
+    sourceSets["main"].assets.srcDir("../../shared/voice-engine/adapter/android/src/lab/assets")
 }
 
 kotlin {
@@ -165,8 +178,12 @@ dependencies {
     implementation(libs.androidx.camera.view)
 
     testImplementation(libs.junit)
+    testImplementation(project(":test-guard"))
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.ktor.client.mock)
     testImplementation(libs.ktor.client.content.negotiation)
     testImplementation(libs.ktor.serialization.kotlinx.json)
 }
+
+// Every unit test runs under the network block and isolation guard (android/test-guard).
+apply(from = rootProject.file("gradle/test-guard.gradle.kts"))

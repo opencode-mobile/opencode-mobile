@@ -43,7 +43,6 @@ struct ChartsGalleryView: View {
         }
     }
 
-
     @ViewBuilder
     static func sparklines() -> some View {
         VStack(spacing: 12) {
@@ -135,7 +134,7 @@ struct ChartsGalleryView: View {
             subtitle: .verbatim("192.168.1.2:4096"),
             status: OpenCodeListItemStatus(text: .verbatim("Active"), tone: .interactive),
             style: .card,
-            startDecorator: .letter(Character("W"), .blue),
+            startDecorator: .letter("W", .blue),
             action: {},
             footer: AnyView(
                 OpenCodeSparkline(values: Self.latencies, tone: .success, showsGaps: true)

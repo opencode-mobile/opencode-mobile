@@ -19,6 +19,7 @@ import dev.opencode.mobile.theme.LetterAccent
 import dev.opencode.mobile.ui.components.OpenCodeChoiceBadge
 import dev.opencode.mobile.ui.components.OpenCodeListItem
 import dev.opencode.mobile.ui.components.OpenCodeListItemAccessory
+import dev.opencode.mobile.ui.components.OpenCodeListItemCaptionMark
 import dev.opencode.mobile.ui.components.OpenCodeListItemPath
 import dev.opencode.mobile.ui.components.OpenCodeListItemStatus
 import dev.opencode.mobile.ui.components.OpenCodeListItemStatusTone
@@ -36,6 +37,7 @@ private enum class GalleryDecoratorKind {
     LetterWorktree,
     Icon,
     IconCircle,
+    IconCircleSuccess,
     ;
 
     val label: String
@@ -46,6 +48,7 @@ private enum class GalleryDecoratorKind {
                 LetterWorktree -> "Letter + worktree"
                 Icon -> "Icon"
                 IconCircle -> "Icon circle"
+                IconCircleSuccess -> "Icon circle success"
             }
 }
 
@@ -117,6 +120,12 @@ fun ListItemGalleryScreen(modifier: Modifier = Modifier) {
                 StartDecorator.Icon(imageVector = OpenCodeIcons.Folder, contentDescription = "Folder")
             GalleryDecoratorKind.IconCircle ->
                 StartDecorator.IconCircle(imageVector = OpenCodeIcons.Widgets, contentDescription = "All projects")
+            GalleryDecoratorKind.IconCircleSuccess ->
+                StartDecorator.IconCircle(
+                    imageVector = OpenCodeIcons.Check,
+                    contentDescription = null,
+                    tone = OpenCodeListItemStatusTone.Success,
+                )
         }
 
     val subtitle: String? = if (subtitleKind == GallerySubtitleKind.Plain) "http://127.0.0.1:4096/" else null
@@ -267,6 +276,7 @@ fun ListItemGalleryScreen(modifier: Modifier = Modifier) {
             title = "Material Design Icons integration plan",
             subtitle = subtitle,
             subtitleSegments = subtitleSegments,
+            subtitleReadsLeftToRight = true,
             detailSegments = detailSegments,
             status = status,
             caption = caption,
@@ -282,8 +292,9 @@ fun ListItemGalleryScreen(modifier: Modifier = Modifier) {
             title = "Invoice export retries",
             titleHighlight = 0 until 7,
             subtitle = "~/Projects/acme-invoices",
+            subtitleReadsLeftToRight = true,
             caption = "2h ago",
-            startDecorator = StartDecorator.Letter('A', LetterAccent.Teal),
+            startDecorator = StartDecorator.Letter('A', LetterAccent.Cyan),
             onClick = {},
         )
         OpenCodeListItem(
@@ -292,7 +303,31 @@ fun ListItemGalleryScreen(modifier: Modifier = Modifier) {
             variant = OpenCodeListItemVariant.Compact,
             path = OpenCodeListItemPath(project = "acme-invoices"),
             caption = "2h ago",
-            startDecorator = StartDecorator.Tile('A', LetterAccent.Teal),
+            startDecorator = StartDecorator.Tile('A', LetterAccent.Cyan),
+            onClick = {},
+        )
+
+        Text(text = "Caption mark", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
+        // A muted glyph before the time, read with the row: All sessions marks a session removed from Recents.
+        val removedMark = OpenCodeListItemCaptionMark(OpenCodeIcons.EyeOff, "Removed from Recents")
+        OpenCodeListItem(
+            title = "A long session title that gives way before the mark and the time do",
+            subtitle = "~/Projects/acme-invoices",
+            subtitleReadsLeftToRight = true,
+            status = OpenCodeListItemStatus(text = "Running", tone = OpenCodeListItemStatusTone.Interactive),
+            caption = "2h ago",
+            captionMark = removedMark,
+            startDecorator = StartDecorator.Letter('A', LetterAccent.Cyan),
+            onClick = {},
+        )
+        OpenCodeListItem(
+            title = "A long session title that gives way before the mark and the time do",
+            variant = OpenCodeListItemVariant.Compact,
+            path = OpenCodeListItemPath(project = "acme-invoices"),
+            status = OpenCodeListItemStatus(text = "Needs input", tone = OpenCodeListItemStatusTone.Warning),
+            caption = "2h ago",
+            captionMark = removedMark,
+            startDecorator = StartDecorator.Tile('A', LetterAccent.Cyan),
             onClick = {},
         )
 
@@ -508,7 +543,7 @@ private val galleryCompactRows =
         GalleryCompactRow(
             title = "Fix zsh prompt slowness",
             path = OpenCodeListItemPath("dotfiles"),
-            accent = LetterAccent.Teal,
+            accent = LetterAccent.Cyan,
             caption = "2h ago",
             status = OpenCodeListItemStatus("Stopped", OpenCodeListItemStatusTone.Warning),
             emphasized = true,
@@ -534,7 +569,7 @@ private val galleryCompactRows =
         GalleryCompactRow(
             title = "A short project keeps its full width",
             path = OpenCodeListItemPath("dotfiles", "806-clear-the-worktree-filter-when-it-is-empty"),
-            accent = LetterAccent.Teal,
+            accent = LetterAccent.Cyan,
             caption = "1d ago",
         ),
     )

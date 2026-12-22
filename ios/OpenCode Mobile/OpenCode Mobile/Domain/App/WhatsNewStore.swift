@@ -24,6 +24,8 @@ final class WhatsNewStore {
     /// Releases waiting for an idle Home in this process; empty once shown.
     private(set) var pendingReleases: [ReleaseNotesRelease] = []
     private(set) var badgePending: Bool
+    /// This launch had notes to show; other one-time sheets on Home stay out of its way.
+    private(set) var offeredThisLaunch = false
 
     private let defaults: UserDefaults
     private var pendingLastSeen: SemanticVersion?
@@ -56,6 +58,7 @@ final class WhatsNewStore {
         } else {
             pendingReleases = decision.releases
             pendingLastSeen = decision.lastSeen
+            offeredThisLaunch = true
         }
     }
 

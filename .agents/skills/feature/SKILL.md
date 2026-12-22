@@ -51,6 +51,8 @@ Check what applies and report pass, fail, or not applicable for each:
 - a pull request that finishes the issue says `Fixes #<number>`, and
   `gh pr view <pr> --json closingIssuesReferences` lists the issue; otherwise
   the open work is named under Risks / Follow-ups
+- new user actions, gates, and failures log per the `diagnostic-logging`
+  review checklist, on both platforms
 - evidence posted or explicitly not needed: user-visible or live-server
   changes have an evidence comment on the pull request per `AGENTS.md`
   **Pull Request Evidence**, or Checks says "No UI change" or why none applies

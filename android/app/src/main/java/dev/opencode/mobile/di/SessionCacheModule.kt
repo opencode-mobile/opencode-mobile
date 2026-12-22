@@ -8,7 +8,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
-import dev.opencode.mobile.data.local.serverhealth.MIGRATION_1_2
+import dev.opencode.mobile.data.local.serverhealth.OPEN_CODE_MOBILE_MIGRATIONS
 import dev.opencode.mobile.data.local.serverhealth.ServerHealthDao
 import dev.opencode.mobile.data.local.sessioncache.OpenCodeMobileDatabase
 import dev.opencode.mobile.data.local.sessioncache.RoomSessionCacheStore
@@ -42,7 +42,7 @@ abstract class SessionCacheModule {
                     context,
                     OpenCodeMobileDatabase::class.java,
                     "opencode_mobile.db",
-                ).addMigrations(MIGRATION_1_2)
+                ).addMigrations(*OPEN_CODE_MOBILE_MIGRATIONS)
                 .build()
 
         @Provides

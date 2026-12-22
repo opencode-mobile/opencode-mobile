@@ -20,7 +20,7 @@ enum OpenCodeTopBarSubtitleAccessory {
 }
 
 enum OpenCodeTopBarSubtitleLeading {
-    case letter(Character, LetterAccent)
+    case letter(BadgeGlyph, LetterAccent)
     /// Worktree checkout. The icon is callSplit; the subtitle is the checkout name.
     case worktree
 }
@@ -46,6 +46,11 @@ enum OpenCodeTopBarLeading {
 enum OpenCodeTopBarAction {
     case icon(OpenCodeIcon, accessibilityLabel: OpenCodeText, enabled: Bool = true, action: () -> Void)
     case label(title: OpenCodeText, enabled: Bool = true, action: () -> Void)
+    /// Pastes the clipboard's text. Drawn as the system paste control: the user's tap on it
+    /// grants access, where reading the clipboard from an app button is refused or needs the
+    /// Allow Paste alert. The control draws its own glyph and disables itself while the
+    /// clipboard holds no text.
+    case paste(accessibilityLabel: OpenCodeText, enabled: Bool = true, onPaste: @MainActor (String) -> Void)
 }
 
 struct OpenCodeTopBar: View {
@@ -59,7 +64,6 @@ struct OpenCodeTopBar: View {
     let onTitleClick: (() -> Void)?
     let titleMenuExpanded: Bool
 
-    @Environment(\.layoutDirection) private var layoutDirection
     /// Set by the vertical bar layer while it draws the rail items (iPhone Duo).
     @State private var verticalBarActive = false
     /// Set while the bar sits where iPhone Duo uses a vertical bar, rail items or not.
@@ -216,13 +220,15 @@ struct OpenCodeTopBar: View {
         !verticalBarActive || leadingStaysHorizontal
     }
 
-    /// Actions drawn in the horizontal row: all of them, or only labeled ones while
-    /// the rail shows the icon actions.
+    /// Actions drawn in the horizontal row: all of them, or only labeled ones and the paste
+    /// control while the rail shows the icon actions. The rail draws app icons only.
     private var horizontalActions: [OpenCodeTopBarAction] {
         guard verticalBarActive else { return actions }
         return actions.filter {
-            if case .label = $0 { return true }
-            return false
+            switch $0 {
+            case .label, .paste: return true
+            case .icon: return false
+            }
         }
     }
 
@@ -259,7 +265,6 @@ struct OpenCodeTopBar: View {
                 icon: .arrowBack,
                 accessibilityLabel: accessibilityLabel,
                 enabled: true,
-                mirrorsInRightToLeft: true,
                 action: action
             )
         case let .close(accessibilityLabel, action):
@@ -316,8 +321,8 @@ struct OpenCodeTopBar: View {
             OpenCodeConnectionStatusLabel(status: status)
         } else {
             HStack(spacing: 6) {
-                if hasSubtitle, case let .letter(character, accent)? = subtitleLeading {
-                    topBarLetterBadge(character: character, accent: accent)
+                if hasSubtitle, case let .letter(glyph, accent)? = subtitleLeading {
+                    topBarLetterBadge(glyph: glyph, accent: accent)
                 }
                 if hasSubtitle, case .worktree? = subtitleLeading {
                     OpenCodeIconImage(icon: .callSplit, size: 12)
@@ -345,11 +350,8 @@ struct OpenCodeTopBar: View {
         }
     }
 
-    private func topBarLetterBadge(character: Character, accent: LetterAccent) -> some View {
-        let letter = String(character).uppercased()
-        return Text(letter)
-            .font(.system(size: 9, weight: .bold))
-            .foregroundStyle(accent.badgeTint)
+    private func topBarLetterBadge(glyph: BadgeGlyph, accent: LetterAccent) -> some View {
+        BadgeGlyphText(glyph: glyph, tint: accent.badgeTint, letterSize: 9, design: .default)
             .frame(width: 16, height: 16)
             .background(accent.badgeFill, in: RoundedRectangle(cornerRadius: 4, style: .continuous))
             .accessibilityHidden(true)
@@ -359,8 +361,8 @@ struct OpenCodeTopBar: View {
         let title = openCodeTitle.resolved
         var parts: [String] = []
         if let subtitle = subtitle?.resolved {
-            if case let .letter(character, _)? = subtitleLeading {
-                let letter = String(character).uppercased()
+            if case let .letter(glyph, _)? = subtitleLeading {
+                let letter = glyph.text
                 parts.append(String(localized: LocalizedStringResource(
                     "component.top_bar.project_subtitle",
                     defaultValue: "Project \(letter) \(subtitle)"
@@ -459,7 +461,29 @@ struct OpenCodeTopBar: View {
                 contrast: .low,
                 action: action
             )
+        case let .paste(accessibilityLabel, enabled, onPaste):
+            topBarPasteButton(accessibilityLabel: accessibilityLabel, enabled: enabled, onPaste: onPaste)
         }
+    }
+
+    /// The system paste control, as tall as the icon buttons beside it.
+    private func topBarPasteButton(
+        accessibilityLabel: OpenCodeText,
+        enabled: Bool,
+        onPaste: @escaping @MainActor (String) -> Void
+    ) -> some View {
+        PasteButton(payloadType: String.self) { strings in
+            let text = strings.joined(separator: "\n")
+            guard !text.isEmpty else { return }
+            Task { @MainActor in onPaste(text) }
+        }
+        .labelStyle(.iconOnly)
+        .buttonBorderShape(.circle)
+        .tint(OpenCodeColors.buttonPrimaryBase)
+        // No fixed frame: iOS refuses a silent paste from a clipped or covered control.
+        .frame(minHeight: topBarIconButtonSize)
+        .disabled(!enabled)
+        .accessibilityLabel(openCode: accessibilityLabel)
     }
 
     @ViewBuilder
@@ -467,14 +491,12 @@ struct OpenCodeTopBar: View {
         icon: OpenCodeIcon,
         accessibilityLabel: OpenCodeText,
         enabled: Bool,
-        mirrorsInRightToLeft: Bool = false,
         action: @escaping () -> Void
     ) -> some View {
-        // Back points toward the leading edge, so it flips in right-to-left layouts.
+        // arrowBack mirrors itself in RTL (icons/manifest.yaml); do not flip it again here.
         if #available(iOS 26, *) {
             Button(action: action) {
                 OpenCodeIconImage(icon: icon, size: 18)
-                    .scaleEffect(x: mirrorsIcon(mirrorsInRightToLeft) ? -1 : 1, y: 1)
                     .foregroundStyle(enabled ? OpenCodeColors.textStrong : OpenCodeColors.textBase)
                     .frame(width: topBarIconButtonSize, height: topBarIconButtonSize)
                     .contentShape(Circle())
@@ -492,12 +514,7 @@ struct OpenCodeTopBar: View {
                 contrast: .low,
                 action: action
             )
-            .scaleEffect(x: mirrorsIcon(mirrorsInRightToLeft) ? -1 : 1, y: 1)
         }
-    }
-
-    private func mirrorsIcon(_ mirrorsInRightToLeft: Bool) -> Bool {
-        mirrorsInRightToLeft && layoutDirection == .rightToLeft
     }
 }
 
@@ -523,6 +540,17 @@ private struct OpenCodeTopBarPreviewContent: View {
                     actions: [
                         .icon(.search, accessibilityLabel: "Search", action: {}),
                         .icon(.moreVert, accessibilityLabel: "More actions", action: {}),
+                    ]
+                )
+            }
+
+            previewSection("Paste action") {
+                OpenCodeTopBar(
+                    title: "Terminal",
+                    leading: .back(action: {}),
+                    actions: [
+                        .paste(accessibilityLabel: "Paste", onPaste: { _ in }),
+                        .icon(.textSelect, accessibilityLabel: "Select text", action: {}),
                     ]
                 )
             }

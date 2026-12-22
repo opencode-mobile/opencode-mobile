@@ -7,9 +7,15 @@ import android.os.Handler
 import android.os.Looper
 import android.speech.RecognitionListener
 import android.speech.SpeechRecognizer
-import dev.opencode.mobile.ui.sessionchat.ComposerDictationPhase
+import dev.opencode.mobile.R
+import dev.opencode.mobile.domain.text.UiText
+import dev.opencode.mobile.ui.components.OpenCodeDictationUnavailableReason
 import kotlin.math.sqrt
 
+/**
+ * One take of listening. [finish] ends it with a final text; a batch engine fits the same
+ * shape by sending only [Listener.onLevel] while it listens and the text at the end.
+ */
 interface ComposerDictationSession {
     /** [languageTag] is the recognizer pack from the probe; null uses the device locale. */
     fun start(
@@ -17,22 +23,28 @@ interface ComposerDictationSession {
         languageTag: String? = null,
     )
 
+    /** Stops listening. The take's final text then arrives once through [Listener.onFinished]. */
+    fun finish()
+
+    /** Drops the take: no more callbacks. */
     fun stop()
 
     interface Listener {
+        /** Live text so far. Optional: an engine without partials never calls it. */
         fun onPartial(
             committed: String,
             volatile: String,
-        )
+        ) = Unit
 
-        fun onLevel(level: Float)
+        fun onLevel(level: Float) = Unit
 
-        /** Listening ended on its own. The transcript stays on the card for Insert. */
-        fun onStopped()
+        /** The take's final text, possibly empty. Ends the take. */
+        fun onFinished(text: String)
 
+        /** The take failed. Ends the take. */
         fun onUnavailable(
-            phase: ComposerDictationPhase,
-            message: String?,
+            reason: OpenCodeDictationUnavailableReason,
+            message: UiText?,
         )
     }
 }
@@ -40,8 +52,10 @@ interface ComposerDictationSession {
 /**
  * On-device [SpeechRecognizer] session. Create, listen, and [destroy] on the main thread.
  *
- * The system recognizer ends each utterance on a pause. The card stays open until Cancel
- * or Insert, so every finished utterance is committed and listening restarts.
+ * Listening uses a segmented session, so a pause commits a segment without closing the mic.
+ * A recognizer without segmented sessions ends each utterance on a pause instead. A take keeps
+ * listening until [finish] or [stop], so every finished utterance or session is committed and
+ * listening restarts. [finish] asks for the last utterance's result and reports everything heard.
  */
 class SystemComposerDictationSession(
     private val context: Context,
@@ -54,7 +68,9 @@ class SystemComposerDictationSession(
     private var volatileHypothesis: String = ""
     private var acceptCallbacks: Boolean = false
     private var restartFailures: Int = 0
+    private var finishing: Boolean = false
     private val restartRunnable = Runnable { startListening() }
+    private val finishTimeout = Runnable { deliverFinal() }
 
     override fun start(
         listener: ComposerDictationSession.Listener,
@@ -63,18 +79,18 @@ class SystemComposerDictationSession(
         if (Looper.myLooper() != Looper.getMainLooper()) return
         stop()
         if (Build.VERSION.SDK_INT < 31) {
-            listener.onUnavailable(ComposerDictationPhase.RecognizerError, "Dictation stopped")
+            listener.onUnavailable(OpenCodeDictationUnavailableReason.RecognizerError, null)
             return
         }
         if (!SpeechRecognizer.isOnDeviceRecognitionAvailable(context)) {
-            listener.onUnavailable(ComposerDictationPhase.RecognizerError, "Dictation stopped")
+            listener.onUnavailable(OpenCodeDictationUnavailableReason.RecognizerError, null)
             return
         }
         val recognizer =
             try {
                 SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
             } catch (_: RuntimeException) {
-                listener.onUnavailable(ComposerDictationPhase.RecognizerError, "Dictation stopped")
+                listener.onUnavailable(OpenCodeDictationUnavailableReason.RecognizerError, null)
                 return
             }
         this.listener = listener
@@ -83,15 +99,33 @@ class SystemComposerDictationSession(
         committed = ""
         volatileHypothesis = ""
         restartFailures = 0
+        finishing = false
         acceptCallbacks = true
         recognizer.setRecognitionListener(recognitionListener)
         startListening()
     }
 
+    override fun finish() {
+        if (!acceptCallbacks || finishing) return
+        finishing = true
+        mainHandler.removeCallbacks(restartRunnable)
+        val recognizer = recognizer
+        if (recognizer == null || volatileHypothesis.isBlank()) return deliverFinal()
+        // The recognizer still holds the last utterance; its final result beats the partial.
+        try {
+            recognizer.stopListening()
+        } catch (_: RuntimeException) {
+            return deliverFinal()
+        }
+        mainHandler.postDelayed(finishTimeout, FINISH_TIMEOUT_MS)
+    }
+
     override fun stop() {
         acceptCallbacks = false
+        finishing = false
         listener = null
         mainHandler.removeCallbacks(restartRunnable)
+        mainHandler.removeCallbacks(finishTimeout)
         releaseRecognizer()
     }
 
@@ -100,11 +134,19 @@ class SystemComposerDictationSession(
         utterance: String,
         delayMs: Long = 0L,
     ) {
+        if (finishing) {
+            commitUtterance(utterance)
+            return deliverFinal()
+        }
+        commitUtterance(utterance)
+        mainHandler.removeCallbacks(restartRunnable)
+        mainHandler.postDelayed(restartRunnable, delayMs)
+    }
+
+    private fun commitUtterance(utterance: String) {
         committed = appendDictationUtterance(committed, utterance)
         volatileHypothesis = ""
         listener?.onPartial(committed, "")
-        mainHandler.removeCallbacks(restartRunnable)
-        mainHandler.postDelayed(restartRunnable, delayMs)
     }
 
     private fun startListening() {
@@ -113,32 +155,25 @@ class SystemComposerDictationSession(
         try {
             recognizer.startListening(dictationRecognitionIntent(context, languageTag))
         } catch (_: RuntimeException) {
-            fail(ComposerDictationPhase.RecognizerError, "Dictation stopped")
+            fail(OpenCodeDictationUnavailableReason.RecognizerError, null)
         }
     }
 
     private fun fail(
-        phase: ComposerDictationPhase,
-        message: String?,
+        reason: OpenCodeDictationUnavailableReason,
+        message: UiText?,
     ) {
         val current = listener
-        acceptCallbacks = false
-        listener = null
-        mainHandler.removeCallbacks(restartRunnable)
-        releaseRecognizer()
-        current?.onUnavailable(phase, message)
+        stop()
+        current?.onUnavailable(reason, message)
     }
 
-    /** Stop listening but leave the transcript on the card so Insert still works. */
-    private fun keepTranscript() {
+    /** Ends the take with everything heard so far, including the unconfirmed tail. */
+    private fun deliverFinal() {
         val current = listener
-        committed = appendDictationUtterance(committed, volatileHypothesis)
-        volatileHypothesis = ""
-        acceptCallbacks = false
-        listener = null
-        mainHandler.removeCallbacks(restartRunnable)
-        releaseRecognizer()
-        current?.let { notifyDictationStopped(it, committed) }
+        val text = appendDictationUtterance(committed, volatileHypothesis)
+        stop()
+        current?.onFinished(text)
     }
 
     private fun releaseRecognizer() {
@@ -161,7 +196,7 @@ class SystemComposerDictationSession(
             }
 
             override fun onRmsChanged(rmsdB: Float) {
-                if (!acceptCallbacks) return
+                if (!acceptCallbacks || finishing) return
                 listener?.onLevel(dictationLevelFromRmsDb(rmsdB))
             }
 
@@ -174,17 +209,19 @@ class SystemComposerDictationSession(
 
             override fun onError(error: Int) {
                 if (!acceptCallbacks) return
+                if (finishing) return deliverFinal()
                 when (dictationErrorAction(error, restartFailures, hasTranscript())) {
                     DictationErrorAction.Restart -> continueListening(volatileHypothesis)
                     DictationErrorAction.RetryLater -> {
                         restartFailures += 1
                         continueListening(volatileHypothesis, delayMs = RetryDelayMs * restartFailures)
                     }
-                    DictationErrorAction.KeepTranscript -> keepTranscript()
+                    // The recognizer gave up, but what it heard is the take's text.
+                    DictationErrorAction.KeepTranscript -> deliverFinal()
                     DictationErrorAction.PermissionDenied ->
-                        fail(ComposerDictationPhase.PermissionDenied, null)
+                        fail(OpenCodeDictationUnavailableReason.PermissionDenied, null)
                     DictationErrorAction.Fail ->
-                        fail(ComposerDictationPhase.RecognizerError, recognizerErrorMessage(error))
+                        fail(OpenCodeDictationUnavailableReason.RecognizerError, recognizerErrorMessage(error))
                 }
             }
 
@@ -194,8 +231,19 @@ class SystemComposerDictationSession(
                 continueListening(firstHypothesis(results).ifEmpty { volatileHypothesis })
             }
 
-            override fun onPartialResults(partialResults: Bundle) {
+            // Segmented session: a pause yields a segment while the mic stays open.
+            override fun onSegmentResults(segmentResults: Bundle) {
                 if (!acceptCallbacks) return
+                commitUtterance(firstHypothesis(segmentResults).ifEmpty { volatileHypothesis })
+            }
+
+            override fun onEndOfSegmentedSession() {
+                if (!acceptCallbacks) return
+                continueListening(volatileHypothesis)
+            }
+
+            override fun onPartialResults(partialResults: Bundle) {
+                if (!acceptCallbacks || finishing) return
                 val hypothesis = firstHypothesis(partialResults)
                 if (hypothesis.isEmpty()) return
                 volatileHypothesis = hypothesis
@@ -212,6 +260,9 @@ class SystemComposerDictationSession(
 
     private companion object {
         const val RetryDelayMs = 250L
+
+        /** How long [finish] waits for the last result before using the partial it has. */
+        const val FINISH_TIMEOUT_MS = 3_000L
     }
 }
 
@@ -246,16 +297,6 @@ internal fun dictationErrorAction(
             }
         else -> if (hasTranscript) DictationErrorAction.KeepTranscript else DictationErrorAction.Fail
     }
-
-/** Show the final transcript, settle the orb, then report that listening ended. */
-internal fun notifyDictationStopped(
-    listener: ComposerDictationSession.Listener,
-    committed: String,
-) {
-    listener.onPartial(committed, "")
-    listener.onLevel(0f)
-    listener.onStopped()
-}
 
 /** Append a finished utterance with one space between words. */
 internal fun appendDictationUtterance(
@@ -295,9 +336,10 @@ private const val LoudDb = 10f
 private fun firstHypothesis(results: Bundle): String =
     results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
 
-private fun recognizerErrorMessage(error: Int): String =
+/** Null reads the card's own "Dictation stopped". */
+private fun recognizerErrorMessage(error: Int): UiText? =
     when (error) {
-        SpeechRecognizer.ERROR_AUDIO -> "Couldn't use the microphone"
-        SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "Dictation is busy"
-        else -> "Dictation stopped"
+        SpeechRecognizer.ERROR_AUDIO -> UiText.resource(R.string.dictation_microphone_failed)
+        SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> UiText.resource(R.string.dictation_busy)
+        else -> null
     }

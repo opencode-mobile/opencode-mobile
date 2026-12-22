@@ -4,7 +4,42 @@ import Foundation
 final class SessionChatTimeline {
     var onChange: (() -> Void)?
 
-    private(set) var state = SessionChatTimelineRegionState()
+    private(set) var state = SessionChatTimelineRegionState() {
+        didSet {
+            if isTimelineResolved { resumeResolutionWaiters() }
+        }
+    }
+    private var resolutionWaiters: [UUID: CheckedContinuation<Void, Never>] = [:]
+
+    /// The first load settled: the timeline is no longer loading or creating.
+    var isTimelineResolved: Bool {
+        state.timeline != .loading && state.timeline != .creating
+    }
+
+    /// Returns once ``isTimelineResolved``, or when the calling task is cancelled.
+    func waitForResolution() async {
+        guard !isTimelineResolved else { return }
+        let id = UUID()
+        await withTaskCancellationHandler {
+            await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+                if isTimelineResolved || Task.isCancelled {
+                    continuation.resume()
+                } else {
+                    resolutionWaiters[id] = continuation
+                }
+            }
+        } onCancel: {
+            Task { @MainActor [weak self] in
+                self?.resolutionWaiters.removeValue(forKey: id)?.resume()
+            }
+        }
+    }
+
+    private func resumeResolutionWaiters() {
+        let waiters = resolutionWaiters.values
+        resolutionWaiters.removeAll()
+        waiters.forEach { $0.resume() }
+    }
     /// Latest projected frame for Screen Model reuse and host declared-ID apply.
     private(set) var timelineFrame: TimelineFrame = .empty
 
@@ -28,11 +63,9 @@ final class SessionChatTimeline {
     private var networkCacheSyncConfirmed = false
     private var catchUpSyncing = false
     /// Catalog used to collapse expanded slash-command templates in user bubbles.
-    private(set) var serverCommands: [ServerCommand] = []
+    private var commandCatalog = CommandInvocationCollapser.Catalog([])
     /// Collapse-consecutive-tool-calls preference (OPE-144); widens grouping.
     private(set) var collapseConsecutiveToolCalls = false
-    /// Chip-timeline preference (OPE-260); narration paragraphs with tool chips.
-    private(set) var chipTimeline = false
     /// Step rail timeline preference (#779); one line per step on a rail.
     private(set) var stepRailTimeline = false
     /// Activity card timeline preference (#779); one live card per run of steps.
@@ -43,6 +76,8 @@ final class SessionChatTimeline {
     /// Children of this session that subagent parts without a child id link to (#648).
     private(set) var childSessions: [SessionChatChildSessionCandidate] = []
     private let listChildSessions: (@MainActor (String) async throws -> [Session])?
+    /// Sync timing: the first painted frame of a session-open window.
+    private let timing: ResumeTiming
     /// True when the server records no agent/model notices (v1), so the timeline derives them.
     private let derivesChangeNotices: @MainActor () -> Bool
     /// Unlinked subagent parts already covered by a child-session lookup.
@@ -72,8 +107,10 @@ final class SessionChatTimeline {
         worktree: String,
         messageRepository: any MessageRepository,
         listChildSessions: (@MainActor (String) async throws -> [Session])? = nil,
-        derivesChangeNotices: @escaping @MainActor () -> Bool = { false }
+        derivesChangeNotices: @escaping @MainActor () -> Bool = { false },
+        timing: ResumeTiming = .shared
     ) {
+        self.timing = timing
         self.sessionID = sessionID
         self.worktree = worktree
         self.messageRepository = messageRepository
@@ -84,9 +121,9 @@ final class SessionChatTimeline {
     private var steerRun = SteerRunTracker()
 
     func updateServerCommands(_ commands: [ServerCommand]) {
-        guard commands != serverCommands else { return }
-        let wasEmpty = serverCommands.isEmpty
-        serverCommands = commands
+        guard commands != commandCatalog.commands else { return }
+        let wasEmpty = commandCatalog.commands.isEmpty
+        commandCatalog = CommandInvocationCollapser.Catalog(commands)
         guard wasEmpty, !commands.isEmpty, !lastLoadedDisplayMessages.isEmpty else { return }
         let snapshot = lastLoadedDisplayMessages
         let fromCache = state.messagesFromCache
@@ -126,23 +163,6 @@ final class SessionChatTimeline {
     func updateCollapseConsecutiveToolCalls(_ enabled: Bool) {
         guard enabled != collapseConsecutiveToolCalls else { return }
         collapseConsecutiveToolCalls = enabled
-        guard !lastLoadedDisplayMessages.isEmpty else { return }
-        let snapshot = lastLoadedDisplayMessages
-        let fromCache = state.messagesFromCache
-        Task {
-            await applyLoadedDisplayMessagesTransform(
-                snapshot,
-                isRefreshing: false,
-                fromQuietRefresh: true,
-                messagesFromCache: fromCache,
-                expirePendingPromptPatches: false
-            )
-        }
-    }
-
-    func updateChipTimeline(_ enabled: Bool) {
-        guard enabled != chipTimeline else { return }
-        chipTimeline = enabled
         guard !lastLoadedDisplayMessages.isEmpty else { return }
         let snapshot = lastLoadedDisplayMessages
         let fromCache = state.messagesFromCache
@@ -312,20 +332,6 @@ final class SessionChatTimeline {
         notifyChange()
     }
 
-    /// Chip timeline: show the `chipCount` chips one step paragraph had when
-    /// its `+N more` was tapped; chips that arrive later still collapse.
-    /// Republishes without a step timing pass: expanding chips changes no step.
-    func expandStepParagraph(_ paragraphID: String, chipCount: Int) {
-        guard state.expandedStepParagraphs[paragraphID, default: -1] < chipCount else { return }
-        state.expandedStepParagraphs[paragraphID] = chipCount
-        onChange?()
-    }
-
-    /// A draft became a session: its expansions do not carry over. Silent; the caller publishes.
-    func resetExpandedStepParagraphs() {
-        state.expandedStepParagraphs = [:]
-    }
-
     func updateRevertBoundary(_ messageID: String?) {
         guard messageID != revertBoundaryMessageID else { return }
         revertBoundaryMessageID = messageID
@@ -364,7 +370,7 @@ final class SessionChatTimeline {
 
     /// Looks up this session's children when a subagent part has no child id
     /// (history reloads drop the one-shot `tool.progress` id), then re-projects
-    /// so its row or chip can open the child. Each unlinked part is looked up
+    /// so its row or step can open the child. Each unlinked part is looked up
     /// once; a later reload with a new unlinked part looks up again. A failed
     /// fetch retries with backoff.
     private func scheduleChildSessionLookup() {
@@ -555,9 +561,8 @@ final class SessionChatTimeline {
             frameRevision: frameRevision,
             sourceRevision: frameRevision,
             displayMessages: Self.hidingReverted(displayMessages, from: revertBoundaryMessageID),
-            serverCommands: serverCommands,
+            commandCatalog: commandCatalog,
             collapseConsecutiveToolCalls: collapseConsecutiveToolCalls,
-            chipTimeline: chipTimeline,
             stepRail: stepRailTimeline,
             activityCard: activityCardTimeline,
             childSessions: childSessions,
@@ -632,12 +637,13 @@ final class SessionChatTimeline {
                         self.applyError(error)
                     case .cacheSyncConfirmed:
                         self.confirmCacheSync()
-                    case .messages(let displayMessages, let isFromCache):
+                    case .messages(let displayMessages, let isFromCache, let contentFromCache):
                         await self.applyLoadedDisplayMessagesTransform(
                             displayMessages,
                             isRefreshing: false,
                             fromQuietRefresh: true,
                             messagesFromCache: isFromCache,
+                            contentFromCache: contentFromCache,
                             expirePendingPromptPatches: true
                         )
                     }
@@ -897,9 +903,8 @@ final class SessionChatTimeline {
             frameRevision: 0,
             sourceRevision: 0,
             displayMessages: [display],
-            serverCommands: serverCommands,
+            commandCatalog: commandCatalog,
             collapseConsecutiveToolCalls: collapseConsecutiveToolCalls,
-            chipTimeline: chipTimeline,
             stepRail: stepRailTimeline,
             activityCard: activityCardTimeline,
             childSessions: childSessions
@@ -942,6 +947,7 @@ final class SessionChatTimeline {
         isRefreshing: Bool,
         fromQuietRefresh: Bool = false,
         messagesFromCache: Bool = false,
+        contentFromCache: Bool? = nil,
         expirePendingPromptPatches: Bool = true,
         onPublished: (() -> Void)? = nil
     ) async {
@@ -967,9 +973,8 @@ final class SessionChatTimeline {
             await gate()
         }
         let sessionKey = sessionID
-        let commands = serverCommands
+        let catalog = commandCatalog
         let collapse = collapseConsecutiveToolCalls
-        let chips = chipTimeline
         let stepRail = stepRailTimeline
         let activityCard = activityCardTimeline
         let children = childSessions
@@ -1001,9 +1006,8 @@ final class SessionChatTimeline {
                 frameRevision: frameRevision,
                 sourceRevision: frameRevision,
                 displayMessages: visibleDisplayMessages,
-                serverCommands: commands,
+                commandCatalog: catalog,
                 collapseConsecutiveToolCalls: collapse,
-                chipTimeline: chips,
                 stepRail: stepRail,
                 activityCard: activityCard,
                 childSessions: children,
@@ -1089,6 +1093,13 @@ final class SessionChatTimeline {
         state.timeline = resolvedTimeline
         state.messages = rows
         state.isRefreshing = isRefreshing
+        if resolvedTimeline == .ready || resolvedTimeline == .empty {
+            // The first frame the screen paints, not the one MessageSync emitted (sync timing;
+            // only the first per window is kept).
+            // Labelled with where the rows came from, not the sync state at paint time: a cache
+            // confirm clears that before an in-flight cache-seeded frame publishes.
+            timing.markTranscriptFrame(source: (contentFromCache ?? messagesFromCache) ? .cache : .rest)
+        }
         if !messagesFromCache {
             networkCacheSyncConfirmed = true
         }
@@ -1121,9 +1132,8 @@ final class SessionChatTimeline {
             frameRevision: 0,
             sourceRevision: 0,
             displayMessages: lastLoadedDisplayMessages,
-            serverCommands: serverCommands,
+            commandCatalog: commandCatalog,
             collapseConsecutiveToolCalls: collapseConsecutiveToolCalls,
-            chipTimeline: chipTimeline,
             stepRail: stepRailTimeline,
             activityCard: activityCardTimeline,
             childSessions: childSessions
@@ -1238,7 +1248,7 @@ final class SessionChatTimeline {
 
     private func errorMessage(_ error: Error) -> String {
         if let messageError = error as? MessageError {
-            return messageError.localizedDescription
+            return messageError.displayMessage
         }
         return error.localizedDescription
     }
@@ -1255,13 +1265,11 @@ final class SessionChatTimeline {
         return incoming.compactMap { display in
             guard let patch = pendingPromptPatches[display.message.id] else { return display }
             if patch.removed { return nil }
-            return DisplayMessage(
-                message: display.message.withPickupState(
+            return display.replacingMessage(
+                display.message.withPickupState(
                     isWaitingForPickup: patch.delivery != nil,
                     followUpDelivery: patch.delivery
-                ),
-                renderedMarkdown: display.renderedMarkdown,
-                awaitingTextMateUpgrade: display.awaitingTextMateUpgrade
+                )
             )
         }
     }

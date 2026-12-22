@@ -15,7 +15,7 @@ import XCTest
     }
 
     @Test func longUserMessage_showsTheCutTextWithTheCounts() throws {
-        let blocks = SessionChatTimelineBlocks.present(message: Self.message(.user), commands: [])
+        let blocks = SessionChatTimelineBlocks.present(message: Self.message(.user))
 
         let cut = try #require(MessageTextLimit.cut(Self.longText))
         guard case let .limitedText(_, text, limit) = try #require(blocks.first) else {
@@ -33,7 +33,7 @@ import XCTest
     @Test func emojiUserMessage_showsTheSameCountsAsAndroid() throws {
         // Same vector as Android: the row counts UTF-16 units, and the cut keeps whole emoji.
         let text = "a" + String(repeating: "😀", count: 700)
-        let blocks = SessionChatTimelineBlocks.present(message: Self.message(.user, text), commands: [])
+        let blocks = SessionChatTimelineBlocks.present(message: Self.message(.user, text))
 
         guard case let .limitedText(_, shown, limit) = try #require(blocks.first) else {
             Issue.record("expected a limited text block, got \(blocks)")
@@ -44,13 +44,13 @@ import XCTest
     }
 
     @Test func shortUserMessage_keepsItsText() {
-        let blocks = SessionChatTimelineBlocks.present(message: Self.message(.user, "Run the tests"), commands: [])
+        let blocks = SessionChatTimelineBlocks.present(message: Self.message(.user, "Run the tests"))
 
         #expect(blocks.map(\.textContent?.text) == ["Run the tests"])
     }
 
     @Test func assistantMessageOfTheSameLength_isUntouched() {
-        let blocks = SessionChatTimelineBlocks.present(message: Self.message(.assistant), commands: [])
+        let blocks = SessionChatTimelineBlocks.present(message: Self.message(.assistant))
 
         #expect(blocks.map(\.textContent?.text) == [Self.longText])
     }
@@ -61,7 +61,7 @@ import XCTest
             role: .user,
             text: Self.longText,
             metadataLabel: "",
-            blocks: SessionChatTimelineBlocks.present(message: Self.message(.user), commands: [])
+            blocks: SessionChatTimelineBlocks.present(message: Self.message(.user))
         )
 
         let actions = row.messageActionsTarget(showsRevertMessage: true)
@@ -127,7 +127,7 @@ import XCTest
             frameRevision: 1,
             sourceRevision: 1,
             displayMessages: [DisplayMessage(message: Self.message(.user, text), renderedMarkdown: document)],
-            serverCommands: [ServerCommand(name: "review", template: template)]
+            commandCatalog: .init([ServerCommand(name: "review", template: template)])
         )
 
         let body = try #require(frame.messages.first)
@@ -161,7 +161,7 @@ import XCTest
 
     @Test func multiMegabyteUserMessage_isCountedAndRevisedWithoutWalkingItsText() throws {
         let text = (1 ... 60_000).map { "2026-01-01T00:00:00Z INFO worker \($0) ok" }.joined(separator: "\n")
-        let blocks = SessionChatTimelineBlocks.present(message: Self.message(.user, text), commands: [])
+        let blocks = SessionChatTimelineBlocks.present(message: Self.message(.user, text))
         guard case let .limitedText(_, shown, limit) = try #require(blocks.first) else {
             Issue.record("expected a limited text block, got \(blocks)")
             return
@@ -174,7 +174,7 @@ import XCTest
         #expect(revision.textLength == text.utf8.count)
         #expect(revision.textHash == stableMarkdownSourceHash(shown))
         // The optimistic row and the server echo of the same text get the same revision.
-        let echo = SessionChatTimelineBlocks.present(message: Self.message(.user, text), commands: [])
+        let echo = SessionChatTimelineBlocks.present(message: Self.message(.user, text))
         #expect(ContentRevision.of(text, blocks: echo) == revision)
     }
 
@@ -277,7 +277,7 @@ final class SessionChatLongUserMessageRowHeightTests: XCTestCase {
             role: .user,
             text: text,
             metadataLabel: "",
-            blocks: SessionChatTimelineBlocks.present(message: message, commands: [])
+            blocks: SessionChatTimelineBlocks.present(message: message)
         )
         let frame = TimelineFrame(
             frameRevision: 1,
@@ -313,10 +313,21 @@ final class SessionChatLongUserMessageRowHeightTests: XCTestCase {
             window.rootViewController = nil
         }
 
-        for _ in 0 ..< 4 {
+        // Lay out until the row exists and its height holds across passes, instead of four fixed
+        // 150 ms spins. The ceiling only bounds a layout that never settles.
+        func rowHeight() -> CGFloat? {
+            Self.hostCells(in: host.view).first { $0.itemID == row.id }?.frame.height
+        }
+        var previous: CGFloat?
+        var stablePasses = 0
+        let deadline = Date().addingTimeInterval(5)
+        while stablePasses < 2, Date() < deadline {
             host.view.setNeedsLayout()
             host.view.layoutIfNeeded()
-            RunLoop.main.run(until: Date().addingTimeInterval(0.15))
+            RunLoop.main.run(until: Date().addingTimeInterval(0.01))
+            let height = rowHeight()
+            stablePasses = height != nil && height == previous ? stablePasses + 1 : 0
+            previous = height
         }
 
         let cell = try XCTUnwrap(Self.hostCells(in: host.view).first { $0.itemID == row.id })

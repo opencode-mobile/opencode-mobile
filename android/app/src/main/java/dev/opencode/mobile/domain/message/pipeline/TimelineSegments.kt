@@ -1,7 +1,7 @@
 package dev.opencode.mobile.domain.message
 
 /**
- * One run of a message on the default timeline (no chip, step rail or activity card layout):
+ * One run of a message on the default timeline (no step rail or activity card layout):
  * merged text, a tool or tool group, attached files, a settled thought, a compaction marker or a
  * notice. The UI builder turns each into blocks; the display pipeline counts text runs.
  */
@@ -199,6 +199,18 @@ object TimelineSegments {
         }
         flushText()
         return segments
+    }
+
+    /**
+     * The text runs of a message that shows more than one text block on the default timeline;
+     * empty when it shows one or none.
+     */
+    fun splitTextRuns(
+        role: MessageRole,
+        parts: List<MessagePart>,
+    ): List<TimelineSegment.Text> {
+        val runs = segments(role, parts)?.filterIsInstance<TimelineSegment.Text>().orEmpty()
+        return if (runs.size > 1) runs else emptyList()
     }
 
     /**

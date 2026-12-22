@@ -1,12 +1,12 @@
-// JNI bridge for pinning threads to CPUs. ONNX Runtime and XNNPACK start their worker threads from the thread that
-// creates a model, and new threads inherit its CPU mask, so pinning that thread keeps all their work on the fast cores.
+// JNI bridge for pinning threads to CPUs. ggml starts its worker threads from the thread that decodes, and new threads
+// inherit its CPU mask, so pinning that thread keeps all their work on the fast cores.
 #define _GNU_SOURCE
 #include <jni.h>
 #include <sched.h>
 
 // Pins the calling thread to mask's CPUs (bit n = cpu n). Returns the previous mask (first 64 CPUs), or 0 if either
 // call failed.
-JNIEXPORT jlong JNICALL Java_dev_opencode_voiceengine_CpuAffinity_set(JNIEnv * env, jobject self, jlong mask) {
+JNIEXPORT jlong JNICALL Java_dev_opencode_voiceengine_CpuAffinity_setNative(JNIEnv * env, jobject self, jlong mask) {
     (void) env;
     (void) self;
     cpu_set_t previous;

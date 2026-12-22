@@ -37,7 +37,9 @@ enum OpenCodeOutgoingMessageSteering: Equatable {
     case delivered(showsLabel: Bool)
 
     static let label = "↱ Steering"
-    static let pendingCaption = "Pending · sends at the next step"
+    static var pendingCaption: String {
+        String(localized: "component.outgoing_message.pending_caption", defaultValue: "Pending · sends at the next step")
+    }
 
     var isPending: Bool {
         if case .pending = self { return true }
@@ -93,7 +95,7 @@ private struct OutgoingMessageTrailingMaxWidthLayout: Layout {
 struct OpenCodeOutgoingMessage: View {
     let content: [OpenCodeOutgoingMessageContent]
     let renderedMarkdown: NativeMarkdownDocument?
-    /// Agent, model and time; read by VoiceOver, no longer drawn.
+    /// Agent and model; read by VoiceOver with the sent time, no longer drawn.
     let metadataLabel: String
     /// Revealed by dragging the message left. Nil: no reveal.
     let sentAt: Date?
@@ -101,6 +103,10 @@ struct OpenCodeOutgoingMessage: View {
     let header: OpenCodeOutgoingMessageHeader?
     let onTap: (() -> Void)?
     let onLongPress: (() -> Void)?
+    /// Link Cards at the end of the last text bubble; none draws the message as before.
+    let links: [NativeLinkPreview]
+
+    @Environment(\.externalOpener) private var externalOpener
 
     init(
         text: String,
@@ -111,7 +117,8 @@ struct OpenCodeOutgoingMessage: View {
         steering: OpenCodeOutgoingMessageSteering? = nil,
         header: OpenCodeOutgoingMessageHeader? = nil,
         onTap: (() -> Void)? = nil,
-        onLongPress: (() -> Void)? = nil
+        onLongPress: (() -> Void)? = nil,
+        links: [NativeLinkPreview] = []
     ) {
         self.header = header
         self.content = attachments.map(OpenCodeOutgoingMessageContent.attachment) + [
@@ -123,6 +130,7 @@ struct OpenCodeOutgoingMessage: View {
         self.steering = steering
         self.onTap = onTap
         self.onLongPress = onLongPress
+        self.links = links
     }
 
     init(
@@ -133,7 +141,8 @@ struct OpenCodeOutgoingMessage: View {
         steering: OpenCodeOutgoingMessageSteering? = nil,
         header: OpenCodeOutgoingMessageHeader? = nil,
         onTap: (() -> Void)? = nil,
-        onLongPress: (() -> Void)? = nil
+        onLongPress: (() -> Void)? = nil,
+        links: [NativeLinkPreview] = []
     ) {
         self.header = header
         self.content = content
@@ -143,6 +152,7 @@ struct OpenCodeOutgoingMessage: View {
         self.steering = steering
         self.onTap = onTap
         self.onLongPress = onLongPress
+        self.links = links
     }
 
     var body: some View {
@@ -166,11 +176,12 @@ struct OpenCodeOutgoingMessage: View {
                 }
                 ForEach(content) { item in
                     switch item {
-                    case .text(_, let text, let limit):
+                    case .text(let id, let text, let limit):
+                        let pillLinks = id == linkCardsTextID ? links : []
                         if let limit, let onShowFull = limit.onShowFull {
-                            interactiveTextPill(text: text, limit: limit, onShowFull: onShowFull)
+                            interactiveTextPill(text: text, limit: limit, onShowFull: onShowFull, links: pillLinks)
                         } else if !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                            interactiveTextPill(text: text)
+                            interactiveTextPill(text: text, links: pillLinks)
                         }
                     case .attachment(let attachment):
                         OpenCodeMessageAttachment(attachment: attachment)
@@ -191,15 +202,25 @@ struct OpenCodeOutgoingMessage: View {
         }
     }
 
+    /// The text bubble Link Cards end: the last one.
+    private var linkCardsTextID: String? {
+        for item in content.reversed() {
+            if case .text(let id, _, _) = item { return id }
+        }
+        return nil
+    }
+
     private var time: OpenCodeMessageTime? {
         sentAt.map { OpenCodeMessageTime(sentAt: $0) }
     }
 
-    /// The agent, model and time the drag reveal hides from VoiceOver, plus the
-    /// day when the message is not from today.
+    /// The agent and model (`metadataLabel`) and the time the drag reveal hides from VoiceOver,
+    /// plus the day when the message is not from today. `time` is already in the reader's locale.
     static func accessibilityValue(metadataLabel: String, time: OpenCodeMessageTime?) -> String {
-        guard !metadataLabel.isEmpty else { return time?.spokenLabel ?? "" }
-        return [time?.day, metadataLabel].compactMap { $0 }.joined(separator: ", ")
+        let details = [metadataLabel.isEmpty ? nil : metadataLabel, time?.time]
+            .compactMap { $0 }
+            .joined(separator: " · ")
+        return [time?.day, details.isEmpty ? nil : details].compactMap { $0 }.joined(separator: ", ")
     }
 
     private var accessibilityValue: String {
@@ -210,22 +231,32 @@ struct OpenCodeOutgoingMessage: View {
 
     private var pendingOpacity: Double { 0.6 }
 
-    private func textPill(text: String, limit: OpenCodeOutgoingMessageLimit? = nil, onShowFull: (() -> Void)? = nil) -> some View {
+    private func textPill(
+        text: String,
+        limit: OpenCodeOutgoingMessageLimit? = nil,
+        onShowFull: (() -> Void)? = nil,
+        links: [NativeLinkPreview] = []
+    ) -> some View {
         // A cut bubble is as wide as the wider of its text and the row, like an uncut bubble
         // hugs its text; the row alone would stretch it to the full width. Rendered markdown
         // takes the full width as in an uncut bubble, so it keeps the plain stack.
         let layout = limit == nil || rendersMarkdown
-            ? AnyLayout(VStackLayout(alignment: .trailing, spacing: 8))
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
             : AnyLayout(OutgoingLimitedTextLayout(spacing: 8))
-        return layout {
-            if !text.isEmpty {
-                pillContent(text: text)
+        return VStack(alignment: .leading, spacing: 10) {
+            layout {
+                if !text.isEmpty {
+                    pillContent(text: text)
+                }
+                if let limit, let onShowFull {
+                    OpenCodeTruncationRow(
+                        variant: .fullMessage(shownCharacters: limit.shownCharacters, totalCharacters: limit.totalCharacters),
+                        action: onShowFull
+                    )
+                }
             }
-            if let limit, let onShowFull {
-                OpenCodeTruncationRow(
-                    variant: .fullMessage(shownCharacters: limit.shownCharacters, totalCharacters: limit.totalCharacters),
-                    action: onShowFull
-                )
+            if !links.isEmpty {
+                OpenCodeLinkCards(links: links)
             }
         }
             .padding(.horizontal, outgoingMessagePaddingHorizontal)
@@ -252,14 +283,15 @@ struct OpenCodeOutgoingMessage: View {
     private func interactiveTextPill(
         text: String,
         limit: OpenCodeOutgoingMessageLimit,
-        onShowFull: @escaping () -> Void
+        onShowFull: @escaping () -> Void,
+        links: [NativeLinkPreview]
     ) -> some View {
         let open = onTap ?? onLongPress
         let variant = OpenCodeTruncationRowVariant.fullMessage(
             shownCharacters: limit.shownCharacters,
             totalCharacters: limit.totalCharacters
         )
-        return textPill(text: text, limit: limit, onShowFull: onShowFull)
+        return textPill(text: text, limit: limit, onShowFull: onShowFull, links: links)
             .contentShape(RoundedRectangle(cornerRadius: 8))
             .gesture(TapGesture().onEnded { onTap?() }, including: onTap == nil ? .subviews : .all)
             .gesture(LongPressGesture().onEnded { _ in onLongPress?() }, including: onLongPress == nil ? .subviews : .all)
@@ -270,15 +302,29 @@ struct OpenCodeOutgoingMessage: View {
             // Combined, the row's button would take the bubble's activation; keep it on the bubble.
             .accessibilityAction { open?() }
             .accessibilityAction(named: Text(variant.title), onShowFull)
+            // Combined, the cards' buttons are out of reach; each link is a named action instead.
+            .accessibilityActions {
+                ForEach(links) { link in
+                    Button(link.title) { openLink(link) }
+                }
+            }
             .openCodeKeyboardFocusable(.roundedRectangle(cornerRadius: OpenCodeRadius.small), enabled: open != nil, activate: open)
             .openCodeSecondaryClick(onLongPress)
     }
 
+    private func openLink(_ link: NativeLinkPreview) {
+        guard let url = ExternalLinkPolicy.openableURL(link.url) else { return }
+        externalOpener.request(.web(url))
+    }
+
     @ViewBuilder
-    private func interactiveTextPill(text: String) -> some View {
+    private func interactiveTextPill(text: String, links: [NativeLinkPreview]) -> some View {
+        // With Link Cards the bubble contains its own buttons: keep them reachable as children.
+        let pill = textPill(text: text, links: links)
+            .modifier(LinkCardsAccessibilityContainer(isActive: !links.isEmpty))
         switch (onTap, onLongPress) {
         case (let onTap?, let onLongPress?):
-            textPill(text: text)
+            pill
                 .onTapGesture(perform: onTap)
                 .onLongPressGesture(perform: onLongPress)
                 .accessibilityLabel(Text("component.outgoing_message.label"))
@@ -287,7 +333,7 @@ struct OpenCodeOutgoingMessage: View {
                 .openCodeKeyboardFocusable(.roundedRectangle(cornerRadius: OpenCodeRadius.small), activate: onTap)
                 .openCodeSecondaryClick(onLongPress)
         case (nil, let onLongPress?):
-            textPill(text: text)
+            pill
                 .onLongPressGesture(perform: onLongPress)
                 .accessibilityLabel(Text("component.outgoing_message.label"))
                 .accessibilityValue(accessibilityValue)
@@ -295,14 +341,14 @@ struct OpenCodeOutgoingMessage: View {
                 .openCodeKeyboardFocusable(.roundedRectangle(cornerRadius: OpenCodeRadius.small), activate: onLongPress)
                 .openCodeSecondaryClick(onLongPress)
         case (let onTap?, nil):
-            textPill(text: text)
+            pill
                 .onTapGesture(perform: onTap)
                 .accessibilityLabel(Text("component.outgoing_message.label"))
                 .accessibilityValue(accessibilityValue)
                 .accessibilityHint(Text("component.outgoing_message.shows_actions_hint"))
                 .openCodeKeyboardFocusable(.roundedRectangle(cornerRadius: OpenCodeRadius.small), activate: onTap)
         case (nil, nil):
-            textPill(text: text)
+            pill
                 .accessibilityValue(accessibilityValue)
         }
     }
@@ -328,8 +374,23 @@ struct OpenCodeOutgoingMessage: View {
             Text(attributedCommandDisplayText(text))
                 .openCodeFont(.body)
                 .foregroundStyle(OpenCodeColors.textStrong)
-                .multilineTextAlignment(.trailing)
+                // The bubble sits on the trailing side; its lines read from the leading edge (#1198).
+                .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
+/// Keeps Link Card buttons inside a bubble reachable as their own elements; without cards the
+/// bubble's accessibility stays as it was.
+private struct LinkCardsAccessibilityContainer: ViewModifier {
+    let isActive: Bool
+
+    func body(content: Content) -> some View {
+        if isActive {
+            content.accessibilityElement(children: .contain)
+        } else {
+            content
         }
     }
 }
@@ -347,13 +408,14 @@ private struct OutgoingLimitedTextLayout: Layout {
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        // Trailing, as the bubble's text sits when the row is the wider of the two.
+        // Leading, as the bubble's text reads when the row is the wider of the two (#1198).
+        // SwiftUI mirrors a custom layout's placements for right-to-left.
         var y = bounds.minY
         for subview in subviews {
             let size = subview.sizeThatFits(ProposedViewSize(width: bounds.width, height: nil))
             subview.place(
-                at: CGPoint(x: bounds.maxX, y: y),
-                anchor: .topTrailing,
+                at: CGPoint(x: bounds.minX, y: y),
+                anchor: .topLeading,
                 proposal: ProposedViewSize(width: bounds.width, height: size.height)
             )
             y += size.height + spacing
@@ -388,7 +450,7 @@ private func attributedCommandDisplayText(_ text: String) -> AttributedString {
 #Preview("Short") {
     OpenCodeOutgoingMessage(
         text: "Based on the standard 2026 pricing for DHL in Germany, confirm the package class.",
-        metadataLabel: "Build · DeepSeek V4 Flash · 9:05 PM",
+        metadataLabel: "Build · DeepSeek V4 Flash",
         sentAt: Date()
     )
         .padding()
@@ -398,7 +460,7 @@ private func attributedCommandDisplayText(_ text: String) -> AttributedString {
 #Preview("Long") {
     OpenCodeOutgoingMessage(
         text: outgoingMessageLongPreviewText,
-        metadataLabel: "Build · DeepSeek V4 Flash · 9:05 PM"
+        metadataLabel: "Build · DeepSeek V4 Flash"
     )
         .padding()
         .openCodeTheme()
@@ -409,12 +471,12 @@ private func attributedCommandDisplayText(_ text: String) -> AttributedString {
     VStack(spacing: 12) {
         OpenCodeOutgoingMessage(
             text: "Use the staging bucket instead.",
-            metadataLabel: "Build · DeepSeek V4 Flash · 9:05 PM",
+            metadataLabel: "Build · DeepSeek V4 Flash",
             steering: .delivered(showsLabel: true)
         )
         OpenCodeOutgoingMessage(
             text: "And skip the migration step.",
-            metadataLabel: "Build · DeepSeek V4 Flash · 9:06 PM",
+            metadataLabel: "Build · DeepSeek V4 Flash",
             steering: .pending(showsLabel: false)
         )
     }

@@ -32,8 +32,8 @@ enum class ComponentGalleryEntryId {
     TruncationRow,
     AssistantMessage,
     ToolCallCard,
-    ToolChip,
     MessageNote,
+    LinkCards,
     TimelineNotice,
     ChildSessionRow,
     TaskRow,
@@ -54,14 +54,16 @@ enum class ComponentGalleryEntryId {
     SelectableCard,
     OptionCard,
     PickerCard,
+    IconEditor,
     ListGroup,
     SectionHeader,
     FeatureItem,
     ReorderableList,
     ChoiceBadge,
-    FilterTabs,
+    SegmentedControl,
     TextSizeSlider,
     MenuChip,
+    ChipRows,
     ActionPill,
     ActionTile,
     FloatingPill,
@@ -76,6 +78,7 @@ enum class ComponentGalleryEntryId {
     FileTabs,
     Button,
     SplitButton,
+    ButtonGroup,
     TextInput,
     ServerAddressInput,
     EmptyState,
@@ -91,6 +94,7 @@ enum class ComponentGalleryEntryId {
     SessionBranchPill,
     SessionComposer,
     DictationCard,
+    SpeechModels,
     DropOverlay,
     RenderedMarkdown,
     MessageList,
@@ -168,7 +172,15 @@ val ComponentGalleryEntries =
         ComponentGalleryEntry(
             id = ComponentGalleryEntryId.MenuChip,
             title = "Menu Chip",
-            description = "Capsule that shows a filter's current choice and opens a menu of the others, such as a search scope.",
+            description =
+                "Capsule that shows a filter's current choice and opens a menu of the others, such as a search scope, " +
+                    "turns a filter on and off, or is one option of a single choice.",
+            category = ComponentGalleryCategory.Controls,
+        ),
+        ComponentGalleryEntry(
+            id = ComponentGalleryEntryId.ChipRows,
+            title = "Chip Rows",
+            description = "Choice chips in two balanced rows that scroll sideways together, such as project filters.",
             category = ComponentGalleryCategory.Controls,
         ),
         ComponentGalleryEntry(
@@ -210,15 +222,21 @@ val ComponentGalleryEntries =
             category = ComponentGalleryCategory.Controls,
         ),
         ComponentGalleryEntry(
+            id = ComponentGalleryEntryId.ButtonGroup,
+            title = "Button Group",
+            description = "Related actions joined in one capsule, such as a sheet header's Edit and Close.",
+            category = ComponentGalleryCategory.Controls,
+        ),
+        ComponentGalleryEntry(
             id = ComponentGalleryEntryId.ChoiceBadge,
             title = "Choice Badge",
             description = "Selectable pill for compact single-choice controls.",
             category = ComponentGalleryCategory.Controls,
         ),
         ComponentGalleryEntry(
-            id = ComponentGalleryEntryId.FilterTabs,
-            title = "Filter Tabs",
-            description = "Horizontal single-select filters with optional count badges.",
+            id = ComponentGalleryEntryId.SegmentedControl,
+            title = "Segmented Control",
+            description = "Short exclusive choice as equal-width segments, such as the Appearance mode.",
             category = ComponentGalleryCategory.Controls,
         ),
         ComponentGalleryEntry(
@@ -316,6 +334,12 @@ val ComponentGalleryEntries =
             title = "Picker Card",
             description = "Caption, rounded card of label-over-value rows with icon tiles that open pickers, and a path footnote.",
             category = ComponentGalleryCategory.Lists,
+        ),
+        ComponentGalleryEntry(
+            id = ComponentGalleryEntryId.IconEditor,
+            title = "Icon Editor",
+            description = "Badge editor: live row, Letter / Emoji switch, emoji grid, color swatches with usage counts, pencil mark.",
+            category = ComponentGalleryCategory.Controls,
         ),
         ComponentGalleryEntry(
             id = ComponentGalleryEntryId.FeatureItem,
@@ -432,15 +456,15 @@ val ComponentGalleryEntries =
             category = ComponentGalleryCategory.Chat,
         ),
         ComponentGalleryEntry(
-            id = ComponentGalleryEntryId.ToolChip,
-            title = "Tool Chip",
-            description = "Compact file, command, agent, and skill chip under a chip-timeline paragraph.",
-            category = ComponentGalleryCategory.Chat,
-        ),
-        ComponentGalleryEntry(
             id = ComponentGalleryEntryId.MessageNote,
             title = "Message Note",
             description = "Muted note under a reply that was cut off or interrupted.",
+            category = ComponentGalleryCategory.Chat,
+        ),
+        ComponentGalleryEntry(
+            id = ComponentGalleryEntryId.LinkCards,
+            title = "Link Cards",
+            description = "One card per web link at the end of a message, with a more row past three.",
             category = ComponentGalleryCategory.Chat,
         ),
         ComponentGalleryEntry(
@@ -494,7 +518,11 @@ val ComponentGalleryEntries =
         ComponentGalleryEntry(
             id = ComponentGalleryEntryId.SessionList,
             title = "Session List",
-            description = "Cross-project recent sessions with status and relative time.",
+            description =
+                "Cross-project sessions with status and relative time: time ladder, Recents with swipe to " +
+                    "hide (OpenCodeSwipeToRemove; a short swipe marks an unread finished row read first; Running " +
+                    "and Needs input rows resist and stay), and All sessions (a hidden session shows a muted mark " +
+                    "before its time).",
             category = ComponentGalleryCategory.Session,
         ),
         ComponentGalleryEntry(
@@ -518,7 +546,13 @@ val ComponentGalleryEntries =
         ComponentGalleryEntry(
             id = ComponentGalleryEntryId.DictationCard,
             title = "Dictation Card",
-            description = "Listening takeover for composer dictation.",
+            description = "Print dictation: recording, review of the recordings, and why dictation cannot start.",
+            category = ComponentGalleryCategory.Session,
+        ),
+        ComponentGalleryEntry(
+            id = ComponentGalleryEntryId.SpeechModels,
+            title = "Speech Models",
+            description = "On-device speech models: the dictation card, picker, search, storage, the composer's setup card and pills.",
             category = ComponentGalleryCategory.Session,
         ),
         ComponentGalleryEntry(

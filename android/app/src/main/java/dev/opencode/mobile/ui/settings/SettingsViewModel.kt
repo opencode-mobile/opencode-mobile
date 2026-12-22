@@ -16,19 +16,21 @@ import dev.opencode.mobile.domain.preferences.AnalyticsConsentPreferences
 import dev.opencode.mobile.domain.preferences.AppLockPreferences
 import dev.opencode.mobile.domain.preferences.AppOnboardingPreferences
 import dev.opencode.mobile.domain.preferences.AppearancePreferences
+import dev.opencode.mobile.domain.preferences.DeveloperToolsPreferences
 import dev.opencode.mobile.domain.preferences.HomeDisplayPreferences
 import dev.opencode.mobile.domain.preferences.HomeSessionRowStyle
+import dev.opencode.mobile.domain.preferences.HomeStyle
 import dev.opencode.mobile.domain.preferences.PerformanceOverlayPreferences
 import dev.opencode.mobile.domain.preferences.SessionChatDisplayPreferences
 import dev.opencode.mobile.domain.preferences.SessionChatTimelineStyle
 import dev.opencode.mobile.domain.releasenotes.WhatsNew
 import dev.opencode.mobile.domain.sessioncache.SessionCache
+import dev.opencode.mobile.domain.speech.SpeechModelsState
+import dev.opencode.mobile.domain.speech.SpeechModelsStore
 import dev.opencode.mobile.domain.text.UiText
 import dev.opencode.mobile.network.ActiveConnectionManager
-import dev.opencode.mobile.theme.LetterAccent
 import dev.opencode.mobile.theme.ThemeManager
-import dev.opencode.mobile.theme.letterAccentForWorktree
-import dev.opencode.mobile.theme.letterCharacterForProject
+import dev.opencode.mobile.ui.components.BadgeSubject
 import dev.opencode.mobile.ui.components.SplitPanePreferences
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -46,8 +48,16 @@ class SettingsViewModel
         private val messageContentPreparer: MessageContentPreparer,
         private val diagnosticLogBuffer: DiagnosticLogBuffer,
         private val sessionCache: SessionCache,
+        private val speechModelsStore: SpeechModelsStore,
         whatsNew: WhatsNew,
     ) : ViewModel() {
+        /** Where dictation can run and on what, for the Speech models row. */
+        val speechModels: StateFlow<SpeechModelsState> = speechModelsStore.state
+
+        init {
+            speechModelsStore.load()
+        }
+
         /** Settings → What's new carries the New tag while true. */
         val whatsNewBadgePending: StateFlow<Boolean> = whatsNew.badgePending
 
@@ -64,8 +74,7 @@ class SettingsViewModel
                     ServersSummary(
                         count = profiles.size,
                         activeName = active?.displayName,
-                        letter = letterCharacterForProject(active?.displayName ?: "Servers"),
-                        letterAccent = letterAccentForWorktree(active?.id ?: active?.displayName ?: "servers"),
+                        badge = BadgeSubject.server(active?.id.orEmpty(), active?.displayName ?: "Servers"),
                     )
             }
         }
@@ -100,9 +109,13 @@ class SettingsViewModel
                 AppLockPreferences.clear()
                 AppOnboardingPreferences.clear()
                 PerformanceOverlayPreferences.clear()
+                DeveloperToolsPreferences.clear()
                 SessionChatDisplayPreferences.clear()
-                // A wipe is a fresh install: settle the timeline now so the update-only picker never shows.
+                speechModelsStore.clearAll()
+                // A wipe is a fresh install: settle the timeline and the Recents promo now, so the
+                // update-only picker never shows and the promo waits for Home to load again.
                 SessionChatDisplayPreferences.resolveTimelineForInstall(existingInstall = false)
+                HomeDisplayPreferences.resolveRecentsPromo(existingInstall = false)
                 SplitPanePreferences.clear()
                 FeatureFlags.clearOverrides()
                 messageContentPreparer.clearDocumentCache()
@@ -132,12 +145,20 @@ class SettingsViewModel
             HomeDisplayPreferences.updateSessionRowStyle(style)
         }
 
+        fun setHomeStyle(style: HomeStyle) {
+            HomeDisplayPreferences.updateHomeStyle(style)
+        }
+
         fun setRecentWindowHours(hours: Int) {
             HomeDisplayPreferences.updateRecentWindowHours(hours)
         }
 
         fun setCollapseConsecutiveToolCalls(enabled: Boolean) {
             SessionChatDisplayPreferences.updateCollapseConsecutiveToolCalls(enabled)
+        }
+
+        fun setLinkCards(enabled: Boolean) {
+            SessionChatDisplayPreferences.updateLinkCards(enabled)
         }
 
         fun setTimelineStyle(style: SessionChatTimelineStyle) {
@@ -163,8 +184,8 @@ class SettingsViewModel
 data class ServersSummary(
     val count: Int = 0,
     val activeName: String? = null,
-    val letter: Char = 'S',
-    val letterAccent: LetterAccent = LetterAccent.Blue,
+    /** The active server's badge; "Servers" stands in while none is saved. */
+    val badge: BadgeSubject = BadgeSubject.server("", "Servers"),
 ) {
     /** The active profile name is user content and stays verbatim. */
     val subtitle: UiText
@@ -172,7 +193,12 @@ data class ServersSummary(
             when {
                 count == 0 -> UiText.resource(R.string.settings_servers_summary_none)
                 activeName != null ->
-                    UiText.resource(R.string.settings_servers_summary_saved_active, count, UiText.verbatim(activeName))
+                    UiText.plural(
+                        R.plurals.settings_servers_summary_saved_active,
+                        count,
+                        count,
+                        UiText.verbatim(activeName),
+                    )
                 else -> UiText.plural(R.plurals.settings_servers_summary_saved, count)
             }
 }

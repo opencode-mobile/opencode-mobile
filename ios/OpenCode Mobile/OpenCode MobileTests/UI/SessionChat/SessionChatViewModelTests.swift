@@ -6,25 +6,9 @@ import Testing
 @MainActor
 struct SessionChatViewModelTests {
     init() {
-        // The test host app settles Chip timeline on launch (a fresh simulator
-        // resolves on), so start every test from the stored defaults.
+        // The test host app settles the Timeline Style on launch, so start
+        // every test from the stored defaults.
         SessionChatDisplayPreferences.shared.clear()
-    }
-
-    @Test func expandStepParagraph_publishesExpansionInUiState() {
-        let viewModel = makeViewModel(sessionRepository: FakeChatSessionRepository())
-        defer { viewModel.stopObserving() }
-        #expect(viewModel.uiState.expandedStepParagraphs.isEmpty)
-
-        viewModel.expandStepParagraph("sp:t1", chipCount: 5)
-        // A tap with fewer chips than already revealed never shrinks the expansion.
-        viewModel.expandStepParagraph("sp:t1", chipCount: 4)
-        viewModel.expandStepParagraph("sp:r9", chipCount: 2)
-        #expect(viewModel.uiState.expandedStepParagraphs == ["sp:t1": 5, "sp:r9": 2])
-
-        // A later tap on the grown paragraph reveals the new chips too.
-        viewModel.expandStepParagraph("sp:t1", chipCount: 9)
-        #expect(viewModel.uiState.expandedStepParagraphs == ["sp:t1": 9, "sp:r9": 2])
     }
 
     // MARK: Project identity (#783)
@@ -42,8 +26,7 @@ struct SessionChatViewModelTests {
     private func identity(_ state: SessionChatUiState) -> SessionChatProjectIdentity {
         SessionChatProjectIdentity(
             label: state.projectLabel,
-            letter: state.projectLetter,
-            accent: state.projectLetterAccent,
+            badge: state.projectBadge,
             isWorktreeCheckout: state.worktreeCheckout
         )
     }
@@ -64,8 +47,7 @@ struct SessionChatViewModelTests {
         let first = viewModel.uiState
         #expect(first.worktreeCheckout)
         #expect(first.projectLabel == "tax")
-        #expect(first.projectLetter == nil)
-        #expect(first.projectLetterAccent == nil)
+        #expect(first.projectBadge == nil)
 
         // The server agrees: nothing changes once the refresh lands.
         worktrees.open()
@@ -90,8 +72,8 @@ struct SessionChatViewModelTests {
         let first = viewModel.uiState
         #expect(first.worktreeCheckout == false)
         #expect(first.projectLabel == "repo")
-        #expect(first.projectLetter == "R")
-        #expect(first.projectLetterAccent == letterAccent(for: "/repo"))
+        #expect(first.projectBadge == .project(path: "/repo", name: "repo"))
+        #expect(first.projectBadge?.identity == projectBadge(path: "/repo", name: "repo"))
 
         worktrees.open()
         #expect(await waitUntil { worktrees.answered >= 1 })
@@ -992,7 +974,7 @@ struct SessionChatViewModelTests {
 
         #expect(sessionRepository.updateRequest == nil)
         #expect(viewModel.uiState.rename.isDialogVisible)
-        #expect(viewModel.uiState.rename.errorMessage == "Enter a session title")
+        #expect(viewModel.uiState.rename.errorMessage?.resolved == "Enter a session title")
         #expect(viewModel.uiState.sessionTitle == "Title")
     }
 
@@ -1038,7 +1020,7 @@ struct SessionChatViewModelTests {
 
         #expect(viewModel.uiState.rename.isDialogVisible)
         #expect(!viewModel.uiState.rename.isSubmitting)
-        #expect(viewModel.uiState.rename.errorMessage == "boom")
+        #expect(viewModel.uiState.rename.errorMessage?.resolved == "boom")
         #expect(viewModel.uiState.sessionTitle == "Title")
     }
 
@@ -1374,12 +1356,80 @@ struct SessionChatViewModelTests {
         #expect(viewModel.uiState.messages.allSatisfy { !$0.isPending })
     }
 
+    // MARK: Live thought sheet (#1118)
+
+    private static func thoughtTurn(streaming: Bool, followedByText: Bool = false) -> [Message] {
+        var parts: [MessagePart] = [
+            .reasoning(ReasoningPart(
+                id: "r1",
+                text: streaming ? "Checking the retry" : "Checking the retry clock.",
+                isStreaming: streaming,
+                timeStartEpochMs: 1_000,
+                timeEndEpochMs: streaming ? nil : 3_000
+            )),
+        ]
+        if followedByText {
+            parts.append(.text(TextPart(id: "t1", text: "Found it.", isStreaming: true)))
+        }
+        return [
+            Message(id: "user-1", role: .user, text: "Why is it flaky?", model: nil, mode: nil, sentAtEpochMs: 1),
+            Message(id: "assistant-1", role: .assistant, text: "", parts: parts, model: nil, mode: nil, sentAtEpochMs: 2),
+        ]
+    }
+
+    @Test func liveThought_pillOpensTheThoughtWhichStreamsThenSettlesInPlace() async throws {
+        let messageRepository = FakeMessageRepository(messages: Self.thoughtTurn(streaming: true))
+        let eventStream = FakeForegroundEventStream()
+        let viewModel = makeViewModel(
+            messageRepository: messageRepository,
+            eventStream: eventStream,
+            sessionRepository: FakeChatSessionRepository(sessionStatusType: "busy")
+        )
+        defer { viewModel.stopObserving() }
+
+        await viewModel.loadMessages()
+        try #require(await waitUntil { viewModel.uiState.liveThoughtPartID == "r1" })
+        #expect(viewModel.uiState.presentedThought == nil)
+
+        viewModel.openLiveThought()
+        #expect(viewModel.uiState.presentedThought == SessionChatThoughtSheetState(
+            partID: "r1",
+            text: "Checking the retry",
+            isStreaming: true,
+            durationMs: nil
+        ))
+
+        messageRepository.messages = Self.thoughtTurn(streaming: false, followedByText: true)
+        eventStream.openGap()
+        eventStream.emit(OpencodeEvent(type: "server.connected", sessionID: nil))
+        try #require(await waitUntil { viewModel.uiState.presentedThought?.isStreaming == false })
+        #expect(viewModel.uiState.presentedThought?.text == "Checking the retry clock.")
+        #expect(viewModel.uiState.presentedThought?.durationMs == 2_000)
+        #expect(viewModel.uiState.liveThoughtPartID == nil)
+
+        viewModel.closeThought()
+        #expect(viewModel.uiState.presentedThought == nil)
+    }
+
+    @Test func liveThought_idleSessionShowsNoThinkingPill() async throws {
+        let viewModel = makeViewModel(
+            messageRepository: FakeMessageRepository(messages: Self.thoughtTurn(streaming: true))
+        )
+        defer { viewModel.stopObserving() }
+
+        await viewModel.loadMessages()
+        try #require(await waitUntil { viewModel.uiState.timeline == .ready || viewModel.uiState.timeline == .empty })
+        #expect(viewModel.uiState.liveThoughtPartID == nil)
+        viewModel.openLiveThought()
+        #expect(viewModel.uiState.presentedThought == nil)
+    }
+
     @Test func abortSession_setsOptimisticIdle() async {
         let sessionRepository = FakeChatSessionRepository(sessionStatusType: "busy")
         let viewModel = makeViewModel(sessionRepository: sessionRepository)
         defer { viewModel.stopObserving() }
         await viewModel.loadMessages()
-        await waitUntil { viewModel.uiState.sessionStatusLabel == "Working" }
+        await waitUntil { viewModel.uiState.sessionStatusLabel == .working }
         await viewModel.abortSession()
         await waitUntil { viewModel.uiState.sessionStatusLabel == nil }
         #expect(viewModel.uiState.sessionStatusLabel == nil)
@@ -1391,14 +1441,14 @@ struct SessionChatViewModelTests {
         await viewModel.loadMessages()
         viewModel.updateComposerText("New prompt")
         await viewModel.sendPrompt()
-        guard viewModel.uiState.timeline == .ready else {
-            Issue.record("Expected ready timeline")
-            return
+        // The post-send reload reconciles the optimistic row in a later display apply.
+        let reconciled = await waitUntil {
+            viewModel.uiState.timeline == .ready && !viewModel.uiState.messages.contains { $0.isPending }
         }
+        #expect(reconciled)
         let messages = viewModel.uiState.messages
         #expect(viewModel.uiState.isSending == false)
         #expect(messages.map(\.text) == ["Hello", "New prompt"])
-        #expect(!messages.contains { $0.isPending })
     }
 
     @Test func sendPrompt_matchingServerCommand_runsCommandApi() async {
@@ -1797,6 +1847,146 @@ struct SessionChatViewModelTests {
         #expect(repository.sentOptions?.mode == "plan")
     }
 
+    // MARK: Model picker (#1278)
+
+    private static func pickerOption(
+        _ provider: String,
+        _ id: String,
+        variants: [String] = [],
+        input: Double? = nil,
+        speed: ModelSpeed? = nil
+    ) -> ModelSelectionOption {
+        ModelSelectionOption(
+            providerID: provider,
+            providerName: provider.capitalized,
+            modelID: id,
+            modelName: id,
+            variants: variants,
+            inputCostPerMillion: input,
+            speed: speed
+        )
+    }
+
+    private static let sonnet = pickerOption("anthropic", "claude-sonnet")
+    private static let haiku = pickerOption("anthropic", "claude-haiku")
+    private static let gpt = pickerOption("openai", "gpt-5.5", variants: ["low", "high"], input: 1.25)
+    private static let gptFast = pickerOption(
+        "openai",
+        "gpt-5.5-fast",
+        variants: ["low", "high"],
+        input: 2.5,
+        speed: ModelSpeed(baseModelID: "gpt-5.5", id: "fast", faster: true)
+    )
+    private static let pickerCatalog = ModelSelectionCatalog(options: [sonnet, haiku, gpt, gptFast], serverDefault: sonnet)
+
+    @Test func agentSwitch_runsTheAgentModel_thenBringsBackThisChatsPick() async {
+        let viewModel = makeViewModel(
+            modelRepository: FakeModelRepository(catalog: Self.pickerCatalog),
+            agentRepository: FakeAgentRepository(selectableAgents: [
+                SelectableAgent(id: "build", displayName: "Build"),
+                SelectableAgent(id: "plan", displayName: "Plan", model: ModelReference(providerID: "openai", modelID: "gpt-5.5", variant: "high")),
+            ])
+        )
+        defer { viewModel.stopObserving() }
+        await viewModel.loadMessages()
+        _ = await waitUntil {
+            viewModel.uiState.composer.isModelSelectionReady
+                && viewModel.uiState.composer.selectableAgents.contains { $0.model != nil }
+        }
+        #expect(viewModel.uiState.composer.selectedModel?.option == Self.sonnet)
+
+        viewModel.selectMode("plan")
+        #expect(viewModel.uiState.composer.selectedModel?.option == Self.gpt)
+        #expect(viewModel.uiState.composer.selectedVariant == "high")
+
+        viewModel.selectModel(Self.haiku)
+        viewModel.selectMode("build")
+        #expect(viewModel.uiState.composer.selectedModel?.option == Self.sonnet)
+
+        viewModel.selectMode("plan")
+        #expect(viewModel.uiState.composer.selectedModel?.option == Self.haiku)
+    }
+
+    @Test func newSession_runsTheAgentModelBeforeTheServerDefault() async {
+        let viewModel = makeViewModel(
+            modelRepository: FakeModelRepository(catalog: Self.pickerCatalog),
+            agentRepository: FakeAgentRepository(selectableAgents: [
+                SelectableAgent(id: "build", displayName: "Build", model: ModelReference(providerID: "anthropic", modelID: "claude-haiku")),
+            ])
+        )
+        defer { viewModel.stopObserving() }
+        await viewModel.loadMessages()
+        let resolved = await waitUntil { viewModel.uiState.composer.selectedModel?.option == Self.haiku }
+
+        #expect(resolved)
+    }
+
+    @Test func modelOptions_fastRunsTheSpeedWireIDAndIsRememberedPerModel() async {
+        let preferences = ModelPreferencesStore.inMemory()
+        let viewModel = makeViewModel(
+            modelRepository: FakeModelRepository(catalog: Self.pickerCatalog),
+            modelPreferencesStore: preferences
+        )
+        defer { viewModel.stopObserving() }
+        await viewModel.loadMessages()
+        _ = await waitUntil { viewModel.uiState.composer.isModelSelectionReady }
+        viewModel.selectModel(Self.gpt)
+        #expect(viewModel.uiState.composer.canSelectVariant)
+        #expect(viewModel.uiState.composer.selectedFastOption == Self.gptFast)
+        #expect(viewModel.uiState.composer.fastPriceFactor == 2)
+
+        viewModel.applyModelOptions(variant: "high", fast: true)
+
+        let composer = viewModel.uiState.composer
+        #expect(composer.selectedModel?.option.modelID == "gpt-5.5-fast")
+        #expect(composer.selectedVariant == "high")
+        #expect(composer.isFastSelected)
+        // The chip names the model, not its speed.
+        #expect(composer.selectedModelLabel == .verbatim(Self.gpt.modelLabel))
+        #expect(viewModel.modelPreferences.speeds == ["openai:gpt-5.5": "fast"])
+
+        viewModel.selectModel(Self.sonnet)
+        viewModel.selectModel(Self.gpt)
+        #expect(viewModel.uiState.composer.selectedModel?.option.modelID == "gpt-5.5-fast")
+
+        viewModel.applyModelOptions(variant: ModelSelection.defaultVariantLabel, fast: false)
+        #expect(viewModel.uiState.composer.selectedModel?.option.modelID == "gpt-5.5")
+        #expect(viewModel.uiState.composer.selectedVariant == nil)
+        #expect(viewModel.modelPreferences.speeds.isEmpty)
+    }
+
+    @Test func favoritesAndVisibility_areStoredForThisProfile() async {
+        let preferences = ModelPreferencesStore.inMemory()
+        let viewModel = makeViewModel(
+            modelRepository: FakeModelRepository(catalog: Self.pickerCatalog),
+            modelPreferencesStore: preferences
+        )
+        defer { viewModel.stopObserving() }
+        await viewModel.loadMessages()
+
+        _ = await waitUntil { viewModel.uiState.composer.isModelSelectionReady }
+
+        viewModel.toggleFavoriteModel(Self.gptFast)
+        viewModel.setProviderVisibility("anthropic", action: .hideAll)
+
+        // A speed variant stars its standard model.
+        #expect(viewModel.modelPreferences.favorites == ["openai:gpt-5.5"])
+        #expect(viewModel.modelPreferences.visibility == ["anthropic:claude-sonnet": .hide, "anthropic:claude-haiku": .hide])
+
+        // Showing a model that is shown by default drops its override instead of storing one.
+        viewModel.setModelVisible(Self.sonnet, visible: true)
+        #expect(viewModel.modelPreferences.visibility == ["anthropic:claude-haiku": .hide])
+
+        viewModel.setProviderVisibility("anthropic", action: .showAll)
+        #expect(viewModel.modelPreferences.visibility.isEmpty)
+        viewModel.setModelVisible(Self.haiku, visible: false)
+
+        viewModel.setProviderVisibility("anthropic", action: .reset)
+        #expect(viewModel.modelPreferences.visibility.isEmpty)
+        viewModel.toggleFavoriteModel(Self.gpt)
+        #expect(viewModel.modelPreferences.favorites.isEmpty)
+    }
+
     @Test func sendPrompt_customAgent_sendsAgentId() async {
         let repository = FakeMessageRepository()
         let viewModel = makeViewModel(
@@ -2067,7 +2257,7 @@ struct SessionChatViewModelTests {
         try handle.close()
 
         await viewModel.addAttachmentFiles([file])
-        await waitUntil { viewModel.uiState.snackbar?.message == AttachmentLimits.tooLargeMessage }
+        await waitUntil { viewModel.uiState.snackbar?.message == "This file is larger than 20 MB." }
 
         #expect(viewModel.uiState.composer.attachments.isEmpty)
     }
@@ -2106,12 +2296,12 @@ struct SessionChatViewModelTests {
         viewModel.addAttachments([testAttachment(id: "one", filename: "notes.txt")])
         let task = Task { await viewModel.sendPrompt() }
         await waitUntil { viewModel.uiState.isSending }
-        await waitUntil { viewModel.uiState.workingIndicatorLabel == "Sending 25%" }
+        await waitUntil { viewModel.uiState.workingIndicatorLabel == .text("Sending 25%") }
         repository.releaseSend()
         await task.value
         // The pill holds its last label until the running status arrives on its own stream.
         let leftSending = await waitUntil {
-            !(viewModel.uiState.workingIndicatorLabel ?? "").hasPrefix("Sending")
+            !(viewModel.uiState.workingIndicatorLabel?.text ?? "").hasPrefix("Sending")
         }
         #expect(leftSending)
         viewModel.stopObserving()
@@ -2561,7 +2751,7 @@ struct SessionChatViewModelTests {
         defer { viewModel.stopObserving() }
 
         await viewModel.loadMessages()
-        #expect(viewModel.uiState.composer.modelCatalogError == "No usable models are available. Tap Model to retry.")
+        #expect(viewModel.uiState.composer.modelCatalogError.map { String(localized: $0) } == "No usable models are available. Tap Model to retry.")
         #expect(viewModel.uiState.composer.isModelSelectionReady == false)
 
         events.emit(OpencodeEvent(type: "provider.updated", sessionID: nil))
@@ -2593,6 +2783,67 @@ struct SessionChatViewModelTests {
         #expect(viewModel.uiState.composer.selectedModel?.option.modelID == "claude-sonnet")
     }
 
+    @Test func modelCatalog_supersededAnswerFillsTheChipWhileTheNewerLoadIsSlow() async {
+        let events = FakeForegroundEventStream()
+        let models = PerCallGatedModelRepository(gatedCalls: 2)
+        let connection = Self.makeActiveConnectionManager()
+        let store = ModelCatalogStore(modelRepository: models, agentRepository: FakeAgentRepository(), activeConnectionManager: connection)
+        let viewModel = makeViewModel(
+            eventStream: events,
+            modelRepository: models,
+            modelCatalogStore: store,
+            activeConnectionManager: connection
+        )
+        defer {
+            models.openAll()
+            viewModel.stopObserving()
+        }
+
+        let loading = Task { await viewModel.loadMessages() }
+        _ = await waitUntil { models.calls == 1 }
+        events.emit(OpencodeEvent(type: "model.updated", sessionID: nil))
+        _ = await waitUntil { models.calls == 2 }
+        #expect(viewModel.uiState.composer.isModelSelectionReady == false)
+
+        models.open(call: 1)
+        _ = await waitUntil { viewModel.uiState.composer.isModelSelectionReady }
+
+        #expect(viewModel.uiState.composer.isModelSelectionReady)
+        #expect(viewModel.uiState.composer.selectedModel?.option.modelID == "claude-sonnet")
+        models.open(call: 2)
+        await loading.value
+    }
+
+    @Test func modelCatalog_streamReconnectJoinsTheLoadAlreadyRunning() async {
+        let events = FakeForegroundEventStream()
+        let models = PerCallGatedModelRepository(gatedCalls: 1)
+        let connection = Self.makeActiveConnectionManager()
+        let store = ModelCatalogStore(modelRepository: models, agentRepository: FakeAgentRepository(), activeConnectionManager: connection)
+        let viewModel = makeViewModel(
+            eventStream: events,
+            modelRepository: models,
+            modelCatalogStore: store,
+            activeConnectionManager: connection
+        )
+        defer {
+            models.openAll()
+            viewModel.stopObserving()
+        }
+
+        let loading = Task { await viewModel.loadMessages() }
+        _ = await waitUntil { models.calls == 1 }
+        events.emit(OpencodeEvent(type: "server.connected", sessionID: nil))
+        // While the bind's load is still held, a forced refresh would start a second fetch.
+        // Checked only while it is held: once it lands, a late reconnect refresh may fetch anew.
+        let duplicated = await waitUntil(timeoutMs: 1_000) { models.calls > 1 }
+        #expect(!duplicated)
+
+        models.open(call: 1)
+        _ = await waitUntil { viewModel.uiState.composer.isModelSelectionReady }
+        await loading.value
+        #expect(viewModel.uiState.composer.isModelSelectionReady)
+    }
+
     @Test func emptyCatalog_isRetriedWithBackoffUntilModelsArrive() async {
         let empty = ModelSelectionCatalog(options: [], serverDefault: nil)
         let models = SequencedModelRepository(catalogs: [empty, empty])
@@ -2618,7 +2869,7 @@ struct SessionChatViewModelTests {
         try? await Task.sleep(for: .milliseconds(100))
 
         #expect(models.calls == 3)
-        #expect(viewModel.uiState.composer.modelCatalogError == "No usable models are available. Tap Model to retry.")
+        #expect(viewModel.uiState.composer.modelCatalogError.map { String(localized: $0) } == "No usable models are available. Tap Model to retry.")
     }
 
     @Test func reconnectRefreshThatComesBackEmpty_keepsTheLoadedCatalog() async {
@@ -2690,7 +2941,7 @@ struct SessionChatViewModelTests {
         }
 
         #expect(second.uiState.composer.isModelSelectionReady)
-        #expect(second.uiState.composer.selectedModelLabel == pickedOption.modelLabel)
+        #expect(second.uiState.composer.selectedModelLabel == .verbatim(pickedOption.modelLabel))
         #expect(second.uiState.composer.modelOptions == catalog.options)
 
         // The quiet refresh is still blocked; the chip never falls back to "Loading model…".
@@ -2735,7 +2986,7 @@ struct SessionChatViewModelTests {
         #expect(viewModel.uiState.composer.modelOptions == catalog.options)
         #expect(viewModel.uiState.composer.isModelSelectionReady == false)
         #expect(viewModel.uiState.composer.selectedModel == nil)
-        #expect(viewModel.uiState.composer.selectedModelLabel == "Loading model…")
+        #expect(viewModel.uiState.composer.selectedModelLabel.resolved == "Loading model…")
 
         let load = Task { await viewModel.loadMessages() }
         _ = await waitUntil { models.calls >= 2 }
@@ -2883,7 +3134,7 @@ struct SessionChatViewModelTests {
 
         #expect(viewModel.uiState.composer.selectedModel?.option == defaultOption)
         #expect(viewModel.uiState.composer.modelOptions == [defaultOption])
-        #expect(viewModel.uiState.composer.modelNotice == "Selected model is unavailable. Using Claude Sonnet.")
+        #expect(viewModel.uiState.composer.modelNotice.map { String(localized: $0) } == "Selected model is unavailable. Using Claude Sonnet.")
         #expect(viewModel.uiState.composer.isModelSelectionReady)
     }
 
@@ -2899,8 +3150,8 @@ struct SessionChatViewModelTests {
             username: "opencode"
         )
         var storedAgent: String?
-        let deadline = Date().addingTimeInterval(2)
-        while Date() < deadline {
+        let deadline = ContinuousClock.now + TestWait.backstop
+        while ContinuousClock.now < deadline {
             storedAgent = await selectionStore.loadSession(
                 connectionIdentity: identity,
                 worktree: "/repo",
@@ -3106,7 +3357,7 @@ struct SessionChatViewModelTests {
         await viewModel.loadMessages()
 
         #expect(viewModel.uiState.composer.selectedModel?.option.providerID == "anthropic")
-        #expect(viewModel.uiState.composer.modelNotice == "Selected model is unavailable. Using Claude Sonnet.")
+        #expect(viewModel.uiState.composer.modelNotice.map { String(localized: $0) } == "Selected model is unavailable. Using Claude Sonnet.")
     }
 
     @Test func loadMessages_initializesModelFromLatestMessage() async {
@@ -3312,9 +3563,11 @@ struct SessionChatViewModelTests {
     @Test func catchUpChrome_showsSyncingPill() async {
         let eventStream = FakeForegroundEventStream()
         let viewModel = makeViewModel(eventStream: eventStream)
-        let ready = await waitUntil { viewModel.uiState.timeline == .ready }
-        #expect(ready)
-        #expect(viewModel.uiState.syncingIndicatorLabel == nil)
+        // A first frame from the cache shows the pill until the network confirms it; wait for that.
+        let settled = await waitUntil {
+            viewModel.uiState.timeline == .ready && viewModel.uiState.syncingIndicatorLabel == nil
+        }
+        #expect(settled)
 
         eventStream.start()
         eventStream.setConnectionState(.disconnected)
@@ -3406,7 +3659,7 @@ struct SessionChatViewModelTests {
         ]
         eventStream.openGap()
         eventStream.emit(OpencodeEvent(type: "server.connected", sessionID: nil))
-        let reconciled = await waitUntil(timeoutMs: 5_000) {
+        let reconciled = await waitUntil {
             viewModel.uiState.messages.count == 2 && !viewModel.uiState.messages.contains(where: \.isPending)
         }
 
@@ -3430,7 +3683,7 @@ struct SessionChatViewModelTests {
             Message(id: "msg-2", role: .assistant, text: "Resumed", model: nil, mode: nil, sentAtEpochMs: nil),
         ]
         repository.emit(updated)
-        let resumed = await waitUntil(timeoutMs: 2_000) {
+        let resumed = await waitUntil {
             viewModel.uiState.timeline == .ready &&
                 viewModel.uiState.messages.contains { $0.text == "Resumed" }
         }
@@ -3460,18 +3713,18 @@ struct SessionChatViewModelTests {
         // See startObserving_afterStop_resumesEventReloads: the initial load only
         // resolves once this fake emits.
         let initialLoad = Task { await viewModel.loadMessages() }
-        try? await Task.sleep(for: .milliseconds(50))
+        // Emit only once the view model observes the fake: an emit before that reaches nobody,
+        // and the load then waits out its 15 s deadline.
+        #expect(await waitUntil { repository.isObserved })
         let updated = [
             Message(id: "msg-2", role: .assistant, text: "Updated", model: nil, mode: nil, sentAtEpochMs: nil),
         ]
         repository.emit(updated)
         await initialLoad.value
-        try? await Task.sleep(for: .milliseconds(500))
-        guard viewModel.uiState.timeline == .ready else {
-            Issue.record("Expected ready timeline")
-            return
+        let reloaded = await waitUntil {
+            viewModel.uiState.timeline == .ready && viewModel.uiState.messages.contains { $0.text == "Updated" }
         }
-        #expect(viewModel.uiState.messages.contains { $0.text == "Updated" })
+        #expect(reloaded, "Expected a ready timeline with the updated message")
     }
 
     @Test func connectionState_mapsToSessionConnectionStatus() {
@@ -4670,7 +4923,9 @@ struct SessionChatViewModelTests {
         )
         defer { viewModel.stopObserving() }
         await viewModel.loadMessages()
-        #expect(viewModel.uiState.sessionStatusLabel != nil)
+        // The busy status loads separately from the messages.
+        let busy = await waitUntil { viewModel.uiState.sessionStatusLabel != nil }
+        #expect(busy)
 
         viewModel.runClientSlashAction(.undo)
         await waitUntil { sessionRepository.revertRequest != nil }
@@ -5152,7 +5407,9 @@ struct SessionChatViewModelTests {
         )
         defer { viewModel.stopObserving() }
         await viewModel.loadMessages()
-        #expect(viewModel.uiState.sessionStatusLabel != nil)
+        // The busy status loads separately from the messages.
+        let busy = await waitUntil { viewModel.uiState.sessionStatusLabel != nil }
+        #expect(busy)
 
         viewModel.revertMessage("msg-1")
         await waitUntil { sessionRepository.revertRequest != nil }
@@ -5454,8 +5711,8 @@ struct SessionChatViewModelTests {
         )
         defer { viewModel.stopObserving() }
         await viewModel.loadMessages()
-        await waitUntil { viewModel.uiState.sessionStatusLabel == "Working" }
-        #expect(viewModel.uiState.workingIndicatorLabel == "Working")
+        await waitUntil { viewModel.uiState.sessionStatusLabel == .working }
+        #expect(viewModel.uiState.workingIndicatorLabel == .working)
 
         await viewModel.abortSession()
 
@@ -5537,7 +5794,7 @@ struct SessionChatViewModelTests {
         try? await Task.sleep(for: .milliseconds(100))
 
         // POST /compact returned (enqueued): no success yet, still Compacting….
-        #expect(viewModel.uiState.sessionStatusLabel == SessionCompactChrome.statusLabel)
+        #expect(viewModel.uiState.sessionStatusLabel == .text(SessionCompactChrome.statusLabel))
         #expect(viewModel.uiState.snackbar == nil)
 
         repository.messages.append(
@@ -5553,7 +5810,7 @@ struct SessionChatViewModelTests {
         )
         eventStream.openGap()
         eventStream.emit(OpencodeEvent(type: "server.connected", sessionID: nil))
-        await waitUntil(timeoutMs: 5_000) { viewModel.uiState.snackbar?.message == SessionCompactChrome.fallbackSuccess }
+        await waitUntil { viewModel.uiState.snackbar?.message == SessionCompactChrome.fallbackSuccess }
 
         #expect(viewModel.uiState.snackbar?.message == SessionCompactChrome.fallbackSuccess)
         #expect(viewModel.uiState.sessionStatusLabel == nil)
@@ -5587,7 +5844,7 @@ struct SessionChatViewModelTests {
         )
         eventStream.openGap()
         eventStream.emit(OpencodeEvent(type: "server.connected", sessionID: nil))
-        await waitUntil(timeoutMs: 5_000) { viewModel.uiState.sessionStatusLabel == nil }
+        await waitUntil { viewModel.uiState.sessionStatusLabel == nil }
         try? await Task.sleep(for: .milliseconds(100))
 
         #expect(viewModel.uiState.sessionStatusLabel == nil)
@@ -5610,19 +5867,19 @@ struct SessionChatViewModelTests {
 
         viewModel.runClientSlashAction(.compact)
         await waitUntil { sessionRepository.summarizeRequest != nil }
-        #expect(viewModel.uiState.sessionStatusLabel == SessionCompactChrome.statusLabel)
+        #expect(viewModel.uiState.sessionStatusLabel == .text(SessionCompactChrome.statusLabel))
 
         // The live compaction item completes while POST /compact is still in flight.
         repository.messages.append(completedCompactionMessage(summary: "## Goal\nShip it"))
         eventStream.openGap()
         eventStream.emit(OpencodeEvent(type: "server.connected", sessionID: nil))
-        await waitUntil(timeoutMs: 5_000) { viewModel.uiState.sessionStatusLabel == nil }
+        await waitUntil { viewModel.uiState.sessionStatusLabel == nil }
         try? await Task.sleep(for: .milliseconds(100))
         #expect(viewModel.uiState.sessionStatusLabel == nil)
         #expect(viewModel.uiState.snackbar == nil)
 
         await hold.open()
-        await waitUntil(timeoutMs: 5_000) { viewModel.uiState.snackbar?.message == SessionCompactChrome.fallbackSuccess }
+        await waitUntil { viewModel.uiState.snackbar?.message == SessionCompactChrome.fallbackSuccess }
         #expect(viewModel.uiState.snackbar?.message == SessionCompactChrome.fallbackSuccess)
         #expect(viewModel.uiState.sessionStatusLabel == nil)
 
@@ -5651,10 +5908,10 @@ struct SessionChatViewModelTests {
         eventStream.emit(OpencodeEvent(type: "session.idle", sessionID: "ses-1"))
         try? await Task.sleep(for: .milliseconds(100))
         // Enqueue not confirmed yet: idle alone does not end the compaction.
-        #expect(viewModel.uiState.sessionStatusLabel == SessionCompactChrome.statusLabel)
+        #expect(viewModel.uiState.sessionStatusLabel == .text(SessionCompactChrome.statusLabel))
 
         await hold.open()
-        await waitUntil(timeoutMs: 5_000) { viewModel.uiState.sessionStatusLabel == nil }
+        await waitUntil { viewModel.uiState.sessionStatusLabel == nil }
         try? await Task.sleep(for: .milliseconds(100))
         #expect(viewModel.uiState.sessionStatusLabel == nil)
         #expect(viewModel.uiState.snackbar == nil)
@@ -5679,12 +5936,12 @@ struct SessionChatViewModelTests {
         repository.messages.append(completedCompactionMessage(summary: "## Goal\nShip it"))
         eventStream.openGap()
         eventStream.emit(OpencodeEvent(type: "server.connected", sessionID: nil))
-        await waitUntil(timeoutMs: 5_000) { viewModel.uiState.sessionStatusLabel == nil }
+        await waitUntil { viewModel.uiState.sessionStatusLabel == nil }
         try? await Task.sleep(for: .milliseconds(100))
         #expect(viewModel.uiState.snackbar == nil)
 
         await hold.open()
-        await waitUntil(timeoutMs: 5_000) { viewModel.uiState.snackbar?.message == SessionCompactChrome.fallbackSuccess }
+        await waitUntil { viewModel.uiState.snackbar?.message == SessionCompactChrome.fallbackSuccess }
         #expect(viewModel.uiState.snackbar?.message == SessionCompactChrome.fallbackSuccess)
 
         viewModel.consumeSnackbar()
@@ -5720,13 +5977,13 @@ struct SessionChatViewModelTests {
         // The post-enqueue re-check must see the session still busy, not treat it as idle.
         await hold.open()
         try? await Task.sleep(for: .milliseconds(150))
-        #expect(viewModel.uiState.sessionStatusLabel == SessionCompactChrome.statusLabel)
+        #expect(viewModel.uiState.sessionStatusLabel == .text(SessionCompactChrome.statusLabel))
         #expect(viewModel.uiState.snackbar == nil)
 
         repository.messages.append(completedCompactionMessage(summary: "## Goal\nShip it"))
         eventStream.openGap()
         eventStream.emit(OpencodeEvent(type: "server.connected", sessionID: nil))
-        await waitUntil(timeoutMs: 5_000) { viewModel.uiState.snackbar?.message == SessionCompactChrome.fallbackSuccess }
+        await waitUntil { viewModel.uiState.snackbar?.message == SessionCompactChrome.fallbackSuccess }
         #expect(viewModel.uiState.snackbar?.message == SessionCompactChrome.fallbackSuccess)
     }
 
@@ -5764,14 +6021,14 @@ struct SessionChatViewModelTests {
 
         viewModel.runClientSlashAction(.compact)
         await waitUntil { sessionRepository.summarizeRequest != nil }
-        await waitUntil { viewModel.uiState.sessionStatusLabel == SessionCompactChrome.statusLabel }
+        await waitUntil { viewModel.uiState.sessionStatusLabel == .text(SessionCompactChrome.statusLabel) }
 
-        #expect(viewModel.uiState.workingIndicatorLabel == SessionCompactChrome.statusLabel)
+        #expect(viewModel.uiState.workingIndicatorLabel == .text(SessionCompactChrome.statusLabel))
 
         await hold.open()
         await waitUntil { viewModel.uiState.snackbar?.message == SessionCompactChrome.fallbackSuccess }
         await waitUntil { viewModel.uiState.sessionStatusLabel == nil }
-        #expect(viewModel.uiState.workingIndicatorLabel == SessionCompactChrome.statusLabel)
+        #expect(viewModel.uiState.workingIndicatorLabel == .text(SessionCompactChrome.statusLabel))
         await advanceTurnPill(clock, by: WorkingTurnIndicator.turnSettleMilliseconds)
         await waitUntil { viewModel.uiState.workingIndicatorLabel == WorkingTurnIndicator.idleLabel }
         await advanceTurnPill(clock, by: WorkingTurnIndicator.turnDoneHoldMilliseconds)
@@ -5798,13 +6055,13 @@ struct SessionChatViewModelTests {
         )
         defer { viewModel.stopObserving() }
         await viewModel.loadMessages()
-        await waitUntil { viewModel.uiState.workingIndicatorLabel == "Working" }
+        await waitUntil { viewModel.uiState.workingIndicatorLabel == .working }
         #expect(viewModel.uiState.workingIndicatorFading == false)
 
         eventStream.emit(OpencodeEvent(type: "session.idle", sessionID: "ses-1"))
         await waitUntil { viewModel.uiState.sessionStatusLabel == nil }
         // The settle keeps the last label, and the rail or card stops being live at once.
-        #expect(viewModel.uiState.workingIndicatorLabel == "Working")
+        #expect(viewModel.uiState.workingIndicatorLabel == .working)
         #expect(viewModel.uiState.isTurnWorking == false)
         #expect(viewModel.uiState.workingIndicatorFading == false)
 
@@ -5825,90 +6082,11 @@ struct SessionChatViewModelTests {
             )
         )
         await waitUntil {
-            viewModel.uiState.workingIndicatorLabel == "Working" &&
+            viewModel.uiState.workingIndicatorLabel == .working &&
                 !viewModel.uiState.workingIndicatorFading
         }
-        #expect(viewModel.uiState.workingIndicatorLabel == "Working")
+        #expect(viewModel.uiState.workingIndicatorLabel == .working)
         #expect(viewModel.uiState.workingIndicatorFading == false)
-    }
-
-    private func finishLongTurn(toolCalls: Int, clock: ChatTestSyncClock) async -> SessionChatViewModel {
-        let eventStream = FakeForegroundEventStream()
-        let tools: [MessagePart] = (1...toolCalls).map {
-            .tool(ToolPart(id: "tool-\($0)", toolName: "read", status: .completed))
-        }
-        let repository = FakeMessageRepository(messages: [
-            Message(id: "msg-1", role: .user, text: "Fix it", model: nil, mode: nil, sentAtEpochMs: nil),
-            Message(id: "msg-2", role: .assistant, text: "", parts: tools, model: nil, mode: nil, sentAtEpochMs: nil),
-        ])
-        let viewModel = makeViewModel(
-            messageRepository: repository,
-            eventStream: eventStream,
-            sessionRepository: FakeChatSessionRepository(sessionStatusType: "busy"),
-            clock: clock
-        )
-        await viewModel.loadMessages()
-        await waitUntil { viewModel.uiState.sessionStatusLabel != nil }
-        eventStream.emit(OpencodeEvent(type: "session.idle", sessionID: "ses-1"))
-        await waitUntil { viewModel.uiState.sessionStatusLabel == nil }
-        return viewModel
-    }
-
-    @Test func chipTimelineIntro_longTurnFinishes_showsAfterSettleDelayThenEnableTurnsOn() async throws {
-        let preferences = SessionChatDisplayPreferences.shared
-        preferences.clear()
-        defer { preferences.clear() }
-        let clock = ChatTestSyncClock(now: 1_000)
-        let viewModel = await finishLongTurn(toolCalls: ChipTimelineIntro.minToolCalls, clock: clock)
-        defer { viewModel.stopObserving() }
-        #expect(viewModel.uiState.chipTimelineIntroVisible == false)
-
-        try await clock.awaitWaiter(milliseconds: Int(ChipTimelineIntro.settleDelayMs))
-        clock.release(milliseconds: Int(ChipTimelineIntro.settleDelayMs))
-        await waitUntil { viewModel.uiState.chipTimelineIntroVisible }
-        #expect(viewModel.uiState.chipTimelineIntroVisible)
-
-        viewModel.enableChipTimelineFromIntro()
-
-        #expect(viewModel.uiState.chipTimelineIntroVisible == false)
-        #expect(preferences.chipTimelinePreference)
-        #expect(preferences.chipTimelineIntroDone)
-        #expect(viewModel.uiState.snackbar?.message == SessionChatViewModel.chipTimelineIntroEnabledNotice)
-    }
-
-    @Test func chipTimelineIntro_later_snoozesThreeDays() async throws {
-        let preferences = SessionChatDisplayPreferences.shared
-        preferences.clear()
-        defer { preferences.clear() }
-        let clock = ChatTestSyncClock(now: 1_000)
-        let viewModel = await finishLongTurn(toolCalls: ChipTimelineIntro.minToolCalls, clock: clock)
-        defer { viewModel.stopObserving() }
-        try await clock.awaitWaiter(milliseconds: Int(ChipTimelineIntro.settleDelayMs))
-        clock.release(milliseconds: Int(ChipTimelineIntro.settleDelayMs))
-        await waitUntil { viewModel.uiState.chipTimelineIntroVisible }
-
-        viewModel.postponeChipTimelineIntro()
-
-        #expect(viewModel.uiState.chipTimelineIntroVisible == false)
-        #expect(preferences.chipTimelineIntroDone == false)
-        #expect(preferences.chipTimelineIntroSnoozedUntilMs == 1_000 + ChipTimelineIntro.snoozeMs)
-    }
-
-    @Test func chipTimelineIntro_shortTurn_doesNotWaitToShow() async {
-        let preferences = SessionChatDisplayPreferences.shared
-        preferences.clear()
-        defer { preferences.clear() }
-        let clock = ChatTestSyncClock(now: 1_000)
-        let viewModel = await finishLongTurn(toolCalls: ChipTimelineIntro.minToolCalls - 1, clock: clock)
-        defer { viewModel.stopObserving() }
-
-        await #expect(throws: (any Error).self) {
-            try await clock.awaitWaiter(
-                milliseconds: Int(ChipTimelineIntro.settleDelayMs),
-                timeout: .milliseconds(300)
-            )
-        }
-        #expect(viewModel.uiState.chipTimelineIntroVisible == false)
     }
 
     // MARK: - Timeline Style picker (#805)
@@ -6072,8 +6250,8 @@ struct SessionChatViewModelTests {
         )
         defer { viewModel.stopObserving() }
         await viewModel.loadMessages()
-        await waitUntil { viewModel.uiState.sessionStatusLabel == SessionCompactChrome.statusLabel }
-        #expect(viewModel.uiState.workingIndicatorLabel == SessionCompactChrome.statusLabel)
+        await waitUntil { viewModel.uiState.sessionStatusLabel == .text(SessionCompactChrome.statusLabel) }
+        #expect(viewModel.uiState.workingIndicatorLabel == .text(SessionCompactChrome.statusLabel))
     }
 
     @Test func remoteCompaction_busyWithCompletedSnapshot_doesNotShowCompacting() async {
@@ -6102,129 +6280,106 @@ struct SessionChatViewModelTests {
         )
         defer { viewModel.stopObserving() }
         await viewModel.loadMessages()
-        await waitUntil { viewModel.uiState.sessionStatusLabel == "Working" }
-        #expect(viewModel.uiState.workingIndicatorLabel == "Working")
+        await waitUntil { viewModel.uiState.sessionStatusLabel == .working }
+        #expect(viewModel.uiState.workingIndicatorLabel == .working)
     }
 
-    @Test func dictationInsert_splicesTranscriptAtCaret() {
+    /// Records "big" as one finished take and leaves the card in Review.
+    private func recordBig(_ viewModel: SessionChatViewModel) {
+        let region = viewModel.dictationRegion
+        region.begin(languageLabel: "English", onDevice: true)
+        region.partial(committed: "big", volatile: "")
+        viewModel.dictation(.done)
+        guard case let .finish(takeID) = viewModel.uiState.dictation?.sessionDemand else {
+            Issue.record("Done did not ask the session to finish")
+            return
+        }
+        region.takeFinished(takeID: takeID, text: "big")
+    }
+
+    @Test func dictationInsert_splicesRecordingsAtCaretWithASeparatingSpace() {
         let viewModel = makeViewModel()
         defer { viewModel.stopObserving() }
-        viewModel.dictationFinishDelayNs = 0
 
         viewModel.updateComposerText("Hello there", cursor: 5)
-        viewModel.beginDictation(languageLabel: "English", onDevice: true)
-        viewModel.dictationPartial(committed: " big", volatile: "")
-        viewModel.dictationInsert()
+        recordBig(viewModel)
+        #expect(viewModel.uiState.dictation?.phase == .review)
+        #expect(viewModel.uiState.composer.text == "Hello there")
+
+        viewModel.dictation(.insert)
 
         #expect(viewModel.uiState.composer.text == "Hello big there")
         #expect(viewModel.uiState.composer.cursor == 9)
         #expect(viewModel.uiState.dictation == nil)
     }
 
-    @Test func dictationCancel_afterPartialLeavesComposerUntouched() {
+    @Test func dictationModeChange_discardsTheReviewWithoutUndo() {
         let viewModel = makeViewModel()
         defer { viewModel.stopObserving() }
-        viewModel.dictationFinishDelayNs = 0
 
         viewModel.updateComposerText("Hello there", cursor: 5)
-        viewModel.beginDictation(languageLabel: "English", onDevice: true)
-        viewModel.dictationPartial(committed: " big", volatile: "ger")
-        viewModel.dictationCancel()
-
-        #expect(viewModel.uiState.composer.text == "Hello there")
-        #expect(viewModel.uiState.composer.cursor == 5)
-        #expect(viewModel.uiState.dictation == nil)
-    }
-
-    @Test func dictationAutoCancel_modeChangeAndBackgroundDoNotInsert() {
-        let viewModel = makeViewModel()
-        defer { viewModel.stopObserving() }
-        viewModel.dictationFinishDelayNs = 0
-
-        viewModel.updateComposerText("Hello there", cursor: 5)
-        viewModel.beginDictation(languageLabel: "English", onDevice: true)
-        viewModel.dictationPartial(committed: " big", volatile: "")
+        recordBig(viewModel)
         viewModel.cancelDictationForModeChange()
-        #expect(viewModel.uiState.composer.text == "Hello there")
-        #expect(viewModel.uiState.composer.cursor == 5)
-        #expect(viewModel.uiState.dictation == nil)
 
-        viewModel.beginDictation(languageLabel: "English", onDevice: true)
-        viewModel.dictationPartial(committed: " big", volatile: "")
+        #expect(viewModel.uiState.dictation == nil)
+        #expect(viewModel.uiState.dictationNotice == nil)
+        #expect(viewModel.uiState.composer.text == "Hello there")
+    }
+
+    @Test func dictationBackground_cancelsTheTakeAndKeepsTheReview() {
+        let viewModel = makeViewModel()
+        defer { viewModel.stopObserving() }
+
+        recordBig(viewModel)
+        viewModel.dictation(.recordMore)
+        viewModel.dictationRegion.partial(committed: "more", volatile: "")
+        #expect(viewModel.uiState.dictation?.phase == .recording)
+
         viewModel.cancelDictationForBackground()
-        #expect(viewModel.uiState.composer.text == "Hello there")
-        #expect(viewModel.uiState.composer.cursor == 5)
-        #expect(viewModel.uiState.dictation == nil)
+
+        #expect(viewModel.uiState.dictation?.phase == .review)
+        #expect(viewModel.uiState.dictation?.recordings.map(\.text) == ["big"])
+        #expect(DictationSessionDemand(viewModel.uiState.dictation) == .idle)
     }
 
-    @Test func dictationInsert_emptyTranscriptLeavesCardUp() {
+    @Test func dictationStopObserving_discardsEverything() {
         let viewModel = makeViewModel()
-        defer { viewModel.stopObserving() }
-        viewModel.dictationFinishDelayNs = 0
 
-        viewModel.updateComposerText("Hello there", cursor: 5)
-        viewModel.beginDictation(languageLabel: "English", onDevice: true)
-        viewModel.dictationPartial(committed: "  ", volatile: " ")
-        viewModel.dictationInsert()
+        recordBig(viewModel)
+        viewModel.stopObserving()
 
-        #expect(viewModel.uiState.composer.text == "Hello there")
-        #expect(viewModel.uiState.composer.cursor == 5)
-        #expect(viewModel.uiState.dictation != nil)
+        #expect(viewModel.uiState.dictation == nil)
+        #expect(viewModel.uiState.dictationNotice == nil)
     }
 
-    @Test func dictationModelDownload_updatesOnlyAModelCard() {
+    @Test func dictationDiscard_publishesTheNoticeAndUndoRestores() {
         let viewModel = makeViewModel()
         defer { viewModel.stopObserving() }
 
-        viewModel.dictationModelDownload(.modelDownloading, progress: 0.3)
+        recordBig(viewModel)
+        viewModel.dictation(.discard)
         #expect(viewModel.uiState.dictation == nil)
+        #expect(viewModel.uiState.dictationNotice?.kind == .discarded)
+        #expect(viewModel.uiState.dictationNotice?.canUndo == true)
 
-        viewModel.beginDictationUnavailable(.modelNotInstalled, languageLabel: "English")
-        viewModel.dictationModelDownload(.modelDownloading, progress: 0.3)
-        #expect(viewModel.uiState.dictation?.phase == .modelDownloading)
-        #expect(viewModel.uiState.dictation?.downloadProgress == 0.3)
-        #expect(viewModel.uiState.dictation?.languageLabel == "English")
+        viewModel.undoDictationNotice()
 
-        viewModel.dictationModelDownload(.modelDownloadFailed)
-        #expect(viewModel.uiState.dictation?.phase == .modelDownloadFailed)
-
-        viewModel.dictationCancel()
-        viewModel.dictationModelDownload(.modelDownloading)
-        #expect(viewModel.uiState.dictation == nil)
+        #expect(viewModel.uiState.dictation?.recordings.map(\.text) == ["big"])
+        #expect(viewModel.uiState.dictationNotice == nil)
     }
 
-    @Test func dictationUnavailable_duringFinishingStillInserts() async throws {
+    @Test func dictationNotice_dismissesOnlyTheShownNotice() throws {
         let viewModel = makeViewModel()
         defer { viewModel.stopObserving() }
-        viewModel.dictationFinishDelayNs = 30_000_000
 
-        viewModel.updateComposerText("Hello there", cursor: 5)
-        viewModel.beginDictation(languageLabel: "English", onDevice: true)
-        viewModel.dictationPartial(committed: " big", volatile: "")
-        viewModel.dictationInsert()
-        viewModel.beginDictationUnavailable(.recognizerError, message: "late")
+        recordBig(viewModel)
+        viewModel.dictation(.discard)
+        let shown = try #require(viewModel.uiState.dictationNotice)
+        viewModel.dismissDictationNotice(id: shown.id + 1)
+        #expect(viewModel.uiState.dictationNotice == shown)
 
-        #expect(viewModel.uiState.dictation?.phase == .finishing)
-        #expect(viewModel.uiState.composer.text == "Hello there")
-        try await Task.sleep(nanoseconds: 80_000_000)
-        #expect(viewModel.uiState.composer.text == "Hello big there")
-        #expect(viewModel.uiState.composer.cursor == 9)
-        #expect(viewModel.uiState.dictation == nil)
-    }
-
-    @Test func dictationPartial_doesNotChangeComposerText() {
-        let viewModel = makeViewModel()
-        defer { viewModel.stopObserving() }
-        viewModel.dictationFinishDelayNs = 0
-
-        viewModel.updateComposerText("Hello there", cursor: 5)
-        viewModel.beginDictation(languageLabel: "English", onDevice: true)
-        viewModel.dictationPartial(committed: " big", volatile: "ger")
-
-        #expect(viewModel.uiState.composer.text == "Hello there")
-        #expect(viewModel.uiState.composer.cursor == 5)
-        #expect(viewModel.uiState.dictation?.committed == " big")
-        #expect(viewModel.uiState.dictation?.volatile == "ger")
+        viewModel.dismissDictationNotice(id: shown.id)
+        #expect(viewModel.uiState.dictationNotice == nil)
     }
 
     @Test func sessionChatFocusesAndReleasesViewReporter() {
@@ -6508,7 +6663,8 @@ struct SessionChatViewModelTests {
         worktreeInventoryCache: WorktreeInventoryCache = WorktreeInventoryCache(),
         sideQuestionStore: SideQuestionStore? = nil,
         agentShellRepository: (any AgentShellRepository)? = nil,
-        newSessionDraftStore: NewSessionDraftStore? = nil
+        newSessionDraftStore: NewSessionDraftStore? = nil,
+        modelPreferencesStore: ModelPreferencesStore? = nil
     ) -> SessionChatViewModel {
         let eventStream = eventStream ?? FakeForegroundEventStream()
         // Mutations (send/rename/fork/new/permissions) require Connected; default fakes start Idle.
@@ -6570,7 +6726,8 @@ struct SessionChatViewModelTests {
             worktreeRepository: worktreeRepository,
             worktreeInventoryCache: worktreeInventoryCache,
             agentShellRepository: agentShellRepository ?? UnavailableAgentShellRepository(),
-            newSessionDraftStore: newSessionDraftStore
+            newSessionDraftStore: newSessionDraftStore,
+            modelPreferencesStore: modelPreferencesStore
         )
         viewModel.startObserving()
         return viewModel
@@ -6655,7 +6812,7 @@ struct SessionChatViewModelTests {
     }
 
     private func waitUntil(
-        timeoutMs: Int = 5_000,
+        timeoutMs: Int = TestWait.backstopMs,
         predicate: @MainActor () -> Bool
     ) async -> Bool {
         let deadline = Date().addingTimeInterval(TimeInterval(timeoutMs) / 1_000)
@@ -6679,6 +6836,10 @@ private nonisolated struct StubProjectFilesRepository: ProjectFilesRepository, S
     }
 
     func readFile(worktree _: String, relativePath _: String) async throws -> ProjectFileContent {
+        throw ProjectFilesError.notFound
+    }
+
+    func downloadFile(worktree _: String, relativePath _: String) async throws -> ProjectFileDownload {
         throw ProjectFilesError.notFound
     }
 }
@@ -6825,6 +6986,9 @@ private final class FakeObservingMessageRepository: MessageRepository, @unchecke
     func sendPromptAsync(sessionID: String, options: PromptSendOptions, directory: String?) async throws {}
 
     func runShellCommand(sessionID: String, options: ShellCommandOptions, directory: String?) async throws {}
+
+    /// An observation is running and `emit` reaches it.
+    var isObserved: Bool { publish != nil }
 
     func emit(_ messages: [Message]) {
         publish?(.messages(messages, isFromCache: false))
@@ -7069,6 +7233,41 @@ private final class GatedModelRepository: ModelRepository, @unchecked Sendable {
         }
         let (fail, catalog) = withLock { (shouldFail, self.catalog) }
         if fail { throw ModelSelectionError.transport("offline") }
+        return catalog
+    }
+
+    private func withLock<T>(_ body: () -> T) -> T {
+        lock.lock()
+        defer { lock.unlock() }
+        return body()
+    }
+}
+
+/// Holds the first `gatedCalls` calls until each is opened, then answers with the default catalog.
+private final class PerCallGatedModelRepository: ModelRepository, @unchecked Sendable {
+    private let lock = NSLock()
+    private let gatedCalls: Int
+    private var openedCalls: Set<Int> = []
+    private var _calls = 0
+    private let catalog = FakeModelRepository().catalog
+
+    init(gatedCalls: Int) {
+        self.gatedCalls = gatedCalls
+    }
+
+    var calls: Int { withLock { _calls } }
+
+    func open(call: Int) { withLock { _ = openedCalls.insert(call) } }
+    func openAll() { withLock { openedCalls.formUnion(1 ... max(gatedCalls, 1)) } }
+
+    func listModelOptions(directory: String?) async throws -> ModelSelectionCatalog {
+        let call = withLock {
+            _calls += 1
+            return _calls
+        }
+        while call <= gatedCalls, !withLock({ openedCalls.contains(call) }) {
+            try? await Task.sleep(for: .milliseconds(5))
+        }
         return catalog
     }
 
@@ -7809,7 +8008,7 @@ struct SessionChatTurnLifecycleTests {
 
         @discardableResult
         func publish(
-            _ label: String?,
+            _ label: SessionTurnLabel?,
             rows: [SessionChatRow] = [],
             connection: SessionConnectionStatus = .live,
             resolved: Bool = true,
@@ -7855,7 +8054,7 @@ struct SessionChatTurnLifecycleTests {
     }
 
     /// Ends the turn and returns the label shown right after the settle.
-    private func labelAfterSettle(_ harness: Harness, rows: [SessionChatRow] = []) -> String? {
+    private func labelAfterSettle(_ harness: Harness, rows: [SessionChatRow] = []) -> SessionTurnLabel? {
         harness.publish(nil, rows: rows)
         harness.advance(WorkingTurnIndicator.turnSettleMilliseconds)
         return harness.publish(nil, rows: rows).workingIndicatorLabel
@@ -7870,7 +8069,7 @@ struct SessionChatTurnLifecycleTests {
     @Test func finishedTurnShowsDone() {
         let harness = Harness()
         defer { harness.status.reset() }
-        harness.publish("Working")
+        harness.publish(.working)
         #expect(labelAfterSettle(harness) == WorkingTurnIndicator.idleLabel)
     }
 
@@ -7883,29 +8082,29 @@ struct SessionChatTurnLifecycleTests {
     @Test func resumeWithinTheSettleShowsNoDone() {
         let harness = Harness()
         defer { harness.status.reset() }
-        harness.publish("Working")
+        harness.publish(.working)
         harness.publish(nil)
         harness.advance(WorkingTurnIndicator.turnSettleMilliseconds - 1)
-        #expect(harness.publish("Working").workingIndicatorLabel == "Working")
+        #expect(harness.publish(.working).workingIndicatorLabel == .working)
         harness.advance(WorkingTurnIndicator.turnSettleMilliseconds)
-        let stillRunning = harness.publish("Working")
-        #expect(stillRunning.workingIndicatorLabel == "Working")
+        let stillRunning = harness.publish(.working)
+        #expect(stillRunning.workingIndicatorLabel == .working)
         #expect(!stillRunning.workingIndicatorFading)
     }
 
     @Test func stoppedTurnLeavesWithNoDone() {
         let harness = Harness()
         defer { harness.status.reset() }
-        harness.publish("Working")
+        harness.publish(.working)
         harness.loaded.messages = [interruptedReply()]
-        #expect(labelAfterSettle(harness) == "Working")
+        #expect(labelAfterSettle(harness) == .working)
         #expect(harness.publish(nil).workingIndicatorFading)
     }
 
     @Test func aStopReasonArrivingAfterDoneFadesItImmediately() {
         let harness = Harness()
         defer { harness.status.reset() }
-        harness.publish("Working")
+        harness.publish(.working)
         #expect(labelAfterSettle(harness) == WorkingTurnIndicator.idleLabel)
         harness.advance(1_000)
         harness.loaded.messages = [interruptedReply()]
@@ -7919,7 +8118,7 @@ struct SessionChatTurnLifecycleTests {
     @Test func failedTurnHandsThePillToItsFailureAtOnce() {
         let harness = Harness()
         defer { harness.status.reset() }
-        harness.publish("Working")
+        harness.publish(.working)
         let rows = [assistant(.failureLine(
             blockID: "f",
             text: .verbatim("HTTP 500"),
@@ -7935,67 +8134,67 @@ struct SessionChatTurnLifecycleTests {
     @Test func connectionLostKeepsTheLastStateThenAnEndFoundOnReconnectIsQuiet() {
         let harness = Harness()
         defer { harness.status.reset() }
-        harness.publish("Retrying")
+        harness.publish(.text("Retrying"))
         harness.advance(60_000)
         let offline = harness.publish(nil, connection: .offline)
-        #expect(offline.workingIndicatorLabel == "Retrying")
+        #expect(offline.workingIndicatorLabel == .text("Retrying"))
         #expect(!offline.workingIndicatorFading)
         harness.advance(60_000)
-        #expect(harness.publish(nil, connection: .connecting).workingIndicatorLabel == "Retrying")
+        #expect(harness.publish(nil, connection: .connecting).workingIndicatorLabel == .text("Retrying"))
 
         harness.publish(nil)
         harness.advance(WorkingTurnIndicator.turnSettleMilliseconds)
         let ended = harness.publish(nil)
-        #expect(ended.workingIndicatorLabel == "Retrying")
+        #expect(ended.workingIndicatorLabel == .text("Retrying"))
         #expect(ended.workingIndicatorFading)
     }
 
     @Test func aTurnThatOutlivesTheReconnectEarnsDone() {
         let harness = Harness()
         defer { harness.status.reset() }
-        harness.publish("Working")
-        harness.publish("Working", connection: .offline)
-        harness.publish("Working")
+        harness.publish(.working)
+        harness.publish(.working, connection: .offline)
+        harness.publish(.working)
         harness.advance(WorkingTurnIndicator.reconnectConfirmMilliseconds + 1)
-        harness.publish("Working")
+        harness.publish(.working)
         #expect(labelAfterSettle(harness) == WorkingTurnIndicator.idleLabel)
     }
 
     @Test func anIdleStatusAtTheEndOfTheReconnectWindowIsStillQuiet() {
         let harness = Harness()
         defer { harness.status.reset() }
-        harness.publish("Working")
-        harness.publish("Working", connection: .offline)
-        harness.publish("Working")
+        harness.publish(.working)
+        harness.publish(.working, connection: .offline)
+        harness.publish(.working)
         harness.advance(WorkingTurnIndicator.reconnectConfirmMilliseconds)
-        #expect(labelAfterSettle(harness) == "Working")
+        #expect(labelAfterSettle(harness) == .working)
     }
 
     @Test func aCachedBusyThatTurnsOutIdleShowsNoDone() {
         let harness = Harness()
         defer { harness.status.reset() }
-        harness.publish("Working", resolved: false)
-        #expect(labelAfterSettle(harness) == "Working")
+        harness.publish(.working, resolved: false)
+        #expect(labelAfterSettle(harness) == .working)
     }
 
     @Test func aPendingRequestKeepsTheTurnMountedAndTheCardFollowsTheOldRule() {
         let harness = Harness()
         defer { harness.status.reset() }
-        #expect(harness.publish("Working").isTurnWorking)
+        #expect(harness.publish(.working).isTurnWorking)
         let waiting = harness.publish(nil, permissions: [permission])
-        #expect(waiting.workingIndicatorLabel == "Working")
+        #expect(waiting.workingIndicatorLabel == .working)
         #expect(!waiting.isTurnWorking)
-        #expect(harness.publish("Working", permissions: [permission]).isTurnWorking == false)
-        let answered = harness.publish("Working")
-        #expect(answered.workingIndicatorLabel == "Working")
+        #expect(harness.publish(.working, permissions: [permission]).isTurnWorking == false)
+        let answered = harness.publish(.working)
+        #expect(answered.workingIndicatorLabel == .working)
         #expect(answered.isTurnWorking)
     }
 
     @Test func anUnboundSessionUnmountsImmediately() {
         let harness = Harness()
         defer { harness.status.reset() }
-        harness.publish("Working")
-        let unbound = harness.publish("Working", bound: false)
+        harness.publish(.working)
+        let unbound = harness.publish(.working, bound: false)
         #expect(unbound.workingIndicatorLabel == nil)
         #expect(!unbound.isTurnWorking)
     }
@@ -8043,7 +8242,7 @@ private final class ChatTestSyncClock: SyncClock, @unchecked Sendable {
         pending.forEach { $0.resume() }
     }
 
-    func awaitWaiter(milliseconds: Int, timeout: Duration = .seconds(3)) async throws {
+    func awaitWaiter(milliseconds: Int, timeout: Duration = TestWait.backstop) async throws {
         let deadline = ContinuousClock.now + timeout
         while ContinuousClock.now < deadline {
             lock.lock()

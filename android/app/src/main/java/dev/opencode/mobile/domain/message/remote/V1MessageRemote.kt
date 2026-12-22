@@ -1,6 +1,8 @@
 package dev.opencode.mobile.domain.message
 
 import dev.opencode.mobile.data.remote.MessagesApi
+import dev.opencode.mobile.domain.event.ResumeTiming
+import dev.opencode.mobile.domain.event.SyncRouteClass
 
 internal class V1MessageRemote(
     private val api: MessagesApi,
@@ -16,6 +18,7 @@ internal class V1MessageRemote(
         directory: String?,
         query: MessageHistoryQuery,
     ): MessagePage {
+        ResumeTiming.countRequest(SyncRouteClass.Message)
         val page =
             api.listMessagesPage(
                 sessionId = sessionId,

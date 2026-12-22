@@ -208,17 +208,29 @@ struct SessionSearchModelTests {
         #expect(model.content == .hint(scopeTitle: "alpha"))
     }
 
-    @Test func escape_clearsTheQueryFirstThenCloses() {
+    @Test func open_focusesTheFieldOnlyWhenSearchAsks() {
         let (model, _, _) = makeModel()
+
+        // ⋯ Search sessions or ⌘F.
+        model.open(homeScopeId: HomeScope.allID, focusesField: true)
+        #expect(model.focusRequest == 1)
+        model.close()
+
+        // Recents' All sessions link, even after an earlier focused open.
         model.open(homeScopeId: HomeScope.allID)
-        model.updateQuery("log")
+        #expect(model.focusRequest == 0)
 
-        model.escape()
-        #expect(model.query.isEmpty)
-        #expect(model.isPresented)
+        // ⌘F on an open All sessions.
+        model.focusField()
+        #expect(model.focusRequest == 1)
+        model.focusField()
+        #expect(model.focusRequest == 2)
 
-        model.escape()
-        #expect(!model.isPresented)
+        // The field took focus: Back from a chat does not ask again, a later ⌘F does.
+        model.focusRequestHandled()
+        #expect(model.focusRequest == 0)
+        model.focusField()
+        #expect(model.focusRequest == 1)
     }
 
     @Test func homeChange_dropsAScopeThatLeftHome() {
@@ -517,7 +529,7 @@ struct SessionSearchModelTests {
                 adapter.listItem(
                     from: session("a-login", title: "Login flow", directory: alpha, updated: 30),
                     worktree: alpha,
-                    statusLabel: "Working"
+                    busyStatus: .running
                 ),
                 adapter.listItem(from: session("a-misc", title: "Misc", directory: alpha, updated: 20), worktree: alpha),
             ],
@@ -532,8 +544,7 @@ struct SessionSearchModelTests {
                 worktree: path,
                 displayName: name,
                 pathSubtitle: path,
-                letter: letterCharacter(for: name),
-                letterAccent: letterAccent(for: path),
+                badge: .project(path: path, name: name),
                 allSessions: sessions[path] ?? [],
                 loadError: nil
             )
@@ -600,7 +611,7 @@ struct SessionSearchModelTests {
         for _ in 0 ..< 20 { await Task.yield() }
     }
 
-    private func waitUntil(timeoutMs: Int = 2_000, _ condition: () -> Bool) async -> Bool {
+    private func waitUntil(timeoutMs: Int = TestWait.backstopMs, _ condition: () -> Bool) async -> Bool {
         let deadline = ContinuousClock.now + .milliseconds(timeoutMs)
         while ContinuousClock.now < deadline {
             if condition() { return true }

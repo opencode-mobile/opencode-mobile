@@ -4,12 +4,19 @@ import dev.opencode.mobile.R
 import dev.opencode.mobile.domain.connection.ConnectionProfile
 import dev.opencode.mobile.domain.connection.ConnectionProfileCatalog
 import dev.opencode.mobile.domain.connection.ConnectionProfileStore
+import dev.opencode.mobile.domain.connection.ServerProtocol
 import dev.opencode.mobile.domain.serverhealth.InMemoryServerHealthStore
+import dev.opencode.mobile.domain.serverhealth.ServerHealthActivityEntry
+import dev.opencode.mobile.domain.serverhealth.ServerHealthActivityFilter
+import dev.opencode.mobile.domain.serverhealth.ServerHealthActivityKind
 import dev.opencode.mobile.domain.serverhealth.ServerHealthClock
 import dev.opencode.mobile.domain.serverhealth.ServerHealthConnectionState
 import dev.opencode.mobile.domain.serverhealth.ServerHealthEvent
+import dev.opencode.mobile.domain.serverhealth.ServerHealthFailureCategory
+import dev.opencode.mobile.domain.serverhealth.ServerHealthFailureDetail
 import dev.opencode.mobile.domain.serverhealth.ServerHealthPing
 import dev.opencode.mobile.domain.serverhealth.ServerHealthRange
+import dev.opencode.mobile.domain.serverhealth.ServerHealthReportText
 import dev.opencode.mobile.domain.serverhealth.ServerHealthStore
 import dev.opencode.mobile.domain.text.UiText
 import kotlinx.coroutines.Dispatchers
@@ -28,6 +35,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.time.ZoneOffset
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ServerHealthViewModelTest {
@@ -53,7 +61,170 @@ class ServerHealthViewModelTest {
         store = store,
         profileStore = profileStore,
         clock = ServerHealthClock { HEALTH_EPOCH + testScheduler.currentTime },
-    ).also { it.workDispatcher = testDispatcher }
+    ).also {
+        it.workDispatcher = testDispatcher
+        it.appVersion = "1.6.1"
+        it.zone = ZoneOffset.UTC
+    }
+
+    @Test
+    fun filters_pickTheirLinesAndCountThem() =
+        runTest(testDispatcher) {
+            val store = InMemoryServerHealthStore()
+            seedHealthHistory(store, "a")
+            val harness = MonitorHarness(backgroundScope, store) { HEALTH_EPOCH + testScheduler.currentTime }
+            val viewModel = viewModel(store, harness)
+            viewModel.bind("a")
+            advanceUntilIdle()
+
+            val state = viewModel.uiState.value
+            assertEquals(ServerHealthActivityFilter.All, state.filter)
+            assertEquals(4, state.activityCount(ServerHealthActivityFilter.All))
+            assertEquals(1, state.activityCount(ServerHealthActivityFilter.Errors))
+            assertEquals(3, state.activityCount(ServerHealthActivityFilter.Connection))
+            assertEquals(0, state.activityCount(ServerHealthActivityFilter.Restarts))
+
+            viewModel.selectFilter(ServerHealthActivityFilter.Errors)
+
+            val errors = viewModel.uiState.value.visibleActivity
+            assertEquals(listOf(ServerHealthActivityKind.Check), errors.map { it.kind })
+            assertEquals(ServerHealthFailureCategory.Network, errors.single().category)
+        }
+
+    private val tailnetProfile =
+        ConnectionProfile(
+            baseUrl = "https://studio.tail1234.ts.net",
+            username = "opencode",
+            id = "c",
+            name = "Studio",
+            serverProtocol = ServerProtocol.V2,
+        )
+
+    /** A failed check whose error text names the host with no scheme, IP or port to give it away. */
+    private suspend fun seedUnresolvedHost(store: ServerHealthStore) {
+        seedHealthHistory(store, "c")
+        store.appendPing(
+            ServerHealthPing(
+                "c",
+                HEALTH_EPOCH - 2 * HEALTH_MINUTE,
+                null,
+                ServerHealthFailureCategory.Network,
+                detail =
+                    ServerHealthFailureDetail(
+                        request = "GET /api/info",
+                        error = "UnknownHostException: Unable to resolve host \"studio.tail1234.ts.net\"",
+                    ),
+            ),
+        )
+    }
+
+    @Test
+    fun copiedText_masksABareHostnameOnceTheProfileIsLoaded() =
+        runTest(testDispatcher) {
+            val store = InMemoryServerHealthStore()
+            seedUnresolvedHost(store)
+            val harness = MonitorHarness(backgroundScope, store) { HEALTH_EPOCH + testScheduler.currentTime }
+            val viewModel = viewModel(store, harness, profileStore = ProfilesStore(listOf(workProfile, tailnetProfile), "a"))
+            viewModel.bind("c")
+            advanceUntilIdle()
+
+            val report = viewModel.reportText()!!
+            assertTrue(report.contains("UnknownHostException: Unable to resolve host \"[REDACTED]\""))
+            assertFalse(report.contains("tail1234"))
+            val failed = viewModel.uiState.value.visibleActivity.first { it.detail?.error != null }
+            assertFalse(viewModel.eventText(failed).contains("tail1234"))
+        }
+
+    @Test
+    fun copiedText_leavesErrorTextOutBeforeTheProfileLoads() =
+        runTest(testDispatcher) {
+            val store = InMemoryServerHealthStore()
+            seedUnresolvedHost(store)
+            val harness = MonitorHarness(backgroundScope, store) { HEALTH_EPOCH + testScheduler.currentTime }
+            val viewModel = viewModel(store, harness, profileStore = ProfilesStore(listOf(workProfile, tailnetProfile), "a"))
+            val entry =
+                ServerHealthActivityEntry(
+                    kind = ServerHealthActivityKind.Check,
+                    firstAtMs = HEALTH_EPOCH,
+                    category = ServerHealthFailureCategory.Network,
+                    detail = ServerHealthFailureDetail(error = "UnknownHostException: Unable to resolve host \"studio.tail1234.ts.net\""),
+                )
+
+            // Not bound yet, then bound with the profile read still pending.
+            val unbound = viewModel.eventText(entry)
+            viewModel.bind("c")
+            val pending = viewModel.eventText(entry)
+
+            for (text in listOf(unbound, pending)) {
+                assertTrue(text.contains(ServerHealthReportText.WITHHELD_ERROR))
+                assertFalse(text.contains("tail1234"))
+            }
+            advanceUntilIdle()
+            assertTrue(viewModel.eventText(entry).contains("Unable to resolve host \"[REDACTED]\""))
+        }
+
+    @Test
+    fun copiedText_leavesErrorTextOutWhenTheProfileCannotBeRead() =
+        runTest(testDispatcher) {
+            val store = InMemoryServerHealthStore()
+            seedUnresolvedHost(store)
+            val harness = MonitorHarness(backgroundScope, store) { HEALTH_EPOCH + testScheduler.currentTime }
+            val profiles =
+                object : ConnectionProfileStore by ProfilesStore(listOf(workProfile, tailnetProfile), "a") {
+                    override suspend fun catalogWithoutPasswords(): ConnectionProfileCatalog = error("catalog unreadable")
+                }
+            val viewModel = viewModel(store, harness, profileStore = profiles)
+            viewModel.bind("c")
+            advanceUntilIdle()
+
+            val report = viewModel.reportText()!!
+            assertTrue(report.contains("GET /api/info  no connection  ${ServerHealthReportText.WITHHELD_ERROR}"))
+            assertFalse(report.contains("tail1234"))
+            val failed = viewModel.uiState.value.visibleActivity.first { it.detail?.error != null }
+            assertFalse(viewModel.eventText(failed).contains("tail1234"))
+
+            // Binding another profile forgets the first one's values before the new ones are read.
+            viewModel.bind("a")
+            assertTrue(viewModel.eventText(failed).contains(ServerHealthReportText.WITHHELD_ERROR))
+        }
+
+    @Test
+    fun copiedText_hidesTheServerAddress() =
+        runTest(testDispatcher) {
+            val store = InMemoryServerHealthStore()
+            seedHealthHistory(store, "a")
+            store.appendPing(
+                ServerHealthPing(
+                    "a",
+                    HEALTH_EPOCH - 2 * HEALTH_MINUTE,
+                    null,
+                    ServerHealthFailureCategory.Network,
+                    detail =
+                        ServerHealthFailureDetail(
+                            request = "GET /api/info",
+                            error = "ConnectException: Failed to connect to 192.168.1.2:4096",
+                        ),
+                ),
+            )
+            val harness = MonitorHarness(backgroundScope, store) { HEALTH_EPOCH + testScheduler.currentTime }
+            val viewModel = viewModel(store, harness)
+            assertNull(viewModel.reportText())
+            viewModel.bind("a")
+            advanceUntilIdle()
+
+            assertEquals("192.168.1.2:4096", viewModel.uiState.value.address)
+            val report = viewModel.reportText()!!
+            assertTrue(report.startsWith("OpenCode Mobile 1.6.1 · server health report\nServer: [REDACTED-HOST] · API v2 · opencode 1.4.0\n"))
+            assertTrue(report.contains("State: not measuring"))
+            assertFalse(report.contains("192.168.1.2"))
+            assertFalse(report.contains("Work"))
+
+            val failed = viewModel.uiState.value.visibleActivity.first { it.detail?.error != null }
+            val event = viewModel.eventText(failed)
+            assertTrue(event.startsWith("OpenCode Mobile 1.6.1 · server health event\nServer: [REDACTED-HOST]"))
+            assertTrue(event.contains("GET /api/info  no connection  ConnectException: Failed to connect to "))
+            assertFalse(event.contains("192.168.1.2"))
+        }
 
     @Test
     fun bind_showsTheProfileWithoutReadingPasswords() =

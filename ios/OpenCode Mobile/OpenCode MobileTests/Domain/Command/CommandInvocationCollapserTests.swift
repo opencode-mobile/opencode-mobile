@@ -3,6 +3,17 @@ import Testing
 @testable import OpenCode_Mobile
 
 struct CommandInvocationCollapserTests {
+    @Test func catalogUsesLongestValidPrefixAndKeepsFirstTie() {
+        let catalog = CommandInvocationCollapser.Catalog([
+            ServerCommand(name: "short", template: "Run"),
+            ServerCommand(name: "long", template: " Run tests "),
+            ServerCommand(name: "duplicate", template: "Run tests"),
+        ])
+        #expect(CommandInvocationCollapser.collapse(text: "Run tests\n\nnow", catalog: catalog)?.text == "[/long] now")
+        #expect(CommandInvocationCollapser.collapse(text: "Run testsuite", catalog: catalog)?.text == "[/short] testsuite")
+        #expect(CommandInvocationCollapser.collapse(text: "/duplicate", catalog: catalog)?.text == "[/duplicate]")
+    }
+
     @Test func collapse_slashForm_formatsTokenAndArgs() {
         let commands = [ServerCommand(name: "prototype", source: .skill)]
         let display = CommandInvocationCollapser.collapse(

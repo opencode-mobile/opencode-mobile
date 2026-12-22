@@ -6,7 +6,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -36,21 +35,21 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.opencode.mobile.ProductAnalytics
-import dev.opencode.mobile.R
 import dev.opencode.mobile.ProductRouteScreenViewEffect
+import dev.opencode.mobile.R
 import dev.opencode.mobile.domain.preferences.AppearanceTextRegion
 import dev.opencode.mobile.theme.OpenCodeTextRegion
 import dev.opencode.mobile.theme.openCodeColor
 import dev.opencode.mobile.ui.components.OpenCodeCodeFile
 import dev.opencode.mobile.ui.components.OpenCodeEmptyState
 import dev.opencode.mobile.ui.components.OpenCodeEmptyStateAction
-import dev.opencode.mobile.ui.components.OpenCodeFilterTab
-import dev.opencode.mobile.ui.components.OpenCodeFilterTabs
 import dev.opencode.mobile.ui.components.OpenCodeInlineNotice
 import dev.opencode.mobile.ui.components.OpenCodeInlineNoticeVariant
 import dev.opencode.mobile.ui.components.OpenCodeOverflowMenuEntry
 import dev.opencode.mobile.ui.components.OpenCodeRenderedMarkdown
 import dev.opencode.mobile.ui.components.OpenCodeRenderedMarkdownVariant
+import dev.opencode.mobile.ui.components.OpenCodeSegmentedControl
+import dev.opencode.mobile.ui.components.OpenCodeSegmentedControlOption
 import dev.opencode.mobile.ui.components.OpenCodeStatusStack
 import dev.opencode.mobile.ui.components.OpenCodeStatusStackStyle
 import dev.opencode.mobile.ui.components.OpenCodeTopBar
@@ -63,7 +62,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.withContext
 
-/** File Viewer: header with Copy path / Wrap lines, then the content state for [viewer]. */
+/**
+ * File Viewer: header with Copy contents / Share file / Save to device / Copy path / Wrap lines,
+ * then the content state for [viewer].
+ */
 @Composable
 internal fun FilesViewerPane(
     viewer: FilesViewerState,
@@ -71,6 +73,10 @@ internal fun FilesViewerPane(
     leading: OpenCodeTopBarLeading,
     onCopyPath: () -> Unit,
     onToggleWrap: () -> Unit,
+    onCopyContents: () -> Unit,
+    onExport: (FilesExportTarget) -> Unit,
+    /** True while the file is being prepared for Share or Save; both stay disabled until it is. */
+    isExporting: Boolean,
     onRetry: () -> Unit,
     onToggleMarkdownSource: () -> Unit,
     tabs: (@Composable () -> Unit)? = null,
@@ -82,6 +88,9 @@ internal fun FilesViewerPane(
     var menuExpanded by rememberSaveable { mutableStateOf(false) }
     ProductRouteScreenViewEffect(screenId = ProductAnalytics.Screen.FILES_VIEWER)
     val copyPathTitle = stringResource(R.string.file_viewer_copy_path)
+    val copyContentsTitle = stringResource(R.string.file_viewer_copy_contents)
+    val shareTitle = stringResource(R.string.file_viewer_share_file)
+    val saveTitle = stringResource(R.string.file_viewer_save_to_device)
     val wrapLinesTitle = stringResource(R.string.file_viewer_wrap_lines)
     val wrapLinesLabel = stringResource(if (wrapLines) R.string.file_viewer_wrap_lines_on else R.string.file_viewer_wrap_lines_off)
     Column(Modifier.fillMaxSize()) {
@@ -90,25 +99,36 @@ internal fun FilesViewerPane(
             expanded = menuExpanded,
             onDismissRequest = { menuExpanded = false },
             entries =
-                listOf(
-                    OpenCodeOverflowMenuEntry(
-                        title = copyPathTitle,
-                        icon = OpenCodeIcons.ContentCopy,
-                        onClick = {
-                            menuExpanded = false
-                            onCopyPath()
-                        },
-                    ),
-                    OpenCodeOverflowMenuEntry(
-                        title = wrapLinesTitle,
-                        icon = if (wrapLines) OpenCodeIcons.Check else null,
-                        accessibilityLabel = wrapLinesLabel,
-                        onClick = {
-                            menuExpanded = false
-                            onToggleWrap()
-                        },
-                    ),
-                ) + highlightingLabEntries(viewer, onOpenInHighlightingLab) { menuExpanded = false },
+                fileEntries(
+                    content = viewer.content,
+                    isExporting = isExporting,
+                    copyContentsTitle = copyContentsTitle,
+                    shareTitle = shareTitle,
+                    saveTitle = saveTitle,
+                    onCopyContents = onCopyContents,
+                    onExport = onExport,
+                    dismissMenu = { menuExpanded = false },
+                ) +
+                    listOf(
+                        OpenCodeOverflowMenuEntry(
+                            title = copyPathTitle,
+                            icon = OpenCodeIcons.ContentCopy,
+                            dividerAbove = FilesExportRules.canExport(viewer.content),
+                            onClick = {
+                                menuExpanded = false
+                                onCopyPath()
+                            },
+                        ),
+                        OpenCodeOverflowMenuEntry(
+                            title = wrapLinesTitle,
+                            icon = if (wrapLines) OpenCodeIcons.Check else null,
+                            accessibilityLabel = wrapLinesLabel,
+                            onClick = {
+                                menuExpanded = false
+                                onToggleWrap()
+                            },
+                        ),
+                    ) + highlightingLabEntries(viewer, onOpenInHighlightingLab) { menuExpanded = false },
         ) {
             OpenCodeTopBar(
                 title = viewer.name,
@@ -130,6 +150,56 @@ internal fun FilesViewerPane(
         }
     }
 }
+
+/** Copy contents for text files; Share and Save once the file loaded. */
+private fun fileEntries(
+    content: FilesViewerContent,
+    isExporting: Boolean,
+    copyContentsTitle: String,
+    shareTitle: String,
+    saveTitle: String,
+    onCopyContents: () -> Unit,
+    onExport: (FilesExportTarget) -> Unit,
+    dismissMenu: () -> Unit,
+): List<OpenCodeOverflowMenuEntry> =
+    buildList {
+        if (FilesExportRules.canCopy(content)) {
+            add(
+                OpenCodeOverflowMenuEntry(
+                    title = copyContentsTitle,
+                    icon = OpenCodeIcons.ContentCopy,
+                    onClick = {
+                        dismissMenu()
+                        onCopyContents()
+                    },
+                ),
+            )
+        }
+        if (FilesExportRules.canExport(content)) {
+            add(
+                OpenCodeOverflowMenuEntry(
+                    title = shareTitle,
+                    icon = OpenCodeIcons.Share,
+                    enabled = !isExporting,
+                    onClick = {
+                        dismissMenu()
+                        onExport(FilesExportTarget.Share)
+                    },
+                ),
+            )
+            add(
+                OpenCodeOverflowMenuEntry(
+                    title = saveTitle,
+                    icon = OpenCodeIcons.Download,
+                    enabled = !isExporting,
+                    onClick = {
+                        dismissMenu()
+                        onExport(FilesExportTarget.Save)
+                    },
+                ),
+            )
+        }
+    }
 
 private fun highlightingLabEntries(
     viewer: FilesViewerState,
@@ -248,18 +318,11 @@ private fun TextContent(
                 .height(1.dp)
                 .background(openCodeColor("border-weaker-base")),
         )
-        // Filter Tabs bring their own row padding, so the footer drops its end and vertical inset.
-        val hasModeTabs = content.markdown != null
         Row(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .padding(
-                        start = 16.dp,
-                        end = if (hasModeTabs) 0.dp else 16.dp,
-                        top = if (hasModeTabs) 0.dp else 8.dp,
-                        bottom = if (hasModeTabs) 0.dp else 8.dp,
-                    ),
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -271,14 +334,16 @@ private fun TextContent(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (hasModeTabs) {
-                OpenCodeFilterTabs(
-                    tabs = markdownModeTabs(),
-                    selectedTabId = if (viewer.showsMarkdownSource) MARKDOWN_SOURCE_TAB else MARKDOWN_PREVIEW_TAB,
-                    onTabSelected = { id ->
-                        if ((id == MARKDOWN_SOURCE_TAB) != viewer.showsMarkdownSource) onToggleMarkdownSource()
-                    },
-                    modifier = Modifier.width(IntrinsicSize.Max),
+            if (content.markdown != null) {
+                OpenCodeSegmentedControl(
+                    options =
+                        listOf(
+                            OpenCodeSegmentedControlOption(false, stringResource(R.string.file_viewer_tab_preview)),
+                            OpenCodeSegmentedControlOption(true, stringResource(R.string.file_viewer_tab_source)),
+                        ),
+                    selection = viewer.showsMarkdownSource,
+                    onSelect = { onToggleMarkdownSource() },
+                    modifier = Modifier.width(200.dp),
                 )
             }
         }
@@ -336,18 +401,8 @@ private fun decodeSampledBitmap(bytes: ByteArray): ImageBitmap? =
 
 private const val MAX_IMAGE_DIMENSION = 4096
 
-private const val MARKDOWN_PREVIEW_TAB = "preview"
-private const val MARKDOWN_SOURCE_TAB = "source"
-
 /** Lab builds only. Developer tools are not translated. */
 private const val HIGHLIGHTING_LAB_ENTRY_TITLE = "Open in Highlighting Lab"
-
-@Composable
-private fun markdownModeTabs(): List<OpenCodeFilterTab> =
-    listOf(
-        OpenCodeFilterTab(id = MARKDOWN_PREVIEW_TAB, title = stringResource(R.string.file_viewer_tab_preview)),
-        OpenCodeFilterTab(id = MARKDOWN_SOURCE_TAB, title = stringResource(R.string.file_viewer_tab_source)),
-    )
 
 @Composable
 private fun BinaryPlaceholder(mimeType: String?) {

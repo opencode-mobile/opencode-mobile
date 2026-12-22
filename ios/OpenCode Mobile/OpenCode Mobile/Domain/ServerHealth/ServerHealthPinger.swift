@@ -14,7 +14,7 @@ nonisolated struct ServerHealthPingTarget: Sendable {
 
 nonisolated enum ServerHealthPingOutcome: Equatable, Sendable {
     case success(latencyMs: Int, pid: Int?, version: String?)
-    case failure(ServerHealthFailureCategory)
+    case failure(ServerHealthFailureCategory, detail: ServerHealthFailureDetail? = nil)
 }
 
 /// Sends one health check. Returns nil when the check was cancelled.
@@ -43,30 +43,43 @@ nonisolated struct URLSessionServerHealthPinger: ServerHealthPinging {
             let elapsed = start.duration(to: clock.now)
             let latencyMs = Int(elapsed.components.seconds * 1000 + elapsed.components.attoseconds / 1_000_000_000_000_000)
             let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-            return ServerHealthPingClassifier.classify(statusCode: status, body: data, latencyMs: latencyMs)
+            return ServerHealthPingClassifier.classify(statusCode: status, body: data, latencyMs: latencyMs, path: target.path)
         } catch {
             if Task.isCancelled { return nil }
-            return ServerHealthPingClassifier.classify(error: error)
+            return ServerHealthPingClassifier.classify(error: error, path: target.path)
         }
     }
 }
 
 nonisolated enum ServerHealthPingClassifier {
-    static func classify(statusCode: Int, body: Data, latencyMs: Int) -> ServerHealthPingOutcome {
+    /// What the stored detail says when the server answered 2xx without being healthy.
+    static let unhealthyError = "healthy: false"
+    static let undecodableError = "response did not decode"
+
+    static func classify(statusCode: Int, body: Data, latencyMs: Int, path: String? = nil) -> ServerHealthPingOutcome {
+        let request = path.map(ServerHealthFailureDetail.request)
         guard (200 ..< 300).contains(statusCode) else {
-            return .failure(ServerHealthFailureCategory.httpStatus(statusCode))
+            return .failure(
+                ServerHealthFailureCategory.httpStatus(statusCode),
+                detail: ServerHealthFailureDetail(request: request, httpStatus: statusCode)
+            )
         }
         guard let health = try? JSONDecoder().decode(HealthDTO.self, from: body) else {
-            return .failure(.other)
+            return .failure(.other, detail: ServerHealthFailureDetail(request: request, httpStatus: statusCode, error: undecodableError))
         }
         if health.healthy == false {
-            return .failure(.server)
+            return .failure(.server, detail: ServerHealthFailureDetail(request: request, httpStatus: statusCode, error: unhealthyError))
         }
         return .success(latencyMs: max(0, latencyMs), pid: health.pid, version: health.version)
     }
 
     /// Nil when the error is a cancellation.
-    static func classify(error: Error) -> ServerHealthPingOutcome? {
-        ServerHealthFailureCategory.transportError(error).map { .failure($0) }
+    static func classify(error: Error, path: String? = nil) -> ServerHealthPingOutcome? {
+        ServerHealthFailureCategory.transportError(error).map { category in
+            .failure(category, detail: ServerHealthFailureDetail(
+                request: path.map(ServerHealthFailureDetail.request),
+                error: ServerHealthFailureDetail.errorText(error)
+            ))
+        }
     }
 }

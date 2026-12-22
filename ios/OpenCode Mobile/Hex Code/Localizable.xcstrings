@@ -2391,6 +2391,39 @@
         }
       }
     },
+    "external.copy_link": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy link"
+          }
+        }
+      }
+    },
+    "external.no_handler_link": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No app can open this link"
+          }
+        }
+      }
+    },
+    "external.settings_failed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't open Settings"
+          }
+        }
+      }
+    },
     "first_run.start.save_failed": {
       "extractionState": "manual",
       "localizations": {

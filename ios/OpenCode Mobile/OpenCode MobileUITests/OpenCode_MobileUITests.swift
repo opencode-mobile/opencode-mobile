@@ -42,7 +42,7 @@ final class OpenCode_MobileUITests: XCTestCase {
         file.tap()
 
         XCTAssertTrue(app.staticTexts["Sources/App.swift"].waitForExistence(timeout: 5))
-        let diff = app.descendants(matching: .any)["Modified file Sources/App.swift, 1 additions, 1 deletions"]
+        let diff = app.descendants(matching: .any)["Modified file Sources/App.swift, 1 addition, 1 deletion"]
         let longLine = app.staticTexts.matching(
             NSPredicate(format: "label CONTAINS %@", "horizontalScrollingFixture")
         ).firstMatch
@@ -188,14 +188,16 @@ final class OpenCode_MobileUITests: XCTestCase {
 
         openConnectionSetup(in: app)
         replaceText(in: app.textFields["Host"], with: configuration.serverURL, app: app)
-        let credentialsToggle = app.buttons["Expand username and password"]
-        if credentialsToggle.waitForExistence(timeout: 2) {
-            credentialsToggle.tap()
+        // Address first; the sign-in step follows only when the server asks for it (#1350).
+        app.buttons["Continue"].tap()
+        if app.textFields["Username"].waitForExistence(timeout: 10) {
+            replaceText(in: app.textFields["Username"], with: configuration.username, app: app)
+            replaceText(in: app.secureTextFields["Password"], with: configuration.password, app: app)
+            app.buttons["Connect"].tap()
         }
-        replaceText(in: app.textFields["Username"], with: configuration.username, app: app)
-        replaceText(in: app.secureTextFields["Password"], with: configuration.password, app: app)
-
-        app.buttons["Connect"].tap()
+        // The server is saved; the name and icon step is optional.
+        XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 20))
+        app.buttons["Done"].tap()
         XCTAssertTrue(app.buttons["New session"].waitForExistence(timeout: 20))
 
         let session = sessionButton(named: "Big Session", in: app)

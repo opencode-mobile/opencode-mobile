@@ -43,6 +43,12 @@ data class LiveConnectionSnapshot(
  */
 interface LiveConnection : ForegroundEventStream {
     val snapshot: StateFlow<LiveConnectionSnapshot>
+
+    /**
+     * When the live lease [target] last delivered anything (a heartbeat counts), on the stream's
+     * clock; null while it is not live or the stream does not track it.
+     */
+    fun lastFrameAtMs(target: String): Long? = null
 }
 
 fun LiveConnectionSnapshot.isReachable(): Boolean =
@@ -53,14 +59,40 @@ fun LiveConnectionSnapshot.isReachable(): Boolean =
 /** Every required SSE lease is actually up. Connecting/Reconnecting are not live. */
 fun LiveConnectionSnapshot.isFullyLive(): Boolean = requiredTargets.isNotEmpty() && liveTargets.containsAll(requiredTargets)
 
-/** Non-force REST catch-up: occupancy is live and every required lease is up. */
-fun canCatchUp(
+/**
+ * REST may run: the stream is not stopped, the device has a network path, and the server did not
+ * reject the credentials. SSE liveness is not required; `Grace` (backgrounded, stream still up)
+ * counts as usable. Coverage ([coveringTarget]) decides confirmation, never whether to load.
+ */
+fun canAttemptRest(
     occupancy: StreamOccupancy,
     snapshot: LiveConnectionSnapshot,
+    pathReady: Boolean = true,
+    configured: Boolean = true,
 ): Boolean =
-    occupancy == StreamOccupancy.Active &&
-        snapshot.connectionState == EventStreamConnectionState.Connected &&
-        snapshot.isFullyLive()
+    occupancy != StreamOccupancy.Stopped &&
+        pathReady &&
+        configured &&
+        snapshot.connectionState != EventStreamConnectionState.AuthFailed
+
+/**
+ * The lease key covering projections of [directory] ([SseSubscribeTargets.covering]); null when no
+ * lease is required yet. Without an applied config the required targets stand in for it.
+ */
+fun LiveConnectionSnapshot.coveringTarget(directory: String): String? {
+    config?.let { applied ->
+        return SseSubscribeTargets.covering(applied.protocol, applied.directories, directory).key
+    }
+    val required = requiredTargets
+    if (SseSubscribeTargets.V2_EVENT in required) return SseSubscribeTargets.V2_EVENT
+    val own = SseSubscribeTargets.Target(SseSubscribeTargets.V1_INSTANCE_EVENT, directory).key
+    if (own in required) return own
+    if (SseSubscribeTargets.V1_GLOBAL_EVENT in required) return SseSubscribeTargets.V1_GLOBAL_EVENT
+    return required.firstOrNull()
+}
+
+/** The lease covering [directory] is live, so events for it arrive. */
+fun LiveConnectionSnapshot.isCovered(directory: String): Boolean = coveringTarget(directory)?.let { it in liveTargets } == true
 
 fun ForegroundEventStream.asLiveConnection(): LiveConnection = this as? LiveConnection ?: AdaptedLiveConnection(this)
 

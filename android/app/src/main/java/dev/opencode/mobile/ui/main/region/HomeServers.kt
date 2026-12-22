@@ -10,6 +10,7 @@ import dev.opencode.mobile.domain.text.UiText
 import dev.opencode.mobile.ui.main.HomeServersChrome
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -26,8 +27,13 @@ internal class HomeServers(
     private val connectionSessionCoordinator: ConnectionSessionCoordinator,
     private val currentProfile: () -> ConnectionProfile?,
     private val scope: CoroutineScope,
-    /** The switch to [target] began; [generation] identifies it for [isCurrent]. */
-    private val onSwitchStarted: (target: ConnectionProfile, generation: Int) -> Unit,
+    /**
+     * The switch to [target] began; [generation] identifies it for [isCurrent]. The facade calls
+     * [showTarget] in the same step as it paints the target's rows, so the title and the rows
+     * change together. The returned paint finishes before the connection switches, so a fast
+     * bind never overtakes it.
+     */
+    private val onSwitchStarted: (target: ConnectionProfile, generation: Int, showTarget: () -> Unit) -> Job?,
     /** A switch failed or did not stick; Home reloads from the server that is actually active. */
     private val onSwitchAbandoned: () -> Unit,
     /** Reports every chrome change synchronously, in the same call as the write. */
@@ -77,17 +83,24 @@ internal class HomeServers(
         val target = chrome.others.firstOrNull { it.id == id } ?: return
         pendingId = id
         val generation = ++this.generation
-        setState(
-            chrome.copy(
-                title = UiText.verbatim(target.displayName),
-                isSwitcher = true,
-                active = target,
-                others = (listOfNotNull(chrome.active) + chrome.others).filter { it.id != id },
-                sheetVisible = false,
-            ),
-        )
-        onSwitchStarted(target, generation)
+        // The sheet closes now; the title moves with the target's rows, never ahead of them.
+        setState(chrome.copy(sheetVisible = false))
+        val paint =
+            onSwitchStarted(target, generation) {
+                if (!isCurrent(generation, id)) return@onSwitchStarted
+                val current = _state.value
+                setState(
+                    current.copy(
+                        title = UiText.verbatim(target.displayName),
+                        isSwitcher = true,
+                        active = target,
+                        others = (listOfNotNull(chrome.active) + chrome.others).filter { it.id != id },
+                    ),
+                )
+            }
         scope.launch {
+            // The cached paint reads only local data; the connection switches after it lands.
+            paint?.join()
             val landed =
                 try {
                     connectionSessionCoordinator.switchProfile(id)

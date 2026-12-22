@@ -50,6 +50,36 @@ nonisolated enum ProjectFileContentDecoder {
         return .text(text, isTruncated: true, totalBytes: data.count)
     }
 
+    /// v1 `file/content` body as whole-file bytes for a download. Base64 content is decoded; text
+    /// is the server's text as UTF-8 (v1 trims surrounding whitespace). A binary sent without
+    /// base64 bytes, or invalid base64, is unavailable.
+    static func download(fromV1 dto: FileContentDTO) -> ProjectFileDownload {
+        let data: Data
+        if dto.encoding == "base64" || dto.type == "binary" {
+            guard dto.encoding == "base64",
+                  let decoded = Data(base64Encoded: dto.content, options: .ignoreUnknownCharacters)
+            else { return .unavailable }
+            data = decoded
+        } else {
+            data = Data(dto.content.utf8)
+        }
+        guard data.count <= ProjectFileLimits.maxDownloadBytes else { return .tooLarge(byteCount: data.count) }
+        return .file(data, mimeType: normalizedMimeType(dto.mimeType))
+    }
+
+    /// v2 `api/fs/read` bytes read whole for a download.
+    static func download(
+        fromBytes data: Data,
+        exceededLimit: Bool,
+        totalBytes: Int?,
+        mimeType: String?
+    ) -> ProjectFileDownload {
+        if exceededLimit || data.count > ProjectFileLimits.maxDownloadBytes {
+            return .tooLarge(byteCount: totalBytes ?? (exceededLimit ? nil : data.count))
+        }
+        return .file(data, mimeType: mimeType)
+    }
+
     /// v2 image body read without Range. Over the image cap → too large to preview;
     /// `totalBytes` is the server-reported size (Content-Length) when the read was cut.
     static func image(

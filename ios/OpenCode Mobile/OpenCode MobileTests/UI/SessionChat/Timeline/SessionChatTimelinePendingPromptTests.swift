@@ -117,7 +117,7 @@ struct SessionChatTimelinePendingPromptTests {
     }
 
     private func waitUntil(
-        timeoutNanoseconds: UInt64 = 2_000_000_000,
+        timeoutNanoseconds: UInt64 = TestWait.backstopNanoseconds,
         _ condition: @escaping @MainActor () -> Bool
     ) async -> Bool {
         let deadline = DispatchTime.now().uptimeNanoseconds + timeoutNanoseconds

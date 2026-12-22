@@ -83,7 +83,7 @@ class TakePartsTest {
 
     @Test
     fun aPartLongerThan12sIsCutWhereTheDetectorClosedIt() {
-        // sherpa-onnx closes a stretch of speech past maxSpeechDuration at the next short dip, with hardly any pause:
+        // The pause detector closes a stretch of speech past MAX_SPEECH_S at the next short dip, with hardly any pause:
         // the cut is there, and the next part starts right after it.
         assertEquals(12f, PauseDetector.MAX_SPEECH_S)
         val cutter = cutter(22.0)

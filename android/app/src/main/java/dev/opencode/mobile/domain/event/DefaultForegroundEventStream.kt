@@ -14,6 +14,7 @@ import dev.opencode.mobile.domain.diagnostic.DiagnosticLogger
 import dev.opencode.mobile.domain.message.ConnectionEpoch
 import dev.opencode.mobile.domain.serverhealth.ServerHealthFailureCategory
 import dev.opencode.mobile.domain.serverhealth.ServerHealthFailureClassifier
+import dev.opencode.mobile.domain.serverhealth.ServerHealthStreamFailure
 import dev.opencode.mobile.domain.serverhealth.ServerHealthStreamObserver
 import dev.opencode.mobile.network.ActiveConnectionManager
 import kotlinx.coroutines.CancellationException
@@ -43,6 +44,8 @@ import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 
 /**
  * Occupancy owner for foreground SSE. Config apply, live policy, and event
@@ -72,6 +75,8 @@ class DefaultForegroundEventStream
             connectionEpoch: ConnectionEpoch = ConnectionEpoch.shared,
             protocolRecheckIntervalMs: Long = ProtocolRecheckPolicy.MIN_INTERVAL_MS,
             serverHealthObserver: ServerHealthStreamObserver = ServerHealthStreamObserver.None,
+            streamContext: CoroutineContext = EmptyCoroutineContext,
+            clock: () -> Long = System::currentTimeMillis,
         ) : this(
             eventsApi,
             eventDomainAdapter,
@@ -84,11 +89,21 @@ class DefaultForegroundEventStream
             this.idleTimeoutMs = idleTimeoutMs
             this.connectionEpoch = connectionEpoch
             this.protocolRecheckIntervalMs = protocolRecheckIntervalMs
+            this.streamContext = streamContext
+            this.clock = clock
         }
 
-        private val scope =
+        /** Where leases, backoff, and rechecks run; tests pass a test dispatcher for virtual time. */
+        private var streamContext: CoroutineContext = EmptyCoroutineContext
+
+        /** Wall clock in ms for idle and recheck windows; tests pass the test scheduler's clock. */
+        private var clock: () -> Long = System::currentTimeMillis
+
+        // Lazy so the internal constructor's [streamContext] is set before the scope exists.
+        private val scope by lazy {
             CoroutineScope(
                 SupervisorJob() +
+                    streamContext +
                     CoroutineExceptionHandler { _, throwable ->
                         diagnosticLogger.warning(
                             DiagnosticLogArea.Sse,
@@ -97,6 +112,7 @@ class DefaultForegroundEventStream
                         )
                     },
             )
+        }
         private var occupancyJob: Job? = null
         private var idleTimeoutMs: Long = DEFAULT_IDLE_TIMEOUT_MS
         private var protocolRecheckIntervalMs: Long = ProtocolRecheckPolicy.MIN_INTERVAL_MS
@@ -513,7 +529,7 @@ class DefaultForegroundEventStream
             target: SseSubscribeTargets.Target,
             generation: Long,
         ): Lease {
-            val lease = Lease(target)
+            val lease = Lease(target, clock())
             lease.loopJob =
                 scope.launch {
                     var retryAttempt = 0
@@ -522,7 +538,7 @@ class DefaultForegroundEventStream
                         deviceNetworkPath.waitUntilReady()
                         if (generation != streamGeneration.get() || !isRequired(target.key)) return@launch
                         val lastActivityMs = lease.lastActivityMs
-                        lastActivityMs.set(System.currentTimeMillis())
+                        lastActivityMs.set(clock())
                         val attemptId = lease.nextAttempt()
                         val wakeAtStart = reconnectWake.current()
                         val attempt = SseLeaseAttempt()
@@ -562,7 +578,7 @@ class DefaultForegroundEventStream
                                             generation = generation,
                                             onHTTPResponse = { statusCode ->
                                                 if (lease.currentAttempt() == attemptId) {
-                                                    lastActivityMs.set(System.currentTimeMillis())
+                                                    lastActivityMs.set(clock())
                                                     diagnosticLogger.info(
                                                         DiagnosticLogArea.Sse,
                                                         "GET $path status=$statusCode target=${target.key} protocol=${appliedConfig?.protocol?.wireValue}",
@@ -571,10 +587,10 @@ class DefaultForegroundEventStream
                                                 }
                                             },
                                             onActivity = {
-                                                lastActivityMs.set(System.currentTimeMillis())
+                                                lastActivityMs.set(clock())
                                             },
                                         ) { dataLine ->
-                                            lastActivityMs.set(System.currentTimeMillis())
+                                            lastActivityMs.set(clock())
                                             if (!attempt.serverConnected) {
                                                 val parsed = eventDomainAdapter.parseEvents(dataLine)
                                                 when (attempt.onFirstDataEvents(parsed)) {
@@ -599,7 +615,7 @@ class DefaultForegroundEventStream
                                                     SseFirstFrameResult.Subsequent -> Unit
                                                 }
                                             }
-                                            publishDataLine(dataLine, generation)
+                                            publishDataLine(dataLine, generation, target)
                                         }
                                     attemptOutcome.complete(attempt.terminalOutcome(outcome))
                                 } catch (cancelled: CancellationException) {
@@ -625,14 +641,14 @@ class DefaultForegroundEventStream
                             launch {
                                 while (generation == streamGeneration.get() && streamJob.isActive) {
                                     val remainingMs =
-                                        idleTimeoutMs - (System.currentTimeMillis() - lastActivityMs.get())
+                                        idleTimeoutMs - (clock() - lastActivityMs.get())
                                     if (remainingMs <= 0L) {
                                         diagnosticLogger.warning(
                                             DiagnosticLogArea.Sse,
                                             "foreground SSE idle timeout target=${target.key}; reconnecting",
                                         )
                                         heartbeatStalled.set(true)
-                                        serverHealthObserver.onStreamFailure(ServerHealthFailureCategory.Heartbeat)
+                                        serverHealthObserver.onStreamFailure(ServerHealthStreamFailure.heartbeat(target.path))
                                         streamJob.cancel()
                                         return@launch
                                     }
@@ -678,7 +694,9 @@ class DefaultForegroundEventStream
                         if (lease.currentAttempt() == attemptId) {
                             logAttemptOutcome(target.key, outcome)
                             if (!heartbeatStalled.get()) {
-                                serverHealthFailureCategory(outcome)?.let(serverHealthObserver::onStreamFailure)
+                                ServerHealthStreamFailure
+                                    .outcome(outcome, target.path, serverHealthFailureCategory(outcome))
+                                    ?.let(serverHealthObserver::onStreamFailure)
                             }
                         }
                         if (ProtocolRecheckPolicy.suggestsProtocolChange(
@@ -792,9 +810,19 @@ class DefaultForegroundEventStream
         private suspend fun publishDataLine(
             dataLine: String,
             generation: Long,
+            target: SseSubscribeTargets.Target,
         ) {
             if (generation != streamGeneration.get()) return
-            val result = eventIngress.accept(dataLine)
+            val accepted = eventIngress.accept(dataLine)
+            // The lease names where its events came from: v1 `/event?directory=` frames carry no
+            // directory of their own, and the coordinator scopes resyncs to the delivering lease.
+            val result =
+                accepted.copy(
+                    toEmit =
+                        accepted.toEmit.map { event ->
+                            event.copy(directory = event.directory ?: target.directory, sourceTarget = target.key)
+                        },
+                )
             if (result.parsed.isEmpty()) {
                 if (result.parseFailed) {
                     diagnosticLogger.warning(
@@ -864,6 +892,8 @@ class DefaultForegroundEventStream
             val publishReconnect: Boolean,
             val snapshot: LiveConnectionSnapshot,
             val recovered: Boolean = false,
+            /** No lease of this occupancy had been fully connected before. */
+            val firstConnect: Boolean = false,
         )
 
         private fun refreshOverallState(generation: Long) {
@@ -874,7 +904,11 @@ class DefaultForegroundEventStream
             setConnectionState(decision.connectionState, decision.generation)
             _snapshot.value = decision.snapshot
             if (decision.publishReconnect) {
-                diagnosticLogger.info(DiagnosticLogArea.Sse, "foreground SSE stream reconnected")
+                // A first connect is no reconnect: say which (sync timing reads these lines).
+                diagnosticLogger.info(
+                    DiagnosticLogArea.Sse,
+                    if (decision.firstConnect) "foreground SSE stream connected" else "foreground SSE stream reconnected",
+                )
                 scope.launch {
                     emitIfCurrent(OpencodeEvent(type = "stream.reconnected"), decision.generation)
                 }
@@ -892,7 +926,7 @@ class DefaultForegroundEventStream
         ) {
             synchronized(stateLock) {
                 if (occupancyJob?.isActive != true || generation != streamGeneration.get()) return
-                val now = System.currentTimeMillis()
+                val now = clock()
                 val waitMs = ProtocolRecheckPolicy.delayUntilDueMs(now, lastProtocolRecheckMs, protocolRecheckIntervalMs)
                 if (protocolRecheckJob?.isActive == true || waitMs > 0L) {
                     deferProtocolRecheckLocked(reason)
@@ -913,7 +947,7 @@ class DefaultForegroundEventStream
                     val waitMs =
                         synchronized(stateLock) {
                             ProtocolRecheckPolicy.delayUntilDueMs(
-                                System.currentTimeMillis(),
+                                clock(),
                                 lastProtocolRecheckMs,
                                 protocolRecheckIntervalMs,
                             )
@@ -1014,6 +1048,7 @@ class DefaultForegroundEventStream
                 publishReconnect = decided.publishReconnect,
                 snapshot = buildSnapshotLocked(connectionState),
                 recovered = decided.publishReconnect && (wasFullyConnected || protocolUnverified.get()),
+                firstConnect = !wasFullyConnected,
             )
         }
 
@@ -1056,6 +1091,11 @@ class DefaultForegroundEventStream
                 liveTargets = live,
             )
         }
+
+        override fun lastFrameAtMs(target: String): Long? =
+            synchronized(leaseLock) {
+                leases[target]?.takeIf { it.live.get() }?.lastActivityMs?.get()
+            }
 
         private fun stillCurrent(generation: Long): Boolean =
             synchronized(stateLock) {
@@ -1160,8 +1200,9 @@ class DefaultForegroundEventStream
 
         private class Lease(
             val target: SseSubscribeTargets.Target,
+            startedAtMs: Long,
         ) {
-            val lastActivityMs = AtomicLong(System.currentTimeMillis())
+            val lastActivityMs = AtomicLong(startedAtMs)
             val live = AtomicBoolean(false)
             private val attempt = AtomicInteger(0)
             var loopJob: Job? = null

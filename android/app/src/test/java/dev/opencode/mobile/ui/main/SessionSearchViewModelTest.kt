@@ -5,7 +5,6 @@ import dev.opencode.mobile.domain.home.HomeScope
 import dev.opencode.mobile.domain.session.Session
 import dev.opencode.mobile.domain.session.SessionDomainAdapter
 import dev.opencode.mobile.domain.session.SessionSummary
-import dev.opencode.mobile.theme.LetterAccent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -166,7 +165,7 @@ class SessionSearchViewModelTest {
             assertEquals(SessionSearchContent.NoMatch(offerAllProjects = false), model.uiState.value.content)
 
             model.updateQuery("invoice")
-            model.searchAllProjects()
+            model.selectScope(HomeScope.ALL_ID)
             assertEquals(HomeScope.ALL_ID, model.uiState.value.scope.id)
             assertEquals(listOf("acme-invoice"), resultIds(model))
         }
@@ -197,34 +196,16 @@ class SessionSearchViewModelTest {
         }
 
     @Test
-    fun escape_clearsTheQueryFirstThenCloses() =
+    fun openWhileOpen_keepsTheQueryAndScope() =
         runTest(testDispatcher) {
             val model = model()
             model.open(HomeScope.ALL_ID)
             model.updateQuery("inv")
-
-            model.escape()
-            assertTrue(model.uiState.value.open)
-            assertEquals("", model.uiState.value.query)
-            assertEquals(SessionSearchContent.Hint, model.uiState.value.content)
-
-            model.escape()
-            assertFalse(model.uiState.value.open)
-        }
-
-    @Test
-    fun openWhileOpen_refocusesAndKeepsTheQuery() =
-        runTest(testDispatcher) {
-            val model = model()
-            model.open(HomeScope.ALL_ID)
-            model.updateQuery("inv")
-            val focus = model.uiState.value.focusRequest
 
             model.open(BILLING)
 
             assertEquals("inv", model.uiState.value.query)
             assertEquals(HomeScope.ALL_ID, model.uiState.value.scope.id)
-            assertEquals(focus + 1, model.uiState.value.focusRequest)
         }
 
     @Test
@@ -490,8 +471,6 @@ class SessionSearchViewModelTest {
         worktree = path,
         displayName = name,
         pathSubtitle = path,
-        letter = name.first().uppercaseChar(),
-        letterAccent = LetterAccent.Teal,
         allSessions = sessions,
     )
 

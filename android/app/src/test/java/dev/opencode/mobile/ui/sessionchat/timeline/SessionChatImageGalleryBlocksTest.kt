@@ -69,6 +69,35 @@ class SessionChatImageGalleryBlocksTest {
     }
 
     @Test
+    fun mergedMessagesWithARepeatedToolCallId_galleryKeepsEachImageIdOnce() {
+        // Providers can reuse a call id across replies; merged messages then repeat image ids.
+        val bodies = listOf(toolOnlyBody("a1", "call_0_x", images = 2), toolOnlyBody("a2", "call_0_x", images = 1))
+
+        for (style in listOf("collapse", "stepRail", "activityCard")) {
+            val merged =
+                SessionChatTimelineBlocks.mergeConsecutiveToolOnlyAssistantBodies(
+                    bodies,
+                    collapseConsecutiveToolCalls = true,
+                    stepRail = style == "stepRail",
+                    activityCard = style == "activityCard",
+                )
+
+            val galleries = merged.single().blocks.filterIsInstance<SessionChatTimelineBlock.ImageGallery>()
+            val gallery = galleries.single()
+            assertEquals(style, listOf("call_0_x:image:0", "call_0_x:image:1"), gallery.images.map { it.id })
+        }
+    }
+
+    @Test
+    fun attachmentBlocks_dropARepeatedImageId() {
+        val items = listOf(image("f1"), image("f2"), image("f1")).map(AttachmentPresentationMapper::from)
+
+        val gallery = SessionChatTimelineBlocks.attachmentBlocks(items).single() as SessionChatTimelineBlock.ImageGallery
+
+        assertEquals(listOf("f1", "f2"), gallery.images.map { it.id })
+    }
+
+    @Test
     fun assistantFiles_twoOrMoreImagesFormAGalleryAfterTheText() {
         val blocks =
             build(
@@ -163,19 +192,6 @@ class SessionChatImageGalleryBlocksTest {
     }
 
     @Test
-    fun chips_galleryFollowsItsParagraph_withAnIdThatSurvivesNewTools() {
-        val first = styled(listOf(readTool("t1", images = 1)), chips = true)
-        val grown = styled(listOf(readTool("t1", images = 1), readTool("t2", images = 1)), chips = true)
-
-        assertTrue(first[0] is SessionChatTimelineBlock.StepParagraph)
-        assertTrue(grown[0] is SessionChatTimelineBlock.StepParagraph)
-        val before = first[1] as SessionChatTimelineBlock.ImageGallery
-        val after = grown[1] as SessionChatTimelineBlock.ImageGallery
-        assertEquals(before.blockID, after.blockID)
-        assertEquals(2, after.images.size)
-    }
-
-    @Test
     fun liveRun_staysLiveWithItsGalleryBelowIt() {
         for (activityCard in listOf(false, true)) {
             val blocks = styled(listOf(readTool("t1", images = 1), readTool("t2", images = 0)), stepRail = !activityCard, activityCard = activityCard)
@@ -190,7 +206,6 @@ class SessionChatImageGalleryBlocksTest {
 
     private fun styled(
         parts: List<MessagePart>,
-        chips: Boolean = false,
         stepRail: Boolean = false,
         activityCard: Boolean = false,
     ): List<SessionChatTimelineBlock> =
@@ -198,7 +213,6 @@ class SessionChatImageGalleryBlocksTest {
             SessionChatTimelineBlocks.build(
                 MessageRole.Assistant,
                 parts,
-                chipTimeline = chips,
                 stepRail = stepRail,
                 activityCard = activityCard,
             ) as SessionChatTimelineBlocksResult.Ok

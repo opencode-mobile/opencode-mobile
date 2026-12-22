@@ -156,7 +156,8 @@ enum ServerHealthTestSupport {
     /// Polls `condition` on the main actor until it holds or about two seconds pass.
     @MainActor
     static func eventually(_ condition: @MainActor () async -> Bool) async -> Bool {
-        for _ in 0 ..< 200 {
+        let deadline = ContinuousClock.now + TestWait.backstop
+        while ContinuousClock.now < deadline {
             if await condition() { return true }
             try? await Task.sleep(for: .milliseconds(10))
         }

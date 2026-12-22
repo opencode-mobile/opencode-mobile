@@ -7,9 +7,11 @@ import dev.opencode.mobile.R
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLog
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLogArea
 import dev.opencode.mobile.domain.filesystem.ProjectFileContent
+import dev.opencode.mobile.domain.filesystem.ProjectFileDownload
 import dev.opencode.mobile.domain.filesystem.ProjectFileHighlightSession
 import dev.opencode.mobile.domain.filesystem.ProjectFileHighlighter
 import dev.opencode.mobile.domain.filesystem.ProjectFileLanguage
+import dev.opencode.mobile.domain.filesystem.ProjectFileLimits
 import dev.opencode.mobile.domain.filesystem.ProjectFileLineSpans
 import dev.opencode.mobile.domain.filesystem.ProjectFileListingPolicy
 import dev.opencode.mobile.domain.filesystem.ProjectFilesException
@@ -43,13 +45,15 @@ import javax.inject.Inject
 class FilesViewModel internal constructor(
     private val repository: ProjectFilesRepository,
     private val highlighter: ProjectFileHighlighter,
+    private val exportStaging: ProjectFileExportStaging,
     private val workDispatcher: CoroutineDispatcher,
 ) : ViewModel() {
     @Inject
     constructor(
         repository: ProjectFilesRepository,
         highlighter: ProjectFileHighlighter,
-    ) : this(repository, highlighter, Dispatchers.Default)
+        exportStaging: ProjectFileExportStaging,
+    ) : this(repository, highlighter, exportStaging, Dispatchers.Default)
 
     private val _uiState = MutableStateFlow(FilesUiState())
     val uiState: StateFlow<FilesUiState> = _uiState.asStateFlow()
@@ -59,6 +63,7 @@ class FilesViewModel internal constructor(
     private val folderJobs = mutableMapOf<String, Job>()
     private val fileJobs = mutableMapOf<String, Job>()
     private var findJob: Job? = null
+    private var exportJob: Job? = null
     private val visibleLines = mutableMapOf<String, MutableStateFlow<IntRange>>()
 
     fun bind(worktree: String) {
@@ -66,6 +71,7 @@ class FilesViewModel internal constructor(
         folderJobs.values.forEach(Job::cancel)
         fileJobs.values.forEach(Job::cancel)
         findJob?.cancel()
+        exportJob?.cancel()
         folderJobs.clear()
         fileJobs.clear()
         visibleLines.clear()
@@ -170,6 +176,121 @@ class FilesViewModel internal constructor(
     fun toggleMarkdownSource(path: String) {
         updateViewer(path) { it.copy(showsMarkdownSource = !it.showsMarkdownSource) }
     }
+
+    /**
+     * Copies the whole text file to the clipboard (through [FilesViewerEffect.CopyText]). A cut
+     * preview or a file past [ProjectFileLimits.COPY_BYTES] is not copied; the message points to
+     * Share or Save instead.
+     */
+    fun copyContents(path: String) {
+        val text = _uiState.value.viewers[path]?.content as? FilesViewerContent.Text ?: return
+        when (val copy = FilesExportRules.copy(text)) {
+            is FilesExportRules.Copy.Text -> _uiState.update { it.copy(effect = FilesViewerEffect.CopyText(copy.text)) }
+            FilesExportRules.Copy.TooLarge -> showMessage(UiText.resource(R.string.file_viewer_copy_too_large))
+        }
+    }
+
+    /**
+     * Writes the whole file to the device and hands it to the share sheet or the save picker.
+     * Content the viewer holds whole is used as is; a cut preview, a binary, or a file too large
+     * to preview is read again in full, up to [ProjectFileLimits.DOWNLOAD_BYTES].
+     */
+    fun exportFile(
+        path: String,
+        target: FilesExportTarget,
+    ) {
+        if (exportJob?.isActive == true) return
+        val state = _uiState.value
+        val viewer = state.viewers[path] ?: return
+        val content = viewer.content
+        if (!FilesExportRules.canExport(content)) return
+        if (FilesExportRules.knownTooLarge(content)) {
+            showMessage(downloadTooLargeMessage())
+            return
+        }
+        val local = FilesExportRules.localBytes(content)
+        val isText = content is FilesViewerContent.Text
+        val worktree = state.worktree
+        _uiState.update {
+            it.copy(
+                exportingPath = path,
+                message = if (local == null) UiText.resource(R.string.file_viewer_downloading) else it.message,
+            )
+        }
+        exportJob =
+            viewModelScope.launch {
+                try {
+                    val (bytes, serverType) =
+                        local ?: when (val download = repository.downloadFile(worktree, path)) {
+                            is ProjectFileDownload.File -> download.bytes to download.mimeType
+                            is ProjectFileDownload.TooLarge -> {
+                                showMessage(downloadTooLargeMessage())
+                                return@launch
+                            }
+                            ProjectFileDownload.Unavailable -> {
+                                showMessage(UiText.resource(R.string.file_viewer_download_unavailable))
+                                return@launch
+                            }
+                        }
+                    val staged =
+                        exportStaging.stage(
+                            bytes = bytes,
+                            filename = FilesExportRules.safeFilename(viewer.name),
+                            mimeType = FilesExportRules.mimeType(serverType, isText),
+                        )
+                    _uiState.update {
+                        // The downloading note goes away once the sheet or picker is up.
+                        it.copy(effect = FilesViewerEffect.Export(staged, target), message = null)
+                    }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    DiagnosticLog.warning(DiagnosticLogArea.Connection, "files export failed", error)
+                    showMessage(UiText.resource(R.string.file_viewer_download_failed))
+                } finally {
+                    _uiState.update { it.copy(exportingPath = null) }
+                }
+            }
+    }
+
+    /** Writes a staged Save to [destinationUri]; null when the user closed the picker. */
+    fun finishSave(
+        file: StagedProjectFile,
+        destinationUri: String?,
+    ) {
+        if (destinationUri == null) {
+            exportStaging.release()
+            return
+        }
+        viewModelScope.launch {
+            try {
+                exportStaging.save(file, destinationUri)
+                showMessage(UiText.resource(R.string.file_viewer_saved))
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                DiagnosticLog.warning(DiagnosticLogArea.Connection, "files save failed", error)
+                showMessage(UiText.resource(R.string.file_viewer_save_failed))
+            } finally {
+                exportStaging.release()
+            }
+        }
+    }
+
+    fun consumeEffect() {
+        _uiState.update { it.copy(effect = null) }
+    }
+
+    fun consumeMessage() {
+        _uiState.update { it.copy(message = null) }
+    }
+
+    private fun showMessage(message: UiText) {
+        _uiState.update { it.copy(message = message) }
+    }
+
+    private fun downloadTooLargeMessage(): UiText =
+        UiText.resource(R.string.file_viewer_download_too_large, formatFileSize(ProjectFileLimits.DOWNLOAD_BYTES.toLong()))
 
     private fun loadFolder(
         path: String,
@@ -441,6 +562,9 @@ class FilesViewModel internal constructor(
         folderJobs.values.forEach(Job::cancel)
         fileJobs.values.forEach(Job::cancel)
         findJob?.cancel()
+        exportJob?.cancel()
+        // A shared file stays until here: the share target may read it after the chooser closes.
+        exportStaging.release()
         super.onCleared()
     }
 

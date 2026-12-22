@@ -10,6 +10,7 @@ import dev.opencode.mobile.domain.event.FakeWorldSignals
 import dev.opencode.mobile.domain.event.OpencodeEvent
 import dev.opencode.mobile.domain.event.ProcessWorldSignals
 import dev.opencode.mobile.domain.event.SseSubscribeTargets
+import dev.opencode.mobile.domain.event.StreamOccupancy
 import dev.opencode.mobile.domain.event.WorldSignal
 import dev.opencode.mobile.domain.event.WorldSignals
 import dev.opencode.mobile.domain.event.composeLiveUpdates
@@ -107,6 +108,7 @@ class SseFaultOracleDriver(
                 engine = SessionMessageEngine(InMemoryMessageStore(MessageDomainAdapter())),
                 eventStream = stream,
                 liveStoreScope = LiveStoreScope(scope.backgroundScope),
+                worldSignals = world,
                 syncCoordinator = coordinator,
                 connectionProfileIdProvider = { profileId.get() },
                 nowMs = { scope.testScheduler.currentTime },
@@ -164,7 +166,11 @@ class SseFaultOracleDriver(
                 "world.pathReady" -> emitWorld(world, WorldSignal.PathReady)
                 "world.pathLost" -> emitWorld(world, WorldSignal.PathLost)
                 "world.profileSwitched" -> emitWorld(world, WorldSignal.ProfileSwitched)
-                "stream.start" -> stream.start()
+                "stream.start" -> {
+                    // A stream only starts while the app occupies it (same as the iOS driver).
+                    (world as? FakeWorldSignals)?.setOccupancy(StreamOccupancy.Active)
+                    stream.start()
+                }
                 "stream.stop" -> stream.stop()
                 "connectionState" -> {
                     val state = checkNotNull(step.state) { "connectionState step needs state" }

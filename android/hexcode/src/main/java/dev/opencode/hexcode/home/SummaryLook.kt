@@ -1,10 +1,5 @@
 package dev.opencode.hexcode.home
 
-import android.content.ActivityNotFoundException
-import android.content.Context
-import android.content.Intent
-import android.net.Uri
-import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
@@ -14,12 +9,14 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withAnnotation
 import androidx.compose.ui.text.withStyle
+import dev.opencode.hexcode.app.HexExternalOpener
 import dev.opencode.hexcode.designsystem.HexTheme
 import dev.opencode.hexcode.designsystem.components.HEX_CODE_TAG
 import dev.opencode.hexcode.designsystem.components.hexCodeStyle
 import dev.opencode.hexcode.session.SummaryLinks
 import dev.opencode.hexcode.session.SummaryRun
 import dev.opencode.hexcode.session.SummaryText
+import dev.opencode.mobile.platform.ExternalTarget
 
 /**
  * [text]'s inline Markdown drawn (app-plan.md, Formatting): code as Slack draws it, but quieter, in the monospace at 0.82
@@ -105,10 +102,10 @@ internal fun tileHost(
 /**
  * Opens a link tile's [url] (app-plan.md, Links and The in-app browser): a `localhost`, `127.0.0.1` or `0.0.0.0` page
  * in the in-app browser ([onLocal]) at the paired [computer]'s address, with the same port, path, query and fragment;
- * anything else in the system browser.
+ * anything else in the system browser (or mail, or the phone, for a `mailto:` or `tel:` link).
  */
 internal fun openLink(
-    context: Context,
+    opener: HexExternalOpener,
     url: String,
     label: String,
     computer: String?,
@@ -118,13 +115,5 @@ internal fun openLink(
         onLocal(BrowserPage(SummaryLinks.onComputer(url, computer), label))
         return
     }
-    val intent =
-        Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
-            if (context !is android.app.Activity) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-    try {
-        context.startActivity(intent)
-    } catch (error: ActivityNotFoundException) {
-        Log.w(TalkLog.TAG, "nothing opens $url", error)
-    }
+    opener.open(ExternalTarget.SystemLink(url))
 }

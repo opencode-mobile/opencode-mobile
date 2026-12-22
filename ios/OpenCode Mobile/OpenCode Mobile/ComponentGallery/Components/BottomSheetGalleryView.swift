@@ -22,6 +22,9 @@ struct BottomSheetGalleryView: View {
     @State private var entrySelected = false
     @State private var entryTagged = false
     @State private var entryNew = false
+    @State private var galleryStarred = true
+    @State private var galleryFast = false
+    @State private var galleryRevealed = false
     @State private var showsHeaderBack = false
     @State private var showsHeaderTextAction = false
     @State private var headerTextActionEditing = false
@@ -207,6 +210,7 @@ struct BottomSheetGalleryView: View {
             trailingAction: showsHeaderTextAction
                 ? OpenCodeBottomSheetHeaderAction(
                     text: headerTextActionEditing ? "Done" : "Edit",
+                    active: headerTextActionEditing,
                     action: { headerTextActionEditing.toggle() }
                 )
                 : nil,
@@ -255,6 +259,7 @@ struct BottomSheetGalleryView: View {
         )
     }
 
+    @ViewBuilder
     private var actionEntries: some View {
         Self.actionEntries(
             itemCount: itemCount,
@@ -265,6 +270,65 @@ struct BottomSheetGalleryView: View {
             start: startDecorator,
             end: endDecorator,
             onSelect: { isPresented = false }
+        )
+        Self.modelEntries(
+            starred: $galleryStarred,
+            revealed: $galleryRevealed,
+            fast: $galleryFast,
+            onSelect: { isPresented = false }
+        )
+    }
+
+    /// The model sheet's rows: tags with a star, the tinted active row, swipe to remove, and a switch.
+    @ViewBuilder
+    static func modelEntries(
+        starred: Binding<Bool>,
+        revealed: Binding<Bool>,
+        fast: Binding<Bool>,
+        onSelect: @escaping () -> Void = {}
+    ) -> some View {
+        // A model row: tags, a detail line and a star beside the row (#1278).
+        OpenCodeBottomSheetEntry(
+            title: "Big Pickle",
+            subtitle: "200K context",
+            tags: [
+                OpenCodeBottomSheetEntryTag(title: "Free", tone: .success),
+                OpenCodeBottomSheetEntryTag(title: "Latest", tone: .accent),
+            ],
+            toggleAction: OpenCodeBottomSheetEntryToggleAction(
+                content: .favoriteStar,
+                isOn: starred.wrappedValue,
+                accessibilityLabel: "Favorite",
+                action: { starred.wrappedValue.toggle() }
+            ),
+            selectionStyle: .tint,
+            action: onSelect
+        )
+        // The active row of the model sheet: tinted, no check.
+        OpenCodeBottomSheetEntry(
+            title: "Acme Coder 1",
+            subtitle: "Acme · 200K context",
+            selected: true,
+            selectionStyle: .tint,
+            action: {}
+        )
+        // A favorite: swipe toward the leading edge to reveal Remove.
+        OpenCodeBottomSheetEntry(
+            title: "Acme Mini",
+            subtitle: "Acme",
+            action: {}
+        )
+        .openCodeSwipeReveal(
+            "Remove",
+            accessibilityLabel: "Remove Acme Mini from favorites",
+            isRevealed: revealed,
+            action: { revealed.wrappedValue = false }
+        )
+        OpenCodeBottomSheetEntry(
+            title: "Fast",
+            subtitle: "Faster responses at 2× the price",
+            endDecorator: .toggle(isOn: fast.wrappedValue),
+            action: { fast.wrappedValue.toggle() }
         )
     }
 

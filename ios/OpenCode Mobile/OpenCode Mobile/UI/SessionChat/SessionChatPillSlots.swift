@@ -33,6 +33,12 @@ enum SessionChatActivityItem: Equatable, Identifiable {
     case sideQuestionsRunning(count: Int)
     /// Prompts waiting to be sent after the current turn.
     case queued(count: Int)
+    /// The turn pill while a thought streams; tapping opens the live thought sheet (#1118).
+    /// Only the turn pill carries it, never the secondary pills.
+    case thinking
+    /// A speech model downloading, failed or just ready (#1347). Tapping brings back the setup card or opens
+    /// Speech models.
+    case dictation(SessionChatDictationPill)
 
     var id: String {
         switch self {
@@ -44,6 +50,8 @@ enum SessionChatActivityItem: Equatable, Identifiable {
         case .sideQuestionsReady: "btw-ready"
         case .sideQuestionsRunning: "btw-running"
         case .queued: "queued"
+        case .thinking: "thinking"
+        case .dictation: "dictation"
         }
     }
 
@@ -55,6 +63,13 @@ enum SessionChatActivityItem: Equatable, Identifiable {
         case .sideQuestionsReady: .answerReady
         case .sideQuestionsRunning: .running
         case .queued: .queued
+        case .thinking: .running
+        case let .dictation(pill):
+            switch pill {
+            case .downloading: .running
+            case .failed: .error
+            case .ready: .answerReady
+            }
         }
     }
 }
@@ -158,12 +173,50 @@ enum SessionChatNavigationPill: Equatable {
 enum SessionChatPillSlots {
     static let maxContextPills = 3
 
+    /// Bottom-left activity the screen owns. Collapsed requests and a waiting subagent feed the
+    /// turn pill; the rest (`/btw` side questions, background work, queued prompts) are secondary
+    /// pills. Queued prompts show only beside the prompt composer.
+    static func screenActivityItems(
+        uiState: SessionChatUiState,
+        composerKind: SessionChatComposerKind,
+        dictation: SessionChatDictationPill? = nil
+    ) -> [SessionChatActivityItem] {
+        var items: [SessionChatActivityItem] = []
+        // Beside the prompt only, and not over a dictation card.
+        if let dictation, composerKind == .prompt, uiState.dictation == nil {
+            items.append(.dictation(dictation))
+        }
+        if uiState.permissionDockHidden {
+            items.append(.reviewPermission)
+        }
+        if uiState.questionDockHidden {
+            items.append(.answerQuestion)
+        }
+        if let pill = uiState.backgroundWorkPill {
+            items.append(.subagents(pill))
+        }
+        let sideQuestions = uiState.sideQuestions
+        if sideQuestions.failedCount > 0 {
+            items.append(.sideQuestionsFailed(count: sideQuestions.failedCount))
+        }
+        if sideQuestions.readyCount > 0 {
+            items.append(.sideQuestionsReady(count: sideQuestions.readyCount))
+        }
+        if sideQuestions.pendingCount > 0 {
+            items.append(.sideQuestionsRunning(count: sideQuestions.pendingCount))
+        }
+        if composerKind == .prompt, !uiState.pendingPrompts.isEmpty {
+            items.append(.queued(count: uiState.pendingPrompts.count))
+        }
+        return items
+    }
+
     /// The secondary pills: everything the turn pill does not carry. A subagents item that
     /// needs input keeps only its still-running count.
     static func secondaryItems(_ items: [SessionChatActivityItem]) -> [SessionChatActivityItem] {
         items.compactMap { item in
             switch item {
-            case .reviewPermission, .answerQuestion, .requestFailed:
+            case .reviewPermission, .answerQuestion, .requestFailed, .thinking:
                 nil
             case let .subagents(pill):
                 pill.secondary.map { .subagents($0) }
@@ -204,13 +257,16 @@ enum SessionChatPillSlots {
 
     /// The turn pill, highest priority first: a failure, a collapsed request, a request whose
     /// panel is open, a subagent that needs input, then the turn's own label and Done.
+    /// `thinking`: a thought streams at the end of the turn, so a plain Working reads Thinking
+    /// and opens that thought. Compacting, Retrying and Sending keep their own label.
     static func turnStatus(
-        label: String?,
+        label: SessionTurnLabel?,
         fading: Bool,
         isAwaitingUser: Bool,
         items: [SessionChatActivityItem],
         keyboardVisible: Bool,
-        awayFromEnd: Bool
+        awayFromEnd: Bool,
+        thinking: Bool = false
     ) -> SessionChatTurnStatusSlot? {
         if let failure = items.first(where: { if case .requestFailed = $0 { true } else { false } }) {
             return SessionChatTurnStatusSlot(
@@ -251,8 +307,17 @@ enum SessionChatPillSlots {
             )
         }
         guard let label else { return nil }
+        if thinking, !fading, label == .working {
+            return SessionChatTurnStatusSlot(
+                phase: .working(label: OpenCodeActivityText.thinking),
+                compact: awayFromEnd || keyboardVisible,
+                leaving: false,
+                tapItem: .thinking,
+                accessibilityLabel: SessionChatActivitySlotView.accessibilityLabel(.thinking)
+            )
+        }
         return SessionChatTurnStatusSlot(
-            phase: WorkingTurnIndicator.showsIdleMark(label: label) ? .done : .working(label: label),
+            phase: WorkingTurnIndicator.showsIdleMark(label: label) ? .done : .working(label: label.text),
             compact: awayFromEnd || keyboardVisible,
             leaving: fading
         )

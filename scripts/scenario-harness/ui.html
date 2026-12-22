@@ -335,7 +335,10 @@ function renderFaults() {
   if (f.offlineFor) notes.push(`offline ${Math.ceil(f.offlineFor / 1000)}s`);
   if (f.rejectAuthFor) notes.push(`401 ${Math.ceil(f.rejectAuthFor / 1000)}s`);
   if (f.latencyMs) notes.push(`+${f.latencyMs}ms`);
-  $("streams").innerHTML = `${notes.length ? `<b>${notes.join(" · ")}</b><br>` : ""}${(f.streams ?? []).length ? `Open app event streams: ${(f.streams ?? []).map((s) => `<code>${esc(s.path.split("?")[0])}</code> ${Math.round(s.ageMs / 1000)}s`).join(", ")}` : "No app event streams open."}`;
+  else if (f.restLatencyMs || f.sseLatencyMs) notes.push(`REST +${f.restLatencyMs}ms, SSE +${f.sseLatencyMs}ms`);
+  if (f.sseFirstFrameDelayMs) notes.push(`first frame +${f.sseFirstFrameDelayMs}ms${f.sseFirstFrameMatch ? ` (${f.sseFirstFrameMatch})` : ""}`);
+  if (f.stallMatch || f.stallStreamIds?.length) notes.push(`stalled: ${[f.stallMatch, ...(f.stallStreamIds ?? []).map((id) => `#${id}`)].filter(Boolean).join(", ")}`);
+  $("streams").innerHTML = `${notes.length ? `<b>${esc(notes.join(" · "))}</b><br>` : ""}${(f.streams ?? []).length ? `Open app event streams: ${(f.streams ?? []).map((s) => `<code>${esc(s.path.split("?")[0])}</code> ${Math.round(s.ageMs / 1000)}s`).join(", ")}` : "No app event streams open."}`;
 }
 function renderSessions() {
   $("sessions").innerHTML = sessions.slice(0, 12).map((s) => `<div class="card"><div class="row"><b style="flex:1">${esc(s.title || s.id)}</b><code class="meta">${esc(s.id.slice(-8))}</code></div>

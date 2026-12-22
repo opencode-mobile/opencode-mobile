@@ -1,5 +1,8 @@
 package dev.opencode.mobile
 
+import android.annotation.SuppressLint
+import android.content.Context
+import android.content.Intent
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
@@ -15,6 +18,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
@@ -24,15 +29,24 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import dev.opencode.mobile.domain.event.WorldSignals
+import dev.opencode.mobile.domain.icon.BadgeIconRepository
 import dev.opencode.mobile.domain.preferences.AppLockPreferences
+import dev.opencode.mobile.domain.push.PushDeepLinks
 import dev.opencode.mobile.domain.security.AppLockAvailability
 import dev.opencode.mobile.domain.security.AppLockPolicy
 import dev.opencode.mobile.domain.serverhealth.ServerHealthMonitor
+import dev.opencode.mobile.platform.AndroidAppLanguageSettings
+import dev.opencode.mobile.platform.LegacyAppLanguage
+import dev.opencode.mobile.platform.ProvideExternalOpener
+import dev.opencode.mobile.platform.ProvideGuardedClipboard
 import dev.opencode.mobile.theme.OpenCodeTheme
 import dev.opencode.mobile.theme.openCodeAppDarkTheme
+import dev.opencode.mobile.ui.components.LocalBadgeResolver
 import dev.opencode.mobile.ui.components.LocalOpenCodeInputFocusRegistry
 import dev.opencode.mobile.ui.diagnostic.PerformanceOverlayHost
 import dev.opencode.mobile.ui.keyboard.KeyboardFocusRoot
@@ -50,7 +64,16 @@ class MainActivity : FragmentActivity() {
 
     @Inject lateinit var serverHealthMonitor: ServerHealthMonitor
 
+    @Inject lateinit var badgeIconRepository: BadgeIconRepository
+
+    @Inject lateinit var appLanguageSettings: AndroidAppLanguageSettings
+
     private val keyboardShortcuts = KeyboardShortcutHost()
+
+    // API 24–32: the in-app language (#1162) applies here; from API 33 the framework applies it.
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(LegacyAppLanguage.wrap(newBase))
+    }
 
     // Privacy cover and optional app lock (#755). The cover goes up in onPause when App Lock
     // is on (recents thumbnails are handled in onCreate); the lock engages on the first
@@ -68,8 +91,25 @@ class MainActivity : FragmentActivity() {
         serverHealthMonitor.start()
         // `--es labRun <plan>` in Lab builds: run the benchmark unattended, then finish.
         if (HighlightingLabSeam.startHeadlessRun(this, intent)) return
+        // A tapped push notification (#1171); a recreated activity already handled it.
+        PushDeepLinks.offerLaunch(intent, restored = savedInstanceState != null)
 
         enableEdgeToEdge()
+        // Screens move above the keyboard through Compose's IME insets. Below API 30 the system
+        // only reports those insets when the window asks for adjustResize; with the manifest's
+        // adjustNothing the IME inset stays 0 and the keyboard covers the composer. Edge-to-edge
+        // keeps the window full size, so adjustResize here only turns the insets on. API 30+
+        // reports them in any mode and keeps the manifest setting.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+            window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        }
+        // API 24–32: a language picked in Settings › Language shows once the activity recreates.
+        // From API 33 the framework recreates it and this never emits.
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                appLanguageSettings.recreateRequests.collect { recreate() }
+            }
+        }
         // The task-manager thumbnail follows the App Lock setting: when on, recents shows
         // a blank/icon instead of live chat; when off, the normal screen stays visible.
         lifecycleScope.launch {
@@ -94,30 +134,45 @@ class MainActivity : FragmentActivity() {
             // System bar icons follow the Appearance mode (#1044), not only the phone's setting.
             val darkSystemBars = openCodeAppDarkTheme()
             LaunchedEffect(darkSystemBars) { applySystemBarStyle(darkSystemBars) }
+            // Every server and project badge reads its icon and color from this one source (#1218).
+            val badgeIcons by badgeIconRepository.snapshot.collectAsState()
             CompositionLocalProvider(
                 LocalKeyboardShortcutHost provides keyboardShortcuts,
                 LocalOpenCodeInputFocusRegistry provides keyboardShortcuts.inputFocus,
+                LocalBadgeResolver provides badgeIcons,
             ) {
-                val cover = privacyCover.value
-                Box {
-                    // Hidden from accessibility services while covered, like it is from touch.
-                    Box(
-                        if (cover.covered || cover.locked) {
-                            Modifier.fillMaxSize().clearAndSetSemantics {}
-                        } else {
-                            Modifier.fillMaxSize()
-                        },
-                    ) {
-                        KeyboardFocusRoot { MainNavigation(appCovered = cover.covered || cover.locked) }
-                        PerformanceOverlayHost()
-                    }
-                    // MainNavigation applies the theme inside itself; the cover sits beside it.
-                    OpenCodeTheme {
-                        PrivacyCover(state = cover, onUnlock = ::promptUnlock)
+                // Every copy in the activity's window goes through the guarded clipboard (#1223).
+                ProvideGuardedClipboard {
+                    // Every link, settings screen and share sheet goes through the external opener (#1229).
+                    ProvideExternalOpener {
+                        val cover = privacyCover.value
+                        Box {
+                            // Hidden from accessibility services while covered, like it is from touch.
+                            Box(
+                                if (cover.covered || cover.locked) {
+                                    Modifier.fillMaxSize().clearAndSetSemantics {}
+                                } else {
+                                    Modifier.fillMaxSize()
+                                },
+                            ) {
+                                KeyboardFocusRoot { MainNavigation(appCovered = cover.covered || cover.locked) }
+                                PerformanceOverlayHost()
+                            }
+                            // MainNavigation applies the theme inside itself; the cover sits beside it.
+                            OpenCodeTheme {
+                                PrivacyCover(state = cover, onUnlock = ::promptUnlock)
+                            }
+                        }
                     }
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        PushDeepLinks.offer(intent)
     }
 
     override fun onResume() {
@@ -206,13 +261,17 @@ class MainActivity : FragmentActivity() {
         prompt.authenticate(
             BiometricPrompt.PromptInfo
                 .Builder()
-                .setTitle("Unlock OpenCode Mobile")
+                .setTitle(getString(R.string.app_lock_prompt_title))
                 .setAllowedAuthenticators(AppLockAvailability.ALLOWED_AUTHENTICATORS)
                 .build(),
         )
     }
 
     // Runs before the view hierarchy, so Compose focus traversal cannot take Ctrl+Tab first.
+    // RestrictedApi: Lint resolves super.dispatchKeyEvent to androidx.core's restricted
+    // ComponentActivity overload, but the call is the public Activity method.
+    // GestureBackNavigation: Back is passed on to super unchanged, not intercepted.
+    @SuppressLint("RestrictedApi", "GestureBackNavigation")
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (privacyCover.value.locked) {
             // Nothing under the lock cover may receive keys (Tab would move focus into it).

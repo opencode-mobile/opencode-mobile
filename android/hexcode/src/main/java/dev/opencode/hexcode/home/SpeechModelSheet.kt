@@ -60,6 +60,7 @@ internal fun BoxScope.SpeechModelSheet(
     onDone: () -> Unit,
     onTryNow: () -> Unit,
     onTryAgain: () -> Unit,
+    onUseModel: (String) -> Unit = {},
 ) {
     HexSheet(
         visible = visible,
@@ -92,6 +93,7 @@ internal fun BoxScope.SpeechModelSheet(
                     divider = true,
                 )
             }
+            if (model.choices.size > 1) Choices(model.choices, SpeechModelChoice.canSwitch(speech), onUseModel)
             HexDetailsSection(stringResource(R.string.speech_pauses)) {
                 HexDetailRow(
                     AnnotatedString(
@@ -102,6 +104,51 @@ internal fun BoxScope.SpeechModelSheet(
                     action = { PausesState(model.pauses) },
                 )
             }
+        }
+    }
+}
+
+/**
+ * The models dictation can use: the default (faster) and the more accurate, larger one, with the one in use marked and
+ * Use on the other while nothing is downloading or loading.
+ */
+@Composable
+private fun Choices(
+    choices: List<SpeechModelChoice>,
+    canSwitch: Boolean,
+    onUse: (String) -> Unit,
+) {
+    HexDetailsSection(stringResource(R.string.speech_models)) {
+        choices.forEachIndexed { i, choice ->
+            val megabytes = SpeechDownload.megabytes(choice.bytes)
+            val switchable = canSwitch && !choice.inUse
+            HexDetailRow(
+                AnnotatedString(choice.name),
+                leading = { RowIcon(HexIcons.cpu) },
+                detail =
+                    when {
+                        choice.isDefault -> stringResource(R.string.speech_choice_default, megabytes)
+                        choice.onPhone -> stringResource(R.string.speech_choice_accurate_on_phone, megabytes)
+                        else -> stringResource(R.string.speech_choice_accurate, megabytes)
+                    },
+                action = {
+                    when {
+                        choice.inUse ->
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                HexDot(HexDotTone.Green)
+                                Text(
+                                    stringResource(R.string.speech_choice_in_use),
+                                    style = HexTheme.type.mono,
+                                    color = HexTheme.colors.text3,
+                                )
+                            }
+                        switchable ->
+                            Text(stringResource(R.string.speech_choice_use), style = HexTheme.type.mono, color = HexTheme.colors.indigo)
+                    }
+                },
+                divider = i > 0,
+                onClick = if (switchable) ({ onUse(choice.id) }) else null,
+            )
         }
     }
 }

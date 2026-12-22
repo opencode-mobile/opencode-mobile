@@ -3,6 +3,7 @@ package dev.opencode.mobile.domain.event
 import dev.opencode.mobile.data.remote.dto.MessageInfoDto
 import dev.opencode.mobile.domain.message.MessageDomainAdapter
 import dev.opencode.mobile.domain.session.SessionActivity
+import dev.opencode.mobile.domain.session.SessionBusyStatus
 import dev.opencode.mobile.domain.session.SessionStatus
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
@@ -851,6 +852,32 @@ class EventDomainAdapterTest {
     }
 
     @Test
+    fun parseEvent_projectsLiveExecutionInterruptedIntoIdle() {
+        for (reason in listOf("user", "shutdown", "inactivity")) {
+            val event =
+                adapter.parseEvent(
+                    """{"type":"session.execution.interrupted","data":{"sessionID":"ses-1","reason":"$reason"}}""",
+                )
+
+            assertEquals(reason, "session.idle", event?.type)
+            assertEquals(reason, "ses-1", event?.sessionId)
+        }
+        val noReason = adapter.parseEvent("""{"type":"session.execution.interrupted","data":{"sessionID":"ses-1"}}""")
+        assertEquals("session.idle", noReason?.type)
+    }
+
+    @Test
+    fun parseEvents_dropsSupersededInterruptBecauseTheRunGoesOn() {
+        val line = """{"type":"session.execution.interrupted","data":{"sessionID":"ses-1","reason":"superseded"}}"""
+
+        assertTrue(adapter.parseEvents(line).isEmpty())
+        assertEquals(
+            EventParseOutcome.Dropped("session.execution.interrupted"),
+            adapter.parse(line),
+        )
+    }
+
+    @Test
     fun parseEvents_projectsReasoningStartedIntoAssistantAndReasoningPart() {
         val events =
             adapter.parseEvents(
@@ -1416,13 +1443,13 @@ class EventDomainAdapterTest {
     }
 
     @Test
-    fun statusLabel_mapsBusyAndRetry() {
-        val busy = adapter.statusLabel(SessionStatus(sessionId = "1", raw = mapOf("type" to "busy")))
-        val retry = adapter.statusLabel(SessionStatus(sessionId = "1", raw = mapOf("type" to "retry")))
-        val idle = adapter.statusLabel(SessionStatus(sessionId = "1", raw = mapOf("type" to "idle")))
+    fun busyStatus_mapsBusyAndRetry() {
+        val busy = adapter.busyStatus(SessionStatus(sessionId = "1", raw = mapOf("type" to "busy")))
+        val retry = adapter.busyStatus(SessionStatus(sessionId = "1", raw = mapOf("type" to "retry")))
+        val idle = adapter.busyStatus(SessionStatus(sessionId = "1", raw = mapOf("type" to "idle")))
 
-        assertEquals("Working", busy)
-        assertEquals("Retrying", retry)
+        assertEquals(SessionBusyStatus.Running, busy)
+        assertEquals(SessionBusyStatus.Retrying(attempt = null), retry)
         assertNull(idle)
     }
 
@@ -1436,7 +1463,7 @@ class EventDomainAdapterTest {
         val status = adapter.sessionStatusFromEvent(event!!)
         assertEquals("ses-1", status?.sessionId)
         assertEquals("busy", status?.raw?.get("type"))
-        assertEquals("Working", status?.let(adapter::statusLabel))
+        assertEquals(SessionBusyStatus.Running, status?.let(adapter::busyStatus))
         assertEquals(SessionActivity.Running, adapter.sessionActivityFromEvent(event)?.activity)
     }
 
@@ -1453,8 +1480,7 @@ class EventDomainAdapterTest {
             SessionActivity.Retrying(attempt = 2, nextAtMs = 1234L, message = "backoff"),
             parsed?.activity,
         )
-        assertEquals("Retrying · 2", parsed?.activity?.statusLabel())
-        assertEquals("Retrying · 2 · backoff", parsed?.activity?.chatStatusLabel())
+        assertEquals(SessionBusyStatus.Retrying(2), parsed?.activity?.busyStatus())
     }
 
     @Test
@@ -1940,6 +1966,17 @@ class EventDomainAdapterTest {
         assertEquals("gpt-5", modelNotice.obj("model").str("id"))
         assertEquals("high", modelNotice.obj("model").str("variant"))
         assertNull(modelNotice["previous"])
+    }
+
+    @Test
+    fun parseEvents_v2AgentSwitchToTheSameAgentKeepsContextWithoutANotice() {
+        val events =
+            adapter.parseEvents(
+                """{"id":"evt_a2","created":12,"type":"session.agent.selected",""" +
+                    """"data":{"sessionID":"ses-1","agent":"build","previous":"build"}}""",
+            )
+
+        assertEquals(listOf("session.updated", EventDomainAdapter.MESSAGE_CONTEXT_EVENT), events.map { it.type })
     }
 
     @Test

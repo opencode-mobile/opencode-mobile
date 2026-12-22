@@ -5,6 +5,7 @@ import androidx.compose.foundation.text.selection.SelectionState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import dev.opencode.mobile.platform.ProvideGuardedClipboard
 
 /**
  * A [SelectionContainer] whose selection does not survive a configuration change
@@ -24,5 +25,8 @@ fun OpenCodeSelectionContainer(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    SelectionContainer(state = remember { SelectionState() }, modifier = modifier, content = content)
+    // Copy from a selection goes through the guarded clipboard, whichever window hosts it (#1223).
+    ProvideGuardedClipboard {
+        SelectionContainer(state = remember { SelectionState() }, modifier = modifier, content = content)
+    }
 }

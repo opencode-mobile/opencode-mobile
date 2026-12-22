@@ -10,18 +10,22 @@ enum OpenCodeSnackbarVariant: String, CaseIterable, Identifiable {
 struct OpenCodeSnackbarMessage: Equatable, Identifiable {
     let id: UInt64
     let text: String
+    /// A quieter second line, cut to one line, such as what an Undo would bring back.
+    let detail: String?
     let variant: OpenCodeSnackbarVariant
     /// Trailing text button, such as "Retry". A snackbar with an action stays up longer.
     let actionLabel: String?
 
     init(
         text: String,
+        detail: String? = nil,
         variant: OpenCodeSnackbarVariant = .default,
         actionLabel: String? = nil,
         id: UInt64 = UInt64.random(in: 1...UInt64.max)
     ) {
         self.id = id
         self.text = text
+        self.detail = detail?.isEmpty == true ? nil : detail
         self.variant = variant
         self.actionLabel = actionLabel
     }
@@ -34,7 +38,6 @@ private enum OpenCodeSnackbarMetrics {
     static let screenMarginHorizontal: CGFloat = 16
     static let screenMarginBottom: CGFloat = 16
     static let autoDismissNanoseconds: UInt64 = 4_000_000_000
-    static let actionAutoDismissNanoseconds: UInt64 = 10_000_000_000
     static let actionSpacing: CGFloat = 12
 }
 
@@ -87,13 +90,23 @@ struct OpenCodeSnackbarHost: View {
     @ViewBuilder
     private func snackbarBody(_ message: OpenCodeSnackbarMessage) -> some View {
         HStack(spacing: OpenCodeSnackbarMetrics.actionSpacing) {
-            Text(message.text)
-                .font(OpenCodeTypography.bodySecondary)
-                .foregroundStyle(foregroundColor(for: message.variant))
-                .multilineTextAlignment(.leading)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityAddTraits(.isStaticText)
-                .accessibilityLabel(message.text)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(message.text)
+                    .font(OpenCodeTypography.bodySecondary)
+                    .multilineTextAlignment(.leading)
+                if let detail = message.detail {
+                    Text(verbatim: detail)
+                        .font(OpenCodeTypography.caption)
+                        .opacity(0.7)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                }
+            }
+            .foregroundStyle(foregroundColor(for: message.variant))
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .ignore)
+            .accessibilityAddTraits(.isStaticText)
+            .accessibilityLabel(message.detail.map { "\(message.text), \($0)" } ?? message.text)
             if let actionLabel = message.actionLabel {
                 Button {
                     onAction(message)
@@ -147,11 +160,8 @@ struct OpenCodeSnackbarHost: View {
             return
         }
         presented = message
-        let delay = message.actionLabel == nil
-            ? OpenCodeSnackbarMetrics.autoDismissNanoseconds
-            : OpenCodeSnackbarMetrics.actionAutoDismissNanoseconds
         dismissTask = Task { @MainActor in
-            try? await Task.sleep(nanoseconds: delay)
+            try? await Task.sleep(nanoseconds: OpenCodeSnackbarMetrics.autoDismissNanoseconds)
             guard !Task.isCancelled else { return }
             dismissPresented()
         }
@@ -186,6 +196,22 @@ struct OpenCodeSnackbarHost: View {
                 variant: .error,
                 actionLabel: "Retry",
                 id: 3
+            ),
+            onDismissed: {}
+        )
+    }
+    .openCodeTheme()
+}
+
+#Preview("Detail and action") {
+    ZStack {
+        OpenCodeColors.backgroundBase.ignoresSafeArea()
+        OpenCodeSnackbarHost(
+            message: OpenCodeSnackbarMessage(
+                text: "Recording deleted",
+                detail: "Then open a pull request with the fix and a short summary.",
+                actionLabel: "Undo",
+                id: 4
             ),
             onDismissed: {}
         )

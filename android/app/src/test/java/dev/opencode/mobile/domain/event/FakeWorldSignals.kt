@@ -13,6 +13,11 @@ open class FakeWorldSignals : WorldSignals {
     private val _occupancy = MutableStateFlow(StreamOccupancy.Active)
     override val occupancy: StateFlow<StreamOccupancy> = _occupancy.asStateFlow()
 
+    /** Sets occupancy without a signal, as the scene does when the stream starts. */
+    fun setOccupancy(occupancy: StreamOccupancy) {
+        _occupancy.value = occupancy
+    }
+
     override fun emit(signal: WorldSignal) {
         when (signal) {
             WorldSignal.Foreground -> _occupancy.value = StreamOccupancy.Active

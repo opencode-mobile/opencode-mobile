@@ -1,35 +1,36 @@
 [versions]
-androidGradlePlugin = "9.5.2"
+androidGradlePlugin = "9.5.3"
 androidxCore = "1.19.1"
 androidxSplashscreen = "1.2.0"
 androidxLifecycle = "2.10.0"
 androidxActivity = "1.13.0"
-androidxBiometric = "1.1.0"
-androidxComposeBom = "2026.09.00"
+androidxBiometric = "1.4.0"
+androidxComposeBom = "2026.12.00"
 androidxTest = "1.7.0"
 androidxTestExt = "1.3.0"
 androidxTestRunner = "1.7.0"
 androidxTestEspresso = "3.7.0"
 androidxTestUiautomator = "2.4.1"
 coroutines = "1.11.0"
-litert = "2.3.2"
 desugarJdkLibs = "2.1.5"
 junit = "4.13.2"
-kotlin = "2.4.21"
+junitPlatform = "6.1.3"
+junitVintage = "6.1.3"
+kotlin = "2.5.0"
 nav3Core = "1.0.1"
 lifecycleViewmodelNav3 = "2.10.0"
-hilt = "2.60.1"
-ktor = "3.6.1"
+hilt = "2.61"
+ktor = "3.6.2"
 hiltNavigationCompose = "1.4.0"
-ksp = "2.3.14"
+ksp = "2.3.15"
 datastore = "1.3.0"
 securityCrypto = "1.1.0"
 room = "2.8.5"
-ktlintGradle = "14.2.0"
+ktlintGradle = "15.0.1"
 firebaseBom = "34.16.0"
 firebaseCrashlyticsPlugin = "3.0.8"
 googleServicesPlugin = "4.6.0"
-camera = "1.4.2"
+camera = "1.7.0"
 exifinterface = "1.4.2"
 zxing = "3.5.4"
 paparazzi = "2.0.0-alpha05.1"
@@ -52,16 +53,17 @@ androidx-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-
 androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "androidxLifecycle" }
 androidx-lifecycle-runtime-ktx = { module = "androidx.lifecycle:lifecycle-runtime-ktx", version.ref = "androidxLifecycle" }
 androidx-lifecycle-process = { module = "androidx.lifecycle:lifecycle-process", version.ref = "androidxLifecycle" }
+androidx-annotation = { module = "androidx.annotation:annotation", version = "1.11.0" }
 androidx-test-core = { module = "androidx.test:core", version.ref = "androidxTest" }
 androidx-test-ext-junit = { module = "androidx.test.ext:junit", version.ref = "androidxTestExt" }
 androidx-test-espresso-core = { module = "androidx.test.espresso:espresso-core", version.ref = "androidxTestEspresso" }
 androidx-test-runner = { module = "androidx.test:runner", version.ref = "androidxTestRunner" }
 androidx-test-uiautomator = { module = "androidx.test.uiautomator:uiautomator", version.ref = "androidxTestUiautomator" }
 junit = { module = "junit:junit", version.ref = "junit" }
+junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher", version.ref = "junitPlatform" }
+junit-vintage-engine = { module = "org.junit.vintage:junit-vintage-engine", version.ref = "junitVintage" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
 kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
-litert = { module = "com.google.ai.edge.litert:litert", version.ref = "litert" }
-litert-gpu = { module = "com.google.ai.edge.litert:litert-gpu", version.ref = "litert" }
 androidx-navigation3-runtime = { module = "androidx.navigation3:navigation3-runtime", version.ref = "nav3Core" }
 androidx-navigation3-ui = { module = "androidx.navigation3:navigation3-ui", version.ref = "nav3Core" }
 androidx-lifecycle-viewmodel-navigation3 = { module = "androidx.lifecycle:lifecycle-viewmodel-navigation3", version.ref = "lifecycleViewmodelNav3" }
@@ -77,6 +79,8 @@ ktor-client-auth = { module = "io.ktor:ktor-client-auth", version.ref = "ktor" }
 ktor-client-logging = { module = "io.ktor:ktor-client-logging", version.ref = "ktor" }
 ktor-client-mock = { module = "io.ktor:ktor-client-mock", version.ref = "ktor" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version = "1.13.0" }
+# Plain-JVM unit tests of code that reads JSON with Android's org.json (stubbed in android.jar).
+org-json = { module = "org.json:json", version = "20250517" }
 jetbrains-markdown = { module = "org.jetbrains:markdown", version = "0.7.18" }
 androidx-datastore-preferences = { module = "androidx.datastore:datastore-preferences", version.ref = "datastore" }
 androidx-security-crypto = { module = "androidx.security:security-crypto", version.ref = "securityCrypto" }
@@ -93,12 +97,14 @@ firebase-crashlytics = { module = "com.google.firebase:firebase-crashlytics" }
 firebase-analytics = { module = "com.google.firebase:firebase-analytics" }
 firebase-config = { module = "com.google.firebase:firebase-config" }
 firebase-appcheck-playintegrity = { module = "com.google.firebase:firebase-appcheck-playintegrity" }
+firebase-messaging = { module = "com.google.firebase:firebase-messaging" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "androidGradlePlugin" }
 android-library = { id = "com.android.library", version.ref = "androidGradlePlugin" }
 compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
+kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }

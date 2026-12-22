@@ -16,7 +16,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,17 +41,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -69,6 +63,7 @@ import dev.opencode.mobile.R
 import dev.opencode.mobile.theme.OpenCodeTheme
 import dev.opencode.mobile.theme.openCodeColor
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
+import dev.opencode.mobile.ui.text.ResourcesUiTextLookup
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -135,47 +130,8 @@ internal fun openCodeTurnStatusPillChromeWidth(
 ): Dp = floatingPillChromeWidth(hasMark = phase !is OpenCodeTurnStatusPillPhase.Failed, hasClose = hasClose)
 
 /**
- * The monochrome floating pill spinner: one round-capped arc in [color]. Clock-driven and read
- * in the draw phase, so a re-created composable does not restart it and a frame never
- * recomposes. A still arc with animations off.
- */
-@Composable
-internal fun OpenCodeArcSpinner(
-    color: Color,
-    modifier: Modifier = Modifier,
-) {
-    val animationsOn = rememberFloatingPillAnimationsOn()
-    val clock = remember { mutableLongStateOf(System.currentTimeMillis()) }
-    if (animationsOn) {
-        LaunchedEffect(Unit) {
-            while (true) {
-                withFrameMillis { clock.longValue = System.currentTimeMillis() }
-            }
-        }
-    }
-    Canvas(modifier.size(TurnPillIconSize)) {
-        val pose = if (animationsOn) OpenCodeSpinnerGeometry.pose(clock.longValue) else OpenCodeSpinnerGeometry.StillPose
-        drawPolyline(OpenCodeSpinnerGeometry.arcPoints(pose), color, OpenCodeSpinnerGeometry.STROKE_WIDTH)
-    }
-}
-
-/** Draws [points], given in the 16-unit box, scaled to this canvas. */
-private fun DrawScope.drawPolyline(
-    points: List<Offset>,
-    color: Color,
-    strokeWidth: Float,
-) {
-    val unit = size.minDimension / OpenCodeSpinnerGeometry.BOX_SIZE
-    val path = Path()
-    points.forEachIndexed { index, point ->
-        if (index == 0) path.moveTo(point.x * unit, point.y * unit) else path.lineTo(point.x * unit, point.y * unit)
-    }
-    drawPath(path, color, style = Stroke(width = strokeWidth * unit, cap = StrokeCap.Round, join = StrokeJoin.Round))
-}
-
-/**
  * The turn's status on floating pill chrome: one pill that changes state in place. Working to
- * Done bends the spinner into the check while the width follows and the label rolls. [compact]
+ * Done fades the indicator's dots into the check while the width follows and the label rolls. [compact]
  * folds it to a round mark and [leaving] fades it out. With animations off it is a short
  * crossfade. [onClick] makes it a button, and [onClose] adds the trailing ✕ for a failure.
  */
@@ -332,7 +288,11 @@ internal fun OpenCodeTurnStatusPill(
                 exit = shrinkHorizontally(closeSpec, shrinkTowards = Alignment.Start, clip = false) + fadeOut(),
             ) {
                 FloatingPillClose(
-                    description = floatingPillCloseDescription(OpenCodeFloatingPillLayout.Closable(activeLabel)),
+                    description =
+                        floatingPillCloseDescription(
+                            OpenCodeFloatingPillLayout.Closable(activeLabel),
+                            ResourcesUiTextLookup(LocalResources.current),
+                        ),
                     onClose = { latestOnClose?.invoke() },
                 )
             }
@@ -340,7 +300,7 @@ internal fun OpenCodeTurnStatusPill(
     }
 }
 
-/** Spinner, the morph while it runs, then the check. */
+/** The working indicator, which turns into the check when the turn is done. */
 @Composable
 private fun TurnStatusMark(
     isDone: Boolean,
@@ -348,56 +308,33 @@ private fun TurnStatusMark(
     tint: Color,
     animationsOn: Boolean,
 ) {
-    val base = openCodeColor("text-base")
-    val strong = openCodeColor("text-strong")
-    var morph by remember { mutableStateOf<OpenCodeCheckMorph?>(null) }
+    val doneMs = if (animationsOn) OpenCodeBinaryGeometry.DONE_MS else OpenCodeBinaryGeometry.REDUCED_DONE_MS
+    // Already done when first shown: the plain check, with no fade.
+    val elapsedMs = remember { mutableLongStateOf(if (isDone) doneMs else 0L) }
     var wasDone by remember { mutableStateOf(isDone) }
-    val elapsedMs = remember { mutableLongStateOf(0L) }
     if (isDone != wasDone) {
-        // Set during composition so the first Done frame is already the morph, not a check.
-        morph =
-            if (isDone && animationsOn) {
-                OpenCodeCheckMorph(OpenCodeSpinnerGeometry.pose(System.currentTimeMillis()))
-            } else {
-                null
-            }
+        // Set during composition so the first Done frame still shows the dots.
         elapsedMs.longValue = 0L
         wasDone = isDone
     }
-    val running = morph
-    LaunchedEffect(running) {
-        if (running == null) return@LaunchedEffect
+    LaunchedEffect(isDone) {
+        if (!isDone || elapsedMs.longValue >= doneMs) return@LaunchedEffect
         val start = withFrameMillis { it }
-        while (elapsedMs.longValue < OpenCodeCheckMorph.TOTAL_MS) {
+        while (elapsedMs.longValue < doneMs) {
             withFrameMillis { elapsedMs.longValue = it - start }
         }
-        morph = null
     }
     Box(modifier = Modifier.size(TurnPillIconSize), contentAlignment = Alignment.Center) {
-        when {
-            attentionMark == OpenCodeTurnStatusAttentionMark.PulsingDot -> FloatingPillPulsingDot()
-            attentionMark == OpenCodeTurnStatusAttentionMark.Reopen ->
+        when (attentionMark) {
+            OpenCodeTurnStatusAttentionMark.PulsingDot -> FloatingPillPulsingDot()
+            OpenCodeTurnStatusAttentionMark.Reopen ->
                 Icon(OpenCodeIcons.ArrowUpward, contentDescription = null, tint = tint, modifier = Modifier.size(TurnPillIconSize))
-            running != null ->
-                Canvas(
-                    Modifier
-                        .size(TurnPillIconSize)
-                        .graphicsLayer {
-                            val scale = OpenCodeCheckMorph.scale(elapsedMs.longValue.toDouble()).toFloat()
-                            scaleX = scale
-                            scaleY = scale
-                        },
-                ) {
-                    val ms = elapsedMs.longValue.toDouble()
-                    val progress = OpenCodeCheckMorph.colorProgress(ms)
-                    val points = running.points(ms)
-                    val width = OpenCodeCheckMorph.strokeWidth(ms)
-                    drawPolyline(points, base.copy(alpha = base.alpha * (1 - progress)), width)
-                    drawPolyline(points, strong.copy(alpha = strong.alpha * progress), width)
-                }
-            isDone ->
-                Icon(OpenCodeIcons.Check, contentDescription = null, tint = strong, modifier = Modifier.size(TurnPillIconSize))
-            else -> OpenCodeArcSpinner(color = base)
+            null ->
+                OpenCodeBinaryIndicator(
+                    color = openCodeColor("text-base"),
+                    checkColor = openCodeColor("text-strong"),
+                    doneProgress = { if (isDone) OpenCodeBinaryGeometry.doneProgress(elapsedMs.longValue, doneMs) else 0f },
+                )
         }
     }
 }

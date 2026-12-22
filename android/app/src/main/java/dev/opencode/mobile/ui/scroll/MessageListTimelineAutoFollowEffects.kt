@@ -2,8 +2,6 @@ package dev.opencode.mobile.ui.scroll
 
 import android.util.Log
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -21,16 +19,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.unit.IntSize
 import kotlinx.coroutines.flow.distinctUntilChanged
 
 private const val LAYOUT_AFFECTING_LOG_TAG = "SessionChatScroll"
-
-internal val MessageListMessageResizeAnimationSpec =
-    tween<IntSize>(
-        durationMillis = 200,
-        easing = FastOutSlowInEasing,
-    )
 
 internal fun Modifier.messageListAnimateLastMessageSize(
     animateSizeChanges: Boolean,
@@ -38,7 +29,7 @@ internal fun Modifier.messageListAnimateLastMessageSize(
 ): Modifier =
     if (animateSizeChanges) {
         animateContentSize(
-            animationSpec = MessageListMessageResizeAnimationSpec,
+            animationSpec = MessageListTimelineMotion.growSpec,
             finishedListener = { _, _ -> onContentSizeAnimationFinished?.invoke() },
         )
     } else {
@@ -224,6 +215,7 @@ internal fun MessageListAutoFollowArmingEffect(
 internal fun MessageListAutoFollowAppendEffect(
     messageCount: Int,
     newestMessageId: String?,
+    localSendIds: Set<String>,
     autoFollowEnabled: Boolean,
     autoFollowTolerancePx: Int,
     bottomAnchorHeightPx: Int,
@@ -231,12 +223,14 @@ internal fun MessageListAutoFollowAppendEffect(
     scrollController: MessageListTimelineScrollController,
 ) {
     val currentNewestMessageId by rememberUpdatedState(newestMessageId)
+    val currentLocalSendIds by rememberUpdatedState(localSendIds)
     LaunchedEffect(messageCount, autoFollowEnabled) {
         if (
             autoFollowState.onMessageCountChanged(
                 messageCount = messageCount,
                 autoFollowEnabled = autoFollowEnabled,
                 newestMessageId = currentNewestMessageId,
+                localSendIds = currentLocalSendIds,
             )
         ) {
             withFrameNanos { }
@@ -365,10 +359,9 @@ internal fun MessageListUnarmedVisibleAnchorEffect(
                                 bottomAnchorHeightPx = bottomAnchorHeightPx,
                             )
                     )
-            val firstVisibleKey =
+            val firstVisibleItem =
                 listState.layoutInfo.visibleItemsInfo
                     .firstOrNull { it.index == listState.firstVisibleItemIndex }
-                    ?.key as? String
             UnarmedVisibleAnchorSnapshot(
                 isArmedOrPinned = armedOrPinned,
                 isScrollInProgress = listState.isScrollInProgress,
@@ -376,7 +369,8 @@ internal fun MessageListUnarmedVisibleAnchorEffect(
                     MessageListVisibleAnchorScroll.capture(
                         firstVisibleItemIndex = listState.firstVisibleItemIndex,
                         firstVisibleItemScrollOffset = listState.firstVisibleItemScrollOffset,
-                        firstVisibleMessageId = firstVisibleKey,
+                        firstVisibleMessageId = firstVisibleItem?.key as? String,
+                        firstVisibleItemSize = firstVisibleItem?.size,
                     ),
             )
         }.distinctUntilChanged()
@@ -451,13 +445,18 @@ internal fun MessageListUnarmedVisibleAnchorEffect(
             return@LaunchedEffect
         }
 
+        val anchor = checkNotNull(frozenAnchor)
         val target =
             MessageListVisibleAnchorScroll.restoreTarget(
-                anchor = checkNotNull(frozenAnchor),
+                anchor = anchor,
                 messageIdsChronological = currentMessageIds,
                 // Bottom anchor plus an optional status row sit below the newest message.
                 leadingItemCount =
                     (listState.layoutInfo.totalItemsCount - currentMessageIds.size).coerceAtLeast(1),
+                currentItemSize =
+                    listState.layoutInfo.visibleItemsInfo
+                        .firstOrNull { it.key == anchor.messageId }
+                        ?.size,
             ) ?: return@LaunchedEffect
 
         listState.scrollToItem(

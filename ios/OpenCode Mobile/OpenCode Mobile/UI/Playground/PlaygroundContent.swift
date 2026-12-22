@@ -335,6 +335,11 @@ enum PlaygroundContent {
         )
     }
 
+    /// A picture drawn on the device when shown (`PlaygroundPictures`); `seed` varies its colours and layout.
+    static func picture(_ id: String, _ name: String, _ picture: PlaygroundPicture, seed: Int = 0) -> FilePart {
+        FilePart(id: id, filename: name, mime: "image/png", kind: .image, dataURL: picture.placeholder(seed: seed))
+    }
+
     static func pdf(_ id: String, _ name: String) -> FilePart {
         FilePart(id: id, filename: name, mime: "application/pdf", kind: .pdf, dataURL: "data:application/pdf;base64,JVBERi0x")
     }
@@ -347,7 +352,7 @@ enum PlaygroundContent {
             [text(
                 "\(id)-text",
                 "This is the **Session Chat Playground**, so nothing went to a server. " +
-                    "Tap the title to pick another scenario."
+                    "Tap the title to pick another section, or a chip in the floating controls to switch scenario."
             )],
             completedAt: now
         )
@@ -404,7 +409,12 @@ enum PlaygroundContent {
     // MARK: - Inbox, todos, changes
 
     static func todos(completed: Int, total: Int) -> [SessionTodo] {
-        todoItems.prefix(total).enumerated().map { index, content in
+        todoList(Array(todoItems.prefix(total)), completed: completed)
+    }
+
+    /// `items` as a todo list: the first `completed` done, the next one in progress.
+    static func todoList(_ items: [String], completed: Int) -> [SessionTodo] {
+        items.enumerated().map { index, content in
             SessionTodo(
                 position: index,
                 content: content,
@@ -438,14 +448,19 @@ enum PlaygroundContent {
         )
     }
 
-    static func bashPermission(_ id: String, sessionID: String) -> PermissionRequest {
+    static func bashPermission(
+        _ id: String,
+        sessionID: String,
+        command: String = "npm run test:e2e -- checkout",
+        always: String = "npm run test:e2e *"
+    ) -> PermissionRequest {
         PermissionRequest(
             id: id,
             sessionID: sessionID,
             permission: "bash",
-            patterns: ["npm run test:e2e -- checkout"],
-            metadata: ["command": .string("npm run test:e2e -- checkout")],
-            always: ["npm run test:e2e *"],
+            patterns: [command],
+            metadata: ["command": .string(command)],
+            always: [always],
             toolMessageID: nil,
             toolCallID: nil
         )

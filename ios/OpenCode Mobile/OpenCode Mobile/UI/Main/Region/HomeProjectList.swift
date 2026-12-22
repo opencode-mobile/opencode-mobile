@@ -63,15 +63,21 @@ final class HomeProjectList {
     private let sessionLiveStore: any SessionLiveStore
     private let sessionStatusLiveStore: any SessionStatusLiveStore
     private let sessionReadyStore: any SessionReadyStore
+    /// Pending permissions and questions per added path, for Needs input (#1217). Nil observes none.
+    private let permissionLiveStore: (any PermissionLiveStore)?
+    private let questionLiveStore: (any QuestionLiveStore)?
     private let sessionCache: any SessionCache
     private let newSessionDraftStore: NewSessionDraftStore
     private let worktrees: HomeWorktrees
     private let projectLoadTiming: ProjectLoadTiming
+    private let projectLoadClock: ProjectLoadClock
     private let serverBaseURL: @MainActor () -> String
     private let isConnected: @MainActor () -> Bool
     private let currentProfile: @MainActor () -> ConnectionProfile?
     private let readsServerUnread: @MainActor () -> Bool
     private let addressCheckRunning: @MainActor () -> Bool
+    private let homeDisplayPreferences: HomeDisplayPreferences
+    private let nowEpochMs: () -> Int64
 
     private var projectLoads: [String: ProjectLoadTracker] = [:]
     private var projectLoadAttempt = 0
@@ -84,6 +90,14 @@ final class HomeProjectList {
     }
     private var liveStatusesByWorktree: [String: SessionActivitySnapshot] = [:]
     private var liveReadyIdsByWorktree: [String: Set<String>] = [:]
+    /// Session ids with a pending permission, and with a pending question, per observed directory.
+    private var livePendingPermissionsByDirectory: [String: Set<String>] = [:]
+    private var livePendingQuestionsByDirectory: [String: Set<String>] = [:]
+    /// Pending-input observations by session directory, only for directories with running or
+    /// recently updated sessions.
+    private var pendingInputTasks: [String: Task<Void, Never>] = [:]
+    /// The added paths whose rows each observed directory's requests mark.
+    private var pendingInputWorktreesByDirectory: [String: Set<String>] = [:]
     /// Latest row build per worktree; a build that finishes after a newer one started is dropped.
     private var rowBuildSerial = 0
     private var latestRowBuild: [String: Int] = [:]
@@ -93,6 +107,8 @@ final class HomeProjectList {
     private var ancestryTasks: [String: Task<Void, Never>] = [:]
     private var ancestryPending: [String: Set<String>] = [:]
     private var loadMoreTask: Task<Void, Never>?
+    /// Recents style: loaded roots of each directory when its last in-window fill started.
+    private var recentsFillCounts: [String: Int] = [:]
     private var lastHomeHiddenAtEpochMs: Int64?
     /// Serial of the newest load; an older one stops at its next check.
     private var loadSerial = 0
@@ -111,15 +127,20 @@ final class HomeProjectList {
         sessionLiveStore: any SessionLiveStore,
         sessionStatusLiveStore: any SessionStatusLiveStore,
         sessionReadyStore: any SessionReadyStore,
+        permissionLiveStore: (any PermissionLiveStore)? = nil,
+        questionLiveStore: (any QuestionLiveStore)? = nil,
         sessionCache: any SessionCache,
         newSessionDraftStore: NewSessionDraftStore,
         worktrees: HomeWorktrees,
         projectLoadTiming: ProjectLoadTiming,
+        projectLoadClock: ProjectLoadClock = .continuous,
         serverBaseURL: @escaping @MainActor () -> String,
         isConnected: @escaping @MainActor () -> Bool,
         currentProfile: @escaping @MainActor () -> ConnectionProfile?,
         readsServerUnread: @escaping @MainActor () -> Bool,
-        addressCheckRunning: @escaping @MainActor () -> Bool
+        addressCheckRunning: @escaping @MainActor () -> Bool,
+        homeDisplayPreferences: HomeDisplayPreferences = .shared,
+        nowEpochMs: @escaping () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) }
     ) {
         self.projectRepository = projectRepository
         self.sessionRepository = sessionRepository
@@ -127,16 +148,21 @@ final class HomeProjectList {
         self.sessionLiveStore = sessionLiveStore
         self.sessionStatusLiveStore = sessionStatusLiveStore
         self.sessionReadyStore = sessionReadyStore
+        self.permissionLiveStore = permissionLiveStore
+        self.questionLiveStore = questionLiveStore
         self.sessionCache = sessionCache
         self.newSessionDraftStore = newSessionDraftStore
         self.worktrees = worktrees
         self.projectLoadTiming = projectLoadTiming
+        self.projectLoadClock = projectLoadClock
         self.serverBaseURL = serverBaseURL
         self.isConnected = isConnected
         self.currentProfile = currentProfile
         self.readsServerUnread = readsServerUnread
         self.addressCheckRunning = addressCheckRunning
-        lastHomeHiddenAtEpochMs = HomeDisplayPreferences.shared.lastHomeHiddenAtEpochMs()
+        self.homeDisplayPreferences = homeDisplayPreferences
+        self.nowEpochMs = nowEpochMs
+        lastHomeHiddenAtEpochMs = homeDisplayPreferences.lastHomeHiddenAtEpochMs()
     }
 
     /// The added paths of the loaded sections, in Home's order.
@@ -161,6 +187,8 @@ final class HomeProjectList {
     func invalidateAll() async {
         await sessionLiveStore.invalidate(directory: nil)
         await sessionStatusLiveStore.invalidate(directory: nil)
+        permissionLiveStore?.invalidate(directory: nil)
+        questionLiveStore?.invalidate(directory: nil)
     }
 
     /// Writes the Add project sheet into Home's content when it changed.
@@ -275,7 +303,7 @@ final class HomeProjectList {
                     return
                 } catch {
                     guard isCurrent(ticket), probeFailureIsFinal(probedBaseURL: probedBaseURL) else { return }
-                    state.content = .probeFailed(error.localizedDescription)
+                    state.content = .probeFailed(Self.probeFailureText(error))
                 }
             }
             return
@@ -292,7 +320,7 @@ final class HomeProjectList {
             } catch {
                 guard isCurrent(ticket), !preserveContent else { return }
                 stopLiveObservations()
-                state.content = .probeFailed(error.localizedDescription)
+                state.content = .probeFailed(Self.probeFailureText(error))
                 return
             }
             guard isCurrent(ticket) else { return }
@@ -352,14 +380,23 @@ final class HomeProjectList {
         } catch {
             if preserveContent { return }
             stopLiveObservations()
-            state.content = .probeFailed(error.localizedDescription)
+            state.content = .probeFailed(Self.probeFailureText(error))
         }
     }
 
     /// The target server's saved projects with their cached sessions, read by profile id because
     /// the switch has not bound that server yet. A project with no cache shows the skeleton.
     /// `isCurrent` is read after the cache reads, so a newer pick wins.
-    func paintSwitchedServer(baseURL: String, id: String, isCurrent: @MainActor () -> Bool) async {
+    /// `beforePaint` runs in the same step as the paint, with no suspension between, so both
+    /// land in one frame.
+    func paintSwitchedServer(
+        baseURL: String,
+        id: String,
+        isCurrent: @MainActor () -> Bool,
+        /// Whether the target server keeps read state (v2), so its cached rows show Done/Failed.
+        readsServerUnread targetReadsServerUnread: Bool = false,
+        beforePaint: @MainActor () -> Void = {}
+    ) async {
         // Any load still running belongs to the server being left.
         loadSerial += 1
         let worktrees: [String] = if id.isEmpty {
@@ -369,7 +406,11 @@ final class HomeProjectList {
         }
         var sections: [ProjectSectionItem] = []
         for worktree in worktrees {
-            sections.append(await sectionFromCache(worktree: worktree, connectionID: id))
+            sections.append(await sectionFromCache(
+                worktree: worktree,
+                connectionID: id,
+                readsServerUnread: targetReadsServerUnread
+            ))
         }
         let resolutions = await self.worktrees.cachedResolutions(worktrees, connectionID: id)
         let layouts = await self.worktrees.cachedLayouts(worktrees, connectionID: id)
@@ -386,12 +427,14 @@ final class HomeProjectList {
         }
         probeWaitsOnAddressCheck = false
         if sections.isEmpty {
+            beforePaint()
             state.content = .empty(showAddProjectSheet: false, addProjectSheet: nil, projectSessionCreateError: nil)
             return
         }
         for section in sections where !section.sessionsFromCache {
             beginProjectLoad(section.worktree, showImmediately: true)
         }
+        beforePaint()
         state.content = .loaded(
             sections: sections,
             showAddProjectSheet: false,
@@ -403,8 +446,21 @@ final class HomeProjectList {
     private func loadSectionsFromCache(worktrees: [String]) async -> [ProjectSectionItem] {
         var sections: [ProjectSectionItem] = []
         sections.reserveCapacity(worktrees.count)
+        // Same server: a session Home already shows running stays running on the repaint.
+        var knownRunning: Set<String> = []
+        if case let .loaded(current, _, _, _) = state.content {
+            for section in current {
+                for item in section.allSessions where item.busyStatus != nil {
+                    knownRunning.insert(item.id)
+                }
+            }
+        }
         for worktree in worktrees {
-            sections.append(await sectionFromCache(worktree: worktree))
+            sections.append(await sectionFromCache(
+                worktree: worktree,
+                readsServerUnread: readsServerUnread(),
+                knownRunning: knownRunning
+            ))
         }
         return sections
     }
@@ -428,7 +484,12 @@ final class HomeProjectList {
 
     /// `connectionID` reads another profile's cache (a switch before its server is bound); that
     /// paint has no cached activity, which belongs to the bound profile.
-    private func sectionFromCache(worktree: String, connectionID: String? = nil) async -> ProjectSectionItem {
+    private func sectionFromCache(
+        worktree: String,
+        connectionID: String? = nil,
+        readsServerUnread cachedReadsServerUnread: Bool,
+        knownRunning: Set<String> = []
+    ) async -> ProjectSectionItem {
         let seeded: [Session]?
         let cachedActivity: [SessionActivityCacheEntry]
         if let connectionID {
@@ -438,16 +499,20 @@ final class HomeProjectList {
             seeded = await sessionCache.seedSessions(worktree: worktree)
             cachedActivity = await sessionCache.seedActivity(directory: worktree) ?? []
         }
+        var cachedEntries = Dictionary(
+            cachedActivity.map { entry in
+                (
+                    entry.sessionId,
+                    SessionActivityEntry(activity: entry.activity, source: .cached, observedAtMs: entry.observedAtMs)
+                )
+            },
+            uniquingKeysWith: { _, latest in latest }
+        )
+        for id in knownRunning where cachedEntries[id] == nil {
+            cachedEntries[id] = SessionActivityEntry(activity: .running, source: .cached, observedAtMs: 0)
+        }
         let cachedSnapshot = SessionActivitySnapshot(
-            entries: Dictionary(
-                cachedActivity.map { entry in
-                    (
-                        entry.sessionId,
-                        SessionActivityEntry(activity: entry.activity, source: .cached, observedAtMs: entry.observedAtMs)
-                    )
-                },
-                uniquingKeysWith: { _, latest in latest }
-            ),
+            entries: cachedEntries,
             seeded: false,
             fromCache: true
         )
@@ -458,7 +523,8 @@ final class HomeProjectList {
             readyIDs: [],
             ancestry: sessionLiveStore.ancestry.snapshot(),
             projectID: worktrees.rowScopeProjectID(worktree),
-            readsServerUnread: false
+            // The cached read state shows Done/Failed from this first paint; live status corrects it.
+            readsServerUnread: cachedReadsServerUnread
         )).items
         let name = ProjectDomainAdapter.displayName(from: worktree)
         return ProjectSectionItem(
@@ -466,8 +532,7 @@ final class HomeProjectList {
             worktree: worktree,
             displayName: name,
             pathSubtitle: worktree,
-            letter: letterCharacter(for: name),
-            letterAccent: letterAccent(for: worktree),
+            badge: .project(path: worktree, name: name),
             allSessions: items,
             loadError: nil,
             sessionsFromCache: seeded != nil,
@@ -509,8 +574,7 @@ final class HomeProjectList {
                 worktree: worktree,
                 displayName: name,
                 pathSubtitle: worktree,
-                letter: letterCharacter(for: name),
-                letterAccent: letterAccent(for: worktree),
+                badge: .project(path: worktree, name: name),
                 allSessions: items,
                 loadError: nil
             )
@@ -521,8 +585,7 @@ final class HomeProjectList {
                 worktree: worktree,
                 displayName: name,
                 pathSubtitle: worktree,
-                letter: letterCharacter(for: name),
-                letterAccent: letterAccent(for: worktree),
+                badge: .project(path: worktree, name: name),
                 allSessions: [],
                 loadError: error.localizedDescription
             )
@@ -597,7 +660,7 @@ final class HomeProjectList {
     func markHidden(nowEpochMs: Int64) {
         guard lastHomeHiddenAtEpochMs == nil else { return }
         lastHomeHiddenAtEpochMs = nowEpochMs
-        HomeDisplayPreferences.shared.setLastHomeHiddenAtEpochMs(nowEpochMs)
+        homeDisplayPreferences.setLastHomeHiddenAtEpochMs(nowEpochMs)
     }
 
     func onRevealed(nowEpochMs: Int64) {
@@ -608,7 +671,7 @@ final class HomeProjectList {
             state.revealNewestToken += 1
         }
         lastHomeHiddenAtEpochMs = nil
-        HomeDisplayPreferences.shared.setLastHomeHiddenAtEpochMs(nil)
+        homeDisplayPreferences.setLastHomeHiddenAtEpochMs(nil)
     }
 
     // MARK: - Reorder and remove
@@ -697,6 +760,11 @@ final class HomeProjectList {
         liveSessionsByWorktree = [:]
         liveStatusesByWorktree = [:]
         liveReadyIdsByWorktree = [:]
+        pendingInputTasks.values.forEach { $0.cancel() }
+        pendingInputTasks = [:]
+        pendingInputWorktreesByDirectory = [:]
+        livePendingPermissionsByDirectory = [:]
+        livePendingQuestionsByDirectory = [:]
         latestRowBuild = [:]
         projectLoadsAwaitingRows = []
         ancestryTasks.values.forEach { $0.cancel() }
@@ -704,6 +772,7 @@ final class HomeProjectList {
         ancestryPending = [:]
         loadMoreTask?.cancel()
         loadMoreTask = nil
+        recentsFillCounts = [:]
         state.isLoadingMoreSessions = false
     }
 
@@ -745,8 +814,7 @@ final class HomeProjectList {
             worktree: section.worktree,
             displayName: section.displayName,
             pathSubtitle: section.pathSubtitle,
-            letter: section.letter,
-            letterAccent: section.letterAccent,
+            badge: section.badge,
             allSessions: worktrees.applyExtras(
                 addedPath: update.addedPath,
                 current: section.allSessions,
@@ -785,7 +853,7 @@ final class HomeProjectList {
         let attempt = projectLoadAttempt
         var tracker = ProjectLoadTracker(attempt: attempt)
         if showImmediately {
-            tracker.shownAt = .now
+            tracker.shownAt = projectLoadClock.now()
             setProjectLoadState(worktree, .loading(isSlow: false))
         } else {
             setProjectLoadState(worktree, nil)
@@ -805,9 +873,10 @@ final class HomeProjectList {
         after delay: Duration,
         fire: @escaping @MainActor (HomeProjectList) -> Void
     ) -> Task<Void, Never> {
-        Task { @MainActor [weak self] in
+        let sleep = projectLoadClock.sleep
+        return Task { @MainActor [weak self] in
             if delay > .zero {
-                try? await Task.sleep(for: delay)
+                try? await sleep(delay)
             } else {
                 await Task.yield()
             }
@@ -818,7 +887,7 @@ final class HomeProjectList {
 
     private func exposeProjectLoad(_ worktree: String) {
         guard var tracker = projectLoads[worktree], tracker.isPending, tracker.shownAt == nil else { return }
-        tracker.shownAt = .now
+        tracker.shownAt = projectLoadClock.now()
         projectLoads[worktree] = tracker
         setProjectLoadState(worktree, .loading(isSlow: tracker.isSlow))
     }
@@ -846,7 +915,7 @@ final class HomeProjectList {
         guard var tracker = projectLoads[worktree], !tracker.completing else { return }
         tracker.timers.forEach { $0.cancel() }
         tracker.timers = []
-        let remaining = tracker.failed ? nil : tracker.shownAt.map { projectLoadTiming.minimumVisible - $0.duration(to: .now) }
+        let remaining = tracker.failed ? nil : tracker.shownAt.map { projectLoadTiming.minimumVisible - $0.duration(to: projectLoadClock.now()) }
         guard let remaining, remaining > .zero else {
             clearProjectLoad(worktree)
             return
@@ -915,8 +984,9 @@ final class HomeProjectList {
             let result = await Task.detached(priority: .userInitiated) { HomeSessionRows.build(input) }.value
             guard let self, self.latestRowBuild[worktree] == serial else { return }
             self.applyRows(result.items, worktree: worktree, snapshot: snapshot)
-            if !result.unresolvedBusyIDs.isEmpty {
-                self.resolveBusyRoots(result.unresolvedBusyIDs, worktree: worktree)
+            let unresolved = result.unresolvedIDs
+            if !unresolved.isEmpty {
+                self.resolveBusyRoots(unresolved, worktree: worktree)
             }
         }
     }
@@ -929,8 +999,106 @@ final class HomeProjectList {
             readyIDs: readyIds,
             ancestry: sessionLiveStore.ancestry.snapshot(),
             projectID: worktrees.rowScopeProjectID(worktree),
-            readsServerUnread: readsServerUnread()
+            readsServerUnread: readsServerUnread(),
+            pendingInputSessionIDs: pendingInputSessionIDs(worktree: worktree)
         )
+    }
+
+    // MARK: - Needs input
+
+    /// Pending sessions of every directory observed for the added path `worktree`.
+    private func pendingInputSessionIDs(worktree: String) -> Set<String> {
+        var ids: Set<String> = []
+        for (directory, worktrees) in pendingInputWorktreesByDirectory where worktrees.contains(worktree) {
+            ids.formUnion(livePendingPermissionsByDirectory[directory] ?? [])
+            ids.formUnion(livePendingQuestionsByDirectory[directory] ?? [])
+        }
+        return ids
+    }
+
+    /// Directories whose pending requests Home observes, each with the added paths whose rows
+    /// they mark: the directory of every running, needs-input, or recently updated session
+    /// (falling back to the added path it is listed under), so worktree and extra-directory
+    /// sessions are covered on v1. Paths that differ only in form are asked for once.
+    static func pendingInputDirectories(
+        sections: [ProjectSectionItem],
+        observedWorktrees: Set<String>,
+        cutoffEpochMs: Int64
+    ) -> [String: Set<String>] {
+        var byCanonical: [String: (directory: String, worktrees: Set<String>)] = [:]
+        for section in sections where observedWorktrees.contains(section.worktree) {
+            for session in section.allSessions
+                where session.busyStatus != nil || session.needsInput || (session.updatedAtEpochMs ?? Int64.min) >= cutoffEpochMs {
+                let directory = session.directory.flatMap { $0.isEmpty ? nil : $0 } ?? section.worktree
+                let key = ServerPathPolicy.canonical(directory)
+                byCanonical[key, default: (directory, [])].worktrees.insert(section.worktree)
+            }
+        }
+        return Dictionary(uniqueKeysWithValues: byCanonical.values.map { ($0.directory, $0.worktrees) })
+    }
+
+    /// Observes pending permissions and questions of ``pendingInputDirectories(sections:observedWorktrees:cutoffEpochMs:)``
+    /// and stops the others. The live stores refetch on every reconnect and follow
+    /// `permission.*`, `question.*` and v2 `form.*` events.
+    private func syncPendingInputObservations(sections: [ProjectSectionItem]) {
+        guard permissionLiveStore != nil || questionLiveStore != nil else { return }
+        let cutoff = RecentWindow.cutoffEpochMs(
+            windowHours: homeDisplayPreferences.recentWindowHours,
+            nowEpochMs: nowEpochMs()
+        )
+        let wanted = Self.pendingInputDirectories(
+            sections: sections,
+            observedWorktrees: Set(observedWorktrees),
+            cutoffEpochMs: cutoff
+        )
+        guard wanted != pendingInputWorktreesByDirectory else { return }
+        let affected = Set(wanted.values.joined()).union(pendingInputWorktreesByDirectory.values.joined())
+        let before = Dictionary(uniqueKeysWithValues: affected.map { ($0, pendingInputSessionIDs(worktree: $0)) })
+        for (directory, task) in pendingInputTasks where wanted[directory] == nil {
+            task.cancel()
+            pendingInputTasks[directory] = nil
+            livePendingPermissionsByDirectory[directory] = nil
+            livePendingQuestionsByDirectory[directory] = nil
+        }
+        pendingInputWorktreesByDirectory = wanted
+        for directory in wanted.keys where pendingInputTasks[directory] == nil {
+            pendingInputTasks[directory] = Task { await self.observePendingInput(directory) }
+        }
+        for worktree in affected.sorted() where pendingInputSessionIDs(worktree: worktree) != before[worktree] {
+            applyLiveUpdate(worktree: worktree)
+        }
+    }
+
+    private func observePendingInput(_ directory: String) async {
+        let permissions = permissionLiveStore
+        let questions = questionLiveStore
+        await withTaskGroup(of: Void.self) { group in
+            if let permissions {
+                group.addTask { @MainActor in
+                    for await requests in permissions.observePermissions(directory: directory) {
+                        self.applyPendingInput(directory: directory, permissions: Set(requests.map(\.sessionID)))
+                    }
+                }
+            }
+            if let questions {
+                group.addTask { @MainActor in
+                    for await requests in questions.observeQuestions(directory: directory) {
+                        self.applyPendingInput(directory: directory, questions: Set(requests.map(\.sessionID)))
+                    }
+                }
+            }
+        }
+    }
+
+    private func applyPendingInput(directory: String, permissions: Set<String>? = nil, questions: Set<String>? = nil) {
+        guard !Task.isCancelled, pendingInputTasks[directory] != nil else { return }
+        let worktrees = (pendingInputWorktreesByDirectory[directory] ?? []).sorted()
+        let before = worktrees.map { pendingInputSessionIDs(worktree: $0) }
+        if let permissions { livePendingPermissionsByDirectory[directory] = permissions }
+        if let questions { livePendingQuestionsByDirectory[directory] = questions }
+        for (worktree, previous) in zip(worktrees, before) where pendingInputSessionIDs(worktree: worktree) != previous {
+            applyLiveUpdate(worktree: worktree)
+        }
     }
 
     /// Looks up the roots of busy sessions Home cannot place yet, then rebuilds the section when
@@ -967,6 +1135,7 @@ final class HomeProjectList {
             if projectLoadsAwaitingRows.remove(worktree) != nil {
                 completeProjectLoad(worktree)
             }
+            fillRecentWindow()
         }
         guard case let .loaded(sections, showAdd, addProjectSheet, createError) = state.content else { return }
         guard let section = sections.first(where: { $0.worktree == worktree }) else { return }
@@ -975,8 +1144,7 @@ final class HomeProjectList {
             worktree: section.worktree,
             displayName: section.displayName,
             pathSubtitle: section.pathSubtitle,
-            letter: section.letter,
-            letterAccent: section.letterAccent,
+            badge: section.badge,
             allSessions: worktrees.withLive(addedPath: worktree, primary: items),
             loadError: section.loadError,
             sessionsFromCache: snapshot.isFromCache,
@@ -985,7 +1153,10 @@ final class HomeProjectList {
             hasMoreSessions: snapshot.hasMore,
             oldestWindowUpdatedAtEpochMs: snapshot.sessions.compactMap(\.updatedAtEpochMs).min()
         )
-        guard updatedSection != section else { return }
+        guard updatedSection != section else {
+            syncPendingInputObservations(sections: sections)
+            return
+        }
         let updatedSections =
             sections.map { current in
                 current.worktree == worktree ? updatedSection : current
@@ -996,6 +1167,7 @@ final class HomeProjectList {
             addProjectSheet: addProjectSheet,
             projectSessionCreateError: createError
         )
+        syncPendingInputObservations(sections: updatedSections)
     }
 
     // MARK: - Load more
@@ -1004,8 +1176,11 @@ final class HomeProjectList {
     /// more. `scopeId` is the selected filter (All, a project, or a worktree scope).
     func loadMore(scopeId: String) {
         guard loadMoreTask == nil else { return }
-        let directories = observedDirectories(inScope: scopeId).filter(windowCanLoadMore)
-        guard !directories.isEmpty else { return }
+        startLoadMore(directories: observedDirectories(inScope: scopeId).filter(windowCanLoadMore))
+    }
+
+    private func startLoadMore(directories: [String]) {
+        guard loadMoreTask == nil, !directories.isEmpty else { return }
         state.isLoadingMoreSessions = true
         let store = sessionLiveStore
         loadMoreTask = Task { [weak self] in
@@ -1017,7 +1192,35 @@ final class HomeProjectList {
             guard !Task.isCancelled, let self else { return }
             self.loadMoreTask = nil
             self.state.isLoadingMoreSessions = false
+            self.fillRecentWindow()
         }
+    }
+
+    /// Recents style: grows each observed directory's window while its oldest loaded session is
+    /// still inside the Recent window, so Recent lists every in-window session without the user
+    /// scrolling (Recent has no load-more footer). See
+    /// ``HomeSessionPaging/recentsWindowNeedsMore(hasMore:loadFailed:oldestUpdatedAtEpochMs:loadedCount:previousFillCount:cutoffEpochMs:)``.
+    func fillRecentWindow() {
+        guard homeDisplayPreferences.homeStyle == .recents, loadMoreTask == nil else { return }
+        let cutoff = RecentWindow.cutoffEpochMs(
+            windowHours: homeDisplayPreferences.recentWindowHours,
+            nowEpochMs: nowEpochMs()
+        )
+        let directories = observedWorktrees.filter { directory in
+            guard let snapshot = liveSessionsByWorktree[directory], !snapshot.isFromCache else { return false }
+            return HomeSessionPaging.recentsWindowNeedsMore(
+                hasMore: snapshot.hasMore,
+                loadFailed: snapshot.loadFailed,
+                oldestUpdatedAtEpochMs: snapshot.sessions.compactMap(\.updatedAtEpochMs).min(),
+                loadedCount: snapshot.sessions.count,
+                previousFillCount: recentsFillCounts[directory],
+                cutoffEpochMs: cutoff
+            )
+        }
+        for directory in directories {
+            recentsFillCounts[directory] = liveSessionsByWorktree[directory]?.sessions.count
+        }
+        startLoadMore(directories: directories)
     }
 
     /// The loading footer under Home's list: a load more runs and the scope still has more.
@@ -1068,4 +1271,14 @@ private struct ProjectLoadTracker {
     var timers: [Task<Void, Never>] = []
 
     var isPending: Bool { !failed && !completing }
+}
+
+extension HomeProjectList {
+    /// A probe failure in the app's own words (keyed); other errors keep their own text.
+    static func probeFailureText(_ error: Error) -> String {
+        if let probe = error as? ServerProbeError {
+            return ConnectionSetupViewModel.probeFailureMessage(probe)
+        }
+        return error.localizedDescription
+    }
 }

@@ -663,7 +663,8 @@ private final class InMemorySessionModelSelectionStore: SessionModelSelectionSto
     }
 }
 
-private final class CatalogConnectionProfileStore: ConnectionProfileStore, @unchecked Sendable {
+/// Saves through the real catalog, so duplicates throw as they do in the app.
+final class CatalogConnectionProfileStore: ConnectionProfileStore, @unchecked Sendable {
     private var catalog = ConnectionProfileCatalog()
 
     func activeProfile() async -> ConnectionProfile? { catalog.activeProfile() }
@@ -701,7 +702,8 @@ private struct AnsweringProbe: ConnectionProbing {
 
 @MainActor
 private func eventually(_ condition: () -> Bool) async -> Bool {
-    for _ in 0 ..< 300 {
+    let deadline = ContinuousClock.now + TestWait.backstop
+    while ContinuousClock.now < deadline {
         if condition() { return true }
         try? await Task.sleep(for: .milliseconds(10))
     }
@@ -813,6 +815,7 @@ private final class RecordingSyncCoordinator: SyncCoordinator, @unchecked Sendab
 
     func register(
         key _: ProjectionKey,
+        spec _: LoadSpec,
         loader _: @escaping @Sendable () async throws -> Void
     ) -> SyncRegistration {
         SyncRegistration(id: UUID(), key: .sessionList(directory: "/"))
@@ -824,7 +827,6 @@ private final class RecordingSyncCoordinator: SyncCoordinator, @unchecked Sendab
     }
     func ensureFresh(_: ProjectionKey) async {}
     func invalidate(_: ProjectionKey?) {}
-    func bootstrap(_: SyncBootstrapReason) async {}
     func markFocused(_: ProjectionKey?) {}
     func visible(_: ProjectionKey, _: Bool) {}
 }

@@ -8,6 +8,10 @@ struct SessionChatMcpServersSheetContent: View {
     let errorMessage: String?
     let summary: McpServerSummary
 
+    /// Set while the sheet rests at its scrolling height: the empty and error states then
+    /// centre in the body instead of sitting under the header.
+    @Environment(\.openCodeBottomSheetBodyHeight) private var bodyHeight
+
     var body: some View {
         if loading, servers.isEmpty {
             OpenCodeStatusStack(
@@ -21,12 +25,14 @@ struct SessionChatMcpServersSheetContent: View {
                 message: .verbatim(errorMessage, fallback: "session_chat_sheet.mcp.error.message"),
                 icon: .plug
             )
+            .frame(minHeight: bodyHeight)
         } else if servers.isEmpty {
             OpenCodeEmptyState(
                 title: "session_chat_sheet.mcp.empty.title",
                 message: "session_chat_sheet.mcp.empty.message",
                 icon: .plug
             )
+            .frame(minHeight: bodyHeight)
         } else {
             VStack(alignment: .leading, spacing: 4) {
                 OpenCodeSectionHeader(title: headline, variant: .plain)
@@ -44,8 +50,12 @@ struct SessionChatMcpServersSheetContent: View {
 
     /// "2 of 3 connected".
     private var headline: OpenCodeText {
-        let connected = summary.connected
-        let total = summary.total
+        Self.headline(connected: summary.connected, total: summary.total)
+    }
+
+    static func headline(connected: Int, total: Int) -> OpenCodeText {
+        // The connected count goes in as text so the plural follows the configured count.
+        let connected = String(connected)
         return OpenCodeText(LocalizedStringResource(
             "session_chat_sheet.mcp.headline",
             defaultValue: "\(connected) of \(total) connected"

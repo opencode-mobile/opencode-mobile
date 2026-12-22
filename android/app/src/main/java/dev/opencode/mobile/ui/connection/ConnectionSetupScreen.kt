@@ -2,7 +2,7 @@ package dev.opencode.mobile.ui.connection
 
 import android.Manifest
 import android.content.pm.PackageManager
-import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.BackHandler
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import dev.opencode.mobile.ProductAnalytics
 import dev.opencode.mobile.R
+import dev.opencode.mobile.platform.rememberGuardedLauncher
 import dev.opencode.mobile.theme.OpenCodeTheme
 import dev.opencode.mobile.ui.components.OpenCodeButton
 import dev.opencode.mobile.ui.components.OpenCodeButtonContrast
@@ -64,6 +65,13 @@ fun ConnectionSetupScreen(
     onShowScanInstructions: () -> Unit = {},
     onConfirmCleartext: () -> Unit = {},
     onDismissCleartext: () -> Unit = {},
+    onConfirmSaveConflict: () -> Unit = {},
+    onDismissSaveConflict: () -> Unit = {},
+    onEditTabChanged: (ConnectionEditTab) -> Unit = {},
+    /** The saved profile's Notifications section (#1171), shown when editing; null hides it. */
+    notificationsSection: (@Composable () -> Unit)? = null,
+    /** The saved profile's Icon section (#1218), shown under Name when editing; null hides it. */
+    iconSection: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -71,8 +79,17 @@ fun ConnectionSetupScreen(
     var showPairingScanner by remember { mutableStateOf(false) }
     val showingPairAgain = uiState.pairAgainMessage != null && uiState.usesQrLayout
     val showingAddresses = uiState.usesQrLayout && !showingPairAgain
+    val showingEditDetails = uiState.isEdit && uiState.editTab == ConnectionEditTab.Details
+    val hasSavedProfile = uiState.profileId.isNotBlank()
+
+    // Add server's sign-in and address steps go back one step; [onNavigateBack] decides. The name
+    // step closes through it too, so the lists behind pick up the server it already saved.
+    BackHandler(
+        enabled = (uiState.showsAddStepForm && !uiState.isBusy) || uiState.showsAddDetails,
+        onBack = onNavigateBack,
+    )
     val cameraPermissionLauncher =
-        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        rememberGuardedLauncher(ActivityResultContracts.RequestPermission()) { granted ->
             if (granted) {
                 showPairingScanner = true
             } else {
@@ -112,6 +129,7 @@ fun ConnectionSetupScreen(
         Column(modifier = Modifier.fillMaxSize()) {
             OpenCodeTopBar(
                 title = uiState.screenTitle.resolve(),
+                subtitle = uiState.stepSubtitle?.resolve(),
                 leading =
                     OpenCodeTopBarLeading.Back(
                         onClick = {
@@ -158,7 +176,14 @@ fun ConnectionSetupScreen(
                             onPasswordFocusConsumed = onPasswordFocusConsumed,
                             showManualForm = uiState.showsManualForm,
                             onScanInstead = onShowScanInstructions,
+                            onEditTabChanged = onEditTabChanged,
+                            iconSection = iconSection.takeIf { hasSavedProfile && (showingEditDetails || uiState.showsAddDetails) },
                         )
+                        if (notificationsSection != null && showingEditDetails && hasSavedProfile) {
+                            // Last in the scrolling content, so it sits above the pinned Save button. It
+                            // opens the Notifications screen (#1273) and brings its own spacing.
+                            notificationsSection()
+                        }
                     }
                     Column(
                         modifier =
@@ -170,9 +195,10 @@ fun ConnectionSetupScreen(
                     ) {
                         ConnectionSetupActions(
                             uiState = uiState,
-                            showingPairAgain = showingPairAgain,
+                            // Details and the name step always end in the one primary action.
+                            showingPairAgain = showingPairAgain && !showingEditDetails,
                             showingAddresses = showingAddresses,
-                            manualFormVisible = uiState.showsManualForm,
+                            manualFormVisible = uiState.showsManualForm || showingEditDetails || uiState.showsAddDetails,
                             onScan = { openPairingScanner() },
                             onEnterPairingCode = onShowPairingCodeForm,
                             onUseHostAndPassword = onShowHostPasswordForm,
@@ -246,6 +272,19 @@ fun ConnectionSetupScreen(
             ),
         secondaryOption = OpenCodeDialogOption(title = stringResource(R.string.common_cancel), onClick = onDismissCleartext),
         onDismissRequest = onDismissCleartext,
+    )
+
+    OpenCodeDialog(
+        visible = uiState.saveConflict != null,
+        title = stringResource(R.string.connection_save_conflict_title),
+        subtitle = uiState.saveConflictMessage.resolve(),
+        primaryOption =
+            OpenCodeDialogOption(
+                title = stringResource(R.string.connection_save_conflict_update),
+                onClick = onConfirmSaveConflict,
+            ),
+        secondaryOption = OpenCodeDialogOption(title = stringResource(R.string.common_cancel), onClick = onDismissSaveConflict),
+        onDismissRequest = onDismissSaveConflict,
     )
 }
 

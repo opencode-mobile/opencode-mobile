@@ -19,6 +19,10 @@ interface DeviceNetworkPath {
     suspend fun waitUntilReady() {
         status.first { it == DeviceNetworkPathStatus.Ready }
     }
+
+    /** The user asked to save data (Data Saver on a metered network): optional reads such as prefetch stay off. */
+    val isConstrained: Boolean
+        get() = false
 }
 
 /**

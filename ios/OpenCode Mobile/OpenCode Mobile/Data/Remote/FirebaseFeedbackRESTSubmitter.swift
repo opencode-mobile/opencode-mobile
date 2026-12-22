@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 /// Firebase project values read from the configured `FirebaseApp` options.
 nonisolated struct FirebaseFeedbackConfiguration: Equatable, Sendable {
@@ -18,7 +19,9 @@ nonisolated struct FirebaseFeedbackConfiguration: Equatable, Sendable {
 /// Compiled in every configuration so the stub tests cover it; only the
 /// release seam constructs it with a real App Check token provider.
 nonisolated final class FirebaseFeedbackRESTSubmitter: FeedbackSubmitter {
-    static let failedMessage = "Couldn't send the report."
+    static var failedMessage: String {
+        String(localized: "feedback.error.failed", defaultValue: "Couldn't send the report.")
+    }
     /// Refresh errors that mean the anonymous user is gone: sign up again.
     static let signUpAgainErrors = ["USER_NOT_FOUND", "USER_DISABLED", "TOKEN_EXPIRED", "INVALID_REFRESH_TOKEN"]
 
@@ -28,6 +31,10 @@ nonisolated final class FirebaseFeedbackRESTSubmitter: FeedbackSubmitter {
     private let cooldownStore: any FeedbackCooldownStore
     private let now: @Sendable () -> Date
     private let session: URLSession
+    /// The anonymous user of the last successful sign-in, reused to poll the status record
+    /// right after a send (#1151). An ID token lasts an hour; it is dropped well before.
+    private let cachedUser = OSAllocatedUnfairLock<CachedUser?>(initialState: nil)
+    static let cachedUserLifetime: TimeInterval = 45 * 60
 
     init(
         configuration: FirebaseFeedbackConfiguration,
@@ -75,12 +82,34 @@ nonisolated final class FirebaseFeedbackRESTSubmitter: FeedbackSubmitter {
 
     // MARK: - Auth
 
-    private struct AuthUser {
+    private struct AuthUser: Sendable {
         let uid: String
         let idToken: String
     }
 
+    private struct CachedUser: Sendable {
+        let user: AuthUser
+        let signedInAt: Date
+    }
+
     private func authenticate(appCheck: String) async throws -> AuthUser {
+        let user = try await signIn(appCheck: appCheck)
+        let signedInAt = now()
+        cachedUser.withLock { $0 = CachedUser(user: user, signedInAt: signedInAt) }
+        return user
+    }
+
+    /// The cached user while its token is fresh, otherwise a new sign-in.
+    private func currentUser(appCheck: String) async throws -> AuthUser {
+        let reference = now()
+        let cached = cachedUser.withLock { $0 }
+        if let cached, reference.timeIntervalSince(cached.signedInAt) < Self.cachedUserLifetime {
+            return cached.user
+        }
+        return try await authenticate(appCheck: appCheck)
+    }
+
+    private func signIn(appCheck: String) async throws -> AuthUser {
         if let refreshToken = tokenStore.read(), !refreshToken.isEmpty {
             do {
                 return try await refresh(refreshToken, appCheck: appCheck)
@@ -208,6 +237,52 @@ nonisolated final class FirebaseFeedbackRESTSubmitter: FeedbackSubmitter {
                 ] as [String: Any],
             ],
         ]
+    }
+
+    // MARK: - Status (#1151)
+
+    func issueStatus(reportID: String) async -> FeedbackIssueStatus {
+        do {
+            let appCheck = try await appCheckToken()
+            let user = try await currentUser(appCheck: appCheck)
+            var request = request(
+                url: "https://firestore.googleapis.com/v1/projects/\(Self.pathEncoded(configuration.projectID))/databases/(default)/documents/feedbackStatus/\(Self.pathEncoded(reportID))",
+                appCheck: appCheck
+            )
+            request.httpMethod = "GET"
+            request.setValue("Bearer \(user.idToken)", forHTTPHeaderField: "Authorization")
+            let (data, response) = try await session.data(for: request)
+            guard let http = response as? HTTPURLResponse else { return .pending }
+            return Self.issueStatus(statusCode: http.statusCode, body: data)
+        } catch is CancellationError {
+            return .pending
+        } catch {
+            // The caller polls again and gives up on its own deadline.
+            DiagnosticLog.info(.connection, "feedback status read failed type=\(type(of: error))")
+            return .pending
+        }
+    }
+
+    /// A missing record (404) or any failed read means "not yet"; a final record without a
+    /// GitHub link means there is nothing to show.
+    static func issueStatus(statusCode: Int, body: Data) -> FeedbackIssueStatus {
+        guard (200..<300).contains(statusCode),
+              let json = try? JSONSerialization.jsonObject(with: body) as? [String: Any],
+              let fields = json["fields"] as? [String: Any],
+              let status = (fields["status"] as? [String: Any])?["stringValue"] as? String
+        else {
+            return .pending
+        }
+        guard status == "filed",
+              let numberText = (fields["issueNumber"] as? [String: Any])?["integerValue"] as? String,
+              let number = Int(numberText),
+              let urlText = (fields["issueUrl"] as? [String: Any])?["stringValue"] as? String,
+              let url = URL(string: urlText),
+              FeedbackGitHubLinks.isIssueURL(url)
+        else {
+            return status == "filed" || status == "rejected" || status == "error" ? .unavailable : .pending
+        }
+        return .posted(FeedbackPublicIssue(number: number, url: url))
     }
 
     // MARK: - Transport

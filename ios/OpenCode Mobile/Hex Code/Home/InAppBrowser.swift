@@ -93,6 +93,8 @@ final class BrowserModel {
     @ObservationIgnored var onSignedOut: () -> Void = {}
     /// The `403` error's "Turn on…": the enable sheet.
     @ObservationIgnored var onTurnOn: () -> Void = {}
+    /// Hands a link to the system; a test passes its own.
+    @ObservationIgnored var opener: any ExternalOpening = ExternalOpener.hex
 
     @ObservationIgnored let webView: WKWebView
     @ObservationIgnored private var schemeHandler: ArtifactSchemeHandler?
@@ -211,7 +213,7 @@ final class BrowserModel {
     func forward() { webView.goForward() }
 
     func openInSystemBrowser() {
-        UIApplication.shared.open(current)
+        opener.request(.systemLink(current))
     }
 
     fileprivate func started() {
@@ -253,7 +255,7 @@ private final class BrowserDriver: NSObject, WKNavigationDelegate, WKUIDelegate 
             decisionHandler(.allow)
         case .system:
             decisionHandler(.cancel)
-            UIApplication.shared.open(url)
+            model.opener.request(.systemLink(url))
         }
     }
 

@@ -1,6 +1,9 @@
 package dev.opencode.mobile.domain.session
 
 interface SessionRepository {
+    /** Forgets how [directory]'s list is scoped (every directory when null), so the next read re-resolves it. */
+    fun invalidateListScope(directory: String? = null) {}
+
     suspend fun listPendingPermissions(directory: String? = null): List<PermissionRequest> = emptyList()
 
     suspend fun listPendingQuestions(directory: String? = null): List<QuestionRequest> = emptyList()

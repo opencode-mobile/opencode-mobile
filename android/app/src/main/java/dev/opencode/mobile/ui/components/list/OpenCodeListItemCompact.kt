@@ -25,7 +25,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -167,11 +166,13 @@ internal fun CompactListItemContent(
     titleHighlight: IntRange?,
     path: OpenCodeListItemPath?,
     subtitle: String?,
+    subtitleReadsLeftToRight: Boolean,
     status: OpenCodeListItemStatus?,
     caption: String?,
     startDecorator: StartDecorator,
     enabled: Boolean,
     trailing: (@Composable () -> Unit)? = null,
+    captionMark: OpenCodeListItemCaptionMark? = null,
 ) {
     val textStrong = openCodeColor("text-strong")
     val textBase = openCodeColor("text-base")
@@ -206,14 +207,23 @@ internal fun CompactListItemContent(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
-                if (!caption.isNullOrEmpty()) {
-                    Text(
-                        text = caption,
-                        color = if (enabled) textWeak else textWeaker,
-                        style = MaterialTheme.typography.bodySmall,
-                        textAlign = TextAlign.End,
-                        maxLines = 1,
-                    )
+                // The mark sits right before the time; the title gives way, never the two.
+                if (!caption.isNullOrEmpty() || captionMark != null) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(ListItemCaptionMarkSpacing),
+                    ) {
+                        if (captionMark != null) ListItemCaptionMarkIcon(captionMark, enabled)
+                        if (!caption.isNullOrEmpty()) {
+                            Text(
+                                text = caption,
+                                color = if (enabled) textWeak else textWeaker,
+                                style = MaterialTheme.typography.bodySmall,
+                                textAlign = TextAlign.End,
+                                maxLines = 1,
+                            )
+                        }
+                    }
                 }
             }
             Row(
@@ -227,7 +237,10 @@ internal fun CompactListItemContent(
                         Text(
                             text = subtitle,
                             color = if (enabled) textBase else textWeaker,
-                            style = MaterialTheme.typography.bodySmall,
+                            style =
+                                MaterialTheme.typography.bodySmall.let {
+                                    if (subtitleReadsLeftToRight) it.leftToRightLiteral() else it
+                                },
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = lineModifier,
@@ -266,7 +279,9 @@ private fun ListItemPathText(
     enabled: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val style = MaterialTheme.typography.bodySmall
+    // Project and worktree names take their own direction, so a cut name ends in "…" on its
+    // trailing side, not before it.
+    val style = MaterialTheme.typography.bodySmall.ownDirectionLabel()
     val projectStyle = style.copy(fontWeight = FontWeight.Medium)
     val projectColor = if (enabled) openCodeColor("text-strong").copy(alpha = 0.8f) else openCodeColor("text-weaker")
     val removed = path.worktreeRemovedNote != null
@@ -357,10 +372,11 @@ internal fun ListItemTile(
     // Grows with the row's text inside a text region (#1044).
     val tileSize = openCodeTextScaled(CompactTileSize)
     Box(modifier = modifier.size(tileSize)) {
-        ListItemLetterCircle(
-            character = decorator.character,
+        BadgeCircle(
+            glyph = decorator.glyph,
             accent = decorator.accent,
-            glyphSize = CompactTileGlyphSize,
+            letterSize = CompactTileGlyphSize,
+            emojiSize = BadgeGlyphScale.Row.emoji,
             modifier = Modifier.size(tileSize),
         )
         val tone = decorator.statusDot

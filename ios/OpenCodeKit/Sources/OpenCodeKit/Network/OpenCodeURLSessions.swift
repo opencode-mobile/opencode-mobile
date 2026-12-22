@@ -40,6 +40,24 @@ public enum OpenCodeURLSessions {
         }
     }
 
+    /// `replaceRest`, only when nothing (no REST response, no SSE frame) arrived in the last
+    /// ``NetworkActivity/quietWindowMs``. A slow SSE connect next to working traffic does not
+    /// mean the pool is wedged, and rebuilding it would cancel unrelated reads. True when it
+    /// rebuilt.
+    @discardableResult
+    public static func replaceRestIfQuiet(activity: NetworkActivity = .shared) -> Bool {
+        guard activity.isQuiet else {
+            DiagnosticLog.info(.connection, "REST pool kept: recent traffic")
+            return false
+        }
+        replaceRest()
+        return true
+    }
+
+    /// Two more than the sync scheduler's ``maxConcurrentLoads`` (4), so sends and permission
+    /// replies never queue behind sync reads.
+    public static let maxConnectionsPerHost = 6
+
     private static let invalidationGracePeriod: TimeInterval = 5
 
     /// Nil means the live pool. An injected session stays fixed for tests and the connection probe.
@@ -74,6 +92,7 @@ public enum OpenCodeURLSessions {
         configuration.timeoutIntervalForRequest = 15
         configuration.timeoutIntervalForResource = resourceTimeout
         configuration.waitsForConnectivity = false
+        configuration.httpMaximumConnectionsPerHost = maxConnectionsPerHost
         // Authenticated responses never touch Library/Caches, and redirects go through RedirectPolicy.
         configuration.urlCache = nil
         configuration.requestCachePolicy = .reloadIgnoringLocalCacheData

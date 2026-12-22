@@ -22,8 +22,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.InlineTextContent
@@ -33,6 +35,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchColors
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
@@ -53,7 +57,11 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.Placeholder
@@ -66,25 +74,22 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.sp
 import dev.opencode.mobile.R
 import dev.opencode.mobile.theme.LetterAccent
-import dev.opencode.mobile.theme.LocalOpenCodeDarkTheme
 import dev.opencode.mobile.theme.OpenCodePillShape
 import dev.opencode.mobile.theme.OpenCodeRadius
 import dev.opencode.mobile.theme.OpenCodeTheme
-import dev.opencode.mobile.theme.badgeColors
 import dev.opencode.mobile.theme.openCodeColor
 import dev.opencode.mobile.theme.openCodeTextScaled
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
 
 private val ListItemLetterBadgeSize = 32.dp
 private const val LIST_ITEM_TITLE_HIGHLIGHT_ALPHA = 0.24f
-private val ListItemLetterGlyphSize = 14.sp
+private const val LIST_ITEM_SWITCH_DISABLED_ALPHA = 0.38f
 private val ListItemLetterStatusDotSize = 10.dp
+private val BadgeEditTouchTarget = 48.dp
 private val ListItemIconDecoratorSize = 24.dp
 private val ListItemIconCircleGlyphSize = 16.dp
 private val ListItemCornerRadius = OpenCodeRadius.small
@@ -131,7 +136,10 @@ enum class OpenCodeListItemVariant {
 
 /** How a Standard row's title and subtitle use the width they have. */
 enum class OpenCodeListItemTextFlow {
-    /** One line each, ending in an ellipsis. */
+    /**
+     * One line each, ending in an ellipsis. [OpenCodeListItemStyle.Card] rows name a setting or
+     * destination, so their title and plain subtitle wrap instead, keeping longer translations whole.
+     */
     SingleLine,
 
     /**
@@ -174,12 +182,26 @@ data class OpenCodeListItemStatus(
     val tone: OpenCodeListItemStatusTone,
 )
 
+/**
+ * A small muted glyph just before a row's caption (its time), such as the mark of a session
+ * removed from Recents. Decorative to the eye: [description] is read with the row by
+ * accessibility services, and the glyph takes no focus of its own. The caption and the mark
+ * are never cut; the title gives way.
+ */
+data class OpenCodeListItemCaptionMark(
+    val icon: ImageVector,
+    val description: String,
+)
+
 /** Built-in trailing control. Custom trailing composables stay available for anything else. */
 sealed class OpenCodeListItemAccessory {
     /** Navigation chevron. The row click owns the tap. */
     data object Disclosure : OpenCodeListItemAccessory()
 
-    /** Switch. The row should not also take a click. */
+    /**
+     * Switch. A row without its own click is the switch: a tap anywhere on it toggles. With an
+     * `onClick` or `onLongPress` the row keeps those and only the switch toggles.
+     */
     data class Toggle(
         val checked: Boolean,
         val onCheckedChange: (Boolean) -> Unit,
@@ -192,12 +214,19 @@ fun OpenCodeListItem(
     title: String,
     subtitle: String? = null,
     subtitleSegments: List<OpenCodeListItemSubtitleSegment>? = null,
+    /**
+     * The plain [subtitle] is a path, URL, address or command, which reads left to right in every
+     * language (`~/Projects/app` stays whole in a right-to-left layout). Pass the plain string.
+     */
+    subtitleReadsLeftToRight: Boolean = false,
     /** Optional third line under the subtitle, such as a branch. Truncates on its own. */
     detailSegments: List<OpenCodeListItemSubtitleSegment>? = null,
     status: OpenCodeListItemStatus? = null,
     caption: String? = null,
     /** Small tag after the title, such as "git". The title truncates; the tag never does. */
     titleTag: String? = null,
+    /** Small muted glyph just before [caption], such as a session removed from Recents. */
+    captionMark: OpenCodeListItemCaptionMark? = null,
     /** Accent "New" tag after the title (and [titleTag]), for a feature this install has not opened yet. */
     isNew: Boolean = false,
     selected: Boolean = false,
@@ -224,6 +253,11 @@ fun OpenCodeListItem(
      * click does not cover it.
      */
     footer: (@Composable () -> Unit)? = null,
+    /**
+     * The row is one option of a single-choice list: accessibility reads it as a radio button,
+     * selected when true. Null for ordinary rows. Visual only via the caller's trailing indicator.
+     */
+    choiceSelected: Boolean? = null,
 ) {
     require(subtitle == null || subtitleSegments == null) {
         "List Item accepts either a plain subtitle or semantic segments"
@@ -280,11 +314,14 @@ fun OpenCodeListItem(
     val textBase = openCodeColor("text-base")
     val textWeaker = openCodeColor("text-weaker")
     val borderWeaker = openCodeColor("border-weaker-base")
-    val hasMeta = status != null || !caption.isNullOrEmpty()
+    val hasMeta = status != null || !caption.isNullOrEmpty() || captionMark != null
     val playContextPop: () -> Unit = {
         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
         popTick += 1
     }
+    // A switch row with no click of its own toggles as a whole, so the switch needs no touch
+    // target of its own and the row stays as short as its text.
+    val rowToggle = (accessory as? OpenCodeListItemAccessory.Toggle)?.takeIf { onClick == null && onLongPress == null }
     val interactionModifier =
         when {
             onClick != null && onLongPress != null ->
@@ -318,6 +355,15 @@ fun OpenCodeListItem(
                     },
                     onLongClickLabel = stringResource(R.string.component_list_item_show_actions),
                 )
+            rowToggle != null ->
+                Modifier.toggleable(
+                    value = rowToggle.checked,
+                    interactionSource = interactionSource,
+                    indication = rowIndication,
+                    enabled = enabled,
+                    role = Role.Switch,
+                    onValueChange = rowToggle.onCheckedChange,
+                )
             else -> Modifier
         }
 
@@ -345,7 +391,18 @@ fun OpenCodeListItem(
                         .then(if (interactionModifier === Modifier) Modifier else Modifier.openCodeControl(enabled))
                         // A secondary click opens the same actions as a long-press.
                         .openCodeSecondaryClick(enabled = enabled && onLongPress != null) { onLongPress?.invoke() }
-                        .then(interactionModifier),
+                        .then(interactionModifier)
+                        .then(
+                            if (choiceSelected == null) {
+                                Modifier
+                            } else {
+                                Modifier.semantics {
+                                    role = Role.RadioButton
+                                    // `this.`: the row's own `selected` parameter shadows the property.
+                                    this.selected = choiceSelected
+                                }
+                            },
+                        ),
             ) {
                 if (isPlain) {
                     Box(
@@ -368,11 +425,13 @@ fun OpenCodeListItem(
                         titleHighlight = titleHighlight,
                         path = path,
                         subtitle = subtitle,
+                        subtitleReadsLeftToRight = subtitleReadsLeftToRight,
                         status = status,
                         caption = caption,
                         startDecorator = startDecorator,
                         enabled = enabled,
                         trailing = trailing,
+                        captionMark = captionMark,
                     )
                 } else {
                     Row(
@@ -385,9 +444,21 @@ fun OpenCodeListItem(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         ListItemStartDecoration(decorator = startDecorator, enabled = enabled)
+                        val textMaxLines = if (style == OpenCodeListItemStyle.Card) Int.MAX_VALUE else textFlow.maxLines
 
                         Column(
-                            modifier = Modifier.weight(1f),
+                            // Wrapped rows align to the top for the start decorator; next to a
+                            // switch a single line of text centers on it instead.
+                            modifier =
+                                Modifier
+                                    .weight(1f)
+                                    .then(
+                                        if (accessory is OpenCodeListItemAccessory.Toggle) {
+                                            Modifier.align(Alignment.CenterVertically)
+                                        } else {
+                                            Modifier
+                                        },
+                                    ),
                             verticalArrangement = Arrangement.spacedBy(ListItemTitleSubtitleSpacing),
                         ) {
                             val titleText = @Composable { titleModifier: Modifier ->
@@ -395,7 +466,7 @@ fun OpenCodeListItem(
                                     text = listItemTitleText(title, titleHighlight),
                                     color = if (enabled) textStrong else textWeaker,
                                     style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
-                                    maxLines = textFlow.maxLines,
+                                    maxLines = textMaxLines,
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = titleModifier,
                                 )
@@ -423,9 +494,12 @@ fun OpenCodeListItem(
                             } else if (subtitle != null) {
                                 Text(
                                     text = subtitle,
-                                    style = MaterialTheme.typography.labelMedium,
+                                    style =
+                                        MaterialTheme.typography.labelMedium.let {
+                                            if (subtitleReadsLeftToRight) it.leftToRightLiteral() else it
+                                        },
                                     color = if (enabled) textBase else textWeaker,
-                                    maxLines = textFlow.maxLines,
+                                    maxLines = textMaxLines,
                                     overflow = TextOverflow.Ellipsis,
                                 )
                             }
@@ -438,6 +512,7 @@ fun OpenCodeListItem(
                             ListItemMetaColumn(
                                 status = status,
                                 caption = caption,
+                                captionMark = captionMark,
                                 enabled = enabled,
                                 textBase = textBase,
                                 textWeaker = textWeaker,
@@ -461,8 +536,10 @@ fun OpenCodeListItem(
                             is OpenCodeListItemAccessory.Toggle -> {
                                 Switch(
                                     checked = itemAccessory.checked,
-                                    onCheckedChange = itemAccessory.onCheckedChange,
+                                    onCheckedChange = itemAccessory.onCheckedChange.takeIf { rowToggle == null },
                                     enabled = enabled,
+                                    colors = listItemSwitchColors(),
+                                    modifier = Modifier.align(Alignment.CenterVertically),
                                 )
                             }
                         }
@@ -475,6 +552,33 @@ fun OpenCodeListItem(
             }
         }
     }
+}
+
+/**
+ * The switch in the theme's ink instead of Material's primary tint: an ink track with an inverted
+ * thumb when on, a raised track with a muted thumb when off.
+ */
+@Composable
+private fun listItemSwitchColors(): SwitchColors {
+    val ink = openCodeColor("button-primary-base")
+    val inverted = openCodeColor("icon-invert-base")
+    val offTrack = openCodeColor("surface-raised-base")
+    val offThumb = openCodeColor("icon-base")
+    val offBorder = openCodeColor("text-weaker")
+    return SwitchDefaults.colors(
+        checkedThumbColor = inverted,
+        checkedTrackColor = ink,
+        checkedBorderColor = Color.Transparent,
+        uncheckedThumbColor = offThumb,
+        uncheckedTrackColor = offTrack,
+        uncheckedBorderColor = offBorder,
+        disabledCheckedThumbColor = inverted.copy(alpha = LIST_ITEM_SWITCH_DISABLED_ALPHA),
+        disabledCheckedTrackColor = ink.copy(alpha = LIST_ITEM_SWITCH_DISABLED_ALPHA),
+        disabledCheckedBorderColor = Color.Transparent,
+        disabledUncheckedThumbColor = offThumb.copy(alpha = LIST_ITEM_SWITCH_DISABLED_ALPHA),
+        disabledUncheckedTrackColor = offTrack.copy(alpha = LIST_ITEM_SWITCH_DISABLED_ALPHA),
+        disabledUncheckedBorderColor = offBorder.copy(alpha = LIST_ITEM_SWITCH_DISABLED_ALPHA),
+    )
 }
 
 /** [title] with [highlight] marked on the interactive tint; plain when there is nothing to mark. */
@@ -505,6 +609,7 @@ internal fun listItemTitleHighlightRange(
 private fun ListItemMetaColumn(
     status: OpenCodeListItemStatus?,
     caption: String?,
+    captionMark: OpenCodeListItemCaptionMark?,
     enabled: Boolean,
     textBase: Color,
     textWeaker: Color,
@@ -514,20 +619,45 @@ private fun ListItemMetaColumn(
         horizontalAlignment = Alignment.End,
         verticalArrangement = Arrangement.spacedBy(ListItemMetaSpacing),
     ) {
-        if (!caption.isNullOrEmpty()) {
-            Text(
-                text = caption,
-                color = if (enabled) textBase else textWeaker,
-                style = MaterialTheme.typography.labelMedium,
-                textAlign = TextAlign.End,
-                maxLines = 1,
+        if (!caption.isNullOrEmpty() || captionMark != null) {
+            Row(
                 modifier = Modifier.fillMaxWidth().padding(end = 2.dp),
-            )
+                horizontalArrangement = Arrangement.spacedBy(ListItemCaptionMarkSpacing, Alignment.End),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (captionMark != null) ListItemCaptionMarkIcon(captionMark, enabled)
+                if (!caption.isNullOrEmpty()) {
+                    Text(
+                        text = caption,
+                        color = if (enabled) textBase else textWeaker,
+                        style = MaterialTheme.typography.labelMedium,
+                        textAlign = TextAlign.End,
+                        maxLines = 1,
+                    )
+                }
+            }
         }
         if (status != null) {
             ListItemStatusPill(status = status, enabled = enabled)
         }
     }
+}
+
+/** Gap between a [OpenCodeListItemCaptionMark] and the caption after it. */
+internal val ListItemCaptionMarkSpacing = 4.dp
+
+/** The [OpenCodeListItemCaptionMark] glyph: 14 dp, muted, read with the row. */
+@Composable
+internal fun ListItemCaptionMarkIcon(
+    mark: OpenCodeListItemCaptionMark,
+    enabled: Boolean,
+) {
+    Icon(
+        imageVector = mark.icon,
+        contentDescription = mark.description,
+        tint = if (enabled) openCodeColor("text-weak") else openCodeColor("text-weaker"),
+        modifier = Modifier.size(14.dp),
+    )
 }
 
 /** Status chip. */
@@ -587,6 +717,7 @@ internal fun ListItemStartDecoration(
     when (decorator) {
         is StartDecorator.Letter -> {
             val backgroundBase = openCodeColor("background-base")
+            val onEdit = decorator.onEdit
             Box(
                 modifier =
                     Modifier
@@ -594,12 +725,16 @@ internal fun ListItemStartDecoration(
                         .size(openCodeTextScaled(ListItemLetterBadgeSize))
                         .then(emphasize),
             ) {
-                ListItemLetterCircle(
-                    character = decorator.character,
+                BadgeCircle(
+                    glyph = decorator.glyph,
                     accent = decorator.accent,
-                    glyphSize = ListItemLetterGlyphSize,
+                    letterSize = BadgeGlyphScale.Row.letter,
+                    emojiSize = BadgeGlyphScale.Row.emoji,
                     modifier = Modifier.fillMaxSize(),
                 )
+                if (decorator.editable) {
+                    BadgeEditMark(ringColor = openCodeColor(decorator.editRing.token), modifier = Modifier.align(Alignment.BottomEnd))
+                }
                 val statusTone = decorator.statusDot
                 val showWorktree = decorator.worktree
                 if (statusTone != null && showWorktree) {
@@ -656,6 +791,24 @@ internal fun ListItemStartDecoration(
                         }
                     }
                 }
+                if (onEdit != null) {
+                    // A 48 dp target centered on the 32 dp badge: required size overflows the
+                    // badge's box, so the row keeps its layout while the badge meets the minimum.
+                    Box(
+                        modifier =
+                            Modifier
+                                .align(Alignment.Center)
+                                .requiredSize(BadgeEditTouchTarget)
+                                .clickable(
+                                    interactionSource = null,
+                                    indication = ripple(bounded = false, radius = BadgeEditTouchTarget / 2),
+                                    enabled = enabled,
+                                    onClickLabel = decorator.editLabel,
+                                    role = Role.Button,
+                                    onClick = onEdit,
+                                ).semantics { decorator.editLabel?.let { contentDescription = it } },
+                    )
+                }
             }
         }
         is StartDecorator.Icon -> {
@@ -674,12 +827,13 @@ internal fun ListItemStartDecoration(
         }
         is StartDecorator.IconCircle -> {
             val textStrong = openCodeColor("text-strong")
+            val tone = decorator.tone
             Box(
                 modifier =
                     Modifier
                         .size(ListItemLetterBadgeSize)
                         .clip(CircleShape)
-                        .background(textStrong.copy(alpha = 0.10f))
+                        .background(tone?.background() ?: textStrong.copy(alpha = 0.10f))
                         .then(emphasize),
                 contentAlignment = Alignment.Center,
             ) {
@@ -687,40 +841,12 @@ internal fun ListItemStartDecoration(
                     imageVector = decorator.imageVector,
                     contentDescription = decorator.contentDescription,
                     modifier = Modifier.size(ListItemIconCircleGlyphSize),
-                    tint = textStrong,
+                    tint = tone?.foreground() ?: textStrong,
                 )
             }
         }
         is StartDecorator.Tile -> ListItemTile(decorator = decorator, modifier = emphasize)
         is StartDecorator.None -> Unit
-    }
-}
-
-/** Round project letter badge in its letter accent colours; the caller sets the size. */
-@Composable
-internal fun ListItemLetterCircle(
-    character: Char,
-    accent: LetterAccent,
-    glyphSize: TextUnit,
-    modifier: Modifier = Modifier,
-) {
-    val (fill, tint) = accent.badgeColors(LocalOpenCodeDarkTheme.current)
-    Box(
-        modifier =
-            modifier
-                .clip(CircleShape)
-                .background(fill)
-                .semantics { hideFromAccessibility() },
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = normalizedBadgeLetter(character),
-            fontSize = glyphSize,
-            fontWeight = FontWeight.Bold,
-            color = tint,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-        )
     }
 }
 
@@ -829,7 +955,7 @@ private fun OpenCodeListItemPreview() {
                 subtitle = "~/Projects/playground",
                 status = OpenCodeListItemStatus(text = "Idle", tone = OpenCodeListItemStatusTone.Info),
                 caption = "14m ago",
-                startDecorator = StartDecorator.Letter('P', LetterAccent.Teal),
+                startDecorator = StartDecorator.Letter('P', LetterAccent.Cyan),
             )
             OpenCodeListItem(
                 title = "Cached running session",

@@ -61,6 +61,7 @@ import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -75,12 +76,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import dev.opencode.mobile.R
-import dev.opencode.mobile.theme.LocalOpenCodeDarkTheme
 import dev.opencode.mobile.theme.OpenCodeTheme
-import dev.opencode.mobile.theme.badgeColors
 import dev.opencode.mobile.theme.openCodeColor
+import dev.opencode.mobile.ui.components.layout.alongLayout
+import dev.opencode.mobile.ui.components.layout.arrowAlongLayout
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
@@ -265,6 +265,8 @@ fun SessionListScopeControl(
         ) != null
     val latestCanGoPrevious by rememberUpdatedState(canGoPrevious)
     val latestCanGoNext by rememberUpdatedState(canGoNext)
+    // The identity slides with a mirrored offset; touches and arrow keys are physical.
+    val latestLayoutDirection by rememberUpdatedState(LocalLayoutDirection.current)
     val switchEasing = CubicBezierEasing(0.45f, 0.0f, 0.12f, 1.0f)
 
     fun neighborTab(direction: SessionListScopePaging.Direction): SessionListFilterTab? {
@@ -339,10 +341,11 @@ fun SessionListScopeControl(
                 .fillMaxWidth()
                 .clip(ScopeControlShape)
                 .background(dockControlFill())
-                // Keyboard: Return or Space opens the scope list; Left and Right page projects like a swipe.
+                // Keyboard: Return or Space opens the scope list; Left and Right page projects like a
+                // swipe, swapped in a right-to-left layout.
                 .onKeyEvent { event ->
                     if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
-                    when (event.key) {
+                    when (latestLayoutDirection.arrowAlongLayout(event.key)) {
                         Key.Enter, Key.NumPadEnter, Key.Spacebar, Key.DirectionCenter -> {
                             latestOnOpen()
                             true
@@ -389,7 +392,7 @@ fun SessionListScopeControl(
                                 change.consume()
                                 return@drag
                             }
-                            val delta = change.positionChange().x
+                            val delta = latestLayoutDirection.alongLayout(change.positionChange().x)
                             total += delta
                             if (abs(total) > slop) {
                                 dragged = true
@@ -530,7 +533,10 @@ private fun SessionListScopeIdentity(
                 Text(
                     text = subtitle,
                     color = textWeak,
-                    style = MaterialTheme.typography.bodySmall,
+                    style =
+                        MaterialTheme.typography.bodySmall.let {
+                            if (scopeControlSubtitleIsPath(tab)) it.leftToRightLiteral() else it
+                        },
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -566,25 +572,16 @@ fun SessionListScopeMark(
     tab: SessionListFilterTab,
     modifier: Modifier = Modifier,
 ) {
-    val letter = tab.letter
-    val accent = tab.letterAccent
-    if (letter != null && accent != null) {
-        val dark = LocalOpenCodeDarkTheme.current
-        val (fill, tint) = accent.badgeColors(dark)
-        Box(
-            modifier =
-                modifier
-                    .size(32.dp)
-                    .background(fill, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = letter.toString(),
-                color = tint,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Bold,
-            )
-        }
+    val subject = tab.badge
+    if (subject != null) {
+        val badge = resolvedBadge(subject)
+        BadgeCircle(
+            glyph = badge.glyph,
+            accent = badge.accent,
+            letterSize = BadgeGlyphScale.Row.letter,
+            emojiSize = BadgeGlyphScale.Row.emoji,
+            modifier = modifier.size(32.dp),
+        )
     } else {
         val textStrong = openCodeColor("text-strong")
         Box(
@@ -648,9 +645,11 @@ sealed interface SessionListProjectPickerRow {
  * Project picker rows: All, projects, and the worktrees of an expanded project. Tap selects a
  * scope; a project's worktrees pill calls [onToggleWorktrees]; "Show all" calls
  * [onToggleShowAll]. While [isEditing], project rows show drag handles and reorder by
- * dragging them (tapping one does nothing) and the pills stay visible but disabled. Outside
- * edit, rows only reorder with [reorderOnLongPress]. Swiping a project row left reveals Remove
- * in both modes. All, worktree, and Show all rows never move or reveal.
+ * dragging them and the pills stay visible but disabled. With [onEditProjectIcon], an editing
+ * project row shows a pencil on its badge and a tap opens its icon editor; outside edit its
+ * context menu offers Edit icon before Remove. Outside edit, rows only reorder with
+ * [reorderOnLongPress]. Swiping a project row left reveals Remove in both modes. All,
+ * worktree, and Show all rows never move or reveal.
  */
 @Composable
 fun SessionListProjectPickerRows(
@@ -663,14 +662,20 @@ fun SessionListProjectPickerRows(
     onToggleShowAll: (String) -> Unit = {},
     onRemoveProject: ((String) -> Unit)? = null,
     onReorderProjects: ((List<String>) -> Unit)? = null,
+    onEditProjectIcon: ((SessionListFilterTab) -> Unit)? = null,
 ) {
+    val editIconLabel = stringResource(R.string.item_icon_edit)
     val reorders = onReorderProjects != null && (isEditing || reorderOnLongPress)
     OpenCodeReorderableList(
         items = rows,
         key = { it.key },
         onSelect = { row ->
             when (row) {
-                is SessionListProjectPickerRow.Scope -> if (!isEditing || row.tab.isAll) onSelect(row.tab.id)
+                is SessionListProjectPickerRow.Scope ->
+                    when {
+                        !isEditing || row.tab.isAll -> onSelect(row.tab.id)
+                        onEditProjectIcon != null -> onEditProjectIcon(row.tab)
+                    }
                 is SessionListProjectPickerRow.Worktree -> onSelect(row.tab.id)
                 is SessionListProjectPickerRow.ShowAll -> onToggleShowAll(row.projectId)
                 is SessionListProjectPickerRow.Note -> Unit
@@ -686,6 +691,16 @@ fun SessionListProjectPickerRows(
                 { row -> (row as? SessionListProjectPickerRow.Scope)?.let { remove(it.tab.id) } }
             },
         supportsContextAction = { it.isProjectRow },
+        menuActions = { row ->
+            val scope = row as? SessionListProjectPickerRow.Scope
+            if (onEditProjectIcon == null || scope == null || !row.isProjectRow) {
+                emptyList()
+            } else {
+                listOf(OpenCodeReorderableListMenuAction(title = editIconLabel, onClick = { onEditProjectIcon(scope.tab) }))
+            }
+        },
+        // As on iOS, a project's swipe offers Edit icon before Remove.
+        swipeMenuActions = true,
         modifier = modifier,
     ) { row ->
         when (row) {
@@ -714,7 +729,8 @@ fun SessionListProjectPickerRows(
                     OpenCodeListItem(
                         title = tab.pickerTitle,
                         subtitle = displayedScopeSubtitle(tab),
-                        startDecorator = pickerStartDecorator(tab),
+                        subtitleReadsLeftToRight = scopeSubtitleIsPath(tab),
+                        startDecorator = pickerStartDecorator(tab, editable = isEditing && onEditProjectIcon != null),
                         trailing = {
                             Row(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -749,6 +765,7 @@ fun SessionListProjectPickerRows(
                 OpenCodeListItem(
                     title = row.tab.pickerTitle,
                     subtitle = displayedScopeSubtitle(row.tab),
+                    subtitleReadsLeftToRight = scopeSubtitleIsPath(row.tab),
                     startDecorator = pickerStartDecorator(row.tab),
                     trailing = { SessionListScopeTrailing(tab = row.tab) },
                     // A project's worktrees sit indented directly under it.
@@ -888,6 +905,13 @@ private val WorktreeRowIndent = 28.dp
 
 private fun displayedScopeSubtitle(tab: SessionListFilterTab): String = if (tab.isAll) tab.subtitle else compactHomePath(tab.subtitle)
 
+/** A project or worktree scope's subtitle is its path, which reads left to right in every language. */
+private fun scopeSubtitleIsPath(tab: SessionListFilterTab): Boolean = !tab.isAll
+
+/** Whether [scopeControlSubtitle] shows a path rather than load progress or the All scope's count. */
+private fun scopeControlSubtitleIsPath(tab: SessionListFilterTab): Boolean =
+    tab.load == null && (tab.dockSubtitle != null || scopeSubtitleIsPath(tab))
+
 /** Scope control title: a worktree scope shows its project. */
 private fun scopeControlTitle(tab: SessionListFilterTab): String = tab.dockTitle ?: tab.pickerTitle
 
@@ -930,15 +954,16 @@ private fun Modifier.horizontalEdgeAlphaFade(fadeWidthPx: Float): Modifier =
             )
         }
 
-private fun pickerStartDecorator(tab: SessionListFilterTab): StartDecorator {
+@Composable
+private fun pickerStartDecorator(
+    tab: SessionListFilterTab,
+    editable: Boolean = false,
+): StartDecorator {
     if (tab.isWorktree) return StartDecorator.Icon(OpenCodeIcons.CallSplit, null)
-    val letter = tab.letter
-    val accent = tab.letterAccent
-    return if (letter != null && accent != null) {
-        StartDecorator.Letter(letter, accent)
-    } else {
-        StartDecorator.IconCircle(OpenCodeIcons.Widgets, null)
-    }
+    val subject = tab.badge ?: return StartDecorator.IconCircle(OpenCodeIcons.Widgets, null)
+    val badge = resolvedBadge(subject)
+    // The picker rows sit on the sheet's surface.
+    return StartDecorator.Letter(glyph = badge.glyph, accent = badge.accent, editable = editable, editRing = BadgeEditRing.Surface)
 }
 
 @OptIn(ExperimentalFoundationApi::class)

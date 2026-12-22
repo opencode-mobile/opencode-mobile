@@ -37,6 +37,12 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
 /** What Home knows about its projects beyond the added paths. */
+/** A server's cached projects and worktree layouts, read before a switch paints it. */
+data class SwitchSeeds(
+    val resolutions: Map<String, ResolvedHomePath>,
+    val layouts: List<Pair<String, WorktreeLayout>>,
+)
+
 data class HomeWorktreesState(
     val index: HomeWorktreeIndex = HomeWorktreeIndex(),
 )
@@ -124,6 +130,13 @@ internal class HomeWorktrees(
         homeProjectsSnapshot.worktreeRefreshRequests.collect(::refreshProjectWorktrees)
     }
 
+    /** Session Chat's worktree lists ask for the branches they show. */
+    suspend fun followShownBranches() {
+        homeProjectsSnapshot.shownBranchDirectories.collect { directories ->
+            showBranches(HomeBranchLookups.Source.SessionChat, directories)
+        }
+    }
+
     /** The Worktrees screen lists Home's projects and sessions. */
     suspend fun publishWorktrees(snapshots: Flow<HomeWorktreesSnapshot>) {
         snapshots
@@ -180,6 +193,48 @@ internal class HomeWorktrees(
                 .mapNotNull { path ->
                     runCatching { sessionCache.seedWorktreeLayout(path, connectionId) }.getOrNull()?.let { path to it }
                 }
+        applyLayouts(cached, server)
+    }
+
+    /**
+     * A switched-to server's cached projects and worktrees, read before anything changes. The
+     * switch applies them with [resetTo] in the same step as its paint, so the rows on screen
+     * never meet an index that was reset but not seeded yet.
+     */
+    suspend fun readSwitchSeeds(
+        worktrees: List<String>,
+        connectionId: String,
+    ): SwitchSeeds {
+        val resolutions =
+            worktrees
+                .mapNotNull { path ->
+                    runCatching { sessionCache.seedProjectResolution(path, connectionId) }.getOrNull()?.let { path to it }
+                }.toMap()
+        val layouts =
+            worktrees
+                .filter { resolutions[it]?.isMergeable == true }
+                .mapNotNull { path ->
+                    runCatching { sessionCache.seedWorktreeLayout(path, connectionId) }.getOrNull()?.let { path to it }
+                }
+        return SwitchSeeds(resolutions, layouts)
+    }
+
+    /** Forgets the previous server and applies [seeds], with no suspension between. */
+    fun resetTo(
+        seeds: SwitchSeeds,
+        server: String,
+    ) {
+        reset()
+        if (seeds.resolutions.isNotEmpty()) {
+            state = state.copy(index = index.copy(resolutions = seeds.resolutions))
+        }
+        applyLayouts(seeds.layouts, server)
+    }
+
+    private fun applyLayouts(
+        cached: List<Pair<String, WorktreeLayout>>,
+        server: String,
+    ) {
         if (cached.isEmpty()) return
         cached.forEach { (path, layout) ->
             rememberedLayouts[path] = layout
@@ -378,13 +433,26 @@ internal class HomeWorktrees(
         }
     }
 
-    /** Branch names for every project worktree not answered since the last reload. */
+    /**
+     * Branch lookups for each project's main checkout: v2 only knows a project is a repository
+     * from a known branch, and the New session label names it. Runs on every inventory change;
+     * every other directory is looked up only while something shows it ([showBranches]).
+     */
     private fun requestBranches() {
-        branchLookups.lookUp(
+        branchLookups.show(
+            HomeBranchLookups.Source.MainCheckouts,
             projects()
                 .filter { it.projectId != null }
-                .flatMap { project -> project.worktrees.map { it.directory } },
+                .flatMap { project -> project.worktrees.filter { it.isMain }.map { it.directory } },
         )
+    }
+
+    /** [directories] are what [source] shows now (Home rows, the picker, Session Chat's lists). */
+    fun showBranches(
+        source: HomeBranchLookups.Source,
+        directories: Collection<String>,
+    ) {
+        branchLookups.show(source, directories.map { ServerPathPolicy.canonical(it.trim()) })
     }
 
     /**

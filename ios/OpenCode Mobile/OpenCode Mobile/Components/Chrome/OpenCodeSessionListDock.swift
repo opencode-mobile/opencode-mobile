@@ -95,6 +95,7 @@ struct SessionListScopeControl: View {
     let onSelect: (String) -> Void
 
     @State private var clusterSlide: CGFloat = 0
+    @Environment(\.layoutDirection) private var layoutDirection
     @State private var isDragging = false
     @State private var isSwitching = false
     @State private var gestureCommitted = false
@@ -267,7 +268,8 @@ struct SessionListScopeControl: View {
                     gestureOrigin = clusterSlide
                     OpenCodeHaptics.prepareSelection()
                 }
-                let translation = gestureOrigin + value.translation.width
+                // Drag translations are physical while the slide offset mirrors.
+                let translation = gestureOrigin + layoutDirection.alongLayout(value.translation.width)
                 let visual = SessionListScopePaging.rubberBandOffset(translation)
                 var transaction = Transaction()
                 transaction.disablesAnimations = true
@@ -288,7 +290,7 @@ struct SessionListScopeControl: View {
                 isDragging = false
                 gestureCommitted = false
                 guard !consumed else { return }
-                finishDrag(translation: gestureOrigin + value.translation.width)
+                finishDrag(translation: gestureOrigin + layoutDirection.alongLayout(value.translation.width))
             }
     }
 
@@ -413,10 +415,8 @@ struct SessionListScopeMark: View {
     let tab: SessionListFilterTab
 
     var body: some View {
-        if let letter = tab.letter, let accent = tab.accent {
-            Text(String(letter))
-                .font(.system(size: 14, weight: .bold, design: .rounded))
-                .foregroundStyle(accent.badgeTint)
+        if let glyph = tab.letter, let accent = tab.accent {
+            BadgeGlyphText(glyph: glyph, tint: accent.badgeTint, letterSize: 14)
                 .frame(width: 32, height: 32)
                 .background(accent.badgeFill, in: Circle())
                 .accessibilityHidden(true)

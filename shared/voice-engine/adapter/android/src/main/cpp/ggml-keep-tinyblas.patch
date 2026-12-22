@@ -1,0 +1,13 @@
+--- a/ggml/src/ggml-cpu/ggml-cpu.c
++++ b/ggml/src/ggml-cpu/ggml-cpu.c
+@@ -43,7 +43,9 @@
+ #include <omp.h>
+ #endif
+ 
+-#if defined(__ARM_FEATURE_SVE) || defined(__ARM_FEATURE_MATMUL_INT8)
++// opencode voice engine: VOICEENGINE_KEEP_TINYBLAS keeps tinyBLAS (llamafile_sgemm, whose ARM Q8_0 kernel uses SDOT)
++// in a build with i8mm, which otherwise drops it for the i8mm vec_dot kernels.
++#if (defined(__ARM_FEATURE_SVE) || defined(__ARM_FEATURE_MATMUL_INT8)) && !defined(VOICEENGINE_KEEP_TINYBLAS)
+ #undef GGML_USE_LLAMAFILE
+ #endif
+ 

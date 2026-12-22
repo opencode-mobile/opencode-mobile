@@ -3,10 +3,21 @@ import Foundation
 struct V2SessionRemote: SessionRemote, Sendable {
     private let api: SessionsAPIClient
     private let adapter: SessionDomainAdapter
+    /// Listable scope per directory, so a warm list read sends no location call.
+    let locations: V2LocationCache
+    /// One `GET /api/session/active` per refresh, shared by every directory's status load.
+    private let activeSessions: CoalescedRead<[SessionStatus]>
 
-    init(api: SessionsAPIClient, adapter: SessionDomainAdapter) {
+    init(
+        api: SessionsAPIClient,
+        adapter: SessionDomainAdapter,
+        locations: V2LocationCache = V2LocationCache(),
+        activeSessions: CoalescedRead<[SessionStatus]> = CoalescedRead()
+    ) {
         self.api = api
         self.adapter = adapter
+        self.locations = locations
+        self.activeSessions = activeSessions
     }
 
     func listPendingPermissions(directory: String?) async throws -> [PermissionRequest] {
@@ -27,7 +38,7 @@ struct V2SessionRemote: SessionRemote, Sendable {
     }
 
     private func listSessions(directory: String?, archived: Bool) async throws -> [Session] {
-        let projectID = await listableProjectID(directory: directory)
+        let projectID = try await listableProjectID(directory: directory)
         return try await api.listSessionsV2(
             directory: projectID == nil ? directory : nil,
             projectID: projectID,
@@ -37,7 +48,9 @@ struct V2SessionRemote: SessionRemote, Sendable {
 
     /// Same project or directory as `listSessions`: one newest-first page of unarchived roots.
     func listRootSessionsWindow(directory: String, limit: Int) async throws -> SessionWindow {
-        let projectID = await listableProjectID(directory: directory)
+        // The first list answered (or failed): location reads held for it may go.
+        defer { locations.noteListed(directory: directory) }
+        let projectID = try await listableProjectID(directory: directory)
         let listed = try await api.listSessionsPageV2(
             directory: projectID == nil ? directory : nil,
             parentID: SessionsAPIClient.v2RootSessionsParentID,
@@ -51,7 +64,7 @@ struct V2SessionRemote: SessionRemote, Sendable {
     /// Same project or directory as `listSessions`, narrowed on the server to unarchived root
     /// sessions whose title matches, then filtered again here.
     func searchSessions(query: String, directory: String?) async throws -> [Session] {
-        let projectID = await listableProjectID(directory: directory)
+        let projectID = try await listableProjectID(directory: directory)
         let sessions = try await api.listSessionsV2(
             directory: projectID == nil ? directory : nil,
             parentID: SessionsAPIClient.v2RootSessionsParentID,
@@ -62,18 +75,36 @@ struct V2SessionRemote: SessionRemote, Sendable {
         return SessionTitleSearch.searchResults(sessions, query: query)
     }
 
-    private func listableProjectID(directory: String?) async -> String? {
+    /// The project to list for `directory` (nil: list by directory). Cached and persisted; a
+    /// transport failure with nothing known fails the read so it retries rather than listing
+    /// another scope. Any other failure (an older server without the route) lists by directory.
+    private func listableProjectID(directory: String?) async throws -> String? {
         guard let directory else { return nil }
-        guard let location = try? await api.locationForSessionList(directory: directory) else { return nil }
-        return Self.listableProjectID(location)
+        let api = api
+        let scope = try await locations.scope(connection: api.connectionIdentity, directory: directory) {
+            try await api.locationForSessionList(directory: directory)
+        }
+        switch scope {
+        case let .project(id): return id
+        case .directory: return nil
+        }
+    }
+
+    /// Drops cached locations: connection change, `worktree.updated`, manual refresh.
+    func invalidateLocations(directory: String? = nil) {
+        locations.invalidate(directory: directory)
+    }
+
+    func invalidateListScopes(directory: String?) {
+        invalidateLocations(directory: directory)
+    }
+
+    static func isTransport(_ error: Error) -> Bool {
+        V2LocationCache.isTransport(error)
     }
 
     static func listableProjectID(_ location: V2LocationInfoDTO) -> String? {
-        guard let id = location.project?.id, !id.isEmpty else { return nil }
-        let root = location.project?.canonical ?? location.project?.directory
-        // Non-git directories resolve to the global "/" project, which is not this folder's sessions.
-        if root == nil || root?.isEmpty == true || root == "/" { return nil }
-        return id
+        V2LocationCache.listableProjectID(location)
     }
 
     func createSession(parentID: String?, title: String?, directory: String?) async throws -> Session {
@@ -86,8 +117,13 @@ struct V2SessionRemote: SessionRemote, Sendable {
         return created
     }
 
+    /// Connection-wide: concurrent callers (one per directory) share one request.
     func getAllSessionStatuses(directory _: String?) async throws -> [SessionStatus] {
-        adapter.sessionStatuses(fromActive: try await api.getActiveSessionsV2())
+        let api = api
+        let adapter = adapter
+        return try await activeSessions.read {
+            adapter.sessionStatuses(fromActive: try await api.getActiveSessionsV2())
+        }
     }
 
     func getSession(id: String, directory _: String?) async throws -> Session {

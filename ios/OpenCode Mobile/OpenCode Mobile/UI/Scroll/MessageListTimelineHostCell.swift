@@ -21,9 +21,32 @@ final class MessageListTimelineHostCell: UICollectionViewCell {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         UIView.performWithoutAnimation {
-            super.apply(layoutAttributes)
+            withContentTransformSuspended {
+                super.apply(layoutAttributes)
+            }
         }
         CATransaction.commit()
+    }
+
+    override func layoutSubviews() {
+        withContentTransformSuspended {
+            super.layoutSubviews()
+        }
+    }
+
+    /// The timeline moves rows by translating `contentView` (inset glide, arrival rise). UIKit
+    /// lays the content view out by setting its frame, which under a transform moves its center
+    /// to cancel the translation: the row drew a frame at its final place, then jumped back
+    /// when the animation started. Lay out untransformed, then put the translation back.
+    private func withContentTransformSuspended(_ layout: () -> Void) {
+        let transform = contentView.transform
+        guard transform != .identity else {
+            layout()
+            return
+        }
+        UIView.performWithoutAnimation { contentView.transform = .identity }
+        layout()
+        UIView.performWithoutAnimation { contentView.transform = transform }
     }
 
     override func preferredLayoutAttributesFitting(

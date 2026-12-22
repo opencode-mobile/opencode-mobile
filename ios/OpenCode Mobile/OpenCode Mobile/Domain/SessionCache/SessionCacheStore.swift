@@ -27,6 +27,10 @@ nonisolated enum SessionCacheKind: String, Sendable {
     case messageTimeline = "MessageTimeline"
     case projectResolution = "ProjectResolution"
     case worktreeLayout = "WorktreeLayout"
+    /// v2 list scope from `GET /api/location`, so a cold start sends no location call.
+    case listScope = "ListScope"
+    /// The session `updatedAt` a transcript was last fetched against (prefetch freshness).
+    case transcriptFreshness = "TranscriptFreshness"
 }
 
 nonisolated struct SessionCacheKey: Sendable, Hashable {
@@ -59,6 +63,10 @@ nonisolated struct SessionCacheKey: Sendable, Hashable {
             "\(connectionId)|\(worktree)|project"
         case .worktreeLayout:
             "\(connectionId)|\(worktree)|worktrees"
+        case .listScope:
+            "\(connectionId)|\(worktree)|scope"
+        case .transcriptFreshness:
+            "\(connectionId)|\(worktree)|fresh|\(entryId)"
         }
     }
 }

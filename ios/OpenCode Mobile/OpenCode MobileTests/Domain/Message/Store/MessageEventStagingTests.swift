@@ -79,6 +79,20 @@ import Testing
         #expect(staging.highWater == 0)
     }
 
+    @Test func enqueue_otherSessionEvents_areNotStagedAndCannotOverflow() {
+        let staging = MessageEventStaging(capacity: 64, byteCapacity: 200)
+        let delta = String(repeating: "x", count: 80)
+        for _ in 0..<8 {
+            staging.enqueue(
+                eventWithPartDelta(partID: "prt-1", messageID: "msg-1", delta: delta, sessionID: "ses-busy"),
+                sessionID: "ses-done"
+            )
+        }
+        #expect(staging.currentHealth == .healthy)
+        #expect(staging.highWater == 0)
+        #expect(staging.takeQueuedIncrementalEvents().isEmpty)
+    }
+
     @Test func dequeue_waiterResumesAfterUnlock() async {
         let staging = MessageEventStaging(capacity: 8, byteCapacity: 10_000)
         let waiter = Task {

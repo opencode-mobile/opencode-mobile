@@ -35,6 +35,8 @@ public struct ConnectionProfileCatalog: Equatable, Sendable {
         }
         var next = self
         if let existingIndex = profiles.firstIndex(where: { $0.id == id }) {
+            // The icon is saved on its own (Done in the icon editor), so a form save keeps it.
+            stored.icon = profiles[existingIndex].icon
             next.profiles[existingIndex] = stored
             if next.activeId == nil {
                 next.activeId = id
@@ -43,6 +45,13 @@ public struct ConnectionProfileCatalog: Equatable, Sendable {
             next.profiles.append(stored)
             next.activeId = id
         }
+        return next
+    }
+
+    public func setIcon(id: String, icon: ItemIcon?) -> ConnectionProfileCatalog {
+        guard let index = profiles.firstIndex(where: { $0.id == id }) else { return self }
+        var next = self
+        next.profiles[index].icon = icon?.storable
         return next
     }
 

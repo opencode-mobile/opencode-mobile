@@ -530,6 +530,25 @@ export const P1 = [
         { on: "permission.replied", delayMs: 8000, do: "readShellOutputs" },
         { on: "permission.replied", delayMs: 10000, do: "stopShells" },
       ],
+      // A markdown status ends the turn; the short build's exit wakes the session for a second
+      // markdown reply. Only the hidden wake sits between the two, so the step rail and activity
+      // card merge them into one row, where each keeps its bold, code and links (#1267).
+      "markdown-wake": {
+        automation: [{ on: "permission.asked", delayMs: 500, do: "replyPermission", reply: "once" }],
+        modelCalls: [
+          { steps: [backgroundShell(backgroundLoop("build", 8), "Run the release builds")] },
+          {
+            steps: [
+              say("Started both builds from `main`:\n\n- **Android:** https://example.com/runs/101 (running)\n- **iOS:** https://example.com/runs/102 (queued)\n\nI'll report back when they finish."),
+            ],
+          },
+          {
+            steps: [
+              say("Both builds from `main` succeeded:\n\n- **Android:** https://example.com/runs/101\n- **iOS:** https://example.com/runs/102"),
+            ],
+          },
+        ],
+      },
     },
     checkVariant: "stop-from-outside",
     // Stopping the shell may wake the session with the result; that call answers "ok".

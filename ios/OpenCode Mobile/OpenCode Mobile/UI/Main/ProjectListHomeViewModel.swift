@@ -6,8 +6,10 @@ struct ProjectSectionItem: Identifiable, Equatable {
     let worktree: String
     let displayName: String
     let pathSubtitle: String
-    let letter: Character
-    let letterAccent: LetterAccent
+    /// Resolved while drawing, so a changed icon shows at once.
+    let badge: BadgeSubject
+    var letter: BadgeGlyph { badge.identity.glyph }
+    var letterAccent: LetterAccent { badge.identity.accent }
     let allSessions: [SessionListItem]
     let loadError: String?
     var sessionsFromCache: Bool = false
@@ -92,6 +94,14 @@ struct ProjectLoadTiming: Equatable {
     static let standard = ProjectLoadTiming()
 }
 
+/// Where the ``ProjectLoadTiming`` timers read the time and wait. Tests drive a manual one.
+nonisolated struct ProjectLoadClock: Sendable {
+    var now: @Sendable () -> ContinuousClock.Instant
+    var sleep: @Sendable (Duration) async throws -> Void
+
+    static let continuous = ProjectLoadClock(now: { .now }, sleep: { try await Task.sleep(for: $0) })
+}
+
 enum ProjectListHomeState: Equatable {
     case disconnected
     case probing
@@ -115,6 +125,10 @@ struct HomeUiState: Equatable {
     var content: ProjectListHomeState = .probing
     var servers = HomeServersChrome()
     var liveConnectionStatus: SessionConnectionStatus = .offline
+    /// The active server rejected the saved sign-in; the Servers sheet offers Re-pair.
+    var activeServerSignInFailed: Bool {
+        servers.active != nil && liveConnectionStatus == .authFailed
+    }
     /// Soft pull-to-refresh indicator; content stays on Loaded/Empty.
     var isRefreshing = false
     /// Shared home snackbar: project removal plus archive / delete failures.
@@ -139,6 +153,13 @@ struct HomeUiState: Equatable {
     var revealNewestToken = 0
     /// Inputs of the load-more footer and trigger; see ``HomeSessionPagingState``.
     var paging = HomeSessionPagingState()
+    /// Sessions removed from Recents on this device for the active server, by id (#1217).
+    var recentsRemovals: [String: RecentsRemoval] = [:]
+    /// The clock Recent membership and the Removed label read, the same value the removals were
+    /// pruned with. It moves when the listed sessions change and on ``ProjectListHomeViewModel/onRecentsReorderTick()``.
+    var recentsClockEpochMs: Int64 = 0
+    /// The one-time sheet inviting the day-by-day Home to try Recents (#1238).
+    var recentsPromoVisible = false
 }
 
 struct HomeWorktreesUiState: Equatable {
@@ -170,8 +191,8 @@ final class ProjectListHomeViewModel {
     private let liveUpdates: any LiveUpdates
     /// The Worktrees screen reads Home's projects and sessions here and asks Home to act.
     let homeWorktreesFeed: HomeWorktreesFeed
-    /// Session search over Home's pane (#929).
-    let sessionSearch: SessionSearchModel
+    /// The search field of the All sessions screen (#1217, #1336), scoped by its filter chips.
+    let allSessionsSearch: SessionSearchModel
     private let foregroundEventStream: (any ForegroundEventStream)?
     @ObservationIgnored private var connectionStateObservationTask: Task<Void, Never>?
     /// Profile-change handlers registered on `connectionSessionCoordinator`. Held so releasing the
@@ -185,6 +206,32 @@ final class ProjectListHomeViewModel {
     /// Title-edit Analytics fires once per dialog so keystrokes are not events.
     @ObservationIgnored private var loggedRenameTitleEdit = false
     @ObservationIgnored private var loggedForkTitleEdit = false
+    @ObservationIgnored private let recentsRemovalStore: RecentsRemovalStore
+    @ObservationIgnored private let homeDisplayPreferences: HomeDisplayPreferences
+    @ObservationIgnored private let nowEpochMs: () -> Int64
+    /// What the shown Removed snackbar's Undo puts back, by snackbar id, in the profile it was
+    /// removed in.
+    @ObservationIgnored private var recentsUndo: RecentsUndo?
+    @ObservationIgnored private var recentsPromoVisible = false
+    /// The "Home is now Recents" snackbar whose Undo goes back to the day-by-day Home.
+    @ObservationIgnored private var recentsPromoUndoSnackbarID: UInt64?
+    /// Recents clock of the last publish, and the sessions it was taken for.
+    @ObservationIgnored private var recentsClockEpochMs: Int64?
+    @ObservationIgnored private var recentsClockContent: ProjectListHomeState?
+
+    private struct RecentsUndo {
+        let snackbarID: UInt64
+        let profileKey: String?
+        let sessionId: String
+        let replaced: RecentsRemoval?
+    }
+
+    /// Mark as read on Home, through the active server's read path.
+    @ObservationIgnored private let readMarker: SessionReadMarker
+    /// What the shown Marked as read snackbar's Undo makes unread again (v1 only).
+    @ObservationIgnored private var readUndo: (snackbarID: UInt64, marks: SessionReadyMarks)?
+    /// Mark as read requests in flight; a profile switch, clear, or teardown cancels them.
+    @ObservationIgnored private var markReadTasks: [UUID: Task<Void, Never>] = [:]
 
     init(
         projectRepository: any ProjectRepository,
@@ -197,10 +244,16 @@ final class ProjectListHomeViewModel {
         sessionStatusLiveStore: any SessionStatusLiveStore,
         sessionReadyStore: any SessionReadyStore,
         connectionSessionCoordinator: ConnectionSessionCoordinator,
+        permissionLiveStore: (any PermissionLiveStore)? = nil,
+        questionLiveStore: (any QuestionLiveStore)? = nil,
+        recentsRemovalStore: RecentsRemovalStore? = nil,
+        homeDisplayPreferences: HomeDisplayPreferences? = nil,
+        nowEpochMs: @escaping () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) },
         sessionCache: any SessionCache = NoOpSessionCache.shared,
         liveUpdates: any LiveUpdates = FixedLiveUpdates(),
         addProjectListingDebounce: Duration = .milliseconds(250),
         projectLoadTiming: ProjectLoadTiming = .standard,
+        projectLoadClock: ProjectLoadClock = .continuous,
         worktreeRepository: any WorktreeRepository = UnavailableWorktreeRepository(),
         foregroundEventStream: (any ForegroundEventStream)? = nil,
         branchRetryDelays: [Duration] = [.seconds(1), .seconds(3)],
@@ -211,9 +264,12 @@ final class ProjectListHomeViewModel {
         self.connectionProfileStore = connectionProfileStore
         self.activeConnectionManager = activeConnectionManager
         self.liveUpdates = liveUpdates
+        self.recentsRemovalStore = recentsRemovalStore ?? RecentsRemovalStore()
+        self.homeDisplayPreferences = homeDisplayPreferences ?? .shared
+        self.nowEpochMs = nowEpochMs
         let homeWorktreesFeed = homeWorktreesFeed ?? HomeWorktreesFeed()
         self.homeWorktreesFeed = homeWorktreesFeed
-        self.sessionSearch = SessionSearchModel(
+        self.allSessionsSearch = SessionSearchModel(
             repository: sessionRepository,
             archivedSessionsSupported: { activeConnectionManager.capabilities.supportsArchivedSessions }
         )
@@ -240,6 +296,12 @@ final class ProjectListHomeViewModel {
             serverProtocol: { activeConnectionManager.serverProtocol }
         )
         self.worktrees = worktrees
+        self.readMarker = SessionReadMarker(
+            sessionRepository: sessionRepository,
+            sessionLiveStore: sessionLiveStore,
+            sessionReadyStore: sessionReadyStore,
+            capabilities: { activeConnectionManager.capabilities }
+        )
         self.projectList = HomeProjectList(
             projectRepository: projectRepository,
             sessionRepository: sessionRepository,
@@ -247,15 +309,20 @@ final class ProjectListHomeViewModel {
             sessionLiveStore: sessionLiveStore,
             sessionStatusLiveStore: sessionStatusLiveStore,
             sessionReadyStore: sessionReadyStore,
+            permissionLiveStore: permissionLiveStore,
+            questionLiveStore: questionLiveStore,
             sessionCache: sessionCache,
             newSessionDraftStore: newSessionDraftStore ?? NewSessionDraftStore(),
             worktrees: worktrees,
             projectLoadTiming: projectLoadTiming,
+            projectLoadClock: projectLoadClock,
             serverBaseURL: serverBaseURL,
             isConnected: { activeConnectionManager.connection != nil },
             currentProfile: { activeConnectionManager.currentProfile() },
             readsServerUnread: { activeConnectionManager.capabilities.supportsSessionViewed },
-            addressCheckRunning: { connectionSessionCoordinator.addressCheck.state == .running }
+            addressCheckRunning: { connectionSessionCoordinator.addressCheck.state == .running },
+            homeDisplayPreferences: self.homeDisplayPreferences,
+            nowEpochMs: nowEpochMs
         )
         self.connectionSessionCoordinator = connectionSessionCoordinator
         self.sessionActionsRegion = HomeSessionActions(
@@ -295,24 +362,41 @@ final class ProjectListHomeViewModel {
         worktrees.homeProjects = { [weak self] in self?.homeProjects ?? [] }
         servers.onChange = { [weak self] in self?.publishUiState() }
         projectList.isSwitchPending = { [weak self] in self?.servers.pendingID != nil }
-        servers.onSwitchStarted = { [weak self] target, generation in
-            guard let self else { return }
+        servers.onSwitchStarted = { [weak self] target, generation, showTarget in
+            guard let self else { return nil }
             // Drop the previous server's live updates immediately. Local projects paint next;
             // the connection switch and session lists catch up in the background.
             self.projectList.stopLiveObservations()
-            Task { [weak self] in
+            self.cancelMarkRead(reason: "switch")
+            return Task { [weak self] in
                 guard let self else { return }
+                let isCurrent = { [weak self] in
+                    self?.servers.isCurrent(id: target.id, generation: generation) ?? false
+                }
+                var shown = false
+                // The title, the Recents removals and the cached rows change in one step.
+                let show = { [weak self] in
+                    shown = true
+                    self?.paintedProfileID = target.id
+                    showTarget()
+                }
                 await self.projectList.paintSwitchedServer(
                     baseURL: target.baseURL,
                     id: target.id,
-                    isCurrent: { [weak self] in
-                        self?.servers.isCurrent(id: target.id, generation: generation) ?? false
-                    }
+                    isCurrent: isCurrent,
+                    readsServerUnread: target.serverProtocol.map {
+                        ServerCapabilities.forProtocol($0).supportsSessionViewed
+                    } ?? false,
+                    beforePaint: show
                 )
+                // A paint that stopped early still moves the title while the switch is current.
+                if !shown, isCurrent() { show() }
             }
         }
         servers.onSwitchAbandoned = { [weak self] in
             guard let self else { return }
+            // Back to the bound server's removals before its rows repaint.
+            self.paintedProfileID = nil
             self.projectList.clearProjectLoads()
             // The paint may have left the abandoned server's projects here; the reload keeps
             // whatever it finds for a path.
@@ -334,11 +418,14 @@ final class ProjectListHomeViewModel {
             Task { @MainActor in
                 guard let self else { return }
                 let completesSwitch = self.servers.pendingID != nil
+                self.cancelMarkRead(reason: "profile-saved")
                 if let pending = self.servers.pendingID {
                     let active = await self.connectionProfileStore.activeProfile()
                     guard active?.id == pending else { return }
                     self.servers.completeSwitch()
                 }
+                // The bound server is the shown one now.
+                self.paintedProfileID = nil
                 // A switch already painted its projects; their skeletons stay until sessions arrive.
                 if !completesSwitch {
                     self.projectList.clearProjectLoads()
@@ -373,6 +460,8 @@ final class ProjectListHomeViewModel {
         })
         coordinatorRegistrations.append(connectionSessionCoordinator.onProfileCleared { [weak self] in
             Task { @MainActor in
+                self?.cancelMarkRead(reason: "profile-cleared")
+                self?.paintedProfileID = nil
                 self?.projectList.clearProjectLoads()
                 self?.projectList.stopLiveObservations()
                 self?.worktrees.disconnect()
@@ -390,6 +479,9 @@ final class ProjectListHomeViewModel {
     /// retain the model, so nothing else cancels it once the model goes away.
     deinit {
         connectionStateObservationTask?.cancel()
+        for task in markReadTasks.values {
+            task.cancel()
+        }
     }
 
     /// Rebuilds `uiState` from the regions; assigns only when something changed, so an
@@ -404,6 +496,11 @@ final class ProjectListHomeViewModel {
         next.liveConnectionStatus = liveConnectionStatus
         next.isRefreshing = isRefreshing
         next.snackbar = snackbar
+        next.recentsPromoVisible = recentsPromoVisible
+        if case .loaded = next.content {
+            // A fresh install's first loaded Home lines the Recents promo up for the next launch.
+            homeDisplayPreferences.noteHomeLoadedForRecentsPromo()
+        }
         next.sessionActions = sessionActionsRegion.state
         next.archivedMenu = archivedMenu.state
         next.addProject = addProjectRegion.state
@@ -422,12 +519,337 @@ final class ProjectListHomeViewModel {
         next.pendingScopeRequest = projectListState.pendingScopeRequest
         next.revealNewestToken = projectListState.revealNewestToken
         next.paging = projectListState.paging
+        let clock = recentsClock(content: projectListState.content)
+        next.recentsClockEpochMs = clock
+        next.recentsRemovals = reconciledRecentsRemovals(content: projectListState.content)
         if next != uiState {
             uiState = next
         }
     }
 
     private var content: ProjectListHomeState { projectList.state.content }
+
+    // MARK: - Recents (#1217)
+
+    /// A switch's target once its cached rows painted, until the switch lands or fails.
+    private var paintedProfileID: String?
+
+    /// Removals are kept per Connection Profile; one without an id keeps them in memory only.
+    /// They follow the server whose rows Home shows: a switch's target from its first paint,
+    /// before that server binds.
+    private var recentsProfileKey: String? {
+        if let paintedProfileID { return paintedProfileID.isEmpty ? nil : paintedProfileID }
+        return RecentsRemovalStore.profileKey(for: activeConnectionManager.currentProfile())
+    }
+
+    /// The Recents clock for this publish: moves when the listed sessions changed since the last
+    /// one, so a row and its removal leave the window together.
+    private func recentsClock(content: ProjectListHomeState) -> Int64 {
+        if let clock = recentsClockEpochMs, recentsClockContent == content { return clock }
+        let clock = nowEpochMs()
+        recentsClockEpochMs = clock
+        recentsClockContent = content
+        return clock
+    }
+
+    /// The Recents list applied a held reorder: membership is rebuilt with a fresh clock.
+    func onRecentsReorderTick() {
+        recentsClockEpochMs = nil
+        publishUiState()
+    }
+
+    /// Binds the active profile's removals and applies the return rules to the listed sessions.
+    private func reconciledRecentsRemovals(content: ProjectListHomeState) -> [String: RecentsRemoval] {
+        recentsRemovalStore.bind(profileKey: recentsProfileKey)
+        if case let .loaded(sections, _, _, _) = content {
+            recentsRemovalStore.reconcile(Self.recentsCandidates(sections))
+        }
+        return recentsRemovalStore.removals
+    }
+
+    static func recentsCandidates(_ sections: [ProjectSectionItem]) -> [RecentsCandidate] {
+        var seen: Set<String> = []
+        var candidates: [RecentsCandidate] = []
+        for section in sections {
+            for session in section.allSessions where seen.insert(session.id).inserted {
+                candidates.append(session.recentsCandidate)
+            }
+        }
+        return candidates
+    }
+
+    private func recentsCandidate(sessionId: String) -> RecentsCandidate? {
+        guard case let .loaded(sections, _, _, _) = content else { return nil }
+        return sections.lazy.flatMap(\.allSessions).first { $0.id == sessionId }?.recentsCandidate
+    }
+
+    /// Long swipe on a Recent row, or Hide from Recents in the session sheet. Shows Undo. The
+    /// session keeps its unread status and stays in All sessions. A session Home does not list
+    /// (gone in a refresh) has nothing to hide. An active session (running or needing input)
+    /// stays in Recents; the swipe and sheet already refuse it, so this is a no-op then.
+    func removeFromRecents(sessionId: String, title _: String) {
+        guard let candidate = recentsCandidate(sessionId: sessionId), candidate.activeReason == nil else { return }
+        recentsRemovalStore.bind(profileKey: recentsProfileKey)
+        let replaced = recentsRemovalStore.remove(candidate, nowEpochMs: nowEpochMs())
+        let message = OpenCodeSnackbarMessage(
+            text: String(localized: "recents.hidden_snackbar", defaultValue: "Hidden from Recents"),
+            actionLabel: String(localized: "recents.undo", defaultValue: "Undo")
+        )
+        recentsUndo = RecentsUndo(
+            snackbarID: message.id,
+            profileKey: recentsProfileKey,
+            sessionId: sessionId,
+            replaced: replaced
+        )
+        setSnackbar(message)
+    }
+
+    // MARK: - Mark as read
+
+    /// Whether Mark as read applies: finished unread, and not active. Matches Android.
+    nonisolated static func canMarkRead(_ candidate: RecentsCandidate) -> Bool {
+        candidate.isUnseen && candidate.activeReason == nil
+    }
+
+    private func sessionItem(sessionId: String) -> SessionListItem? {
+        guard case let .loaded(sections, _, _, _) = content else { return nil }
+        return sections.lazy.flatMap(\.allSessions).first { $0.id == sessionId }
+    }
+
+    /// Every listed session by id, built in one pass; the first listing of an id wins.
+    private func sessionItemsByID() -> [String: SessionListItem] {
+        guard case let .loaded(sections, _, _, _) = content else { return [:] }
+        var items: [String: SessionListItem] = [:]
+        for section in sections {
+            for session in section.allSessions where items[session.id] == nil {
+                items[session.id] = session
+            }
+        }
+        return items
+    }
+
+    /// The sheet's Mark as read.
+    func chooseSessionMarkRead() {
+        guard let target = sessionActionsRegion.chooseMarkRead() else { return }
+        markAsRead(sessionId: target.sessionId)
+    }
+
+    /// Mark as read, from a short swipe on a Recent row, the sheet, or VoiceOver: clears the
+    /// unread status of one finished session without opening it. The row stays in Recent while
+    /// it is inside the Recent window and leaves it otherwise. Undo where the server allows it.
+    func markAsRead(sessionId: String) {
+        guard let item = sessionItem(sessionId: sessionId), Self.canMarkRead(item.recentsCandidate) else {
+            let reason = sessionItem(sessionId: sessionId) == nil ? "not-listed" : "not-unread"
+            DiagnosticLog.info(.session, "home markRead skipped source=single session=\(sessionId) reason=\(reason)")
+            return
+        }
+        markRead([item], source: "single")
+    }
+
+    /// A Recent row's swipe was pulled back without running an action.
+    func recentsSwipeCancelled(sessionId: String) {
+        DiagnosticLog.info(.session, "home swipe cancelled session=\(sessionId)")
+    }
+
+    /// The Home menu's Mark all as read entry showed or hid.
+    func markAllVisibilityChanged(visible: Bool) {
+        DiagnosticLog.info(.session, "home markAllRead visible=\(visible ? 1 : 0)")
+    }
+
+    /// Mark all as read from the Home menu: every finished, unread session of the ids Home's
+    /// scope lists (an active one keeps its status). Hidden sessions count too: hiding keeps them
+    /// unread.
+    func markAllAsRead(sessionIds: [String]) {
+        let listed = sessionItemsByID()
+        var seen: Set<String> = []
+        let items = sessionIds.compactMap { id in seen.insert(id).inserted ? listed[id] : nil }
+            .filter { Self.canMarkRead($0.recentsCandidate) }
+        guard !items.isEmpty else {
+            DiagnosticLog.info(.session, "home markRead skipped source=all reason=none-unread")
+            return
+        }
+        markRead(items, source: "all")
+    }
+
+    private func markRead(_ items: [SessionListItem], source: String) {
+        // Mid-switch the rows can be the target's cached ones while the old server is bound.
+        guard servers.pendingID == nil, paintedProfileID == nil else {
+            DiagnosticLog.info(.session, "home markRead skipped source=\(source) reason=switch-pending")
+            return
+        }
+        let profileID = activeConnectionManager.currentProfile()?.id
+        let targets = items.map { SessionReadTarget(sessionID: $0.id, idleAtEpochMs: $0.finishedAtEpochMs) }
+        DiagnosticLog.info(.session, "home markRead start source=\(source) count=\(targets.count)")
+        let taskID = UUID()
+        let task = Task { [weak self, readMarker] in
+            defer { self?.markReadTasks.removeValue(forKey: taskID) }
+            let result: SessionReadResult
+            do {
+                result = try await readMarker.markRead(targets, isCurrent: { [weak self] in
+                    self?.isCurrentProfile(profileID) ?? false
+                })
+            } catch {
+                DiagnosticLog.info(.session, "home markRead cancelled source=\(source)")
+                return
+            }
+            guard let self else { return }
+            guard !Task.isCancelled, self.isCurrentProfile(profileID) else {
+                DiagnosticLog.info(.session, "home markRead cancelled source=\(source) reason=other-profile")
+                return
+            }
+            self.showMarkReadResult(result, source: source, requested: targets.count)
+        }
+        markReadTasks[taskID] = task
+    }
+
+    private func isCurrentProfile(_ profileID: String?) -> Bool {
+        activeConnectionManager.currentProfile()?.id == profileID
+    }
+
+    /// Stops Mark as read requests listed for a server Home no longer shows.
+    private func cancelMarkRead(reason: String) {
+        guard !markReadTasks.isEmpty else { return }
+        DiagnosticLog.info(.session, "home markRead cancel count=\(markReadTasks.count) reason=\(reason)")
+        for task in markReadTasks.values {
+            task.cancel()
+        }
+        markReadTasks.removeAll()
+    }
+
+    private func showMarkReadResult(_ result: SessionReadResult, source: String, requested: Int) {
+        let undo = result.undo.flatMap { $0.records.isEmpty ? nil : $0 }
+        let counts = "source=\(source) requested=\(requested) marked=\(result.markedIDs.count) failed=\(result.failedIDs.count) undo=\(undo != nil)"
+        if !result.failedIDs.isEmpty {
+            // Any failure wins: a success snackbar would hide sessions that stayed unread.
+            DiagnosticLog.info(.session, "home markRead failed \(counts)")
+            setSnackbar(OpenCodeSnackbarMessage(
+                text: String(localized: "recents.mark_read_failed", defaultValue: "Couldn\u{2019}t mark as read"),
+                variant: .error
+            ))
+        } else if !result.markedIDs.isEmpty {
+            DiagnosticLog.info(.session, "home markRead success \(counts)")
+            let message = OpenCodeSnackbarMessage(
+                text: Self.markedReadText(count: result.markedIDs.count),
+                actionLabel: undo == nil ? nil : String(localized: "recents.undo", defaultValue: "Undo")
+            )
+            readUndo = undo.map { (snackbarID: message.id, marks: $0) }
+            setSnackbar(message)
+        } else {
+            DiagnosticLog.info(.session, "home markRead skipped \(counts) reason=nothing-marked")
+        }
+    }
+
+    /// "Marked as read" for one session, else the count. Matches Android.
+    static func markedReadText(count: Int) -> String {
+        if count == 1 {
+            return String(localized: "recents.marked_read_snackbar", defaultValue: "Marked as read")
+        }
+        return String(localized: LocalizedStringResource(
+            "recents.marked_read_count_snackbar",
+            defaultValue: "Marked \(count) sessions as read",
+            comment: "Snackbar after Mark all as read cleared the unread status of several sessions. The argument is how many sessions. Shown with an Undo button where the server allows it."
+        ))
+    }
+
+    /// Show in Recents (All sessions' sheet), opening the session, or archive and delete.
+    func showInRecents(sessionId: String, trigger: RecentsRestoreTrigger) {
+        recentsRemovalStore.bind(profileKey: recentsProfileKey)
+        guard recentsRemovalStore.restore(sessionId, trigger: trigger) else { return }
+        publishUiState()
+    }
+
+    /// The user opened a session: a removed one comes back to Recent.
+    func noteSessionOpened(sessionId: String) {
+        showInRecents(sessionId: sessionId, trigger: .open)
+    }
+
+    /// Home is the visible, idle screen after it settled. Shows the Recents promo once, unless
+    /// What's new had notes for this launch. Marked done the moment it shows.
+    func homeIsIdleForRecentsPromo(whatsNewOfferedThisLaunch: Bool) {
+        guard !recentsPromoVisible, let state = homeDisplayPreferences.recentsPromo else { return }
+        let listLoaded = if case .loaded = content { true } else { false }
+        guard RecentsPromoPolicy.shouldShow(
+            state: state,
+            pendingAtLaunch: homeDisplayPreferences.recentsPromoPendingAtLaunch,
+            homeStyle: homeDisplayPreferences.homeStyle,
+            listLoaded: listLoaded,
+            homeIdle: true,
+            whatsNewOfferedThisLaunch: whatsNewOfferedThisLaunch
+        ) else { return }
+        homeDisplayPreferences.finishRecentsPromo()
+        recentsPromoVisible = true
+        publishUiState()
+    }
+
+    /// Try Recents: switch Home and offer Undo.
+    func tryRecentsFromPromo() {
+        recentsPromoVisible = false
+        homeDisplayPreferences.setHomeStyle(.recents)
+        let message = OpenCodeSnackbarMessage(
+            text: String(localized: "recents_promo.switched", defaultValue: "Home is now Recents"),
+            actionLabel: String(localized: "recents.undo", defaultValue: "Undo")
+        )
+        recentsPromoUndoSnackbarID = message.id
+        setSnackbar(message)
+    }
+
+    /// Not now, swipe down, or a tap outside.
+    func dismissRecentsPromo() {
+        guard recentsPromoVisible else { return }
+        recentsPromoVisible = false
+        publishUiState()
+    }
+
+    /// The snackbar's action button: Undo after Remove from Recents puts back what the removal
+    /// replaced. Ignored once another server is active. Undo after Try Recents goes back to the
+    /// day-by-day Home.
+    func onSnackbarAction(_ message: OpenCodeSnackbarMessage) {
+        if recentsPromoUndoSnackbarID == message.id {
+            recentsPromoUndoSnackbarID = nil
+            homeDisplayPreferences.setHomeStyle(.timeLadder)
+            return
+        }
+        if let undo = readUndo, undo.snackbarID == message.id {
+            readUndo = nil
+            let requested = undo.marks.records.count
+            DiagnosticLog.info(.session, "home markRead undo start count=\(requested)")
+            let restored = readMarker.undo(undo.marks)
+            if restored > 0 {
+                DiagnosticLog.info(.session, "home markRead undo success requested=\(requested) restored=\(restored)")
+            } else {
+                DiagnosticLog.info(.session, "home markRead undo skipped requested=\(requested) reason=read-stands")
+            }
+            return
+        }
+        guard let undo = recentsUndo, undo.snackbarID == message.id else { return }
+        recentsUndo = nil
+        let profileKey = recentsProfileKey
+        guard undo.profileKey == profileKey else {
+            DiagnosticLog.info(.session, "recents undo skipped session=\(undo.sessionId) reason=other-profile")
+            return
+        }
+        recentsRemovalStore.bind(profileKey: profileKey)
+        recentsRemovalStore.undoRemove(undo.sessionId, replaced: undo.replaced)
+        publishUiState()
+    }
+
+    /// The sheet's Recents entry: Remove from Recents, or Show in Recents.
+    func chooseSessionRecentsAction() {
+        let action = sessionActionsState.recentsAction
+        if action == .remove, sessionActionsState.recentsRemovalBlocked != nil { return }
+        guard let target = sessionActionsRegion.chooseRecentsAction() else { return }
+        switch action {
+        case .remove: removeFromRecents(sessionId: target.sessionId, title: target.title)
+        case .show: showInRecents(sessionId: target.sessionId, trigger: .show)
+        case nil: break
+        }
+    }
+
+    /// Archived or deleted sessions leave the removal store.
+    private func forgetRecentsRemoval(_ sessionId: String?) {
+        guard let sessionId else { return }
+        showInRecents(sessionId: sessionId, trigger: .gone)
+    }
 
     /// Added paths grouped into Home projects: worktrees of one repository are one project.
     private var homeProjects: [HomeProject] { projectList.projects }
@@ -487,6 +909,31 @@ final class ProjectListHomeViewModel {
 
     func refreshServersChrome() async {
         await servers.refreshChrome()
+    }
+
+    /// `directories` are what `source` on Home shows a branch for now; only those are looked up
+    /// (#1124).
+    func showBranches(_ source: HomeBranchLookups.Source, _ directories: [String]) {
+        worktrees.showBranches(source, directories)
+    }
+
+    /// Branches other screens show (Session Chat's Move and New session lists), by owner.
+    @ObservationIgnored private var sessionChatBranchClaims: [String: [String]] = [:]
+
+    /// `owner` (a Session Chat) shows the branches of `directories` now; empty withdraws it.
+    func showSessionChatBranches(owner: String, _ directories: [String]) {
+        if directories.isEmpty {
+            sessionChatBranchClaims[owner] = nil
+        } else {
+            sessionChatBranchClaims[owner] = directories
+        }
+        var union: [String] = []
+        for directory in sessionChatBranchClaims.keys.sorted().flatMap({ sessionChatBranchClaims[$0] ?? [] })
+            where !union.contains(directory)
+        {
+            union.append(directory)
+        }
+        worktrees.showBranches(.sessionChat, union)
     }
 
     /// Soft reload for pull-to-refresh: keeps Loaded/Empty UI, no full-screen spinner.
@@ -676,7 +1123,7 @@ final class ProjectListHomeViewModel {
         logCreateSession(outcome: "started")
     }
 
-    /// Show sessions, New session here, and a finished remove from the Worktrees screen.
+    /// Show sessions, New session here, and a finished create or remove from the Worktrees screen.
     func handleWorktreeRequest(_ request: HomeWorktreeRequest) async {
         switch request {
         case let .showSessions(projectKey, directory):
@@ -689,6 +1136,8 @@ final class ProjectListHomeViewModel {
                 NewSessionDraftStart.fromDirectory(directory, projects: homeProjects, worktreesEnabled: true),
                 forcePlace: true
             )
+        case let .created(directory):
+            await worktrees.refreshInventory(containing: directory)
         case let .removed(_, directory):
             await worktrees.handleRemoved(directory: directory)
         }
@@ -726,6 +1175,9 @@ final class ProjectListHomeViewModel {
 
     func onHomeRevealed(nowEpochMs: Int64 = Int64(Date().timeIntervalSince1970 * 1000)) {
         projectList.onRevealed(nowEpochMs: nowEpochMs)
+        // Back on Home: Recent is rebuilt with a fresh clock.
+        recentsClockEpochMs = nil
+        publishUiState()
     }
 
     /// Applies a new added-project order from the project picker. The order
@@ -780,6 +1232,8 @@ final class ProjectListHomeViewModel {
 
     func consumeProjectRemovalSnackbar() {
         guard snackbar != nil else { return }
+        if recentsUndo?.snackbarID == snackbar?.id { recentsUndo = nil }
+        if recentsPromoUndoSnackbarID == snackbar?.id { recentsPromoUndoSnackbarID = nil }
         ProductAnalytics.logUserAction(
             screenId: ProductAnalytics.Screen.home,
             actionId: ProductAnalytics.Action.homeDismissRemovalSnackbar
@@ -797,11 +1251,24 @@ final class ProjectListHomeViewModel {
             presentation: ProductAnalytics.Presentation.sheet,
             trigger: ProductAnalytics.Trigger.present
         )
+        let candidate = recentsCandidate(sessionId: sessionId)
+        let recentsAction: HomeRecentsSheetAction? = switch homeDisplayPreferences.homeStyle {
+        case .timeLadder: nil
+        case .recents:
+            // Search can show a session Home does not list; there is nothing to remove then.
+            recentsRemovalStore.isRemoved(sessionId) ? .show
+                : candidate != nil ? .remove : nil
+        }
         sessionActionsRegion.begin(
             sessionId: sessionId,
             title: title,
             worktree: worktree,
-            canArchive: activeConnectionManager.capabilities.supportsSessionArchive
+            canArchive: activeConnectionManager.capabilities.supportsSessionArchive,
+            recentsAction: recentsAction,
+            // An active session stays in Recents: the entry shows, disabled, with the reason.
+            recentsRemovalBlocked: recentsAction == .remove ? candidate?.activeReason : nil,
+            // Mark as read goes with the Recents entries; a read or active session has none.
+            canMarkRead: recentsAction != nil && candidate.map(Self.canMarkRead) == true
         )
     }
 
@@ -947,7 +1414,7 @@ final class ProjectListHomeViewModel {
             screenId: ProductAnalytics.Screen.homeSessionActions,
             actionId: ProductAnalytics.Action.sessionActionsArchive
         )
-        await sessionActionsRegion.chooseArchive()
+        forgetRecentsRemoval(await sessionActionsRegion.chooseArchive())
     }
 
     func requestDeleteSessionAction() {
@@ -981,7 +1448,7 @@ final class ProjectListHomeViewModel {
             screenId: ProductAnalytics.Screen.homeDeleteSessionConfirm,
             actionId: ProductAnalytics.Action.homeDeleteConfirm
         )
-        await sessionActionsRegion.confirmDelete()
+        forgetRecentsRemoval(await sessionActionsRegion.confirmDelete())
     }
 
     /// Recounts the ⋯ menu's Archived sessions entry for Home scope `scopeID`; the view calls it

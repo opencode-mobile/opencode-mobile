@@ -10,6 +10,7 @@ import android.view.ViewGroup
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -61,6 +62,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -95,7 +97,11 @@ import androidx.compose.ui.focus.focusTarget
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isAltPressed
@@ -117,11 +123,11 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.ViewCompositionStrategy
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.dialog
 import androidx.compose.ui.semantics.heading
@@ -137,6 +143,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import androidx.core.view.ViewCompat
 import dev.opencode.mobile.R
+import dev.opencode.mobile.platform.ProvideExternalUriHandler
+import dev.opencode.mobile.platform.ProvideGuardedClipboard
 import dev.opencode.mobile.theme.OpenCodeTheme
 import dev.opencode.mobile.theme.openCodeColor
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
@@ -176,6 +184,8 @@ private val BottomSheetEntryHorizontalPadding = OpenCodeLayout.SheetContentHoriz
 private val BottomSheetEntryVerticalPadding = 12.dp
 private val BottomSheetEntryDecoratorSize = 24.dp
 private val BottomSheetEntryIconSize = 20.dp
+private val BottomSheetEntryActionSize = 36.dp
+private val BottomSheetEntryHighlightInset = 8.dp
 private val BottomSheetEntryIllustrationWidth = 72.dp
 private val BottomSheetEntryIllustrationHeight = 44.dp
 private val BottomSheetEntryIllustrationCornerRadius = 8.dp
@@ -255,6 +265,54 @@ sealed class BottomSheetEntryDecorator {
     ) : BottomSheetEntryDecorator()
 }
 
+/**
+ * A control at the end of an [OpenCodeBottomSheetEntry], with its own tap apart from the row's.
+ * Variant-first: each kind has its own glyph and states.
+ */
+sealed class OpenCodeBottomSheetEntryAction {
+    abstract val contentDescription: String
+    abstract val onClick: () -> Unit
+
+    /** A star that marks a favorite: a weak outline when [starred] is false, filled in the interactive color when true. */
+    data class Favorite(
+        val starred: Boolean,
+        override val contentDescription: String,
+        override val onClick: () -> Unit,
+    ) : OpenCodeBottomSheetEntryAction()
+
+    /**
+     * A short text button in the row, such as Remove or Add in an edit mode. [title] is shown;
+     * [contentDescription] names what it acts on ("Remove GPT-5.5 from favorites").
+     */
+    data class Text(
+        val title: String,
+        val tone: OpenCodeBottomSheetEntryActionTone,
+        override val contentDescription: String,
+        override val onClick: () -> Unit,
+    ) : OpenCodeBottomSheetEntryAction()
+}
+
+/** Tone of an [OpenCodeBottomSheetEntryAction.Text]. */
+enum class OpenCodeBottomSheetEntryActionTone {
+    /** Adds or confirms: interactive text on a quiet fill. */
+    Interactive,
+
+    /** Takes something away (not a delete): error text on a quiet fill. */
+    Destructive,
+}
+
+/** How an [OpenCodeBottomSheetEntry] shows that it is the current choice. */
+enum class OpenCodeBottomSheetEntrySelection {
+    /** A check in the end slot; the default for pickers. */
+    Check,
+
+    /**
+     * A soft interactive tint behind the whole rounded row and no check, for rows whose end slot
+     * holds their own controls (a model with a favorite star) or that sit among richer rows.
+     */
+    Highlight,
+}
+
 data class OpenCodeBottomSheetHeaderAction(
     val imageVector: ImageVector,
     val contentDescription: String,
@@ -262,15 +320,26 @@ data class OpenCodeBottomSheetHeaderAction(
 )
 
 /**
- * Text action at the trailing end of an [OpenCodeBottomSheet] header, before Close (for
- * example Edit / Done). Disabled, it stays visible.
+ * Text action at the trailing end of an [OpenCodeBottomSheet] header (for example Edit / Done).
+ * It joins Close in one [OpenCodeButtonGroup]; [active] marks the mode it toggles as on (Done
+ * while editing). Disabled, it stays visible.
  */
 data class OpenCodeBottomSheetHeaderTextAction(
     val title: String,
     val onClick: () -> Unit,
     val enabled: Boolean = true,
+    val active: Boolean = false,
     val testTag: String? = null,
-)
+) {
+    /** Its segment state in the header's Edit | Close group. Disabled wins over active. */
+    val buttonGroupState: OpenCodeButtonGroupItemState
+        get() =
+            when {
+                !enabled -> OpenCodeButtonGroupItemState.Disabled
+                active -> OpenCodeButtonGroupItemState.Active
+                else -> OpenCodeButtonGroupItemState.Normal
+            }
+}
 
 /**
  * Modal bottom sheet with a header, an optional [pinnedTop] slot under it, a scrolling body
@@ -384,6 +453,24 @@ fun OpenCodeBottomSheet(
         }
     }
 
+    // Card and scrim start hidden here, before the overlay exists, so opening animates. The
+    // overlay is first composed with sheetVisible already true, and an AnimatedVisibility or
+    // animated value first composed at its target skips the animation. The card state is fresh
+    // for each render because the overlay can leave before its exit finishes; reopening mid-exit
+    // keeps the same state and turns around.
+    val cardVisibility = remember(shouldRender) { MutableTransitionState(false) }
+    cardVisibility.targetState = sheetVisible
+    val scrimAlpha by animateFloatAsState(
+        targetValue = if (sheetVisible) BottomSheetScrimAlpha else 0f,
+        animationSpec =
+            if (sheetVisible) {
+                tween(BottomSheetEnterDurationMillis, easing = BottomSheetEnterEasing)
+            } else {
+                tween(BottomSheetExitDurationMillis, easing = BottomSheetExitEasing)
+            },
+        label = "BottomSheetScrimAlpha",
+    )
+
     // The sheet is an overlay in the activity window, so window-level key handling must be told it is up.
     OpenCodeModalSurfaceEffect(shown = visible || shouldRender)
 
@@ -400,17 +487,6 @@ fun OpenCodeBottomSheet(
         detents.flickVelocity = with(density) { BottomSheetFlickVelocityDp.dp.toPx() }
     }
     val dragState = rememberDraggableState { delta -> detents.drag(delta) }
-
-    val scrimAlpha by animateFloatAsState(
-        targetValue = if (sheetVisible) BottomSheetScrimAlpha else 0f,
-        animationSpec =
-            if (sheetVisible) {
-                tween(BottomSheetEnterDurationMillis, easing = BottomSheetEnterEasing)
-            } else {
-                tween(BottomSheetExitDurationMillis, easing = BottomSheetExitEasing)
-            },
-        label = "BottomSheetScrimAlpha",
-    )
 
     val displayCornerRadius = rememberBottomSheetCornerRadius()
     val threeButtonNav = usesThreeButtonNavigation()
@@ -482,7 +558,7 @@ fun OpenCodeBottomSheet(
                     displayCornerRadius
                 }
             AnimatedVisibility(
-                visible = sheetVisible,
+                visibleState = cardVisibility,
                 modifier =
                     Modifier
                         .align(Alignment.BottomCenter)
@@ -1015,24 +1091,31 @@ private fun BottomSheetHeader(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        trailingAction?.let { action ->
+        val closeLabel = stringResource(R.string.bottom_sheet_close)
+        if (trailingAction != null) {
+            OpenCodeButtonGroup(
+                items =
+                    listOf(
+                        OpenCodeButtonGroupItem.Text(
+                            title = trailingAction.title,
+                            onClick = trailingAction.onClick,
+                            state = trailingAction.buttonGroupState,
+                            testTag = trailingAction.testTag,
+                        ),
+                        OpenCodeButtonGroupItem.Icon(
+                            imageVector = OpenCodeIcons.Close,
+                            contentDescription = closeLabel,
+                            onClick = onDismissRequest,
+                        ),
+                    ),
+            )
+        } else {
             OpenCodeButton(
-                variant = OpenCodeButtonVariant.CompactText(action.title),
+                variant = OpenCodeButtonVariant.IconCircle(OpenCodeIcons.Close, closeLabel),
                 contrast = OpenCodeButtonContrast.Low,
-                enabled = action.enabled,
-                onClick = action.onClick,
-                modifier = action.testTag?.let { Modifier.testTag(it) } ?: Modifier,
+                onClick = onDismissRequest,
             )
         }
-        OpenCodeButton(
-            variant =
-                OpenCodeButtonVariant.IconCircle(
-                    OpenCodeIcons.Close,
-                    stringResource(R.string.bottom_sheet_close),
-                ),
-            contrast = OpenCodeButtonContrast.Low,
-            onClick = onDismissRequest,
-        )
     }
 }
 
@@ -1236,8 +1319,9 @@ private class BottomSheetKeyFocus {
 internal fun BottomSheetWindowOverlay(
     paneTitle: String,
     /**
-     * Keeps Tab and Shift+Tab inside the overlay: the window content behind cannot take focus
-     * while it shows, so Compose wraps around within the overlay instead of leaving it.
+     * Keeps Tab and Shift+Tab inside the overlay: while it is the newest overlay in the window,
+     * the content behind cannot take focus, so Compose wraps around within the overlay instead
+     * of leaving it (see [WindowOverlayStack]).
      */
     trapFocus: Boolean = false,
     /** Runs once the overlay has left the window (posted, so focus can move again). */
@@ -1249,6 +1333,7 @@ internal fun BottomSheetWindowOverlay(
     val parentComposition = rememberCompositionContext()
     val currentContent = rememberUpdatedState(content)
     val currentOnRemoved = rememberUpdatedState(onRemoved)
+    val currentTrapFocus = rememberUpdatedState(trapFocus)
     val overlayHolder = remember { arrayOfNulls<View>(1) }
 
     if (activity == null) {
@@ -1261,7 +1346,9 @@ internal fun BottomSheetWindowOverlay(
             ComposeView(activity).apply {
                 setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
                 setParentCompositionContext(parentComposition)
-                setContent { currentContent.value() }
+                // A child ComposeView re-provides the platform clipboard and link handler; guard
+                // them again (#1223, #1229).
+                setContent { ProvideGuardedClipboard { ProvideExternalUriHandler { currentContent.value() } } }
                 elevation = 8f
                 // Focusable, so a keyboard focus search leaving the sheet content ends here (the
                 // sheet then pulls focus back in; see BottomSheetKeyFocus). No grey default
@@ -1280,7 +1367,6 @@ internal fun BottomSheetWindowOverlay(
             insets
         }
         val root = activity.window.decorView as ViewGroup
-        val hiddenSiblings = hideDecorSiblingsFromAccessibility(root, overlay)
         root.addView(
             overlay,
             ViewGroup.LayoutParams(
@@ -1288,70 +1374,36 @@ internal fun BottomSheetWindowOverlay(
                 ViewGroup.LayoutParams.MATCH_PARENT,
             ),
         )
+        // The window's overlay stack hides everything else from accessibility and, while this
+        // overlay traps focus, keeps focus search out of it. Shared by every overlay in the
+        // window, so a sheet opening while another is still exiting cannot strand the app blocked.
+        val stack = decorOverlayStack(root)
+        stack.push(overlay, trapFocus = currentTrapFocus.value)
         overlay.requestFocus()
         overlayHolder[0] = overlay
         onDispose {
             overlayHolder[0] = null
-            restoreDecorSiblingAccessibility(hiddenSiblings)
+            stack.remove(overlay)
+            releaseDecorOverlayStackIfEmpty(root)
             // Removing the focused overlay makes Android hand focus to the first
             // focusable view; Compose forwards it to the first text field (the
             // Session Chat composer) and opens the keyboard. Block that handoff.
             val descendantFocusability = root.descendantFocusability
             root.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
-            root.removeView(overlay)
-            root.descendantFocusability = descendantFocusability
+            try {
+                root.removeView(overlay)
+            } finally {
+                root.descendantFocusability = descendantFocusability
+            }
             root.post { currentOnRemoved.value() }
         }
     }
 
-    // Declared after the overlay effect, so it starts after the overlay is added and is
-    // disposed before the overlay is removed.
-    DisposableEffect(activity, trapFocus) {
-        val overlay = overlayHolder[0]
-        val root = activity.window.decorView as ViewGroup
-        val blocked =
-            if (trapFocus && overlay != null) blockDecorSiblingFocus(root, overlay) else emptyList()
-        onDispose { restoreDecorSiblingFocus(blocked) }
-    }
-}
-
-/** Siblings of [overlay] stop offering focus, so keyboard focus search cannot leave the overlay. */
-private fun blockDecorSiblingFocus(
-    root: ViewGroup,
-    overlay: View,
-): List<Pair<ViewGroup, Int>> {
-    val blocked = mutableListOf<Pair<ViewGroup, Int>>()
-    for (index in 0 until root.childCount) {
-        val child = root.getChildAt(index)
-        if (child === overlay || child !is ViewGroup) continue
-        blocked += child to child.descendantFocusability
-        child.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
-    }
-    return blocked
-}
-
-private fun restoreDecorSiblingFocus(blocked: List<Pair<ViewGroup, Int>>) {
-    blocked.forEach { (group, focusability) -> group.descendantFocusability = focusability }
-}
-
-private fun hideDecorSiblingsFromAccessibility(
-    root: ViewGroup,
-    overlay: View,
-): List<Pair<View, Int>> {
-    val hidden = mutableListOf<Pair<View, Int>>()
-    for (index in 0 until root.childCount) {
-        val child = root.getChildAt(index)
-        if (child !== overlay) {
-            hidden += child to child.importantForAccessibility
-            child.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-        }
-    }
-    return hidden
-}
-
-private fun restoreDecorSiblingAccessibility(hiddenSiblings: List<Pair<View, Int>>) {
-    hiddenSiblings.forEach { (child, importance) ->
-        child.importantForAccessibility = importance
+    // A sheet that switches keyboard policy while shown only changes its own entry; the first
+    // composition already pushed the overlay with the current policy.
+    SideEffect {
+        val overlay = overlayHolder[0] ?: return@SideEffect
+        decorOverlayStack(activity.window.decorView as ViewGroup).setTrapFocus(overlay, trapFocus)
     }
 }
 
@@ -1376,7 +1428,14 @@ fun OpenCodeBottomSheetEntry(
     subtitle: String? = null,
     tag: String? = null,
     isNew: Boolean = false,
+    /** More small tags after [tag], such as "Free" and "Latest" on a model. */
+    tags: List<String> = emptyList(),
+    /** A control before the end decorator with its own tap, such as a favorite star. */
+    trailingAction: OpenCodeBottomSheetEntryAction? = null,
+    /** How [selected] shows. Accessibility reports the selected state either way. */
+    selection: OpenCodeBottomSheetEntrySelection = OpenCodeBottomSheetEntrySelection.Check,
 ) {
+    val allTags = listOfNotNull(tag?.takeIf { it.isNotBlank() }) + tags.filter { it.isNotBlank() }
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val pressScale by animateFloatAsState(
@@ -1397,19 +1456,25 @@ fun OpenCodeBottomSheetEntry(
             else -> openCodeColor("icon-strong-base")
         }
     val entryShape = RoundedCornerShape(10.dp)
-    val resolvedEndDecorator = if (selected) BottomSheetEntryDecorator.Icon(OpenCodeIcons.Check) else endDecorator
+    val highlightStyle = selection == OpenCodeBottomSheetEntrySelection.Highlight
+    val highlighted = selected && highlightStyle
+    val resolvedEndDecorator =
+        if (selected && selection == OpenCodeBottomSheetEntrySelection.Check) BottomSheetEntryDecorator.Icon(OpenCodeIcons.Check) else endDecorator
 
     Row(
         modifier =
             modifier
                 .fillMaxWidth()
+                // Highlight rows sit inset so the tint reads as a rounded row inside the sheet;
+                // their content padding shrinks by as much, keeping text aligned with other rows.
+                .then(if (highlightStyle) Modifier.padding(horizontal = BottomSheetEntryHighlightInset) else Modifier)
                 .scale(pressScale)
                 .clip(entryShape)
                 .background(
-                    if (enabled && isPressed) {
-                        openCodeColor("surface-raised-base").copy(alpha = 0.88f)
-                    } else {
-                        Color.Transparent
+                    when {
+                        enabled && isPressed -> openCodeColor("surface-raised-base").copy(alpha = 0.88f)
+                        highlighted -> openCodeColor("surface-interactive-weak")
+                        else -> Color.Transparent
                     },
                 ).defaultMinSize(minHeight = BottomSheetEntryMinHeight)
                 .openCodeFocusRing(entryShape, enabled)
@@ -1421,7 +1486,12 @@ fun OpenCodeBottomSheetEntry(
                     onClick = onClick,
                 ).semantics { this.selected = selected }
                 .padding(
-                    horizontal = BottomSheetEntryHorizontalPadding,
+                    horizontal =
+                        if (highlightStyle) {
+                            BottomSheetEntryHorizontalPadding - BottomSheetEntryHighlightInset
+                        } else {
+                            BottomSheetEntryHorizontalPadding
+                        },
                     vertical = BottomSheetEntryVerticalPadding,
                 ).then(if (enabled) Modifier else Modifier.alpha(0.7f)),
         verticalAlignment = Alignment.CenterVertically,
@@ -1431,7 +1501,7 @@ fun OpenCodeBottomSheetEntry(
         if (subtitle.isNullOrEmpty()) {
             BottomSheetEntryTitle(
                 title = title,
-                tag = tag,
+                tags = allTags,
                 isNew = isNew,
                 color = contentColor,
                 modifier = Modifier.weight(1f),
@@ -1441,7 +1511,7 @@ fun OpenCodeBottomSheetEntry(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-                BottomSheetEntryTitle(title = title, tag = tag, isNew = isNew, color = contentColor)
+                BottomSheetEntryTitle(title = title, tags = allTags, isNew = isNew, color = contentColor)
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
@@ -1451,20 +1521,112 @@ fun OpenCodeBottomSheetEntry(
                 )
             }
         }
+        if (trailingAction != null) BottomSheetEntryActionButton(action = trailingAction, enabled = enabled)
         BottomSheetEntryDecoration(decorator = resolvedEndDecorator, tint = iconColor)
     }
 }
 
-/** Entry title, with an optional small tag and "New" tag right after it on the same line. */
+@Composable
+private fun BottomSheetEntryActionButton(
+    action: OpenCodeBottomSheetEntryAction,
+    enabled: Boolean,
+) {
+    when (action) {
+        is OpenCodeBottomSheetEntryAction.Favorite -> {
+            val shape = RoundedCornerShape(50)
+            Box(
+                modifier =
+                    Modifier
+                        .size(BottomSheetEntryActionSize)
+                        .clip(shape)
+                        .openCodeFocusRing(shape, enabled)
+                        .clickable(
+                            enabled = enabled,
+                            role = Role.Checkbox,
+                            onClick = action.onClick,
+                        ).semantics {
+                            contentDescription = action.contentDescription
+                            this.selected = action.starred
+                        },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = if (action.starred) FilledStar else OpenCodeIcons.Star,
+                    contentDescription = null,
+                    modifier = Modifier.size(BottomSheetEntryIconSize),
+                    tint = if (action.starred) openCodeColor("text-interactive-base") else openCodeColor("icon-weak-base"),
+                )
+            }
+        }
+        is OpenCodeBottomSheetEntryAction.Text -> {
+            val shape = RoundedCornerShape(50)
+            val color =
+                when (action.tone) {
+                    OpenCodeBottomSheetEntryActionTone.Interactive -> openCodeColor("text-interactive-base")
+                    OpenCodeBottomSheetEntryActionTone.Destructive -> openCodeColor("error")
+                }
+            Box(
+                modifier =
+                    Modifier
+                        .minimumInteractiveComponentSize()
+                        .clip(shape)
+                        .background(openCodeColor("surface-raised-base"))
+                        .openCodeFocusRing(shape, enabled)
+                        .clickable(enabled = enabled, role = Role.Button, onClick = action.onClick)
+                        // Read as one button named for what it acts on, not the bare title.
+                        .clearAndSetSemantics { contentDescription = action.contentDescription }
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = action.title,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (enabled) color else openCodeColor("text-weaker"),
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+/** The Lucide star filled, for a starred favorite; the outline is [OpenCodeIcons.Star]. */
+private val FilledStar: ImageVector by lazy {
+    ImageVector
+        .Builder(
+            name = "StarFilled",
+            defaultWidth = 24.dp,
+            defaultHeight = 24.dp,
+            viewportWidth = 24f,
+            viewportHeight = 24f,
+        ).apply {
+            addPath(
+                pathData =
+                    PathParser()
+                        .parsePathString(
+                            "M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 " +
+                                ".294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428" +
+                                "a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879" +
+                                "L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z",
+                        ).toNodes(),
+                fill = SolidColor(Color.Black),
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = 1.5f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            )
+        }.build()
+}
+
+/** Entry title, with optional small tags and a "New" tag right after it on the same line. */
 @Composable
 private fun BottomSheetEntryTitle(
     title: String,
-    tag: String?,
+    tags: List<String>,
     isNew: Boolean,
     color: Color,
     modifier: Modifier = Modifier,
 ) {
-    if (tag.isNullOrBlank() && !isNew) {
+    if (tags.isEmpty() && !isNew) {
         Text(
             text = title,
             modifier = modifier,
@@ -1488,7 +1650,7 @@ private fun BottomSheetEntryTitle(
             maxLines = BottomSheetEntryMaxLines,
             overflow = TextOverflow.Ellipsis,
         )
-        if (!tag.isNullOrBlank()) OpenCodeTag(title = tag, size = OpenCodeTagSize.Small)
+        tags.forEach { OpenCodeTag(title = it, size = OpenCodeTagSize.Small) }
         if (isNew) {
             OpenCodeTag(
                 title = stringResource(R.string.common_new),

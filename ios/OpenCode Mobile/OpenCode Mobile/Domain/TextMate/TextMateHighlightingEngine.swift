@@ -164,7 +164,8 @@ nonisolated extension NativeMarkdownDocument {
                 renderTreeVersion: renderTreeVersion + 1,
                 sourceHash: sourceHash,
                 blocks: updatedBlocks,
-                diagnostics: retainedDiagnostics + result.diagnostics
+                diagnostics: retainedDiagnostics + result.diagnostics,
+                direction: direction
             )
         )
     }

@@ -92,6 +92,8 @@ private const val HISTORY_SETTLE_MS = 600L
 class PlaygroundMessageRepository(
     private val world: PlaygroundWorld,
     private val preparing: DisplayMessagePreparing,
+    /** Draws the scenarios' picture placeholders before Session Chat sees them. */
+    private val pictures: PlaygroundPictures = PlaygroundPictures(PlaygroundPainter.Swatches),
 ) : MessageRepository {
     private val pipeline =
         DisplayMessagePipeline(
@@ -106,12 +108,12 @@ class PlaygroundMessageRepository(
         flow {
             // History first, as a settled frame: the display pipeline renders markdown for what it
             // saw finished, and a session opened mid-stream would otherwise show raw history.
-            val history = world.state.value.messages(sessionId)
+            val history = pictures.paint(world.state.value.messages(sessionId))
             val settled = history.map(::settled)
             emit(settled)
             // A streaming frame cancels the history pass that renders markdown; let it finish first.
             if (settled != history) delay(HISTORY_SETTLE_MS)
-            emitAll(world.state.map { it.messages(sessionId) })
+            emitAll(world.state.map { pictures.paint(it.messages(sessionId)) })
         }.distinctUntilChanged()
             .map { MessageListUpdate.Messages(it) }
 
@@ -135,12 +137,12 @@ class PlaygroundMessageRepository(
     override suspend fun refreshMessages(
         sessionId: String,
         directory: String?,
-    ): List<Message> = world.state.value.messages(sessionId)
+    ): List<Message> = pictures.paint(world.state.value.messages(sessionId))
 
     override suspend fun refreshDisplayMessages(
         sessionId: String,
         directory: String?,
-    ): List<DisplayMessage> = preparing.prepareMessages(world.state.value.messages(sessionId))
+    ): List<DisplayMessage> = preparing.prepareMessages(pictures.paint(world.state.value.messages(sessionId)))
 
     override suspend fun prepareOptimisticUserMessage(
         id: String,
@@ -152,7 +154,7 @@ class PlaygroundMessageRepository(
     override suspend fun listMessages(
         sessionId: String,
         directory: String?,
-    ): List<Message> = world.state.value.messages(sessionId)
+    ): List<Message> = pictures.paint(world.state.value.messages(sessionId))
 
     override suspend fun sendPromptAsync(
         sessionId: String,

@@ -5,7 +5,9 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import dev.opencode.mobile.data.local.SharedPreferencesRecentsRemovalStore
 import dev.opencode.mobile.data.local.SharedPreferencesSessionReadyPersistence
+import dev.opencode.mobile.domain.home.RecentsRemovalStore
 import dev.opencode.mobile.domain.live.DefaultPermissionLiveStore
 import dev.opencode.mobile.domain.live.DefaultProjectionCaches
 import dev.opencode.mobile.domain.live.DefaultQuestionLiveStore
@@ -62,6 +64,10 @@ abstract class LiveStoreModule {
     @Binds
     @Singleton
     abstract fun bindSessionReadyPersistence(impl: SharedPreferencesSessionReadyPersistence): SessionReadyPersistence
+
+    @Binds
+    @Singleton
+    abstract fun bindRecentsRemovalStore(impl: SharedPreferencesRecentsRemovalStore): RecentsRemovalStore
 
     @Binds
     @Singleton

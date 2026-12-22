@@ -5,11 +5,14 @@ import dev.opencode.mobile.domain.command.ClientSlashActionCatalog
 import dev.opencode.mobile.domain.command.ClientSlashMessageRef
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLog
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLogArea
+import dev.opencode.mobile.domain.home.RecentsActiveReason
 import dev.opencode.mobile.domain.message.MessageRepository
 import dev.opencode.mobile.domain.message.MessageRole
+import dev.opencode.mobile.domain.session.ServerErrorMessage
 import dev.opencode.mobile.domain.session.SessionError
 import dev.opencode.mobile.domain.session.SessionRepository
 import dev.opencode.mobile.domain.text.UiText
+import dev.opencode.mobile.ui.main.HomeRecentsSheetAction
 import dev.opencode.mobile.ui.main.HomeSessionActionTarget
 import dev.opencode.mobile.ui.main.HomeSessionActionsUiState
 import dev.opencode.mobile.ui.main.SessionOpenTarget
@@ -32,6 +35,8 @@ class HomeSessionActions(
     private val onLifecycleError: (UiText) -> Unit,
     /** Reports every state change synchronously, in the same call as the write. */
     private val onChange: (HomeSessionActionsUiState) -> Unit = {},
+    /** The session was archived or deleted; local state about it can go (#1217). */
+    private val onSessionGone: (String) -> Unit = {},
 ) {
     private val _state = MutableStateFlow(HomeSessionActionsUiState())
     val state: StateFlow<HomeSessionActionsUiState> = _state.asStateFlow()
@@ -44,6 +49,9 @@ class HomeSessionActions(
         title: String,
         worktree: String,
         canArchive: Boolean,
+        recentsAction: HomeRecentsSheetAction? = null,
+        recentsRemovalBlocked: RecentsActiveReason? = null,
+        canMarkRead: Boolean = false,
     ) {
         forkCheckJob?.cancel()
         forkCheckJob = null
@@ -58,8 +66,27 @@ class HomeSessionActions(
                     ),
                 sheetVisible = true,
                 canArchive = canArchive,
+                recentsAction = recentsAction,
+                recentsRemovalBlocked = recentsRemovalBlocked,
+                canMarkRead = canMarkRead,
             ),
         )
+    }
+
+    /** The sheet's Mark as read was chosen: the sheet closes and the screen model marks it read. */
+    fun takeMarkReadTarget(): HomeSessionActionTarget? {
+        val target = _state.value.target ?: return null
+        if (!_state.value.canMarkRead) return null
+        clear()
+        return target
+    }
+
+    /** The sheet's Recents entry was chosen: the sheet closes and the screen model acts on it. */
+    fun takeRecentsTarget(): HomeSessionActionTarget? {
+        val target = _state.value.target ?: return null
+        if (_state.value.recentsAction == null) return null
+        clear()
+        return target
     }
 
     fun dismissSheet() {
@@ -256,6 +283,7 @@ class HomeSessionActions(
                 .onSuccess {
                     logI("archive success session=${target.sessionId}")
                     clear(target.sessionId)
+                    onSessionGone(target.sessionId)
                 }.onFailure { error ->
                     logW("archive failed session=${target.sessionId} message=${error.message}")
                     clear(target.sessionId)
@@ -286,6 +314,7 @@ class HomeSessionActions(
                     clear(target.sessionId)
                     if (deleted) {
                         logI("delete success session=${target.sessionId}")
+                        onSessionGone(target.sessionId)
                     } else {
                         logW("delete rejected session=${target.sessionId}")
                         onLifecycleError(DELETE_ERROR)
@@ -363,7 +392,10 @@ class HomeSessionActions(
     /** Server text stays verbatim; the app's own fallbacks are keyed. */
     private fun mutationErrorMessage(throwable: Throwable): UiText =
         when (throwable) {
-            is SessionError.Http -> throwable.message?.let(UiText::verbatim) ?: UiText.resource(R.string.home_session_error_request_failed)
+            is SessionError.Http ->
+                ServerErrorMessage.text(throwable)
+                    ?: throwable.message?.let(UiText::verbatim)
+                    ?: UiText.resource(R.string.home_session_error_request_failed)
             is SessionError.Transport -> UiText.resource(R.string.connection_error_unreachable)
             is SessionError.Decoding -> UiText.resource(R.string.home_session_error_unreadable_response)
             else -> throwable.message?.let(UiText::verbatim) ?: UiText.resource(R.string.home_session_error_generic)

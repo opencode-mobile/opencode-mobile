@@ -120,6 +120,46 @@ private extension SessionChatRow {
     }
 }
 
+/// The composer's model notices (`session_chat.model_notice.*`, same keys on Android). Model
+/// names come from the server and stay arguments.
+nonisolated enum SessionChatModelNotice {
+    static var loadFailed: LocalizedStringResource {
+        LocalizedStringResource("session_chat.model_notice.load_failed", defaultValue: "Unable to load models. Tap Model to retry.")
+    }
+
+    static var noneUsable: LocalizedStringResource {
+        LocalizedStringResource(
+            "session_chat.model_notice.none_usable",
+            defaultValue: "No usable models are available. Tap Model to retry."
+        )
+    }
+
+    static var variantUnavailable: LocalizedStringResource {
+        LocalizedStringResource(
+            "session_chat.model_notice.variant_unavailable",
+            defaultValue: "Remembered Variant is unavailable. Using Default."
+        )
+    }
+
+    static func modelUnavailable(using modelLabel: String) -> LocalizedStringResource {
+        LocalizedStringResource(
+            "session_chat.model_notice.model_unavailable",
+            defaultValue: "Selected model is unavailable. Using \(modelLabel)."
+        )
+    }
+}
+
+/// A model variant as shown in the composer chip and picker: the server's variant name verbatim,
+/// or the app's own "Default" (`session_chat.variant_default`, same key on Android).
+enum SessionChatVariantText {
+    static func label(_ variant: String?) -> OpenCodeText {
+        guard let variant,
+              variant.compare(ModelSelection.defaultVariantLabel, options: .caseInsensitive) != .orderedSame
+        else { return OpenCodeText(LocalizedStringResource("session_chat.variant_default", defaultValue: "Default")) }
+        return .verbatim(TitleCaseIdentifier.displayName(for: variant))
+    }
+}
+
 struct SessionChatComposerState: Equatable {
     var text: String
     var attachments: [Attachment] = []
@@ -128,9 +168,9 @@ struct SessionChatComposerState: Equatable {
     var selectedMode: String
     var selectableAgents: [SelectableAgent] = SelectableAgent.fallback
     var selectedVariant: String?
-    var modelNotice: String?
+    var modelNotice: LocalizedStringResource?
     var isModelSelectionReady = false
-    var modelCatalogError: String?
+    var modelCatalogError: LocalizedStringResource?
     var agentMentions: [AgentMention] = []
     var fileMentions: [FileMention] = []
     var skillMentions: [SkillMention] = []
@@ -149,20 +189,63 @@ struct SessionChatComposerState: Equatable {
             ?? SelectableAgent.displayName(for: selectedMode)
     }
 
-    var selectedModelLabel: String {
-        isModelSelectionReady ? selectedModel?.modelLabel ?? "Model" : "Loading model…"
+    /// The model chip: the server's model name, or app text while none is chosen or it loads.
+    var selectedModelLabel: OpenCodeText {
+        guard isModelSelectionReady else {
+            return OpenCodeText(LocalizedStringResource("session_chat.model_chip.loading", defaultValue: "Loading model\u{2026}"))
+        }
+        // A speed variant shows as its standard model: speed lives in Model options only.
+        guard let label = selectedStandardOption?.modelLabel else {
+            return OpenCodeText(LocalizedStringResource("session_chat.model_chip.placeholder", defaultValue: "Model"))
+        }
+        return .verbatim(label)
     }
 
-    var selectedVariantLabel: String {
-        TitleCaseIdentifier.displayName(for: selectedVariant ?? ModelSelection.defaultVariantLabel)
+    var selectedVariantLabel: OpenCodeText {
+        SessionChatVariantText.label(selectedVariant)
     }
 
     var variantOptions: [String] {
         [ModelSelection.defaultVariantLabel] + (selectedModel?.option.variants ?? [])
     }
 
+    /// The effort chip opens Model options: shown when the model has efforts or a fast speed.
     var canSelectVariant: Bool {
-        selectedModel?.option.supportsVariants == true
+        selectedModel?.option.supportsVariants == true || selectedFastOption != nil
+    }
+
+    private var catalog: ModelSelectionCatalog {
+        ModelSelectionCatalog(options: modelOptions, serverDefault: nil)
+    }
+
+    /// The selected model at standard speed.
+    var selectedStandardOption: ModelSelectionOption? {
+        selectedModel.map { catalog.standardOption(for: $0.option) }
+    }
+
+    /// The fast speed the Model options switch runs, when the selected model has one.
+    var selectedFastOption: ModelSelectionOption? {
+        selectedStandardOption.flatMap { catalog.fastOption(for: $0) }
+    }
+
+    /// The selected model runs at its fast speed.
+    var isFastSelected: Bool {
+        guard let selected = selectedModel?.option, let fast = selectedFastOption else { return false }
+        return selected.modelID == fast.modelID
+    }
+
+    /// Efforts Model options lists for the staged speed.
+    func modelOptionsVariants(fast: Bool) -> [String] {
+        let option = fast ? selectedFastOption : selectedStandardOption
+        return [ModelSelection.defaultVariantLabel] + (option?.variants ?? [])
+    }
+
+    /// How much the fast speed costs against standard, from input prices; nil when unknown.
+    var fastPriceFactor: Double? {
+        guard let standard = selectedStandardOption?.inputCostPerMillion, standard > 0,
+              let fast = selectedFastOption?.inputCostPerMillion, fast > 0
+        else { return nil }
+        return fast / standard
     }
 
     var mentionRanges: [Range<Int>] {
@@ -229,7 +312,7 @@ struct SessionRenameUiState: Equatable {
     var isDialogVisible = false
     var draftTitle = ""
     var isSubmitting = false
-    var errorMessage: String?
+    var errorMessage: OpenCodeText?
 }
 
 enum SessionChatSnackbarTone: Equatable {
@@ -260,35 +343,121 @@ struct SessionChatSnackbar: Equatable, Identifiable {
     var action: SessionChatSnackbarAction? = nil
 }
 
-enum ComposerDictationPhase: Equatable {
-    case listening
-    case finishing
+/// One finished stretch of dictation; a dictation is an ordered list of them.
+struct DictationRecording: Equatable, Identifiable {
+    let id: Int
+    var text: String
+    var durationSeconds: Double
+}
+
+/// Why the dictation card cannot record; each reason keeps its own copy and recovery action.
+enum ComposerDictationUnavailable: Equatable {
     case permissionDenied
     case modelNotInstalled
-    case modelDownloading
+    /// The system is fetching the speech model; 0...1, or nil before it reports any.
+    case modelDownloading(progress: Double?)
     case modelDownloadFailed
-    case recognizerError
+    /// The recogniser stopped; nil uses the generic "Dictation stopped".
+    case recognizerError(message: String?)
 
     /// A card about the on-device speech model; download updates may replace it.
-    var isModelPhase: Bool {
+    var isModel: Bool {
         switch self {
         case .modelNotInstalled, .modelDownloading, .modelDownloadFailed: true
-        case .listening, .finishing, .permissionDenied, .recognizerError: false
+        case .permissionDenied, .recognizerError: false
         }
     }
 }
 
-struct ComposerDictationUiState: Equatable {
-    var phase: ComposerDictationPhase
+enum ComposerDictationPhase: Equatable {
+    /// A take is listening.
+    case recording
+    /// Done was tapped: the session is delivering the take's final text.
+    case transcribing
+    /// The recordings wait to be inserted, edited, or discarded.
+    case review
+    case unavailable(ComposerDictationUnavailable)
+}
+
+/// One stretch of listening that becomes a recording when it finishes.
+struct DictationTake: Equatable {
+    let id: Int
+    /// Re-record: the recording this take replaces in place.
+    var replacesId: Int?
     var committed: String = ""
     var volatile: String = ""
     var level: Double = 0
+    var startedAt: Date
+    /// Set when Done stops the clock.
+    var durationSeconds: Double?
+
+    /// The text heard so far, without surrounding space.
+    var heard: String {
+        (committed + volatile).trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+}
+
+enum DictationNoticeKind: Equatable {
+    case cleared
+    case deleted
+    case discarded
+    case originalKept
+    case noSpeech
+}
+
+/// The second line of a notice.
+enum DictationNoticeDetail: Equatable {
+    case recordingCount(Int)
+    /// The deleted recording's text.
+    case text(String)
+    case originalKept
+}
+
+/// A short-lived message about the last dictation change, with Undo where it can be undone.
+struct DictationNotice: Equatable, Identifiable {
+    let id: Int
+    let kind: DictationNoticeKind
+    var detail: DictationNoticeDetail?
+    var canUndo: Bool
+}
+
+/// What the dictation session should be doing for the card's current state.
+enum DictationSessionDemand: Equatable {
+    case idle
+    case listen(takeID: Int)
+    case finish(takeID: Int)
+}
+
+struct ComposerDictationUiState: Equatable {
+    var phase: ComposerDictationPhase
+    var recordings: [DictationRecording] = []
+    /// The recording tapped in Review.
+    var selectedId: Int?
+    /// Set while recording or transcribing.
+    var take: DictationTake?
     var languageLabel: String = ""
     var onDevice: Bool = true
-    var startedAt: Date = .init()
-    var errorMessage: String? = nil
-    /// Model download progress, 0...1, while `phase` is `.modelDownloading`; nil when unknown.
-    var downloadProgress: Double? = nil
+    /// False when the engine writes text only after Done.
+    var textAtPauses = true
+
+    var sessionDemand: DictationSessionDemand {
+        guard let take else { return .idle }
+        switch phase {
+        case .recording: return .listen(takeID: take.id)
+        case .transcribing: return .finish(takeID: take.id)
+        case .review, .unavailable: return .idle
+        }
+    }
+
+    var isCapturing: Bool {
+        phase == .recording || phase == .transcribing
+    }
+}
+
+extension DictationSessionDemand {
+    init(_ state: ComposerDictationUiState?) {
+        self = state?.sessionDemand ?? .idle
+    }
 }
 
 struct SessionChatUiState: Equatable {
@@ -296,8 +465,8 @@ struct SessionChatUiState: Equatable {
     var sessionTitle: String
     /// Smart project label for top-bar chrome; nil when worktree missing.
     var projectLabel: String? = nil
-    var projectLetter: Character? = nil
-    var projectLetterAccent: LetterAccent? = nil
+    /// The project badge, resolved while drawing so a changed icon shows at once.
+    var projectBadge: BadgeSubject? = nil
     /// True when the subtitle is a worktree checkout name instead of the project letter.
     var worktreeCheckout: Bool = false
     var sessionBranchPill: SessionChatBranchPillUiState? = nil
@@ -313,9 +482,9 @@ struct SessionChatUiState: Equatable {
     var hasOlder: Bool = false
     var isLoadingOlder: Bool = false
     var isAborting: Bool = false
-    var sessionStatusLabel: String?
-    /// The turn pill's Working/Retrying/Compacting label; the Done marker after the turn ends.
-    var workingIndicatorLabel: String? = nil
+    var sessionStatusLabel: SessionTurnLabel?
+    /// The turn pill's Working/Retrying/Compacting label; `.idle` (shown as Done) after the turn ends.
+    var workingIndicatorLabel: SessionTurnLabel? = nil
     /// Live rate-limit countdown. Hidden for content-filter retries.
     var retryCard: SessionRetryCard? = nil
     /// The session is in `retry` status: the composer owns the countdown, failure marks show none.
@@ -324,6 +493,12 @@ struct SessionChatUiState: Equatable {
     var workingIndicatorFading: Bool = false
     /// The turn is running and not waiting on the user: what makes a rail or card live.
     var isTurnWorking: Bool = false
+    /// The thought streaming at the end of the working turn. The turn pill reads Thinking and
+    /// opens it (#1118).
+    var liveThoughtPartID: String? = nil
+    /// The thought sheet opened from the turn pill, resolved again on every publish so it
+    /// streams and then settles in place.
+    var presentedThought: SessionChatThoughtSheetState? = nil
     /// Bottom-right Syncing pill label while cached or catching-up messages wait for network confirmation.
     var syncingIndicatorLabel: String? = nil
     var sessionTodos: [SessionTodo] = []
@@ -418,9 +593,6 @@ struct SessionChatUiState: Equatable {
     var pendingTerminalOpen: PendingTerminalOpen?
     var pendingFilesOpen: PendingFilesOpen?
     var hasPendingRevert = false
-    /// Chip-timeline step paragraphs expanded past `+N more`:
-    /// `SessionChatStepParagraphBlock.id` to the chip count at tap time.
-    var expandedStepParagraphs: [String: Int] = [:]
     /// Step rails (`SessionChatStepRailBlock.id`) the user unfolded (#779).
     var unfoldedStepRails: Set<String> = []
     /// The activity card (`SessionChatActivityCardBlock.id`) whose live sheet is open (#779).
@@ -435,11 +607,10 @@ struct SessionChatUiState: Equatable {
     var debouncedStepIDs: Set<String> = []
     /// The image viewer open over a gallery: its images and the shown page (#898).
     var imageViewer: SessionChatImageViewerState?
-    /// One-time Chip timeline intro sheet (OPE-270).
-    var chipTimelineIntroVisible = false
     /// One-time Timeline Style picker for updated installs (#805).
     var timelineStylePickerVisible = false
     var dictation: ComposerDictationUiState? = nil
+    var dictationNotice: DictationNotice? = nil
     /// `/btw` side questions: composer mode, chips above the composer and the answer sheet.
     var sideQuestions = SessionChatSideQuestionsUiState()
     /// Set while the screen is a New session draft (#1004): nothing exists on the server yet.
@@ -451,8 +622,9 @@ struct SessionChatUiState: Equatable {
     /// The server lists a `goal` command, so a `/goal …` draft gets its hint and limit.
     var goalCommandAvailable = false
 
-    /// A permission, question, or Screen Model-owned sheet or dialog would sit under the intro sheet.
-    var blocksChipTimelineIntro: Bool {
+    /// A permission, question, or Screen Model-owned sheet or dialog would sit under the
+    /// Timeline Style picker.
+    var blocksTimelineStylePicker: Bool {
         permissionRequest != nil
             || questionRequest != nil
             || commandsSheetVisible
@@ -586,6 +758,15 @@ enum SessionChatComposerKind: Equatable {
         if isChildSession { return .childLockout }
         return .prompt
     }
+
+    /// What the composer shows now: an open (not collapsed) request panel wins over the prompt.
+    static func resolve(isChildSession: Bool, uiState: SessionChatUiState) -> SessionChatComposerKind {
+        resolve(
+            isChildSession: isChildSession,
+            hasPermission: uiState.permissionRequest != nil && !uiState.permissionDockHidden,
+            hasQuestion: uiState.questionRequest != nil && !uiState.questionDockHidden
+        )
+    }
 }
 
 enum ReviewChangesPillVisibility {
@@ -634,7 +815,9 @@ struct ReviewChangesSummary: Equatable {
 
 /// Copy for a last-turn diff the server will not build because the turn moved folders.
 enum TurnDiffUnavailable {
-    static let message = "This turn moved folders, so its changes can't be shown together."
+    static var message: String {
+        String(localized: "changes.error.turn_moved_folders", defaultValue: "This turn moved folders, so its changes can't be shown together.")
+    }
     private static let serverMarker = "Turn range spans a location change"
 
     static func userFacing(_ error: Error) -> String? {
@@ -766,9 +949,6 @@ struct SessionChatTimelineRegionState: Equatable {
     var errorMessage: String?
     /// Step rails whose earlier settled steps are shown instead of folded (#779).
     var unfoldedStepRails: Set<String> = []
-    /// Chip-timeline step paragraphs the user expanded past `+N more`:
-    /// paragraph id to the chip count at tap time.
-    var expandedStepParagraphs: [String: Int] = [:]
     /// The activity card whose live sheet is open; resolved from `messages` by id (#779).
     var presentedActivityCard: String?
     /// The presented card's step whose detail the sheet shows instead of the list.
@@ -794,10 +974,6 @@ struct SessionChatTimelineRegionState: Equatable {
                             [card.childSessionId].compactMap { $0 }
                         } else {
                             []
-                        }
-                    case .stepParagraph(_, let paragraph):
-                        paragraph.chips.compactMap { chip in
-                            chip.status == .pending || chip.status == .running ? chip.card.childSessionId : nil
                         }
                     case .stepRail(_, let rail):
                         // Same set as the standard timeline: child sessions that did not fail.
@@ -937,7 +1113,7 @@ extension ProjectEntry {
 struct SessionInfoRegionState: Equatable {
     var sessionID: String = ""
     var sessionTitle: String = ""
-    var sessionStatusLabel: String?
+    var sessionStatusLabel: SessionTurnLabel?
     var retryCard: SessionRetryCard?
     var isRetrying = false
     var hasResolvedSessionStatus = false
@@ -955,7 +1131,7 @@ struct SessionInfoRegionState: Equatable {
     var archivedAtEpochMs: Int64?
 
     mutating func applyStatus(
-        authoritative: String?,
+        authoritative: SessionTurnLabel?,
         hasResolved: Bool = true,
         retryCard: SessionRetryCard? = nil,
         isRetrying: Bool = false

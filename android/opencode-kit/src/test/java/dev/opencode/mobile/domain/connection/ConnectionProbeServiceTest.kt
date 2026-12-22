@@ -13,6 +13,8 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import io.ktor.serialization.kotlinx.json.json
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
@@ -48,7 +50,7 @@ class ConnectionProbeServiceTest {
             val protocol = service.probe(connection)
 
             assertEquals(ServerProtocol.V1, protocol)
-            assertEquals(setOf("/global/health", "/api/info", "/api/health"), paths.toSet())
+            assertProbed(paths, "/global/health")
         }
 
     @Test
@@ -78,7 +80,7 @@ class ConnectionProbeServiceTest {
             val protocol = service.probe(connection)
 
             assertEquals(ServerProtocol.V2, protocol)
-            assertEquals(setOf("/global/health", "/api/info", "/api/health"), paths.toSet())
+            assertProbed(paths, "/api/info")
         }
 
     @Test
@@ -106,7 +108,7 @@ class ConnectionProbeServiceTest {
                 }
 
             assertEquals(ServerProtocol.V1, service.probe(connection))
-            assertEquals(setOf("/global/health", "/api/info", "/api/health"), paths.toSet())
+            assertProbed(paths, "/global/health")
         }
 
     @Test
@@ -192,7 +194,7 @@ class ConnectionProbeServiceTest {
                 }
 
             assertEquals(ServerProtocol.V2, service.probe(connection))
-            assertEquals(setOf("/global/health", "/api/info", "/api/health"), paths.toSet())
+            assertProbed(paths, "/api/info")
         }
 
     @Test
@@ -212,7 +214,7 @@ class ConnectionProbeServiceTest {
                 }
 
             assertEquals(ServerProtocol.V2, service.probe(connection))
-            assertEquals(setOf("/global/health", "/api/info", "/api/health"), paths.toSet())
+            assertProbed(paths, "/api/health")
         }
 
     @Test
@@ -453,18 +455,45 @@ class ConnectionProbeServiceTest {
             assertEquals(DetectedServer(ServerProtocol.V2, "2.0.0"), v2.probeServer(connection))
         }
 
-    // The probe requests its health endpoints concurrently and MockEngine answers on IO threads,
-    // so the handler records paths from several threads at once.
+    /**
+     * The decisive probe(s) went out and nothing but the three probe paths did. Detection returns
+     * on the first decisive answer (#1263), so the losing probes are cancelled and may or may not
+     * have reached the server by then; asserting the full set is timing-dependent.
+     */
+    private fun assertProbed(
+        paths: Collection<String>,
+        vararg decisive: String,
+    ) {
+        // Probes still being cancelled may append while this reads: copy under the list's lock.
+        val snapshot = synchronized(paths) { paths.toList() }
+        decisive.forEach { path -> assertTrue("$path in $snapshot", path in snapshot) }
+        assertTrue("only probe paths in $snapshot", snapshot.all { it in PROBE_PATHS })
+    }
+
+    // Kept thread-safe in case a handler ever runs off the test scheduler again.
     private fun threadSafePaths(): MutableList<String> = Collections.synchronizedList(mutableListOf())
 
-    private fun service(handler: MockRequestHandler) =
-        ConnectionProbeService(
+    /**
+     * MockEngine answers on the test scheduler. On its default IO dispatcher the scheduler sees
+     * the probe idle mid-request and jumps virtual time past the detector's wait for
+     * `/global/health`, so which endpoints had answered depended on thread timing.
+     */
+    private fun TestScope.service(handler: MockRequestHandler): ConnectionProbeService {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        return ConnectionProbeService(
             json = json,
             adapter = ProjectDomainAdapter(),
             clientFactory = {
-                HttpClient(MockEngine(handler)) {
+                HttpClient(MockEngine) {
+                    engine {
+                        this.dispatcher = dispatcher
+                        addHandler(handler)
+                    }
                     install(ContentNegotiation) { json(json) }
                 }
             },
         )
+    }
 }
+
+private val PROBE_PATHS = setOf("/global/health", "/api/info", "/api/health")

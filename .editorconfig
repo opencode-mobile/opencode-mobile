@@ -41,5 +41,9 @@ ktlint_standard_package-name = disabled
 [**/domain/observability/**.kt]
 ktlint_standard_package-name = disabled
 
+# Copied from Hex and kept close to the original (shared/voice-engine/adapter/android/HEX_NOTICE.md).
+[**/dev/opencode/voiceengine/hex/**.kt]
+ktlint_standard = disabled
+
 [*.swift]
 indent_size = 4

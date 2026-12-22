@@ -19,7 +19,7 @@ struct LiveStoreRevisionGateTests {
 
         _ = try await collector.awaitEmission { $0.entries["ses-1"]?.activity == .running }
         try await poll { eventStream.hasEventSubscriber }
-        #expect(canCatchUp(occupancy: .active, snapshot: eventStream.snapshot))
+        #expect(canAttemptRest(occupancy: .active, snapshot: eventStream.snapshot) && eventStream.snapshot.isFullyLive)
 
         let gate = RestGate()
         repository.nextGetGate = gate
@@ -58,7 +58,7 @@ struct LiveStoreRevisionGateTests {
 
         _ = try await collector.awaitEmission { $0.isEmpty }
         try await poll { eventStream.hasEventSubscriber }
-        #expect(canCatchUp(occupancy: .active, snapshot: eventStream.snapshot))
+        #expect(canAttemptRest(occupancy: .active, snapshot: eventStream.snapshot) && eventStream.snapshot.isFullyLive)
 
         let gate = RestGate()
         repository.nextGetGate = gate
@@ -105,7 +105,7 @@ private final class RestGate: @unchecked Sendable {
 
 @MainActor
 private func poll(
-    timeout: Duration = .seconds(3),
+    timeout: Duration = .seconds(30),
     predicate: () -> Bool
 ) async throws {
     let deadline = ContinuousClock.now + timeout
@@ -132,7 +132,7 @@ private final class StatusEmissionCollector {
     }
 
     func awaitEmission(
-        timeout: Duration = .seconds(3),
+        timeout: Duration = .seconds(30),
         matching predicate: @escaping (SessionActivitySnapshot) -> Bool
     ) async throws -> SessionActivitySnapshot {
         let deadline = ContinuousClock.now + timeout
@@ -165,7 +165,7 @@ private final class PermissionEmissionCollector {
     }
 
     func awaitEmission(
-        timeout: Duration = .seconds(3),
+        timeout: Duration = .seconds(30),
         matching predicate: @escaping ([PermissionRequest]) -> Bool
     ) async throws -> [PermissionRequest] {
         let deadline = ContinuousClock.now + timeout

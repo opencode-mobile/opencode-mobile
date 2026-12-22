@@ -59,9 +59,16 @@ public struct ConnectionProbeService: ConnectionProbing, Sendable {
 
     private let adapter = ProjectDomainAdapter()
     private let urlSession: URLSession
+    private let globalGrace: @Sendable () async -> Void
 
-    public init(urlSession: URLSession = ConnectionProbeService.probeSession) {
+    /// `globalGrace` is the wait for `/global/health` after a usable v2 answer
+    /// (``ProjectsAPIClient/confirmGlobalGrace`` of wall time).
+    public init(
+        urlSession: URLSession = ConnectionProbeService.probeSession,
+        globalGrace: @escaping @Sendable () async -> Void = ProjectsAPIClient.waitConfirmGlobalGrace
+    ) {
         self.urlSession = urlSession
+        self.globalGrace = globalGrace
     }
 
     public func probe(connection: ServerConnection) async throws -> ServerProtocol {
@@ -71,7 +78,7 @@ public struct ConnectionProbeService: ConnectionProbing, Sendable {
     public func probeServer(connection: ServerConnection) async throws -> ServerProbeOutcome {
         let client = ProjectsAPIClient(fixedConnection: connection, urlSession: urlSession)
         do {
-            let outcome = try await client.detectServer()
+            let outcome = try await client.detectServer(globalGrace: globalGrace)
             DiagnosticLog.info(.connection, "protocol=\(outcome.serverProtocol.wireValue)")
             return outcome
         } catch {
@@ -82,7 +89,7 @@ public struct ConnectionProbeService: ConnectionProbing, Sendable {
     public func confirmServer(connection: ServerConnection, expected: ServerProtocol) async throws -> ServerProbeOutcome {
         let client = ProjectsAPIClient(fixedConnection: connection, urlSession: urlSession)
         do {
-            return try await client.detectServer(expecting: expected)
+            return try await client.detectServer(expecting: expected, globalGrace: globalGrace)
         } catch {
             throw adapter.mapProbeError(error)
         }

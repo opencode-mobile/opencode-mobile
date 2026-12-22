@@ -4,6 +4,7 @@ import dev.opencode.mobile.data.remote.ProjectsApi
 import dev.opencode.mobile.domain.connection.ConnectionProfile
 import dev.opencode.mobile.domain.connection.ConnectionProfileStore
 import dev.opencode.mobile.domain.connection.ServerProtocol
+import dev.opencode.mobile.domain.session.V2LocationCache
 import dev.opencode.mobile.network.ActiveConnectionManager
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -185,16 +186,40 @@ class ProjectProtocolRepositoryTest {
             assertEquals(listOf("/api/project", "/project"), requests.map { it.url.encodedPath })
         }
 
+    /** #1263: project resolution and session lists share v2 location answers (one call per directory). */
+    @Test
+    fun v2CurrentProject_readsLocationThroughTheSharedCache() =
+        runTest {
+            val requests = mutableListOf<HttpRequestData>()
+            val client =
+                testClient { request ->
+                    requests += request
+                    respondJson("""{"directory":"/repo","project":{"id":"proj","directory":"/repo","canonical":"/repo"}}""")
+                }
+            val cache = V2LocationCache()
+            val repository = repository(client, ServerProtocol.V2, cache)
+
+            val first = repository.getCurrentProject("/repo")
+            val second = repository.getCurrentProject("/repo")
+            val scope = cache.scope("/repo") { error("answered from the cache") }
+
+            assertEquals("proj", first.id)
+            assertEquals(first, second)
+            assertEquals("proj", scope.projectId)
+            assertEquals(1, requests.count { it.url.encodedPath.endsWith("/api/location") })
+        }
+
     private suspend fun repository(
         client: HttpClient,
         protocol: ServerProtocol,
+        locations: V2LocationSource? = null,
     ): DefaultProjectRepository {
         val manager = ActiveConnectionManager(FakeProfileStore())
         manager.applyProfile(
             ConnectionProfile(baseUrl = "http://127.0.0.1:4096/", username = "opencode", password = ""),
             serverProtocol = protocol,
         )
-        return DefaultProjectRepository(ProjectsApi(client), ProjectDomainAdapter(), manager)
+        return DefaultProjectRepository(ProjectsApi(client), ProjectDomainAdapter(), manager, locations)
     }
 
     private fun testClient(handler: MockRequestHandler): HttpClient =

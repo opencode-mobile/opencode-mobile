@@ -21,6 +21,7 @@ struct HexCodeApp: App {
                         .hexTheme(appearance.colorScheme)
                 }
             }
+            .externalOpener(.hex)
         }
     }
 

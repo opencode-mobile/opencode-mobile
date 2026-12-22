@@ -32,4 +32,29 @@ struct AgentDomainAdapterTests {
         #expect(agents[2].description == "Reviews work")
         #expect(agents[3].description == nil)
     }
+
+    @Test func v1Agent_carriesItsConfiguredModelAndVariant() throws {
+        let data = Data(#"[{"name":"build","mode":"primary","model":{"modelID":"claude-sonnet","providerID":"anthropic"},"variant":"high"},{"name":"plan","mode":"primary","variant":"default"},{"name":"odd","mode":"primary","model":"anthropic/x"}]"#.utf8)
+        let agents = adapter.toSelectableAgents(try JSONDecoder().decode([AgentDTO].self, from: data))
+
+        #expect(agents.map(\.id) == ["build", "plan", "odd"])
+        #expect(agents[0].model == ModelReference(providerID: "anthropic", modelID: "claude-sonnet", variant: "high"))
+        #expect(agents[1].model == nil)
+        // A model shape the app doesn't know drops the model, not the agent.
+        #expect(agents[2].model == nil)
+    }
+
+    @Test func v2Agent_carriesItsModelRef() throws {
+        let data = Data(#"[{"id":"build","mode":"primary","hidden":false,"model":{"id":"gpt-5.5","providerID":"openai","variant":"default"}},{"id":"explore","mode":"subagent","hidden":false,"model":{"id":"haiku","providerID":"anthropic","variant":"low"}},{"id":"title","mode":"subagent","hidden":true}]"#.utf8)
+        let dtos = try JSONDecoder().decode([V2AgentDTO].self, from: data)
+
+        let selectable = adapter.toSelectableAgents(dtos)
+        #expect(selectable.map(\.id) == ["build"])
+        #expect(selectable[0].model == ModelReference(providerID: "openai", modelID: "gpt-5.5"))
+
+        let defaults = adapter.toAgentModelDefaults(dtos)
+        #expect(defaults.map(\.id) == ["build", "explore"])
+        #expect(defaults.map(\.isSubagent) == [false, true])
+        #expect(defaults[1].model == ModelReference(providerID: "anthropic", modelID: "haiku", variant: "low"))
+    }
 }

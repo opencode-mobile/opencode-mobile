@@ -31,6 +31,11 @@ sealed class WorktreeCreateOrigin {
     data class Move(
         val sessionId: String,
     ) : WorktreeCreateOrigin()
+
+    /** The Worktrees screen's row of project [projectKey]: create in place; the screen lists it. */
+    data class Worktrees(
+        val projectKey: String,
+    ) : WorktreeCreateOrigin()
 }
 
 /** V2 branches the new checkout can start from. */
@@ -183,6 +188,7 @@ data class WorktreeCreateFormState(
                 when {
                     submitting -> R.string.worktree_submitting
                     origin is WorktreeCreateOrigin.Move -> R.string.worktree_submit_move
+                    origin is WorktreeCreateOrigin.Worktrees -> R.string.worktree_submit_create
                     else -> R.string.worktree_submit_run_in
                 },
             )
@@ -208,6 +214,8 @@ class WorktreeCreateForm(
     private val onCreated: (WorktreeCreateOrigin, CreatedWorktree) -> Unit,
     /** Any finished create, open or not: the inventory of the request's project changed. */
     private val onInventoryChanged: (WorktreeCreateOrigin, CreateWorktreeRequest) -> Unit = { _, _ -> },
+    /** A create the server refused or that did not reach it, open or not. */
+    private val onFailed: (WorktreeCreateOrigin, CreateWorktreeRequest, Exception) -> Unit = { _, _, _ -> },
     private val random: Random = Random.Default,
 ) {
     /** Where repository calls run; the caller's scope by default (the calls suspend, never block). */
@@ -280,10 +288,11 @@ class WorktreeCreateForm(
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (error: Exception) {
+                onFailed(current.origin, current.request, error)
                 // The server's own text stays verbatim.
                 val message =
-                    ((error as? WorktreeCreateError)?.message ?: error.message?.takeIf { it.isNotBlank() })
-                        ?.let(UiText::verbatim)
+                    (error as? WorktreeCreateError)?.text
+                        ?: error.message?.takeIf { it.isNotBlank() }?.let(UiText::verbatim)
                         ?: UiText.resource(R.string.worktree_unknown_error)
                 _state.update { state ->
                     if (state == null || state.origin != current.origin) {

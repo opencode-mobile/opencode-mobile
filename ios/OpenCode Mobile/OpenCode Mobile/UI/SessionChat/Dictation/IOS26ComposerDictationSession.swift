@@ -18,17 +18,26 @@ final class IOS26ComposerDictationSession: ComposerDictationSession {
     private var resultsTask: Task<Void, Never>?
     private var onPartial: (@MainActor (String, String) -> Void)?
     private var onLevel: (@MainActor (Double) -> Void)?
-    private var onError: (@MainActor (String) -> Void)?
+    private var onError: (@MainActor (String?) -> Void)?
     private var committed = ""
+    private var volatile = ""
+    /// Set while `finish()` drains the last results, so the end of input is not an error.
+    private var finishing = false
+    /// The language to listen for, read at each probe and take: Speech models' "I speak".
+    private let locale: @MainActor () -> Locale
+
+    init(locale: @escaping @MainActor () -> Locale = { .current }) {
+        self.locale = locale
+    }
 
     func probe() async -> DictationSupport {
-        await IOS26DictationCatalog.probe()
+        await IOS26DictationCatalog.probe(locale: locale())
     }
 
     func start(
         onPartial: @escaping @MainActor (String, String) -> Void,
         onLevel: @escaping @MainActor (Double) -> Void,
-        onError: @escaping @MainActor (String) -> Void
+        onError: @escaping @MainActor (String?) -> Void
     ) {
         stop()
         // stop() schedules session deactivation on its generation. Bump again so that
@@ -40,6 +49,7 @@ final class IOS26ComposerDictationSession: ComposerDictationSession {
         self.onLevel = onLevel
         self.onError = onError
         self.committed = ""
+        self.volatile = ""
         listening = true
         inputBridge.setLevelHandler(onLevel)
         Task { @MainActor in
@@ -47,7 +57,35 @@ final class IOS26ComposerDictationSession: ComposerDictationSession {
         }
     }
 
+    func finish() async throws -> String {
+        let runID = self.runID
+        guard listening else { throw CancellationError() }
+        finishing = true
+        // Stop feeding audio; the analyzer then works through what it already has.
+        inputBridge.setLevelHandler(nil)
+        if tapInstalled {
+            audioEngine.inputNode.removeTap(onBus: 0)
+            tapInstalled = false
+        }
+        if audioEngine.isRunning {
+            audioEngine.stop()
+        }
+        inputBridge.finish()
+        if let analyzer, let results = resultsTask {
+            // A stuck finalize must not hold the card in Transcribing: keep what was heard.
+            await Self.waitAtMost(seconds: Self.finalizeTimeoutSeconds) {
+                try? await analyzer.finalizeAndFinishThroughEndOfInput()
+                await results.value
+            }
+        }
+        guard self.runID == runID else { throw CancellationError() }
+        let text = committed + volatile
+        stop()
+        return text
+    }
+
     func stop() {
+        finishing = false
         let analyzer = self.analyzer
         let shouldDeactivate = sessionActive
         audioGeneration += 1
@@ -81,7 +119,7 @@ final class IOS26ComposerDictationSession: ComposerDictationSession {
     }
 
     func downloadModel(onProgress: @escaping @MainActor @Sendable (Double) -> Void) async -> Bool {
-        await IOS26DictationCatalog.download(onProgress: onProgress)
+        await IOS26DictationCatalog.download(locale: locale(), onProgress: onProgress)
     }
 
     private func run(runID: UUID) async {
@@ -89,11 +127,11 @@ final class IOS26ComposerDictationSession: ComposerDictationSession {
         let granted = await Self.requestRecordPermission()
         guard self.runID == runID else { return }
         guard granted else {
-            fail("Microphone access is off", runID: runID)
+            fail(String(localized: "dictation.microphone_off", defaultValue: "Microphone access is off"), runID: runID)
             return
         }
-        guard let engine = await IOS26DictationCatalog.makeEngine() else {
-            fail("Dictation stopped", runID: runID)
+        guard let engine = await IOS26DictationCatalog.makeEngine(locale: locale()) else {
+            fail(nil, runID: runID)
             return
         }
         guard self.runID == runID else { return }
@@ -111,7 +149,7 @@ final class IOS26ComposerDictationSession: ComposerDictationSession {
         let inputNode = audioEngine.inputNode
         let inputFormat = inputNode.outputFormat(forBus: 0)
         guard inputFormat.sampleRate > 0, inputFormat.channelCount > 0 else {
-            fail("Dictation stopped", runID: runID)
+            fail(nil, runID: runID)
             return
         }
         var targetFormat = await SpeechAnalyzer.bestAvailableAudioFormat(
@@ -122,7 +160,7 @@ final class IOS26ComposerDictationSession: ComposerDictationSession {
             targetFormat = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [engine.module])
         }
         guard let targetFormat else {
-            fail("Dictation stopped", runID: runID)
+            fail(nil, runID: runID)
             return
         }
         guard self.runID == runID else { return }
@@ -130,7 +168,7 @@ final class IOS26ComposerDictationSession: ComposerDictationSession {
         let converterBox: DictationAudioConverter?
         if inputFormat != targetFormat {
             guard let converter = AVAudioConverter(from: inputFormat, to: targetFormat) else {
-                fail("Dictation stopped", runID: runID)
+                fail(nil, runID: runID)
                 return
             }
             converterBox = DictationAudioConverter(converter: converter, format: targetFormat)
@@ -183,10 +221,10 @@ final class IOS26ComposerDictationSession: ComposerDictationSession {
         }
         resultsTask = Task { @MainActor in
             do {
-                try await engine.consume { text, isFinal in
-                    Task { @MainActor [weak self] in
-                        self?.handleResult(text: text, isFinal: isFinal, runID: runID)
-                    }
+                // Handled in order on the main actor, so `finish()` has the last result
+                // once this loop ends.
+                try await engine.consume { [weak self] text, isFinal in
+                    self?.handleResult(text: text, isFinal: isFinal, runID: runID)
                 }
             } catch {
                 guard !Task.isCancelled else { return }
@@ -201,10 +239,11 @@ final class IOS26ComposerDictationSession: ComposerDictationSession {
             if !text.isEmpty {
                 committed += text
             }
-            forward(committed: committed, volatile: "", runID: runID)
+            volatile = ""
         } else {
-            forward(committed: committed, volatile: text, runID: runID)
+            volatile = text
         }
+        forward(committed: committed, volatile: volatile, runID: runID)
     }
 
     private func forward(committed: String, volatile: String, runID: UUID) {
@@ -212,11 +251,29 @@ final class IOS26ComposerDictationSession: ComposerDictationSession {
         onPartial?(committed, volatile)
     }
 
-    private func fail(_ message: String, runID: UUID) {
-        guard self.runID == runID, listening else { return }
+    private func fail(_ message: String?, runID: UUID) {
+        guard self.runID == runID, listening, !finishing else { return }
         let report = onError
         stop()
         report?(message)
+    }
+
+    private static let finalizeTimeoutSeconds = 3.0
+
+    /// Runs `work` and returns when it ends or after `seconds`, whichever is first.
+    private static func waitAtMost(seconds: Double, _ work: @escaping @MainActor () async -> Void) async {
+        let gate = DictationOnceGate()
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            gate.continuation = continuation
+            let worker = Task { @MainActor in
+                await work()
+                gate.resume()
+            }
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(seconds))
+                if gate.resume() { worker.cancel() }
+            }
+        }
     }
 
     private static func requestRecordPermission() async -> Bool {
@@ -228,12 +285,27 @@ final class IOS26ComposerDictationSession: ComposerDictationSession {
     }
 }
 
+/// Resumes a continuation once, from whichever of two tasks gets there first.
+@MainActor
+private final class DictationOnceGate {
+    var continuation: CheckedContinuation<Void, Never>?
+
+    /// True for the call that resumed it.
+    @discardableResult
+    func resume() -> Bool {
+        guard let continuation else { return false }
+        self.continuation = nil
+        continuation.resume()
+        return true
+    }
+}
+
 @available(iOS 26, *)
 private enum IOS26DictationCatalog {
-    static func probe() async -> DictationSupport {
+    static func probe(locale wanted: Locale) async -> DictationSupport {
         let permission = AVAudioApplication.shared.recordPermission
         if SpeechTranscriber.isAvailable,
-           let locale = await SpeechTranscriber.supportedLocale(equivalentTo: Locale.current) {
+           let locale = await SpeechTranscriber.supportedLocale(equivalentTo: wanted) {
             let installed = await SpeechTranscriber.installedLocales
             return await support(
                 locale: locale,
@@ -242,7 +314,7 @@ private enum IOS26DictationCatalog {
                 module: SpeechTranscriber(locale: locale, preset: .progressiveTranscription)
             )
         }
-        if let locale = await DictationTranscriber.supportedLocale(equivalentTo: Locale.current) {
+        if let locale = await DictationTranscriber.supportedLocale(equivalentTo: wanted) {
             let installed = await DictationTranscriber.installedLocales
             return await support(
                 locale: locale,
@@ -254,8 +326,8 @@ private enum IOS26DictationCatalog {
         return .hidden
     }
 
-    static func download(onProgress: @escaping @MainActor @Sendable (Double) -> Void) async -> Bool {
-        guard let engine = await makeEngine() else { return false }
+    static func download(locale: Locale, onProgress: @escaping @MainActor @Sendable (Double) -> Void) async -> Bool {
+        guard let engine = await makeEngine(locale: locale) else { return false }
         do {
             // nil means the assets are already installed.
             guard let request = try await AssetInventory.assetInstallationRequest(supporting: [engine.module]) else {
@@ -273,14 +345,14 @@ private enum IOS26DictationCatalog {
         }
     }
 
-    static func makeEngine() async -> DictationEngine? {
+    static func makeEngine(locale wanted: Locale) async -> DictationEngine? {
         if SpeechTranscriber.isAvailable,
-           let locale = await SpeechTranscriber.supportedLocale(equivalentTo: Locale.current) {
+           let locale = await SpeechTranscriber.supportedLocale(equivalentTo: wanted) {
             var preset = SpeechTranscriber.Preset.progressiveTranscription
             preset.reportingOptions.insert(.volatileResults)
             return .speech(SpeechTranscriber(locale: locale, preset: preset))
         }
-        if let locale = await DictationTranscriber.supportedLocale(equivalentTo: Locale.current) {
+        if let locale = await DictationTranscriber.supportedLocale(equivalentTo: wanted) {
             var preset = DictationTranscriber.Preset.progressiveLongDictation
             preset.reportingOptions.insert(.volatileResults)
             return .dictation(DictationTranscriber(locale: locale, preset: preset))
@@ -334,7 +406,7 @@ private enum DictationEngine {
         }
     }
 
-    func consume(_ onResult: @escaping (String, Bool) -> Void) async throws {
+    func consume(_ onResult: @MainActor (String, Bool) -> Void) async throws {
         switch self {
         case let .speech(transcriber):
             for try await result in transcriber.results {

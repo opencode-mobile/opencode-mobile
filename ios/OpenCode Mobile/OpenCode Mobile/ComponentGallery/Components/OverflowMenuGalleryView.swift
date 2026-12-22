@@ -3,10 +3,12 @@ import SwiftUI
 struct OverflowMenuGalleryView: View {
     @State private var menuExpanded = false
     @State private var anchoredExpanded = false
+    @State private var trailingAnchoredExpanded = false
     @State private var entriesEnabled = true
     @State private var selectionRowsEnabled = false
     @State private var showDestructive = false
     @State private var showDivider = false
+    @State private var showHeadings = false
     @State private var itemCount = 2
 
     private var entries: [OpenCodeOverflowMenuEntry] {
@@ -15,12 +17,13 @@ struct OverflowMenuGalleryView: View {
             selectionRows: selectionRowsEnabled,
             destructive: showDestructive,
             divider: showDivider,
-            count: itemCount
+            count: itemCount,
+            headings: showHeadings
         )
     }
 
-    /// The gallery's menu entries; `disabledReason` adds a disabled entry with a subtitle and
-    /// `textOnly` drops every icon.
+    /// The gallery's menu entries; `disabledReason` adds a disabled entry with a subtitle,
+    /// `textOnly` drops every icon, and `headings` groups the entries under headings with trailing details.
     static func entries(
         enabled: Bool = true,
         selectionRows: Bool = false,
@@ -28,7 +31,8 @@ struct OverflowMenuGalleryView: View {
         divider: Bool = false,
         count: Int = 2,
         disabledReason: Bool = false,
-        textOnly: Bool = false
+        textOnly: Bool = false,
+        headings: Bool = false
     ) -> [OpenCodeOverflowMenuEntry] {
         func icon(_ icon: OpenCodeIcon?) -> OpenCodeIcon? { textOnly ? nil : icon }
         var items: [OpenCodeOverflowMenuEntry] = [
@@ -36,10 +40,25 @@ struct OverflowMenuGalleryView: View {
                 title: "Session context",
                 icon: icon(selectionRows ? .check : .architecture),
                 enabled: enabled,
+                heading: headings ? "Inspect" : nil,
+                trailing: headings ? .count(3, accessibilityLabel: "3 uncommitted files") : nil,
                 accessibilityLabel: selectionRows ? "Session context, selected" : nil,
                 action: {}
             ),
         ]
+        if headings {
+            items.insert(
+                OpenCodeOverflowMenuEntry(
+                    title: "Start a new session",
+                    icon: icon(.add),
+                    enabled: enabled,
+                    heading: "Session",
+                    trailing: .shortcut("/new"),
+                    action: {}
+                ),
+                at: 0
+            )
+        }
         if disabledReason {
             items.append(
                 OpenCodeOverflowMenuEntry(
@@ -108,6 +127,11 @@ struct OverflowMenuGalleryView: View {
                         selected: showDivider,
                         action: { showDivider.toggle() }
                     )
+                    OpenCodeChoiceBadge(
+                        label: "Headings & trailing",
+                        selected: showHeadings,
+                        action: { showHeadings.toggle() }
+                    )
                 }
 
                 ControlGroup(title: "Entry count") {
@@ -145,15 +169,30 @@ struct OverflowMenuGalleryView: View {
                 )
             }
 
-            OpenCodeAnchoredOverflowHost(
-                isPresented: $anchoredExpanded,
-                entries: entries
-            ) {
-                OpenCodeButton(
-                    variant: .iconCircle(.add, accessibilityLabel: "Add attachment"),
-                    contrast: .low,
-                    action: { anchoredExpanded = true }
-                )
+            HStack {
+                OpenCodeAnchoredOverflowHost(
+                    isPresented: $anchoredExpanded,
+                    entries: entries
+                ) {
+                    OpenCodeButton(
+                        variant: .iconCircle(.add, accessibilityLabel: "Add attachment"),
+                        contrast: .low,
+                        action: { anchoredExpanded = true }
+                    )
+                }
+                Spacer()
+                // A More button at the end of a row: the menu hangs below it from the trailing edge.
+                OpenCodeAnchoredOverflowHost(
+                    isPresented: $trailingAnchoredExpanded,
+                    entries: entries,
+                    placement: .belowTrailing
+                ) {
+                    OpenCodeButton(
+                        variant: .iconCircle(.moreVert, accessibilityLabel: "More options"),
+                        contrast: .text,
+                        action: { trailingAnchoredExpanded = true }
+                    )
+                }
             }
             .padding(.horizontal, 16)
         }

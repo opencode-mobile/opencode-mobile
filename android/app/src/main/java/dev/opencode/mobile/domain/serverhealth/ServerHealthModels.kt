@@ -1,6 +1,11 @@
 package dev.opencode.mobile.domain.serverhealth
 
+import dev.opencode.mobile.domain.diagnostic.DiagnosticLogRedactor
 import dev.opencode.mobile.domain.event.EventStreamConnectionState
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import java.io.IOException
 
 /** How the app's live connection to a server looks, as recorded for Server Health. [raw] is persisted. */
 enum class ServerHealthConnectionState(
@@ -48,6 +53,82 @@ enum class ServerHealthFailureCategory(
     }
 }
 
+/**
+ * What a failed check or live-updates attempt asked for and what came back. Identifiers and
+ * error text only: never a body, a header, or a credential. Persisted as JSON with the keys
+ * `request`, `status` and `error`, the same on iOS.
+ */
+data class ServerHealthFailureDetail(
+    /** Method and path, such as "GET /api/info". */
+    val request: String? = null,
+    val httpStatus: Int? = null,
+    /** One line of transport error text, with credentials stripped. Use [of] to clean raw text. */
+    val error: String? = null,
+) {
+    val isEmpty: Boolean
+        get() = request == null && httpStatus == null && error == null
+
+    /** The stored form; null when there is nothing to store. */
+    val encoded: String?
+        get() = if (isEmpty) null else json.encodeToString(Stored.serializer(), Stored(error, request, httpStatus))
+
+    /** Keys in alphabetical order, as iOS writes them. */
+    @Serializable
+    private data class Stored(
+        val error: String? = null,
+        val request: String? = null,
+        @SerialName("status") val status: Int? = null,
+    )
+
+    companion object {
+        const val MAX_ERROR_LENGTH: Int = 300
+
+        private val json =
+            Json {
+                explicitNulls = false
+                ignoreUnknownKeys = true
+            }
+
+        /** A detail with [error] cut to one clean line. */
+        fun of(
+            request: String? = null,
+            httpStatus: Int? = null,
+            error: String? = null,
+        ): ServerHealthFailureDetail = ServerHealthFailureDetail(request, httpStatus, error?.let(::cleaned))
+
+        /** The path only: a query can carry a project directory. */
+        fun request(path: String): String = "GET /" + path.substringBefore('?').substringBefore('#').trimStart('/')
+
+        /**
+         * "ConnectException: Failed to connect" for transport errors, which describe the connection.
+         * Any other exception gives its class name alone: its message can carry anything, such as
+         * event content from a failure while reading the stream.
+         */
+        fun errorText(error: Throwable): String {
+            val name = error.javaClass.simpleName.ifEmpty { "Exception" }
+            val message = error.message?.takeIf { error is IOException && it.isNotBlank() }
+            return listOfNotNull(name, message).joinToString(": ")
+        }
+
+        /** Null for null, for text that is not a stored detail, and for an empty one. */
+        fun decode(raw: String?): ServerHealthFailureDetail? {
+            if (raw == null) return null
+            val stored = runCatching { json.decodeFromString(Stored.serializer(), raw) }.getOrNull() ?: return null
+            return ServerHealthFailureDetail(stored.request, stored.status, stored.error).takeUnless { it.isEmpty }
+        }
+
+        /** A URL up to its query or fragment, which is not stored: it can carry a project directory. */
+        private val urlQuery = Regex("""(\b[A-Za-z][A-Za-z0-9+.-]*://[^\s"'<>?#]*)[?#][^\s"'<>]*""")
+
+        private fun cleaned(text: String): String? {
+            val oneLine = text.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.joinToString(" ")
+            val cut = DiagnosticLogRedactor.redact(urlQuery.replace(oneLine, "$1")).take(MAX_ERROR_LENGTH)
+            // Never end on half of a surrogate pair.
+            return (if (cut.lastOrNull()?.isHighSurrogate() == true) cut.dropLast(1) else cut).ifEmpty { null }
+        }
+    }
+}
+
 /** One health check. Exactly one of [latencyMs] and [failure] is set. */
 data class ServerHealthPing(
     val profileId: String,
@@ -56,6 +137,8 @@ data class ServerHealthPing(
     val failure: ServerHealthFailureCategory?,
     val pid: Int? = null,
     val version: String? = null,
+    /** Failed checks only, and null on checks recorded before details were kept. */
+    val detail: ServerHealthFailureDetail? = null,
 ) {
     val succeeded: Boolean
         get() = failure == null && latencyMs != null
@@ -76,8 +159,9 @@ enum class ServerHealthEventKind(
 
 /**
  * A recorded change. State: [value] is a [ServerHealthConnectionState.raw]. Failure: a
- * [ServerHealthFailureCategory.raw] for a stream drop. Restart: the new version or "", with the
- * previous version in [detail].
+ * [ServerHealthFailureCategory.raw] for a failed live-updates attempt, with an encoded
+ * [ServerHealthFailureDetail] in [detail]. Restart: the new version or "", with the previous
+ * version in [detail].
  */
 data class ServerHealthEvent(
     val profileId: String,
@@ -92,6 +176,9 @@ data class ServerHealthEvent(
     val failure: ServerHealthFailureCategory?
         get() = if (kind == ServerHealthEventKind.Failure) ServerHealthFailureCategory.fromRaw(value) else null
 
+    val failureDetail: ServerHealthFailureDetail?
+        get() = if (kind == ServerHealthEventKind.Failure) ServerHealthFailureDetail.decode(detail) else null
+
     companion object {
         fun state(
             profileId: String,
@@ -103,7 +190,8 @@ data class ServerHealthEvent(
             profileId: String,
             atMs: Long,
             category: ServerHealthFailureCategory,
-        ): ServerHealthEvent = ServerHealthEvent(profileId, atMs, ServerHealthEventKind.Failure, category.raw)
+            detail: ServerHealthFailureDetail? = null,
+        ): ServerHealthEvent = ServerHealthEvent(profileId, atMs, ServerHealthEventKind.Failure, category.raw, detail?.encoded)
 
         fun restart(
             profileId: String,
@@ -162,21 +250,6 @@ data class ServerHealthRestart(
     val previousVersion: String?,
 )
 
-/** Where a logged failure was seen. */
-enum class ServerHealthErrorSource {
-    Check,
-    Stream,
-}
-
-/** One line of the error log. Consecutive failed checks of one category share a line, with their [count]. */
-data class ServerHealthErrorLogEntry(
-    val firstAtMs: Long,
-    val lastAtMs: Long,
-    val category: ServerHealthFailureCategory,
-    val source: ServerHealthErrorSource,
-    val count: Int,
-)
-
 data class ServerHealthReport(
     val range: ServerHealthRange,
     val rangeStartMs: Long,
@@ -198,9 +271,9 @@ data class ServerHealthReport(
     val buckets: List<ServerHealthBucket>,
     /** [buckets] without closed-app time: none at the ends, and one Unobserved bucket per gap between. */
     val openBuckets: List<ServerHealthBucket>,
-    /** Newest first, at most [ServerHealthReportBuilder.ERROR_LOG_LIMIT] lines. */
-    val errorLog: List<ServerHealthErrorLogEntry>,
+    /** Newest first, at most [ServerHealthReportBuilder.ACTIVITY_LIMIT] lines. */
+    val activity: List<ServerHealthActivityEntry>,
     /** Lines in the range before the limit. */
-    val errorLogTotal: Int,
+    val activityTotal: Int,
     val isEmpty: Boolean,
 )

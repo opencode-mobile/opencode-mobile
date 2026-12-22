@@ -26,6 +26,7 @@ jobs:
     # notes for its version before anything is built.
     if: github.repository == 'opencode-mobile/opencode-mobile' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
@@ -47,6 +48,7 @@ jobs:
     if: github.repository == 'opencode-mobile/opencode-mobile' && github.ref == 'refs/heads/main'
     needs: notes
     runs-on: [self-hosted, Linux, X64, android]
+    timeout-minutes: 60
     environment: android-release
     defaults:
       run:
@@ -106,30 +108,18 @@ jobs:
           java-version: 17
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
-      - name: Install Android compile SDK 37
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          # The self-hosted runner keeps ~/.gradle; the Actions cache only adds a save.
+          cache-disabled: true
+      - name: Install Android compile SDK 37.1
         working-directory: .
-        run: ./scripts/ensure-android-platform.sh 37
+        run: ./scripts/ensure-android-platform.sh 37.1
 
-      - name: Ensure Android NDK for native symbols
-        shell: bash
-        run: |
-          set -euo pipefail
-          ndk_version="27.2.12479018"
-          if [[ -d "${ANDROID_HOME:-}/ndk/${ndk_version}" ]]; then
-            echo "NDK ${ndk_version} already installed."
-            exit 0
-          fi
-          sdkmanager_bin=""
-          if [[ -x "${ANDROID_HOME:-}/cmdline-tools/latest/bin/sdkmanager" ]]; then
-            sdkmanager_bin="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
-          elif command -v sdkmanager >/dev/null 2>&1; then
-            sdkmanager_bin="$(command -v sdkmanager)"
-          else
-            echo "sdkmanager not found; cannot install NDK ${ndk_version}." >&2
-            exit 1
-          fi
-          yes | "$sdkmanager_bin" "ndk;${ndk_version}"
+      - name: Ensure Android NDK and CMake
+        # The NDK packages release native symbols, and :voice-engine builds its native library with both.
+        working-directory: .
+        run: ./scripts/ensure-android-native-toolchain.sh
 
       - name: Prepare upload keystore
         shell: bash
@@ -147,6 +137,8 @@ jobs:
           ANDROID_UPLOAD_STORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_STORE_PASSWORD }}
           ANDROID_UPLOAD_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
           ANDROID_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+          # Push notifications (#1171): the notification relay's origin, a repository variable. Empty turns push off.
+          OPENCODE_PUSH_RELAY_URL: ${{ vars.PUSH_RELAY_URL }}
         run: ./gradlew :app:bundleRelease :app:assembleRelease --stacktrace
 
       - name: Verify release signatures
@@ -163,6 +155,12 @@ jobs:
           .github/scripts/verify-android-aab-symbols.sh \
             android/app/build/outputs/bundle/release/app-release.aab \
             android/app/build/outputs/mapping/release/mapping.txt
+
+      - name: Verify R8 DEX code optimization
+        working-directory: .
+        run: |
+          python3 .github/scripts/verify-android-aab-r8.py \
+            android/app/build/outputs/bundle/release/app-release.aab
 
       - name: Publish to Play internal testing
         uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
@@ -185,6 +183,7 @@ jobs:
     # from version bumps. A rebuild of the same version moves the tag.
     needs: [notes, release]
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       contents: write
     steps:

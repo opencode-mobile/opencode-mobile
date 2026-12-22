@@ -4,7 +4,6 @@ import dev.opencode.mobile.domain.event.SessionMovedUpdate
 import dev.opencode.mobile.domain.home.HomeScope
 import dev.opencode.mobile.domain.home.ResolvedHomePath
 import dev.opencode.mobile.domain.session.SessionSummary
-import dev.opencode.mobile.theme.LetterAccent
 import dev.opencode.mobile.ui.components.SessionListLocationPart
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -20,8 +19,6 @@ class HomeWorktreesPresentationTest {
                         worktree = "/repo",
                         displayName = "repo",
                         pathSubtitle = "/repo",
-                        letter = 'R',
-                        letterAccent = LetterAccent.Violet,
                         allSessions =
                             listOf(
                                 SessionSummary(id = "ses-1", title = "On main", directory = "/repo", updatedAtEpochMs = 20L),

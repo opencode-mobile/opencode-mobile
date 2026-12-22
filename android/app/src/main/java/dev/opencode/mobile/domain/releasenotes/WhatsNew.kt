@@ -101,6 +101,11 @@ class WhatsNew(
     private var decided = false
     private var pending: WhatsNewLaunchDecision? = null
 
+    /** This process had notes to show; other one-time sheets on Home stay out of their way. */
+    @Volatile
+    var offeredThisLaunch: Boolean = false
+        private set
+
     /**
      * Releases the sheet should show in this process, newest first; empty when there is nothing
      * to show or the sheet was already shown. Decides on the first call.
@@ -120,6 +125,7 @@ class WhatsNew(
                 decision.recordLastSeen?.let { store.lastSeenReleaseNotesVersion = it.toString() }
             } else {
                 pending = decision
+                offeredThisLaunch = true
             }
         }
         return pending?.releases.orEmpty()

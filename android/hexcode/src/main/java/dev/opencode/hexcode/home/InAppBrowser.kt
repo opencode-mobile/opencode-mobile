@@ -1,11 +1,8 @@
 package dev.opencode.hexcode.home
 
 import android.annotation.SuppressLint
-import android.content.ActivityNotFoundException
 import android.content.Context
-import android.content.Intent
 import android.graphics.Bitmap
-import android.net.Uri
 import android.os.Build
 import android.util.Log
 import android.webkit.CookieManager
@@ -29,10 +26,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.viewinterop.AndroidView
 import dev.opencode.hexcode.R
+import dev.opencode.hexcode.app.LocalHexExternalOpener
 import dev.opencode.hexcode.designsystem.components.HexBrowser
 import dev.opencode.hexcode.designsystem.components.HexBrowserError
 import dev.opencode.hexcode.designsystem.components.HexBrowserLabels
 import dev.opencode.hexcode.session.SummaryLinks
+import dev.opencode.mobile.platform.ExternalTarget
 import java.net.URI
 
 /** A `localhost` tile to open in the in-app browser: its [url] already on the computer's address, and its [label]. */
@@ -112,6 +111,7 @@ fun InAppBrowser(
     onClose: () -> Unit,
 ) {
     val context = LocalContext.current
+    val externalOpener = LocalHexExternalOpener.current
     var title by remember { mutableStateOf<String?>(null) }
     var progress by remember { mutableFloatStateOf(0f) }
     var loading by remember { mutableStateOf(true) }
@@ -133,7 +133,8 @@ fun InAppBrowser(
                         ): Boolean {
                             val target = request.url.toString()
                             if (BrowserNavigation.of(page.url, target) == BrowserNavigation.Stay) return false
-                            openOutside(view.context, target)
+                            // A link the in-app browser doesn't keep: the system browser, mail or phone takes it.
+                            externalOpener.open(ExternalTarget.SystemLink(target))
                             return true
                         }
 
@@ -225,7 +226,7 @@ fun InAppBrowser(
         onReload = retry,
         onBack = { if (webView.canGoBack()) webView.goBack() },
         onForward = { if (webView.canGoForward()) webView.goForward() },
-        onOpenSystem = { openOutside(context, webView.url ?: page.url) },
+        onOpenSystem = { externalOpener.open(ExternalTarget.SystemLink(webView.url ?: page.url)) },
         error =
             when (failure) {
                 BrowserFailure.DevServer ->
@@ -246,22 +247,6 @@ fun InAppBrowser(
             },
     ) {
         AndroidView(factory = { webView }, modifier = Modifier.fillMaxSize())
-    }
-}
-
-/** A link the in-app browser doesn't keep: the system browser, mail or phone takes it. */
-private fun openOutside(
-    context: Context,
-    url: String,
-) {
-    val intent =
-        Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
-            if (context !is android.app.Activity) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-    try {
-        context.startActivity(intent)
-    } catch (error: ActivityNotFoundException) {
-        Log.w(TalkLog.TAG, "nothing opens $url", error)
     }
 }
 

@@ -71,6 +71,42 @@ object ProjectFileContentDecoder {
         return bytes
     }
 
+    /**
+     * v1 `/file/content` body as whole-file bytes for a download. Base64 content is decoded; text
+     * is the server's text as UTF-8 (v1 trims surrounding whitespace). A binary sent without
+     * base64 bytes, or invalid base64, is [ProjectFileDownload.Unavailable].
+     */
+    fun downloadV1(
+        type: String,
+        content: String,
+        encoding: String?,
+        mimeType: String?,
+    ): ProjectFileDownload {
+        val isBase64 = encoding.equals("base64", ignoreCase = true)
+        val bytes =
+            if (type == "binary" || isBase64) {
+                if (!isBase64) return ProjectFileDownload.Unavailable
+                runCatching { Base64.Default.decode(content) }.getOrNull() ?: return ProjectFileDownload.Unavailable
+            } else {
+                content.encodeToByteArray()
+            }
+        if (bytes.size > ProjectFileLimits.DOWNLOAD_BYTES) return ProjectFileDownload.TooLarge(bytes.size.toLong())
+        return ProjectFileDownload.File(bytes, mimeType)
+    }
+
+    /** v2 `/api/fs/read` bytes read whole for a download. */
+    fun downloadV2(
+        bytes: ByteArray,
+        exceededLimit: Boolean,
+        totalBytes: Long?,
+        contentType: String?,
+    ): ProjectFileDownload =
+        if (exceededLimit || bytes.size > ProjectFileLimits.DOWNLOAD_BYTES) {
+            ProjectFileDownload.TooLarge(totalBytes ?: bytes.size.takeUnless { exceededLimit }?.toLong())
+        } else {
+            ProjectFileDownload.File(bytes, contentType)
+        }
+
     /** v1 body that went past [ProjectFileLimits.V1_BODY_BYTES]; the file size is unknown. */
     fun v1TooLarge(): ProjectFileContent = ProjectFileContent.TooLarge(byteCount = null)
 

@@ -21,7 +21,7 @@ struct DefaultForegroundEventStreamTests {
 
         await Task.yield()
         harness.stream.start()
-        let becameConnected = await waitUntil(timeoutMs: 2_000) { states.contains(.connected) }
+        let becameConnected = await waitUntil { states.contains(.connected) }
         await harness.stream.stop()
         stateTask.cancel()
 
@@ -45,7 +45,7 @@ struct DefaultForegroundEventStreamTests {
 
         await Task.yield()
         harness.stream.start()
-        let receivedMessage = await waitUntil(timeoutMs: 2_000) {
+        let receivedMessage = await waitUntil {
             states.contains(.connected) && events.contains { $0.type == "message.updated" && $0.sessionID == "ses-1" }
         }
         await harness.stream.stop()
@@ -69,7 +69,7 @@ struct DefaultForegroundEventStreamTests {
         }
         await Task.yield()
         harness.stream.start()
-        let becameConnected = await waitUntil(timeoutMs: 2_000) { states.contains(.connected) }
+        let becameConnected = await waitUntil { states.contains(.connected) }
         await harness.stream.stop()
         stateTask.cancel()
         await hold.release()
@@ -77,7 +77,8 @@ struct DefaultForegroundEventStreamTests {
     }
 
     @Test func http401SurfacesAuthFailedAndBacksOffInsteadOfHotLooping() async {
-        let harness = makeStream(responses: [""], statusCode: 401)
+        let time = Self.fastTime
+        let harness = makeStream(responses: [""], statusCode: 401, time: time)
         var states: [EventStreamConnectionState] = []
         let stateTask = Task { @MainActor in
             for await state in harness.stream.connectionStateUpdates() {
@@ -85,8 +86,8 @@ struct DefaultForegroundEventStreamTests {
             }
         }
         harness.stream.start()
-        let failed = await waitUntil(timeoutMs: 5_000) { states.contains(.authFailed) }
-        let hotLooped = await waitUntil(timeoutMs: 2_000) {
+        let failed = await time.waitUntil(timeout: .seconds(5)) { states.contains(.authFailed) }
+        let hotLooped = await time.waitUntil(timeout: .seconds(2)) {
             MockForegroundSSEURLProtocol.requestCount(streamID: harness.streamID) >= 2
         }
         await harness.stream.stop()
@@ -104,7 +105,7 @@ struct DefaultForegroundEventStreamTests {
             }
         }
         harness.stream.start()
-        let failed = await waitUntil(timeoutMs: 5_000) { states.contains(.authFailed) }
+        let failed = await waitUntil { states.contains(.authFailed) }
         #expect(failed)
         MockForegroundSSEURLProtocol.register(
             streamID: harness.streamID,
@@ -114,7 +115,7 @@ struct DefaultForegroundEventStreamTests {
         )
         // Foreground or pull-to-refresh cut the auth backoff short.
         harness.stream.onReconnectWake()
-        let live = await waitUntil(timeoutMs: 3_000) { states.last == .connected }
+        let live = await waitUntil { states.last == .connected }
         await harness.stream.stop()
         stateTask.cancel()
         #expect(live)
@@ -124,10 +125,11 @@ struct DefaultForegroundEventStreamTests {
         let harness = makeStream(
             responses: [""],
             statusCode: 404,
-            cachedProtocol: { nil }
+            cachedProtocol: { nil },
+            time: Self.fastTime
         )
         harness.stream.start()
-        let retried = await waitUntil(timeoutMs: 2_500) {
+        let retried = await Self.fastTime.waitUntil(timeout: .milliseconds(2_500)) {
             MockForegroundSSEURLProtocol.requestCount(streamID: harness.streamID) >= 2
         }
         await harness.stream.stop()
@@ -137,12 +139,12 @@ struct DefaultForegroundEventStreamTests {
     @Test func onReconnectWakeCancelsBackoffSleep() async {
         let harness = makeStream(responses: [""], statusCode: 500)
         harness.stream.start()
-        let first = await waitUntil(timeoutMs: 2_000) {
+        let first = await waitUntil {
             MockForegroundSSEURLProtocol.requestCount(streamID: harness.streamID) >= 1
         }
         #expect(first)
         harness.stream.onReconnectWake()
-        let second = await waitUntil(timeoutMs: 5_000) {
+        let second = await waitUntil {
             MockForegroundSSEURLProtocol.requestCount(streamID: harness.streamID) >= 2
         }
         await harness.stream.stop()
@@ -153,7 +155,7 @@ struct DefaultForegroundEventStreamTests {
         let harness = makeStream(responses: [""], statusCode: 500)
         harness.stream.onReconnectWake()
         harness.stream.start()
-        let first = await waitUntil(timeoutMs: 2_000) {
+        let first = await waitUntil {
             MockForegroundSSEURLProtocol.requestCount(streamID: harness.streamID) >= 1
         }
         #expect(first)
@@ -161,7 +163,7 @@ struct DefaultForegroundEventStreamTests {
             MockForegroundSSEURLProtocol.requestCount(streamID: harness.streamID) >= 2
         }
         #expect(!earlySecond)
-        let second = await waitUntil(timeoutMs: 1_600) {
+        let second = await waitUntil {
             MockForegroundSSEURLProtocol.requestCount(streamID: harness.streamID) >= 2
         }
         let firstAt = MockForegroundSSEURLProtocol.requestDate(streamID: harness.streamID, index: 0)
@@ -181,7 +183,7 @@ struct DefaultForegroundEventStreamTests {
         let before = Set(DiagnosticLogBuffer.shared.snapshot().entries.map(\.id))
         let harness = makeStream(responses: [""], failBeforeHeaders: true)
         harness.stream.start()
-        let logged = await waitUntil(timeoutMs: 3_000) {
+        let logged = await waitUntil {
             DiagnosticLogBuffer.shared.snapshot().entries.contains { entry in
                 !before.contains(entry.id)
                     && entry.message.contains("SSE attempt transport")
@@ -210,11 +212,11 @@ struct DefaultForegroundEventStreamTests {
             }
         )
         harness.stream.start()
-        let entered = await waitUntil(timeoutMs: 2_000) { gate.hasEntered }
+        let entered = await waitUntil { gate.hasEntered }
         #expect(entered)
         #expect(MockForegroundSSEURLProtocol.requestCount(streamID: harness.streamID) == 0)
         gate.release()
-        let openedV2 = await waitUntil(timeoutMs: 2_000) {
+        let openedV2 = await waitUntil {
             MockForegroundSSEURLProtocol.paths(streamID: harness.streamID).contains { $0.hasSuffix("/api/event") }
         }
         await harness.stream.stop()
@@ -238,7 +240,7 @@ struct DefaultForegroundEventStreamTests {
             }
         )
         harness.stream.start()
-        let opened = await waitUntil(timeoutMs: 2_000) {
+        let opened = await waitUntil {
             MockForegroundSSEURLProtocol.paths(streamID: harness.streamID).contains { $0.hasSuffix("/api/event") }
         }
         await harness.stream.stop()
@@ -263,7 +265,7 @@ struct DefaultForegroundEventStreamTests {
             }
         }
         harness.stream.start()
-        let failed = await waitUntil(timeoutMs: 2_000) { states.contains(.authFailed) }
+        let failed = await waitUntil { states.contains(.authFailed) }
         #expect(failed)
         await harness.stream.stop()
         fingerprint.value = "new-fingerprint"
@@ -274,7 +276,7 @@ struct DefaultForegroundEventStreamTests {
             holdOpen: false
         )
         harness.stream.start()
-        let live = await waitUntil(timeoutMs: 2_000) { states.contains(.connecting) && states.contains(.connected) }
+        let live = await waitUntil { states.contains(.connecting) && states.contains(.connected) }
         await harness.stream.stop()
         stateTask.cancel()
         #expect(live)
@@ -324,7 +326,7 @@ struct DefaultForegroundEventStreamTests {
             protocolRecheckInterval: .zero
         )
         harness.stream.start()
-        let live = await waitUntil(timeoutMs: 8_000) {
+        let live = await waitUntil {
             harness.stream.connectionState == .connected
                 && harness.stream.snapshot.config?.serverProtocol == .v2
         }
@@ -388,10 +390,11 @@ struct DefaultForegroundEventStreamTests {
                 saved.value = .v1
                 return .detected(.v1)
             },
-            protocolRecheckInterval: .zero
+            protocolRecheckInterval: .zero,
+            time: Self.fastTime
         )
         harness.stream.start()
-        let movedToV1 = await waitUntil(timeoutMs: 8_000) {
+        let movedToV1 = await Self.fastTime.waitUntil(timeout: .seconds(8)) {
             harness.stream.snapshot.config?.serverProtocol == .v1
                 && MockForegroundSSEURLProtocol.paths(streamID: harness.streamID)
                 .contains { $0.hasSuffix("/global/event") }
@@ -416,11 +419,14 @@ struct DefaultForegroundEventStreamTests {
                 saved.value = .v1
                 return .detected(.v1)
             },
-            protocolRecheckInterval: .seconds(5)
+            protocolRecheckInterval: .seconds(5),
+            time: Self.fastTime
         )
         harness.stream.start()
-        let offline = await waitUntil { harness.stream.connectionState == .disconnected }
-        let movedToV1 = await waitUntil(timeoutMs: 15_000) {
+        let offline = await Self.fastTime.waitUntil(timeout: .seconds(5)) {
+            harness.stream.connectionState == .disconnected
+        }
+        let movedToV1 = await Self.fastTime.waitUntil(timeout: .seconds(15)) {
             harness.stream.snapshot.config?.serverProtocol == .v1
                 && harness.stream.connectionState == .connected
         }
@@ -429,6 +435,9 @@ struct DefaultForegroundEventStreamTests {
         #expect(movedToV1)
         #expect(checks.value == 2)
     }
+
+    /// Stream time for tests that sit in backoff or recheck windows.
+    private static let fastTime = StreamTime.compressed(5)
 
     private struct StreamHarness {
         let stream: DefaultForegroundEventStream
@@ -453,7 +462,8 @@ struct DefaultForegroundEventStreamTests {
         failFirstRequests: Int = 0,
         statusByPathSuffix: [String: Int] = [:],
         protocolRedetect: (@Sendable () async -> ProtocolRedetection)? = nil,
-        protocolRecheckInterval: Duration = ProtocolRecheckPolicy.minInterval
+        protocolRecheckInterval: Duration = ProtocolRecheckPolicy.minInterval,
+        time: StreamTime = .live
     ) -> StreamHarness {
         let streamID = UUID().uuidString
         let configuration = URLSessionConfiguration.ephemeral
@@ -487,13 +497,14 @@ struct DefaultForegroundEventStreamTests {
             cachedProtocol: cachedProtocol,
             protocolProbe: protocolProbe,
             protocolRedetect: protocolRedetect,
-            protocolRecheckInterval: protocolRecheckInterval
+            protocolRecheckInterval: protocolRecheckInterval,
+            time: time
         )
         return StreamHarness(stream: stream, streamID: streamID)
     }
 
     private func waitUntil(
-        timeoutMs: Int = 5_000,
+        timeoutMs: Int = TestWait.backstopMs,
         predicate: @MainActor () -> Bool
     ) async -> Bool {
         let deadline = Date().addingTimeInterval(TimeInterval(timeoutMs) / 1_000)

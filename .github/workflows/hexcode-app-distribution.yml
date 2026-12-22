@@ -38,6 +38,7 @@ jobs:
   changes:
     if: github.repository == 'opencode-mobile/opencode-mobile'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       contents: read
     outputs:
@@ -71,6 +72,7 @@ jobs:
             ":(glob)android/**/*.gradle.kts"
             ":(glob)shared/**/*.gradle.kts"
             ":(glob)scripts/ensure-android-platform.sh"
+            ":(glob)scripts/ensure-android-native-toolchain.sh"
             ":(glob)ios/OpenCode Mobile/Hex Code.xcodeproj/**"
             ":(glob)ios/OpenCode Mobile/Hex Code/**"
             ":(glob)ios/OpenCode Mobile/Hex CodeTests/**"
@@ -101,6 +103,7 @@ jobs:
     # Nightly runs have no inputs and build both platforms.
     if: needs.changes.outputs.should_run == 'true' && github.event.inputs.platform != 'ios'
     runs-on: [self-hosted, Linux, X64, android]
+    timeout-minutes: 45
     environment: android-release
     defaults:
       run:
@@ -177,39 +180,17 @@ jobs:
           java-version: 17
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
-      - name: Install Android compile SDK 37
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          # The self-hosted runner keeps ~/.gradle; the Actions cache only adds a save.
+          cache-disabled: true
+      - name: Install Android compile SDK 37.1
         working-directory: .
-        run: ./scripts/ensure-android-platform.sh 37
+        run: ./scripts/ensure-android-platform.sh 37.1
 
       - name: Ensure Android NDK and CMake for voice-engine
-        # :voice-engine builds a small native library (shared/voice-engine/adapter/android).
-        shell: bash
-        run: |
-          set -euo pipefail
-          ndk_version="27.2.12479018"
-          cmake_version="3.31.6"
-          packages=()
-          if [[ ! -d "${ANDROID_HOME:-}/ndk/${ndk_version}" ]]; then
-            packages+=("ndk;${ndk_version}")
-          fi
-          if [[ ! -d "${ANDROID_HOME:-}/cmake/${cmake_version}" ]]; then
-            packages+=("cmake;${cmake_version}")
-          fi
-          if [[ ${#packages[@]} -eq 0 ]]; then
-            echo "NDK ${ndk_version} and CMake ${cmake_version} already installed."
-            exit 0
-          fi
-          sdkmanager_bin=""
-          if [[ -x "${ANDROID_HOME:-}/cmdline-tools/latest/bin/sdkmanager" ]]; then
-            sdkmanager_bin="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
-          elif command -v sdkmanager >/dev/null 2>&1; then
-            sdkmanager_bin="$(command -v sdkmanager)"
-          else
-            echo "sdkmanager not found; cannot install ${packages[*]}." >&2
-            exit 1
-          fi
-          yes | "$sdkmanager_bin" "${packages[@]}"
+        working-directory: .
+        run: ./scripts/ensure-android-native-toolchain.sh
 
       - name: Prepare protected credentials
         shell: bash
@@ -316,6 +297,7 @@ jobs:
     # Nightly runs have no inputs and build both platforms.
     if: needs.changes.outputs.should_run == 'true' && github.event.inputs.platform != 'android'
     runs-on: [self-hosted, macOS, mac-mini]
+    timeout-minutes: 45
     environment: ios-release
     defaults:
       run:
@@ -459,8 +441,6 @@ jobs:
         run: bash ../../.github/scripts/resolve-ios-packages.sh "Hex Code.xcodeproj" "Hex Code"
 
       - name: Archive for iOS device
-        # Unlike OpenCode Mobile's archive, no -Onone workaround: Hex Code's Release
-        # (whole-module, optimized) builds with this Xcode.
         run: |
           set -euo pipefail
           archive_path="$RUNNER_TEMP/Hex-Code-AppDistribution.xcarchive"

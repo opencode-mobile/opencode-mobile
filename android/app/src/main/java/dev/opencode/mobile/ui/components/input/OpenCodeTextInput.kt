@@ -61,6 +61,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.opencode.mobile.R
+import dev.opencode.mobile.platform.CutGuardedTextField
 import dev.opencode.mobile.theme.OpenCodeRadius
 import dev.opencode.mobile.theme.openCodeColor
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
@@ -179,7 +180,8 @@ fun OpenCodeTextInput(
                 .fillMaxWidth()
                 .alpha(if (enabled) 1f else 0.6f),
     ) {
-        BasicTextField(
+        // A Cut the clipboard refuses as too long leaves the text in place (#1223).
+        CutGuardedTextField(
             value = textFieldValue,
             onValueChange = { edited ->
                 // Clip here: a parent that clamps would echo an unchanged value and leave the extra text on screen.
@@ -189,103 +191,108 @@ fun OpenCodeTextInput(
                     onValueChange(next.text)
                 }
             },
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .onFocusChanged { reportFocus(it.isFocused) }
-                    .onInterceptKeyBeforeSoftKeyboard { event ->
-                        multiline && focusManager.moveFocusOnHardwareTab(event, hardwareKeyboard)
-                    }.onPreviewKeyEvent { event ->
-                        val escape = onEscape != null && event.key == Key.Escape
-                        if (escape && event.type == KeyEventType.KeyDown) onEscape()
-                        escape
-                    }.semantics {
-                        autofillContentType?.let { contentType = it }
-                        explicitAccessibilityLabel?.let { contentDescription = it }
-                    },
-            enabled = enabled,
-            singleLine = !multiline,
-            minLines = minLines,
-            maxLines = maxLines,
-            textStyle = MaterialTheme.typography.bodyLarge.copy(color = textColor),
-            cursorBrush = SolidColor(openCodeColor("interactive")),
-            visualTransformation =
-                if (kind == OpenCodeTextInputKind.Password) {
-                    PasswordVisualTransformation()
-                } else {
-                    VisualTransformation.None
-                },
-            keyboardOptions =
-                KeyboardOptions(
-                    capitalization =
-                        when (kind) {
-                            OpenCodeTextInputKind.Text -> KeyboardCapitalization.Sentences
-                            else -> KeyboardCapitalization.None
+        ) { guardedOnValueChange ->
+            BasicTextField(
+                value = textFieldValue,
+                onValueChange = guardedOnValueChange,
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .onFocusChanged { reportFocus(it.isFocused) }
+                        .onInterceptKeyBeforeSoftKeyboard { event ->
+                            multiline && focusManager.moveFocusOnHardwareTab(event, hardwareKeyboard)
+                        }.onPreviewKeyEvent { event ->
+                            val escape = onEscape != null && event.key == Key.Escape
+                            if (escape && event.type == KeyEventType.KeyDown) onEscape()
+                            escape
+                        }.semantics {
+                            autofillContentType?.let { contentType = it }
+                            explicitAccessibilityLabel?.let { contentDescription = it }
                         },
-                    autoCorrectEnabled = kind == OpenCodeTextInputKind.Text,
-                    imeAction = openCodeTextInputImeAction(submitAction, multiline),
-                    keyboardType =
-                        when (kind) {
-                            // Ascii avoids URI-variation IME quirks that can drop Paste when empty.
-                            OpenCodeTextInputKind.Url -> KeyboardType.Ascii
-                            OpenCodeTextInputKind.Password -> KeyboardType.Password
-                            OpenCodeTextInputKind.Text,
-                            OpenCodeTextInputKind.Username,
-                            OpenCodeTextInputKind.Filter,
-                            OpenCodeTextInputKind.Search,
-                            ->
-                                KeyboardType.Text
-                        },
-                ),
-            keyboardActions =
-                KeyboardActions(
-                    onNext = { focusManager.moveFocus(FocusDirection.Next) },
-                    onDone = {
-                        leaveTextInput()
-                        onSubmit?.invoke()
-                    },
-                    onGo = { onSubmit?.invoke() },
-                ),
-            interactionSource = interactionSource,
-            decorationBox = { innerTextField ->
-                Box(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .defaultMinSize(minHeight = OpenCodeTextInputMinHeight)
-                            .background(surfaceRaised, fieldShape)
-                            .border(borderWidth, borderColor, fieldShape)
-                            .padding(
-                                horizontal = OpenCodeTextInputPaddingHorizontal,
-                                vertical = if (multiline) OpenCodeTextInputMultilinePaddingVertical else 0.dp,
-                            ),
-                    contentAlignment = if (multiline) Alignment.TopStart else Alignment.CenterStart,
-                ) {
-                    val field: @Composable () -> Unit = {
-                        if (textFieldValue.text.isEmpty() && hint.isNotEmpty()) {
-                            Text(
-                                text = hint,
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = hintColor,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                        innerTextField()
-                    }
-                    if (kind == OpenCodeTextInputKind.Search) {
-                        OpenCodeSearchInputDecoration(
-                            busy = busy,
-                            showsClear = textFieldValue.text.isNotEmpty() && enabled,
-                            onClear = { onValueChange("") },
-                            field = field,
-                        )
+                enabled = enabled,
+                singleLine = !multiline,
+                minLines = minLines,
+                maxLines = maxLines,
+                textStyle = MaterialTheme.typography.bodyLarge.copy(color = textColor),
+                cursorBrush = SolidColor(openCodeColor("interactive")),
+                visualTransformation =
+                    if (kind == OpenCodeTextInputKind.Password) {
+                        PasswordVisualTransformation()
                     } else {
-                        field()
+                        VisualTransformation.None
+                    },
+                keyboardOptions =
+                    KeyboardOptions(
+                        capitalization =
+                            when (kind) {
+                                OpenCodeTextInputKind.Text -> KeyboardCapitalization.Sentences
+                                else -> KeyboardCapitalization.None
+                            },
+                        autoCorrectEnabled = kind == OpenCodeTextInputKind.Text,
+                        imeAction = openCodeTextInputImeAction(submitAction, multiline),
+                        keyboardType =
+                            when (kind) {
+                                // Ascii avoids URI-variation IME quirks that can drop Paste when empty.
+                                OpenCodeTextInputKind.Url -> KeyboardType.Ascii
+                                OpenCodeTextInputKind.Password -> KeyboardType.Password
+                                OpenCodeTextInputKind.Text,
+                                OpenCodeTextInputKind.Username,
+                                OpenCodeTextInputKind.Filter,
+                                OpenCodeTextInputKind.Search,
+                                ->
+                                    KeyboardType.Text
+                            },
+                    ),
+                keyboardActions =
+                    KeyboardActions(
+                        onNext = { focusManager.moveFocus(FocusDirection.Next) },
+                        onDone = {
+                            leaveTextInput()
+                            onSubmit?.invoke()
+                        },
+                        onGo = { onSubmit?.invoke() },
+                    ),
+                interactionSource = interactionSource,
+                decorationBox = { innerTextField ->
+                    Box(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .defaultMinSize(minHeight = OpenCodeTextInputMinHeight)
+                                .background(surfaceRaised, fieldShape)
+                                .border(borderWidth, borderColor, fieldShape)
+                                .padding(
+                                    horizontal = OpenCodeTextInputPaddingHorizontal,
+                                    vertical = if (multiline) OpenCodeTextInputMultilinePaddingVertical else 0.dp,
+                                ),
+                        contentAlignment = if (multiline) Alignment.TopStart else Alignment.CenterStart,
+                    ) {
+                        val field: @Composable () -> Unit = {
+                            if (textFieldValue.text.isEmpty() && hint.isNotEmpty()) {
+                                Text(
+                                    text = hint,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = hintColor,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            innerTextField()
+                        }
+                        if (kind == OpenCodeTextInputKind.Search) {
+                            OpenCodeSearchInputDecoration(
+                                busy = busy,
+                                showsClear = textFieldValue.text.isNotEmpty() && enabled,
+                                onClear = { onValueChange("") },
+                                field = field,
+                            )
+                        } else {
+                            field()
+                        }
                     }
-                }
-            },
-        )
+                },
+            )
+        }
         if (errorMessage != null) {
             Text(
                 text = errorMessage,

@@ -76,12 +76,18 @@ struct SessionChatToolDetailSheetModifier: ViewModifier {
     @Binding var target: SessionChatToolDetailTarget?
     var onFailureAction: (FailureAction) -> Void = { _ in }
     var onOpenLink: (URL) -> Void = { _ in }
+    /// `.half` keeps a sheet whose body streams at one height.
+    var height: OpenCodeBottomSheetHeight = .fitContent
+    /// Keeps the newest streamed text in view while the reader is at the bottom.
+    var followsBottom: Bool = false
 
     func body(content: Content) -> some View {
         content
             .openCodeBottomSheet(
                 isPresented: sheetPresentedBinding,
                 title: sheetTitle,
+                followsBottom: followsBottom,
+                height: height,
                 pinnedTop: {
                     if let presentation = inspector {
                         ToolResultPinnedHeader(presentation: presentation)
@@ -259,13 +265,17 @@ extension View {
     func sessionChatToolDetailSheet(
         target: Binding<SessionChatToolDetailTarget?>,
         onFailureAction: @escaping (FailureAction) -> Void = { _ in },
-        onOpenLink: @escaping (URL) -> Void = { _ in }
+        onOpenLink: @escaping (URL) -> Void = { _ in },
+        height: OpenCodeBottomSheetHeight = .fitContent,
+        followsBottom: Bool = false
     ) -> some View {
         modifier(
             SessionChatToolDetailSheetModifier(
                 target: target,
                 onFailureAction: onFailureAction,
-                onOpenLink: onOpenLink
+                onOpenLink: onOpenLink,
+                height: height,
+                followsBottom: followsBottom
             )
         )
     }

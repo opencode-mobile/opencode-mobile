@@ -4,15 +4,18 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.opencode.mobile.R
 import dev.opencode.mobile.domain.mcp.McpServer
 import dev.opencode.mobile.domain.mcp.McpServerStatus
 import dev.opencode.mobile.domain.mcp.McpServerSummary
+import dev.opencode.mobile.ui.components.LocalOpenCodeBottomSheetBodyHeight
 import dev.opencode.mobile.ui.components.OpenCodeActionTileBadge
 import dev.opencode.mobile.ui.components.OpenCodeActionTileBadgeTone
 import dev.opencode.mobile.ui.components.OpenCodeEmptyState
@@ -36,6 +39,9 @@ fun SessionChatMcpServersSheetContent(
     summary: McpServerSummary,
     modifier: Modifier = Modifier,
 ) {
+    // Set while the sheet rests at its scrolling height: the empty and error states then
+    // centre in the body instead of sitting under the header.
+    val centred = LocalOpenCodeBottomSheetBodyHeight.current?.let { Modifier.heightIn(min = it) } ?: Modifier
     when {
         loading && servers.isEmpty() ->
             OpenCodeStatusStack(
@@ -48,14 +54,14 @@ fun SessionChatMcpServersSheetContent(
                 title = stringResource(R.string.session_chat_sheet_mcp_error_title),
                 message = errorMessage.ifBlank { stringResource(R.string.session_chat_sheet_mcp_error_message) },
                 icon = OpenCodeIcons.Plug,
-                modifier = modifier,
+                modifier = modifier.then(centred),
             )
         servers.isEmpty() ->
             OpenCodeEmptyState(
                 title = stringResource(R.string.session_chat_sheet_mcp_empty_title),
                 message = stringResource(R.string.session_chat_sheet_mcp_empty_message),
                 icon = OpenCodeIcons.Plug,
-                modifier = modifier,
+                modifier = modifier.then(centred),
             )
         else ->
             Column(
@@ -63,7 +69,13 @@ fun SessionChatMcpServersSheetContent(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 OpenCodeSectionHeader(
-                    title = stringResource(R.string.session_chat_sheet_mcp_headline, summary.connected, summary.total),
+                    title =
+                        pluralStringResource(
+                            R.plurals.session_chat_sheet_mcp_headline,
+                            summary.total,
+                            summary.connected,
+                            summary.total,
+                        ),
                     variant = OpenCodeSectionHeaderVariant.Plain,
                 )
                 servers.forEach { server ->

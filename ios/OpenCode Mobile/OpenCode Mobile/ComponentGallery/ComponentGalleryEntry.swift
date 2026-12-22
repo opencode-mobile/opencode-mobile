@@ -21,6 +21,7 @@ enum ComponentGalleryEntryID: String, Hashable {
     case actionBar
     case tag
     case segmentedControl
+    case iconEditor
     case stepSlider
     case keyValueRow
     case charts
@@ -32,8 +33,8 @@ enum ComponentGalleryEntryID: String, Hashable {
     case truncationRow
     case assistantMessage
     case toolCallCard
-    case toolChip
     case messageNote
+    case linkCards
     case timelineNotice
     case childSessionRow
     case taskRow
@@ -58,7 +59,7 @@ enum ComponentGalleryEntryID: String, Hashable {
     case reorderableList
     case choiceBadge
     case menuChip
-    case filterTabs
+    case chipRows
     case actionPill
     case actionTile
     case floatingPill
@@ -72,6 +73,7 @@ enum ComponentGalleryEntryID: String, Hashable {
     case fileTabs
     case button
     case splitButton
+    case buttonGroup
     case textInput
     case serverAddressInput
     case emptyState
@@ -87,6 +89,8 @@ enum ComponentGalleryEntryID: String, Hashable {
     case sessionBranchPill
     case sessionComposer
     case dictationCard
+    case speechModels
+    case progressBar
     case dropOverlay
     case composerSuggestionOverlay
     case renderedMarkdown
@@ -156,6 +160,12 @@ let componentGalleryEntries = [
         category: .controls
     ),
     ComponentGalleryEntry(
+        id: .iconEditor,
+        title: "Icon Editor",
+        description: "Server or project icon: Letter or emoji, Auto or one of 8 colors with usage counts. Badge glyphs at every size.",
+        category: .controls
+    ),
+    ComponentGalleryEntry(
         id: .stepSlider,
         title: "Step Slider",
         description: "Slider that snaps to named steps with ticks; the text-size variant frames it with a small and a large A.",
@@ -222,6 +232,12 @@ let componentGalleryEntries = [
         category: .controls
     ),
     ComponentGalleryEntry(
+        id: .buttonGroup,
+        title: "Button Group",
+        description: "Related actions joined in one capsule, such as a sheet header's Edit and Close.",
+        category: .controls
+    ),
+    ComponentGalleryEntry(
         id: .choiceBadge,
         title: "Choice Badge",
         description: "Selectable pill for compact single-choice controls.",
@@ -234,9 +250,9 @@ let componentGalleryEntries = [
         category: .controls
     ),
     ComponentGalleryEntry(
-        id: .filterTabs,
-        title: "Filter Tabs",
-        description: "Horizontal single-select filters with optional count badges.",
+        id: .chipRows,
+        title: "Chip Rows",
+        description: "Chips in two balanced rows that scroll sideways together, such as a project filter.",
         category: .controls
     ),
     ComponentGalleryEntry(
@@ -426,15 +442,15 @@ let componentGalleryEntries = [
         category: .chat
     ),
     ComponentGalleryEntry(
-        id: .toolChip,
-        title: "Tool Chip",
-        description: "Compact tool reference under a narration paragraph, by variant and status.",
-        category: .chat
-    ),
-    ComponentGalleryEntry(
         id: .messageNote,
         title: "Message Note",
         description: "Muted note under a reply that was cut off or interrupted.",
+        category: .chat
+    ),
+    ComponentGalleryEntry(
+        id: .linkCards,
+        title: "Link Cards",
+        description: "One card per web link at the end of a message, with a more row past three.",
         category: .chat
     ),
     ComponentGalleryEntry(
@@ -488,7 +504,7 @@ let componentGalleryEntries = [
     ComponentGalleryEntry(
         id: .sessionList,
         title: "Session List",
-        description: "Cross-project recent sessions with status and relative time.",
+        description: "Cross-project sessions with status and relative time: time ladder, Recents with swipe to remove (openCodeSwipeAction; Running and Needs input rows resist and stay), and All sessions (a removed session shows a muted mark before its time).",
         category: .session
     ),
     ComponentGalleryEntry(
@@ -510,9 +526,21 @@ let componentGalleryEntries = [
         category: .session
     ),
     ComponentGalleryEntry(
+        id: .speechModels,
+        title: "Speech Models",
+        description: "On-device dictation models: the download card in each phase, the composer's setup card, its pills, and the Settings screen over a fake engine.",
+        category: .session
+    ),
+    ComponentGalleryEntry(
+        id: .progressBar,
+        title: "Progress Bar",
+        description: "Thin download bar with its percent, an indeterminate bar with a caption, and the small progress ring for pills and buttons.",
+        category: .controls
+    ),
+    ComponentGalleryEntry(
         id: .dictationCard,
         title: "Dictation Card",
-        description: "Listening takeover for composer dictation.",
+        description: "Print dictation: recording, review of the recordings, and why dictation cannot start.",
         category: .session
     ),
     ComponentGalleryEntry(

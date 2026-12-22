@@ -15,12 +15,12 @@ import dev.opencode.mobile.ui.playground.PlaygroundContent.ROOT_SESSION_ID
 import dev.opencode.mobile.ui.playground.PlaygroundContent.WORKTREE
 import dev.opencode.mobile.ui.playground.PlaygroundContent.assistant
 import dev.opencode.mobile.ui.playground.PlaygroundContent.bash
+import dev.opencode.mobile.ui.playground.PlaygroundContent.childToolCall
 import dev.opencode.mobile.ui.playground.PlaygroundContent.edit
 import dev.opencode.mobile.ui.playground.PlaygroundContent.image
 import dev.opencode.mobile.ui.playground.PlaygroundContent.read
 import dev.opencode.mobile.ui.playground.PlaygroundContent.reasoning
 import dev.opencode.mobile.ui.playground.PlaygroundContent.session
-import dev.opencode.mobile.ui.playground.PlaygroundContent.childToolCall
 import dev.opencode.mobile.ui.playground.PlaygroundContent.subagentTask
 import dev.opencode.mobile.ui.playground.PlaygroundContent.text
 import dev.opencode.mobile.ui.playground.PlaygroundContent.tool
@@ -45,25 +45,23 @@ enum class PlaygroundScenarioId(
     val summary: String,
     val group: PlaygroundScenarioGroup,
 ) {
-    LongConversation("M1", "Long conversation", "Fourteen finished turns to scroll through", PlaygroundScenarioGroup.Messages),
-    UserMessages("M2", "User messages", "Short, long, images, a PDF, a skill and a shell command", PlaygroundScenarioGroup.Messages),
-    AgentReplies(
-        "M3",
-        "Agent replies",
-        "Markdown, reasoning, every tool state, a diff, todos, images, a subagent",
+    LongConversation(
+        "M1",
+        "Long conversation",
+        "Every message kind: attachments, markdown, tools, diffs, images, notices, failures",
         PlaygroundScenarioGroup.Messages,
     ),
-    NoticesAndFailures(
-        "M4",
-        "Notices & failures",
-        "Changes, compaction, an interrupt, a failure, a retry",
-        PlaygroundScenarioGroup.Messages,
+    EmptySession("M2", "Empty session", "No messages yet", PlaygroundScenarioGroup.Messages),
+    LongSession(
+        "L1",
+        "Long session",
+        "Minutes of streaming: long replies, 40 tool calls, pictures, subagents, todos",
+        PlaygroundScenarioGroup.Live,
     ),
-    EmptySession("M5", "Empty session", "No messages yet", PlaygroundScenarioGroup.Messages),
-    StreamingTurn("L1", "Streaming turn", "Reasoning, tools, a diff and tests, then the reply streams", PlaygroundScenarioGroup.Live),
-    FollowUps("L2", "Follow-ups while running", "A steer is delivered; two queued prompts run after", PlaygroundScenarioGroup.Live),
-    Subagents("L3", "Subagents", "Two run, one asks permission, both finish", PlaygroundScenarioGroup.Live),
-    AbortAndRetry("L4", "Abort & retry", "Stop interrupts the reply; the next prompt retries", PlaygroundScenarioGroup.Live),
+    StreamingTurn("L2", "Streaming turn", "Reasoning, tools, a diff and tests, then the reply streams", PlaygroundScenarioGroup.Live),
+    FollowUps("L3", "Follow-ups while running", "A steer is delivered; two queued prompts run after", PlaygroundScenarioGroup.Live),
+    Subagents("L4", "Subagents", "Two run, one asks permission, both finish", PlaygroundScenarioGroup.Live),
+    AbortAndRetry("L5", "Abort & retry", "Stop interrupts the reply; the next prompt retries", PlaygroundScenarioGroup.Live),
     IdleOnBranch("P1", "Idle on a branch", "Branch +128 −14 and todos 3/5, nothing at the bottom", PlaygroundScenarioGroup.Pills),
     CleanWorktree("P2", "Clean worktree", "A worktree checkout without changes: its icon only", PlaygroundScenarioGroup.Pills),
     RunningQueued("P3", "Running + queued", "“2 queued” during a running turn", PlaygroundScenarioGroup.Pills),
@@ -149,10 +147,8 @@ object PlaygroundScenarios {
     ): PlaygroundScenario =
         when (id) {
             PlaygroundScenarioId.LongConversation -> longConversation(nowMs)
-            PlaygroundScenarioId.UserMessages -> userMessages(nowMs)
-            PlaygroundScenarioId.AgentReplies -> agentReplies(nowMs)
-            PlaygroundScenarioId.NoticesAndFailures -> noticesAndFailures(nowMs)
             PlaygroundScenarioId.EmptySession -> emptySession(nowMs)
+            PlaygroundScenarioId.LongSession -> PlaygroundLongSession.build(nowMs)
             PlaygroundScenarioId.StreamingTurn -> streamingTurn(nowMs)
             PlaygroundScenarioId.FollowUps -> followUps(nowMs)
             PlaygroundScenarioId.Subagents -> subagents(nowMs)
@@ -196,7 +192,7 @@ object PlaygroundScenarios {
             session(CHILD_AUDIT_CART, "Audit the cart totals", nowMs, parentId = ROOT_SESSION_ID, agentName = "general"),
         )
 
-    private fun childTranscript(
+    internal fun childTranscript(
         childId: String,
         prompt: String,
         nowMs: Long,
@@ -280,7 +276,12 @@ object PlaygroundScenarios {
                             output = if (cartDone) "Cart totals round once, at the end. No drift found." else null,
                             childTools =
                                 listOf(
-                                    childToolCall("pg-audit-t2-c1", "read", buildJsonObject { put("filePath", "src/cart.ts") }, running = !cartDone),
+                                    childToolCall(
+                                        "pg-audit-t2-c1",
+                                        "read",
+                                        buildJsonObject { put("filePath", "src/cart.ts") },
+                                        running = !cartDone,
+                                    ),
                                 ),
                         ),
                         if (done) text("pg-audit-x2", "Both audits are done. Nothing to fix.") else null,
@@ -361,19 +362,7 @@ object PlaygroundScenarios {
     private fun PlaygroundState.complete(
         messageId: String,
         nowMs: Long,
-    ) = updateMessage(ROOT_SESSION_ID, messageId) { message ->
-        PlaygroundContent
-            .withParts(
-                message,
-                message.parts.map { part ->
-                    when (part) {
-                        is MessagePart.Text -> part.copy(isStreaming = false)
-                        is MessagePart.Reasoning -> part.copy(isStreaming = false, timeEndEpochMs = part.timeEndEpochMs ?: nowMs)
-                        else -> part
-                    }
-                },
-            ).copy(completedAtEpochMs = nowMs)
-    }
+    ) = completed(ROOT_SESSION_ID, messageId, nowMs)
 
     private fun PlaygroundState.toolStatus(
         messageId: String,
@@ -400,7 +389,7 @@ object PlaygroundScenarios {
         afterMs: Long,
         write: (state: PlaygroundState, text: String, nowMs: Long) -> PlaygroundState,
     ): PlaygroundStep {
-        val words = Regex("""\S+\s*""").findAll(full).map { it.value }.toList()
+        val words = words(full)
         val frames =
             words.chunked(STREAM_WORDS_PER_FRAME).indices.map { index ->
                 val shown = words.take((index + 1) * STREAM_WORDS_PER_FRAME).joinToString("").trimEnd()
@@ -408,6 +397,9 @@ object PlaygroundScenarios {
             }
         return PlaygroundStep(label, frames)
     }
+
+    /** Each word with the whitespace after it, so joining a prefix gives the text so far. */
+    internal fun words(text: String): List<String> = Regex("""\S+\s*""").findAll(text).map { it.value }.toList()
 
     private fun streamText(
         label: String,
@@ -422,14 +414,37 @@ object PlaygroundScenarios {
 
     // region Messages
 
-    private fun longConversation(nowMs: Long) =
-        PlaygroundScenario(
+    /**
+     * Fourteen short turns to scroll through, then one of every message kind: attachments, a skill,
+     * a shell command, markdown, reasoning, tool calls and their failures, a diff, pictures, a
+     * subagent, notices, a compaction, an interrupt and a failed request. Everything is finished.
+     */
+    private fun longConversation(nowMs: Long): PlaygroundScenario {
+        val hour = 60 * MINUTE
+        val child = session("pg-child-replies", "Find coupon call sites", nowMs, ROOT_SESSION_ID, "explore")
+        val messages =
+            PlaygroundContent.longHistory(nowMs - 3 * hour) +
+                userMessageKinds(nowMs - 170 * MINUTE) +
+                agentReplyKinds(nowMs - 140 * MINUTE) +
+                noticeAndFailureKinds(nowMs - 90 * MINUTE)
+        return PlaygroundScenario(
             id = PlaygroundScenarioId.LongConversation,
-            initial = state("Cart cleanup", nowMs, PlaygroundContent.longHistory(nowMs)),
+            initial =
+                state(
+                    "Coupon code field",
+                    nowMs,
+                    messages,
+                    children = listOf(child),
+                    childMessages =
+                        mapOf(
+                            child.id to childTranscript(child.id, "Find coupon call sites", nowMs - 120 * MINUTE, running = false),
+                        ),
+                ),
         )
+    }
 
-    private fun userMessages(nowMs: Long): PlaygroundScenario {
-        val start = nowMs - 30 * MINUTE
+    /** Short, long and multi-line prompts, images, a PDF, a skill and a `!` shell command, one a minute. */
+    private fun userMessageKinds(start: Long): List<Message> {
         var minute = 0
 
         fun at(): Long = start + (minute++) * MINUTE
@@ -438,250 +453,242 @@ object PlaygroundScenarios {
             id: String,
             reply: String,
         ) = assistant(id, at(), listOf(text("$id-x", reply)))
-        val messages =
-            listOf(
-                userMessage("pg-m2-u1", "Add a coupon code field.", at()),
-                ack("pg-m2-a1", "Added it under the order summary."),
-                userMessage(
-                    "pg-m2-u2",
-                    "Match the spacing of the email field above it, keep the Apply button inside the field on wide " +
-                        "screens and below it on phones, and use the same error style as the card number field when a " +
-                        "code is not valid. The copy is in the design file; ask me if anything is unclear before you " +
-                        "change shared components.",
-                    at(),
-                ),
-                ack("pg-m2-a2", "Understood. I'll leave the shared components alone."),
-                userMessage("pg-m2-u3", "Three things:\n1. Trim spaces\n2. Upper-case the code\n3. Keep the old export", at()),
-                ack("pg-m2-a3", "All three are in."),
-                userMessage("pg-m2-u4", "Here is the design.", at(), files = listOf(image("pg-m2-u4-img", "coupon-row.png", 0))),
-                ack("pg-m2-a4", "The row now matches the design."),
-                userMessage(
-                    "pg-m2-u5",
-                    "And the three states:",
-                    at(),
-                    files =
-                        listOf(
-                            image("pg-m2-u5-img1", "valid.png", 0),
-                            image("pg-m2-u5-img2", "expired.png", 1),
-                            image("pg-m2-u5-img3", "unknown.png", 2),
-                        ),
-                ),
-                ack("pg-m2-a5", "Each state has its own message now."),
-                userMessage(
-                    "pg-m2-u6",
-                    "The stacking rules are in the attached spec.",
-                    at(),
-                    files = listOf(PlaygroundContent.pdf("pg-m2-u6-pdf", "coupon-rules.pdf")),
-                ),
-                ack("pg-m2-a6", "The coupon now applies after the member discount, as the spec says."),
-                userMessage(
-                    "pg-m2-u7",
-                    "/review src/checkout",
-                    at(),
-                    skills =
-                        listOf(
-                            PromptSkill(id = "skill-review", name = "review", mentionText = "/review", mentionStart = 0, mentionEnd = 7),
-                        ),
-                ),
-                ack("pg-m2-a7", "The review found nothing to fix."),
-            ) +
-                PlaygroundContent.shellCommand(
-                    "pg-m2-sh",
-                    "git status --short",
-                    " M src/checkout/CheckoutForm.tsx\n?? src/checkout/coupon.ts\n?? src/checkout/coupon.test.ts",
-                    at(),
-                )
-        return PlaygroundScenario(id = PlaygroundScenarioId.UserMessages, initial = state("Coupon code field", nowMs, messages))
+        return listOf(
+            userMessage("pg-m2-u1", "Add a coupon code field.", at()),
+            ack("pg-m2-a1", "Added it under the order summary."),
+            userMessage(
+                "pg-m2-u2",
+                "Match the spacing of the email field above it, keep the Apply button inside the field on wide " +
+                    "screens and below it on phones, and use the same error style as the card number field when a " +
+                    "code is not valid. The copy is in the design file; ask me if anything is unclear before you " +
+                    "change shared components.",
+                at(),
+            ),
+            ack("pg-m2-a2", "Understood. I'll leave the shared components alone."),
+            userMessage("pg-m2-u3", "Three things:\n1. Trim spaces\n2. Upper-case the code\n3. Keep the old export", at()),
+            ack("pg-m2-a3", "All three are in."),
+            userMessage(
+                "pg-m2-u4",
+                "Here is the design.",
+                at(),
+                files = listOf(PlaygroundContent.picture("pg-m2-u4-img", "coupon-row.png", PlaygroundPicture.Mockup, seed = 2)),
+            ),
+            ack("pg-m2-a4", "The row now matches the design."),
+            userMessage(
+                "pg-m2-u5",
+                "And the three states:",
+                at(),
+                files =
+                    listOf(
+                        image("pg-m2-u5-img1", "valid.png", 0),
+                        image("pg-m2-u5-img2", "expired.png", 1),
+                        image("pg-m2-u5-img3", "unknown.png", 2),
+                    ),
+            ),
+            ack("pg-m2-a5", "Each state has its own message now."),
+            userMessage(
+                "pg-m2-u6",
+                "The stacking rules are in the attached spec.",
+                at(),
+                files = listOf(PlaygroundContent.pdf("pg-m2-u6-pdf", "coupon-rules.pdf")),
+            ),
+            ack("pg-m2-a6", "The coupon now applies after the member discount, as the spec says."),
+            userMessage(
+                "pg-m2-u7",
+                "/review src/checkout",
+                at(),
+                skills =
+                    listOf(
+                        PromptSkill(id = "skill-review", name = "review", mentionText = "/review", mentionStart = 0, mentionEnd = 7),
+                    ),
+            ),
+            ack("pg-m2-a7", "The review found nothing to fix."),
+        ) +
+            PlaygroundContent.shellCommand(
+                "pg-m2-sh",
+                "git status --short",
+                " M src/checkout/CheckoutForm.tsx\n?? src/checkout/coupon.ts\n?? src/checkout/coupon.test.ts",
+                at(),
+            )
     }
 
-    private fun agentReplies(nowMs: Long): PlaygroundScenario {
-        val start = nowMs - 25 * MINUTE
-        val child = session("pg-child-replies", "Find coupon call sites", nowMs, ROOT_SESSION_ID, "explore")
-        val messages =
-            PlaygroundContent.baseHistory(nowMs) +
+    /** Markdown, reasoning, finished and failed tool calls, a diff, todos, pictures and a subagent. */
+    private fun agentReplyKinds(start: Long): List<Message> {
+        val late = start + 20 * MINUTE
+        return listOf(
+            userMessage("pg-m3-u1", "How does the coupon validation work now?", start),
+            assistant(
+                "pg-m3-a1",
+                start + 5_000,
                 listOf(
-                    userMessage("pg-m3-u1", "How does the coupon validation work now?", start),
-                    assistant(
-                        "pg-m3-a1",
-                        start + 5_000,
-                        listOf(
-                            reasoning(
-                                "pg-m3-a1-r",
-                                "They want the validator explained. A short list and the code should do.",
-                                start + 6_000,
-                            ),
-                            text("pg-m3-a1-x", PlaygroundContent.MARKDOWN_REPLY),
-                        ),
+                    reasoning("pg-m3-a1-r", "They want the validator explained. A short list and the code should do.", start + 6_000),
+                    text("pg-m3-a1-x", PlaygroundContent.MARKDOWN_REPLY),
+                ),
+            ),
+            userMessage("pg-m3-u2", "Check the totals, then plan the remaining work.", start + 5 * MINUTE),
+            assistant(
+                "pg-m3-a2",
+                start + 5 * MINUTE + 4_000,
+                listOf(
+                    bash(
+                        "pg-m3-t1",
+                        "npm run lint",
+                        ToolStatus.Completed,
+                        start + 5 * MINUTE + 5_000,
+                        output = "> acme-web@1.0.0 lint\n> eslint src\n\n✔ No problems found",
                     ),
-                    userMessage("pg-m3-u2", "Check the totals, then plan the remaining work.", start + 5 * MINUTE),
-                    assistant(
-                        "pg-m3-a2",
-                        start + 5 * MINUTE + 4_000,
-                        listOf(
-                            bash(
-                                "pg-m3-t1",
-                                "npm run lint",
-                                ToolStatus.Completed,
-                                start + 5 * MINUTE + 5_000,
-                                output = "> acme-web@1.0.0 lint\n> eslint src\n\n✔ No problems found",
-                            ),
-                            tool(
-                                "pg-m3-t2",
-                                "grep",
-                                ToolStatus.Completed,
-                                start + 5 * MINUTE + 8_000,
-                                input = buildJsonObject { put("pattern", "memberDiscount") },
-                                output = "src/checkout/totals.ts:22\nsrc/account/member.ts:9",
-                            ),
-                            edit("pg-m3-t3", "src/checkout/totals.ts", start + 5 * MINUTE + 12_000),
-                            tool(
-                                "pg-m3-t4",
-                                "todowrite",
-                                ToolStatus.Completed,
-                                start + 5 * MINUTE + 15_000,
-                                input = buildJsonObject { put("todos", PlaygroundContent.jsonArrayOfTodos()) },
-                                output = "5 todos",
-                            ),
-                            bash(
-                                "pg-m3-t5",
-                                "npm run typecheck",
-                                ToolStatus.Error,
-                                start + 5 * MINUTE + 17_000,
-                                error = "src/checkout/totals.ts(31,7): error TS2322: Type 'string' is not assignable to type 'Money'.",
-                            ),
-                            subagentTask(
-                                "pg-m3-t6",
-                                child.id,
-                                "explore",
-                                "Find coupon call sites",
-                                ToolStatus.Completed,
-                                start + 5 * MINUTE + 20_000,
-                                output = "Found 3 call sites: checkout form, cart summary, order API.",
-                            ),
-                            text("pg-m3-a2-x", "The typecheck fails on one line in `totals.ts`. I'll fix it next."),
-                        ),
+                    tool(
+                        "pg-m3-t2",
+                        "grep",
+                        ToolStatus.Completed,
+                        start + 5 * MINUTE + 8_000,
+                        input = buildJsonObject { put("pattern", "memberDiscount") },
+                        output = "src/checkout/totals.ts:22\nsrc/account/member.ts:9",
                     ),
-                    userMessage("pg-m3-u4", "Sketch the phone layout before you build it.", start + 12 * MINUTE),
-                    assistant(
-                        "pg-m3-a4",
-                        start + 12 * MINUTE + 3_000,
-                        listOf(
-                            text("pg-m3-a4-x1", "Here is the field with the button moved below it:"),
-                            image("pg-m3-a4-img1", "coupon-phone.png", 1),
-                            text("pg-m3-a4-x2", "And the two error states, expired and unknown:"),
-                            image("pg-m3-a4-img2", "coupon-expired.png", 0),
-                            image("pg-m3-a4-img3", "coupon-unknown.png", 2),
-                        ),
+                    edit("pg-m3-t3", "src/checkout/totals.ts", start + 5 * MINUTE + 12_000),
+                    tool(
+                        "pg-m3-t4",
+                        "todowrite",
+                        ToolStatus.Completed,
+                        start + 5 * MINUTE + 15_000,
+                        input = buildJsonObject { put("todos", PlaygroundContent.jsonArrayOfTodos()) },
+                        output = "5 todos",
                     ),
-                    userMessage("pg-m3-u3", "Fix it and add tests for expired codes.", nowMs - 30_000),
-                    assistant(
-                        "pg-m3-a3",
-                        nowMs - 28_000,
-                        completedAtMs = null,
-                        parts =
-                            listOf(
-                                reasoning("pg-m3-a3-r", "Fix the type first, then pin the clock for the expiry tests.", nowMs - 27_000),
-                                edit("pg-m3-t7", "src/checkout/totals.ts", nowMs - 20_000),
-                                bash("pg-m3-t8", "npm run test -- coupon", ToolStatus.Running, nowMs - 12_000),
-                                tool(
-                                    "pg-m3-t9",
-                                    "edit",
-                                    ToolStatus.Pending,
-                                    nowMs - 10_000,
-                                    input = buildJsonObject { put("filePath", "$WORKTREE/src/checkout/coupon.test.ts") },
+                    bash(
+                        "pg-m3-t5",
+                        "npm run typecheck",
+                        ToolStatus.Error,
+                        start + 5 * MINUTE + 17_000,
+                        error = "src/checkout/totals.ts(31,7): error TS2322: Type 'string' is not assignable to type 'Money'.",
+                    ),
+                    subagentTask(
+                        "pg-m3-t6",
+                        "pg-child-replies",
+                        "explore",
+                        "Find coupon call sites",
+                        ToolStatus.Completed,
+                        start + 5 * MINUTE + 20_000,
+                        output = "Found 3 call sites: checkout form, cart summary, order API.",
+                    ),
+                    text("pg-m3-a2-x", "The typecheck fails on one line in `totals.ts`. I'll fix it next."),
+                ),
+            ),
+            userMessage("pg-m3-u4", "Sketch the phone layout before you build it.", start + 12 * MINUTE),
+            assistant(
+                "pg-m3-a4",
+                start + 12 * MINUTE + 3_000,
+                listOf(
+                    text("pg-m3-a4-x1", "Here is the field with the button moved below it:"),
+                    PlaygroundContent.picture("pg-m3-a4-img1", "coupon-phone.png", PlaygroundPicture.PhoneLight, seed = 1),
+                    text("pg-m3-a4-x2", "And the two error states, expired and unknown, in both themes:"),
+                    PlaygroundContent.picture("pg-m3-a4-img2", "coupon-expired.png", PlaygroundPicture.PhoneLight, seed = 3),
+                    PlaygroundContent.picture("pg-m3-a4-img3", "coupon-unknown.png", PlaygroundPicture.PhoneDark, seed = 3),
+                ),
+            ),
+            userMessage("pg-m3-u3", "Fix it and add tests for expired codes.", late),
+            assistant(
+                "pg-m3-a3",
+                late + 2_000,
+                completedAtMs = late + 40_000,
+                parts =
+                    listOf(
+                        reasoning("pg-m3-a3-r", "Fix the type first, then pin the clock for the expiry tests.", late + 3_000),
+                        edit("pg-m3-t7", "src/checkout/totals.ts", late + 10_000),
+                        bash(
+                            "pg-m3-t8",
+                            "npm run test -- coupon",
+                            ToolStatus.Completed,
+                            late + 18_000,
+                            output = "Tests: 9 passed, 9 total",
+                        ),
+                        tool(
+                            "pg-m3-t9",
+                            "screenshot",
+                            ToolStatus.Completed,
+                            late + 24_000,
+                            input = buildJsonObject { put("url", "https://shop.example.com/checkout") },
+                            output = "Captured 1 screenshot.",
+                            title = "Checkout with a coupon",
+                            images =
+                                listOf(
+                                    PlaygroundContent.picture("pg-m3-t9-img", "checkout.png", PlaygroundPicture.StorefrontLight, seed = 3),
                                 ),
-                            ),
+                        ),
+                        text("pg-m3-a3-x", "Fixed the type and added three tests for expired codes. All 9 coupon tests pass."),
                     ),
-                )
-        return PlaygroundScenario(
-            id = PlaygroundScenarioId.AgentReplies,
-            initial =
-                state(
-                    "Coupon code field",
-                    nowMs,
-                    messages,
-                    children = listOf(child),
-                    childMessages = mapOf(child.id to childTranscript(child.id, "Find coupon call sites", nowMs, running = false)),
-                ).copy(todos = PlaygroundContent.todos(completed = 2, total = 5))
-                    .withActivity(ROOT_SESSION_ID, SessionActivity.Running),
+            ),
         )
     }
 
-    private fun noticesAndFailures(nowMs: Long): PlaygroundScenario {
-        val start = nowMs - 40 * MINUTE
-        val messages =
-            PlaygroundContent.baseHistory(nowMs - 10 * MINUTE) +
-                listOf(
-                    PlaygroundContent.notice(
-                        "pg-m4-n1",
-                        TimelineNotice.AgentChanged(agent = "plan", previous = "build"),
-                        start + 3 * MINUTE,
-                    ),
-                    PlaygroundContent.notice(
-                        "pg-m4-n2",
-                        TimelineNotice.ModelChanged(
-                            model = NoticeModelRef(PlaygroundContent.PROVIDER_ID, "acme-mini"),
-                            previous = NoticeModelRef(PlaygroundContent.PROVIDER_ID, PlaygroundContent.MODEL_ID),
-                        ),
-                        start + 4 * MINUTE,
-                    ),
-                    userMessage("pg-m4-u1", "Plan the coupon stacking rules.", start + 5 * MINUTE),
-                    assistant(
-                        "pg-m4-a1",
-                        start + 5 * MINUTE + 3_000,
-                        listOf(text("pg-m4-a1-x", "The coupon should apply after the member discount, once per order.")),
-                    ),
-                    PlaygroundContent.notice(
-                        "pg-m4-n3",
-                        TimelineNotice.Moved(directory = PlaygroundContent.WORKTREE_CHECKOUT, previousDirectory = WORKTREE),
-                        start + 8 * MINUTE,
-                    ),
-                    PlaygroundContent.notice("pg-m4-n4", TimelineNotice.InstructionsUpdated(listOf("AGENTS.md")), start + 9 * MINUTE),
-                    PlaygroundContent.compaction("pg-m4-c", start + 10 * MINUTE),
-                    userMessage("pg-m4-u2", "Run the checkout tests in watch mode.", start + 12 * MINUTE),
-                    assistant(
-                        "pg-m4-a2",
-                        start + 12 * MINUTE + 3_000,
-                        listOf(
-                            text("pg-m4-a2-x", "Starting the tests in watch mode. First the form, then"),
-                            bash(
-                                "pg-m4-t1",
-                                "npm run test -- --watch",
-                                ToolStatus.Error,
-                                start + 12 * MINUTE + 5_000,
-                                error = "Tool execution aborted",
-                            ).copy(isInterrupted = true),
-                        ),
-                        stopReason = MessageStopReason.Interrupted,
-                    ),
-                    userMessage("pg-m4-u3", "Run them once instead.", start + 15 * MINUTE),
-                    assistant(
-                        "pg-m4-a3",
-                        start + 15 * MINUTE + 3_000,
-                        listOf(text("pg-m4-a3-x", "Running the suite once.")),
-                        failure =
-                            SessionFailure(
-                                type = "provider.rate-limit",
-                                message = "Rate limit reached for acme-coder-1. Wait a minute and try again.",
-                                status = 429,
-                            ),
-                    ),
-                    userMessage("pg-m4-u4", "Try again, please.", nowMs - 20_000),
-                )
-        return PlaygroundScenario(
-            id = PlaygroundScenarioId.NoticesAndFailures,
-            initial =
-                state("Coupon stacking", nowMs, messages).withActivity(
-                    ROOT_SESSION_ID,
-                    SessionActivity.Retrying(
-                        attempt = 2,
-                        nextAtMs = nowMs + 10 * MINUTE,
-                        message = "The acme provider is overloaded",
-                        errorType = "provider.overloaded",
-                    ),
+    /** Agent and model changes, a move, new instructions, a compaction, an interrupt and a failed request. */
+    private fun noticeAndFailureKinds(start: Long): List<Message> =
+        listOf(
+            PlaygroundContent.notice("pg-m4-n1", TimelineNotice.AgentChanged(agent = "plan", previous = "build"), start + 3 * MINUTE),
+            PlaygroundContent.notice(
+                "pg-m4-n2",
+                TimelineNotice.ModelChanged(
+                    model = NoticeModelRef(PlaygroundContent.PROVIDER_ID, "acme-mini"),
+                    previous = NoticeModelRef(PlaygroundContent.PROVIDER_ID, PlaygroundContent.MODEL_ID),
                 ),
+                start + 4 * MINUTE,
+            ),
+            userMessage("pg-m4-u1", "Plan the coupon stacking rules.", start + 5 * MINUTE),
+            assistant(
+                "pg-m4-a1",
+                start + 5 * MINUTE + 3_000,
+                listOf(text("pg-m4-a1-x", "The coupon should apply after the member discount, once per order.")),
+            ),
+            PlaygroundContent.notice(
+                "pg-m4-n3",
+                TimelineNotice.Moved(directory = PlaygroundContent.WORKTREE_CHECKOUT, previousDirectory = WORKTREE),
+                start + 8 * MINUTE,
+            ),
+            PlaygroundContent.notice("pg-m4-n4", TimelineNotice.InstructionsUpdated(listOf("AGENTS.md")), start + 9 * MINUTE),
+            PlaygroundContent.compaction("pg-m4-c", start + 10 * MINUTE),
+            userMessage("pg-m4-u2", "Run the checkout tests in watch mode.", start + 12 * MINUTE),
+            assistant(
+                "pg-m4-a2",
+                start + 12 * MINUTE + 3_000,
+                listOf(
+                    text("pg-m4-a2-x", "Starting the tests in watch mode. First the form, then"),
+                    bash(
+                        "pg-m4-t1",
+                        "npm run test -- --watch",
+                        ToolStatus.Error,
+                        start + 12 * MINUTE + 5_000,
+                        error = "Tool execution aborted",
+                    ).copy(isInterrupted = true),
+                ),
+                stopReason = MessageStopReason.Interrupted,
+            ),
+            userMessage("pg-m4-u3", "Run them once instead.", start + 15 * MINUTE),
+            assistant(
+                "pg-m4-a3",
+                start + 15 * MINUTE + 3_000,
+                listOf(text("pg-m4-a3-x", "Running the suite once.")),
+                failure =
+                    SessionFailure(
+                        type = "provider.rate-limit",
+                        message = "Rate limit reached for acme-coder-1. Wait a minute and try again.",
+                        status = 429,
+                    ),
+            ),
+            userMessage("pg-m4-u4", "Try again, please.", start + 17 * MINUTE),
+            assistant(
+                "pg-m4-a4",
+                start + 17 * MINUTE + 3_000,
+                listOf(
+                    bash(
+                        "pg-m4-t2",
+                        "npm run test -- checkout",
+                        ToolStatus.Completed,
+                        start + 17 * MINUTE + 4_000,
+                        output = "Tests: 9 passed, 9 total",
+                    ),
+                    text("pg-m4-a4-x", "The suite passed on the second try: 9 of 9."),
+                ),
+            ),
         )
-    }
 
     private fun emptySession(nowMs: Long) =
         PlaygroundScenario(

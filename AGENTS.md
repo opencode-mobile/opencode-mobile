@@ -16,13 +16,14 @@ CI, and private release distribution are active. Product vocabulary lives in
   to it.
 - **Hex Code**, an experimental voice-first app. "Hex Code", "hexcode", and
   "Hex" all mean this app. Start with `hexcode/README.md` and
-  `hexcode/AGENTS.md`. Its code is in `android/hexcode/`,
-  `ios/OpenCode Mobile/Hex Code/` (own `Hex Code.xcodeproj` next to it), and
-  `shared/voice-engine/`. It ships only to Firebase App Distribution tester
-  groups through `.github/workflows/hexcode-app-distribution.yml`, never to
-  the stores.
+  `hexcode/AGENTS.md`. Its code is in `android/hexcode/` and
+  `ios/OpenCode Mobile/Hex Code/` (own `Hex Code.xcodeproj` next to it). It
+  ships only to Firebase App Distribution tester groups through
+  `.github/workflows/hexcode-app-distribution.yml`, never to the stores.
 - Both apps share the network and data layer in `android/opencode-kit/` and
-  `ios/OpenCodeKit/`. A change there affects both apps; build and test both.
+  `ios/OpenCodeKit/`, and the on-device voice engine in `shared/voice-engine/`
+  (Gradle module `:voice-engine`, Swift package `VoiceEngineKit`). A change
+  there affects both apps; build and test both.
 - The rules in this file apply to both apps unless `hexcode/AGENTS.md` says
   otherwise.
 
@@ -137,6 +138,28 @@ deliberately, keep it narrow, and say why in a comment or the pull request.
   one job and can be tested alone. Consider splitting a large unit before
   adding to it.
 
+## Diagnostic Logging
+
+Users export the diagnostic log (Settings) to report bugs; write each line
+so an export can answer "what did the user do, what did the app decide, and
+why". Lines go through `DiagnosticLog` in `opencode-kit` (`OpenCodeKit` on
+iOS); info and above land in the export, debug does not. Read the
+`diagnostic-logging` skill before adding or changing log lines.
+
+- **Actions log start and outcome.** Every user-initiated mutation logs
+  `start`, then `success`, `failed`, or `cancelled`. An action, gesture, or
+  sheet that ends with no effect logs `skipped reason=<token>`.
+- **Gates log their decision.** Capability probes log every feature they
+  found and why a read failed; code that hides or shows UI on a capability
+  or state logs the inputs.
+- **Identifiers only.** Session, message, part, request, and profile IDs.
+  No titles, prompts, file paths, directories, URLs, hosts, or error text
+  from the server.
+- **Info is for events, not frames.** Work that repeats per frame, token,
+  SSE delta, or render pass logs at debug, or as one summary line.
+- **Same event on both platforms.** iOS and Android log the same event
+  string, keys, and area for the same behaviour.
+
 ## Xcode And Simulator Tooling
 
 Which Xcode tooling is available depends on the harness (Xcode's MCP bridge,
@@ -146,6 +169,11 @@ assume another exists. Xcode's own bridge operates on the workspace open in
 Xcode, so make sure the intended project is open before using it. Build, test,
 and source-edit actions through these tools are project mutations: keep them
 within the requested scope and report results.
+
+The macOS machine is also the CI runner, so devices are borrowed, never kept:
+run simulator and emulator work through `scripts/with-device.sh ios|android --
+<command>`, which shares one agent device per platform, takes turns with other
+agents, runs at background priority, and shuts the device down afterwards.
 
 Measured device geometry for unusual form factors (iPhone Duo poses, safe
 areas, status column, fold, system bars, simulator pose control) lives in
@@ -166,6 +194,15 @@ areas, status column, fold, system bars, simulator pose control) lives in
 - On iOS, do not place design-system list components (OpenCodeListItem, etc.)
   inside SwiftUI `List`. They carry their own padding, background, and tap
   handling. Use `ScrollView` + `VStack` with manual section headers.
+
+## Translations
+
+- OpenCode Mobile ships in the 56 languages of `scripts/l10n/languages.mjs` on both
+  platforms ([docs/translating.md](docs/translating.md)). After adding or changing English
+  text, run `node scripts/translate.mjs all`, then `node scripts/check-translations.mjs`;
+  String Checks fails on missing, stale or broken translations.
+- Give short or ambiguous strings and every placeholder a context note (a comment above the
+  Android string, the catalog comment on iOS): the translator reads it.
 
 ## API Assumptions
 
@@ -281,9 +318,9 @@ are symlinks; restore them with `./scripts/sync-agent-links.sh` if missing.
   macOS + Xcode; use the macOS GitHub Actions workflows.
 - No KVM, so no emulator, `./run-android.sh`, or `connectedDebugAndroidTest`.
   Validate with `./gradlew :app:assembleDebug` plus the JVM unit-test suites.
-- `ktlintCheck` and `lintDebug` currently report violations; Android Checks
-  soft-fails those steps and hard-fails on unit tests. That is not an
-  environment problem. A few coroutine-timing tests (`SessionChatViewModelTest`,
+- `ktlintCheck` currently reports violations; Android Checks soft-fails that
+  step. Android Lint (`lintDebug`) and unit tests hard-fail: a lint error
+  fails the check, warnings do not. That is not an environment problem. A few coroutine-timing tests (`SessionChatViewModelTest`,
   `ConnectionProfileStoreTest`) are flaky; re-run or run the class alone.
 - `shared/markdown-core` is a separate Gradle module rooted at
   `/workspace/shared/markdown-core`, not under `android/`.

@@ -1,4 +1,7 @@
 name: Android App Distribution
+# Names each run after the variant and commit it distributes, so the nightly can
+# skip a commit a manual or /distribute run already shipped.
+run-name: ${{ github.workflow }} ${{ inputs.variant || 'release' }} ${{ (!inputs.source_ref || inputs.source_ref == 'main') && github.sha || inputs.source_ref }}
 
 on:
   schedule:
@@ -32,6 +35,7 @@ jobs:
   changes:
     if: github.repository == 'opencode-mobile/opencode-mobile'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       contents: read
     outputs:
@@ -49,17 +53,27 @@ jobs:
           fi
           since="$(date -u -d '26 hours ago' +%Y-%m-%dT%H:%M:%SZ)"
           count="$(gh api "repos/$GITHUB_REPOSITORY/commits?sha=main&since=$since&per_page=1" --jq 'length')"
-          if [[ "$count" -gt 0 ]]; then
-            echo "should_run=true" >> "$GITHUB_OUTPUT"
-          else
+          if [[ "$count" -eq 0 ]]; then
             echo "No commits on main since $since; skipping nightly distribution."
             echo "should_run=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # A manual or /distribute run may already have shipped main's head.
+          head="$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq '.sha')"
+          shipped="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/android-app-distribution.yml/runs?status=success&per_page=50" \
+            --jq "[.workflow_runs[] | select(.display_title | endswith(\" release $head\"))] | length")"
+          if [[ "$shipped" -gt 0 ]]; then
+            echo "main's head $head was already distributed; skipping nightly distribution."
+            echo "should_run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "should_run=true" >> "$GITHUB_OUTPUT"
           fi
 
   distribute:
     needs: changes
     if: needs.changes.outputs.should_run == 'true'
     runs-on: [self-hosted, Linux, X64, android]
+    timeout-minutes: 45
     environment: android-release
     defaults:
       run:
@@ -157,30 +171,18 @@ jobs:
           java-version: 17
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
-      - name: Install Android compile SDK 37
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          # The self-hosted runner keeps ~/.gradle; the Actions cache only adds a save.
+          cache-disabled: true
+      - name: Install Android compile SDK 37.1
         working-directory: .
-        run: ./scripts/ensure-android-platform.sh 37
+        run: ./scripts/ensure-android-platform.sh 37.1
 
-      - name: Ensure Android NDK for native symbols
-        shell: bash
-        run: |
-          set -euo pipefail
-          ndk_version="27.2.12479018"
-          if [[ -d "${ANDROID_HOME:-}/ndk/${ndk_version}" ]]; then
-            echo "NDK ${ndk_version} already installed."
-            exit 0
-          fi
-          sdkmanager_bin=""
-          if [[ -x "${ANDROID_HOME:-}/cmdline-tools/latest/bin/sdkmanager" ]]; then
-            sdkmanager_bin="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
-          elif command -v sdkmanager >/dev/null 2>&1; then
-            sdkmanager_bin="$(command -v sdkmanager)"
-          else
-            echo "sdkmanager not found; cannot install NDK ${ndk_version}." >&2
-            exit 1
-          fi
-          yes | "$sdkmanager_bin" "ndk;${ndk_version}"
+      - name: Ensure Android NDK and CMake
+        # The NDK packages release native symbols, and :voice-engine builds its native library with both.
+        working-directory: .
+        run: ./scripts/ensure-android-native-toolchain.sh
 
       - name: Prepare protected credentials
         shell: bash
@@ -198,10 +200,16 @@ jobs:
           echo "GOOGLE_APPLICATION_CREDENTIALS=$firebase_credentials_path" >> "$GITHUB_ENV"
 
       - name: Build signed APK
+        # Normally 5-8 minutes before the app linked :voice-engine, whose native library (two builds of
+        # transcribe.cpp and ggml) now compiles from scratch here too; a hung build would otherwise hold
+        # the runner until the job limit.
+        timeout-minutes: 25
         env:
           ANDROID_UPLOAD_STORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_STORE_PASSWORD }}
           ANDROID_UPLOAD_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
           ANDROID_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+          # Push notifications (#1171): the notification relay's origin, a repository variable. Empty turns push off.
+          OPENCODE_PUSH_RELAY_URL: ${{ vars.PUSH_RELAY_URL }}
         run: ./gradlew "$ANDROID_GRADLE_TASK" --stacktrace
 
       - name: Verify APK signature

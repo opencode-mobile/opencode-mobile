@@ -77,10 +77,10 @@ class SpeechReadyTest {
     fun theModelComesFromTheModelList() {
         val model =
             SpeechModel(
-                id = "parakeet-v2-onnx-int8",
-                title = "Parakeet V2 · ONNX int8",
-                engine = "sherpa-onnx",
-                kind = "nemo_transducer",
+                id = "parakeet-v2-q8",
+                title = "Parakeet V2 · Q8",
+                engine = "transcribe.cpp",
+                kind = "Q8_0",
                 params = 0,
                 license = "",
                 source = "",
@@ -88,19 +88,61 @@ class SpeechReadyTest {
                 librispeechWer = null,
                 fleursWer = null,
                 files = listOf(ModelFile("a", "", 400_000_000, ""), ModelFile("b", "", 261_190_513, "")),
+                family = "parakeet",
             )
         val failed = VoiceEngine.ModelState.Failed("gone", done = 120_000_000, total = model.bytes + SpeechModels.PAUSES.bytes)
         val info = SpeechModelInfo.of(model, EngineOptions(), VoiceEngine.PausesState.NotOnPhone, failed)
         assertEquals("Parakeet V2", info.name)
-        assertEquals("ONNX int8", info.variant)
+        assertEquals("Q8", info.variant)
         assertEquals(661_190_513L, info.bytes)
-        assertEquals("ONNX Runtime, XNNPACK", info.runtimeDetail)
-        assertEquals("Silero VAD v5", info.pausesName)
+        assertEquals("ggml, CPU · Parakeet", info.runtimeDetail)
+        assertEquals("Silero VAD v6.2", info.pausesName)
         // The pause detector comes with the first download.
         assertEquals(model.bytes + SpeechModels.PAUSES.bytes, info.toDownload)
         assertEquals(SpeechDownload(120_000_000, failed.total), info.stopped)
         // A model that failed to load didn't stop short.
         val loadFailed = VoiceEngine.ModelState.Failed("no memory", done = model.bytes, total = model.bytes)
         assertNull(SpeechModelInfo.of(model, EngineOptions(), VoiceEngine.PausesState.Downloaded, loadFailed).stopped)
+    }
+
+    private fun parakeet(
+        id: String,
+        title: String,
+        bytes: Long,
+    ) = SpeechModel(
+        id = id,
+        title = title,
+        engine = "transcribe.cpp",
+        kind = "Q8_0",
+        params = 0,
+        license = "",
+        source = "",
+        note = "",
+        librispeechWer = null,
+        fleursWer = null,
+        files = listOf(ModelFile("a", "", bytes, "")),
+        family = "parakeet",
+    )
+
+    @Test
+    fun theSheetOffersTheDefaultThenTheMoreAccurateModel() {
+        val v2 = parakeet(SpeechModels.MORE_ACCURATE, "Parakeet V2 · Q8", 729_574_912)
+        val small = parakeet(SpeechModels.DICTATION_DEFAULT, "Parakeet 110M · Q8", 135_000_000)
+        val other = parakeet("whisper-base-q8", "Whisper Base · Q8", 1)
+        val choices = SpeechModelChoice.of(listOf(v2, other, small), active = small.id) { it == v2 }
+        assertEquals(listOf("Parakeet 110M", "Parakeet V2"), choices.map { it.name })
+        assertEquals(listOf(true, false), choices.map { it.isDefault })
+        assertEquals(listOf(true, false), choices.map { it.inUse })
+        assertEquals(listOf(false, true), choices.map { it.onPhone })
+        assertEquals(729_574_912L, choices[1].bytes)
+    }
+
+    @Test
+    fun switchingWaitsForADownloadOrLoad() {
+        assertEquals(true, SpeechModelChoice.canSwitch(SpeechStatus.Ready))
+        assertEquals(true, SpeechModelChoice.canSwitch(SpeechStatus.Failed))
+        assertEquals(true, SpeechModelChoice.canSwitch(SpeechStatus.Loading(stage = SpeechStage.NotOnPhone)))
+        assertEquals(false, SpeechModelChoice.canSwitch(SpeechStatus.Loading(SpeechDownload(1, 2))))
+        assertEquals(false, SpeechModelChoice.canSwitch(SpeechStatus.Loading(stage = SpeechStage.WarmUp)))
     }
 }

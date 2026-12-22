@@ -41,6 +41,17 @@ interface MessageStore {
         expectedRevision: Long,
     ): Boolean
 
+    /**
+     * Like [mergeAuthoritativeIfRevision], but parts [preserving] names are reconciled with their
+     * live copy (see [MessageLiveEdits]), and parts the stream removed are skipped (#1203).
+     */
+    fun mergeAuthoritativeIfRevision(
+        sessionId: String,
+        messages: List<Message>,
+        expectedRevision: Long,
+        preserving: MessageLiveEdits,
+    ): LiveMergeOutcome
+
     fun applyTailIfRevision(
         sessionId: String,
         tail: List<Message>,

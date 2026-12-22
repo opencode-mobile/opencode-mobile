@@ -8,7 +8,9 @@ import dev.opencode.mobile.domain.session.SessionActivity
 import dev.opencode.mobile.domain.session.SessionActivityEntry
 import dev.opencode.mobile.domain.session.SessionActivitySnapshot
 import dev.opencode.mobile.domain.session.SessionActivitySource
+import dev.opencode.mobile.domain.session.SessionBusyStatus
 import dev.opencode.mobile.domain.session.SessionDomainAdapter
+import dev.opencode.mobile.domain.session.SessionIdleOutcome
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
@@ -36,7 +38,7 @@ class HomeSessionRowsTest {
             val rows = build(ancestry, SessionListSnapshot(window), busy("child"))
 
             assertEquals(listOf("root"), rows.summaries.map { it.id })
-            assertEquals("Working", rows.summaries.single().statusLabel)
+            assertEquals(SessionBusyStatus.Running, rows.summaries.single().busyStatus)
             assertTrue(rows.unresolvedBusyIds.isEmpty())
         }
 
@@ -57,14 +59,14 @@ class HomeSessionRowsTest {
 
             val before = build(ancestry, snapshot, busy("grandchild"))
             assertEquals(listOf("grandchild"), before.unresolvedBusyIds)
-            assertTrue(before.summaries.all { it.statusLabel == null })
+            assertTrue(before.summaries.all { it.busyStatus == null })
 
             ancestry.requestRoots(before.unresolvedBusyIds, "/repo")
             advanceUntilIdle()
             val after = build(ancestry, snapshot, busy("grandchild"))
 
             assertEquals(listOf("grandchild", "child"), lookup.fetched)
-            assertEquals(mapOf("root-a" to null, "root-b" to "Working"), after.summaries.associate { it.id to it.statusLabel })
+            assertEquals(mapOf("root-a" to null, "root-b" to SessionBusyStatus.Running), after.summaries.associate { it.id to it.busyStatus })
             assertTrue(after.unresolvedBusyIds.isEmpty())
         }
 
@@ -87,7 +89,7 @@ class HomeSessionRowsTest {
             advanceUntilIdle()
             val running = build(ancestry, snapshot, busy("agent"))
             assertEquals(listOf("new", "old-root"), running.summaries.map { it.id })
-            assertEquals("Working", running.summaries.last().statusLabel)
+            assertEquals(SessionBusyStatus.Running, running.summaries.last().busyStatus)
 
             val idle = build(ancestry, snapshot, SessionActivitySnapshot(seeded = true))
             assertEquals(listOf("new"), idle.summaries.map { it.id })
@@ -130,7 +132,7 @@ class HomeSessionRowsTest {
             assertEquals(5_000, rows.summaries.size)
             val working =
                 rows.summaries
-                    .filter { it.statusLabel == "Working" }
+                    .filter { it.busyStatus == SessionBusyStatus.Running }
                     .map { it.id }
                     .toSet()
             assertEquals((0 until 50).map { "root-${it * 100}" }.toSet(), working)
@@ -138,16 +140,54 @@ class HomeSessionRowsTest {
             assertNull(rows.summaries.firstOrNull { it.id.startsWith("child-") })
         }
 
+    @Test
+    fun beforeStatusIsSeededAnUnreadFinishShowsItsOutcomeUnlessKnownToRunAgain() =
+        runTest(dispatcher) {
+            val ancestry = ancestry(SessionLookupFake(emptyMap()))
+            // Both finished a run nobody opened (v2 read state); "again" is known to run once more.
+            val window =
+                listOf(
+                    session("done", updated = 2L).copy(idleAtEpochMs = 30L),
+                    session("again", updated = 1L).copy(idleAtEpochMs = 30L),
+                )
+            ancestry.record(window)
+            val cached =
+                SessionActivitySnapshot(
+                    entries =
+                        mapOf(
+                            "again" to
+                                SessionActivityEntry(
+                                    activity = SessionActivity.Running,
+                                    source = SessionActivitySource.Cached,
+                                    observedAtMs = 1L,
+                                ),
+                        ),
+                    fromCache = true,
+                )
+
+            val rows =
+                build(ancestry, SessionListSnapshot(window), cached, serverReadState = true)
+                    .summaries
+                    .associateBy { it.id }
+
+            // Done before status arrives, so Recent keeps the session from the first paint.
+            assertEquals(SessionIdleOutcome.Succeeded, rows.getValue("done").unreadOutcome)
+            // Running instead of a stale Done; either way it stays in Recent.
+            assertNull(rows.getValue("again").unreadOutcome)
+            assertEquals(SessionBusyStatus.Running, rows.getValue("again").busyStatus)
+        }
+
     private fun build(
         ancestry: SessionAncestry,
         snapshot: SessionListSnapshot,
         activity: SessionActivitySnapshot,
+        serverReadState: Boolean = false,
     ) = HomeSessionRows.build(
         directory = "/repo",
         snapshot = snapshot,
         activity = activity,
         readyIds = emptySet(),
-        serverReadState = false,
+        serverReadState = serverReadState,
         adapter = SessionDomainAdapter(),
         rootOf = ancestry::rootOf,
         rootSession = ancestry::rootSession,

@@ -116,6 +116,15 @@ final class ModelCatalogStore {
         lastSelections[selectionKey] = selection
     }
 
+    /// An agent's default model changed (Settings › Agents): the next load reads agents again
+    /// instead of showing the remembered list first.
+    func forgetSelectableAgents() {
+        for key in entries.keys {
+            entries[key]?.selectableAgents = nil
+        }
+        agentFetches = [:]
+    }
+
     /// Profile switch, save, removal, or Settings "Clear cache".
     func clearCache() {
         generation += 1

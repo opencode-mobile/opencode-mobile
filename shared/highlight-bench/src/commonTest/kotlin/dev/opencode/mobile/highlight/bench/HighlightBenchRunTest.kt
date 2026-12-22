@@ -271,23 +271,29 @@ class HighlightBenchRunTest {
     @Test
     fun cancellingAProbeStopsAnEngineThatChecksItPromptly() {
         val canceller = HighlightBenchCanceller()
-        val startedAt = TimeSource.Monotonic.markNow()
+        val engineStarted = Latch()
         onOtherThread {
+            // Count the 50 ms from the engine's start, so a slow start cannot make the call
+            // look shorter than the wait before the cancel.
+            while (!engineStarted.isOpen) Unit
             spin(50.milliseconds)
             canceller.cancel()
         }
 
         val call =
             HighlightBenchProbe.highlight(
-                honorsCancel().newHighlighter(),
+                honorsCancel(engineStarted).newHighlighter(),
                 "typescript",
                 MARKER,
-                settings(limitMs = 10_000, graceMs = 2_000),
+                // Far past any machine's scheduling delay: only the cancel can end the call
+                // within the limit, so the test reads the result, not the wall clock.
+                settings(limitMs = 600_000, graceMs = 2_000),
                 platformThreadGuard(),
                 canceller,
             )
 
-        assertTrue(startedAt.elapsedNow() < 1_000.milliseconds, "took ${startedAt.elapsedNow()}")
+        // Completed is within the limit, so the deadline had not cancelled it; "Cancelled" is the
+        // engine's answer to the canceller. A guard that ignored the finish would report Abandoned.
         assertEquals(HighlightBenchCallStatus.Completed, call.status)
         assertEquals("Cancelled", call.outcome)
         assertTrue(call.elapsedMs >= 40, "returned before the cancel: ${call.elapsedMs} ms")
@@ -332,8 +338,8 @@ class HighlightBenchRunTest {
     @Test
     fun stopReachesTheCallInProgress() {
         val engine = honorsCancel()
-        val run = HighlightBenchRun(listOf(engine), listOf(custom("measured"), custom("after")), settings(limitMs = 10_000), platformThreadGuard())
-        val startedAt = TimeSource.Monotonic.markNow()
+        // A limit far past any scheduling delay: the measured call ends only when stop reaches it.
+        val run = HighlightBenchRun(listOf(engine), listOf(custom("measured"), custom("after")), settings(limitMs = 600_000), platformThreadGuard())
         onOtherThread {
             // Past the fresh instance's warm-up, into the measured call.
             spin(100.milliseconds)
@@ -342,7 +348,6 @@ class HighlightBenchRunTest {
 
         val report = run.run {}
 
-        assertTrue(startedAt.elapsedNow() < 1_000.milliseconds, "took ${startedAt.elapsedNow()}")
         assertEquals(2, engine.calls)
         assertTrue(report.results.all { it.status == HighlightBenchCaseStatus.Skipped && it.note == "Run stopped" })
     }

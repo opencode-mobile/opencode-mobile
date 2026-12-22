@@ -33,7 +33,7 @@ final class SessionChatViewModel {
     /// New session draft (#1004).
     private let newSessionDraft: SessionChatNewSessionDraft
     private let timelineOffers: SessionChatTimelineOffers
-    private let dictation = SessionChatDictation()
+    private let dictation = ComposerDictation(host: "chat")
     /// The loaded messages last pushed to `shells`, so unchanged publishes push nothing.
     @ObservationIgnored private var shellTranscript: [Message]?
     private let sessionRepository: any SessionRepository
@@ -73,13 +73,10 @@ final class SessionChatViewModel {
     private var branchCopiedNotice: String?
     /// Shown instead of opening Changes when the last turn moved folders.
     private var turnDiffNotice: String?
+    /// The thought the thought sheet follows; nil while the sheet is closed.
+    private var presentedThoughtPartID: String?
     /// A sheet or dialog the view owns is up; see `setScreenSheetOpen`.
     @ObservationIgnored private var screenSheetOpen = false
-    /// Tests set this to 0 to commit an insert synchronously.
-    var dictationFinishDelayNs: UInt64 {
-        get { dictation.finishDelayNs }
-        set { dictation.finishDelayNs = newValue }
-    }
 
     init(
         sessionID: String,
@@ -117,7 +114,8 @@ final class SessionChatViewModel {
         worktreeInventoryCache: WorktreeInventoryCache = WorktreeInventoryCache(),
         agentShellRepository: any AgentShellRepository = UnavailableAgentShellRepository(),
         newSessionDraftStore: NewSessionDraftStore? = nil,
-        goalRepository: any SessionGoalRepository = UnavailableSessionGoalRepository()
+        goalRepository: any SessionGoalRepository = UnavailableSessionGoalRepository(),
+        modelPreferencesStore: ModelPreferencesStore? = nil
     ) {
         // A New session draft binds where its kept draft runs, whatever the route said.
         let draftStore = newSessionDraftStore ?? NewSessionDraftStore()
@@ -191,7 +189,8 @@ final class SessionChatViewModel {
             projectFilesRepository: projectFilesRepository,
             attachmentUploadRepository: attachmentUploadRepository,
             catalogRetryDelaysMs: catalogRetryDelaysMs,
-            draftModelSelection: initialDraft?.modelSelection
+            draftModelSelection: initialDraft?.modelSelection,
+            modelPreferencesStore: modelPreferencesStore
         )
         if let initialDraft {
             composer.restoreDraftContent(initialDraft.composer, attachments: initialDraft.attachments)
@@ -269,10 +268,7 @@ final class SessionChatViewModel {
             },
             reportError: { boundCommands.reportActionError($0) }
         )
-        self.timelineOffers = SessionChatTimelineOffers(
-            clock: clock,
-            loadedMessages: { boundTimeline.loadedMessages() }
-        )
+        self.timelineOffers = SessionChatTimelineOffers(clock: clock)
         self.inbox = SessionChatInbox(
             sessionID: sessionID,
             worktree: worktree,
@@ -311,11 +307,10 @@ final class SessionChatViewModel {
         turnStatus.onWake = { [weak self] in self?.publishUiState() }
         timelineOffers.onChange = { [weak self] in self?.publishUiState() }
         timelineOffers.isBound = { [weak self] in self?.isSessionBound ?? false }
-        timelineOffers.isBlocked = { [weak self] in self?.uiState.blocksChipTimelineIntro ?? false }
-        timelineOffers.isSessionBusy = { [weak self] in self?.uiState.sessionStatusLabel != nil }
+        timelineOffers.isBlocked = { [weak self] in self?.uiState.blocksTimelineStylePicker ?? false }
         // The meter's level only: no full publish.
         dictation.onLevelChange = { [weak self] current in self?.uiState.dictation = current }
-        dictation.onCommit = { [weak self] transcript in self?.spliceDictationTranscript(transcript) }
+        dictation.onInsert = { [weak self] transcript in self?.spliceDictationTranscript(transcript) }
         sideQuestions.canPresentAnswer = { [weak self] in self?.canPresentSideQuestionAnswer ?? false }
         projectHeader.refresh()
         publishUiState()
@@ -513,49 +508,34 @@ final class SessionChatViewModel {
             && uiState.presentedActivityCard == nil
     }
 
-    func beginDictation(languageLabel: String, onDevice: Bool) {
-        dictation.begin(languageLabel: languageLabel, onDevice: onDevice)
+    /// The dictation region; the view's `ComposerDictationDriver` reports the session to it.
+    var dictationRegion: ComposerDictation { dictation }
+
+    /// A tap on the dictation card.
+    func dictation(_ action: OpenCodeDictationCardAction) {
+        dictation.perform(action)
     }
 
-    func beginDictationUnavailable(
-        _ phase: ComposerDictationPhase,
-        message: String? = nil,
-        languageLabel: String = ""
-    ) {
-        dictation.beginUnavailable(phase, message: message, languageLabel: languageLabel)
+    func undoDictationNotice() {
+        dictation.undoNotice()
     }
 
-    /// Applies a model download update only while the card still shows the model.
-    func dictationModelDownload(_ phase: ComposerDictationPhase, progress: Double? = nil) {
-        dictation.modelDownload(phase, progress: progress)
+    func dismissDictationNotice(id: Int) {
+        dictation.dismissNotice(id: id)
     }
 
-    func dictationPartial(committed: String, volatile: String) {
-        dictation.partial(committed: committed, volatile: volatile)
-    }
-
-    func dictationLevel(_ level: Double) {
-        dictation.level(level)
-    }
-
-    func dictationInsert() {
-        dictation.insert()
-    }
-
-    func dictationCancel() {
-        dictation.cancel()
-    }
-
+    /// The composer left the prompt (a permission or question took over): nothing is kept.
     func cancelDictationForModeChange() {
-        dictation.cancel()
+        dictation.discardAll(reason: "mode-change")
     }
 
+    /// Backgrounding cancels an active take; a review stays for the user's return.
     func cancelDictationForBackground() {
-        dictation.cancel()
+        dictation.cancelForBackground()
     }
 
     func cancelDictationForDismiss() {
-        dictation.cancel()
+        dictation.discardAll(reason: "dismiss")
     }
 
     func selectSlashSuggestion(commandName: String) {
@@ -643,6 +623,32 @@ final class SessionChatViewModel {
         composer.selectVariant(variant)
     }
 
+    /// Done in Model options: effort and speed together.
+    func applyModelOptions(variant: String, fast: Bool) {
+        ProductAnalytics.logUserAction(
+            screenId: ProductAnalytics.Screen.sessionVariantPicker,
+            actionId: ProductAnalytics.Action.variantPickerSelect
+        )
+        composer.applyModelOptions(variant: variant, fast: fast)
+    }
+
+    /// Favorites, visibility overrides and speeds of this chat's profile.
+    var modelPreferences: ModelPreferences { composer.modelPreferences }
+
+    func toggleFavoriteModel(_ option: ModelSelectionOption) {
+        composer.toggleFavorite(option)
+    }
+
+    /// Manage models: one model's switch.
+    func setModelVisible(_ option: ModelSelectionOption, visible: Bool) {
+        composer.setModelVisible(option, visible: visible)
+    }
+
+    /// Manage models: Show all, Hide all or Reset to default for one provider.
+    func setProviderVisibility(_ providerID: String, action: ProviderVisibilityAction) {
+        composer.setProviderVisibility(providerID, action: action)
+    }
+
     func restoreComposerText(_ text: String) {
         composer.restoreComposerText(text)
     }
@@ -724,6 +730,16 @@ final class SessionChatViewModel {
         }
     }
 
+    /// Overflow menu "Start a new session": the same new session as the `/new` command.
+    func startNewSessionFromMenu() {
+        guard hasCreatedSession, isConnectionLive else { return }
+        ProductAnalytics.logUserAction(
+            screenId: ProductAnalytics.Screen.sessionOverflow,
+            actionId: ProductAnalytics.Action.chatOverflowNewSession
+        )
+        commands.runNew()
+    }
+
     func compactCurrentSession() {
         guard hasCreatedSession, let model = composer.state.composer.selectedModel else { return }
         let beforeFraction = uiState.contextUsageFraction.map { Float($0) }
@@ -785,6 +801,18 @@ final class SessionChatViewModel {
         )
         loggedForkTitleEdit = false
         commands.openForkDialog(currentTitle: uiState.sessionTitle, atMessageID: messageID)
+    }
+
+    /// Worktrees whose branch Session Chat shows now, for Home's branch lookups (#1124): the
+    /// draft's, the draft's Worktree sheet rows while open, and the Move sheet rows while open.
+    func shownBranchDirectories(moveProject: HomeProject?, draftWorktreeSheetOpen: Bool) -> [String] {
+        var directories = newSessionDraft.shownBranchDirectories(worktreeSheetOpen: draftWorktreeSheetOpen)
+        if uiState.moveSheetVisible, let moveProject {
+            for worktree in moveProject.worktrees where !directories.contains(worktree.directory) {
+                directories.append(worktree.directory)
+            }
+        }
+        return directories
     }
 
     // MARK: Move to worktree
@@ -937,8 +965,12 @@ final class SessionChatViewModel {
         publishUiState()
     }
 
-    static let branchCopiedMessage = "Branch name copied"
-    static let sendStalledMessage = "Still sending…"
+    static var branchCopiedMessage: String {
+        String(localized: "session_chat.branch_copied", defaultValue: "Branch name copied")
+    }
+    static var sendStalledMessage: String {
+        String(localized: "session_chat.send_stalled", defaultValue: "Still sending…")
+    }
 
     /// Retry on the "Still sending…" snackbar.
     func retryStalledSend() {
@@ -965,22 +997,6 @@ final class SessionChatViewModel {
         publishUiState()
     }
 
-    func enableChipTimelineFromIntro() {
-        logChipTimelineIntroHidden(ProductAnalytics.Action.chipTimelineIntroEnable)
-        timelineOffers.enableChipTimeline()
-    }
-
-    /// Later button, swipe, or scrim.
-    func postponeChipTimelineIntro() {
-        logChipTimelineIntroHidden(ProductAnalytics.Action.chipTimelineIntroLater)
-        timelineOffers.postponeChipTimelineIntro()
-    }
-
-    func dismissChipTimelineIntro() {
-        logChipTimelineIntroHidden(ProductAnalytics.Action.chipTimelineIntroNever)
-        timelineOffers.dismissChipTimelineIntro()
-    }
-
     /// Use button of the Timeline Style picker.
     func chooseTimelineStyleFromPicker(_ style: SessionChatTimelineStyle) {
         logTimelineStylePickerHidden(
@@ -1004,14 +1020,6 @@ final class SessionChatViewModel {
             screenId: ProductAnalytics.Screen.sessionTimelineStylePicker,
             actionId: actionId,
             parameters: parameters
-        )
-    }
-
-    private func logChipTimelineIntroHidden(_ actionId: String) {
-        guard timelineOffers.hideChipTimelineIntro() else { return }
-        ProductAnalytics.logUserAction(
-            screenId: ProductAnalytics.Screen.sessionChipTimelineIntro,
-            actionId: actionId
         )
     }
 
@@ -1059,12 +1067,6 @@ final class SessionChatViewModel {
         await sessionInfo.confirmRenameSession()
     }
 
-    /// Chip timeline: show the `chipCount` chips one step paragraph had when
-    /// its `+N more` was tapped; chips that arrive later still collapse.
-    func expandStepParagraph(_ paragraphID: String, chipCount: Int) {
-        timeline.expandStepParagraph(paragraphID, chipCount: chipCount)
-    }
-
     /// Activity card: open its live activity sheet.
     func openActivityCard(_ cardID: String) {
         timeline.openActivityCard(cardID)
@@ -1110,6 +1112,12 @@ final class SessionChatViewModel {
     func toggleFollowUp() {
         guard activeConnectionManager.capabilities.supportsFollowUpDelivery else { return }
         composer.toggleFollowUp()
+    }
+
+    /// View options changed the default Send while working mode: the open composer takes it.
+    func setFollowUpDelivery(_ mode: FollowUpDelivery) {
+        SessionChatDisplayPreferences.shared.setFollowUpDelivery(mode)
+        composer.applyFollowUpDelivery(mode)
     }
 
     func steerPendingPrompt(_ id: String) {
@@ -1314,6 +1322,20 @@ final class SessionChatViewModel {
         inbox.showPermissionDock()
     }
 
+    /// Opens the sheet on the thought streaming now. It keeps following that thought, also
+    /// after it ends, until `closeThought`.
+    func openLiveThought() {
+        guard let partID = uiState.liveThoughtPartID else { return }
+        presentedThoughtPartID = partID
+        publishUiState()
+    }
+
+    func closeThought() {
+        guard presentedThoughtPartID != nil else { return }
+        presentedThoughtPartID = nil
+        publishUiState()
+    }
+
     /// Opens the panel on the request of the subagent the needs-input pill names.
     /// Returns false when no subagent request waits, so the caller opens the subagents panel.
     func openWaitingSubagentRequest() -> Bool {
@@ -1505,7 +1527,6 @@ final class SessionChatViewModel {
         timeline.updateCollapseConsecutiveToolCalls(
             SessionChatDisplayPreferences.shared.collapseConsecutiveToolCalls
         )
-        timeline.updateChipTimeline(SessionChatDisplayPreferences.shared.chipTimeline)
         timeline.updateStepRailTimeline(SessionChatDisplayPreferences.shared.stepRailTimeline)
         timeline.updateActivityCardTimeline(SessionChatDisplayPreferences.shared.activityCardTimeline)
         observeCollapsePreference()
@@ -1518,7 +1539,6 @@ final class SessionChatViewModel {
         let generation = collapsePreferenceGeneration
         withObservationTracking {
             _ = SessionChatDisplayPreferences.shared.collapseConsecutiveToolCalls
-            _ = SessionChatDisplayPreferences.shared.chipTimeline
             _ = SessionChatDisplayPreferences.shared.stepRailTimeline
             _ = SessionChatDisplayPreferences.shared.activityCardTimeline
         } onChange: { [weak self] in
@@ -1527,7 +1547,6 @@ final class SessionChatViewModel {
                 self.timeline.updateCollapseConsecutiveToolCalls(
                     SessionChatDisplayPreferences.shared.collapseConsecutiveToolCalls
                 )
-                self.timeline.updateChipTimeline(SessionChatDisplayPreferences.shared.chipTimeline)
                 self.timeline.updateStepRailTimeline(SessionChatDisplayPreferences.shared.stepRailTimeline)
                 self.timeline.updateActivityCardTimeline(
                     SessionChatDisplayPreferences.shared.activityCardTimeline
@@ -1615,10 +1634,14 @@ final class SessionChatViewModel {
         timeline.row(from: message, previous: previous)
     }
 
+    /// Waits for the timeline's first load to settle, at most 15 s, on its signal (no polling).
     private func waitForTimelineResolution() async {
-        let deadline = Date().addingTimeInterval(15)
-        while Date() < deadline, timeline.state.timeline == .loading || timeline.state.timeline == .creating {
-            try? await Task.sleep(for: .milliseconds(10))
+        let timeline = timeline
+        await withTaskGroup(of: Void.self) { group in
+            group.addTask { @MainActor in await timeline.waitForResolution() }
+            group.addTask { try? await Task.sleep(for: .seconds(15)) }
+            await group.next()
+            group.cancelAll()
         }
     }
 
@@ -1764,7 +1787,6 @@ final class SessionChatViewModel {
         newSessionDraft.end()
         sessionID = id
         sessionTitle = title
-        timeline.resetExpandedStepParagraphs()
         turnStatus.reset()
         if movedCheckout {
             worktree = directory
@@ -1835,7 +1857,6 @@ final class SessionChatViewModel {
         )
         if infoState.hasResolvedSessionStatus {
             repoStrip.updateTurnActive(isTurnActive)
-            timelineOffers.updateTurnActive(isTurnActive)
         }
         timelineOffers.observeTimelineLoad(timelineState.timeline)
         let reviewChangesState = reviewChanges.state
@@ -1870,7 +1891,6 @@ final class SessionChatViewModel {
                 ?? commandsState.actionSuccessMessage
                 ?? worktreeMoveState.moveNotice
                 ?? branchCopiedNotice
-                ?? timelineOffersState.chipTimelineIntroNotice
                 ?? timelineOffersState.timelineStylePickerNotice
         )
         // Reuse the current TimelineFrame when only composer / session-info /
@@ -1881,7 +1901,7 @@ final class SessionChatViewModel {
             ? uiState.timelineFrame
             : nextTimelineFrame
         let sessionStatusLabel =
-            isCompacting ? SessionCompactChrome.statusLabel : infoState.sessionStatusLabel
+            isCompacting ? .text(SessionCompactChrome.statusLabel) : infoState.sessionStatusLabel
         let turnStatusResolution = turnStatus.resolve(
             SessionChatTurnStatusInputs(
                 sessionStatusLabel: sessionStatusLabel,
@@ -1905,6 +1925,15 @@ final class SessionChatViewModel {
             shells.transcriptChanged(loadedMessages)
         }
         let shellsState = shells.state
+        let liveThoughtPartID = turnStatusResolution.isTurnWorking
+            ? SessionChatLiveThought.streamingPartID(in: loadedMessages)
+            : nil
+        let presentedThought = presentedThoughtPartID.flatMap {
+            SessionChatLiveThought.sheet(partID: $0, in: loadedMessages)
+        }
+        if presentedThought == nil {
+            presentedThoughtPartID = nil
+        }
         let runningShells = SessionChatBackgroundWork.runningShells(shellsState.shells)
         goalRegion.setConnected(infoState.connectionStatus == .live)
         let goalState = SessionChatGoalUiState.resolve(
@@ -1921,8 +1950,7 @@ final class SessionChatViewModel {
             sessionID: infoState.sessionID.isEmpty ? sessionID : infoState.sessionID,
             sessionTitle: infoState.sessionTitle.isEmpty ? sessionTitle : infoState.sessionTitle,
             projectLabel: projectIdentity.label,
-            projectLetter: projectIdentity.letter,
-            projectLetterAccent: projectIdentity.accent,
+            projectBadge: projectIdentity.badge,
             worktreeCheckout: projectIdentity.isWorktreeCheckout,
             sessionBranchPill: SessionChatBranchPillUiState.resolved(
                 from: repoStripState,
@@ -1948,6 +1976,8 @@ final class SessionChatViewModel {
             isRetrying: infoState.isRetrying,
             workingIndicatorFading: turnStatusResolution.workingIndicatorFading,
             isTurnWorking: turnStatusResolution.isTurnWorking,
+            liveThoughtPartID: liveThoughtPartID,
+            presentedThought: presentedThought,
             syncingIndicatorLabel: timelineState.isSyncingMessages
                 ? SessionMessageSyncChrome.statusLabel
                 : nil,
@@ -2034,7 +2064,6 @@ final class SessionChatViewModel {
             pendingTerminalOpen: commandsState.pendingTerminalOpen,
             pendingFilesOpen: commandsState.pendingFilesOpen,
             hasPendingRevert: commandsState.hasPendingRevert,
-            expandedStepParagraphs: timelineState.expandedStepParagraphs,
             unfoldedStepRails: timelineState.unfoldedStepRails,
             presentedActivityCard: timelineState.presentedActivityCard,
             activityCardDetailStepId: timelineState.activityCardDetailStepId,
@@ -2042,9 +2071,9 @@ final class SessionChatViewModel {
             activityCardFooters: timelineState.activityCardFooters,
             debouncedStepIDs: timelineState.debouncedStepIDs,
             imageViewer: timelineState.imageViewer,
-            chipTimelineIntroVisible: timelineOffersState.chipTimelineIntroVisible,
             timelineStylePickerVisible: timelineOffersState.timelineStylePickerVisible,
             dictation: dictation.state.dictation,
+            dictationNotice: dictation.state.notice,
             sideQuestions: {
                 var next = sideQuestions.state
                 next.supported = activeConnectionManager.capabilities.supportsSideQuestion
@@ -2061,10 +2090,8 @@ final class SessionChatViewModel {
     /// Dictation's Insert: splices the transcript at the composer cursor through
     /// `updateComposerText`, so `/btw` detection still runs.
     private func spliceDictationTranscript(_ transcript: String) {
-        let text = uiState.composer.text
-        let cursor = min(max(0, uiState.composer.cursor), text.count)
-        let updated = String(text.prefix(cursor)) + transcript + String(text.dropFirst(cursor))
-        updateComposerText(updated, cursor: cursor + transcript.count)
+        let spliced = DictationInsertion.splice(transcript, into: uiState.composer.text, at: uiState.composer.cursor)
+        updateComposerText(spliced.text, cursor: spliced.cursor)
     }
 
     private func resolveSnackbar(
@@ -2142,7 +2169,7 @@ final class SessionChatViewModel {
         )
     }
 
-    private func effectiveCompacting(localCompacting: Bool, sessionStatusLabel: String?) -> Bool {
+    private func effectiveCompacting(localCompacting: Bool, sessionStatusLabel: SessionTurnLabel?) -> Bool {
         if localCompacting { return true }
         return SessionCompactionPresence.isActive(
             messages: timeline.loadedMessages(),
@@ -2181,7 +2208,6 @@ final class SessionChatViewModel {
         return steers + queued
     }
 
-    static let chipTimelineIntroEnabledNotice = SessionChatTimelineOffers.chipTimelineIntroEnabledNotice
     /// Pause after history loads so the chat is on screen before the picker.
     static let timelineStylePickerDelayMs = SessionChatTimelineOffers.timelineStylePickerDelayMs
 

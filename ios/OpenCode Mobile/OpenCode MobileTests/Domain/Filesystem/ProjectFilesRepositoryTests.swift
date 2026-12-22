@@ -132,6 +132,73 @@ struct ProjectFilesRepositoryTests {
         }
     }
 
+    // MARK: Download (#1200)
+
+    @Test func v1DownloadTextIsTheServerTextAsUTF8() async throws {
+        ProjectFilesURLProtocol.reset(responses: [.json(#"{"type":"text","content":"héllo\nworld","mimeType":"text/markdown"}"#)])
+
+        let download = try await makeRepository(.v1).downloadFile(worktree: "/repo", relativePath: "notes/a.md")
+
+        #expect(download == .file(Data("héllo\nworld".utf8), mimeType: "text/markdown"))
+        let url = try #require(ProjectFilesURLProtocol.requests.first?.url)
+        #expect(url.path.hasSuffix("/file/content"))
+        #expect(queryValue(url, "path") == "notes/a.md")
+    }
+
+    @Test func v1DownloadBase64DecodesBytes() async throws {
+        let bytes = Data([0, 1, 2, 0xFF])
+        ProjectFilesURLProtocol.reset(responses: [
+            .json(#"{"type":"binary","content":"\#(bytes.base64EncodedString())","encoding":"base64","mimeType":"application/pdf"}"#),
+        ])
+
+        let download = try await makeRepository(.v1).downloadFile(worktree: "/repo", relativePath: "doc.pdf")
+
+        #expect(download == .file(bytes, mimeType: "application/pdf"))
+    }
+
+    @Test func v1DownloadBinaryWithoutContentIsUnavailable() async throws {
+        ProjectFilesURLProtocol.reset(responses: [.json(#"{"type":"binary","content":""}"#)])
+
+        let download = try await makeRepository(.v1).downloadFile(worktree: "/repo", relativePath: "app.bin")
+
+        #expect(download == .unavailable)
+    }
+
+    @Test func v1DownloadBodyPastCapIsTooLarge() async throws {
+        let body = Data(repeating: 0x61, count: ProjectFileLimits.maxV1DownloadResponseBytes + 4096)
+        ProjectFilesURLProtocol.reset(responses: [ProjectFilesStubResponse(statusCode: 200, headers: [:], body: body)])
+
+        let download = try await makeRepository(.v1).downloadFile(worktree: "/repo", relativePath: "huge.json")
+
+        #expect(download == .tooLarge(byteCount: nil))
+    }
+
+    @Test func v2DownloadReadsWholeFileWithoutRange() async throws {
+        let body = Data(repeating: 0x78, count: ProjectFileLimits.maxTextBytes + 10)
+        ProjectFilesURLProtocol.reset(responses: [.bytes(body, contentType: "text/plain; charset=utf-8")])
+
+        let download = try await makeRepository(.v2).downloadFile(worktree: "/repo", relativePath: "logs/big file.txt")
+
+        #expect(download == .file(body, mimeType: "text/plain"))
+        let request = try #require(ProjectFilesURLProtocol.requests.first)
+        #expect(request.value(forHTTPHeaderField: "Range") == nil)
+        let url = try #require(request.url)
+        let encodedPath = try #require(URLComponents(url: url, resolvingAgainstBaseURL: false)?.percentEncodedPath)
+        #expect(encodedPath.hasSuffix("/api/fs/read/logs/big%20file.txt"))
+    }
+
+    @Test func v2DownloadPastCapIsTooLarge() async throws {
+        let body = Data(count: ProjectFileLimits.maxDownloadBytes + 1)
+        ProjectFilesURLProtocol.reset(responses: [.bytes(body, contentType: "video/mp4")])
+
+        let download = try await makeRepository(.v2).downloadFile(worktree: "/repo", relativePath: "video.mp4")
+
+        guard case .tooLarge = download else {
+            Issue.record("expected tooLarge, got \(download)")
+            return
+        }
+    }
+
     // MARK: v2
 
     @Test func v2ListRootOmitsPathAndDerivesNames() async throws {
@@ -353,12 +420,12 @@ struct ProjectFilesRepositoryTests {
         return FilesystemAPIClient(fixedConnection: connection, urlSession: URLSession(configuration: configuration))
     }
 
-    private func waitUntil(_ condition: () -> Bool) async {
-        for _ in 0..<400 {
-            if condition() { return }
-            try? await Task.sleep(for: .milliseconds(5))
-        }
-        Issue.record("condition not met in time")
+    /// Re-checks `condition` each time the stub starts or stops a request.
+    private func waitUntil(
+        sourceLocation: SourceLocation = #_sourceLocation,
+        _ condition: @MainActor () -> Bool
+    ) async {
+        await ProjectFilesURLProtocol.changes.wait(until: condition, sourceLocation: sourceLocation)
     }
 
     private func makeRepository(_ serverProtocol: ServerProtocol) -> DefaultProjectFilesRepository {
@@ -417,6 +484,8 @@ private final class ProjectFilesURLProtocol: URLProtocol {
     nonisolated(unsafe) private static var stopped = 0
     private static let lock = NSLock()
     private static let chunkSize = 64 * 1024
+    /// Notified when a request starts or stops.
+    static let changes = TestStateSignal()
 
     static var startedCount: Int {
         lock.lock()
@@ -449,6 +518,7 @@ private final class ProjectFilesURLProtocol: URLProtocol {
         Self.started += 1
         let stub = Self.responses.isEmpty ? ProjectFilesStubResponse.json("[]") : Self.responses.removeFirst()
         Self.lock.unlock()
+        Self.changes.notify()
         let response = HTTPURLResponse(
             url: request.url!,
             statusCode: stub.statusCode,
@@ -471,5 +541,6 @@ private final class ProjectFilesURLProtocol: URLProtocol {
         Self.lock.lock()
         Self.stopped += 1
         Self.lock.unlock()
+        Self.changes.notify()
     }
 }

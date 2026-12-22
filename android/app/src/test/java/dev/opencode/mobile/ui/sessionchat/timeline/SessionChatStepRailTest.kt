@@ -150,6 +150,17 @@ class SessionChatStepRailTest {
     }
 
     @Test
+    fun textFromMergedMessages_keepsEachMessagesMarkdown() {
+        val merged =
+            SessionChatTimelineBlocks.mergeConsecutiveToolOnlyAssistantBodies(
+                mergedTextBodies { parts -> build(parts) },
+                collapseConsecutiveToolCalls = false,
+                stepRail = true,
+            )
+        assertMergedTextKeepsMarkdown(merged)
+    }
+
+    @Test
     fun worstStatus_failedWhenAnyStepFailed() {
         val ok = rails(listOf(tool("p1"), tool("p2"))).single()
         val failed = rails(listOf(tool("p1"), tool("p2", status = ToolStatus.Error, error = "boom"))).single()
@@ -219,13 +230,14 @@ class SessionChatStepRailTest {
     }
 
     @Test
-    fun standardAndChipTimelines_produceNoRails() {
+    fun otherTimelines_produceNoRails() {
         val parts = listOf(tool("p1"), tool("p2"))
-        val standard = (SessionChatTimelineBlocks.build(MessageRole.Assistant, parts) as SessionChatTimelineBlocksResult.Ok).blocks
-        val chipsResult = SessionChatTimelineBlocks.build(MessageRole.Assistant, parts, chipTimeline = true)
-        val chips = (chipsResult as SessionChatTimelineBlocksResult.Ok).blocks
-        assertTrue(standard.none { it is SessionChatTimelineBlock.StepRail })
-        assertTrue(chips.none { it is SessionChatTimelineBlock.StepRail })
+        listOf(
+            SessionChatTimelineBlocks.build(MessageRole.Assistant, parts),
+            SessionChatTimelineBlocks.build(MessageRole.Assistant, parts, activityCard = true),
+        ).forEach { result ->
+            assertTrue((result as SessionChatTimelineBlocksResult.Ok).blocks.none { it is SessionChatTimelineBlock.StepRail })
+        }
     }
 
     // Fold

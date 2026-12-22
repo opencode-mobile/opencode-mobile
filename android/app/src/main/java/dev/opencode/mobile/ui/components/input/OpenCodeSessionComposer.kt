@@ -1,6 +1,5 @@
 package dev.opencode.mobile.ui.components
 
-import androidx.compose.ui.text.TextLayoutResult
 import android.content.res.Configuration
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
@@ -29,8 +28,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -87,9 +86,10 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -100,6 +100,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -111,6 +112,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.opencode.mobile.R
@@ -118,6 +120,8 @@ import dev.opencode.mobile.domain.featureflags.SessionComposerStyle
 import dev.opencode.mobile.domain.message.FollowUpDelivery
 import dev.opencode.mobile.domain.preferences.AppearanceTextRegion
 import dev.opencode.mobile.domain.text.UiText
+import dev.opencode.mobile.domain.text.bidiIsolated
+import dev.opencode.mobile.platform.CutGuardedTextField
 import dev.opencode.mobile.theme.CodeTextStyle
 import dev.opencode.mobile.theme.OpenCodeRadius
 import dev.opencode.mobile.theme.OpenCodeTextRegion
@@ -125,6 +129,7 @@ import dev.opencode.mobile.theme.OpenCodeTheme
 import dev.opencode.mobile.theme.openCodeColor
 import dev.opencode.mobile.ui.components.OpenCodePageIndicator
 import dev.opencode.mobile.ui.components.OpenCodeSelectionContainer
+import dev.opencode.mobile.ui.components.layout.alongLayout
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
 import dev.opencode.mobile.ui.keyboard.ComposerReturnAction
 import dev.opencode.mobile.ui.keyboard.CustomAnswerKeyAction
@@ -133,10 +138,11 @@ import dev.opencode.mobile.ui.keyboard.KeyboardPromptKind
 import dev.opencode.mobile.ui.keyboard.KeyboardShortcutAction
 import dev.opencode.mobile.ui.keyboard.KeyboardShortcutHandler
 import dev.opencode.mobile.ui.keyboard.PromptRecallDirection
+import dev.opencode.mobile.ui.text.currentLocale
 import dev.opencode.mobile.ui.text.resolve
 import kotlinx.coroutines.launch
-import java.util.Locale
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /** A line under the composer field; [isError] tints it, e.g. a draft over the server's limit. */
 data class OpenCodeSessionComposerNote(
@@ -163,6 +169,8 @@ sealed interface OpenCodeSessionComposerState {
         val stopEnabled: Boolean,
         val followUpDelivery: FollowUpDelivery? = null,
         val showDictationButton: Boolean = false,
+        /** A first speech model downloading, 0..1: the mic carries a ring and reads "Speech model N%". */
+        val dictationProgress: Float? = null,
         /**
          * The draft starts with `!` and Send runs it as a shell command. The `!` is highlighted
          * and a selected Shell badge replaces the model and agent chips; tapping it sends
@@ -406,9 +414,30 @@ sealed interface OpenCodeSessionComposerAction {
 
     data object BeginDictation : OpenCodeSessionComposerAction
 
-    data object DictationCancel : OpenCodeSessionComposerAction
+    data object DictationCancelRecording : OpenCodeSessionComposerAction
+
+    data object DictationDone : OpenCodeSessionComposerAction
+
+    data object DictationDiscard : OpenCodeSessionComposerAction
+
+    data object DictationClearSelection : OpenCodeSessionComposerAction
+
+    data object DictationRecordMore : OpenCodeSessionComposerAction
+
+    data object DictationRerecord : OpenCodeSessionComposerAction
 
     data object DictationInsert : OpenCodeSessionComposerAction
+
+    data class DictationSelect(
+        val recordingId: Long,
+    ) : OpenCodeSessionComposerAction
+
+    data object DictationDelete : OpenCodeSessionComposerAction
+
+    data object DictationClear : OpenCodeSessionComposerAction
+
+    /** Closes an unavailable card. */
+    data object DictationCancel : OpenCodeSessionComposerAction
 
     data object DictationOpenSettings : OpenCodeSessionComposerAction
 
@@ -470,6 +499,12 @@ fun rememberOpenCodeSessionComposerFocus(): OpenCodeSessionComposerFocus = remem
 /** ~5 body lines — enough for a long prompt without swallowing the chat (OPE-127). */
 private const val PromptMaxVisibleLines = 5
 
+/** What the dictation card shows in place of prompt entry. */
+data class ComposerDictationCardModel(
+    val state: ComposerDictationUiState,
+    val elapsedSeconds: Long,
+)
+
 /** Custom question answer grows from 3 lines up to 5, then scrolls. */
 private const val QuestionCustomMinLines = 3
 private const val QuestionCustomMaxLines = 5
@@ -483,13 +518,18 @@ fun OpenCodeSessionComposer(
     focus: OpenCodeSessionComposerFocus? = null,
     status: (@Composable () -> Unit)? = null,
     dictation: ComposerDictationCardModel? = null,
+    /**
+     * Other content in prompt entry's place, such as the dictation setup card on first use. The
+     * dictation card wins over it.
+     */
+    takeover: (@Composable () -> Unit)? = null,
     /** The first Esc armed the interrupt: shows "Esc again to interrupt" above the content. */
     interruptArmed: Boolean = false,
     /** [SessionComposerStyle.Docked] applies the keyboard and navigation bar insets itself. */
     style: SessionComposerStyle = SessionComposerStyle.OutlineFade,
 ) {
     OpenCodeTextRegion(AppearanceTextRegion.SessionChat) {
-        OpenCodeSessionComposerContent(state, onAction, modifier, focus, status, dictation, interruptArmed, style)
+        OpenCodeSessionComposerContent(state, onAction, modifier, focus, status, dictation, takeover, interruptArmed, style)
     }
 }
 
@@ -501,6 +541,7 @@ private fun OpenCodeSessionComposerContent(
     focus: OpenCodeSessionComposerFocus?,
     status: (@Composable () -> Unit)?,
     dictation: ComposerDictationCardModel?,
+    takeover: (@Composable () -> Unit)?,
     interruptArmed: Boolean,
     style: SessionComposerStyle,
 ) {
@@ -596,7 +637,11 @@ private fun OpenCodeSessionComposerContent(
                         Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 12.dp, vertical = 12.dp)
-                            .requestPageSwipe(enabled = state.pagesRequests, onPage = onSwipePage)
+                            .requestPageSwipe(
+                                enabled = state.pagesRequests,
+                                layoutDirection = LocalLayoutDirection.current,
+                                onPage = onSwipePage,
+                            )
                             .then(
                                 if (announceBlocking) {
                                     Modifier.semantics { liveRegion = LiveRegionMode.Polite }
@@ -646,6 +691,8 @@ private fun OpenCodeSessionComposerContent(
                                             card = dictation,
                                             onAction = onAction,
                                         )
+                                    } else if (takeover != null) {
+                                        takeover()
                                     } else {
                                         PromptEntryContent(
                                             state = state,
@@ -680,6 +727,37 @@ private fun OpenCodeSessionComposerContent(
     }
 }
 
+/** The mic; while a first speech model downloads, a ring shows how far and the label says so. */
+@Composable
+private fun ComposerMicButton(
+    progress: Float?,
+    onClick: () -> Unit,
+) {
+    val label =
+        if (progress == null) {
+            stringResource(R.string.component_composer_dictate)
+        } else {
+            stringResource(R.string.dictation_speech_model_progress, (progress.coerceIn(0f, 1f) * 100).roundToInt())
+        }
+    Box(contentAlignment = Alignment.Center) {
+        OpenCodeButton(
+            variant = OpenCodeButtonVariant.IconCircle(OpenCodeIcons.Mic, label),
+            contrast = OpenCodeButtonContrast.Low,
+            onClick = onClick,
+        )
+        if (progress != null) {
+            CircularProgressIndicator(
+                progress = { progress.coerceIn(0f, 1f) },
+                modifier = Modifier.matchParentSize().clearAndSetSemantics {},
+                color = openCodeColor("text-strong"),
+                trackColor = Color.Transparent,
+                strokeWidth = 2.dp,
+                gapSize = 0.dp,
+            )
+        }
+    }
+}
+
 @Composable
 private fun DictationTakeover(
     card: ComposerDictationCardModel,
@@ -692,22 +770,12 @@ private fun DictationTakeover(
         focusManager.clearFocus()
         enter.animateTo(1f, animationSpec = tween(durationMillis = 240))
     }
+    val currentOnAction by rememberUpdatedState(onAction)
+    val actions = remember { composerDictationActions { currentOnAction(it) } }
     OpenCodeDictationCard(
-        variant = card.variant,
-        committed = card.committed,
-        volatileTail = card.volatileTail,
-        level = card.level,
-        languageLabel = card.languageLabel,
-        onDevice = card.onDevice,
-        elapsedLabel = card.elapsedLabel,
-        unavailableReason = card.unavailableReason,
-        errorMessage = card.errorMessage,
-        downloadProgress = card.downloadProgress,
-        onCancel = { onAction(OpenCodeSessionComposerAction.DictationCancel) },
-        onInsert = { onAction(OpenCodeSessionComposerAction.DictationInsert) },
-        onOpenSettings = { onAction(OpenCodeSessionComposerAction.DictationOpenSettings) },
-        onDownload = { onAction(OpenCodeSessionComposerAction.DictationDownload) },
-        onRetry = { onAction(OpenCodeSessionComposerAction.DictationRetry) },
+        state = card.state,
+        elapsedSeconds = card.elapsedSeconds,
+        actions = actions,
         modifier =
             Modifier.graphicsLayer {
                 alpha = enter.value
@@ -715,6 +783,25 @@ private fun DictationTakeover(
             },
     )
 }
+
+/** Every card action as a composer action. */
+internal fun composerDictationActions(onAction: (OpenCodeSessionComposerAction) -> Unit): OpenCodeDictationCardActions =
+    OpenCodeDictationCardActions(
+        onCancelRecording = { onAction(OpenCodeSessionComposerAction.DictationCancelRecording) },
+        onDone = { onAction(OpenCodeSessionComposerAction.DictationDone) },
+        onDiscard = { onAction(OpenCodeSessionComposerAction.DictationDiscard) },
+        onClearSelection = { onAction(OpenCodeSessionComposerAction.DictationClearSelection) },
+        onRecordMore = { onAction(OpenCodeSessionComposerAction.DictationRecordMore) },
+        onRerecord = { onAction(OpenCodeSessionComposerAction.DictationRerecord) },
+        onInsert = { onAction(OpenCodeSessionComposerAction.DictationInsert) },
+        onSelect = { onAction(OpenCodeSessionComposerAction.DictationSelect(it)) },
+        onDelete = { onAction(OpenCodeSessionComposerAction.DictationDelete) },
+        onClear = { onAction(OpenCodeSessionComposerAction.DictationClear) },
+        onCancel = { onAction(OpenCodeSessionComposerAction.DictationCancel) },
+        onOpenSettings = { onAction(OpenCodeSessionComposerAction.DictationOpenSettings) },
+        onDownload = { onAction(OpenCodeSessionComposerAction.DictationDownload) },
+        onRetry = { onAction(OpenCodeSessionComposerAction.DictationRetry) },
+    )
 
 @Composable
 private fun PromptEntryContent(
@@ -794,7 +881,8 @@ private fun PromptEntryContent(
     // Cap growth so chips/send stay above the keyboard; further text scrolls
     // inside the field (OPE-127). Matches iOS OpenCodeMentionTextView (~5 body lines).
     ComposerKeyboardContentInsertion(enabled = state.attachEnabled, onPaste = onPasteContent) {
-        BasicTextField(
+        // A Cut the clipboard refuses as too long leaves the text in place (#1223).
+        CutGuardedTextField(
             value = textFieldValue,
             onValueChange = { newValue ->
                 val rebased = rebaseAppendedComposerInput(shown = lastImeText, typed = newValue.text, current = state.text)
@@ -803,16 +891,16 @@ private fun PromptEntryContent(
                     lastImeText = rebased
                     textFieldValue = TextFieldValue(text = rebased, selection = TextRange(rebased.length))
                     onAction(OpenCodeSessionComposerAction.TextChanged(text = rebased, selectionStart = rebased.length))
-                    return@BasicTextField
+                    return@CutGuardedTextField
                 }
                 if (newValue.text != state.text && textFieldValue.text != state.text) {
-                    return@BasicTextField
+                    return@CutGuardedTextField
                 }
                 if (suppressImeEcho) {
                     suppressImeEcho = false
                     val typedOntoDroppedPrefix =
                         typedOntoDroppedComposerPrefix(shown = lastImeText, typed = newValue.text, current = state.text)
-                    if (newValue.text != state.text && !typedOntoDroppedPrefix) return@BasicTextField
+                    if (newValue.text != state.text && !typedOntoDroppedPrefix) return@CutGuardedTextField
                 }
                 textFieldValue = newValue
                 lastImeText = newValue.text
@@ -824,125 +912,130 @@ private fun PromptEntryContent(
                     ),
                 )
             },
-            textStyle = MaterialTheme.typography.bodyLarge.copy(color = bodyColor),
-            onTextLayout = { promptTextLayout = it },
-            cursorBrush = SolidColor(bodyColor),
-            visualTransformation = mentionTransformation,
-            // A shell command must reach the server as typed: no autocorrect or auto-capitalization.
-            keyboardOptions =
-                if (state.shellMode) {
-                    KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false)
-                } else {
-                    KeyboardOptions.Default
-                },
-            maxLines = PromptMaxVisibleLines,
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 4.dp, vertical = 4.dp)
-                    .focusRequester(focus.requester)
-                    .onFocusChanged {
-                        focus.updateFocused(it.isFocused)
-                        reportFocus(it.isFocused)
-                    }.composerAttachmentPasteMenu(
-                        attachmentPaste,
-                        enabled = state.attachEnabled,
-                        pasteLabel = stringResource(android.R.string.paste),
-                        onPaste = onPasteContent,
-                    )
-                    // Before the IME: a soft keyboard that handles hardware keys (Gboard) would otherwise turn
-                    // Return into a new line. Return sends, like the Send button; Shift+Return adds a line.
-                    .onInterceptKeyBeforeSoftKeyboard { event ->
-                        if (focusManager.moveFocusOnHardwareTab(event, hardwareKeyboard)) return@onInterceptKeyBeforeSoftKeyboard true
-                        if (recall.handleKey(event, state, textFieldValue, promptTextLayout, hardwareKeyboard, onAction)) {
-                            return@onInterceptKeyBeforeSoftKeyboard true
-                        }
-                        val returnAction =
-                            KeyboardNavigationRules.composerReturn(
-                                isReturn = event.key == Key.Enter || event.key == Key.NumPadEnter,
-                                fromHardwareKeyboard =
-                                    KeyboardNavigationRules.fromHardwareKeyboard(hardwareKeyboard, event.nativeKeyEvent.flags),
-                                shift = event.isShiftPressed,
-                                ctrl = event.isCtrlPressed,
-                                alt = event.isAltPressed,
-                                meta = event.isMetaPressed,
-                                composing = textFieldValue.composition != null,
-                                sendEnabled =
-                                    KeyboardNavigationRules.liveSendEnabled(
-                                        stateSendEnabled = state.sendEnabled,
-                                        stateText = state.text,
-                                        liveText = textFieldValue.text,
-                                    ),
-                                suggestionsOpen = state.suggestionsOpen,
-                            )
-                        when (returnAction) {
-                            ComposerReturnAction.Send -> {
-                                if (event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0) {
-                                    // Return is read before the IME: hand the field's text to the screen
-                                    // first, then send on the next frame once Send reflects it.
-                                    val live = textFieldValue
-                                    if (live.text != state.text) {
-                                        onAction(
-                                            OpenCodeSessionComposerAction.TextChanged(
-                                                text = live.text,
-                                                selectionStart = live.selection.start,
-                                                selectionEnd = live.selection.end,
-                                            ),
-                                        )
-                                    }
-                                    returnSendScope.launch {
-                                        withFrameNanos { }
-                                        if (latestSendEnabled) onAction(OpenCodeSessionComposerAction.Send)
-                                    }
-                                }
-                                true
-                            }
-                            ComposerReturnAction.Ignore -> true
-                            ComposerReturnAction.PassThrough -> false
-                        }
-                    }.onPreviewKeyEvent { event ->
-                        if (state.attachEnabled && attachmentPaste.handleKey(event, onPasteContent)) return@onPreviewKeyEvent true
-                        // Delete on an empty field changes no text; in side-question mode it leaves the mode.
-                        val leavesMode =
-                            state.sideQuestionMode &&
-                                state.text.isEmpty() &&
-                                event.key == Key.Backspace &&
-                                event.type == KeyEventType.KeyDown
-                        if (leavesMode) onAction(OpenCodeSessionComposerAction.ExitSideQuestionMode)
-                        leavesMode
+        ) { guardedOnValueChange ->
+            BasicTextField(
+                value = textFieldValue,
+                onValueChange = guardedOnValueChange,
+                textStyle = MaterialTheme.typography.bodyLarge.copy(color = bodyColor),
+                onTextLayout = { promptTextLayout = it },
+                cursorBrush = SolidColor(bodyColor),
+                visualTransformation = mentionTransformation,
+                // A shell command must reach the server as typed: no autocorrect or auto-capitalization.
+                keyboardOptions =
+                    if (state.shellMode) {
+                        KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false)
+                    } else {
+                        KeyboardOptions.Default
                     },
-            decorationBox = { innerTextField ->
-                Box {
-                    if (state.text.isBlank()) {
-                        Text(
-                            text =
-                                when {
-                                    state.sideQuestionMode -> stringResource(R.string.component_composer_side_question_placeholder)
-                                    state.placeholder != null -> state.placeholder
-                                    else -> stringResource(R.string.component_composer_placeholder)
-                                },
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = openCodeColor("text-weak"),
+                maxLines = PromptMaxVisibleLines,
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 4.dp, vertical = 4.dp)
+                        .focusRequester(focus.requester)
+                        .onFocusChanged {
+                            focus.updateFocused(it.isFocused)
+                            reportFocus(it.isFocused)
+                        }.composerAttachmentPasteMenu(
+                            attachmentPaste,
+                            enabled = state.attachEnabled,
+                            pasteLabel = stringResource(android.R.string.paste),
+                            onPaste = onPasteContent,
                         )
-                    } else if (state.argumentHint != null) {
-                        // The draft drawn invisibly, so the hint starts where the typed text ends.
-                        Text(
-                            text =
-                                buildAnnotatedString {
-                                    withStyle(SpanStyle(color = Color.Transparent)) { append(state.text) }
-                                    append(state.argumentHint)
-                                },
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = openCodeColor("text-weak"),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.clearAndSetSemantics {},
-                        )
+                        // Before the IME: a soft keyboard that handles hardware keys (Gboard) would otherwise turn
+                        // Return into a new line. Return sends, like the Send button; Shift+Return adds a line.
+                        .onInterceptKeyBeforeSoftKeyboard { event ->
+                            if (focusManager.moveFocusOnHardwareTab(event, hardwareKeyboard)) return@onInterceptKeyBeforeSoftKeyboard true
+                            if (recall.handleKey(event, state, textFieldValue, promptTextLayout, hardwareKeyboard, onAction)) {
+                                return@onInterceptKeyBeforeSoftKeyboard true
+                            }
+                            val returnAction =
+                                KeyboardNavigationRules.composerReturn(
+                                    isReturn = event.key == Key.Enter || event.key == Key.NumPadEnter,
+                                    fromHardwareKeyboard =
+                                        KeyboardNavigationRules.fromHardwareKeyboard(hardwareKeyboard, event.nativeKeyEvent.flags),
+                                    shift = event.isShiftPressed,
+                                    ctrl = event.isCtrlPressed,
+                                    alt = event.isAltPressed,
+                                    meta = event.isMetaPressed,
+                                    composing = textFieldValue.composition != null,
+                                    sendEnabled =
+                                        KeyboardNavigationRules.liveSendEnabled(
+                                            stateSendEnabled = state.sendEnabled,
+                                            stateText = state.text,
+                                            liveText = textFieldValue.text,
+                                        ),
+                                    suggestionsOpen = state.suggestionsOpen,
+                                )
+                            when (returnAction) {
+                                ComposerReturnAction.Send -> {
+                                    if (event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0) {
+                                        // Return is read before the IME: hand the field's text to the screen
+                                        // first, then send on the next frame once Send reflects it.
+                                        val live = textFieldValue
+                                        if (live.text != state.text) {
+                                            onAction(
+                                                OpenCodeSessionComposerAction.TextChanged(
+                                                    text = live.text,
+                                                    selectionStart = live.selection.start,
+                                                    selectionEnd = live.selection.end,
+                                                ),
+                                            )
+                                        }
+                                        returnSendScope.launch {
+                                            withFrameNanos { }
+                                            if (latestSendEnabled) onAction(OpenCodeSessionComposerAction.Send)
+                                        }
+                                    }
+                                    true
+                                }
+                                ComposerReturnAction.Ignore -> true
+                                ComposerReturnAction.PassThrough -> false
+                            }
+                        }.onPreviewKeyEvent { event ->
+                            if (state.attachEnabled && attachmentPaste.handleKey(event, onPasteContent)) return@onPreviewKeyEvent true
+                            // Delete on an empty field changes no text; in side-question mode it leaves the mode.
+                            val leavesMode =
+                                state.sideQuestionMode &&
+                                    state.text.isEmpty() &&
+                                    event.key == Key.Backspace &&
+                                    event.type == KeyEventType.KeyDown
+                            if (leavesMode) onAction(OpenCodeSessionComposerAction.ExitSideQuestionMode)
+                            leavesMode
+                        },
+                decorationBox = { innerTextField ->
+                    Box {
+                        if (state.text.isBlank()) {
+                            Text(
+                                text =
+                                    when {
+                                        state.sideQuestionMode -> stringResource(R.string.component_composer_side_question_placeholder)
+                                        state.placeholder != null -> state.placeholder
+                                        else -> stringResource(R.string.component_composer_placeholder)
+                                    },
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = openCodeColor("text-weak"),
+                            )
+                        } else if (state.argumentHint != null) {
+                            // The draft drawn invisibly, so the hint starts where the typed text ends.
+                            Text(
+                                text =
+                                    buildAnnotatedString {
+                                        withStyle(SpanStyle(color = Color.Transparent)) { append(state.text) }
+                                        append(state.argumentHint)
+                                    },
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = openCodeColor("text-weak"),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.clearAndSetSemantics {},
+                            )
+                        }
+                        innerTextField()
                     }
-                    innerTextField()
-                }
-            },
-        )
+                },
+            )
+        }
         state.note?.let { note ->
             Text(
                 text = note.text,
@@ -975,11 +1068,7 @@ private fun PromptEntryContent(
                 onClick = { onAction(OpenCodeSessionComposerAction.OpenCommands) },
             )
             if (state.showDictationButton) {
-                OpenCodeButton(
-                    variant = OpenCodeButtonVariant.IconCircle(OpenCodeIcons.Mic, stringResource(R.string.component_composer_dictate)),
-                    contrast = OpenCodeButtonContrast.Low,
-                    onClick = { onAction(OpenCodeSessionComposerAction.BeginDictation) },
-                )
+                ComposerMicButton(state.dictationProgress) { onAction(OpenCodeSessionComposerAction.BeginDictation) }
             }
         }
         Spacer(Modifier.weight(1f))
@@ -1132,7 +1221,7 @@ private class MentionVisualTransformation(
 private fun PendingRevertChip(onCancel: () -> Unit) {
     val chipShape = RoundedCornerShape(OpenCodeRadius.small)
     val revertingTitle = stringResource(R.string.component_composer_reverting_title)
-    val revertTag = stringResource(R.string.component_composer_revert_tag).uppercase(Locale.getDefault())
+    val revertTag = stringResource(R.string.component_composer_revert_tag).uppercase(currentLocale())
     Row(
         modifier =
             Modifier
@@ -1416,7 +1505,12 @@ private fun PermissionPromptContent(
             }
             if (state.alwaysPatterns.isNotEmpty()) {
                 Text(
-                    text = stringResource(R.string.component_composer_always_allows, state.alwaysPatterns.joinToString(", ")),
+                    // Isolated: a pattern such as "node *" would otherwise reorder in right-to-left text.
+                    text =
+                        stringResource(
+                            R.string.component_composer_always_allows,
+                            state.alwaysPatterns.joinToString(", ").bidiIsolated(),
+                        ),
                     style = MaterialTheme.typography.bodySmall,
                     color = openCodeColor("text-weak"),
                 )
@@ -1669,19 +1763,23 @@ private val OpenCodeSessionComposerState.pagesRequests: Boolean
             -> false
         }
 
-/** Horizontal swipe on a request panel pages between waiting requests. */
+/**
+ * Horizontal swipe on a request panel pages between waiting requests: toward the start for the
+ * next one, like turning a page in the reading direction.
+ */
 private fun Modifier.requestPageSwipe(
     enabled: Boolean,
+    layoutDirection: LayoutDirection,
     onPage: (delta: Int) -> Unit,
 ): Modifier {
     if (!enabled) return this
-    return pointerInput(onPage) {
+    return pointerInput(onPage, layoutDirection) {
         var dragX = 0f
         detectHorizontalDragGestures(
             onDragStart = { dragX = 0f },
             onDragEnd = {
                 if (abs(dragX) > RequestPageSwipeThresholdPx * density) {
-                    onPage(if (dragX < 0) 1 else -1)
+                    onPage(if (layoutDirection.alongLayout(dragX) < 0) 1 else -1)
                 }
             },
             onHorizontalDrag = { _, amount -> dragX += amount },
@@ -1790,9 +1888,11 @@ private fun PermissionFileLine(file: OpenCodeSessionComposerState.PermissionFile
                 append(file.path)
                 if (file.additions > 0 || file.deletions > 0) {
                     append("  ")
+                    append(LEFT_TO_RIGHT_ISOLATE)
                     withStyle(SpanStyle(color = openCodeColor("diff-add"))) { append("+${file.additions}") }
                     append(" ")
                     withStyle(SpanStyle(color = openCodeColor("diff-delete"))) { append("\u2212${file.deletions}") }
+                    append(POP_DIRECTIONAL_ISOLATE)
                 }
             },
         style = PermissionCodeStyle,
@@ -1815,6 +1915,11 @@ private fun ColumnScope.QuestionRequestContent(
     // Every option row shares one enabled state; the first row (or "Type your own answer") leads.
     val keyboard = rememberPromptKeyboardFocus(KeyboardPromptKind.Question, listOf(!state.submitting))
     val customRow = remember { FocusRequester() }
+    val customField = remember { FocusRequester() }
+    // Picking "Type your own answer" moves into its field, so the keyboard opens and the field
+    // scrolls into view above it. Only a pick on this question counts: paging to a question whose
+    // answer was already typed leaves the keyboard closed.
+    var customAnswerPicked by remember(state.requestId, state.questionIndex) { mutableStateOf(false) }
     val advance = remember { FocusRequester() }
     // Ctrl+Enter: Next or Submit when that button is enabled; Ctrl+Backspace: Dismiss.
     val advanceEnabled = !state.submitting && if (showNext) state.nextEnabled else state.submitEnabled
@@ -1966,6 +2071,7 @@ private fun ColumnScope.QuestionRequestContent(
                         style = OpenCodeListItemStyle.Card,
                         startDecorator = questionSelectionDecorator(selected = state.customSelected),
                         onClick = {
+                            customAnswerPicked = !state.customSelected
                             onAction(
                                 OpenCodeSessionComposerAction.ToggleQuestionCustom(
                                     requestId = state.requestId,
@@ -1975,6 +2081,12 @@ private fun ColumnScope.QuestionRequestContent(
                         },
                     )
                     if (state.customSelected) {
+                        LaunchedEffect(customAnswerPicked) {
+                            if (customAnswerPicked) {
+                                customAnswerPicked = false
+                                customField.tryRequestFocus()
+                            }
+                        }
                         OpenCodeTextInput(
                             value = state.customText,
                             onValueChange = { text ->
@@ -1990,6 +2102,7 @@ private fun ColumnScope.QuestionRequestContent(
                             enabled = !state.submitting,
                             modifier =
                                 Modifier
+                                    .focusRequester(customField)
                                     .onFocusChanged { reportCustomAnswerFocus(it.hasFocus) }
                                     .onInterceptKeyBeforeSoftKeyboard { event ->
                                         customAnswerKey(
@@ -2210,7 +2323,7 @@ private fun PromptKeyboardColumn(
 private fun PromptKeyboardHint(focus: PromptKeyboardFocus) {
     if (!KeyboardNavigationRules.promptHintVisible(focus.hardwareKeyboard, focus.focusInside)) return
     OpenCodeKeyboardHint(
-        text = KeyboardNavigationRules.PROMPT_KEYBOARD_HINT,
+        text = stringResource(R.string.component_keyboard_hint_prompt),
         modifier = Modifier.testTag("sessionComposerPromptKeyboardHint"),
     )
 }

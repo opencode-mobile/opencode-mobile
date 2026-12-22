@@ -10,12 +10,10 @@ import os
 actor ParakeetTranscriber {
     enum TranscriberError: LocalizedError {
         case notPrepared
-        case emptyTranscript
 
         var errorDescription: String? {
             switch self {
             case .notPrepared: "Parakeet V2 is not ready."
-            case .emptyTranscript: "No speech was detected."
             }
         }
     }
@@ -111,7 +109,7 @@ actor ParakeetTranscriber {
         var decoderState = TdtDecoderState.make(decoderLayers: await manager.decoderLayerCount)
         let result = try await manager.transcribe(audioURL, decoderState: &decoderState)
         let text = result.text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty else { throw TranscriberError.emptyTranscript }
+        guard !text.isEmpty else { throw SpeechEngineError.noSpeech }
         return text
     }
 
@@ -126,7 +124,7 @@ actor ParakeetTranscriber {
         var decoderState = TdtDecoderState.make(decoderLayers: await manager.decoderLayerCount)
         let result = try await manager.transcribe(audio, decoderState: &decoderState)
         let text = result.text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty else { throw TranscriberError.emptyTranscript }
+        guard !text.isEmpty else { throw SpeechEngineError.noSpeech }
         return text
     }
 

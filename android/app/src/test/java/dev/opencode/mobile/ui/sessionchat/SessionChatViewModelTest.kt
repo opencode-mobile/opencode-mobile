@@ -22,7 +22,9 @@ import dev.opencode.mobile.domain.event.LiveUpdates
 import dev.opencode.mobile.domain.event.LiveUpdatesChrome
 import dev.opencode.mobile.domain.event.LiveUpdatesLabel
 import dev.opencode.mobile.domain.event.OpencodeEvent
+import dev.opencode.mobile.domain.event.ResumeTiming
 import dev.opencode.mobile.domain.event.SilentWorldSignals
+import dev.opencode.mobile.domain.event.SyncWindowKind
 import dev.opencode.mobile.domain.home.HomeProject
 import dev.opencode.mobile.domain.home.HomeProjectsSnapshot
 import dev.opencode.mobile.domain.home.HomeWorktree
@@ -39,11 +41,13 @@ import dev.opencode.mobile.domain.message.Attachment
 import dev.opencode.mobile.domain.message.AttachmentIngestionResult
 import dev.opencode.mobile.domain.message.AttachmentKind
 import dev.opencode.mobile.domain.message.AttachmentLimits
+import dev.opencode.mobile.domain.message.AttachmentRejection
 import dev.opencode.mobile.domain.message.AttachmentUpload
 import dev.opencode.mobile.domain.message.AttachmentUploadResult
 import dev.opencode.mobile.domain.message.AttachmentUploadService
 import dev.opencode.mobile.domain.message.DisplayMessage
 import dev.opencode.mobile.domain.message.DisplayMessageListUpdate
+import dev.opencode.mobile.domain.message.FollowUpDelivery
 import dev.opencode.mobile.domain.message.Message
 import dev.opencode.mobile.domain.message.MessageContentPreparer
 import dev.opencode.mobile.domain.message.MessageError
@@ -65,7 +69,6 @@ import dev.opencode.mobile.domain.model.ModelSelectionError
 import dev.opencode.mobile.domain.model.ModelSelectionOption
 import dev.opencode.mobile.domain.model.SessionModelSelection
 import dev.opencode.mobile.domain.model.SessionModelSelectionStore
-import dev.opencode.mobile.domain.preferences.ChipTimelineIntro
 import dev.opencode.mobile.domain.preferences.HomeDisplayPreferences
 import dev.opencode.mobile.domain.preferences.InMemoryPreferences
 import dev.opencode.mobile.domain.preferences.SessionChatDisplayPreferences
@@ -103,7 +106,9 @@ import dev.opencode.mobile.network.ConnectionChangedException
 import dev.opencode.mobile.network.OpencodeHttpClient
 import dev.opencode.mobile.network.OpencodeSseHttpClient
 import dev.opencode.mobile.network.ServerConnection
-import dev.opencode.mobile.theme.letterAccentForWorktree
+import dev.opencode.mobile.ui.components.BadgeSubject
+import dev.opencode.mobile.ui.components.ComposerDictationPhase
+import dev.opencode.mobile.ui.components.DictationNoticeKind
 import dev.opencode.mobile.ui.sessionchat.region.SessionChatComposer
 import dev.opencode.mobile.ui.sessionchat.region.SessionChatReviewChanges
 import dev.opencode.mobile.ui.sessionchat.region.SessionChatSideQuestionsCopy
@@ -180,102 +185,6 @@ class SessionChatViewModelTest {
                 ),
         )
 
-    private suspend fun TestScope.finishLongTurn(toolCalls: Int): SessionChatViewModel {
-        val repository = longTurnRepository(toolCalls)
-        val viewModel =
-            createViewModel(
-                repository = repository,
-                sessionRepository = FakeSessionRepository(sessionStatusType = "busy"),
-            )
-        viewModel.bind("ses-1", "Title", "/repo")
-        advanceUntilIdle()
-        repository.eventStream.emit(OpencodeEvent(type = "session.idle", sessionId = "ses-1"))
-        runCurrent()
-        return viewModel
-    }
-
-    @Test
-    fun chipTimelineIntro_longTurnFinishes_showsAfterSettleDelay() =
-        runTest(testDispatcher) {
-            val viewModel = finishLongTurn(ChipTimelineIntro.MIN_TOOL_CALLS)
-
-            testDispatcher.scheduler.advanceTimeBy(ChipTimelineIntro.SETTLE_DELAY_MILLIS - 1)
-            runCurrent()
-            assertFalse(viewModel.uiState.value.chipTimelineIntroVisible)
-
-            testDispatcher.scheduler.advanceTimeBy(1)
-            runCurrent()
-            assertTrue(viewModel.uiState.value.chipTimelineIntroVisible)
-        }
-
-    @Test
-    fun chipTimelineIntro_shortTurn_doesNotShow() =
-        runTest(testDispatcher) {
-            val viewModel = finishLongTurn(ChipTimelineIntro.MIN_TOOL_CALLS - 1)
-            advanceUntilIdle()
-
-            assertFalse(viewModel.uiState.value.chipTimelineIntroVisible)
-        }
-
-    @Test
-    fun chipTimelineIntro_enable_turnsOnChipTimelineAndEndsIntro() =
-        runTest(testDispatcher) {
-            val viewModel = finishLongTurn(ChipTimelineIntro.MIN_TOOL_CALLS)
-            advanceUntilIdle()
-
-            viewModel.enableChipTimelineFromIntro()
-
-            assertFalse(viewModel.uiState.value.chipTimelineIntroVisible)
-            assertTrue(SessionChatDisplayPreferences.chipTimelinePreference)
-            assertTrue(SessionChatDisplayPreferences.chipTimelineIntroDone)
-            assertEquals(
-                SessionChatViewModel.CHIP_TIMELINE_INTRO_ENABLED_NOTICE,
-                viewModel.uiState.value.snackbar?.message?.english(),
-            )
-        }
-
-    @Test
-    fun chipTimelineIntro_later_snoozesThenSecondLaterEndsIntro() =
-        runTest(testDispatcher) {
-            val viewModel = finishLongTurn(ChipTimelineIntro.MIN_TOOL_CALLS)
-            advanceUntilIdle()
-
-            viewModel.postponeChipTimelineIntro()
-
-            assertFalse(viewModel.uiState.value.chipTimelineIntroVisible)
-            assertFalse(SessionChatDisplayPreferences.chipTimelineIntroDone)
-            assertEquals(
-                testDispatcher.scheduler.currentTime + ChipTimelineIntro.SNOOZE_MILLIS,
-                SessionChatDisplayPreferences.chipTimelineIntroSnoozedUntilMillis,
-            )
-
-            SessionChatDisplayPreferences.postponeChipTimelineIntro(nowMillis = Long.MAX_VALUE / 2)
-            assertTrue(SessionChatDisplayPreferences.chipTimelineIntroDone)
-        }
-
-    @Test
-    fun chipTimelineIntro_dontShowAgain_endsIntroWithoutTurningOn() =
-        runTest(testDispatcher) {
-            val viewModel = finishLongTurn(ChipTimelineIntro.MIN_TOOL_CALLS)
-            advanceUntilIdle()
-
-            viewModel.dismissChipTimelineIntro()
-
-            assertFalse(viewModel.uiState.value.chipTimelineIntroVisible)
-            assertTrue(SessionChatDisplayPreferences.chipTimelineIntroDone)
-            assertFalse(SessionChatDisplayPreferences.chipTimelinePreference)
-        }
-
-    @Test
-    fun chipTimelineIntro_settingsChange_endsIntro() =
-        runTest(testDispatcher) {
-            SessionChatDisplayPreferences.updateChipTimeline(false)
-            val viewModel = finishLongTurn(ChipTimelineIntro.MIN_TOOL_CALLS)
-            advanceUntilIdle()
-
-            assertFalse(viewModel.uiState.value.chipTimelineIntroVisible)
-        }
-
     /** An existing install that has not answered the Timeline Style picker yet (#805). */
     private fun pendTimelineStylePicker() {
         SessionChatDisplayPreferences.initialize(InMemoryPreferences())
@@ -294,6 +203,27 @@ class SessionChatViewModelTest {
         }
         assertEquals(SessionChatTimelineState.Ready, viewModel.uiState.value.timeline)
     }
+
+    /** #1263: the session-open line marks the frame the screen paints, with where it came from. */
+    @Test
+    fun firstPaintedFrame_marksTheTranscriptFrameForSyncTiming() =
+        runTest(testDispatcher) {
+            ResumeTiming.reset()
+            ResumeTiming.begin(SyncWindowKind.SessionOpen, System.currentTimeMillis())
+            val viewModel = createViewModel(repository = historyRepository())
+
+            viewModel.bind("ses-1", "Title", "/repo")
+            awaitReadyTimeline(viewModel)
+            ResumeTiming.markBootstrapDone(System.currentTimeMillis())
+
+            val line =
+                dev.opencode.mobile.domain.diagnostic.DiagnosticLogBuffer.shared
+                    .snapshot()
+                    .entries
+                    .map { it.message }
+                    .last { it.startsWith("sync[session-open]") }
+            assertTrue(line, line.contains("transcript frame rest +"))
+        }
 
     @Test
     fun timelineStylePicker_pending_showsAfterDelayOnceHistoryLoads() =
@@ -322,6 +252,23 @@ class SessionChatViewModelTest {
                     List(expectedStyles.size - 2) { null },
                 state.timelineStylePickerOptions.map { it.tag },
             )
+        }
+
+    @Test
+    fun setFollowUpDelivery_fromViewOptions_updatesTheOpenComposerAndThePreference() =
+        runTest(testDispatcher) {
+            val viewModel = createViewModel(repository = historyRepository())
+            viewModel.bind("ses-1", "Title", "/repo")
+            advanceUntilIdle()
+            assertEquals(FollowUpDelivery.Steer, viewModel.uiState.value.composer.followUpDelivery)
+
+            viewModel.setFollowUpDelivery(FollowUpDelivery.Queue)
+            runCurrent()
+
+            assertEquals(FollowUpDelivery.Queue, viewModel.uiState.value.composer.followUpDelivery)
+            assertEquals(FollowUpDelivery.Queue, SessionChatDisplayPreferences.followUpDelivery)
+            // A View options choice is not the one-message long-press switch: no snackbar.
+            assertNull(viewModel.uiState.value.snackbar)
         }
 
     @Test
@@ -1807,6 +1754,39 @@ class SessionChatViewModelTest {
         }
 
     @Test
+    fun loadMessages_rendersMarkdownInEveryTextRunOfAFinishedReply() =
+        runTest(testDispatcher) {
+            val viewModel =
+                createViewModel(
+                    FakeMessageRepository(
+                        messages =
+                            listOf(
+                                Message(
+                                    id = "msg-1",
+                                    role = MessageRole.Assistant,
+                                    text = "## Plan\n**first**\n## Checks\n| A | B |\n| --- | --- |\n| 1 | 2 |",
+                                    parts =
+                                        listOf(
+                                            MessagePart.Text(text = "## Plan\n**first**", id = "prt-plan"),
+                                            MessagePart.Tool(toolName = "read", status = ToolStatus.Completed, id = "prt-read"),
+                                            MessagePart.Text(text = "## Checks\n| A | B |\n| --- | --- |\n| 1 | 2 |", id = "prt-checks"),
+                                        ),
+                                ),
+                            ),
+                    ),
+                )
+            viewModel.bind("ses-1", "Title", "/repo")
+            advanceUntilIdle()
+
+            val texts =
+                viewModel.uiState.value.messages
+                    .flatMap { it.blocks }
+                    .filterIsInstance<SessionChatTimelineBlock.Text>()
+            assertEquals(2, texts.size)
+            texts.forEach { assertNotNull("${it.blockID} has no markdown", it.renderedMarkdown) }
+        }
+
+    @Test
     fun loadMessages_empty() =
         runTest(testDispatcher) {
             val viewModel = createViewModel(FakeMessageRepository(messages = emptyList()))
@@ -2025,33 +2005,6 @@ class SessionChatViewModelTest {
         }
 
     @Test
-    fun expandStepParagraph_survivesRepublish_sameSessionRebind_andResetsOnSessionChange() =
-        runTest(testDispatcher) {
-            val viewModel = createViewModel(FakeMessageRepository())
-            viewModel.bind("ses-1", "First", "/repo")
-            advanceUntilIdle()
-
-            viewModel.expandStepParagraph("s:p1", chipCount = 5)
-            // A tap with fewer chips than already revealed never shrinks the expansion.
-            viewModel.expandStepParagraph("s:p1", chipCount = 4)
-            assertEquals(mapOf("s:p1" to 5), viewModel.uiState.value.expandedStepParagraphs)
-            // A later tap on the grown paragraph reveals the new chips too.
-            viewModel.expandStepParagraph("s:p1", chipCount = 9)
-            assertEquals(mapOf("s:p1" to 9), viewModel.uiState.value.expandedStepParagraphs)
-
-            // Region republishes and a same-session rebind keep the expansion.
-            viewModel.updateComposerText("draft")
-            viewModel.bind("ses-1", "First", "/repo")
-            advanceUntilIdle()
-            assertEquals(mapOf("s:p1" to 9), viewModel.uiState.value.expandedStepParagraphs)
-
-            viewModel.bind("ses-2", "Second", "/repo")
-            assertEquals(emptyMap<String, Int>(), viewModel.uiState.value.expandedStepParagraphs)
-            advanceUntilIdle()
-            assertEquals(emptyMap<String, Int>(), viewModel.uiState.value.expandedStepParagraphs)
-        }
-
-    @Test
     fun composerDraft_restoresTextAndMentionsForSameSessionOnly() =
         runTest(testDispatcher) {
             val draftStore =
@@ -2231,8 +2184,7 @@ class SessionChatViewModelTest {
     private fun identity(state: SessionChatUiState) =
         SessionChatProjectIdentity(
             label = state.projectLabel,
-            letter = state.projectLetter,
-            accent = state.projectLetterAccent,
+            badge = state.projectBadge,
             isWorktreeCheckout = state.worktreeCheckout,
         )
 
@@ -2252,8 +2204,7 @@ class SessionChatViewModelTest {
             val first = viewModel.uiState.value
             assertTrue(first.worktreeCheckout)
             assertEquals("tax", first.projectLabel)
-            assertNull(first.projectLetter)
-            assertNull(first.projectLetterAccent)
+            assertNull(first.projectBadge)
 
             // The server agrees: nothing changes once the refine lands.
             worktrees.open()
@@ -2278,8 +2229,7 @@ class SessionChatViewModelTest {
             val first = viewModel.uiState.value
             assertFalse(first.worktreeCheckout)
             assertEquals("repo", first.projectLabel)
-            assertEquals('R', first.projectLetter)
-            assertEquals(letterAccentForWorktree("/repo"), first.projectLetterAccent)
+            assertEquals(BadgeSubject.project("/repo", "repo"), first.projectBadge)
 
             worktrees.open()
             advanceUntilIdle()
@@ -2437,7 +2387,7 @@ class SessionChatViewModelTest {
 
             assertEquals(null, sessionRepository.updateRequest)
             assertTrue(viewModel.uiState.value.rename.isDialogVisible)
-            assertEquals("Enter a session title", viewModel.uiState.value.rename.errorMessage)
+            assertEquals("Enter a session title", viewModel.uiState.value.rename.errorMessage?.english())
             assertEquals("Original title", viewModel.uiState.value.sessionTitle)
         }
 
@@ -2503,7 +2453,7 @@ class SessionChatViewModelTest {
 
             assertTrue(viewModel.uiState.value.rename.isDialogVisible)
             assertFalse(viewModel.uiState.value.rename.isSubmitting)
-            assertEquals("boom", viewModel.uiState.value.rename.errorMessage)
+            assertEquals("boom", viewModel.uiState.value.rename.errorMessage?.english())
             assertEquals("Original title", viewModel.uiState.value.sessionTitle)
         }
 
@@ -2993,6 +2943,12 @@ class SessionChatViewModelTest {
                         relativePath: String,
                     ): dev.opencode.mobile.domain.filesystem.ProjectFileContent =
                         throw dev.opencode.mobile.domain.filesystem.ProjectFilesException("unused", detail = "unused")
+
+                    override suspend fun downloadFile(
+                        worktree: String,
+                        relativePath: String,
+                    ): dev.opencode.mobile.domain.filesystem.ProjectFileDownload =
+                        throw dev.opencode.mobile.domain.filesystem.ProjectFilesException("unused", detail = "unused")
                 }
             val viewModel =
                 createViewModel(repository = repository, projectFilesRepository = files).apply {
@@ -3085,11 +3041,12 @@ class SessionChatViewModelTest {
             viewModel.addAttachments(listOf(testAttachment()))
             viewModel.sendPrompt()
             runCurrent()
-            assertEquals("Sending 25%", viewModel.uiState.value.workingIndicatorLabel)
+            assertEquals("Sending 25%", viewModel.uiState.value.workingIndicatorLabel?.english())
             sendGate.complete(Unit)
             advanceUntilIdle()
             assertFalse(
                 viewModel.uiState.value.workingIndicatorLabel
+                    ?.english()
                     .orEmpty()
                     .startsWith("Sending"),
             )
@@ -4110,7 +4067,7 @@ class SessionChatViewModelTest {
 
             assertEquals(
                 "No usable models are available. Tap Model to retry.",
-                viewModel.uiState.value.composer.modelCatalogError,
+                viewModel.uiState.value.composer.modelCatalogError?.english(),
             )
             assertEquals(false, viewModel.uiState.value.composer.isModelSelectionReady)
 
@@ -4192,7 +4149,7 @@ class SessionChatViewModelTest {
             assertEquals(3, models.calls)
             assertEquals(
                 "No usable models are available. Tap Model to retry.",
-                viewModel.uiState.value.composer.modelCatalogError,
+                viewModel.uiState.value.composer.modelCatalogError?.english(),
             )
         }
 
@@ -4422,7 +4379,7 @@ class SessionChatViewModelTest {
             )
             assertEquals(
                 "Selected model is unavailable. Using Claude Sonnet.",
-                viewModel.uiState.value.composer.modelNotice,
+                viewModel.uiState.value.composer.modelNotice?.english(),
             )
         }
 
@@ -5089,7 +5046,7 @@ class SessionChatViewModelTest {
             val v1 = createViewModel(repository = FakeMessageRepository(), homeProjectsSnapshot = moveProjectsSnapshot())
             v1.bind("ses-1", "Title", "/repo")
             advanceUntilIdle()
-            assertEquals("Needs an opencode v2 server", v1.uiState.value.moveToWorktree.availability.subtitle)
+            assertEquals("Needs an opencode v2 server", v1.uiState.value.moveToWorktree.availability.subtitle?.english())
             assertFalse(v1.uiState.value.moveToWorktree.availability.enabled)
 
             // One checkout: the sheet still opens while "New worktree…" can make another.
@@ -5112,7 +5069,7 @@ class SessionChatViewModelTest {
                 )
             singlePlain.bind("ses-1", "Title", "/repo")
             advanceUntilIdle()
-            assertEquals("This project has no other worktrees", singlePlain.uiState.value.moveToWorktree.availability.subtitle)
+            assertEquals("This project has no other worktrees", singlePlain.uiState.value.moveToWorktree.availability.subtitle?.english())
             assertEquals("Needs a git repository", singlePlain.uiState.value.moveToWorktree.newWorktree.subtitle?.english())
 
             val v2 =
@@ -5135,7 +5092,7 @@ class SessionChatViewModelTest {
                 androidx.compose.runtime.snapshots.Snapshot
                     .sendApplyNotifications()
                 advanceUntilIdle()
-                assertEquals("Turn on Worktrees in Settings", v2.uiState.value.moveToWorktree.availability.subtitle)
+                assertEquals("Turn on Worktrees in Settings", v2.uiState.value.moveToWorktree.availability.subtitle?.english())
             } finally {
                 HomeDisplayPreferences.updateShowsWorktrees(true)
             }
@@ -5318,7 +5275,7 @@ class SessionChatViewModelTest {
 
                 viewModel.updateComposerText("/btw why?")
                 advanceUntilIdle()
-                assertEquals(SessionChatSideQuestionsCopy.UNSUPPORTED, viewModel.uiState.value.sideQuestions.unsupportedNotice)
+                assertEquals(SessionChatSideQuestionsCopy.unsupported, viewModel.uiState.value.sideQuestions.unsupportedNotice)
                 assertFalse(viewModel.uiState.value.sideQuestions.composerMode)
 
                 viewModel.sendPrompt()
@@ -5623,7 +5580,7 @@ class SessionChatViewModelTest {
 
             val composer = viewModel.uiState.value.composer
             assertEquals("gpt-5", composer.selectedModel?.option?.modelId)
-            assertEquals("Selected model is unavailable. Using ${gpt.modelLabel}.", composer.modelNotice)
+            assertEquals("Selected model is unavailable. Using ${gpt.modelLabel}.", composer.modelNotice?.english())
         }
 
     @Test
@@ -5941,6 +5898,78 @@ class SessionChatViewModelTest {
             advanceUntilIdle()
 
             assertEquals(before + 1, models.calls)
+        }
+
+    @Test
+    fun modelCatalog_supersededAnswerFillsTheChipWhileTheNewerLoadIsSlow() =
+        runTest(testDispatcher) {
+            val repository = FakeMessageRepository(messages = emptyList())
+            val models = FakeModelRepository()
+            val firstLoad = CompletableDeferred<Unit>()
+            val newerLoad = CompletableDeferred<Unit>()
+            models.callGates.addAll(listOf(firstLoad, newerLoad))
+            val viewModel = createViewModel(repository, modelRepository = models)
+
+            viewModel.bind("ses-1", "Title", "/repo")
+            advanceUntilIdle()
+            repository.eventStream.emit(OpencodeEvent(type = "model.updated"))
+            advanceUntilIdle()
+            assertEquals(2, models.calls)
+            assertEquals(false, viewModel.uiState.value.composer.isModelSelectionReady)
+
+            firstLoad.complete(Unit)
+            advanceUntilIdle()
+
+            assertEquals(true, viewModel.uiState.value.composer.isModelSelectionReady)
+            assertEquals(
+                "claude-sonnet",
+                viewModel.uiState.value.composer.selectedModel
+                    ?.option
+                    ?.modelId,
+            )
+            newerLoad.complete(Unit)
+            advanceUntilIdle()
+            assertEquals(true, viewModel.uiState.value.composer.isModelSelectionReady)
+        }
+
+    @Test
+    fun modelCatalog_streamReconnectJoinsTheLoadAlreadyRunning() =
+        runTest(testDispatcher) {
+            val repository = FakeMessageRepository(messages = emptyList())
+            val models = FakeModelRepository()
+            val firstLoad = CompletableDeferred<Unit>()
+            models.callGates.add(firstLoad)
+            val viewModel = createViewModel(repository, modelRepository = models)
+
+            viewModel.bind("ses-1", "Title", "/repo")
+            advanceUntilIdle()
+            repository.eventStream.emit(OpencodeEvent(type = "server.connected"))
+            advanceUntilIdle()
+            firstLoad.complete(Unit)
+            advanceUntilIdle()
+
+            assertEquals(1, models.calls)
+            assertEquals(true, viewModel.uiState.value.composer.isModelSelectionReady)
+        }
+
+    @Test
+    fun modelCatalog_burstWithACatalogChangeAfterAReconnectStillForcesTheReload() =
+        runTest(testDispatcher) {
+            val repository = FakeMessageRepository(messages = emptyList())
+            val models = FakeModelRepository()
+            val firstLoad = CompletableDeferred<Unit>()
+            models.callGates.add(firstLoad)
+            val viewModel = createViewModel(repository, modelRepository = models)
+
+            viewModel.bind("ses-1", "Title", "/repo")
+            advanceUntilIdle()
+            repository.eventStream.emit(OpencodeEvent(type = "model.updated"))
+            repository.eventStream.emit(OpencodeEvent(type = "server.connected"))
+            advanceUntilIdle()
+            firstLoad.complete(Unit)
+            advanceUntilIdle()
+
+            assertEquals(2, models.calls)
         }
 
     @Test
@@ -7548,6 +7577,75 @@ class SessionChatViewModelTest {
             assertEquals(listOf("ses-1", "ses-1"), sessionRepository.childSessionRequests)
         }
 
+    // Live thought sheet (#1118)
+
+    private fun thoughtTurn(
+        streaming: Boolean,
+        followedByText: Boolean = false,
+    ): List<Message> {
+        val parts =
+            buildList {
+                add(
+                    MessagePart.Reasoning(
+                        text = if (streaming) "Checking the retry" else "Checking the retry clock.",
+                        isStreaming = streaming,
+                        id = "r1",
+                        timeStartEpochMs = 1_000,
+                        timeEndEpochMs = if (streaming) null else 3_000,
+                    ),
+                )
+                if (followedByText) add(MessagePart.Text(text = "Found it.", isStreaming = true, id = "t1"))
+            }
+        return listOf(
+            Message(id = "user-1", role = MessageRole.User, text = "Why is it flaky?"),
+            Message(id = "assistant-1", role = MessageRole.Assistant, text = "", parts = parts),
+        )
+    }
+
+    @Test
+    fun liveThought_pillOpensTheThoughtWhichStreamsThenSettlesInPlace() =
+        runTest(testDispatcher) {
+            val repository = FakeMessageRepository(messages = thoughtTurn(streaming = true))
+            val viewModel =
+                createViewModel(
+                    repository = repository,
+                    sessionRepository = FakeSessionRepository(sessionStatusType = "busy"),
+                )
+            viewModel.bind("ses-1", "Title", "/repo")
+            advanceUntilIdle()
+            assertEquals("r1", viewModel.uiState.value.liveThoughtPartId)
+            assertNull(viewModel.uiState.value.presentedThought)
+
+            viewModel.openLiveThought()
+            assertEquals(
+                SessionChatThoughtSheetState(partId = "r1", text = "Checking the retry", isStreaming = true, durationMs = null),
+                viewModel.uiState.value.presentedThought,
+            )
+
+            repository.messages = thoughtTurn(streaming = false, followedByText = true)
+            viewModel.refreshMessages()
+            advanceUntilIdle()
+            assertEquals(
+                SessionChatThoughtSheetState(partId = "r1", text = "Checking the retry clock.", isStreaming = false, durationMs = 2_000),
+                viewModel.uiState.value.presentedThought,
+            )
+            assertNull(viewModel.uiState.value.liveThoughtPartId)
+
+            viewModel.closeThought()
+            assertNull(viewModel.uiState.value.presentedThought)
+        }
+
+    @Test
+    fun liveThought_idleSessionShowsNoThinkingPill() =
+        runTest(testDispatcher) {
+            val viewModel = createViewModel(FakeMessageRepository(messages = thoughtTurn(streaming = true)))
+            viewModel.bind("ses-1", "Title", "/repo")
+            advanceUntilIdle()
+            assertNull(viewModel.uiState.value.liveThoughtPartId)
+            viewModel.openLiveThought()
+            assertNull(viewModel.uiState.value.presentedThought)
+        }
+
     @Test
     fun abort_parentSuccessChildFailure_clearsWorking() =
         runTest(testDispatcher) {
@@ -7592,8 +7690,8 @@ class SessionChatViewModelTest {
                 )
             viewModel.bind("ses-1", "Title", "/repo")
             advanceUntilIdle()
-            assertEquals("Working", viewModel.uiState.value.sessionStatusLabel)
-            assertEquals("Working", viewModel.uiState.value.workingIndicatorLabel)
+            assertEquals("Working", viewModel.uiState.value.sessionStatusLabel?.english())
+            assertEquals("Working", viewModel.uiState.value.workingIndicatorLabel?.english())
 
             viewModel.abort()
             runCurrent()
@@ -7700,8 +7798,8 @@ class SessionChatViewModelTest {
             viewModel.runClientSlashAction(ClientSlashAction.Compact)
             advanceUntilIdle()
 
-            assertEquals(SessionCompactChrome.STATUS_LABEL, viewModel.uiState.value.sessionStatusLabel)
-            assertEquals(SessionCompactChrome.STATUS_LABEL, viewModel.uiState.value.workingIndicatorLabel)
+            assertEquals(SessionCompactChrome.statusLabel, viewModel.uiState.value.sessionStatusLabel)
+            assertEquals(SessionCompactChrome.statusLabel, viewModel.uiState.value.workingIndicatorLabel)
 
             hold.complete(Unit)
             runCurrent()
@@ -7714,12 +7812,12 @@ class SessionChatViewModelTest {
             )
             assertNull(viewModel.uiState.value.sessionStatusLabel)
             // The last active label holds through the settle, then Done.
-            assertEquals(SessionCompactChrome.STATUS_LABEL, viewModel.uiState.value.workingIndicatorLabel)
+            assertEquals(SessionCompactChrome.statusLabel, viewModel.uiState.value.workingIndicatorLabel)
             assertFalse(viewModel.uiState.value.workingIndicatorFading)
 
             testDispatcher.scheduler.advanceTimeBy(WorkingTurnIndicator.TURN_SETTLE_MS)
             runCurrent()
-            assertEquals(WorkingTurnIndicator.IDLE_LABEL, viewModel.uiState.value.workingIndicatorLabel)
+            assertEquals(WorkingTurnIndicator.idleLabel, viewModel.uiState.value.workingIndicatorLabel)
             assertFalse(viewModel.uiState.value.workingIndicatorFading)
         }
 
@@ -7736,7 +7834,7 @@ class SessionChatViewModelTest {
             advanceUntilIdle()
 
             // POST /compact returned (enqueued): no success yet, still Compacting….
-            assertEquals(SessionCompactChrome.STATUS_LABEL, viewModel.uiState.value.sessionStatusLabel)
+            assertEquals(SessionCompactChrome.statusLabel, viewModel.uiState.value.sessionStatusLabel)
             assertNull(viewModel.uiState.value.snackbar)
 
             repository.messages =
@@ -7805,7 +7903,7 @@ class SessionChatViewModelTest {
 
             viewModel.runClientSlashAction(ClientSlashAction.Compact)
             advanceUntilIdle()
-            assertEquals(SessionCompactChrome.STATUS_LABEL, viewModel.uiState.value.sessionStatusLabel)
+            assertEquals(SessionCompactChrome.statusLabel, viewModel.uiState.value.sessionStatusLabel)
 
             // The live compaction item completes while POST /compact is still in flight.
             repository.messages = repository.messages + completedCompactionMessage(summary = "## Goal\nShip it")
@@ -7848,7 +7946,7 @@ class SessionChatViewModelTest {
             repository.eventStream.emit(OpencodeEvent(type = "session.idle", sessionId = "ses-1"))
             advanceUntilIdle()
             // Enqueue not confirmed yet: idle alone does not end the compaction.
-            assertEquals(SessionCompactChrome.STATUS_LABEL, viewModel.uiState.value.sessionStatusLabel)
+            assertEquals(SessionCompactChrome.statusLabel, viewModel.uiState.value.sessionStatusLabel)
 
             hold.complete(Unit)
             advanceUntilIdle()
@@ -7864,14 +7962,14 @@ class SessionChatViewModelTest {
             advanceUntilIdle()
 
             viewModel.branchNameCopied()
-            assertEquals(SessionChatViewModel.BRANCH_COPIED_MESSAGE, viewModel.uiState.value.snackbar?.message?.english())
+            assertEquals("Branch name copied", viewModel.uiState.value.snackbar?.message?.english())
             val firstId = viewModel.uiState.value.snackbar?.id
 
             viewModel.consumeSnackbar()
             assertNull(viewModel.uiState.value.snackbar)
 
             viewModel.branchNameCopied()
-            assertEquals(SessionChatViewModel.BRANCH_COPIED_MESSAGE, viewModel.uiState.value.snackbar?.message?.english())
+            assertEquals("Branch name copied", viewModel.uiState.value.snackbar?.message?.english())
             assertNotEquals(firstId, viewModel.uiState.value.snackbar?.id)
         }
 
@@ -7929,7 +8027,7 @@ class SessionChatViewModelTest {
             // The post-enqueue re-check must see the session still busy, not treat it as idle.
             hold.complete(Unit)
             advanceUntilIdle()
-            assertEquals(SessionCompactChrome.STATUS_LABEL, viewModel.uiState.value.sessionStatusLabel)
+            assertEquals(SessionCompactChrome.statusLabel, viewModel.uiState.value.sessionStatusLabel)
             assertNull(viewModel.uiState.value.snackbar)
 
             repository.messages = repository.messages + completedCompactionMessage(summary = "## Goal\nShip it")
@@ -7974,26 +8072,26 @@ class SessionChatViewModelTest {
                 )
             viewModel.bind("ses-1", "Title", "/repo")
             advanceUntilIdle()
-            assertEquals("Working", viewModel.uiState.value.workingIndicatorLabel)
+            assertEquals("Working", viewModel.uiState.value.workingIndicatorLabel?.english())
             assertFalse(viewModel.uiState.value.workingIndicatorFading)
 
             repository.eventStream.emit(OpencodeEvent(type = "session.idle", sessionId = "ses-1"))
             runCurrent()
             assertNull(viewModel.uiState.value.sessionStatusLabel)
-            assertEquals("Working", viewModel.uiState.value.workingIndicatorLabel)
+            assertEquals("Working", viewModel.uiState.value.workingIndicatorLabel?.english())
 
             testDispatcher.scheduler.advanceTimeBy(WorkingTurnIndicator.TURN_SETTLE_MS - 1)
             runCurrent()
-            assertEquals("Working", viewModel.uiState.value.workingIndicatorLabel)
+            assertEquals("Working", viewModel.uiState.value.workingIndicatorLabel?.english())
 
             testDispatcher.scheduler.advanceTimeBy(1)
             runCurrent()
-            assertEquals(WorkingTurnIndicator.IDLE_LABEL, viewModel.uiState.value.workingIndicatorLabel)
+            assertEquals(WorkingTurnIndicator.idleLabel, viewModel.uiState.value.workingIndicatorLabel)
             assertFalse(viewModel.uiState.value.workingIndicatorFading)
 
             testDispatcher.scheduler.advanceTimeBy(WorkingTurnIndicator.TURN_DONE_HOLD_MS)
             runCurrent()
-            assertEquals(WorkingTurnIndicator.IDLE_LABEL, viewModel.uiState.value.workingIndicatorLabel)
+            assertEquals(WorkingTurnIndicator.idleLabel, viewModel.uiState.value.workingIndicatorLabel)
             assertTrue(viewModel.uiState.value.workingIndicatorFading)
 
             testDispatcher.scheduler.advanceTimeBy(WorkingTurnIndicator.TURN_FADE_MS)
@@ -8020,11 +8118,11 @@ class SessionChatViewModelTest {
             runCurrent()
             repository.eventStream.emit(busyStatusEvent())
             runCurrent()
-            assertEquals("Working", viewModel.uiState.value.workingIndicatorLabel)
+            assertEquals("Working", viewModel.uiState.value.workingIndicatorLabel?.english())
 
             testDispatcher.scheduler.advanceTimeBy(WorkingTurnIndicator.TURN_SETTLE_MS + WorkingTurnIndicator.TURN_DONE_HOLD_MS)
             runCurrent()
-            assertEquals("Working", viewModel.uiState.value.workingIndicatorLabel)
+            assertEquals("Working", viewModel.uiState.value.workingIndicatorLabel?.english())
             assertFalse(viewModel.uiState.value.workingIndicatorFading)
         }
 
@@ -8057,7 +8155,7 @@ class SessionChatViewModelTest {
             runCurrent()
             testDispatcher.scheduler.advanceTimeBy(WorkingTurnIndicator.TURN_SETTLE_MS)
             runCurrent()
-            assertEquals("Working", viewModel.uiState.value.workingIndicatorLabel)
+            assertEquals("Working", viewModel.uiState.value.workingIndicatorLabel?.english())
             assertTrue(viewModel.uiState.value.workingIndicatorFading)
 
             testDispatcher.scheduler.advanceTimeBy(WorkingTurnIndicator.TURN_FADE_MS)
@@ -8085,7 +8183,7 @@ class SessionChatViewModelTest {
                 )
             viewModel.bind("ses-1", "Title", "/repo")
             advanceUntilIdle()
-            assertEquals("Working", viewModel.uiState.value.workingIndicatorLabel)
+            assertEquals("Working", viewModel.uiState.value.workingIndicatorLabel?.english())
 
             liveUpdates.set(liveChrome(LiveUpdatesLabel.Offline))
             runCurrent()
@@ -8094,15 +8192,15 @@ class SessionChatViewModelTest {
             testDispatcher.scheduler.advanceTimeBy(WorkingTurnIndicator.TURN_SETTLE_MS * 4)
             runCurrent()
             // Offline the pill keeps its last state.
-            assertEquals("Working", viewModel.uiState.value.workingIndicatorLabel)
+            assertEquals("Working", viewModel.uiState.value.workingIndicatorLabel?.english())
             assertFalse(viewModel.uiState.value.workingIndicatorFading)
 
             liveUpdates.set(liveChrome(LiveUpdatesLabel.Live))
             runCurrent()
-            assertEquals("Working", viewModel.uiState.value.workingIndicatorLabel)
+            assertEquals("Working", viewModel.uiState.value.workingIndicatorLabel?.english())
             testDispatcher.scheduler.advanceTimeBy(WorkingTurnIndicator.TURN_SETTLE_MS)
             runCurrent()
-            assertEquals("Working", viewModel.uiState.value.workingIndicatorLabel)
+            assertEquals("Working", viewModel.uiState.value.workingIndicatorLabel?.english())
             assertTrue(viewModel.uiState.value.workingIndicatorFading)
 
             testDispatcher.scheduler.advanceTimeBy(WorkingTurnIndicator.TURN_FADE_MS)
@@ -8135,7 +8233,7 @@ class SessionChatViewModelTest {
             runCurrent()
             testDispatcher.scheduler.advanceTimeBy(WorkingTurnIndicator.TURN_SETTLE_MS)
             runCurrent()
-            assertEquals(WorkingTurnIndicator.IDLE_LABEL, viewModel.uiState.value.workingIndicatorLabel)
+            assertEquals(WorkingTurnIndicator.idleLabel, viewModel.uiState.value.workingIndicatorLabel)
             assertFalse(viewModel.uiState.value.workingIndicatorFading)
         }
 
@@ -8156,7 +8254,7 @@ class SessionChatViewModelTest {
                 )
             viewModel.bind("ses-1", "Title", "/repo")
             advanceUntilIdle()
-            assertEquals("Working", viewModel.uiState.value.workingIndicatorLabel)
+            assertEquals("Working", viewModel.uiState.value.workingIndicatorLabel?.english())
 
             // A momentarily null status with a request pending is still an active turn.
             repository.eventStream.emit(OpencodeEvent(type = "session.idle", sessionId = "ses-1"))
@@ -8164,15 +8262,15 @@ class SessionChatViewModelTest {
             testDispatcher.scheduler.advanceTimeBy(WorkingTurnIndicator.TURN_SETTLE_MS + WorkingTurnIndicator.TURN_DONE_HOLD_MS)
             runCurrent()
             assertNull(viewModel.uiState.value.sessionStatusLabel)
-            assertEquals("Working", viewModel.uiState.value.workingIndicatorLabel)
+            assertEquals("Working", viewModel.uiState.value.workingIndicatorLabel?.english())
             assertFalse(viewModel.uiState.value.workingIndicatorFading)
 
             permissions.requests.value = emptyList()
             runCurrent()
-            assertEquals("Working", viewModel.uiState.value.workingIndicatorLabel)
+            assertEquals("Working", viewModel.uiState.value.workingIndicatorLabel?.english())
             testDispatcher.scheduler.advanceTimeBy(WorkingTurnIndicator.TURN_SETTLE_MS)
             runCurrent()
-            assertEquals(WorkingTurnIndicator.IDLE_LABEL, viewModel.uiState.value.workingIndicatorLabel)
+            assertEquals(WorkingTurnIndicator.idleLabel, viewModel.uiState.value.workingIndicatorLabel)
         }
 
     @Test
@@ -8239,8 +8337,8 @@ class SessionChatViewModelTest {
             viewModel.bind("ses-1", "Title", "/repo")
             advanceUntilIdle()
 
-            assertEquals(SessionCompactChrome.STATUS_LABEL, viewModel.uiState.value.sessionStatusLabel)
-            assertEquals(SessionCompactChrome.STATUS_LABEL, viewModel.uiState.value.workingIndicatorLabel)
+            assertEquals(SessionCompactChrome.statusLabel, viewModel.uiState.value.sessionStatusLabel)
+            assertEquals(SessionCompactChrome.statusLabel, viewModel.uiState.value.workingIndicatorLabel)
         }
 
     @Test
@@ -8277,8 +8375,8 @@ class SessionChatViewModelTest {
             viewModel.bind("ses-1", "Title", "/repo")
             advanceUntilIdle()
 
-            assertEquals("Working", viewModel.uiState.value.sessionStatusLabel)
-            assertEquals("Working", viewModel.uiState.value.workingIndicatorLabel)
+            assertEquals("Working", viewModel.uiState.value.sessionStatusLabel?.english())
+            assertEquals("Working", viewModel.uiState.value.workingIndicatorLabel?.english())
         }
 
     @Test
@@ -8353,7 +8451,7 @@ class SessionChatViewModelTest {
             assertFalse(repository.sendPromptAsyncCalled)
             assertEquals(false, viewModel.uiState.value.isSending)
             assertEquals(
-                SessionChatComposer.PENDING_SEND_TIMEOUT_ERROR,
+                "Couldn't send. Try again.",
                 viewModel.uiState.value.snackbar
                     ?.message
                     ?.english(),
@@ -8394,7 +8492,7 @@ class SessionChatViewModelTest {
 
             assertEquals(callsBefore + 1, models.calls)
             assertEquals(true, second.uiState.value.composer.isModelSelectionReady)
-            assertEquals(gpt4Option.modelLabel, second.uiState.value.composer.selectedModelLabel)
+            assertEquals(UiText.verbatim(gpt4Option.modelLabel), second.uiState.value.composer.selectedModelLabel)
         }
 
     @Test
@@ -8557,7 +8655,7 @@ class SessionChatViewModelTest {
             runCurrent()
 
             assertEquals(false, second.uiState.value.composer.isModelSelectionReady)
-            assertEquals("Loading model…", second.uiState.value.composer.selectedModelLabel)
+            assertEquals("Loading model…", second.uiState.value.composer.selectedModelLabel.english())
         }
 
     @Test
@@ -8584,213 +8682,136 @@ class SessionChatViewModelTest {
             )
             assertEquals(
                 "Selected model is unavailable. Using ${sonnetOption.modelLabel}.",
-                viewModel.uiState.value.composer.modelNotice,
+                viewModel.uiState.value.composer.modelNotice?.english(),
             )
         }
 
+    /** Records one take of [text] through the view model's dictation controls. */
+    private fun SessionChatViewModel.recordDictation(text: String) {
+        dictation.startTake("English")
+        val take = requireNotNull(uiState.value.dictation?.take).id
+        dictation.done()
+        dictation.takeFinished(take, text)
+    }
+
     @Test
-    fun dictationInsert_splicesTranscriptAtCaret() =
+    fun dictationInsert_splicesAllRecordingsAtCaretWithASpace() =
         runTest(testDispatcher) {
             val viewModel = dictationViewModel()
             viewModel.updateComposerText("Hello there", cursor = 5)
             advanceUntilIdle()
-            viewModel.beginDictation("English", onDevice = true)
-            viewModel.dictationPartial(committed = " big", volatile = "")
-            viewModel.dictationInsert()
+            viewModel.recordDictation("big")
+            viewModel.recordDictation("wide")
+            assertEquals("Hello there", viewModel.uiState.value.composer.text)
+            viewModel.dictation.insert()
             advanceUntilIdle()
 
             val composer = viewModel.uiState.value.composer
-            assertEquals("Hello big there", composer.text)
-            assertEquals(9, composer.cursor)
+            assertEquals("Hello big wide there", composer.text)
+            assertEquals(14, composer.cursor)
             assertNull(viewModel.uiState.value.dictation)
         }
 
     @Test
-    fun dictationCancel_afterPartial_leavesComposerUnchanged() =
+    fun dictationPartial_showsOnTheCardWithoutChangingTheDraft() =
         runTest(testDispatcher) {
             val viewModel = dictationViewModel()
             viewModel.updateComposerText("Hello there", cursor = 5)
             advanceUntilIdle()
-            viewModel.beginDictation("English", onDevice = true)
-            viewModel.dictationPartial(committed = " big", volatile = "")
-            viewModel.dictationCancel()
+            viewModel.dictation.startTake("English")
+            val dictation = viewModel.uiState.value.dictation
+            val take = requireNotNull(dictation?.take).id
+            viewModel.dictation.takePartial(take, "big", "ger")
+
+            val state = viewModel.uiState.value
+            assertEquals("Hello there", state.composer.text)
+            assertEquals("big", state.dictation?.take?.committed)
+            assertEquals("ger", state.dictation?.take?.volatile)
+        }
+
+    @Test
+    fun dictationCancelRecording_leavesTheDraftUnchanged() =
+        runTest(testDispatcher) {
+            val viewModel = dictationViewModel()
+            viewModel.updateComposerText("Hello there", cursor = 5)
+            advanceUntilIdle()
+            viewModel.dictation.startTake("English")
+            viewModel.dictation.cancelRecording()
             advanceUntilIdle()
 
-            val composer = viewModel.uiState.value.composer
-            assertEquals("Hello there", composer.text)
-            assertEquals(5, composer.cursor)
+            assertEquals("Hello there", viewModel.uiState.value.composer.text)
             assertNull(viewModel.uiState.value.dictation)
         }
 
     @Test
-    fun dictationCancelForModeChangeAndBackground_doesNotInsert() =
+    fun dictationBackground_keepsTheReviewButStopsTheTake() =
+        runTest(testDispatcher) {
+            val viewModel = dictationViewModel()
+            viewModel.recordDictation("big")
+            viewModel.dictation.startTake("English")
+            viewModel.cancelDictationForBackground()
+
+            val review = viewModel.uiState.value.dictation
+            assertEquals(ComposerDictationPhase.Review, review?.phase)
+            assertEquals(listOf("big"), review?.recordings?.map { it.text })
+            assertNull(review?.take)
+        }
+
+    @Test
+    fun dictationLockoutAndDismiss_discardTheReview() =
         runTest(testDispatcher) {
             val viewModel = dictationViewModel()
             viewModel.updateComposerText("Hello there", cursor = 5)
             advanceUntilIdle()
-            viewModel.beginDictation("English", onDevice = true)
-            viewModel.dictationPartial(committed = " big", volatile = "")
+            viewModel.recordDictation("big")
             viewModel.cancelDictationForModeChange()
-            advanceUntilIdle()
-
-            assertEquals("Hello there", viewModel.uiState.value.composer.text)
-            assertEquals(5, viewModel.uiState.value.composer.cursor)
             assertNull(viewModel.uiState.value.dictation)
+            assertNull(viewModel.uiState.value.dictationNotice)
 
-            viewModel.beginDictation("English", onDevice = true)
-            viewModel.dictationPartial(committed = " big", volatile = "")
-            viewModel.cancelDictationForBackground()
-            advanceUntilIdle()
-
-            assertEquals("Hello there", viewModel.uiState.value.composer.text)
-            assertEquals(5, viewModel.uiState.value.composer.cursor)
+            viewModel.recordDictation("big")
+            viewModel.cancelDictationForDismiss()
             assertNull(viewModel.uiState.value.dictation)
-
-            viewModel.dictationFinishDelayMs = 1_000
-            viewModel.beginDictation("English", onDevice = true)
-            viewModel.dictationPartial(committed = " big", volatile = "")
-            viewModel.dictationInsert()
-            viewModel.cancelDictationForBackground()
-            advanceUntilIdle()
-
             assertEquals("Hello there", viewModel.uiState.value.composer.text)
-            assertEquals(5, viewModel.uiState.value.composer.cursor)
-            assertNull(viewModel.uiState.value.dictation)
         }
 
     @Test
-    fun dictationInsert_emptyTranscript_keepsCard() =
+    fun dictationNotice_hasItsOwnSnackbarWithUndo() =
         runTest(testDispatcher) {
             val viewModel = dictationViewModel()
-            viewModel.updateComposerText("Hello there", cursor = 5)
-            advanceUntilIdle()
-            viewModel.beginDictation("English", onDevice = true)
-            viewModel.dictationPartial(committed = "   ", volatile = "")
-            viewModel.dictationInsert()
-            advanceUntilIdle()
+            viewModel.recordDictation("big")
+            viewModel.dictation.discard()
 
-            val state = viewModel.uiState.value
-            assertEquals("Hello there", state.composer.text)
-            assertEquals(5, state.composer.cursor)
-            assertEquals(ComposerDictationPhase.Listening, state.dictation?.phase)
-        }
+            val notice = requireNotNull(viewModel.uiState.value.dictationNotice)
+            assertEquals(DictationNoticeKind.Discarded, notice.kind)
+            assertTrue(notice.canUndo)
+            // Not on the shared snackbar, so nothing else queues ahead of Undo or replaces it.
+            assertNull(viewModel.uiState.value.snackbar)
 
-    @Test
-    fun dictationModelDownload_updatesOnlyAModelCard() =
-        runTest(testDispatcher) {
-            val viewModel = dictationViewModel()
-            advanceUntilIdle()
-
-            viewModel.dictationModelDownload(ComposerDictationPhase.ModelDownloading, 0.3f)
-            assertNull(viewModel.uiState.value.dictation)
-
-            viewModel.beginDictationUnavailable(ComposerDictationPhase.ModelNotInstalled, languageLabel = "English")
-            viewModel.dictationModelDownload(ComposerDictationPhase.ModelDownloading, 0.3f)
-            val downloading = viewModel.uiState.value.dictation
-            assertEquals(ComposerDictationPhase.ModelDownloading, downloading?.phase)
-            assertEquals(0.3f, downloading?.downloadProgress)
-            assertEquals("English", downloading?.languageLabel)
-
-            viewModel.dictationModelDownload(ComposerDictationPhase.ModelDownloadQueued)
-            assertEquals(ComposerDictationPhase.ModelDownloadQueued, viewModel.uiState.value.dictation?.phase)
-
-            viewModel.dictationCancel()
-            viewModel.dictationModelDownload(ComposerDictationPhase.ModelDownloadFailed)
-            assertNull(viewModel.uiState.value.dictation)
-        }
-
-    @Test
-    fun dictationUnavailable_duringFinishing_stillInserts() =
-        runTest(testDispatcher) {
-            val viewModel = dictationViewModel()
-            viewModel.dictationFinishDelayMs = 1_000
-            viewModel.updateComposerText("Hello there", cursor = 5)
-            advanceUntilIdle()
-            viewModel.beginDictation("English", onDevice = true)
-            viewModel.dictationPartial(committed = " big", volatile = "")
-            viewModel.dictationInsert()
-            viewModel.beginDictationUnavailable(
-                ComposerDictationPhase.RecognizerError,
-                "late",
+            viewModel.dictation.undo()
+            assertEquals(
+                listOf("big"),
+                viewModel.uiState.value.dictation
+                    ?.recordings
+                    ?.map { it.text },
             )
-
-            assertEquals(ComposerDictationPhase.Finishing, viewModel.uiState.value.dictation?.phase)
-            assertEquals("Hello there", viewModel.uiState.value.composer.text)
-            advanceUntilIdle()
-
-            val composer = viewModel.uiState.value.composer
-            assertEquals("Hello big there", composer.text)
-            assertEquals(9, composer.cursor)
-            assertNull(viewModel.uiState.value.dictation)
+            assertNull(viewModel.uiState.value.dictationNotice)
         }
 
     @Test
-    fun dictationPartial_doesNotChangeComposerText() =
+    fun dictationNotice_dismissedSnackbarForgetsTheUndo() =
         runTest(testDispatcher) {
             val viewModel = dictationViewModel()
-            viewModel.updateComposerText("Hello there", cursor = 5)
-            advanceUntilIdle()
-            viewModel.beginDictation("English", onDevice = true)
-            viewModel.dictationPartial(committed = " big", volatile = "ger")
+            viewModel.recordDictation("big")
+            viewModel.dictation.discard()
+            viewModel.dictation.dismissNotice()
 
-            val state = viewModel.uiState.value
-            assertEquals("Hello there", state.composer.text)
-            assertEquals(5, state.composer.cursor)
-            assertEquals(" big", state.dictation?.committed)
-            assertEquals("ger", state.dictation?.volatile)
-        }
-
-    @Test
-    fun dictationStopped_keepsTranscriptRestsOrbAndStillInserts() =
-        runTest(testDispatcher) {
-            val viewModel = dictationViewModel()
-            viewModel.updateComposerText("Hello there", cursor = 5)
-            advanceUntilIdle()
-            viewModel.beginDictation("English", onDevice = true)
-            viewModel.dictationPartial(committed = " big", volatile = "")
-            viewModel.dictationLevel(0.8f)
-            viewModel.dictationStopped()
-
-            val stopped = viewModel.uiState.value.dictation
-            assertEquals(ComposerDictationPhase.Stopped, stopped?.phase)
-            assertEquals(" big", stopped?.committed)
-            assertEquals(0f, stopped?.level)
-
-            // Nothing more arrives from a stopped recognizer, but stray callbacks are ignored.
-            viewModel.dictationPartial(committed = " big extra", volatile = "")
-            viewModel.dictationLevel(0.5f)
-            val afterStray = viewModel.uiState.value.dictation
-            assertEquals(" big", afterStray?.committed)
-            assertEquals(0f, afterStray?.level)
-
-            viewModel.dictationInsert()
-            advanceUntilIdle()
-
-            val composer = viewModel.uiState.value.composer
-            assertEquals("Hello big there", composer.text)
-            assertEquals(9, composer.cursor)
+            assertNull(viewModel.uiState.value.dictationNotice)
+            viewModel.dictation.undo()
             assertNull(viewModel.uiState.value.dictation)
-        }
-
-    @Test
-    fun dictationStopped_outsideListening_isIgnored() =
-        runTest(testDispatcher) {
-            val viewModel = dictationViewModel()
-            viewModel.dictationStopped()
-            assertNull(viewModel.uiState.value.dictation)
-
-            viewModel.dictationFinishDelayMs = 1_000
-            viewModel.beginDictation("English", onDevice = true)
-            viewModel.dictationPartial(committed = "big", volatile = "")
-            viewModel.dictationInsert()
-            viewModel.dictationStopped()
-            val finishing = viewModel.uiState.value.dictation
-            assertEquals(ComposerDictationPhase.Finishing, finishing?.phase)
         }
 
     private fun TestScope.dictationViewModel(): SessionChatViewModel {
         val viewModel = createViewModel(FakeMessageRepository())
-        viewModel.dictationFinishDelayMs = 0
         advanceUntilIdle()
         return viewModel
     }
@@ -8995,7 +9016,7 @@ class SessionChatViewModelTest {
 
             val added =
                 viewModel.addPastedOrDroppedAttachments(
-                    AttachmentIngestionResult(emptyList(), listOf("The attachment could not be read.")),
+                    AttachmentIngestionResult(emptyList(), listOf(AttachmentRejection.Unreadable)),
                     skippedFolders = 0,
                 )
             runCurrent()
@@ -9097,7 +9118,7 @@ class SessionChatViewModelTest {
                     .isEmpty(),
             )
             assertEquals(
-                AttachmentLimits.TOO_LARGE_ERROR,
+                "This file is larger than 20 MB.",
                 viewModel.uiState.value.snackbar
                     ?.message
                     ?.english(),
@@ -9149,6 +9170,244 @@ class SessionChatViewModelTest {
             byteCount = 3,
             localPath = file.absolutePath,
         )
+
+    private val pickerSonnet =
+        ModelSelectionOption(
+            providerId = "anthropic",
+            providerName = "Anthropic",
+            modelId = "claude-sonnet",
+            modelName = "Claude Sonnet",
+            variants = listOf("low", "high"),
+        )
+    private val pickerGpt =
+        ModelSelectionOption(
+            providerId = "openai",
+            providerName = "OpenAI",
+            modelId = "gpt-5.5",
+            modelName = "GPT-5.5",
+            variants = listOf("medium", "high"),
+            inputCostPerMillion = 2.0,
+            speeds = listOf(dev.opencode.mobile.domain.model.ModelSpeed("fast", "gpt-5.5-fast", faster = true, inputCostPerMillion = 4.0)),
+        )
+
+    /** Stored profiles always carry an id; model preferences key on it. */
+    private val profileWithId =
+        ConnectionProfile(baseUrl = "http://127.0.0.1:4096/", username = "opencode", id = "profile-1")
+
+    @Test
+    fun profileWithoutId_keepsPreferencesUnchanged() =
+        runTest(testDispatcher) {
+            val viewModel =
+                createViewModel(
+                    FakeMessageRepository(),
+                    modelRepository = FakeModelRepository(ModelSelectionCatalog(listOf(pickerSonnet), pickerSonnet)),
+                )
+            viewModel.bind("ses-1", "Title", "/repo")
+            advanceUntilIdle()
+
+            viewModel.toggleFavoriteModel(pickerSonnet)
+            advanceUntilIdle()
+
+            assertFalse(viewModel.uiState.value.composer.modelPreferences.isFavorite(pickerSonnet))
+        }
+
+    private fun agentsWithPlanOnGpt(variant: String? = "high") =
+        FakeAgentRepository(
+            selectableAgents =
+                listOf(
+                    dev.opencode.mobile.domain.agent.SelectableAgent(id = "build", displayName = "Build"),
+                    dev.opencode.mobile.domain.agent.SelectableAgent(
+                        id = "plan",
+                        displayName = "Plan",
+                        model = dev.opencode.mobile.domain.agent.AgentModelRef("openai", "gpt-5.5", variant),
+                    ),
+                ),
+        )
+
+    @Test
+    fun selectMode_runsTheAgentsOwnModel_andTheAgentLeftKeepsItsPick() =
+        runTest(testDispatcher) {
+            val viewModel =
+                createViewModel(
+                    FakeMessageRepository(),
+                    modelRepository = FakeModelRepository(ModelSelectionCatalog(listOf(pickerSonnet, pickerGpt), pickerSonnet)),
+                    agentRepository = agentsWithPlanOnGpt(),
+                )
+            viewModel.bind("ses-1", "Title", "/repo")
+            advanceUntilIdle()
+            viewModel.selectVariant("low")
+            runCurrent()
+            assertEquals("claude-sonnet", viewModel.uiState.value.composer.selectedModel?.option?.modelId)
+
+            viewModel.selectMode("plan")
+            runCurrent()
+            assertEquals("plan", viewModel.uiState.value.composer.selectedMode)
+            assertEquals("gpt-5.5", viewModel.uiState.value.composer.selectedModel?.option?.modelId)
+            assertEquals("high", viewModel.uiState.value.composer.selectedVariant)
+
+            viewModel.selectMode("build")
+            runCurrent()
+            assertEquals("claude-sonnet", viewModel.uiState.value.composer.selectedModel?.option?.modelId)
+            assertEquals("low", viewModel.uiState.value.composer.selectedVariant)
+        }
+
+    @Test
+    fun selectMode_bringsBackEachAgentsPickInThisSession() =
+        runTest(testDispatcher) {
+            val viewModel =
+                createViewModel(
+                    FakeMessageRepository(),
+                    modelRepository = FakeModelRepository(ModelSelectionCatalog(listOf(pickerSonnet, pickerGpt), pickerSonnet)),
+                    agentRepository = agentsWithPlanOnGpt(),
+                )
+            viewModel.bind("ses-1", "Title", "/repo")
+            advanceUntilIdle()
+            viewModel.selectMode("plan")
+            viewModel.selectModel(pickerGpt)
+            // build has no model of its own but a pick in this session: the pick comes back.
+            viewModel.selectMode("build")
+            runCurrent()
+            assertEquals("claude-sonnet", viewModel.uiState.value.composer.selectedModel?.option?.modelId)
+            viewModel.selectMode("plan")
+            runCurrent()
+            assertEquals("gpt-5.5", viewModel.uiState.value.composer.selectedModel?.option?.modelId)
+        }
+
+    @Test
+    fun newSession_startsOnTheDefaultAgentsModel() =
+        runTest(testDispatcher) {
+            val agents =
+                FakeAgentRepository(
+                    selectableAgents =
+                        listOf(
+                            dev.opencode.mobile.domain.agent.SelectableAgent(
+                                id = "build",
+                                displayName = "Build",
+                                model = dev.opencode.mobile.domain.agent.AgentModelRef("openai", "gpt-5.5"),
+                            ),
+                        ),
+                )
+            val viewModel =
+                createViewModel(
+                    FakeMessageRepository(messages = emptyList()),
+                    modelRepository = FakeModelRepository(ModelSelectionCatalog(listOf(pickerSonnet, pickerGpt), pickerSonnet)),
+                    agentRepository = agents,
+                )
+            viewModel.bind("ses-1", "Title", "/repo")
+            advanceUntilIdle()
+
+            assertEquals("gpt-5.5", viewModel.uiState.value.composer.selectedModel?.option?.modelId)
+        }
+
+    @Test
+    fun modelOptions_fastSendsTheSpeedVariantsWireId_andIsRememberedPerModel() =
+        runTest(testDispatcher) {
+            val repository = FakeMessageRepository()
+            val viewModel =
+                createViewModel(
+                    repository,
+                    modelRepository = FakeModelRepository(ModelSelectionCatalog(listOf(pickerGpt, pickerSonnet), pickerGpt)),
+                    connectionProfileStore = FakeConnectionProfileStore(profileWithId),
+                )
+            viewModel.bind("ses-1", "Title", "/repo")
+            advanceUntilIdle()
+            assertTrue(viewModel.uiState.value.composer.canSelectVariant)
+
+            viewModel.applyModelOptions("high", fast = true)
+            advanceUntilIdle()
+            assertEquals("high", viewModel.uiState.value.composer.selectedVariant)
+            assertEquals("fast", viewModel.uiState.value.composer.selectedModel?.speed?.id)
+            assertEquals(
+                "fast",
+                viewModel.uiState.value.composer.modelPreferences.speeds[pickerGpt.preferenceKey],
+            )
+
+            viewModel.updateComposerText("Go")
+            viewModel.sendPrompt()
+            advanceUntilIdle()
+            assertEquals("openai", repository.sentOptions?.model?.providerId)
+            assertEquals("gpt-5.5-fast", repository.sentOptions?.model?.modelId)
+            assertEquals("high", repository.sentOptions?.variant)
+
+            // Back on the model later, its speed comes back with it.
+            viewModel.selectModel(pickerSonnet)
+            viewModel.selectModel(pickerGpt)
+            runCurrent()
+            assertEquals("gpt-5.5-fast", viewModel.uiState.value.composer.selectedModel?.wireModelId)
+
+            viewModel.applyModelOptions("Default", fast = false)
+            advanceUntilIdle()
+            assertEquals("gpt-5.5", viewModel.uiState.value.composer.selectedModel?.wireModelId)
+            assertEquals(null, viewModel.uiState.value.composer.modelPreferences.speeds[pickerGpt.preferenceKey])
+        }
+
+    @Test
+    fun favoritesAndVisibility_updateTheProfilesPreferences() =
+        runTest(testDispatcher) {
+            val hiddenByDefault = pickerGpt.copy(hiddenByDefault = true)
+            val viewModel =
+                createViewModel(
+                    FakeMessageRepository(),
+                    modelRepository = FakeModelRepository(ModelSelectionCatalog(listOf(pickerSonnet, hiddenByDefault), pickerSonnet)),
+                    connectionProfileStore = FakeConnectionProfileStore(profileWithId),
+                )
+            viewModel.bind("ses-1", "Title", "/repo")
+            advanceUntilIdle()
+
+            viewModel.toggleFavoriteModel(pickerSonnet)
+            viewModel.setModelVisible(pickerSonnet, visible = false)
+            advanceUntilIdle()
+            val preferences = viewModel.uiState.value.composer.modelPreferences
+            assertTrue(preferences.isFavorite(pickerSonnet))
+            assertFalse(preferences.isVisible(pickerSonnet))
+
+            viewModel.setProviderVisibility("openai", dev.opencode.mobile.domain.model.ProviderVisibilityAction.ShowAll)
+            advanceUntilIdle()
+            assertTrue(viewModel.uiState.value.composer.modelPreferences.isVisible(hiddenByDefault))
+
+            viewModel.setProviderVisibility("anthropic", dev.opencode.mobile.domain.model.ProviderVisibilityAction.Reset)
+            viewModel.toggleFavoriteModel(pickerSonnet)
+            advanceUntilIdle()
+            val reset = viewModel.uiState.value.composer.modelPreferences
+            assertTrue(reset.isVisible(pickerSonnet))
+            assertFalse(reset.isFavorite(pickerSonnet))
+        }
+
+    @Test
+    fun modelFallback_keepsUploadedFiles_andDropsInlineOnesTheNewModelCannotRead() =
+        runTest(testDispatcher) {
+            val vision =
+                ModelSelectionOption("openai", "OpenAI", "vision", "Vision", supportsImageInput = true, supportsPdfInput = false)
+            val textOnly =
+                ModelSelectionOption("anthropic", "Anthropic", "text", "Text", supportsImageInput = false, supportsPdfInput = false)
+            val models = FakeModelRepository(ModelSelectionCatalog(listOf(vision, textOnly), vision))
+            val uploads = FakeAttachmentUploads { AttachmentUploadResult.Uploaded("/tmp/uploads/u1/brief.pdf") }
+            val viewModel = createViewModel(FakeMessageRepository(), modelRepository = models, attachmentUploads = uploads)
+            viewModel.bind("ses-1", "Title", "/repo")
+            advanceUntilIdle()
+            assertEquals("vision", viewModel.uiState.value.composer.selectedModel?.option?.modelId)
+
+            // The model cannot read PDFs, so the PDF streams to the server; the image rides inline.
+            val pdf = uploadCandidate("brief.pdf", stagedFile("brief.pdf"), mime = "application/pdf", kind = AttachmentKind.Pdf)
+            val image = testAttachment(id = "img", filename = "shot.png", kind = AttachmentKind.Image)
+            viewModel.addAttachments(listOf(pdf, image))
+            advanceUntilIdle()
+            assertEquals(
+                mapOf(pdf.id to true, image.id to false),
+                viewModel.uiState.value.composer.attachments
+                    .associate { it.id to it.isUploaded },
+            )
+
+            // A refreshed catalog without the selected model falls back to one that reads neither.
+            models.enqueue(ModelSelectionCatalog(listOf(textOnly), textOnly))
+            viewModel.retryModelCatalog()
+            advanceUntilIdle()
+
+            val composer = viewModel.uiState.value.composer
+            assertEquals("text", composer.selectedModel?.option?.modelId)
+            assertEquals(listOf(pdf.id), composer.attachments.map { it.id })
+            assertTrue(composer.attachments.single().isUploaded)
+        }
 
     private fun createViewModel(
         repository: FakeMessageRepository,
@@ -9806,8 +10065,12 @@ private class FakeModelRepository(
     /** While set, calls fail with it. */
     var error: Throwable? = null
 
+    /** One gate per call, in order; a call with none left runs straight through. */
+    val callGates = ArrayDeque<CompletableDeferred<Unit>>()
+
     override suspend fun listModelOptions(directory: String?): ModelSelectionCatalog {
         calls += 1
+        callGates.removeFirstOrNull()?.await()
         gate?.await()
         error?.let { throw it }
         queued.removeFirstOrNull()?.let { return it }

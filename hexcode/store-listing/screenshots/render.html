@@ -5,14 +5,14 @@
 <title>Hex Code store shot</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&display=block">
 <style>
-  /* One store shot filling the viewport. ?p=ios|android&i=1..5 */
+  /* One store shot filling the viewport. ?p=ios|android&i=1..7, and on iOS &w=<store slot> for the wave. */
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: #08090a; }
   .shot { container-type: inline-size; position: relative; width: 100vw; height: 100vh; overflow: hidden; background: #08090a; }
   .cap {
-    position: absolute; z-index: 2; left: 10cqw; right: 10cqw; text-align: center; text-wrap: balance;
+    position: absolute; z-index: 2; text-align: center; text-wrap: balance;
     font-family: "Inter Tight", -apple-system, "SF Pro Display", sans-serif;
-    font-size: 7.8cqw; line-height: 1.18; font-weight: 600; letter-spacing: -0.025em; color: #f7f8f8;
+    font-weight: 600; letter-spacing: -0.025em; color: #f7f8f8;
   }
   .wave { position: absolute; z-index: 0; left: 0; right: 0; }
   .phone { position: absolute; z-index: 1; overflow: hidden; border: 2cqw solid #1c1d1f;
@@ -23,25 +23,30 @@
 <body>
 <div class="shot" id="shot"></div>
 <script>
-const CAPS = [
-  "Tell OpenCode what you want",
-  "One short summary instead of a long chat",
-  "Its charts and reports come attached",
-  "Know what it’s working on",
-  "Approve commands",
+// One entry per raw capture. `ios` overrides the caption on the App Store strip.
+const SHOTS = [
+  { file: "1-talk", cap: "Tell OpenCode what you want", ios: "Hold to talk, let go to send" },
+  { file: "2-summary", cap: "One short summary instead of a long chat" },
+  { file: "3-artifact", cap: "Its charts and reports come attached" },
+  { file: "4-progress", cap: "Know what it’s working on" },
+  { file: "5-approve", cap: "Approve commands", ios: "Approve commands from your phone" },
+  { file: "6-details", cap: "See its queue, subagents and to-dos" },
+  { file: "7-viewer", cap: "Open its reports right on your phone" },
 ];
-const FILES = ["1-talk", "2-summary", "3-artifact", "4-progress", "5-approve"];
 const q = new URLSearchParams(location.search);
 const p = q.get("p") || "ios";
-const i = Math.max(1, Math.min(5, +q.get("i") || 1)) - 1;
+const i = Math.max(1, Math.min(SHOTS.length, +q.get("i") || 1)) - 1;
+const shotInfo = SHOTS[i];
 
-// Layout per store, in cqw (percent of the shot's width).
+// Layout per store, in cqw (percent of the shot's width). The App Store strip has ten slots and a
+// bigger phone, so the UI stays readable in search results; the wave follows the store slot (w).
 const L = p === "ios"
-  ? { capTop: 12, phoneTop: 46, phoneW: 70, aspect: 1320 / 2868, radius: 10, waveTop: 56, waveH: 150 }
-  : { capTop: 10, phoneTop: 40, phoneW: 67, aspect: 1080 / 2424, radius: 7, waveTop: 50, waveH: 140 };
+  ? { capTop: 9, capInset: 8, capSize: 7.4, capLine: 1.16, phoneTop: 32, phoneW: 84, aspect: 1320 / 2868, radius: 11, waveTop: 44, waveH: 160, slots: 10 }
+  : { capTop: 10, capInset: 10, capSize: 7.8, capLine: 1.18, phoneTop: 40, phoneW: 67, aspect: 1080 / 2424, radius: 7, waveTop: 50, waveH: 140, slots: 5 };
+const waveIndex = p === "ios" ? Math.max(1, +q.get("w") || i + 1) - 1 : i;
 
 function waveSvg(index) {
-  const perShot = 16, total = perShot * 5, w = 1320, h = 1500, step = w / perShot;
+  const perShot = 16, total = perShot * L.slots, w = 1320, h = 1500, step = w / perShot;
   let bars = "";
   for (let k = 0; k < perShot; k++) {
     const g = index * perShot + k, t = g / total;
@@ -56,11 +61,11 @@ function waveSvg(index) {
 
 const side = (100 - L.phoneW) / 2;
 document.getElementById("shot").innerHTML =
-  waveSvg(i) +
-  `<div class="cap" style="top:${L.capTop}cqw"></div>` +
+  waveSvg(waveIndex) +
+  `<div class="cap" style="top:${L.capTop}cqw;left:${L.capInset}cqw;right:${L.capInset}cqw;font-size:${L.capSize}cqw;line-height:${L.capLine}"></div>` +
   `<div class="phone" style="left:${side}cqw;right:${side}cqw;top:${L.phoneTop}cqw;aspect-ratio:${L.aspect};border-radius:${L.radius}cqw">` +
-  `<img src="raw/${p}/${FILES[i]}.png" alt=""></div>`;
-document.querySelector(".cap").textContent = CAPS[i];
+  `<img src="raw/${p}/${shotInfo.file}.png" alt=""></div>`;
+document.querySelector(".cap").textContent = (p === "ios" && shotInfo.ios) || shotInfo.cap;
 </script>
 </body>
 </html>

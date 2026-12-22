@@ -4,7 +4,7 @@
 #   run-android.sh <adb serial> "<model ids>|<options>|<clip set>" ...
 #
 # model ids: comma separated ids from models.json, or "all" for every downloaded model
-# options:   empty, or comma separated: allCores, cpu | xnnpack | nnapi (the ONNX Runtime provider)
+# options:   empty, or comma separated: allCores, lang=<code> (Whisper's language; without it Whisper detects it)
 # clip set:  empty for the bundled technical clips, or the name of a set copied into files/lab-sets/
 #
 # Each run restarts the app, so a model that runs out of memory only loses its own run. Results collect in the

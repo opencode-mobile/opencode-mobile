@@ -17,6 +17,8 @@ data class ServerHealthPingEntity(
     @ColumnInfo(name = "failure") val failure: String?,
     @ColumnInfo(name = "pid") val pid: Int?,
     @ColumnInfo(name = "version") val version: String?,
+    /** Encoded `ServerHealthFailureDetail` of a failed check. Added in database version 3. */
+    @ColumnInfo(name = "detail") val detail: String? = null,
 )
 
 @Entity(

@@ -4,11 +4,14 @@ struct SelectableAgent: Equatable, Sendable, Identifiable {
     let id: String
     let displayName: String
     let description: String?
+    /// The model the agent is configured to run, if any; switching to the agent switches to it.
+    let model: ModelReference?
 
-    init(id: String, displayName: String, description: String? = nil) {
+    init(id: String, displayName: String, description: String? = nil, model: ModelReference? = nil) {
         self.id = id
         self.displayName = displayName
         self.description = description
+        self.model = model
     }
 
     static let defaultID = "build"
@@ -21,6 +24,16 @@ struct SelectableAgent: Equatable, Sendable, Identifiable {
     static func displayName(for id: String) -> String {
         TitleCaseIdentifier.displayName(for: id)
     }
+}
+
+/// An agent as Settings › Agents lists it: every visible agent, primary or subagent, with the
+/// default model the server config gives it.
+struct AgentModelDefault: Equatable, Sendable, Identifiable {
+    let id: String
+    let displayName: String
+    let description: String?
+    let isSubagent: Bool
+    let model: ModelReference?
 }
 
 struct MentionableAgent: Equatable, Sendable, Identifiable {

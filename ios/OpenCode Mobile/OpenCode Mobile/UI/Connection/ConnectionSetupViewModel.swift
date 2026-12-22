@@ -23,6 +23,25 @@ enum ConnectionSetupEntry: Equatable {
     case manual
 }
 
+/// Add server asks for one thing at a time (#1350). Sign-in shows only when the server asks for it.
+enum ConnectionAddStep: Equatable {
+    case address
+    case signIn
+    case details
+}
+
+/// Edit server keeps a saved server's details apart from its connection (#1350).
+enum ConnectionEditTab: Hashable {
+    case details
+    case connection
+}
+
+/// Choices #1350 left open. Change them here.
+enum ConnectionSetupDefaults {
+    /// The tab Edit server opens on.
+    static let editOpeningTab: ConnectionEditTab = .details
+}
+
 enum ConnectionAddressRecovery: Equatable {
     case unreachable
     case unauthorized
@@ -40,6 +59,14 @@ enum ConnectionAddressRecovery: Equatable {
 private enum ConnectFailureOrigin {
     case manual
     case scannedQr
+}
+
+/// A new server that matches one already saved. Saving can update the saved one instead.
+struct ConnectionSaveConflict: Equatable {
+    var profileId: String
+    var displayName: String
+    /// The saved name, kept when the form's name is blank.
+    var savedName: String
 }
 
 struct ConnectionSetupAddressRow: Identifiable, Equatable {
@@ -103,6 +130,18 @@ final class ConnectionSetupViewModel {
         ))
     }
 
+    /// Probe failure as a field's error message.
+    static func probeFailureText(_ error: ServerProbeError) -> OpenCodeText {
+        switch error {
+        case let .http(statusCode, _) where statusCode == 401 || statusCode == 403:
+            "connection.error.auth_failed"
+        case .unhealthy:
+            "connection.error.unhealthy"
+        case .transport, .http:
+            "connection.error.unreachable"
+        }
+    }
+
     /// Probe failure shown to the user.
     static func probeFailureMessage(_ error: ServerProbeError) -> String {
         switch error {
@@ -131,19 +170,51 @@ final class ConnectionSetupViewModel {
     var baseURL = "" {
         didSet {
             guard baseURL != oldValue, !suppressServerURLClear else { return }
+            hostError = nil
+            if !isEdit,
+               ConnectionProfileIdentity.normalizeBaseURL(baseURL) != ConnectionProfileIdentity.normalizeBaseURL(oldValue)
+            {
+                // A sign-in typed for one host is not sent to another. Edit server keeps its saved one.
+                if !password.isEmpty { password = "" }
+                if !pairingCode.isEmpty { pairingCode = "" }
+                passwordError = nil
+            }
+            if state == .connecting {
+                // The check in flight is for the old address: drop it, so its late answer cannot
+                // land on the new one.
+                probeAttempt += 1
+                state = .idle
+            }
             systemBaseURL = nil
             leaveQRMode()
         }
     }
     private(set) var serverURLs: [String] = []
-    var username = ConnectionProfile.formDefaults.username
+    var username = ConnectionProfile.formDefaults.username {
+        didSet {
+            if username != oldValue { passwordError = nil }
+        }
+    }
     var password = ConnectionProfile.formDefaults.password {
         didSet {
+            if password != oldValue { passwordError = nil }
             if !password.isEmpty {
                 pendingPairingCode = nil
             }
         }
     }
+    /// Where Add server's host form is. Unused while editing.
+    private(set) var addStep: ConnectionAddStep = .address
+    /// The Edit server tab on screen. Unused while adding.
+    private(set) var editTab: ConnectionEditTab = ConnectionSetupDefaults.editOpeningTab
+    /// Shown under the address field: no host, or a host that did not answer.
+    private(set) var hostError: OpenCodeText?
+    /// Shown under the password field: the server rejected the sign-in.
+    private(set) var passwordError: OpenCodeText?
+    /// What the saved server answered as, for the "Connected" row of the name and icon step.
+    private(set) var connectedProtocol: ServerProtocol?
+    /// The name the profile was last saved with, so Done on the name step saves only a change.
+    private var savedName = ""
     var pairingCode = ""
     private(set) var credentialSegment: ConnectionCredentialSegment = .password
     private(set) var state: ConnectionSetupState = .idle
@@ -153,6 +224,7 @@ final class ConnectionSetupViewModel {
     private(set) var snackbar: OpenCodeSnackbarMessage?
     private(set) var entry: ConnectionSetupEntry = .instructions
     private(set) var addressRecovery: ConnectionAddressRecovery?
+    private(set) var saveConflict: ConnectionSaveConflict?
 
     private let connectionProbeService: ConnectionProbing
     private let connectionSessionCoordinator: ConnectionSessionCoordinator
@@ -182,6 +254,8 @@ final class ConnectionSetupViewModel {
     private var addressProbeFinished = false
     private var unreachableAddresses = Set<String>()
     private var suppressServerURLClear = false
+    /// Counts server checks, so an answer for a superseded check is ignored.
+    private var probeAttempt = 0
     /// Base URL written by QR apply, profile load, or address choice. The view
     /// change handler must not treat that write as the user editing the host.
     private var systemBaseURL: String?
@@ -244,6 +318,7 @@ final class ConnectionSetupViewModel {
         cleartextWarningHosts = nil
         acknowledgedCleartextHosts = []
         pendingCleartextResume = nil
+        saveConflict = nil
         pairedProtocol = nil
         detectedProtocol = nil
         state = .idle
@@ -252,6 +327,12 @@ final class ConnectionSetupViewModel {
         addressRecovery = nil
         addressProbeFinished = false
         unreachableAddresses = []
+        addStep = .address
+        editTab = ConnectionSetupDefaults.editOpeningTab
+        hostError = nil
+        passwordError = nil
+        connectedProtocol = nil
+        savedName = mode == .edit ? (initialProfile?.name ?? "") : ""
         entry = isEditingExistingProfile ? .manual : .instructions
         if let initialProfile, mode == .edit {
             name = initialProfile.name
@@ -287,7 +368,51 @@ final class ConnectionSetupViewModel {
         }
     }
 
+    var isEdit: Bool { mode == .edit }
+
+    /// Add server's saved profile is waiting for its optional name and icon.
+    var showsAddDetails: Bool { !isEdit && addStep == .details }
+
+    /// One of Add server's host-form steps is on screen: address, or sign-in.
+    var showsAddStepForm: Bool { !isEdit && !showsAddDetails && showsManualForm }
+
+    /// Edit server's Details tab is on screen.
+    var showsEditDetails: Bool { isEdit && editTab == .details }
+
+    /// The step name under the top bar title. `nil` on the entry screen, a QR address list, and Edit.
+    var stepSubtitle: OpenCodeText? {
+        if showsAddDetails { return "connection.setup.step.details" }
+        guard showsAddStepForm else { return nil }
+        return addStep == .signIn ? "connection.setup.step.sign_in" : "connection.setup.step.address"
+    }
+
+    /// "host needs a sign-in." The host is server content and stays verbatim.
+    var signInNotice: OpenCodeText {
+        let host = ConnectionProfileIdentity.hostLabel(baseURL)
+        return OpenCodeText(LocalizedStringResource(
+            "connection.setup.needs_sign_in",
+            defaultValue: "\(host) needs a sign-in."
+        ))
+    }
+
+    /// "host · API v2" under "Connected".
+    var connectedDetail: OpenCodeText {
+        let host = ConnectionProfileIdentity.hostLabel(baseURL)
+        guard let version = connectedProtocol?.wireValue else { return .verbatim(host) }
+        return OpenCodeText(LocalizedStringResource(
+            "connection.setup.connected_detail",
+            defaultValue: "\(host) · API \(version)"
+        ))
+    }
+
+    /// The one primary action of Edit server's Details tab and of the name and icon step.
+    var detailsActionLabel: OpenCodeText {
+        if isBusy { return "connection.setup.action.saving" }
+        return isEdit ? "connection.setup.action.save" : "common.done"
+    }
+
     var primaryActionLabel: OpenCodeText {
+        if showsAddDetails { return detailsActionLabel }
         if addressRecovery != nil {
             switch state {
             case .connecting:
@@ -301,14 +426,21 @@ final class ConnectionSetupViewModel {
         if showsInstructionEssay {
             return "connection.setup.action.scan_qr"
         }
-        switch state {
-        case .connecting:
-            return mode == .edit ? "connection.setup.action.saving" : "connection.setup.action.connecting"
-        case .saving:
-            return "connection.setup.action.saving"
-        case .idle:
-            return mode == .edit || qrPairingReady ? "connection.setup.action.save" : "connection.setup.action.connect"
+        if isEdit {
+            return isBusy ? "connection.setup.action.saving" : "connection.setup.action.save"
         }
+        // A scanned QR pairs first and saves on its own button.
+        if qrScanPending || qrPairingReady {
+            switch state {
+            case .connecting: return "connection.setup.action.connecting"
+            case .saving: return "connection.setup.action.saving"
+            case .idle: return "connection.setup.action.save"
+            }
+        }
+        if addStep == .signIn {
+            return isBusy ? "connection.setup.action.connecting" : "connection.setup.action.connect"
+        }
+        return isBusy ? "connection.setup.action.checking" : "connection.setup.action.continue"
     }
 
     /// A camera scan hides Save until pairing succeeds. Editing a saved QR profile, and a failed paste, keep the button.
@@ -319,6 +451,18 @@ final class ConnectionSetupViewModel {
 
     var canRemove: Bool {
         mode == .edit && !profileId.isEmpty
+    }
+
+    /// The saved profile whose Icon row shows: on Edit server's Details tab and on the name and
+    /// icon step. nil until the server is saved.
+    var iconProfileID: String? {
+        guard showsEditDetails || showsAddDetails, !profileId.isEmpty else { return nil }
+        return profileId
+    }
+
+    /// The saved profile whose Notifications setting this screen shows (#1171); nil while adding.
+    var notificationsProfileID: String? {
+        canRemove ? profileId : nil
     }
 
     var connectionUnchanged: Bool {
@@ -361,21 +505,63 @@ final class ConnectionSetupViewModel {
 
     func selectCredentialSegment(_ segment: ConnectionCredentialSegment) {
         credentialSegment = segment
+        hostError = nil
+        passwordError = nil
     }
 
+    func selectEditTab(_ tab: ConnectionEditTab) {
+        editTab = tab
+    }
+
+    /// Both manual entries open the address step; the sign-in step then starts on the segment.
     func showPairingCodeForm() {
         entry = .manual
+        addStep = .address
         selectCredentialSegment(.pairingCode)
     }
 
     func showHostPasswordForm() {
         entry = .manual
+        addStep = .address
         selectCredentialSegment(.password)
     }
 
     func showScanInstructions() {
         guard !usesQRLayout else { return }
         entry = .instructions
+        addStep = .address
+        hostError = nil
+        passwordError = nil
+    }
+
+    /// Back inside Add server: sign-in returns to the address, the address to the entry screen.
+    /// Returns false when the screen itself should close: Edit, the entry screen, a QR address
+    /// list, work in flight, and the name and icon step, whose server is already saved.
+    func navigateBack() -> Bool {
+        guard showsAddStepForm, !isBusy else { return false }
+        switch addStep {
+        case .signIn:
+            logStep(.address, trigger: "back")
+            addStep = .address
+        case .address:
+            DiagnosticLog.info(.connection, "server setup step step=entry trigger=back")
+            entry = .instructions
+        case .details:
+            return false
+        }
+        hostError = nil
+        passwordError = nil
+        snackbar = nil
+        return true
+    }
+
+    private func logStep(_ step: ConnectionAddStep, trigger: String) {
+        let name = switch step {
+        case .address: "address"
+        case .signIn: "sign-in"
+        case .details: "details"
+        }
+        DiagnosticLog.info(.connection, "server setup step step=\(name) trigger=\(trigger)")
     }
 
     func consumePasswordFocusRequest() {
@@ -439,17 +625,22 @@ final class ConnectionSetupViewModel {
     @discardableResult
     func submit() async -> Bool {
         guard !isBusy else { return false }
+        if showsAddDetails {
+            return await finishAddDetails()
+        }
         if qrScanPending, !qrPairingReady {
             return false
         }
         if qrPairingReady {
             return await persist()
         }
+        hostError = nil
+        passwordError = nil
         if Self.hostIsBlank(baseURL) {
-            snackbar = OpenCodeSnackbarMessage(
-                text: String(localized: "connection.error.enter_host", defaultValue: "Enter a host"),
-                variant: .error
-            )
+            showConnectionTab(trigger: "save-failed")
+            hostError = "connection.error.enter_host"
+            // The address field is on the host form, not on the scan instructions.
+            if !usesQRLayout { entry = .manual }
             return false
         }
         let adoptedLink = adoptPastedConnectLink()
@@ -472,6 +663,10 @@ final class ConnectionSetupViewModel {
             if requiresCleartextConfirmation(resume: resume) { return false }
             return await probeThenSave()
         }
+        if !isEdit, addStep == .address {
+            if requiresCleartextConfirmation(resume: resume) { return false }
+            return await probeAddressStep()
+        }
         switch credentialSegment {
         case .password:
             if canSubmitWithoutProbe {
@@ -482,6 +677,12 @@ final class ConnectionSetupViewModel {
         case .pairingCode:
             let code = pairingCode.trimmingCharacters(in: .whitespacesAndNewlines)
             if code.isEmpty {
+                // Edit server's Save covers both tabs: an untouched connection saves the
+                // details even when the hidden tab sits on an empty Pairing code.
+                if isEdit, canSubmitWithoutProbe {
+                    return await persist()
+                }
+                showConnectionTab(trigger: "save-failed")
                 snackbar = OpenCodeSnackbarMessage(
                     text: String(localized: "connection.error.enter_pairing_code", defaultValue: "Enter a pairing code"),
                     variant: .error
@@ -539,14 +740,68 @@ final class ConnectionSetupViewModel {
         }
     }
 
+    /// Add server's address step: one probe with no password. A server without one is saved at
+    /// once; `401`/`403` opens the sign-in step instead of failing. The password field is not on
+    /// screen yet, so whatever it holds is never sent from here.
+    private func probeAddressStep() async -> Bool {
+        state = .connecting
+        snackbar = nil
+        probeAttempt += 1
+        let attempt = probeAttempt
+        DiagnosticLog.info(.connection, "server setup address probe start")
+        let resolution = await resolveAddresses(urlsToProbe(), password: "")
+        guard attempt == probeAttempt else { return false }
+        noteAddressProbe(resolution)
+        if let winner = resolution.chosen, let detected = resolution.reachableProtocol {
+            DiagnosticLog.info(
+                .connection,
+                "server setup address probe success protocol=\(detected.wireValue) auth=none"
+            )
+            addressRecovery = nil
+            detectedProtocol = detected
+            if ConnectionProfileIdentity.normalizeBaseURL(winner) !=
+                ConnectionProfileIdentity.normalizeBaseURL(baseURL)
+            {
+                setBaseURLFromSystem(winner)
+            }
+            // The server asked for nothing, so nothing is stored for it.
+            password = ""
+            logConnectionAction(
+                ProductAnalytics.Action.connectionTest,
+                outcome: ProductAnalytics.Outcome.success
+            )
+            return await persist()
+        }
+        detectedProtocol = nil
+        let failure = resolution.failure ?? .transport("Unable to reach the server")
+        if isUnauthorized(failure) {
+            DiagnosticLog.info(.connection, "server setup address probe rejected next=sign-in")
+            logStep(.signIn, trigger: "auth-required")
+            state = .idle
+            addStep = .signIn
+            hostError = nil
+            passwordError = nil
+            return false
+        }
+        handleProbeFailure(failure, origin: .manual, resolution: resolution)
+        logConnectionAction(
+            ProductAnalytics.Action.connectionTest,
+            outcome: ProductAnalytics.Outcome.failure
+        )
+        return false
+    }
+
     private func probeThenSave(
         persistOnSuccess: Bool = true,
         origin: ConnectFailureOrigin = .manual
     ) async -> Bool {
         state = .connecting
         snackbar = nil
+        probeAttempt += 1
+        let attempt = probeAttempt
         // Unauthenticated sweep first; the password then goes to the one chosen host.
         let resolution = await resolveAddresses(urlsToProbe(), password: password)
+        guard attempt == probeAttempt else { return false }
         noteAddressProbe(resolution)
         if let winner = resolution.chosen, let detected = resolution.reachableProtocol {
             addressRecovery = nil
@@ -587,8 +842,11 @@ final class ConnectionSetupViewModel {
     ) async -> Bool {
         state = .connecting
         snackbar = nil
+        probeAttempt += 1
+        let attempt = probeAttempt
         // No password yet: the sweep is unauthenticated and the code is redeemed on one host only.
         let resolution = await resolveAddresses(urlsToProbe(), password: "")
+        guard attempt == probeAttempt else { return false }
         noteAddressProbe(resolution)
         guard let winner = resolution.chosen else {
             detectedProtocol = nil
@@ -619,6 +877,7 @@ final class ConnectionSetupViewModel {
                     presentScannedQrFailure()
                 } else {
                     discardUnconfirmedPastedLayout()
+                    showConnectionTab(trigger: "save-failed")
                     pendingPairingCode = nil
                     addressRecovery = nil
                     state = .idle
@@ -824,19 +1083,59 @@ final class ConnectionSetupViewModel {
         }
         discardUnconfirmedPastedLayout()
         if let recovery, !serverURLs.isEmpty {
+            if addressRecovery == nil { showConnectionTab(trigger: "recovery") }
             addressRecovery = recovery
             requestPasswordFocus = false
             state = .idle
             snackbar = nil
             return
         }
+        showConnectionTab(trigger: "save-failed")
         addressRecovery = nil
         let authFailed = error.probeStatus == .authFailed
         state = .idle
-        if authFailed, credentialSegment == .password, !usesQRLayout {
-            requestPasswordFocus = true
+        let reason: String
+        if authFailed {
+            reason = "auth"
+        } else if case .unhealthy = error {
+            reason = "unhealthy"
+        } else {
+            reason = "unreachable"
         }
-        snackbar = OpenCodeSnackbarMessage(text: Self.probeFailureMessage(error), variant: .error)
+        DiagnosticLog.info(.connection, "server setup probe failed reason=\(reason)")
+        // A saved QR address list has no host or password field to carry the message.
+        if usesQRLayout {
+            requestPasswordFocus = false
+            snackbar = OpenCodeSnackbarMessage(text: Self.probeFailureMessage(error), variant: .error)
+            return
+        }
+        entry = .manual
+        if authFailed {
+            // A rejected sign-in belongs on the sign-in step, where its fields are.
+            if addStep == .address { addStep = .signIn }
+            if credentialSegment == .password {
+                passwordError = Self.probeFailureText(error)
+                requestPasswordFocus = true
+            } else {
+                // The pairing-code field shows no token, so its failure stays a snackbar.
+                snackbar = OpenCodeSnackbarMessage(text: Self.probeFailureMessage(error), variant: .error)
+            }
+            return
+        }
+        // The address is wrong or down: Add server goes back to the step that holds it.
+        if addStep == .signIn {
+            if !isEdit { logStep(.address, trigger: "unreachable") }
+            addStep = .address
+        }
+        requestPasswordFocus = false
+        hostError = Self.probeFailureText(error)
+    }
+
+    /// Edit server: a failed Save shows the Connection tab, where the failing field is.
+    private func showConnectionTab(trigger: String) {
+        guard isEdit, editTab != .connection else { return }
+        DiagnosticLog.info(.connection, "server setup edit tab tab=connection trigger=\(trigger)")
+        editTab = .connection
     }
 
     /// Pair again only for a saved address list. A pasted link is not saved yet.
@@ -888,19 +1187,26 @@ final class ConnectionSetupViewModel {
         pastedConnectLinkUnconfirmed = false
         state = .saving
         snackbar = nil
+        // A scanned QR showed its name field before Save; the host form asks for it next.
+        let asksDetailsNext = !isEdit && !showsAddDetails && !qrPairingReady
+        let savingProtocol = pairedProtocol ?? detectedProtocol
         do {
             try await connectionSessionCoordinator.saveProfile(
                 draftProfile(),
                 serverProtocol: detectedProtocol
             )
-            state = .idle
             logConnectionAction(
                 ProductAnalytics.Action.connectionSave,
                 outcome: ProductAnalytics.Outcome.success
             )
-            return true
-        } catch is DuplicateConnectionProfileException {
+            return await finishSave(asksDetailsNext: asksDetailsNext, savingProtocol: savingProtocol)
+        } catch let duplicate as DuplicateConnectionProfileException {
             state = .idle
+            if let conflict = await saveConflict(for: duplicate) {
+                // Adding a server that is already saved: offer to update the saved one.
+                saveConflict = conflict
+                return false
+            }
             snackbar = OpenCodeSnackbarMessage(
                 text: String(
                     localized: "connection.error.duplicate_profile",
@@ -925,6 +1231,122 @@ final class ConnectionSetupViewModel {
             )
             return false
         }
+    }
+
+    /// After a save: Add server's host form goes on to the name and icon step; everything else
+    /// closes. Returns whether the screen should close.
+    private func finishSave(
+        asksDetailsNext: Bool,
+        savingProtocol: ServerProtocol?,
+        savedId: String? = nil
+    ) async -> Bool {
+        state = .idle
+        guard asksDetailsNext else { return true }
+        let profiles = await connectionSessionCoordinator.listProfiles()
+        let draft = draftProfile()
+        let saved = profiles.first { profile in
+            if let savedId { return profile.id == savedId }
+            return ConnectionProfileIdentity.normalizeBaseURL(profile.baseURL) ==
+                ConnectionProfileIdentity.normalizeBaseURL(draft.baseURL) &&
+                ConnectionProfileIdentity.normalizeUsername(profile.username) == draft.username
+        }
+        guard let saved else { return true }
+        // From here the form edits a saved profile: Done saves a name with no further probe.
+        isEditingExistingProfile = true
+        profileId = saved.id
+        savedBaseURL = baseURL
+        savedUsername = username
+        savedPassword = password
+        // The protocol the save carried: a field change handler may have cleared the detected one since.
+        savedProtocol = savingProtocol ?? saved.serverProtocol
+        detectedProtocol = savedProtocol
+        savedName = saved.name
+        name = saved.name
+        pairingCode = ""
+        pendingPairingCode = nil
+        connectedProtocol = savedProtocol
+        hostError = nil
+        passwordError = nil
+        snackbar = nil
+        DiagnosticLog.info(.connection, "server setup saved profile=\(saved.id)")
+        logStep(.details, trigger: "saved")
+        addStep = .details
+        return false
+    }
+
+    /// Done on the name and icon step: saves a changed name with no probe, then closes.
+    private func finishAddDetails() async -> Bool {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmed != savedName.trimmingCharacters(in: .whitespacesAndNewlines) else {
+            DiagnosticLog.info(.connection, "server setup name save skipped profile=\(profileId) reason=unchanged")
+            return true
+        }
+        DiagnosticLog.info(.connection, "server setup name save start profile=\(profileId)")
+        let saved = await persist()
+        if saved {
+            DiagnosticLog.info(.connection, "server setup name save success profile=\(profileId)")
+        }
+        return saved
+    }
+
+    /// Only a new server can turn into an update. Editing one saved server so it matches
+    /// another stays an error.
+    private func saveConflict(for duplicate: DuplicateConnectionProfileException) async -> ConnectionSaveConflict? {
+        guard profileId.isEmpty else { return nil }
+        let saved = await connectionSessionCoordinator.listProfiles()
+        guard let existing = saved.first(where: { $0.id == duplicate.conflictingId }) else { return nil }
+        return ConnectionSaveConflict(
+            profileId: existing.id,
+            displayName: existing.displayName,
+            savedName: existing.name
+        )
+    }
+
+    var saveConflictMessage: OpenCodeText {
+        let name = saveConflict?.displayName ?? ""
+        return OpenCodeText(LocalizedStringResource(
+            "connection.save_conflict.message",
+            defaultValue: "“\(name)” already uses this address and username. Update it with the new sign-in? Its sessions stay."
+        ))
+    }
+
+    /// "Update": writes the new sign-in and addresses into the saved server and makes it active.
+    func confirmSaveConflict() async -> Bool {
+        guard let conflict = saveConflict else { return false }
+        saveConflict = nil
+        var profile = draftProfile()
+        profile.id = conflict.profileId
+        if profile.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            profile.name = conflict.savedName
+        }
+        state = .saving
+        let asksDetailsNext = !isEdit && !qrPairingReady
+        let savingProtocol = pairedProtocol ?? detectedProtocol
+        do {
+            try await connectionSessionCoordinator.saveProfileAndActivate(profile, serverProtocol: detectedProtocol)
+            logConnectionAction(
+                ProductAnalytics.Action.connectionSave,
+                outcome: ProductAnalytics.Outcome.success
+            )
+            return await finishSave(
+                asksDetailsNext: asksDetailsNext,
+                savingProtocol: savingProtocol,
+                savedId: conflict.profileId
+            )
+        } catch {
+            state = .idle
+            snackbar = OpenCodeSnackbarMessage(text: error.localizedDescription, variant: .error)
+            logConnectionAction(
+                ProductAnalytics.Action.connectionSave,
+                outcome: ProductAnalytics.Outcome.failure
+            )
+            return false
+        }
+    }
+
+    /// "Cancel": the saved server stays as it was; the form keeps what was entered.
+    func dismissSaveConflict() {
+        saveConflict = nil
     }
 
     func removeConnection() async {

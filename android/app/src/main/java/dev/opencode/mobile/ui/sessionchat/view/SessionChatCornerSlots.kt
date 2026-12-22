@@ -3,9 +3,9 @@ package dev.opencode.mobile.ui.sessionchat.view
 import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.expandVertically
@@ -18,9 +18,9 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -57,6 +57,7 @@ import dev.opencode.mobile.ui.sessionchat.SessionChatPillSlots
 import dev.opencode.mobile.ui.sessionchat.SessionChatTurnStatusSlot
 import dev.opencode.mobile.ui.text.ResourcesUiTextLookup
 import dev.opencode.mobile.ui.text.resolve
+import kotlin.math.roundToInt
 
 /** Where the bottom pill row sits and what it reserves in the timeline. */
 internal object SessionChatCornerSlotsLayout {
@@ -377,7 +378,18 @@ internal object SessionChatActivityPillCopy {
                 OpenCodeFloatingPillLayout.Counter(if (item.count > 1) "/btw ×${item.count}" else "/btw")
             is SessionChatActivityItem.Queued ->
                 OpenCodeFloatingPillLayout.Label(UiText.plural(R.plurals.session_chat_activity_queued, item.count).resolve(text))
+            SessionChatActivityItem.Thinking ->
+                OpenCodeFloatingPillLayout.Label(UiText.resource(R.string.component_thinking).resolve(text))
+            is SessionChatActivityItem.SpeechModelDownloading ->
+                OpenCodeFloatingPillLayout.Progress(speechModelProgressText(item).resolve(text), item.fraction)
+            SessionChatActivityItem.SpeechModelFailed ->
+                OpenCodeFloatingPillLayout.Label(UiText.resource(R.string.dictation_download_interrupted).resolve(text))
+            SessionChatActivityItem.DictationReady ->
+                OpenCodeFloatingPillLayout.IconLabel(OpenCodeIcons.Check, UiText.resource(R.string.dictation_ready).resolve(text))
         }
+
+    private fun speechModelProgressText(item: SessionChatActivityItem.SpeechModelDownloading): UiText =
+        UiText.resource(R.string.dictation_speech_model_progress, (item.fraction.coerceIn(0f, 1f) * 100).roundToInt())
 
     fun state(item: SessionChatActivityItem): OpenCodeFloatingPillState =
         when (item.priority) {
@@ -447,6 +459,10 @@ internal object SessionChatActivityPillCopy {
                     R.plurals.session_chat_activity_side_questions_running,
                 )
             is SessionChatActivityItem.Queued -> UiText.plural(R.plurals.session_chat_activity_queued_prompts, item.count)
+            SessionChatActivityItem.Thinking -> UiText.resource(R.string.component_thinking)
+            is SessionChatActivityItem.SpeechModelDownloading -> speechModelProgressText(item)
+            SessionChatActivityItem.SpeechModelFailed -> UiText.resource(R.string.dictation_download_interrupted)
+            SessionChatActivityItem.DictationReady -> UiText.resource(R.string.dictation_ready)
         }
 
     /** What a tap does, read after the state; null when the pill does nothing. */
@@ -467,6 +483,11 @@ internal object SessionChatActivityPillCopy {
             is SessionChatActivityItem.SideQuestionsFailed -> R.string.session_chat_activity_action_retry
             is SessionChatActivityItem.SideQuestionsReady -> R.string.session_chat_activity_action_open
             is SessionChatActivityItem.Queued -> R.string.session_chat_activity_action_open_up_next
+            SessionChatActivityItem.Thinking -> R.string.session_chat_activity_action_show_thought
+            is SessionChatActivityItem.SpeechModelDownloading,
+            SessionChatActivityItem.SpeechModelFailed,
+            -> R.string.session_chat_activity_action_open
+            SessionChatActivityItem.DictationReady -> R.string.component_composer_dictate
         }
 
     /** [one] for a single item, [many] with the count otherwise. */
@@ -507,7 +528,7 @@ internal fun SessionChatContextSlotView(
                     OpenCodeFloatingPill(
                         layout = OpenCodeFloatingPillLayout.IconLabel(OpenCodeIcons.List, "${item.completed}/${item.total}"),
                         state = OpenCodeFloatingPillState.Ready,
-                        accessibilityLabel = sessionTodosPillAccessibilityLabel(item.completed, item.total, todosActivePreview),
+                        accessibilityLabel = sessionTodosPillAccessibilityLabel(item.completed, item.total, todosActivePreview).resolve(),
                         onClick = onTodosClick,
                     )
                 is SessionChatContextItem.Branch ->

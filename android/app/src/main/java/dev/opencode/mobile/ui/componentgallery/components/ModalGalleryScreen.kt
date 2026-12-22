@@ -54,7 +54,7 @@ fun ModalGalleryScreen(modifier: Modifier = Modifier) {
 @Composable
 internal fun ColumnScope.ModalGalleryContent(onDismiss: () -> Unit) {
     OpenCodeSkeletonIllustration(
-        topic = OpenCodeSkeletonIllustrationTopic.ChipTimelineGlance,
+        topic = OpenCodeSkeletonIllustrationTopic.TimelineActivityCard,
         modifier =
             Modifier
                 .fillMaxWidth()

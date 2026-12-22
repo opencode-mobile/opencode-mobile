@@ -17,17 +17,18 @@ import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import io.ktor.serialization.kotlinx.json.json
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -71,9 +72,17 @@ class V2AgentShellRemoteTest {
     fun createdExitedAndDeletedEventsUpdateTheList() =
         runTest { scope ->
             val stream = FakeEventStream()
-            val remote = remote(stream) { respondJson(AgentShellFixtures.listBody()) }
+            val listRequested = CompletableDeferred<Unit>()
+            val remote =
+                remote(stream) {
+                    listRequested.complete(Unit)
+                    respondJson(AgentShellFixtures.listBody())
+                }
             val latest = collectShells(scope, remote)
             stream.awaitSubscriber()
+            // The shells exist on the server from here on: a list that started before them may
+            // leave them out, so the events go out once the first list is under way.
+            listRequested.await()
 
             stream.send(AgentShellFixtures.createdEvent(AgentShellFixtures.shellInfo(id = "sh_other", sessionId = "ses_other")))
             stream.send(AgentShellFixtures.createdEvent())
@@ -125,7 +134,7 @@ class V2AgentShellRemoteTest {
             latest.first { it.isNotEmpty() }
 
             stream.connection.value = EventStreamConnectionState.Reconnecting
-            kotlinx.coroutines.delay(50)
+            runCurrent()
             stream.connection.value = EventStreamConnectionState.Connected
 
             // The shell ended while the stream was down: the new list drops it.
@@ -160,7 +169,7 @@ class V2AgentShellRemoteTest {
                     respondJson(AgentShellFixtures.listBody(AgentShellFixtures.shellInfo()))
                 }
             val latest = collectShells(scope, remote)
-            kotlinx.coroutines.delay(50)
+            advanceUntilIdle()
             assertEquals(emptyList<AgentShell>(), latest.value)
             assertEquals(0, requests)
 
@@ -175,21 +184,24 @@ class V2AgentShellRemoteTest {
         runTest { scope ->
             val stream = FakeEventStream(EventStreamConnectionState.Connected)
             var listed = 0
+            val firstList = CompletableDeferred<Unit>()
             val remote =
                 remote(stream) {
                     listed++
+                    firstList.complete(Unit)
                     respondJson(AgentShellFixtures.listBody())
                 }
             val latest = collectShells(scope, remote)
             stream.awaitSubscriber()
-            while (listed == 0) kotlinx.coroutines.delay(5)
-            kotlinx.coroutines.delay(50)
+            // The list runs off the test scheduler: wait for it, not for idle.
+            firstList.await()
+            assertEquals(1, listed)
 
             // Created after the first list, then exited and deleted while the stream was down.
             stream.send(AgentShellFixtures.createdEvent())
             latest.first { it.isNotEmpty() }
             stream.connection.value = EventStreamConnectionState.Reconnecting
-            kotlinx.coroutines.delay(50)
+            runCurrent()
             stream.connection.value = EventStreamConnectionState.Connected
 
             assertEquals(emptyList<AgentShell>(), latest.first { it.isEmpty() })
@@ -383,7 +395,7 @@ class V2AgentShellRemoteTest {
         return latest
     }
 
-    private fun remote(
+    private fun TestScope.remote(
         stream: FakeEventStream,
         supported: Boolean = true,
         isSupported: () -> Boolean = { supported },
@@ -396,21 +408,21 @@ class V2AgentShellRemoteTest {
         pollIntervalMs = 1,
     )
 
-    private fun client(handler: MockRequestHandler): HttpClient =
-        HttpClient(MockEngine(handler)) {
+    /** Answers on the test scheduler, so the remote's requests, events, and polls run in virtual time. */
+    private fun TestScope.client(handler: MockRequestHandler): HttpClient {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        return HttpClient(MockEngine) {
+            engine {
+                this.dispatcher = dispatcher
+                addHandler(handler)
+            }
             expectSuccess = false
             install(ContentNegotiation) { json(json) }
         }
+    }
 
-    private fun runTest(block: suspend (CoroutineScope) -> Unit) =
-        runBlocking {
-            val scope = CoroutineScope(Dispatchers.Default)
-            try {
-                withTimeout(5_000) { block(scope) }
-            } finally {
-                scope.cancel()
-            }
-        }
+    /** [block] gets a scope for collectors that outlive it; they are cancelled when it returns. */
+    private fun runTest(block: suspend TestScope.(CoroutineScope) -> Unit) = kotlinx.coroutines.test.runTest { block(backgroundScope) }
 
     private inner class FakeEventStream(
         initial: EventStreamConnectionState = EventStreamConnectionState.Idle,

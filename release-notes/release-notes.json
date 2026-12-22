@@ -1,13 +1,555 @@
 {
   "releases": [
     {
+      "ios": {
+        "version": "1.6.1",
+        "released": null
+      },
+      "items": [
+        {
+          "kind": "fixed",
+          "icon": "fix",
+          "title": "Crash when tapping a notification",
+          "body": "Opening the app from a notification or one of its actions no longer crashes it.",
+          "prs": [
+            1313
+          ]
+        },
+        {
+          "kind": "improved",
+          "icon": "chat",
+          "title": "Faster long sessions",
+          "body": "Long sessions open faster, and replies stream with less work, so scrolling stays smooth while text, thoughts and tool steps arrive.",
+          "prs": [
+            1305,
+            1306,
+            1308,
+            1314,
+            1316
+          ]
+        }
+      ]
+    },
+    {
+      "android": {
+        "version": "1.6.0",
+        "released": "2026-12-14"
+      },
+      "ios": {
+        "version": "1.6.0",
+        "released": "2026-12-14"
+      },
+      "items": [
+        {
+          "kind": "new",
+          "icon": "phone",
+          "title": "Push notifications",
+          "body": "Get a notification when a session finishes or needs your input. Settings → Notifications shows every server in one place: pick a level for each, and see which ones need an opencode update. Tap a notification to open its session, even on another server. Needs opencode 2.4.5 or newer.",
+          "prs": [
+            1173,
+            1175,
+            1177,
+            1244,
+            1249,
+            1269,
+            1274
+          ]
+        },
+        {
+          "kind": "new",
+          "icon": "time",
+          "title": "Recents Home",
+          "body": "A new Home style that lists only what’s recent: sessions from the last few hours, plus anything running or waiting on you. Swipe a session out when you’re done with it, and open All sessions to search the rest.",
+          "prs": [
+            1221,
+            1245,
+            1261,
+            1266,
+            1277
+          ]
+        },
+        {
+          "kind": "new",
+          "icon": "folder",
+          "title": "Copy, share and save files",
+          "body": "The File Viewer menu can copy a file’s contents, share the file, or save it to your device.",
+          "prs": [
+            1204
+          ]
+        },
+        {
+          "kind": "new",
+          "icon": "terminal",
+          "title": "Paste in the terminal",
+          "body": "Paste the clipboard into the terminal from its top bar. Multi-line text lands on the prompt for you to review.",
+          "prs": [
+            1197
+          ]
+        },
+        {
+          "kind": "new",
+          "icon": "note",
+          "title": "Link Cards",
+          "body": "Turn on Link Cards in Session Chat’s View options to end each message with a card for every web link in it.",
+          "prs": [
+            1235
+          ]
+        },
+        {
+          "kind": "new",
+          "icon": "agent",
+          "title": "Model picker favorites",
+          "body": "The model picker opens on your favorites. Star models inside each provider, hide the ones you never use, and see context size and pricing. Fast now lives in the effort sheet, and on servers that support it you can set a default model for each agent.",
+          "prs": [
+            1283
+          ]
+        },
+        {
+          "kind": "new",
+          "icon": "edit",
+          "title": "Server and project icons",
+          "body": "Servers and projects get more distinct colors. Pick your own color, letter or emoji in Edit server › Icon, or from a project’s swipe and context menu.",
+          "prs": [
+            1282
+          ]
+        },
+        {
+          "kind": "improved",
+          "icon": "sheet",
+          "title": "View options",
+          "body": "Home and Session Chat each have a View options sheet in their ⋯ menu for style, rows and text size. Settings is shorter, with new Privacy & security, Storage and About pages.",
+          "prs": [
+            1256
+          ]
+        },
+        {
+          "kind": "improved",
+          "icon": "server",
+          "title": "Smoother server switch",
+          "body": "Switching servers crossfades Home straight to the next server’s list, with no in-between states.",
+          "prs": [
+            1262,
+            1271
+          ]
+        },
+        {
+          "kind": "improved",
+          "icon": "list",
+          "title": "Faster session loading",
+          "body": "Sessions load as soon as the server is reachable instead of waiting for every live stream, and the model shows sooner in Session Chat.",
+          "prs": [
+            1264,
+            1237
+          ]
+        },
+        {
+          "kind": "improved",
+          "icon": "mic",
+          "title": "Dictation keeps listening",
+          "body": "Dictation no longer stops and restarts when you pause, so words right after a pause are not lost.",
+          "prs": [
+            1234
+          ],
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "kind": "improved",
+          "icon": "sheet",
+          "title": "Sheets animate in",
+          "body": "Bottom sheets slide in when they open instead of appearing at once.",
+          "prs": [
+            1233
+          ],
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "kind": "improved",
+          "icon": "chat",
+          "title": "Message alignment",
+          "body": "Text in your message bubbles lines up at the leading edge.",
+          "prs": [
+            1201
+          ],
+          "platforms": [
+            "ios"
+          ]
+        },
+        {
+          "kind": "improved",
+          "icon": "list",
+          "title": "Tidier Session Chat menu",
+          "body": "The ⋯ menu and the command tiles are grouped by what they do. Review changes shows how many files are uncommitted, and long menus scroll on small screens.",
+          "prs": [
+            1303
+          ]
+        },
+        {
+          "kind": "improved",
+          "icon": "sheet",
+          "title": "Consistent controls",
+          "body": "Filters and settings choices use one segmented control everywhere, and Background work shows counts. A sheet’s Edit or Done joins its Close button.",
+          "prs": [
+            1279,
+            1281,
+            1301
+          ]
+        },
+        {
+          "kind": "fixed",
+          "icon": "chat",
+          "title": "Raw markdown in replies",
+          "body": "Replies split by tools or thoughts keep their formatting, in every timeline style.",
+          "prs": [
+            1194,
+            1270
+          ]
+        },
+        {
+          "kind": "fixed",
+          "icon": "fix",
+          "title": "Stale or missing messages",
+          "body": "Opening a session while another one streams, or after a reconnect, no longer shows an old transcript or leaves gaps.",
+          "prs": [
+            1202,
+            1207,
+            1209,
+            1258
+          ]
+        },
+        {
+          "kind": "fixed",
+          "icon": "keyboard",
+          "title": "Text fields that stopped responding",
+          "body": "Closing one sheet while another opens no longer leaves the keyboard unable to appear.",
+          "prs": [
+            1220
+          ],
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "kind": "fixed",
+          "icon": "fix",
+          "title": "Crashes",
+          "body": "Fixed crashes when copying very large text, in the image viewer, and when a link, picker or share sheet has no app to open it.",
+          "prs": [
+            1225,
+            1230,
+            1231,
+            1260
+          ],
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "kind": "fixed",
+          "icon": "fix",
+          "title": "Crash in long chats",
+          "body": "Fixed a crash when opening Session Chat. A link or Settings that can’t open now says so.",
+          "prs": [
+            1226,
+            1232
+          ],
+          "platforms": [
+            "ios"
+          ]
+        }
+      ]
+    },
+    {
+      "android": {
+        "version": "1.5.4",
+        "released": "2026-12-03"
+      },
+      "ios": {
+        "version": "1.4.4",
+        "released": "2026-12-03"
+      },
+      "items": [
+        {
+          "kind": "improved",
+          "icon": "chat",
+          "title": "Smoother streaming",
+          "body": "While a reply streams, Session Chat glides as it grows and new rows fade in instead of jumping. Steps in the Step Rail slide in and fold away smoothly.",
+          "prs": [
+            1178,
+            1183,
+            1191
+          ]
+        },
+        {
+          "kind": "fixed",
+          "icon": "text-select",
+          "title": "Keep your place",
+          "body": "Scrolling up to read a reply that is still streaming no longer pushes the text away.",
+          "prs": [
+            1186
+          ],
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "kind": "fixed",
+          "icon": "keyboard",
+          "title": "Keyboard on older Android",
+          "body": "On Android 10 and older, screens move above the keyboard instead of hiding behind it.",
+          "prs": [
+            1182
+          ],
+          "platforms": [
+            "android"
+          ]
+        }
+      ]
+    },
+    {
+      "android": {
+        "version": "1.5.3",
+        "released": "2026-12-01"
+      },
+      "ios": {
+        "version": "1.4.3",
+        "released": "2026-12-01"
+      },
+      "items": [
+        {
+          "kind": "new",
+          "icon": "sparkle",
+          "title": "62 languages",
+          "body": "The app now speaks 62 languages, including Arabic, Hebrew, Persian and Urdu laid out right to left. Pick one in Settings → Appearance → Language, or keep your phone’s. Dates and numbers follow your region.",
+          "prs": [
+            1138,
+            1140,
+            1129,
+            1167
+          ]
+        },
+        {
+          "kind": "new",
+          "icon": "sheet",
+          "title": "Watch the model think",
+          "body": "While the model thinks, the turn pill reads Thinking. Tap it to read the thought as it streams.",
+          "prs": [
+            1127,
+            1158
+          ]
+        },
+        {
+          "kind": "new",
+          "icon": "terminal",
+          "title": "Links and text in the terminal",
+          "body": "Tap a link in the terminal to open it, or use Select text to copy any part of the output, scrollback included.",
+          "prs": [
+            1161
+          ]
+        },
+        {
+          "kind": "improved",
+          "icon": "send",
+          "title": "Follow what you send",
+          "body": "Sending a message scrolls to the end, even if you had scrolled up, so you see the reply come in.",
+          "prs": [
+            1131
+          ]
+        },
+        {
+          "kind": "improved",
+          "icon": "list",
+          "title": "Tables fit the screen",
+          "body": "Markdown tables wrap long cells to fit the screen instead of running off the side.",
+          "prs": [
+            1172
+          ]
+        },
+        {
+          "kind": "improved",
+          "icon": "qr",
+          "title": "Re-pair a server",
+          "body": "When a server’s sign-in fails, the Servers sheet offers Re-pair. Adding a server you already saved updates it instead of failing.",
+          "prs": [
+            1163
+          ]
+        },
+        {
+          "kind": "fixed",
+          "icon": "chat",
+          "title": "Copy a whole reply",
+          "body": "In Step Rail and Activity Card, Copy message and Select text include every step of a reply, not just the first.",
+          "prs": [
+            1126
+          ]
+        },
+        {
+          "kind": "fixed",
+          "icon": "agent",
+          "title": "No repeated agent switches",
+          "body": "Sessions no longer show agent switches that kept the same agent, and on opencode v2 servers each prompt no longer adds one.",
+          "prs": [
+            1137,
+            1166
+          ]
+        },
+        {
+          "kind": "fixed",
+          "icon": "fix",
+          "title": "Steering and Stop",
+          "body": "On opencode v2 servers, steering a running step no longer flickers the status, and Stop sends any steer you queued.",
+          "prs": [
+            1135
+          ]
+        },
+        {
+          "kind": "fixed",
+          "icon": "server",
+          "title": "Lighter on your server",
+          "body": "Home looks up branches a few worktrees at a time, so opening the app no longer floods a server that has many worktrees.",
+          "prs": [
+            1125
+          ]
+        },
+        {
+          "kind": "fixed",
+          "icon": "image",
+          "title": "Image viewer",
+          "body": "The image viewer no longer crashes when a refresh removes an image from the gallery.",
+          "platforms": [
+            "android"
+          ],
+          "prs": [
+            1152
+          ]
+        },
+        {
+          "kind": "fixed",
+          "icon": "terminal",
+          "title": "Terminal after the background",
+          "body": "Coming back to the terminal no longer prints its output a second time.",
+          "prs": [
+            1161
+          ]
+        }
+      ]
+    },
+    {
+      "android": {
+        "version": "1.5.2",
+        "released": "2026-11-24"
+      },
+      "ios": {
+        "version": "1.4.2",
+        "released": "2026-11-24"
+      },
+      "items": [
+        {
+          "kind": "improved",
+          "icon": "chat",
+          "title": "One status for each turn",
+          "body": "A single pill shows Working, Waiting for you, Done and the rest from send to finish, in every timeline style.",
+          "prs": [
+            1098,
+            1094,
+            1115
+          ]
+        },
+        {
+          "kind": "improved",
+          "icon": "image",
+          "title": "Images in every timeline style",
+          "body": "Images from tools now show in Activity Card, Step Rail and Chips, not just Standard.",
+          "prs": [
+            1097
+          ]
+        },
+        {
+          "kind": "improved",
+          "icon": "keyboard",
+          "title": "Clearer composer",
+          "body": "The composer has a soft outline and the timeline fades out above it, so it stands apart in dark themes.",
+          "prs": [
+            1096,
+            1099,
+            1119
+          ]
+        },
+        {
+          "kind": "improved",
+          "icon": "list",
+          "title": "Long question options",
+          "body": "Question options wrap, so you can read every option in full.",
+          "prs": [
+            1093
+          ]
+        },
+        {
+          "kind": "improved",
+          "icon": "server",
+          "title": "Server Health",
+          "body": "Charts skip the time the app was closed, and a new error log lists failed checks and dropped connections.",
+          "prs": [
+            1102,
+            1116
+          ]
+        },
+        {
+          "kind": "improved",
+          "icon": "send",
+          "title": "Pending steers",
+          "body": "A steer waiting for the next step shows as pending until it is sent.",
+          "prs": [
+            1100
+          ]
+        },
+        {
+          "kind": "fixed",
+          "icon": "server",
+          "title": "Switching servers",
+          "body": "Drafts, new sessions and saved chats stay with their own server when you switch.",
+          "prs": [
+            1104,
+            1114
+          ]
+        },
+        {
+          "kind": "fixed",
+          "icon": "fix",
+          "title": "Scroll to end",
+          "body": "Scroll to end no longer moves up inside a long reply.",
+          "platforms": [
+            "android"
+          ],
+          "prs": [
+            1103
+          ]
+        },
+        {
+          "kind": "fixed",
+          "icon": "image",
+          "title": "Sending images",
+          "body": "A message with several images keeps its gallery layout after it is sent.",
+          "platforms": [
+            "ios"
+          ],
+          "prs": [
+            1101
+          ]
+        }
+      ]
+    },
+    {
       "android": {
         "version": "1.5.1",
-        "released": null
+        "released": "2026-11-19"
       },
       "ios": {
         "version": "1.4.1",
-        "released": null
+        "released": "2026-11-19"
       },
       "items": [
         {

@@ -9,6 +9,7 @@ import dev.opencode.mobile.domain.connection.AddressCheck
 import dev.opencode.mobile.domain.connection.ConnectionProfile
 import dev.opencode.mobile.domain.connection.ConnectionProfileStore
 import dev.opencode.mobile.domain.connection.ConnectionSessionCoordinator
+import dev.opencode.mobile.domain.connection.ServerCapabilities
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLog
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLogArea
 import dev.opencode.mobile.domain.event.FixedLiveUpdates
@@ -17,6 +18,7 @@ import dev.opencode.mobile.domain.event.IdleForegroundEventStream
 import dev.opencode.mobile.domain.event.LiveUpdates
 import dev.opencode.mobile.domain.event.SessionMovedUpdate
 import dev.opencode.mobile.domain.filesystem.FilesystemRepository
+import dev.opencode.mobile.domain.home.HomeNeedsInput
 import dev.opencode.mobile.domain.home.HomeProject
 import dev.opencode.mobile.domain.home.HomeProjectAdded
 import dev.opencode.mobile.domain.home.HomeProjectsSnapshot
@@ -24,12 +26,28 @@ import dev.opencode.mobile.domain.home.HomeScope
 import dev.opencode.mobile.domain.home.HomeWorktreeRequest
 import dev.opencode.mobile.domain.home.HomeWorktreesFeed
 import dev.opencode.mobile.domain.home.HomeWorktreesSnapshot
+import dev.opencode.mobile.domain.home.InMemoryRecentsRemovalStore
+import dev.opencode.mobile.domain.home.RecentsActiveReason
+import dev.opencode.mobile.domain.home.RecentsPromoPolicy
+import dev.opencode.mobile.domain.home.RecentsRemovalStore
+import dev.opencode.mobile.domain.home.RecentsRemovalUndo
+import dev.opencode.mobile.domain.live.IdlePermissionLiveStore
+import dev.opencode.mobile.domain.live.IdleQuestionLiveStore
+import dev.opencode.mobile.domain.live.PermissionLiveStore
+import dev.opencode.mobile.domain.live.QuestionLiveStore
 import dev.opencode.mobile.domain.live.SessionAncestry
 import dev.opencode.mobile.domain.live.SessionListSnapshot
 import dev.opencode.mobile.domain.live.SessionLiveStore
+import dev.opencode.mobile.domain.live.SessionReadMarker
+import dev.opencode.mobile.domain.live.SessionReadResult
+import dev.opencode.mobile.domain.live.SessionReadTarget
+import dev.opencode.mobile.domain.live.SessionReadyMarks
 import dev.opencode.mobile.domain.live.SessionReadyStore
 import dev.opencode.mobile.domain.live.SessionStatusLiveStore
 import dev.opencode.mobile.domain.message.MessageRepository
+import dev.opencode.mobile.domain.message.TranscriptPrefetcher
+import dev.opencode.mobile.domain.preferences.HomeDisplayPreferences
+import dev.opencode.mobile.domain.preferences.HomeStyle
 import dev.opencode.mobile.domain.project.ProjectDomainAdapter
 import dev.opencode.mobile.domain.project.ProjectRepository
 import dev.opencode.mobile.domain.session.NewSessionDraftStart
@@ -47,20 +65,29 @@ import dev.opencode.mobile.domain.worktree.UnavailableWorktreeRepository
 import dev.opencode.mobile.domain.worktree.WorktreeInventoryCache
 import dev.opencode.mobile.domain.worktree.WorktreeRepository
 import dev.opencode.mobile.network.ActiveConnectionManager
-import dev.opencode.mobile.theme.LetterAccent
 import dev.opencode.mobile.ui.archived.HomeArchivedMenu
 import dev.opencode.mobile.ui.archived.HomeArchivedMenuEntry
 import dev.opencode.mobile.ui.components.OpenCodeSnackbarVariant
+import dev.opencode.mobile.ui.components.SessionListSession
+import dev.opencode.mobile.ui.components.canMarkAsRead
+import dev.opencode.mobile.ui.components.recentsFacts
+import dev.opencode.mobile.ui.components.visibleForFilter
+import dev.opencode.mobile.ui.main.region.HomeNeedsInputSource
 import dev.opencode.mobile.ui.main.region.HomeProjectList
+import dev.opencode.mobile.ui.main.region.HomeRecents
+import dev.opencode.mobile.ui.main.region.RecentsRestoreTrigger
 import dev.opencode.mobile.ui.main.region.HomeServers
 import dev.opencode.mobile.ui.main.region.HomeSessionActions
 import dev.opencode.mobile.ui.main.region.HomeWorktrees
 import dev.opencode.mobile.ui.sessionchat.SessionConnectionStatus
 import dev.opencode.mobile.ui.sessionchat.toSessionConnectionStatus
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -91,7 +118,14 @@ class MainScreenViewModel
         worktreeInventoryCache: WorktreeInventoryCache = WorktreeInventoryCache(),
         homeWorktreesFeed: HomeWorktreesFeed = HomeWorktreesFeed(),
         newSessionDraftStore: NewSessionDraftStore = NewSessionDraftStore(),
+        private val permissionLiveStore: PermissionLiveStore = IdlePermissionLiveStore,
+        private val questionLiveStore: QuestionLiveStore = IdleQuestionLiveStore,
+        recentsRemovalStore: RecentsRemovalStore = InMemoryRecentsRemovalStore(),
+        transcriptPrefetcher: TranscriptPrefetcher? = null,
     ) : ViewModel() {
+        /** Wall clock for the Recent window and removals; tests set their own. */
+        internal var clock: () -> Long = System::currentTimeMillis
+
         private val _uiState =
             MutableStateFlow(
                 HomeUiState(
@@ -124,7 +158,51 @@ class MainScreenViewModel
                     )
                 },
                 onChange = { actions -> _uiState.update { it.copy(sessionActions = actions) } },
+                // An archived or deleted session needs no removal entry (#1217).
+                onSessionGone = { sessionId -> recentsRegion.forget(sessionId, RecentsRestoreTrigger.Gone) },
             )
+
+        /** A switch's target once its cached rows painted, until the switch lands or fails. */
+        private var paintedProfileId: String? = null
+
+        private val recentsRegion: HomeRecents =
+            HomeRecents(
+                store = recentsRemovalStore,
+                // The server whose rows Home shows: a switch's target from its first paint, before it binds.
+                profileId = { paintedProfileId ?: currentProfileId() },
+                now = { clock() },
+                onChange = { removed ->
+                    _uiState.update { state ->
+                        if (state.recents.removedIds == removed) state else state.copy(recents = state.recents.copy(removedIds = removed))
+                    }
+                },
+            )
+
+        private val needsInputSource: HomeNeedsInputSource =
+            HomeNeedsInputSource(
+                permissionLiveStore = permissionLiveStore,
+                questionLiveStore = questionLiveStore,
+                scope = viewModelScope,
+                rootOf = sessionAncestry::rootOf,
+                requestRoots = { ids, directory -> sessionAncestry.requestRoots(ids, directory) },
+                ancestryChanges = sessionAncestry.changes,
+                onChange = { ids ->
+                    _uiState.update { it.copy(recents = it.recents.copy(needsInputIds = ids)) }
+                },
+            )
+
+        /** Mark as read on Home, through the active server's read path. */
+        private val readMarker =
+            SessionReadMarker(
+                sessionRepository = sessionRepository,
+                sessionLiveStore = sessionLiveStore,
+                sessionReadyStore = sessionReadyStore,
+                capabilities = { activeConnectionManager.currentCapabilities() },
+            )
+
+        /** Mark as read requests in flight; a profile switch or clear cancels them. */
+        private val markReadJobs = mutableSetOf<Job>()
+
         private val archivedMenuRegion =
             HomeArchivedMenu(
                 sessionRepository = sessionRepository,
@@ -145,14 +223,37 @@ class MainScreenViewModel
                 connectionSessionCoordinator = connectionSessionCoordinator,
                 currentProfile = { activeConnectionManager.currentProfile() },
                 scope = viewModelScope,
-                onSwitchStarted = { target, generation ->
+                onSwitchStarted = { target, generation, showTarget ->
                     // Drop the previous server's live updates immediately. Local projects paint next;
                     // the connection switch and session lists catch up in the background.
                     projectList.invalidateLoads()
                     projectList.stopLiveObservations()
+                    needsInputSource.stop()
+                    cancelMarkRead(reason = "switch")
                     DiagnosticLog.info(DiagnosticLogArea.Connection, "switch profile ui id=${target.id}")
+                    val isCurrent = { serversRegion.isCurrent(generation, target.id) }
                     viewModelScope.launch {
-                        projectList.paintSwitchedServer(target.baseUrl, target.id) { serversRegion.isCurrent(generation, target.id) }
+                        var shown = false
+                        // The title, the Recents removals and the cached rows change in one step.
+                        val show = {
+                            shown = true
+                            paintedProfileId = target.id
+                            recentsRegion.showProfile()
+                            showTarget()
+                        }
+                        try {
+                            projectList.paintSwitchedServer(
+                                target.baseUrl,
+                                target.id,
+                                isCurrent,
+                                serverReadState =
+                                    target.serverProtocol?.let { ServerCapabilities.forProtocol(it).supportsSessionViewed } == true,
+                                beforePaint = show,
+                            )
+                        } finally {
+                            // A paint that stopped early still moves the title while the switch is current.
+                            if (!shown && isCurrent()) show()
+                        }
                     }
                 },
                 onSwitchAbandoned = ::abandonSwitch,
@@ -210,7 +311,13 @@ class MainScreenViewModel
                 },
                 switchPending = { serversRegion.pendingId != null },
                 onProbed = archivedMenuRegion::recheck,
+                now = { clock() },
+                prefetch = { candidates -> transcriptPrefetcher?.offer(candidates) },
                 onChange = { list ->
+                    if (list.content is MainScreenUiState.Loaded) {
+                        // A fresh install's first loaded Home lines the Recents promo up for the next launch.
+                        HomeDisplayPreferences.noteHomeLoadedForRecentsPromo()
+                    }
                     _uiState.update {
                         it.copy(
                             content = list.content,
@@ -248,6 +355,13 @@ class MainScreenViewModel
         init {
             refresh()
             viewModelScope.launch {
+                // Recents (#1217): removals come back or expire, and Needs input follows the rows.
+                _uiState
+                    .map { it.content to it.recents.needsInputIds }
+                    .distinctUntilChanged()
+                    .collect { (content, needsInputIds) -> onHomeRowsChanged(content, needsInputIds) }
+            }
+            viewModelScope.launch {
                 // Session Chat reads the session's project and worktrees from here.
                 worktreesRegion.publishProjects(_uiState.map { (it.content as? MainScreenUiState.Loaded)?.projects.orEmpty() })
             }
@@ -255,6 +369,7 @@ class MainScreenViewModel
                 // A checkout created in Session Chat (Move to worktree) lists here at once.
                 worktreesRegion.followRefreshRequests()
             }
+            viewModelScope.launch { worktreesRegion.followShownBranches() }
             viewModelScope.launch {
                 // The Worktrees screen lists Home's projects and sessions and asks Home to act.
                 worktreesRegion.publishWorktrees(
@@ -272,11 +387,19 @@ class MainScreenViewModel
                     val active = connectionProfileStore.activeProfile()
                     val pending = serversRegion.pendingId
                     if (pending != null && active?.id != pending) return@collect
+                    // The switch's paint already reset and seeded this server's projects and worktrees.
+                    val painted = pending != null && paintedProfileId == pending
+                    cancelMarkRead(reason = "profile-saved")
                     serversRegion.completeSwitch()
+                    // The bound server is the shown one now.
+                    paintedProfileId = null
                     projectList.stopLiveObservations()
+                    needsInputSource.stop()
                     // A switch already painted its projects; their skeletons stay until sessions arrive.
                     projectList.resetLoads(clearFirstLoads = pending == null)
-                    worktreesRegion.reset()
+                    // Resetting again would publish projects without their resolutions until the
+                    // reload seeds them back: the scope stops matching and Recent shows empty.
+                    if (!painted) worktreesRegion.reset()
                     refresh()
                 }
             }
@@ -306,8 +429,11 @@ class MainScreenViewModel
             }
             viewModelScope.launch {
                 connectionSessionCoordinator.profileCleared.collect {
+                    cancelMarkRead(reason = "profile-cleared")
+                    paintedProfileId = null
                     projectList.invalidateLoads()
                     projectList.stopLiveObservations()
+                    needsInputSource.stop()
                     projectList.resetLoads()
                     worktreesRegion.reset()
                     projectList.replaceContent(MainScreenUiState.Disconnected)
@@ -323,6 +449,7 @@ class MainScreenViewModel
         }
 
         fun refresh() {
+            moveRecentsClock()
             viewModelScope.launch {
                 refreshSuspending()
             }
@@ -347,6 +474,9 @@ class MainScreenViewModel
 
         /** A switch did not stick: reload Home and its title from the server that is actually active. */
         private fun abandonSwitch() {
+            // Back to the bound server's removals before its rows repaint.
+            paintedProfileId = null
+            recentsRegion.showProfile()
             projectList.resetLoads()
             worktreesRegion.reset()
             refresh()
@@ -362,8 +492,13 @@ class MainScreenViewModel
                     viewModelScope.launch {
                         if (_uiState.value.isRefreshing) return@launch
                         _uiState.update { it.copy(isRefreshing = true) }
+                        moveRecentsClock()
                         // A stream backing off (e.g. after a rejected credential) retries now.
                         foregroundEventStream.onReconnectWake()
+                        needsInputSource.directories.forEach { directory ->
+                            permissionLiveStore.invalidate(directory)
+                            questionLiveStore.invalidate(directory)
+                        }
                         try {
                             val observed = projectList.observedWorktrees
                             if (observed.isNotEmpty()) worktreesRegion.reload(observed, refreshProjects = true)
@@ -390,6 +525,15 @@ class MainScreenViewModel
                 ProductAnalytics.Screen.HOME_PROBE_FAILED,
                 ProductAnalytics.Action.HOME_EDIT_CONNECTION,
             )
+            resolveActiveProfile(onProfileReady)
+        }
+
+        /** Servers sheet Re-pair: opens setup for the active server whose sign-in failed. */
+        fun requestRepairServer(onProfileReady: (ConnectionProfile?) -> Unit) {
+            resolveActiveProfile(onProfileReady)
+        }
+
+        private fun resolveActiveProfile(onProfileReady: (ConnectionProfile?) -> Unit) {
             activeConnectionManager.currentProfile()?.let { profile ->
                 onProfileReady(profile)
                 return
@@ -507,9 +651,8 @@ class MainScreenViewModel
 
         private fun currentProfileId(): String = connectionSessionCoordinator.currentProfile()?.id.orEmpty()
 
-        fun consumePendingOpenSession() {
-            projectList.consumePendingOpenSession()
-        }
+        /** Takes the pending open [target] once; true only for the screen that should open it. */
+        fun consumePendingOpenSession(target: SessionOpenTarget): Boolean = projectList.consumePendingOpenSession(target)
 
         fun consumePendingScopeRequest() {
             projectList.consumePendingScopeRequest()
@@ -529,7 +672,10 @@ class MainScreenViewModel
         }
 
         fun onHomeRevealed(nowEpochMs: Long = System.currentTimeMillis()) {
+            moveRecentsClock()
             projectList.onRevealed(nowEpochMs)
+            // The Home style or Recent window may have changed in Settings.
+            projectList.fillRecentWindow()
         }
 
         /**
@@ -588,11 +734,292 @@ class MainScreenViewModel
                 ProductAnalytics.Screen.HOME,
                 ProductAnalytics.Action.HOME_LONG_PRESS_SESSION,
             )
+            val row = currentHomeRows().firstOrNull { it.id == sessionId }
+            val recentsAction =
+                when {
+                    HomeDisplayPreferences.homeStyle != HomeStyle.Recents -> null
+                    recentsRegion.isRemoved(sessionId) -> HomeRecentsSheetAction.ShowInRecents
+                    // Search can show a session Home does not list; there is nothing to remove then.
+                    row == null -> null
+                    else -> HomeRecentsSheetAction.RemoveFromRecents
+                }
             sessionActionsRegion.begin(
                 sessionId = sessionId,
                 title = title,
                 worktree = worktree,
                 canArchive = activeConnectionManager.currentCapabilities().supportsSessionArchive,
+                recentsAction = recentsAction,
+                // An active session stays in Recents: the entry shows, disabled, with the reason.
+                recentsRemovalBlocked =
+                    row?.recentsFacts()?.activeReason?.takeIf { recentsAction == HomeRecentsSheetAction.RemoveFromRecents },
+                // Mark as read goes with the Recents entries; a read or active session has none.
+                canMarkRead = recentsAction != null && row?.canMarkAsRead() == true,
+            )
+        }
+
+        /** The sheet's Mark as read. */
+        fun chooseMarkAsRead() {
+            val target = sessionActionsRegion.takeMarkReadTarget() ?: return
+            markAsRead(target.sessionId)
+        }
+
+        /**
+         * Mark as read, from a short swipe on a Recent row, the sheet, or a screen reader: clears the
+         * unread status of one finished session without opening it. The row stays in Recent while
+         * it is inside the Recent window and leaves it otherwise. Undo where the server allows it.
+         */
+        fun markAsRead(sessionId: String) {
+            val row = currentHomeRows().firstOrNull { it.id == sessionId }
+            if (row == null || !row.canMarkAsRead()) {
+                DiagnosticLog.info(
+                    DiagnosticLogArea.Session,
+                    "home markRead skipped source=single session=$sessionId reason=${if (row == null) "not-listed" else "not-unread"}",
+                )
+                return
+            }
+            markRead(listOf(row), source = "single")
+        }
+
+        /** A Recent row's swipe was pulled back without running an action. */
+        fun recentsSwipeCancelled(sessionId: String) {
+            DiagnosticLog.info(DiagnosticLogArea.Session, "home swipe cancelled session=$sessionId")
+        }
+
+        /** The Home menu's Mark all as read entry showed or hid. */
+        fun markAllVisibilityChanged(visible: Boolean) {
+            DiagnosticLog.info(DiagnosticLogArea.Session, "home markAllRead visible=${if (visible) 1 else 0}")
+        }
+
+        /**
+         * Mark all as read from the Home menu: every finished, unread session of [scopeId] (an
+         * active one keeps its status). Hidden sessions count too: hiding keeps them unread.
+         */
+        fun markAllAsRead(scopeId: String) {
+            val rows = currentHomeRows().visibleForFilter(scopeId).filter { it.canMarkAsRead() }
+            if (rows.isEmpty()) {
+                DiagnosticLog.info(DiagnosticLogArea.Session, "home markRead skipped source=all reason=none-unread")
+                return
+            }
+            markRead(rows, source = "all")
+        }
+
+        private fun markRead(
+            rows: List<SessionListSession>,
+            source: String,
+        ) {
+            // Mid-switch the rows can be the target's cached ones while the old server is bound.
+            if (serversRegion.pendingId != null || paintedProfileId != null) {
+                DiagnosticLog.info(DiagnosticLogArea.Session, "home markRead skipped source=$source reason=switch-pending")
+                return
+            }
+            val profileId = currentProfileId()
+            val targets = rows.map { SessionReadTarget(sessionId = it.id, idleAtEpochMs = it.finishedAtEpochMs) }
+            DiagnosticLog.info(DiagnosticLogArea.Session, "home markRead start source=$source count=${targets.size}")
+            val job =
+                viewModelScope.launch {
+                    val result =
+                        try {
+                            readMarker.markRead(targets, isCurrent = { currentProfileId() == profileId })
+                        } catch (cancel: CancellationException) {
+                            DiagnosticLog.info(DiagnosticLogArea.Session, "home markRead cancelled source=$source")
+                            throw cancel
+                        }
+                    if (currentProfileId() != profileId) {
+                        DiagnosticLog.info(DiagnosticLogArea.Session, "home markRead cancelled source=$source reason=other-profile")
+                        return@launch
+                    }
+                    showMarkReadResult(result, source, requested = targets.size)
+                }
+            markReadJobs += job
+            job.invokeOnCompletion { markReadJobs -= job }
+        }
+
+        private fun showMarkReadResult(
+            result: SessionReadResult,
+            source: String,
+            requested: Int,
+        ) {
+            val counts =
+                "source=$source requested=$requested marked=${result.markedIds.size} failed=${result.failedIds.size} " +
+                    "undo=${result.undo?.records?.isNotEmpty() == true}"
+            when {
+                // Any failure wins: a success snackbar would hide sessions that stayed unread.
+                result.failedIds.isNotEmpty() -> {
+                    DiagnosticLog.info(DiagnosticLogArea.Session, "home markRead failed $counts")
+                    setSnackbar(HomeSnackbar(text = HomeText.markReadFailed, variant = OpenCodeSnackbarVariant.Error))
+                }
+                result.markedIds.isNotEmpty() -> {
+                    DiagnosticLog.info(DiagnosticLogArea.Session, "home markRead success $counts")
+                    setSnackbar(
+                        HomeSnackbar(
+                            text = HomeText.markedRead(result.markedIds.size),
+                            action = result.undo?.takeIf { it.records.isNotEmpty() }?.let(HomeSnackbarAction::UndoMarkRead),
+                        ),
+                    )
+                }
+                else -> DiagnosticLog.info(DiagnosticLogArea.Session, "home markRead skipped $counts reason=nothing-marked")
+            }
+        }
+
+        /** Stops Mark as read requests listed for a server Home no longer shows. */
+        private fun cancelMarkRead(reason: String) {
+            if (markReadJobs.isEmpty()) return
+            DiagnosticLog.info(DiagnosticLogArea.Session, "home markRead cancel count=${markReadJobs.size} reason=$reason")
+            markReadJobs.toList().forEach { it.cancel() }
+            markReadJobs.clear()
+        }
+
+        /** The sheet's Remove from Recents or Show in Recents (#1217). */
+        fun chooseRecentsAction() {
+            val state = sessionActionsRegion.state.value
+            val action = state.recentsAction ?: return
+            if (action == HomeRecentsSheetAction.RemoveFromRecents && state.recentsRemovalBlocked != null) return
+            val target = sessionActionsRegion.takeRecentsTarget() ?: return
+            when (action) {
+                HomeRecentsSheetAction.RemoveFromRecents -> removeFromRecents(target.sessionId)
+                HomeRecentsSheetAction.ShowInRecents -> recentsRegion.forget(target.sessionId, RecentsRestoreTrigger.Show)
+            }
+        }
+
+        /**
+         * Hide from Recents (#1217), from a long swipe or the sheet: local to this device and server,
+         * at once, with Undo on the snackbar. The session keeps its unread status and stays in All
+         * sessions. An active session (Running/Retrying or Needs input) stays in Recents; the swipe
+         * and sheet already refuse it, so this is a no-op then.
+         */
+        fun removeFromRecents(sessionId: String) {
+            // A row Home no longer lists (gone in a refresh) has nothing to remove or name.
+            val row = currentHomeRows().firstOrNull { it.id == sessionId } ?: return
+            if (row.recentsFacts().activeReason != null) return
+            val undo = recentsRegion.remove(sessionId, updatedAtEpochMs = row.updatedAtEpochMs)
+            setSnackbar(
+                HomeSnackbar(
+                    text = HomeText.hiddenFromRecents,
+                    action = HomeSnackbarAction.UndoRecentsRemoval(undo),
+                ),
+            )
+        }
+
+        /** The snackbar's action was tapped. */
+        fun onSnackbarAction(snackbarId: Long) {
+            val snackbar = _uiState.value.snackbar?.takeIf { it.id == snackbarId } ?: return
+            when (val action = snackbar.action) {
+                is HomeSnackbarAction.UndoRecentsRemoval -> recentsRegion.undo(action.undo)
+                is HomeSnackbarAction.UndoMarkRead -> {
+                    val requested = action.marks.records.size
+                    DiagnosticLog.info(DiagnosticLogArea.Session, "home markRead undo start count=$requested")
+                    val restored = readMarker.undo(action.marks)
+                    DiagnosticLog.info(
+                        DiagnosticLogArea.Session,
+                        if (restored > 0) {
+                            "home markRead undo success requested=$requested restored=$restored"
+                        } else {
+                            "home markRead undo skipped requested=$requested reason=read-stands"
+                        },
+                    )
+                }
+                HomeSnackbarAction.UndoTryRecents -> HomeDisplayPreferences.updateHomeStyle(HomeStyle.TimeLadder)
+                null -> Unit
+            }
+        }
+
+        /**
+         * Home is the visible, idle screen after it settled. Shows the Recents promo (#1238) once,
+         * unless What's new had notes for this launch. Marked done the moment it shows.
+         */
+        fun onHomeIdleForRecentsPromo(whatsNewOfferedThisLaunch: Boolean) {
+            if (_uiState.value.recentsPromoVisible) return
+            val state = HomeDisplayPreferences.recentsPromo ?: return
+            val show =
+                RecentsPromoPolicy.shouldShow(
+                    state = state,
+                    pendingAtLaunch = HomeDisplayPreferences.recentsPromoPendingAtLaunch,
+                    homeStyle = HomeDisplayPreferences.homeStyle,
+                    listLoaded = content is MainScreenUiState.Loaded,
+                    homeIdle = true,
+                    whatsNewOfferedThisLaunch = whatsNewOfferedThisLaunch,
+                )
+            if (!show) return
+            HomeDisplayPreferences.finishRecentsPromo()
+            _uiState.update { it.copy(recentsPromoVisible = true) }
+        }
+
+        /** Try Recents: switch Home and offer Undo. */
+        fun tryRecentsFromPromo() {
+            _uiState.update { it.copy(recentsPromoVisible = false) }
+            HomeDisplayPreferences.updateHomeStyle(HomeStyle.Recents)
+            setSnackbar(
+                HomeSnackbar(
+                    text = UiText.resource(R.string.recents_promo_switched),
+                    action = HomeSnackbarAction.UndoTryRecents,
+                ),
+            )
+        }
+
+        /** Not now, swipe down, or a tap outside. */
+        fun dismissRecentsPromo() {
+            _uiState.update { it.copy(recentsPromoVisible = false) }
+        }
+
+        /** Home opened [sessionId]; a session removed from Recents comes back (#1217). */
+        fun onSessionOpened(sessionId: String) {
+            recentsRegion.forget(sessionId, RecentsRestoreTrigger.Open)
+        }
+
+        /**
+         * Moves the Recents clock (#1217): on refresh, foreground, a new list of rows, and the
+         * list's reorder tick ([onRecentsReorderTick]). Membership and the Needs input watch read
+         * the returned value, so they agree on which rows are inside the window.
+         */
+        private fun advanceRecentsClock(): Long {
+            val now = clock()
+            _uiState.update { it.copy(recents = it.recents.copy(clockEpochMs = now)) }
+            return now
+        }
+
+        /** The Recents list applies a held reorder: membership is rebuilt with a fresh clock. */
+        fun onRecentsReorderTick() {
+            moveRecentsClock()
+        }
+
+        /** Moves the Recents clock and applies the return rules to the rows it lists. */
+        private fun moveRecentsClock() {
+            advanceRecentsClock()
+            val loaded = content as? MainScreenUiState.Loaded ?: return
+            val rows = loaded.homeSessions(HomeDisplayPreferences.showsWorktrees, _uiState.value.recents.needsInputIds)
+            recentsRegion.reconcile(rows.map { it.recentsFacts() })
+        }
+
+        private fun currentHomeRows(): List<SessionListSession> {
+            val loaded = content as? MainScreenUiState.Loaded ?: return emptyList()
+            return loaded.homeSessions(HomeDisplayPreferences.showsWorktrees, _uiState.value.recents.needsInputIds)
+        }
+
+        /** Applies the Recents return rules to Home's rows and watches the directories that need it. */
+        private fun onHomeRowsChanged(
+            content: MainScreenUiState,
+            needsInputIds: Set<String>,
+        ) {
+            val loaded = content as? MainScreenUiState.Loaded
+            if (loaded == null) {
+                if (content is MainScreenUiState.Disconnected || content is MainScreenUiState.Empty) needsInputSource.stop()
+                return
+            }
+            val rows = loaded.homeSessions(HomeDisplayPreferences.showsWorktrees, needsInputIds)
+            val facts = rows.map { it.recentsFacts() }
+            // The list is rebuilt from these rows: one clock for membership and the watch window.
+            val now = advanceRecentsClock()
+            recentsRegion.reconcile(facts)
+            needsInputSource.track(
+                HomeNeedsInput.watchedDirectories(
+                    rows = rows,
+                    directory = { it.directory },
+                    // Home rows carry the added path they are listed under as their subtitle.
+                    projectFolder = { it.subtitle },
+                    facts = { it.recentsFacts() },
+                    windowHours = HomeDisplayPreferences.recentWindowHours,
+                    nowEpochMs = now,
+                ),
             )
         }
 
@@ -779,6 +1206,7 @@ class MainScreenViewModel
                         HomeScopeRequest(HomeScope.worktreeId(request.projectKey, request.directory), evenFromAll = true),
                     )
                 is HomeWorktreeRequest.NewSession -> openNewSessionHere(request.directory)
+                is HomeWorktreeRequest.Created -> worktreesRegion.refreshProjectWorktrees(request.directory)
                 is HomeWorktreeRequest.Removed -> worktreesRegion.onWorktreeRemoved(request.directory)
             }
         }
@@ -790,6 +1218,12 @@ class MainScreenViewModel
             worktreesEnabled: Boolean = true,
         ): Boolean =
             projectList.canLoadMore(moreSessionDirectories, scopeId, worktreesEnabled)
+
+        /** [directories] are what [source] on Home shows a branch for now; only those are looked up (#1124). */
+        internal fun showBranches(
+            source: HomeBranchLookups.Source,
+            directories: List<String>,
+        ) = worktreesRegion.showBranches(source, directories)
 
         /**
          * The Home list scrolled near its end in [scopeId]: every observed directory of that scope
@@ -812,6 +1246,7 @@ fun suggestedHomeForkTitle(currentTitle: String): String = SessionForkTitle.sugg
 /** Home's one UI state: the content mode plus the chrome that persists across modes. */
 data class HomeUiState(
     val content: MainScreenUiState = MainScreenUiState.Probing,
+    val recents: HomeRecentsUiState = HomeRecentsUiState(),
     val servers: HomeServersChrome = HomeServersChrome(),
     val liveConnectionStatus: SessionConnectionStatus,
     val isRefreshing: Boolean = false,
@@ -822,6 +1257,8 @@ data class HomeUiState(
     val paging: HomeSessionPagingState = HomeSessionPagingState(),
     val revealNewestToken: Int = 0,
     val pendingScopeRequest: HomeScopeRequest? = null,
+    /** The one-time sheet inviting the day-by-day Home to try Recents (#1238). */
+    val recentsPromoVisible: Boolean = false,
 )
 
 /** Home's paging: which scope loads more now, and which observed directories have more. */
@@ -845,7 +1282,52 @@ data class HomeSnackbar(
     val text: UiText,
     val variant: OpenCodeSnackbarVariant = OpenCodeSnackbarVariant.Default,
     val id: Long = System.nanoTime(),
+    /** Trailing button, such as Undo. */
+    val action: HomeSnackbarAction? = null,
 )
+
+/** What a Home snackbar's button does. */
+sealed interface HomeSnackbarAction {
+    val label: UiText
+
+    /** Puts a session removed from Recents back, in the Connection Profile it was removed in. */
+    data class UndoRecentsRemoval(
+        val undo: RecentsRemovalUndo,
+    ) : HomeSnackbarAction {
+        override val label: UiText get() = UiText.resource(R.string.recents_undo)
+    }
+
+    /** Makes sessions unread again after Mark as read; only v1's local read state can go back. */
+    data class UndoMarkRead(
+        val marks: SessionReadyMarks,
+    ) : HomeSnackbarAction {
+        override val label: UiText get() = UiText.resource(R.string.recents_undo)
+    }
+
+    /** Goes back to the day-by-day Home after Try Recents on the promo sheet. */
+    data object UndoTryRecents : HomeSnackbarAction {
+        override val label: UiText get() = UiText.resource(R.string.recents_undo)
+    }
+}
+
+/**
+ * Recents (#1217) state shared by both Home styles: removed session ids of the active Connection
+ * Profile, root sessions that Need input, and the moment the Recent window ends at. The clock
+ * moves when the list is rebuilt (new rows, refresh, foreground, the reorder tick), never on a
+ * timer of its own, so rows do not leave Recent while nothing changes. Removal pruning uses the
+ * same value.
+ */
+data class HomeRecentsUiState(
+    val removedIds: Set<String> = emptySet(),
+    val needsInputIds: Set<String> = emptySet(),
+    val clockEpochMs: Long = 0L,
+)
+
+/** The session action sheet's Recents entry, shown in the Recents Home style. */
+enum class HomeRecentsSheetAction {
+    RemoveFromRecents,
+    ShowInRecents,
+}
 
 data class HomeServersChrome(
     /** The active profile's name, verbatim, else "Sessions". */
@@ -930,6 +1412,15 @@ data class HomeSessionActionsUiState(
     val forkedTitle: String = "",
     val deleteConfirmVisible: Boolean = false,
     val lifecycleInFlight: Boolean = false,
+    /** Remove from Recents or Show in Recents; null outside the Recents style (#1217). */
+    val recentsAction: HomeRecentsSheetAction? = null,
+    /**
+     * Set when Remove from Recents is shown disabled: the session runs or Needs input, and an
+     * active session stays in Recents.
+     */
+    val recentsRemovalBlocked: RecentsActiveReason? = null,
+    /** Mark as read shows: the session finished unread and is not active (Recents style). */
+    val canMarkRead: Boolean = false,
 ) {
     val hasOpenDialog: Boolean
         get() = renameVisible || forkVisible || forkResultVisible || deleteConfirmVisible || lifecycleInFlight
@@ -939,8 +1430,6 @@ data class ProjectSectionUi(
     val worktree: String,
     val displayName: String,
     val pathSubtitle: String,
-    val letter: Char,
-    val letterAccent: LetterAccent,
     val allSessions: List<SessionSummary>,
     val loadError: String? = null,
     val sessionsFromCache: Boolean = false,

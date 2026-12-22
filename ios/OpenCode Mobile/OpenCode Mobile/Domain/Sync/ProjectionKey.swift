@@ -27,12 +27,6 @@ nonisolated enum ProjectionState: Equatable, Sendable {
     case syncing
 }
 
-nonisolated enum SyncBootstrapReason: Equatable, Sendable {
-    case serverConnected
-    case foregroundQuiet
-    case manual
-}
-
 nonisolated struct SyncRegistration: Hashable, Sendable {
     let id: UUID
     let key: ProjectionKey
@@ -51,18 +45,5 @@ nonisolated struct SystemSyncClock: SyncClock {
     func sleep(milliseconds: Int) async {
         guard milliseconds > 0 else { return }
         try? await Task.sleep(for: .milliseconds(milliseconds))
-    }
-}
-
-nonisolated enum SyncRetryBackoff {
-    static let initialMs = 500
-    static let capMs = 5_000
-    static let coalesceMs = 200
-    static let foregroundQuietMs: Int64 = 20_000
-
-    static func delayMs(attempt: Int) -> Int {
-        let exponent = min(max(attempt - 1, 0), 3)
-        let raw = initialMs << exponent
-        return min(capMs, raw)
     }
 }

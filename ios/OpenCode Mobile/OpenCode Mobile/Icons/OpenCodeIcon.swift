@@ -7,12 +7,15 @@ enum OpenCodeIcon: String, CaseIterable, Hashable {
     case arrowForward = "lucide_arrow_forward"
     case arrowUpward = "lucide_arrow_upward"
     case arrowWarmUp = "lucide_arrow_warm_up"
+    case link = "lucide_link"
+    case externalLink = "lucide_external_link"
     case arrowDownward = "lucide_arrow_downward"
     case check = "lucide_check"
     case chevronRight = "lucide_chevron_right"
     case keyboardArrowDown = "lucide_keyboard_arrow_down"
     case close = "lucide_close"
     case contentCopy = "lucide_content_copy"
+    case contentPaste = "lucide_content_paste"
     case textSelect = "lucide_text_select"
     case collapseContent = "lucide_collapse_content"
     case delete = "lucide_delete"
@@ -48,6 +51,7 @@ enum OpenCodeIcon: String, CaseIterable, Hashable {
     case plug = "lucide_plug"
     case code = "lucide_code"
     case lock = "lucide_lock"
+    case eyeOff = "lucide_eye_off"
     case gitBranch = "lucide_git_branch"
     case chevronLeft = "lucide_chevron_left"
     case play = "lucide_play"
@@ -68,10 +72,25 @@ enum OpenCodeIcon: String, CaseIterable, Hashable {
     case target = "lucide_target"
     case gitFork = "lucide_git_fork"
     case wrench = "lucide_wrench"
+    case language = "lucide_language"
     case smartphone = "lucide_smartphone"
     case messageSquare = "lucide_message_square"
+    case share = "lucide_share"
+    case download = "lucide_download"
+    case bell = "lucide_bell"
 
     var accessibilityIdentifier: String { rawValue }
+
+    /// Directional glyphs (back, forward, disclosure) that point the other way in
+    /// right-to-left layouts. Set by `mirrors_in_rtl` in icons/manifest.yaml.
+    var mirrorsInRightToLeft: Bool {
+        switch self {
+        case .arrowBack, .arrowForward, .arrowWarmUp, .chevronRight, .textSelect, .description, .list, .sidebar, .subdirectoryArrowRight, .undo, .redo, .chevronLeft, .rateReview, .messageSquare:
+            true
+        default:
+            false
+        }
+    }
 }
 
 /// Lucide catalog icon rendered as a template asset.
@@ -93,6 +112,7 @@ struct OpenCodeIconImage: View {
             .renderingMode(.template)
             .resizable()
             .scaledToFit()
+            .flipsForRightToLeftLayoutDirection(icon.mirrorsInRightToLeft)
             .frame(width: explicitSize, height: explicitSize)
     }
 }

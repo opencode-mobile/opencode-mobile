@@ -123,11 +123,39 @@ private final class FooterGeometryHarness {
         controller.view.layoutIfNeeded()
     }
 
+    /// Drains main-queue work and layout passes until the geometry stops moving, instead of
+    /// spinning a fixed 150 ms per step. Settled means no follow glide and the same geometry
+    /// across consecutive passes; the ceiling only bounds a layout that never settles.
     func settle() {
         controller.view.layoutIfNeeded()
-        RunLoop.main.run(until: Date().addingTimeInterval(0.1))
-        controller.view.layoutIfNeeded()
-        RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+        var previous = settleKey()
+        var stablePasses = 0
+        let deadline = Date().addingTimeInterval(1)
+        while Date() < deadline {
+            RunLoop.main.run(until: Date().addingTimeInterval(0.005))
+            controller.view.layoutIfNeeded()
+            let current = settleKey()
+            if current == previous, !controller.testIsFollowGliding {
+                stablePasses += 1
+                if stablePasses >= 3 { return }
+            } else {
+                stablePasses = 0
+            }
+            previous = current
+        }
+    }
+
+    private func settleKey() -> [CGFloat] {
+        let footer = controller.testItemFrame(id: Self.workingID)
+        return [
+            controller.testContentOffsetY,
+            controller.testBottomContentOffsetY,
+            controller.testContentHeight,
+            controller.testAdjustedContentInsetBottom,
+            footer?.minY ?? -1,
+            footer?.height ?? -1,
+            controller.testLastItemFrame?.maxY ?? -1,
+        ]
     }
 
     func applyHistory() {

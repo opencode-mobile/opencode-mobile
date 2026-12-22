@@ -8,9 +8,6 @@ import android.content.ContextWrapper
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
-import android.net.Uri
-import android.provider.Settings
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
@@ -32,12 +29,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -57,13 +53,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
@@ -77,11 +73,16 @@ import dev.opencode.mobile.domain.feedback.FeedbackKind
 import dev.opencode.mobile.domain.feedback.FeedbackReport
 import dev.opencode.mobile.domain.feedback.FeedbackScreen
 import dev.opencode.mobile.domain.feedback.FeedbackSharePayload
+import dev.opencode.mobile.domain.text.UiText
 import dev.opencode.mobile.domain.text.resolve
+import dev.opencode.mobile.platform.ExternalTarget
+import dev.opencode.mobile.platform.LocalExternalOpener
+import dev.opencode.mobile.platform.rememberGuardedLauncher
 import dev.opencode.mobile.theme.CodeTextStyle
 import dev.opencode.mobile.theme.OpenCodeSmallShape
 import dev.opencode.mobile.theme.openCodeColor
-import dev.opencode.mobile.ui.components.ComposerDictationCardModel
+import dev.opencode.mobile.ui.components.ComposerDictationUiState
+import dev.opencode.mobile.ui.components.DictationNotice
 import dev.opencode.mobile.ui.components.OpenCodeAnchoredOverflowHost
 import dev.opencode.mobile.ui.components.OpenCodeAttachmentChip
 import dev.opencode.mobile.ui.components.OpenCodeAttachmentPresentation
@@ -94,9 +95,10 @@ import dev.opencode.mobile.ui.components.OpenCodeButton
 import dev.opencode.mobile.ui.components.OpenCodeButtonContrast
 import dev.opencode.mobile.ui.components.OpenCodeButtonVariant
 import dev.opencode.mobile.ui.components.OpenCodeChoiceBadge
+import dev.opencode.mobile.ui.components.OpenCodeDictationActionRow
 import dev.opencode.mobile.ui.components.OpenCodeDictationCard
 import dev.opencode.mobile.ui.components.OpenCodeDictationCardActions
-import dev.opencode.mobile.ui.components.OpenCodeDictationCardVariant
+import dev.opencode.mobile.ui.components.OpenCodeDictationNoticeRow
 import dev.opencode.mobile.ui.components.OpenCodeDictationUnavailableReason
 import dev.opencode.mobile.ui.components.OpenCodeInlineNotice
 import dev.opencode.mobile.ui.components.OpenCodeInlineNoticeAction
@@ -106,16 +108,17 @@ import dev.opencode.mobile.ui.components.OpenCodeLayout
 import dev.opencode.mobile.ui.components.OpenCodeOverflowMenuEntry
 import dev.opencode.mobile.ui.components.OpenCodeTextInput
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
-import dev.opencode.mobile.ui.sessionchat.ComposerDictationPhase
-import dev.opencode.mobile.ui.sessionchat.ComposerDictationUiState
-import dev.opencode.mobile.ui.sessionchat.dictation.ComposerDictationSession
+import dev.opencode.mobile.ui.sessionchat.dictation.ComposerSpeechModelsViewModel
 import dev.opencode.mobile.ui.sessionchat.dictation.DictationModelDownloader
+import dev.opencode.mobile.ui.sessionchat.dictation.DictationSessionEffects
 import dev.opencode.mobile.ui.sessionchat.dictation.DictationSupport
+import dev.opencode.mobile.ui.sessionchat.dictation.EngineComposerDictationSession
 import dev.opencode.mobile.ui.sessionchat.dictation.SystemComposerDictationSession
 import dev.opencode.mobile.ui.sessionchat.dictation.cardPhase
 import dev.opencode.mobile.ui.sessionchat.dictation.dictationLanguageLabel
-import dev.opencode.mobile.ui.sessionchat.dictation.formatDictationElapsed
+import dev.opencode.mobile.ui.sessionchat.dictation.hasRecordAudioPermission
 import dev.opencode.mobile.ui.sessionchat.dictation.probeDictationSupport
+import dev.opencode.mobile.ui.sessionchat.dictation.rememberDictationElapsedSeconds
 import dev.opencode.mobile.ui.text.ResourcesUiTextLookup
 import dev.opencode.mobile.ui.text.resolve
 import kotlinx.coroutines.Dispatchers
@@ -123,6 +126,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.util.Locale
 
 /** Opens the feedback sheet. Hoist with [rememberFeedbackSheetState] next to the entry point. */
 @Stable
@@ -150,6 +154,8 @@ fun FeedbackSheet(
     viewModel: FeedbackViewModel = hiltViewModel(key = "feedback"),
 ) {
     val context = LocalContext.current
+    val externalOpener = LocalExternalOpener.current
+    val shareChooserTitle = stringResource(R.string.feedback_share_chooser_title)
     val state by viewModel.state.collectAsStateWithLifecycle()
     val coroutineScope = rememberCoroutineScope()
 
@@ -171,12 +177,12 @@ fun FeedbackSheet(
     LaunchedEffect(state.pendingShare) {
         val payload = state.pendingShare ?: return@LaunchedEffect
         // Consume last: it changes this effect's key and would cancel the file writes.
-        runCatching { shareIntent(context, payload) }.onSuccess { context.startActivity(it) }
+        runCatching { shareIntent(context, payload) }.onSuccess { externalOpener.open(ExternalTarget.Share(it, shareChooserTitle)) }
         viewModel.consumeShare()
     }
 
     val photoPicker =
-        rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        rememberGuardedLauncher(ActivityResultContracts.PickVisualMedia()) { uri ->
             if (uri != null) {
                 coroutineScope.launch { FeedbackPhotoImport.load(context, uri)?.let(viewModel::attachScreenshot) }
             }
@@ -190,8 +196,24 @@ fun FeedbackSheet(
     }
 
     val page = if (state.status is FeedbackSendStatus.Sent) null else state.page
-    val listeningCard =
-        if (state.dictationTakesOverCompose) state.dictation?.toCardModel(dictation.elapsedLabel) else null
+    val dictationCard = if (state.dictationTakesOverCompose) state.dictation else null
+    val dictationActions =
+        OpenCodeDictationCardActions(
+            onCancelRecording = viewModel.dictation::cancelRecording,
+            onDone = viewModel.dictation::done,
+            onDiscard = viewModel.dictation::discard,
+            onClearSelection = viewModel.dictation::clearSelection,
+            onRecordMore = dictation.begin,
+            onRerecord = dictation.begin,
+            onInsert = viewModel.dictation::insert,
+            onSelect = viewModel.dictation::select,
+            onDelete = viewModel.dictation::deleteSelected,
+            onClear = viewModel.dictation::clear,
+            onCancel = viewModel.dictation::cancel,
+            onOpenSettings = { externalOpener.open(ExternalTarget.AppSettings) },
+            onDownload = dictation.download,
+            onRetry = dictation.retry,
+        )
     OpenCodeBottomSheet(
         visible = sheetState.visible,
         title = state.sheetTitle.resolve(),
@@ -225,23 +247,15 @@ fun FeedbackSheet(
             }
         },
         pinnedBottom =
-            if (listeningCard != null) {
+            if (dictationCard != null) {
                 {
+                    FeedbackDictationNotice(state.dictationNotice, viewModel)
                     // Pinned so a long transcript never scrolls Insert out of reach.
-                    OpenCodeDictationCardActions(
-                        variant = listeningCard.variant,
-                        committed = listeningCard.committed,
-                        volatileTail = listeningCard.volatileTail,
-                        unavailableReason = listeningCard.unavailableReason,
-                        onCancel = viewModel::dictationCancel,
-                        onInsert = viewModel::dictationInsert,
-                        onOpenSettings = { openAppSettings(context) },
-                        onDownload = dictation.download,
-                        onRetry = dictation.retry,
-                    )
+                    OpenCodeDictationActionRow(state = dictationCard, actions = dictationActions)
                 }
             } else {
                 {
+                    if (page == FeedbackPage.Compose) FeedbackDictationNotice(state.dictationNotice, viewModel)
                     when (page) {
                         FeedbackPage.Compose ->
                             FeedbackActions(
@@ -277,16 +291,17 @@ fun FeedbackSheet(
                             }
                         FeedbackPage.LogPreview -> Unit
                         null ->
-                            OpenCodeButton(
-                                variant = OpenCodeButtonVariant.FullWidthText(stringResource(R.string.feedback_done)),
-                                onClick = ::dismiss,
+                            FeedbackSentActions(
+                                issue = (state.status as? FeedbackSendStatus.Sent)?.issue ?: FeedbackIssueState.Posting,
+                                onDone = ::dismiss,
+                                onOpenLink = { externalOpener.open(ExternalTarget.Web(it), offerCopy = false) },
                             )
                     }
                 }
             },
     ) {
         AnimatedContent(
-            targetState = listeningCard,
+            targetState = dictationCard,
             transitionSpec = {
                 fadeIn(tween(durationMillis = 240)) togetherWith fadeOut(tween(durationMillis = 160))
             },
@@ -295,12 +310,9 @@ fun FeedbackSheet(
         ) { card ->
             if (card != null) {
                 FeedbackDictation(
-                    card = card,
-                    onCancel = viewModel::dictationCancel,
-                    onInsert = viewModel::dictationInsert,
-                    onOpenSettings = { openAppSettings(context) },
-                    onDownload = dictation.download,
-                    onRetry = dictation.retry,
+                    state = card,
+                    elapsedSeconds = dictation.elapsedSeconds,
+                    actions = dictationActions,
                     modifier =
                         Modifier
                             .fillMaxWidth()
@@ -309,10 +321,23 @@ fun FeedbackSheet(
                 )
             } else {
                 when (page) {
-                    FeedbackPage.Compose -> ComposeBody(state, viewModel)
+                    FeedbackPage.Compose ->
+                        ComposeBody(
+                            state = state,
+                            viewModel = viewModel,
+                            onOpenGitHub = { externalOpener.open(ExternalTarget.Web(viewModel.gitHubIssueFormUrl())) },
+                        )
                     FeedbackPage.HideParts -> HidePartsBody(state, viewModel)
                     FeedbackPage.LogPreview -> LogPreviewBody(state)
-                    null -> SentBody(state)
+                    null ->
+                        (state.status as? FeedbackSendStatus.Sent)?.let { sent ->
+                            FeedbackSentBody(
+                                kind = state.kind,
+                                status = sent,
+                                onOpenLink = { externalOpener.open(ExternalTarget.Web(it), offerCopy = false) },
+                                onCopyLink = { copyFeedbackLink(context, it) },
+                            )
+                        }
                 }
             }
         }
@@ -361,6 +386,7 @@ private fun LogWindowSwitch(
 private fun ComposeBody(
     state: FeedbackUiState,
     viewModel: FeedbackViewModel,
+    onOpenGitHub: () -> Unit,
 ) {
     Column(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
@@ -376,6 +402,15 @@ private fun ComposeBody(
         }
         // While sending, the draft is frozen: what's on screen is what gets uploaded.
         val editable = state.status != FeedbackSendStatus.Sending
+        // First in the body: the sheet opens at half height, where a banner under the
+        // privacy note would sit below the fold.
+        if (editable) {
+            OpenCodeInlineNotice(
+                message = stringResource(R.string.feedback_github_prompt),
+                variant = OpenCodeInlineNoticeVariant.Banner,
+                action = OpenCodeInlineNoticeAction(stringResource(R.string.feedback_github_open), onOpenGitHub),
+            )
+        }
         if (state.screenshot != null || state.includeLogs) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 state.screenshot?.let { shot ->
@@ -523,36 +558,43 @@ private fun FeedbackActions(
 /** The Dictation Card replaces the compose form, so listening is the sheet rather than a second popup. */
 @Composable
 private fun FeedbackDictation(
-    card: ComposerDictationCardModel,
-    onCancel: () -> Unit,
-    onInsert: () -> Unit,
-    onOpenSettings: () -> Unit,
-    onDownload: () -> Unit,
-    onRetry: () -> Unit,
+    state: ComposerDictationUiState,
+    elapsedSeconds: Long,
+    actions: OpenCodeDictationCardActions,
     modifier: Modifier = Modifier,
 ) {
     val focusManager = LocalFocusManager.current
     LaunchedEffect(Unit) { focusManager.clearFocus() }
-    OpenCodeDictationCard(
-        modifier = modifier,
-        variant = card.variant,
-        committed = card.committed,
-        volatileTail = card.volatileTail,
-        level = card.level,
-        languageLabel = card.languageLabel,
-        onDevice = card.onDevice,
-        elapsedLabel = card.elapsedLabel,
-        unavailableReason = card.unavailableReason,
-        errorMessage = card.errorMessage,
-        downloadProgress = card.downloadProgress,
-        onCancel = onCancel,
-        onInsert = onInsert,
-        onOpenSettings = onOpenSettings,
-        onDownload = onDownload,
-        onRetry = onRetry,
-        showsActions = false,
+    OpenCodeDictationCard(state = state, elapsedSeconds = elapsedSeconds, actions = actions, modifier = modifier, showsActions = false)
+}
+
+/** The sheet has no snackbar, so a dictation notice sits above the actions and dismisses itself. */
+@Composable
+private fun FeedbackDictationNotice(
+    notice: DictationNotice?,
+    viewModel: FeedbackViewModel,
+) {
+    if (notice == null) return
+    val accessibility = LocalAccessibilityManager.current
+    LaunchedEffect(notice.id) {
+        val timeout =
+            accessibility?.calculateRecommendedTimeoutMillis(
+                DICTATION_NOTICE_MS,
+                containsIcons = false,
+                containsText = true,
+                containsControls = notice.canUndo,
+            ) ?: DICTATION_NOTICE_MS
+        delay(timeout)
+        viewModel.dictation.dismissNotice()
+    }
+    OpenCodeDictationNoticeRow(
+        notice = notice,
+        onUndo = viewModel.dictation::undo,
+        modifier = Modifier.padding(bottom = 8.dp),
     )
 }
+
+private const val DICTATION_NOTICE_MS = 4_000L
 
 @Composable
 private fun HidePartsBody(
@@ -651,51 +693,6 @@ private fun LogPreviewBody(state: FeedbackUiState) {
     }
 }
 
-@Composable
-private fun SentBody(state: FeedbackUiState) {
-    val reference = (state.status as? FeedbackSendStatus.Sent)?.reference.orEmpty()
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Box(
-            modifier = Modifier.size(56.dp).clip(CircleShape).background(openCodeColor("surface-raised-base")),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(OpenCodeIcons.Check, contentDescription = null, tint = openCodeColor("icon-strong-base"))
-        }
-        Text(
-            text = stringResource(R.string.feedback_sent_title),
-            style = MaterialTheme.typography.titleMedium,
-            color = openCodeColor("text-strong"),
-            textAlign = TextAlign.Center,
-        )
-        Text(
-            text =
-                stringResource(
-                    when (state.kind) {
-                        FeedbackKind.Bug -> R.string.feedback_sent_bug
-                        FeedbackKind.Feedback -> R.string.feedback_sent_idea
-                    },
-                ),
-            style = MaterialTheme.typography.bodyMedium,
-            color = openCodeColor("text-base"),
-            textAlign = TextAlign.Center,
-        )
-        Text(
-            text = stringResource(R.string.feedback_sent_reference, reference),
-            style = CodeTextStyle,
-            color = openCodeColor("text-strong"),
-            modifier =
-                Modifier
-                    .clip(OpenCodeSmallShape)
-                    .background(openCodeColor("surface-raised-base"))
-                    .padding(horizontal = 10.dp, vertical = 4.dp),
-        )
-    }
-}
-
 /** Bug / Idea switch label. The domain label stays English: it names the report in the share subject. */
 private fun FeedbackKind.badgeLabelRes(): Int =
     when (this) {
@@ -723,43 +720,10 @@ private fun FeedbackSendStatus.errorNotice(
     }
 }
 
-private fun ComposerDictationUiState.toCardModel(elapsedLabel: String): ComposerDictationCardModel {
-    val (variant, reason) =
-        when (phase) {
-            ComposerDictationPhase.Listening -> OpenCodeDictationCardVariant.Listening to null
-            ComposerDictationPhase.Stopped -> OpenCodeDictationCardVariant.Stopped to null
-            ComposerDictationPhase.Finishing -> OpenCodeDictationCardVariant.Finishing to null
-            ComposerDictationPhase.PermissionDenied ->
-                OpenCodeDictationCardVariant.Unavailable to OpenCodeDictationUnavailableReason.PermissionDenied
-            ComposerDictationPhase.ModelNotInstalled ->
-                OpenCodeDictationCardVariant.Unavailable to OpenCodeDictationUnavailableReason.ModelNotInstalled
-            ComposerDictationPhase.ModelDownloading ->
-                OpenCodeDictationCardVariant.Unavailable to OpenCodeDictationUnavailableReason.ModelDownloading
-            ComposerDictationPhase.ModelDownloadQueued ->
-                OpenCodeDictationCardVariant.Unavailable to OpenCodeDictationUnavailableReason.ModelDownloadQueued
-            ComposerDictationPhase.ModelDownloadFailed ->
-                OpenCodeDictationCardVariant.Unavailable to OpenCodeDictationUnavailableReason.ModelDownloadFailed
-            ComposerDictationPhase.RecognizerError ->
-                OpenCodeDictationCardVariant.Unavailable to OpenCodeDictationUnavailableReason.RecognizerError
-        }
-    return ComposerDictationCardModel(
-        variant = variant,
-        committed = committed,
-        volatileTail = volatile,
-        level = level,
-        languageLabel = languageLabel,
-        onDevice = onDevice,
-        elapsedLabel = elapsedLabel,
-        unavailableReason = reason,
-        errorMessage = errorMessage,
-        downloadProgress = downloadProgress,
-    )
-}
-
 /** Dictation glue for the sheet: the same engine and permission flow as Session Chat. */
 private class FeedbackDictationHandle(
     val showsMic: Boolean,
-    val elapsedLabel: String,
+    val elapsedSeconds: Long,
     val begin: () -> Unit,
     val download: () -> Unit,
     val retry: () -> Unit,
@@ -773,42 +737,33 @@ private fun rememberFeedbackDictation(
 ): FeedbackDictationHandle {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
-    val session = remember(context) { SystemComposerDictationSession(context) }
+    val speechModels: ComposerSpeechModelsViewModel = hiltViewModel()
+    val speech by speechModels.state.collectAsStateWithLifecycle()
+    val locale =
+        remember(speech.loaded, speech.spoken) { if (speech.loaded) Locale.forLanguageTag(speech.spoken) else Locale.getDefault() }
+    // A downloaded model takes over from the recogniser; first-time setup happens in Session Chat or Settings.
+    val session =
+        remember(context, speech.usesEngine) {
+            if (speech.usesEngine) {
+                EngineComposerDictationSession(coroutineScope, speechModels::engine, speechModels::prepare)
+            } else {
+                SystemComposerDictationSession(context)
+            }
+        }
     val downloader = remember(context, coroutineScope) { DictationModelDownloader.system(context, coroutineScope) }
     var support by remember { mutableStateOf<DictationSupport>(DictationSupport.Hidden) }
-    var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    val phase = dictation?.phase
+    val controls = viewModel.dictation
 
-    fun startReady(ready: DictationSupport.Ready) {
-        viewModel.beginDictation(ready.languageLabel, ready.onDevice)
-        if (viewModel.state.value.dictation
-                ?.phase != ComposerDictationPhase.Listening
-        ) {
-            return
-        }
-        session.start(
-            object : ComposerDictationSession.Listener {
-                override fun onPartial(
-                    committed: String,
-                    volatile: String,
-                ) = viewModel.dictationPartial(committed, volatile)
-
-                override fun onLevel(level: Float) = viewModel.dictationLevel(level)
-
-                override fun onStopped() = viewModel.dictationStopped()
-
-                override fun onUnavailable(
-                    phase: ComposerDictationPhase,
-                    message: String?,
-                ) = viewModel.beginDictationUnavailable(phase, message)
-            },
-            languageTag = ready.languageTag,
-        )
-    }
+    DictationSessionEffects(
+        session = session,
+        dictation = dictation.takeIf { active },
+        languageTag = (support as? DictationSupport.Ready)?.languageTag,
+        sink = controls,
+    )
 
     fun showModelCard(downloading: Boolean) {
-        viewModel.beginDictationUnavailable(
-            if (downloading) ComposerDictationPhase.ModelDownloading else ComposerDictationPhase.ModelNotInstalled,
+        controls.showUnavailable(
+            if (downloading) OpenCodeDictationUnavailableReason.ModelDownloading else OpenCodeDictationUnavailableReason.ModelNotInstalled,
             languageLabel = dictationLanguageLabel(),
         )
     }
@@ -819,14 +774,14 @@ private fun rememberFeedbackDictation(
     fun applyProbe(probed: DictationSupport) {
         support = probed
         when (probed) {
-            is DictationSupport.Ready -> startReady(probed)
+            is DictationSupport.Ready -> controls.startTake(probed.languageLabel)
             is DictationSupport.ModelNotInstalled -> showModelCard(downloading = false)
             is DictationSupport.ModelDownloading -> {
                 showModelCard(downloading = true)
                 startModelDownload(true)
             }
-            DictationSupport.PermissionDenied -> viewModel.beginDictationUnavailable(ComposerDictationPhase.PermissionDenied)
-            DictationSupport.Hidden -> viewModel.dictationCancel()
+            DictationSupport.PermissionDenied -> controls.showUnavailable(OpenCodeDictationUnavailableReason.PermissionDenied)
+            DictationSupport.Hidden -> controls.cancel()
         }
     }
 
@@ -834,26 +789,36 @@ private fun rememberFeedbackDictation(
         downloader.start(support.languageTag, alreadyPending) { update ->
             val card = update.cardPhase()
             if (card != null) {
-                viewModel.dictationModelDownload(card.first, card.second)
+                controls.modelDownload(card.first, card.second)
             } else if (viewModel.state.value.dictation
-                    ?.phase
-                    ?.isModelPhase == true
+                    ?.unavailableReason
+                    ?.isModelReason == true
             ) {
-                coroutineScope.launch { applyProbe(probeDictationSupport(context)) }
+                coroutineScope.launch { applyProbe(probeDictationSupport(context, locale)) }
             }
         }
     }
 
     val permissionLauncher =
-        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-            if (granted) {
-                coroutineScope.launch { applyProbe(probeDictationSupport(context)) }
+        rememberGuardedLauncher(ActivityResultContracts.RequestPermission()) { granted ->
+            if (granted && speechModels.state.value.usesEngine) {
+                controls.startTake(dictationLanguageLabel(locale))
+            } else if (granted) {
+                coroutineScope.launch { applyProbe(probeDictationSupport(context, locale)) }
             } else {
-                viewModel.beginDictationUnavailable(ComposerDictationPhase.PermissionDenied)
+                controls.showUnavailable(OpenCodeDictationUnavailableReason.PermissionDenied)
             }
         }
 
     fun begin() {
+        if (speechModels.state.value.usesEngine) {
+            if (hasRecordAudioPermission(context)) {
+                controls.startTake(dictationLanguageLabel(locale))
+            } else {
+                permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+            }
+            return
+        }
         when (val current = support) {
             DictationSupport.Hidden -> Unit
             is DictationSupport.ModelNotInstalled -> showModelCard(downloading = false)
@@ -867,40 +832,31 @@ private fun rememberFeedbackDictation(
                         PackageManager.PERMISSION_GRANTED
                 when {
                     !granted -> permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                    current is DictationSupport.Ready -> startReady(current)
-                    else -> coroutineScope.launch { applyProbe(probeDictationSupport(context)) }
+                    current is DictationSupport.Ready -> controls.startTake(current.languageLabel)
+                    else -> coroutineScope.launch { applyProbe(probeDictationSupport(context, locale)) }
                 }
             }
         }
     }
 
-    LaunchedEffect(active) {
-        if (active) support = probeDictationSupport(context)
+    LaunchedEffect(active, locale) {
+        if (active) support = probeDictationSupport(context, locale)
     }
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.dictationCancel() }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.cancelDictationForBackground() }
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { downloader.setHostPaused(true) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { downloader.setHostPaused(false) }
-    LaunchedEffect(dictation == null, phase, active) {
-        if (!active || dictation == null || phase != ComposerDictationPhase.Listening) session.stop()
+    LaunchedEffect(active) {
         if (!active) downloader.close()
     }
-    val ticking = phase == ComposerDictationPhase.Listening || phase == ComposerDictationPhase.Finishing
-    LaunchedEffect(dictation?.startedAtEpochMs, ticking) {
-        if (!ticking) return@LaunchedEffect
-        nowMs = System.currentTimeMillis()
-        while (true) {
-            delay(1000)
-            nowMs = System.currentTimeMillis()
-        }
-    }
+    DisposableEffect(session) { onDispose { session.stop() } }
     return FeedbackDictationHandle(
-        showsMic = support.showsMic,
-        elapsedLabel = formatDictationElapsed(dictation?.startedAtEpochMs ?: nowMs, nowMs),
+        showsMic = support.showsMic || speech.usesEngine,
+        elapsedSeconds = rememberDictationElapsedSeconds(dictation),
         begin = ::begin,
         download = { startModelDownload(false) },
         retry = {
             coroutineScope.launch {
-                val probed = probeDictationSupport(context)
+                val probed = probeDictationSupport(context, locale)
                 support = probed
                 when (probed) {
                     is DictationSupport.Ready, DictationSupport.PermissionDenied -> begin()
@@ -909,22 +865,14 @@ private fun rememberFeedbackDictation(
                         showModelCard(downloading = true)
                         startModelDownload(true)
                     }
-                    DictationSupport.Hidden -> viewModel.dictationCancel()
+                    DictationSupport.Hidden -> controls.cancel()
                 }
             }
         },
     )
 }
 
-private fun openAppSettings(context: Context) {
-    context.startActivity(
-        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-            data = Uri.fromParts("package", context.packageName, null)
-        },
-    )
-}
-
-/** Writes the report files to the cache FileProvider path and builds the share chooser. */
+/** Writes the report files to the cache FileProvider path and builds the intent the share sheet sends. */
 private suspend fun shareIntent(
     context: Context,
     payload: FeedbackSharePayload,
@@ -953,7 +901,7 @@ private suspend fun shareIntent(
         }
     send.putExtra(Intent.EXTRA_SUBJECT, payload.subject.resolve(ResourcesUiTextLookup(context.resources)))
     send.putExtra(Intent.EXTRA_TEXT, payload.text)
-    return Intent.createChooser(send, context.getString(R.string.feedback_share_chooser_title))
+    return send
 }
 
 private tailrec fun Context.findActivity(): Activity? =

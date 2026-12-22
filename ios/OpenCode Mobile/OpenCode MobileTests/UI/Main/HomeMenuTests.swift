@@ -26,6 +26,19 @@ struct HomeMenuTests {
         #expect(opened == 1)
     }
 
+    @Test func viewOptionsEntryOpensTheSheet() {
+        var opened = 0
+        let entry = HomeMenu.viewOptionsEntry(action: { opened += 1 })
+        #expect(entry.id == HomeMenu.viewOptionsID)
+        #expect(entry.accessibilityIdentifier == "homeMenuViewOptions")
+        #expect(entry.title == "view_options.title")
+        entry.action()
+        #expect(opened == 1)
+
+        let entries = HomeMenu.entries(features: [feature("worktrees"), entry], openSettings: {})
+        #expect(entries.map(\.id) == ["worktrees", HomeMenu.viewOptionsID, HomeMenu.settingsID])
+    }
+
     private func feature(_ id: String) -> OpenCodeOverflowMenuEntry {
         OpenCodeOverflowMenuEntry(id: id, title: .verbatim(id), icon: .search, action: {})
     }

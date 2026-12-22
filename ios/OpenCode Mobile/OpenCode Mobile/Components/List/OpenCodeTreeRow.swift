@@ -137,6 +137,8 @@ struct OpenCodeTreeRow: View {
         case let .folder(isExpanded):
             OpenCodeIconImage(icon: .chevronRight, size: OpenCodeTreeRowMetrics.disclosureSize)
                 .foregroundStyle(OpenCodeColors.iconWeakBase)
+                // SwiftUI mirrors the rotation with the chevron in right-to-left layouts,
+                // so the same angle points down in both directions.
                 .rotationEffect(.degrees(isExpanded ? 90 : 0))
                 .animation(.easeOut(duration: 0.15), value: isExpanded)
                 .frame(width: OpenCodeTreeRowMetrics.disclosureSize)
@@ -186,8 +188,10 @@ struct OpenCodeTreeRow: View {
     private var accessibilityValue: String {
         switch kind {
         case let .folder(isExpanded):
-            if state == .loading { return "Loading" }
-            return isExpanded ? "Expanded" : "Collapsed"
+            if state == .loading { return String(localized: "component.tree_row.loading", defaultValue: "Loading") }
+            return isExpanded
+                ? String(localized: "common.expanded", defaultValue: "Expanded")
+                : String(localized: "common.collapsed", defaultValue: "Collapsed")
         case .file:
             return ""
         }

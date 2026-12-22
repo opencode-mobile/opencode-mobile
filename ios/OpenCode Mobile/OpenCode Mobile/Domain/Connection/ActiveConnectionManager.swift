@@ -243,7 +243,6 @@ final class ActiveConnectionManager: @unchecked Sendable {
         let resolution = Task { [self] in
             await self.resolveSavedAddresses(
                 profile,
-                urls: urls,
                 probing: probing,
                 store: store,
                 generation: generation
@@ -261,25 +260,15 @@ final class ActiveConnectionManager: @unchecked Sendable {
 
     private func resolveSavedAddresses(
         _ profile: ConnectionProfile,
-        urls: [String],
         probing: any ConnectionProbing,
         store: ConnectionProfileStore,
         generation: Int
     ) async {
         // Credentials go to one host only, and only a host that accepted them wins.
         // A 401 (or any other failure) from the chosen host leaves the stored address alone.
-        let resolution = await ServerAddressProbe.resolve(
-            urls: urls,
-            username: profile.username,
-            password: profile.password,
-            currentBaseURL: profile.baseURL,
-            probing: probing
-        )
+        let better = await ServerAddressProbe.betterAddress(for: profile, probing: probing)
         guard !Task.isCancelled, addressResolutionIsCurrent(generation) else { return }
-        guard let winner = resolution.chosen, let detected = resolution.reachableProtocol,
-              ConnectionProfileIdentity.normalizeBaseURL(winner)
-              != ConnectionProfileIdentity.normalizeBaseURL(profile.baseURL)
-        else {
+        guard let (winner, detected) = better else {
             onAddressResolved?(generation, false)
             return
         }
@@ -826,6 +815,14 @@ final class ConnectionSessionCoordinator: @unchecked Sendable {
         // Outside the gate: a switch must not queue behind a dead server's address check.
         // A newer change retires this check by generation, so it cannot apply late.
         await resolution?.value
+    }
+
+    /// Saves over a saved profile and makes it the active server, switching to it when
+    /// another server was active.
+    func saveProfileAndActivate(_ profile: ConnectionProfile, serverProtocol: ServerProtocol? = nil) async throws {
+        try await saveProfile(profile, serverProtocol: serverProtocol)
+        guard await connectionProfileStore.activeProfile()?.id != profile.id else { return }
+        await switchProfile(id: profile.id)
     }
 
     func switchProfile(id: String) async {

@@ -33,6 +33,7 @@ private enum class GalleryTopBarLeading {
 private enum class GalleryTopBarActions {
     None,
     Icons,
+    Paste,
     Label,
 }
 
@@ -66,6 +67,7 @@ fun TopBarGalleryScreen(modifier: Modifier = Modifier) {
         when (actionsSelection) {
             GalleryTopBarActions.None -> "Component Gallery"
             GalleryTopBarActions.Icons -> "Session actions"
+            GalleryTopBarActions.Paste -> "Terminal"
             GalleryTopBarActions.Label -> "Project settings"
         }
     val subtitle =
@@ -104,6 +106,11 @@ fun TopBarGalleryScreen(modifier: Modifier = Modifier) {
                     OpenCodeTopBarAction.Icon(OpenCodeIcons.Search, "Search", enabled = actionsEnabled, onClick = {}),
                     OpenCodeTopBarAction.Icon(OpenCodeIcons.MoreVert, "More actions", enabled = actionsEnabled, onClick = {}),
                 )
+            GalleryTopBarActions.Paste ->
+                listOf(
+                    OpenCodeTopBarAction.Paste("Paste", enabled = actionsEnabled, onPaste = {}),
+                    OpenCodeTopBarAction.Icon(OpenCodeIcons.TextSelect, "Select text", enabled = actionsEnabled, onClick = {}),
+                )
             GalleryTopBarActions.Label ->
                 listOf(OpenCodeTopBarAction.Label("Done", enabled = actionsEnabled, onClick = {}))
         }
@@ -140,6 +147,7 @@ fun TopBarGalleryScreen(modifier: Modifier = Modifier) {
                             when (option) {
                                 GalleryTopBarActions.None -> "None"
                                 GalleryTopBarActions.Icons -> "Icons"
+                                GalleryTopBarActions.Paste -> "Paste"
                                 GalleryTopBarActions.Label -> "Label"
                             },
                         selected = option == actionsSelection,

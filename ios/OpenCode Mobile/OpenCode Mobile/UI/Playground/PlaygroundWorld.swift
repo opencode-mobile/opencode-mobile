@@ -62,7 +62,7 @@ struct PlaygroundState: Equatable {
     func upsertPart(_ sessionID: String, _ messageID: String, _ part: MessagePart) -> PlaygroundState {
         updateMessage(sessionID, messageID) { message in
             var parts = message.parts
-            if let index = parts.firstIndex(where: { $0.partID == part.partID }) {
+            if let index = parts.firstIndex(where: { $0.playgroundPartID == part.playgroundPartID }) {
                 parts[index] = part
             } else {
                 parts.append(part)
@@ -78,7 +78,7 @@ struct PlaygroundState: Equatable {
         _ transform: (MessagePart) -> MessagePart
     ) -> PlaygroundState {
         updateMessage(sessionID, messageID) { message in
-            PlaygroundContent.withParts(message, message.parts.map { $0.partID == partID ? transform($0) : $0 })
+            PlaygroundContent.withParts(message, message.parts.map { $0.playgroundPartID == partID ? transform($0) : $0 })
         }
     }
 
@@ -245,9 +245,9 @@ nonisolated extension Message {
     }
 }
 
-nonisolated private extension MessagePart {
+nonisolated extension MessagePart {
     /// The part's id, whatever kind it is; nil for a part the server sent without one.
-    var partID: String? {
+    var playgroundPartID: String? {
         switch self {
         case let .text(part): part.id
         case let .file(part): part.id

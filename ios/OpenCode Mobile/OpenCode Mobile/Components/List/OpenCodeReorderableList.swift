@@ -29,7 +29,8 @@ private struct RowSwipe<ID: Hashable>: Equatable {
 /// The two gestures own separate axes, so neither can take the other's input.
 /// Tap selects a row. Long-press lifts a movable row; dragging vertically
 /// shifts the neighbors live and release commits `onMove`. Swiping a row left
-/// reveals `contextActionLabel`; tapping that fires `onContextAction`. A
+/// reveals `contextActionLabel`; tapping that fires `onContextAction`. An optional
+/// `secondaryContextAction` (such as Edit icon) sits before it in the same strip. A
 /// long-press never fires the context action, and a swipe never reorders.
 ///
 /// Only one row stays open at a time, and a tap anywhere closes it. Rows that
@@ -50,6 +51,7 @@ struct OpenCodeReorderableList<Item: Identifiable, Row: View, Trailing: View>: V
     let onContextAction: ((Item) -> Void)?
     let supportsContextAction: (Item) -> Bool
     let contextActionLabel: String
+    let secondaryContextAction: OpenCodeReorderableListSecondaryAction<Item>?
     @ViewBuilder let row: (Item) -> Row
     @ViewBuilder let trailing: (Item) -> Trailing
 
@@ -63,6 +65,7 @@ struct OpenCodeReorderableList<Item: Identifiable, Row: View, Trailing: View>: V
     @State private var trailingWidths: [Item.ID: CGFloat] = [:]
     @State private var lift = OpenCodeReorderableListLift<Item.ID>()
     @State private var openID: Item.ID?
+    @Environment(\.layoutDirection) private var layoutDirection
 
     init(
         items: [Item],
@@ -73,6 +76,7 @@ struct OpenCodeReorderableList<Item: Identifiable, Row: View, Trailing: View>: V
         onContextAction: ((Item) -> Void)? = nil,
         supportsContextAction: @escaping (Item) -> Bool = { _ in true },
         contextActionLabel: String = "Remove",
+        secondaryContextAction: OpenCodeReorderableListSecondaryAction<Item>? = nil,
         @ViewBuilder row: @escaping (Item) -> Row,
         @ViewBuilder trailing: @escaping (Item) -> Trailing
     ) {
@@ -84,8 +88,14 @@ struct OpenCodeReorderableList<Item: Identifiable, Row: View, Trailing: View>: V
         self.onContextAction = onContextAction
         self.supportsContextAction = supportsContextAction
         self.contextActionLabel = contextActionLabel
+        self.secondaryContextAction = secondaryContextAction
         self.row = row
         self.trailing = trailing
+    }
+
+    /// Width of the revealed strip: one action, or two side by side.
+    private var stripWidth: CGFloat {
+        OpenCodeReorderableListMath.swipeRevealWidth * (secondaryContextAction == nil ? 1 : 2)
     }
 
     /// How far the row is currently slid open, 0 when shut.
@@ -93,7 +103,7 @@ struct OpenCodeReorderableList<Item: Identifiable, Row: View, Trailing: View>: V
         if let swipe, swipe.id == id {
             return swipe.reveal
         }
-        return openID == id ? OpenCodeReorderableListMath.swipeRevealWidth : 0
+        return openID == id ? stripWidth : 0
     }
 
     private var reorderEnabled: Bool {
@@ -174,6 +184,9 @@ struct OpenCodeReorderableList<Item: Identifiable, Row: View, Trailing: View>: V
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(.isButton)
                 .accessibilityActions {
+                    if let secondaryContextAction, onContextAction != nil, supportsContextAction(item) {
+                        Button(secondaryContextAction.label) { secondaryContextAction.action(item) }
+                    }
                     if let onContextAction, supportsContextAction(item) {
                         // With no menu behind it any more, the action names itself
                         // rather than promising a list of choices.
@@ -233,7 +246,9 @@ struct OpenCodeReorderableList<Item: Identifiable, Row: View, Trailing: View>: V
         // Right-click offers the swiped-to action (Remove) as a menu, so a pointer
         // does not need the swipe.
         .openCodeSecondaryClickMenu(
-            canReveal ? [
+            canReveal ? (secondaryContextAction.map { secondary in
+                [OpenCodeSecondaryClickMenuItem(title: secondary.label, destructive: false) { secondary.action(item) }]
+            } ?? []) + [
                 OpenCodeSecondaryClickMenuItem(title: contextActionLabel, destructive: true) {
                     onContextAction?(item)
                 },
@@ -245,7 +260,7 @@ struct OpenCodeReorderableList<Item: Identifiable, Row: View, Trailing: View>: V
                 // frame — the row is only visually offset — so a strip drawn
                 // behind it never receives the tap and Remove does nothing.
                 contextActionStrip(item)
-                    .frame(width: OpenCodeReorderableListMath.swipeRevealWidth)
+                    .frame(width: stripWidth)
                     .frame(width: reveal, alignment: .trailing)
                     .clipped()
             }
@@ -254,6 +269,33 @@ struct OpenCodeReorderableList<Item: Identifiable, Row: View, Trailing: View>: V
 
     @ViewBuilder
     private func contextActionStrip(_ item: Item) -> some View {
+        HStack(spacing: 4) {
+            if let secondaryContextAction {
+                Button {
+                    openID = nil
+                    secondaryContextAction.action(item)
+                } label: {
+                    Text(secondaryContextAction.label)
+                        .font(OpenCodeTypography.button)
+                        .foregroundStyle(OpenCodeColors.textStrong)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .background(
+                            RoundedRectangle(cornerRadius: reorderableRowCornerRadius)
+                                .fill(OpenCodeColors.surfaceRaisedBase)
+                        )
+                }
+                .buttonStyle(.plain)
+            }
+            primaryContextActionButton(item)
+        }
+        // Only hittable once settled open, so a half-revealed strip cannot be
+        // tapped mid-swipe.
+        .allowsHitTesting(openID == item.id)
+    }
+
+    private func primaryContextActionButton(_ item: Item) -> some View {
         Button {
             openID = nil
             onContextAction?(item)
@@ -269,9 +311,6 @@ struct OpenCodeReorderableList<Item: Identifiable, Row: View, Trailing: View>: V
                 )
         }
         .buttonStyle(.plain)
-        // Only hittable once settled open, so a half-revealed strip cannot be
-        // tapped mid-swipe.
-        .allowsHitTesting(openID == item.id)
     }
 
     @ViewBuilder
@@ -301,7 +340,7 @@ struct OpenCodeReorderableList<Item: Identifiable, Row: View, Trailing: View>: V
                 )
             if openID == item.id {
                 Color.clear
-                    .frame(width: OpenCodeReorderableListMath.swipeRevealWidth)
+                    .frame(width: stripWidth)
                     .allowsHitTesting(false)
             } else if let width = trailingWidths[item.id], width > 0, Trailing.self != EmptyView.self {
                 // The trailing part takes its own taps (its controls, else select).
@@ -376,21 +415,21 @@ struct OpenCodeReorderableList<Item: Identifiable, Row: View, Trailing: View>: V
                 // Horizontal dominance keeps a vertical drag (a scroll, or the
                 // start of a lift) from ever opening a row.
                 guard abs(value.translation.width) > abs(value.translation.height) else { return }
-                let base = openID == item.id ? OpenCodeReorderableListMath.swipeRevealWidth : 0
+                let base = openID == item.id ? stripWidth : 0
                 state = RowSwipe(
                     id: item.id,
                     reveal: min(
-                        max(base - value.translation.width, 0),
-                        OpenCodeReorderableListMath.swipeRevealWidth
+                        max(base - layoutDirection.alongLayout(value.translation.width), 0),
+                        stripWidth
                     )
                 )
             }
             .onEnded { value in
                 guard abs(value.translation.width) > abs(value.translation.height) else { return }
-                let base = openID == item.id ? OpenCodeReorderableListMath.swipeRevealWidth : 0
+                let base = openID == item.id ? stripWidth : 0
                 let reveal = min(
-                    max(base - value.translation.width, 0),
-                    OpenCodeReorderableListMath.swipeRevealWidth
+                    max(base - layoutDirection.alongLayout(value.translation.width), 0),
+                    stripWidth
                 )
                 let shouldOpen = reveal >= OpenCodeReorderableListMath.swipeOpenThreshold
                 if shouldOpen, openID != item.id {
@@ -484,6 +523,12 @@ extension OpenCodeReorderableList where Trailing == EmptyView {
     }
 }
 
+/// A second swipe action beside the primary one, such as Edit icon beside Remove.
+struct OpenCodeReorderableListSecondaryAction<Item> {
+    let label: String
+    let action: (Item) -> Void
+}
+
 /// How a movable row starts a reorder.
 enum OpenCodeReorderableListActivation: Equatable {
     /// Long-press anywhere on the row, then drag.
@@ -552,7 +597,7 @@ private struct ReorderablePreviewItem: Identifiable {
                 OpenCodeListItem(
                     title: .verbatim(item.title),
                     subtitle: .verbatim(item.pinned ? "3 projects" : "~/Projects/\(item.title)"),
-                    startDecorator: item.pinned ? .iconCircle(.widgets) : .letter(item.title.first ?? "?", .violet)
+                    startDecorator: item.pinned ? .iconCircle(.widgets) : .letter(.letter(for: item.title), .violet)
                 )
             }
             .padding()

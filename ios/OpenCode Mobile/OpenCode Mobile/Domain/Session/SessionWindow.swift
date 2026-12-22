@@ -36,4 +36,23 @@ nonisolated enum HomeSessionPaging {
     static let pageSize = 50
     /// Most pages a cold start asks for at once to match the window the Session Cache painted.
     static let maxSeededPages = 4
+
+    /// Recents style (#1217): whether a directory's window should grow by one page so Recent
+    /// does not miss sessions updated within the Recent window. True while the server has more
+    /// and even the oldest loaded session is inside the window. Stops after a failed load, at
+    /// ``maxSeededPages`` pages, and when the last fill did not grow the window
+    /// (`previousFillCount`: loaded roots when the last fill started).
+    static func recentsWindowNeedsMore(
+        hasMore: Bool,
+        loadFailed: Bool,
+        oldestUpdatedAtEpochMs: Int64?,
+        loadedCount: Int,
+        previousFillCount: Int?,
+        cutoffEpochMs: Int64
+    ) -> Bool {
+        guard hasMore, !loadFailed, let oldest = oldestUpdatedAtEpochMs, oldest >= cutoffEpochMs else { return false }
+        guard loadedCount < pageSize * maxSeededPages else { return false }
+        if let previousFillCount, loadedCount <= previousFillCount { return false }
+        return true
+    }
 }

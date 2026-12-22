@@ -41,6 +41,7 @@ class ProcessWorldSignals(
     private var stopJob: Job? = null
     private var registered = false
     private var lastPath: DeviceNetworkPathStatus? = null
+    private var everForeground = false
 
     override fun register() {
         if (registered) return
@@ -76,12 +77,17 @@ class ProcessWorldSignals(
     }
 
     fun onForeground() {
-        val fromStopped = _occupancy.value == StreamOccupancy.Stopped
+        val previous = _occupancy.value
+        val firstForeground = !everForeground
+        everForeground = true
         stopJob?.cancel()
         stopJob = null
         _occupancy.value = StreamOccupancy.Active
-        if (fromStopped) {
-            ResumeTiming.begin(System.currentTimeMillis())
+        when {
+            firstForeground -> ResumeTiming.begin(SyncWindowKind.ColdStart, System.currentTimeMillis())
+            previous == StreamOccupancy.Stopped -> ResumeTiming.begin(SyncWindowKind.ResumeStopped, System.currentTimeMillis())
+            previous == StreamOccupancy.Grace -> ResumeTiming.begin(SyncWindowKind.ResumeGrace, System.currentTimeMillis())
+            else -> Unit
         }
         stream.onReconnectWake()
         emit(WorldSignal.Foreground)
@@ -149,6 +155,7 @@ class ProcessWorldSignals(
     }
 
     companion object {
-        const val STOP_GRACE_MS = 5_000L
+        /** How long the stream stays up after the app leaves the foreground (`Grace`). Same on iOS. */
+        const val STOP_GRACE_MS = 20_000L
     }
 }

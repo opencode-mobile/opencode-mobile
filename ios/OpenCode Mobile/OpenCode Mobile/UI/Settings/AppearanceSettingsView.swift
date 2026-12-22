@@ -29,21 +29,19 @@ struct AppearanceSettingsView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     modeSection
                     themeSection
-                    textSizeSection(.homeList)
-                    AppearanceHomeSample()
-                        .openCodeTextScale(.homeList)
-                    textSizeSection(.sessionChat)
-                    AppearanceSessionChatSample()
-                        .openCodeTextScale(.sessionChat)
-                        .padding(.horizontal, 16)
+                    if let loadError = themeManager.loadError {
+                        // ThemeManager's own message; it moves to a key with the theme code.
+                        OpenCodeInlineNotice(message: loadError, tone: .error)
+                            .padding(.horizontal, 16)
+                            .padding(.top, 8)
+                    }
+                    // Home list and Session Chat sizes live in their View options (#1250).
                     textSizeSection(.code)
                     AppearanceCodeSample()
                         .openCodeTextScale(.code)
                         .padding(.horizontal, 16)
                     note("appearance.text_code_note")
                         .padding(.top, 8)
-                    note("appearance.text_session_chat_note")
-                        .padding(.top, 16)
                 }
                 .padding(.bottom, 24)
             }
@@ -126,42 +124,15 @@ struct AppearanceSettingsView: View {
     }
 
     private func textSizeSection(_ region: AppTextRegion) -> some View {
-        let size = appearance.textSize(for: region)
-        return VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: 0) {
             OpenCodeSectionHeader(title: region.sectionTitle)
                 .padding(.bottom, 4)
             OpenCodeListGroup([region], id: \.self) { region in
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(alignment: .firstTextBaseline) {
-                        Text("appearance.text_size_label")
-                            .font(OpenCodeTypography.body)
-                            .foregroundStyle(OpenCodeColors.textStrong)
-                        Spacer(minLength: 8)
-                        Text(openCode: size.title)
-                            .font(OpenCodeTypography.bodySecondary)
-                            .foregroundStyle(OpenCodeColors.textBase)
-                    }
-                    .accessibilityHidden(true)
-                    OpenCodeStepSlider(
-                        stepCount: AppTextSize.allCases.count,
-                        selectedIndex: size.stepIndex,
-                        defaultIndex: AppTextSize.defaultSize.stepIndex,
-                        accessibilityLabel: region.sliderAccessibilityLabel,
-                        accessibilityValue: { AppTextSize.fromStepIndex($0).title },
-                        onSelect: { index in
-                            let next = AppTextSize.fromStepIndex(index)
-                            log(
-                                ProductAnalytics.Action.settingsAppearanceTextSize,
-                                [
-                                    ProductAnalytics.Param.textRegion: region.rawValue,
-                                    ProductAnalytics.Param.textSize: next.wireValue,
-                                ]
-                            )
-                            appearance.setTextSize(next, for: region)
-                        }
-                    )
-                    .accessibilityIdentifier("appearanceTextSize:\(region.rawValue)")
-                }
+                AppTextSizeSlider(
+                    region: region,
+                    label: "appearance.text_size_label",
+                    screenId: ProductAnalytics.Screen.settingsAppearance
+                )
                 .padding(14)
             }
             .padding(.horizontal, 16)
@@ -220,10 +191,12 @@ struct AppearanceSettingsView: View {
         return OpenCodeText(LocalizedStringResource("appearance.theme.subtitle", defaultValue: "\(name) · \(blurb)"))
     }
 
-    /// Syntax preset name and blurb are preset data, shown as is.
+    /// Match theme and the built-in presets' descriptions are keyed; other preset names are data.
     private var syntaxSubtitle: OpenCodeText {
         let preset = themeManager.currentSyntaxPreset
-        return .verbatim([preset.name, preset.blurb].joined(separator: " · "))
+        let name = preset.displayName
+        let blurb = preset.displayBlurb
+        return OpenCodeText(LocalizedStringResource("appearance.theme.subtitle", defaultValue: "\(name) · \(blurb)"))
     }
 }
 
@@ -271,99 +244,6 @@ extension AppTextRegion {
         case .sessionChat: "appearance.text_session_chat_title"
         case .code: "appearance.text_code_title"
         }
-    }
-}
-
-/// Home sample: a project header and two real session rows, drawn flat like Home.
-private struct AppearanceHomeSample: View {
-    @State private var homeDisplayPreferences = HomeDisplayPreferences.shared
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            OpenCodeSectionHeader(title: .verbatim(Self.project))
-            ForEach(Self.sessions) { session in
-                SessionListRow(
-                    session: session,
-                    rowStyle: homeDisplayPreferences.sessionRowStyle,
-                    showStatusDot: true,
-                    action: {}
-                )
-            }
-        }
-        .allowsHitTesting(false)
-        .accessibilityElement(children: .contain)
-    }
-
-    private static var project: String {
-        String(localized: "appearance.sample_project", defaultValue: "web-app")
-    }
-
-    private static var sessions: [SessionListSession] {
-        [
-            SessionListSession(
-                id: "appearance-sample-1",
-                title: String(localized: "appearance.sample_session_one", defaultValue: "Fix the flaky login redirect test"),
-                worktree: "/Users/example/web-app",
-                letter: "W",
-                letterAccent: .violet,
-                subtitle: "~/web-app",
-                status: .running,
-                caption: String(localized: "appearance.sample_time_now", defaultValue: "now"),
-                projectName: project
-            ),
-            SessionListSession(
-                id: "appearance-sample-2",
-                title: String(localized: "appearance.sample_session_two", defaultValue: "Migrate settings to the new store"),
-                worktree: "/Users/example/web-app",
-                letter: "W",
-                letterAccent: .violet,
-                subtitle: "~/web-app",
-                status: .idle,
-                caption: String(localized: "appearance.sample_time_minutes", defaultValue: "12m"),
-                projectName: project,
-                worktreeLabel: String(localized: "appearance.sample_branch_two", defaultValue: "settings-store")
-            ),
-        ]
-    }
-}
-
-/// Session Chat sample: a user bubble, an assistant paragraph with inline code, and a tool line.
-private struct AppearanceSessionChatSample: View {
-    @State private var reply: NativeMarkdownDocument?
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            OpenCodeOutgoingMessage(
-                text: String(
-                    localized: "appearance.sample_user_message",
-                    defaultValue: "Why does the login redirect test fail one run in five?"
-                ),
-                metadataLabel: ""
-            )
-            OpenCodeAssistantMessage(text: Self.replyText, renderedMarkdown: reply)
-            OpenCodeToolCallCard(
-                status: .completed,
-                title: String(localized: "appearance.sample_tool_title", defaultValue: "Edited"),
-                subtitle: String(localized: "appearance.sample_tool_subtitle", defaultValue: "src/auth/redirect.ts"),
-                additions: 6,
-                deletions: 2
-            )
-        }
-        .padding(.vertical, 8)
-        .allowsHitTesting(false)
-        .task {
-            let source = Self.replyText
-            reply = await Task.detached(priority: .userInitiated) {
-                OpenCodeRenderedMarkdownParser.parse(source, variant: .assistantMessage)
-            }.value
-        }
-    }
-
-    private static var replyText: String {
-        String(
-            localized: "appearance.sample_assistant_message",
-            defaultValue: "The test reads the session cookie right after `login()` resolves, but the cookie is written one tick later."
-        )
     }
 }
 
@@ -505,7 +385,7 @@ private struct ThemePreviewCard: View {
 
     var body: some View {
         // Preset names are theme data; the blurb is localized when it is the app's own.
-        OpenCodeSelectableCard(title: .verbatim(name), blurb: .verbatim(blurb), selected: selected, action: action) {
+        OpenCodeSelectableCard(title: .verbatim(name), blurb: .localized(blurb), selected: selected, action: action) {
             HStack(spacing: 8) {
                 MiniThemePane(label: "appearance.preview.light", tokens: light)
                 MiniThemePane(label: "appearance.preview.dark", tokens: dark)
@@ -559,8 +439,13 @@ private struct SyntaxPreviewCard: View {
     let action: () -> Void
 
     var body: some View {
-        // Syntax preset name and blurb are preset data, shown as is.
-        OpenCodeSelectableCard(title: .verbatim(preset.name), blurb: .verbatim(preset.blurb), selected: selected, action: action) {
+        // Match theme and built-in descriptions are keyed (resolved strings); other names are preset data.
+        OpenCodeSelectableCard(
+            title: .localized(preset.displayName),
+            blurb: .localized(preset.displayBlurb),
+            selected: selected,
+            action: action
+        ) {
             OpenCodeCodeSnippet(syntaxSnippet(tokens), surface: .syntaxPreset(tokens))
         }
     }
@@ -613,21 +498,49 @@ func syntaxSnippet(_ tokens: [String: String]) -> AttributedString {
     return result
 }
 
-private extension ThemePreset {
+// Preset names such as Porcelain or Nocturne are proper names from the preset files and show
+// as is. Match theme and the built-in presets' descriptions are app text, keyed by preset id;
+// a preset the app does not know keeps the text from its file.
+
+extension ThemePreset {
+    /// The theme's description, keyed for the built-in presets.
     var displayBlurb: String {
-        blurb.isEmpty ? themeBlurb(id) : blurb
+        builtInThemeBlurb(id) ?? (blurb.isEmpty ? id : blurb)
     }
 }
 
-/// Built-in presets' own blurb, resolved in the current locale; an unknown id shows as is.
+extension SyntaxHighlightPreset {
+    /// "Match theme" is keyed; other names are preset data.
+    var displayName: String {
+        isMatch ? String(localized: "appearance.syntax_name.match", defaultValue: "Match theme") : name
+    }
+
+    /// The syntax preset's description, keyed for the built-in presets.
+    var displayBlurb: String {
+        switch id {
+        case Self.matchID: String(localized: "appearance.syntax_blurb.match", defaultValue: "Use the UI theme’s own tokens")
+        case "nocturne": String(localized: "appearance.syntax_blurb.nocturne", defaultValue: "One Dark family")
+        case "citrus": String(localized: "appearance.syntax_blurb.citrus", defaultValue: "Solarized family")
+        case "paper": String(localized: "appearance.syntax_blurb.paper", defaultValue: "GitHub family")
+        case "neon": String(localized: "appearance.syntax_blurb.neon", defaultValue: "Dracula family")
+        default: blurb
+        }
+    }
+}
+
+/// A built-in theme's description by id, or the id itself for a theme the app does not know.
 private func themeBlurb(_ id: String) -> String {
+    builtInThemeBlurb(id) ?? id
+}
+
+private func builtInThemeBlurb(_ id: String) -> String? {
     switch id {
     case "porcelain": String(localized: "appearance.theme_blurb.porcelain", defaultValue: "Near-white / near-black")
     case "linen": String(localized: "appearance.theme_blurb.linen", defaultValue: "Warm paper / espresso")
     case "signal": String(localized: "appearance.theme_blurb.signal", defaultValue: "True white / true black")
     case "hotline": String(localized: "appearance.theme_blurb.hotline", defaultValue: "Neutral chrome, loud pink")
     case "phosphor": String(localized: "appearance.theme_blurb.phosphor", defaultValue: "Neutral chrome, CRT green")
-    default: id
+    default: nil
     }
 }
 

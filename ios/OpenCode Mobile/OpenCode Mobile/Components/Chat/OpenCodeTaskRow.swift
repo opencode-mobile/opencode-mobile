@@ -15,11 +15,11 @@ enum OpenCodeTaskRowState: CaseIterable, Equatable {
 
     var label: String {
         switch self {
-        case .running: "running"
-        case .waitingForInput: "waiting for input"
-        case .done: "done"
-        case .failed: "failed"
-        case .stopped: "stopped"
+        case .running: String(localized: "component.subagent_state.running", defaultValue: "running")
+        case .waitingForInput: String(localized: "component.subagent_state.waiting_for_input", defaultValue: "waiting for input")
+        case .done: String(localized: "component.subagent_state.done", defaultValue: "done")
+        case .failed: String(localized: "component.subagent_state.failed", defaultValue: "failed")
+        case .stopped: String(localized: "component.subagent_state.stopped", defaultValue: "stopped")
         }
     }
 
@@ -185,6 +185,8 @@ private struct OpenCodeTaskRowGlyph: View {
                     .stroke(OpenCodeColors.textStrong, style: StrokeStyle(lineWidth: 2, lineCap: .round))
                     .rotationEffect(.degrees(-90))
                     .frame(width: 14, height: 14)
+                    // Progress arcs run clockwise in every layout direction.
+                    .environment(\.layoutDirection, .leftToRight)
             } else {
                 ProgressView()
                     .controlSize(.small)

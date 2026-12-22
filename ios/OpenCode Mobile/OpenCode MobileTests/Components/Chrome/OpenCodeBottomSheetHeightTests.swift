@@ -418,6 +418,17 @@ final class OpenCodeBottomSheetHeightTests: XCTestCase {
         )
     }
 
+    func testMeasureAtASliverOfWidthIsIgnored() {
+        // A settling pass at 92 pt read a 230 pt body as 463 pt and locked the sheet at full height.
+        XCTAssertNil(
+            OpenCodeBottomSheetLayoutMath.nextContentHeight(current: 0, measured: CGSize(width: 92, height: 463), lockedScrollable: false)
+        )
+        XCTAssertEqual(
+            OpenCodeBottomSheetLayoutMath.nextContentHeight(current: 0, measured: CGSize(width: 386, height: 230), lockedScrollable: false),
+            230
+        )
+    }
+
     func testLockedScrollableSheetStopsMeasuring() {
         XCTAssertNil(OpenCodeBottomSheetLayoutMath.nextContentHeight(current: 900, measured: CGSize(width: 370, height: 120), lockedScrollable: true))
     }

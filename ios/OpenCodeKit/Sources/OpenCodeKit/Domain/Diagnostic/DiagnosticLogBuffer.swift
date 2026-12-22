@@ -8,6 +8,8 @@ public nonisolated enum DiagnosticLogArea: String, Codable, Sendable, CaseIterab
     case chat
     case hang
     case connection
+    /// Links and Settings pages handed to the system.
+    case external
 }
 
 public nonisolated enum DiagnosticLogLevel: String, Codable, Sendable, CaseIterable {
@@ -117,6 +119,12 @@ public nonisolated final class DiagnosticLogBuffer: @unchecked Sendable {
     public static let retainMinutes = 60
     public static let retainMilliseconds: Int64 = 60 * 60 * 1_000
     public static let softCap = 10_000
+    /// Lines on disk that have left memory before a flush rewrites the file instead of
+    /// appending to it. Bounds the file at `softCap` plus this many lines.
+    public static let compactionStaleLines = softCap / 4
+    /// How long past `retainMilliseconds` the oldest line on disk may get before a flush
+    /// rewrites the file to drop expired lines. Bounds expiry rewrites to one per grace period.
+    public static let expiryCompactionGraceMilliseconds: Int64 = 5 * 60 * 1_000
 
     private let lock = NSLock()
     private var entries: [DiagnosticLogEntry] = []
@@ -125,8 +133,17 @@ public nonisolated final class DiagnosticLogBuffer: @unchecked Sendable {
     private let fileURL: URL?
     private let persistDelayMilliseconds: Int?
     private let persistQueue = DispatchQueue(label: "dev.opencode.mobile.diagnostic-log")
-    private var persistGeneration: UInt64 = 0
     private var persistScheduled = false
+    // Persistence bookkeeping, all guarded by `lock`. File I/O itself runs only on `persistQueue`.
+    /// Trailing `entries` that are not on disk yet.
+    private var unpersistedCount = 0
+    /// Lines the file holds, including ones that have since left memory.
+    private var fileLineCount = 0
+    /// The oldest timestamp on disk (`Int64.max` when the file is empty or absent).
+    private var fileOldestTimestamp = Int64.max
+    /// The file no longer matches a prefix of memory plus appended lines (torn or unreadable
+    /// line, failed write, failed delete), so the next flush rewrites it whole.
+    private var needsCompaction = false
 
     public init(
         fileURL: URL? = nil,
@@ -144,14 +161,22 @@ public nonisolated final class DiagnosticLogBuffer: @unchecked Sendable {
     }
 
     public func append(area: DiagnosticLogArea, level: DiagnosticLogLevel, message: String) {
+        append(area: area, level: level, redactedMessage: DiagnosticLogRedactor.redact(message))
+    }
+
+    /// For `DiagnosticLog`, which redacts once for both the buffer and the unified log.
+    /// `redactedMessage` must already be the output of `DiagnosticLogRedactor.redact`.
+    func append(area: DiagnosticLogArea, level: DiagnosticLogLevel, redactedMessage: String) {
+        lock.lock()
+        // Take the timestamp in append order: expiry removes entries from the front.
         let entry = DiagnosticLogEntry(
             timestampEpochMilliseconds: clock(),
             area: area,
             level: level,
-            message: DiagnosticLogRedactor.redact(message)
+            message: redactedMessage
         )
-        lock.lock()
         entries.append(entry)
+        unpersistedCount += 1
         evictLocked(now: entry.timestampEpochMilliseconds)
         let shouldSchedule = fileURL != nil && persistDelayMilliseconds != nil && !persistScheduled
         if shouldSchedule {
@@ -186,9 +211,17 @@ public nonisolated final class DiagnosticLogBuffer: @unchecked Sendable {
             self.entries.removeAll(keepingCapacity: true)
             self.droppedBySoftCap = 0
             self.persistScheduled = false
-            self.persistGeneration += 1
+            self.unpersistedCount = 0
+            self.fileLineCount = 0
+            self.fileOldestTimestamp = .max
+            self.needsCompaction = false
             self.lock.unlock()
-            self.clearPersistedLocked()
+            if !self.removePersistedFile() {
+                // The file could not be deleted: have the next flush overwrite it.
+                self.lock.lock()
+                self.needsCompaction = true
+                self.lock.unlock()
+            }
         }
     }
 
@@ -234,11 +267,19 @@ public nonisolated final class DiagnosticLogBuffer: @unchecked Sendable {
     private func evictLocked(now: Int64) -> Bool {
         let beforeCount = entries.count
         let cutoff = now - Self.retainMilliseconds
-        entries.removeAll { $0.timestampEpochMilliseconds < cutoff }
-        while entries.count > Self.softCap {
-            entries.removeFirst()
-            droppedBySoftCap += 1
+        // Entries stay in timestamp order (append stamps under the lock, load sorts), so only
+        // the front can expire and checking the first entry is enough.
+        if let first = entries.first, first.timestampEpochMilliseconds < cutoff {
+            let expired = entries.firstIndex { $0.timestampEpochMilliseconds >= cutoff } ?? entries.count
+            entries.removeFirst(expired)
         }
+        let excess = entries.count - Self.softCap
+        if excess > 0 {
+            entries.removeFirst(excess)
+            droppedBySoftCap += excess
+        }
+        // Unwritten entries are always the newest ones; an eviction can only shrink that tail.
+        unpersistedCount = min(unpersistedCount, entries.count)
         return entries.count != beforeCount
     }
 
@@ -247,17 +288,24 @@ public nonisolated final class DiagnosticLogBuffer: @unchecked Sendable {
         do {
             let data = try Data(contentsOf: fileURL)
             let decoder = JSONDecoder()
-            let loaded = data.split(separator: 0x0A).compactMap { line -> DiagnosticLogEntry? in
-                guard !line.isEmpty else { return nil }
-                return try? decoder.decode(DiagnosticLogEntry.self, from: Data(line))
+            let lines = data.split(separator: 0x0A)
+            let loaded = lines.compactMap { line -> DiagnosticLogEntry? in
+                try? decoder.decode(DiagnosticLogEntry.self, from: Data(line))
             }
-            entries = loaded
+            // Older versions could timestamp concurrent writes out of order.
+            entries = loaded.sorted { $0.timestampEpochMilliseconds < $1.timestampEpochMilliseconds }
             droppedBySoftCap = 0
+            unpersistedCount = 0
+            fileLineCount = loaded.count
+            fileOldestTimestamp = Self.oldestTimestamp(in: loaded)
+            // A line cut short by a crash mid-append would swallow the next appended line.
+            needsCompaction = loaded.count != lines.count || (!data.isEmpty && data.last != 0x0A)
             _ = evictLocked(now: clock())
         } catch {
-            // Leave memory empty when the store is unreadable; next append recreates it.
+            // Leave memory empty when the store is unreadable; the next flush rewrites it.
             entries = []
             droppedBySoftCap = 0
+            needsCompaction = true
         }
     }
 
@@ -268,40 +316,118 @@ public nonisolated final class DiagnosticLogBuffer: @unchecked Sendable {
         }
     }
 
-    private func writeOnPersistQueue() {
-        guard fileURL != nil else { return }
-        let snapshot: [DiagnosticLogEntry]
-        let generation: UInt64
-        lock.lock()
-        snapshot = entries
-        persistScheduled = false
-        persistGeneration += 1
-        generation = persistGeneration
-        lock.unlock()
-        writeEntries(snapshot, generation: generation)
+    private enum PersistPlan {
+        case nothing
+        case append([DiagnosticLogEntry])
+        case compact
     }
 
-    private func writeEntries(_ entries: [DiagnosticLogEntry], generation: UInt64) {
+    /// A flush appends only the entries added since the last one. It rewrites the file when
+    /// enough lines on disk have left memory, when the oldest line on disk is more than
+    /// `expiryCompactionGraceMilliseconds` past retention, or when the file cannot be trusted.
+    /// Runs on `persistQueue`.
+    private func writeOnPersistQueue() {
         guard let fileURL else { return }
-        do {
-            let data = try Self.encodedLines(entries)
-            lock.lock()
-            let stale = generation != persistGeneration
-            lock.unlock()
-            if stale { return }
-            try FileManager.default.createDirectory(
-                at: fileURL.deletingLastPathComponent(),
-                withIntermediateDirectories: true
-            )
-            try data.write(to: fileURL, options: .atomic)
-        } catch {
-            // Persistence is best-effort; in-memory window remains authoritative for this process.
+        lock.lock()
+        persistScheduled = false
+        _ = evictLocked(now: clock())
+        let plan = persistPlanLocked()
+        if case .append = plan {
+            unpersistedCount = 0
+        }
+        lock.unlock()
+
+        switch plan {
+        case .nothing:
+            return
+        case .compact:
+            compactOnPersistQueue(fileURL)
+        case let .append(tail):
+            do {
+                let data = try Self.encodedLines(tail)
+                let handle = try FileHandle(forWritingTo: fileURL)
+                defer { try? handle.close() }
+                try handle.seekToEnd()
+                try handle.write(contentsOf: data)
+                lock.lock()
+                fileLineCount += tail.count
+                fileOldestTimestamp = min(fileOldestTimestamp, Self.oldestTimestamp(in: tail))
+                lock.unlock()
+            } catch {
+                // A partial append may have left a cut line; memory still holds every entry.
+                compactOnPersistQueue(fileURL)
+            }
         }
     }
 
-    private func clearPersistedLocked() {
-        guard let fileURL else { return }
-        try? FileManager.default.removeItem(at: fileURL)
+    private func persistPlanLocked() -> PersistPlan {
+        if needsCompaction {
+            return .compact
+        }
+        if entries.isEmpty, fileLineCount > 0 {
+            // Everything expired or was evicted: deleting the file costs nothing.
+            return .compact
+        }
+        let staleLines = fileLineCount + unpersistedCount - entries.count
+        if staleLines >= Self.compactionStaleLines {
+            return .compact
+        }
+        // Loading and export both drop expired lines, so the file may hold them a little longer.
+        // Without the grace, steady logging past the retention window would rewrite on every flush.
+        if fileOldestTimestamp < clock() - Self.retainMilliseconds - Self.expiryCompactionGraceMilliseconds {
+            return .compact
+        }
+        if unpersistedCount == 0 {
+            return .nothing
+        }
+        if fileLineCount == 0 {
+            // Nothing on disk yet: the atomic write also creates the file.
+            return .compact
+        }
+        return .append(Array(entries.suffix(unpersistedCount)))
+    }
+
+    /// Replaces the file with the entries in memory, atomically, so a crash leaves either the
+    /// old file or the new one.
+    private func compactOnPersistQueue(_ fileURL: URL) {
+        lock.lock()
+        let snapshot = entries
+        unpersistedCount = 0
+        needsCompaction = false
+        lock.unlock()
+        do {
+            if snapshot.isEmpty {
+                guard removePersistedFile() else { throw CocoaError(.fileWriteUnknown) }
+            } else {
+                let data = try Self.encodedLines(snapshot)
+                try FileManager.default.createDirectory(
+                    at: fileURL.deletingLastPathComponent(),
+                    withIntermediateDirectories: true
+                )
+                try data.write(to: fileURL, options: .atomic)
+            }
+            lock.lock()
+            fileLineCount = snapshot.count
+            fileOldestTimestamp = Self.oldestTimestamp(in: snapshot)
+            lock.unlock()
+        } catch {
+            // Persistence is best-effort; the in-memory window stays authoritative for this
+            // process and the next flush retries the rewrite.
+            lock.lock()
+            needsCompaction = true
+            lock.unlock()
+        }
+    }
+
+    /// False when a file is still there afterwards.
+    private func removePersistedFile() -> Bool {
+        guard let fileURL else { return true }
+        do {
+            try FileManager.default.removeItem(at: fileURL)
+            return true
+        } catch {
+            return !FileManager.default.fileExists(atPath: fileURL.path)
+        }
     }
 
     private func jsonObjectLine(_ object: [String: Any]) throws -> String {
@@ -310,6 +436,10 @@ public nonisolated final class DiagnosticLogBuffer: @unchecked Sendable {
             throw CocoaError(.fileWriteInapplicableStringEncoding)
         }
         return line
+    }
+
+    private static func oldestTimestamp(in entries: [DiagnosticLogEntry]) -> Int64 {
+        entries.reduce(Int64.max) { min($0, $1.timestampEpochMilliseconds) }
     }
 
     private static func encodedLines(_ entries: [DiagnosticLogEntry]) throws -> Data {

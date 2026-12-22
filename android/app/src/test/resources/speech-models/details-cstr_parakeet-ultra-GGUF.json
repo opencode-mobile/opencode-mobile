@@ -1,0 +1,56 @@
+{
+ "id": "cstr/parakeet-ultra-GGUF",
+ "sha": "252cd632a21e98ba5edbdeb61c7274d01c54cb73",
+ "gated": false,
+ "private": false,
+ "disabled": false,
+ "tags": [
+  "gguf",
+  "ggml",
+  "crispasr",
+  "parakeet",
+  "speech-to-text",
+  "automatic-speech-recognition",
+  "base_model:moondream/parakeet-ultra",
+  "base_model:quantized:moondream/parakeet-ultra",
+  "license:cc-by-4.0",
+  "region:us"
+ ],
+ "cardData": {
+  "license": "cc-by-4.0"
+ },
+ "siblings": [
+  {
+   "rfilename": ".gitattributes",
+   "size": 1701
+  },
+  {
+   "rfilename": "README.md",
+   "size": 1384
+  },
+  {
+   "rfilename": "parakeet-ultra-f16.gguf",
+   "size": 1255338880,
+   "lfs": {
+    "sha256": "d717e660ee98189bdb067980ce0a88dc26e8ac9e81388ecf5fac6d4940982395",
+    "size": 1255338880
+   }
+  },
+  {
+   "rfilename": "parakeet-ultra-q4_k.gguf",
+   "size": 402226496,
+   "lfs": {
+    "sha256": "09bb4a91da4c14f158ad01829b9bb3d81eedc85156d884e9a9c483dfe09238c6",
+    "size": 402226496
+   }
+  },
+  {
+   "rfilename": "parakeet-ultra-q8_0.gguf",
+   "size": 674342400,
+   "lfs": {
+    "sha256": "ebf1186c3dc7e77f71877a5380a73e39d5c0aaf5cb55e65e56b077b1b2aacef1",
+    "size": 674342400
+   }
+  }
+ ]
+}

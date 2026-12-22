@@ -3,6 +3,7 @@ package dev.opencode.mobile.ui.scroll
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -16,6 +17,8 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -53,6 +56,8 @@ internal class MessageListTimelineHandle(
     val bottomAnchorHeightPx: Int,
     val messageCount: Int,
     val userScrollConnection: NestedScrollConnection,
+    /** The reader holds a place away from the end: not following it and not scrolling. */
+    val isHoldingPlace: () -> Boolean = { false },
 )
 
 @Composable
@@ -63,6 +68,8 @@ internal fun rememberMessageListTimeline(
     messageIdsChronological: List<String> = emptyList(),
     structureAffectingRevision: Long = layoutAffectingRevision,
     growBottomRevision: Long = 0L,
+    // List keys of rows this device just sent; a new one scrolls to the end from anywhere.
+    localSendIds: Set<String> = emptySet(),
     listState: LazyListState = rememberLazyListState(),
     userScroll: MessageListUserScroll? = null,
 ): MessageListTimelineHandle {
@@ -126,6 +133,24 @@ internal fun rememberMessageListTimeline(
             autoFollowState = autoFollowState,
             scrollController = scrollController,
         )
+
+    val currentMessageCount by rememberUpdatedState(messageCount)
+    val currentAutoFollowEnabled by rememberUpdatedState(autoFollowEnabled)
+    val isHoldingPlace =
+        remember(listState, autoFollowState, scrollController, autoFollowTolerancePx, bottomAnchorHeightPx) {
+            {
+                val count = currentMessageCount
+                count > 0 &&
+                    !listState.isScrollInProgress &&
+                    !scrollController.isProgrammaticScrolling &&
+                    !autoFollowState.shouldEnsureLayoutEnd(autoFollowEnabled = currentAutoFollowEnabled) &&
+                    !listState.isPinnedToTimelineEnd(
+                        messageCount = count,
+                        tolerancePx = autoFollowTolerancePx,
+                        bottomAnchorHeightPx = bottomAnchorHeightPx,
+                    )
+            }
+        }
 
     MessageListInitialEndSnapEffect(
         listState = listState,
@@ -204,6 +229,7 @@ internal fun rememberMessageListTimeline(
     MessageListAutoFollowAppendEffect(
         messageCount = messageCount,
         newestMessageId = resolvedMessageIds.lastOrNull(),
+        localSendIds = localSendIds,
         autoFollowEnabled = autoFollowEnabled,
         autoFollowTolerancePx = autoFollowTolerancePx,
         bottomAnchorHeightPx = bottomAnchorHeightPx,
@@ -221,6 +247,7 @@ internal fun rememberMessageListTimeline(
         bottomAnchorHeightPx = bottomAnchorHeightPx,
         messageCount = messageCount,
         userScrollConnection = resolvedUserScroll.connection,
+        isHoldingPlace = isHoldingPlace,
     )
 }
 
@@ -245,10 +272,24 @@ internal fun <T> MessageListReversedTimelineColumn(
         ) -> Unit,
 ) {
     val bottomAnchorHeight = MessageListTimelineDefaults.bottomAnchorHeight
+    val indicatorKey =
+        when {
+            statusIndicatorKey != null && statusIndicatorContent != null -> statusIndicatorKey
+            workingIndicatorKey != null && workingIndicatorContent != null -> workingIndicatorKey
+            else -> null
+        }
+    // Oldest first, the turn indicator last: it sits below the newest message.
+    val rowKeys = remember(items, indicatorKey) { items.map(key) + listOfNotNull(indicatorKey) }
+    val arrivals = rememberMessageListArrivals(keys = rowKeys, following = timeline.isPinnedToEnd)
+    val growthHoldScope = rememberCoroutineScope()
+    val growthHold = remember(timeline.listState) { MessageListGrowthHoldTracker(growthHoldScope) }
 
     LazyColumn(
         state = timeline.listState,
-        modifier = modifier.nestedScroll(timeline.userScrollConnection),
+        modifier =
+            modifier
+                .nestedScroll(timeline.userScrollConnection)
+                .messageListGrowthHold(growthHold, timeline.listState, timeline.isHoldingPlace),
         reverseLayout = true,
         contentPadding = contentPadding,
     ) {
@@ -257,11 +298,17 @@ internal fun <T> MessageListReversedTimelineColumn(
         }
         if (statusIndicatorKey != null && statusIndicatorContent != null) {
             item(key = statusIndicatorKey) {
-                statusIndicatorContent()
+                val arriving = rememberMessageListRowArriving(arrivals, statusIndicatorKey)
+                Box(messageListRowMotion(arriving = arriving)) {
+                    statusIndicatorContent()
+                }
             }
         } else if (workingIndicatorKey != null && workingIndicatorContent != null) {
             item(key = workingIndicatorKey) {
-                workingIndicatorContent()
+                val arriving = rememberMessageListRowArriving(arrivals, workingIndicatorKey)
+                Box(messageListRowMotion(arriving = arriving)) {
+                    workingIndicatorContent()
+                }
             }
         }
         itemsIndexed(
@@ -276,11 +323,15 @@ internal fun <T> MessageListReversedTimelineColumn(
                 reversedIndex == 0 &&
                     !statusTakesSpace &&
                     workingIndicatorContent == null
-            itemContent(
-                item,
-                isNewestMessage,
-                if (isNewestMessage) timeline.onLastMessageContentSizeSettled else null,
-            )
+            val itemKey = key(item)
+            val arriving = rememberMessageListRowArriving(arrivals, itemKey)
+            Box(messageListRowMotion(arriving = arriving)) {
+                itemContent(
+                    item,
+                    isNewestMessage,
+                    if (isNewestMessage) timeline.onLastMessageContentSizeSettled else null,
+                )
+            }
         }
     }
 }

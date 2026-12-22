@@ -11,7 +11,6 @@ struct ConnectionSetupView: View {
     @State private var usernameFocused = false
     @State private var passwordFocused = false
     @State private var pairingCodeFocused = false
-    @Environment(\.colorScheme) private var colorScheme
     @State private var showRemoveConfirm = false
     @State private var showPairingScanner = false
     /// Field-edit Analytics fires once per field so keystrokes are not events and
@@ -23,6 +22,13 @@ struct ConnectionSetupView: View {
     /// is not trapped under the keys. No keyboard toolbar: iOS 26 draws that Done
     /// control as a floating pill over the primary action.
     @State private var keyboardOverlap: CGFloat = 0
+    /// The Notifications screen pushed from the row, focused on this server (#1273).
+    @State private var notificationsFocusID: String?
+    /// The icon editor for the server being edited. Done saves the icon at once (#1218); it is
+    /// device-local and not part of the form's Save.
+    @State private var iconEditor: ItemIconEditorModel?
+    /// Shared by the Notifications row and the screen it opens.
+    @State private var notifications = NotificationsSettingsViewModel.live()
 
     var body: some View {
         NavigationStack {
@@ -30,12 +36,18 @@ struct ConnectionSetupView: View {
             VStack(spacing: 0) {
                 OpenCodeTopBar(
                     title: viewModel.screenTitle,
+                    subtitle: viewModel.stepSubtitle,
                     leading: .back(action: {
                         ProductAnalytics.logUserAction(
                             screenId: ProductAnalytics.Screen.connectionSetup,
                             actionId: ProductAnalytics.Action.connectionBackCancel
                         )
-                        close()
+                        // Add server steps back inside the form first.
+                        if viewModel.navigateBack() {
+                            dismissKeyboard()
+                        } else {
+                            close()
+                        }
                     }),
                     actions: removeAction,
                     showDivider: true
@@ -51,18 +63,33 @@ struct ConnectionSetupView: View {
                                         .contentShape(Rectangle())
                                         .onTapGesture(perform: dismissKeyboard)
                                     VStack(alignment: .leading, spacing: 12) {
-                                        if viewModel.usesQRLayout {
-                                            savedAddressContent
+                                        if viewModel.showsAddDetails {
+                                            // Add server, last step: the server is saved; name
+                                            // and icon are optional.
+                                            connectedRow
                                             connectionNameField
-                                        } else if viewModel.showsInstructionEssay {
-                                            instructionEssay
-                                        } else {
-                                            if viewModel.showsManualForm {
-                                                scanQRInsteadRow
+                                            serverIconSection
+                                        } else if viewModel.isEdit {
+                                            editTabControl
+                                            if viewModel.showsEditDetails {
+                                                connectionNameField
+                                                serverIconSection
+                                                // A row to this server on the Notifications screen
+                                                // (#1273): a choice there applies at once and isn't
+                                                // part of the form Save submits.
+                                                if let profileID = viewModel.notificationsProfileID {
+                                                    NotificationsEditServerRow(
+                                                        profileID: profileID,
+                                                        model: notifications,
+                                                        action: { notificationsFocusID = profileID }
+                                                    )
+                                                    .padding(.top, 8)
+                                                }
+                                            } else {
+                                                connectionContent
                                             }
-                                            manualHostField
-                                            connectionNameField
-                                            manualCredentials
+                                        } else {
+                                            connectionContent
                                         }
                                         if !pinsPrimaryActions {
                                             connectionSetupActions
@@ -164,6 +191,24 @@ struct ConnectionSetupView: View {
                 viewModel.dismissCleartextWarning()
             }
         )
+        .openCodeDialog(
+            isPresented: Binding(
+                get: { viewModel.saveConflict != nil },
+                set: { shown in if !shown { viewModel.dismissSaveConflict() } }
+            ),
+            title: "connection.save_conflict.title",
+            subtitle: viewModel.saveConflictMessage,
+            primaryOption: OpenCodeDialogOption(title: "connection.save_conflict.update") {
+                Task {
+                    if await viewModel.confirmSaveConflict() {
+                        close()
+                    }
+                }
+            },
+            secondaryOption: OpenCodeDialogOption(title: "common.cancel") {
+                viewModel.dismissSaveConflict()
+            }
+        )
         .fullScreenCover(isPresented: $showPairingScanner) {
             PairingQRScannerView(
                 onScanned: { raw in
@@ -174,6 +219,10 @@ struct ConnectionSetupView: View {
             )
         }
         .toolbar(.hidden, for: .navigationBar)
+        .itemIconEditorSheet(model: $iconEditor)
+        .navigationDestination(item: $notificationsFocusID) { profileID in
+            NotificationsSettingsView(model: notifications, focusProfileID: profileID)
+        }
         .background {
             GeometryReader { geo in
                 Color.clear
@@ -194,6 +243,61 @@ struct ConnectionSetupView: View {
             }
         }
         }
+    }
+
+    /// The address and sign-in: Add server's steps, and Edit server's Connection tab.
+    @ViewBuilder
+    private var connectionContent: some View {
+        if viewModel.usesQRLayout {
+            savedAddressContent
+            // Edit server keeps the name on its Details tab; a scanned QR names the server here.
+            if !viewModel.isEdit {
+                connectionNameField
+            }
+        } else if viewModel.showsInstructionEssay {
+            instructionEssay
+        } else if !viewModel.isEdit, viewModel.addStep == .signIn {
+            OpenCodeInlineNotice(message: viewModel.signInNotice, variant: .banner)
+            manualCredentials
+        } else {
+            scanQRInsteadRow
+            manualHostField
+            if viewModel.isEdit {
+                manualCredentials
+            }
+        }
+    }
+
+    private var editTabControl: some View {
+        OpenCodeSegmentedControl(
+            options: [
+                OpenCodeSegmentedControlOption(
+                    id: ConnectionEditTab.details,
+                    title: "connection.setup.tab.details",
+                    accessibilityIdentifier: "editServerTabDetails"
+                ),
+                OpenCodeSegmentedControlOption(
+                    id: ConnectionEditTab.connection,
+                    title: "connection.setup.tab.connection",
+                    accessibilityIdentifier: "editServerTabConnection"
+                ),
+            ],
+            selection: viewModel.editTab,
+            isEnabled: !viewModel.isBusy,
+            onSelect: { tab in
+                dismissKeyboard()
+                viewModel.selectEditTab(tab)
+            }
+        )
+    }
+
+    private var connectedRow: some View {
+        OpenCodeListItem(
+            title: "connection.setup.connected_title",
+            subtitle: viewModel.connectedDetail,
+            style: .card,
+            startDecorator: .iconCircle(.check, tone: .success)
+        )
     }
 
     private var savedAddressContent: some View {
@@ -262,9 +366,15 @@ struct ConnectionSetupView: View {
                 hint: "connection.setup.host_hint",
                 accessibilityLabel: "connection.setup.host_label",
                 enabled: !viewModel.isBusy,
-                submitAction: .next,
+                errorMessage: viewModel.hostError,
+                // Add server's address step ends here; Edit server goes on to the sign-in fields.
+                submitAction: viewModel.isEdit ? .next : .done,
                 isFocused: $urlFocused,
                 onSubmit: {
+                    guard viewModel.isEdit else {
+                        urlFocused = false
+                        return
+                    }
                     switch viewModel.credentialSegment {
                     case .password:
                         usernameFocused = true
@@ -278,7 +388,47 @@ struct ConnectionSetupView: View {
                 .font(OpenCodeTypography.bodySecondary)
                 .foregroundStyle(OpenCodeColors.textBase)
                 .padding(.leading, 2)
+            if !viewModel.isEdit {
+                Text("connection.setup.sign_in_next_help")
+                    .font(OpenCodeTypography.bodySecondary)
+                    .foregroundStyle(OpenCodeColors.textBase)
+                    .padding(.leading, 2)
+            }
         }
+    }
+
+    /// The saved server's Icon section with one row that opens the icon editor.
+    @ViewBuilder
+    private var serverIconSection: some View {
+        if let profileID = viewModel.iconProfileID {
+            let name = serverIconName
+            let badge = BadgeIconResolver.shared.server(id: profileID, name: name)
+            let icon = BadgeIconResolver.shared.serverIcon(profileID: profileID)
+            VStack(alignment: .leading, spacing: 0) {
+                OpenCodeSectionHeader(title: "item_icon.row_title", inset: .flush)
+                OpenCodeListItem(
+                    title: "item_icon.row_title",
+                    subtitle: .verbatim(OpenCodeIconEditorCopy.summary(icon: icon, resolved: badge.accent)),
+                    style: .card,
+                    startDecorator: .badge(badge),
+                    accessory: .disclosure,
+                    action: {
+                        dismissKeyboard()
+                        iconEditor = ItemIconEditorModel(target: .server(
+                            profileID: profileID,
+                            name: name,
+                            host: ConnectionProfileIdentity.hostLabel(viewModel.baseURL)
+                        ))
+                    }
+                )
+                .accessibilityIdentifier("editServerIcon")
+            }
+        }
+    }
+
+    private var serverIconName: String {
+        let trimmed = viewModel.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? ConnectionProfileIdentity.hostLabel(viewModel.baseURL) : trimmed
     }
 
     private var connectionNameField: some View {
@@ -287,20 +437,9 @@ struct ConnectionSetupView: View {
             hint: "connection.setup.name_hint",
             kind: .text,
             enabled: !viewModel.isBusy,
-            submitAction: .next,
+            submitAction: .done,
             isFocused: $nameFocused,
-            onSubmit: {
-                if viewModel.usesQRLayout {
-                    nameFocused = false
-                } else {
-                    switch viewModel.credentialSegment {
-                    case .password:
-                        usernameFocused = true
-                    case .pairingCode:
-                        pairingCodeFocused = true
-                    }
-                }
-            }
+            onSubmit: { nameFocused = false }
         )
         .id(ConnectionSetupKeyboardLayout.nameFieldID)
     }
@@ -325,6 +464,7 @@ struct ConnectionSetupView: View {
                     hint: "connection.setup.password_hint",
                     kind: .password,
                     enabled: !viewModel.isBusy,
+                    errorMessage: viewModel.passwordError,
                     isFocused: $passwordFocused,
                     onSubmit: { passwordFocused = false }
                 )
@@ -351,7 +491,19 @@ struct ConnectionSetupView: View {
 
     private var connectionSetupActions: some View {
         VStack(spacing: 12) {
-            if viewModel.addressRecovery != nil {
+            if viewModel.showsAddDetails || viewModel.showsEditDetails {
+                // Details and the name step always end in the one primary action.
+                OpenCodeButton(
+                    variant: .fullWidthText(title: viewModel.detailsActionLabel),
+                    enabled: viewModel.primaryEnabled
+                ) {
+                    Task {
+                        if await viewModel.submit() {
+                            close()
+                        }
+                    }
+                }
+            } else if viewModel.addressRecovery != nil {
                 OpenCodeCodeSnippet("opencode pair --remote")
                 OpenCodeButton(
                     variant: .fullWidthText(title: viewModel.primaryActionLabel),
@@ -393,42 +545,21 @@ struct ConnectionSetupView: View {
     }
 
     private var credentialSegmentControl: some View {
-        HStack(spacing: 2) {
-            credentialSegmentButton(.password, title: "connection.setup.segment.password")
-            credentialSegmentButton(.pairingCode, title: "connection.setup.segment.pairing_code")
-        }
-        .padding(2)
-        .background(OpenCodeColors.surfaceRaisedBase, in: RoundedRectangle(cornerRadius: 10))
-    }
-
-    private func credentialSegmentButton(
-        _ segment: ConnectionCredentialSegment,
-        title: LocalizedStringResource
-    ) -> some View {
-        let selected = viewModel.credentialSegment == segment
-        return Button {
-            viewModel.selectCredentialSegment(segment)
-        } label: {
-            Text(title)
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(selected ? segmentSelectedText : OpenCodeColors.textBase)
-                .frame(maxWidth: .infinity, minHeight: 32)
-                .background(
-                    selected ? segmentSelectedFill : Color.clear,
-                    in: RoundedRectangle(cornerRadius: OpenCodeRadius.small)
-                )
-        }
-        .buttonStyle(.plain)
-        .disabled(viewModel.isBusy)
-        .accessibilityAddTraits(selected ? .isSelected : [])
-    }
-
-    private var segmentSelectedFill: Color {
-        colorScheme == .dark ? OpenCodeColors.textStrong : OpenCodeColors.surfaceBase
-    }
-
-    private var segmentSelectedText: Color {
-        colorScheme == .dark ? OpenCodeColors.backgroundBase : OpenCodeColors.textStrong
+        OpenCodeSegmentedControl(
+            options: [
+                OpenCodeSegmentedControlOption(
+                    id: ConnectionCredentialSegment.password,
+                    title: "connection.setup.segment.password"
+                ),
+                OpenCodeSegmentedControlOption(
+                    id: ConnectionCredentialSegment.pairingCode,
+                    title: "connection.setup.segment.pairing_code"
+                ),
+            ],
+            selection: viewModel.credentialSegment,
+            isEnabled: !viewModel.isBusy,
+            onSelect: { viewModel.selectCredentialSegment($0) }
+        )
     }
 
     private var isKeyboardVisible: Bool {
@@ -436,7 +567,10 @@ struct ConnectionSetupView: View {
     }
 
     private var pinsPrimaryActions: Bool {
-        ConnectionSetupKeyboardLayout.pinsPrimaryActions(keyboardVisible: isKeyboardVisible)
+        ConnectionSetupKeyboardLayout.pinsPrimaryActions(
+            keyboardVisible: isKeyboardVisible,
+            fieldFocused: !focusToken.isEmpty
+        )
     }
 
     private var focusToken: String {
@@ -450,9 +584,10 @@ struct ConnectionSetupView: View {
 
     private func scrollFocusedField(_ proxy: ScrollViewProxy, token: String) {
         guard !token.isEmpty else { return }
+        // The actions are in the scroll content whenever a field is focused, so they can be the target.
         let target = ConnectionSetupKeyboardLayout.scrollTarget(
             fieldID: token,
-            keyboardVisible: isKeyboardVisible
+            keyboardVisible: !pinsPrimaryActions
         )
         DispatchQueue.main.async {
             withAnimation(.easeOut(duration: 0.2)) {

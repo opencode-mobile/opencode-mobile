@@ -27,14 +27,14 @@ enum OpenCodeColors {
 
     static var borderWeakBase: Color { resolve("border-weak-base") }
     static var borderWeakerBase: Color { resolve("border-weaker-base") }
-    /// Session Composer edge: `surface-raised-base` blended 20% toward `text-strong`.
+    /// Session Composer edge: `surface-raised-base` blended 12% toward `text-strong`.
     static var sessionComposerEdge: Color {
         Color(
             UIColor { traits in
                 let theme = traits.userInterfaceStyle == .dark
                     ? ThemeManager.shared.resolvedDark
                     : ThemeManager.shared.resolvedLight
-                return UIColor(hex: ThemeResolver.mix(theme["surface-raised-base"], theme["text-strong"], 0.2))
+                return UIColor(hex: ThemeResolver.mix(theme["surface-raised-base"], theme["text-strong"], 0.12))
             }
         )
     }
@@ -128,22 +128,24 @@ enum OpenCodeColors {
 
     // MARK: - List item letter badge (no desktop equivalent, hardcoded)
 
-    static let listItemLetterVioletFill = dynamic(light: 0x4C3D5C, dark: 0x3A2F47)
-    static let listItemLetterVioletTint = dynamic(light: 0xE2D5F5, dark: 0xD8C8EE)
-    static let listItemLetterTealFill = dynamic(light: 0x2D4A42, dark: 0x243832)
-    static let listItemLetterTealTint = dynamic(light: 0xB8F5E0, dark: 0xA8EDD8)
-    static let listItemLetterAmberFill = dynamic(light: 0x5C3D28, dark: 0x4A3224)
-    static let listItemLetterAmberTint = dynamic(light: 0xFFB86C, dark: 0xFFAA55)
-    static let listItemLetterBlueFill = dynamic(light: 0x2A3A55, dark: 0x1E2D42)
-    static let listItemLetterBlueTint = dynamic(light: 0xA8D4FF, dark: 0x9EC8FF)
-    static let listItemLetterRoseFill = dynamic(light: 0x5C2D3D, dark: 0x4A2533)
-    static let listItemLetterRoseTint = dynamic(light: 0xFFB8D4, dark: 0xFFA8CC)
-    static let listItemLetterRedFill = dynamic(light: 0x5C2D2D, dark: 0x4A2424)
-    static let listItemLetterRedTint = dynamic(light: 0xFFC8C8, dark: 0xFFB8B8)
-    static let listItemLetterGreenFill = dynamic(light: 0x2D4A3D, dark: 0x243832)
-    static let listItemLetterGreenTint = dynamic(light: 0xB8F5D8, dark: 0xA8EDC8)
-    static let listItemLetterIndigoFill = dynamic(light: 0x2D3D5C, dark: 0x24304A)
-    static let listItemLetterIndigoTint = dynamic(light: 0xB8C8FF, dark: 0xA8B8FF)
+    // Badge accents (#1218): eight hues spread around the wheel. Light mode uses light fills
+    // with dark glyphs; dark mode uses saturated dark fills with light glyphs.
+    static let listItemLetterRedFill = dynamic(light: 0xFADBD5, dark: 0x4D2222)
+    static let listItemLetterRedTint = dynamic(light: 0xA12A2A, dark: 0xFF9B9B)
+    static let listItemLetterAmberFill = dynamic(light: 0xFBE5CC, dark: 0x4D3218)
+    static let listItemLetterAmberTint = dynamic(light: 0x9A5200, dark: 0xFFB35C)
+    static let listItemLetterLimeFill = dynamic(light: 0xEBF3C4, dark: 0x3A4219)
+    static let listItemLetterLimeTint = dynamic(light: 0x5A6E00, dark: 0xD8F07A)
+    static let listItemLetterGreenFill = dynamic(light: 0xD3F0DC, dark: 0x1D4029)
+    static let listItemLetterGreenTint = dynamic(light: 0x1E7A3C, dark: 0x8FE3A6)
+    static let listItemLetterCyanFill = dynamic(light: 0xCDEEF4, dark: 0x173C45)
+    static let listItemLetterCyanTint = dynamic(light: 0x0E6E80, dark: 0x8ADCEB)
+    static let listItemLetterBlueFill = dynamic(light: 0xD6E2FB, dark: 0x1C2D52)
+    static let listItemLetterBlueTint = dynamic(light: 0x2F55B0, dark: 0x9EC0FF)
+    static let listItemLetterVioletFill = dynamic(light: 0xE6DCF7, dark: 0x36275A)
+    static let listItemLetterVioletTint = dynamic(light: 0x6B3FB5, dark: 0xD2BCF5)
+    static let listItemLetterRoseFill = dynamic(light: 0xF2D2EC, dark: 0x4D2240)
+    static let listItemLetterRoseTint = dynamic(light: 0xA3306A, dark: 0xFFA8D0)
 
     // MARK: - Resolver
 

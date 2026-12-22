@@ -29,8 +29,12 @@ final class SessionChatComposer {
     private var uploadTasks: [String: Task<Void, Never>] = [:]
     private var uploadFractions: [String: Double] = [:]
     private let foregroundEventStream: (any ForegroundEventStream)?
-    private let sentTimeFormatter: DateFormatter
+    /// Favorites, visibility and remembered speeds of this chat's profile.
+    let modelPreferencesStore: ModelPreferencesStore
     private var loadedCatalog: ModelSelectionCatalog?
+    /// The model the user picked (or the session's history chose) per agent, by lowercased
+    /// agent id, so switching back to an agent brings its model back. This chat only.
+    private var agentModelPicks: [String: SessionModelSelection] = [:]
     private var cachedSelection: SessionModelSelection?
     private var newSessionPreference: SessionModelSelection?
     /// A New session draft's explicit model, agent or variant pick (#1004); it outranks the
@@ -55,6 +59,7 @@ final class SessionChatComposer {
     private var catalogLoadGeneration = 0
     private var catalogEventTask: Task<Void, Never>?
     private var catalogRefreshTask: Task<Void, Never>?
+    private var catalogRefreshBurstHasChange = false
     private var catalogRetryTask: Task<Void, Never>?
     private let catalogRetryDelaysMs: [Int]
     private var fileSearchTask: Task<Void, Never>?
@@ -81,8 +86,10 @@ final class SessionChatComposer {
         projectFilesRepository: (any ProjectFilesRepository)? = nil,
         attachmentUploadRepository: (any AttachmentUploadRepository)? = nil,
         catalogRetryDelaysMs: [Int] = SessionChatComposer.defaultCatalogRetryDelaysMs,
-        draftModelSelection: SessionModelSelection? = nil
+        draftModelSelection: SessionModelSelection? = nil,
+        modelPreferencesStore: ModelPreferencesStore? = nil
     ) {
+        self.modelPreferencesStore = modelPreferencesStore ?? .inMemory()
         self.sessionID = sessionID
         self.draftModelSelection = draftModelSelection
         self.worktree = worktree
@@ -99,10 +106,6 @@ final class SessionChatComposer {
         self.attachmentUploadRepository = attachmentUploadRepository
         self.foregroundEventStream = foregroundEventStream
         self.catalogRetryDelaysMs = catalogRetryDelaysMs
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.dateFormat = "h:mm a"
-        self.sentTimeFormatter = formatter
         seedFromCatalogStore()
         Task {
             await self.loadCachedSelection()
@@ -153,6 +156,7 @@ final class SessionChatComposer {
         seededSelectableAgents = false
         cachedSelection = nil
         newSessionPreference = nil
+        agentModelPicks = [:]
         initialSelectionState = .loadingCache
         isSelectionProvisional = false
         state.serverCommands = []
@@ -215,6 +219,7 @@ final class SessionChatComposer {
         catalogEventTask?.cancel()
         catalogEventTask = nil
         catalogRefresh.cancel()
+        catalogRefreshBurstHasChange = false
         catalogRefreshTask?.cancel()
         catalogRefreshTask = nil
         catalogRetryTask?.cancel()
@@ -230,19 +235,25 @@ final class SessionChatComposer {
             for await event in foregroundEventStream.events() {
                 if Task.isCancelled { return }
                 guard event.triggersModelCatalogRefresh else { continue }
-                self?.refreshCatalogAfterServerUpdate(reason: event.type)
+                self?.refreshCatalogAfterServerUpdate(reason: event.type, isCatalogChange: !event.isStreamReconnect)
             }
         }
     }
 
-    private func refreshCatalogAfterServerUpdate(reason: String) {
+    private func refreshCatalogAfterServerUpdate(reason: String, isCatalogChange: Bool) {
+        // Any catalog change in a coalesced burst forces the reload.
+        if isCatalogChange { catalogRefreshBurstHasChange = true }
         // A provider change announces many `model.updated` events: one reload covers the burst.
         catalogRefresh.request { [weak self] in
-            OpenCodeLog.sessionChat.info("model catalog refresh reason=\(reason)")
             guard let self else { return }
+            let force = self.catalogRefreshBurstHasChange
+            self.catalogRefreshBurstHasChange = false
+            OpenCodeLog.sessionChat.info("model catalog refresh reason=\(reason) force=\(force)")
             self.catalogRefreshTask?.cancel()
+            // A reconnect only needs an answer, so it joins a fetch already running (the bind's
+            // own load); a catalog change needs one newer than it.
             self.catalogRefreshTask = Task { [weak self] in
-                await self?.loadCatalog(force: true, emptyRetryAttempt: 0)
+                await self?.loadCatalog(force: force, emptyRetryAttempt: 0)
             }
         }
     }
@@ -255,6 +266,7 @@ final class SessionChatComposer {
         seededSelectableAgents = false
         cachedSelection = nil
         newSessionPreference = nil
+        agentModelPicks = [:]
         initialSelectionState = .loadingCache
         isSelectionProvisional = false
         latestTimelineState = nil
@@ -278,14 +290,29 @@ final class SessionChatComposer {
     private func loadCatalog(force: Bool, emptyRetryAttempt: Int) async {
         catalogLoadGeneration += 1
         let generation = catalogLoadGeneration
+        let requestedWorktree = worktree
+        let started = ContinuousClock.now
         if emptyRetryAttempt == 0 {
             catalogRetryTask?.cancel()
             catalogRetryTask = nil
         }
         do {
-            let catalog = try await modelCatalogStore.refreshCatalog(worktree: worktree, force: force)
-            // An older request must not overwrite the answer to a newer one.
-            guard generation == catalogLoadGeneration else { return }
+            let catalog = try await modelCatalogStore.refreshCatalog(worktree: requestedWorktree, force: force)
+            let elapsedMs = Self.milliseconds(since: started)
+            guard generation == catalogLoadGeneration else {
+                // An older request must not overwrite the answer to a newer one, but while the
+                // chip still waits it is the best answer there is; the newer one replaces it.
+                if requestedWorktree == worktree, !catalog.options.isEmpty, loadedCatalog == nil {
+                    OpenCodeLog.sessionChat.info(
+                        "loadCatalog superseded answer applied options=\(catalog.options.count) ms=\(elapsedMs)"
+                    )
+                    applyCatalog(catalog)
+                }
+                return
+            }
+            OpenCodeLog.sessionChat.info(
+                "loadCatalog options=\(catalog.options.count) default=\(catalog.serverDefault?.modelLabel ?? "-") ms=\(elapsedMs)"
+            )
             if catalog.options.isEmpty {
                 scheduleEmptyCatalogRetry(attempt: emptyRetryAttempt)
                 // A server still loading must not hide a catalog this session already has.
@@ -295,7 +322,9 @@ final class SessionChatComposer {
         } catch {
             // A superseded refresh is cancelled; its failure is not the catalog's state.
             guard generation == catalogLoadGeneration, !Task.isCancelled else { return }
-            OpenCodeLog.sessionChat.warning("loadCatalog failed error=\(error.localizedDescription)")
+            OpenCodeLog.sessionChat.warning(
+                "loadCatalog failed error=\(error.localizedDescription) ms=\(Self.milliseconds(since: started))"
+            )
             if emptyRetryAttempt > 0 {
                 scheduleEmptyCatalogRetry(attempt: emptyRetryAttempt)
             }
@@ -303,10 +332,14 @@ final class SessionChatComposer {
             if loadedCatalog?.options.isEmpty == false { return }
             updateComposer {
                 $0.isModelSelectionReady = false
-                $0.modelCatalogError = "Unable to load models. Tap Model to retry."
-                $0.modelNotice = "Unable to load models. Tap Model to retry."
+                $0.modelCatalogError = SessionChatModelNotice.loadFailed
+                $0.modelNotice = SessionChatModelNotice.loadFailed
             }
         }
+    }
+
+    private static func milliseconds(since start: ContinuousClock.Instant) -> Int {
+        Int(start.duration(to: .now) / .milliseconds(1))
     }
 
     private func scheduleEmptyCatalogRetry(attempt: Int) {
@@ -424,12 +457,25 @@ final class SessionChatComposer {
         let validPreference = newSessionPreference.flatMap { value in
             catalog.option(providerID: value.providerID, modelID: value.modelID) == nil ? nil : value
         }
-        let chosen = chooseInitialSelection(
+        let agentID = resolveSelectedAgentID(
+            chooseInitialAgent(
+                cached: validCached?.agentID,
+                cachedAt: validCached?.savedAtEpochMs,
+                userHint: historyHints.userAgent,
+                assistantHint: historyHints.assistantAgent
+            ) ?? state.composer.selectedMode,
+            in: state.composer.selectableAgents
+        )
+        // Session pick, then the agent's configured model, then the new-session preference, then
+        // the server default (which on both protocols follows the config's `model`).
+        let sessionPick = chooseInitialSelection(
             cached: validCached,
             userHint: validUserHint,
             assistantHint: validAssistantHint,
-            preference: validPreference
+            preference: nil
         )
+        let agentDefault = sessionPick == nil ? agentModel(agentID: agentID, in: catalog) : nil
+        let chosen = sessionPick ?? (agentDefault == nil ? validPreference.map(InitialSelection.preference) : nil)
         let chosenOption: ModelSelectionOption?
         let rememberedVariant: String?
         switch chosen {
@@ -443,14 +489,14 @@ final class SessionChatComposer {
             chosenOption = catalog.option(providerID: value.providerID, modelID: value.modelID)
             rememberedVariant = value.variant
         case nil:
-            chosenOption = nil
-            rememberedVariant = nil
+            chosenOption = agentDefault?.option
+            rememberedVariant = agentDefault?.variant
         }
         let option = chosenOption ?? catalog.serverDefault ?? catalog.options[0]
         let variant = resolvedVariant(remembered: rememberedVariant, for: option)
         let variantNotice = rememberedVariant.flatMap {
             !ModelVariants.isDefault($0, available: option.variants) && !option.variants.contains($0)
-                ? "Remembered Variant is unavailable. Using Default."
+                ? SessionChatModelNotice.variantUnavailable
                 : nil
         }
         initialSelectionState = initialSelectionState == .waitingForFallback ? .failedWithFallback : .resolved
@@ -465,26 +511,22 @@ final class SessionChatComposer {
             $0.modelOptions = catalog.options
             $0.selectedModel = ModelSelection(option: option, selectedVariant: variant)
             $0.selectedVariant = variant
-            $0.selectedMode = resolveSelectedAgentID(
-                chooseInitialAgent(
-                    cached: validCached?.agentID,
-                    cachedAt: validCached?.savedAtEpochMs,
-                    userHint: historyHints.userAgent,
-                    assistantHint: historyHints.assistantAgent
-                ) ?? $0.selectedMode,
-                in: $0.selectableAgents
-            )
+            $0.selectedMode = agentID
             $0.isModelSelectionReady = true
             $0.modelCatalogError = nil
             if staleCached != nil {
-                $0.modelNotice = "Selected model is unavailable. Using \(option.modelLabel)."
+                $0.modelNotice = SessionChatModelNotice.modelUnavailable(using: option.modelLabel)
             } else {
                 $0.modelNotice = variantNotice
             }
         }
         discardStoredAttachments(droppedForModel)
-        let source = chosen?.sourceName ?? (catalog.serverDefault == nil ? "first-usable" : "server-default")
+        let source = chosen?.sourceName
+            ?? (agentDefault != nil ? "agent-default" : catalog.serverDefault == nil ? "first-usable" : "server-default")
         OpenCodeLog.sessionChat.info("modelSelection source=\(source) reconciled=\(wasProvisional)")
+        if sessionPick != nil {
+            recordAgentPick()
+        }
         if case let .cached(value)? = chosen {
             // Keep the original timestamp when the session cache wins.
             recordLastSelection(value)
@@ -739,10 +781,10 @@ final class SessionChatComposer {
         }
         if !duplicates.isEmpty {
             discardStoredAttachments(duplicates)
-            setAttachmentError(AttachmentDuplicate.message)
+            setAttachmentError(.duplicate)
         } else if !rejected.isEmpty {
             discardStoredAttachments(rejected)
-            setAttachmentError(Self.unsupportedAttachmentMessage(for: rejected))
+            setAttachmentError(Self.unsupportedAttachmentRejection(for: rejected))
         } else if !accepted.isEmpty {
             state.errorMessage = nil
             notifyChange()
@@ -771,12 +813,12 @@ final class SessionChatComposer {
                 OpenCodeLog.sessionChat.info("attachment accepted mime=\(attachment.mime) bytes=\(data.count) count=1")
             }
         } catch {
-            setAttachmentError(error.localizedDescription)
+            setAttachmentError(error.attachmentRejection)
         }
     }
 
     func reportAttachmentReadFailure() {
-        setAttachmentError(AttachmentLoadError.unreadableFile.localizedDescription)
+        setAttachmentError(.unreadable)
     }
 
     func addAttachmentFiles(_ urls: [URL]) async {
@@ -795,7 +837,7 @@ final class SessionChatComposer {
             return error
         }
         if let failure = failures.first, state.errorMessage == nil {
-            setAttachmentError(failure.localizedDescription)
+            setAttachmentError(failure.attachmentRejection)
         }
         OpenCodeLog.sessionChat.info("attachments selected accepted=\(attachments.count) rejected=\(result.count - attachments.count)")
     }
@@ -809,9 +851,9 @@ final class SessionChatComposer {
         await addAttachmentFiles(urls)
         let quiet = state.errorMessage == nil || state.errorMessage == errorBefore
         if quiet, unreadable > 0 {
-            setAttachmentError(AttachmentLoadError.unreadableFile.localizedDescription)
+            setAttachmentError(.unreadable)
         } else if quiet, skippedFolders > 0 {
-            setAttachmentError(AttachmentDropRouting.folderMessage)
+            setAttachmentError(.folder)
         }
         return state.composer.attachments.count > before
     }
@@ -841,7 +883,7 @@ final class SessionChatComposer {
 
     private func startUpload(_ attachment: Attachment) {
         guard let repository = attachmentUploadRepository, let fileURL = attachment.fileURL else {
-            removeFailedUpload(id: attachment.id, message: AttachmentUploadError.failedMessage)
+            removeFailedUpload(id: attachment.id, rejection: .uploadFailed)
             return
         }
         let id = attachment.id
@@ -891,9 +933,9 @@ final class SessionChatComposer {
         guard let attachment = state.composer.attachments.first(where: { $0.id == id }) else { return }
         switch error {
         case .cancelled:
-            removeFailedUpload(id: id, message: nil)
+            removeFailedUpload(id: id, rejection: nil)
         case .failed:
-            removeFailedUpload(id: id, message: AttachmentUploadError.failedMessage)
+            removeFailedUpload(id: id, rejection: .uploadFailed)
         case .contractMiss:
             // The route no longer matches: send this file the old way, with its old errors.
             state.composer.streamedUploadAvailable = false
@@ -903,7 +945,7 @@ final class SessionChatComposer {
 
     private func sendInline(replacing attachment: Attachment) async {
         guard let fileURL = attachment.fileURL else {
-            removeFailedUpload(id: attachment.id, message: AttachmentLoadError.unreadableFile.localizedDescription)
+            removeFailedUpload(id: attachment.id, rejection: .unreadable)
             return
         }
         let name = attachment.filename
@@ -935,19 +977,19 @@ final class SessionChatComposer {
             } else {
                 // Refused (for example a model without image input; the error is already shown).
                 AttachmentLimits.discard(file.fileURL)
-                removeFailedUpload(id: attachment.id, message: nil)
+                removeFailedUpload(id: attachment.id, rejection: nil)
             }
         case let .failure(failure):
-            removeFailedUpload(id: attachment.id, message: failure.localizedDescription)
+            removeFailedUpload(id: attachment.id, rejection: failure.attachmentRejection)
         }
     }
 
-    private func removeFailedUpload(id: String, message: String?) {
+    private func removeFailedUpload(id: String, rejection: AttachmentRejection?) {
         let removed = state.composer.attachments.filter { $0.id == id }
         attachmentRevisions[id] = nil
         updateComposer { $0.attachments.removeAll { $0.id == id } }
         discardStoredAttachments(removed)
-        if let message { setAttachmentError(message) }
+        if let rejection { setAttachmentError(rejection) }
     }
 
     private func cancelUpload(id: String) {
@@ -962,50 +1004,50 @@ final class SessionChatComposer {
         uploadFractions = [:]
     }
 
-    private func setAttachmentError(_ message: String) {
-        state.errorMessage = message
-        OpenCodeLog.sessionChat.warning("attachment rejected error=\(message)")
+    /// The composer's error snackbar carries plain strings; the rejection's keyed text is
+    /// resolved from the String Catalog here.
+    private func setAttachmentError(_ rejection: AttachmentRejection) {
+        state.errorMessage = String(localized: rejection.text)
+        OpenCodeLog.sessionChat.warning("attachment rejected error=\(rejection.logMessage)")
         notifyChange()
     }
 
-    private static func unsupportedAttachmentMessage(for rejected: [Attachment]) -> String {
+    private static func unsupportedAttachmentRejection(for rejected: [Attachment]) -> AttachmentRejection {
         let kinds = Set(rejected.map(\.kind))
-        if kinds == [.image] {
-            return "This model does not support image attachments."
-        }
-        if kinds == [.pdf] {
-            return "This model does not support PDF attachments."
-        }
-        return "This model does not support some of the selected attachments."
+        if kinds == [.image] { return .modelWithoutImages }
+        if kinds == [.pdf] { return .modelWithoutPDF }
+        return .modelWithoutSome
     }
 
+    /// A model picked from the sheet. Its standard row runs at the speed last chosen for it.
     func selectModel(_ option: ModelSelectionOption) {
         settleProvisionalSelection()
-        let dropped = state.composer.attachments.filter { !option.accepts($0) }
-        for attachment in dropped {
-            attachmentRevisions[attachment.id] = nil
-        }
-        updateComposer { composer in
-            let previousVariant = composer.selectedVariant
-            composer.attachments.removeAll { !option.accepts($0) }
-            composer.selectedModel = ModelSelection(
-                option: option,
-                selectedVariant: previousVariant.flatMap { option.variants.contains($0) ? $0 : nil }
-            )
-            composer.selectedVariant = composer.selectedModel?.selectedVariant
-            composer.modelNotice = nil
-        }
+        let resolved = withRememberedSpeed(option)
+        let previousVariant = state.composer.selectedVariant
+        applyModel(resolved, variant: previousVariant.flatMap { resolved.variants.contains($0) ? $0 : nil })
+        recordAgentPick()
         persistCurrentSelection(updatePreference: true)
         markDraftSelection()
-        discardStoredAttachments(dropped)
     }
 
+    /// The user switched agent. The agent gets back the model it last had in this chat, else its
+    /// own configured model, else the server default (#1278); the agent it leaves keeps the model
+    /// it showed for when it is picked again.
     func selectMode(_ mode: String) {
         guard let match = state.composer.selectableAgents.first(where: {
             $0.id.compare(mode, options: .caseInsensitive) == .orderedSame
-        }) else { return }
+        }) else {
+            DiagnosticLog.info(.chat, "agent.model.select skipped agent=\(mode) reason=unknown-agent")
+            return
+        }
         settleProvisionalSelection()
+        guard state.composer.selectedMode.compare(match.id, options: .caseInsensitive) != .orderedSame else {
+            DiagnosticLog.info(.chat, "agent.model.select skipped agent=\(match.id) reason=same-agent")
+            return
+        }
+        recordAgentPick()
         updateComposer { $0.selectedMode = match.id }
+        applyModelForAgent(match)
         persistCurrentSelection(updatePreference: false)
         markDraftSelection()
     }
@@ -1022,8 +1064,184 @@ final class SessionChatComposer {
             composer.selectedVariant = variant
             composer.selectedModel = composer.selectedModel.map { ModelSelection(option: $0.option, selectedVariant: variant) }
         }
+        recordAgentPick()
         persistCurrentSelection(updatePreference: true)
         markDraftSelection()
+    }
+
+    /// Done in Model options: the effort and, for a model with a fast speed, the speed, together.
+    /// The speed is remembered for the model on this profile; the effort stays with the session.
+    func applyModelOptions(variant: String, fast: Bool) {
+        guard let selected = state.composer.selectedModel else {
+            DiagnosticLog.info(.chat, "model.speed skipped reason=no-model")
+            return
+        }
+        settleProvisionalSelection()
+        let catalog = currentCatalog
+        let standard = catalog.standardOption(for: selected.option)
+        let model = "provider=\(standard.providerID) model=\(standard.modelID)"
+        var target = selected.option
+        if let fastOption = catalog.fastOption(for: standard) {
+            target = fast ? fastOption : standard
+            let speedID = fast ? fastOption.speed?.id : nil
+            DiagnosticLog.info(.chat, "model.speed start \(model) speed=\(speedID ?? "standard")")
+            if let identity = currentIdentity() {
+                modelPreferencesStore.setSpeed(speedID, key: standard.preferenceKey, identity: identity)
+                DiagnosticLog.info(.chat, "model.speed success \(model) speed=\(speedID ?? "standard")")
+            } else {
+                DiagnosticLog.info(.chat, "model.speed skipped \(model) reason=no-profile")
+            }
+        } else if fast {
+            DiagnosticLog.info(.chat, "model.speed skipped \(model) reason=unsupported")
+        }
+        let chosenVariant: String? = variant == ModelSelection.defaultVariantLabel || !target.variants.contains(variant)
+            ? nil
+            : variant
+        applyModel(target, variant: chosenVariant)
+        recordAgentPick()
+        persistCurrentSelection(updatePreference: true)
+        markDraftSelection()
+    }
+
+    /// This chat's profile preferences; read through the observed store so views follow edits.
+    var modelPreferences: ModelPreferences {
+        guard let identity = currentIdentity() else { return ModelPreferences() }
+        return modelPreferencesStore.preferences(for: identity)
+    }
+
+    func toggleFavorite(_ option: ModelSelectionOption) {
+        let standard = currentCatalog.standardOption(for: option)
+        let action = modelPreferences.isFavorite(standard.preferenceKey) ? "remove" : "add"
+        let detail = "action=\(action) provider=\(standard.providerID) model=\(standard.modelID)"
+        guard let identity = currentIdentity() else {
+            DiagnosticLog.info(.chat, "model.favorite skipped \(detail) reason=no-profile")
+            return
+        }
+        DiagnosticLog.info(.chat, "model.favorite start \(detail)")
+        modelPreferencesStore.toggleFavorite(standard.preferenceKey, identity: identity)
+        DiagnosticLog.info(.chat, "model.favorite success \(detail)")
+    }
+
+    /// Manage models: shows or hides one model.
+    func setModelVisible(_ option: ModelSelectionOption, visible: Bool) {
+        let standard = currentCatalog.standardOption(for: option)
+        let detail = "provider=\(standard.providerID) model=\(standard.modelID) visible=\(visible ? 1 : 0) "
+            + "default=\(standard.hiddenByDefault ? "hidden" : "shown")"
+        editVisibility(detail: detail) { store, identity in
+            store.setVisible(visible, options: [standard], identity: identity)
+        }
+    }
+
+    /// Manage models: Show all, Hide all or Reset to default for one provider.
+    func setProviderVisibility(_ providerID: String, action: ProviderVisibilityAction) {
+        let options = currentCatalog.standardOptions.filter { $0.providerID == providerID }
+        guard !options.isEmpty else {
+            DiagnosticLog.info(.chat, "model.visibility skipped provider=\(providerID) action=\(action.rawValue) reason=no-models")
+            return
+        }
+        let detail = "provider=\(providerID) action=\(action.rawValue) models=\(options.count)"
+        editVisibility(detail: detail) { store, identity in
+            if let visible = action.visible {
+                store.setVisible(visible, options: options, identity: identity)
+            } else {
+                store.setVisibility(nil, keys: options.map(\.preferenceKey), identity: identity)
+            }
+        }
+    }
+
+    private func editVisibility(
+        detail: String,
+        _ edit: (ModelPreferencesStore, ModelSelectionConnectionIdentity) -> Void
+    ) {
+        guard let identity = currentIdentity() else {
+            DiagnosticLog.info(.chat, "model.visibility skipped \(detail) reason=no-profile")
+            return
+        }
+        DiagnosticLog.info(.chat, "model.visibility start \(detail)")
+        edit(modelPreferencesStore, identity)
+        DiagnosticLog.info(.chat, "model.visibility success \(detail)")
+    }
+
+    /// The catalog this chat shows: the loaded one, else the options in the composer.
+    private var currentCatalog: ModelSelectionCatalog {
+        loadedCatalog ?? ModelSelectionCatalog(options: state.composer.modelOptions, serverDefault: nil)
+    }
+
+    /// `option` at the speed remembered for its standard model, when the server still offers it.
+    private func withRememberedSpeed(_ option: ModelSelectionOption) -> ModelSelectionOption {
+        guard option.speed == nil, let identity = currentIdentity() else { return option }
+        guard let speedID = modelPreferencesStore.preferences(for: identity).speeds[option.preferenceKey] else { return option }
+        return currentCatalog.option(for: option, speedID: speedID) ?? option
+    }
+
+    /// Shows `option` with `variant`, dropping attachments the model cannot take.
+    private func applyModel(_ option: ModelSelectionOption, variant: String?) {
+        let dropped = state.composer.attachments.filter { !option.accepts($0) }
+        for attachment in dropped {
+            attachmentRevisions[attachment.id] = nil
+        }
+        updateComposer { composer in
+            composer.attachments.removeAll { !option.accepts($0) }
+            composer.selectedModel = ModelSelection(option: option, selectedVariant: variant)
+            composer.selectedVariant = variant
+            composer.modelNotice = nil
+        }
+        discardStoredAttachments(dropped)
+    }
+
+    /// Remembers the shown model as the current agent's model in this chat.
+    private func recordAgentPick() {
+        guard let selection = currentModelSelection else { return }
+        agentModelPicks[state.composer.selectedMode.lowercased()] = selection
+    }
+
+    /// The agent's configured model and variant, when the catalog lists it.
+    private func agentModel(
+        agentID: String,
+        in catalog: ModelSelectionCatalog
+    ) -> (option: ModelSelectionOption, variant: String?)? {
+        guard let reference = state.composer.selectableAgents.first(where: {
+            $0.id.compare(agentID, options: .caseInsensitive) == .orderedSame
+        })?.model else { return nil }
+        guard let option = catalog.option(providerID: reference.providerID, modelID: reference.modelID) else {
+            DiagnosticLog.info(
+                .chat,
+                "agent.model.select unavailable agent=\(agentID) provider=\(reference.providerID) model=\(reference.modelID)"
+            )
+            return nil
+        }
+        return (option, reference.variant.flatMap { option.variants.contains($0) ? $0 : nil })
+    }
+
+    /// After an agent switch: this chat's model for the agent, else the agent's configured model,
+    /// else the server default (the config's `model` first, at its remembered speed). Keeps the
+    /// model when none applies.
+    private func applyModelForAgent(_ agent: SelectableAgent) {
+        let catalog = currentCatalog
+        let current = state.composer.selectedModel
+        let target: (option: ModelSelectionOption, variant: String?)?
+        let source: String
+        if let pick = agentModelPicks[agent.id.lowercased()],
+           let option = catalog.option(providerID: pick.providerID, modelID: pick.modelID)
+        {
+            target = (option, pick.variant.flatMap { option.variants.contains($0) ? $0 : nil })
+            source = "session"
+        } else if let configured = agentModel(agentID: agent.id, in: catalog) {
+            target = configured
+            source = "agent"
+        } else if current != nil, let fallback = catalog.serverDefault {
+            target = (withRememberedSpeed(fallback), nil)
+            source = "server-default"
+        } else {
+            target = nil
+            source = "unchanged"
+        }
+        let switched = target.map { $0.option != current?.option || $0.variant != state.composer.selectedVariant } ?? false
+        if let target, switched {
+            applyModel(target.option, variant: target.variant)
+        }
+        let model = target.map { " provider=\($0.option.providerID) model=\($0.option.modelID)" } ?? ""
+        DiagnosticLog.info(.chat, "agent.model.select agent=\(agent.id) source=\(source) switched=\(switched ? 1 : 0)\(model)")
     }
 
     func restoreComposerText(_ text: String) {
@@ -1037,6 +1255,13 @@ final class SessionChatComposer {
             $0.selectionRevision += 1
         }
         schedulePersistDraft()
+    }
+
+    /// The default mode changed in View options; no snackbar, unlike the long-press switch.
+    func applyFollowUpDelivery(_ mode: FollowUpDelivery) {
+        guard state.composer.followUpDelivery != mode else { return }
+        state.composer.followUpDelivery = mode
+        notifyChange()
     }
 
     @discardableResult
@@ -1203,7 +1428,10 @@ final class SessionChatComposer {
                     submittedAttachments: submittedAttachments,
                     submittedAttachmentRevisions: submittedAttachmentRevisions
                 )
-                let message = "Couldn't send. Retry when the connection is live."
+                let message = String(
+                    localized: "session_chat.send_failed_offline",
+                    defaultValue: "Couldn't send. Retry when the connection is live."
+                )
                 setSendError(message)
                 onSendFailed(optimistic.id, message)
                 return
@@ -1263,7 +1491,7 @@ final class SessionChatComposer {
                         } catch {
                             if supportsFollowUp,
                                composer.followUpDelivery != .queue,
-                               errorMessage(error) == "Session is busy"
+                               Self.isSessionBusy(error)
                             {
                                 try await send(delivery: .queue)
                             } else {
@@ -1783,8 +2011,8 @@ final class SessionChatComposer {
         guard !catalog.options.isEmpty else {
             updateComposer {
                 $0.isModelSelectionReady = false
-                $0.modelCatalogError = "No usable models are available. Tap Model to retry."
-                $0.modelNotice = "No usable models are available. Tap Model to retry."
+                $0.modelCatalogError = SessionChatModelNotice.noneUsable
+                $0.modelNotice = SessionChatModelNotice.noneUsable
             }
             return
         }
@@ -1819,7 +2047,7 @@ final class SessionChatComposer {
             $0.attachments.removeAll { !fallback.accepts($0) }
             $0.selectedModel = ModelSelection(option: fallback, selectedVariant: nil)
             $0.selectedVariant = nil
-            $0.modelNotice = "Selected model is unavailable. Using \(fallback.modelLabel)."
+            $0.modelNotice = SessionChatModelNotice.modelUnavailable(using: fallback.modelLabel)
         }
         discardStoredAttachments(dropped)
     }
@@ -1837,12 +2065,12 @@ final class SessionChatComposer {
         case failedWithFallback
     }
 
+    /// Like `SessionChatTimelineProjector.metadataLabel`: the view adds the sent time in the reader's locale.
     private func metadataLabel(mode: String, model: String?, variant: String?) -> String {
         [
             TitleCaseIdentifier.displayName(for: mode),
             model.map { TitleCaseIdentifier.displayName(for: $0) },
             variant.map { TitleCaseIdentifier.displayName(for: $0) },
-            formatSentTime(Date()),
         ].compactMap { $0 }.joined(separator: " · ")
     }
 
@@ -1863,10 +2091,6 @@ final class SessionChatComposer {
             return build.id
         }
         return catalog[0].id
-    }
-
-    private func formatSentTime(_ date: Date) -> String {
-        sentTimeFormatter.string(from: date)
     }
 
     private func updateComposer(_ update: (inout SessionChatComposerState) -> Void) {
@@ -2093,31 +2317,44 @@ final class SessionChatComposer {
         return false
     }
 
+    /// Server text stays verbatim; the app's own fallbacks are keyed.
     private func errorMessage(_ error: Error) -> String {
         if let messageError = error as? MessageError {
-            return messageError.localizedDescription
+            return messageError.displayMessage
         }
         if let commandError = error as? CommandError {
             switch commandError {
             case let .http(_, message):
-                return message ?? "Request failed"
+                return message ?? MessageError.requestFailedText
             case .transport:
-                return "Unable to reach the server"
+                return String(localized: "connection.error.unreachable", defaultValue: "Unable to reach the server")
             case .decoding:
-                return "Unable to read server response"
+                return String(localized: "home.session_error.unreadable_response", defaultValue: "Unable to read server response")
             }
         }
         if let sessionError = error as? SessionError {
             switch sessionError {
             case let .http(_, message):
-                return message ?? "Request failed"
+                return message ?? MessageError.requestFailedText
             case .transport:
-                return "Unable to reach the server"
+                return String(localized: "connection.error.unreachable", defaultValue: "Unable to reach the server")
             case .decoding:
-                return "Unable to read server response"
+                return String(localized: "home.session_error.unreadable_response", defaultValue: "Unable to read server response")
             }
         }
         return error.localizedDescription
+    }
+
+    /// The server's busy reply, matched on the server's mapped text (never on keyed app copy).
+    private static func isSessionBusy(_ error: Error) -> Bool {
+        let message: String? = switch error {
+        case let MessageError.http(_, message): message
+        case let CommandError.http(_, message): message
+        case let SessionError.http(_, message): message
+        case is MessageError, is CommandError, is SessionError: nil
+        default: error.localizedDescription
+        }
+        return message == ServerErrorMessage.sessionBusy
     }
 
     private func notifyChange() {
@@ -2163,7 +2400,9 @@ final class SessionChatComposer {
     }
 
     private static let draftPersistDebounceMs = 300
-    static let shellCannotQueueError = "Shell commands can't be queued. Switch to Steer to run it now."
+    static var shellCannotQueueError: String {
+        String(localized: "session_chat.shell_cannot_queue", defaultValue: "Shell commands can't be queued. Switch to Steer to run it now.")
+    }
 
     private enum InitialSelection {
         case cached(SessionModelSelection)

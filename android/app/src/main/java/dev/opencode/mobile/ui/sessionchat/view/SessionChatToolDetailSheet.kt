@@ -10,9 +10,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import dev.opencode.mobile.ProductAnalytics
 import dev.opencode.mobile.ProductPresentedScreenViewEffect
@@ -23,8 +22,10 @@ import dev.opencode.mobile.domain.text.UiText
 import dev.opencode.mobile.markdown.MarkdownDocument
 import dev.opencode.mobile.markdown.OpenCodeHighlightCoreCodeHighlighter
 import dev.opencode.mobile.markdown.OpenCodeMarkdownParser
+import dev.opencode.mobile.platform.AppClipboard
 import dev.opencode.mobile.theme.OpenCodeTextRegion
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheet
+import dev.opencode.mobile.ui.components.OpenCodeBottomSheetHeight
 import dev.opencode.mobile.ui.components.OpenCodeButton
 import dev.opencode.mobile.ui.components.OpenCodeButtonVariant
 import dev.opencode.mobile.ui.components.OpenCodeRenderedMarkdown
@@ -104,6 +105,10 @@ internal fun SessionChatToolDetailSheet(
     onDismiss: () -> Unit,
     onFailureAction: (FailureAction) -> Unit = {},
     onOpenLink: (String) -> Unit = {},
+    /** [OpenCodeBottomSheetHeight.Half] keeps a sheet whose body streams at one height. */
+    height: OpenCodeBottomSheetHeight = OpenCodeBottomSheetHeight.FitContent,
+    /** Keeps the newest streamed text in view while the reader is at the bottom. */
+    followsBottom: Boolean = false,
 ) {
     ProductPresentedScreenViewEffect(
         screenId = ProductAnalytics.Screen.SESSION_TOOL_DETAIL,
@@ -111,7 +116,7 @@ internal fun SessionChatToolDetailSheet(
         visible = target != null,
     )
 
-    val clipboard = LocalClipboardManager.current
+    val context = LocalContext.current
     val action = target?.sheetAction
     val actionLabel = target?.sheetActionLabel?.resolve()?.takeIf { it.isNotBlank() }
     val linkLabel = target?.sheetLinkLabel?.takeIf { it.isNotBlank() }
@@ -129,6 +134,8 @@ internal fun SessionChatToolDetailSheet(
                 ?: target?.localizedTitle?.resolve()
                 ?: target?.title?.resolve()
                 ?: stringResource(R.string.session_chat_sheet_tool_detail_tool),
+        height = height,
+        followsBottom = followsBottom,
         onDismissRequest = {
             ProductAnalytics.logUserAction(
                 screenId = ProductAnalytics.Screen.SESSION_TOOL_DETAIL,
@@ -138,7 +145,8 @@ internal fun SessionChatToolDetailSheet(
         },
         pinnedTop = {
             if (presentation != null) {
-                ToolResultPinnedHeader(presentation)
+                // Pinned content is not inset by the sheet; match the body's inset (as on iOS).
+                ToolResultPinnedHeader(presentation, Modifier.openCodeBottomSheetContentInset())
             }
         },
         pinnedBottom =
@@ -146,7 +154,7 @@ internal fun SessionChatToolDetailSheet(
                 {
                     OpenCodeButton(
                         variant = OpenCodeButtonVariant.FullWidthText(stringResource(R.string.session_chat_sheet_copy_output)),
-                        onClick = { clipboard.setText(AnnotatedString(presentation.raw)) },
+                        onClick = { AppClipboard.copyText(context, presentation.raw) },
                     )
                 }
             } else if (hasAction || hasLink) {
@@ -158,7 +166,7 @@ internal fun SessionChatToolDetailSheet(
                                 onClick = {
                                     when (action) {
                                         SessionFailureSheetAction.CopyCaption ->
-                                            clipboard.setText(AnnotatedString(caption))
+                                            AppClipboard.copyText(context, caption)
                                         SessionFailureSheetAction.PickModel -> {
                                             onDismiss()
                                             onFailureAction(FailureAction.PickModel)
@@ -226,7 +234,7 @@ private fun SessionChatToolDetailBodyContent(target: SessionChatToolDetailTarget
         }
         return
     }
-    val clipboard = LocalClipboardManager.current
+    val context = LocalContext.current
     val body = target.body
     val document by produceState<MarkdownDocument?>(initialValue = null, body, target.bodyIsMarkdown) {
         value =
@@ -258,7 +266,7 @@ private fun SessionChatToolDetailBodyContent(target: SessionChatToolDetailTarget
             target.monospace && body.isNotBlank() ->
                 SessionProviderResponseBody(
                     body = body,
-                    onCopy = { clipboard.setText(AnnotatedString(body)) },
+                    onCopy = { AppClipboard.copyText(context, body) },
                 )
             body.isNotBlank() ->
                 Text(

@@ -1,8 +1,7 @@
 import Foundation
 
-/// New worktree text. App text is keyed (`worktree.*`, same keys on Android); the
-/// repository's own error text stays English and is shown inside "Couldn't create the
-/// worktree: …".
+/// New worktree text, keyed (`worktree.*`, same keys on Android). The repository's error
+/// text is shown inside "Couldn't create the worktree: …".
 nonisolated enum WorktreeCreateCopy {
     static var newWorktreeRow: LocalizedStringResource { LocalizedStringResource("worktree.new_row", defaultValue: "New worktree\u{2026}") }
     static var runInRowSubtitle: LocalizedStringResource {
@@ -47,6 +46,7 @@ nonisolated enum WorktreeCreateCopy {
         LocalizedStringResource("worktree.name_chars", defaultValue: "Use letters, numbers, dots, dashes or underscores")
     }
     static var submitMove: LocalizedStringResource { LocalizedStringResource("worktree.submit_move", defaultValue: "Create and move") }
+    static var submitCreate: LocalizedStringResource { LocalizedStringResource("worktree.submit_create", defaultValue: "Create") }
     static var submitting: LocalizedStringResource { LocalizedStringResource("worktree.submitting", defaultValue: "Creating\u{2026}") }
 
     static func nameLong(_ maxLength: Int) -> LocalizedStringResource {
@@ -63,12 +63,14 @@ nonisolated enum WorktreeCreateCopy {
         LocalizedStringResource("worktree.create_failed", defaultValue: "Couldn't create the worktree: \(message)")
     }
 
-    // Repository errors (domain text, shown verbatim inside `failed(_:)`).
-    static let noCommitError = "Needs a git repository with a commit"
-    static let unsupportedError = "This server can't create worktrees"
+    // Repository errors, resolved when thrown and shown inside `failed(_:)`; same keys as the rows.
+    static var noCommitError: String { String(localized: noCommit) }
+    static var unsupportedError: String { String(localized: unsupported) }
 
+    /// "Request failed (HTTP 500)": the server answered `statusCode` with nothing readable.
+    /// App text, keyed; the repository returns it as a `String` like the server's own words.
     static func requestFailed(_ statusCode: Int) -> String {
-        "Request failed (HTTP \(statusCode))"
+        String(localized: LocalizedStringResource("worktree.request_failed_http", defaultValue: "Request failed (HTTP \(statusCode))"))
     }
 
     /// v1 branch shown for a name: `opencode/<name>`, `opencode/…` while empty. A branch name, not app text.
@@ -154,11 +156,20 @@ nonisolated struct NewWorktreeAvailability: Equatable, Sendable {
         )
     }
 
+    /// The row that ends a project group of the Worktrees screen; an enabled row needs no subtitle.
+    static func worktrees(
+        isRepository: Bool,
+        projectID: String?,
+        serverCanCreate: Bool
+    ) -> NewWorktreeAvailability {
+        common(isRepository: isRepository, projectID: projectID, serverCanCreate: serverCanCreate, enabledSubtitle: nil)
+    }
+
     private static func common(
         isRepository: Bool,
         projectID: String?,
         serverCanCreate: Bool,
-        enabledSubtitle: LocalizedStringResource
+        enabledSubtitle: LocalizedStringResource?
     ) -> NewWorktreeAvailability {
         if !isRepository { return disabled(WorktreeCreateCopy.notGit) }
         let id = projectID?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""

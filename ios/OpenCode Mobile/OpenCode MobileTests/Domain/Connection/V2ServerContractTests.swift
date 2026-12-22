@@ -64,4 +64,18 @@ struct V2ServerContractTests {
             _ = try V2ServerContract.features(data: Data("<!doctype html>".utf8))
         }
     }
+
+    @Test func agentModelConfig_declaredWhenConfigPatchTakesAgentModels() throws {
+        let json = ##"{"paths":{"/api/experimental/config":{"patch":{"requestBody":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Config.Patch"}}},"required":true}}}},"components":{"schemas":{"Config.Patch":{"type":"object","properties":{"shell":{},"agents":{"type":"object","additionalProperties":{"type":"object","properties":{"model":{"anyOf":[{"$ref":"#/components/schemas/Config.ModelShort"},{"type":"null"}]}}}}}},"Config.ModelShort":{"type":"string"}}}}"##
+
+        #expect(try V2ServerContract.features(data: Data(json.utf8)).agentModelConfig)
+        #expect(ServerCapabilities.forProtocol(.v2, v2Features: V2ServerFeatures(agentModelConfig: true)).supportsAgentModelConfig)
+        #expect(!ServerCapabilities.forProtocol(.v1).supportsAgentModelConfig)
+    }
+
+    @Test func agentModelConfig_notDeclaredWithoutAgentsInThePatch() throws {
+        let json = ##"{"paths":{"/api/experimental/config":{"patch":{"requestBody":{"content":{"application/json":{"schema":{"type":"object","properties":{"shell":{}}}}}}}}}}"##
+
+        #expect(try !V2ServerContract.features(data: Data(json.utf8)).agentModelConfig)
+    }
 }

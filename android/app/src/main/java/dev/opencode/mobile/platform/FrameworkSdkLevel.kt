@@ -47,7 +47,8 @@ object FrameworkSdkLevel {
     fun alignToFramework() {
         try {
             val reported = Build.VERSION.SDK_INT
-            if (reported < SYSTEM_OVERLAYS_API) return
+            // Checks SDK_INT itself, not `reported`, so Lint sees the API 30 guard on WindowInsets.Type.
+            if (Build.VERSION.SDK_INT < SYSTEM_OVERLAYS_API) return
             val corrected =
                 sdkIntToApply(
                     reportedSdkInt = reported,

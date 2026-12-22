@@ -58,7 +58,8 @@ struct OpenCodeImageViewer: View {
                 .opacity(backdropOpacity)
                 .ignoresSafeArea()
             TabView(selection: Binding(get: { current }, set: { onIndexChange($0) })) {
-                ForEach(Array(items.enumerated()), id: \.element.id) { position, item in
+                ForEach(Array(zip(OpenCodeImagePageID.of(items), items).enumerated()), id: \.element.0) { position, page in
+                    let item = page.1
                     OpenCodeImageViewerPage(
                         item: item,
                         accessibilityLabel: OpenCodeImageGalleryItem.accessibilityLabel(

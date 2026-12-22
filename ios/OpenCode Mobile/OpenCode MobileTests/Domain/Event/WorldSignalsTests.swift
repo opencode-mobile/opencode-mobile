@@ -12,7 +12,9 @@ struct WorldSignalsTests {
         #expect(!WorldSignal.background.marksStale)
     }
 
-    @Test func canCatchUp_requiresActiveFullyLiveLeases() {
+    /// #1263: REST never waits for SSE liveness. It only needs the app not stopped, a network
+    /// path, and credentials the stream has not seen rejected. Grace counts.
+    @Test func canAttemptRest_ignoresLeaseLiveness() {
         let connected = LiveConnectionSnapshot(
             connectionState: .connected,
             requiredTargets: ["api/event"],
@@ -40,16 +42,23 @@ struct WorldSignalsTests {
             liveTargets: ["global/event", "event:/repo"]
         )
 
-        #expect(!canCatchUp(occupancy: .stopped, snapshot: connected))
-        #expect(!canCatchUp(occupancy: .grace, snapshot: connected))
-        #expect(!canCatchUp(occupancy: .active, snapshot: connecting))
-        #expect(!canCatchUp(occupancy: .active, snapshot: reconnecting))
-        #expect(!canCatchUp(occupancy: .active, snapshot: connectedWithoutLeases))
-        #expect(!canCatchUp(occupancy: .active, snapshot: partialV1))
+        let authFailed = LiveConnectionSnapshot(connectionState: .authFailed, requiredTargets: ["api/event"])
+
+        #expect(!canAttemptRest(occupancy: .stopped, snapshot: connected))
+        #expect(canAttemptRest(occupancy: .grace, snapshot: connected))
+        #expect(canAttemptRest(occupancy: .active, snapshot: connecting))
+        #expect(canAttemptRest(occupancy: .active, snapshot: reconnecting))
+        #expect(canAttemptRest(occupancy: .active, snapshot: connectedWithoutLeases))
+        #expect(canAttemptRest(occupancy: .active, snapshot: partialV1))
+        #expect(!canAttemptRest(occupancy: .active, snapshot: connected, pathReady: false))
+        #expect(!canAttemptRest(occupancy: .active, snapshot: authFailed))
         #expect(!partialV1.isFullyLive)
         #expect(connected.isFullyLive)
         #expect(fullyLiveV1.isFullyLive)
-        #expect(canCatchUp(occupancy: .active, snapshot: connected))
-        #expect(canCatchUp(occupancy: .active, snapshot: fullyLiveV1))
+        // Coverage is per directory: a v1 project stream covers its own directory only.
+        #expect(partialV1.isCoveredLive(directory: "/other"))
+        #expect(!partialV1.isCoveredLive(directory: "/repo"))
+        #expect(fullyLiveV1.isCoveredLive(directory: "/repo"))
+        #expect(connected.isCoveredLive(directory: "/repo"))
     }
 }

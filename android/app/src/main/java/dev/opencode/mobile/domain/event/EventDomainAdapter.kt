@@ -1,19 +1,20 @@
 package dev.opencode.mobile.domain.event
 
+import dev.opencode.mobile.domain.goal.SessionGoalKickoff
 import dev.opencode.mobile.domain.message.AttachmentDataUrl
 import dev.opencode.mobile.domain.message.SessionFailure
 import dev.opencode.mobile.domain.message.TimelineNotice
 import dev.opencode.mobile.domain.message.TimelineNoticeCodec
-import dev.opencode.mobile.domain.message.UploadedAttachment
-import dev.opencode.mobile.domain.message.UploadedAttachments
 import dev.opencode.mobile.domain.message.ToolArgumentsPreview
 import dev.opencode.mobile.domain.message.ToolInterruption
 import dev.opencode.mobile.domain.message.ToolPartIdentity
 import dev.opencode.mobile.domain.message.ToolResultImages
-import dev.opencode.mobile.domain.goal.SessionGoalKickoff
+import dev.opencode.mobile.domain.message.UploadedAttachment
+import dev.opencode.mobile.domain.message.UploadedAttachments
 import dev.opencode.mobile.domain.message.V2ContentPartId
 import dev.opencode.mobile.domain.message.V2TimelineNotices
 import dev.opencode.mobile.domain.session.SessionActivity
+import dev.opencode.mobile.domain.session.SessionBusyStatus
 import dev.opencode.mobile.domain.session.SessionStatus
 import dev.opencode.mobile.domain.session.toSessionActivity
 import kotlinx.serialization.json.Json
@@ -73,6 +74,18 @@ class EventDomainAdapter(
         val dataProperties = propertiesFromData(raw["data"])
         val type = eventType(raw, payload, dataProperties) ?: return EventParseOutcome.Unrecognized
         val properties = withEnvelopeCreated(resolveProperties(payload, raw, dataProperties), raw)
+        val outcome = parseResolved(raw, payload, type, properties)
+        val scope = EventScope.of(raw, payload)
+        if (outcome !is EventParseOutcome.Events || scope.isEmpty) return outcome
+        return EventParseOutcome.Events(outcome.events.map(scope::stamp))
+    }
+
+    private fun parseResolved(
+        raw: JsonObject,
+        payload: JsonObject?,
+        type: String,
+        properties: JsonObject,
+    ): EventParseOutcome {
         if (canonicalEventType(type) == "sync") {
             val syncEvent =
                 (payload?.get("syncEvent") as? JsonObject)
@@ -225,9 +238,11 @@ class EventDomainAdapter(
             "session.next.step.ended",
             "session.step.ended",
             -> listOfNotNull(assistantMessageUpdated(properties, finish = properties.string("finish")))
-            "session.execution.succeeded",
-            "session.execution.interrupted",
-            -> listOf(event("session.idle", properties))
+            "session.execution.succeeded" -> listOf(event("session.idle", properties))
+            // A steer interrupts the active step with `reason: "superseded"` and starts the next one at once: the
+            // session hasn't settled, so this is no run end.
+            "session.execution.interrupted" ->
+                if (isSupersededInterrupt(properties)) emptyList() else listOf(event("session.idle", properties))
             "session.next.step.failed",
             "session.execution.failed",
             -> failedStepEvents(properties, idle = true)
@@ -850,6 +865,8 @@ class EventDomainAdapter(
             title = "Shell",
         )
 
+    private fun isSupersededInterrupt(properties: JsonObject): Boolean = properties.string("reason") == "superseded"
+
     private fun isSyntheticInboxItem(properties: JsonObject): Boolean = (properties["item"] as? JsonObject)?.string("type") == "synthetic"
 
     /**
@@ -1359,9 +1376,7 @@ class EventDomainAdapter(
         key: String,
     ): String? = obj?.string(key)
 
-    fun statusLabel(sessionStatus: SessionStatus): String? = sessionStatus.toSessionActivity().statusLabel()
-
-    fun statusLabel(activity: SessionActivity): String? = activity.statusLabel()
+    fun busyStatus(sessionStatus: SessionStatus): SessionBusyStatus? = sessionStatus.toSessionActivity().busyStatus()
 
     /**
      * Status carried by a `session.status` SSE payload.

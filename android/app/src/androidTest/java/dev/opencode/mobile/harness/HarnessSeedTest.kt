@@ -8,6 +8,7 @@ import dev.opencode.mobile.domain.connection.ConnectionProfile
 import dev.opencode.mobile.domain.connection.ServerProtocol
 import dev.opencode.mobile.domain.preferences.AnalyticsConsentPreferences
 import dev.opencode.mobile.domain.preferences.AppOnboardingPreferences
+import dev.opencode.mobile.domain.preferences.HomeDisplayPreferences
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -40,12 +41,20 @@ class HarnessSeedTest {
                 ),
                 protocol,
             )
-            args.getString("harnessWorktree")?.let { worktree ->
-                val store = entryPoint.connectionProfileStore()
+            // harnessWorktrees: comma-separated paths (harness --projects N); harnessWorktree: one path.
+            val worktrees =
+                (args.getString("harnessWorktrees").orEmpty().split(',') + listOfNotNull(args.getString("harnessWorktree")))
+                    .map(String::trim)
+                    .filter(String::isNotEmpty)
+                    .distinct()
+            val store = entryPoint.connectionProfileStore()
+            worktrees.forEach { worktree ->
                 store.addWorktree(store.activeProfile()?.baseUrl ?: url, worktree)
             }
         }
         AppOnboardingPreferences.markCompleted()
+        // Past onboarding reads as an existing install, which would get the Recents promo over Home.
+        HomeDisplayPreferences.finishRecentsPromo()
         AnalyticsConsentPreferences.updateProductAnalyticsConsented(false)
         // The credential store writes with SharedPreferences.apply(); let it reach disk before the runner kills the process.
         Thread.sleep(2_000)

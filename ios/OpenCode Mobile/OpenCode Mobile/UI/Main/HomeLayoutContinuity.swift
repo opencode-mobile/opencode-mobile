@@ -9,6 +9,8 @@ enum HomeRoute: Hashable {
     /// Archived sessions of a Home scope id.
     case archivedSessions(scopeID: String)
     case worktrees
+    /// All sessions, from Recents or search in either Home style (#1217, #1336).
+    case allSessions
 
     var session: SessionListItem? {
         if case let .session(session) = self { return session }

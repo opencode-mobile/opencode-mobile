@@ -14,6 +14,8 @@ package dev.opencode.mobile.ui.scroll
 internal data class MessageListVisibleAnchor(
     val messageId: String,
     val scrollOffset: Int,
+    /** Height of the anchor row when captured; null when it was not measured. */
+    val itemSize: Int? = null,
 )
 
 internal data class MessageListVisibleAnchorRestoreTarget(
@@ -77,12 +79,14 @@ internal object MessageListVisibleAnchorScroll {
         firstVisibleItemIndex: Int,
         firstVisibleItemScrollOffset: Int,
         firstVisibleMessageId: String?,
+        firstVisibleItemSize: Int? = null,
     ): MessageListVisibleAnchor? {
         if (firstVisibleItemIndex <= 0) return null
         val messageId = firstVisibleMessageId ?: return null
         return MessageListVisibleAnchor(
             messageId = messageId,
             scrollOffset = firstVisibleItemScrollOffset,
+            itemSize = firstVisibleItemSize,
         )
     }
 
@@ -104,10 +108,16 @@ internal object MessageListVisibleAnchorScroll {
         )
     }
 
+    /**
+     * [currentItemSize] is the anchor row's height now, when it is measured. The offset is
+     * kept from the row's top: a reverse layout measures it from the row's bottom, and the
+     * newest row grows at its bottom while it streams (#1185).
+     */
     fun restoreTarget(
         anchor: MessageListVisibleAnchor,
         messageIdsChronological: List<String>,
         leadingItemCount: Int = 1,
+        currentItemSize: Int? = null,
     ): MessageListVisibleAnchorRestoreTarget? {
         val lazyIndex =
             lazyIndexForMessageId(
@@ -115,9 +125,11 @@ internal object MessageListVisibleAnchorScroll {
                 messageId = anchor.messageId,
                 leadingItemCount = leadingItemCount,
             ) ?: return null
+        val growth =
+            if (anchor.itemSize != null && currentItemSize != null) currentItemSize - anchor.itemSize else 0
         return MessageListVisibleAnchorRestoreTarget(
             lazyIndex = lazyIndex,
-            scrollOffset = anchor.scrollOffset,
+            scrollOffset = (anchor.scrollOffset + growth).coerceAtLeast(0),
         )
     }
 }

@@ -96,7 +96,7 @@ fun OpenCodeSnackbarHost(
             hostState.showSnackbar(
                 message = current.text,
                 actionLabel = current.actionLabel,
-                duration = if (current.actionLabel != null) SnackbarDuration.Long else SnackbarDuration.Short,
+                duration = SnackbarDuration.Short,
             )
         if (result == SnackbarResult.ActionPerformed) onAction(current)
         onDismissed()

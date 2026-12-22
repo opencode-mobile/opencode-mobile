@@ -6,6 +6,8 @@ import dev.opencode.mobile.domain.event.FakeWorldSignals
 import dev.opencode.mobile.domain.event.ForegroundEventStream
 import dev.opencode.mobile.domain.event.WorldSignals
 import dev.opencode.mobile.domain.feedback.FeedbackIdentityStore
+import dev.opencode.mobile.domain.home.InMemoryRecentsRemovalStore
+import dev.opencode.mobile.domain.home.RecentsRemovalStore
 import dev.opencode.mobile.domain.live.NoOpProjectionCaches
 import dev.opencode.mobile.domain.live.ProjectionCaches
 import dev.opencode.mobile.domain.model.SessionModelSelectionStore
@@ -35,6 +37,7 @@ fun testConnectionSessionCoordinator(
     worldSignals: WorldSignals = FakeWorldSignals(),
     projectionCaches: ProjectionCaches = NoOpProjectionCaches,
     serverHealthStore: ServerHealthStore = InMemoryServerHealthStore(),
+    recentsRemovalStore: RecentsRemovalStore = InMemoryRecentsRemovalStore(),
 ): ConnectionSessionCoordinator =
     ConnectionSessionCoordinator(
         activeConnectionManager = activeConnectionManager,
@@ -51,6 +54,7 @@ fun testConnectionSessionCoordinator(
         worldSignals = worldSignals,
         projectionCaches = projectionCaches,
         serverHealthStore = serverHealthStore,
+        recentsRemovalStore = recentsRemovalStore,
     ).apply { clientRebuildDispatcher = Dispatchers.Unconfined }
 
 class InMemoryFeedbackIdentityStore : FeedbackIdentityStore {

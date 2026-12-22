@@ -25,6 +25,17 @@ nonisolated struct EventDomainAdapter: Sendable {
 
     func parse(_ dataLine: String) -> EventParseOutcome {
         guard let json = jsonObject(dataLine) else { return .unrecognized }
+        switch parseUnattributed(json) {
+        case let .events(events):
+            // The v1 `/global/event` envelope names the instance directory.
+            let directory = json["directory"] as? String
+            return .events(events.map { $0.attributed(to: directory) })
+        case let other:
+            return other
+        }
+    }
+
+    private func parseUnattributed(_ json: [String: Any]) -> EventParseOutcome {
 
         let payload = json["payload"] as? [String: Any]
         let dataProperties = properties(fromData: json["data"])
@@ -89,7 +100,8 @@ nonisolated struct EventDomainAdapter: Sendable {
                 type: event.type,
                 sessionID: event.sessionID,
                 rawProperties: event.rawProperties,
-                id: events.count == 1 ? id : "\(id):\(index)"
+                id: events.count == 1 ? id : "\(id):\(index)",
+                directory: event.directory
             )
         }
     }
@@ -186,9 +198,14 @@ nonisolated struct EventDomainAdapter: Sendable {
             [statusEvent(properties, statusType: "busy")]
         case "session.next.step.ended", "session.step.ended":
             [assistantMessageUpdated(properties, finish: string(in: properties, key: "finish"))].compactMap { $0 }
-        case "session.execution.succeeded",
-             "session.execution.interrupted":
+        case "session.execution.succeeded":
             [event(type: "session.idle", properties: properties)]
+        case "session.execution.interrupted":
+            // A steer interrupts the active step with `reason: "superseded"` and starts the next
+            // one at once: the session hasn't settled, so this is no run end.
+            string(in: properties, key: "reason") == "superseded"
+                ? []
+                : [event(type: "session.idle", properties: properties)]
         case "session.next.step.failed", "session.execution.failed":
             failedStepEvents(properties, idle: true)
         case "session.step.failed":
@@ -837,8 +854,10 @@ nonisolated struct EventDomainAdapter: Sendable {
             notice = ["type": "location-switched", "location": ["directory": directory]]
         case .agent:
             guard let agent = string(in: properties, key: "agent") else { return [] }
+            let previous = string(in: properties, key: "previous")
+            if MessageDomainAdapter.keepsSameAgent(agent: agent, previous: previous) { return [] }
             notice = ["type": "agent-switched", "agent": agent]
-            if let previous = string(in: properties, key: "previous") { notice["previous"] = previous }
+            if let previous { notice["previous"] = previous }
         case .model:
             guard let model = properties["model"] as? [String: Any] else { return [] }
             notice = ["type": "model-switched", "model": model]
@@ -1338,8 +1357,8 @@ nonisolated struct EventDomainAdapter: Sendable {
         }
     }
 
-    func statusLabel(from status: SessionStatus) -> String? {
-        SessionActivity(raw: status.raw).statusLabel
+    func busyStatus(from status: SessionStatus) -> SessionBusyStatus? {
+        SessionActivity(raw: status.raw).busyStatus
     }
 
     func sessionActivity(from status: SessionStatus) -> SessionActivity {

@@ -28,6 +28,7 @@ import dev.opencode.mobile.ui.components.OpenCodeSectionHeaderVariant
 @Composable
 fun SectionHeaderGalleryScreen(modifier: Modifier = Modifier) {
     var clearCount by rememberSaveable { mutableIntStateOf(0) }
+    var windowIndex by rememberSaveable { mutableIntStateOf(2) }
 
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         GalleryHeading("Label", "Uppercase group label above rows.")
@@ -50,6 +51,18 @@ fun SectionHeaderGalleryScreen(modifier: Modifier = Modifier) {
             }
         }
 
+        GalleryHeading("Label with detail", "A quiet detail, such as how much of the group below is on.")
+        Column {
+            val models = listOf("Globex Large 2", "Globex Medium 2", "Globex Small 2")
+            OpenCodeSectionHeader(
+                title = "Globex",
+                trailing = OpenCodeSectionHeaderTrailing.Detail("3 of 5"),
+            )
+            OpenCodeListGroup(itemCount = models.size, modifier = Modifier.padding(horizontal = 16.dp)) { index ->
+                OpenCodeListItem(title = models[index])
+            }
+        }
+
         GalleryHeading("Plain with action", "Compact text action scoped to the group below.")
         Column {
             OpenCodeSectionHeader(
@@ -59,6 +72,20 @@ fun SectionHeaderGalleryScreen(modifier: Modifier = Modifier) {
             )
             OpenCodeListItem(title = "Add unit tests for the parser")
             OpenCodeListItem(title = "Update the README")
+        }
+
+        GalleryHeading("Label with value", "A value after the title; the header opens its picker.")
+        Column {
+            val windows = listOf("4h", "12h", "24h", "3d")
+            OpenCodeSectionHeader(
+                title = "Recent",
+                value = windows[windowIndex % windows.size],
+                valueDescription = "Recent window: ${windows[windowIndex % windows.size]}",
+                onClick = { windowIndex += 1 },
+                trailing = OpenCodeSectionHeaderTrailing.Action("All sessions") {},
+            )
+            OpenCodeListItem(title = "Fix the login redirect")
+            OpenCodeListItem(title = "Refactor the settings store")
         }
 
         GalleryHeading("Flush", "No horizontal inset when the container already positions it.")

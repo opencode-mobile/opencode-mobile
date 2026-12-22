@@ -12,12 +12,14 @@ import androidx.test.uiautomator.UiSelector
 import androidx.test.uiautomator.Until
 import dagger.hilt.android.EntryPointAccessors
 import dev.opencode.mobile.MainActivity
+import dev.opencode.mobile.R
 import dev.opencode.mobile.di.StoreScreenshotEntryPoint
 import dev.opencode.mobile.domain.connection.ConnectionProfile
 import dev.opencode.mobile.domain.connection.ConnectionProfileStore
 import dev.opencode.mobile.domain.connection.ServerProtocol
 import dev.opencode.mobile.domain.preferences.AnalyticsConsentPreferences
 import dev.opencode.mobile.domain.preferences.AppOnboardingPreferences
+import dev.opencode.mobile.domain.preferences.HomeDisplayPreferences
 import dev.opencode.mobile.domain.preferences.SessionChatDisplayPreferences
 import dev.opencode.mobile.domain.preferences.SessionChatTimelineStyle
 import kotlinx.coroutines.runBlocking
@@ -50,6 +52,8 @@ class StoreScreenshotTest {
         outDir.mkdirs()
         runBlocking { seedFixtureProfile() }
         AppOnboardingPreferences.markCompleted()
+        // Past onboarding reads as an existing install, which would get the Recents promo over Home.
+        HomeDisplayPreferences.finishRecentsPromo()
         AnalyticsConsentPreferences.updateProductAnalyticsConsented(true)
         // A fresh install starts on Activity Card; the seeded profile would otherwise read as an existing install.
         SessionChatDisplayPreferences.updateTimelineStyle(SessionChatTimelineStyle.ActivityCard)
@@ -163,7 +167,16 @@ class StoreScreenshotTest {
         waitForText(SESSION_CODE)
         waitForText(RUNNING)
         waitForText(LIVE)
+        dismissWhatsNewIfShown()
         settle()
+    }
+
+    /** A fresh install shows What's new once over Home; close it so it stays out of the shots. */
+    private fun dismissWhatsNewIfShown() {
+        val title = targetContext.getString(R.string.whats_new_title)
+        if (!device.wait(Until.hasObject(By.text(title)), WHATS_NEW_WAIT_MS)) return
+        device.findObject(By.text(targetContext.getString(R.string.whats_new_done)))?.click()
+        device.wait(Until.gone(By.text(title)), WHATS_NEW_WAIT_MS)
     }
 
     private fun hasEmptyHome(): Boolean =
@@ -326,12 +339,15 @@ class StoreScreenshotTest {
         const val DEFAULT_SERVER_URL = "http://10.0.2.2:4399"
         const val DEFAULT_SERVER_PASSWORD = "store-screenshots"
         const val USERNAME = "opencode"
-        const val PROFILE_NAME = "Fixture server"
+        const val PROFILE_NAME = "Studio Mac"
         val FIXTURE_WORKTREES =
             listOf(
                 "/Users/example/Projects/opencode-mobile",
                 "/Users/example/Projects/artifact-publisher",
+                "/Users/example/Projects/web-app",
+                "/Users/example/Projects/api-server",
             )
+        const val WHATS_NEW_WAIT_MS = 2_000L
         const val SESSION_CODE = "Code samples request"
         const val SESSION_PERMISSION = "Showing app permission dialog"
         const val RUNNING = "Running"

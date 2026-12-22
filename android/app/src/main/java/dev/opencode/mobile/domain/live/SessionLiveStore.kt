@@ -18,6 +18,9 @@ interface SessionLiveStore {
      */
     suspend fun loadMore(directory: String) {}
 
+    /** The session as the lists last showed it, or null when no list holds it. */
+    fun knownSession(sessionId: String): Session? = null
+
     /**
      * Latest list copy of [sessionId] from any observed directory, or null when no
      * observed list carries it. Emits again when that session changes.

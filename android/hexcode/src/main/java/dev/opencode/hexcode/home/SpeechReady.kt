@@ -18,14 +18,14 @@ import kotlinx.coroutines.flow.combine
 data class SpeechModelInfo(
     /** "Parakeet V2": the model list's title, before its " · ". */
     val name: String,
-    /** "ONNX int8": the rest of the title, if any. */
+    /** "Q8": the rest of the title, if any. */
     val variant: String?,
     val bytes: Long,
-    /** "sherpa-onnx": what runs it. */
+    /** "transcribe.cpp": what runs it. */
     val runtime: String,
-    /** "ONNX Runtime, XNNPACK". */
+    /** "ggml, CPU · Parakeet". */
     val runtimeDetail: String?,
-    /** "Silero VAD v5". */
+    /** "Silero VAD v6.2". */
     val pausesName: String,
     val pausesBytes: Long,
     val pauses: VoiceEngine.PausesState,
@@ -33,19 +33,29 @@ data class SpeechModelInfo(
     val toDownload: Long = bytes,
     /** Where the download stopped when it failed; null when it failed to load, or hasn't failed. */
     val stopped: SpeechDownload? = null,
+    /** The models dictation can switch to, default first ([SpeechModels.DICTATION_CHOICES]). */
+    val choices: List<SpeechModelChoice> = emptyList(),
 ) {
     companion object {
         /** What [engine]'s chosen model and pause detector are now, as they change. */
         fun of(engine: VoiceEngine): Flow<SpeechModelInfo> =
             combine(engine.activeModel, engine.pauses, engine.modelState) { model, pauses, state ->
-                of(model, engine.options, pauses, state)
+                of(model, engine.options, pauses, state, SpeechModelChoice.of(engine.models, model.id) { engine.store.isInstalled(it) })
             }
+
+        /** As [of] the flow, now. */
+        fun now(engine: VoiceEngine): SpeechModelInfo {
+            val model = engine.activeModel.value
+            val choices = SpeechModelChoice.of(engine.models, model.id) { engine.store.isInstalled(it) }
+            return of(model, engine.options, engine.pauses.value, engine.modelState.value, choices)
+        }
 
         fun of(
             model: SpeechModel,
             options: EngineOptions,
             pauses: VoiceEngine.PausesState,
             state: VoiceEngine.ModelState,
+            choices: List<SpeechModelChoice> = emptyList(),
         ): SpeechModelInfo {
             val title = model.title.split(" · ", limit = 2)
             val detector = SpeechModels.PAUSES
@@ -56,8 +66,9 @@ data class SpeechModelInfo(
                 runtime = model.engine,
                 runtimeDetail =
                     when (model.engine) {
-                        "sherpa-onnx" -> "ONNX Runtime, ${options.provider.uppercase()}"
-                        "litert" -> "LiteRT"
+                        SpeechModels.TRANSCRIBE_CPP ->
+                            "ggml, CPU · ${model.family.replaceFirstChar { it.uppercase() }}" +
+                                if (model.family == SpeechModels.WHISPER) " · ${options.language ?: "auto"}" else ""
                         else -> null
                     },
                 pausesName = detector.title,
@@ -68,11 +79,58 @@ data class SpeechModelInfo(
                     (state as? VoiceEngine.ModelState.Failed)
                         ?.takeIf { it.total > 0 && it.done < it.total }
                         ?.let { SpeechDownload(it.done, it.total) },
+                choices = choices,
             )
         }
 
         /** No model to describe: a stand-in for tests and previews. */
         val None: StateFlow<SpeechModelInfo?> = MutableStateFlow<SpeechModelInfo?>(null).asStateFlow()
+    }
+}
+
+/**
+ * A model the speech model sheet offers for dictation: Parakeet 110M, the default, and Parakeet V2, more accurate and
+ * larger. Its size comes from the model list.
+ */
+data class SpeechModelChoice(
+    val id: String,
+    /** "Parakeet V2": the model list's title, before its " · ". */
+    val name: String,
+    val bytes: Long,
+    /** [SpeechModels.DICTATION_DEFAULT]; the other is the more accurate one. */
+    val isDefault: Boolean,
+    /** Dictation uses it now. */
+    val inUse: Boolean,
+    /** Its files are all on the phone, so choosing it downloads nothing. */
+    val onPhone: Boolean,
+) {
+    companion object {
+        /** [SpeechModels.DICTATION_CHOICES] that [models] has, default first, with [active] in use. */
+        fun of(
+            models: List<SpeechModel>,
+            active: String,
+            installed: (SpeechModel) -> Boolean,
+        ): List<SpeechModelChoice> =
+            SpeechModels.DICTATION_CHOICES.mapNotNull { id -> models.firstOrNull { it.id == id } }.map {
+                SpeechModelChoice(
+                    id = it.id,
+                    name = it.title.substringBefore(" · "),
+                    bytes = it.bytes,
+                    isDefault = it.id == SpeechModels.DICTATION_DEFAULT,
+                    inUse = it.id == active,
+                    onPhone = installed(it),
+                )
+            }
+
+        /**
+         * Whether the sheet lets dictation switch models now: not while a model downloads, loads or warms up, which
+         * would have to finish first.
+         */
+        fun canSwitch(speech: SpeechStatus): Boolean =
+            when (speech) {
+                SpeechStatus.Ready, SpeechStatus.Failed -> true
+                is SpeechStatus.Loading -> speech.stage == SpeechStage.NotOnPhone
+            }
     }
 }
 

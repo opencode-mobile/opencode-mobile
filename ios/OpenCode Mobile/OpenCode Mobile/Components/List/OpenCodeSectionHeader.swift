@@ -18,6 +18,8 @@ enum OpenCodeSectionHeaderVariant {
 enum OpenCodeSectionHeaderTrailing {
     /// Quiet item count for the group below.
     case count(Int)
+    /// Quiet trailing detail, such as how much of the group below is on.
+    case detail(OpenCodeText)
     /// Compact text action scoped to the group below.
     case action(OpenCodeText, () -> Void)
 }
@@ -30,28 +32,42 @@ enum OpenCodeSectionHeaderInset {
     case flush
 }
 
-/// Caption-level title above a group of rows or a region, with an optional trailing count or action.
+/// A value shown after the title, such as the Recent window (`RECENT · 24h`), that opens its
+/// setting when the title is tapped.
+struct OpenCodeSectionHeaderValue {
+    /// Short value after the title, kept as written and tinted interactive.
+    let text: String
+    /// What VoiceOver reads for the title and value, such as "Recent, Recent window: 24 hours".
+    let accessibilityLabel: OpenCodeText
+    let action: () -> Void
+}
+
+/// Caption-level title above a group of rows or a region, with an optional trailing count or action,
+/// and an optional tappable value after the title.
 struct OpenCodeSectionHeader: View {
     let title: OpenCodeText
     var variant: OpenCodeSectionHeaderVariant = .label
+    var value: OpenCodeSectionHeaderValue? = nil
     var trailing: OpenCodeSectionHeaderTrailing? = nil
     var inset: OpenCodeSectionHeaderInset = .standard
 
     init(
         title: OpenCodeText,
         variant: OpenCodeSectionHeaderVariant = .label,
+        value: OpenCodeSectionHeaderValue? = nil,
         trailing: OpenCodeSectionHeaderTrailing? = nil,
         inset: OpenCodeSectionHeaderInset = .standard
     ) {
         self.title = title
         self.variant = variant
+        self.value = value
         self.trailing = trailing
         self.inset = inset
     }
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: sectionHeaderTrailingSpacing) {
-            titleText
+            leading
                 .frame(maxWidth: .infinity, alignment: .leading)
             trailingView
         }
@@ -60,6 +76,35 @@ struct OpenCodeSectionHeader: View {
         .padding(.bottom, sectionHeaderBottomPadding)
         .accessibilityElement(children: accessibilityChildren)
         .accessibilityLabel(accessibilityLabel)
+    }
+
+    @ViewBuilder
+    private var leading: some View {
+        if let value {
+            Button(action: value.action) {
+                (titleRun + Text(verbatim: " · ").foregroundStyle(OpenCodeColors.textBase)
+                    + Text(verbatim: value.text).foregroundStyle(OpenCodeColors.interactive))
+                    .openCodeFont(.caption, weight: .semibold)
+                    .tracking(sectionHeaderLabelTracking)
+                    .lineLimit(1)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(OpenCodeSubtleControlPressStyle(shape: RoundedRectangle(cornerRadius: OpenCodeRadius.small)))
+            .accessibilityLabel(openCode: value.accessibilityLabel)
+            .openCodeKeyboardFocusable(.roundedRectangle(cornerRadius: OpenCodeRadius.small), activate: value.action)
+        } else {
+            titleText
+        }
+    }
+
+    /// The title as a run of text, so a value can follow it on the same line.
+    private var titleRun: Text {
+        switch variant {
+        case .label:
+            Text(verbatim: title.resolved.uppercased()).foregroundStyle(OpenCodeColors.textBase)
+        case .plain:
+            Text(openCode: title).foregroundStyle(OpenCodeColors.textBase)
+        }
     }
 
     @ViewBuilder
@@ -88,6 +133,12 @@ struct OpenCodeSectionHeader: View {
                 .openCodeFont(.caption)
                 .foregroundStyle(OpenCodeColors.textWeak)
                 .monospacedDigit()
+        case let .detail(text):
+            Text(openCode: text)
+                .openCodeFont(.caption)
+                .foregroundStyle(OpenCodeColors.textWeak)
+                .monospacedDigit()
+                .lineLimit(1)
         case let .action(label, action):
             Button(action: action) {
                 Text(openCode: label)
@@ -110,6 +161,7 @@ struct OpenCodeSectionHeader: View {
     }
 
     private var accessibilityChildren: AccessibilityChildBehavior {
+        if value != nil { return .contain }
         if case .action = trailing { return .contain }
         return .ignore
     }
@@ -122,6 +174,9 @@ struct OpenCodeSectionHeader: View {
             ))
             return "\(title.resolved), \(items)"
         }
+        if case let .detail(text) = trailing {
+            return "\(title.resolved), \(text.resolved)"
+        }
         return title.resolved
     }
 }
@@ -132,6 +187,7 @@ struct OpenCodeSectionHeader: View {
         OpenCodeSectionHeader(title: "Sources/App/Features", variant: .plain, trailing: .count(3))
         OpenCodeSectionHeader(title: "3 waiting", variant: .plain, trailing: .action("Clear all", {}))
         OpenCodeSectionHeader(title: "Context breakdown", inset: .flush)
+        OpenCodeSectionHeader(title: "Anthropic", trailing: .detail("5 of 7"))
     }
     .padding()
     .openCodeTheme()

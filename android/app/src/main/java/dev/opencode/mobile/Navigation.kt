@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.union
@@ -33,15 +34,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavEntryDecorator
@@ -53,15 +57,20 @@ import androidx.navigation3.ui.NavDisplay
 import dev.opencode.mobile.R
 import dev.opencode.mobile.domain.app.AppVersion
 import dev.opencode.mobile.domain.connection.ConnectionProfile
+import dev.opencode.mobile.domain.connection.ConnectionProfileIdentity
 import dev.opencode.mobile.domain.feedback.FeedbackScreen
 import dev.opencode.mobile.domain.preferences.AnalyticsConsentPreferences
 import dev.opencode.mobile.domain.preferences.AppLockPreferences
 import dev.opencode.mobile.domain.preferences.AppearancePreferences
+import dev.opencode.mobile.domain.preferences.DeveloperToolsPreferences
 import dev.opencode.mobile.domain.preferences.HomeDisplayPreferences
-import dev.opencode.mobile.domain.preferences.SessionChatDisplayPreferences
+import dev.opencode.mobile.domain.push.PushDeepLinks
 import dev.opencode.mobile.domain.security.AppLockAvailability
+import dev.opencode.mobile.platform.ExternalTarget
+import dev.opencode.mobile.platform.LocalExternalOpener
 import dev.opencode.mobile.theme.OpenCodeTheme
 import dev.opencode.mobile.theme.openCodeAppDarkTheme
+import dev.opencode.mobile.ui.archived.ArchivedSessionsScreen
 import dev.opencode.mobile.ui.componentgallery.ComponentGalleryDetailScreen
 import dev.opencode.mobile.ui.componentgallery.ComponentGalleryEntries
 import dev.opencode.mobile.ui.componentgallery.ComponentGalleryEntryId
@@ -77,11 +86,10 @@ import dev.opencode.mobile.ui.componentgallery.components.BackgroundWorkPillGall
 import dev.opencode.mobile.ui.componentgallery.components.BottomFadeGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.BottomSheetGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.ButtonGalleryScreen
+import dev.opencode.mobile.ui.componentgallery.components.ButtonGroupGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.ChartsGalleryScreen
-import dev.opencode.mobile.ui.componentgallery.components.SplitButtonGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.ChildSessionRowGalleryScreen
-import dev.opencode.mobile.ui.componentgallery.components.ShellRowGalleryScreen
-import dev.opencode.mobile.ui.componentgallery.components.TaskRowGalleryScreen
+import dev.opencode.mobile.ui.componentgallery.components.ChipRowsGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.ChoiceBadgeGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.CodeFileGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.CodeSnippetGalleryScreen
@@ -91,16 +99,18 @@ import dev.opencode.mobile.ui.componentgallery.components.DictationCardGallerySc
 import dev.opencode.mobile.ui.componentgallery.components.DiffStatGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.DropOverlayGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.EmptyStateGalleryScreen
+import dev.opencode.mobile.ui.componentgallery.components.FeatureItemGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.FileIconGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.FileTabsGalleryScreen
-import dev.opencode.mobile.ui.componentgallery.components.FilterTabsGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.FloatingPillGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.HunkNavigationPillGalleryScreen
+import dev.opencode.mobile.ui.componentgallery.components.IconEditorGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.IconsGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.ImageGalleryGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.InlineNoticeGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.KeyValueRowGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.KeyboardHintGalleryScreen
+import dev.opencode.mobile.ui.componentgallery.components.LinkCardsGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.ListGroupGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.ListItemGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.MenuChipGalleryScreen
@@ -108,16 +118,16 @@ import dev.opencode.mobile.ui.componentgallery.components.MessageListGalleryDeta
 import dev.opencode.mobile.ui.componentgallery.components.MessageNoteGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.ModalGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.OptionCardGalleryScreen
-import dev.opencode.mobile.ui.componentgallery.components.PickerCardGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.OutgoingMessageGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.OverflowMenuGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.PageIndicatorGalleryScreen
+import dev.opencode.mobile.ui.componentgallery.components.PickerCardGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.ReasoningRowGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.RenderedMarkdownGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.ReorderableListGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.ReviewChangesPillGalleryScreen
-import dev.opencode.mobile.ui.componentgallery.components.FeatureItemGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.SectionHeaderGalleryScreen
+import dev.opencode.mobile.ui.componentgallery.components.SegmentedControlGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.SelectableCardGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.ServerAddressInputGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.SessionBranchPillGalleryScreen
@@ -127,17 +137,20 @@ import dev.opencode.mobile.ui.componentgallery.components.SessionListGalleryScre
 import dev.opencode.mobile.ui.componentgallery.components.SessionListSkeletonGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.SessionStatusBarGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.SessionTodoItemGalleryScreen
+import dev.opencode.mobile.ui.componentgallery.components.ShellRowGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.SkeletonIllustrationGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.SnackbarGalleryScreen
+import dev.opencode.mobile.ui.componentgallery.components.SpeechModelsGalleryScreen
+import dev.opencode.mobile.ui.componentgallery.components.SplitButtonGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.SplitPaneGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.StatusStackGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.StepRailGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.TagGalleryScreen
+import dev.opencode.mobile.ui.componentgallery.components.TaskRowGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.TextInputGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.TextSizeSliderGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.TimelineNoticeGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.ToolCallCardGalleryScreen
-import dev.opencode.mobile.ui.componentgallery.components.ToolChipGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.TopBarGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.TreeRowGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.TruncationRowGalleryScreen
@@ -145,6 +158,7 @@ import dev.opencode.mobile.ui.componentgallery.components.UnifiedDiffGalleryScre
 import dev.opencode.mobile.ui.componentgallery.components.WorkingIndicatorGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.foundation.ColorGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.foundation.TypographyGalleryScreen
+import dev.opencode.mobile.ui.components.BadgeSubject
 import dev.opencode.mobile.ui.components.OpenCodeEmptyState
 import dev.opencode.mobile.ui.components.OpenCodeSplitPane
 import dev.opencode.mobile.ui.components.OpenCodeSplitPaneDetailControl
@@ -159,36 +173,59 @@ import dev.opencode.mobile.ui.connection.ConnectionSetupScreen
 import dev.opencode.mobile.ui.connection.ConnectionSetupViewModel
 import dev.opencode.mobile.ui.feedback.FeedbackSheet
 import dev.opencode.mobile.ui.feedback.rememberFeedbackSheetState
+import dev.opencode.mobile.ui.icon.ItemIconEditorSheet
+import dev.opencode.mobile.ui.icon.ItemIconEditorViewModel
+import dev.opencode.mobile.ui.icon.ItemIconTarget
+import dev.opencode.mobile.ui.icon.ServerIconSection
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
 import dev.opencode.mobile.ui.keyboard.KeyboardShortcutAction
 import dev.opencode.mobile.ui.keyboard.KeyboardShortcutHandler
+import dev.opencode.mobile.ui.main.AllSessionsScreen
 import dev.opencode.mobile.ui.main.MainScreen
 import dev.opencode.mobile.ui.main.SessionOpenTarget
 import dev.opencode.mobile.ui.onboarding.AppOnboardingScreen
 import dev.opencode.mobile.ui.playground.SessionChatPlaygroundScreen
+import dev.opencode.mobile.ui.push.PushOpenViewModel
+import dev.opencode.mobile.ui.push.handlePushOpens
 import dev.opencode.mobile.ui.root.AppRootState
 import dev.opencode.mobile.ui.root.AppRootViewModel
-import dev.opencode.mobile.ui.archived.ArchivedSessionsScreen
+import dev.opencode.mobile.ui.serverhealth.ServerHealthScreen
+import dev.opencode.mobile.ui.settings.AboutScreen
+import dev.opencode.mobile.ui.settings.AgentSettingsRoute
+import dev.opencode.mobile.ui.settings.AgentSettingsViewModel
 import dev.opencode.mobile.ui.settings.AppearanceSettingsScreen
 import dev.opencode.mobile.ui.settings.AppearanceSettingsViewModel
 import dev.opencode.mobile.ui.settings.DeveloperToolsScreen
 import dev.opencode.mobile.ui.settings.DiagnosticLogsScreen
 import dev.opencode.mobile.ui.settings.DiagnosticLogsViewModel
 import dev.opencode.mobile.ui.settings.FeatureFlagsRoute
-import dev.opencode.mobile.ui.serverhealth.ServerHealthScreen
+import dev.opencode.mobile.ui.settings.LanguageSettingsScreen
+import dev.opencode.mobile.ui.settings.LanguageSettingsViewModel
+import dev.opencode.mobile.ui.settings.NotificationsEditServerRow
+import dev.opencode.mobile.ui.settings.NotificationsSettingsRoute
+import dev.opencode.mobile.ui.settings.NotificationsSettingsViewModel
+import dev.opencode.mobile.ui.settings.PrivacySecurityScreen
 import dev.opencode.mobile.ui.settings.ServersScreen
 import dev.opencode.mobile.ui.settings.ServersViewModel
 import dev.opencode.mobile.ui.settings.SettingsDetail
 import dev.opencode.mobile.ui.settings.SettingsScreen
 import dev.opencode.mobile.ui.settings.SettingsViewModel
+import dev.opencode.mobile.ui.settings.StorageScreen
 import dev.opencode.mobile.ui.settings.SyntaxHighlightPickerScreen
 import dev.opencode.mobile.ui.settings.ThemePickerScreen
+import dev.opencode.mobile.ui.settings.aboutVersionLabel
+import dev.opencode.mobile.ui.settings.speechmodels.SpeechModelsRoute
+import dev.opencode.mobile.ui.settings.speechmodels.SpeechModelsStorageRoute
+import dev.opencode.mobile.ui.settings.speechmodels.speechModelsSummary
 import dev.opencode.mobile.ui.terminal.TerminalsCatalogScreen
+import dev.opencode.mobile.ui.text.resolve
 import dev.opencode.mobile.ui.whatsnew.WhatsNewHistoryViewModel
 import dev.opencode.mobile.ui.whatsnew.WhatsNewScreen
 import dev.opencode.mobile.ui.whatsnew.WhatsNewSheet
 import dev.opencode.mobile.ui.whatsnew.WhatsNewSheetViewModel
 import dev.opencode.mobile.ui.worktrees.WorktreesScreen
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Entry decorators for the root [NavDisplay]. The ViewModelStore decorator scopes every
@@ -230,8 +267,16 @@ fun MainNavigation(appCovered: Boolean = false) {
     val whatsNewBadgePending by settingsViewModel.whatsNewBadgePending.collectAsStateWithLifecycle()
     val serversViewModel: ServersViewModel = hiltViewModel()
     val serversUiState by serversViewModel.uiState.collectAsStateWithLifecycle()
+    // Shared by the Settings row, the Notifications screen and Edit server's row (#1273), so a
+    // choice on the screen shows in both summaries at once.
+    val notificationsViewModel: NotificationsSettingsViewModel = hiltViewModel()
+    val iconEditorViewModel: ItemIconEditorViewModel = hiltViewModel()
+    val notificationsState by notificationsViewModel.state.collectAsStateWithLifecycle()
 
     val backStack = rememberNavBackStack(ProjectListHome)
+    // Home's Screen Model lives here, outside the route entries, so All sessions (#1217), pushed
+    // over Home, lists and acts on the very same Home.
+    val homeViewModelStoreOwner = checkNotNull(LocalViewModelStoreOwner.current) { "MainNavigation needs a ViewModelStoreOwner" }
     LaunchedEffect(serversViewModel) {
         serversViewModel.openHealthRequests.collect { profileId ->
             backStack.addRouteUnlessTop(ServerHealth(profileId))
@@ -246,6 +291,38 @@ fun MainNavigation(appCovered: Boolean = false) {
         if (kept.size != backStack.size) {
             backStack.retainAll(kept.toSet())
         }
+    }
+
+    // A tapped push notification (#1171): switch to its profile, then open its session.
+    val pushOpenViewModel: PushOpenViewModel = hiltViewModel()
+    // Keyed on Home only, not on the pending link: consuming the link must not cancel the server
+    // switch and session open that follow it, or a tap for another server opens only its Home.
+    val homeShown = rootState == AppRootState.Home
+    LaunchedEffect(homeShown) {
+        if (!homeShown) return@LaunchedEffect
+        var resetBefore = rootViewModel.homeResetGeneration.value
+        handlePushOpens(
+            requests = PushDeepLinks.requests,
+            consume = PushDeepLinks::consume,
+            activate = { link ->
+                resetBefore = rootViewModel.homeResetGeneration.value
+                pushOpenViewModel.activate(link)
+            },
+            awaitSwitchReset = {
+                // The switch clears session routes; open the session after that, not before.
+                withTimeoutOrNull(PUSH_OPEN_RESET_WAIT_MS) {
+                    rootViewModel.homeResetGeneration.first { it != resetBefore }
+                }
+                withFrameNanos {}
+                withFrameNanos {}
+            },
+            openSession = { target ->
+                val route = SessionChat(sessionId = target.sessionId, sessionTitle = target.title, worktree = target.directory)
+                val opens = backStack.lastOrNull() != route
+                backStack.addRouteUnlessTop(route)
+                opens
+            },
+        )
     }
 
     fun presentConnectionSetup(
@@ -264,8 +341,36 @@ fun MainNavigation(appCovered: Boolean = false) {
             rootViewModel.consumePresentConnectionSetup()
         }
     }
-    val settingsDetailContent: @Composable (SettingsDetail, OpenCodeSplitPaneDetailControl?, () -> Unit) -> Unit =
-        { detail, detailControl, onNavigateBack ->
+    // Compact width: a Settings detail opened from another detail (About's Developer Tools) stacks.
+    val openStackedSettingsDetail: (SettingsDetail) -> Unit = { detail -> backStack.addRouteUnlessTop(detail.route) }
+    val speechModelsContent: @Composable (OpenCodeSplitPaneDetailControl?, Boolean, () -> Unit) -> Unit =
+        { detailControl, openSearch, onNavigateBack ->
+            ProductRouteScreenViewEffect(
+                screenId = ProductAnalytics.Screen.SETTINGS_SPEECH_MODELS,
+                presentation =
+                    if (detailControl != null) {
+                        ProductAnalytics.Presentation.EMBEDDED
+                    } else {
+                        ProductAnalytics.Presentation.ROUTE
+                    },
+            )
+            SpeechModelsRoute(
+                viewModel = hiltViewModel(),
+                onNavigateBack = onNavigateBack,
+                detailControl = detailControl,
+                openSearch = openSearch,
+                onOpenStorage = {
+                    if (backStack.lastOrNull() != SpeechModelsStorageHome) {
+                        backStack.add(SpeechModelsStorageHome)
+                    }
+                },
+            )
+        }
+    val settingsDetailContent:
+        @Composable (SettingsDetail, OpenCodeSplitPaneDetailControl?, (SettingsDetail) -> Unit, () -> Unit) -> Unit =
+        { detail, detailControl, openDetail, onNavigateBack ->
+            val detailPresentation =
+                if (detailControl != null) ProductAnalytics.Presentation.EMBEDDED else ProductAnalytics.Presentation.ROUTE
             when (detail) {
                 SettingsDetail.Servers -> {
                     LaunchedEffect(Unit) {
@@ -291,6 +396,21 @@ fun MainNavigation(appCovered: Boolean = false) {
                         onOpenHealth = serversViewModel::openHealth,
                     )
                 }
+                SettingsDetail.Notifications ->
+                    NotificationsSettingsRoute(
+                        viewModel = notificationsViewModel,
+                        onNavigateBack = onNavigateBack,
+                        detailControl = detailControl,
+                    )
+                SettingsDetail.Agents -> {
+                    ProductRouteScreenViewEffect(screenId = ProductAnalytics.Screen.SETTINGS_AGENTS, presentation = detailPresentation)
+                    val agentsViewModel: AgentSettingsViewModel = hiltViewModel()
+                    AgentSettingsRoute(
+                        viewModel = agentsViewModel,
+                        onNavigateBack = onNavigateBack,
+                        detailControl = detailControl,
+                    )
+                }
                 SettingsDetail.Appearance -> {
                     ProductRouteScreenViewEffect(
                         screenId = ProductAnalytics.Screen.SETTINGS_APPEARANCE,
@@ -307,6 +427,8 @@ fun MainNavigation(appCovered: Boolean = false) {
                         appearanceViewModel.refresh()
                         onPauseOrDispose {}
                     }
+                    // The View options sheets set text sizes too, also beside this screen in the split view.
+                    LaunchedEffect(AppearancePreferences.textSizes) { appearanceViewModel.refresh() }
                     AppearanceSettingsScreen(
                         state = appearanceState,
                         onModeSelect = appearanceViewModel::selectMode,
@@ -327,10 +449,37 @@ fun MainNavigation(appCovered: Boolean = false) {
                         },
                     )
                 }
+                SettingsDetail.SpeechModels -> speechModelsContent(detailControl, false, onNavigateBack)
+                SettingsDetail.Language -> {
+                    ProductRouteScreenViewEffect(
+                        screenId = ProductAnalytics.Screen.SETTINGS_LANGUAGE,
+                        presentation =
+                            if (detailControl != null) {
+                                ProductAnalytics.Presentation.EMBEDDED
+                            } else {
+                                ProductAnalytics.Presentation.ROUTE
+                            },
+                    )
+                    val languageViewModel: LanguageSettingsViewModel = hiltViewModel()
+                    val languageState by languageViewModel.state.collectAsStateWithLifecycle()
+                    // Also runs after the language-change recreation and after the system screen.
+                    LifecycleResumeEffect(languageViewModel) {
+                        languageViewModel.refresh()
+                        onPauseOrDispose {}
+                    }
+                    LanguageSettingsScreen(
+                        state = languageState,
+                        onNavigateBack = onNavigateBack,
+                        detailControl = detailControl,
+                        onUseDeviceLanguage = languageViewModel::useDeviceLanguage,
+                        onSelect = languageViewModel::select,
+                        onQueryChange = languageViewModel::setQuery,
+                    )
+                }
                 SettingsDetail.DiagnosticLogs -> {
                     val diagnosticLogsViewModel: DiagnosticLogsViewModel = hiltViewModel()
                     val diagnosticLogsState by diagnosticLogsViewModel.state.collectAsStateWithLifecycle()
-                    val context = LocalContext.current
+                    val externalOpener = LocalExternalOpener.current
                     val shareSubject = stringResource(R.string.share_diagnostics_subject)
                     val shareChooserTitle = stringResource(R.string.share_diagnostics_chooser_title)
                     DiagnosticLogsScreen(
@@ -340,7 +489,7 @@ fun MainNavigation(appCovered: Boolean = false) {
                         onShareViaApps = {
                             diagnosticLogsViewModel.shareViaApps { intent ->
                                 intent.putExtra(Intent.EXTRA_SUBJECT, shareSubject)
-                                context.startActivity(Intent.createChooser(intent, shareChooserTitle))
+                                externalOpener.open(ExternalTarget.Share(intent, shareChooserTitle))
                             }
                         },
                         onSaveToUri = diagnosticLogsViewModel::saveToUri,
@@ -355,6 +504,55 @@ fun MainNavigation(appCovered: Boolean = false) {
                         state = whatsNewHistoryState,
                         onNavigateBack = onNavigateBack,
                         detailControl = detailControl,
+                    )
+                }
+                SettingsDetail.PrivacySecurity -> {
+                    ProductRouteScreenViewEffect(
+                        screenId = ProductAnalytics.Screen.SETTINGS_PRIVACY_SECURITY,
+                        presentation = detailPresentation,
+                    )
+                    val context = LocalContext.current
+                    val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+                    PrivacySecurityScreen(
+                        onNavigateBack = onNavigateBack,
+                        detailControl = detailControl,
+                        appLockEnabled = AppLockPreferences.enabled,
+                        // Re-checked on resume: the user may have just set a screen lock.
+                        appLockAvailable =
+                            remember(context, lifecycleState) {
+                                AppLockAvailability.canAuthenticate(context)
+                            },
+                        onAppLockEnabledChange = settingsViewModel::setAppLockEnabled,
+                        productAnalyticsConsented = AnalyticsConsentPreferences.productAnalyticsConsented,
+                        onProductAnalyticsConsentedChange = settingsViewModel::setProductAnalyticsConsented,
+                    )
+                }
+                SettingsDetail.Storage -> {
+                    ProductRouteScreenViewEffect(
+                        screenId = ProductAnalytics.Screen.SETTINGS_STORAGE,
+                        presentation = detailPresentation,
+                    )
+                    StorageScreen(
+                        onNavigateBack = onNavigateBack,
+                        detailControl = detailControl,
+                        sessionCacheSizeLabel = sessionCacheSizeLabel,
+                        onRefreshSessionCacheSize = settingsViewModel::refreshSessionCacheSize,
+                        onClearSessionCache = settingsViewModel::clearSessionCache,
+                        onClearData = settingsViewModel::clearAllData,
+                    )
+                }
+                SettingsDetail.About -> {
+                    ProductRouteScreenViewEffect(
+                        screenId = ProductAnalytics.Screen.SETTINGS_ABOUT,
+                        presentation = detailPresentation,
+                    )
+                    val context = LocalContext.current
+                    val appVersion = remember(context) { AppVersion.from(context) }
+                    AboutScreen(
+                        onNavigateBack = onNavigateBack,
+                        detailControl = detailControl,
+                        versionLabel = aboutVersionLabel(appVersion.version, appVersion.build),
+                        onDeveloperToolsClick = { openDetail(SettingsDetail.DeveloperTools) },
                     )
                 }
                 // Each tool opens as a full-screen route, also on wide windows.
@@ -492,6 +690,15 @@ fun MainNavigation(appCovered: Boolean = false) {
                                                     onTerminalClick = { backStack.add(TerminalsCatalog) },
                                                     onArchivedSessionsClick = { scopeId -> backStack.add(ArchivedSessions(scopeId)) },
                                                     onWorktreesClick = { backStack.add(WorktreesHome) },
+                                                    onShowAllSessions = { homeFilterId ->
+                                                        backStack.addRouteUnlessTop(AllSessionsHome(homeFilterId))
+                                                    },
+                                                    onSearchSessions = { homeFilterId ->
+                                                        // All sessions on top focuses its own field (its Ctrl+F).
+                                                        if (backStack.lastOrNull() !is AllSessionsHome) {
+                                                            backStack.add(AllSessionsHome(homeFilterId, focusSearch = true))
+                                                        }
+                                                    },
                                                     onSessionClick = { target ->
                                                         if (useSplitLayout) {
                                                             paneStack.selectPaneSession(target.toSessionChatRoute())
@@ -508,10 +715,13 @@ fun MainNavigation(appCovered: Boolean = false) {
                                                     onAddServerClick = {
                                                         presentConnectionSetup(initialProfile = null, mode = ConnectionSetupMode.Add)
                                                     },
-                                                    onManageServersClick = { backStack.add(SettingsHome) },
+                                                    onManageServersClick = { backStack.addAll(manageServersRoutes(useSplitLayout)) },
                                                     selectedSessionId = if (useSplitLayout) paneSelection?.sessionId else null,
                                                     sessionKeyboardNavigationEnabled = useSplitLayout,
                                                     onHomeIdleChange = { homeContentIdle = it },
+                                                    recentsPromoReady = homeIdle && whatsNewState.launchDecided,
+                                                    whatsNewOfferedThisLaunch = whatsNewState.offeredThisLaunch,
+                                                    viewModel = hiltViewModel(homeViewModelStoreOwner),
                                                 )
                                             }
                                             if (showsSplit) {
@@ -541,10 +751,10 @@ fun MainNavigation(appCovered: Boolean = false) {
                                             )
                                             LaunchedEffect(Unit) {
                                                 settingsViewModel.refreshServersSummary()
+                                                notificationsViewModel.refresh()
                                             }
                                             val context = LocalContext.current
                                             val appVersion = remember(context) { AppVersion.from(context) }
-                                            val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
                                             val useSplitLayout = currentOpenCodeUsesSplitLayout()
                                             var settingsDetail by rememberSaveable { mutableStateOf(SettingsDetail.Servers) }
                                             val visibleSettingsDetail = settingsDetail
@@ -570,6 +780,16 @@ fun MainNavigation(appCovered: Boolean = false) {
                                                     backStack.add(detail.route)
                                                 }
                                             }
+                                            // The Language row's subtitle. In the split pane this is the
+                                            // same Screen Model the Language detail uses.
+                                            val languageViewModel: LanguageSettingsViewModel = hiltViewModel()
+                                            val languageState by languageViewModel.state.collectAsStateWithLifecycle()
+                                            LifecycleResumeEffect(languageViewModel) {
+                                                languageViewModel.refresh()
+                                                onPauseOrDispose {}
+                                            }
+                                            val languageSummary = languageState.summary.resolve()
+                                            val speechModelsState by settingsViewModel.speechModels.collectAsStateWithLifecycle()
                                             val feedbackSheet = rememberFeedbackSheetState()
                                             FeedbackSheet(
                                                 sheetState = feedbackSheet,
@@ -593,54 +813,42 @@ fun MainNavigation(appCovered: Boolean = false) {
                                                     onAppearanceClick = {
                                                         openSettingsDetail(SettingsDetail.Appearance)
                                                     },
+                                                    onPrivacySecurityClick = {
+                                                        openSettingsDetail(SettingsDetail.PrivacySecurity)
+                                                    },
+                                                    onStorageClick = {
+                                                        openSettingsDetail(SettingsDetail.Storage)
+                                                    },
+                                                    onAboutClick = {
+                                                        openSettingsDetail(SettingsDetail.About)
+                                                    },
+                                                    languageSummary = languageSummary,
+                                                    onLanguageClick = {
+                                                        openSettingsDetail(SettingsDetail.Language)
+                                                    },
+                                                    speechModelsSummary = speechModelsSummary(speechModelsState),
+                                                    onSpeechModelsClick = {
+                                                        openSettingsDetail(SettingsDetail.SpeechModels)
+                                                    },
                                                     onWhatsNewClick = {
                                                         openSettingsDetail(SettingsDetail.WhatsNew)
                                                     },
                                                     whatsNewBadgePending = whatsNewBadgePending,
                                                     selectedDetail = if (useSplitLayout) visibleSettingsDetail else null,
                                                     serversSummary = serversSummary,
-                                                    onClearData = settingsViewModel::clearAllData,
-                                                    onClearSessionCache = settingsViewModel::clearSessionCache,
+                                                    notificationsSummary = notificationsState.settingsSummary.resolve(),
+                                                    onNotificationsClick = {
+                                                        openSettingsDetail(SettingsDetail.Notifications)
+                                                    },
+                                                    onAgentsClick = {
+                                                        openSettingsDetail(SettingsDetail.Agents)
+                                                    },
                                                     sessionCacheSizeLabel = sessionCacheSizeLabel,
                                                     onRefreshSessionCacheSize = settingsViewModel::refreshSessionCacheSize,
-                                                    version = appVersion.version,
-                                                    build = appVersion.build,
-                                                    hideUserDirectoryPrefix =
-                                                        HomeDisplayPreferences.hideUserDirectoryPrefix,
-                                                    onHideUserDirectoryPrefixChange =
-                                                        settingsViewModel::setHideUserDirectoryPrefix,
-                                                    showsWorktrees = HomeDisplayPreferences.showsWorktrees,
-                                                    onShowsWorktreesChange = settingsViewModel::setShowsWorktrees,
-                                                    sessionRowStyle = HomeDisplayPreferences.sessionRowStyle,
-                                                    onSessionRowStyleChange = settingsViewModel::setSessionRowStyle,
-                                                    recentWindowHours = HomeDisplayPreferences.recentWindowHours,
-                                                    onRecentWindowHoursChange =
-                                                        settingsViewModel::setRecentWindowHours,
-                                                    collapseConsecutiveToolCalls =
-                                                        SessionChatDisplayPreferences.collapseConsecutiveToolCalls,
-                                                    onCollapseConsecutiveToolCallsChange =
-                                                        settingsViewModel::setCollapseConsecutiveToolCalls,
-                                                    timelineStyle = SessionChatDisplayPreferences.timelineStyle,
-                                                    onTimelineStyleChange = settingsViewModel::setTimelineStyle,
-                                                    chipTimelineAvailable =
-                                                        SessionChatDisplayPreferences.chipTimelineAvailable,
-                                                    followUpDelivery =
-                                                        SessionChatDisplayPreferences.followUpDelivery,
-                                                    onFollowUpDeliveryChange =
-                                                        settingsViewModel::setFollowUpDelivery,
+                                                    versionLabel = aboutVersionLabel(appVersion.version, appVersion.build),
                                                     supportsFollowUpDelivery =
                                                         settingsViewModel.supportsFollowUpDelivery(),
-                                                    productAnalyticsConsented =
-                                                        AnalyticsConsentPreferences.productAnalyticsConsented,
-                                                    onProductAnalyticsConsentedChange =
-                                                        settingsViewModel::setProductAnalyticsConsented,
-                                                    appLockEnabled = AppLockPreferences.enabled,
-                                                    // Re-checked on resume: the user may have just set a screen lock.
-                                                    appLockAvailable =
-                                                        remember(context, lifecycleState) {
-                                                            AppLockAvailability.canAuthenticate(context)
-                                                        },
-                                                    onAppLockEnabledChange = settingsViewModel::setAppLockEnabled,
+                                                    pinDeveloperTools = DeveloperToolsPreferences.pinInSettings,
                                                 )
                                             }
                                             if (useSplitLayout) {
@@ -652,7 +860,7 @@ fun MainNavigation(appCovered: Boolean = false) {
                                                             KeyboardShortcutAction.ToggleSidebar,
                                                             onShortcut = control.toggle,
                                                         )
-                                                        settingsDetailContent(visibleSettingsDetail, control) {}
+                                                        settingsDetailContent(visibleSettingsDetail, control, ::openSettingsDetail) {}
                                                     },
                                                 )
                                             } else {
@@ -662,9 +870,39 @@ fun MainNavigation(appCovered: Boolean = false) {
                                     }
                                     entry<AppearanceHome> {
                                         RouteSurface {
-                                            settingsDetailContent(SettingsDetail.Appearance, null) {
+                                            settingsDetailContent(SettingsDetail.Appearance, null, openStackedSettingsDetail) {
                                                 backStack.popRouteUnlessRoot()
                                             }
+                                        }
+                                    }
+                                    entry<AgentsHome> {
+                                        RouteSurface {
+                                            settingsDetailContent(SettingsDetail.Agents, null, openStackedSettingsDetail) {
+                                                backStack.popRouteUnlessRoot()
+                                            }
+                                        }
+                                    }
+                                    entry<LanguageHome> {
+                                        RouteSurface {
+                                            settingsDetailContent(SettingsDetail.Language, null, openStackedSettingsDetail) {
+                                                backStack.popRouteUnlessRoot()
+                                            }
+                                        }
+                                    }
+                                    entry<SpeechModelsHome> { key ->
+                                        RouteSurface {
+                                            speechModelsContent(null, key.openSearch) { backStack.popRouteUnlessRoot() }
+                                        }
+                                    }
+                                    entry<SpeechModelsStorageHome> {
+                                        RouteSurface {
+                                            ProductRouteScreenViewEffect(
+                                                screenId = ProductAnalytics.Screen.SETTINGS_SPEECH_MODELS_STORAGE,
+                                            )
+                                            SpeechModelsStorageRoute(
+                                                viewModel = hiltViewModel(),
+                                                onNavigateBack = { backStack.popRouteUnlessRoot() },
+                                            )
                                         }
                                     }
                                     entry<ThemePickerHome> {
@@ -691,9 +929,18 @@ fun MainNavigation(appCovered: Boolean = false) {
                                     }
                                     entry<ServersHome> {
                                         RouteSurface {
-                                            settingsDetailContent(SettingsDetail.Servers, null) {
+                                            settingsDetailContent(SettingsDetail.Servers, null, openStackedSettingsDetail) {
                                                 backStack.popRouteUnlessRoot()
                                             }
+                                        }
+                                    }
+                                    entry<NotificationsHome> { key ->
+                                        RouteSurface {
+                                            NotificationsSettingsRoute(
+                                                viewModel = notificationsViewModel,
+                                                onNavigateBack = { backStack.popRouteUnlessRoot() },
+                                                focusProfileId = key.focusProfileId,
+                                            )
                                         }
                                     }
                                     entry<ServerHealth> { key ->
@@ -714,7 +961,16 @@ fun MainNavigation(appCovered: Boolean = false) {
                                             )
                                             ConnectionSetupScreen(
                                                 uiState = setupUiState,
-                                                onNavigateBack = { backStack.popRouteUnlessRoot() },
+                                                onNavigateBack = {
+                                                    // Add server steps back inside the form first. Closing
+                                                    // refreshes: the name step leaves a saved server behind.
+                                                    if (!setupViewModel.navigateBack()) {
+                                                        serversViewModel.refresh()
+                                                        settingsViewModel.refreshServersSummary()
+                                                        backStack.popRouteUnlessRoot()
+                                                    }
+                                                },
+                                                onEditTabChanged = setupViewModel::onEditTabChanged,
                                                 onNameChanged = setupViewModel::onNameChanged,
                                                 onBaseUrlChanged = setupViewModel::onBaseUrlChanged,
                                                 onUsernameChanged = setupViewModel::onUsernameChanged,
@@ -742,6 +998,45 @@ fun MainNavigation(appCovered: Boolean = false) {
                                                 onShowScanInstructions = setupViewModel::showScanInstructions,
                                                 onConfirmCleartext = setupViewModel::confirmCleartextWarning,
                                                 onDismissCleartext = setupViewModel::dismissCleartextWarning,
+                                                onConfirmSaveConflict = setupViewModel::confirmSaveConflict,
+                                                onDismissSaveConflict = setupViewModel::dismissSaveConflict,
+                                                iconSection = {
+                                                    val badges by iconEditorViewModel.badges.collectAsStateWithLifecycle()
+                                                    val profileId = setupUiState.profileId
+                                                    val serverName =
+                                                        setupUiState.name.trim().ifBlank {
+                                                            ConnectionProfileIdentity.hostLabel(setupUiState.baseUrl)
+                                                        }
+                                                    val subject = BadgeSubject.server(profileId, serverName)
+                                                    ServerIconSection(
+                                                        subject = subject,
+                                                        icon = badges.servers.icon(subject.key),
+                                                        color = badges.servers.color(subject.key),
+                                                        enabled = !setupUiState.isBusy,
+                                                        onClick = {
+                                                            iconEditorViewModel.open(
+                                                                ItemIconTarget.Server(
+                                                                    profileId = profileId,
+                                                                    name = serverName,
+                                                                    host = ConnectionProfileIdentity.hostLabel(setupUiState.baseUrl),
+                                                                ),
+                                                            )
+                                                        },
+                                                    )
+                                                },
+                                                notificationsSection = {
+                                                    val profileId = setupUiState.profileId
+                                                    LaunchedEffect(profileId) { notificationsViewModel.refresh() }
+                                                    NotificationsEditServerRow(
+                                                        summary = notificationsState.editRowSummary(profileId)?.resolve(),
+                                                        onClick = {
+                                                            backStack.addRouteUnlessTop(
+                                                                NotificationsHome(focusProfileId = profileId),
+                                                            )
+                                                        },
+                                                        modifier = Modifier.padding(top = 24.dp).padding(horizontal = 20.dp),
+                                                    )
+                                                },
                                                 onRemove = {
                                                     setupViewModel.removeConnection {
                                                         serversViewModel.refresh()
@@ -750,11 +1045,12 @@ fun MainNavigation(appCovered: Boolean = false) {
                                                     }
                                                 },
                                             )
+                                            ItemIconEditorSheet(viewModel = iconEditorViewModel)
                                         }
                                     }
                                     entry<DeveloperToolsHome> {
                                         RouteSurface {
-                                            settingsDetailContent(SettingsDetail.DeveloperTools, null) {
+                                            settingsDetailContent(SettingsDetail.DeveloperTools, null, openStackedSettingsDetail) {
                                                 backStack.popRouteUnlessRoot()
                                             }
                                         }
@@ -766,14 +1062,35 @@ fun MainNavigation(appCovered: Boolean = false) {
                                     }
                                     entry<WhatsNewHome> {
                                         RouteSurface {
-                                            settingsDetailContent(SettingsDetail.WhatsNew, null) {
+                                            settingsDetailContent(SettingsDetail.WhatsNew, null, openStackedSettingsDetail) {
+                                                backStack.popRouteUnlessRoot()
+                                            }
+                                        }
+                                    }
+                                    entry<PrivacySecurityHome> {
+                                        RouteSurface {
+                                            settingsDetailContent(SettingsDetail.PrivacySecurity, null, openStackedSettingsDetail) {
+                                                backStack.popRouteUnlessRoot()
+                                            }
+                                        }
+                                    }
+                                    entry<StorageHome> {
+                                        RouteSurface {
+                                            settingsDetailContent(SettingsDetail.Storage, null, openStackedSettingsDetail) {
+                                                backStack.popRouteUnlessRoot()
+                                            }
+                                        }
+                                    }
+                                    entry<AboutHome> {
+                                        RouteSurface {
+                                            settingsDetailContent(SettingsDetail.About, null, openStackedSettingsDetail) {
                                                 backStack.popRouteUnlessRoot()
                                             }
                                         }
                                     }
                                     entry<DiagnosticLogsHome> {
                                         RouteSurface {
-                                            settingsDetailContent(SettingsDetail.DiagnosticLogs, null) {
+                                            settingsDetailContent(SettingsDetail.DiagnosticLogs, null, openStackedSettingsDetail) {
                                                 backStack.popRouteUnlessRoot()
                                             }
                                         }
@@ -823,8 +1140,8 @@ fun MainNavigation(appCovered: Boolean = false) {
                                                         ComponentGalleryEntryId.TruncationRow -> TruncationRowGalleryScreen()
                                                         ComponentGalleryEntryId.AssistantMessage -> AssistantMessageGalleryScreen()
                                                         ComponentGalleryEntryId.ToolCallCard -> ToolCallCardGalleryScreen()
-                                                        ComponentGalleryEntryId.ToolChip -> ToolChipGalleryScreen()
                                                         ComponentGalleryEntryId.MessageNote -> MessageNoteGalleryScreen()
+                                                        ComponentGalleryEntryId.LinkCards -> LinkCardsGalleryScreen()
                                                         ComponentGalleryEntryId.TimelineNotice -> TimelineNoticeGalleryScreen()
                                                         ComponentGalleryEntryId.ChildSessionRow -> ChildSessionRowGalleryScreen()
                                                         ComponentGalleryEntryId.TaskRow -> TaskRowGalleryScreen()
@@ -847,14 +1164,16 @@ fun MainNavigation(appCovered: Boolean = false) {
                                                             SelectableCardGalleryScreen()
                                                         ComponentGalleryEntryId.OptionCard -> OptionCardGalleryScreen()
                                                         ComponentGalleryEntryId.PickerCard -> PickerCardGalleryScreen()
+                                                        ComponentGalleryEntryId.IconEditor -> IconEditorGalleryScreen()
                                                         ComponentGalleryEntryId.ListGroup -> ListGroupGalleryScreen()
                                                         ComponentGalleryEntryId.SectionHeader -> SectionHeaderGalleryScreen()
                                                         ComponentGalleryEntryId.FeatureItem -> FeatureItemGalleryScreen()
                                                         ComponentGalleryEntryId.ReorderableList -> ReorderableListGalleryScreen()
                                                         ComponentGalleryEntryId.ChoiceBadge -> ChoiceBadgeGalleryScreen()
-                                                        ComponentGalleryEntryId.FilterTabs -> FilterTabsGalleryScreen()
+                                                        ComponentGalleryEntryId.SegmentedControl -> SegmentedControlGalleryScreen()
                                                         ComponentGalleryEntryId.TextSizeSlider -> TextSizeSliderGalleryScreen()
                                                         ComponentGalleryEntryId.MenuChip -> MenuChipGalleryScreen()
+                                                        ComponentGalleryEntryId.ChipRows -> ChipRowsGalleryScreen()
                                                         ComponentGalleryEntryId.ActionPill -> ActionPillGalleryScreen()
                                                         ComponentGalleryEntryId.ActionTile -> ActionTileGalleryScreen()
                                                         ComponentGalleryEntryId.FloatingPill -> FloatingPillGalleryScreen()
@@ -872,6 +1191,7 @@ fun MainNavigation(appCovered: Boolean = false) {
                                                         ComponentGalleryEntryId.FileTabs -> FileTabsGalleryScreen()
                                                         ComponentGalleryEntryId.Button -> ButtonGalleryScreen()
                                                         ComponentGalleryEntryId.SplitButton -> SplitButtonGalleryScreen()
+                                                        ComponentGalleryEntryId.ButtonGroup -> ButtonGroupGalleryScreen()
                                                         ComponentGalleryEntryId.TextInput -> TextInputGalleryScreen()
                                                         ComponentGalleryEntryId.ServerAddressInput ->
                                                             ServerAddressInputGalleryScreen()
@@ -898,6 +1218,8 @@ fun MainNavigation(appCovered: Boolean = false) {
                                                             SessionComposerGalleryScreen()
                                                         ComponentGalleryEntryId.DictationCard ->
                                                             DictationCardGalleryScreen()
+                                                        ComponentGalleryEntryId.SpeechModels ->
+                                                            SpeechModelsGalleryScreen()
                                                         ComponentGalleryEntryId.DropOverlay ->
                                                             DropOverlayGalleryScreen()
                                                         ComponentGalleryEntryId.RenderedMarkdown ->
@@ -941,6 +1263,17 @@ fun MainNavigation(appCovered: Boolean = false) {
                                             )
                                         }
                                     }
+                                    entry<AllSessionsHome> { key ->
+                                        RouteSurface(edgeToEdgeBottom = true) {
+                                            AllSessionsScreen(
+                                                homeFilterId = key.homeFilterId,
+                                                focusSearch = key.focusSearch,
+                                                homeViewModel = hiltViewModel(homeViewModelStoreOwner),
+                                                onNavigateBack = { backStack.popRouteUnlessRoot() },
+                                                onSessionClick = { target -> backStack.add(target.toSessionChatRoute()) },
+                                            )
+                                        }
+                                    }
                                     entry<WorktreesHome> {
                                         RouteSurface {
                                             ProductRouteScreenViewEffect(
@@ -969,6 +1302,9 @@ fun MainNavigation(appCovered: Boolean = false) {
 
 @Suppress("ktlint:standard:property-naming")
 private const val RouteTransitionDurationMillis = 220
+
+/** How long a push notification's profile switch may take to reset Home before its session opens. */
+private const val PUSH_OPEN_RESET_WAIT_MS = 3_000L
 
 internal fun forwardRouteTransition() =
     (
@@ -1027,6 +1363,7 @@ internal fun NavKey.isSessionScoped(): Boolean =
         is Terminal,
         is TerminalsCatalog,
         is WorktreesHome,
+        is AllSessionsHome,
         -> true
         else -> false
     }
@@ -1039,15 +1376,30 @@ private fun SessionOpenTarget.toSessionChatRoute(): SessionChat =
         optimisticNavigationInstanceId = optimisticNavigationInstanceId,
     )
 
+/**
+ * Routes Home's "Manage in Settings" pushes: Settings with Servers open (#1250). On compact width
+ * Servers stacks on Settings, so Back returns to the Settings root; the split view shows Servers
+ * as Settings' default detail.
+ */
+internal fun manageServersRoutes(useSplitLayout: Boolean): List<NavKey> =
+    if (useSplitLayout) listOf(SettingsHome) else listOf(SettingsHome, ServersHome)
+
 /** Stacked route that shows a Settings detail on compact width. */
 private val SettingsDetail.route: NavKey
     get() =
         when (this) {
             SettingsDetail.Servers -> ServersHome
+            SettingsDetail.Notifications -> NotificationsHome()
+            SettingsDetail.Agents -> AgentsHome
             SettingsDetail.Appearance -> AppearanceHome
+            SettingsDetail.Language -> LanguageHome
+            SettingsDetail.SpeechModels -> SpeechModelsHome()
             SettingsDetail.DiagnosticLogs -> DiagnosticLogsHome
             SettingsDetail.DeveloperTools -> DeveloperToolsHome
             SettingsDetail.WhatsNew -> WhatsNewHome
+            SettingsDetail.PrivacySecurity -> PrivacySecurityHome
+            SettingsDetail.Storage -> StorageHome
+            SettingsDetail.About -> AboutHome
         }
 
 /**

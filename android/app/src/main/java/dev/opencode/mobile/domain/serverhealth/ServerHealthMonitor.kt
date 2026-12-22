@@ -36,25 +36,25 @@ data class ServerHealthPingTarget(
  */
 class ServerHealthStreamFailureRelay : ServerHealthStreamObserver {
     private val _failures =
-        MutableSharedFlow<ServerHealthFailureCategory>(
+        MutableSharedFlow<ServerHealthStreamFailure>(
             extraBufferCapacity = 16,
             onBufferOverflow = BufferOverflow.DROP_OLDEST,
         )
-    val failures: SharedFlow<ServerHealthFailureCategory> = _failures.asSharedFlow()
+    val failures: SharedFlow<ServerHealthStreamFailure> = _failures.asSharedFlow()
 
-    override fun onStreamFailure(category: ServerHealthFailureCategory) {
-        _failures.tryEmit(category)
+    override fun onStreamFailure(failure: ServerHealthStreamFailure) {
+        _failures.tryEmit(failure)
     }
 }
 
 /**
- * Records connection state, stream failures, and periodic health checks of the active profile
+ * Records connection state, every stream failure, and periodic health checks of the active profile
  * while the app is open. Observes the app's one live connection; never opens a stream itself.
  */
 class ServerHealthMonitor(
     private val snapshots: StateFlow<LiveConnectionSnapshot>,
     private val occupancy: StateFlow<StreamOccupancy>,
-    private val streamFailures: Flow<ServerHealthFailureCategory>,
+    private val streamFailures: Flow<ServerHealthStreamFailure>,
     private val activeTarget: () -> ServerHealthPingTarget?,
     private val pinger: ServerHealthPinger,
     private val store: ServerHealthStore,
@@ -67,7 +67,6 @@ class ServerHealthMonitor(
     private var currentProfile: String? = null
     private var currentOccupancy: StreamOccupancy = StreamOccupancy.Stopped
     private val lastState = mutableMapOf<String, ServerHealthConnectionState>()
-    private val failureRecordedSinceLive = mutableMapOf<String, Boolean>()
     private val lastIdentity = mutableMapOf<String, ServerHealthProcessIdentity?>()
     private var pingJob: Job? = null
     private var pingProfile: String? = null
@@ -92,7 +91,7 @@ class ServerHealthMonitor(
                 .collect { (snapshot, occupancy) -> onInputs(snapshot, occupancy) }
         }
         scope.launch {
-            streamFailures.collect { category -> onStreamFailure(category) }
+            streamFailures.collect { failure -> onStreamFailure(failure) }
         }
     }
 
@@ -118,7 +117,6 @@ class ServerHealthMonitor(
             currentProfile = profile
             if (profile != null) {
                 recordStateLocked(profile, state)
-                if (state == ServerHealthConnectionState.Live) failureRecordedSinceLive[profile] = false
             }
             _liveStatus.update { status ->
                 val sameProfile = status.profileId == profile
@@ -162,7 +160,10 @@ class ServerHealthMonitor(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Throwable) {
-                ServerHealthPingResult.Failure(ServerHealthFailureClassifier.classifyTransport(error))
+                ServerHealthPingResult.Failure(
+                    ServerHealthFailureClassifier.classifyTransport(error),
+                    ServerHealthFailureDetail.of(error = ServerHealthFailureDetail.errorText(error)),
+                )
             }
         mutex.withLock {
             if (pingProfile != profile) return
@@ -193,7 +194,13 @@ class ServerHealthMonitor(
                 }
                 is ServerHealthPingResult.Failure -> {
                     store.appendPing(
-                        ServerHealthPing(profileId = profile, atMs = now, latencyMs = null, failure = result.category),
+                        ServerHealthPing(
+                            profileId = profile,
+                            atMs = now,
+                            latencyMs = null,
+                            failure = result.category,
+                            detail = result.detail,
+                        ),
                     )
                     _liveStatus.update { status ->
                         if (status.profileId != profile) status else status.copy(lastPingMs = null)
@@ -228,13 +235,12 @@ class ServerHealthMonitor(
         }
     }
 
-    private suspend fun onStreamFailure(category: ServerHealthFailureCategory) {
+    /** Every failed attempt is recorded; the activity feed folds repeats into one line. */
+    private suspend fun onStreamFailure(failure: ServerHealthStreamFailure) {
         mutex.withLock {
             val profile = currentProfile ?: return
             if (currentOccupancy == StreamOccupancy.Stopped) return
-            if (failureRecordedSinceLive[profile] == true) return
-            failureRecordedSinceLive[profile] = true
-            store.appendEvent(ServerHealthEvent.failure(profile, clock(), category))
+            store.appendEvent(ServerHealthEvent.failure(profile, clock(), failure.category, failure.detail))
             bumpLocked()
         }
     }

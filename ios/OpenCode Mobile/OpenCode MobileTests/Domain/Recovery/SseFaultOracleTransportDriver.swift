@@ -130,7 +130,7 @@ private final class TransportHost: @unchecked Sendable {
 
     func awaitOpen(_ target: String) async throws {
         OracleSseURLProtocol.allow(streamID: streamID, target: target)
-        let opened = await waitUntil(timeoutMs: 2_500) {
+        let opened = await waitUntil {
             OracleSseURLProtocol.openedTargets(streamID: streamID).contains(target) &&
                 stream.snapshot.liveTargets.contains(target)
         }
@@ -212,7 +212,7 @@ private final class TransportHost: @unchecked Sendable {
             serverProtocol: next
         )
         stream.start()
-        _ = await waitUntil(timeoutMs: 2_000) {
+        _ = await waitUntil {
             stream.snapshot.requiredTargets == SseFaultOracleDriver.requiredTargets(
                 protocol: next,
                 directories: directories.value
@@ -222,10 +222,10 @@ private final class TransportHost: @unchecked Sendable {
 
     func assertSnapshot(_ expected: SseFaultSnapshot) async throws {
         if let wanted = expected.liveTargets {
-            _ = await waitUntil(timeoutMs: 2_000) { Set(stream.snapshot.liveTargets) == Set(wanted) }
+            _ = await waitUntil { Set(stream.snapshot.liveTargets) == Set(wanted) }
         }
         if let wanted = expected.chrome {
-            _ = await waitUntil(timeoutMs: 2_000) {
+            _ = await waitUntil {
                 composeLiveUpdates(
                     connectionState: stream.connectionState,
                     path: .ready,

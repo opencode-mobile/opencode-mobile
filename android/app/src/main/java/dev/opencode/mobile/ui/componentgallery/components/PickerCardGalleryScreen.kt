@@ -35,7 +35,7 @@ internal fun PickerCardGalleryLocal() {
                 OpenCodePickerCardRow("Worktree", "Local", OpenCodePickerCardTile.Icon(OpenCodeIcons.Terminal), onClick = {}),
             ),
         footnote = "/Users/example/project",
-        footnoteMonospace = true,
+        footnoteIsPath = true,
     )
 }
 
@@ -83,4 +83,4 @@ internal fun PickerCardGalleryNotGit() {
 }
 
 private val pickerCardGalleryProject =
-    OpenCodePickerCardRow("Project", "opencode-mobile", OpenCodePickerCardTile.Letter('O', LetterAccent.Teal), onClick = {})
+    OpenCodePickerCardRow("Project", "opencode-mobile", OpenCodePickerCardTile.Letter('O', LetterAccent.Cyan), onClick = {})

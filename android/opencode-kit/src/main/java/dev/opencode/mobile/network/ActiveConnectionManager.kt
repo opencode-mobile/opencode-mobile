@@ -413,31 +413,10 @@ class ActiveConnectionManager(
         }
     }
 
-    /**
-     * Resolve the saved address list and keep the winner on the same profile id.
-     * Empty [ConnectionProfile.serverUrls] skips this and uses the stored baseUrl.
-     * Candidates are swept without credentials; the password goes to the one chosen host,
-     * and only a host that accepted it wins. A rejected password or no answer at all leaves
-     * the stored baseUrl alone, and the later single-URL probe fails as usual.
-     */
+    /** [ServerAddressProbe.reachableProfile] with this manager's probe; without one the profile stays as stored. */
     private suspend fun selectReachableAddress(profile: ConnectionProfile): ConnectionProfile {
         val probing = connectionProbing ?: return profile
-        if (profile.serverUrls.isEmpty()) return profile
-        val urls = ConnectionProfileIdentity.normalizeServerUrls(profile.serverUrls)
-        if (urls.isEmpty()) return profile
-        val resolution =
-            ServerAddressProbe.resolve(
-                urls = urls,
-                username = profile.username,
-                password = profile.password,
-                currentBaseUrl = profile.baseUrl,
-                probing = probing,
-            )
-        val winner = resolution.chosen ?: return profile
-        val detected = resolution.reachableProtocol ?: return profile
-        val normalizedWinner = ConnectionProfileIdentity.normalizeBaseUrl(winner)
-        if (normalizedWinner == ConnectionProfileIdentity.normalizeBaseUrl(profile.baseUrl)) return profile
-        return profile.copy(baseUrl = normalizedWinner, serverProtocol = detected)
+        return ServerAddressProbe.reachableProfile(profile, probing)
     }
 
     private suspend fun persistAddressChange(

@@ -8,9 +8,14 @@ import dev.opencode.mobile.domain.event.StreamOccupancy
 import dev.opencode.mobile.domain.event.WorldSignal
 import dev.opencode.mobile.domain.event.WorldSignals
 import dev.opencode.mobile.domain.feedback.FeedbackIdentityStore
+import dev.opencode.mobile.domain.home.InMemoryRecentsRemovalStore
+import dev.opencode.mobile.domain.home.RecentsRemovalStore
 import dev.opencode.mobile.domain.live.ProjectionCaches
+import dev.opencode.mobile.domain.model.InMemoryModelPreferencesStore
+import dev.opencode.mobile.domain.model.ModelPreferencesStore
 import dev.opencode.mobile.domain.model.SessionModelSelectionStore
 import dev.opencode.mobile.domain.model.modelSelectionIdentity
+import dev.opencode.mobile.domain.push.PushProfileCleanup
 import dev.opencode.mobile.domain.serverhealth.ServerHealthStore
 import dev.opencode.mobile.domain.sessioncache.SessionCache
 import dev.opencode.mobile.domain.sync.SyncCoordinator
@@ -94,6 +99,12 @@ class ConnectionSessionCoordinator
         private val worldSignals: WorldSignals,
         private val projectionCaches: ProjectionCaches,
         private val serverHealthStore: ServerHealthStore,
+        /** Unregisters push (#1171) while the profile's server can still be reached. */
+        private val pushProfileCleanup: PushProfileCleanup = PushProfileCleanup.None,
+        /** Remove from Recents (#1217) entries, kept per profile. */
+        private val recentsRemovalStore: RecentsRemovalStore = InMemoryRecentsRemovalStore(),
+        /** Favorites, visibility and speed per model (#1278), kept per profile. */
+        private val modelPreferencesStore: ModelPreferencesStore = InMemoryModelPreferencesStore(),
     ) {
         private val mutex = Mutex()
         private val switchGeneration = AtomicLong(0)
@@ -177,6 +188,19 @@ class ConnectionSessionCoordinator
             if (generation != null) retargetReachableAddress(generation)
         }
 
+        /**
+         * Saves over a saved profile and makes it the active server, switching to it when another
+         * server was active.
+         */
+        suspend fun saveProfileAndActivate(
+            profile: ConnectionProfile,
+            serverProtocol: ServerProtocol? = null,
+        ) {
+            saveProfile(profile, serverProtocol)
+            if (connectionProfileStore.activeProfile()?.id == profile.id) return
+            switchProfile(profile.id)
+        }
+
         suspend fun switchProfile(id: String) {
             // Tell the UI before any stop, probe, or list fetch. The sheet and home move now;
             // this function keeps going in the background.
@@ -222,6 +246,7 @@ class ConnectionSessionCoordinator
 
         /** Forgets the profile and everything stored under it. Re-adding the server starts clean. */
         private suspend fun removeStoredProfile(id: String) {
+            pushCleanup { pushProfileCleanup.profileRemoving(id) }
             val removed = connectionProfileStore.listProfiles().firstOrNull { it.id == id }
             connectionProfileStore.removeProfile(id)
             if (removed != null) {
@@ -234,12 +259,31 @@ class ConnectionSessionCoordinator
                 }
             }
             projectionCaches.forgetProfile(id)
+            recentsRemovalStore.clear(id)
+            try {
+                modelPreferencesStore.clearProfile(id)
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (error: Exception) {
+                DiagnosticLog.warning(DiagnosticLogArea.Connection, "model preferences clear failed profile=$id", error)
+            }
             try {
                 serverHealthStore.purge(id)
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (error: Exception) {
                 DiagnosticLog.warning(DiagnosticLogArea.Connection, "server health purge failed", error)
+            }
+        }
+
+        /** Push cleanup never stops a removal. */
+        private suspend fun pushCleanup(block: suspend () -> Unit) {
+            try {
+                block()
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (error: Exception) {
+                DiagnosticLog.warning(DiagnosticLogArea.Push, "push cleanup failed", error)
             }
         }
 
@@ -325,10 +369,18 @@ class ConnectionSessionCoordinator
                 is ProfileChange.Saved -> Unit
                 is ProfileChange.Removed -> removeStoredProfile(target.id)
                 is ProfileChange.Cleared -> {
+                    pushCleanup { pushProfileCleanup.allProfilesRemoving() }
                     secureCredentialStore.clearAll()
                     connectionProfileStore.clearAll()
                     sessionModelSelectionStore.clearAll()
                     composerDraftStore.clearAll()
+                    try {
+                        modelPreferencesStore.clearAll()
+                    } catch (cancellation: CancellationException) {
+                        throw cancellation
+                    } catch (error: Exception) {
+                        DiagnosticLog.warning(DiagnosticLogArea.Connection, "model preferences clear failed", error)
+                    }
                     feedbackIdentityStore.writeRefreshToken(null)
                     runCatching { serverHealthStore.purgeAll() }
                 }
