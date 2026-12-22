@@ -190,4 +190,12 @@ struct SpeechModelsStoreTests {
         await store.clearAll()
         #expect(store.invitesDictation)
     }
+
+    @Test func download_endsTheInvite_evenWhenCancelled() {
+        let store = makeSpeechModelsStore(preferences: isolatedSpeechModelPreferences())
+        #expect(store.invitesDictation)
+        store.download()
+        store.cancel()
+        #expect(!store.invitesDictation)
+    }
 }

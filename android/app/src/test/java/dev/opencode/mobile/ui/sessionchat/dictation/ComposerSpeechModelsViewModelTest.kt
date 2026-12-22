@@ -313,4 +313,19 @@ class ComposerSpeechModelsViewModelTest {
             engine.installed += SpeechModelCatalogue.PARAKEET_110M
             assertNull(viewModel().state.value.pill)
         }
+
+    @Test
+    fun aDownloadStartedElsewhereAndCancelledDoesNotBringTheInvite() =
+        runTest(dispatcher) {
+            val viewModel = viewModel()
+            // Settings starts it without the composer's card.
+            viewModel.download()
+            advanceUntilIdle()
+            assertTrue(viewModel.state.value.pill is ComposerSpeechPill.Downloading)
+
+            viewModel.cancel()
+            advanceUntilIdle()
+
+            assertNull(viewModel.state.value.pill)
+        }
 }

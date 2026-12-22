@@ -215,7 +215,7 @@ class SpeechModelsStore(
         _state.value = current.copy(declinedSetup = declined)
     }
 
-    /** The "Try dictation" pill was answered: closed, or setup opened some way. [reason] is a token for the log. */
+    /** The "Try dictation" pill was answered: closed, setup opened, or a download started. [reason] is a token for the log. */
     fun dismissInvite(reason: String) {
         if (_state.value.inviteDismissed) return
         preferences.inviteDismissed = true
@@ -226,6 +226,7 @@ class SpeechModelsStore(
     /** Starts the chosen model's download, or tries a failed one again. */
     fun download() {
         val engine = engine ?: return
+        dismissInvite(reason = "download")
         update { it.startDownload() }
         val id = choice.chosen ?: return
         if (choice.phaseOf(id) is SpeechModelPhase.Downloading && downloadJob?.isActive != true) run(engine, id)

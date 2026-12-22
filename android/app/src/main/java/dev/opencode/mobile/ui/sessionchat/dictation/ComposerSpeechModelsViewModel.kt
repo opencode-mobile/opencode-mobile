@@ -138,6 +138,7 @@ class ComposerSpeechModelsViewModel
         /** The pill: opens the card again. */
         fun openCard() {
             setupOpen.value = true
+            store.dismissInvite(reason = "setup")
         }
 
         fun cancel() {

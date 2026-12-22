@@ -126,6 +126,7 @@ final class SpeechModelsStore {
     func download() {
         guard let model = chosenModel, !model.isBuiltIn, !phase(model.id).isInstalled else { return }
         choice.picked = true
+        dismissInvite(reason: "download")
         engine.download(model)
         saved()
     }
@@ -144,7 +145,7 @@ final class SpeechModelsStore {
         saved()
     }
 
-    /// The "Try dictation" pill was answered: closed, or setup opened some way. `reason` is a token for the log.
+    /// The "Try dictation" pill was answered: closed, setup opened, or a download started. `reason` is a token for the log.
     func dismissInvite(reason: String) {
         guard !inviteDismissed else { return }
         inviteDismissed = true
