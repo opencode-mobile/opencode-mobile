@@ -41,7 +41,6 @@ if [[ ! -f "AGENTS.md" ]]; then
   exit 1
 fi
 
-link_path ".cursor/skills" "../.agents/skills"
 link_path ".claude/skills" "../.agents/skills"
 link_path "CLAUDE.md" "AGENTS.md"
 

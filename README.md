@@ -120,8 +120,8 @@ first; your first pull request asks you to accept the
 described in [SECURITY.md](SECURITY.md).
 
 If you work with an AI coding agent, point it at [AGENTS.md](AGENTS.md). Run
-`./scripts/sync-agent-links.sh` after cloning if the `.claude/` or `.cursor/`
-skill links are missing.
+`./scripts/sync-agent-links.sh` after cloning if the `.claude/` skill links are
+missing.
 
 ## License
 
