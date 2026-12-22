@@ -16,6 +16,16 @@ struct SettingsStructureTests {
         ])
     }
 
+    @Test func root_speechModelsFollowsSessionChatWhereThePhoneCanDictate() {
+        #expect(SettingsRootLayout.rows(pinDeveloperTools: false, speechModels: true) == [
+            .servers, .notifications, .agents,
+            .appearance, .language, .home, .sessionChat, .speechModels, .privacySecurity,
+            .storage,
+            .sendFeedback, .gitHubIssue, .diagnosticLogs, .whatsNew, .about,
+        ])
+        #expect(OpenCodeText("speech_models.title").resolved == "Speech models")
+    }
+
     @Test func root_pinnedDeveloperToolsComesFirstWithoutHeader() {
         let sections = SettingsRootLayout.sections(pinDeveloperTools: true)
         #expect(sections.first == SettingsRootSection(header: nil, rows: [.pinnedDeveloperTools]))

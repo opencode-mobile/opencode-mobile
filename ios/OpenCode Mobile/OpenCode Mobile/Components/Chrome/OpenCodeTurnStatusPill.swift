@@ -1,48 +1,5 @@
 import SwiftUI
 
-/// The monochrome floating pill spinner: one round-capped arc in the current content color.
-/// Clock-driven, so a re-created view does not restart it. A still arc under Reduce Motion.
-struct OpenCodeArcSpinner: View {
-    let color: Color
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        Group {
-            if reduceMotion {
-                arc(OpenCodeSpinnerGeometry.stillPose)
-            } else {
-                TimelineView(.animation) { context in
-                    arc(OpenCodeSpinnerGeometry.pose(atSeconds: context.date.timeIntervalSinceReferenceDate))
-                }
-            }
-        }
-        .frame(width: OpenCodeSpinnerGeometry.boxSize, height: OpenCodeSpinnerGeometry.boxSize)
-        .accessibilityHidden(true)
-    }
-
-    private func arc(_ pose: OpenCodeSpinnerPose) -> some View {
-        Canvas { context, _ in
-            context.stroke(
-                OpenCodeMorphStroke.path(OpenCodeSpinnerGeometry.arcPoints(pose)),
-                with: .color(color),
-                style: OpenCodeMorphStroke.style(width: OpenCodeSpinnerGeometry.strokeWidth)
-            )
-        }
-    }
-}
-
-private enum OpenCodeMorphStroke {
-    static func path(_ points: [CGPoint]) -> Path {
-        var path = Path()
-        path.addLines(points)
-        return path
-    }
-
-    static func style(width: CGFloat) -> StrokeStyle {
-        StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round)
-    }
-}
-
 /// The mark of a turn pill that waits on the user.
 enum OpenCodeTurnStatusAttentionMark: Equatable {
     /// A collapsed panel: a tap brings it back up.
@@ -83,11 +40,6 @@ enum OpenCodeTurnStatusPillPhase: Equatable {
         return true
     }
 
-    fileprivate var isWorking: Bool {
-        if case .working = self { return true }
-        return false
-    }
-
     fileprivate var color: Color {
         switch self {
         case .working: OpenCodeColors.textBase
@@ -99,7 +51,7 @@ enum OpenCodeTurnStatusPillPhase: Equatable {
 }
 
 /// The turn's one pill. Every phase is the same view, so the label and width change in place,
-/// and Working to Done bends the spinner into the check while the label rolls. `compact` folds
+/// and Working to Done fades the indicator's dots into the check while the label rolls. `compact` folds
 /// it to a round mark. `leaving` fades it out. Reduce Motion replaces all of that with a short
 /// crossfade. With `action` it is a button; with `onClose` it also has a trailing close.
 struct OpenCodeTurnStatusPill: View {
@@ -113,7 +65,6 @@ struct OpenCodeTurnStatusPill: View {
     let onClose: (() -> Void)?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var morph: MorphRun?
     /// The last phase before Done, whose label rolls out as Done rolls in.
     @State private var statusPhase: OpenCodeTurnStatusPillPhase
 
@@ -134,11 +85,6 @@ struct OpenCodeTurnStatusPill: View {
         self.action = action
         self.onClose = onClose
         _statusPhase = State(initialValue: phase.isDone ? .working(label: OpenCodeActivityText.working) : phase)
-    }
-
-    private struct MorphRun: Equatable {
-        let plan: OpenCodeCheckMorph
-        let startedAt: Date
     }
 
     private var spokenLabel: String {
@@ -191,21 +137,8 @@ struct OpenCodeTurnStatusPill: View {
         .opacity(leaving ? 0 : 1)
         .scaleEffect(leaving && !reduceMotion ? Self.leavingScale : 1)
         .animation(.easeInOut(duration: Self.leaveSeconds), value: leaving)
-        .onChange(of: phase) { previous, next in
+        .onChange(of: phase) { _, next in
             if !next.isDone { statusPhase = next }
-            guard previous.isWorking, next.isDone, !reduceMotion else {
-                if !next.isDone { morph = nil }
-                return
-            }
-            let now = Date()
-            let pose = OpenCodeSpinnerGeometry.pose(atSeconds: now.timeIntervalSinceReferenceDate)
-            morph = MorphRun(plan: OpenCodeCheckMorph(pose: pose), startedAt: now)
-        }
-        .task(id: morph?.startedAt) {
-            guard morph != nil else { return }
-            try? await Task.sleep(for: .milliseconds(Int(OpenCodeCheckMorph.totalMs)))
-            guard !Task.isCancelled else { return }
-            morph = nil
         }
     }
 
@@ -247,43 +180,25 @@ struct OpenCodeTurnStatusPill: View {
 
     @ViewBuilder
     private var mark: some View {
-        if let morph {
-            TimelineView(.animation) { context in
-                morphFrame(morph, ms: context.date.timeIntervalSince(morph.startedAt) * 1000)
-            }
-        } else {
-            switch phase {
-            case .done:
-                OpenCodeIconImage(icon: .check, size: Self.iconSize)
-                    .foregroundStyle(OpenCodeColors.textStrong)
-                    .transition(.opacity)
-            case .working:
-                OpenCodeArcSpinner(color: OpenCodeColors.textBase)
-                    .transition(.opacity)
-            case .attention(_, .arrowUp):
-                OpenCodeIconImage(icon: .arrowUpward, size: Self.iconSize)
-                    .foregroundStyle(OpenCodeColors.warning)
-                    .transition(.opacity)
-            case .attention(_, .pulsingDot):
-                OpenCodeFloatingPillPulsingDot(color: OpenCodeColors.warning)
-                    .transition(.opacity)
-            case .failed:
-                EmptyView()
-            }
+        switch phase {
+        // One branch for both, so the indicator keeps its identity and fades into the check.
+        case .working, .done:
+            OpenCodeBinaryIndicator(
+                color: OpenCodeColors.textBase,
+                checkColor: OpenCodeColors.textStrong,
+                done: phase.isDone
+            )
+            .transition(.opacity)
+        case .attention(_, .arrowUp):
+            OpenCodeIconImage(icon: .arrowUpward, size: Self.iconSize)
+                .foregroundStyle(OpenCodeColors.warning)
+                .transition(.opacity)
+        case .attention(_, .pulsingDot):
+            OpenCodeFloatingPillPulsingDot(color: OpenCodeColors.warning)
+                .transition(.opacity)
+        case .failed:
+            EmptyView()
         }
-    }
-
-    private func morphFrame(_ run: MorphRun, ms: Double) -> some View {
-        let strong = OpenCodeColors.textStrong
-        let base = OpenCodeColors.textBase
-        return Canvas { context, _ in
-            let path = OpenCodeMorphStroke.path(run.plan.points(atMs: ms))
-            let style = OpenCodeMorphStroke.style(width: OpenCodeCheckMorph.strokeWidth(atMs: ms))
-            let progress = OpenCodeCheckMorph.colorProgress(atMs: ms)
-            context.stroke(path, with: .color(base.opacity(1 - progress)), style: style)
-            context.stroke(path, with: .color(strong.opacity(progress)), style: style)
-        }
-        .scaleEffect(OpenCodeCheckMorph.scale(atMs: ms))
     }
 
     /// Both labels stay laid out, so the width can travel between them.

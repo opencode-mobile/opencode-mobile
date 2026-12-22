@@ -84,6 +84,9 @@ const IOS_ONLY = new Set([
   "session_chat.send_failed_offline", // iOS refuses a send while the connection is not live; Android times the send out instead
   "session_chat.server_changed", // iOS pins a send to its server; Android has no pinned-connection check
   "language.relaunch_notice", // iOS applies an app's language at launch; Android switches the running app
+  "speech_models.setting_up", // Core ML compiles a speech model on first load (#1347); Android's models load at once
+  "speech_models.note.first_setup", // Note on the iPhone-only Parakeet Redux model (#1347)
+  "speech_models.download_failed_named", // iOS announces a failed speech model download (#1347); Android's card notice is announced already
 ]);
 
 const ANDROID_PLACEHOLDER = /%(?:\d+\$)?[-#+ 0,(]*\d*(?:\.\d+)?[sdfxXoeEgGc]/g;

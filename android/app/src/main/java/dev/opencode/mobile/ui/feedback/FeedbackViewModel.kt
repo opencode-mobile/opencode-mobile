@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.opencode.mobile.R
+import dev.opencode.mobile.domain.diagnostic.DiagnosticLogArea
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLogExportWindow
 import dev.opencode.mobile.domain.feedback.FeedbackAttachment
 import dev.opencode.mobile.domain.feedback.FeedbackAttachmentRenderer
@@ -21,8 +22,10 @@ import dev.opencode.mobile.domain.feedback.FeedbackSharePayload
 import dev.opencode.mobile.domain.feedback.FeedbackSubmitResult
 import dev.opencode.mobile.domain.feedback.FeedbackSubmitter
 import dev.opencode.mobile.domain.text.UiText
-import dev.opencode.mobile.ui.sessionchat.ComposerDictationPhase
-import dev.opencode.mobile.ui.sessionchat.ComposerDictationUiState
+import dev.opencode.mobile.ui.components.ComposerDictationUiState
+import dev.opencode.mobile.ui.components.DictationNotice
+import dev.opencode.mobile.ui.sessionchat.dictation.ComposerDictationControls
+import dev.opencode.mobile.ui.sessionchat.dictation.ComposerDictationRegion
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -100,6 +103,8 @@ data class FeedbackUiState(
     /** Redacted log lines for the Diagnostic log page; null while loading. */
     val logPreviewLines: List<String>? = null,
     val dictation: ComposerDictationUiState? = null,
+    /** The last dictation change, with Undo where it can be undone; shown above the card. */
+    val dictationNotice: DictationNotice? = null,
     val status: FeedbackSendStatus = FeedbackSendStatus.Idle,
     /** A share sheet the screen should open once, then [FeedbackViewModel.consumeShare]. */
     val pendingShare: FeedbackSharePayload? = null,
@@ -135,17 +140,9 @@ data class FeedbackUiState(
     val dictationTakesOverCompose: Boolean
         get() = status !is FeedbackSendStatus.Sent && page == FeedbackPage.Compose && dictation != null
 
-    /** Orb states use the Listening title. An unavailable card still takes over, but it is not listening. */
+    /** A take uses the Listening title. Review and an unavailable card take over, but are not listening. */
     private val showsListeningTitle: Boolean
-        get() =
-            dictationTakesOverCompose &&
-                when (dictation?.phase) {
-                    ComposerDictationPhase.Listening,
-                    ComposerDictationPhase.Finishing,
-                    ComposerDictationPhase.Stopped,
-                    -> true
-                    else -> false
-                }
+        get() = dictationTakesOverCompose && dictation?.isTakeActive == true
 }
 
 /**
@@ -162,15 +159,23 @@ class FeedbackViewModel
         private val renderer: FeedbackAttachmentRenderer,
     ) : ViewModel() {
         internal var nowMs: () -> Long = { System.currentTimeMillis() }
-        internal var dictationFinishDelayMs: Long = 350
 
         private val mutableState = MutableStateFlow(FeedbackUiState())
         val state: StateFlow<FeedbackUiState> = mutableState.asStateFlow()
 
         private var sendJob: Job? = null
         private var previewJob: Job? = null
-        private var dictationInsertJob: Job? = null
-        private var dictationGeneration = 0
+        private val dictationRegion =
+            ComposerDictationRegion(
+                nowMs = { nowMs() },
+                logArea = DiagnosticLogArea.Chat,
+                onChange = { publishDictation() },
+                onCommit = { text -> mutableState.update { it.copy(message = appendTranscript(it.message, text)) } },
+                canStart = { !isSending },
+            )
+
+        /** The dictation card's actions and the recognizer's reports, the same as Session Chat's. */
+        val dictation: ComposerDictationControls get() = dictationRegion
 
         /** Polls for the GitHub issue after a send. Replaced in tests to count calls. */
         internal var issuePoller: FeedbackIssuePoller = FeedbackIssuePoller(submitter)
@@ -192,7 +197,6 @@ class FeedbackViewModel
             screen: FeedbackScreen,
             capturedJpeg: ByteArray? = null,
         ) {
-            invalidateDictationInsert()
             sheetOpen = true
             if (isSending) {
                 mutableState.update { it.copy(page = FeedbackPage.Compose) }
@@ -332,6 +336,8 @@ class FeedbackViewModel
                 mutableState.update { it.copy(status = FeedbackSendStatus.RateLimited(remaining)) }
                 return
             }
+            // Sending closes the dictation, so nothing left on the card could still be undone.
+            dictationRegion.discardAll(reason = "send")
             mutableState.update { it.copy(status = FeedbackSendStatus.Sending) }
             sendJob =
                 viewModelScope.launch {
@@ -373,7 +379,7 @@ class FeedbackViewModel
         /** The sheet closed. Dictation stops; the draft stays unless it was sent. */
         fun dismiss() {
             sheetOpen = false
-            cancelActiveDictation()
+            dictationRegion.discardAll(reason = "dismiss")
             previewJob?.cancel()
             stopIssuePolling()
             mutableState.update { current ->
@@ -453,131 +459,18 @@ class FeedbackViewModel
             issueJob = null
         }
 
-        // Dictation: mirrors the Session Chat composer's state machine (SessionChatViewModel).
-
-        fun beginDictation(
-            languageLabel: String,
-            onDevice: Boolean,
-        ) {
-            if (isSending) return
-            invalidateDictationInsert()
-            mutableState.update {
-                it.copy(
-                    dictation =
-                        ComposerDictationUiState(
-                            phase = ComposerDictationPhase.Listening,
-                            languageLabel = languageLabel,
-                            onDevice = onDevice,
-                            startedAtEpochMs = nowMs(),
-                        ),
-                )
-            }
+        /** Background: an active take stops, the review stays. */
+        fun cancelDictationForBackground() {
+            dictationRegion.cancelForBackground()
         }
 
-        fun beginDictationUnavailable(
-            phase: ComposerDictationPhase,
-            message: UiText? = null,
-            languageLabel: String = "",
-        ) {
-            if (!phase.isUnavailable) return
-            if (mutableState.value.dictation?.phase == ComposerDictationPhase.Finishing) return
-            invalidateDictationInsert()
-            mutableState.update {
-                it.copy(
-                    dictation =
-                        ComposerDictationUiState(
-                            phase = phase,
-                            languageLabel = languageLabel,
-                            startedAtEpochMs = nowMs(),
-                            errorMessage = message,
-                        ),
-                )
-            }
+        private fun publishDictation() {
+            val region = dictationRegion.state.value
+            mutableState.update { it.copy(dictation = region.dictation, dictationNotice = region.notice) }
         }
 
-        /** Applies a model download update only while the card still shows the model. */
-        fun dictationModelDownload(
-            phase: ComposerDictationPhase,
-            progress: Float? = null,
-        ) {
-            if (!phase.isModelPhase) return
-            mutableState.update { state ->
-                val current = state.dictation
-                if (current == null || !current.phase.isModelPhase) {
-                    state
-                } else {
-                    state.copy(dictation = current.copy(phase = phase, downloadProgress = progress))
-                }
-            }
-        }
-
-        fun dictationPartial(
-            committed: String,
-            volatile: String,
-        ) {
-            updateListening { it.copy(committed = committed, volatile = volatile) }
-        }
-
-        fun dictationLevel(level: Float) {
-            updateListening { it.copy(level = level.coerceIn(0f, 1f)) }
-        }
-
-        fun dictationStopped() {
-            updateListening { it.copy(phase = ComposerDictationPhase.Stopped, level = 0f) }
-        }
-
-        fun dictationInsert() {
-            val current = mutableState.value.dictation ?: return
-            if (
-                current.phase != ComposerDictationPhase.Listening &&
-                current.phase != ComposerDictationPhase.Stopped
-            ) {
-                return
-            }
-            if ((current.committed + current.volatile).isBlank()) return
-            val generation = ++dictationGeneration
-            mutableState.update { it.copy(dictation = current.copy(phase = ComposerDictationPhase.Finishing)) }
-            dictationInsertJob?.cancel()
-            dictationInsertJob =
-                viewModelScope.launch {
-                    delay(dictationFinishDelayMs)
-                    if (generation != dictationGeneration) return@launch
-                    val latest = mutableState.value.dictation ?: return@launch
-                    if (latest.phase != ComposerDictationPhase.Finishing) return@launch
-                    mutableState.update {
-                        it.copy(
-                            message = appendTranscript(it.message, latest.committed + latest.volatile),
-                            dictation = null,
-                        )
-                    }
-                }
-        }
-
-        fun dictationCancel() {
-            cancelActiveDictation()
-        }
-
-        private fun updateListening(transform: (ComposerDictationUiState) -> ComposerDictationUiState) {
-            mutableState.update { state ->
-                val current = state.dictation
-                if (current == null || current.phase != ComposerDictationPhase.Listening) {
-                    state
-                } else {
-                    state.copy(dictation = transform(current))
-                }
-            }
-        }
-
-        private fun cancelActiveDictation() {
-            invalidateDictationInsert()
-            if (mutableState.value.dictation == null) return
-            mutableState.update { it.copy(dictation = null) }
-        }
-
-        private fun invalidateDictationInsert() {
-            dictationGeneration += 1
-            dictationInsertJob?.cancel()
-            dictationInsertJob = null
+        override fun onCleared() {
+            dictationRegion.dispose()
         }
 
         internal companion object {

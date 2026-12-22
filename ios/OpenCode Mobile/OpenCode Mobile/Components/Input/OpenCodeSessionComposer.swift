@@ -26,6 +26,8 @@ enum OpenCodeSessionComposerState {
         let stopEnabled: Bool
         let followUpDelivery: FollowUpDelivery?
         let showDictationButton: Bool
+        /// A speech model downloading for dictation: 0 to 1, drawn as a ring around the mic. Nil hides it.
+        let dictationProgress: Double?
         /// The draft starts with `!` and Send runs it as a shell command. The `!` is highlighted
         /// and a selected Shell badge replaces the model and agent chips; tapping it sends
         /// `.exitShellMode`.
@@ -60,6 +62,7 @@ enum OpenCodeSessionComposerState {
             stopEnabled: Bool,
             followUpDelivery: FollowUpDelivery? = nil,
             showDictationButton: Bool = false,
+            dictationProgress: Double? = nil,
             shellMode: Bool = false,
             sideQuestionMode: Bool = false,
             history: [String] = [],
@@ -84,6 +87,7 @@ enum OpenCodeSessionComposerState {
             self.stopEnabled = stopEnabled
             self.followUpDelivery = followUpDelivery
             self.showDictationButton = showDictationButton
+            self.dictationProgress = dictationProgress
             self.shellMode = shellMode
             self.sideQuestionMode = sideQuestionMode
             self.history = history
@@ -382,22 +386,16 @@ enum OpenCodeSessionComposerAction {
     case dismissQuestion(requestID: String, sessionID: String)
     case backToMainSession
     case beginDictation
+    /// A tap on the print dictation card's recording or review controls.
+    case dictation(OpenCodeDictationCardAction)
+    /// An unavailable card's Cancel.
     case dictationCancel
-    case dictationInsert
     case dictationOpenSettings
     case dictationDownload
     case dictationRetry
 }
 
-struct OpenCodeSessionComposerDictation: Equatable {
-    var variant: OpenCodeDictationCardVariant
-    var committed: String
-    var volatileText: String
-    var level: Double
-    var status: String
-    var startedAt: Date
-    var languageLabel: String = ""
-}
+typealias OpenCodeSessionComposerDictation = OpenCodeDictationCardState
 
 /// Named keyboard focus targets in the prompt composer.
 enum OpenCodeComposerFocusTarget: Hashable {
@@ -428,6 +426,8 @@ struct OpenCodeSessionComposer: View {
     /// Called with true when the prompt input gains keyboard focus, false when it loses it.
     let onInputFocusChange: ((Bool) -> Void)?
     let dictation: OpenCodeSessionComposerDictation?
+    /// Content in the prompt's place, such as first-time dictation setup. The dictation card wins over it.
+    let takeover: AnyView?
     /// True while an image or file is dragged over the screen that hosts the composer: the prompt
     /// leaves the drop to that screen instead of taking it as text.
     let attachmentDragActive: Bool
@@ -460,6 +460,7 @@ struct OpenCodeSessionComposer: View {
         focusRequestToken: Int = 0,
         onInputFocusChange: ((Bool) -> Void)? = nil,
         dictation: OpenCodeSessionComposerDictation? = nil,
+        takeover: AnyView? = nil,
         attachmentDragActive: Bool = false,
         interruptHintVisible: Bool = false,
         style: SessionComposerStyle = .outlineFade,
@@ -473,6 +474,7 @@ struct OpenCodeSessionComposer: View {
         self.focusRequestToken = focusRequestToken
         self.onInputFocusChange = onInputFocusChange
         self.dictation = dictation
+        self.takeover = takeover
         self.attachmentDragActive = attachmentDragActive
         self.interruptHintVisible = interruptHintVisible
         self.onAction = onAction
@@ -534,6 +536,7 @@ struct OpenCodeSessionComposer: View {
         ))
         .animation(Self.morphAnimation, value: contentKind)
         .animation(Self.morphAnimation, value: dictation != nil)
+        .animation(Self.morphAnimation, value: takeover != nil)
         .accessibilityIdentifier(composerAccessibilityIdentifier)
         .openCodeFocusRequester(focusRequester)
         .onChange(of: promptInitialTarget, initial: true) { _, target in
@@ -721,6 +724,9 @@ struct OpenCodeSessionComposer: View {
     private func promptEntryContent(_ prompt: OpenCodeSessionComposerState.Prompt) -> some View {
         if let dictation {
             dictationContent(dictation)
+        } else if let takeover {
+            takeover
+                .transition(.move(edge: .bottom).combined(with: .opacity))
         } else {
             promptFieldContent(prompt)
         }
@@ -817,10 +823,16 @@ struct OpenCodeSessionComposer: View {
 
                     if prompt.showDictationButton {
                         OpenCodeButton(
-                            variant: .iconCircle(.mic, accessibilityLabel: "component.composer.dictate"),
+                            variant: .iconCircle(.mic, accessibilityLabel: Self.micLabel(progress: prompt.dictationProgress)),
                             contrast: .subtle,
                             action: { onAction(.beginDictation) }
                         )
+                        .overlay {
+                            if let progress = prompt.dictationProgress {
+                                OpenCodeProgressRing(fraction: progress, color: OpenCodeColors.textStrong)
+                                    .allowsHitTesting(false)
+                            }
+                        }
                     }
                 }
 
@@ -861,59 +873,40 @@ struct OpenCodeSessionComposer: View {
             }
     }
 
+    /// "Dictate", or "Speech model 26%" while a model downloads.
+    static func micLabel(progress: Double?) -> OpenCodeText {
+        guard let progress else { return "component.composer.dictate" }
+        let percent = Int((OpenCodeProgressRing.clamped(progress) * 100).rounded(.down))
+        return OpenCodeText(LocalizedStringResource("dictation.speech_model_progress", defaultValue: "Speech model \(percent)%"))
+    }
+
     private func dictationContent(_ dictation: OpenCodeSessionComposerDictation) -> some View {
-        let showsClock = dictation.variant == .listening || dictation.variant == .finishing
-        return Group {
-            if showsClock {
-                TimelineView(.periodic(from: dictation.startedAt, by: 1)) { context in
-                    dictationCard(
-                        dictation,
-                        elapsed: Self.dictationElapsedLabel(from: dictation.startedAt, to: context.date)
-                    )
-                }
-            } else {
-                dictationCard(
-                    dictation,
-                    elapsed: Self.dictationElapsedLabel(from: dictation.startedAt, to: Date())
-                )
-            }
+        OpenCodeDictationCard(state: dictation) { action in
+            onAction(Self.composerAction(action, unavailable: dictation.phase))
         }
         .transition(.move(edge: .bottom).combined(with: .opacity))
     }
 
-    private func dictationCard(_ dictation: OpenCodeSessionComposerDictation, elapsed: String) -> some View {
-        OpenCodeDictationCard(
-            variant: dictation.variant,
-            committed: dictation.committed,
-            volatileText: dictation.volatileText,
-            level: dictation.level,
-            status: dictation.status,
-            elapsed: elapsed,
-            languageLabel: dictation.languageLabel,
-            onCancel: { onAction(.dictationCancel) },
-            onInsert: { onAction(.dictationInsert) },
-            onUnavailableAction: { onAction(dictationUnavailableAction(dictation.variant)) }
-        )
-    }
-
-    private func dictationUnavailableAction(
-        _ variant: OpenCodeDictationCardVariant
+    /// An unavailable card's buttons keep their own composer actions; the rest pass through.
+    static func composerAction(
+        _ action: OpenCodeDictationCardAction,
+        unavailable phase: OpenCodeDictationCardPhase
     ) -> OpenCodeSessionComposerAction {
-        switch variant {
-        case .unavailable(.permissionDenied):
-            .dictationOpenSettings
-        case .unavailable(.modelNotInstalled), .unavailable(.modelDownloading), .unavailable(.modelDownloadFailed):
-            .dictationDownload
-        case .unavailable(.recognizerError):
-            .dictationRetry
-        case .listening, .finishing:
-            .dictationInsert
+        switch action {
+        case .close:
+            return .dictationCancel
+        case .unavailableAction:
+            switch phase {
+            case .unavailable(.permissionDenied):
+                return .dictationOpenSettings
+            case .unavailable(.modelNotInstalled), .unavailable(.modelDownloading), .unavailable(.modelDownloadFailed):
+                return .dictationDownload
+            case .unavailable(.recognizerError), .recording, .transcribing, .review:
+                return .dictationRetry
+            }
+        default:
+            return .dictation(action)
         }
-    }
-
-    private static func dictationElapsedLabel(from start: Date, to now: Date) -> String {
-        let elapsed = max(0, Int(now.timeIntervalSince(start)))
-        return String(format: "%d:%02d", elapsed / 60, elapsed % 60)
     }
 
     private var pendingRevertChip: some View {

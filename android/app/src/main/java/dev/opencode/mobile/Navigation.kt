@@ -88,7 +88,6 @@ import dev.opencode.mobile.ui.componentgallery.components.BottomSheetGalleryScre
 import dev.opencode.mobile.ui.componentgallery.components.ButtonGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.ButtonGroupGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.ChartsGalleryScreen
-import dev.opencode.mobile.ui.componentgallery.components.IconEditorGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.ChildSessionRowGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.ChipRowsGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.ChoiceBadgeGalleryScreen
@@ -105,6 +104,7 @@ import dev.opencode.mobile.ui.componentgallery.components.FileIconGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.FileTabsGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.FloatingPillGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.HunkNavigationPillGalleryScreen
+import dev.opencode.mobile.ui.componentgallery.components.IconEditorGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.IconsGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.ImageGalleryGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.InlineNoticeGalleryScreen
@@ -127,6 +127,7 @@ import dev.opencode.mobile.ui.componentgallery.components.RenderedMarkdownGaller
 import dev.opencode.mobile.ui.componentgallery.components.ReorderableListGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.ReviewChangesPillGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.SectionHeaderGalleryScreen
+import dev.opencode.mobile.ui.componentgallery.components.SegmentedControlGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.SelectableCardGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.ServerAddressInputGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.SessionBranchPillGalleryScreen
@@ -139,6 +140,7 @@ import dev.opencode.mobile.ui.componentgallery.components.SessionTodoItemGallery
 import dev.opencode.mobile.ui.componentgallery.components.ShellRowGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.SkeletonIllustrationGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.SnackbarGalleryScreen
+import dev.opencode.mobile.ui.componentgallery.components.SpeechModelsGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.SplitButtonGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.SplitPaneGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.StatusStackGalleryScreen
@@ -146,7 +148,6 @@ import dev.opencode.mobile.ui.componentgallery.components.StepRailGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.TagGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.TaskRowGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.TextInputGalleryScreen
-import dev.opencode.mobile.ui.componentgallery.components.SegmentedControlGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.TextSizeSliderGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.TimelineNoticeGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.ToolCallCardGalleryScreen
@@ -213,6 +214,9 @@ import dev.opencode.mobile.ui.settings.StorageScreen
 import dev.opencode.mobile.ui.settings.SyntaxHighlightPickerScreen
 import dev.opencode.mobile.ui.settings.ThemePickerScreen
 import dev.opencode.mobile.ui.settings.aboutVersionLabel
+import dev.opencode.mobile.ui.settings.speechmodels.SpeechModelsRoute
+import dev.opencode.mobile.ui.settings.speechmodels.SpeechModelsStorageRoute
+import dev.opencode.mobile.ui.settings.speechmodels.speechModelsSummary
 import dev.opencode.mobile.ui.terminal.TerminalsCatalogScreen
 import dev.opencode.mobile.ui.text.resolve
 import dev.opencode.mobile.ui.whatsnew.WhatsNewHistoryViewModel
@@ -339,6 +343,29 @@ fun MainNavigation(appCovered: Boolean = false) {
     }
     // Compact width: a Settings detail opened from another detail (About's Developer Tools) stacks.
     val openStackedSettingsDetail: (SettingsDetail) -> Unit = { detail -> backStack.addRouteUnlessTop(detail.route) }
+    val speechModelsContent: @Composable (OpenCodeSplitPaneDetailControl?, Boolean, () -> Unit) -> Unit =
+        { detailControl, openSearch, onNavigateBack ->
+            ProductRouteScreenViewEffect(
+                screenId = ProductAnalytics.Screen.SETTINGS_SPEECH_MODELS,
+                presentation =
+                    if (detailControl != null) {
+                        ProductAnalytics.Presentation.EMBEDDED
+                    } else {
+                        ProductAnalytics.Presentation.ROUTE
+                    },
+            )
+            SpeechModelsRoute(
+                viewModel = hiltViewModel(),
+                onNavigateBack = onNavigateBack,
+                detailControl = detailControl,
+                openSearch = openSearch,
+                onOpenStorage = {
+                    if (backStack.lastOrNull() != SpeechModelsStorageHome) {
+                        backStack.add(SpeechModelsStorageHome)
+                    }
+                },
+            )
+        }
     val settingsDetailContent:
         @Composable (SettingsDetail, OpenCodeSplitPaneDetailControl?, (SettingsDetail) -> Unit, () -> Unit) -> Unit =
         { detail, detailControl, openDetail, onNavigateBack ->
@@ -422,6 +449,7 @@ fun MainNavigation(appCovered: Boolean = false) {
                         },
                     )
                 }
+                SettingsDetail.SpeechModels -> speechModelsContent(detailControl, false, onNavigateBack)
                 SettingsDetail.Language -> {
                     ProductRouteScreenViewEffect(
                         screenId = ProductAnalytics.Screen.SETTINGS_LANGUAGE,
@@ -761,6 +789,7 @@ fun MainNavigation(appCovered: Boolean = false) {
                                                 onPauseOrDispose {}
                                             }
                                             val languageSummary = languageState.summary.resolve()
+                                            val speechModelsState by settingsViewModel.speechModels.collectAsStateWithLifecycle()
                                             val feedbackSheet = rememberFeedbackSheetState()
                                             FeedbackSheet(
                                                 sheetState = feedbackSheet,
@@ -796,6 +825,10 @@ fun MainNavigation(appCovered: Boolean = false) {
                                                     languageSummary = languageSummary,
                                                     onLanguageClick = {
                                                         openSettingsDetail(SettingsDetail.Language)
+                                                    },
+                                                    speechModelsSummary = speechModelsSummary(speechModelsState),
+                                                    onSpeechModelsClick = {
+                                                        openSettingsDetail(SettingsDetail.SpeechModels)
                                                     },
                                                     onWhatsNewClick = {
                                                         openSettingsDetail(SettingsDetail.WhatsNew)
@@ -854,6 +887,22 @@ fun MainNavigation(appCovered: Boolean = false) {
                                             settingsDetailContent(SettingsDetail.Language, null, openStackedSettingsDetail) {
                                                 backStack.popRouteUnlessRoot()
                                             }
+                                        }
+                                    }
+                                    entry<SpeechModelsHome> { key ->
+                                        RouteSurface {
+                                            speechModelsContent(null, key.openSearch) { backStack.popRouteUnlessRoot() }
+                                        }
+                                    }
+                                    entry<SpeechModelsStorageHome> {
+                                        RouteSurface {
+                                            ProductRouteScreenViewEffect(
+                                                screenId = ProductAnalytics.Screen.SETTINGS_SPEECH_MODELS_STORAGE,
+                                            )
+                                            SpeechModelsStorageRoute(
+                                                viewModel = hiltViewModel(),
+                                                onNavigateBack = { backStack.popRouteUnlessRoot() },
+                                            )
                                         }
                                     }
                                     entry<ThemePickerHome> {
@@ -1169,6 +1218,8 @@ fun MainNavigation(appCovered: Boolean = false) {
                                                             SessionComposerGalleryScreen()
                                                         ComponentGalleryEntryId.DictationCard ->
                                                             DictationCardGalleryScreen()
+                                                        ComponentGalleryEntryId.SpeechModels ->
+                                                            SpeechModelsGalleryScreen()
                                                         ComponentGalleryEntryId.DropOverlay ->
                                                             DropOverlayGalleryScreen()
                                                         ComponentGalleryEntryId.RenderedMarkdown ->
@@ -1342,6 +1393,7 @@ private val SettingsDetail.route: NavKey
             SettingsDetail.Agents -> AgentsHome
             SettingsDetail.Appearance -> AppearanceHome
             SettingsDetail.Language -> LanguageHome
+            SettingsDetail.SpeechModels -> SpeechModelsHome()
             SettingsDetail.DiagnosticLogs -> DiagnosticLogsHome
             SettingsDetail.DeveloperTools -> DeveloperToolsHome
             SettingsDetail.WhatsNew -> WhatsNewHome

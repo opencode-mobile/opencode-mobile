@@ -1731,9 +1731,6 @@
     <!-- Accessibility label of the button that copies the GitHub link to the clipboard. -->
     <string name="feedback_sent_copy_link">Copy link</string>
     <string name="feedback_share_chooser_title">Share report</string>
-    <string name="feedback_dictation_microphone_off">Microphone access is off</string>
-    <string name="feedback_dictation_listening">Listening · %1$s</string>
-    <string name="feedback_dictation_listening_on_device">Listening · %1$s · on-device</string>
     <string name="session_search_title">Search sessions</string>
     <string name="session_search_clear">Clear search</string>
     <string name="session_search_placeholder">Search in %1$s</string>
@@ -1922,11 +1919,47 @@
     <string name="dictation_model_downloading_detail">This is a system download. It keeps going if you close this card.</string>
     <string name="session_list_scope_load_loading">Loading sessions…</string>
     <string name="dictation_insert">Insert</string>
+    <string name="dictation_record_more">Record more</string>
+    <!-- Button: record a new take that replaces only the selected recording. -->
+    <string name="dictation_rerecord">Re-record</string>
+    <!-- Button: insert every recording, shown while one recording is selected. -->
+    <string name="dictation_insert_all">Insert all</string>
+    <string name="dictation_discard">Discard dictation</string>
+    <string name="dictation_clear_selection">Clear selection</string>
+    <string name="dictation_delete_recording">Delete recording</string>
+    <string name="dictation_cancel_recording">Cancel recording</string>
+    <!-- Button: stop recording and transcribe what was said. -->
+    <string name="dictation_done">Done</string>
+    <!-- Dictation review header: how many recordings the dictation holds. %d is the count. -->
+    <plurals name="dictation_recording_count">
+        <item quantity="one">%d recording</item>
+        <item quantity="other">%d recordings</item>
+    </plurals>
+    <!-- Dictation review header with a recording selected: "2 of 4". %1$d is its position, %2$d the number of recordings. -->
+    <string name="dictation_selected_position">%1$d of %2$d</string>
+    <!-- Screen reader label of one recording: "2 of 4: Run the tests". %1$d is its position, %2$d the number of recordings, %3$s its text. -->
+    <string name="dictation_recording_position_description">%1$d of %2$d: %3$s</string>
+    <!-- Status while the microphone records. Shown in capitals. -->
+    <string name="dictation_status_recording">Recording</string>
+    <!-- Status after Done while speech is turned into text. Shown in capitals. -->
+    <string name="dictation_status_transcribing">Transcribing</string>
+    <!-- Status while recording a replacement for one recording. %1$d is that recording's position. Shown in capitals. -->
+    <string name="dictation_status_rerecording">Re-recording %1$d</string>
+    <string name="dictation_hint_select">Tap text to select a recording</string>
+    <string name="dictation_hint_rerecord">Re-record replaces only the selected text</string>
+    <string name="dictation_pause_hint">Text appears when you pause</string>
+    <!-- Button: remove every recording and start recording again. -->
+    <string name="dictation_clear">Clear</string>
+    <string name="dictation_cleared">Dictation cleared</string>
+    <string name="dictation_undo">Undo</string>
+    <string name="dictation_recording_deleted">Recording deleted</string>
+    <string name="dictation_discarded">Dictation discarded</string>
+    <!-- After a cancelled or silent re-record: the recording it would have replaced is still there. -->
+    <string name="dictation_original_kept">Original recording kept</string>
+    <string name="dictation_no_speech">No speech detected</string>
     <string name="dictation_action_check_again">Check Again</string>
     <string name="component_activity_sheet_steps">Steps</string>
     <string name="component_list_item_show_actions">Show actions</string>
-    <!-- %1$s is Listening or Ready to insert, %2$s the language. -->
-    <string name="dictation_status_line">%1$s · %2$s</string>
     <string name="component_attachment_kind_image">Image</string>
     <string name="component_composer_hide_question">Hide question</string>
     <string name="live_updates_status_connecting">connecting</string>
@@ -2013,7 +2046,6 @@
     <string name="component_reorderable_list_move_up">Move up</string>
     <!-- %1$s is the project name. -->
     <string name="session_list_scope_load_failed_title">Couldn\'t load %1$s</string>
-    <string name="dictation_status_listening">Listening</string>
     <string name="dictation_downloading_model">Downloading speech model</string>
     <string name="session_list_worktree_empty_every_worktree">Clear the filter to see every worktree.</string>
     <string name="component_overflow_menu_more_options">More options</string>
@@ -2252,7 +2284,6 @@
     <string name="dictation_listening_placeholder">Listening…</string>
     <!-- Badge in an illustration; shown in capitals. -->
     <string name="component_skeleton_illustration_unofficial">Unofficial</string>
-    <string name="dictation_status_ready">Ready to insert</string>
     <string name="dictation_starting">Starting…</string>
     <!-- %1$s is the dictation language, such as English. -->
     <string name="dictation_language_speech_model">%1$s speech model</string>
@@ -2266,10 +2297,7 @@
     <string name="component_split_pane_hide_sidebar">Hide sidebar</string>
     <string name="component_composer_select_range">Select %1$d to %2$d</string>
     <string name="component_image_viewer_position">%1$d of %2$d</string>
-    <!-- %1$s is Listening or Ready to insert, %2$s the language. -->
-    <string name="dictation_status_line_on_device">%1$s · %2$s · on-device</string>
     <string name="component_composer_select_at_least">Select at least %1$d</string>
-    <string name="dictation_insert_description">Insert transcript</string>
     <!-- Worktrees screen (#833). -->
     <string name="worktrees_title">Worktrees</string>
     <string name="worktrees_subtitle">%1$s · %2$s</string>
@@ -2532,4 +2560,146 @@
     <string name="item_icon_accent_blue">Blue</string>
     <string name="item_icon_accent_violet">Violet</string>
     <string name="item_icon_accent_rose">Rose</string>
+
+    <!-- Print dictation phase 2: speech models (#1347). Keys and texts follow the shared table with iOS. -->
+    <!-- Settings row (App section, after Session Chat) and the screen title. -->
+    <string name="speech_models_title">Speech models</string>
+    <!-- Joins two parts of one line: "English · Parakeet V2", "465 MB · Ready". Chain it for three parts. -->
+    <string name="speech_models_joined">%1$s · %2$s</string>
+    <!-- Section header above "I speak" and the dictation card. -->
+    <string name="speech_models_section_dictation">Dictation</string>
+    <!-- Row title and the language sheet's title. Subtitle is the language name. -->
+    <string name="speech_models_spoken_language">I speak</string>
+    <!-- Title of the main dictation card: "English dictation". -->
+    <string name="speech_models_dictation_in">%s dictation</string>
+    <!-- Card subtitle after the model name before a download: "Parakeet V2 · Works offline". -->
+    <string name="speech_models_works_offline">Works offline</string>
+    <!-- Card subtitle once installed: "Parakeet V2 · 465 MB · Ready". -->
+    <string name="speech_models_ready">Ready</string>
+    <!-- Card subtitle while another model keeps working. -->
+    <string name="speech_models_using_until_ready">%1$s · using %2$s until ready</string>
+    <!-- The gap card and the picker note when no model knows the language. -->
+    <string name="speech_models_no_model">No %1$s model for %2$s yet</string>
+    <!-- Redux's first load; indeterminate bar caption and pill label. -->
+    <!-- The download is held on a network that charges for data. -->
+    <string name="speech_models_waiting_for_wifi">Waiting for Wi-Fi</string>
+    <!-- Button: allow this download on mobile data. Try Again is never consent. -->
+    <string name="speech_models_use_mobile_data">Use mobile data</string>
+    <!-- The card's primary button. -->
+    <string name="speech_models_download_size">Download · %s</string>
+    <!-- Failure banner on the card (network). -->
+    <string name="speech_models_download_failed">Couldn’t download. Check the connection.</string>
+    <!-- Failure banner: out of space. -->
+    <string name="speech_models_failed_storage">Not enough free storage on this phone.</string>
+    <!-- Failure banner: a file didn't match its hash. -->
+    <string name="speech_models_failed_damaged">The download was damaged. Try again.</string>
+    <!-- Failure banner: repo or file gone or gated. -->
+    <string name="speech_models_failed_missing">This model is no longer available.</string>
+    <!-- Failure banner: downloaded but didn't load. -->
+    <string name="speech_models_failed_setup">Couldn’t set up this model.</string>
+    <!-- Announced when a download fails. -->
+    <!-- Accessibility label of the progress bar. -->
+    <string name="speech_models_downloading_named">Downloading %s</string>
+    <!-- Card button once ready: opens the dictation card in try-out mode. -->
+    <string name="speech_models_try_it">Try it</string>
+    <!-- Tag on the try-out dictation card. -->
+    <string name="speech_models_trying">Trying %1$s · %2$s</string>
+    <!-- Primary button of the try-out card's review; nothing is inserted. -->
+    <string name="speech_models_back_to_models">Back to models</string>
+    <!-- Section header above Model and Storage. -->
+    <string name="speech_models_section_models">Models</string>
+    <!-- Row title (subtitle: chosen model name) and the picker sheet's title. -->
+    <string name="speech_models_model">Model</string>
+    <!-- Last picker row, the gap card's second button, the search sheet title. -->
+    <string name="speech_models_find_more">Find more models</string>
+    <string name="speech_models_change_language">Change language</string>
+    <!-- Search field placeholder and label. -->
+    <string name="speech_models_search_hint">Search speech models</string>
+    <!-- While a search runs. -->
+    <string name="speech_models_searching">Searching…</string>
+    <!-- Search header after the trusted publisher's own name. -->
+    <string name="speech_models_other_publishers">Other publishers</string>
+    <!-- Tag on a search row already in the picker. -->
+    <string name="speech_models_in_picker">In picker</string>
+    <!-- Tag on a search row from another publisher, and in its picker row. -->
+    <string name="speech_models_not_tested">Not tested</string>
+    <!-- Why a search row is disabled. -->
+    <string name="speech_models_no_support">No support for %s</string>
+    <!-- Search sheet footer. -->
+    <string name="speech_models_compatible_only">Only Hugging Face models that run on this phone are shown.</string>
+    <!-- Search empty state. -->
+    <string name="speech_models_no_matches">No compatible models for “%s”</string>
+    <!-- Search failure, with Try Again. -->
+    <string name="speech_models_search_failed">Couldn’t search. Check the connection.</string>
+    <!-- Row title and the Storage sub-screen title. -->
+    <string name="speech_models_storage">Storage</string>
+    <!-- Storage row subtitle with the total size: "2 models · 685 MB". -->
+    <plurals name="speech_models_model_count">
+        <item quantity="one">%d model</item>
+        <item quantity="other">%d models</item>
+    </plurals>
+    <!-- Storage row subtitle part for the model dictation uses. -->
+    <string name="speech_models_in_use">In use</string>
+    <!-- Storage empty state title. -->
+    <string name="speech_models_empty_title">No models on this phone</string>
+    <!-- Storage empty state text. -->
+    <string name="speech_models_empty_text">Downloaded models show up here.</string>
+    <!-- Picker note and the search header before typing. -->
+    <string name="speech_models_for_language">For %s</string>
+    <!-- Tag on the suggested picker row. -->
+    <string name="speech_models_suggested">Suggested</string>
+    <!-- Picker subtitle part and search tag for an installed model. -->
+    <string name="speech_models_on_phone">On this phone</string>
+    <!-- Coverage of the v3 family. -->
+    <string name="speech_models_languages_european">25 European languages</string>
+    <!-- Coverage of Whisper and similar. -->
+    <string name="speech_models_languages_many">About 100 languages</string>
+    <!-- Coverage of a found model with 4 or more listed languages (1–3 are named). -->
+    <plurals name="speech_models_languages_count">
+        <item quantity="one">%d language</item>
+        <item quantity="other">%d languages</item>
+    </plurals>
+    <!-- Android Parakeet 110M note (key exists on both platforms). -->
+    <string name="speech_models_note_fastest">Fastest</string>
+    <!-- Android Parakeet V2 note. -->
+    <string name="speech_models_note_more_accurate_slower">More accurate, slower</string>
+    <!-- Android Whisper Small note. -->
+    <string name="speech_models_note_weaker_outside_major">Weaker outside major languages</string>
+    <!-- Android Whisper Large v3 Turbo note. -->
+    <string name="speech_models_note_accurate_but_slow">Accurate but slow on a phone</string>
+    <!-- iPhone Parakeet Redux note. -->
+    <!-- Built-in dictation note. -->
+    <string name="speech_models_note_built_in">No download, less accurate</string>
+    <!-- Name of the system recogniser entry. -->
+    <string name="speech_models_built_in">Built-in dictation</string>
+    <!-- Gap card primary button (only when built-in exists). -->
+    <string name="speech_models_use_built_in">Use built-in dictation</string>
+    <!-- Remove dialog title. -->
+    <string name="speech_models_remove_title">Remove %s?</string>
+    <!-- Remove dialog text, first sentence. -->
+    <string name="speech_models_frees">Frees %s.</string>
+    <!-- Remove dialog, second sentence, when removing the model in use and another fits. -->
+    <string name="speech_models_switches_to">Dictation switches to %s.</string>
+    <!-- Remove dialog, second sentence, when nothing else fits. -->
+    <string name="speech_models_stops">Dictation stops until you download a model.</string>
+    <!-- Accessibility label of a Storage row's trash button. -->
+    <string name="speech_models_remove_named">Remove %s</string>
+    <!-- Snackbar after removing. -->
+    <string name="speech_models_removed">Removed %s</string>
+    <!-- Snackbar on the Speech models screen and the brief composer pill. -->
+    <string name="speech_models_model_ready">%s is ready</string>
+    <!-- Accessibility name of the setup card in the composer's place. -->
+    <string name="dictation_setup_title">Set up dictation</string>
+    <!-- Setup card caption above Download. -->
+    <string name="dictation_setup_info">Download a speech model for your language to dictate offline. Your voice stays on this device.</string>
+    <!-- Setup card: closes it. -->
+    <string name="dictation_not_now">Not now</string>
+    <!-- Setup card while downloading or failed: tucks it into the pill. -->
+    <string name="dictation_hide">Hide</string>
+    <!-- Download pill label and the mic's label while downloading (iOS writes `%lld%%`). -->
+    <string name="dictation_speech_model_progress">Speech model %d%%</string>
+    <!-- Failed pill. -->
+    <string name="dictation_download_interrupted">Download interrupted</string>
+    <!-- Brief pill after the download finished from the composer. -->
+    <string name="dictation_ready">Dictation ready</string>
 </resources>

@@ -21,7 +21,7 @@ class LongTakeFixtureTest {
     private val window = PauseDetector.WINDOW
 
     private fun clip(name: String): FloatArray {
-        val lab = File("../../shared/voice-engine/adapter/android/src/main/assets/lab")
+        val lab = File("../../shared/voice-engine/adapter/android/src/lab/assets/lab")
         return VoiceEngine.readWav(File(lab, "$name.wav"))
     }
 

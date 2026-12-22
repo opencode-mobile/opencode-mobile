@@ -199,76 +199,109 @@ struct FeedbackViewModelTests {
         #expect(cooldown.lastSentAt() == nil)
     }
 
-    @Test func dictationInsert_splicesTheTranscriptAtTheCursor() {
+    /// Records `text` as one finished take and leaves the card in Review.
+    private func record(_ text: String, in model: FeedbackViewModel) {
+        let region = model.dictationRegion
+        if model.uiState.dictation == nil {
+            region.begin(languageLabel: "English", onDevice: true)
+        }
+        region.partial(committed: text, volatile: "")
+        model.dictation(.done)
+        guard case let .finish(takeID) = model.uiState.dictation?.sessionDemand else {
+            Issue.record("Done did not ask the session to finish")
+            return
+        }
+        region.takeFinished(takeID: takeID, text: text)
+    }
+
+    @Test func dictationInsert_joinsRecordingsAndSplicesAtTheCursor() {
         let model = makeModel()
-        model.dictationFinishDelayNs = 0
         model.updateMessage("Hello world", cursor: 5)
 
-        model.beginDictation(languageLabel: "English", onDevice: true)
-        model.dictationPartial(committed: " there", volatile: "")
-        model.dictationInsert()
+        record("there", in: model)
+        model.dictation(.recordMore)
+        record("again", in: model)
+        model.dictation(.insert)
 
-        #expect(model.uiState.message == "Hello there world")
-        #expect(model.uiState.cursor == 11)
+        #expect(model.uiState.message == "Hello there again world")
+        #expect(model.uiState.cursor == 17)
         #expect(model.uiState.selectionRevision == 1)
         #expect(model.uiState.dictation == nil)
     }
 
-    @Test func dictation_morphsTheSheetIntoListening() {
+    @Test func dictation_takesOverTheSheetWithTheListeningTitleWhileRecording() {
         let model = makeModel()
         #expect(model.uiState.sheetTitle.resolved == "Report a problem")
         #expect(model.uiState.dictationTakesOverCompose == false)
 
-        model.beginDictation(languageLabel: "English", onDevice: true)
-
+        model.dictationRegion.begin(languageLabel: "English", onDevice: true)
         #expect(model.uiState.sheetTitle.resolved == "Listening")
         #expect(model.uiState.dictationTakesOverCompose == true)
 
-        model.dictationCancel()
+        model.dictation(.done)
+        #expect(model.uiState.dictation?.phase == .transcribing)
+        #expect(model.uiState.sheetTitle.resolved == "Listening")
 
+        model.dictation(.close)
         #expect(model.uiState.sheetTitle.resolved == "Report a problem")
         #expect(model.uiState.dictationTakesOverCompose == false)
+    }
+
+    @Test func dictationReview_takesOverWithTheReportTitle() {
+        let model = makeModel()
+
+        record("there", in: model)
+
+        #expect(model.uiState.dictation?.phase == .review)
+        #expect(model.uiState.dictationTakesOverCompose == true)
+        #expect(model.uiState.sheetTitle.resolved == "Report a problem")
     }
 
     @Test func dictationUnavailable_takesOverWithoutTheListeningTitle() {
         let model = makeModel()
 
-        model.beginDictationUnavailable(.permissionDenied, message: "Microphone access is off")
+        model.dictationRegion.beginUnavailable(.permissionDenied)
 
         #expect(model.uiState.dictationTakesOverCompose == true)
         #expect(model.uiState.sheetTitle.resolved == "Report a problem")
     }
 
-    @Test func dictationModelDownload_updatesOnlyAModelCard() {
+    @Test func dictationBackground_keepsTheReviewAndSheetCloseDiscardsIt() {
         let model = makeModel()
+        record("there", in: model)
+        model.dictation(.recordMore)
 
-        model.dictationModelDownload(.modelDownloading, progress: 0.3)
+        model.cancelDictationForBackground()
+        #expect(model.uiState.dictation?.phase == .review)
+        #expect(model.uiState.dictation?.recordings.map(\.text) == ["there"])
+
+        model.discardDictation()
         #expect(model.uiState.dictation == nil)
-
-        model.beginDictationUnavailable(.modelNotInstalled, languageLabel: "English")
-        model.dictationModelDownload(.modelDownloading, progress: 0.3)
-        #expect(model.uiState.dictation?.phase == .modelDownloading)
-        #expect(model.uiState.dictation?.downloadProgress == 0.3)
-        #expect(model.uiState.dictation?.languageLabel == "English")
-        #expect(model.uiState.sheetTitle.resolved == "Report a problem")
-
-        model.beginDictation(languageLabel: "English", onDevice: true)
-        model.dictationModelDownload(.modelDownloadFailed)
-        #expect(model.uiState.dictation?.phase == .listening)
+        #expect(model.uiState.dictationNotice == nil)
     }
 
-    @Test func dictationInsert_keepsTheListeningTitleWhileFinishing() {
+    @Test func dictationDelete_publishesTheNoticeAndUndoRestores() {
         let model = makeModel()
-        model.dictationFinishDelayNs = 60_000_000_000
-        model.beginDictation(languageLabel: "English", onDevice: true)
-        model.dictationPartial(committed: "hi", volatile: "")
+        record("there", in: model)
+        model.dictation(.select(model.uiState.dictation?.recordings.first?.id ?? 0))
 
-        model.dictationInsert()
+        model.dictation(.deleteSelected)
+        #expect(model.uiState.dictation == nil)
+        #expect(model.uiState.dictationNotice?.kind == .deleted)
 
-        #expect(model.uiState.dictation?.phase == .finishing)
-        #expect(model.uiState.sheetTitle.resolved == "Listening")
-        #expect(model.uiState.dictationTakesOverCompose == true)
-        model.dictationCancel()
+        model.undoDictationNotice()
+        #expect(model.uiState.dictation?.recordings.map(\.text) == ["there"])
+        #expect(model.uiState.dictationNotice == nil)
+    }
+
+    @Test func send_discardsTheDictation() async {
+        let model = makeModel()
+        model.updateMessage("Report", cursor: 6)
+        record("there", in: model)
+
+        await model.send()
+
+        #expect(model.uiState.dictation == nil)
     }
 
     @Test func errorCopy_matchesTheContract() {

@@ -343,35 +343,121 @@ struct SessionChatSnackbar: Equatable, Identifiable {
     var action: SessionChatSnackbarAction? = nil
 }
 
-enum ComposerDictationPhase: Equatable {
-    case listening
-    case finishing
+/// One finished stretch of dictation; a dictation is an ordered list of them.
+struct DictationRecording: Equatable, Identifiable {
+    let id: Int
+    var text: String
+    var durationSeconds: Double
+}
+
+/// Why the dictation card cannot record; each reason keeps its own copy and recovery action.
+enum ComposerDictationUnavailable: Equatable {
     case permissionDenied
     case modelNotInstalled
-    case modelDownloading
+    /// The system is fetching the speech model; 0...1, or nil before it reports any.
+    case modelDownloading(progress: Double?)
     case modelDownloadFailed
-    case recognizerError
+    /// The recogniser stopped; nil uses the generic "Dictation stopped".
+    case recognizerError(message: String?)
 
     /// A card about the on-device speech model; download updates may replace it.
-    var isModelPhase: Bool {
+    var isModel: Bool {
         switch self {
         case .modelNotInstalled, .modelDownloading, .modelDownloadFailed: true
-        case .listening, .finishing, .permissionDenied, .recognizerError: false
+        case .permissionDenied, .recognizerError: false
         }
     }
 }
 
-struct ComposerDictationUiState: Equatable {
-    var phase: ComposerDictationPhase
+enum ComposerDictationPhase: Equatable {
+    /// A take is listening.
+    case recording
+    /// Done was tapped: the session is delivering the take's final text.
+    case transcribing
+    /// The recordings wait to be inserted, edited, or discarded.
+    case review
+    case unavailable(ComposerDictationUnavailable)
+}
+
+/// One stretch of listening that becomes a recording when it finishes.
+struct DictationTake: Equatable {
+    let id: Int
+    /// Re-record: the recording this take replaces in place.
+    var replacesId: Int?
     var committed: String = ""
     var volatile: String = ""
     var level: Double = 0
+    var startedAt: Date
+    /// Set when Done stops the clock.
+    var durationSeconds: Double?
+
+    /// The text heard so far, without surrounding space.
+    var heard: String {
+        (committed + volatile).trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+}
+
+enum DictationNoticeKind: Equatable {
+    case cleared
+    case deleted
+    case discarded
+    case originalKept
+    case noSpeech
+}
+
+/// The second line of a notice.
+enum DictationNoticeDetail: Equatable {
+    case recordingCount(Int)
+    /// The deleted recording's text.
+    case text(String)
+    case originalKept
+}
+
+/// A short-lived message about the last dictation change, with Undo where it can be undone.
+struct DictationNotice: Equatable, Identifiable {
+    let id: Int
+    let kind: DictationNoticeKind
+    var detail: DictationNoticeDetail?
+    var canUndo: Bool
+}
+
+/// What the dictation session should be doing for the card's current state.
+enum DictationSessionDemand: Equatable {
+    case idle
+    case listen(takeID: Int)
+    case finish(takeID: Int)
+}
+
+struct ComposerDictationUiState: Equatable {
+    var phase: ComposerDictationPhase
+    var recordings: [DictationRecording] = []
+    /// The recording tapped in Review.
+    var selectedId: Int?
+    /// Set while recording or transcribing.
+    var take: DictationTake?
     var languageLabel: String = ""
     var onDevice: Bool = true
-    var startedAt: Date = .init()
-    var errorMessage: String? = nil
-    /// Model download progress, 0...1, while `phase` is `.modelDownloading`; nil when unknown.
-    var downloadProgress: Double? = nil
+    /// False when the engine writes text only after Done.
+    var textAtPauses = true
+
+    var sessionDemand: DictationSessionDemand {
+        guard let take else { return .idle }
+        switch phase {
+        case .recording: return .listen(takeID: take.id)
+        case .transcribing: return .finish(takeID: take.id)
+        case .review, .unavailable: return .idle
+        }
+    }
+
+    var isCapturing: Bool {
+        phase == .recording || phase == .transcribing
+    }
+}
+
+extension DictationSessionDemand {
+    init(_ state: ComposerDictationUiState?) {
+        self = state?.sessionDemand ?? .idle
+    }
 }
 
 struct SessionChatUiState: Equatable {
@@ -524,6 +610,7 @@ struct SessionChatUiState: Equatable {
     /// One-time Timeline Style picker for updated installs (#805).
     var timelineStylePickerVisible = false
     var dictation: ComposerDictationUiState? = nil
+    var dictationNotice: DictationNotice? = nil
     /// `/btw` side questions: composer mode, chips above the composer and the answer sheet.
     var sideQuestions = SessionChatSideQuestionsUiState()
     /// Set while the screen is a New session draft (#1004): nothing exists on the server yet.

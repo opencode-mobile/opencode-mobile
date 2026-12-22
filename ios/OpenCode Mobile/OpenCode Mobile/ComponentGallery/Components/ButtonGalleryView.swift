@@ -3,6 +3,7 @@ import SwiftUI
 private enum GalleryButtonVariant: String, CaseIterable, Identifiable {
     case fullWidth
     case compact
+    case pill
     case link
     case icon
     case circle
@@ -13,6 +14,7 @@ private enum GalleryButtonVariant: String, CaseIterable, Identifiable {
         switch self {
         case .fullWidth: "Full width"
         case .compact: "Compact"
+        case .pill: "Pill"
         case .link: "Link"
         case .icon: "Icon"
         case .circle: "Circle"
@@ -21,6 +23,9 @@ private enum GalleryButtonVariant: String, CaseIterable, Identifiable {
 }
 
 struct ButtonGalleryView: View {
+    /// Short, German-length and pseudo-long labels for the pill row.
+    private static let pillRowLabels = ["Insert", "Alles einfügen", "Вставить всё в черновик сообщения сейчас"]
+
     @State private var selectedVariant: GalleryButtonVariant = .fullWidth
     @State private var selectedSize: OpenCodeButtonSize = .medium
     @State private var contrast: OpenCodeButtonContrast = .high
@@ -33,6 +38,8 @@ struct ButtonGalleryView: View {
             .fullWidthText(title: "Run")
         case .compact:
             .compactText(title: "Build")
+        case .pill:
+            .pillText(title: "Insert all")
         case .link:
             .link(title: "Need the server first?")
         case .icon:
@@ -119,6 +126,38 @@ struct ButtonGalleryView: View {
 
             OpenCodeButton(variant: variant, size: selectedSize, enabled: enabled, contrast: contrast, action: {})
                 .openCodeFocusRingPreview(focusRing)
+
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Pill in an action row")
+                    .font(OpenCodeTypography.button)
+                    .foregroundStyle(OpenCodeColors.textStrong)
+                Text("Round buttons plus one pill that fills the rest. A long label shrinks, then truncates; it never wraps.")
+                    .font(OpenCodeTypography.caption)
+                    .foregroundStyle(OpenCodeColors.textWeak)
+                ForEach(Self.pillRowLabels, id: \.self) { label in
+                    HStack(spacing: 8) {
+                        OpenCodeButton(
+                            variant: .iconCircle(.close, accessibilityLabel: "Discard"),
+                            size: .large,
+                            contrast: .low,
+                            action: {}
+                        )
+                        OpenCodeButton(
+                            variant: .iconCircle(.mic, accessibilityLabel: "Record more"),
+                            size: .large,
+                            contrast: .low,
+                            action: {}
+                        )
+                        OpenCodeButton(
+                            variant: .pillText(title: .verbatim(label), fillsWidth: true),
+                            size: .large,
+                            enabled: enabled,
+                            contrast: contrast,
+                            action: {}
+                        )
+                    }
+                }
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

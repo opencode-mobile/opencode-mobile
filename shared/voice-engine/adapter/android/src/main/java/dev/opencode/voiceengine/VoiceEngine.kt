@@ -9,6 +9,8 @@ import android.os.Build
 import android.os.SystemClock
 import android.util.Log
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -17,6 +19,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.Locale
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.sqrt
 
 /**
@@ -26,7 +29,7 @@ import kotlin.math.sqrt
  */
 class VoiceEngine(
     context: Context,
-) {
+) : VoiceEngineApi {
     sealed interface ModelState {
         data object NotLoaded : ModelState
 
@@ -49,13 +52,15 @@ class VoiceEngine(
         data object Ready : ModelState
 
         /**
-         * The model didn't download or load. [done] of [total] bytes were on the phone when it stopped: less than
-         * [total] when the download failed.
+         * The model didn't download or load, for [problem]. [done] of [total] bytes were on the phone when it stopped:
+         * less than [total] when the download failed. [message] is English, for logs and the lab; an app shows
+         * [problem] in its own words.
          */
         data class Failed(
             val message: String,
             val done: Long = 0,
             val total: Long = 0,
+            val problem: ModelProblem = ModelProblem.Load,
         ) : ModelState
 
         /**
@@ -78,7 +83,7 @@ class VoiceEngine(
     val customModels: StateFlow<List<SpeechModel>> = custom.asStateFlow()
 
     /** Every model dictation can use: the bundled list, then the custom ones. */
-    val models: List<SpeechModel> get() = builtIn + custom.value
+    override val models: List<SpeechModel> get() = builtIn + custom.value
 
     // With no choice saved, a phone that already has the previous default (Parakeet V2) keeps it rather than download
     // the new one.
@@ -88,10 +93,10 @@ class VoiceEngine(
                 ?: models.firstOrNull { it.id == SpeechModels.MORE_ACCURATE }?.takeIf { store.isInstalled(it) }
                 ?: models.first { it.id == SpeechModels.DICTATION_DEFAULT },
         )
-    val activeModel: StateFlow<SpeechModel> = active.asStateFlow()
+    override val activeModel: StateFlow<SpeechModel> = active.asStateFlow()
     val modelName: String get() = active.value.title
 
-    var options: EngineOptions =
+    override var options: EngineOptions =
         EngineOptions(
             allCores = prefs.getBoolean("allCores", false),
             language = prefs.getString("language", null),
@@ -99,10 +104,16 @@ class VoiceEngine(
         private set
 
     private val state = MutableStateFlow<ModelState>(ModelState.NotLoaded)
-    val modelState: StateFlow<ModelState> = state.asStateFlow()
+    override val modelState: StateFlow<ModelState> = state.asStateFlow()
 
     /** The chosen model's files are all on the phone. */
     val isInstalled: Boolean get() = store.isInstalled(active.value)
+
+    override fun isInstalled(model: SpeechModel): Boolean = store.isInstalled(model)
+
+    override fun bytesOnPhone(model: SpeechModel): Long = store.bytesOnPhone(model)
+
+    override fun allowMobileData(model: SpeechModel) = store.useMobileData(model)
 
     /** A download waiting to retry after the connection dropped tries again now. */
     fun tryNow() = store.tryNow()
@@ -126,16 +137,18 @@ class VoiceEngine(
      * checked against [sha256] when it downloads. Without [bytes] its size is asked of the server first. Returns the
      * model, which [use] switches dictation to; registering the same file again returns the same model.
      */
-    suspend fun addCustomModel(
+    override suspend fun addCustomModel(
         url: String,
         sha256: String,
         family: String,
-        bytes: Long? = null,
-        title: String? = null,
-        languages: List<String> = emptyList(),
+        bytes: Long?,
+        title: String?,
+        languages: List<String>,
     ): SpeechModel =
         withContext(Dispatchers.IO) {
-            val size = bytes ?: SpeechModels.remoteSize(url) ?: error("The server didn't say how big the model is.")
+            val size =
+                bytes ?: SpeechModels.remoteSize(url)
+                    ?: throw ModelDownloadException(ModelProblem.Server, "The server didn't say how big the model is.")
             val model = SpeechModels.custom(url, sha256, family, size, title, languages)
             synchronized(custom) {
                 val list = custom.value.filter { it.id != model.id } + model
@@ -146,7 +159,7 @@ class VoiceEngine(
         }
 
     /** Forgets a custom model and deletes its file; dictation goes back to the default if it was using it. */
-    suspend fun removeCustomModel(id: String) {
+    override suspend fun removeCustomModel(id: String) {
         val model = custom.value.firstOrNull { it.id == id } ?: return
         if (active.value.id == id) use(builtIn.first { it.id == SpeechModels.DICTATION_DEFAULT })
         withContext(Dispatchers.IO) {
@@ -159,7 +172,8 @@ class VoiceEngine(
         }
     }
 
-    private var engine: SpeechEngine? = null
+    // The loaded engine, borrowed by each transcription so close() and switching models never free it mid-take.
+    private val engine = EngineLease<SpeechEngine> { it.close() }
     private val lock = Mutex()
 
     // Phones mix fast and slow cores, and most of each step is split evenly across the engine's threads, so a step
@@ -171,7 +185,7 @@ class VoiceEngine(
     private val samples = FloatBuffer()
 
     /** Loudness of the current take, 0 to 1, for a meter. */
-    @Volatile var level: Float = 0f
+    @Volatile override var level: Float = 0f
         private set
 
     val isRecording: Boolean get() = recorder != null
@@ -209,62 +223,35 @@ class VoiceEngine(
      * model, the detector is fetched once the model is ready. Warming up turns half a second of silence into text,
      * so the first real take is as fast as the rest (app-plan.md, The speech model › Load); the model is ready after.
      */
-    suspend fun prepare() {
+    override suspend fun prepare() {
         lock.withLock {
-            if (engine != null) {
+            if (engine.peek() != null) {
                 withContext(Dispatchers.IO) { preparePauses() }
                 return
             }
             val model = active.value
             withContext(Dispatchers.IO) {
+                val job = coroutineContext.job
                 var done = model.bytes
                 var all = model.bytes
                 waiting.value = false
                 try {
                     if (!store.isInstalled(model)) {
-                        val pauses = SpeechModels.PAUSES.takeUnless { store.isInstalled(it) }
-                        all = model.bytes + (pauses?.bytes ?: 0)
-                        done = store.bytesOnPhone(model)
-                        var rate = DownloadRate()
-                        var retryIn: Int? = null
-                        var estimate: DownloadRate.Estimate? = null
-                        val report = {
+                        fetch(model, stopped = { !job.isActive }) { p ->
+                            done = p.done
+                            all = p.total
                             state.value =
                                 ModelState.Preparing(
-                                    fraction = done.toDouble() / all,
-                                    detail = "Downloading · ${done / 1_000_000} of ${all / 1_000_000} MB",
-                                    done = done,
-                                    total = all,
-                                    secondsLeft = estimate?.secondsLeft,
-                                    bytesPerSecond = estimate?.bytesPerSecond,
-                                    retryIn = retryIn,
+                                    fraction = p.done.toDouble() / p.total,
+                                    detail = "Downloading · ${p.done / 1_000_000} of ${p.total / 1_000_000} MB",
+                                    done = p.done,
+                                    total = p.total,
+                                    secondsLeft = p.secondsLeft,
+                                    bytesPerSecond = p.bytesPerSecond,
+                                    retryIn = p.retryIn,
                                     stage = ModelState.Stage.Download,
                                 )
                         }
-                        val progress = { bytes: Long ->
-                            done = bytes
-                            // Bytes again after a drop: the speed is measured afresh, so the wait doesn't count.
-                            if (retryIn != null) rate = DownloadRate()
-                            retryIn = null
-                            estimate = rate.estimate(bytes, all)
-                            report()
-                        }
-                        val retrying = { seconds: Int ->
-                            retryIn = seconds
-                            estimate = null
-                            report()
-                        }
-                        report()
-                        store.download(model, retrying) { bytes, _ -> progress(bytes) }
-                        if (pauses != null) {
-                            try {
-                                store.download(pauses, retrying) { bytes, _ -> progress(model.bytes + bytes) }
-                                pausesState.value = PausesState.Downloaded
-                            } catch (e: Exception) {
-                                Log.w(TAG, "the pause detector didn't download: ${e.message}")
-                            }
-                        }
-                        done = all
                     }
                     state.value = ModelState.Preparing(1.0, "Loading the model", stage = ModelState.Stage.Load)
                     val started = SystemClock.elapsedRealtime()
@@ -273,28 +260,100 @@ class VoiceEngine(
                     state.value = ModelState.Preparing(1.0, "Warming up", stage = ModelState.Stage.WarmUp)
                     try {
                         warmUp(opened)
+                        job.ensureActive()
                     } catch (e: Throwable) {
-                        // An Error while warming up (out of memory, say): let the engine go, so Try again loads it
-                        // once more instead of finding it kept and leaving speech failed.
+                        // An Error while warming up (out of memory, say), or the caller gone: let the engine go, so
+                        // Try again loads it once more instead of finding it kept and leaving speech failed.
                         runCatching { opened.close() }
                         throw e
                     }
                     // Kept only once warmed up, so a failure on the way never leaves an engine behind.
-                    engine = opened
+                    engine.replace(opened)
                     Log.i(TAG, "${model.id} loaded in ${loaded - started} ms, warmed up in ${SystemClock.elapsedRealtime() - loaded} ms")
                     state.value = ModelState.Ready
-                } catch (e: WaitingForWifiException) {
-                    waiting.value = true
-                    state.value = ModelState.Failed(e.message ?: "Waiting for Wi-Fi", done, all)
+                } catch (e: CancellationException) {
+                    // Stopped by the caller: what was downloaded stays for next time, and nothing failed.
+                    state.value = ModelState.NotLoaded
+                    throw e
+                } catch (e: ModelDownloadException) {
+                    waiting.value = e is WaitingForWifiException
+                    state.value = ModelState.Failed(e.message ?: "Could not download the model", done, all, e.problem)
                 } catch (e: Exception) {
-                    state.value = ModelState.Failed(e.message ?: "Could not get speech ready", done, all)
+                    state.value = ModelState.Failed(e.message ?: "Could not get speech ready", done, all, ModelProblem.Load)
                 } catch (e: Error) {
                     // An OutOfMemoryError or a missing native library while loading: speech isn't available, rather
                     // than "Getting speech ready" for good.
-                    state.value = ModelState.Failed(e.message ?: "Could not get speech ready", done, all)
+                    state.value = ModelState.Failed(e.message ?: "Could not get speech ready", done, all, ModelProblem.Load)
                 }
                 if (state.value == ModelState.Ready) preparePauses()
             }
+        }
+    }
+
+    override suspend fun download(
+        model: SpeechModel,
+        progress: (DownloadProgress) -> Unit,
+    ) {
+        if (store.isInstalled(model) && store.isInstalled(SpeechModels.PAUSES)) return
+        withContext(Dispatchers.IO) {
+            val job = coroutineContext.job
+            fetch(model, stopped = { !job.isActive }, report = progress)
+        }
+    }
+
+    /**
+     * Downloads [model]'s missing files, then the pause detector if it's missing, in one progress. The detector never
+     * holds the model back: a failure to fetch it only leaves takes uncut. Throws [ModelDownloadException], or
+     * [CancellationException] once [stopped] says true.
+     */
+    private fun fetch(
+        model: SpeechModel,
+        stopped: () -> Boolean,
+        report: (DownloadProgress) -> Unit,
+    ) {
+        val pauses = SpeechModels.PAUSES.takeUnless { store.isInstalled(it) }
+        val all = model.bytes + (pauses?.bytes ?: 0)
+        var done = store.bytesOnPhone(model)
+        var rate = DownloadRate()
+        var retryIn: Int? = null
+        var estimate: DownloadRate.Estimate? = null
+        val send = { report(DownloadProgress(done, all, estimate?.secondsLeft, estimate?.bytesPerSecond, retryIn)) }
+        val progress = { bytes: Long ->
+            done = bytes
+            // Bytes again after a drop: the speed is measured afresh, so the wait doesn't count.
+            if (retryIn != null) rate = DownloadRate()
+            retryIn = null
+            estimate = rate.estimate(bytes, all)
+            send()
+        }
+        val retrying = { seconds: Int ->
+            retryIn = seconds
+            estimate = null
+            send()
+        }
+        send()
+        store.download(model, retrying, stopped) { bytes, _ -> progress(bytes) }
+        if (pauses != null) {
+            try {
+                store.download(pauses, retrying, stopped) { bytes, _ -> progress(model.bytes + bytes) }
+                pausesState.value = PausesState.Downloaded
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "the pause detector didn't download: ${e.message}")
+            }
+        }
+        done = all
+        send()
+    }
+
+    override suspend fun delete(model: SpeechModel) {
+        lock.withLock {
+            if (active.value.id == model.id && engine.peek() != null) {
+                engine.replace(null)
+                state.value = ModelState.NotLoaded
+            }
+            withContext(Dispatchers.IO) { store.delete(model) }
         }
     }
 
@@ -335,16 +394,19 @@ class VoiceEngine(
      * A new pause detector for one take (app-plan.md, Dictation › Locked takes), or null when it isn't ready. Each take
      * gets its own, made on the thread that feeds it.
      */
-    fun pauseDetector(): PauseDetector? {
+    override fun pauseDetector(): PauseDetector? {
         if (!pausesReady) return null
         val pauses = SpeechModels.PAUSES
         return PauseDetector(store.file(pauses, pauses.files.single().name).path)
     }
 
+    /** Switches dictation to [model] with the current options and gets it ready. */
+    suspend fun use(model: SpeechModel) = use(model, options)
+
     /** Switches dictation to [model] with [options] and gets it ready. */
-    suspend fun use(
+    override suspend fun use(
         model: SpeechModel,
-        options: EngineOptions = this.options,
+        options: EngineOptions,
     ) {
         unload()
         active.value = model
@@ -371,8 +433,7 @@ class VoiceEngine(
             // Held throughout, so a prepare() meanwhile (the app getting dictation ready) waits instead of loading
             // dictation's model next to this one.
             return lock.withLock {
-                engine?.close()
-                engine = null
+                engine.replace(null)
                 state.value = ModelState.NotLoaded
                 var opened: SpeechEngine? = null
                 val loadMs =
@@ -393,15 +454,14 @@ class VoiceEngine(
 
     private suspend fun unload() {
         lock.withLock {
-            engine?.close()
-            engine = null
+            engine.replace(null)
             state.value = ModelState.NotLoaded
         }
     }
 
     /** Starts a take. The caller must hold RECORD_AUDIO. */
     @SuppressLint("MissingPermission")
-    fun startRecording() {
+    override fun startRecording() {
         if (recorder != null) return
         val minBuffer = AudioRecord.getMinBufferSize(SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
         val record =
@@ -414,7 +474,7 @@ class VoiceEngine(
             )
         samples.clear()
         // engines that listen while you talk get the take as it records
-        val live = engine?.startStream()
+        val live = engine.peek()?.startStream()
         stream = live
         record.startRecording()
         recorder = record
@@ -448,10 +508,9 @@ class VoiceEngine(
     }
 
     /** Transcribes 16 kHz mono samples, for takes, checks and tests. */
-    suspend fun transcribe(pcm: FloatArray): String {
-        val e = engine ?: error("${active.value.title} is not ready.")
+    override suspend fun transcribe(pcm: FloatArray): String {
         val started = SystemClock.elapsedRealtime()
-        val text = e.transcribe(pcm).trim()
+        val text = engine.use { it.transcribe(pcm) }?.trim() ?: error("${active.value.title} is not ready.")
         // How long, never what: no words reach logcat.
         Log.i(
             TAG,
@@ -464,14 +523,16 @@ class VoiceEngine(
      * Ends the take now and returns its samples, so the next take can record while [transcribe] turns these into text.
      * Null when nothing is recording. Only for engines that transcribe after the take (a live stream is dropped).
      */
-    fun endTake(): FloatArray? {
+    override fun endTake(): FloatArray? {
         stream?.cancel()
         stream = null
         return stop()
     }
 
+    override fun samples(from: Int): FloatArray = samples.copyFrom(from)
+
     /** Drops the take without transcribing it. */
-    fun cancelRecording() {
+    override fun cancelRecording() {
         stream?.cancel()
         stream = null
         stop()
@@ -488,10 +549,13 @@ class VoiceEngine(
         return samples.toArray()
     }
 
-    fun close() {
+    /**
+     * Lets go of the microphone and the loaded model. Safe at any time and more than once: a transcription running now
+     * keeps the model until it ends, and [prepare] loads it again.
+     */
+    override fun close() {
         cancelRecording()
-        engine?.close()
-        engine = null
+        engine.replace(null)
         state.value = ModelState.NotLoaded
     }
 
@@ -609,6 +673,9 @@ private class FloatBuffer {
     }
 
     @Synchronized fun toArray(): FloatArray = data.copyOf(size)
+
+    /** The samples from [from] on; empty when there are none yet. */
+    @Synchronized fun copyFrom(from: Int): FloatArray = if (from >= size) FloatArray(0) else data.copyOfRange(from.coerceAtLeast(0), size)
 }
 
 /** Thread pinning, in libvoiceengine.so (cpu_affinity_jni.c). Does nothing where the library isn't supported. */

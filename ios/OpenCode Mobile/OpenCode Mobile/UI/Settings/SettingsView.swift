@@ -9,6 +9,7 @@ enum SettingsDetail: Hashable {
     case agents
     case appearance
     case language
+    case speechModels
     case diagnosticLogs
     case developerTools
     case whatsNew
@@ -35,6 +36,8 @@ struct SettingsView: View {
     @State private var sessionCacheSizeLabel = String(localized: "settings.session_cache.empty", defaultValue: "Empty")
     @State private var showAppearance = false
     @State private var showLanguage = false
+    @State private var showSpeechModels = false
+    @State private var speechModels = SpeechModelsStore.shared
     @State private var showPrivacySecurity = false
     @State private var showStorage = false
     @State private var showAbout = false
@@ -100,6 +103,9 @@ struct SettingsView: View {
         }
         .navigationDestination(isPresented: $showLanguage) {
             LanguageSettingsView()
+        }
+        .navigationDestination(isPresented: $showSpeechModels) {
+            SpeechModelsView()
         }
         .navigationDestination(isPresented: $showWhatsNew) {
             WhatsNewHistoryView()
@@ -168,7 +174,10 @@ struct SettingsView: View {
     }
 
     private var sections: [SettingsRootSection] {
-        SettingsRootLayout.sections(pinDeveloperTools: developerToolsPreferences.pinInSettings)
+        SettingsRootLayout.sections(
+            pinDeveloperTools: developerToolsPreferences.pinInSettings,
+            speechModels: speechModels.isAvailable
+        )
     }
 
     @ViewBuilder
@@ -275,6 +284,21 @@ struct SettingsView: View {
             )
             .padding(.horizontal, 16)
             .accessibilityIdentifier("settingsSessionChatOptions")
+        case .speechModels:
+            OpenCodeListItem(
+                title: "speech_models.title",
+                subtitle: .localized(SpeechModelsText.rowSummary(speechModels)),
+                selected: isDetailSelected(.speechModels),
+                style: .card,
+                startDecorator: .icon(.mic, accessibilityLabel: "speech_models.title"),
+                accessory: .disclosure,
+                action: {
+                    logSettingsAction(ProductAnalytics.Action.settingsOpenSpeechModels)
+                    open(.speechModels)
+                }
+            )
+            .padding(.horizontal, 16)
+            .accessibilityIdentifier("settingsSpeechModels")
         case .privacySecurity:
             OpenCodeListItem(
                 title: "settings.privacy_security.title",
@@ -443,6 +467,7 @@ struct SettingsView: View {
         case .agents: showAgents = true
         case .appearance: showAppearance = true
         case .language: showLanguage = true
+        case .speechModels: showSpeechModels = true
         case .diagnosticLogs: showDiagnosticLogs = true
         case .developerTools: showDeveloperTools = true
         case .whatsNew: showWhatsNew = true
@@ -481,6 +506,8 @@ struct SettingsView: View {
             AppearanceSettingsView(detailControl: control)
         case .language:
             LanguageSettingsView(detailControl: control)
+        case .speechModels:
+            SpeechModelsView(detailControl: control)
         case .diagnosticLogs:
             DiagnosticLogsView(detailControl: control)
         case .developerTools:

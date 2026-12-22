@@ -40,7 +40,9 @@ set -euo pipefail
 export ANDROID_SERIAL
 here=$(cd "$(dirname "$0")" && pwd)
 lab=$(dirname "$here")
+# The model list ships in the library; the technical clips are only in Hex Code and the instrumented test.
 assets="$lab/../adapter/android/src/main/assets/lab"
+clips="$lab/../adapter/android/src/lab/assets/lab"
 sdk=${ANDROID_HOME:-$HOME/Library/Android/sdk}
 ndk="$sdk/ndk/27.2.12479018"
 cmake_bin="$sdk/cmake/3.31.6/bin"
@@ -98,7 +100,7 @@ EOF
   files+=("$id|$name|$lang")
 done
 
-sets=("technical=$assets")
+sets=("technical=$clips")
 for s in ${VE_BENCH_SETS:-}; do sets+=("$s"); done
 
 stamp=$(date +%Y%m%d-%H%M%S)

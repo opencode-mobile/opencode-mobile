@@ -98,6 +98,26 @@ sealed interface SessionChatActivityItem {
         override val id = "thinking"
         override val priority = SessionChatActivityPriority.Running
     }
+
+    /** A speech model downloading with its setup card hidden: "Speech model 42%". Tapping opens the card. */
+    data class SpeechModelDownloading(
+        val fraction: Float,
+    ) : SessionChatActivityItem {
+        override val id = "speech-model"
+        override val priority = SessionChatActivityPriority.Running
+    }
+
+    /** The speech model's download failed with its card hidden. Tapping opens the card. */
+    data object SpeechModelFailed : SessionChatActivityItem {
+        override val id = "speech-model-failed"
+        override val priority = SessionChatActivityPriority.Error
+    }
+
+    /** Briefly after the model the mic uses arrived. Tapping starts a take. */
+    data object DictationReady : SessionChatActivityItem {
+        override val id = "dictation-ready"
+        override val priority = SessionChatActivityPriority.AnswerReady
+    }
 }
 
 /**

@@ -3,60 +3,6 @@ import Foundation
 import Testing
 @testable import OpenCode_Mobile
 
-struct OpenCodeSpinnerMorphTests {
-    private let tolerance = 0.001
-
-    private func near(_ lhs: CGPoint, _ rhs: CGPoint) -> Bool {
-        abs(lhs.x - rhs.x) < tolerance && abs(lhs.y - rhs.y) < tolerance
-    }
-
-    @Test func spinnerSweepBreathesBetweenItsLimits() {
-        let tau = 2 * Double.pi
-        #expect(abs(OpenCodeSpinnerGeometry.pose(atSeconds: 0).sweep - 0.28 * tau) < tolerance)
-        #expect(abs(OpenCodeSpinnerGeometry.pose(atSeconds: 0.8).sweep - 0.72 * tau) < tolerance)
-        for step in 0 ..< 160 {
-            let sweep = OpenCodeSpinnerGeometry.pose(atSeconds: Double(step) / 100).sweep / tau
-            #expect(sweep >= 0.28 - tolerance && sweep <= 0.72 + tolerance)
-        }
-    }
-
-    @Test func spinnerPoseIsAFunctionOfTheClock() {
-        #expect(OpenCodeSpinnerGeometry.pose(atSeconds: 12.34) == OpenCodeSpinnerGeometry.pose(atSeconds: 12.34))
-    }
-
-    @Test func checkIsSampledWithItsCornerExact() {
-        let points = OpenCodeCheckMorph.sampledCheck()
-        #expect(points.count == OpenCodeCheckMorph.pointCount + 1)
-        #expect(near(points[0], OpenCodeCheckMorph.checkLine[0]))
-        #expect(points.contains { near($0, OpenCodeCheckMorph.checkLine[1]) })
-        #expect(near(points[OpenCodeCheckMorph.pointCount], OpenCodeCheckMorph.checkLine[2]))
-    }
-
-    @Test func morphStartsOnTheLiveArcAndEndsOnTheCheck() {
-        let pose = OpenCodeSpinnerPose(start: 1.1, sweep: 2.4)
-        let morph = OpenCodeCheckMorph(pose: pose)
-        let first = morph.points(atMs: 0)
-        for (index, point) in first.enumerated() {
-            let angle = morph.angles[index]
-            #expect(near(point, CGPoint(x: 8 + 6 * cos(angle), y: 8 + 6 * sin(angle))))
-        }
-        let last = morph.points(atMs: OpenCodeCheckMorph.durationMs)
-        for (point, target) in zip(last, OpenCodeCheckMorph.sampledCheck()) {
-            #expect(near(point, target))
-        }
-    }
-
-    @Test func strokeColorAndPopRunToTheirEnds() {
-        #expect(abs(OpenCodeCheckMorph.strokeWidth(atMs: 0) - 1.3) < tolerance)
-        #expect(abs(OpenCodeCheckMorph.strokeWidth(atMs: 540) - 1) < tolerance)
-        #expect(OpenCodeCheckMorph.colorProgress(atMs: 0) == 0)
-        #expect(OpenCodeCheckMorph.colorProgress(atMs: 540) == 1)
-        #expect(OpenCodeCheckMorph.scale(atMs: 429) == 1)
-        #expect(OpenCodeCheckMorph.scale(atMs: 500) > 1)
-        #expect(OpenCodeCheckMorph.scale(atMs: OpenCodeCheckMorph.totalMs) == 1)
-    }
-}
-
 struct SessionChatTurnStatusSlotTests {
     private let waitingPill = SessionChatBackgroundWorkPill(
         label: "general needs input · 1 running",

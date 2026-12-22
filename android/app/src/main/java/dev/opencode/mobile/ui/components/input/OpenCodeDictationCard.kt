@@ -1,431 +1,477 @@
 package dev.opencode.mobile.ui.components
 
-import android.provider.Settings
 import androidx.annotation.StringRes
-import androidx.compose.foundation.Canvas
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.opencode.mobile.R
 import dev.opencode.mobile.domain.text.UiText
+import dev.opencode.mobile.theme.CodeTextStyle
 import dev.opencode.mobile.theme.openCodeColor
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
 import dev.opencode.mobile.ui.text.resolve
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.exp
+import java.util.Locale
 import kotlin.math.roundToInt
-import kotlin.math.sin
 
-enum class OpenCodeDictationCardVariant {
-    Listening,
+private const val DICTATION_SWAP_MS = 360
+private val DictationLiveDotSize = 9.dp
+private val DictationTranscriptMinHeight = 94.dp
+private val DictationReviewHeaderHeight = 56.dp
 
-    /** Listening ended on its own; the orb rests and the transcript is ready to insert. */
-    Stopped,
-    Finishing,
-    Unavailable,
-}
-
-enum class OpenCodeDictationUnavailableReason {
-    PermissionDenied,
-    ModelNotInstalled,
-
-    /** Android is fetching the speech model; [OpenCodeDictationCard] shows its progress. */
-    ModelDownloading,
-
-    /** Android accepted the download but runs it later, for example on Wi-Fi. */
-    ModelDownloadQueued,
-    ModelDownloadFailed,
-    RecognizerError,
-}
-
-data class ComposerDictationCardModel(
-    val variant: OpenCodeDictationCardVariant,
-    val committed: String,
-    val volatileTail: String,
-    val level: Float,
-    val languageLabel: String,
-    val onDevice: Boolean,
-    val elapsedLabel: String,
-    val unavailableReason: OpenCodeDictationUnavailableReason? = null,
-    val errorMessage: UiText? = null,
-    val downloadProgress: Float? = null,
+/** One callback per thing the user can do on the card. */
+data class OpenCodeDictationCardActions(
+    val onCancelRecording: () -> Unit = {},
+    val onDone: () -> Unit = {},
+    val onDiscard: () -> Unit = {},
+    val onClearSelection: () -> Unit = {},
+    val onRecordMore: () -> Unit = {},
+    val onRerecord: () -> Unit = {},
+    val onInsert: () -> Unit = {},
+    val onSelect: (recordingId: Long) -> Unit = {},
+    val onDelete: () -> Unit = {},
+    val onClear: () -> Unit = {},
+    /** Closes an unavailable card. */
+    val onCancel: () -> Unit = {},
+    val onOpenSettings: () -> Unit = {},
+    val onDownload: () -> Unit = {},
+    val onRetry: () -> Unit = {},
 )
 
-private const val DictationBarCount = 24
-private const val DictationOrbGrowth = 0.18f
-private const val DictationHaloGrowth = 0.6f
-private const val DictationHaloAlpha = 0.22f
-private const val DictationAttackSeconds = 0.05f
-private const val DictationReleaseSeconds = 0.22f
-private val DictationOrbCanvasSize = 148.dp
-private val DictationOrbSize = 64.dp
-private val DictationBarOrbit = 40.dp
-private val DictationBarMin = 4.dp
-private val DictationBarMax = 28.dp
-private val DictationTranscriptMaxHeight = 78.dp
-
+/**
+ * Print dictation: a dot field that swells as the user speaks, then a review of the
+ * recordings to select, re-record, delete or insert. [elapsedSeconds] is the take's clock.
+ * A host with a pinned bottom bar passes `showsActions = false` and places
+ * [OpenCodeDictationActionRow] there itself.
+ */
 @Composable
 fun OpenCodeDictationCard(
-    variant: OpenCodeDictationCardVariant,
-    committed: String,
-    volatileTail: String,
-    level: Float,
-    languageLabel: String,
-    onDevice: Boolean,
-    elapsedLabel: String,
-    unavailableReason: OpenCodeDictationUnavailableReason? = null,
-    /** Why the recognizer stopped; null reads "Dictation stopped". */
-    errorMessage: UiText? = null,
-    downloadProgress: Float? = null,
-    onCancel: () -> Unit,
-    onInsert: () -> Unit,
-    onOpenSettings: () -> Unit,
-    onDownload: () -> Unit,
-    onRetry: () -> Unit,
+    state: ComposerDictationUiState,
+    elapsedSeconds: Long,
+    actions: OpenCodeDictationCardActions,
     modifier: Modifier = Modifier,
     showsActions: Boolean = true,
 ) {
-    val unavailable = variant == OpenCodeDictationCardVariant.Unavailable
+    val animationsOn = rememberFloatingPillAnimationsOn()
     Column(
-        modifier = modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .animateContentSize(if (animationsOn) tween(DICTATION_SWAP_MS, easing = FastOutSlowInEasing) else snap()),
     ) {
-        if (unavailable) {
-            DictationUnavailableBody(
-                reason = unavailableReason,
-                errorMessage = errorMessage,
-                languageLabel = languageLabel,
-                downloadProgress = downloadProgress,
-            )
-        } else {
-            DictationOrb(
-                level = level,
-                finishing = variant == OpenCodeDictationCardVariant.Finishing,
-                stopped = variant == OpenCodeDictationCardVariant.Stopped,
-            )
-            DictationTranscript(committed = committed, volatileTail = volatileTail)
-            DictationStatusRow(
-                listening = variant != OpenCodeDictationCardVariant.Stopped,
-                languageLabel = languageLabel,
-                onDevice = onDevice,
-                elapsedLabel = elapsedLabel,
+        state.tryOutLabel?.let { label ->
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                color = openCodeColor("text-weak"),
+                modifier = Modifier.padding(bottom = 10.dp).testTag("dictationTryOutTag"),
             )
         }
-        if (showsActions) {
-            OpenCodeDictationCardActions(
-                variant = variant,
-                committed = committed,
-                volatileTail = volatileTail,
-                unavailableReason = unavailableReason,
-                onCancel = onCancel,
-                onInsert = onInsert,
-                onOpenSettings = onOpenSettings,
-                onDownload = onDownload,
-                onRetry = onRetry,
+        val reason = state.unavailableReason
+        if (reason != null) {
+            DictationUnavailableBody(
+                reason = reason,
+                errorMessage = state.errorMessage,
+                languageLabel = state.languageLabel,
+                downloadProgress = state.downloadProgress,
             )
+        } else {
+            DictationHeader(state = state, elapsedSeconds = elapsedSeconds, actions = actions, animationsOn = animationsOn)
+            Spacer(Modifier.height(14.dp))
+            DictationBody(state = state, onSelect = actions.onSelect)
+        }
+        if (showsActions) {
+            OpenCodeDictationActionRow(state = state, actions = actions, modifier = Modifier.padding(top = 16.dp))
+        }
+    }
+}
+
+/** Recording ↔ review header: the status line and dot field collapse into the mark. */
+@Composable
+private fun DictationHeader(
+    state: ComposerDictationUiState,
+    elapsedSeconds: Long,
+    actions: OpenCodeDictationCardActions,
+    animationsOn: Boolean,
+) {
+    val review = state.phase == ComposerDictationPhase.Review
+    AnimatedContent(
+        targetState = review,
+        transitionSpec = {
+            val enter = fadeIn(tween(if (animationsOn) DICTATION_SWAP_MS - 90 else 160, delayMillis = if (animationsOn) 90 else 0))
+            val exit = fadeOut(tween(if (animationsOn) 90 else 160))
+            (enter togetherWith exit).using(
+                SizeTransform(clip = true) { _, _ ->
+                    if (animationsOn) tween(DICTATION_SWAP_MS, easing = FastOutSlowInEasing) else snap()
+                },
+            )
+        },
+        label = "dictation-header",
+    ) { reviewing ->
+        if (reviewing) {
+            Column {
+                DictationHint(selected = state.selectedId != null)
+                DictationReviewHeader(state = state, onClear = actions.onClear, onDelete = actions.onDelete)
+            }
+        } else {
+            DictationRecordingHeader(state = state, elapsedSeconds = elapsedSeconds)
+        }
+    }
+}
+
+@Composable
+private fun DictationRecordingHeader(
+    state: ComposerDictationUiState,
+    elapsedSeconds: Long,
+) {
+    val ink = openCodeColor("text-strong")
+    val transcribing = state.phase == ComposerDictationPhase.Transcribing
+    val replacesId = state.take?.replacesId
+    val replacing = state.recordings.indexOfFirst { it.id == replacesId }.takeIf { replacesId != null && it >= 0 }
+    val label =
+        when {
+            transcribing -> stringResource(R.string.dictation_status_transcribing)
+            replacing != null -> stringResource(R.string.dictation_status_rerecording, replacing + 1)
+            else -> stringResource(R.string.dictation_status_recording)
+        }
+    Column(Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 26.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Box(Modifier.size(DictationLiveDotSize).background(ink))
+            Text(
+                text = label.uppercase(LocalConfiguration.current.locales[0]),
+                style = dictationStatusStyle(),
+                color = ink,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                // The phase is announced when it changes; the clock is not read every second.
+                modifier =
+                    Modifier.weight(1f).semantics {
+                        contentDescription = label
+                        liveRegion = LiveRegionMode.Polite
+                    },
+            )
+            Text(
+                text = formatDictationClock(elapsedSeconds),
+                style = dictationClockStyle(),
+                color = ink,
+                maxLines = 1,
+            )
+        }
+        Spacer(Modifier.height(10.dp))
+        Box(Modifier.fillMaxWidth().height(2.dp).background(ink))
+        Spacer(Modifier.height(8.dp))
+        DictationDotField(level = state.take?.level ?: 0f, transcribing = transcribing, color = ink)
+    }
+}
+
+@Composable
+private fun DictationReviewHeader(
+    state: ComposerDictationUiState,
+    onClear: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    val ink = openCodeColor("text-strong")
+    val muted = openCodeColor("text-base")
+    val count = state.recordings.size
+    val selectedIndex = state.recordings.indexOfFirst { it.id == state.selectedId }.takeIf { it >= 0 }
+    val label =
+        if (selectedIndex != null) {
+            stringResource(R.string.dictation_selected_position, selectedIndex + 1, count)
+        } else {
+            pluralStringResource(R.plurals.dictation_recording_count, count, count)
+        }
+    val totalSeconds = state.recordings.sumOf { it.durationSeconds }.toLong()
+    Column(Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().heightIn(min = DictationReviewHeaderHeight),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            DictationReviewMark(color = ink.copy(alpha = 0.86f))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                color = muted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
+            )
+            if (selectedIndex != null) {
+                OpenCodeButton(
+                    variant = OpenCodeButtonVariant.IconCircle(OpenCodeIcons.Delete, stringResource(R.string.dictation_delete_recording)),
+                    contrast = OpenCodeButtonContrast.Text,
+                    onClick = onDelete,
+                )
+            } else {
+                OpenCodeButton(
+                    variant = OpenCodeButtonVariant.CompactText(stringResource(R.string.dictation_clear)),
+                    contrast = OpenCodeButtonContrast.Text,
+                    onClick = onClear,
+                )
+            }
+            Text(
+                text = formatDictationClock(totalSeconds),
+                style = dictationClockStyle().copy(fontSize = 13.sp, fontWeight = FontWeight.Medium),
+                color = muted,
+                maxLines = 1,
+            )
+        }
+        Box(Modifier.fillMaxWidth().height(1.dp).background(ink))
+    }
+}
+
+@Composable
+private fun DictationBody(
+    state: ComposerDictationUiState,
+    onSelect: (Long) -> Unit,
+) {
+    val take = state.take
+    Column(Modifier.fillMaxWidth().heightIn(min = DictationTranscriptMinHeight)) {
+        if (state.phase == ComposerDictationPhase.Review || take == null) {
+            DictationReviewTranscript(recordings = state.recordings, selectedId = state.selectedId, onSelect = onSelect)
+        } else {
+            val transcribing = state.phase == ComposerDictationPhase.Transcribing
+            DictationRecordingTranscript(recordings = state.recordings, take = take, transcribing = transcribing)
+            Spacer(Modifier.weight(1f, fill = false))
+            if (!take.hasText) {
+                // Hidden but kept while transcribing, so the card does not jump.
+                Text(
+                    text = stringResource(R.string.dictation_pause_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = openCodeColor("text-weak").copy(alpha = if (transcribing) 0f else 1f),
+                    modifier = Modifier.padding(start = 4.dp, top = 8.dp),
+                )
+            }
         }
     }
 }
 
 /**
- * Cancel plus Insert or the recovery action. [OpenCodeDictationCard] shows these itself;
- * a host with a pinned bottom bar passes `showsActions = false` and places them there,
- * so a long transcript never pushes Insert out of reach.
+ * One row, always: round buttons on the leading side and the pill filling the rest. Recording:
+ * Cancel and Done. Review: Discard (or Clear selection), Record more (or Re-record) and Insert.
  */
 @Composable
-fun OpenCodeDictationCardActions(
-    variant: OpenCodeDictationCardVariant,
-    committed: String,
-    volatileTail: String,
-    unavailableReason: OpenCodeDictationUnavailableReason?,
-    onCancel: () -> Unit,
-    onInsert: () -> Unit,
-    onOpenSettings: () -> Unit,
-    onDownload: () -> Unit,
-    onRetry: () -> Unit,
+fun OpenCodeDictationActionRow(
+    state: ComposerDictationUiState,
+    actions: OpenCodeDictationCardActions,
     modifier: Modifier = Modifier,
 ) {
-    val unavailable = variant == OpenCodeDictationCardVariant.Unavailable
-    val canInsert =
-        !unavailable &&
-            variant != OpenCodeDictationCardVariant.Finishing &&
-            (committed + volatileTail).trim().isNotEmpty()
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        OpenCodeButton(
-            variant = OpenCodeButtonVariant.FullWidthText(stringResource(R.string.common_cancel)),
-            contrast = OpenCodeButtonContrast.Low,
-            onClick = onCancel,
-            modifier = Modifier.describedAs(stringResource(R.string.dictation_cancel_description)),
-        )
-        if (unavailable) {
-            val recovery = recoveryAction(unavailableReason)
-            OpenCodeButton(
-                variant = OpenCodeButtonVariant.FullWidthText(stringResource(recovery.title)),
-                enabled = recovery != DictationRecovery.Downloading,
-                onClick = {
-                    when (recovery) {
-                        DictationRecovery.OpenSettings -> onOpenSettings()
-                        DictationRecovery.Download, DictationRecovery.DownloadAgain -> onDownload()
-                        DictationRecovery.Retry, DictationRecovery.CheckAgain -> onRetry()
-                        DictationRecovery.Downloading -> Unit
-                    }
-                },
-                modifier = Modifier.fillMaxWidth(),
-            )
-        } else {
-            OpenCodeButton(
-                variant = OpenCodeButtonVariant.FullWidthText(stringResource(R.string.dictation_insert)),
-                enabled = canInsert,
-                onClick = onInsert,
-                modifier = Modifier.describedAs(stringResource(R.string.dictation_insert_description)),
-            )
-        }
-    }
-}
-
-@Composable
-private fun DictationOrb(
-    level: Float,
-    finishing: Boolean,
-    stopped: Boolean,
-) {
-    val target by rememberUpdatedState(if (finishing || stopped) 0f else level.coerceIn(0f, 1f))
-    // Match iOS Reduce Motion: with system animations off, the bars hold still.
-    val stillBars = rememberAnimationsDisabled() || stopped
-    var displayed by remember { mutableFloatStateOf(0f) }
-    var seconds by remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(Unit) {
-        var lastFrameNanos = 0L
-        while (true) {
-            withFrameNanos { now ->
-                val dt = if (lastFrameNanos == 0L) 0f else ((now - lastFrameNanos) / 1_000_000_000f).coerceIn(0f, 0.1f)
-                lastFrameNanos = now
-                seconds += dt
-                displayed = smoothDictationLevel(displayed, target, dt)
-            }
-        }
-    }
-    val color = openCodeColor(if (finishing) "success" else "interactive")
-    val glyph = openCodeColor("text-on-brand-base")
-    Box(
-        modifier = Modifier.size(DictationOrbCanvasSize),
-        contentAlignment = Alignment.Center,
-    ) {
-        Canvas(modifier = Modifier.matchParentSize()) {
-            val center = this.center
-            val current = displayed
-            val time = if (stillBars) 0f else seconds
-            val orbRadius = DictationOrbSize.toPx() / 2f
-            drawCircle(
-                color = color.copy(alpha = DictationHaloAlpha * current),
-                radius = orbRadius * (1f + DictationHaloGrowth * current),
-                center = center,
-            )
-            val inner = DictationBarOrbit.toPx()
-            val minBar = DictationBarMin.toPx()
-            val maxBar = DictationBarMax.toPx()
-            val stroke = 3.dp.toPx()
-            repeat(DictationBarCount) { index ->
-                val angle = (index.toFloat() / DictationBarCount) * (2f * PI.toFloat()) - (PI.toFloat() / 2f)
-                val length = minBar + (maxBar - minBar) * dictationBarExtent(index, current, time)
-                val cosAngle = cos(angle)
-                val sinAngle = sin(angle)
-                drawLine(
-                    color = color,
-                    start = Offset(center.x + cosAngle * inner, center.y + sinAngle * inner),
-                    end = Offset(center.x + cosAngle * (inner + length), center.y + sinAngle * (inner + length)),
-                    strokeWidth = stroke,
-                    cap = StrokeCap.Round,
-                )
-            }
-        }
-        Box(
-            modifier =
-                Modifier
-                    .size(DictationOrbSize)
-                    .graphicsLayer {
-                        val scale = 1f + DictationOrbGrowth * displayed
-                        scaleX = scale
-                        scaleY = scale
-                    }.clip(CircleShape)
-                    .background(color),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = OpenCodeIcons.Mic,
-                contentDescription = null,
-                tint = glyph,
-                modifier = Modifier.size(28.dp),
-            )
-        }
-    }
-}
-
-/** True when the user turned system animations off (animator duration scale 0). */
-@Composable
-private fun rememberAnimationsDisabled(): Boolean {
-    val context = LocalContext.current
-    return remember(context) {
-        Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
-    }
-}
-
-/** Fast attack, slower release, so speech pops and pauses settle. */
-internal fun smoothDictationLevel(
-    current: Float,
-    target: Float,
-    dtSeconds: Float,
-): Float {
-    if (dtSeconds <= 0f) return current
-    val tau = if (target > current) DictationAttackSeconds else DictationReleaseSeconds
-    return current + (target - current) * (1f - exp(-dtSeconds / tau))
-}
-
-/** Bar length as a fraction of its range: a small idle breath plus a per-bar wave scaled by level. */
-internal fun dictationBarExtent(
-    index: Int,
-    level: Float,
-    seconds: Float,
-): Float {
-    val wave = 0.5f + 0.25f * sin(seconds * 7f + index * 0.9f) + 0.25f * sin(seconds * 11f - index * 1.3f)
-    val idle = 0.06f * (0.5f + 0.5f * sin(seconds * 2.4f + index * 0.5f))
-    return (idle + level * (0.35f + 0.65f * wave)).coerceIn(0f, 1f)
-}
-
-@Composable
-private fun DictationTranscript(
-    committed: String,
-    volatileTail: String,
-) {
-    val strong = openCodeColor("text-strong")
-    val weak = openCodeColor("text-weak")
-    val scrollState = rememberScrollState()
-    // Follow the newest words as the transcript grows past the visible lines.
-    LaunchedEffect(scrollState) {
-        snapshotFlow { scrollState.maxValue }.collect { scrollState.animateScrollTo(it) }
-    }
-    Box(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .heightIn(max = DictationTranscriptMaxHeight)
-                .verticalScroll(scrollState),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (committed.isEmpty() && volatileTail.isEmpty()) {
-            Text(
-                text = stringResource(R.string.dictation_listening_placeholder),
-                style = MaterialTheme.typography.bodyLarge,
-                color = weak,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        } else {
-            Text(
-                text =
-                    buildAnnotatedString {
-                        withStyle(SpanStyle(color = strong)) { append(committed) }
-                        withStyle(SpanStyle(color = weak)) { append(volatileTail) }
-                    },
-                style = MaterialTheme.typography.bodyLarge,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-    }
-}
-
-@Composable
-private fun DictationStatusRow(
-    listening: Boolean,
-    languageLabel: String,
-    onDevice: Boolean,
-    elapsedLabel: String,
-) {
-    val state = stringResource(if (listening) R.string.dictation_status_listening else R.string.dictation_status_ready)
-    val status =
-        if (onDevice) {
-            stringResource(R.string.dictation_status_line_on_device, state, languageLabel)
-        } else {
-            stringResource(R.string.dictation_status_line, state, languageLabel)
-        }
-    val weak = openCodeColor("text-weak")
+    val reason = state.unavailableReason
+    val review = state.phase == ComposerDictationPhase.Review
+    val transcribing = state.phase == ComposerDictationPhase.Transcribing
+    val selected = review && state.selectedId != null
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        if (listening) {
-            Box(
-                modifier =
-                    Modifier
-                        .size(8.dp)
-                        .clip(CircleShape)
-                        .background(openCodeColor("error")),
+        val (leadingIcon, leadingLabel, leadingAction) =
+            when {
+                reason != null -> Triple(OpenCodeIcons.Close, R.string.dictation_cancel_description, actions.onCancel)
+                selected -> Triple(OpenCodeIcons.ArrowBack, R.string.dictation_clear_selection, actions.onClearSelection)
+                review -> Triple(OpenCodeIcons.Close, R.string.dictation_discard, actions.onDiscard)
+                else -> Triple(OpenCodeIcons.Close, R.string.dictation_cancel_recording, actions.onCancelRecording)
+            }
+        DictationRoundButton(leadingIcon, leadingLabel, enabled = !transcribing, onClick = leadingAction)
+        AnimatedVisibility(
+            visible = review,
+            enter = expandHorizontally(expandFrom = Alignment.Start) + fadeIn(),
+            exit = shrinkHorizontally(shrinkTowards = Alignment.Start) + fadeOut(),
+        ) {
+            DictationRoundButton(
+                icon = OpenCodeIcons.Mic,
+                label = if (selected) R.string.dictation_rerecord else R.string.dictation_record_more,
+                onClick = if (selected) actions.onRerecord else actions.onRecordMore,
             )
         }
-        Text(
-            text = status,
-            style = MaterialTheme.typography.bodySmall,
-            color = weak,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+        val pill =
+            when {
+                reason != null -> {
+                    val recovery = recoveryAction(reason)
+                    DictationPill(recovery.title, recovery != DictationRecovery.Downloading) {
+                        when (recovery) {
+                            DictationRecovery.OpenSettings -> actions.onOpenSettings()
+                            DictationRecovery.Download, DictationRecovery.DownloadAgain -> actions.onDownload()
+                            DictationRecovery.Retry, DictationRecovery.CheckAgain -> actions.onRetry()
+                            DictationRecovery.Downloading -> Unit
+                        }
+                    }
+                }
+                review ->
+                    DictationPill(
+                        when {
+                            state.tryOutLabel != null -> R.string.speech_models_back_to_models
+                            selected && state.recordings.size > 1 -> R.string.dictation_insert_all
+                            else -> R.string.dictation_insert
+                        },
+                        enabled = true,
+                        onClick = actions.onInsert,
+                    )
+                else -> DictationPill(R.string.dictation_done, enabled = !transcribing, onClick = actions.onDone)
+            }
+        OpenCodeButton(
+            variant = OpenCodeButtonVariant.PillText(stringResource(pill.title)),
+            size = OpenCodeButtonSize.Large,
+            enabled = pill.enabled,
+            onClick = pill.onClick,
             modifier = Modifier.weight(1f),
-        )
-        Text(
-            text = elapsedLabel,
-            style = MaterialTheme.typography.bodySmall,
-            color = weak,
         )
     }
 }
 
+private data class DictationPill(
+    @param:StringRes val title: Int,
+    val enabled: Boolean,
+    val onClick: () -> Unit,
+)
+
+@Composable
+private fun DictationRoundButton(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    @StringRes label: Int,
+    enabled: Boolean = true,
+    onClick: () -> Unit,
+) {
+    OpenCodeButton(
+        variant = OpenCodeButtonVariant.IconCircle(icon, stringResource(label)),
+        contrast = OpenCodeButtonContrast.Low,
+        size = OpenCodeButtonSize.Large,
+        enabled = enabled,
+        onClick = onClick,
+    )
+}
+
+/** The review's first row: how to select, or what Re-record does once something is selected. */
+@Composable
+private fun DictationHint(selected: Boolean) {
+    val muted = openCodeColor("text-base")
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 3.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(7.dp),
+    ) {
+        Icon(OpenCodeIcons.Edit, contentDescription = null, tint = muted, modifier = Modifier.size(15.dp))
+        Text(
+            text = stringResource(if (selected) R.string.dictation_hint_rerecord else R.string.dictation_hint_select),
+            style = MaterialTheme.typography.bodySmall,
+            color = muted,
+        )
+    }
+}
+
+/** A dictation notice as an inline row with Undo, for hosts without a snackbar. Announced when it appears. */
+@Composable
+fun OpenCodeDictationNoticeRow(
+    notice: DictationNotice,
+    onUndo: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val title = dictationNoticeTitle(notice.kind).resolve()
+    val detail = notice.detail?.resolve()
+    Row(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .semantics(mergeDescendants = false) { liveRegion = LiveRegionMode.Polite },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(text = title, style = MaterialTheme.typography.labelLarge, color = openCodeColor("text-strong"))
+            if (!detail.isNullOrBlank()) {
+                Text(
+                    text = detail,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = openCodeColor("text-base"),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        if (notice.canUndo) {
+            OpenCodeButton(
+                variant = OpenCodeButtonVariant.CompactText(stringResource(R.string.dictation_undo)),
+                contrast = OpenCodeButtonContrast.Low,
+                onClick = onUndo,
+            )
+        }
+    }
+}
+
+/** The notice's headline. */
+fun dictationNoticeTitle(kind: DictationNoticeKind): UiText =
+    UiText.resource(
+        when (kind) {
+            DictationNoticeKind.Cleared -> R.string.dictation_cleared
+            DictationNoticeKind.Deleted -> R.string.dictation_recording_deleted
+            DictationNoticeKind.Discarded -> R.string.dictation_discarded
+            DictationNoticeKind.OriginalKept -> R.string.dictation_original_kept
+            DictationNoticeKind.NoSpeech -> R.string.dictation_no_speech
+        },
+    )
+
+/** Minutes and seconds, "01:05". */
+internal fun formatDictationClock(seconds: Long): String {
+    val total = seconds.coerceAtLeast(0L)
+    return String.format(Locale.ROOT, "%02d:%02d", total / 60, total % 60)
+}
+
+@Composable
+private fun dictationStatusStyle(): TextStyle = CodeTextStyle.copy(fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+
+@Composable
+private fun dictationClockStyle(): TextStyle =
+    CodeTextStyle.copy(fontSize = 16.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.5).sp, fontFeatureSettings = "tnum")
+
 @Composable
 private fun DictationUnavailableBody(
-    reason: OpenCodeDictationUnavailableReason?,
+    reason: OpenCodeDictationUnavailableReason,
     errorMessage: UiText?,
     languageLabel: String,
     downloadProgress: Float?,
@@ -441,7 +487,7 @@ private fun DictationUnavailableBody(
             style = MaterialTheme.typography.bodyLarge,
             color = openCodeColor("text-strong"),
             textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
         )
         if (reason == OpenCodeDictationUnavailableReason.ModelDownloading) {
             DictationDownloadProgress(progress = downloadProgress)
@@ -461,7 +507,7 @@ private fun DictationUnavailableBody(
 @Composable
 private fun DictationDownloadProgress(progress: Float?) {
     val track = openCodeColor("border-weak-base")
-    val indicator = openCodeColor("interactive")
+    val indicator = openCodeColor("text-strong")
     val label = progress?.let { "${(it.coerceIn(0f, 1f) * 100).roundToInt()}%" } ?: stringResource(R.string.dictation_starting)
     val downloading = stringResource(R.string.dictation_downloading_model)
     val downloadingProgress = stringResource(R.string.dictation_downloading_model_progress, label)
@@ -472,14 +518,14 @@ private fun DictationDownloadProgress(progress: Float?) {
     ) {
         if (progress == null) {
             LinearProgressIndicator(
-                modifier = Modifier.fillMaxWidth().describedAs(downloading),
+                modifier = Modifier.fillMaxWidth().semantics { contentDescription = downloading },
                 color = indicator,
                 trackColor = track,
             )
         } else {
             LinearProgressIndicator(
                 progress = { progress.coerceIn(0f, 1f) },
-                modifier = Modifier.fillMaxWidth().describedAs(downloadingProgress),
+                modifier = Modifier.fillMaxWidth().semantics { contentDescription = downloadingProgress },
                 color = indicator,
                 trackColor = track,
             )
@@ -488,6 +534,7 @@ private fun DictationDownloadProgress(progress: Float?) {
             text = label,
             style = MaterialTheme.typography.bodySmall,
             color = openCodeColor("text-weak"),
+            modifier = Modifier.clearAndSetSemantics {},
         )
     }
 }
@@ -564,14 +611,12 @@ private enum class DictationRecovery(
     Retry(R.string.common_retry),
 }
 
-private fun Modifier.describedAs(description: String): Modifier = semantics { contentDescription = description }
-
-private fun recoveryAction(reason: OpenCodeDictationUnavailableReason?): DictationRecovery =
+private fun recoveryAction(reason: OpenCodeDictationUnavailableReason): DictationRecovery =
     when (reason) {
         OpenCodeDictationUnavailableReason.PermissionDenied -> DictationRecovery.OpenSettings
         OpenCodeDictationUnavailableReason.ModelNotInstalled -> DictationRecovery.Download
         OpenCodeDictationUnavailableReason.ModelDownloading -> DictationRecovery.Downloading
         OpenCodeDictationUnavailableReason.ModelDownloadQueued -> DictationRecovery.CheckAgain
         OpenCodeDictationUnavailableReason.ModelDownloadFailed -> DictationRecovery.DownloadAgain
-        OpenCodeDictationUnavailableReason.RecognizerError, null -> DictationRecovery.Retry
+        OpenCodeDictationUnavailableReason.RecognizerError -> DictationRecovery.Retry
     }

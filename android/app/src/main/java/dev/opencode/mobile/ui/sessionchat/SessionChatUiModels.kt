@@ -2,6 +2,8 @@ package dev.opencode.mobile.ui.sessionchat
 
 import androidx.annotation.StringRes
 import dev.opencode.mobile.ui.components.BadgeSubject
+import dev.opencode.mobile.ui.components.ComposerDictationUiState
+import dev.opencode.mobile.ui.components.DictationNotice
 import dev.opencode.mobile.R
 import dev.opencode.mobile.domain.agent.AgentMention
 import dev.opencode.mobile.domain.agent.FileMention
@@ -212,46 +214,6 @@ data class SessionChatSnackbar(
     val action: SessionChatSnackbarAction? = null,
 )
 
-enum class ComposerDictationPhase {
-    Listening,
-
-    /** The recognizer stopped on its own; the transcript is ready to insert. */
-    Stopped,
-    Finishing,
-    PermissionDenied,
-    ModelNotInstalled,
-    ModelDownloading,
-    ModelDownloadQueued,
-    ModelDownloadFailed,
-    RecognizerError,
-    ;
-
-    /** A card about the on-device speech model; download updates may replace it. */
-    val isModelPhase: Boolean
-        get() =
-            this == ModelNotInstalled ||
-                this == ModelDownloading ||
-                this == ModelDownloadQueued ||
-                this == ModelDownloadFailed
-
-    /** Phases that open the card without listening. */
-    val isUnavailable: Boolean
-        get() = this == PermissionDenied || this == RecognizerError || isModelPhase
-}
-
-data class ComposerDictationUiState(
-    val phase: ComposerDictationPhase,
-    val committed: String = "",
-    val volatile: String = "",
-    val level: Float = 0f,
-    val languageLabel: String = "",
-    val onDevice: Boolean = true,
-    val startedAtEpochMs: Long = 0L,
-    val errorMessage: UiText? = null,
-    /** Model download progress, 0..1, while [phase] is ModelDownloading; null when unknown. */
-    val downloadProgress: Float? = null,
-)
-
 data class SessionChatUiState(
     val sessionId: String,
     val sessionTitle: String,
@@ -410,6 +372,8 @@ data class SessionChatUiState(
     val timelineStylePickerOptions: List<SessionChatTimelineStyleOption> = emptyList(),
     /** Null while idle. A value shows the dictation card in place of prompt entry. */
     val dictation: ComposerDictationUiState? = null,
+    /** The last dictation change, with Undo where it can be undone; shown as a snackbar. */
+    val dictationNotice: DictationNotice? = null,
     /** Directory the session runs in now; differs from the route's after `session.moved`. Empty until bound. */
     val worktree: String = "",
     /** `/btw` side questions: composer mode, chips above the composer and the answer sheet. */

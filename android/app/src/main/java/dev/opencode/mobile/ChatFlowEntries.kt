@@ -148,6 +148,7 @@ internal fun EntryProviderScope<NavKey>.chatFlowEntries(
                 onToolGroupClick = { target ->
                     navigator.push(target)
                 },
+                onOpenSpeechModels = { search -> navigator.push(SpeechModelsHome(openSearch = search)) },
                 onFilesRequested = { worktree ->
                     navigator.push(FileBrowser(worktree = worktree))
                 },

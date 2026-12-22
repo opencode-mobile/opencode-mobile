@@ -61,6 +61,9 @@ enum class SettingsRootRow {
     Language,
     Home,
     SessionChat,
+
+    /** On-device speech models (#1347); only where dictation exists. */
+    SpeechModels,
     PrivacySecurity,
     Storage,
     SendFeedback,
@@ -78,18 +81,22 @@ data class SettingsRootSection(
 
 /** The Settings root's sections and rows, top to bottom (#1250). */
 object SettingsRootLayout {
-    fun sections(pinDeveloperTools: Boolean): List<SettingsRootSection> =
+    fun sections(
+        pinDeveloperTools: Boolean,
+        speechModels: Boolean = false,
+    ): List<SettingsRootSection> =
         listOfNotNull(
             SettingsRootSection(titleRes = null, rows = listOf(SettingsRootRow.DeveloperToolsPinned))
                 .takeIf { pinDeveloperTools },
             SettingsRootSection(R.string.settings_section_server, listOf(SettingsRootRow.Servers, SettingsRootRow.Notifications, SettingsRootRow.Agents)),
             SettingsRootSection(
                 R.string.settings_section_app,
-                listOf(
+                listOfNotNull(
                     SettingsRootRow.Appearance,
                     SettingsRootRow.Language,
                     SettingsRootRow.Home,
                     SettingsRootRow.SessionChat,
+                    SettingsRootRow.SpeechModels.takeIf { speechModels },
                     SettingsRootRow.PrivacySecurity,
                 ),
             ),
@@ -106,7 +113,10 @@ object SettingsRootLayout {
             ),
         )
 
-    fun rows(pinDeveloperTools: Boolean): List<SettingsRootRow> = sections(pinDeveloperTools).flatMap { it.rows }
+    fun rows(
+        pinDeveloperTools: Boolean,
+        speechModels: Boolean = false,
+    ): List<SettingsRootRow> = sections(pinDeveloperTools, speechModels).flatMap { it.rows }
 }
 
 /** Test tags of the Settings root. */
@@ -114,6 +124,7 @@ object SettingsRootTags {
     const val DEVELOPER_TOOLS_PINNED = "settingsDeveloperToolsPinned"
     const val HOME = "settingsHomeOptions"
     const val SESSION_CHAT = "settingsSessionChatOptions"
+    const val SPEECH_MODELS = "settingsSpeechModels"
     const val PRIVACY_SECURITY = "settingsPrivacySecurity"
     const val STORAGE = "settingsStorage"
     const val ABOUT = "settingsAbout"
@@ -161,6 +172,9 @@ fun SettingsScreen(
     notificationsSummary: String? = null,
     onNotificationsClick: () -> Unit = {},
     onAgentsClick: () -> Unit = {},
+    /** The Speech models row's subtitle, the chosen model; null hides the row (no dictation on this phone). */
+    speechModelsSummary: String? = null,
+    onSpeechModelsClick: () -> Unit = {},
 ) {
     var showHomeOptions by rememberSaveable { mutableStateOf(false) }
     var showSessionChatOptions by rememberSaveable { mutableStateOf(false) }
@@ -194,7 +208,7 @@ fun SettingsScreen(
                         .padding(top = 16.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                SettingsRootLayout.sections(pinDeveloperTools).forEach { section ->
+                SettingsRootLayout.sections(pinDeveloperTools, speechModels = speechModelsSummary != null).forEach { section ->
                     section.titleRes?.let { OpenCodeSectionHeader(title = stringResource(it)) }
                     section.rows.forEach { row ->
                         val rowModifier = Modifier.padding(horizontal = 16.dp)
@@ -315,6 +329,22 @@ fun SettingsScreen(
                                         showSessionChatOptions = true
                                     },
                                     modifier = rowModifier.testTag(SettingsRootTags.SESSION_CHAT),
+                                )
+                            }
+                            SettingsRootRow.SpeechModels -> {
+                                val title = stringResource(R.string.speech_models_title)
+                                OpenCodeListItem(
+                                    title = title,
+                                    selected = selectedDetail == SettingsDetail.SpeechModels,
+                                    subtitle = speechModelsSummary?.ifEmpty { null },
+                                    style = OpenCodeListItemStyle.Card,
+                                    startDecorator = StartDecorator.Icon(OpenCodeIcons.Mic, title),
+                                    accessory = OpenCodeListItemAccessory.Disclosure,
+                                    onClick = {
+                                        logSettingsAction(ProductAnalytics.Action.SETTINGS_OPEN_SPEECH_MODELS)
+                                        onSpeechModelsClick()
+                                    },
+                                    modifier = rowModifier.testTag(SettingsRootTags.SPEECH_MODELS),
                                 )
                             }
                             SettingsRootRow.PrivacySecurity -> {

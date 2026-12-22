@@ -15,7 +15,10 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -35,10 +38,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import dev.opencode.mobile.theme.OpenCodePillShape
 import dev.opencode.mobile.theme.OpenCodeSmallShape
 import dev.opencode.mobile.theme.OpenCodeTheme
 import dev.opencode.mobile.theme.openCodeColor
@@ -53,6 +58,9 @@ internal val OpenCodeButtonCompactMinHeight = 40.dp
 private val OpenCodeButtonIconSquareSize = 40.dp
 private val OpenCodeButtonIconCircleSize = 40.dp
 private val OpenCodeButtonIconSize = 18.dp
+private val OpenCodeButtonPillMinWidth = 96.dp
+private val OpenCodeButtonPillHorizontalPadding = 18.dp
+private const val OPEN_CODE_BUTTON_PILL_MIN_LABEL_SCALE = 0.7f
 
 sealed interface OpenCodeButtonVariant {
     data class FullWidthText(
@@ -60,6 +68,14 @@ sealed interface OpenCodeButtonVariant {
     ) : OpenCodeButtonVariant
 
     data class CompactText(
+        val title: String,
+    ) : OpenCodeButtonVariant
+
+    /**
+     * Fully rounded ends, hugging its label. The label stays on one line at any text size: it
+     * shrinks first, then truncates.
+     */
+    data class PillText(
         val title: String,
     ) : OpenCodeButtonVariant
 
@@ -180,6 +196,8 @@ fun OpenCodeButton(
         when (variant) {
             is OpenCodeButtonVariant.FullWidthText -> Modifier.fillMaxWidth().defaultMinSize(minHeight = variantMinHeight)
             is OpenCodeButtonVariant.CompactText -> Modifier.defaultMinSize(minHeight = variantMinHeight)
+            is OpenCodeButtonVariant.PillText ->
+                Modifier.defaultMinSize(minWidth = OpenCodeButtonPillMinWidth, minHeight = variantMinHeight)
             is OpenCodeButtonVariant.IconSquare -> Modifier.size(iconSize)
             is OpenCodeButtonVariant.IconCircle -> Modifier.size(iconSize)
             is OpenCodeButtonVariant.IconCircleText -> Modifier.size(iconSize)
@@ -189,6 +207,7 @@ fun OpenCodeButton(
         when (variant) {
             is OpenCodeButtonVariant.IconCircle -> CircleShape
             is OpenCodeButtonVariant.IconCircleText -> CircleShape
+            is OpenCodeButtonVariant.PillText -> OpenCodePillShape
             else -> OpenCodeButtonCornerRadius
         }
 
@@ -262,6 +281,7 @@ fun OpenCodeButton(
                         overflow = TextOverflow.Clip,
                     )
                 }
+            is OpenCodeButtonVariant.PillText -> PillLabel(title = variant.title, color = contentColor)
             is OpenCodeButtonVariant.IconSquare ->
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
@@ -290,6 +310,35 @@ fun OpenCodeButton(
                 }
             is OpenCodeButtonVariant.Link -> Unit
         }
+    }
+}
+
+@Composable
+private fun PillLabel(
+    title: String,
+    color: Color,
+) {
+    val style = MaterialTheme.typography.labelLarge
+    Box(
+        modifier =
+            Modifier.padding(
+                horizontal = OpenCodeButtonPillHorizontalPadding,
+                vertical = OpenCodeButtonTextVerticalPadding,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        BasicText(
+            text = title,
+            style = style.copy(color = color, textAlign = TextAlign.Center),
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+            autoSize =
+                TextAutoSize.StepBased(
+                    minFontSize = style.fontSize * OPEN_CODE_BUTTON_PILL_MIN_LABEL_SCALE,
+                    maxFontSize = style.fontSize,
+                ),
+        )
     }
 }
 
@@ -364,6 +413,26 @@ private fun OpenCodeButtonCompactPreview() {
             variant = OpenCodeButtonVariant.CompactText("Build"),
             onClick = {},
         )
+    }
+}
+
+@Preview(showBackground = true)
+@Preview(showBackground = true, fontScale = 2f)
+@Composable
+private fun OpenCodeButtonPillPreview() {
+    OpenCodeTheme(darkTheme = false) {
+        Column(modifier = Modifier.width(180.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            OpenCodeButton(
+                variant = OpenCodeButtonVariant.PillText("Insert"),
+                size = OpenCodeButtonSize.Large,
+                onClick = {},
+            )
+            OpenCodeButton(
+                variant = OpenCodeButtonVariant.PillText("Alle Aufnahmen einfügen"),
+                size = OpenCodeButtonSize.Large,
+                onClick = {},
+            )
+        }
     }
 }
 

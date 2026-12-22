@@ -7,6 +7,7 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.os.Bundle
+import dev.opencode.voiceengine.StopWatch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.io.File
@@ -50,7 +51,9 @@ internal class ModelStore(private val name: String, private val size: Long, priv
                           private val dir: (Context) -> File = { it.noBackupFilesDir },
                           private val anyHost: Boolean = false) {
 
-    enum class Problem { Connection, Server, Space }
+    // opencode: Damaged (the file failed its SHA-256 twice) and Missing (the server says it isn't there or is gated), so
+    // an app can say which went wrong; Hex shows both as Server.
+    enum class Problem { Connection, Server, Space, Damaged, Missing }
     sealed interface State {
         data object Available : State
         data object Ready : State
@@ -61,6 +64,8 @@ internal class ModelStore(private val name: String, private val size: Long, priv
     }
     private class Failure(val problem: Problem) : Exception()
     internal class Deleted : Exception()
+    /** opencode: the caller of [downloadNow] stopped it; the partial file stays for the next attempt. */
+    private class Stopped : Exception()
     private val progress = MutableStateFlow<State>(State.Available)
     val state = progress.asStateFlow()
     private var running = false
@@ -216,7 +221,7 @@ internal class ModelStore(private val name: String, private val size: Long, priv
             val result = try {
                 val resumed = part.length() > 0
                 // A resumed file that fails the checksum is discarded and fetched once more from the start.
-                if (transfer(app, part, mine) || resumed && transfer(app, part, mine)) State.Ready else State.Retry(Problem.Server)
+                if (transfer(app, part, mine) || resumed && transfer(app, part, mine)) State.Ready else State.Retry(Problem.Damaged)
             } catch (_: Deleted) { null }
             catch (e: Failure) { State.Retry(e.problem) }
             catch (_: IOException) { State.Retry(if (dir(app).usableSpace < 8_000_000) Problem.Space else Problem.Connection) }
@@ -238,11 +243,17 @@ internal class ModelStore(private val name: String, private val size: Long, priv
 
     /** opencode: the bytes of the file on the phone as [downloadNow] fetches it, at each write. */
     @Volatile private var onBytes: ((Long) -> Unit)? = null
+    /** opencode: whether the caller of [downloadNow] wants it to stop, asked at each write. */
+    @Volatile private var stopAsked: (() -> Boolean)? = null
+    /** opencode: the connection [downloadNow] reads from, which a stop closes so a stalled read ends at once. */
+    @Volatile private var connection: HttpsURLConnection? = null
 
     /** opencode: [download] on the caller's thread, for a caller that waits for the file (VoiceEngine.prepare): the
      * same Wi-Fi rule, resume, size and SHA-256 check and atomic install, ending in the state it returns. Loading means
-     * another transfer of this file is running; WaitingForWifi that the network charges for data. */
-    fun downloadNow(context: Context, bytes: (Long) -> Unit = {}): State {
+     * another transfer of this file is running; WaitingForWifi that the network charges for data. Once [stopped] says
+     * true it ends in Available within a quarter of a second, also on a stalled read (its connection is closed), keeping
+     * the partial file so the next call resumes it. */
+    fun downloadNow(context: Context, bytes: (Long) -> Unit = {}, stopped: () -> Boolean = { false }): State {
         val app = context.applicationContext
         val mine = synchronized(this) {
             if (installed(app) != null) { progress.value = State.Ready; return State.Ready }
@@ -252,14 +263,18 @@ internal class ModelStore(private val name: String, private val size: Long, priv
         }
         val part = part(app)
         onBytes = bytes
+        stopAsked = stopped
+        val watch = StopWatch(stopped) { connection?.disconnect() }
         val result = try {
             val resumed = part.length() > 0
-            if (transfer(app, part, mine) || resumed && transfer(app, part, mine)) State.Ready else State.Retry(Problem.Server)
+            if (transfer(app, part, mine) || resumed && transfer(app, part, mine)) State.Ready else State.Retry(Problem.Damaged)
         } catch (_: Deleted) { null }
+        catch (_: Stopped) { null }
         catch (e: Failure) { State.Retry(e.problem) }
-        catch (_: IOException) { State.Retry(if (dir(app).usableSpace < 8_000_000) Problem.Space else Problem.Connection) }
+        // A connection the stop closed fails its read: that is the stop, not a lost connection.
+        catch (_: IOException) { if (stopped()) null else State.Retry(if (dir(app).usableSpace < 8_000_000) Problem.Space else Problem.Connection) }
         catch (_: Exception) { State.Retry(Problem.Server) }
-        finally { onBytes = null }
+        finally { watch.close(); onBytes = null; stopAsked = null; connection = null }
         synchronized(this) {
             if (endedStopped(mine, dir(app))) return State.Available
             progress.value = result ?: State.Available
@@ -285,6 +300,7 @@ internal class ModelStore(private val name: String, private val size: Long, priv
             http.inputStream.use { input ->
                 owned(mine) { FileOutputStream(part, total > 0) }.use { output ->
                     pump(input) { buffer, count ->
+                        if (stopAsked?.invoke() == true) throw Stopped()
                         total += count
                         if (total > size) throw Failure(Problem.Server)
                         digest.update(buffer, 0, count)
@@ -328,6 +344,7 @@ internal class ModelStore(private val name: String, private val size: Long, priv
             if (target.protocol != "https" || target.userInfo != null || target.port !in listOf(-1, 443) ||
                 !(anyHost || host == "huggingface.co" || host.endsWith(".cdn.hf.co") || host == "cas-bridge.xethub.hf.co")) throw Failure(Problem.Server)
             val http = target.openConnection() as HttpsURLConnection
+            if (stopAsked != null) connection = http
             try {
                 http.instanceFollowRedirects = false
                 http.connectTimeout = 15_000; http.readTimeout = 45_000
@@ -338,6 +355,8 @@ internal class ModelStore(private val name: String, private val size: Long, priv
                 when (http.responseCode) {
                     200, 206 -> return http
                     416 -> { http.disconnect(); return null }
+                    // opencode: gone, or gated behind a sign-in the app never sends.
+                    401, 403, 404, 410 -> throw Failure(Problem.Missing)
                     301, 302, 303, 307, 308 -> target = URL(target, http.getHeaderField("Location") ?: throw Failure(Problem.Server))
                     else -> throw Failure(Problem.Server)
                 }

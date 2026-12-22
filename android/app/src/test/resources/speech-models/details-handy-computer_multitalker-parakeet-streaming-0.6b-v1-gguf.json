@@ -1,0 +1,107 @@
+{
+ "id": "handy-computer/multitalker-parakeet-streaming-0.6b-v1-gguf",
+ "sha": "d9ed2931bc10058f79809bd88139a27c2ef09a53",
+ "gated": false,
+ "private": false,
+ "disabled": false,
+ "tags": [
+  "transcribe.cpp",
+  "gguf",
+  "asr",
+  "speech-to-text",
+  "parakeet",
+  "conformer",
+  "rnnt",
+  "streaming",
+  "cache-aware",
+  "diarization",
+  "multitalker",
+  "sortformer",
+  "automatic-speech-recognition",
+  "en",
+  "arxiv:2506.22646",
+  "arxiv:2408.13106",
+  "arxiv:2305.05084",
+  "arxiv:2409.06656",
+  "arxiv:2507.18446",
+  "arxiv:1706.03762",
+  "arxiv:2310.12371",
+  "base_model:nvidia/multitalker-parakeet-streaming-0.6b-v1",
+  "base_model:quantized:nvidia/multitalker-parakeet-streaming-0.6b-v1",
+  "license:other",
+  "region:us"
+ ],
+ "library_name": "transcribe.cpp",
+ "cardData": {
+  "license": "other",
+  "language": [
+   "en"
+  ]
+ },
+ "siblings": [
+  {
+   "rfilename": ".gitattributes",
+   "size": 2031
+  },
+  {
+   "rfilename": "LICENSE",
+   "size": 10597
+  },
+  {
+   "rfilename": "NOTICE",
+   "size": 486
+  },
+  {
+   "rfilename": "README.md",
+   "size": 22726
+  },
+  {
+   "rfilename": "multitalker-parakeet-streaming-0.6b-v1-F16.gguf",
+   "size": 1482674272,
+   "lfs": {
+    "sha256": "18116241c595891bccf44cd0207cd749e9ba9e6025ee73ab59606633ec730304",
+    "size": 1482674272
+   }
+  },
+  {
+   "rfilename": "multitalker-parakeet-streaming-0.6b-v1-F32.gguf",
+   "size": 2960100448,
+   "lfs": {
+    "sha256": "1ae09d63777dc4ae061f1f92b8aa0f7336f51bd995860946cc1f120b7e010f16",
+    "size": 2960100448
+   }
+  },
+  {
+   "rfilename": "multitalker-parakeet-streaming-0.6b-v1-Q4_K_M.gguf",
+   "size": 617132160,
+   "lfs": {
+    "sha256": "d24307ac22e9e691c146a7e2339891638a44a8492a765e4b6c11cff8960cd998",
+    "size": 617132160
+   }
+  },
+  {
+   "rfilename": "multitalker-parakeet-streaming-0.6b-v1-Q5_K_M.gguf",
+   "size": 681209984,
+   "lfs": {
+    "sha256": "38c98bc0715ee95b4271952630661050a8c3c37f64b8b178c62b8b699668cbdb",
+    "size": 681209984
+   }
+  },
+  {
+   "rfilename": "multitalker-parakeet-streaming-0.6b-v1-Q6_K.gguf",
+   "size": 743197824,
+   "lfs": {
+    "sha256": "d8db95ba257e370d910f42e8197dfc65fb5b879e09e4b13aefaac06af3555fa1",
+    "size": 743197824
+   }
+  },
+  {
+   "rfilename": "multitalker-parakeet-streaming-0.6b-v1-Q8_0.gguf",
+   "size": 873443456,
+   "lfs": {
+    "sha256": "cf83cedc6777d2528a4d2a8a4bf476174ef7e5c65b86bc6c955f4cc9f5951ac5",
+    "size": 873443456
+   }
+  }
+ ]
+}

@@ -108,6 +108,10 @@ android {
         compose = true
         buildConfig = true
     }
+
+    // The speech lab's test clips (Labs, and debug takes on an emulator). They live outside :voice-engine's own assets
+    // so OpenCode Mobile doesn't ship them.
+    sourceSets["main"].assets.srcDir("../../shared/voice-engine/adapter/android/src/lab/assets")
 }
 
 kotlin {

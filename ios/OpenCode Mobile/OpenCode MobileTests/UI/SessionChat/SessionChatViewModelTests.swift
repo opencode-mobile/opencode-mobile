@@ -6284,125 +6284,102 @@ struct SessionChatViewModelTests {
         #expect(viewModel.uiState.workingIndicatorLabel == .working)
     }
 
-    @Test func dictationInsert_splicesTranscriptAtCaret() {
+    /// Records "big" as one finished take and leaves the card in Review.
+    private func recordBig(_ viewModel: SessionChatViewModel) {
+        let region = viewModel.dictationRegion
+        region.begin(languageLabel: "English", onDevice: true)
+        region.partial(committed: "big", volatile: "")
+        viewModel.dictation(.done)
+        guard case let .finish(takeID) = viewModel.uiState.dictation?.sessionDemand else {
+            Issue.record("Done did not ask the session to finish")
+            return
+        }
+        region.takeFinished(takeID: takeID, text: "big")
+    }
+
+    @Test func dictationInsert_splicesRecordingsAtCaretWithASeparatingSpace() {
         let viewModel = makeViewModel()
         defer { viewModel.stopObserving() }
-        viewModel.dictationFinishDelayNs = 0
 
         viewModel.updateComposerText("Hello there", cursor: 5)
-        viewModel.beginDictation(languageLabel: "English", onDevice: true)
-        viewModel.dictationPartial(committed: " big", volatile: "")
-        viewModel.dictationInsert()
+        recordBig(viewModel)
+        #expect(viewModel.uiState.dictation?.phase == .review)
+        #expect(viewModel.uiState.composer.text == "Hello there")
+
+        viewModel.dictation(.insert)
 
         #expect(viewModel.uiState.composer.text == "Hello big there")
         #expect(viewModel.uiState.composer.cursor == 9)
         #expect(viewModel.uiState.dictation == nil)
     }
 
-    @Test func dictationCancel_afterPartialLeavesComposerUntouched() {
+    @Test func dictationModeChange_discardsTheReviewWithoutUndo() {
         let viewModel = makeViewModel()
         defer { viewModel.stopObserving() }
-        viewModel.dictationFinishDelayNs = 0
 
         viewModel.updateComposerText("Hello there", cursor: 5)
-        viewModel.beginDictation(languageLabel: "English", onDevice: true)
-        viewModel.dictationPartial(committed: " big", volatile: "ger")
-        viewModel.dictationCancel()
-
-        #expect(viewModel.uiState.composer.text == "Hello there")
-        #expect(viewModel.uiState.composer.cursor == 5)
-        #expect(viewModel.uiState.dictation == nil)
-    }
-
-    @Test func dictationAutoCancel_modeChangeAndBackgroundDoNotInsert() {
-        let viewModel = makeViewModel()
-        defer { viewModel.stopObserving() }
-        viewModel.dictationFinishDelayNs = 0
-
-        viewModel.updateComposerText("Hello there", cursor: 5)
-        viewModel.beginDictation(languageLabel: "English", onDevice: true)
-        viewModel.dictationPartial(committed: " big", volatile: "")
+        recordBig(viewModel)
         viewModel.cancelDictationForModeChange()
-        #expect(viewModel.uiState.composer.text == "Hello there")
-        #expect(viewModel.uiState.composer.cursor == 5)
-        #expect(viewModel.uiState.dictation == nil)
 
-        viewModel.beginDictation(languageLabel: "English", onDevice: true)
-        viewModel.dictationPartial(committed: " big", volatile: "")
+        #expect(viewModel.uiState.dictation == nil)
+        #expect(viewModel.uiState.dictationNotice == nil)
+        #expect(viewModel.uiState.composer.text == "Hello there")
+    }
+
+    @Test func dictationBackground_cancelsTheTakeAndKeepsTheReview() {
+        let viewModel = makeViewModel()
+        defer { viewModel.stopObserving() }
+
+        recordBig(viewModel)
+        viewModel.dictation(.recordMore)
+        viewModel.dictationRegion.partial(committed: "more", volatile: "")
+        #expect(viewModel.uiState.dictation?.phase == .recording)
+
         viewModel.cancelDictationForBackground()
-        #expect(viewModel.uiState.composer.text == "Hello there")
-        #expect(viewModel.uiState.composer.cursor == 5)
-        #expect(viewModel.uiState.dictation == nil)
+
+        #expect(viewModel.uiState.dictation?.phase == .review)
+        #expect(viewModel.uiState.dictation?.recordings.map(\.text) == ["big"])
+        #expect(DictationSessionDemand(viewModel.uiState.dictation) == .idle)
     }
 
-    @Test func dictationInsert_emptyTranscriptLeavesCardUp() {
+    @Test func dictationStopObserving_discardsEverything() {
         let viewModel = makeViewModel()
-        defer { viewModel.stopObserving() }
-        viewModel.dictationFinishDelayNs = 0
 
-        viewModel.updateComposerText("Hello there", cursor: 5)
-        viewModel.beginDictation(languageLabel: "English", onDevice: true)
-        viewModel.dictationPartial(committed: "  ", volatile: " ")
-        viewModel.dictationInsert()
+        recordBig(viewModel)
+        viewModel.stopObserving()
 
-        #expect(viewModel.uiState.composer.text == "Hello there")
-        #expect(viewModel.uiState.composer.cursor == 5)
-        #expect(viewModel.uiState.dictation != nil)
+        #expect(viewModel.uiState.dictation == nil)
+        #expect(viewModel.uiState.dictationNotice == nil)
     }
 
-    @Test func dictationModelDownload_updatesOnlyAModelCard() {
+    @Test func dictationDiscard_publishesTheNoticeAndUndoRestores() {
         let viewModel = makeViewModel()
         defer { viewModel.stopObserving() }
 
-        viewModel.dictationModelDownload(.modelDownloading, progress: 0.3)
+        recordBig(viewModel)
+        viewModel.dictation(.discard)
         #expect(viewModel.uiState.dictation == nil)
+        #expect(viewModel.uiState.dictationNotice?.kind == .discarded)
+        #expect(viewModel.uiState.dictationNotice?.canUndo == true)
 
-        viewModel.beginDictationUnavailable(.modelNotInstalled, languageLabel: "English")
-        viewModel.dictationModelDownload(.modelDownloading, progress: 0.3)
-        #expect(viewModel.uiState.dictation?.phase == .modelDownloading)
-        #expect(viewModel.uiState.dictation?.downloadProgress == 0.3)
-        #expect(viewModel.uiState.dictation?.languageLabel == "English")
+        viewModel.undoDictationNotice()
 
-        viewModel.dictationModelDownload(.modelDownloadFailed)
-        #expect(viewModel.uiState.dictation?.phase == .modelDownloadFailed)
-
-        viewModel.dictationCancel()
-        viewModel.dictationModelDownload(.modelDownloading)
-        #expect(viewModel.uiState.dictation == nil)
+        #expect(viewModel.uiState.dictation?.recordings.map(\.text) == ["big"])
+        #expect(viewModel.uiState.dictationNotice == nil)
     }
 
-    @Test func dictationUnavailable_duringFinishingStillInserts() async throws {
+    @Test func dictationNotice_dismissesOnlyTheShownNotice() throws {
         let viewModel = makeViewModel()
         defer { viewModel.stopObserving() }
-        viewModel.dictationFinishDelayNs = 30_000_000
 
-        viewModel.updateComposerText("Hello there", cursor: 5)
-        viewModel.beginDictation(languageLabel: "English", onDevice: true)
-        viewModel.dictationPartial(committed: " big", volatile: "")
-        viewModel.dictationInsert()
-        viewModel.beginDictationUnavailable(.recognizerError, message: "late")
+        recordBig(viewModel)
+        viewModel.dictation(.discard)
+        let shown = try #require(viewModel.uiState.dictationNotice)
+        viewModel.dismissDictationNotice(id: shown.id + 1)
+        #expect(viewModel.uiState.dictationNotice == shown)
 
-        #expect(viewModel.uiState.dictation?.phase == .finishing)
-        #expect(viewModel.uiState.composer.text == "Hello there")
-        try await Task.sleep(nanoseconds: 80_000_000)
-        #expect(viewModel.uiState.composer.text == "Hello big there")
-        #expect(viewModel.uiState.composer.cursor == 9)
-        #expect(viewModel.uiState.dictation == nil)
-    }
-
-    @Test func dictationPartial_doesNotChangeComposerText() {
-        let viewModel = makeViewModel()
-        defer { viewModel.stopObserving() }
-        viewModel.dictationFinishDelayNs = 0
-
-        viewModel.updateComposerText("Hello there", cursor: 5)
-        viewModel.beginDictation(languageLabel: "English", onDevice: true)
-        viewModel.dictationPartial(committed: " big", volatile: "ger")
-
-        #expect(viewModel.uiState.composer.text == "Hello there")
-        #expect(viewModel.uiState.composer.cursor == 5)
-        #expect(viewModel.uiState.dictation?.committed == " big")
-        #expect(viewModel.uiState.dictation?.volatile == "ger")
+        viewModel.dismissDictationNotice(id: shown.id)
+        #expect(viewModel.uiState.dictationNotice == nil)
     }
 
     @Test func sessionChatFocusesAndReleasesViewReporter() {

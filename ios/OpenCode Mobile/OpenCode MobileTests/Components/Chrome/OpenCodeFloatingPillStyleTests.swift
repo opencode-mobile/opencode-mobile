@@ -123,6 +123,15 @@ struct OpenCodeFloatingPillOptionsTests {
         #expect(OpenCodeFloatingPillStyle.accessibilityLabel(layout: .label("+3"), state: .ready) == "+3, Ready")
     }
 
+    @Test func progress_drawsItsRingAndAnnouncesWhileLive() {
+        let progress = OpenCodeFloatingPillLayout.progress(label: "Speech model 26%", fraction: 0.26)
+        #expect(OpenCodeFloatingPillStyle.leading(layout: progress, state: .live) == .ring(0.26))
+        #expect(OpenCodeFloatingPillStyle.compactLeading(layout: progress, state: .live) == .ring(0.26))
+        #expect(OpenCodeFloatingPillStyle.leading(layout: .progress(label: "Setting up…", fraction: nil), state: .live) == .ring(nil))
+        #expect(OpenCodeFloatingPillStyle.announcesUpdates(layout: progress, state: .live))
+        #expect(!OpenCodeFloatingPillStyle.announcesUpdates(layout: progress, state: .done))
+    }
+
     @Test func onlyLiveOrWaitingCountersAnnounceUpdates() {
         for layout in Self.allLayouts {
             for state in OpenCodeFloatingPillState.allCases {

@@ -232,6 +232,10 @@ struct ComponentGalleryDetailView: View {
             SessionComposerGalleryView()
         case .dictationCard:
             DictationCardGalleryView()
+        case .speechModels:
+            SpeechModelsGalleryView()
+        case .progressBar:
+            ProgressBarGalleryView()
         case .dropOverlay:
             DropOverlayGalleryView()
         case .composerSuggestionOverlay:

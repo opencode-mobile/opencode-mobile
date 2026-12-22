@@ -32,6 +32,9 @@ jobs:
       - name: Install Android compile SDK 37.1
         working-directory: .
         run: ./scripts/ensure-android-platform.sh 37.1
+      - name: Ensure Android NDK and CMake for voice-engine
+        working-directory: .
+        run: ./scripts/ensure-android-native-toolchain.sh
 
       - name: Build debug APK
         run: ./gradlew :app:assembleDebug --stacktrace

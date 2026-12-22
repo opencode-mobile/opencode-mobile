@@ -25,6 +25,8 @@ import dev.opencode.mobile.domain.preferences.SessionChatDisplayPreferences
 import dev.opencode.mobile.domain.preferences.SessionChatTimelineStyle
 import dev.opencode.mobile.domain.releasenotes.WhatsNew
 import dev.opencode.mobile.domain.sessioncache.SessionCache
+import dev.opencode.mobile.domain.speech.SpeechModelsState
+import dev.opencode.mobile.domain.speech.SpeechModelsStore
 import dev.opencode.mobile.domain.text.UiText
 import dev.opencode.mobile.network.ActiveConnectionManager
 import dev.opencode.mobile.theme.ThemeManager
@@ -46,8 +48,16 @@ class SettingsViewModel
         private val messageContentPreparer: MessageContentPreparer,
         private val diagnosticLogBuffer: DiagnosticLogBuffer,
         private val sessionCache: SessionCache,
+        private val speechModelsStore: SpeechModelsStore,
         whatsNew: WhatsNew,
     ) : ViewModel() {
+        /** Where dictation can run and on what, for the Speech models row. */
+        val speechModels: StateFlow<SpeechModelsState> = speechModelsStore.state
+
+        init {
+            speechModelsStore.load()
+        }
+
         /** Settings → What's new carries the New tag while true. */
         val whatsNewBadgePending: StateFlow<Boolean> = whatsNew.badgePending
 
@@ -101,6 +111,7 @@ class SettingsViewModel
                 PerformanceOverlayPreferences.clear()
                 DeveloperToolsPreferences.clear()
                 SessionChatDisplayPreferences.clear()
+                speechModelsStore.clearPreferences()
                 // A wipe is a fresh install: settle the timeline and the Recents promo now, so the
                 // update-only picker never shows and the promo waits for Home to load again.
                 SessionChatDisplayPreferences.resolveTimelineForInstall(existingInstall = false)

@@ -1,4 +1,3 @@
-import AVFoundation
 import PhotosUI
 import SwiftUI
 import UIKit
@@ -23,8 +22,7 @@ private struct FeedbackSheetModifier: ViewModifier {
     @Binding var model: FeedbackViewModel?
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.externalOpener) private var externalOpener
-    @State private var dictationSession: any ComposerDictationSession = ComposerDictationSessions.make()
-    @State private var dictationSupport = DictationSupport.hidden
+    @State private var dictationDriver = ComposerDictationDriver()
     @State private var selectedPhoto: PhotosPickerItem?
     @State private var shareItems: FeedbackShareItems?
 
@@ -48,7 +46,7 @@ private struct FeedbackSheetModifier: ViewModifier {
                 content: {
                     if let model {
                         if model.uiState.dictationTakesOverCompose {
-                            FeedbackDictationTakeover(model: model, onDictationAction: handleDictation)
+                            FeedbackDictationTakeover(model: model, onCardAction: handleCardAction)
                         } else {
                             switch model.uiState.page {
                             case .compose: FeedbackSheetBody(model: model)
@@ -59,19 +57,32 @@ private struct FeedbackSheetModifier: ViewModifier {
                     }
                 },
                 pinnedBottom: {
-                    if let model, model.uiState.dictationTakesOverCompose {
-                        FeedbackDictationActions(model: model, onDictationAction: handleDictation)
-                    } else if let model {
-                        switch model.uiState.page {
-                        case .compose:
-                            FeedbackSheetPinnedBottom(
-                                model: model,
-                                showsMic: dictationSupport.showsMic,
-                                onDictationAction: handleDictation,
-                                onDone: { presented.wrappedValue = false }
-                            )
-                        case .hideParts: FeedbackHidePartsActions(model: model)
-                        case .logPreview: EmptyView()
+                    if let model {
+                        VStack(spacing: 0) {
+                            if model.uiState.page == .compose {
+                                DictationNoticeHost(
+                                    notice: model.uiState.dictationNotice,
+                                    onUndo: { model.undoDictationNotice() },
+                                    onDismissed: { model.dismissDictationNotice(id: $0) }
+                                )
+                                // The host fills its container elsewhere; here it only takes the notice's height.
+                                .fixedSize(horizontal: false, vertical: true)
+                            }
+                            if model.uiState.dictationTakesOverCompose {
+                                FeedbackDictationActions(model: model, onCardAction: handleCardAction)
+                            } else {
+                                switch model.uiState.page {
+                                case .compose:
+                                    FeedbackSheetPinnedBottom(
+                                        model: model,
+                                        showsMic: dictationDriver.support.showsMic && dictationDriver.support != .setupNeeded,
+                                        onDictate: beginDictation,
+                                        onDone: { presented.wrappedValue = false }
+                                    )
+                                case .hideParts: FeedbackHidePartsActions(model: model)
+                                case .logPreview: EmptyView()
+                                }
+                            }
                         }
                     }
                 }
@@ -94,12 +105,12 @@ private struct FeedbackSheetModifier: ViewModifier {
                 guard let payload else { return }
                 shareItems = FeedbackShareItems(items: Self.shareItems(for: payload))
             }
-            .onChange(of: model?.uiState.dictation?.phase) { _, phase in
-                // Stop on leaving listening, including the insert beat, so a late
-                // recognizer error cannot replace a confirmed transcript.
-                if phase != .listening {
-                    dictationSession.stop()
+            .onChange(of: DictationSessionDemand(model?.uiState.dictation)) { _, demand in
+                guard let model else {
+                    dictationDriver.stop()
+                    return
                 }
+                dictationDriver.apply(demand, to: model.dictationRegion)
             }
             .onChange(of: model?.uiState.dictationTakesOverCompose) { _, takeover in
                 if takeover == true {
@@ -108,15 +119,16 @@ private struct FeedbackSheetModifier: ViewModifier {
             }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .background {
-                    model?.dictationCancel()
+                    dictationDriver.stop()
+                    model?.cancelDictationForBackground()
                 }
             }
             .task(id: model.map(ObjectIdentifier.init)) {
-                guard let model else {
-                    dictationSession.stop()
+                guard model != nil else {
+                    dictationDriver.stop()
                     return
                 }
-                await refreshDictationSupport()
+                await dictationDriver.refreshSupport()
             }
     }
 
@@ -125,7 +137,8 @@ private struct FeedbackSheetModifier: ViewModifier {
             get: { model != nil },
             set: { visible in
                 if !visible {
-                    dictationSession.stop()
+                    dictationDriver.stop()
+                    model?.discardDictation()
                     model?.stopIssuePolling()
                     model = nil
                 }
@@ -183,107 +196,33 @@ private struct FeedbackSheetModifier: ViewModifier {
 
     // MARK: - Dictation (same engine and permission flow as Session Chat)
 
-    private func handleDictation(_ action: FeedbackDictationAction) {
+    private func beginDictation() {
         guard let model else { return }
-        switch action {
-        case .begin, .retry:
-            Task { await beginDictation(model) }
-        case .cancel:
-            model.dictationCancel()
-        case .insert:
-            model.dictationInsert()
-        case .openSettings:
+        Task { await dictationDriver.begin(model.dictationRegion, beforeListening: resignKeyboard) }
+    }
+
+    /// The card's own controls go to the shared region; an unavailable card's recovery needs
+    /// the session or the system, so it stays here.
+    private func handleCardAction(_ action: OpenCodeDictationCardAction) {
+        guard let model else { return }
+        guard action == .unavailableAction else {
+            model.dictation(action)
+            return
+        }
+        switch model.uiState.dictation?.phase {
+        case .unavailable(.permissionDenied):
             externalOpener.request(.appSettings)
-        case .download:
-            Task { await downloadDictationModel(model) }
+        case .unavailable(.modelNotInstalled), .unavailable(.modelDownloading), .unavailable(.modelDownloadFailed):
+            Task { await dictationDriver.downloadModel(model.dictationRegion, beforeListening: resignKeyboard) }
+        case .unavailable(.recognizerError):
+            Task { await dictationDriver.begin(model.dictationRegion, beforeListening: resignKeyboard) }
+        case .recording, .transcribing, .review, nil:
+            break
         }
-    }
-
-    private func refreshDictationSupport() async {
-        dictationSupport = await dictationSession.probe()
-    }
-
-    private func beginDictation(_ model: FeedbackViewModel) async {
-        let support = await dictationSession.probe()
-        dictationSupport = support
-        switch support {
-        case .hidden:
-            return
-        case .permissionDenied:
-            model.beginDictationUnavailable(.permissionDenied, message: Self.microphoneOffMessage)
-        case let .modelNotInstalled(languageLabel):
-            model.beginDictationUnavailable(.modelNotInstalled, languageLabel: languageLabel)
-        case let .modelDownloading(languageLabel):
-            model.beginDictationUnavailable(.modelNotInstalled, languageLabel: languageLabel)
-            await downloadDictationModel(model)
-        case let .ready(languageLabel, onDevice):
-            let granted = await withCheckedContinuation { continuation in
-                AVAudioApplication.requestRecordPermission { continuation.resume(returning: $0) }
-            }
-            guard granted else {
-                dictationSupport = .permissionDenied
-                model.beginDictationUnavailable(.permissionDenied, message: Self.microphoneOffMessage)
-                return
-            }
-            resignKeyboard()
-            model.beginDictation(languageLabel: languageLabel, onDevice: onDevice)
-            guard model.uiState.dictation?.phase == .listening else { return }
-            startDictationSession(model)
-        }
-    }
-
-    private func downloadDictationModel(_ model: FeedbackViewModel) async {
-        model.dictationModelDownload(.modelDownloading)
-        let installed = await dictationSession.downloadModel { progress in
-            model.dictationModelDownload(.modelDownloading, progress: progress)
-        }
-        // Cancel closes the card; the system download carries on without it.
-        guard model.uiState.dictation?.phase.isModelPhase == true else { return }
-        guard installed else {
-            model.dictationModelDownload(.modelDownloadFailed)
-            return
-        }
-        let support = await dictationSession.probe()
-        dictationSupport = support
-        switch support {
-        case let .ready(languageLabel, onDevice):
-            resignKeyboard()
-            model.beginDictation(languageLabel: languageLabel, onDevice: onDevice)
-            guard model.uiState.dictation?.phase == .listening else { return }
-            startDictationSession(model)
-        case .permissionDenied:
-            model.beginDictationUnavailable(.permissionDenied, message: Self.microphoneOffMessage)
-        case .modelNotInstalled, .modelDownloading:
-            model.dictationModelDownload(.modelDownloadFailed)
-        case .hidden:
-            model.dictationCancel()
-        }
-    }
-
-    private func startDictationSession(_ model: FeedbackViewModel) {
-        dictationSession.start(
-            onPartial: { committed, volatileText in
-                model.dictationPartial(committed: committed, volatile: volatileText)
-            },
-            onLevel: { level in
-                model.dictationLevel(level)
-            },
-            onError: { message in
-                if AVAudioApplication.shared.recordPermission == .denied {
-                    model.beginDictationUnavailable(.permissionDenied, message: Self.microphoneOffMessage)
-                } else {
-                    model.beginDictationUnavailable(.recognizerError, message: message)
-                }
-            }
-        )
     }
 
     private func resignKeyboard() {
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
-    }
-
-    private static var microphoneOffMessage: String {
-        String(localized: "feedback.dictation.microphone_off", defaultValue: "Microphone access is off")
     }
 }
 
@@ -507,22 +446,13 @@ private struct FeedbackSheetBody: View {
     }
 }
 
-/// Dictation steps the sheet hands back to the modifier that owns the session.
-private enum FeedbackDictationAction {
-    case begin
-    case cancel
-    case insert
-    case openSettings
-    case download
-    case retry
-}
-
 /// Add attachment, dictation and Send; Done once the report is sent.
 /// The Dictation Card is the sheet body while listening, not this footer.
 private struct FeedbackSheetPinnedBottom: View {
     let model: FeedbackViewModel
     let showsMic: Bool
-    let onDictationAction: (FeedbackDictationAction) -> Void
+    /// The mic: the modifier owns the session.
+    let onDictate: () -> Void
     let onDone: () -> Void
     @Environment(\.externalOpener) private var externalOpener
 
@@ -611,7 +541,7 @@ private struct FeedbackSheetPinnedBottom: View {
                     variant: .iconCircle(.mic, accessibilityLabel: "feedback.dictate"),
                     enabled: !isSending,
                     contrast: .low,
-                    action: { onDictationAction(.begin) }
+                    action: onDictate
                 )
             }
             Spacer(minLength: 0)
@@ -650,104 +580,29 @@ private struct FeedbackSheetPinnedBottom: View {
 /// The takeover card's actions, pinned so a long transcript never scrolls Insert out of reach.
 private struct FeedbackDictationActions: View {
     let model: FeedbackViewModel
-    let onDictationAction: (FeedbackDictationAction) -> Void
+    let onCardAction: (OpenCodeDictationCardAction) -> Void
 
     var body: some View {
         if let state = model.uiState.dictation {
-            let variant = FeedbackDictationTakeover.cardVariant(state)
-            OpenCodeDictationCardActions(
-                variant: variant,
-                committed: state.committed,
-                volatileText: state.volatile,
-                onCancel: { onDictationAction(.cancel) },
-                onInsert: { onDictationAction(.insert) },
-                onUnavailableAction: { onDictationAction(FeedbackDictationTakeover.unavailableAction(variant)) }
-            )
+            OpenCodeDictationCardActionRow(state: state.cardState, onAction: onCardAction)
         }
     }
 }
 
+/// The print card as the sheet body; its action row is pinned below so a long transcript never
+/// pushes Insert out of reach.
 private struct FeedbackDictationTakeover: View {
     let model: FeedbackViewModel
-    let onDictationAction: (FeedbackDictationAction) -> Void
+    let onCardAction: (OpenCodeDictationCardAction) -> Void
 
     var body: some View {
         if let dictation = model.uiState.dictation {
-            dictationContent(dictation)
+            OpenCodeDictationCard(state: dictation.cardState, onAction: onCardAction, showsActions: false)
                 .padding(.horizontal, 20)
                 .padding(.top, 8)
                 .frame(maxWidth: .infinity, alignment: .top)
                 .transition(.opacity)
         }
-    }
-
-    private func dictationContent(_ state: ComposerDictationUiState) -> some View {
-        let showsClock = state.phase == .listening || state.phase == .finishing
-        return Group {
-            if showsClock {
-                TimelineView(.periodic(from: state.startedAt, by: 1)) { context in
-                    dictationCard(state, elapsed: Self.elapsedLabel(from: state.startedAt, to: context.date))
-                }
-            } else {
-                dictationCard(state, elapsed: Self.elapsedLabel(from: state.startedAt, to: Date()))
-            }
-        }
-    }
-
-    private func dictationCard(_ state: ComposerDictationUiState, elapsed: String) -> some View {
-        let variant = Self.cardVariant(state)
-        return OpenCodeDictationCard(
-            variant: variant,
-            committed: state.committed,
-            volatileText: state.volatile,
-            level: state.level,
-            status: Self.listeningStatus(state),
-            elapsed: elapsed,
-            languageLabel: state.languageLabel,
-            onCancel: { onDictationAction(.cancel) },
-            onInsert: { onDictationAction(.insert) },
-            onUnavailableAction: { onDictationAction(Self.unavailableAction(variant)) },
-            showsActions: false
-        )
-    }
-
-    /// The language label comes from the recognizer and stays an argument.
-    static func listeningStatus(_ state: ComposerDictationUiState) -> String {
-        let language = state.languageLabel
-        if state.onDevice {
-            return String(
-                localized: "feedback.dictation.listening_on_device",
-                defaultValue: "Listening · \(language) · on-device"
-            )
-        }
-        return String(localized: "feedback.dictation.listening", defaultValue: "Listening · \(language)")
-    }
-
-    static func cardVariant(_ state: ComposerDictationUiState) -> OpenCodeDictationCardVariant {
-        switch state.phase {
-        case .listening: .listening
-        case .finishing: .finishing
-        case .permissionDenied: .unavailable(.permissionDenied)
-        case .modelNotInstalled: .unavailable(.modelNotInstalled)
-        case .modelDownloading: .unavailable(.modelDownloading(progress: state.downloadProgress))
-        case .modelDownloadFailed: .unavailable(.modelDownloadFailed)
-        case .recognizerError: .unavailable(.recognizerError(state.errorMessage ?? ""))
-        }
-    }
-
-    static func unavailableAction(_ variant: OpenCodeDictationCardVariant) -> FeedbackDictationAction {
-        switch variant {
-        case .unavailable(.permissionDenied): .openSettings
-        case .unavailable(.modelNotInstalled), .unavailable(.modelDownloading), .unavailable(.modelDownloadFailed):
-            .download
-        case .unavailable(.recognizerError): .retry
-        case .listening, .finishing: .insert
-        }
-    }
-
-    static func elapsedLabel(from start: Date, to now: Date) -> String {
-        let elapsed = max(0, Int(now.timeIntervalSince(start)))
-        return String(format: "%d:%02d", elapsed / 60, elapsed % 60)
     }
 }
 

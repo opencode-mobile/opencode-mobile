@@ -32,6 +32,14 @@ import kotlinx.serialization.Serializable
 
 @Serializable data object ThemePickerHome : NavKey
 
+/** Settings › Speech models (#1347); [openSearch] opens it on Find more models, from a composer's card. */
+@Serializable data class SpeechModelsHome(
+    val openSearch: Boolean = false,
+) : NavKey
+
+/** Settings › Speech models › Storage. */
+@Serializable data object SpeechModelsStorageHome : NavKey
+
 @Serializable data object SyntaxPickerHome : NavKey
 
 @Serializable data object DiagnosticLogsHome : NavKey

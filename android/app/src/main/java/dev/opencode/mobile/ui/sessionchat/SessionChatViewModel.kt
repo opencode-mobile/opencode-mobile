@@ -93,11 +93,13 @@ import dev.opencode.mobile.network.ConnectionChangedException
 import dev.opencode.mobile.ui.changes.TurnDiffUnavailable
 import dev.opencode.mobile.ui.main.AddProjectFlow
 import dev.opencode.mobile.ui.main.AddProjectResult
+import dev.opencode.mobile.ui.sessionchat.dictation.ComposerDictationControls
+import dev.opencode.mobile.ui.sessionchat.dictation.ComposerDictationRegion
+import dev.opencode.mobile.ui.sessionchat.dictation.spliceDictationText
 import dev.opencode.mobile.ui.sessionchat.region.NewSessionProfileChanged
 import dev.opencode.mobile.ui.sessionchat.region.PinnedFirstSend
 import dev.opencode.mobile.ui.sessionchat.region.SessionChatCommands
 import dev.opencode.mobile.ui.sessionchat.region.SessionChatComposer
-import dev.opencode.mobile.ui.sessionchat.region.SessionChatDictation
 import dev.opencode.mobile.ui.sessionchat.region.SessionChatGoal
 import dev.opencode.mobile.ui.sessionchat.region.SessionChatInbox
 import dev.opencode.mobile.ui.sessionchat.region.SessionChatNewSessionDraft
@@ -316,13 +318,16 @@ class SessionChatViewModel
             )
 
         /** Composer dictation card; Insert splices through [updateComposerText]. */
-        private val dictation =
-            SessionChatDictation(
-                scope = viewModelScope,
+        private val dictationRegion =
+            ComposerDictationRegion(
                 nowMs = { nowMs() },
+                logArea = DiagnosticLogArea.Chat,
                 onChange = { publishUiState() },
-                onCommit = { transcript -> spliceDictationTranscript(transcript) },
+                onCommit = { text -> spliceDictationTranscript(text) },
             )
+
+        /** The dictation card's actions and the recognizer's reports. */
+        val dictation: ComposerDictationControls get() = dictationRegion
 
         /** The one-time Timeline Style picker (#805). */
         private val timelineOffers =
@@ -434,12 +439,6 @@ class SessionChatViewModel
         private var snackbarSequence: Long = 0L
         private var turnDiffNotice: UiText? = null
         private var branchCopiedNotice: UiText? = null
-
-        internal var dictationFinishDelayMs: Long
-            get() = dictation.finishDelayMs
-            set(value) {
-                dictation.finishDelayMs = value
-            }
 
         // Title / custom-answer fields change per keystroke; report the first edit per
         // dialog appearance so analytics measures engagement instead of typing volume.
@@ -1001,63 +1000,18 @@ class SessionChatViewModel
             sideQuestions.updateDraft("")
         }
 
-        fun beginDictation(
-            languageLabel: String,
-            onDevice: Boolean,
-        ) {
-            dictation.begin(languageLabel, onDevice)
-        }
-
-        fun beginDictationUnavailable(
-            phase: ComposerDictationPhase,
-            message: UiText? = null,
-            languageLabel: String = "",
-        ) {
-            dictation.beginUnavailable(phase, message, languageLabel)
-        }
-
-        /** Applies a model download update only while the card still shows the model. */
-        fun dictationModelDownload(
-            phase: ComposerDictationPhase,
-            progress: Float? = null,
-        ) {
-            dictation.modelDownload(phase, progress)
-        }
-
-        fun dictationPartial(
-            committed: String,
-            volatile: String,
-        ) {
-            dictation.partial(committed, volatile)
-        }
-
-        fun dictationLevel(level: Float) {
-            dictation.level(level)
-        }
-
-        /** Listening ended but the transcript stays on the card so Insert still works. */
-        fun dictationStopped() {
-            dictation.stopped()
-        }
-
-        fun dictationInsert() {
-            dictation.insert()
-        }
-
-        fun dictationCancel() {
-            dictation.cancel()
-        }
-
-        fun cancelDictationForModeChange() {
-            dictation.cancelIfActive()
-        }
-
+        /** Background: an active take stops, the review stays. */
         fun cancelDictationForBackground() {
-            dictation.cancelIfActive()
+            dictationRegion.cancelForBackground()
+        }
+
+        /** A permission, question or child lockout takes the composer: the dictation is dropped. */
+        fun cancelDictationForModeChange() {
+            dictationRegion.discardAll(reason = "lockout")
         }
 
         fun cancelDictationForDismiss() {
-            dictation.cancelIfActive()
+            dictationRegion.discardAll(reason = "dismiss")
         }
 
         fun selectSlashSuggestion(commandName: String) {
@@ -2413,7 +2367,8 @@ class SessionChatViewModel
                     ),
                 goalCommandAvailable = composerState.serverCommands.any { it.name == SessionGoalLimits.COMMAND },
                 worktree = boundWorktree.orEmpty(),
-                dictation = dictation.state.value.dictation,
+                dictation = dictationRegion.state.value.dictation,
+                dictationNotice = dictationRegion.state.value.notice,
                 sideQuestions =
                     sideQuestions.state.value.ui.let { side ->
                         val supported = supportsSideQuestion()
@@ -2537,7 +2492,7 @@ class SessionChatViewModel
 
         override fun onCleared() {
             newSessionDraft.leave()
-            dictation.discardInsert()
+            dictationRegion.dispose()
             composer.flushDraft()
             inbox.stop()
             turnStatus.resetFooter()
@@ -2548,10 +2503,8 @@ class SessionChatViewModel
 
         private fun spliceDictationTranscript(transcript: String) {
             val composerState = composer.state.value.composer
-            val text = composerState.text
-            val cursor = composerState.cursor.coerceIn(0, text.length)
-            val updated = text.substring(0, cursor) + transcript + text.substring(cursor)
-            updateComposerText(updated, cursor + transcript.length)
+            val (updated, cursor) = spliceDictationText(composerState.text, composerState.cursor, transcript)
+            updateComposerText(updated, cursor)
         }
 
         private fun logI(message: String) {

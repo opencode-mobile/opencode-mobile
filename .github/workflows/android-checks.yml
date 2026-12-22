@@ -47,8 +47,11 @@ jobs:
             # Hex Code has its own workflow (hexcode-android-checks.yml). Its build
             # scripts stay in: Gradle configures them on every Android build.
             !android/hexcode/**
-            !shared/voice-engine/**
             android/hexcode/**/*.gradle.kts
+            # The app links :voice-engine, the voice engine's Android side. Its iOS
+            # package and lab scripts are not part of the Gradle build.
+            !shared/voice-engine/**
+            shared/voice-engine/adapter/android/**
             shared/voice-engine/**/*.gradle.kts
             VERSION
             scripts/read-app-version.sh
@@ -63,7 +66,9 @@ jobs:
     # Lint in one Gradle run, so the app compiles once, then the screenshot
     # compile. The merge queue skips lint: each pull request already passed it
     # against main, and android-lint-main catches a break from combining them.
-    # Hex Code's modules run in hexcode-android-checks.yml, not here.
+    # Hex Code's module and :voice-engine's own tests and lint run in
+    # hexcode-android-checks.yml, not here: that check is required too and runs on
+    # every engine change, so an engine change runs both and its tests run once.
     # Self-hosted runner: never run pull requests from forks.
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.relevant != 'false' && (github.repository == 'opencode-mobile/opencode-mobile' && (github.event_name != 'pull_request' || (!github.event.pull_request.draft && github.event.pull_request.head.repo.full_name == github.repository))) && github.event_name != 'push' }}

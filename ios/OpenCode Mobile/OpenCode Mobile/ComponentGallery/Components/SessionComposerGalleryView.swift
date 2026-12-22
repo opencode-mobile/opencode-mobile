@@ -527,7 +527,7 @@ private extension OpenCodeSessionComposerAction {
         case .backToMainSession: "Back to main session"
         case .beginDictation: "Dictate"
         case .dictationCancel: "Cancel dictation"
-        case .dictationInsert: "Insert transcript"
+        case let .dictation(action): "Dictation: \(action)"
         case .dictationOpenSettings: "Open Settings"
         case .dictationDownload: "Download"
         case .dictationRetry: "Retry"

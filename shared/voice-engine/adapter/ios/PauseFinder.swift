@@ -1,3 +1,4 @@
+import CoreML
 import FluidAudio
 import Foundation
 
@@ -51,6 +52,16 @@ public actor PauseFinder {
         return vad
     }
 
+    /// Loads the VAD bundle at `bundle` (a `.mlmodelc` the caller downloaded and checked) on the CPU.
+    static func load(bundle: URL) async throws -> VadManager {
+        let configuration = MLModelConfiguration()
+        configuration.computeUnits = .cpuOnly
+        let model = try await MLModel.load(contentsOf: bundle, configuration: configuration)
+        let vad = VadManager(config: VadConfig(computeUnits: .cpuOnly), vadModel: model)
+        _ = try? await PauseFinder(vad: vad).add([Float](repeating: 0, count: blockSize))
+        return vad
+    }
+
     /// Like the speech model, the VAD can always be downloaded again: it stays out of backups.
     nonisolated static func excludeModelFromBackup() {
         var folder = MLModelConfigurationUtils.defaultModelsDirectory(for: .vad)
@@ -58,5 +69,24 @@ public actor PauseFinder {
         var values = URLResourceValues()
         values.isExcludedFromBackup = true
         try? folder.setResourceValues(values)
+    }
+}
+
+/// The VAD bundle FluidAudio 0.18.5 loads (`ModelNames.VAD.sileroVadFile`), pinned to one commit of its repo.
+/// FluidAudio's own loader fetches it from `main` without checking hashes; the speech-model library fetches this
+/// commit itself, checks every file like a speech model's, and hands FluidAudio the loaded model.
+public enum PauseDetectorModel {
+    public static let repo = "FluidInference/silero-vad-coreml"
+    public static let revision = "b419383c55c110e2c9271fa6ee0ea83d03c70d96"
+    /// The bundle's folder in the repo and on the phone.
+    public static let bundle = ModelNames.VAD.sileroVadFile
+
+    /// The bundle's files in a listing of `revision`; nil when one is missing a hash or the bundle isn't whole.
+    public static func files(in info: HuggingFaceModelInfo) -> [SpeechModelFile]? {
+        let files = info.files.filter { $0.path.hasPrefix(bundle + "/") }
+        guard files.contains(where: { $0.path == bundle + "/coremldata.bin" }),
+              files.allSatisfy({ $0.sha256 != nil || $0.gitBlobID != nil })
+        else { return nil }
+        return files
     }
 }

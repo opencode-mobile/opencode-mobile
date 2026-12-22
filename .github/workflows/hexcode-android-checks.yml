@@ -1,8 +1,10 @@
 name: Hex Code Android Checks
 
-# Hex Code (android/hexcode, shared/voice-engine) is an experiment that shares
-# :opencode-kit with OpenCode Mobile. Its checks live here so they never gate
-# OpenCode Mobile's android-checks.yml. Hex Code iOS: hexcode-ios-checks.yml.
+# Hex Code (android/hexcode) is an experiment that shares :opencode-kit and
+# :voice-engine (shared/voice-engine) with OpenCode Mobile. Its checks live here
+# so they never gate OpenCode Mobile's android-checks.yml. :voice-engine's own
+# tests and lint run only here, for both apps; android-checks.yml tests and lints
+# the store app on an engine change. Hex Code iOS: hexcode-ios-checks.yml.
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]

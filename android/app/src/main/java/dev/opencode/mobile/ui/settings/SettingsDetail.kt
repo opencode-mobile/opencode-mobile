@@ -9,6 +9,9 @@ enum class SettingsDetail {
     Agents,
     Appearance,
     Language,
+
+    /** On-device speech models (#1347). */
+    SpeechModels,
     DiagnosticLogs,
     DeveloperTools,
     WhatsNew,

@@ -15,7 +15,9 @@ import dev.opencode.mobile.domain.feedback.FeedbackSubmitResult
 import dev.opencode.mobile.domain.feedback.FeedbackSubmitter
 import dev.opencode.mobile.domain.feedback.ShareFeedbackSubmitter
 import dev.opencode.mobile.domain.text.UiText
-import dev.opencode.mobile.ui.sessionchat.ComposerDictationPhase
+import dev.opencode.mobile.ui.components.ComposerDictationPhase
+import dev.opencode.mobile.ui.components.DictationNoticeKind
+import dev.opencode.mobile.ui.components.OpenCodeDictationUnavailableReason
 import dev.opencode.mobile.ui.text.english
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -347,49 +349,54 @@ class FeedbackViewModelTest {
             assertNull(cooldown.lastSent)
         }
 
-    @Test
-    fun dictationInsert_appendsTranscriptToTheMessage() =
-        runTest(dispatcher) {
-            val viewModel = viewModel()
-            viewModel.open(FeedbackScreen.Settings)
-            viewModel.updateMessage("Crash")
-
-            viewModel.beginDictation(languageLabel = "English", onDevice = true)
-            assertEquals(
-                ComposerDictationPhase.Listening,
-                viewModel.state.value.dictation
-                    ?.phase,
-            )
-            assertFalse(viewModel.state.value.canSend)
-            viewModel.dictationPartial("when I open", " the diff")
-            viewModel.dictationInsert()
-            assertEquals(
-                ComposerDictationPhase.Finishing,
-                viewModel.state.value.dictation
-                    ?.phase,
-            )
-            advanceUntilIdle()
-
-            assertNull(viewModel.state.value.dictation)
-            assertEquals("Crash when I open the diff", viewModel.state.value.message)
-        }
+    private val FeedbackViewModel.dictationState get() = state.value.dictation
+    private val FeedbackViewModel.noticeState get() = state.value.dictationNotice
+    private val FeedbackViewModel.titleText get() = state.value.sheetTitle.english()
 
     @Test
-    fun dictation_morphsTheSheetIntoListening() {
+    fun dictationInsert_appendsEveryRecordingToTheMessage() {
         val viewModel = viewModel()
         viewModel.open(FeedbackScreen.Settings)
-        assertEquals("Report a problem", viewModel.state.value.sheetTitle.english())
+        viewModel.updateMessage("Crash")
+
+        viewModel.dictation.startTake("English")
+        assertEquals(ComposerDictationPhase.Recording, viewModel.dictationState?.phase)
+        assertFalse(viewModel.state.value.canSend)
+        val take = requireNotNull(viewModel.dictationState?.take).id
+        viewModel.dictation.takePartial(take, "when I open", " the diff")
+        viewModel.dictation.done()
+        assertEquals(ComposerDictationPhase.Transcribing, viewModel.dictationState?.phase)
+        viewModel.dictation.takeFinished(take, "when I open the diff")
+        assertEquals(ComposerDictationPhase.Review, viewModel.dictationState?.phase)
+        viewModel.dictation.insert()
+
+        assertNull(viewModel.state.value.dictation)
+        assertEquals("Crash when I open the diff", viewModel.state.value.message)
+    }
+
+    @Test
+    fun dictation_morphsTheSheetIntoListeningOnlyWhileATakeRuns() {
+        val viewModel = viewModel()
+        viewModel.open(FeedbackScreen.Settings)
+        assertEquals("Report a problem", viewModel.titleText)
         assertFalse(viewModel.state.value.dictationTakesOverCompose)
 
-        viewModel.beginDictation(languageLabel = "English", onDevice = true)
-
-        assertEquals("Listening", viewModel.state.value.sheetTitle.english())
+        viewModel.dictation.startTake("English")
+        assertEquals("Listening", viewModel.titleText)
         assertTrue(viewModel.state.value.dictationTakesOverCompose)
 
-        viewModel.dictationCancel()
+        val take = requireNotNull(viewModel.dictationState?.take).id
+        viewModel.dictation.done()
+        assertEquals("Listening", viewModel.titleText)
+        viewModel.dictation.takeFinished(take, "It froze")
+        assertEquals("Report a problem", viewModel.titleText)
+        assertTrue(viewModel.state.value.dictationTakesOverCompose)
 
-        assertEquals("Report a problem", viewModel.state.value.sheetTitle.english())
+        viewModel.dictation.discard()
         assertFalse(viewModel.state.value.dictationTakesOverCompose)
+        assertEquals(DictationNoticeKind.Discarded, viewModel.noticeState?.kind)
+        viewModel.dictation.undo()
+        assertTrue(viewModel.state.value.dictationTakesOverCompose)
     }
 
     @Test
@@ -397,42 +404,30 @@ class FeedbackViewModelTest {
         val viewModel = viewModel()
         viewModel.open(FeedbackScreen.Settings)
 
-        viewModel.beginDictationUnavailable(ComposerDictationPhase.PermissionDenied, UiText.verbatim("Microphone access is off"))
+        viewModel.dictation.showUnavailable(
+            OpenCodeDictationUnavailableReason.PermissionDenied,
+            UiText.verbatim("Microphone access is off"),
+        )
 
         assertTrue(viewModel.state.value.dictationTakesOverCompose)
-        assertEquals("Report a problem", viewModel.state.value.sheetTitle.english())
+        assertEquals("Report a problem", viewModel.titleText)
     }
 
     @Test
-    fun dictationModelDownload_updatesOnlyAModelCard() {
+    fun dictationBackground_keepsTheReview_dismissDiscardsIt() {
         val viewModel = viewModel()
         viewModel.open(FeedbackScreen.Settings)
+        viewModel.dictation.startTake("English")
+        val take = requireNotNull(viewModel.dictationState?.take).id
+        viewModel.dictation.takeFinished(take, "It froze")
+        viewModel.dictation.startTake("English")
 
-        viewModel.dictationModelDownload(ComposerDictationPhase.ModelDownloading, 0.3f)
-        assertEquals(null, viewModel.state.value.dictation)
+        viewModel.cancelDictationForBackground()
+        assertEquals(ComposerDictationPhase.Review, viewModel.dictationState?.phase)
 
-        viewModel.beginDictationUnavailable(ComposerDictationPhase.ModelNotInstalled, languageLabel = "English")
-        viewModel.dictationModelDownload(ComposerDictationPhase.ModelDownloading, 0.3f)
-        assertEquals(ComposerDictationPhase.ModelDownloading, viewModel.state.value.dictation?.phase)
-        assertEquals(0.3f, viewModel.state.value.dictation?.downloadProgress)
-        assertEquals("English", viewModel.state.value.dictation?.languageLabel)
-
-        viewModel.beginDictation(languageLabel = "English", onDevice = true)
-        viewModel.dictationModelDownload(ComposerDictationPhase.ModelDownloadFailed)
-        assertEquals(ComposerDictationPhase.Listening, viewModel.state.value.dictation?.phase)
-    }
-
-    @Test
-    fun dictationStopped_keepsTheListeningTitle() {
-        val viewModel = viewModel()
-        viewModel.open(FeedbackScreen.Settings)
-        viewModel.beginDictation(languageLabel = "English", onDevice = true)
-
-        viewModel.dictationStopped()
-
-        assertEquals(ComposerDictationPhase.Stopped, viewModel.state.value.dictation?.phase)
-        assertEquals("Listening", viewModel.state.value.sheetTitle.english())
-        assertTrue(viewModel.state.value.dictationTakesOverCompose)
+        viewModel.dismiss()
+        assertNull(viewModel.state.value.dictation)
+        assertNull(viewModel.state.value.dictationNotice)
     }
 
     @Test

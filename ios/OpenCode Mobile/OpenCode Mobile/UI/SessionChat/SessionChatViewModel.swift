@@ -33,7 +33,7 @@ final class SessionChatViewModel {
     /// New session draft (#1004).
     private let newSessionDraft: SessionChatNewSessionDraft
     private let timelineOffers: SessionChatTimelineOffers
-    private let dictation = SessionChatDictation()
+    private let dictation = ComposerDictation(host: "chat")
     /// The loaded messages last pushed to `shells`, so unchanged publishes push nothing.
     @ObservationIgnored private var shellTranscript: [Message]?
     private let sessionRepository: any SessionRepository
@@ -77,11 +77,6 @@ final class SessionChatViewModel {
     private var presentedThoughtPartID: String?
     /// A sheet or dialog the view owns is up; see `setScreenSheetOpen`.
     @ObservationIgnored private var screenSheetOpen = false
-    /// Tests set this to 0 to commit an insert synchronously.
-    var dictationFinishDelayNs: UInt64 {
-        get { dictation.finishDelayNs }
-        set { dictation.finishDelayNs = newValue }
-    }
 
     init(
         sessionID: String,
@@ -315,7 +310,7 @@ final class SessionChatViewModel {
         timelineOffers.isBlocked = { [weak self] in self?.uiState.blocksTimelineStylePicker ?? false }
         // The meter's level only: no full publish.
         dictation.onLevelChange = { [weak self] current in self?.uiState.dictation = current }
-        dictation.onCommit = { [weak self] transcript in self?.spliceDictationTranscript(transcript) }
+        dictation.onInsert = { [weak self] transcript in self?.spliceDictationTranscript(transcript) }
         sideQuestions.canPresentAnswer = { [weak self] in self?.canPresentSideQuestionAnswer ?? false }
         projectHeader.refresh()
         publishUiState()
@@ -513,49 +508,34 @@ final class SessionChatViewModel {
             && uiState.presentedActivityCard == nil
     }
 
-    func beginDictation(languageLabel: String, onDevice: Bool) {
-        dictation.begin(languageLabel: languageLabel, onDevice: onDevice)
+    /// The dictation region; the view's `ComposerDictationDriver` reports the session to it.
+    var dictationRegion: ComposerDictation { dictation }
+
+    /// A tap on the dictation card.
+    func dictation(_ action: OpenCodeDictationCardAction) {
+        dictation.perform(action)
     }
 
-    func beginDictationUnavailable(
-        _ phase: ComposerDictationPhase,
-        message: String? = nil,
-        languageLabel: String = ""
-    ) {
-        dictation.beginUnavailable(phase, message: message, languageLabel: languageLabel)
+    func undoDictationNotice() {
+        dictation.undoNotice()
     }
 
-    /// Applies a model download update only while the card still shows the model.
-    func dictationModelDownload(_ phase: ComposerDictationPhase, progress: Double? = nil) {
-        dictation.modelDownload(phase, progress: progress)
+    func dismissDictationNotice(id: Int) {
+        dictation.dismissNotice(id: id)
     }
 
-    func dictationPartial(committed: String, volatile: String) {
-        dictation.partial(committed: committed, volatile: volatile)
-    }
-
-    func dictationLevel(_ level: Double) {
-        dictation.level(level)
-    }
-
-    func dictationInsert() {
-        dictation.insert()
-    }
-
-    func dictationCancel() {
-        dictation.cancel()
-    }
-
+    /// The composer left the prompt (a permission or question took over): nothing is kept.
     func cancelDictationForModeChange() {
-        dictation.cancel()
+        dictation.discardAll(reason: "mode-change")
     }
 
+    /// Backgrounding cancels an active take; a review stays for the user's return.
     func cancelDictationForBackground() {
-        dictation.cancel()
+        dictation.cancelForBackground()
     }
 
     func cancelDictationForDismiss() {
-        dictation.cancel()
+        dictation.discardAll(reason: "dismiss")
     }
 
     func selectSlashSuggestion(commandName: String) {
@@ -2093,6 +2073,7 @@ final class SessionChatViewModel {
             imageViewer: timelineState.imageViewer,
             timelineStylePickerVisible: timelineOffersState.timelineStylePickerVisible,
             dictation: dictation.state.dictation,
+            dictationNotice: dictation.state.notice,
             sideQuestions: {
                 var next = sideQuestions.state
                 next.supported = activeConnectionManager.capabilities.supportsSideQuestion
@@ -2109,10 +2090,8 @@ final class SessionChatViewModel {
     /// Dictation's Insert: splices the transcript at the composer cursor through
     /// `updateComposerText`, so `/btw` detection still runs.
     private func spliceDictationTranscript(_ transcript: String) {
-        let text = uiState.composer.text
-        let cursor = min(max(0, uiState.composer.cursor), text.count)
-        let updated = String(text.prefix(cursor)) + transcript + String(text.dropFirst(cursor))
-        updateComposerText(updated, cursor: cursor + transcript.count)
+        let spliced = DictationInsertion.splice(transcript, into: uiState.composer.text, at: uiState.composer.cursor)
+        updateComposerText(spliced.text, cursor: spliced.cursor)
     }
 
     private func resolveSnackbar(

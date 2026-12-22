@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes the bundled technical-English test clips (adapter/android/src/main/assets/lab/): WAVs spoken by macOS
+"""Writes the bundled technical-English test clips (adapter/android/src/lab/assets/lab/): WAVs spoken by macOS
 text-to-speech voices, 16 kHz mono, and clips.json with the text a good transcript would have. macOS only.
 
   python3 make-technical-clips.py
@@ -9,7 +9,7 @@ import os
 import subprocess
 import wave
 
-os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../adapter/android/src/main/assets/lab"))
+os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../adapter/android/src/lab/assets/lab"))
 # (id, voice, spoken text for TTS, reference text as a good transcript would write it)
 clips = [
  ("hook", "Samantha", "Refactor the use effect hook in app dot T S X so the fetch call is debounced by three hundred milliseconds.",

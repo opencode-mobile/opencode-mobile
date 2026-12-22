@@ -94,6 +94,7 @@ enum class ComponentGalleryEntryId {
     SessionBranchPill,
     SessionComposer,
     DictationCard,
+    SpeechModels,
     DropOverlay,
     RenderedMarkdown,
     MessageList,
@@ -545,7 +546,13 @@ val ComponentGalleryEntries =
         ComponentGalleryEntry(
             id = ComponentGalleryEntryId.DictationCard,
             title = "Dictation Card",
-            description = "Listening takeover for composer dictation.",
+            description = "Print dictation: recording, review of the recordings, and why dictation cannot start.",
+            category = ComponentGalleryCategory.Session,
+        ),
+        ComponentGalleryEntry(
+            id = ComponentGalleryEntryId.SpeechModels,
+            title = "Speech Models",
+            description = "On-device speech models: the dictation card, picker, search, storage, the composer's setup card and pills.",
             category = ComponentGalleryCategory.Session,
         ),
         ComponentGalleryEntry(

@@ -10,6 +10,7 @@ import java.net.URL
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Semaphore
 import java.util.concurrent.TimeUnit
+import kotlin.coroutines.cancellation.CancellationException
 import dev.opencode.voiceengine.hex.ModelStore as FileStore
 
 /** One file of a speech model, pinned to a revision and checked by its size and SHA-256. */
@@ -50,7 +51,7 @@ data class SpeechModel(
     val bytes: Long get() = files.sumOf { it.bytes }
 }
 
-/** A test recording with the text a good transcript would have, from `assets/lab/clips.json`. */
+/** A test recording with the text a good transcript would have, from `assets/lab/clips.json` (src/lab/assets: Hex Code and tests only). */
 data class TestClip(
     val id: String,
     val file: String,
@@ -287,10 +288,43 @@ object SpeechModels {
     ): FloatArray = context.assets.open("lab/${clip.file}").use { VoiceEngine.readWav(it.readBytes()) }
 }
 
+/**
+ * Why a speech model isn't ready, as a value an app can put in its own words: its messages are English for logs and the
+ * lab only.
+ */
+enum class ModelProblem {
+    /** No connection, or it kept dropping. */
+    Connection,
+
+    /** The server sent something other than the file. */
+    Server,
+
+    /** Not enough free storage on the phone. */
+    Storage,
+
+    /** The file didn't match its SHA-256, twice. */
+    Damaged,
+
+    /** The server says the file isn't there, or that it needs a sign-in. */
+    Missing,
+
+    /** Downloaded, but it didn't load (out of memory, a file transcribe.cpp can't read, no native library). */
+    Load,
+
+    /** A Wi-Fi-first download on a network that charges for data ([WaitingForWifiException]). */
+    WaitingForWifi,
+}
+
+/** A model download that failed for [problem]. */
+open class ModelDownloadException(
+    val problem: ModelProblem,
+    message: String,
+) : IOException(message)
+
 /** A Wi-Fi-first download on a network that charges for data: it waits until [VoiceEngine.useMobileData]. */
 class WaitingForWifiException(
     val bytes: Long,
-) : IOException("Waiting for Wi-Fi to download ${(bytes + 500_000) / 1_000_000} MB.")
+) : ModelDownloadException(ModelProblem.WaitingForWifi, "Waiting for Wi-Fi to download ${(bytes + 500_000) / 1_000_000} MB.")
 
 /**
  * Where model files live: the app's no-backup folder, `models/<id>/`, each file named after its SHA-256 as Hex's
@@ -391,11 +425,14 @@ class ModelStore(
      * Downloads the files that are missing, carrying on a `.part` an earlier attempt left. [progress] gets bytes on the
      * phone and bytes in all. A dropped connection is retried after 1, 2, 4 and 8 s, counted down through [retrying]
      * ([tryNow] cuts the wait short), and an attempt that got further starts that count again. A Wi-Fi-first model on
-     * a network that charges for data throws [WaitingForWifiException].
+     * a network that charges for data throws [WaitingForWifiException], and other failures [ModelDownloadException].
+     * Once [stopped] says true the download ends within a second, a stalled read included, and throws [CancellationException], keeping
+     * what it fetched so the next call resumes.
      */
     fun download(
         model: SpeechModel,
         retrying: (Int) -> Unit = {},
+        stopped: () -> Boolean = { false },
         progress: (Long, Long) -> Unit,
     ) {
         dir(model).mkdirs()
@@ -406,29 +443,49 @@ class ModelStore(
             var last = s.partIn(dir(model)).length()
             var reported = 0L
             while (true) {
+                if (stopped()) throw CancellationException("The download of ${model.title} was stopped.")
                 val state =
-                    s.downloadNow(app) { bytes ->
+                    s.downloadNow(app, bytes = { bytes ->
                         val now = System.currentTimeMillis()
                         if (now - reported >= PROGRESS_MS) {
                             reported = now
                             progress(before + bytes, model.bytes)
                         }
-                    }
+                    }, stopped = stopped)
                 when (state) {
                     FileStore.State.Ready -> break
                     FileStore.State.WaitingForWifi -> throw WaitingForWifiException(model.bytes - bytesOnPhone(model))
-                    is FileStore.State.Loading -> backOff(1_000, retrying)
-                    FileStore.State.Available -> throw IOException("The download of ${model.title} was stopped.")
+                    is FileStore.State.Loading -> backOff(1_000, retrying, stopped)
+                    FileStore.State.Available ->
+                        if (stopped()) {
+                            throw CancellationException("The download of ${model.title} was stopped.")
+                        } else {
+                            throw ModelDownloadException(ModelProblem.Server, "The download of ${model.title} was deleted.")
+                        }
                     is FileStore.State.Retry ->
                         when (state.problem) {
-                            FileStore.Problem.Space -> throw IOException("There isn't enough space on the phone for ${model.title}.")
-                            FileStore.Problem.Server -> throw IOException("${model.title} didn't download from its server. Try again.")
+                            FileStore.Problem.Space ->
+                                throw ModelDownloadException(
+                                    ModelProblem.Storage,
+                                    "There isn't enough space on the phone for ${model.title}.",
+                                )
+                            FileStore.Problem.Server ->
+                                throw ModelDownloadException(
+                                    ModelProblem.Server,
+                                    "${model.title} didn't download from its server. Try again.",
+                                )
+                            FileStore.Problem.Damaged ->
+                                throw ModelDownloadException(ModelProblem.Damaged, "${model.title} didn't match its checksum. Try again.")
+                            FileStore.Problem.Missing ->
+                                throw ModelDownloadException(ModelProblem.Missing, "${model.title} isn't on its server any more.")
                             FileStore.Problem.Connection -> {
                                 val now = s.partIn(dir(model)).length()
                                 if (now > last) failures = 0
                                 last = now
-                                if (failures >= BACKOFF_MS.size) throw IOException("No connection to download ${model.title}.")
-                                backOff(BACKOFF_MS[failures++], retrying)
+                                if (failures >= BACKOFF_MS.size) {
+                                    throw ModelDownloadException(ModelProblem.Connection, "No connection to download ${model.title}.")
+                                }
+                                backOff(BACKOFF_MS[failures++], retrying, stopped)
                             }
                         }
                 }
@@ -438,14 +495,19 @@ class ModelStore(
         }
     }
 
-    /** Waits [ms] a second at a time, telling [retrying] the seconds left, unless [tryNow] ends it sooner. */
+    /**
+     * Waits [ms] a second at a time, telling [retrying] the seconds left, unless [tryNow] ends it sooner. Throws
+     * [CancellationException] once [stopped] says true.
+     */
     private fun backOff(
         ms: Long,
         retrying: (Int) -> Unit,
+        stopped: () -> Boolean = { false },
     ) {
         woken.drainPermits()
         var left = ms
         while (left > 0) {
+            if (stopped()) throw CancellationException("The download was stopped.")
             retrying(((left + 999) / 1_000).toInt())
             val step = minOf(left, 1_000)
             if (woken.tryAcquire(step, TimeUnit.MILLISECONDS)) break
