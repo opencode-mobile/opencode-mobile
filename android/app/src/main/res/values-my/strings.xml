@@ -1099,6 +1099,10 @@
     <string name="session_chat_manage_models_shown_by_you">သင် ပြထားသည်</string>
     <string name="session_chat_manage_models_hidden_by_you">သင် ဝှက်ထားသည်</string>
     <string name="session_chat_manage_models_shown_count">%2$d ခုအနက် %1$d ခု</string>
+    <string name="session_chat_manage_models_search_hint">မော်ဒယ်များ သို့မဟုတ် ဝန်ဆောင်မှုပေးသူများ ရှာရန်</string>
+    <plurals name="session_chat_manage_models_see_all">
+        <item quantity="other">မော်ဒယ် %1$d ခုလုံး ကြည့်ရန်</item>
+    </plurals>
     <string name="session_chat_manage_models_intro">ဝှက်ထားသော မော်ဒယ်များသည် ရွေးချယ်စနစ်နှင့် အကြိုက်များမှ ထွက်သွားမည်။ ၎င်းတို့ကို သုံးနေသော ဆက်ရှင်များ ဆက်လက် လည်ပတ်နေမည်။</string>
     <string name="session_chat_sheet_tool_detail_provider_response">ဝန်ဆောင်မှုပေးသူ၏ တုံ့ပြန်ချက်</string>
     <string name="session_chat_sheet_tool_detail_tool">ကိရိယာ</string>

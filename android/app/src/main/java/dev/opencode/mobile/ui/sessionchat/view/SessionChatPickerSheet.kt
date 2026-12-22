@@ -1,12 +1,21 @@
 package dev.opencode.mobile.ui.sessionchat.view
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -15,16 +24,21 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import dev.opencode.mobile.ProductAnalytics
 import dev.opencode.mobile.ProductPresentedScreenViewEffect
 import dev.opencode.mobile.R
 import dev.opencode.mobile.domain.agent.SelectableAgent
+import dev.opencode.mobile.domain.model.ManageModelsShortList
 import dev.opencode.mobile.domain.model.ModelBadges
 import dev.opencode.mobile.domain.model.ModelPickerContent
 import dev.opencode.mobile.domain.model.ModelPreferences
@@ -50,7 +64,7 @@ import dev.opencode.mobile.ui.components.OpenCodeBottomSheetKeyboard
 import dev.opencode.mobile.ui.components.OpenCodeButton
 import dev.opencode.mobile.ui.components.OpenCodeButtonContrast
 import dev.opencode.mobile.ui.components.OpenCodeButtonVariant
-import dev.opencode.mobile.ui.components.OpenCodeListGroup
+import dev.opencode.mobile.ui.components.OpenCodeLayout
 import dev.opencode.mobile.ui.components.OpenCodeListItem
 import dev.opencode.mobile.ui.components.OpenCodeListItemAccessory
 import dev.opencode.mobile.ui.components.OpenCodeListItemTextFlow
@@ -70,6 +84,7 @@ import dev.opencode.mobile.ui.icons.OpenCodeIcons
 import dev.opencode.mobile.ui.sessionchat.SessionChatVariantText
 import dev.opencode.mobile.ui.sessionchat.SessionChatViewModel
 import dev.opencode.mobile.ui.text.resolve
+import kotlinx.coroutines.launch
 
 internal enum class ComposerPickerKind(
     @StringRes val sheetTitle: Int,
@@ -132,6 +147,9 @@ internal object ModelPickerTags {
 
     /** The More button in a provider's header in Manage models. */
     fun providerMenu(providerId: String): String = "manageModelsMenu:$providerId"
+
+    /** The row under a provider's models that opens its full list or goes back to the short one. */
+    fun providerFooter(providerId: String): String = "manageModelsFooter:$providerId"
 
     /** One bulk action in that provider's menu. */
     fun providerAction(
@@ -323,6 +341,8 @@ internal fun SessionChatPickerSheet(
             }
             if (showsModelFilter) {
                 ModelPickerFilterField(
+                    // Manage models looks across providers; a provider's list filters its own rows.
+                    searchesProviders = modelLocation.managing,
                     value = modelFilterText,
                     onValueChange = { text ->
                         if (!filterEditReported) {
@@ -637,7 +657,8 @@ private fun modelDetail(
 }
 
 /**
- * Manage models: one grouped card per provider with a switch per model. A row says where its
+ * Manage models: a short list of shown models per provider with a switch each, and a footer that
+ * opens the provider's full list. A filter looks through every model. A row says where its
  * visibility comes from only when that is not the default "shown automatically". Show all, Hide
  * all and Reset to default sit in the provider header's menu, beside how many models are shown.
  */
@@ -650,29 +671,104 @@ private fun ManageModelsContent(
     onSetProviderVisibility: (String, ProviderVisibilityAction) -> Unit,
 ) {
     var menuProviderId by remember { mutableStateOf<String?>(null) }
-    var anyMatch = false
-    providers.forEach { provider ->
-        val models = provider.models.filter { it.matchesFilter(filterText) }
-        if (models.isEmpty()) return@forEach
-        anyMatch = true
-        ManageModelsProviderHeader(
-            provider = provider,
-            preferences = preferences,
-            // A filtered list shows part of the provider, so its count and bulk actions step aside.
-            showsSummary = filterText.isBlank(),
-            menuOpen = menuProviderId == provider.id,
-            onMenuOpenChange = { open -> menuProviderId = provider.id.takeIf { open } },
-            onAction = { onSetProviderVisibility(provider.id, it) },
+    var openProviderIds by remember { mutableStateOf(emptySet<String>()) }
+    val preferencesAtOpen = remember { preferences }
+    val filtering = filterText.isNotBlank()
+    val listed =
+        providers
+            .map { provider -> provider to provider.models.filter { it.matchesFilter(filterText) } }
+            .filter { (_, models) -> models.isNotEmpty() }
+    // The search field stays put while the list scrolls, so each new search starts at its top.
+    val listTop = remember { BringIntoViewRequester() }
+    LaunchedEffect(filterText) { listTop.bringIntoView() }
+    // An empty rectangle cannot be brought into view, hence the 1dp.
+    Spacer(modifier = Modifier.fillMaxWidth().height(1.dp).bringIntoViewRequester(listTop))
+    if (listed.isEmpty()) {
+        OpenCodeBottomSheetEntry(
+            title = stringResource(R.string.session_chat_sheet_picker_no_models_match),
+            enabled = false,
+            onClick = {},
         )
-        OpenCodeListGroup(
-            itemCount = models.size,
-            modifier = Modifier.fillMaxWidth().openCodeBottomSheetContentInset(),
-        ) { index ->
-            val model = models[index]
-            val source = ModelVisibilitySource.of(model, preferences)
+        return
+    }
+    listed.forEachIndexed { index, (provider, matches) ->
+        key(provider.id) {
+            if (index > 0) {
+                HorizontalDivider(color = openCodeColor("border-weak-base"), modifier = Modifier.padding(top = 8.dp))
+            }
+            val open = provider.id in openProviderIds
+            val shortList = ManageModelsShortList.of(provider.models, preferencesAtOpen)
+            ManageModelsProviderSection(
+                provider = provider,
+                models =
+                    when {
+                        filtering -> matches
+                        open -> provider.models
+                        else -> shortList
+                    },
+                preferences = preferences,
+                // A filtered list shows part of the provider, so its count and bulk actions step aside.
+                showsSummary = !filtering,
+                footer =
+                    when {
+                        filtering || shortList.size == provider.models.size -> null
+                        open -> ManageModelsFooter.Fewer
+                        else -> ManageModelsFooter.All
+                    },
+                menuOpen = menuProviderId == provider.id,
+                onMenuOpenChange = { menuOpen -> menuProviderId = provider.id.takeIf { menuOpen } },
+                onOpenChange = { openProviderIds = if (it) openProviderIds + provider.id else openProviderIds - provider.id },
+                onAction = { onSetProviderVisibility(provider.id, it) },
+                onSetModelVisible = onSetModelVisible,
+            )
+        }
+    }
+    Text(
+        text = stringResource(R.string.session_chat_manage_models_intro),
+        style = MaterialTheme.typography.bodySmall,
+        color = openCodeColor("text-weak"),
+        modifier = Modifier.openCodeBottomSheetContentInset().padding(top = 16.dp, bottom = 8.dp),
+    )
+}
+
+/** What the row under a provider's models does. */
+private enum class ManageModelsFooter {
+    /** Opens the provider's full list. */
+    All,
+
+    /** Goes back to the short list. */
+    Fewer,
+}
+
+@Composable
+private fun ManageModelsProviderSection(
+    provider: ModelSelectionProvider,
+    models: List<ModelSelectionOption>,
+    preferences: ModelPreferences,
+    showsSummary: Boolean,
+    footer: ManageModelsFooter?,
+    menuOpen: Boolean,
+    onMenuOpenChange: (Boolean) -> Unit,
+    onOpenChange: (Boolean) -> Unit,
+    onAction: (ProviderVisibilityAction) -> Unit,
+    onSetModelVisible: (ModelSelectionOption, Boolean) -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    val header = remember { BringIntoViewRequester() }
+    ManageModelsProviderHeader(
+        provider = provider,
+        preferences = preferences,
+        showsSummary = showsSummary,
+        menuOpen = menuOpen,
+        onMenuOpenChange = onMenuOpenChange,
+        onAction = onAction,
+        modifier = Modifier.bringIntoViewRequester(header),
+    )
+    models.forEach { model ->
+        key(model.modelId) {
             OpenCodeListItem(
                 title = model.modelLabel,
-                subtitle = source.labelRes?.let { stringResource(it) },
+                subtitle = ModelVisibilitySource.of(model, preferences).labelRes?.let { stringResource(it) },
                 titleTag = modelTags(model).joinToString(" · ").ifEmpty { null },
                 // Long model names stay whole on narrow phones.
                 textFlow = OpenCodeListItemTextFlow.Wrapped,
@@ -681,23 +777,70 @@ private fun ManageModelsContent(
                         checked = preferences.isVisible(model),
                         onCheckedChange = { onSetModelVisible(model, it) },
                     ),
+                modifier = Modifier.padding(horizontal = ManageModelsRowInset),
             )
         }
     }
-    if (!anyMatch) {
-        OpenCodeBottomSheetEntry(
-            title = stringResource(R.string.session_chat_sheet_picker_no_models_match),
-            enabled = false,
-            onClick = {},
+    footer?.let {
+        ManageModelsFooterRow(
+            footer = it,
+            modelCount = provider.models.size,
+            onClick = {
+                when (it) {
+                    ManageModelsFooter.All -> onOpenChange(true)
+                    // Back to the provider's name first: closing a long list from its end would
+                    // otherwise leave the user among other providers.
+                    ManageModelsFooter.Fewer ->
+                        scope.launch {
+                            try {
+                                header.bringIntoView()
+                            } finally {
+                                // A touch that stops the scroll still closes the list.
+                                onOpenChange(false)
+                            }
+                        }
+                }
+            },
+            modifier = Modifier.testTag(ModelPickerTags.providerFooter(provider.id)),
         )
-        return
     }
-    Text(
-        text = stringResource(R.string.session_chat_manage_models_intro),
-        style = MaterialTheme.typography.bodySmall,
-        color = openCodeColor("text-weak"),
-        modifier = Modifier.openCodeBottomSheetContentInset().padding(top = 16.dp, bottom = 8.dp),
-    )
+}
+
+@Composable
+private fun ManageModelsFooterRow(
+    footer: ManageModelsFooter,
+    modelCount: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .clickable(role = Role.Button, onClick = onClick)
+                .heightIn(min = 48.dp)
+                .openCodeBottomSheetContentInset(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(
+            text =
+                when (footer) {
+                    ManageModelsFooter.All ->
+                        pluralStringResource(R.plurals.session_chat_manage_models_see_all, modelCount, modelCount)
+                    ManageModelsFooter.Fewer -> stringResource(R.string.home_show_fewer)
+                },
+            style = MaterialTheme.typography.labelLarge,
+            color = openCodeColor("text-base"),
+            modifier = Modifier.weight(1f, fill = false),
+        )
+        Icon(
+            imageVector = OpenCodeIcons.KeyboardArrowDown,
+            contentDescription = null,
+            tint = openCodeColor("text-base"),
+            modifier = Modifier.size(18.dp).rotate(if (footer == ManageModelsFooter.Fewer) 180f else 0f),
+        )
+    }
 }
 
 /** The provider's name, how many of its models are shown, and the menu of bulk actions. */
@@ -709,10 +852,11 @@ private fun ManageModelsProviderHeader(
     menuOpen: Boolean,
     onMenuOpenChange: (Boolean) -> Unit,
     onAction: (ProviderVisibilityAction) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val summary = ProviderVisibilitySummary.of(provider.models, preferences)
     Row(
-        modifier = Modifier.fillMaxWidth().openCodeBottomSheetContentInset().padding(bottom = 4.dp),
+        modifier = modifier.fillMaxWidth().openCodeBottomSheetContentInset().padding(bottom = 4.dp),
         verticalAlignment = Alignment.Bottom,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -741,7 +885,11 @@ private fun ManageModelsProviderHeader(
                 },
             // The header's line of text is shorter than the button: the button hangs past it
             // evenly, so its glyph sits on the line.
-            modifier = Modifier.height(ManageModelsHeaderLineHeight).wrapContentHeight(unbounded = true),
+            modifier =
+                Modifier
+                    .offset(x = ManageModelsMenuOutset)
+                    .height(ManageModelsHeaderLineHeight)
+                    .wrapContentHeight(unbounded = true),
             placement = OpenCodeAnchoredOverflowPlacement.BelowEnd,
         ) {
             OpenCodeButton(
@@ -760,6 +908,12 @@ private fun ManageModelsProviderHeader(
 
 /** The section header's text line with its bottom padding, which the menu button centers on. */
 private val ManageModelsHeaderLineHeight = 24.dp
+
+/** Moves the menu button out by the room around its glyph, so the glyph ends where the switches do. */
+private val ManageModelsMenuOutset = 11.dp
+
+/** Puts a list item's text, which has its own 16dp inset, on the sheet's content edge. */
+private val ManageModelsRowInset = OpenCodeLayout.SheetContentHorizontalInset - 16.dp
 
 private val ProviderVisibilityAction.labelRes: Int
     get() =
@@ -817,6 +971,7 @@ private fun ModelOptionsContent(
 
 @Composable
 private fun ModelPickerFilterField(
+    searchesProviders: Boolean,
     value: String,
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -824,11 +979,18 @@ private fun ModelPickerFilterField(
     OpenCodeTextInput(
         value = value,
         onValueChange = onValueChange,
-        hint = stringResource(R.string.session_chat_sheet_picker_filter_models_hint),
-        kind = OpenCodeTextInputKind.Filter,
+        hint =
+            stringResource(
+                if (searchesProviders) {
+                    R.string.session_chat_manage_models_search_hint
+                } else {
+                    R.string.session_chat_sheet_picker_filter_models_hint
+                },
+            ),
+        kind = if (searchesProviders) OpenCodeTextInputKind.Search else OpenCodeTextInputKind.Filter,
         modifier =
             modifier
                 .openCodeBottomSheetContentInset()
-                .padding(bottom = 8.dp),
+                .padding(top = if (searchesProviders) 4.dp else 0.dp, bottom = 8.dp),
     )
 }

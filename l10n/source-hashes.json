@@ -1225,6 +1225,8 @@
   "session_chat.manage_models.hide_all": "84d904a5f790",
   "session_chat.manage_models.intro": "1091656013c2",
   "session_chat.manage_models.reset": "563c5f8ed970",
+  "session_chat.manage_models.search_hint": "480aa80ad095",
+  "session_chat.manage_models.see_all": "ee72735bad39",
   "session_chat.manage_models.show_all": "9915b7dadd54",
   "session_chat.manage_models.shown_by_you": "0516a0f84c80",
   "session_chat.manage_models.shown_count": "b909532a0867",

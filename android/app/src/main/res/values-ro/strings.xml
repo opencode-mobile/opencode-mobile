@@ -1223,6 +1223,12 @@
     <string name="session_chat_manage_models_shown_by_you">Afișat de tine</string>
     <string name="session_chat_manage_models_hidden_by_you">Ascuns de tine</string>
     <string name="session_chat_manage_models_shown_count">%1$d din %2$d</string>
+    <string name="session_chat_manage_models_search_hint">Caută modele sau furnizori</string>
+    <plurals name="session_chat_manage_models_see_all">
+        <item quantity="one">Vezi %1$d model</item>
+        <item quantity="few">Vezi toate cele %1$d modele</item>
+        <item quantity="other">Vezi toate cele %1$d de modele</item>
+    </plurals>
     <string name="session_chat_manage_models_intro">Modelele ascunse dispar din selector și din Favorite. Sesiunile care le folosesc continuă să ruleze.</string>
     <string name="session_chat_sheet_tool_detail_provider_response">Răspunsul furnizorului</string>
     <string name="session_chat_sheet_tool_detail_tool">Instrument</string>

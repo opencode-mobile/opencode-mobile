@@ -1161,6 +1161,11 @@
     <string name="session_chat_manage_models_shown_by_you">Показан от вас</string>
     <string name="session_chat_manage_models_hidden_by_you">Скрит от вас</string>
     <string name="session_chat_manage_models_shown_count">%1$d от %2$d</string>
+    <string name="session_chat_manage_models_search_hint">Търсене на модели или доставчици</string>
+    <plurals name="session_chat_manage_models_see_all">
+        <item quantity="one">Преглед на %1$d модел</item>
+        <item quantity="other">Преглед на всички %1$d модела</item>
+    </plurals>
     <string name="session_chat_manage_models_intro">Скритите модели изчезват от избора и от Любими. Сесиите, които ги използват, продължават да работят.</string>
     <string name="session_chat_sheet_tool_detail_provider_response">Отговор на доставчика</string>
     <string name="session_chat_sheet_tool_detail_tool">Инструмент</string>

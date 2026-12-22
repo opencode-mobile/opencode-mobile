@@ -1161,6 +1161,11 @@
     <string name="session_chat_manage_models_shown_by_you">Sen gösterdin</string>
     <string name="session_chat_manage_models_hidden_by_you">Sen gizledin</string>
     <string name="session_chat_manage_models_shown_count">%1$d/%2$d</string>
+    <string name="session_chat_manage_models_search_hint">Model veya sağlayıcı ara</string>
+    <plurals name="session_chat_manage_models_see_all">
+        <item quantity="one">%1$d modelin tümünü gör</item>
+        <item quantity="other">%1$d modelin tümünü gör</item>
+    </plurals>
     <string name="session_chat_manage_models_intro">Gizli modeller seçiciden ve Favorilerden çıkar. Onları kullanan oturumlar çalışmaya devam eder.</string>
     <string name="session_chat_sheet_tool_detail_provider_response">Sağlayıcı yanıtı</string>
     <string name="session_chat_sheet_tool_detail_tool">Araç</string>

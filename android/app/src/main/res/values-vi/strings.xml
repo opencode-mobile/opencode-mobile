@@ -1099,6 +1099,10 @@
     <string name="session_chat_manage_models_shown_by_you">Do bạn hiện</string>
     <string name="session_chat_manage_models_hidden_by_you">Do bạn ẩn</string>
     <string name="session_chat_manage_models_shown_count">%1$d/%2$d</string>
+    <string name="session_chat_manage_models_search_hint">Tìm mô hình hoặc nhà cung cấp</string>
+    <plurals name="session_chat_manage_models_see_all">
+        <item quantity="other">Xem tất cả %1$d mô hình</item>
+    </plurals>
     <string name="session_chat_manage_models_intro">Mô hình bị ẩn sẽ rời khỏi bộ chọn và Yêu thích. Các phiên đang dùng chúng vẫn tiếp tục chạy.</string>
     <string name="session_chat_sheet_tool_detail_provider_response">Phản hồi của nhà cung cấp</string>
     <string name="session_chat_sheet_tool_detail_tool">Công cụ</string>

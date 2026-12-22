@@ -1285,6 +1285,13 @@
     <string name="session_chat_manage_models_shown_by_you">Показана вами</string>
     <string name="session_chat_manage_models_hidden_by_you">Скрыта вами</string>
     <string name="session_chat_manage_models_shown_count">%1$d из %2$d</string>
+    <string name="session_chat_manage_models_search_hint">Поиск моделей или провайдеров</string>
+    <plurals name="session_chat_manage_models_see_all">
+        <item quantity="one">Посмотреть все %1$d модель</item>
+        <item quantity="few">Посмотреть все %1$d модели</item>
+        <item quantity="many">Посмотреть все %1$d моделей</item>
+        <item quantity="other">Посмотреть все %1$d модели</item>
+    </plurals>
     <string name="session_chat_manage_models_intro">Скрытые модели исчезают из списка выбора и Избранного. Сессии, которые их используют, продолжают работать.</string>
     <string name="session_chat_sheet_tool_detail_provider_response">Ответ провайдера</string>
     <string name="session_chat_sheet_tool_detail_tool">Инструмент</string>

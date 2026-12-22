@@ -1099,6 +1099,10 @@
     <string name="session_chat_manage_models_shown_by_you">ສະແດງໂດຍທ່ານ</string>
     <string name="session_chat_manage_models_hidden_by_you">ເຊື່ອງໂດຍທ່ານ</string>
     <string name="session_chat_manage_models_shown_count">%1$d ຈາກ %2$d</string>
+    <string name="session_chat_manage_models_search_hint">ຊອກຫາຕົວແບບ ຫຼື ຜູ້ໃຫ້ບໍລິການ</string>
+    <plurals name="session_chat_manage_models_see_all">
+        <item quantity="other">ເບິ່ງທັງໝົດ %1$d ຕົວແບບ</item>
+    </plurals>
     <string name="session_chat_manage_models_intro">ຕົວແບບທີ່ເຊື່ອງໄວ້ຈະອອກຈາກຕົວເລືອກ ແລະ ລາຍການທີ່ມັກ. ເຊດຊັນທີ່ໃຊ້ພວກມັນຍັງເຮັດວຽກຕໍ່ໄປ.</string>
     <string name="session_chat_sheet_tool_detail_provider_response">ຄຳຕອບຂອງຜູ້ໃຫ້ບໍລິການ</string>
     <string name="session_chat_sheet_tool_detail_tool">ເຄື່ອງມື</string>

@@ -1223,6 +1223,12 @@
     <string name="session_chat_manage_models_shown_by_you">Affiché par vous</string>
     <string name="session_chat_manage_models_hidden_by_you">Masqué par vous</string>
     <string name="session_chat_manage_models_shown_count">%1$d sur %2$d</string>
+    <string name="session_chat_manage_models_search_hint">Rechercher des modèles ou des fournisseurs</string>
+    <plurals name="session_chat_manage_models_see_all">
+        <item quantity="one">Voir %1$d modèle</item>
+        <item quantity="many">Voir les %1$d de modèles</item>
+        <item quantity="other">Voir les %1$d modèles</item>
+    </plurals>
     <string name="session_chat_manage_models_intro">Les modèles masqués disparaissent du sélecteur et des favoris. Les sessions qui les utilisent continuent de fonctionner.</string>
     <string name="session_chat_sheet_tool_detail_provider_response">Réponse du fournisseur</string>
     <string name="session_chat_sheet_tool_detail_tool">Outil</string>
