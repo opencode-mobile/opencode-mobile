@@ -2192,4 +2192,5 @@
     <string name="dictation_speech_model_progress">Spracherkennung %d%%</string>
     <string name="dictation_download_interrupted">Download unterbrochen</string>
     <string name="dictation_ready">Diktat bereit</string>
+    <string name="dictation_try">Diktat ausprobieren</string>
 </resources>

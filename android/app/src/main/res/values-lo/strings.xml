@@ -2081,4 +2081,5 @@
     <string name="dictation_speech_model_progress">ຕົວແບບການຮັບຮູ້ສຽງ %d%%</string>
     <string name="dictation_download_interrupted">ການດາວໂຫຼດຖືກຂັດຈັງຫວະ</string>
     <string name="dictation_ready">ການເວົ້າເປັນຂໍ້ຄວາມພ້ອມແລ້ວ</string>
+    <string name="dictation_try">ລອງໃຊ້ການເວົ້າເປັນຂໍ້ຄວາມ</string>
 </resources>

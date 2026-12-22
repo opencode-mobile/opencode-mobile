@@ -2192,4 +2192,5 @@
     <string name="dictation_speech_model_progress">Яриа таних загвар %d%%</string>
     <string name="dictation_download_interrupted">Таталт тасарлаа</string>
     <string name="dictation_ready">Дуугаар бичих бэлэн</string>
+    <string name="dictation_try">Дуугаар бичихийг турших</string>
 </resources>

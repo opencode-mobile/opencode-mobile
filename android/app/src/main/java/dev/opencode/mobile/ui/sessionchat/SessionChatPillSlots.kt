@@ -15,6 +15,7 @@ enum class SessionChatActivityPriority {
     AnswerReady,
     Running,
     Queued,
+    Suggestion,
 }
 
 /**
@@ -117,6 +118,12 @@ sealed interface SessionChatActivityItem {
     data object DictationReady : SessionChatActivityItem {
         override val id = "dictation-ready"
         override val priority = SessionChatActivityPriority.AnswerReady
+    }
+
+    /** "Try dictation", closable. Only ever alone in the row ([SessionChatPillSlots.activity]). Tapping opens setup. */
+    data object TryDictation : SessionChatActivityItem {
+        override val id = "try-dictation"
+        override val priority = SessionChatActivityPriority.Suggestion
     }
 }
 
@@ -225,8 +232,13 @@ object SessionChatPillSlots {
         keyboardVisible: Boolean,
         awayFromEnd: Boolean = false,
     ): SessionChatActivitySlot {
+        // A suggestion waits for a quiet row: it shows alone, at the end, with the keyboard down.
+        val quiet = items.size == 1 && !keyboardVisible && !awayFromEnd
         // sortedBy is stable: equal priorities keep the caller's order.
-        val sorted = secondaryItems(items).sortedBy { it.priority }
+        val sorted =
+            secondaryItems(items)
+                .filter { quiet || it.priority != SessionChatActivityPriority.Suggestion }
+                .sortedBy { it.priority }
         val primary = sorted.firstOrNull() ?: return SessionChatActivitySlot()
         val overflow = sorted.drop(1)
         if (collapsesActivity(awayFromEnd, keyboardVisible)) {

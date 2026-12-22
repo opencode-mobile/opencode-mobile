@@ -2192,4 +2192,5 @@
     <string name="dictation_speech_model_progress">مدل گفتار %d%%</string>
     <string name="dictation_download_interrupted">دانلود قطع شد</string>
     <string name="dictation_ready">دیکته آماده است</string>
+    <string name="dictation_try">امتحان دیکته</string>
 </resources>

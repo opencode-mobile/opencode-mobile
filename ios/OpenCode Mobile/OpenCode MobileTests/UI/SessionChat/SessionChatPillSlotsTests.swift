@@ -55,7 +55,7 @@ struct SessionChatPillSlotsTests {
     }
 
     @Test func priorityRanksMatchTheSpec() {
-        let ranks: [SessionChatActivityPriority] = [.needsInput, .error, .answerReady, .running, .queued]
+        let ranks: [SessionChatActivityPriority] = [.needsInput, .error, .answerReady, .running, .queued, .suggestion]
         #expect(ranks == ranks.sorted())
         #expect(SessionChatActivityItem.answerQuestion.priority == .needsInput)
         #expect(SessionChatActivityItem.sideQuestionsFailed(count: 1).priority == .error)
@@ -379,5 +379,34 @@ struct SessionChatPillSlotsTests {
             actionLabel: nil,
             coveredByLiveRetry: false
         )
+    }
+
+    // MARK: Try dictation
+
+    @Test func tryDictationWaitsForAnEmptyComposerAndNoTurn() {
+        var state = SessionChatUiState.initial(sessionID: "ses-1", sessionTitle: "Session")
+        func items() -> [SessionChatActivityItem] {
+            SessionChatPillSlots.screenActivityItems(uiState: state, composerKind: .prompt, dictation: .invite)
+        }
+        #expect(items() == [.dictation(.invite)])
+        state.composer.text = "Fix the test"
+        #expect(items().isEmpty)
+    }
+
+    @Test func tryDictationShowsOnlyAloneAtTheEndWithTheKeyboardDown() {
+        let invite = SessionChatActivityItem.dictation(.invite)
+        #expect(SessionChatPillSlots.activity(items: [invite], keyboardVisible: false).primary == invite)
+        #expect(SessionChatPillSlots.activity(items: [invite], keyboardVisible: true) == .empty)
+        #expect(SessionChatPillSlots.activity(items: [invite], keyboardVisible: false, awayFromEnd: true) == .empty)
+        let beside = SessionChatPillSlots.activity(items: [invite, .queued(count: 1)], keyboardVisible: false)
+        #expect(beside.allItems == [.queued(count: 1)])
+    }
+
+    @Test func tryDictationIsAClosableMicPill() {
+        let invite = SessionChatActivityItem.dictation(.invite)
+        #expect(SessionChatActivitySlotView.layout(invite) == .closable(label: "Try dictation", icon: .mic))
+        #expect(SessionChatActivitySlotView.isClosable(invite))
+        #expect(SessionChatActivitySlotView.accessibilityLabel(invite) == "Try dictation. Open")
+        #expect(SessionChatActivitySlotView.status(invite) == "Try dictation")
     }
 }

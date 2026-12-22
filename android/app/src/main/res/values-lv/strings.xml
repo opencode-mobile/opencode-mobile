@@ -2303,4 +2303,5 @@
     <string name="dictation_speech_model_progress">Runas modelis %d%%</string>
     <string name="dictation_download_interrupted">Lejupielāde pārtraukta</string>
     <string name="dictation_ready">Diktēšana gatava</string>
+    <string name="dictation_try">Izmēģināt diktēšanu</string>
 </resources>

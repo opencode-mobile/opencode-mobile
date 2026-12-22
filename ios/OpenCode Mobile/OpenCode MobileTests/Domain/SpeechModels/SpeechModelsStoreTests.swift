@@ -182,4 +182,12 @@ struct SpeechModelsStoreTests {
         store.setSpoken("zh")
         #expect(!store.setupDeclined)
     }
+
+    @Test func clearAll_bringsTheInviteBack() async {
+        let store = makeSpeechModelsStore(preferences: isolatedSpeechModelPreferences())
+        store.dismissInvite(reason: "closed")
+        #expect(!store.invitesDictation)
+        await store.clearAll()
+        #expect(store.invitesDictation)
+    }
 }

@@ -709,6 +709,7 @@ struct SessionChatView: View {
         case .thinking:
             viewModel.openLiveThought()
         case .dictation:
+            if dictationSetup.state.pill == .invite { resignComposerKeyboard() }
             if let route = dictationSetup.tapPill() { speechModelsRoute = route }
         case .requestFailed, .sideQuestionsRunning:
             break
@@ -718,6 +719,8 @@ struct SessionChatView: View {
     private func handleActivityClose(_ item: SessionChatActivityItem) {
         if case .sideQuestionsFailed = item {
             viewModel.dismissFailedSideQuestions()
+        } else if item == .dictation(.invite) {
+            dictationSetup.dismissInvite()
         }
     }
 

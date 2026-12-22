@@ -2192,4 +2192,5 @@
     <string name="dictation_speech_model_progress">Kõnemudel %d%%</string>
     <string name="dictation_download_interrupted">Allalaadimine katkes</string>
     <string name="dictation_ready">Dikteerimine valmis</string>
+    <string name="dictation_try">Proovi dikteerimist</string>
 </resources>

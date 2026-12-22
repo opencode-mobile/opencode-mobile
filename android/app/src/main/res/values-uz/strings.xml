@@ -2192,4 +2192,5 @@
     <string name="dictation_speech_model_progress">Nutq modeli %d%%</string>
     <string name="dictation_download_interrupted">Yuklab olish uzildi</string>
     <string name="dictation_ready">Ovozli kiritish tayyor</string>
+    <string name="dictation_try">Ovozli kiritishni sinash</string>
 </resources>

@@ -2192,4 +2192,5 @@
     <string name="dictation_speech_model_progress">Talgreiningarlíkan %d%%</string>
     <string name="dictation_download_interrupted">Niðurhal rofnaði</string>
     <string name="dictation_ready">Raddinnsláttur tilbúinn</string>
+    <string name="dictation_try">Prófa raddinnslátt</string>
 </resources>

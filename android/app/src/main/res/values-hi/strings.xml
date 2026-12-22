@@ -2192,4 +2192,5 @@
     <string name="dictation_speech_model_progress">स्पीच मॉडल %d%%</string>
     <string name="dictation_download_interrupted">डाउनलोड रुक गया</string>
     <string name="dictation_ready">डिक्टेशन तैयार</string>
+    <string name="dictation_try">डिक्टेशन आज़माएँ</string>
 </resources>

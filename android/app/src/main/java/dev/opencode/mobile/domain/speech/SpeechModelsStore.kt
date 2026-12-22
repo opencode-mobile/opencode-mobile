@@ -48,6 +48,8 @@ data class SpeechModelsState(
     val catalogueRepos: Map<String, String> = emptyMap(),
     /** Languages whose no-model card got Not now in a composer. */
     val declinedSetup: Set<String> = emptySet(),
+    /** The "Try dictation" pill was closed, or setup was opened: it never shows again. */
+    val inviteDismissed: Boolean = false,
 ) {
     /** The Speech models screen has something to show. */
     val available: Boolean get() = downloadable || builtInAvailable
@@ -60,6 +62,9 @@ data class SpeechModelsState(
 
     /** No model knows the "I speak" language: the card says so and offers search. */
     val hasNoModel: Boolean get() = choice.model(choice.chosen) == null
+
+    /** "Try dictation" has a model to offer and hasn't been answered yet. */
+    val invitesDictation: Boolean get() = needsSetup && !hasNoModel && !inviteDismissed
 
     /** The composer's no-model card got Not now for this language, so the mic opens Speech models instead. */
     val setupDeclined: Boolean get() = hasNoModel && choice.spoken in declinedSetup
@@ -130,6 +135,7 @@ class SpeechModelsStore(
                         choice = loaded,
                         catalogueRepos = engine?.let { SpeechModelCatalogue.catalogueRepos(it.models.map(::entryOf)) }.orEmpty(),
                         declinedSetup = preferences.declinedSetup,
+                        inviteDismissed = preferences.inviteDismissed,
                     )
                 log("speech models loaded downloadable=${engine != null} builtIn=$builtIn onPhone=${loaded.onPhone.size}")
                 // A found model only lives on as the chosen one until it is downloaded.
@@ -209,6 +215,14 @@ class SpeechModelsStore(
         _state.value = current.copy(declinedSetup = declined)
     }
 
+    /** The "Try dictation" pill was answered: closed, or setup opened some way. [reason] is a token for the log. */
+    fun dismissInvite(reason: String) {
+        if (_state.value.inviteDismissed) return
+        preferences.inviteDismissed = true
+        _state.value = _state.value.copy(inviteDismissed = true)
+        log("dictation invite dismissed reason=$reason")
+    }
+
     /** Starts the chosen model's download, or tries a failed one again. */
     fun download() {
         val engine = engine ?: return
@@ -282,7 +296,7 @@ class SpeechModelsStore(
             }
             val builtIn = loaded.builtInAvailable
             val fresh = if (engine != null) withContext(io) { initialChoice(engine, builtIn) } else builtInOnly(builtIn)
-            _state.value = _state.value.copy(choice = fresh, declinedSetup = emptySet())
+            _state.value = _state.value.copy(choice = fresh, declinedSetup = emptySet(), inviteDismissed = false)
             log("speech models cleared")
         }
     }

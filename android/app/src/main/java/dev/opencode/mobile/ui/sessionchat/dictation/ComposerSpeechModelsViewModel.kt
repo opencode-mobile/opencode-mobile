@@ -34,6 +34,9 @@ sealed interface ComposerSpeechPill {
 
     /** "Dictation ready", briefly; a tap starts a take. */
     data object Ready : ComposerSpeechPill
+
+    /** "Try dictation", until it is closed or setup opens; a tap opens the setup card. */
+    data object Invite : ComposerSpeechPill
 }
 
 /** What the mic does when tapped. */
@@ -110,6 +113,7 @@ class ComposerSpeechModelsViewModel
                 models.needsSetup && models.setupDeclined -> ComposerMicRoute.SpeechModels
                 models.needsSetup -> {
                     setupOpen.value = true
+                    store.dismissInvite(reason = "setup")
                     ComposerMicRoute.Setup
                 }
                 else -> ComposerMicRoute.Engine
@@ -122,6 +126,9 @@ class ComposerSpeechModelsViewModel
 
         /** Not now: closes the card; nothing downloads. */
         fun notNow() = close()
+
+        /** The "Try dictation" pill's close button. */
+        fun dismissInvite() = store.dismissInvite(reason = "closed")
 
         /** Hide: tucks the card into the pill; the download carries on. */
         fun hide() {
@@ -194,6 +201,7 @@ class ComposerSpeechModelsViewModel
                         phase is SpeechModelPhase.WaitingForWifi -> ComposerSpeechPill.Downloading(card.fractionOrZero())
                         phase is SpeechModelPhase.Failed -> ComposerSpeechPill.Failed
                         flash && !models.usesBuiltIn -> ComposerSpeechPill.Ready
+                        models.invitesDictation -> ComposerSpeechPill.Invite
                         else -> null
                     }
                 return ComposerSpeechModelsUiState(

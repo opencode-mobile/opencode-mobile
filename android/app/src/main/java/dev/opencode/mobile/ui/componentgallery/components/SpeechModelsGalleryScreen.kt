@@ -139,7 +139,7 @@ private val GalleryFound =
     )
 
 private fun galleryChoice(
-    chosen: String? = SpeechModelCatalogue.PARAKEET_110M,
+    chosen: String? = SpeechModelCatalogue.PARAKEET_V2,
     active: String? = null,
     phase: SpeechModelPhase = SpeechModelPhase.None,
     installed: List<String> = emptyList(),
@@ -157,8 +157,8 @@ private fun galleryState(sample: SpeechModelsGallerySample): SpeechModelsUiState
     val choice =
         when (sample) {
             SpeechModelsGallerySample.Downloading, SpeechModelsGallerySample.SetupDownloading ->
-                galleryChoice(phase = SpeechModelPhase.Downloading(57_000_000, 135_373_280))
-            SpeechModelsGallerySample.WaitingForWifi -> galleryChoice(phase = SpeechModelPhase.WaitingForWifi(20_000_000, 135_373_280))
+                galleryChoice(phase = SpeechModelPhase.Downloading(306_000_000, 729_574_912))
+            SpeechModelsGallerySample.WaitingForWifi -> galleryChoice(phase = SpeechModelPhase.WaitingForWifi(109_000_000, 729_574_912))
             SpeechModelsGallerySample.Failed, SpeechModelsGallerySample.SetupFailed ->
                 galleryChoice(phase = SpeechModelPhase.Failed(SpeechModelProblem.Connection))
             SpeechModelsGallerySample.Ready,
@@ -167,7 +167,7 @@ private fun galleryState(sample: SpeechModelsGallerySample): SpeechModelsUiState
             SpeechModelsGallerySample.Remove,
             ->
                 galleryChoice(
-                    active = SpeechModelCatalogue.PARAKEET_110M,
+                    active = SpeechModelCatalogue.PARAKEET_V2,
                     phase = SpeechModelPhase.Installed,
                     installed = listOf(SpeechModelCatalogue.WHISPER_SMALL),
                 )
@@ -305,6 +305,12 @@ private fun GalleryPills() {
             layout = OpenCodeFloatingPillLayout.IconLabel(OpenCodeIcons.Check, stringResource(R.string.dictation_ready)),
             state = OpenCodeFloatingPillState.Ready,
             onClick = {},
+        )
+        OpenCodeFloatingPill(
+            layout = OpenCodeFloatingPillLayout.Closable(stringResource(R.string.dictation_try), OpenCodeIcons.Mic),
+            state = OpenCodeFloatingPillState.Ready,
+            onClick = {},
+            onClose = {},
         )
     }
 }

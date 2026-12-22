@@ -2192,4 +2192,5 @@
     <string name="dictation_speech_model_progress">Beszédmodell %d%%</string>
     <string name="dictation_download_interrupted">A letöltés megszakadt</string>
     <string name="dictation_ready">A diktálás kész</string>
+    <string name="dictation_try">Diktálás kipróbálása</string>
 </resources>

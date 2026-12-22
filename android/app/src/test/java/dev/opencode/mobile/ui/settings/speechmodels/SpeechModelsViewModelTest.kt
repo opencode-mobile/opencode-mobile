@@ -89,7 +89,7 @@ class SpeechModelsViewModelTest {
 
             assertTrue(state.loaded)
             val card = state.card as SpeechModelsCard.Offer
-            assertEquals(SpeechModelCatalogue.PARAKEET_110M, card.model.id)
+            assertEquals(SpeechModelCatalogue.PARAKEET_V2, card.model.id)
             assertNull(card.inUse)
             assertTrue(state.storage.isEmpty())
         }
@@ -103,13 +103,13 @@ class SpeechModelsViewModelTest {
             val downloading = viewModel.state.value.card as SpeechModelsCard.Downloading
             assertEquals(0.5f, downloading.fraction, 0.01f)
 
-            engine.downloads.getValue(SpeechModelCatalogue.PARAKEET_110M).complete(Unit)
+            engine.downloads.getValue(SpeechModelCatalogue.PARAKEET_V2).complete(Unit)
             advanceUntilIdle()
 
             val state = viewModel.state.value
             assertTrue(state.card is SpeechModelsCard.Ready)
             assertTrue(state.snackbar is SpeechModelsSnackbar.Ready)
-            assertEquals(listOf(SpeechModelCatalogue.PARAKEET_110M), state.storage.map { it.model.id })
+            assertEquals(listOf(SpeechModelCatalogue.PARAKEET_V2), state.storage.map { it.model.id })
             assertTrue(state.storage.single().inUse)
         }
 
@@ -229,8 +229,8 @@ class SpeechModelsViewModelTest {
     @Test
     fun removingTheModelInUseSaysWhatDictationSwitchesTo() =
         runTest(dispatcher) {
-            engine.installed += SpeechModelCatalogue.PARAKEET_V2
             engine.installed += SpeechModelCatalogue.PARAKEET_110M
+            engine.installed += SpeechModelCatalogue.PARAKEET_V2
             val viewModel = viewModel()
             val active =
                 viewModel.state.value.storage
@@ -269,7 +269,7 @@ class SpeechModelsViewModelTest {
     @Test
     fun aTryOutThatHeardNothingClosesTheCardAndSaysSo() =
         runTest(dispatcher) {
-            engine.installed += SpeechModelCatalogue.PARAKEET_110M
+            engine.installed += SpeechModelCatalogue.PARAKEET_V2
             val viewModel = viewModel()
             viewModel.startTryOut("English")
             val take =

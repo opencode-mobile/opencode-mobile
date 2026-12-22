@@ -2192,4 +2192,5 @@
     <string name="dictation_speech_model_progress">स्पिच मोडेल %d%%</string>
     <string name="dictation_download_interrupted">डाउनलोड अवरुद्ध भयो</string>
     <string name="dictation_ready">डिक्टेसन तयार</string>
+    <string name="dictation_try">डिक्टेसन चलाएर हेर्नुहोस्</string>
 </resources>

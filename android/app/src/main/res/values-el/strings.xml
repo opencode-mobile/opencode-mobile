@@ -2192,4 +2192,5 @@
     <string name="dictation_speech_model_progress">Μοντέλο ομιλίας %d%%</string>
     <string name="dictation_download_interrupted">Η λήψη διακόπηκε</string>
     <string name="dictation_ready">Η υπαγόρευση είναι έτοιμη</string>
+    <string name="dictation_try">Δοκιμή υπαγόρευσης</string>
 </resources>

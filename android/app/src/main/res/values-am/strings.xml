@@ -2192,4 +2192,5 @@
     <string name="dictation_speech_model_progress">የንግግር ሞዴል %d%%</string>
     <string name="dictation_download_interrupted">ማውረዱ ተቋርጧል</string>
     <string name="dictation_ready">ዲክቴሽን ዝግጁ ነው</string>
+    <string name="dictation_try">ዲክቴሽንን ይሞክሩ</string>
 </resources>

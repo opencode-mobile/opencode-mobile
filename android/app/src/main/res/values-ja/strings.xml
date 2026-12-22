@@ -2081,4 +2081,5 @@
     <string name="dictation_speech_model_progress">音声モデル %d%%</string>
     <string name="dictation_download_interrupted">ダウンロードが中断されました</string>
     <string name="dictation_ready">音声入力の準備完了</string>
+    <string name="dictation_try">音声入力を試す</string>
 </resources>

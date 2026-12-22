@@ -2414,4 +2414,5 @@
     <string name="dictation_speech_model_progress">Kalbos modelis %d%%</string>
     <string name="dictation_download_interrupted">Atsisiuntimas nutrūko</string>
     <string name="dictation_ready">Diktavimas paruoštas</string>
+    <string name="dictation_try">Išbandyti diktavimą</string>
 </resources>

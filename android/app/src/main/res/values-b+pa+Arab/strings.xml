@@ -2192,4 +2192,5 @@
     <string name="dictation_speech_model_progress">بولی دا ماڈل %d%%</string>
     <string name="dictation_download_interrupted">ڈاؤن لوڈ رُک گیا</string>
     <string name="dictation_ready">بول کے لکھنا تیار اے</string>
+    <string name="dictation_try">بول کے لکھنا ازماؤ</string>
 </resources>

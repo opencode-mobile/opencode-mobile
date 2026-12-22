@@ -2414,4 +2414,5 @@
     <string name="dictation_speech_model_progress">Model mowy %d%%</string>
     <string name="dictation_download_interrupted">Przerwano pobieranie</string>
     <string name="dictation_ready">Dyktowanie gotowe</string>
+    <string name="dictation_try">Wypróbuj dyktowanie</string>
 </resources>

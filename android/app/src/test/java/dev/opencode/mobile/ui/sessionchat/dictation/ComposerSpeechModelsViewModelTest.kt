@@ -79,7 +79,7 @@ class ComposerSpeechModelsViewModelTest {
             advanceUntilIdle()
 
             val offer = viewModel.state.value.setup as SpeechModelsCard.Offer
-            assertEquals(SpeechModelCatalogue.PARAKEET_110M, offer.model.id)
+            assertEquals(SpeechModelCatalogue.PARAKEET_V2, offer.model.id)
             assertNull(viewModel.state.value.pill)
         }
 
@@ -125,7 +125,7 @@ class ComposerSpeechModelsViewModelTest {
             viewModel.download()
             advanceUntilIdle()
 
-            engine.downloads.getValue(SpeechModelCatalogue.PARAKEET_110M).complete(Unit)
+            engine.downloads.getValue(SpeechModelCatalogue.PARAKEET_V2).complete(Unit)
             advanceUntilIdle()
             // advanceUntilIdle runs the flash's delay too; take the state right after the event instead.
             val state = viewModel.state.value
@@ -142,7 +142,7 @@ class ComposerSpeechModelsViewModelTest {
             viewModel.download()
             advanceUntilIdle()
 
-            engine.downloads.getValue(SpeechModelCatalogue.PARAKEET_110M).complete(Unit)
+            engine.downloads.getValue(SpeechModelCatalogue.PARAKEET_V2).complete(Unit)
             advanceTimeBy(100)
             assertEquals(ComposerSpeechPill.Ready, viewModel.state.value.pill)
 
@@ -183,7 +183,7 @@ class ComposerSpeechModelsViewModelTest {
     @Test
     fun aModelAlreadyOnThePhoneSkipsSetup() =
         runTest(dispatcher) {
-            engine.installed += SpeechModelCatalogue.PARAKEET_V2
+            engine.installed += SpeechModelCatalogue.PARAKEET_110M
             val viewModel = viewModel()
 
             assertTrue(viewModel.state.value.usesEngine)
@@ -278,5 +278,39 @@ class ComposerSpeechModelsViewModelTest {
 
             assertTrue(preferences.declinedSetup.isEmpty())
             assertEquals(ComposerMicRoute.Setup, viewModel.micTapped())
+        }
+
+    @Test
+    fun theInviteShowsUntilItIsClosed() =
+        runTest(dispatcher) {
+            val viewModel = viewModel()
+            assertEquals(ComposerSpeechPill.Invite, viewModel.state.value.pill)
+
+            viewModel.dismissInvite()
+            advanceUntilIdle()
+
+            assertNull(viewModel.state.value.pill)
+            assertTrue(preferences.inviteDismissed)
+            assertNull(viewModel().state.value.pill)
+        }
+
+    @Test
+    fun openingSetupAnswersTheInvite() =
+        runTest(dispatcher) {
+            val viewModel = viewModel()
+            viewModel.micTapped()
+            viewModel.notNow()
+            advanceUntilIdle()
+
+            assertNull(viewModel.state.value.pill)
+        }
+
+    @Test
+    fun theInviteNeedsADownloadableModelAndNoneInUse() =
+        runTest(dispatcher) {
+            assertNull(viewModel(hasEngine = false).state.value.pill)
+
+            engine.installed += SpeechModelCatalogue.PARAKEET_110M
+            assertNull(viewModel().state.value.pill)
         }
 }

@@ -7,6 +7,7 @@ enum SessionChatActivityPriority: Int, Comparable, CaseIterable {
     case answerReady
     case running
     case queued
+    case suggestion
 
     static func < (lhs: Self, rhs: Self) -> Bool { lhs.rawValue < rhs.rawValue }
 }
@@ -69,6 +70,7 @@ enum SessionChatActivityItem: Equatable, Identifiable {
             case .downloading: .running
             case .failed: .error
             case .ready: .answerReady
+            case .invite: .suggestion
             }
         }
     }
@@ -183,7 +185,8 @@ enum SessionChatPillSlots {
     ) -> [SessionChatActivityItem] {
         var items: [SessionChatActivityItem] = []
         // Beside the prompt only, and not over a dictation card.
-        if let dictation, composerKind == .prompt, uiState.dictation == nil {
+        if let dictation, composerKind == .prompt, uiState.dictation == nil,
+           dictation != .invite || isQuietForSuggestion(uiState) {
             items.append(.dictation(dictation))
         }
         if uiState.permissionDockHidden {
@@ -211,6 +214,14 @@ enum SessionChatPillSlots {
         return items
     }
 
+    /// No turn or draft under way, so a suggestion doesn't get in the way.
+    private static func isQuietForSuggestion(_ uiState: SessionChatUiState) -> Bool {
+        uiState.workingIndicatorLabel == nil
+            && uiState.sessionStatusLabel == nil
+            && uiState.composer.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && uiState.composer.attachments.isEmpty
+    }
+
     /// The secondary pills: everything the turn pill does not carry. A subagents item that
     /// needs input keeps only its still-running count.
     static func secondaryItems(_ items: [SessionChatActivityItem]) -> [SessionChatActivityItem] {
@@ -234,8 +245,12 @@ enum SessionChatPillSlots {
         keyboardVisible: Bool,
         awayFromEnd: Bool = false
     ) -> SessionChatActivitySlot {
+        // A suggestion waits for a quiet row: it shows alone, at the end, with the keyboard down.
+        let quiet = items.count == 1 && !keyboardVisible && !awayFromEnd
         // Stable: equal priorities keep the caller's order.
-        let sorted = secondaryItems(items).enumerated()
+        let sorted = secondaryItems(items)
+            .filter { quiet || $0.priority != .suggestion }
+            .enumerated()
             .sorted { lhs, rhs in
                 lhs.element.priority == rhs.element.priority
                     ? lhs.offset < rhs.offset

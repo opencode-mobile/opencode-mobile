@@ -32,6 +32,7 @@ private val floatingPillGalleryLayouts =
         "Live counter" to OpenCodeFloatingPillLayout.Counter("1 subagent · 2 shells"),
         "Live counter, waiting item" to OpenCodeFloatingPillLayout.Counter("general needs input · 2 running", waiting = true),
         "Label + close" to OpenCodeFloatingPillLayout.Closable("Request failed"),
+        "Icon + label + close" to OpenCodeFloatingPillLayout.Closable("Try dictation", OpenCodeIcons.Mic),
         "Label only" to OpenCodeFloatingPillLayout.Label("+3"),
         "Progress ring" to OpenCodeFloatingPillLayout.Progress("Speech model 42%", 0.42f),
     )

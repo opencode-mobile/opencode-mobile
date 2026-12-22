@@ -35,6 +35,8 @@ final class SpeechModelsStore {
     private var phases: [String: SpeechModelPhase] = [:]
     /// Languages whose no-model card was declined in the composer.
     private var declinedSetup: Set<String>
+    /// The "Try dictation" pill was closed, or setup was opened: it never shows again.
+    private(set) var inviteDismissed: Bool
 
     init(
         engine: any SpeechModelEngine,
@@ -57,6 +59,7 @@ final class SpeechModelsStore {
             active: saved.active
         )
         declinedSetup = Set(saved.declinedSetup ?? [])
+        inviteDismissed = saved.inviteDismissed ?? false
         engine.onChange = { [weak self] in self?.engineChanged() }
         notePhases()
         settle()
@@ -89,6 +92,9 @@ final class SpeechModelsStore {
 
     /// No model knows the "I speak" language: the card says so and offers search.
     var hasNoModel: Bool { chosenModel == nil }
+
+    /// "Try dictation" has a model to offer and hasn't been answered yet.
+    var invitesDictation: Bool { supportsDownloads && !isReady && !hasNoModel && !inviteDismissed }
 
     /// The composer's no-model card got Not now for this language, so the mic opens Speech models instead.
     var setupDeclined: Bool { hasNoModel && declinedSetup.contains(choice.spoken) }
@@ -138,6 +144,14 @@ final class SpeechModelsStore {
         saved()
     }
 
+    /// The "Try dictation" pill was answered: closed, or setup opened some way. `reason` is a token for the log.
+    func dismissInvite(reason: String) {
+        guard !inviteDismissed else { return }
+        inviteDismissed = true
+        saved()
+        OpenCodeLog.sessionChat.info("dictation invite dismissed reason=\(reason)")
+    }
+
     func useMobileData() {
         engine.allowMobileData()
     }
@@ -166,6 +180,7 @@ final class SpeechModelsStore {
         if hasBuiltIn { models.append(SpeechModelCatalog.builtIn) }
         choice = SpeechModelChoice(models: models, spoken: deviceLanguage)
         declinedSetup = []
+        inviteDismissed = false
         notePhases()
         settle()
     }
@@ -211,7 +226,8 @@ final class SpeechModelsStore {
             picked: choice.picked,
             active: choice.active,
             found: choice.models.filter(\.isFound),
-            declinedSetup: declinedSetup.isEmpty ? nil : declinedSetup.sorted()
+            declinedSetup: declinedSetup.isEmpty ? nil : declinedSetup.sorted(),
+            inviteDismissed: inviteDismissed ? true : nil
         ))
     }
 }

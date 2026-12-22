@@ -2303,4 +2303,5 @@
     <string name="dictation_speech_model_progress">Govorni model %d%%</string>
     <string name="dictation_download_interrupted">Preuzimanje prekinuto</string>
     <string name="dictation_ready">Diktiranje spremno</string>
+    <string name="dictation_try">Isprobaj diktiranje</string>
 </resources>

@@ -2081,4 +2081,5 @@
     <string name="dictation_speech_model_progress">语音模型 %d%%</string>
     <string name="dictation_download_interrupted">下载已中断</string>
     <string name="dictation_ready">听写已就绪</string>
+    <string name="dictation_try">试用听写</string>
 </resources>

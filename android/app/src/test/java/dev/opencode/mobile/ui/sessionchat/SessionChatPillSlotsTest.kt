@@ -156,7 +156,7 @@ class SessionChatPillSlotsTest {
     @Test
     fun priorityRanksMatchTheSpec() {
         assertEquals(
-            listOf("NeedsInput", "Error", "AnswerReady", "Running", "Queued"),
+            listOf("NeedsInput", "Error", "AnswerReady", "Running", "Queued", "Suggestion"),
             SessionChatActivityPriority.entries.map { it.name },
         )
         assertEquals(SessionChatActivityPriority.NeedsInput, SessionChatActivityItem.AnswerQuestion.priority)
@@ -428,5 +428,35 @@ class SessionChatPillSlotsTest {
             "Review permission request. Show 1 activity",
             SessionChatActivityPillCopy.collapsedAccessibilityLabel(SessionChatActivityItem.ReviewPermission, count = 1, stackOpen = false).english(),
         )
+    }
+
+    @Test
+    fun tryDictationShowsOnlyAloneAtTheEndWithTheKeyboardDown() {
+        val invite = SessionChatActivityItem.TryDictation
+
+        assertEquals(invite, SessionChatPillSlots.activity(listOf(invite), keyboardVisible = false).primary)
+        assertEquals(null, SessionChatPillSlots.activity(listOf(invite), keyboardVisible = true).primary)
+        assertEquals(null, SessionChatPillSlots.activity(listOf(invite), keyboardVisible = false, awayFromEnd = true).primary)
+
+        val queued = SessionChatActivityItem.Queued(1)
+        val besideQueued = SessionChatPillSlots.activity(listOf(invite, queued), keyboardVisible = false)
+        assertEquals(queued, besideQueued.primary)
+        assertEquals(emptyList<SessionChatActivityItem>(), besideQueued.overflow)
+        // A failure lives in the turn pill, and still makes the row busy.
+        val failed = SessionChatActivityItem.RequestFailed("m1", "m1:failure")
+        assertEquals(null, SessionChatPillSlots.activity(listOf(failed, invite), keyboardVisible = false).primary)
+    }
+
+    @Test
+    fun tryDictationIsAClosableMicPill() {
+        val invite = SessionChatActivityItem.TryDictation
+
+        assertEquals(
+            OpenCodeFloatingPillLayout.Closable("Try dictation", dev.opencode.mobile.ui.icons.OpenCodeIcons.Mic),
+            SessionChatActivityPillCopy.layout(invite, EnglishStrings),
+        )
+        assertEquals(true, SessionChatActivityPillCopy.isClosable(invite))
+        assertEquals("Try dictation. Open", SessionChatActivityPillCopy.accessibilityLabel(invite).english())
+        assertEquals("Try dictation", SessionChatActivityPillCopy.status(invite).english())
     }
 }

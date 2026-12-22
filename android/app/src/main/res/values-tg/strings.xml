@@ -2192,4 +2192,5 @@
     <string name="dictation_speech_model_progress">Модели нутқ %d%%</string>
     <string name="dictation_download_interrupted">Боргирӣ қатъ шуд</string>
     <string name="dictation_ready">Вурудоти овозӣ тайёр</string>
+    <string name="dictation_try">Санҷидани вурудоти овозӣ</string>
 </resources>

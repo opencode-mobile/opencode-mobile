@@ -12,6 +12,8 @@ struct SpeechModelPreferences {
         var found: [SpeechModel] = []
         /// Languages whose no-model card got Not now in the composer. Optional, so state saved before it decodes.
         var declinedSetup: [String]?
+        /// The "Try dictation" pill was closed or used. Optional, so state saved before it decodes.
+        var inviteDismissed: Bool?
     }
 
     let defaults: UserDefaults
