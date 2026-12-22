@@ -88,6 +88,16 @@ import Testing
         #expect(ServerHealthStreamFailure.heartbeat(path: "api/event").detail?.request == "GET /api/event")
     }
 
+    @Test func storedDetailDropsURLQueriesAndRequestQueries() {
+        let detail = ServerHealthFailureDetail(
+            error: "timed out for http://192.168.1.2:4096/event?directory=%2FUsers%2Fexample%2Fproject, giving up"
+        )
+        // The query runs to the next space, so its trailing comma goes with it.
+        #expect(detail.error == "timed out for http://192.168.1.2:4096/event giving up")
+        #expect(ServerHealthFailureDetail(error: "see https://example.com/a#frag").error == "see https://example.com/a")
+        #expect(ServerHealthFailureDetail.request(path: "/event?directory=/Users/example/project") == "GET /event")
+    }
+
     @Test func failureDetailRoundTripsAsJSONAndDropsSecrets() {
         let detail = ServerHealthFailureDetail(request: "GET /api/info", httpStatus: 503, error: "line one\n  Authorization: Basic abc123==")
         #expect(detail.error == "line one Authorization: [REDACTED]")

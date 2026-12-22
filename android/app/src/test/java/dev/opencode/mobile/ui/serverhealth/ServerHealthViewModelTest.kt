@@ -4,7 +4,9 @@ import dev.opencode.mobile.R
 import dev.opencode.mobile.domain.connection.ConnectionProfile
 import dev.opencode.mobile.domain.connection.ConnectionProfileCatalog
 import dev.opencode.mobile.domain.connection.ConnectionProfileStore
+import dev.opencode.mobile.domain.connection.ServerProtocol
 import dev.opencode.mobile.domain.serverhealth.InMemoryServerHealthStore
+import dev.opencode.mobile.domain.serverhealth.ServerHealthActivityEntry
 import dev.opencode.mobile.domain.serverhealth.ServerHealthActivityFilter
 import dev.opencode.mobile.domain.serverhealth.ServerHealthActivityKind
 import dev.opencode.mobile.domain.serverhealth.ServerHealthClock
@@ -14,6 +16,7 @@ import dev.opencode.mobile.domain.serverhealth.ServerHealthFailureCategory
 import dev.opencode.mobile.domain.serverhealth.ServerHealthFailureDetail
 import dev.opencode.mobile.domain.serverhealth.ServerHealthPing
 import dev.opencode.mobile.domain.serverhealth.ServerHealthRange
+import dev.opencode.mobile.domain.serverhealth.ServerHealthReportText
 import dev.opencode.mobile.domain.serverhealth.ServerHealthStore
 import dev.opencode.mobile.domain.text.UiText
 import kotlinx.coroutines.Dispatchers
@@ -86,6 +89,103 @@ class ServerHealthViewModelTest {
             val errors = viewModel.uiState.value.visibleActivity
             assertEquals(listOf(ServerHealthActivityKind.Check), errors.map { it.kind })
             assertEquals(ServerHealthFailureCategory.Network, errors.single().category)
+        }
+
+    private val tailnetProfile =
+        ConnectionProfile(
+            baseUrl = "https://studio.tail1234.ts.net",
+            username = "opencode",
+            id = "c",
+            name = "Studio",
+            serverProtocol = ServerProtocol.V2,
+        )
+
+    /** A failed check whose error text names the host with no scheme, IP or port to give it away. */
+    private suspend fun seedUnresolvedHost(store: ServerHealthStore) {
+        seedHealthHistory(store, "c")
+        store.appendPing(
+            ServerHealthPing(
+                "c",
+                HEALTH_EPOCH - 2 * HEALTH_MINUTE,
+                null,
+                ServerHealthFailureCategory.Network,
+                detail =
+                    ServerHealthFailureDetail(
+                        request = "GET /api/info",
+                        error = "UnknownHostException: Unable to resolve host \"studio.tail1234.ts.net\"",
+                    ),
+            ),
+        )
+    }
+
+    @Test
+    fun copiedText_masksABareHostnameOnceTheProfileIsLoaded() =
+        runTest(testDispatcher) {
+            val store = InMemoryServerHealthStore()
+            seedUnresolvedHost(store)
+            val harness = MonitorHarness(backgroundScope, store) { HEALTH_EPOCH + testScheduler.currentTime }
+            val viewModel = viewModel(store, harness, profileStore = ProfilesStore(listOf(workProfile, tailnetProfile), "a"))
+            viewModel.bind("c")
+            advanceUntilIdle()
+
+            val report = viewModel.reportText()!!
+            assertTrue(report.contains("UnknownHostException: Unable to resolve host \"[REDACTED]\""))
+            assertFalse(report.contains("tail1234"))
+            val failed = viewModel.uiState.value.visibleActivity.first { it.detail?.error != null }
+            assertFalse(viewModel.eventText(failed).contains("tail1234"))
+        }
+
+    @Test
+    fun copiedText_leavesErrorTextOutBeforeTheProfileLoads() =
+        runTest(testDispatcher) {
+            val store = InMemoryServerHealthStore()
+            seedUnresolvedHost(store)
+            val harness = MonitorHarness(backgroundScope, store) { HEALTH_EPOCH + testScheduler.currentTime }
+            val viewModel = viewModel(store, harness, profileStore = ProfilesStore(listOf(workProfile, tailnetProfile), "a"))
+            val entry =
+                ServerHealthActivityEntry(
+                    kind = ServerHealthActivityKind.Check,
+                    firstAtMs = HEALTH_EPOCH,
+                    category = ServerHealthFailureCategory.Network,
+                    detail = ServerHealthFailureDetail(error = "UnknownHostException: Unable to resolve host \"studio.tail1234.ts.net\""),
+                )
+
+            // Not bound yet, then bound with the profile read still pending.
+            val unbound = viewModel.eventText(entry)
+            viewModel.bind("c")
+            val pending = viewModel.eventText(entry)
+
+            for (text in listOf(unbound, pending)) {
+                assertTrue(text.contains(ServerHealthReportText.WITHHELD_ERROR))
+                assertFalse(text.contains("tail1234"))
+            }
+            advanceUntilIdle()
+            assertTrue(viewModel.eventText(entry).contains("Unable to resolve host \"[REDACTED]\""))
+        }
+
+    @Test
+    fun copiedText_leavesErrorTextOutWhenTheProfileCannotBeRead() =
+        runTest(testDispatcher) {
+            val store = InMemoryServerHealthStore()
+            seedUnresolvedHost(store)
+            val harness = MonitorHarness(backgroundScope, store) { HEALTH_EPOCH + testScheduler.currentTime }
+            val profiles =
+                object : ConnectionProfileStore by ProfilesStore(listOf(workProfile, tailnetProfile), "a") {
+                    override suspend fun catalogWithoutPasswords(): ConnectionProfileCatalog = error("catalog unreadable")
+                }
+            val viewModel = viewModel(store, harness, profileStore = profiles)
+            viewModel.bind("c")
+            advanceUntilIdle()
+
+            val report = viewModel.reportText()!!
+            assertTrue(report.contains("GET /api/info  no connection  ${ServerHealthReportText.WITHHELD_ERROR}"))
+            assertFalse(report.contains("tail1234"))
+            val failed = viewModel.uiState.value.visibleActivity.first { it.detail?.error != null }
+            assertFalse(viewModel.eventText(failed).contains("tail1234"))
+
+            // Binding another profile forgets the first one's values before the new ones are read.
+            viewModel.bind("a")
+            assertTrue(viewModel.eventText(failed).contains(ServerHealthReportText.WITHHELD_ERROR))
         }
 
     @Test

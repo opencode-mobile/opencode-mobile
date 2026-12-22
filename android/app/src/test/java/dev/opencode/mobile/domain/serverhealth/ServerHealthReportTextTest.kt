@@ -1,6 +1,7 @@
 package dev.opencode.mobile.domain.serverhealth
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.ZoneId
@@ -115,6 +116,39 @@ class ServerHealthReportTextTest {
         val open = ServerHealthReportText.event(entry, context(masks = false))
         assertTrue(open.contains("Server: studio.example.com:4096 · API v2"))
         assertTrue(open.contains("Failed to connect to studio.example.com:4096"))
+    }
+
+    @Test
+    fun errorTextIsLeftOutWhileTheValuesToHideAreUnknown() {
+        val entry =
+            ServerHealthActivityEntry(
+                kind = ServerHealthActivityKind.Check,
+                firstAtMs = now,
+                category = ServerHealthFailureCategory.Network,
+                detail = ServerHealthFailureDetail(request = "GET /api/info", error = "Unable to resolve host \"studio.example.com\""),
+            )
+        val unknown = context().copy(redact = null)
+        assertEquals(
+            "2026-03-02 09:41:00  check   network   GET /api/info  no connection  [error text withheld]",
+            ServerHealthReportText.line(entry, unknown),
+        )
+        // Not masking is the only way to get the text as stored.
+        assertTrue(ServerHealthReportText.line(entry, unknown.copy(masksAddress = false)).contains("studio.example.com"))
+    }
+
+    @Test
+    fun aHostCutByTheLengthLimitDoesNotSurviveInPart() {
+        val long = "Failed to connect: " + "retry ".repeat(45) + "studio.example.com:4096"
+        val stored = ServerHealthFailureDetail.of(error = long).error!!
+        assertEquals(ServerHealthFailureDetail.MAX_ERROR_LENGTH, stored.length)
+        assertTrue(stored.endsWith(" studio.exam"))
+
+        val copied = ServerHealthReportText.errorText(stored, context())
+        assertFalse(copied.contains("studio"))
+        assertTrue(copied.endsWith("retry …"))
+        // Text under the limit is whole and keeps its last word.
+        assertEquals("lost [REDACTED-HOST]", ServerHealthReportText.errorText("lost studio.example.com:4096", context()))
+        assertEquals("…", ServerHealthReportText.errorText("x".repeat(300), context()))
     }
 
     @Test

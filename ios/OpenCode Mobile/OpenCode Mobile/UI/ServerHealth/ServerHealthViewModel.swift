@@ -8,8 +8,9 @@ struct ServerHealthRoute: Identifiable, Hashable {
     let serverProtocol: ServerProtocol?
     /// Host and port, as the Servers list shows them.
     let address: String?
-    /// Hosts and names a copied report must not carry; see `FeedbackLogRedactor`.
-    let redactionTerms: [String]
+    /// Hosts and names a copied report must not carry; see `FeedbackLogRedactor`. Nil when the
+    /// profile was not read: copied text then leaves error text out.
+    let redactionTerms: [String]?
 
     var id: String { profileID }
 
@@ -18,7 +19,7 @@ struct ServerHealthRoute: Identifiable, Hashable {
         profileName: String,
         serverProtocol: ServerProtocol?,
         address: String? = nil,
-        redactionTerms: [String] = []
+        redactionTerms: [String]? = nil
     ) {
         self.profileID = profileID
         self.profileName = profileName
@@ -175,14 +176,14 @@ final class ServerHealthViewModel {
     }
 
     private var reportContext: ServerHealthReportText.Context {
-        let redactor = FeedbackLogRedactor(terms: route.redactionTerms)
+        let redactor = route.redactionTerms.map { FeedbackLogRedactor(terms: $0) }
         return ServerHealthReportText.Context(
             appVersion: appVersion,
             address: route.address,
             protocolLabel: route.serverProtocol.map { $0 == .v2 ? "API v2" : "API v1" },
             serverVersion: state.serverVersion,
             timeZone: timeZone,
-            redact: { redactor.redact($0) }
+            redact: redactor.map { redactor in { redactor.redact($0) } }
         )
     }
 

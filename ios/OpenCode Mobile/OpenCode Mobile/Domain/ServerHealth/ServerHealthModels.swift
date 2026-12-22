@@ -68,8 +68,9 @@ nonisolated struct ServerHealthFailureDetail: Equatable, Sendable, Codable {
         self.error = error.flatMap(Self.cleaned)
     }
 
+    /// The path only: a query can carry a project directory.
     static func request(path: String) -> String {
-        "GET /" + path.drop { $0 == "/" }
+        "GET /" + path.prefix { $0 != "?" && $0 != "#" }.drop { $0 == "/" }
     }
 
     /// "NSURLErrorDomain:-1001: The request timed out."
@@ -109,7 +110,13 @@ nonisolated struct ServerHealthFailureDetail: Equatable, Sendable, Codable {
             .map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { !$0.isEmpty }
             .joined(separator: " ")
-        let redacted = DiagnosticLogRedactor.redact(oneLine)
+        // A URL keeps nothing from its query or fragment on: either can carry a project directory.
+        let withoutQueries = oneLine.replacingOccurrences(
+            of: #"(\b[A-Za-z][A-Za-z0-9+.-]*://[^\s"'<>?#]*)[?#][^\s"'<>]*"#,
+            with: "$1",
+            options: .regularExpression
+        )
+        let redacted = DiagnosticLogRedactor.redact(withoutQueries)
         guard !redacted.isEmpty else { return nil }
         return String(redacted.prefix(maxErrorLength))
     }

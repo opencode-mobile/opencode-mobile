@@ -96,8 +96,11 @@ class ServerHealthViewModel
         private var liveStatus = ServerHealthLiveStatus()
         private var serverProtocol: ServerProtocol? = null
 
-        /** Hosts and names a copied report must not carry; see [FeedbackLogRedactor]. */
-        private var redactionTerms: List<String> = emptyList()
+        /**
+         * Hosts and names a copied report must not carry; see [FeedbackLogRedactor]. Null until the
+         * bound profile is read, and when it cannot be: copied text then leaves error text out.
+         */
+        private var redactionTerms: List<String>? = null
 
         /** The retained week of pings and events [reload] reads; every range is built from it. */
         private class HealthRecord(
@@ -123,7 +126,7 @@ class ServerHealthViewModel
             record = null
             built = null
             serverProtocol = null
-            redactionTerms = emptyList()
+            redactionTerms = null
             _uiState.value = ServerHealthUiState()
             bindJobs =
                 listOf(
@@ -193,7 +196,7 @@ class ServerHealthViewModel
                     },
                 serverVersion = state.serverVersion,
                 zone = zone,
-                redact = { FeedbackLogRedactor.redact(it, terms) },
+                redact = terms?.let { known -> { text -> FeedbackLogRedactor.redact(text, known) } },
             )
         }
 
@@ -203,7 +206,7 @@ class ServerHealthViewModel
             val profile = catalog?.profiles?.firstOrNull { it.id == profileId }
             activeProfileId = catalog?.activeId
             serverProtocol = profile?.serverProtocol
-            redactionTerms = FeedbackLogRedactor.knownValues(profile)
+            redactionTerms = profile?.let(FeedbackLogRedactor::knownValues)
             _uiState.update {
                 it.copy(
                     profileName = profile?.displayName.orEmpty(),

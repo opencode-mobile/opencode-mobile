@@ -5,6 +5,7 @@ import dev.opencode.mobile.domain.event.EventStreamConnectionState
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import java.io.IOException
 
 /** How the app's live connection to a server looks, as recorded for Server Health. [raw] is persisted. */
 enum class ServerHealthConnectionState(
@@ -95,11 +96,19 @@ data class ServerHealthFailureDetail(
             error: String? = null,
         ): ServerHealthFailureDetail = ServerHealthFailureDetail(request, httpStatus, error?.let(::cleaned))
 
-        fun request(path: String): String = "GET /" + path.trimStart('/')
+        /** The path only: a query can carry a project directory. */
+        fun request(path: String): String = "GET /" + path.substringBefore('?').substringBefore('#').trimStart('/')
 
-        /** "ConnectException: Failed to connect". */
-        fun errorText(error: Throwable): String =
-            listOfNotNull(error.javaClass.simpleName.ifEmpty { null }, error.message).joinToString(": ")
+        /**
+         * "ConnectException: Failed to connect" for transport errors, which describe the connection.
+         * Any other exception gives its class name alone: its message can carry anything, such as
+         * event content from a failure while reading the stream.
+         */
+        fun errorText(error: Throwable): String {
+            val name = error.javaClass.simpleName.ifEmpty { "Exception" }
+            val message = error.message?.takeIf { error is IOException && it.isNotBlank() }
+            return listOfNotNull(name, message).joinToString(": ")
+        }
 
         /** Null for null, for text that is not a stored detail, and for an empty one. */
         fun decode(raw: String?): ServerHealthFailureDetail? {
@@ -108,9 +117,12 @@ data class ServerHealthFailureDetail(
             return ServerHealthFailureDetail(stored.request, stored.status, stored.error).takeUnless { it.isEmpty }
         }
 
+        /** A URL up to its query or fragment, which is not stored: it can carry a project directory. */
+        private val urlQuery = Regex("""(\b[A-Za-z][A-Za-z0-9+.-]*://[^\s"'<>?#]*)[?#][^\s"'<>]*""")
+
         private fun cleaned(text: String): String? {
             val oneLine = text.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.joinToString(" ")
-            val cut = DiagnosticLogRedactor.redact(oneLine).take(MAX_ERROR_LENGTH)
+            val cut = DiagnosticLogRedactor.redact(urlQuery.replace(oneLine, "$1")).take(MAX_ERROR_LENGTH)
             // Never end on half of a surrogate pair.
             return (if (cut.lastOrNull()?.isHighSurrogate() == true) cut.dropLast(1) else cut).ifEmpty { null }
         }

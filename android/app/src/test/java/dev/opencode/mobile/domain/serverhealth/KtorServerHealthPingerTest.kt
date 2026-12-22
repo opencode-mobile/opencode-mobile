@@ -133,6 +133,35 @@ class KtorServerHealthPingerTest {
     }
 
     @Test
+    fun errorText_keepsTheMessageOfTransportErrorsOnly() {
+        assertEquals("SocketTimeoutException: read timed out", ServerHealthFailureDetail.errorText(SocketTimeoutException("read timed out")))
+        assertEquals("IOException", ServerHealthFailureDetail.errorText(IOException()))
+        // Anything else, such as a failure while handling an event, can carry content.
+        assertEquals(
+            "IllegalStateException",
+            ServerHealthFailureDetail.errorText(IllegalStateException("Unexpected JSON token in {\"text\":\"private\"}")),
+        )
+        assertEquals(
+            ServerHealthFailureDetail(request = "GET /event", error = "IllegalStateException"),
+            ServerHealthStreamFailure.outcome(SseAttemptOutcome.Transport(IllegalStateException("private")), "event")?.detail,
+        )
+    }
+
+    @Test
+    fun storedDetail_dropsUrlQueriesAndRequestQueries() {
+        val timeout =
+            "Request timeout has expired [url=http://192.168.1.2:4096/event?directory=%2FUsers%2Fexample%2Fproject, request_timeout=unknown ms]"
+        assertEquals(
+            // The query runs to the next space, so its trailing comma goes with it.
+            "Request timeout has expired [url=http://192.168.1.2:4096/event request_timeout=unknown ms]",
+            ServerHealthFailureDetail.of(error = timeout).error,
+        )
+        assertEquals("see https://example.com/a", ServerHealthFailureDetail.of(error = "see https://example.com/a#frag").error)
+        assertEquals("GET /event", ServerHealthFailureDetail.request("/event?directory=/Users/example/project"))
+        assertEquals("GET /event", ServerHealthStreamFailure.heartbeat("event?directory=%2FUsers%2Fexample").detail?.request)
+    }
+
+    @Test
     fun failureDetail_roundTripsAsJsonAndDropsSecrets() {
         val detail = ServerHealthFailureDetail.of(request = "GET /api/info", httpStatus = 503, error = "line one\n  Authorization: Basic abc123==")
         assertEquals("line one Authorization: [REDACTED]", detail.error)

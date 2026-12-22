@@ -18,6 +18,12 @@ object ServerHealthReportText {
     const val MASKS_SERVER_ADDRESS: Boolean = true
     const val MASKED_ADDRESS: String = "[REDACTED-HOST]"
 
+    /** Stands in for error text while the values to hide in it are not known. */
+    const val WITHHELD_ERROR: String = "[error text withheld]"
+
+    /** Ends error text that lost its cut-off last word. */
+    const val CUT_MARK: String = "…"
+
     data class Context(
         val appVersion: String,
         /** Host and port as the screen shows them. */
@@ -27,8 +33,11 @@ object ServerHealthReportText {
         val serverVersion: String?,
         val zone: ZoneId = ZoneId.systemDefault(),
         val masksAddress: Boolean = MASKS_SERVER_ADDRESS,
-        /** Removes addresses and profile names from error text. Used only while masking. */
-        val redact: (String) -> String,
+        /**
+         * Removes addresses and profile names from error text. Used only while masking. Null while
+         * the profile's values are not known: error text is then left out, never copied unmasked.
+         */
+        val redact: ((String) -> String)?,
     )
 
     /** What the report says about the connection right now. */
@@ -89,12 +98,27 @@ object ServerHealthReportText {
                 dateTime(entry.firstAtMs, context.zone),
                 "${kindLabel(entry.kind).padEnd(7)} ${(entry.category?.raw ?: "-").padEnd(9)} ${body(entry)}".trim(),
             )
-        entry.detail?.error?.let { parts += if (context.masksAddress) context.redact(it) else it }
+        entry.detail?.error?.let { parts += errorText(it, context) }
         if (entry.count > 1) parts += "x${entry.count} (to ${dateTime(entry.lastAtMs, context.zone)})"
         val from = entry.fromState
         val to = entry.toState
         if (from != null && to != null) parts += "state ${stateLabel(from)} → ${stateLabel(to)}"
         return parts.joinToString("  ")
+    }
+
+    /**
+     * Error text as a report may carry it. Stored text is cut at a fixed length, so its last word
+     * can be part of an address that no longer matches what is hidden: that word goes first.
+     */
+    fun errorText(
+        stored: String,
+        context: Context,
+    ): String {
+        if (!context.masksAddress) return stored
+        val redact = context.redact ?: return WITHHELD_ERROR
+        if (stored.length < ServerHealthFailureDetail.MAX_ERROR_LENGTH - 1) return redact(stored)
+        val whole = stored.substringBeforeLast(' ', missingDelimiterValue = "")
+        return if (whole.isEmpty()) CUT_MARK else "${redact(whole)} $CUT_MARK"
     }
 
     fun resultLabel(result: ServerHealthActivityResult): String =

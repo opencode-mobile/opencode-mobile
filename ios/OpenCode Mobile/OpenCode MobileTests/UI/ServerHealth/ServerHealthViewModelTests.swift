@@ -59,14 +59,16 @@ import Testing
         #expect(state.report?.checks == 3)
     }
 
-    private func troubledViewModel() async -> ServerHealthViewModel {
+    private func troubledViewModel(
+        terms: [String]? = ["studio.example.com", "Studio Mac"]
+    ) async -> ServerHealthViewModel {
         let monitor = ServerHealthFakeMonitor()
         monitor.liveStatus = ServerHealthLiveStatus(
             profileID: "p1", state: .reconnecting, lastPingMs: nil, lastVersion: "2.2.5", liveTargets: 0, requiredTargets: 1
         )
         let lost = ServerHealthFailureDetail(
             request: "GET /api/event",
-            error: "NSURLErrorDomain:-1005: lost connection to studio.example.com:4096"
+            error: "NSURLErrorDomain:-1005: lost connection to studio.example.com:4096 (studio.example.com)"
         )
         let store = InMemoryServerHealthStore(
             pings: [
@@ -87,7 +89,7 @@ import Testing
                 profileName: "Studio Mac",
                 serverProtocol: .v2,
                 address: "studio.example.com:4096",
-                redactionTerms: ["studio.example.com", "Studio Mac"]
+                redactionTerms: terms
             ),
             monitor: monitor,
             store: store,
@@ -134,12 +136,33 @@ import Testing
         """))
         #expect(!report.contains("studio.example.com"))
         #expect(!report.contains("Studio Mac"))
-        #expect(report.contains("NSURLErrorDomain:-1005: lost connection to [REDACTED-HOST]"))
+        // The second mention has no scheme, IP or port: only the profile's own values hide it.
+        #expect(report.contains("NSURLErrorDomain:-1005: lost connection to [REDACTED-HOST] ([REDACTED])"))
 
         let stream = try #require(viewModel.state.visibleActivity.first { $0.kind == .stream })
         let event = viewModel.eventText(stream)
         #expect(event.contains("server health event"))
         #expect(!event.contains("studio.example.com"))
+    }
+
+    @Test func copiedTextLeavesErrorTextOutWhenTheProfileValuesAreUnknown() async throws {
+        let viewModel = await troubledViewModel(terms: nil)
+        let report = try #require(viewModel.reportText())
+        #expect(report.contains("GET /api/event  no connection  \(ServerHealthReportText.withheldError)"))
+        #expect(!report.contains("studio.example.com"))
+
+        let stream = try #require(viewModel.state.visibleActivity.first { $0.kind == .stream })
+        let event = viewModel.eventText(stream)
+        #expect(event.contains(ServerHealthReportText.withheldError))
+        #expect(!event.contains("studio.example.com"))
+    }
+
+    @Test func aRouteFromAProfileAlwaysCarriesItsValues() throws {
+        let profile = ConnectionProfile(
+            baseURL: "https://studio.tail1234.ts.net", username: "opencode", password: "test-password", name: "Studio"
+        )
+        let terms = try #require(ServerHealthRoute(profile: profile).redactionTerms)
+        #expect(terms.contains("studio.tail1234.ts.net"))
     }
 
     @Test func reportTextIsNilBeforeTheFirstReport() {

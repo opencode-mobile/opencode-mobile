@@ -83,6 +83,39 @@ import Testing
         #expect(open.contains("Failed to connect to studio.example.com:4096"))
     }
 
+    @Test func errorTextIsLeftOutWhileTheValuesToHideAreUnknown() {
+        let entry = ServerHealthActivityEntry(
+            kind: .check, firstAtMs: now, category: .network,
+            detail: ServerHealthFailureDetail(request: "GET /api/info", error: "A server with the hostname studio.example.com could not be found.")
+        )
+        func unknown(masks: Bool) -> ServerHealthReportText.Context {
+            ServerHealthReportText.Context(
+                appVersion: "1.6.1", address: nil, protocolLabel: nil, serverVersion: nil,
+                timeZone: TimeZone(identifier: "UTC")!, masksAddress: masks, redact: nil
+            )
+        }
+        #expect(
+            ServerHealthReportText.line(entry, context: unknown(masks: true))
+                == "2026-03-02 09:41:00  check   network   GET /api/info  no connection  [error text withheld]"
+        )
+        // Not masking is the only way to get the text as stored.
+        #expect(ServerHealthReportText.line(entry, context: unknown(masks: false)).contains("studio.example.com"))
+    }
+
+    @Test func aHostCutByTheLengthLimitDoesNotSurviveInPart() throws {
+        let long = "Failed to connect: " + String(repeating: "retry ", count: 45) + "studio.example.com:4096"
+        let stored = try #require(ServerHealthFailureDetail(error: long).error)
+        #expect(stored.count == ServerHealthFailureDetail.maxErrorLength)
+        #expect(stored.hasSuffix(" studio.exam"))
+
+        let copied = ServerHealthReportText.errorText(stored, context: context())
+        #expect(!copied.contains("studio"))
+        #expect(copied.hasSuffix("retry …"))
+        // Text under the limit is whole and keeps its last word.
+        #expect(ServerHealthReportText.errorText("lost studio.example.com:4096", context: context()) == "lost [REDACTED-HOST]")
+        #expect(ServerHealthReportText.errorText(String(repeating: "x", count: 300), context: context()) == "…")
+    }
+
     @Test func aRangeReportListsTheNumbersThenTheEvents() {
         let hourStart = now - ServerHealthRange.hour.durationMs
         let pings: [ServerHealthPing] = [

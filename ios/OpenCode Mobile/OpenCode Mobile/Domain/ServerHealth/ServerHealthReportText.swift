@@ -17,8 +17,9 @@ nonisolated enum ServerHealthReportText {
         let serverVersion: String?
         let timeZone: TimeZone
         let masksAddress: Bool
-        /// Removes addresses and profile names from error text. Used only while masking.
-        let redact: @Sendable (String) -> String
+        /// Removes addresses and profile names from error text. Used only while masking. Nil while
+        /// the profile's values are not known: error text is then left out, never copied unmasked.
+        let redact: (@Sendable (String) -> String)?
 
         init(
             appVersion: String,
@@ -27,7 +28,7 @@ nonisolated enum ServerHealthReportText {
             serverVersion: String?,
             timeZone: TimeZone = .current,
             masksAddress: Bool = ServerHealthReportText.masksServerAddress,
-            redact: @escaping @Sendable (String) -> String
+            redact: (@Sendable (String) -> String)?
         ) {
             self.appVersion = appVersion
             self.address = address
@@ -88,7 +89,7 @@ nonisolated enum ServerHealthReportText {
                 + " " + body(entry)).trimmingCharacters(in: .whitespaces)
         ]
         if let error = entry.detail?.error {
-            parts.append(context.masksAddress ? context.redact(error) : error)
+            parts.append(errorText(error, context: context))
         }
         if entry.count > 1 {
             parts.append("x\(entry.count) (to \(dateTime(entry.lastAtMs, context.timeZone)))")
@@ -142,6 +143,22 @@ nonisolated enum ServerHealthReportText {
     }
 
     private static let fixedLocale = Locale(identifier: "en_US_POSIX")
+
+    /// Stands in for error text while the values to hide in it are not known.
+    static let withheldError = "[error text withheld]"
+    /// Ends error text that lost its cut-off last word.
+    static let cutMark = "…"
+
+    /// Error text as a report may carry it. Stored text is cut at a fixed length, so its last word
+    /// can be part of an address that no longer matches what is hidden: that word goes first.
+    static func errorText(_ stored: String, context: Context) -> String {
+        guard context.masksAddress else { return stored }
+        guard let redact = context.redact else { return withheldError }
+        guard stored.count >= ServerHealthFailureDetail.maxErrorLength - 1 else { return redact(stored) }
+        guard let lastSpace = stored.lastIndex(of: " ") else { return cutMark }
+        let whole = String(stored[..<lastSpace])
+        return whole.isEmpty ? cutMark : "\(redact(whole)) \(cutMark)"
+    }
 
     private static func serverLine(_ context: Context) -> String {
         let address = context.masksAddress ? maskedAddress : (context.address ?? "unknown address")
