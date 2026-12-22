@@ -171,6 +171,14 @@ final class ConnectionSetupViewModel {
         didSet {
             guard baseURL != oldValue, !suppressServerURLClear else { return }
             hostError = nil
+            if !isEdit,
+               ConnectionProfileIdentity.normalizeBaseURL(baseURL) != ConnectionProfileIdentity.normalizeBaseURL(oldValue)
+            {
+                // A sign-in typed for one host is not sent to another. Edit server keeps its saved one.
+                if !password.isEmpty { password = "" }
+                if !pairingCode.isEmpty { pairingCode = "" }
+                passwordError = nil
+            }
             if state == .connecting {
                 // The check in flight is for the old address: drop it, so its late answer cannot
                 // land on the new one.

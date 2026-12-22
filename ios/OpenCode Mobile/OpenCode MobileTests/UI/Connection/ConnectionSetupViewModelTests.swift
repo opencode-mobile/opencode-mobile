@@ -1823,6 +1823,55 @@ struct ConnectionSetupStepsTests {
         #expect(store.saved.last?.serverProtocol == .v2)
     }
 
+    @Test func add_differentAddress_clearsTheTypedSignIn_andKeepsTheUsername() async {
+        let viewModel = makeViewModel(probe: ScriptedHostProbe())
+        viewModel.showHostPasswordForm()
+        viewModel.baseURL = "http://10.0.0.1:4096/"
+        _ = await viewModel.submit()
+        #expect(viewModel.addStep == .signIn)
+        viewModel.username = "admin"
+        viewModel.password = "secret"
+        viewModel.pairingCode = "ABCD-1234"
+        #expect(viewModel.navigateBack())
+
+        viewModel.baseURL = "http://10.0.0.2:4096/"
+        #expect(viewModel.password == "")
+        #expect(viewModel.pairingCode == "")
+        #expect(viewModel.passwordError == nil)
+        #expect(viewModel.username == "admin")
+    }
+
+    @Test func add_differentScheme_clearsTheTypedSignIn() async {
+        let viewModel = makeViewModel(probe: ScriptedHostProbe())
+        viewModel.showHostPasswordForm()
+        viewModel.baseURL = "http://10.0.0.1:4096/"
+        viewModel.password = "secret"
+        viewModel.baseURL = "https://10.0.0.1:4096/"
+        #expect(viewModel.password == "")
+    }
+
+    @Test func add_sameAddress_keepsTheTypedSignIn() async {
+        let viewModel = makeViewModel(probe: ScriptedHostProbe())
+        viewModel.showHostPasswordForm()
+        viewModel.baseURL = "http://10.0.0.1:4096/"
+        _ = await viewModel.submit()
+        viewModel.password = "secret"
+        viewModel.pairingCode = "ABCD-1234"
+        // Back and forward, and the same address written without its trailing slash.
+        #expect(viewModel.navigateBack())
+        viewModel.baseURL = "http://10.0.0.1:4096"
+        viewModel.baseURL = "http://10.0.0.1:4096/"
+        #expect(viewModel.password == "secret")
+        #expect(viewModel.pairingCode == "ABCD-1234")
+    }
+
+    @Test func edit_differentAddress_keepsTheSavedSignIn() async {
+        let viewModel = makeViewModel(probe: RecordingURLProbeService(), initialProfile: Self.savedMini)
+        viewModel.baseURL = "http://192.168.1.9:4096/"
+        #expect(viewModel.password == "old-password")
+        #expect(viewModel.username == "opencode")
+    }
+
     @Test func edit_changedConnectionWithAnEmptyPairingCode_showsTheConnectionTab() async {
         let viewModel = makeViewModel(probe: RecordingURLProbeService(), initialProfile: Self.savedMini)
         viewModel.baseURL = "http://192.168.1.9:4096/"
