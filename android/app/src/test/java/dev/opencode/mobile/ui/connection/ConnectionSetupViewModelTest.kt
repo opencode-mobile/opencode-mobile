@@ -825,10 +825,13 @@ class ConnectionSetupViewModelTest {
             viewModel.onBaseUrlChanged("http://10.0.0.1:4096/")
             assertFalse(viewModel.uiState.value.usesQrLayout)
             assertTrue(viewModel.uiState.value.serverUrls.isEmpty())
+            // The scanned sign-in belonged to the scanned addresses; it is not sent to the typed one.
+            assertEquals("", viewModel.uiState.value.password)
             var saved = false
             viewModel.submit { saved = true }
             advanceUntilIdle()
             // The address step found a server that wants a sign-in; this is the sign-in step.
+            viewModel.onPasswordChanged("typed")
             viewModel.submit { saved = true }
             advanceUntilIdle()
             assertTrue(viewModel.uiState.value.showsAddDetails)
@@ -836,7 +839,7 @@ class ConnectionSetupViewModelTest {
             assertEquals(listOf("http://10.0.0.1:4096/", "http://10.0.0.1:4096/"), probed)
             assertEquals("http://10.0.0.1:4096/", store.saved.last().baseUrl)
             assertTrue(store.saved.last().serverUrls.isEmpty())
-            assertEquals("secret", store.saved.last().password)
+            assertEquals("typed", store.saved.last().password)
         }
 
     @Test
@@ -1788,6 +1791,97 @@ class ConnectionSetupViewModelTest {
             assertTrue(closed)
             assertEquals(listOf<String?>("new-password"), passwords)
             assertEquals(ServerProtocol.V1, store.saved.last().serverProtocol)
+        }
+
+    @Test
+    fun add_differentAddress_clearsTheTypedSignIn_andKeepsTheUsername() =
+        runTest(dispatcher) {
+            val viewModel = viewModel(probe = unauthorizedUntilPassword())
+            viewModel.configure(initialProfile = null, mode = ConnectionSetupMode.Add)
+            viewModel.showHostPasswordForm()
+            viewModel.onBaseUrlChanged("http://10.0.0.1:4096/")
+            viewModel.submit { }
+            advanceUntilIdle()
+            assertEquals(ConnectionAddStep.SignIn, viewModel.uiState.value.addStep)
+            viewModel.onUsernameChanged("admin")
+            viewModel.onPasswordChanged("secret")
+            viewModel.onPairingCodeChanged("ABCD-1234")
+            assertTrue(viewModel.navigateBack())
+
+            viewModel.onBaseUrlChanged("http://10.0.0.2:4096/")
+            val state = viewModel.uiState.value
+            assertEquals("", state.password)
+            assertEquals("", state.pairingCode)
+            assertNull(state.passwordError)
+            assertEquals("admin", state.username)
+        }
+
+    @Test
+    fun add_differentScheme_clearsTheTypedSignIn() =
+        runTest(dispatcher) {
+            val viewModel = viewModel(probe = neverProbe())
+            viewModel.configure(initialProfile = null, mode = ConnectionSetupMode.Add)
+            viewModel.showHostPasswordForm()
+            viewModel.onBaseUrlChanged("http://10.0.0.1:4096/")
+            viewModel.onPasswordChanged("secret")
+            viewModel.onBaseUrlChanged("https://10.0.0.1:4096/")
+            assertEquals("", viewModel.uiState.value.password)
+        }
+
+    @Test
+    fun add_sameAddress_keepsTheTypedSignIn() =
+        runTest(dispatcher) {
+            val viewModel = viewModel(probe = unauthorizedUntilPassword())
+            viewModel.configure(initialProfile = null, mode = ConnectionSetupMode.Add)
+            viewModel.showHostPasswordForm()
+            viewModel.onBaseUrlChanged("http://10.0.0.1:4096/")
+            viewModel.submit { }
+            advanceUntilIdle()
+            viewModel.onPasswordChanged("secret")
+            viewModel.onPairingCodeChanged("ABCD-1234")
+            // Back and forward, and the same address written without its trailing slash.
+            assertTrue(viewModel.navigateBack())
+            viewModel.onBaseUrlChanged("http://10.0.0.1:4096")
+            viewModel.onBaseUrlChanged("http://10.0.0.1:4096/")
+            assertEquals("secret", viewModel.uiState.value.password)
+            assertEquals("ABCD-1234", viewModel.uiState.value.pairingCode)
+        }
+
+    @Test
+    fun edit_differentAddress_keepsTheSavedSignIn() =
+        runTest(dispatcher) {
+            val viewModel = viewModel(probe = neverProbe())
+            viewModel.configure(initialProfile = savedMini, mode = ConnectionSetupMode.Edit)
+            viewModel.onBaseUrlChanged("http://192.168.1.9:4096/")
+            assertEquals("old-password", viewModel.uiState.value.password)
+            assertEquals("opencode", viewModel.uiState.value.username)
+        }
+
+    @Test
+    fun edit_savedAddressesFailingInTheBackground_leaveTheDetailsTabAlone() =
+        runTest(dispatcher) {
+            val viewModel =
+                viewModel(
+                    probe =
+                        ConnectionProbing {
+                            throw ServerProbeError.Transport(IllegalStateException("down"))
+                        },
+                )
+            viewModel.configure(
+                initialProfile =
+                    ConnectionProfile(
+                        baseUrl = "http://192.168.1.3:4096/",
+                        username = "opencode",
+                        password = "secret",
+                        id = "home",
+                        serverUrls = listOf("http://192.168.1.3:4096/", "http://100.64.0.4:4096/"),
+                    ),
+                mode = ConnectionSetupMode.Edit,
+            )
+            advanceUntilIdle()
+            // The background check found the saved addresses down; the user may be typing a name.
+            assertEquals(SavedAddressRecovery.Unreachable, viewModel.uiState.value.addressRecovery)
+            assertEquals(ConnectionEditTab.Details, viewModel.uiState.value.editTab)
         }
 
     @Test

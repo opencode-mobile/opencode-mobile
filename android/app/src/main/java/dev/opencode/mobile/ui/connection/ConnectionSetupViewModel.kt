@@ -410,6 +410,13 @@ class ConnectionSetupViewModel
                 addressProbeGeneration += 1
                 _uiState.value = _uiState.value.copy(state = ConnectionSetupState.Idle)
             }
+            val current = _uiState.value
+            val differentHost =
+                ConnectionProfileIdentity.normalizeBaseUrl(value) != ConnectionProfileIdentity.normalizeBaseUrl(current.baseUrl)
+            if (!current.isEdit && differentHost && (current.password.isNotEmpty() || current.pairingCode.isNotEmpty())) {
+                // A sign-in typed for one host is not sent to another. Edit server keeps its saved one.
+                _uiState.value = current.copy(password = "", pairingCode = "", passwordError = null)
+            }
             if (_uiState.value.serverUrls.isNotEmpty()) {
                 addressProbeGeneration += 1
                 pendingPairingCode = null
@@ -1094,7 +1101,6 @@ class ConnectionSetupViewModel
             }
             val baseUrl = winner ?: current.baseUrl
             val recovery = if (isSavedAddressList()) savedAddressRecovery(summary) else null
-            if (recovery != null && current.addressRecovery == null) showConnectionTab(trigger = "recovery")
             _uiState.value =
                 _uiState.value.copy(
                     baseUrl = baseUrl,
@@ -1130,8 +1136,10 @@ class ConnectionSetupViewModel
         private fun stopForSavedAddressRecovery(): Boolean {
             val current = _uiState.value
             if (current.addressRecovery == null || current.serverUrls.isEmpty()) return false
+            // Only a Save moves the tab: the background check must not pull it from under a name being typed.
+            showConnectionTab(trigger = "recovery")
             _uiState.value =
-                current.copy(
+                _uiState.value.copy(
                     state = ConnectionSetupState.Idle,
                     requestPasswordFocus = false,
                 )

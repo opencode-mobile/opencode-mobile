@@ -82,8 +82,12 @@ fun ConnectionSetupScreen(
     val showingEditDetails = uiState.isEdit && uiState.editTab == ConnectionEditTab.Details
     val hasSavedProfile = uiState.profileId.isNotBlank()
 
-    // Add server's sign-in and address steps go back one step; [onNavigateBack] decides.
-    BackHandler(enabled = uiState.showsAddStepForm && !uiState.isBusy, onBack = onNavigateBack)
+    // Add server's sign-in and address steps go back one step; [onNavigateBack] decides. The name
+    // step closes through it too, so the lists behind pick up the server it already saved.
+    BackHandler(
+        enabled = (uiState.showsAddStepForm && !uiState.isBusy) || uiState.showsAddDetails,
+        onBack = onNavigateBack,
+    )
     val cameraPermissionLauncher =
         rememberGuardedLauncher(ActivityResultContracts.RequestPermission()) { granted ->
             if (granted) {
