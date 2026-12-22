@@ -1,0 +1,165 @@
+// Tests for build-slot.sh, lib/machine-lock.sh and wt.sh. They use throwaway
+// lock folders and repositories, no Xcode, Gradle, device or network.
+import assert from "node:assert/strict";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { once } from "node:events";
+import { test } from "node:test";
+
+const scripts = import.meta.dirname;
+const slot = join(scripts, "build-slot.sh");
+const wt = join(scripts, "wt.sh");
+const scratch = () => realpathSync(mkdtempSync(join(tmpdir(), "local-tooling-")));
+
+const slotEnv = (dir, extra = {}) => ({
+  ...process.env,
+  OPENCODE_DEVICE_LOCK_DIR: dir,
+  OPENCODE_LOCK_POLL_SECONDS: "0.1",
+  OPENCODE_AGENT_PRIORITY: "nice",
+  OPENCODE_BUILD_SLOTS_HELD: "",
+  ...extra,
+});
+
+// Starts a build that holds its slot until its stdin closes, and waits until it runs.
+async function holdSlot(dir, kind = "gradle", extra = {}) {
+  const child = spawn(slot, [kind, "--", "bash", "-c", "echo running; cat >/dev/null"], { env: slotEnv(dir, extra) });
+  await once(child.stdout, "data");
+  return child;
+}
+
+test("a second build waits until the first one ends", async () => {
+  const dir = scratch();
+  const first = await holdSlot(dir);
+  const second = spawn(slot, ["gradle", "--", "echo", "second"], { env: slotEnv(dir) });
+  let out = "";
+  second.stdout.on("data", (chunk) => (out += chunk));
+  const [notice] = await once(second.stderr, "data");
+  assert.match(String(notice), /waiting for build-gradle \(held by pid \d+/);
+  assert.equal(out, "");
+  first.stdin.end();
+  const [code] = await once(second, "close");
+  assert.equal(code, 0);
+  assert.equal(out, "second\n");
+});
+
+test("xcode and gradle builds do not block each other, and extra slots can be allowed", async () => {
+  const dir = scratch();
+  const first = await holdSlot(dir, "gradle");
+  const other = spawnSync(slot, ["xcode", "--", "echo", "ok"], { env: slotEnv(dir), encoding: "utf8" });
+  assert.equal(other.stdout, "ok\n");
+  const extra = spawnSync(slot, ["gradle", "--", "echo", "ok"], {
+    env: slotEnv(dir, { OPENCODE_BUILD_SLOTS: "2" }),
+    encoding: "utf8",
+  });
+  assert.equal(extra.stdout, "ok\n");
+  first.stdin.end();
+  await once(first, "close");
+});
+
+test("the slot is free again after its holder is killed", async () => {
+  const dir = scratch();
+  const holder = await holdSlot(dir);
+  holder.kill("SIGKILL");
+  await once(holder, "exit");
+  const next = spawnSync(slot, ["gradle", "--", "echo", "ok"], { env: slotEnv(dir), encoding: "utf8", timeout: 20_000 });
+  assert.equal(next.stdout, "ok\n");
+  holder.stdin.destroy();
+});
+
+test("a daemon left behind by a build does not keep the slot", () => {
+  const dir = scratch();
+  const daemon = "nohup sleep 30 >/dev/null 2>&1 & echo $!";
+  const first = spawnSync(slot, ["gradle", "--", "bash", "-c", daemon], { env: slotEnv(dir), encoding: "utf8" });
+  try {
+    const next = spawnSync(slot, ["gradle", "--", "echo", "ok"], { env: slotEnv(dir), encoding: "utf8", timeout: 20_000 });
+    assert.equal(next.stdout, "ok\n");
+  } finally {
+    try { process.kill(Number(first.stdout)); } catch {}
+  }
+});
+
+test("a build past its limit is stopped with its children and exits 124", () => {
+  const script = `log() { echo "test: $*" >&2; }; source "${join(scripts, "lib/machine-lock.sh")}"
+    run_limited 2 bash -c 'sleep 60 & echo $!; wait'; echo "status $?"`;
+  const result = spawnSync("bash", ["-c", script], { env: slotEnv(scratch()), encoding: "utf8", timeout: 30_000 });
+  const [pid, status] = result.stdout.trim().split("\n");
+  assert.equal(status, "status 124");
+  assert.match(result.stderr, /stopped after 2s/);
+  assert.ok(Number(pid) > 1);
+  assert.throws(() => process.kill(Number(pid), 0), { code: "ESRCH" });
+});
+
+test("the build's exit status is passed on and a nested call does not wait for itself", () => {
+  const dir = scratch();
+  assert.equal(spawnSync(slot, ["gradle", "--", "bash", "-c", "exit 65"], { env: slotEnv(dir) }).status, 65);
+  const nested = spawnSync(slot, ["gradle", "--", slot, "gradle", "--", "echo", "inner"], {
+    env: slotEnv(dir), encoding: "utf8", timeout: 20_000,
+  });
+  assert.equal(nested.stdout, "inner\n");
+});
+
+function repo() {
+  const root = scratch();
+  const main = join(root, "app");
+  const git = (cwd, ...args) => execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+  execFileSync("git", ["init", "-q", "--bare", "-b", "main", join(root, "origin.git")]);
+  execFileSync("git", ["clone", "-q", join(root, "origin.git"), main], { stdio: "ignore" });
+  for (const [key, value] of [["user.name", "Test"], ["user.email", "test@example.com"], ["commit.gpgsign", "false"]]) git(main, "config", key, value);
+  mkdirSync(join(main, "android"));
+  writeFileSync(join(main, "android/build.txt"), "x");
+  writeFileSync(join(main, ".gitignore"), "local.properties\nbuild/\n");
+  git(main, "add", ".");
+  git(main, "commit", "-qm", "first");
+  git(main, "push", "-q", "origin", "HEAD:main");
+  // Stands in for gh: $GH_TITLE, $GH_LABELS and $GH_MERGED are its answers.
+  const gh = join(root, "gh");
+  writeFileSync(gh, '#!/bin/bash\ncase "$*" in *title*) echo "$GH_TITLE";; *labels*) echo "$GH_LABELS";; *headRefOid*) echo "$GH_MERGED";; esac\n');
+  chmodSync(gh, 0o755);
+  mkdirSync(join(root, "sdk"));
+  const run = (cwd, args, env = {}) => spawnSync(wt, args, {
+    cwd, encoding: "utf8", env: { ...process.env, GH: gh, ANDROID_HOME: join(root, "sdk"), ...env },
+  });
+  return { root, main, git, run };
+}
+
+test("new names the branch after the issue and writes the SDK path", () => {
+  const { root, main, git, run } = repo();
+  const path = run(main, ["new", "12"], { GH_TITLE: "Fix: the App's crash!", GH_LABELS: "bug" }).stdout.trim();
+  assert.equal(path, join(root, "app-12-fix-the-app-s-crash"));
+  assert.equal(git(path, "branch", "--show-current"), "fix/12-fix-the-app-s-crash");
+  assert.equal(readFileSync(join(path, "android/local.properties"), "utf8"), `sdk.dir=${join(root, "sdk")}\n`);
+  const imported = run(main, ["new", "13", "short name"], { GH_TITLE: "OPE-7: Long title" }).stdout.trim();
+  assert.equal(git(imported, "branch", "--show-current"), "feature/ope-7-short-name");
+});
+
+test("done refuses uncommitted and unmerged work, and removes merged work", () => {
+  const { main, git, run } = repo();
+  const path = run(main, ["new", "chore/demo"]).stdout.trim();
+  writeFileSync(join(path, "note.txt"), "x");
+  const dirty = run(path, ["done"]);
+  assert.equal(dirty.status, 1);
+  assert.match(dirty.stderr, /uncommitted changes/);
+  git(path, "add", ".");
+  git(path, "commit", "-qm", "note");
+  const unmerged = run(main, ["done", "chore/demo"]);
+  assert.equal(unmerged.status, 1);
+  assert.match(unmerged.stderr, /unmerged commits/);
+  assert.ok(existsSync(path));
+  // Squash-merged: the commit is not on main, but it is the merged PR's head.
+  const merged = run(main, ["done", "chore/demo"], { GH_MERGED: git(path, "rev-parse", "HEAD") });
+  assert.equal(merged.status, 0, merged.stderr);
+  assert.ok(!existsSync(path));
+  assert.equal(git(main, "branch", "--list", "chore/demo"), "");
+});
+
+test("prune removes only what done would, and never the main checkout", () => {
+  const { main, run } = repo();
+  const clean = run(main, ["new", "chore/clean"]).stdout.trim();
+  const dirty = run(main, ["new", "chore/dirty"]).stdout.trim();
+  writeFileSync(join(dirty, "note.txt"), "x");
+  const result = run(dirty, ["prune"]);
+  assert.equal(result.status, 0, result.stderr);
+  assert.ok(existsSync(main) && existsSync(dirty) && !existsSync(clean));
+});

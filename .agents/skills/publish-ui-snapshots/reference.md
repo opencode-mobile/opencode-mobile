@@ -25,6 +25,7 @@ mkdir -p "$OUT"
 "$REPO/scripts/with-device.sh" ios -- bash -c 'xcodebuild test \
   -project "OpenCode Mobile.xcodeproj" \
   -scheme "OpenCode Mobile" \
+  -derivedDataPath "'"$REPO"'/build/ios" \
   -destination "$DEVICE_DESTINATION" \
   -only-testing:"OpenCode MobileTests/AssistantMessageSnapshotEvidence" \
   SNAPSHOT_EVIDENCE_OUT="'"$OUT"'" \
@@ -42,7 +43,7 @@ From `android/`, after writing the throwaway test:
 ```bash
 OUT="$REPO/.snapshot-evidence/out"
 mkdir -p "$OUT"
-./gradlew :screenshot:recordPaparazziDebug \
+"$REPO/scripts/build-slot.sh" gradle -- ./gradlew :screenshot:recordPaparazziDebug \
   --tests 'dev.opencode.mobile.ui.snapshot.GeneratedSnapshotEvidence.*'
 SNAP_DIR="$REPO/android/screenshot/src/test/snapshots/images"
 for png in "$SNAP_DIR"/*.png; do

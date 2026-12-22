@@ -52,6 +52,9 @@ jobs:
             ios/OpenCode Mobile/OpenCode Mobile Notifications/**
             scripts/check-external-launch.mjs
             scripts/check-external-launch.test.mjs
+            scripts/build-slot.sh
+            scripts/wt.sh
+            scripts/local-tooling.test.mjs
             scripts/check-string-keys.mjs
             scripts/check-hardcoded-text.mjs
             scripts/check-translations.mjs
@@ -127,6 +130,10 @@ jobs:
 
       - name: External launch check tests
         run: node --test scripts/check-external-launch.test.mjs
+
+      # Machine locks and worktree scripts agents share; bash and git only.
+      - name: Local tooling tests
+        run: node --test scripts/local-tooling.test.mjs
 
   generated-assets:
     # Theme presets and icons are generated from shared sources; fail when the

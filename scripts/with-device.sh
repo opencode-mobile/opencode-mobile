@@ -3,19 +3,25 @@
 #
 # Usage: scripts/with-device.sh ios|android [--keep] -- <command...>
 #
-# The macOS runner is also where agents build and run the apps. Every booted
-# simulator or emulator costs it hundreds of processes and GBs of memory and
-# disk, and devices left running starved CI before. So agents share one named
-# device per platform instead of creating their own, take turns through a
-# lock, run at background priority so CI wins the CPU, and shut the device
-# down when the command ends, even when it fails.
+# Every booted simulator or emulator costs the Mac hundreds of processes and GBs
+# of memory and disk, and devices left running starved CI before. So agents share
+# one named device per platform instead of creating their own, take turns through
+# a lock, and shut the device down when the command ends, even when it fails.
+# The command runs at low priority; on a machine with a CI runner, at background
+# priority, so CI wins the CPU. Build before taking the device (scripts/ios.sh
+# does), so other agents do not wait for your compile.
+#
+# A command past OPENCODE_DEVICE_LIMIT_MINUTES (default 45) is stopped and exits
+# 124.
 #
 # ios:     the simulator named $OPENCODE_AGENT_SIMULATOR (default "OpenCode
 #          Mobile Agent"), created on the newest iOS runtime when missing. The
 #          command gets SIMULATOR_UDID, IOS_SIMULATOR_NAME (run-ios.sh reads it)
 #          and DEVICE_DESTINATION ("platform=iOS Simulator,id=...").
-# android: the AVD $OPENCODE_AGENT_AVD (default: the first `emulator
-#          -list-avds` entry), headless. The command gets ANDROID_SERIAL.
+# android: the AVD $OPENCODE_AGENT_AVD (default "OpenCode_Mobile_Agent", created
+#          from an installed system image when missing), headless. The command
+#          gets ANDROID_SERIAL. A person's own AVD can refuse adb until someone
+#          accepts a dialog, which a headless emulator never shows.
 #
 # --keep leaves the device running afterwards (for an interactive check); shut
 # it down yourself when done. The lock is released either way.
@@ -37,59 +43,34 @@ if [[ "${platform}" != "ios" && "${platform}" != "android" ]] || [[ $# -eq 0 ]];
 fi
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-lock_root="${OPENCODE_DEVICE_LOCK_DIR:-${HOME}/Library/Caches/opencode-mobile/locks}"
-lock="${lock_root}/${platform}-device"
-mkdir -p "${lock_root}"
 
 log() { echo "with-device: $*" >&2; }
+# shellcheck source=scripts/lib/machine-lock.sh
+source "${repo_root}/scripts/lib/machine-lock.sh"
 
-# One agent device per platform at a time. A lock whose holder died is taken over.
-acquire_lock() {
-  local waited=0 holder
-  until mkdir "${lock}" 2>/dev/null; do
-    holder="$(cat "${lock}/pid" 2>/dev/null || true)"
-    if [[ -n "${holder}" ]] && ! kill -0 "${holder}" 2>/dev/null; then
-      rm -rf "${lock}"
-      continue
-    fi
-    if ((waited % 60 == 0)); then
-      log "waiting for the ${platform} device (held by pid ${holder:-?})"
-    fi
-    sleep 5
-    waited=$((waited + 5))
-  done
-  echo $$ > "${lock}/pid"
-}
-
-# Run at background priority where macOS offers it, so CI jobs win the CPU.
-background() {
-  if command -v taskpolicy >/dev/null 2>&1; then
-    taskpolicy -b "$@"
-  else
-    nice -n 10 "$@"
-  fi
-}
-
-started_android=""
+emulator_pid=""
 cleanup() {
   local status=$?
+  stop_limited
   if [[ "${keep}" -eq 0 ]]; then
     if [[ "${platform}" == "ios" && -n "${SIMULATOR_UDID:-}" ]]; then
       xcrun simctl shutdown "${SIMULATOR_UDID}" >/dev/null 2>&1 || true
       log "shut down the simulator"
-    elif [[ "${platform}" == "android" && -n "${started_android}" ]]; then
-      adb -s "${started_android}" emu kill >/dev/null 2>&1 || true
+    elif [[ "${platform}" == "android" && -n "${emulator_pid}" ]]; then
+      kill "${emulator_pid}" 2>/dev/null || true
+      wait "${emulator_pid}" 2>/dev/null || true
       log "shut down the emulator"
     fi
   else
     log "left the ${platform} device running (--keep): shut it down when done"
   fi
-  rm -rf "${lock}"
   exit "${status}"
 }
 
-acquire_lock
-trap cleanup EXIT INT TERM
+take_lock "${platform}-device"
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 if [[ "${platform}" == "ios" ]]; then
   name="${OPENCODE_AGENT_SIMULATOR:-OpenCode Mobile Agent}"
@@ -104,25 +85,41 @@ if [[ "${platform}" == "ios" ]]; then
   fi
   SIMULATOR_UDID="${udid}"
   xcrun simctl boot "${udid}" >/dev/null 2>&1 || true
-  xcrun simctl bootstatus "${udid}" -b >/dev/null
+  if ! run_limited 300 xcrun simctl bootstatus "${udid}" -b >/dev/null; then
+    log "simulator \"${name}\" did not boot"
+    exit 1
+  fi
   export SIMULATOR_UDID IOS_SIMULATOR_NAME="${name}" DEVICE_DESTINATION="platform=iOS Simulator,id=${udid}"
   log "using simulator \"${name}\" (${udid})"
 else
   sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-${HOME}/Library/Android/sdk}}"
   export PATH="${sdk}/platform-tools:${sdk}/emulator:${PATH}"
-  avd="${OPENCODE_AGENT_AVD:-$(emulator -list-avds 2>/dev/null | head -1)}"
-  if [[ -z "${avd}" ]]; then
-    log "no AVD found; create one or set OPENCODE_AGENT_AVD"
-    exit 1
+  avd="${OPENCODE_AGENT_AVD:-OpenCode_Mobile_Agent}"
+  if ! emulator -list-avds 2>/dev/null | grep -qxF "${avd}"; then
+    image="$(cd "${sdk}" && find system-images -mindepth 3 -maxdepth 3 -type d 2>/dev/null | sort -V | tail -1 | tr / ';')"
+    avdmanager="${sdk}/cmdline-tools/latest/bin/avdmanager"
+    if [[ -z "${image}" || ! -x "${avdmanager}" ]]; then
+      log "no AVD \"${avd}\", and no system image or avdmanager to create it"
+      exit 1
+    fi
+    log "creating AVD ${avd} from ${image}"
+    echo no | "${avdmanager}" create avd -n "${avd}" -k "${image}" -d pixel_9a >/dev/null
   fi
+  # Started here, without the lock's descriptor: the first adb call would start
+  # the daemon with it, and the daemon would hold the lock.
+  adb start-server >/dev/null 2>&1 9>&- || true
   serial="$(adb devices | awk '/^emulator-[0-9]+\tdevice$/ {print $1; exit}')"
   if [[ -z "${serial}" ]]; then
-    emulator -avd "${avd}" -no-window -no-audio -no-boot-anim -no-snapshot-save >/dev/null 2>&1 &
-    adb wait-for-device
-    serial="$(adb devices | awk '/^emulator-[0-9]+\tdevice$/ {print $1; exit}')"
-    started_android="${serial}"
-    until [[ "$(adb -s "${serial}" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == "1" ]]; do
+    emulator -avd "${avd}" -no-window -no-audio -no-boot-anim -no-snapshot-save >/dev/null 2>&1 9>&- &
+    emulator_pid=$!
+    boot_deadline=$((SECONDS + ${OPENCODE_EMULATOR_BOOT_SECONDS:-300}))
+    until [[ -n "${serial}" && "$(adb -s "${serial}" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == "1" ]]; do
+      if ((SECONDS >= boot_deadline)) || ! kill -0 "${emulator_pid}" 2>/dev/null; then
+        log "AVD ${avd} did not boot: $(adb devices | sed 1d | tr '\t\n' '  ')"
+        exit 1
+      fi
       sleep 2
+      serial="$(adb devices | awk '/^emulator-[0-9]+\tdevice$/ {print $1; exit}')"
     done
     log "booted AVD ${avd} (${serial})"
   else
@@ -131,4 +128,4 @@ else
   export ANDROID_SERIAL="${serial}"
 fi
 
-background "$@"
+run_limited "$((${OPENCODE_DEVICE_LIMIT_MINUTES:-45} * 60))" "$@"

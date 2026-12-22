@@ -1,0 +1,89 @@
+#!/usr/bin/env bash
+# Shared by with-device.sh and build-slot.sh: machine-wide locks, CPU priority
+# and a time limit. Source it; it needs the caller's log() function.
+
+machine_lock_root="${OPENCODE_DEVICE_LOCK_DIR:-${HOME}/Library/Caches/opencode-mobile/locks}"
+
+# take_lock <name> [slots]: wait for one of <slots> locks and hold it on file
+# descriptor 9. The kernel drops the lock when this process ends, however it
+# ends, so there are no stale locks to clean up. Children must not inherit the
+# descriptor (start them with 9>&-): a daemon would keep the lock forever.
+take_lock() {
+  local name="$1" slots="${2:-1}" waited=0 slot file
+  mkdir -p "${machine_lock_root}"
+  while true; do
+    slot=1
+    while ((slot <= slots)); do
+      file="${machine_lock_root}/${name}-${slot}.lock"
+      exec 9>>"${file}"
+      if perl -e 'use Fcntl ":flock"; open(my $f, ">&=", 9) or exit 2; exit(flock($f, LOCK_EX | LOCK_NB) ? 0 : 1)'; then
+        echo "pid $$ in $(basename "${PWD}")" > "${file}"
+        return 0
+      fi
+      exec 9>&-
+      slot=$((slot + 1))
+    done
+    if ((waited % 60 == 0)); then
+      log "waiting for ${name} (held by $(cat "${machine_lock_root}/${name}"-*.lock 2>/dev/null | paste -s -d ',' -))"
+    fi
+    sleep "${OPENCODE_LOCK_POLL_SECONDS:-5}"
+    waited=$((waited + 5))
+  done
+}
+
+# Background priority slows a clean iOS build from under 2 minutes to about 12
+# on an idle Mac, so only a machine that runs CI jobs pays for it. Everywhere
+# else `nice` yields to other work and costs nothing when there is none.
+# OPENCODE_AGENT_PRIORITY=background|nice overrides the detection.
+with_agent_priority() {
+  local priority="${OPENCODE_AGENT_PRIORITY:-}"
+  if [[ -z "${priority}" ]]; then
+    priority="nice"
+    if pgrep -f Runner.Listener >/dev/null 2>&1; then priority="background"; fi
+  fi
+  if [[ "${priority}" == "background" ]] && command -v taskpolicy >/dev/null 2>&1; then
+    exec taskpolicy -b "$@"
+  fi
+  exec nice -n 10 "$@"
+}
+
+limited_pid=""
+
+stop_limited() {
+  [[ -n "${limited_pid}" ]] || return 0
+  kill -TERM -- "-${limited_pid}" 2>/dev/null || return 0
+  local tries=0
+  while kill -0 -- "-${limited_pid}" 2>/dev/null; do
+    if ((tries >= 20)); then
+      kill -KILL -- "-${limited_pid}" 2>/dev/null || true
+      return 0
+    fi
+    sleep 0.5
+    tries=$((tries + 1))
+  done
+}
+
+# run_limited <seconds> <command...>: run the command in its own process group
+# at agent priority. Past the limit the whole group is stopped and the status is
+# 124, so a hung build cannot hold its lock for hours.
+run_limited() {
+  local limit="$1" started="${SECONDS}" status=0
+  shift
+  set -m
+  (with_agent_priority "$@") 9>&- &
+  limited_pid=$!
+  set +m
+  while kill -0 "${limited_pid}" 2>/dev/null; do
+    if ((SECONDS - started >= limit)); then
+      log "stopped after ${limit}s: $1"
+      stop_limited
+      wait "${limited_pid}" 2>/dev/null || true
+      limited_pid=""
+      return 124
+    fi
+    sleep 0.5
+  done
+  wait "${limited_pid}" || status=$?
+  limited_pid=""
+  return "${status}"
+}
