@@ -2081,4 +2081,5 @@
     <string name="dictation_speech_model_progress">ម៉ូដែលសំឡេង %d%%</string>
     <string name="dictation_download_interrupted">ការទាញយកត្រូវបានរំខាន</string>
     <string name="dictation_ready">ការសរសេរតាមសំឡេងរួចរាល់</string>
+    <string name="dictation_try">សាកល្បងការសរសេរតាមសំឡេង</string>
 </resources>

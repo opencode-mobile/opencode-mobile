@@ -2081,4 +2081,5 @@
     <string name="dictation_speech_model_progress">အသံမော်ဒယ် %d%%</string>
     <string name="dictation_download_interrupted">ဒေါင်းလုဒ် ပြတ်တောက်သွားသည်</string>
     <string name="dictation_ready">အသံဖြင့်ရိုက်ခြင်း အသင့်ဖြစ်ပြီ</string>
+    <string name="dictation_try">အသံဖြင့်ရိုက်ခြင်းကို စမ်းရန်</string>
 </resources>

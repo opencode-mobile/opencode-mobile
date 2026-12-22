@@ -2192,4 +2192,5 @@
     <string name="dictation_speech_model_progress">Talemodell %d %%</string>
     <string name="dictation_download_interrupted">Nedlastingen ble avbrutt</string>
     <string name="dictation_ready">Diktering klar</string>
+    <string name="dictation_try">Prøv diktering</string>
 </resources>

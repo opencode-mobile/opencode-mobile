@@ -2192,4 +2192,5 @@
     <string name="dictation_speech_model_progress">Talulíkan %d%%</string>
     <string name="dictation_download_interrupted">Niðurtøkan steðgaði</string>
     <string name="dictation_ready">Talainnsláttur klárur</string>
+    <string name="dictation_try">Royn talainnslátt</string>
 </resources>

@@ -2192,4 +2192,5 @@
     <string name="dictation_speech_model_progress">Konuşma modeli %%%d</string>
     <string name="dictation_download_interrupted">İndirme yarıda kaldı</string>
     <string name="dictation_ready">Dikte hazır</string>
+    <string name="dictation_try">Dikteyi dene</string>
 </resources>

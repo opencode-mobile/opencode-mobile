@@ -2192,4 +2192,5 @@
     <string name="dictation_speech_model_progress">Söz tanamak modeli %d%%</string>
     <string name="dictation_download_interrupted">Ýükleme kesildi</string>
     <string name="dictation_ready">Sesli ýazma taýýar</string>
+    <string name="dictation_try">Sesli ýazmany synap gör</string>
 </resources>

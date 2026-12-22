@@ -19,6 +19,9 @@ interface SpeechModelPreferences {
     /** Languages whose no-model card got Not now in a composer: its mic opens Speech models instead. */
     var declinedSetup: Set<String>
 
+    /** The "Try dictation" pill was closed or used, so it doesn't come back. */
+    var inviteDismissed: Boolean
+
     fun clear()
 }
 
@@ -47,6 +50,10 @@ class SharedSpeechModelPreferences
             get() = prefs.getStringSet(KEY_DECLINED_SETUP, null)?.toSet().orEmpty()
             set(value) = prefs.edit { putStringSet(KEY_DECLINED_SETUP, value.toSet()) }
 
+        override var inviteDismissed: Boolean
+            get() = prefs.getBoolean(KEY_INVITE_DISMISSED, false)
+            set(value) = prefs.edit { putBoolean(KEY_INVITE_DISMISSED, value) }
+
         override fun clear() {
             prefs.edit { clear() }
         }
@@ -57,5 +64,6 @@ class SharedSpeechModelPreferences
             const val KEY_CHOSEN = "chosen_model"
             const val KEY_PICKED = "picked"
             const val KEY_DECLINED_SETUP = "declined_setup"
+            const val KEY_INVITE_DISMISSED = "invite_dismissed"
         }
     }

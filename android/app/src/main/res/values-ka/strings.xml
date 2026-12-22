@@ -2192,4 +2192,5 @@
     <string name="dictation_speech_model_progress">მეტყველების მოდელი %d%%</string>
     <string name="dictation_download_interrupted">ჩამოტვირთვა შეწყდა</string>
     <string name="dictation_ready">კარნახი მზადაა</string>
+    <string name="dictation_try">კარნახის გამოცდა</string>
 </resources>

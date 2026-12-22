@@ -2081,4 +2081,5 @@
     <string name="dictation_speech_model_progress">Mô hình giọng nói %d%%</string>
     <string name="dictation_download_interrupted">Tải xuống bị gián đoạn</string>
     <string name="dictation_ready">Nhập bằng giọng nói đã sẵn sàng</string>
+    <string name="dictation_try">Dùng thử nhập bằng giọng nói</string>
 </resources>

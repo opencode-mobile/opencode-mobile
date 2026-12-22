@@ -1,6 +1,7 @@
 package dev.opencode.mobile.ui.sessionchat
 
 import dev.opencode.mobile.domain.message.FollowUpDelivery
+import dev.opencode.mobile.ui.sessionchat.dictation.ComposerSpeechPill
 import dev.opencode.mobile.ui.sessionchat.region.SessionChatSideQuestionsUiState
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -65,5 +66,15 @@ class HiddenRequestPillTest {
         )
         // A permission panel replaces the composer: only the panel's own UI shows.
         assertEquals(emptyList<SessionChatActivityItem>(), sessionChatActivityItems(state, SessionChatComposerKind.Permission))
+    }
+
+    @Test
+    fun tryDictationWaitsForAnEmptyComposerAndNoTurn() {
+        fun items(state: SessionChatUiState) =
+            sessionChatActivityItems(state, SessionChatComposerKind.Prompt, speechPill = ComposerSpeechPill.Invite)
+
+        assertEquals(listOf(SessionChatActivityItem.TryDictation), items(base))
+        assertEquals(emptyList<SessionChatActivityItem>(), items(base.copy(composer = SessionChatComposerState(text = "Fix the test"))))
+        assertEquals(emptyList<SessionChatActivityItem>(), items(base.copy(workingIndicatorLabel = SessionChatStatusText.working)))
     }
 }

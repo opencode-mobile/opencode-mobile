@@ -2192,4 +2192,5 @@
     <string name="dictation_speech_model_progress">اسپیچ ماڈل %d%%</string>
     <string name="dictation_download_interrupted">ڈاؤن لوڈ رک گیا</string>
     <string name="dictation_ready">ڈکٹیشن تیار ہے</string>
+    <string name="dictation_try">ڈکٹیشن آزمائیں</string>
 </resources>

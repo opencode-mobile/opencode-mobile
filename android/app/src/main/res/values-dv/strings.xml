@@ -2192,4 +2192,5 @@
     <string name="dictation_speech_model_progress">ސްޕީޗް މޮޑެލް %d%%</string>
     <string name="dictation_download_interrupted">ޑައުންލޯޑު މެދުކެނޑިއްޖެ</string>
     <string name="dictation_ready">ޑިކްޓޭޝަން ތައްޔާރު</string>
+    <string name="dictation_try">ޑިކްޓޭޝަން ތަޖުރިބާކުރޭ</string>
 </resources>

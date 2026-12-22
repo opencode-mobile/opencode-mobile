@@ -2081,4 +2081,5 @@
     <string name="dictation_speech_model_progress">โมเดลเสียงพูด %d%%</string>
     <string name="dictation_download_interrupted">การดาวน์โหลดหยุดชะงัก</string>
     <string name="dictation_ready">การถอดเสียงพูดพร้อมใช้แล้ว</string>
+    <string name="dictation_try">ลองใช้การถอดเสียงพูด</string>
 </resources>

@@ -2081,4 +2081,5 @@
     <string name="dictation_speech_model_progress">음성 모델 %d%%</string>
     <string name="dictation_download_interrupted">다운로드 중단됨</string>
     <string name="dictation_ready">받아쓰기 준비됨</string>
+    <string name="dictation_try">받아쓰기 사용해 보기</string>
 </resources>

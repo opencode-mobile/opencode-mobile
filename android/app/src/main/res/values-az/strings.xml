@@ -2192,4 +2192,5 @@
     <string name="dictation_speech_model_progress">Nitq modeli %%%d</string>
     <string name="dictation_download_interrupted">Endirmə kəsildi</string>
     <string name="dictation_ready">Səslə yazma hazırdır</string>
+    <string name="dictation_try">Səslə yazmanı sına</string>
 </resources>

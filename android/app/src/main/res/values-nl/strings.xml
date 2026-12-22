@@ -2192,4 +2192,5 @@
     <string name="dictation_speech_model_progress">Spraakmodel %d%%</string>
     <string name="dictation_download_interrupted">Download onderbroken</string>
     <string name="dictation_ready">Dictatie klaar</string>
+    <string name="dictation_try">Dictatie proberen</string>
 </resources>

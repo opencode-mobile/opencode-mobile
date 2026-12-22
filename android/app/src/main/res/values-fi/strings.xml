@@ -2192,4 +2192,5 @@
     <string name="dictation_speech_model_progress">Puhemalli %d %%</string>
     <string name="dictation_download_interrupted">Lataus keskeytyi</string>
     <string name="dictation_ready">Sanelu valmis</string>
+    <string name="dictation_try">Kokeile sanelua</string>
 </resources>

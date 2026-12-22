@@ -2636,4 +2636,5 @@
     <string name="dictation_speech_model_progress">نموذج الكلام %d%%</string>
     <string name="dictation_download_interrupted">انقطع التنزيل</string>
     <string name="dictation_ready">الإملاء جاهز</string>
+    <string name="dictation_try">تجربة الإملاء</string>
 </resources>

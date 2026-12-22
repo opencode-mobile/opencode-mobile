@@ -2303,4 +2303,5 @@
     <string name="dictation_speech_model_progress">מודל דיבור %d%%</string>
     <string name="dictation_download_interrupted">ההורדה נקטעה</string>
     <string name="dictation_ready">ההכתבה מוכנה</string>
+    <string name="dictation_try">נסה הכתבה</string>
 </resources>

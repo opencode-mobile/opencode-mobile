@@ -2081,4 +2081,5 @@
     <string name="dictation_speech_model_progress">སྐད་ཆའི་དཔེ་ཚད་ %d%%</string>
     <string name="dictation_download_interrupted">ཕབ་ལེན་བར་ཆད་ཐེབས་ཡི།</string>
     <string name="dictation_ready">ཁ་ནང་ཡིག་འབྲི་གྲ་སྒྲིག་ཡོད།</string>
+    <string name="dictation_try">ཁ་ནང་ཡིག་འབྲི་ཚོད་ལྟ།</string>
 </resources>

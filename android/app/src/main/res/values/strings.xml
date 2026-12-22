@@ -2702,4 +2702,6 @@
     <string name="dictation_download_interrupted">Download interrupted</string>
     <!-- Brief pill after the download finished from the composer. -->
     <string name="dictation_ready">Dictation ready</string>
+    <!-- Closable pill above the message field that suggests setting up dictation for the first time. -->
+    <string name="dictation_try">Try dictation</string>
 </resources>

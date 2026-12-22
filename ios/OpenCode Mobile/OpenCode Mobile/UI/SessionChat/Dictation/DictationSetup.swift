@@ -8,11 +8,14 @@ enum SessionChatDictationPill: Equatable {
     case failed
     /// "Parakeet V2 is ready", or "Dictation ready" for built-in dictation.
     case ready(label: String)
+    /// "Try dictation", until it is closed or setup opens.
+    case invite
 
     var label: String {
         switch self {
         case let .downloading(label, _), let .ready(label): label
         case .failed: String(localized: "dictation.download_interrupted", defaultValue: "Download interrupted")
+        case .invite: String(localized: "dictation.try", defaultValue: "Try dictation")
         }
     }
 }
@@ -81,6 +84,7 @@ final class DictationSetup {
     @discardableResult
     func show() -> DictationSetupRoute? {
         if store.setupDeclined { return .speechModels }
+        store.dismissInvite(reason: "setup")
         open = true
         tucked = false
         clearReady()
@@ -119,11 +123,20 @@ final class DictationSetup {
             tucked = false
             return nil
         }
-        if case .ready = state.pill {
+        switch state.pill {
+        case .ready:
             clearReady()
             return nil
+        case .invite:
+            return show()
+        case .downloading, .failed, nil:
+            return .speechModels
         }
-        return .speechModels
+    }
+
+    /// The "Try dictation" pill's close button.
+    func dismissInvite() {
+        store.dismissInvite(reason: "closed")
     }
 
     /// Follows the app's models: a finished model closes the card with a ready pill, a failure brings the card back
@@ -160,7 +173,8 @@ final class DictationSetup {
         case .failed:
             return .failed
         case .none, .installed:
-            return readyLabel.map { .ready(label: $0) }
+            if let readyLabel { return .ready(label: readyLabel) }
+            return store.invitesDictation ? .invite : nil
         }
     }
 

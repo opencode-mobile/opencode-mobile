@@ -2192,4 +2192,5 @@
     <string name="dictation_speech_model_progress">Modeli i të folurit %d%%</string>
     <string name="dictation_download_interrupted">Shkarkimi u ndërpre</string>
     <string name="dictation_ready">Diktimi është gati</string>
+    <string name="dictation_try">Provo diktimin</string>
 </resources>

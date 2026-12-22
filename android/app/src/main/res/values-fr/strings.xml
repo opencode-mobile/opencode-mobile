@@ -2303,4 +2303,5 @@
     <string name="dictation_speech_model_progress">Modèle vocal %d %%</string>
     <string name="dictation_download_interrupted">Téléchargement interrompu</string>
     <string name="dictation_ready">Dictée prête</string>
+    <string name="dictation_try">Essayer la dictée</string>
 </resources>

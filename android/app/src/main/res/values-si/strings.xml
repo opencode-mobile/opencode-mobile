@@ -2192,4 +2192,5 @@
     <string name="dictation_speech_model_progress">කථන ආකෘතිය %d%%</string>
     <string name="dictation_download_interrupted">බාගැනීම බාධා විය</string>
     <string name="dictation_ready">කථනයෙන් ලිවීම සූදානම්</string>
+    <string name="dictation_try">කථනයෙන් ලිවීම අත්හදා බලන්න</string>
 </resources>

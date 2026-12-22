@@ -332,6 +332,7 @@ private fun SessionChatActivityPill(
         compact = compact,
         badgeCount = badgeCount,
         accessibilityLabel = accessibilityLabel,
+        closeSubject = SessionChatActivityPillCopy.status(item).resolve(),
         // The collapsed circle always toggles the stack, even when its primary is not tappable.
         onClick = onClick.takeIf { badgeCount > 0 || SessionChatActivityPillCopy.isClickable(item) },
         onClose = onClose.takeIf { SessionChatActivityPillCopy.isClosable(item) },
@@ -386,6 +387,8 @@ internal object SessionChatActivityPillCopy {
                 OpenCodeFloatingPillLayout.Label(UiText.resource(R.string.dictation_download_interrupted).resolve(text))
             SessionChatActivityItem.DictationReady ->
                 OpenCodeFloatingPillLayout.IconLabel(OpenCodeIcons.Check, UiText.resource(R.string.dictation_ready).resolve(text))
+            SessionChatActivityItem.TryDictation ->
+                OpenCodeFloatingPillLayout.Closable(UiText.resource(R.string.dictation_try).resolve(text), OpenCodeIcons.Mic)
         }
 
     private fun speechModelProgressText(item: SessionChatActivityItem.SpeechModelDownloading): UiText =
@@ -395,7 +398,10 @@ internal object SessionChatActivityPillCopy {
         when (item.priority) {
             SessionChatActivityPriority.NeedsInput -> OpenCodeFloatingPillState.NeedsAttention
             SessionChatActivityPriority.Error -> OpenCodeFloatingPillState.Error
-            SessionChatActivityPriority.AnswerReady, SessionChatActivityPriority.Queued -> OpenCodeFloatingPillState.Ready
+            SessionChatActivityPriority.AnswerReady,
+            SessionChatActivityPriority.Queued,
+            SessionChatActivityPriority.Suggestion,
+            -> OpenCodeFloatingPillState.Ready
             SessionChatActivityPriority.Running -> OpenCodeFloatingPillState.Live
         }
 
@@ -403,7 +409,9 @@ internal object SessionChatActivityPillCopy {
         item !is SessionChatActivityItem.SideQuestionsRunning
 
     fun isClosable(item: SessionChatActivityItem): Boolean =
-        item is SessionChatActivityItem.RequestFailed || item is SessionChatActivityItem.SideQuestionsFailed
+        item is SessionChatActivityItem.RequestFailed ||
+            item is SessionChatActivityItem.SideQuestionsFailed ||
+            item is SessionChatActivityItem.TryDictation
 
     /** What VoiceOver/TalkBack reads: the item's state, then what a tap does. */
     fun accessibilityLabel(item: SessionChatActivityItem): UiText {
@@ -434,7 +442,7 @@ internal object SessionChatActivityPillCopy {
     ): UiText = turnLabel?.let { UiText.resource(R.string.session_chat_activity_status_action, UiText.verbatim(it), label) } ?: label
 
     /** The item's state, as read aloud. */
-    private fun status(item: SessionChatActivityItem): UiText =
+    fun status(item: SessionChatActivityItem): UiText =
         when (item) {
             SessionChatActivityItem.ReviewPermission -> UiText.resource(R.string.session_chat_activity_review_permission_request)
             SessionChatActivityItem.AnswerQuestion -> UiText.resource(R.string.session_chat_activity_answer_question)
@@ -463,6 +471,7 @@ internal object SessionChatActivityPillCopy {
             is SessionChatActivityItem.SpeechModelDownloading -> speechModelProgressText(item)
             SessionChatActivityItem.SpeechModelFailed -> UiText.resource(R.string.dictation_download_interrupted)
             SessionChatActivityItem.DictationReady -> UiText.resource(R.string.dictation_ready)
+            SessionChatActivityItem.TryDictation -> UiText.resource(R.string.dictation_try)
         }
 
     /** What a tap does, read after the state; null when the pill does nothing. */
@@ -488,6 +497,7 @@ internal object SessionChatActivityPillCopy {
             SessionChatActivityItem.SpeechModelFailed,
             -> R.string.session_chat_activity_action_open
             SessionChatActivityItem.DictationReady -> R.string.component_composer_dictate
+            SessionChatActivityItem.TryDictation -> R.string.session_chat_activity_action_open
         }
 
     /** [one] for a single item, [many] with the count otherwise. */

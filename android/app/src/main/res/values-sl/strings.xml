@@ -2414,4 +2414,5 @@
     <string name="dictation_speech_model_progress">Govorni model %d %%</string>
     <string name="dictation_download_interrupted">Prenos prekinjen</string>
     <string name="dictation_ready">Narekovanje je pripravljeno</string>
+    <string name="dictation_try">Preizkusi narekovanje</string>
 </resources>
