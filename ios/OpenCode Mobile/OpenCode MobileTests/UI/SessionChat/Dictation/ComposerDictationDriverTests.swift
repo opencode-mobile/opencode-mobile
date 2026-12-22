@@ -10,8 +10,24 @@ struct ComposerDictationDriverTests {
         var calls: [String] = []
         var onError: (@MainActor (String?) -> Void)?
         private var finishContinuation: CheckedContinuation<String, Error>?
+        /// The next probe waits for `releaseProbe()`.
+        var holdNextProbe = false
+        private var probeContinuation: CheckedContinuation<Void, Never>?
 
-        func probe() async -> DictationSupport { support }
+        var isProbeHeld: Bool { probeContinuation != nil }
+
+        func probe() async -> DictationSupport {
+            if holdNextProbe {
+                holdNextProbe = false
+                await withCheckedContinuation { probeContinuation = $0 }
+            }
+            return support
+        }
+
+        func releaseProbe() {
+            probeContinuation?.resume()
+            probeContinuation = nil
+        }
 
         func start(
             onPartial: @escaping @MainActor (String, String) -> Void,
@@ -97,6 +113,32 @@ struct ComposerDictationDriverTests {
 
         #expect(region.state.dictation?.phase == .unavailable(.modelNotInstalled))
         #expect(region.state.dictation?.languageLabel == "English")
+    }
+
+    @Test func modelDownloaded_cancelDuringTheProbe_doesNotReopenOrListen() async {
+        let (driver, session, region) = make()
+        region.beginUnavailable(.modelNotInstalled, languageLabel: "English")
+        session.holdNextProbe = true
+
+        let download = Task { await driver.downloadModel(region) }
+        await waitUntil { session.isProbeHeld }
+        #expect(session.isProbeHeld)
+        region.close()
+        session.releaseProbe()
+        await download.value
+
+        #expect(region.state.dictation == nil)
+        #expect(!session.calls.contains("start"))
+    }
+
+    @Test func modelDownloaded_startsListeningAfterTheProbe() async {
+        let (driver, session, region) = make()
+        region.beginUnavailable(.modelNotInstalled, languageLabel: "English")
+
+        await driver.downloadModel(region)
+
+        #expect(region.state.dictation?.phase == .recording)
+        #expect(session.calls == ["start"])
     }
 
     @Test func done_finishesTheTakeAndDeliversItsText() async {

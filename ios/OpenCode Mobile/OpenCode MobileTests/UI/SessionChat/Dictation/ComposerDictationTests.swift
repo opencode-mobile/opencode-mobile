@@ -314,6 +314,80 @@ struct ComposerDictationTests {
         #expect(texts(region) == ["one", "two", "three"])
     }
 
+    /// Review with "one" and "two", then Clear: a take is listening.
+    private func clearedTwo() -> ComposerDictation {
+        let (region, _) = makeRegion()
+        region.begin(languageLabel: "English", onDevice: true)
+        record("one", in: region)
+        region.recordMore()
+        record("two", in: region)
+        region.clear()
+        return region
+    }
+
+    @Test func clear_thenAnEmptyTake_givesTheRecordingsBackWithNoSpeech() {
+        let region = clearedTwo()
+
+        record("", in: region)
+
+        #expect(region.state.dictation?.phase == .review)
+        #expect(texts(region) == ["one", "two"])
+        #expect(region.state.notice?.kind == .noSpeech)
+        #expect(region.state.notice?.canUndo == false)
+    }
+
+    @Test func clear_thenCancel_givesTheRecordingsBack() {
+        let region = clearedTwo()
+
+        region.cancelTake()
+
+        #expect(region.state.dictation?.phase == .review)
+        #expect(texts(region) == ["one", "two"])
+        // Nothing is left for Undo to restore, so it can't put them back twice.
+        #expect(region.state.notice == nil)
+        region.undoNotice()
+        #expect(texts(region) == ["one", "two"])
+    }
+
+    @Test func clear_thenAFailedTakeThatHeardNothing_givesTheRecordingsBack() throws {
+        let region = clearedTwo()
+        let take = try #require(listeningTake(region))
+
+        region.takeFailed(takeID: take, message: nil, permissionDenied: false)
+
+        #expect(region.state.dictation?.phase == .review)
+        #expect(texts(region) == ["one", "two"])
+    }
+
+    @Test func clear_thenBackground_givesTheRecordingsBack() {
+        let region = clearedTwo()
+
+        region.cancelForBackground()
+
+        #expect(texts(region) == ["one", "two"])
+    }
+
+    @Test func clear_undoWhileTheTakeRuns_thenAnEmptyTake_keepsOneCopy() {
+        let region = clearedTwo()
+
+        region.undoNotice()
+        #expect(region.state.dictation?.phase == .recording)
+        #expect(texts(region) == ["one", "two"])
+        record("", in: region)
+
+        #expect(texts(region) == ["one", "two"])
+        #expect(region.state.notice?.kind == .noSpeech)
+    }
+
+    @Test func clear_undoWhileTheTakeRuns_thenSpeech_appendsAfterThem() {
+        let region = clearedTwo()
+
+        region.undoNotice()
+        record("three", in: region)
+
+        #expect(texts(region) == ["one", "two", "three"])
+    }
+
     @Test func clear_isNotAvailableWithASelection() {
         let (region, _) = makeRegion()
         region.begin(languageLabel: "English", onDevice: true)

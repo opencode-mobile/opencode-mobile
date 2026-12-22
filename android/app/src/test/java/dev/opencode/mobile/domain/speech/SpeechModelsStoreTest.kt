@@ -296,19 +296,104 @@ class SpeechModelsStoreTest {
         }
 
     @Test
-    fun clearingPreferencesForgetsTheChoiceButKeepsTheFiles() =
+    fun clearAllDataDeletesEveryModelAndForgetsTheChoice() =
         runTest(dispatcher) {
             engine.installed += SpeechModelCatalogue.WHISPER_SMALL
             val store = store()
-            store.pick(SpeechModelCatalogue.BUILT_IN)
+            val found =
+                FoundSpeechModel(
+                    repo = "handy-computer/parakeet-tdt_ctc-110m-gguf",
+                    revision = "d".repeat(40),
+                    file = "parakeet-tdt_ctc-110m-Q8_0.gguf",
+                    bytes = 135_000_000,
+                    sha256 = "6".repeat(64),
+                    family = "parakeet",
+                    languages = listOf("en"),
+                )
+            store.choose(found, listedId = null)
+            val foundId = engine.custom.single().id
+            store.download()
+            advanceUntilIdle()
+            engine.downloads.getValue(foundId).complete(Unit)
+            advanceUntilIdle()
             store.speak("fr")
+            assertTrue(engine.isInstalled(engine.custom.single()))
 
-            store.clearPreferences()
+            store.clearAll()
+            advanceUntilIdle()
 
-            assertEquals("en", store.state.value.choice.spoken)
+            val state = store.state.value
+            assertEquals(1, engine.removedAll)
+            assertTrue(engine.installed.isEmpty())
+            assertNull(state.choice.model(foundId))
+            assertTrue(state.choice.onPhone.all { it.builtIn })
+            assertEquals("en", state.choice.spoken)
+            // The suggestion, not yet picked, as on a new install.
+            assertEquals(SpeechModelCatalogue.PARAKEET_110M, state.choice.chosen)
+            assertFalse(state.choice.picked)
             assertNull(preferences.spokenLanguage)
-            assertEquals(SpeechModelCatalogue.WHISPER_SMALL, store.state.value.choice.active)
-            assertTrue(engine.deleted.isEmpty())
+            assertNull(preferences.chosenModel)
+        }
+
+    @Test
+    fun clearAllDataStopsADownloadBeforeDeleting() =
+        runTest(dispatcher) {
+            val late = CompletableDeferred<Exception>()
+            engine.stubborn = late
+            val store = store()
+            store.download()
+            advanceUntilIdle()
+
+            store.clearAll()
+            advanceUntilIdle()
+            assertEquals("the files go once the download let go of them", 0, engine.removedAll)
+
+            late.complete(ModelDownloadException(ModelProblem.Connection, "dropped"))
+            advanceUntilIdle()
+
+            assertEquals(1, engine.removedAll)
+            assertEquals(
+                SpeechModelPhase.None,
+                store.state.value.choice
+                    .phaseOf(SpeechModelCatalogue.PARAKEET_110M),
+            )
+        }
+
+    @Test
+    fun aStoppedDownloadEndingLateLeavesTheRestartedOneAlone() =
+        runTest(dispatcher) {
+            val late = CompletableDeferred<Exception>()
+            engine.stubborn = late
+            val store = store()
+            val events = mutableListOf<SpeechModelEvent>()
+            storeScope.launch { store.events.collect { events += it } }
+            store.download()
+            advanceUntilIdle()
+
+            store.cancel()
+            store.download()
+            advanceUntilIdle()
+            assertEquals("the restart waits for the stopped download", 1, engine.downloadCalls)
+
+            late.complete(ModelDownloadException(ModelProblem.Connection, "dropped"))
+            advanceUntilIdle()
+            assertTrue(
+                store.state.value.choice
+                    .phaseOf(SpeechModelCatalogue.PARAKEET_110M) is SpeechModelPhase.Downloading,
+            )
+            assertTrue(events.isEmpty())
+
+            engine.downloads.getValue(SpeechModelCatalogue.PARAKEET_110M).complete(Unit)
+            advanceUntilIdle()
+
+            assertEquals(2, engine.downloadCalls)
+            assertEquals(1, engine.mostAtOnce)
+            assertEquals(
+                SpeechModelPhase.Installed,
+                store.state.value.choice
+                    .phaseOf(SpeechModelCatalogue.PARAKEET_110M),
+            )
+            assertTrue(events.single() is SpeechModelEvent.Ready)
         }
 
     @Test

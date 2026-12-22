@@ -30,6 +30,8 @@ final class SpeechModelsStore {
 
     @ObservationIgnored let engine: any SpeechModelEngine
     @ObservationIgnored private let preferences: SpeechModelPreferences
+    /// The phone's language, which "I speak" starts from (again after Clear All Data).
+    @ObservationIgnored private let deviceLanguage: String
     private var phases: [String: SpeechModelPhase] = [:]
     /// Languages whose no-model card was declined in the composer.
     private var declinedSetup: Set<String>
@@ -43,6 +45,7 @@ final class SpeechModelsStore {
         self.engine = engine
         self.preferences = preferences
         self.hasBuiltIn = hasBuiltIn
+        self.deviceLanguage = deviceLanguage
         let saved = preferences.load()
         var models = engine.supportsDownloads ? SpeechModelCatalog.downloads + saved.found : []
         if hasBuiltIn { models.append(SpeechModelCatalog.builtIn) }
@@ -153,13 +156,15 @@ final class SpeechModelsStore {
         saved()
     }
 
-    /// Clear All Data: every model and the choice go.
+    /// Clear All Data: every model on the phone (downloaded, found by search, half downloaded) goes, after the
+    /// engine stops any download and unloads the model in use; so do the choice, "I speak", the models found by
+    /// search and the declined setup.
     func clearAll() async {
         await engine.removeAll()
         preferences.clear()
         var models = engine.supportsDownloads ? SpeechModelCatalog.downloads : []
         if hasBuiltIn { models.append(SpeechModelCatalog.builtIn) }
-        choice = SpeechModelChoice(models: models, spoken: SpeechModelPreferences.deviceLanguage())
+        choice = SpeechModelChoice(models: models, spoken: deviceLanguage)
         declinedSetup = []
         notePhases()
         settle()

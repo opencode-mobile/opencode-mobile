@@ -7,7 +7,7 @@ import Foundation
 /// (`minSilenceDuration` 0.75 s, about 1.0 s of silence); the thresholds stay FluidAudio's defaults (speech from
 /// 0.85, silence below 0.70). No padding, so a pause's start is the start of its first silent block.
 /// One finder per take; make it with `VoiceEngine.makePauseFinder()`.
-public actor PauseFinder {
+public actor PauseFinder: PauseFinding {
     /// One block's result.
     public struct Block: Sendable, Equatable {
         /// How likely the block is speech, 0 to 1.
@@ -72,6 +72,11 @@ public actor PauseFinder {
     }
 }
 
+/// Something that reads a take's blocks for pauses: `PauseFinder`, or a fake in tests.
+protocol PauseFinding: Sendable {
+    func add(_ samples: [Float]) async throws -> PauseFinder.Block
+}
+
 /// The VAD bundle FluidAudio 0.18.5 loads (`ModelNames.VAD.sileroVadFile`), pinned to one commit of its repo.
 /// FluidAudio's own loader fetches it from `main` without checking hashes; the speech-model library fetches this
 /// commit itself, checks every file like a speech model's, and hands FluidAudio the loaded model.
@@ -85,7 +90,7 @@ public enum PauseDetectorModel {
     public static func files(in info: HuggingFaceModelInfo) -> [SpeechModelFile]? {
         let files = info.files.filter { $0.path.hasPrefix(bundle + "/") }
         guard files.contains(where: { $0.path == bundle + "/coremldata.bin" }),
-              files.allSatisfy({ $0.sha256 != nil || $0.gitBlobID != nil })
+              files.allSatisfy(\.isVerifiable)
         else { return nil }
         return files
     }

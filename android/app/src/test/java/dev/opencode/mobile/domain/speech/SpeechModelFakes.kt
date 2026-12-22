@@ -35,6 +35,16 @@ internal class FakeSpeechEngine : VoiceEngineApi {
     var downloads = mutableMapOf<String, CompletableDeferred<Unit>>()
     var downloadCalls = 0
     var cancelled = 0
+    var removedAll = 0
+    var recordingCancelled = 0
+
+    /**
+     * When set, the next download ignores cancellation until this completes, as a download's thread takes up to a
+     * second to notice it was stopped, then throws what it was completed with.
+     */
+    var stubborn: CompletableDeferred<Exception>? = null
+    private var running = 0
+    var mostAtOnce = 0
 
     override val models: List<EngineModel> get() = SpeechModelFixtures.engineModels() + custom
     private val active = MutableStateFlow(models.first())
@@ -53,15 +63,25 @@ internal class FakeSpeechEngine : VoiceEngineApi {
         progress: (DownloadProgress) -> Unit,
     ) {
         downloadCalls++
-        progress(DownloadProgress(model.bytes / 2, model.bytes))
-        val gate = downloads.getOrPut(model.id) { CompletableDeferred() }
+        running++
+        mostAtOnce = maxOf(mostAtOnce, running)
         try {
-            gate.await()
-        } catch (e: kotlin.coroutines.cancellation.CancellationException) {
-            cancelled++
-            throw e
+            progress(DownloadProgress(model.bytes / 2, model.bytes))
+            stubborn?.let { late ->
+                stubborn = null
+                throw kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) { late.await() }
+            }
+            val gate = downloads.getOrPut(model.id) { CompletableDeferred() }
+            try {
+                gate.await()
+            } catch (e: kotlin.coroutines.cancellation.CancellationException) {
+                cancelled++
+                throw e
+            }
+            installed += model.id
+        } finally {
+            running--
         }
-        installed += model.id
     }
 
     override fun allowMobileData(model: EngineModel) {
@@ -108,13 +128,21 @@ internal class FakeSpeechEngine : VoiceEngineApi {
         custom.removeAll { it.id == id }
     }
 
+    override suspend fun removeAll() {
+        removedAll++
+        installed.clear()
+        custom.clear()
+    }
+
     override fun startRecording() = Unit
 
     override fun samples(from: Int) = FloatArray(0)
 
     override fun endTake(): FloatArray? = null
 
-    override fun cancelRecording() = Unit
+    override fun cancelRecording() {
+        recordingCancelled++
+    }
 
     override suspend fun transcribe(pcm: FloatArray) = ""
 

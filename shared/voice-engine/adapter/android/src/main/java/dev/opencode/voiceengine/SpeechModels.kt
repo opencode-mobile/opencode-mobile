@@ -400,6 +400,16 @@ class ModelStore(
         dir(model).deleteRecursively()
     }
 
+    /** Clear All Data: every model's folder and `.part`s, the pause detector, the custom list and mobile-data choices. */
+    fun deleteAll() {
+        root.deleteRecursively()
+        // Each file's checked hash is remembered per process; a file downloaded again is checked again.
+        files.clear()
+        val choices = app.getSharedPreferences("models", Context.MODE_PRIVATE)
+        val allowed = choices.all.keys.filter { it.endsWith(".mobileData") }
+        choices.edit().apply { allowed.forEach(::remove) }.apply()
+    }
+
     /**
      * Deletes what no listed model, nor the pause detector ([SpeechModels.PAUSES]), uses: other models' folders and
      * loose files, and the folder the removed sherpa-onnx and LiteRT engines kept their models in (`files/models`).

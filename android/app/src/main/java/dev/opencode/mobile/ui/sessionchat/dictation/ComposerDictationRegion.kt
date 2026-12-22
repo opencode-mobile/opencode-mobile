@@ -112,6 +112,12 @@ class ComposerDictationRegion(
     private var languageLabel = ""
     private var pendingUndo: (() -> Unit)? = null
 
+    /**
+     * The take Clear started and the recordings it cleared. Until that take ends with words, or Undo puts them back,
+     * an empty, cancelled or failed end of it brings them back as the review, so Clear never loses them.
+     */
+    private var clearedFor: Pair<Long, List<DictationRecording>>? = null
+
     private val dictation: ComposerDictationUiState? get() = _state.value.dictation
 
     private fun publish(
@@ -132,6 +138,7 @@ class ComposerDictationRegion(
         val rerecord = if (replacesId != null) 1 else 0
         log("dictation take start take=${take.id} rerecord=$rerecord recordings=${current?.recordings?.size ?: 0}")
         pendingUndo = null
+        clearedFor = null
         publish(
             ComposerDictationUiState(
                 phase = ComposerDictationPhase.Recording,
@@ -216,9 +223,11 @@ class ComposerDictationRegion(
                     detail = take.replacesId?.let { UiText.resource(R.string.dictation_original_kept) },
                 )
             pendingUndo = null
-            publish(current.toReview(current.recordings), notice)
+            publish(current.toReview(current.recordings.withClearedBack(take)), notice)
             return
         }
+        // Words: the cleared recordings stay cleared; the Clear notice's Undo still puts them back first.
+        clearedFor = null
         publish(current.toReview(current.withRecording(take, trimmed, durationSeconds)))
     }
 
@@ -235,15 +244,34 @@ class ComposerDictationRegion(
         val take = current.take?.takeIf { it.id == takeId } ?: return
         val heard = (take.committed + take.volatile).trim()
         log("dictation take failed take=$takeId reason=${reason.name} heard=${if (heard.isEmpty()) 0 else 1}")
-        if (heard.isEmpty() && current.recordings.isEmpty()) return showUnavailable(reason, message)
-        pendingUndo = null
+        val afterClear = clearedFor?.first == take.id
+        val recordings = if (heard.isEmpty()) current.recordings.withClearedBack(take) else current.recordings
+        clearedFor = null
+        if (heard.isEmpty() && recordings.isEmpty()) return showUnavailable(reason, message)
         if (heard.isEmpty()) {
-            val kept = take.replacesId?.takeIf { id -> current.recordings.any { it.id == id } }
-            publish(current.toReview(current.recordings)?.copy(selectedId = kept), notice = null)
+            pendingUndo = null
+            val kept = take.replacesId?.takeIf { id -> recordings.any { it.id == id } }
+            publish(current.toReview(recordings)?.copy(selectedId = kept), notice = null)
             return
         }
+        // Words after Clear: as when the take finishes, the Clear notice's Undo still puts the cleared ones back.
+        if (!afterClear) pendingUndo = null
         val durationSeconds = ((take.endedAtEpochMs ?: nowMs()) - take.startedAtEpochMs).coerceAtLeast(0L) / 1000.0
-        publish(current.toReview(current.withRecording(take, heard, durationSeconds)), notice = null)
+        val notice = if (afterClear) _state.value.notice else null
+        publish(current.toReview(current.withRecording(take, heard, durationSeconds)), notice)
+    }
+
+    /**
+     * These recordings with the ones Clear took away put back first, when [take] is the one Clear started; the Clear
+     * notice's Undo has nothing left to do then, so it goes.
+     */
+    private fun List<DictationRecording>.withClearedBack(take: DictationTake): List<DictationRecording> {
+        val (clearedTake, cleared) = clearedFor ?: return this
+        if (clearedTake != take.id) return this
+        log("dictation clear taken back take=${take.id} recordings=${cleared.size}")
+        clearedFor = null
+        pendingUndo = null
+        return cleared + this
     }
 
     /** The recordings with [take]'s text in place of the one it replaces, or appended. */
@@ -262,10 +290,17 @@ class ComposerDictationRegion(
         val take = current.take
         if (current.phase != ComposerDictationPhase.Recording || take == null) return log("dictation cancel skipped reason=no-take")
         log("dictation take cancelled take=${take.id} reason=user")
-        val kept = take.replacesId?.takeIf { id -> current.recordings.any { it.id == id } }
-        val notice = kept?.let { newNotice(DictationNoticeKind.OriginalKept) } ?: _state.value.notice
+        val clearedBack = clearedFor?.first == take.id
+        val recordings = current.recordings.withClearedBack(take)
+        val kept = take.replacesId?.takeIf { id -> recordings.any { it.id == id } }
+        val notice =
+            when {
+                kept != null -> newNotice(DictationNoticeKind.OriginalKept)
+                clearedBack -> null
+                else -> _state.value.notice
+            }
         if (kept != null) pendingUndo = null
-        publish(current.toReview(current.recordings)?.copy(selectedId = kept), notice)
+        publish(current.toReview(recordings)?.copy(selectedId = kept), notice)
     }
 
     override fun cancel() {
@@ -317,8 +352,12 @@ class ComposerDictationRegion(
         log("dictation clear recordings=${kept.size}")
         _state.value = _state.value.copy(dictation = current.copy(recordings = emptyList(), selectedId = null))
         startTake(languageLabel)
+        dictation?.take?.let { clearedFor = it.id to kept }
         // Undo puts the cleared recordings back before anything recorded since.
-        pendingUndo = { restore { recordings -> kept + recordings } }
+        pendingUndo = {
+            clearedFor = null
+            restore { recordings -> kept + recordings }
+        }
         publish(dictation, newNotice(DictationNoticeKind.Cleared, countText(kept.size), canUndo = true))
     }
 
@@ -352,8 +391,11 @@ class ComposerDictationRegion(
         val current = dictation ?: return
         if (current.phase == ComposerDictationPhase.Review) return
         log("dictation take cancelled take=${current.take?.id ?: 0} reason=background")
-        val kept = current.take?.replacesId?.takeIf { id -> current.recordings.any { it.id == id } }
-        publish(current.toReview(current.recordings)?.copy(selectedId = kept))
+        val take = current.take
+        val clearedBack = take != null && clearedFor?.first == take.id
+        val recordings = take?.let { current.recordings.withClearedBack(it) } ?: current.recordings
+        val kept = take?.replacesId?.takeIf { id -> recordings.any { it.id == id } }
+        publish(current.toReview(recordings)?.copy(selectedId = kept), if (clearedBack) null else _state.value.notice)
     }
 
     /** A lockout or dismiss: the dictation and anything it could undo are dropped. */
@@ -361,12 +403,14 @@ class ComposerDictationRegion(
         if (dictation == null && _state.value.notice == null) return
         log("dictation closed reason=$reason recordings=${dictation?.recordings?.size ?: 0}")
         pendingUndo = null
+        clearedFor = null
         publish(null, notice = null)
     }
 
     /** The owner goes away: drops everything without republishing. */
     fun dispose() {
         pendingUndo = null
+        clearedFor = null
         _state.value = ComposerDictationRegionState()
     }
 

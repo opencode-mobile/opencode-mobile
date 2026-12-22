@@ -65,13 +65,15 @@ final class ComposerDictationDriver {
             region?.modelDownload(.modelDownloading(progress: progress))
         }
         // Cancel closed the card; the system download carries on without it.
-        guard case let .unavailable(reason) = region.state.dictation?.phase, reason.isModel else { return }
+        guard Self.showsModelCard(region) else { return }
         guard installed else {
             region.modelDownload(.modelDownloadFailed)
             return
         }
         let support = await session.probe()
         self.support = support
+        // Cancel during the probe closed the card too: it stays closed and nothing listens.
+        guard Self.showsModelCard(region) else { return }
         switch support {
         case let .ready(languageLabel, onDevice, textAtPauses):
             beforeListening()
@@ -83,6 +85,12 @@ final class ComposerDictationDriver {
         case .hidden, .setupNeeded:
             region.close()
         }
+    }
+
+    /// The card still waits on the model: nobody cancelled it.
+    private static func showsModelCard(_ region: ComposerDictation) -> Bool {
+        guard case let .unavailable(reason) = region.state.dictation?.phase else { return false }
+        return reason.isModel
     }
 
     /// Follows the region: listen for a new take, finish the current one, or stop.

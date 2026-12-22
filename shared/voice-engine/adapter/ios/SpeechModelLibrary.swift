@@ -82,7 +82,11 @@ public final class SpeechModelLibrary: SpeechModelInstalling {
     private let session: URLSession
     private let log: Logger
 
-    private var active: (spec: SpeechModelSpec, task: Task<Void, Never>)?
+    private var active: (run: DownloadRun, task: Task<Void, Never>)?
+    private var runCount: UInt64 = 0
+    /// The last cancelled download, which may still be ending: the next one waits for it, so the two never write
+    /// the same partial files and its late end can't touch the next one's state.
+    private var ending: Task<Void, Never>?
     private var activeState: SpeechModelInstall?
     private var tracker: DownloadTracker?
     private var mobileDataAllowed = false
@@ -121,7 +125,7 @@ public final class SpeechModelLibrary: SpeechModelInstalling {
     }
 
     public func install(of spec: SpeechModelSpec) -> SpeechModelInstall {
-        if active?.spec.id == spec.id, let activeState { return activeState }
+        if active?.run.spec.id == spec.id, let activeState { return activeState }
         if settingUp == spec.id { return .settingUp }
         if let failure = failures[spec.id] { return .failed(failure) }
         return isComplete(spec) ? .installed : .notInstalled
@@ -143,14 +147,21 @@ public final class SpeechModelLibrary: SpeechModelInstalling {
         let start = DownloadTracker(ModelDownload(done: 0, total: spec.bytes))
         tracker = start
         activeState = .downloading(start.download)
-        let task: Task<Void, Never> = Task { [weak self] in await self?.run(spec) }
-        active = (spec, task)
+        runCount &+= 1
+        let run = DownloadRun(spec: spec, id: runCount)
+        let previous = ending
+        let task: Task<Void, Never> = Task { [weak self] in
+            await previous?.value
+            await self?.run(run)
+        }
+        active = (run, task)
         changed()
     }
 
     public func cancelDownload() {
         guard let active else { return }
         active.task.cancel()
+        ending = active.task
         networkWait?.cancel()
         self.active = nil
         activeState = nil
@@ -164,13 +175,14 @@ public final class SpeechModelLibrary: SpeechModelInstalling {
     }
 
     public func forget(_ spec: SpeechModelSpec) {
-        if active?.spec.id == spec.id { cancelDownload() }
+        if active?.run.spec.id == spec.id { cancelDownload() }
         guard failures.removeValue(forKey: spec.id) != nil else { return }
         changed()
     }
 
     public func removeAll() async {
         cancelDownload()
+        await ending?.value
         await unload()
         vadFetch?.cancel()
         vadFetch = nil
@@ -183,7 +195,8 @@ public final class SpeechModelLibrary: SpeechModelInstalling {
     }
 
     public func remove(_ spec: SpeechModelSpec) async {
-        if active?.spec.id == spec.id { cancelDownload() }
+        if active?.run.spec.id == spec.id { cancelDownload() }
+        await ending?.value
         if loaded?.id == spec.id || loading?.id == spec.id { await unload() }
         failures[spec.id] = nil
         let folder = folder(for: spec)
@@ -265,7 +278,8 @@ public final class SpeechModelLibrary: SpeechModelInstalling {
                         repo: PauseDetectorModel.repo,
                         revision: PauseDetectorModel.revision,
                         into: folder,
-                        allowsExpensiveNetwork: true
+                        allowsExpensiveNetwork: true,
+                        protocolClasses: session.configuration.protocolClasses
                     ) { _ in }
                 }
                 try Data().write(to: folder.appending(path: Self.completeMarker))
@@ -280,15 +294,17 @@ public final class SpeechModelLibrary: SpeechModelInstalling {
 
     // MARK: - The download
 
-    private func run(_ spec: SpeechModelSpec) async {
+    private func run(_ run: DownloadRun) async {
+        let spec = run.spec
         let folder = folder(for: spec)
         do {
+            try Task.checkCancellation()
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             Self.excludeFromBackup(root)
             let files = try await files(of: spec)
-            try await fetch(files, of: spec, into: folder)
+            try await fetch(files, of: run, into: folder)
             try Data().write(to: folder.appending(path: Self.completeMarker))
-            guard isCurrent(spec) else { return }
+            guard isCurrent(run) else { return }
             active = nil
             activeState = nil
             tracker = nil
@@ -296,7 +312,7 @@ public final class SpeechModelLibrary: SpeechModelInstalling {
             fetchPauseDetector()
             if spec.slowFirstLoad { await setUp(spec) } else { changed() }
         } catch {
-            guard isCurrent(spec) else { return }
+            guard isCurrent(run) else { return }
             active = nil
             activeState = nil
             tracker = nil
@@ -328,7 +344,7 @@ public final class SpeechModelLibrary: SpeechModelInstalling {
         let info = try await Self.listing(repo: spec.repo, revision: spec.revision, session: session)
         let needed = Set(spec.contract.requiredFiles(of: info.files.map(\.path)))
         let files = info.files.filter { needed.contains($0.path) }
-        guard !files.isEmpty, files.allSatisfy({ $0.sha256 != nil || $0.gitBlobID != nil }) else { throw ModelFetchError.notFound }
+        guard !files.isEmpty, files.allSatisfy(\.isVerifiable) else { throw ModelFetchError.notFound }
         return files
     }
 
@@ -342,12 +358,14 @@ public final class SpeechModelLibrary: SpeechModelInstalling {
 
     /// Every file, through `ResumableDownload` (retries with back-off, a stalled attempt counts as dropped), after
     /// waiting out a network that charges for data.
-    private func fetch(_ files: [SpeechModelFile], of spec: SpeechModelSpec, into folder: URL) async throws {
+    private func fetch(_ files: [SpeechModelFile], of run: DownloadRun, into folder: URL) async throws {
+        let spec = run.spec
         let total = files.reduce(Int64(0)) { $0 + $1.size }
+        let protocolClasses = session.configuration.protocolClasses
         let (updates, sink) = AsyncStream.makeStream(of: DownloadTracker.Update.self)
         let attempts = OSAllocatedUnfairLock(initialState: 0)
         let reader = Task { [weak self] in
-            for await update in updates { self?.apply(update, for: spec) }
+            for await update in updates { self?.apply(update, for: run) }
         }
         defer {
             sink.finish()
@@ -355,7 +373,7 @@ public final class SpeechModelLibrary: SpeechModelInstalling {
         }
         sink.yield(.bytes(done: Self.doneBytes(files, in: folder), total: total, attempt: 0))
         while true {
-            try await waitForNetwork(spec)
+            try await waitForNetwork(run)
             let allowsExpensive = mobileDataAllowed
             let fetch = ResumableDownload(
                 isRetryable: Self.isRetryable,
@@ -373,7 +391,8 @@ public final class SpeechModelLibrary: SpeechModelInstalling {
                             repo: spec.repo,
                             revision: spec.revision,
                             into: folder,
-                            allowsExpensiveNetwork: allowsExpensive
+                            allowsExpensiveNetwork: allowsExpensive,
+                            protocolClasses: protocolClasses
                         ) { bytes in
                             alive()
                             let now = ProcessInfo.processInfo.systemUptime
@@ -398,9 +417,9 @@ public final class SpeechModelLibrary: SpeechModelInstalling {
         }
     }
 
-    private func waitForNetwork(_ spec: SpeechModelSpec) async throws {
+    private func waitForNetwork(_ run: DownloadRun) async throws {
         while network.isExpensive, !mobileDataAllowed {
-            if let tracker { publish(.waitingForWiFi(tracker.download), for: spec) }
+            if let tracker { publish(.waitingForWiFi(tracker.download), for: run) }
             let network = network
             let wait = Task { await network.waitUntilNotExpensive() }
             networkWait = wait
@@ -412,24 +431,25 @@ public final class SpeechModelLibrary: SpeechModelInstalling {
             networkWait = nil
             try Task.checkCancellation()
         }
-        if let tracker { publish(.downloading(tracker.download), for: spec) }
+        if let tracker { publish(.downloading(tracker.download), for: run) }
     }
 
-    private func apply(_ update: DownloadTracker.Update, for spec: SpeechModelSpec) {
-        guard isCurrent(spec), var tracker else { return }
+    private func apply(_ update: DownloadTracker.Update, for run: DownloadRun) {
+        guard isCurrent(run), var tracker else { return }
         guard tracker.apply(update, uptime: ProcessInfo.processInfo.systemUptime, date: Date()) else { return }
         self.tracker = tracker
         if case .waitingForWiFi = activeState { return }
-        publish(.downloading(tracker.download), for: spec)
+        publish(.downloading(tracker.download), for: run)
     }
 
-    private func publish(_ state: SpeechModelInstall, for spec: SpeechModelSpec) {
-        guard isCurrent(spec), activeState != state else { return }
+    private func publish(_ state: SpeechModelInstall, for run: DownloadRun) {
+        guard isCurrent(run), activeState != state else { return }
         activeState = state
         changed()
     }
 
-    private func isCurrent(_ spec: SpeechModelSpec) -> Bool { active?.spec.id == spec.id }
+    /// This run is the download under way: not one cancelled before it, even of the same model.
+    private func isCurrent(_ run: DownloadRun) -> Bool { active?.run == run }
 
     private func changed() { onChange?() }
 
@@ -496,6 +516,12 @@ public final class SpeechModelLibrary: SpeechModelInstalling {
         values.isExcludedFromBackup = true
         try? folder.setResourceValues(values)
     }
+}
+
+/// One start of a download: a cancelled run and the next one of the same model are different runs.
+private struct DownloadRun: Equatable {
+    let spec: SpeechModelSpec
+    let id: UInt64
 }
 
 /// One loaded model on FluidAudio's `AsrManager`.

@@ -60,6 +60,9 @@ class EngineComposerDictationSessionTest {
         var cancelled = 0
         val transcribed = mutableListOf<Int>()
 
+        /** When set, a transcription waits for it and ignores cancellation, as the native call does. */
+        var busy: kotlinx.coroutines.CompletableDeferred<Unit>? = null
+
         override val models: List<SpeechModel> = emptyList()
         override val activeModel: StateFlow<SpeechModel> get() = error("unused")
         override val modelState: StateFlow<VoiceEngine.ModelState> = MutableStateFlow(VoiceEngine.ModelState.Ready)
@@ -97,6 +100,8 @@ class EngineComposerDictationSessionTest {
 
         override suspend fun removeCustomModel(id: String) = Unit
 
+        override suspend fun removeAll() = Unit
+
         override fun startRecording() {
             recording = true
         }
@@ -119,6 +124,7 @@ class EngineComposerDictationSessionTest {
 
         override suspend fun transcribe(pcm: FloatArray): String {
             transcribed += pcm.size
+            busy?.let { gate -> kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) { gate.await() } }
             return texts.removeFirstOrNull() ?: throw NoSpeechException()
         }
 
@@ -304,5 +310,47 @@ class EngineComposerDictationSessionTest {
             assertEquals(null, listener.finished)
             assertTrue(engine.cancelled > 0)
             assertTrue(engine.transcribed.isEmpty())
+        }
+
+    @Test
+    fun aStoppedTakeStillTranscribingLeavesTheNextTakesRecordingAlone() =
+        runTest(dispatcher) {
+            val engine = FakeEngine(ArrayDeque(listOf("late words")))
+            val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+            engine.busy = gate
+            val pauses =
+                object : DictationPauses {
+                    var spans = ArrayDeque(listOf(listOf(SpeechSpan(0, 16_000, 24_000))))
+
+                    override fun accept(samples: FloatArray): List<SpeechSpan> =
+                        if (samples.isEmpty()) emptyList() else spans.removeFirstOrNull().orEmpty()
+
+                    override fun close() = Unit
+                }
+            val session = session(engine, pauses)
+            session.start(Listener())
+            advanceTimeBy(100)
+            engine.recorded = FloatArray(24_000)
+            advanceTimeBy(300)
+            assertEquals(listOf(24_000), engine.transcribed)
+
+            // Cancel during the pause's transcription, then the mic again before it returns.
+            session.stop()
+            val next = Listener()
+            session.start(next)
+            advanceTimeBy(100)
+            assertTrue(engine.recording)
+
+            gate.complete(Unit)
+            advanceTimeBy(500)
+
+            val stillRecording = engine.recording
+            val cancels = engine.cancelled
+            session.stop()
+            advanceUntilIdle()
+
+            assertTrue("the next take still records", stillRecording)
+            assertEquals(1, cancels)
+            assertEquals(null, next.unavailable)
         }
 }

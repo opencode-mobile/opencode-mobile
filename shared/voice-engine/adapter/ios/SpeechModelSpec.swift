@@ -138,6 +138,20 @@ public struct SpeechModelFile: Codable, Hashable, Sendable {
         self.sha256 = sha256
         self.gitBlobID = gitBlobID
     }
+    /// Hugging Face keeps files up to 10 MB in git; larger ones must go through LFS.
+    public static let largestGitFile: Int64 = 10 * 1024 * 1024
+
+    /// Whether the file can be checked well enough to install, at the pinned revision every spec carries:
+    /// - an LFS file (weights, and some small files) must have its SHA-256;
+    /// - a file kept in git (`model.mil`, `metadata.json`, the vocabulary, up to about 1 MB in the catalogue
+    ///   models) only has a git blob id, a SHA-1 of its content, so that is accepted, but only up to
+    ///   `largestGitFile`. Requiring SHA-256 for every file would refuse every Parakeet repo: Hugging Face lists
+    ///   none for git files.
+    public var isVerifiable: Bool {
+        if sha256 != nil { return true }
+        guard let gitBlobID, !gitBlobID.isEmpty else { return false }
+        return size <= Self.largestGitFile
+    }
 }
 
 public extension SpeechModelSpec {

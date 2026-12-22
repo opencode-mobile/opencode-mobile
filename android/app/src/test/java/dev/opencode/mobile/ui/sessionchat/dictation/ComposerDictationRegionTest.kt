@@ -244,14 +244,97 @@ class ComposerDictationRegionTest {
     }
 
     @Test
-    fun undoAfterClearWorksEvenWhenTheNewTakeWasCancelled() {
+    fun cancellingTheTakeClearStartedBringsTheClearedRecordingsBack() {
+        record("One.")
+        record("Two.")
+        region.clear()
+
+        region.cancelRecording()
+
+        assertEquals(ComposerDictationPhase.Review, dictation?.phase)
+        assertEquals(listOf("One.", "Two."), texts)
+        assertNull(notice)
+        // Nothing left to undo: they are back already.
+        region.undo()
+        assertEquals(listOf("One.", "Two."), texts)
+    }
+
+    @Test
+    fun anEmptyTakeAfterClearBringsTheClearedRecordingsBackWithNoSpeech() {
+        record("One.")
+        record("Two.")
+        region.clear()
+        region.done()
+
+        region.takeFinished(takeId, "")
+
+        assertEquals(ComposerDictationPhase.Review, dictation?.phase)
+        assertEquals(listOf("One.", "Two."), texts)
+        assertEquals(DictationNoticeKind.NoSpeech, notice?.kind)
+        assertEquals(false, notice?.canUndo)
+    }
+
+    @Test
+    fun theClearedRecordingsComeBackEvenAfterTheClearNoticeTimedOut() {
         record("One.")
         region.clear()
-        region.cancelRecording()
-        assertNull(dictation)
-        region.undo()
+        region.dismissNotice()
+        region.done()
+
+        region.takeFinished(takeId, "  ")
+
         assertEquals(listOf("One."), texts)
+    }
+
+    @Test
+    fun aTakeAfterClearThatFailsHavingHeardNothingBringsThemBack() {
+        record("One.")
+        region.clear()
+
+        region.takeFailed(takeId, OpenCodeDictationUnavailableReason.RecognizerError, null)
+
         assertEquals(ComposerDictationPhase.Review, dictation?.phase)
+        assertEquals(listOf("One."), texts)
+    }
+
+    @Test
+    fun aTakeAfterClearThatFailsHavingHeardWordsKeepsThemAndTheUndo() {
+        record("One.")
+        region.clear()
+        region.takePartial(takeId, "Two.", "")
+
+        region.takeFailed(takeId, OpenCodeDictationUnavailableReason.RecognizerError, null)
+        assertEquals(listOf("Two."), texts)
+        assertEquals(DictationNoticeKind.Cleared, notice?.kind)
+
+        region.undo()
+        assertEquals(listOf("One.", "Two."), texts)
+    }
+
+    @Test
+    fun undoOfClearDuringTheTakePutsThemBackOnceEvenIfTheTakeEndsEmpty() {
+        record("One.")
+        region.clear()
+        region.undo()
+        assertEquals(ComposerDictationPhase.Recording, dictation?.phase)
+        assertEquals(listOf("One."), texts)
+
+        region.done()
+        region.takeFinished(takeId, "")
+
+        assertEquals(listOf("One."), texts)
+    }
+
+    @Test
+    fun undoOfClearDuringTheTakeKeepsWhatTheTakeHeard() {
+        record("One.")
+        region.clear()
+        region.undo()
+
+        region.done()
+        region.takeFinished(takeId, "Two.")
+
+        assertEquals(listOf("One.", "Two."), texts)
     }
 
     @Test

@@ -253,7 +253,8 @@ class ComposerSpeechModelsViewModelTest {
             advanceUntilIdle()
             assertEquals(ComposerMicRoute.SpeechModels, viewModel.micTapped())
 
-            store.clearPreferences()
+            store.clearAll()
+            advanceUntilIdle()
             store.speak("ga")
             advanceUntilIdle()
             assertEquals(ComposerMicRoute.Setup, viewModel.micTapped())
@@ -270,7 +271,8 @@ class ComposerSpeechModelsViewModelTest {
             viewModel.micTapped()
             viewModel.notNow()
 
-            store.clearPreferences()
+            store.clearAll()
+            advanceUntilIdle()
             store.speak("ga")
             advanceUntilIdle()
 

@@ -27,6 +27,8 @@ final class ComposerDictation {
     private var nextTakeID = 1
     private var nextNoticeID = 1
     private var undo: (() -> Void)?
+    /// What Clear removed, while the take it started runs: an empty, failed or cancelled take gives it back.
+    private var cleared: (takeID: Int, recordings: [DictationRecording])?
 
     init(host: String, now: @escaping () -> Date = Date.init) {
         self.host = host
@@ -125,7 +127,7 @@ final class ComposerDictation {
             settle(take, text: take.heard)
             return
         }
-        if current.recordings.isEmpty {
+        if current.recordings.isEmpty, cleared?.takeID != take.id {
             current.take = nil
             current.phase = .unavailable(permissionDenied ? .permissionDenied : .recognizerError(message: message))
             state.dictation = current
@@ -209,8 +211,10 @@ final class ComposerDictation {
         state.dictation = current
         log("dictation clear host=\(host) recordings=\(kept.count)")
         startTake(replacing: nil)
+        if let take = state.dictation?.take { cleared = (take.id, kept) }
         // Undo puts the old recordings back before any new ones.
         showNotice(.cleared, detail: .recordingCount(kept.count)) { [weak self] in
+            self?.cleared = nil
             self?.restore(like: current) { kept + $0 }
         }
         notifyChange()
@@ -280,6 +284,7 @@ final class ComposerDictation {
         if let take = state.dictation?.take {
             log("dictation take cancelled host=\(host) take=\(take.id) reason=close")
         }
+        cleared = nil
         state.dictation = nil
         notifyChange()
     }
@@ -304,6 +309,7 @@ final class ComposerDictation {
             return
         }
         log("dictation discard host=\(host) recordings=\(current.recordings.count) reason=\(reason)")
+        cleared = nil
         state.dictation = nil
         notifyChange()
     }
@@ -329,10 +335,13 @@ final class ComposerDictation {
     private func settle(_ take: DictationTake, text: String) {
         guard var current = state.dictation else { return }
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let clearedHere = takeCleared(take)
         current.take = nil
         current.selectedId = nil
         if trimmed.isEmpty {
             log("dictation take skipped host=\(host) take=\(take.id) reason=no-speech")
+            // An empty take after Clear loses nothing: the cleared recordings are the review again.
+            current.recordings = clearedHere + current.recordings
             current.phase = .review
             state.dictation = current.recordings.isEmpty ? nil : current
             showNotice(.noSpeech, detail: take.replacesId == nil ? nil : .originalKept, undo: nil)
@@ -361,14 +370,28 @@ final class ComposerDictation {
     /// Back to Review without the take, or closed when nothing was recorded.
     private func dropTake(_ take: DictationTake, showOriginalKept: Bool) {
         guard var current = state.dictation else { return }
+        let clearedHere = takeCleared(take)
         current.take = nil
         current.phase = .review
+        if !clearedHere.isEmpty {
+            // The take Clear started was dropped: the cleared recordings come back, so Clear's Undo has nothing
+            // left to do.
+            current.recordings = clearedHere + current.recordings
+            clearNotice()
+        }
         if let original = take.replacesId, current.recordings.contains(where: { $0.id == original }) {
             current.selectedId = original
             if showOriginalKept { showNotice(.originalKept, detail: nil, undo: nil) }
         }
         state.dictation = current.recordings.isEmpty ? nil : current
         notifyChange()
+    }
+
+    /// The recordings Clear removed before `take`, once; empty for any other take.
+    private func takeCleared(_ take: DictationTake) -> [DictationRecording] {
+        guard let cleared, cleared.takeID == take.id else { return [] }
+        self.cleared = nil
+        return cleared.recordings
     }
 
     /// Puts recordings back for an Undo, reopening the review when the card has closed or

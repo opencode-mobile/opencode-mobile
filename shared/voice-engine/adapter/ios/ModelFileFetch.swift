@@ -17,13 +17,15 @@ public enum ModelFetchError: Error, Equatable, Sendable {
 /// it against its hash and moves it into place. Cancelling the calling task stops it and keeps the partial file.
 enum ModelFileFetch {
     /// Fetches `file` of `repo` into `folder` unless it is already there. `progress` gets the bytes of this file on
-    /// the phone, and is also the sign that something arrived.
+    /// the phone, and is also the sign that something arrived. `protocolClasses` replaces the request's URL
+    /// protocols (tests stub the network with it); the session is otherwise ephemeral, so nothing is cached.
     static func fetch(
         _ file: SpeechModelFile,
         repo: String,
         revision: String,
         into folder: URL,
         allowsExpensiveNetwork: Bool,
+        protocolClasses: [AnyClass]? = nil,
         progress: @escaping @Sendable (Int64) -> Void
     ) async throws {
         let target = folder.appending(path: file.path)
@@ -33,14 +35,22 @@ enum ModelFileFetch {
         if !FileManager.default.fileExists(atPath: partial.path) {
             FileManager.default.createFile(atPath: partial.path, contents: nil)
         }
-        let had = (try? FileManager.default.attributesOfItem(atPath: partial.path)[.size] as? NSNumber)?.int64Value ?? 0
+        var had = (try? FileManager.default.attributesOfItem(atPath: partial.path)[.size] as? NSNumber)?.int64Value ?? 0
         if had > file.size {
+            // Left by another file or revision: start it over.
             try FileManager.default.removeItem(at: partial)
             FileManager.default.createFile(atPath: partial.path, contents: nil)
+            had = 0
         }
         if had < file.size {
             let url = HuggingFaceAPI.fileURL(repo: repo, revision: revision, path: file.path)
-            try await Stream.run(url: url, into: partial, allowsExpensiveNetwork: allowsExpensiveNetwork, progress: progress)
+            try await Stream.run(
+                url: url,
+                into: partial,
+                allowsExpensiveNetwork: allowsExpensiveNetwork,
+                protocolClasses: protocolClasses,
+                progress: progress
+            )
         }
         let matches = try await Task.detached(priority: .utility) { try verify(partial, against: file) }.value
         guard matches else {
@@ -51,8 +61,10 @@ enum ModelFileFetch {
         try FileManager.default.moveItem(at: partial, to: target)
     }
 
-    /// True when the file at `url` has `file`'s size and hash.
+    /// True when the file at `url` has `file`'s size and hash, under `SpeechModelFile.isVerifiable`'s rule: SHA-256
+    /// where Hugging Face lists one, the git blob SHA-1 only for a small file kept in git.
     static func verify(_ url: URL, against file: SpeechModelFile) throws -> Bool {
+        guard file.isVerifiable else { return false }
         let handle = try FileHandle(forReadingFrom: url)
         defer { try? handle.close() }
         let size = try handle.seekToEnd()
@@ -101,6 +113,7 @@ enum ModelFileFetch {
             url: URL,
             into partial: URL,
             allowsExpensiveNetwork: Bool,
+            protocolClasses: [AnyClass]?,
             progress: @escaping @Sendable (Int64) -> Void
         ) async throws {
             let handle = try FileHandle(forWritingTo: partial)
@@ -111,6 +124,7 @@ enum ModelFileFetch {
             configuration.allowsExpensiveNetworkAccess = allowsExpensiveNetwork
             configuration.timeoutIntervalForRequest = 60
             configuration.httpAdditionalHeaders = ["User-Agent": "VoiceEngineKit"]
+            if let protocolClasses { configuration.protocolClasses = protocolClasses }
             let queue = OperationQueue()
             queue.maxConcurrentOperationCount = 1
             let session = URLSession(configuration: configuration, delegate: stream, delegateQueue: queue)

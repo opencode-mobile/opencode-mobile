@@ -17,6 +17,9 @@ object SpeechModelCatalogue {
     /** The publisher whose GGUF conversions the app trusts; the catalogue's models are all theirs. */
     const val TRUSTED_PUBLISHER = "handy-computer"
 
+    /** Hugging Face names a publisher in any case, as in a download URL: "Handy-Computer" is the trusted one too. */
+    fun isTrusted(publisher: String?): Boolean = publisher.equals(TRUSTED_PUBLISHER, ignoreCase = true)
+
     /** The 25 European languages of Parakeet's v3 family. */
     val EUROPEAN: Set<String> = "bg hr cs da nl en et fi fr de el hu it lv lt mt pl pt ro ru sk sl es sv uk".split(' ').toSet()
 
@@ -86,7 +89,7 @@ object SpeechModelCatalogue {
     /** A model the app registered from a search; its publisher comes from its download URL. */
     fun foundModel(engine: EngineEntry): SpeechModel {
         val publisher = publisherOf(engine.url)
-        val untested = publisher != TRUSTED_PUBLISHER
+        val untested = !isTrusted(publisher)
         return SpeechModel(
             id = engine.id,
             name = if (untested && publisher != null) "${engine.title} · $publisher" else engine.title,

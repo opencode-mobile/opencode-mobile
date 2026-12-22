@@ -116,13 +116,19 @@ struct SpeechModelsStoreTests {
         engine.set(v2.id, .installed)
         let store = makeSpeechModelsStore(engine: engine, preferences: preferences)
         store.setSpoken("de")
-        store.choose(found: foundSpeechModel("example-org/parakeet-de-coreml", languages: .only(["de"])))
+        let found = foundSpeechModel("example-org/parakeet-de-coreml", languages: .only(["de"]))
+        store.choose(found: found)
+        #expect(store.choice.picked)
         await store.clearAll()
         #expect(engine.removedAll)
-        // Back to the phone's language, with no found models kept.
-        #expect(store.choice.spoken == SpeechModelPreferences.deviceLanguage())
-        #expect(preferences.load().spoken == SpeechModelPreferences.deviceLanguage())
+        // Back to the phone's language ("en" here), with no found models and no choice kept.
+        #expect(store.choice.spoken == "en")
+        #expect(preferences.load().spoken == "en")
         #expect(preferences.load().found.isEmpty)
+        #expect(store.choice.model(found.id) == nil)
+        #expect(!store.choice.picked)
+        #expect(store.choice.active == nil)
+        #expect(store.chosenModel == store.suggestedModel)
         #expect(store.onPhone.isEmpty)
         #expect(!store.isReady)
     }

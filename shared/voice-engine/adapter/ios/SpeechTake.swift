@@ -78,22 +78,7 @@ public final class SpeechTake {
         let (closed, spanFeed) = AsyncStream.makeStream(of: Range<Int>.self, bufferingPolicy: .unbounded)
         spans = spanFeed
         cutter = Task.detached(priority: .userInitiated) {
-            var cut = SpanCutter()
-            var working = true
-            for await block in blocks {
-                guard working else { continue }
-                do {
-                    let result = try await finder.add(block)
-                    if let span = cut.add(count: block.count, probability: result.probability, pauseStart: result.pauseStart) {
-                        spanFeed.yield(span)
-                    }
-                } catch {
-                    // The rest of the take becomes one span, transcribed at the end.
-                    working = false
-                }
-            }
-            spanFeed.finish()
-            return cut.tail
+            await Self.cut(blocks, finder: finder, into: spanFeed)
         }
         transcription = Task { [weak self] in
             for await span in closed {
@@ -122,6 +107,35 @@ public final class SpeechTake {
         end()
         if let failure { throw failure }
         return result
+    }
+
+    /// Feeds the take's blocks to the pause detector and sends each span that ends at a pause; returns the audio
+    /// after the last cut. If the detector fails, the rest of the take, from the last cut on, becomes that tail and
+    /// is transcribed at the end: the failed block and those after it still count.
+    nonisolated static func cut(
+        _ blocks: AsyncStream<[Float]>,
+        finder: some PauseFinding,
+        into spans: AsyncStream<Range<Int>>.Continuation
+    ) async -> Range<Int>? {
+        var cut = SpanCutter()
+        var working = true
+        for await block in blocks {
+            guard working else {
+                cut.pass(count: block.count)
+                continue
+            }
+            do {
+                let result = try await finder.add(block)
+                if let span = cut.add(count: block.count, probability: result.probability, pauseStart: result.pauseStart) {
+                    spans.yield(span)
+                }
+            } catch {
+                working = false
+                cut.pass(count: block.count)
+            }
+        }
+        spans.finish()
+        return cut.tail
     }
 
     /// Drops the take.
@@ -207,6 +221,11 @@ struct SpanCutter: Equatable, Sendable {
         lastCut = cut
         heard = false
         return span
+    }
+
+    /// A block the pause detector couldn't read: it counts toward the tail, with no cut.
+    mutating func pass(count: Int) {
+        position += count
     }
 
     /// The audio after the last cut, when there is any.

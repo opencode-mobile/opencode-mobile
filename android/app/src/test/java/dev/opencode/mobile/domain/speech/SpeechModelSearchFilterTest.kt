@@ -82,6 +82,36 @@ class SpeechModelSearchFilterTest {
     }
 
     @Test
+    fun theTrustedPublisherIsTrustedInAnyCase() {
+        val found =
+            FoundSpeechModel(
+                repo = "Handy-Computer/parakeet-tdt_ctc-110m-gguf",
+                revision = "d".repeat(40),
+                file = "parakeet-tdt_ctc-110m-Q8_0.gguf",
+                bytes = 135_000_000,
+                sha256 = "6".repeat(64),
+                family = "parakeet",
+                languages = listOf("en"),
+            )
+        val registered =
+            SpeechModelCatalogue.foundModel(
+                SpeechModelCatalogue.EngineEntry(
+                    id = "custom-666666666666",
+                    title = found.name,
+                    bytes = found.bytes,
+                    family = found.family,
+                    languages = found.languages,
+                    custom = true,
+                    url = found.url,
+                ),
+            )
+
+        assertTrue(found.trusted)
+        assertEquals("Parakeet TDT CTC 110M", registered.name)
+        assertFalse(SpeechModelCatalogue.isTrusted("handy-computers"))
+    }
+
+    @Test
     fun searchRowsWorthADetailsRequestAreTranscribeCppSpeechModels() {
         val candidates = search("parakeet").filter(SpeechModelSearchFilter::isCandidate).map { it.id }
 

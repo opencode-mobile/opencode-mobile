@@ -75,7 +75,8 @@ public struct HuggingFaceModelInfo: Equatable, Sendable {
                 path: path,
                 size: size,
                 sha256: lfs?["sha256"] as? String,
-                gitBlobID: sibling["blobId"] as? String
+                // An LFS file's blob id is its pointer's, not its content's: never a check for the file.
+                gitBlobID: lfs == nil ? sibling["blobId"] as? String : nil
             )
         }
         return HuggingFaceModelInfo(
@@ -107,12 +108,13 @@ public struct HuggingFaceModelInfo: Equatable, Sendable {
     }
 
     /// The model this repo holds when its files fit a layout FluidAudio reads, pinned to this revision with every
-    /// file's size and hash; nil otherwise. Files without a hash make it unusable, since they can't be checked.
+    /// file's size and hash; nil otherwise. A file that can't be checked (`SpeechModelFile.isVerifiable`) makes it
+    /// unusable.
     public func speechModel(id: String? = nil) -> SpeechModelSpec? {
         guard !gated, let contract = SpeechModelContract.detect(paths: files.map(\.path)) else { return nil }
         let needed = Set(contract.requiredFiles(of: files.map(\.path)))
         let required = files.filter { needed.contains($0.path) }
-        guard required.allSatisfy({ $0.sha256 != nil || $0.gitBlobID != nil }) else { return nil }
+        guard required.allSatisfy(\.isVerifiable) else { return nil }
         return SpeechModelSpec(
             id: id ?? repo,
             repo: repo,

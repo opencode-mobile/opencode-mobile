@@ -82,7 +82,7 @@ data class FoundSpeechModel(
     /** The repository's name made readable: "parakeet-tdt-0.6b-v3-gguf" reads "Parakeet TDT 0.6B v3". */
     val name: String get() = SpeechModelSearchFilter.displayName(repo)
 
-    val trusted: Boolean get() = publisher == SpeechModelCatalogue.TRUSTED_PUBLISHER
+    val trusted: Boolean get() = SpeechModelCatalogue.isTrusted(publisher)
 
     val url: String get() = "https://huggingface.co/$repo/resolve/$revision/${file.split(
         '/',

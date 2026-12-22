@@ -46,6 +46,12 @@ class EngineComposerDictationSession(
     private var finishing: CompletableDeferred<Unit>? = null
     private var engine: VoiceEngineApi? = null
 
+    /**
+     * The take that owns the engine. A stopped take can still be inside a transcription, which native code doesn't
+     * cancel; when it gets out, the engine may be recording the next take, so it touches nothing unless still current.
+     */
+    private var current = 0L
+
     override fun start(
         listener: ComposerDictationSession.Listener,
         languageTag: String?,
@@ -53,7 +59,8 @@ class EngineComposerDictationSession(
         stop()
         val finish = CompletableDeferred<Unit>()
         finishing = finish
-        job = scope.launch { take(listener, finish) }
+        val id = ++current
+        job = scope.launch { take(id, listener, finish) }
     }
 
     override fun finish() {
@@ -61,6 +68,7 @@ class EngineComposerDictationSession(
     }
 
     override fun stop() {
+        current++
         finishing = null
         job?.cancel()
         job = null
@@ -68,7 +76,19 @@ class EngineComposerDictationSession(
         engine = null
     }
 
+    /** Lets the engine go if take [id] still owns it: its recording stops and the session forgets it. */
+    private fun release(
+        id: Long,
+        engine: VoiceEngineApi,
+        cancelRecording: Boolean,
+    ) {
+        if (id != current) return
+        if (cancelRecording) engine.cancelRecording()
+        this.engine = null
+    }
+
     private suspend fun take(
+        id: Long,
         listener: ComposerDictationSession.Listener,
         finish: CompletableDeferred<Unit>,
     ) {
@@ -127,8 +147,7 @@ class EngineComposerDictationSession(
                     loaded.await()
                 }
             if (!ready) {
-                engine.cancelRecording()
-                this.engine = null
+                release(id, engine, cancelRecording = true)
                 return listener.onUnavailable(OpenCodeDictationUnavailableReason.RecognizerError, null)
             }
             val all = engine.endTake() ?: FloatArray(0)
@@ -137,14 +156,14 @@ class EngineComposerDictationSession(
                 val heard = withContext(thread) { transcribe(engine, rest) }
                 if (heard.isNotEmpty()) text.append(if (text.isEmpty()) heard else " $heard")
             }
-            this.engine = null
+            release(id, engine, cancelRecording = false)
             listener.onFinished(text.toString())
         } catch (e: CancellationException) {
-            engine.cancelRecording()
+            // stop() already stopped this take's recording; a scope that ends without it leaves the take current.
+            release(id, engine, cancelRecording = true)
             throw e
         } catch (_: Exception) {
-            engine.cancelRecording()
-            this.engine = null
+            release(id, engine, cancelRecording = true)
             listener.onUnavailable(OpenCodeDictationUnavailableReason.RecognizerError, null)
         } finally {
             // Queued behind a transcription still running on the thread, so the detector closes after it.

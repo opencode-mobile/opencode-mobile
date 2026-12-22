@@ -172,6 +172,25 @@ class VoiceEngine(
         }
     }
 
+    override suspend fun removeAll() {
+        cancelRecording()
+        lock.withLock {
+            engine.replace(null)
+            state.value = ModelState.NotLoaded
+            waiting.value = false
+            withContext(Dispatchers.IO) {
+                synchronized(custom) {
+                    store.deleteAll()
+                    custom.value = emptyList()
+                }
+            }
+            pausesState.value = PausesState.NotOnPhone
+            active.value = builtIn.first { it.id == SpeechModels.DICTATION_DEFAULT }
+            options = EngineOptions()
+            prefs.edit().clear().apply()
+        }
+    }
+
     // The loaded engine, borrowed by each transcription so close() and switching models never free it mid-take.
     private val engine = EngineLease<SpeechEngine> { it.close() }
     private val lock = Mutex()

@@ -111,7 +111,7 @@ class SettingsViewModel
                 PerformanceOverlayPreferences.clear()
                 DeveloperToolsPreferences.clear()
                 SessionChatDisplayPreferences.clear()
-                speechModelsStore.clearPreferences()
+                speechModelsStore.clearAll()
                 // A wipe is a fresh install: settle the timeline and the Recents promo now, so the
                 // update-only picker never shows and the promo waits for Home to load again.
                 SessionChatDisplayPreferences.resolveTimelineForInstall(existingInstall = false)

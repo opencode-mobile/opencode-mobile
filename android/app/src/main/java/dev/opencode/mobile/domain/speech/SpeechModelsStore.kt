@@ -105,6 +105,12 @@ class SpeechModelsStore(
     private var wifiJob: Job? = null
     private var downloadingId: String? = null
 
+    /** A stopped download, whose thread may still hold its files for up to a second. */
+    private var stopped: Job? = null
+
+    /** Counts downloads started and stopped, so a stopped one's late progress and end are ignored. */
+    private var generation = 0L
+
     private val choice: SpeechModelChoice get() = _state.value.choice
 
     /** Finds out what the phone runs and what is on it; safe to call again. */
@@ -254,20 +260,30 @@ class SpeechModelsStore(
         update { it.adding(model).pick(model.id) }
     }
 
-    /** Clear All Data: forgets the language, the model choices and declined setup cards; downloaded models stay until removed. */
-    fun clearPreferences() {
+    /**
+     * Clear All Data, as on a new install: stops a download, deletes every downloaded and found model and partial
+     * download (the engine unloads first), and forgets the language, the choice and declined setup cards.
+     */
+    fun clearAll(): Job {
         preferences.clear()
-        _state.value = _state.value.copy(declinedSetup = emptySet())
-        val current = choice
-        val offered = SpeechModelCatalogue.spokenLanguages(current.models)
-        update {
-            it
-                .copy(
-                    spoken = SpeechModelCatalogue.defaultSpoken(deviceLanguage(), offered),
-                    chosen = null,
-                    picked = false,
-                    active = null,
-                ).settled()
+        stopDownload()
+        return scope.launch {
+            val loaded = awaitLoaded()
+            stopped?.join()
+            val engine = engine
+            if (engine != null) {
+                try {
+                    withContext(io) { engine.removeAll() }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    log("speech models clear failed ${e.javaClass.simpleName}")
+                }
+            }
+            val builtIn = loaded.builtInAvailable
+            val fresh = if (engine != null) withContext(io) { initialChoice(engine, builtIn) } else builtInOnly(builtIn)
+            _state.value = _state.value.copy(choice = fresh, declinedSetup = emptySet())
+            log("speech models cleared")
         }
     }
 
@@ -298,15 +314,18 @@ class SpeechModelsStore(
     ) {
         val file = engineModel(engine, id) ?: return
         val model = choice.model(id) ?: return
-        wifiJob?.cancel()
-        downloadJob?.cancel()
+        stopDownload()
+        val mine = generation
+        val previous = stopped
         downloadingId = id
         log("speech model download start model=$id")
         downloadJob =
             scope.launch {
+                // A stopped download lets go of the files within a second; wait, so two never write the same ones.
+                previous?.join()
                 try {
-                    withContext(io) { engine.download(file) { p -> scope.launch { progress(id, p) } } }
-                    finish(id, SpeechModelPhase.Installed)
+                    withContext(io) { engine.download(file) { p -> scope.launch { progress(mine, id, p) } } }
+                    if (!finish(mine, id, SpeechModelPhase.Installed)) return@launch
                     log("speech model download done model=$id")
                     _events.tryEmit(SpeechModelEvent.Ready(model))
                 } catch (e: CancellationException) {
@@ -314,7 +333,8 @@ class SpeechModelsStore(
                     throw e
                 } catch (e: WaitingForWifiException) {
                     val total = file.bytes
-                    finish(id, SpeechModelPhase.WaitingForWifi(withContext(io) { engine.bytesOnPhone(file) }, total), keepWatching = true)
+                    val onPhone = withContext(io) { engine.bytesOnPhone(file) }
+                    if (!finish(mine, id, SpeechModelPhase.WaitingForWifi(onPhone, total), keepWatching = true)) return@launch
                     log("speech model download waiting-for-wifi model=$id")
                     wifiJob =
                         scope.launch {
@@ -326,34 +346,54 @@ class SpeechModelsStore(
                             }
                         }
                 } catch (e: ModelDownloadException) {
-                    finish(id, SpeechModelPhase.Failed(problemOf(e.problem)))
+                    if (!finish(mine, id, SpeechModelPhase.Failed(problemOf(e.problem)))) return@launch
                     log("speech model download failed model=$id problem=${e.problem.name}")
                     _events.tryEmit(SpeechModelEvent.Failed(model))
                 } catch (e: Exception) {
-                    finish(id, SpeechModelPhase.Failed(SpeechModelProblem.Connection))
+                    if (!finish(mine, id, SpeechModelPhase.Failed(SpeechModelProblem.Connection))) return@launch
                     log("speech model download failed model=$id error=${e.javaClass.simpleName}")
                     _events.tryEmit(SpeechModelEvent.Failed(model))
                 }
             }
     }
 
+    /** Stops the running download and the wait for Wi-Fi; what they do after is ignored. */
+    private fun stopDownload() {
+        generation++
+        downloadingId = null
+        wifiJob?.cancel()
+        wifiJob = null
+        downloadJob?.let { job ->
+            job.cancel()
+            stopped = job
+        }
+        downloadJob = null
+    }
+
     private fun progress(
+        generation: Long,
         id: String,
         p: DownloadProgress,
     ) {
-        if (downloadingId != id || choice.phaseOf(id) !is SpeechModelPhase.Downloading) return
+        if (generation != this.generation || downloadingId != id || choice.phaseOf(id) !is SpeechModelPhase.Downloading) return
         update { it.withPhase(id, SpeechModelPhase.Downloading(p.done, p.total, p.retryIn)) }
     }
 
-    /** Ends the running download's own job: its last phase, without the reconcile cancelling it mid-way. */
+    /**
+     * Ends the running download's own job: its last phase, without the reconcile cancelling it mid-way. False, and
+     * nothing changes, when that download was stopped or replaced since.
+     */
     private fun finish(
+        generation: Long,
         id: String,
         phase: SpeechModelPhase,
         keepWatching: Boolean = false,
-    ) {
+    ): Boolean {
+        if (generation != this.generation) return false
         if (!keepWatching) downloadingId = null
         downloadJob = null
         update { it.withPhase(id, phase) }
+        return true
     }
 
     private fun update(transform: (SpeechModelChoice) -> SpeechModelChoice) {
@@ -378,11 +418,7 @@ class SpeechModelsStore(
         }
         val id = downloadingId ?: return
         if (after.phaseOf(id).isBusy) return
-        downloadingId = null
-        wifiJob?.cancel()
-        wifiJob = null
-        downloadJob?.cancel()
-        downloadJob = null
+        stopDownload()
     }
 
     private fun engineModel(

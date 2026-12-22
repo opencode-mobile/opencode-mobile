@@ -73,6 +73,12 @@ interface VoiceEngineApi {
     /** Forgets a custom model and deletes its files. */
     suspend fun removeCustomModel(id: String)
 
+    /**
+     * Clear All Data: stops a take, unloads the model, deletes every model, partial download, the pause detector and
+     * the custom models, and goes back to the default model. Stop downloads first, or they write their files again.
+     */
+    suspend fun removeAll()
+
     /** Starts a take. The caller must hold RECORD_AUDIO. */
     fun startRecording()
 
