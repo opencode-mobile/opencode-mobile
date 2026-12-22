@@ -567,7 +567,10 @@ struct ConnectionSetupView: View {
     }
 
     private var pinsPrimaryActions: Bool {
-        ConnectionSetupKeyboardLayout.pinsPrimaryActions(keyboardVisible: isKeyboardVisible)
+        ConnectionSetupKeyboardLayout.pinsPrimaryActions(
+            keyboardVisible: isKeyboardVisible,
+            fieldFocused: !focusToken.isEmpty
+        )
     }
 
     private var focusToken: String {
@@ -581,9 +584,10 @@ struct ConnectionSetupView: View {
 
     private func scrollFocusedField(_ proxy: ScrollViewProxy, token: String) {
         guard !token.isEmpty else { return }
+        // The actions are in the scroll content whenever a field is focused, so they can be the target.
         let target = ConnectionSetupKeyboardLayout.scrollTarget(
             fieldID: token,
-            keyboardVisible: isKeyboardVisible
+            keyboardVisible: !pinsPrimaryActions
         )
         DispatchQueue.main.async {
             withAnimation(.easeOut(duration: 0.2)) {
