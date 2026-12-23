@@ -39,6 +39,8 @@ fi
 trap stop_limited EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
-take_lock "build-${kind}" "${OPENCODE_BUILD_SLOTS:-1}"
+slots="$(slots_up_to "${OPENCODE_BUILD_SLOTS:-1}")"
+# shellcheck disable=SC2086 # One word per slot.
+take_lock "build-${kind}" ${slots}
 export OPENCODE_BUILD_SLOTS_HELD="${OPENCODE_BUILD_SLOTS_HELD:-},${kind}"
 run_limited "$(limit_seconds "${limit}")" "$@"

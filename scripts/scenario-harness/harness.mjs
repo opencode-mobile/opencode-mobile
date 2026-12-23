@@ -576,7 +576,10 @@ try {
   console.error(`opencode failed to start: ${error.message}`);
 }
 
+let stopping = false;
 const shutdown = async () => {
+  if (stopping) return;
+  stopping = true;
   client.stopObservers();
   await server.stop();
   process.exit(0);
