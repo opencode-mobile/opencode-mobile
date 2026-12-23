@@ -54,8 +54,8 @@ Run each device step through `scripts/with-device.sh ios|android -- <command>`
 after it; `--keep` for an interactive check you then shut down yourself).
 
 **iOS (Debug build, signed — do not pass `CODE_SIGNING_ALLOWED=NO`).** Build
-for the simulator, install, then launch with seeding args (this also wipes app
-prefs):
+with `scripts/ios.sh build` (it prints the app path), install, then launch with
+seeding args (this also wipes app prefs):
 
 ```bash
 xcrun simctl launch <udid> dev.opencode.mobile -OPENCODE_STORE_SERVER_URL http://127.0.0.1:4096 -OPENCODE_STORE_SERVER_PASSWORD <password>
@@ -69,7 +69,7 @@ clear data, seed through `HarnessSeedTest` with `am instrument` (not
 `connectedDebugAndroidTest`, which uninstalls the app), then launch:
 
 ```bash
-./gradlew :app:assembleDebug :app:assembleDebugAndroidTest
+../scripts/build-slot.sh gradle -- ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest
 ```
 
 ```bash

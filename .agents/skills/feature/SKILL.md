@@ -30,8 +30,8 @@ Start from the strongest anchor the user gave: `#<number>`, legacy
   mutation.
 
 When starting work, prefer an existing local or remote issue branch. Otherwise
-create one named per `AGENTS.md` **Issues, Branches, Documentation**. Leave
-unrelated worktree changes untouched.
+create one with `scripts/wt.sh new <issue>`, named per `AGENTS.md` **Issues,
+Branches, Documentation**. Leave unrelated worktree changes untouched.
 
 ## Docs
 
