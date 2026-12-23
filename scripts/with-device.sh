@@ -32,7 +32,8 @@
 # OPENCODE_IOS_DEVICES and OPENCODE_ANDROID_DEVICES override the counts.
 #
 # --keep leaves the device running afterwards (for an interactive check); shut
-# it down yourself when done. The lock is released either way.
+# it down yourself when done. The lock is released either way. Later calls from the
+# same checkout go back to that device, and others take it only as a last choice.
 set -euo pipefail
 
 platform="${1:-}"
@@ -56,20 +57,46 @@ log() { echo "with-device: $*" >&2; }
 # shellcheck source=scripts/lib/machine-lock.sh
 source "${repo_root}/scripts/lib/machine-lock.sh"
 
+# The device in each slot, and which checkout left it running with --keep.
+device_name() {
+  if [[ "${platform}" == "ios" ]]; then
+    echo "${OPENCODE_AGENT_SIMULATOR:-OpenCode Mobile Agent}$( (($1 == 1)) || echo " $1")"
+  else
+    echo "${OPENCODE_AGENT_AVD:-OpenCode_Mobile_Agent}$( (($1 == 1)) || echo "_$1")"
+  fi
+}
+# Ports away from 5554, where other emulators start. adb finds them up to 5584.
+device_port() { echo $((5564 + 2 * $1)); }
+# Not "adb devices": it still lists an emulator for a moment after it stopped.
+device_running() {
+  if [[ "${platform}" == "ios" ]]; then
+    xcrun simctl list devices booted | grep -qF "    $(device_name "$1") ("
+  else
+    pgrep -f "qemu-system.*-avd $(device_name "$1") -port $(device_port "$1") " >/dev/null
+  fi
+}
+kept_file() { echo "${machine_lock_root}/${platform}-device-$1.kept"; }
+kept_by() {
+  if [[ -f "$(kept_file "$1")" ]] && device_running "$1"; then head -1 "$(kept_file "$1")"; fi
+}
+
+device_id=""
 emulator_pid=""
 cleanup() {
   local status=$?
   stop_limited
   if [[ "${keep}" -eq 0 ]]; then
-    if [[ "${platform}" == "ios" && -n "${SIMULATOR_UDID:-}" ]]; then
-      xcrun simctl shutdown "${SIMULATOR_UDID}" >/dev/null 2>&1 || true
+    if [[ "${platform}" == "ios" && -n "${device_id}" ]]; then
+      xcrun simctl shutdown "${device_id}" >/dev/null 2>&1 || true
       log "shut down the simulator"
     elif [[ "${platform}" == "android" && -n "${emulator_pid}" ]]; then
       kill "${emulator_pid}" 2>/dev/null || true
       wait "${emulator_pid}" 2>/dev/null || true
       log "shut down the emulator"
     fi
-  else
+  elif [[ -n "${device_id}" ]]; then
+    # Written before the lock is released, so the next call already sees it.
+    printf '%s\n%s\n' "${repo_root}" "$$-$(date +%s)" > "$(kept_file "${lock_slot}")"
     log "left the ${platform} device running (--keep): shut it down when done"
   fi
   exit "${status}"
@@ -83,14 +110,23 @@ else
   if [[ "$(sysctl -n kern.memorystatus_vm_pressure_level 2>/dev/null || echo 1)" != "1" ]]; then devices=1; fi
   devices="${OPENCODE_ANDROID_DEVICES:-${devices}}"
 fi
-take_lock "${platform}-device" "${devices}"
+slots="$(slots_up_to "${devices}")"
+free="" kept=""
+for slot in ${slots}; do
+  if [[ -z "$(kept_by "${slot}")" ]]; then free+=" ${slot}"; else kept+=" ${slot}"; fi
+done
+slots="${free}${kept}"
+for slot in $(slots_up_to 9); do
+  if [[ "$(kept_by "${slot}")" == "${repo_root}" ]]; then slots="${slot}"; fi
+done
+# shellcheck disable=SC2086 # One word per slot.
+take_lock "${platform}-device" ${slots}
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
 if [[ "${platform}" == "ios" ]]; then
-  name="${OPENCODE_AGENT_SIMULATOR:-OpenCode Mobile Agent}"
-  if ((lock_slot > 1)); then name="${name} ${lock_slot}"; fi
+  name="$(device_name "${lock_slot}")"
   # The CI selection script reports through a GitHub Actions output file.
   outputs="$(mktemp)"
   GITHUB_OUTPUT="${outputs}" bash "${repo_root}/.github/scripts/select-ios-simulator.sh" "${name}" >/dev/null
@@ -101,6 +137,7 @@ if [[ "${platform}" == "ios" ]]; then
     exit 1
   fi
   SIMULATOR_UDID="${udid}"
+  device_id="${udid}"
   xcrun simctl boot "${udid}" >/dev/null 2>&1 || true
   if ! run_limited "$(limit_seconds 5)" xcrun simctl bootstatus "${udid}" -b >/dev/null; then
     log "simulator \"${name}\" did not boot"
@@ -111,14 +148,14 @@ if [[ "${platform}" == "ios" ]]; then
 else
   sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-${HOME}/Library/Android/sdk}}"
   export PATH="${sdk}/platform-tools:${sdk}/emulator:${PATH}"
-  avd="${OPENCODE_AGENT_AVD:-OpenCode_Mobile_Agent}"
-  if ((lock_slot > 1)); then avd="${avd}_${lock_slot}"; fi
-  # A port per device, away from 5554 where other emulators start.
-  port=$((5580 + 2 * lock_slot))
+  avd="$(device_name "${lock_slot}")"
+  port="$(device_port "${lock_slot}")"
   serial="emulator-${port}"
   if ! emulator -list-avds 2>/dev/null | grep -qxF "${avd}"; then
-    # Not the *_atd images: they take black screenshots.
-    image="$(cd "${sdk}" && find system-images -mindepth 3 -maxdepth 3 -type d -not -path '*_atd/*' 2>/dev/null | sort -V | tail -1 | tr / ';' || true)"
+    # This machine's architecture, and not the *_atd images: they take black screenshots.
+    abi="x86_64"
+    if [[ "$(uname -m)" == "arm64" ]]; then abi="arm64-v8a"; fi
+    image="$(cd "${sdk}" && find system-images -mindepth 3 -maxdepth 3 -type d -name "${abi}" -not -path '*_atd/*' 2>/dev/null | sort -V | tail -1 | tr / ';' || true)"
     avdmanager="${sdk}/cmdline-tools/latest/bin/avdmanager"
     if [[ -z "${image}" || ! -x "${avdmanager}" ]]; then
       log "no AVD \"${avd}\", and no system image or avdmanager to create it"
@@ -130,8 +167,7 @@ else
   # Any adb call can start the adb server, which would inherit the lock's
   # descriptor and hold the lock.
   adb() { command adb "$@" 9>&-; }
-  # Not "adb devices": it still lists an emulator for a moment after it stopped.
-  if ! pgrep -f "qemu-system.*-avd ${avd} " >/dev/null; then
+  if ! device_running "${lock_slot}"; then
     gpu="auto"
     if [[ "$(uname)" == "Darwin" ]]; then gpu="host"; fi
     emulator -avd "${avd}" -port "${port}" -gpu "${OPENCODE_EMULATOR_GPU:-${gpu}}" -no-window -no-audio -no-boot-anim -no-snapshot-save >/dev/null 2>&1 9>&- &
@@ -147,6 +183,7 @@ else
     sleep 2
   done
   if [[ -n "${emulator_pid}" ]]; then log "booted AVD ${avd} (${serial})"; else log "using the running AVD ${avd} (${serial})"; fi
+  device_id="${serial}"
   export ANDROID_SERIAL="${serial}"
 fi
 
