@@ -127,6 +127,53 @@ class DisplayMessagePipelineCharacterizationTest {
         }
 
     @Test
+    fun firstHistoryFrameFormatsTheWholeNewestTurn() =
+        runTest(testDispatcher) {
+            val harness = startHarness(holdDelays = true)
+            val body = "Some prose with `code` and **bold**. ".repeat(40)
+            val history =
+                listOf(
+                    userPrompt("old-prompt"),
+                    markdownAssistant("old-reply", body),
+                    userPrompt("prompt"),
+                    markdownAssistant("step-1", body),
+                    markdownAssistant("step-2", body),
+                    userPrompt("shell-finished", isSynthetic = true),
+                    markdownAssistant("step-3", body),
+                    markdownAssistant("step-4", body),
+                    markdownAssistant("step-5", body),
+                )
+
+            harness.source.emit(MessageListUpdate.Messages(history))
+
+            val firstFrame = harness.emissions.first() as DisplayMessageListUpdate.Messages
+            assertEquals(
+                listOf("step-1", "step-2", "step-3", "step-4", "step-5"),
+                firstFrame.messages.filter { it.renderedMarkdown != null }.map { it.id },
+            )
+        }
+
+    @Test
+    fun firstHistoryFrameAddsWholeEarlierTurnsWhenTheNewestIsShort() {
+        val history =
+            listOf(
+                userPrompt("prompt-1"),
+                markdownAssistant("reply-1", "**one**"),
+                userPrompt("prompt-2"),
+                markdownAssistant("reply-2a", "**two**"),
+                markdownAssistant("reply-2b", "**two**"),
+                markdownAssistant("reply-2c", "**two**"),
+                userPrompt("prompt-3"),
+                markdownAssistant("reply-3", "**three**"),
+            )
+
+        assertEquals(
+            listOf("reply-3", "reply-2c", "reply-2b", "reply-2a"),
+            newestTurnMarkdownIds(history).toList(),
+        )
+    }
+
+    @Test
     fun largeSingleMessageHistoryPublishesFormatFirstThenOneViewportEnrichment() =
         runTest(testDispatcher) {
             val harness = startHarness(holdDelays = true)
@@ -1199,6 +1246,17 @@ class DisplayMessagePipelineCharacterizationTest {
             return DisplayMessage(message = message, renderedMarkdown = document)
         }
     }
+
+    private fun userPrompt(
+        id: String,
+        isSynthetic: Boolean = false,
+    ): Message =
+        Message(
+            id = id,
+            role = MessageRole.User,
+            text = "Continue",
+            parts = listOf(MessagePart.Text(text = "Continue", isSynthetic = isSynthetic)),
+        )
 
     private fun plainAssistant(text: String): Message =
         Message(

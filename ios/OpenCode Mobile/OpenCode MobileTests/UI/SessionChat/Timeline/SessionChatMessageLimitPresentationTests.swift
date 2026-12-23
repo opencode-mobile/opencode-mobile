@@ -149,7 +149,7 @@ import XCTest
             _ = await preparer.prepareMessage(message, mode: .historyEnrichment)
             _ = await preparer.prepareMessages([message], mode: .final)
             _ = shouldPlainFirstHistoryPublish(messages: [message], previousByID: [:])
-            _ = newestMarkdownViewportIDs(messages: [message])
+            _ = newestTurnMarkdownMessages([message])
             _ = hasCompletePreparedMarkdownCache(messages: [message], previousByID: [:])
         }
 

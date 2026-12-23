@@ -504,7 +504,7 @@ class DisplayMessagePipeline(
             }
 
             /**
-             * HistoryPlainFirst newest-first: format the bottom message first and
+             * HistoryPlainFirst newest-first: format the newest turn first and
              * publish immediately, then fill the rest of history.
              */
             fun schedulePlainFirstNewestFirst(
@@ -536,24 +536,22 @@ class DisplayMessagePipeline(
                             emitDisplayMessages(frame)
                         }
 
-                        // Phase 1: newest markdown message only — what the open
-                        // viewport shows — then publish before older history.
-                        val newestMarkdown =
-                            messages.asReversed().firstOrNull {
-                                MarkdownInputProbe.shouldRender(it.markdownSourceText)
-                            }
-                        if (newestMarkdown != null) {
+                        // Phase 1: the newest turn — what the open viewport
+                        // shows — then publish before older history.
+                        val newestTurn = newestTurnMarkdownIds(messages)
+                        for (id in newestTurn) {
+                            val display = byId.getValue(id)
                             val prepared =
                                 contentPreparer.prepareMessage(
-                                    message = newestMarkdown,
-                                    previous = byId[newestMarkdown.id],
+                                    message = display.message,
+                                    previous = display,
                                     mode = MessagePreparationMode.HistoryPlainFirst,
                                 )
                             if (!isActive || !isCurrent(generation)) return@launch
-                            byId[newestMarkdown.id] = prepared
-                            previousById = previousById + (newestMarkdown.id to prepared)
-                            publish("plain-first-newest")
+                            byId[id] = prepared
+                            previousById = previousById + (id to prepared)
                         }
+                        if (newestTurn.isNotEmpty()) publish("plain-first-newest")
 
                         // Phase 2: remaining HistoryPlainFirst (reuses newest).
                         val phase2 =
@@ -605,7 +603,7 @@ class DisplayMessagePipeline(
                     shouldPlainFirstHistoryPublish(messages, previousById)
                 ) {
                     // Newest-first HistoryPlainFirst: format the open
-                    // viewport (last message) before older history.
+                    // viewport (newest turn) before older history.
                     // Skip null-markdown flash. REST identity-unchanged
                     // keeps highlighting enrichment from being cancelled.
                     schedulePlainFirstNewestFirst(
@@ -946,21 +944,31 @@ internal fun shouldPlainFirstHistoryPublish(
     return false
 }
 
-/** Newest markdown-bearing message ids for the open viewport (bottom of chat). */
-internal fun newestMarkdownViewportIds(
+/**
+ * Markdown messages the first history frame must already show formatted, newest first: the
+ * newest turn, and earlier whole turns until the open viewport is covered.
+ *
+ * Whole turns because a turn can be one timeline row. Formatting changes a message's height, so
+ * a turn left partly plain changes the row's height a frame later and the open list jumps.
+ */
+internal fun newestTurnMarkdownIds(
     messages: List<Message>,
-    maxCount: Int = MessageContentPreparer.HISTORY_ENRICH_VIEWPORT_MESSAGE_COUNT,
-    charBudget: Int = MessageContentPreparer.HISTORY_ENRICH_VIEWPORT_CHARACTER_BUDGET,
+    viewportCount: Int = MessageContentPreparer.HISTORY_ENRICH_VIEWPORT_MESSAGE_COUNT,
+    viewportCharBudget: Int = MessageContentPreparer.HISTORY_ENRICH_VIEWPORT_CHARACTER_BUDGET,
 ): Set<String> {
-    if (messages.isEmpty() || maxCount <= 0) return emptySet()
     val ids = LinkedHashSet<String>()
-    var remainingChars = charBudget
+    var chars = 0
     for (message in messages.asReversed()) {
         val source = message.markdownSourceText
-        if (!MarkdownInputProbe.shouldRender(source)) continue
-        ids += message.id
-        remainingChars -= source.length
-        if (ids.size >= maxCount || remainingChars <= 0) break
+        if (MarkdownInputProbe.shouldRender(source)) {
+            ids += message.id
+            chars += source.length
+        }
+        if (message.startsVisibleTurn && (ids.size >= viewportCount || chars >= viewportCharBudget)) break
     }
     return ids
 }
+
+/** A prompt the timeline shows. A synthetic one is hidden, so the replies around it share a row. */
+private val Message.startsVisibleTurn: Boolean
+    get() = role == MessageRole.User && (parts.isEmpty() || parts.any { it !is MessagePart.Text || it.isDisplayable })

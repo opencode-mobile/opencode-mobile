@@ -157,6 +157,52 @@ struct DisplayMessagePipelineCharacterizationTests {
         _ = await waitUntil { collector.isFinished }
     }
 
+    @Test func firstHistoryFrameFormatsTheWholeNewestTurn() async {
+        let harness = Harness(holdSleep: true)
+        let collector = CharacterizationDisplayCollector()
+        let task = Task {
+            await collector.collect(harness.pipeline.observeDisplayMessages(sessionID: "ses-1", directory: nil))
+        }
+        let body = String(repeating: "Some prose with `code` and **bold**. ", count: 40)
+        let history = [
+            userPrompt(id: "old-prompt"),
+            markdownAssistant(id: "old-reply", text: body),
+            userPrompt(id: "prompt"),
+            markdownAssistant(id: "step-1", text: body),
+            markdownAssistant(id: "step-2", text: body),
+            userPrompt(id: "shell-finished", isSynthetic: true),
+            markdownAssistant(id: "step-3", text: body),
+            markdownAssistant(id: "step-4", text: body),
+            markdownAssistant(id: "step-5", text: body),
+        ]
+
+        await harness.source.emit(.messages(history, isFromCache: false))
+        let published = await waitUntil { !collector.emissions.isEmpty }
+        #expect(published)
+        #expect(
+            collector.emissions.first?.filter { $0.renderedMarkdown != nil }.map(\.id)
+                == ["step-1", "step-2", "step-3", "step-4", "step-5"]
+        )
+
+        task.cancel()
+        _ = await waitUntil { collector.isFinished }
+    }
+
+    @Test func firstHistoryFrameAddsWholeEarlierTurnsWhenTheNewestIsShort() {
+        let history = [
+            userPrompt(id: "prompt-1"),
+            markdownAssistant(id: "reply-1", text: "**one**"),
+            userPrompt(id: "prompt-2"),
+            markdownAssistant(id: "reply-2a", text: "**two**"),
+            markdownAssistant(id: "reply-2b", text: "**two**"),
+            markdownAssistant(id: "reply-2c", text: "**two**"),
+            userPrompt(id: "prompt-3"),
+            markdownAssistant(id: "reply-3", text: "**three**"),
+        ]
+
+        #expect(newestTurnMarkdownMessages(history).map(\.id) == ["reply-3", "reply-2c", "reply-2b", "reply-2a"])
+    }
+
     @Test func largeSingleMessageHistoryPublishesFormatFirstThenOneViewportEnrichment() async {
         let harness = Harness(holdSleep: true)
         let collector = CharacterizationDisplayCollector()
@@ -1582,6 +1628,18 @@ private func largeMarkdownAssistant(id: String) -> Message {
     precondition(text.count >= MessageContentPreparer.historyPlainFirstMarkdownCharacterThreshold)
     precondition(text.count >= MessageContentPreparer.historyEnrichViewportCharacterBudget)
     return markdownAssistant(id: id, text: text)
+}
+
+private func userPrompt(id: String, isSynthetic: Bool = false) -> Message {
+    Message(
+        id: id,
+        role: .user,
+        text: "Continue",
+        parts: [.text(TextPart(text: "Continue", isStreaming: false, isSynthetic: isSynthetic))],
+        model: nil,
+        mode: nil,
+        sentAtEpochMs: nil
+    )
 }
 
 private func markdownAssistant(id: String, text: String) -> Message {
