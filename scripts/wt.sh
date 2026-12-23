@@ -4,18 +4,18 @@
 # Usage: scripts/wt.sh new <issue-number> [slug]   branch named per AGENTS.md
 #        scripts/wt.sh new <branch>                e.g. chore/local-dev-tooling
 #        scripts/wt.sh done [<path>|<branch>]      default: this worktree
-#        scripts/wt.sh prune                       "done" for every worktree it can
 #
 # new:  branches from a freshly fetched origin/main into a folder next to the
 #       main checkout and writes the Android SDK path.
 # done: removes the worktree, its build folder and its local branch, but only
-#       when nothing is uncommitted and every commit is on main or in a merged
-#       pull request. Anything else is refused and left as it is.
+#       when nothing is uncommitted, every commit is on main or in a merged pull
+#       request, and no ignored files are left besides build output. Git would
+#       delete ignored files (prototypes, .env, research) without a word.
 set -euo pipefail
 
 gh="${GH:-gh}"
 die() { echo "wt: $*" >&2; exit 1; }
-usage() { sed -n 's/^# \{0,1\}//; 4,7p' "${BASH_SOURCE[0]}" >&2; exit 2; }
+usage() { sed -n 's/^# \{0,1\}//; 4,6p' "${BASH_SOURCE[0]}" >&2; exit 2; }
 
 main_checkout="$(git worktree list --porcelain | sed -n '1s/^worktree //p')"
 [[ -n "${main_checkout}" ]] || die "not in a git repository"
@@ -52,6 +52,7 @@ new_worktree() {
   [[ ! -e "${path}" ]] || die "${path} already exists"
   git fetch -q origin
   if git show-ref -q --verify "refs/heads/${branch}"; then
+    echo "wt: reusing the existing local branch, $(git rev-list --count "${branch}..origin/main") commits behind main" >&2
     git worktree add -q "${path}" "${branch}"
   elif git show-ref -q --verify "refs/remotes/origin/${branch}"; then
     git worktree add -q --track -b "${branch}" "${path}" "origin/${branch}"
@@ -79,13 +80,20 @@ is_merged() {
 
 # finish <path> <branch>: prints why not and returns 1 when it must stay.
 finish() {
-  local path="$1" branch="$2"
+  local path="$1" branch="$2" ignored
   if [[ "${path}" == "${main_checkout}" ]]; then echo "wt: keeping the main checkout" >&2; return 1; fi
   if [[ -z "${branch}" ]]; then echo "wt: keeping ${path}: no branch checked out" >&2; return 1; fi
   if [[ -n "$(git -C "${path}" status --porcelain)" ]]; then
     echo "wt: keeping ${path}: uncommitted changes" >&2; return 1
   fi
   if ! is_merged "${branch}"; then echo "wt: keeping ${path}: ${branch} has unmerged commits" >&2; return 1; fi
+  ignored="$(git -C "${path}" ls-files --others --ignored --exclude-standard --directory \
+    | grep -vE '(^|/)(build|node_modules|\.gradle|\.kotlin|\.cxx|DerivedData|xcuserdata)/$|(^|/)(local\.properties|\.DS_Store)$' || true)"
+  if [[ -n "${ignored}" ]]; then
+    echo "wt: keeping ${path}: move or delete these ignored files first:" >&2
+    printf '%s\n' "${ignored}" | head -20 >&2
+    return 1
+  fi
   git -C "${main_checkout}" worktree remove "${path}"
   git -C "${main_checkout}" branch -q -D "${branch}"
   echo "wt: removed ${path} and ${branch}"
@@ -112,13 +120,6 @@ case "${command}" in
     [[ -n "${match}" ]] || die "no worktree for ${target}"
     git fetch -q origin
     finish "${match%%$'\t'*}" "${match#*$'\t'}"
-    ;;
-  prune)
-    [[ $# -eq 0 ]] || usage
-    git fetch -q origin
-    while IFS=$'\t' read -r path branch; do
-      finish "${path}" "${branch}" || true
-    done < <(worktrees)
     ;;
   *) usage ;;
 esac

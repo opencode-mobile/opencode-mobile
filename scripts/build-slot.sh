@@ -6,7 +6,7 @@
 # Agents in different worktrees share one Mac, and overlapping builds take about
 # twice as long each. One build per toolchain runs at a time; set
 # OPENCODE_BUILD_SLOTS to allow more. A build past the limit (default 30
-# minutes) is stopped, exits 124 and frees the slot. A nested call for the same
+# minutes, four times that at background priority) is stopped, exits 124 and frees the slot. A nested call for the same
 # toolchain runs at once instead of waiting for itself.
 set -euo pipefail
 
@@ -41,4 +41,4 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 take_lock "build-${kind}" "${OPENCODE_BUILD_SLOTS:-1}"
 export OPENCODE_BUILD_SLOTS_HELD="${OPENCODE_BUILD_SLOTS_HELD:-},${kind}"
-run_limited "$((limit * 60))" "$@"
+run_limited "$(limit_seconds "${limit}")" "$@"

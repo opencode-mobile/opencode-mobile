@@ -11,8 +11,8 @@
 # priority, so CI wins the CPU. Build before taking the device (scripts/ios.sh
 # does), so other agents do not wait for your compile.
 #
-# A command past OPENCODE_DEVICE_LIMIT_MINUTES (default 45) is stopped and exits
-# 124.
+# A command past OPENCODE_DEVICE_LIMIT_MINUTES (default 45, four times that at
+# background priority) is stopped and exits 124. It cannot read the terminal.
 #
 # ios:     the simulator named $OPENCODE_AGENT_SIMULATOR (default "OpenCode
 #          Mobile Agent"), created on the newest iOS runtime when missing. The
@@ -85,7 +85,7 @@ if [[ "${platform}" == "ios" ]]; then
   fi
   SIMULATOR_UDID="${udid}"
   xcrun simctl boot "${udid}" >/dev/null 2>&1 || true
-  if ! run_limited 300 xcrun simctl bootstatus "${udid}" -b >/dev/null; then
+  if ! run_limited "$(limit_seconds 5)" xcrun simctl bootstatus "${udid}" -b >/dev/null; then
     log "simulator \"${name}\" did not boot"
     exit 1
   fi
@@ -96,7 +96,7 @@ else
   export PATH="${sdk}/platform-tools:${sdk}/emulator:${PATH}"
   avd="${OPENCODE_AGENT_AVD:-OpenCode_Mobile_Agent}"
   if ! emulator -list-avds 2>/dev/null | grep -qxF "${avd}"; then
-    image="$(cd "${sdk}" && find system-images -mindepth 3 -maxdepth 3 -type d 2>/dev/null | sort -V | tail -1 | tr / ';')"
+    image="$(cd "${sdk}" && find system-images -mindepth 3 -maxdepth 3 -type d 2>/dev/null | sort -V | tail -1 | tr / ';' || true)"
     avdmanager="${sdk}/cmdline-tools/latest/bin/avdmanager"
     if [[ -z "${image}" || ! -x "${avdmanager}" ]]; then
       log "no AVD \"${avd}\", and no system image or avdmanager to create it"
@@ -105,9 +105,9 @@ else
     log "creating AVD ${avd} from ${image}"
     echo no | "${avdmanager}" create avd -n "${avd}" -k "${image}" -d pixel_9a >/dev/null
   fi
-  # Started here, without the lock's descriptor: the first adb call would start
-  # the daemon with it, and the daemon would hold the lock.
-  adb start-server >/dev/null 2>&1 9>&- || true
+  # Any adb call can start the adb server, which would inherit the lock's
+  # descriptor and hold the lock.
+  adb() { command adb "$@" 9>&-; }
   serial="$(adb devices | awk '/^emulator-[0-9]+\tdevice$/ {print $1; exit}')"
   if [[ -z "${serial}" ]]; then
     emulator -avd "${avd}" -no-window -no-audio -no-boot-anim -no-snapshot-save >/dev/null 2>&1 9>&- &
@@ -128,4 +128,4 @@ else
   export ANDROID_SERIAL="${serial}"
 fi
 
-run_limited "$((${OPENCODE_DEVICE_LIMIT_MINUTES:-45} * 60))" "$@"
+run_limited "$(limit_seconds "${OPENCODE_DEVICE_LIMIT_MINUTES:-45}")" "$@"

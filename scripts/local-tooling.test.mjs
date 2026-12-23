@@ -2,7 +2,7 @@
 // lock folders and repositories, no Xcode, Gradle, device or network.
 import assert from "node:assert/strict";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { once } from "node:events";
@@ -88,7 +88,10 @@ test("a build past its limit is stopped with its children and exits 124", () => 
   assert.equal(status, "status 124");
   assert.match(result.stderr, /stopped after 2s/);
   assert.ok(Number(pid) > 1);
-  assert.throws(() => process.kill(Number(pid), 0), { code: "ESRCH" });
+  // A killed process keeps its pid until its new parent collects it.
+  const gone = () => spawnSync("ps", ["-o", "stat=", "-p", pid], { encoding: "utf8" }).stdout.replace(/Z.*/, "").trim() === "";
+  for (let i = 0; i < 50 && !gone(); i++) spawnSync("sleep", ["0.1"]);
+  assert.ok(gone());
 });
 
 test("the build's exit status is passed on and a nested call does not wait for itself", () => {
@@ -154,12 +157,20 @@ test("done refuses uncommitted and unmerged work, and removes merged work", () =
   assert.equal(git(main, "branch", "--list", "chore/demo"), "");
 });
 
-test("prune removes only what done would, and never the main checkout", () => {
+test("done keeps ignored files that are not build output, and never removes the main checkout", () => {
   const { main, run } = repo();
-  const clean = run(main, ["new", "chore/clean"]).stdout.trim();
-  const dirty = run(main, ["new", "chore/dirty"]).stdout.trim();
-  writeFileSync(join(dirty, "note.txt"), "x");
-  const result = run(dirty, ["prune"]);
-  assert.equal(result.status, 0, result.stderr);
-  assert.ok(existsSync(main) && existsSync(dirty) && !existsSync(clean));
+  writeFileSync(join(main, ".git/info/exclude"), ".env\n");
+  const path = run(main, ["new", "chore/demo"]).stdout.trim();
+  mkdirSync(join(path, "build"));
+  writeFileSync(join(path, "build/out.txt"), "x");
+  writeFileSync(join(path, ".env"), "x");
+  const kept = run(path, ["done"]);
+  assert.equal(kept.status, 1);
+  assert.match(kept.stderr, /ignored files first:\n\.env\n$/);
+  assert.ok(existsSync(join(path, ".env")));
+  rmSync(join(path, ".env"));
+  assert.equal(run(main, ["done", path]).status, 0);
+  assert.ok(!existsSync(path));
+  assert.equal(run(main, ["done"]).status, 1);
+  assert.ok(existsSync(main));
 });

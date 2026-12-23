@@ -2,12 +2,18 @@
 # Shared by with-device.sh and build-slot.sh: machine-wide locks, CPU priority
 # and a time limit. Source it; it needs the caller's log() function.
 
+if ! command -v perl >/dev/null 2>&1; then
+  log "perl is needed for machine locks"
+  exit 1
+fi
+
 machine_lock_root="${OPENCODE_DEVICE_LOCK_DIR:-${HOME}/Library/Caches/opencode-mobile/locks}"
 
 # take_lock <name> [slots]: wait for one of <slots> locks and hold it on file
 # descriptor 9. The kernel drops the lock when this process ends, however it
 # ends, so there are no stale locks to clean up. Children must not inherit the
 # descriptor (start them with 9>&-): a daemon would keep the lock forever.
+# Only a holder killed with SIGKILL can leave its command running without the lock.
 take_lock() {
   local name="$1" slots="${2:-1}" waited=0 slot file
   mkdir -p "${machine_lock_root}"
@@ -35,13 +41,20 @@ take_lock() {
 # on an idle Mac, so only a machine that runs CI jobs pays for it. Everywhere
 # else `nice` yields to other work and costs nothing when there is none.
 # OPENCODE_AGENT_PRIORITY=background|nice overrides the detection.
+agent_priority="${OPENCODE_AGENT_PRIORITY:-}"
+if [[ -z "${agent_priority}" ]]; then
+  agent_priority="nice"
+  if pgrep -x Runner.Listener >/dev/null 2>&1; then agent_priority="background"; fi
+fi
+
+# limit_seconds <minutes>: a healthy build is several times slower at background
+# priority, so it gets four times as long before it counts as hung.
+limit_seconds() {
+  if [[ "${agent_priority}" == "background" ]]; then echo $(($1 * 240)); else echo $(($1 * 60)); fi
+}
+
 with_agent_priority() {
-  local priority="${OPENCODE_AGENT_PRIORITY:-}"
-  if [[ -z "${priority}" ]]; then
-    priority="nice"
-    if pgrep -f Runner.Listener >/dev/null 2>&1; then priority="background"; fi
-  fi
-  if [[ "${priority}" == "background" ]] && command -v taskpolicy >/dev/null 2>&1; then
+  if [[ "${agent_priority}" == "background" ]] && command -v taskpolicy >/dev/null 2>&1; then
     exec taskpolicy -b "$@"
   fi
   exec nice -n 10 "$@"
@@ -65,12 +78,18 @@ stop_limited() {
 
 # run_limited <seconds> <command...>: run the command in its own process group
 # at agent priority. Past the limit the whole group is stopped and the status is
-# 124, so a hung build cannot hold its lock for hours.
+# 124, so a hung build cannot hold its lock for hours. Outside the terminal's
+# foreground group a read from the terminal would stop the command for good, so
+# it gets an empty stdin instead; piped input is passed on.
 run_limited() {
   local limit="$1" started="${SECONDS}" status=0
   shift
   set -m
-  (with_agent_priority "$@") 9>&- &
+  if [[ -t 0 ]]; then
+    (with_agent_priority "$@") </dev/null 9>&- &
+  else
+    (with_agent_priority "$@") 9>&- &
+  fi
   limited_pid=$!
   set +m
   while kill -0 "${limited_pid}" 2>/dev/null; do

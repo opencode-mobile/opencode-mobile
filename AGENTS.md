@@ -180,7 +180,7 @@ Agents in several worktrees share one Mac, so use the scripts that take turns:
   not cover.
 - `scripts/with-device.sh ios|android -- <command>` for simulator and emulator
   work. It boots the shared agent device and shuts it down afterwards, so build
-  first and take the device only for the run.
+  first and take the device only for the run; never build inside it.
 
 A machine that is also a CI runner runs these at background priority, which is
 much slower. Do not add `taskpolicy -b` yourself.
