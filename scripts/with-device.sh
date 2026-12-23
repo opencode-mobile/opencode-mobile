@@ -5,8 +5,8 @@
 #
 # Every booted simulator or emulator costs the Mac hundreds of processes and GBs
 # of memory and disk, and devices left running starved CI before. So agents share
-# one named device per platform instead of creating their own, take turns through
-# a lock, and shut the device down when the command ends, even when it fails.
+# a few named devices instead of creating their own, take turns through a lock,
+# and shut the device down when the command ends, even when it fails.
 # The command runs at low priority; on a machine with a CI runner, at background
 # priority, so CI wins the CPU. Build before taking the device (scripts/ios.sh
 # does), so other agents do not wait for your compile.
@@ -17,11 +17,15 @@
 # ios:     the simulator named $OPENCODE_AGENT_SIMULATOR (default "OpenCode
 #          Mobile Agent"), created on the newest iOS runtime when missing. The
 #          command gets SIMULATOR_UDID, IOS_SIMULATOR_NAME (run-ios.sh reads it)
-#          and DEVICE_DESTINATION ("platform=iOS Simulator,id=...").
+#          and DEVICE_DESTINATION ("platform=iOS Simulator,id=..."). A Mac with
+#          16 GB that runs no CI has a second one, "<name> 2", for when the first
+#          is taken. OPENCODE_IOS_DEVICES overrides the count.
 # android: the AVD $OPENCODE_AGENT_AVD (default "OpenCode_Mobile_Agent", created
 #          from an installed system image when missing), headless. The command
 #          gets ANDROID_SERIAL. A person's own AVD can refuse adb until someone
-#          accepts a dialog, which a headless emulator never shows.
+#          accepts a dialog, which a headless emulator never shows. It draws on
+#          the Mac's GPU: the headless default is software rendering, which took
+#          ten times the CPU. OPENCODE_EMULATOR_GPU overrides the mode.
 #
 # --keep leaves the device running afterwards (for an interactive check); shut
 # it down yourself when done. The lock is released either way.
@@ -67,13 +71,19 @@ cleanup() {
   exit "${status}"
 }
 
-take_lock "${platform}-device"
+devices=1
+if [[ "${platform}" == "ios" ]]; then
+  if [[ "${agent_priority}" == "nice" && "$(sysctl -n hw.memsize 2>/dev/null || echo 0)" -ge 17179869184 ]]; then devices=2; fi
+  devices="${OPENCODE_IOS_DEVICES:-${devices}}"
+fi
+take_lock "${platform}-device" "${devices}"
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
 if [[ "${platform}" == "ios" ]]; then
   name="${OPENCODE_AGENT_SIMULATOR:-OpenCode Mobile Agent}"
+  if ((lock_slot > 1)); then name="${name} ${lock_slot}"; fi
   # The CI selection script reports through a GitHub Actions output file.
   outputs="$(mktemp)"
   GITHUB_OUTPUT="${outputs}" bash "${repo_root}/.github/scripts/select-ios-simulator.sh" "${name}" >/dev/null
@@ -96,7 +106,8 @@ else
   export PATH="${sdk}/platform-tools:${sdk}/emulator:${PATH}"
   avd="${OPENCODE_AGENT_AVD:-OpenCode_Mobile_Agent}"
   if ! emulator -list-avds 2>/dev/null | grep -qxF "${avd}"; then
-    image="$(cd "${sdk}" && find system-images -mindepth 3 -maxdepth 3 -type d 2>/dev/null | sort -V | tail -1 | tr / ';' || true)"
+    # Not the *_atd images: they take black screenshots.
+    image="$(cd "${sdk}" && find system-images -mindepth 3 -maxdepth 3 -type d -not -path '*_atd/*' 2>/dev/null | sort -V | tail -1 | tr / ';' || true)"
     avdmanager="${sdk}/cmdline-tools/latest/bin/avdmanager"
     if [[ -z "${image}" || ! -x "${avdmanager}" ]]; then
       log "no AVD \"${avd}\", and no system image or avdmanager to create it"
@@ -110,7 +121,9 @@ else
   adb() { command adb "$@" 9>&-; }
   serial="$(adb devices | awk '/^emulator-[0-9]+\tdevice$/ {print $1; exit}')"
   if [[ -z "${serial}" ]]; then
-    emulator -avd "${avd}" -no-window -no-audio -no-boot-anim -no-snapshot-save >/dev/null 2>&1 9>&- &
+    gpu="auto"
+    if [[ "$(uname)" == "Darwin" ]]; then gpu="host"; fi
+    emulator -avd "${avd}" -gpu "${OPENCODE_EMULATOR_GPU:-${gpu}}" -no-window -no-audio -no-boot-anim -no-snapshot-save >/dev/null 2>&1 9>&- &
     emulator_pid=$!
     boot_deadline=$((SECONDS + ${OPENCODE_EMULATOR_BOOT_SECONDS:-300}))
     until [[ -n "${serial}" && "$(adb -s "${serial}" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == "1" ]]; do

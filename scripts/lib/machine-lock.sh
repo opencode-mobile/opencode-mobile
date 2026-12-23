@@ -12,10 +12,11 @@ fi
 machine_lock_root="${OPENCODE_DEVICE_LOCK_DIR:-${HOME}/.local/state/opencode-mobile/locks}"
 
 # take_lock <name> [slots]: wait for one of <slots> locks and hold it on file
-# descriptor 9. The kernel drops the lock when this process ends, however it
+# descriptor 9, with its number in lock_slot. The kernel drops the lock when this process ends, however it
 # ends, so there are no stale locks to clean up. Children must not inherit the
 # descriptor (start them with 9>&-): a daemon would keep the lock forever.
 # Only a holder killed with SIGKILL can leave its command running without the lock.
+lock_slot=""
 take_lock() {
   local name="$1" slots="${2:-1}" waited=0 slot file
   mkdir -p "${machine_lock_root}"
@@ -26,6 +27,8 @@ take_lock() {
       exec 9>>"${file}"
       if perl -e 'use Fcntl ":flock"; open(my $f, ">&=", 9) or exit 2; exit(flock($f, LOCK_EX | LOCK_NB) ? 0 : 1)'; then
         echo "pid $$ in $(basename "${PWD}")" > "${file}"
+        # shellcheck disable=SC2034 # Read by with-device.sh.
+        lock_slot="${slot}"
         return 0
       fi
       exec 9>&-
