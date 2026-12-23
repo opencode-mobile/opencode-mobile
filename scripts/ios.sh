@@ -30,7 +30,7 @@ if [[ "${1:-}" == "--app" ]]; then
 fi
 if [[ "${action}" == "build" && $# -gt 0 ]]; then usage; fi
 
-logs="${repo_root}/build/logs"
+logs="${repo_root}/build/logs/$(basename "${derived_data}")"
 mkdir -p "${logs}"
 cd "${repo_root}/ios/OpenCode Mobile"
 

@@ -17,15 +17,19 @@
 # ios:     the simulator named $OPENCODE_AGENT_SIMULATOR (default "OpenCode
 #          Mobile Agent"), created on the newest iOS runtime when missing. The
 #          command gets SIMULATOR_UDID, IOS_SIMULATOR_NAME (run-ios.sh reads it)
-#          and DEVICE_DESTINATION ("platform=iOS Simulator,id=..."). A Mac with
-#          16 GB that runs no CI has a second one, "<name> 2", for when the first
-#          is taken. OPENCODE_IOS_DEVICES overrides the count.
+#          and DEVICE_DESTINATION ("platform=iOS Simulator,id=...").
 # android: the AVD $OPENCODE_AGENT_AVD (default "OpenCode_Mobile_Agent", created
 #          from an installed system image when missing), headless. The command
-#          gets ANDROID_SERIAL. A person's own AVD can refuse adb until someone
-#          accepts a dialog, which a headless emulator never shows. It draws on
-#          the Mac's GPU: the headless default is software rendering, which took
-#          ten times the CPU. OPENCODE_EMULATOR_GPU overrides the mode.
+#          gets ANDROID_SERIAL. Other emulators are left alone: a person's own AVD
+#          can refuse adb until someone accepts a dialog, which a headless one
+#          never shows. It draws on the Mac's GPU: the headless default is
+#          software rendering, which took ten times the CPU.
+#          OPENCODE_EMULATOR_GPU overrides the mode.
+#
+# A Mac with 16 GB that runs no CI has a second device of each kind ("<name> 2",
+# "<name>_2") for when the first is taken. The second emulator is only used while
+# macOS reports normal memory pressure: two of each fit, but builds then swap.
+# OPENCODE_IOS_DEVICES and OPENCODE_ANDROID_DEVICES override the counts.
 #
 # --keep leaves the device running afterwards (for an interactive check); shut
 # it down yourself when done. The lock is released either way.
@@ -72,9 +76,12 @@ cleanup() {
 }
 
 devices=1
+if [[ "${agent_priority}" == "nice" && "$(sysctl -n hw.memsize 2>/dev/null || echo 0)" -ge 17179869184 ]]; then devices=2; fi
 if [[ "${platform}" == "ios" ]]; then
-  if [[ "${agent_priority}" == "nice" && "$(sysctl -n hw.memsize 2>/dev/null || echo 0)" -ge 17179869184 ]]; then devices=2; fi
   devices="${OPENCODE_IOS_DEVICES:-${devices}}"
+else
+  if [[ "$(sysctl -n kern.memorystatus_vm_pressure_level 2>/dev/null || echo 1)" != "1" ]]; then devices=1; fi
+  devices="${OPENCODE_ANDROID_DEVICES:-${devices}}"
 fi
 take_lock "${platform}-device" "${devices}"
 trap cleanup EXIT
@@ -105,6 +112,10 @@ else
   sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-${HOME}/Library/Android/sdk}}"
   export PATH="${sdk}/platform-tools:${sdk}/emulator:${PATH}"
   avd="${OPENCODE_AGENT_AVD:-OpenCode_Mobile_Agent}"
+  if ((lock_slot > 1)); then avd="${avd}_${lock_slot}"; fi
+  # A port per device, away from 5554 where other emulators start.
+  port=$((5580 + 2 * lock_slot))
+  serial="emulator-${port}"
   if ! emulator -list-avds 2>/dev/null | grep -qxF "${avd}"; then
     # Not the *_atd images: they take black screenshots.
     image="$(cd "${sdk}" && find system-images -mindepth 3 -maxdepth 3 -type d -not -path '*_atd/*' 2>/dev/null | sort -V | tail -1 | tr / ';' || true)"
@@ -119,25 +130,23 @@ else
   # Any adb call can start the adb server, which would inherit the lock's
   # descriptor and hold the lock.
   adb() { command adb "$@" 9>&-; }
-  serial="$(adb devices | awk '/^emulator-[0-9]+\tdevice$/ {print $1; exit}')"
-  if [[ -z "${serial}" ]]; then
+  # Not "adb devices": it still lists an emulator for a moment after it stopped.
+  if ! pgrep -f "qemu-system.*-avd ${avd} " >/dev/null; then
     gpu="auto"
     if [[ "$(uname)" == "Darwin" ]]; then gpu="host"; fi
-    emulator -avd "${avd}" -gpu "${OPENCODE_EMULATOR_GPU:-${gpu}}" -no-window -no-audio -no-boot-anim -no-snapshot-save >/dev/null 2>&1 9>&- &
+    emulator -avd "${avd}" -port "${port}" -gpu "${OPENCODE_EMULATOR_GPU:-${gpu}}" -no-window -no-audio -no-boot-anim -no-snapshot-save >/dev/null 2>&1 9>&- &
     emulator_pid=$!
-    boot_deadline=$((SECONDS + ${OPENCODE_EMULATOR_BOOT_SECONDS:-300}))
-    until [[ -n "${serial}" && "$(adb -s "${serial}" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == "1" ]]; do
-      if ((SECONDS >= boot_deadline)) || ! kill -0 "${emulator_pid}" 2>/dev/null; then
-        log "AVD ${avd} did not boot: $(adb devices | sed 1d | tr '\t\n' '  ')"
-        exit 1
-      fi
-      sleep 2
-      serial="$(adb devices | awk '/^emulator-[0-9]+\tdevice$/ {print $1; exit}')"
-    done
-    log "booted AVD ${avd} (${serial})"
-  else
-    log "using the running emulator ${serial}"
   fi
+  # One left on by --keep may still be booting too: adb lists it long before that.
+  boot_deadline=$((SECONDS + ${OPENCODE_EMULATOR_BOOT_SECONDS:-300}))
+  until [[ "$(adb -s "${serial}" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == "1" ]]; do
+    if ((SECONDS >= boot_deadline)) || { [[ -n "${emulator_pid}" ]] && ! kill -0 "${emulator_pid}" 2>/dev/null; }; then
+      log "AVD ${avd} did not boot: $(adb devices | sed 1d | tr '\t\n' '  ')"
+      exit 1
+    fi
+    sleep 2
+  done
+  if [[ -n "${emulator_pid}" ]]; then log "booted AVD ${avd} (${serial})"; else log "using the running AVD ${avd} (${serial})"; fi
   export ANDROID_SERIAL="${serial}"
 fi
 
