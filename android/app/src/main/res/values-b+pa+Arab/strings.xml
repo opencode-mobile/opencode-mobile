@@ -1161,6 +1161,11 @@
     <string name="session_chat_manage_models_shown_by_you">تُسیں وکھایا</string>
     <string name="session_chat_manage_models_hidden_by_you">تُسیں لُکایا</string>
     <string name="session_chat_manage_models_shown_count">%2$d وچوں %1$d</string>
+    <string name="session_chat_manage_models_search_hint">ماڈل یا پرووائیڈر لبھو</string>
+    <plurals name="session_chat_manage_models_see_all">
+        <item quantity="one">سارے %1$d ماڈل ویکھو</item>
+        <item quantity="other">سارے %1$d ماڈل ویکھو</item>
+    </plurals>
     <string name="session_chat_manage_models_intro">لُکے ہوئے ماڈل چوݨ والے تے پسندیدہ وچوں نکل جاندے نیں۔ اوہناں نوں ورتن والے سیشن چلدے رہندے نیں۔</string>
     <string name="session_chat_sheet_tool_detail_provider_response">پرووائیڈر دا جواب</string>
     <string name="session_chat_sheet_tool_detail_tool">ٹول</string>
@@ -2192,4 +2197,5 @@
     <string name="dictation_speech_model_progress">بولی دا ماڈل %d%%</string>
     <string name="dictation_download_interrupted">ڈاؤن لوڈ رُک گیا</string>
     <string name="dictation_ready">بول کے لکھنا تیار اے</string>
+    <string name="dictation_try">بول کے لکھنا ازماؤ</string>
 </resources>

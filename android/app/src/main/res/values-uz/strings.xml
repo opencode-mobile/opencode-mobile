@@ -1161,6 +1161,11 @@
     <string name="session_chat_manage_models_shown_by_you">Siz ko‘rsatgansiz</string>
     <string name="session_chat_manage_models_hidden_by_you">Siz yashirgansiz</string>
     <string name="session_chat_manage_models_shown_count">%1$d/%2$d</string>
+    <string name="session_chat_manage_models_search_hint">Modellar yoki provayderlarni qidirish</string>
+    <plurals name="session_chat_manage_models_see_all">
+        <item quantity="one">Barcha %1$d ta modelni ko‘rish</item>
+        <item quantity="other">Barcha %1$d ta modelni ko‘rish</item>
+    </plurals>
     <string name="session_chat_manage_models_intro">Yashirilgan modellar tanlagichdan va Saralanganlardan chiqadi. Ulardan foydalanayotgan seanslar ishlashda davom etadi.</string>
     <string name="session_chat_sheet_tool_detail_provider_response">Provayder javobi</string>
     <string name="session_chat_sheet_tool_detail_tool">Vosita</string>
@@ -2192,4 +2197,5 @@
     <string name="dictation_speech_model_progress">Nutq modeli %d%%</string>
     <string name="dictation_download_interrupted">Yuklab olish uzildi</string>
     <string name="dictation_ready">Ovozli kiritish tayyor</string>
+    <string name="dictation_try">Ovozli kiritishni sinash</string>
 </resources>

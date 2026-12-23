@@ -203,4 +203,30 @@ struct DictationSetupTests {
         #expect(setup.state.micProgress == nil)
         #expect(setup.state.pill == .downloading(label: "Speech model 10%", fraction: 0.1))
     }
+
+    @Test func invite_showsUntilClosed_andStaysClosedAfterARelaunch() {
+        let preferences = isolatedSpeechModelPreferences()
+        let (setup, _, _) = make(preferences: preferences)
+        #expect(setup.state.pill == .invite)
+        setup.dismissInvite()
+        #expect(setup.state.pill == nil)
+        let (relaunched, _, _) = make(preferences: preferences)
+        #expect(relaunched.state.pill == nil)
+    }
+
+    @Test func invite_tapOpensTheSetupCard_andNotNowEndsIt() {
+        let (setup, _, _) = make()
+        #expect(setup.tapPill() == nil)
+        #expect(setup.state.card != nil)
+        setup.perform(.notNow)
+        #expect(setup.state.card == nil)
+        #expect(setup.state.pill == nil)
+    }
+
+    @Test func invite_needsAModelToOfferAndNoneInUse() {
+        #expect(make(spoken: "zh").0.state.pill == nil)
+        let (setup, engine, _) = make()
+        engine.set(v2.id, .installed)
+        #expect(setup.state.pill == nil)
+    }
 }

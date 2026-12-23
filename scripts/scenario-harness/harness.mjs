@@ -37,6 +37,8 @@ for the apps, and a web UI to arm scenarios and watch traffic.
                         each its own git repo with sessions; v1 apps open n+1 streams
   --sessions-per-project <n>  Sessions seeded per project with --projects (default 3;
                         the first gets one completed turn)
+  --idle-minutes <n>    Stop after n minutes with no app stream and no request from
+                        an app, the model or the web UI (default 120, 0 never)
 
 Startup faults (kept across Run and /harness/fault/clear; drop them with
 POST /harness/fault/clear {"baseline":true}):
@@ -76,6 +78,7 @@ function parseArgs(argv) {
     fresh: false,
     projects: null,
     sessionsPerProject: 3,
+    idleMinutes: 120,
     faults: {},
   };
   for (let i = 0; i < argv.length; i += 1) {
@@ -94,6 +97,10 @@ function parseArgs(argv) {
     else if (flag === "--fresh") args.fresh = true;
     else if (flag === "--projects") args.projects = Math.max(1, Number(next()) || 1);
     else if (flag === "--sessions-per-project") args.sessionsPerProject = Math.max(0, Number(next()) || 0);
+    else if (flag === "--idle-minutes") {
+      args.idleMinutes = Number(next());
+      if (!(args.idleMinutes >= 0)) throw new Error("--idle-minutes must be 0 or more");
+    }
     else if (flag === "--latency-ms") args.faults.latencyMs = Number(next());
     else if (flag === "--rest-latency-ms") args.faults.restLatencyMs = Number(next());
     else if (flag === "--sse-latency-ms") args.faults.sseLatencyMs = Number(next());
@@ -139,6 +146,11 @@ function emit(type, data) {
   for (const res of clients) res.write(frame);
   for (const listener of listeners) listener(event);
 }
+
+let lastUsedAt = Date.now();
+listeners.add((event) => {
+  if (event.type === "app.request" || event.type === "model.call") lastUsedAt = Date.now();
+});
 
 const scenarios = new Map(SCENARIOS.map((s) => [s.id, s]));
 const server = createServer({ stateDir: args.stateDir, emit });
@@ -499,6 +511,7 @@ const routes = {
 };
 
 const ui = http.createServer(async (req, res) => {
+  lastUsedAt = Date.now();
   const url = new URL(req.url, "http://ui");
   if (req.method === "GET" && (url.pathname === "/" || url.pathname === "/index.html")) {
     res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
@@ -563,10 +576,24 @@ try {
   console.error(`opencode failed to start: ${error.message}`);
 }
 
+let stopping = false;
 const shutdown = async () => {
+  if (stopping) return;
+  stopping = true;
   client.stopObservers();
   await server.stop();
   process.exit(0);
 };
 process.on("SIGINT", shutdown);
 process.on("SIGTERM", shutdown);
+
+// Sessions end without stopping their harness; one was found running after 35 hours.
+if (args.idleMinutes > 0) {
+  const idleMs = args.idleMinutes * 60_000;
+  setInterval(() => {
+    if (proxy.state().streams.length) lastUsedAt = Date.now();
+    if (Date.now() - lastUsedAt < idleMs) return;
+    console.log(`Stopping: unused for ${args.idleMinutes} minutes (--idle-minutes)`);
+    shutdown();
+  }, Math.min(30_000, idleMs)).unref();
+}

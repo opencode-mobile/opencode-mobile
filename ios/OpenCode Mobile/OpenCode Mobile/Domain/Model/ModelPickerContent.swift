@@ -77,6 +77,19 @@ struct ManagedModelProvider: Equatable, Identifiable {
     }
 }
 
+extension ManagedModelProvider {
+    static let shortListSize = 3
+
+    /// The rows Manage models lists before the user opens the full list: the first few models
+    /// that were shown when the screen opened. Reading the preferences from that moment keeps a
+    /// row in place when its switch goes off. Every model when a footer would stand in for a
+    /// single row or none.
+    func shortList(preferencesAtOpen: ModelPreferences) -> [ManagedModel] {
+        guard models.count > Self.shortListSize + 1 else { return models }
+        return Array(models.lazy.filter { preferencesAtOpen.isVisible($0.option) }.prefix(Self.shortListSize))
+    }
+}
+
 /// Every standard model, hidden ones included, grouped by provider in picker order.
 enum ManagedModels {
     static func providers(

@@ -1161,6 +1161,11 @@
     <string name="session_chat_manage_models_shown_by_you">Прикажан од вас</string>
     <string name="session_chat_manage_models_hidden_by_you">Скриен од вас</string>
     <string name="session_chat_manage_models_shown_count">%1$d од %2$d</string>
+    <string name="session_chat_manage_models_search_hint">Пребарај модели или даватели</string>
+    <plurals name="session_chat_manage_models_see_all">
+        <item quantity="one">Види ги сите %1$d модел</item>
+        <item quantity="other">Види ги сите %1$d модели</item>
+    </plurals>
     <string name="session_chat_manage_models_intro">Скриените модели исчезнуваат од изборникот и Омилени. Сесиите што ги користат продолжуваат да работат.</string>
     <string name="session_chat_sheet_tool_detail_provider_response">Одговор од давателот</string>
     <string name="session_chat_sheet_tool_detail_tool">Алатка</string>
@@ -2192,4 +2197,5 @@
     <string name="dictation_speech_model_progress">Говорен модел %d%%</string>
     <string name="dictation_download_interrupted">Преземањето е прекинато</string>
     <string name="dictation_ready">Диктирањето е подготвено</string>
+    <string name="dictation_try">Пробај диктирање</string>
 </resources>

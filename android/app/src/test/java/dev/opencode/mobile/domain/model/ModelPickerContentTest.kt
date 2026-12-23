@@ -119,6 +119,25 @@ class ModelPickerContentTest {
     }
 
     @Test
+    fun manageModelsShortListTakesTheFirstModelsShownAtOpen() {
+        val models = (1..6).map { sonnet.copy(modelId = "m$it", hiddenByDefault = it == 2) }
+        val atOpen = ModelPreferences()
+
+        assertEquals(listOf("m1", "m3", "m4"), ManageModelsShortList.of(models, atOpen).map { it.modelId })
+
+        // Nothing shown at open: the footer alone leads to the models.
+        val allHidden = ModelPreferenceEdits.setProvider(atOpen, models, ProviderVisibilityAction.HideAll)
+        assertTrue(ManageModelsShortList.of(models, allHidden).isEmpty())
+    }
+
+    @Test
+    fun manageModelsShortListListsASmallProviderWhole() {
+        val models = (1..4).map { sonnet.copy(modelId = "m$it", hiddenByDefault = it == 2) }
+
+        assertEquals(models, ManageModelsShortList.of(models, ModelPreferences()))
+    }
+
+    @Test
     fun toggleFavoriteAddsAndRemoves() {
         val once = ModelPreferenceEdits.toggleFavorite(ModelPreferences(), gpt)
         assertTrue(once.isFavorite(gpt))

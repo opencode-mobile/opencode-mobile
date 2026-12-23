@@ -201,6 +201,7 @@ struct SessionChatActivitySlotView: View {
             compact: compact,
             summary: summary,
             accessibilityLabel: accessibilityLabel ?? Self.accessibilityLabel(item),
+            closeSubject: Self.status(item),
             action: action ?? tap,
             onClose: close,
             backing: backing
@@ -236,6 +237,7 @@ struct SessionChatActivitySlotView: View {
             case let .downloading(label, fraction): .progress(label: label, fraction: fraction)
             case .failed: .label(pill.label)
             case let .ready(label): .iconLabel(icon: .check, label: label)
+            case .invite: .closable(label: pill.label, icon: .mic)
             }
         }
     }
@@ -258,7 +260,7 @@ struct SessionChatActivitySlotView: View {
         switch item.priority {
         case .needsInput: .needsAttention
         case .error: .error
-        case .answerReady, .queued: .ready
+        case .answerReady, .queued, .suggestion: .ready
         case .running: .live
         }
     }
@@ -274,7 +276,7 @@ struct SessionChatActivitySlotView: View {
 
     static func isClosable(_ item: SessionChatActivityItem) -> Bool {
         switch item {
-        case .requestFailed, .sideQuestionsFailed: true
+        case .requestFailed, .sideQuestionsFailed, .dictation(.invite): true
         default: false
         }
     }
@@ -327,7 +329,7 @@ struct SessionChatActivitySlotView: View {
     }
 
     /// The item's state, as read aloud.
-    private static func status(_ item: SessionChatActivityItem) -> String {
+    static func status(_ item: SessionChatActivityItem) -> String {
         switch item {
         case .reviewPermission:
             String(localized: "session_chat.activity.review_permission_request", defaultValue: "Review permission request")

@@ -31,8 +31,8 @@ object SpeechModelCatalogue {
 
     private val entries =
         listOf(
-            Entry(PARAKEET_110M, "Parakeet 110M", SpeechModelNote.Fastest),
             Entry(PARAKEET_V2, "Parakeet V2", SpeechModelNote.MoreAccurateSlower),
+            Entry(PARAKEET_110M, "Parakeet 110M", SpeechModelNote.Fastest),
             Entry(PARAKEET_ULTRA, "Parakeet Ultra", null),
             Entry(WHISPER_SMALL, "Whisper Small", SpeechModelNote.WeakerOutsideMajor),
             Entry(WHISPER_LARGE_TURBO, "Whisper Large v3 Turbo", SpeechModelNote.AccurateButSlow),

@@ -182,4 +182,20 @@ struct SpeechModelsStoreTests {
         store.setSpoken("zh")
         #expect(!store.setupDeclined)
     }
+
+    @Test func clearAll_bringsTheInviteBack() async {
+        let store = makeSpeechModelsStore(preferences: isolatedSpeechModelPreferences())
+        store.dismissInvite(reason: "closed")
+        #expect(!store.invitesDictation)
+        await store.clearAll()
+        #expect(store.invitesDictation)
+    }
+
+    @Test func download_endsTheInvite_evenWhenCancelled() {
+        let store = makeSpeechModelsStore(preferences: isolatedSpeechModelPreferences())
+        #expect(store.invitesDictation)
+        store.download()
+        store.cancel()
+        #expect(!store.invitesDictation)
+    }
 }

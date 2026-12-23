@@ -15,12 +15,14 @@ internal class FakeSpeechModelPreferences : SpeechModelPreferences {
     override var chosenModel: String? = null
     override var picked: Boolean = false
     override var declinedSetup: Set<String> = emptySet()
+    override var inviteDismissed: Boolean = false
 
     override fun clear() {
         spokenLanguage = null
         chosenModel = null
         picked = false
         declinedSetup = emptySet()
+        inviteDismissed = false
     }
 }
 

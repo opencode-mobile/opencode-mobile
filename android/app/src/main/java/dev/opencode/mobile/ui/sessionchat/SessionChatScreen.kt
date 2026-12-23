@@ -1132,12 +1132,15 @@ private fun SessionChatScreenBody(
                                             speechModels.readyShown()
                                             requestDictationOrStart()
                                         }
+                                        SessionChatActivityItem.TryDictation -> requestDictationOrStart()
                                         else -> Unit
                                     }
                                 },
                                 onActivityClose = { item ->
                                     if (item is SessionChatActivityItem.SideQuestionsFailed) {
                                         viewModel.dismissFailedSideQuestions()
+                                    } else if (item is SessionChatActivityItem.TryDictation) {
+                                        speechModels.dismissInvite()
                                     }
                                 },
                                 onRefresh = viewModel::refreshMessages,
@@ -2402,10 +2405,20 @@ internal fun sessionChatActivityItems(
                 is ComposerSpeechPill.Downloading -> add(SessionChatActivityItem.SpeechModelDownloading(speechPill.fraction))
                 ComposerSpeechPill.Failed -> add(SessionChatActivityItem.SpeechModelFailed)
                 ComposerSpeechPill.Ready -> add(SessionChatActivityItem.DictationReady)
+                ComposerSpeechPill.Invite -> if (uiState.isQuietForSuggestion) add(SessionChatActivityItem.TryDictation)
                 null -> Unit
             }
         }
     }
+
+/** No turn, dictation or draft under way, so a suggestion doesn't get in the way. */
+private val SessionChatUiState.isQuietForSuggestion: Boolean
+    get() =
+        workingIndicatorLabel == null &&
+            sessionStatusLabel == null &&
+            dictation == null &&
+            composer.text.isBlank() &&
+            composer.attachments.isEmpty()
 
 /** Test tag of Session Chat's archived banner. */
 internal const val SessionChatArchivedBannerTag = "sessionChatArchivedBanner"

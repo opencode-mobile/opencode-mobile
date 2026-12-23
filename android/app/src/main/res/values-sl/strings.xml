@@ -1285,6 +1285,13 @@
     <string name="session_chat_manage_models_shown_by_you">Prikazali ste vi</string>
     <string name="session_chat_manage_models_hidden_by_you">Skrili ste vi</string>
     <string name="session_chat_manage_models_shown_count">%1$d od %2$d</string>
+    <string name="session_chat_manage_models_search_hint">Iskanje modelov ali ponudnikov</string>
+    <plurals name="session_chat_manage_models_see_all">
+        <item quantity="one">Ogled %1$d modela</item>
+        <item quantity="two">Ogled obeh modelov (%1$d)</item>
+        <item quantity="few">Ogled vseh %1$d modelov</item>
+        <item quantity="other">Ogled vseh %1$d modelov</item>
+    </plurals>
     <string name="session_chat_manage_models_intro">Skriti modeli izginejo iz izbirnika in Priljubljenih. Seje, ki jih uporabljajo, še naprej tečejo.</string>
     <string name="session_chat_sheet_tool_detail_provider_response">Odgovor ponudnika</string>
     <string name="session_chat_sheet_tool_detail_tool">Orodje</string>
@@ -2414,4 +2421,5 @@
     <string name="dictation_speech_model_progress">Govorni model %d %%</string>
     <string name="dictation_download_interrupted">Prenos prekinjen</string>
     <string name="dictation_ready">Narekovanje je pripravljeno</string>
+    <string name="dictation_try">Preizkusi narekovanje</string>
 </resources>

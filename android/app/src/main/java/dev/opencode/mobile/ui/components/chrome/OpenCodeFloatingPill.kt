@@ -126,9 +126,10 @@ sealed interface OpenCodeFloatingPillLayout {
         val waiting: Boolean = false,
     ) : OpenCodeFloatingPillLayout
 
-    /** Label with a trailing close ✕ that calls `onClose`. */
+    /** Label with an optional leading icon and a trailing close ✕ that calls `onClose`. */
     data class Closable(
         override val label: String,
+        val icon: ImageVector? = null,
     ) : OpenCodeFloatingPillLayout
 
     /** Plain short label with no mark and no close, e.g. a "+3" overflow button. */
@@ -205,7 +206,9 @@ internal fun floatingPillLeading(
                     if (layout.waiting) OpenCodeFloatingPillLeading.PulsingDot else OpenCodeFloatingPillLeading.Spinner
                 else -> OpenCodeFloatingPillLeading.None
             }
-        is OpenCodeFloatingPillLayout.Closable, is OpenCodeFloatingPillLayout.Label -> OpenCodeFloatingPillLeading.None
+        is OpenCodeFloatingPillLayout.Closable ->
+            layout.icon?.let(OpenCodeFloatingPillLeading::Icon) ?: OpenCodeFloatingPillLeading.None
+        is OpenCodeFloatingPillLayout.Label -> OpenCodeFloatingPillLeading.None
         is OpenCodeFloatingPillLayout.Progress -> OpenCodeFloatingPillLeading.Ring(layout.fraction.coerceIn(0f, 1f))
     }
 }
@@ -291,7 +294,8 @@ internal fun floatingPillChromeWidth(
  * Without [onClick] the pill is a status, not a button. [compact] shrinks it to its round
  * mark (icon, spinner, dot or check) and hides the text and ✕, still speaking the full
  * label; changing it folds the same pill's width rather than swapping pills.
- * [accessibilityLabel] replaces the default "label, state" speech. [badgeCount], when above 1,
+ * [accessibilityLabel] replaces the default "label, state" speech; [closeSubject] names what the ✕
+ * dismisses when that speech also says what a tap does. [badgeCount], when above 1,
  * adds a small count badge on the pill's top corner (a round pill standing for several items).
  */
 @Composable
@@ -301,6 +305,7 @@ fun OpenCodeFloatingPill(
     modifier: Modifier = Modifier,
     compact: Boolean = false,
     accessibilityLabel: String? = null,
+    closeSubject: String? = null,
     badgeCount: Int = 0,
     onClick: (() -> Unit)? = null,
     onClose: (() -> Unit)? = null,
@@ -316,7 +321,7 @@ fun OpenCodeFloatingPill(
         if (floatingPillHasRing(state)) BorderStroke(1.dp, openCodeColor("warning")) else OpenCodeFloatingPillStyle.border()
     val lookup = ResourcesUiTextLookup(LocalResources.current)
     val description = floatingPillDescription(layout, state, lookup, accessibilityLabel)
-    val closeDescription = floatingPillCloseDescription(layout, lookup, accessibilityLabel)
+    val closeDescription = floatingPillCloseDescription(layout, lookup, closeSubject ?: accessibilityLabel)
     val announcesUpdates = floatingPillAnnouncesUpdates(layout, state)
     val iconOnly = layout is OpenCodeFloatingPillLayout.IconOnly
     val hasFullMark = floatingPillLeading(layout, state) != OpenCodeFloatingPillLeading.None

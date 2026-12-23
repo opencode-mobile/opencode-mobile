@@ -9,8 +9,8 @@ enum OpenCodeFloatingPillLayout: Equatable {
     /// Live counter such as "3 subagents". Shows a spinner while live; with
     /// `waiting`, needs attention swaps it for a pulsing dot.
     case counter(label: String, waiting: Bool = false)
-    /// Label with a trailing close ✕ that calls `onClose`.
-    case closable(label: String)
+    /// Label with an optional leading icon and a trailing close ✕ that calls `onClose`.
+    case closable(label: String, icon: OpenCodeIcon? = nil)
     /// Plain short label with no mark and no close, e.g. a "+3" overflow button.
     case label(String)
     /// A download: a ring that fills to `fraction` (0 to 1) and a label such as "Speech model 26%". A nil
@@ -23,7 +23,7 @@ enum OpenCodeFloatingPillLayout: Equatable {
 
     var label: String {
         switch self {
-        case let .iconLabel(_, label), let .counter(label, _), let .closable(label), let .label(label), let .progress(label, _): label
+        case let .iconLabel(_, label), let .counter(label, _), let .closable(label, _), let .label(label), let .progress(label, _): label
         case let .iconOnly(_, accessibilityLabel): accessibilityLabel
         case let .summary(count, _): count > 1 ? "\(count) activities" : "Activity"
         }
@@ -116,7 +116,9 @@ enum OpenCodeFloatingPillStyle {
             case .live: return .spinner
             case .done: return .doneCheck
             }
-        case .closable, .label:
+        case let .closable(_, icon):
+            return icon.map { .icon($0) } ?? .none
+        case .label:
             return .none
         case let .progress(_, fraction):
             return .ring(fraction)
@@ -190,13 +192,15 @@ enum OpenCodeFloatingPillStyle {
 /// Without `action` the pill is a status, not a button. `compact` shrinks it to its
 /// round mark (icon, spinner, dot or check) and hides the text and ✕, still speaking
 /// the full label. With `summary`, compact draws that stack's mark and count badge instead.
-/// `accessibilityLabel` replaces the default "label, state" speech.
+/// `accessibilityLabel` replaces the default "label, state" speech; `closeSubject` names what
+/// the ✕ dismisses when that speech also says what a tap does.
 struct OpenCodeFloatingPill: View {
     let layout: OpenCodeFloatingPillLayout
     let state: OpenCodeFloatingPillState
     let compact: Bool
     let summary: OpenCodeFloatingPillSummary?
     let accessibilityLabelOverride: String?
+    let closeSubject: String?
     let action: (() -> Void)?
     let onClose: (() -> Void)?
     let backing: OpenCodeFloatingPillBacking
@@ -207,6 +211,7 @@ struct OpenCodeFloatingPill: View {
         compact: Bool = false,
         summary: OpenCodeFloatingPillSummary? = nil,
         accessibilityLabel: String? = nil,
+        closeSubject: String? = nil,
         action: (() -> Void)? = nil,
         onClose: (() -> Void)? = nil,
         backing: OpenCodeFloatingPillBacking = .glass
@@ -217,6 +222,7 @@ struct OpenCodeFloatingPill: View {
         self.compact = compact
         self.summary = summary
         self.accessibilityLabelOverride = accessibilityLabel
+        self.closeSubject = closeSubject
         self.action = action
         self.onClose = onClose
     }
@@ -272,7 +278,7 @@ struct OpenCodeFloatingPill: View {
         .padding(-(Self.closeTouchTarget - Self.minHeight) / 2)
         .padding(.leading, -Self.paddingHorizontal / 2)
         .accessibilityLabel(
-            OpenCodeFloatingPillStyle.closeAccessibilityLabel(layout: layout, override: accessibilityLabelOverride)
+            OpenCodeFloatingPillStyle.closeAccessibilityLabel(layout: layout, override: closeSubject ?? accessibilityLabelOverride)
         )
         .openCodeKeyboardFocusable(.circle, activate: onClose)
     }

@@ -1161,6 +1161,11 @@
     <string name="session_chat_manage_models_shown_by_you">तपाईंले देखाउनुभएको</string>
     <string name="session_chat_manage_models_hidden_by_you">तपाईंले लुकाउनुभएको</string>
     <string name="session_chat_manage_models_shown_count">%2$d मध्ये %1$d</string>
+    <string name="session_chat_manage_models_search_hint">मोडेल वा प्रदायक खोज्नुहोस्</string>
+    <plurals name="session_chat_manage_models_see_all">
+        <item quantity="one">सबै %1$d मोडेल हेर्नुहोस्</item>
+        <item quantity="other">सबै %1$d मोडेल हेर्नुहोस्</item>
+    </plurals>
     <string name="session_chat_manage_models_intro">लुकाइएका मोडेलहरू छनौटकर्ता र मनपर्नेबाट हट्छन्। तिनलाई प्रयोग गर्ने सत्रहरू चलिरहन्छन्।</string>
     <string name="session_chat_sheet_tool_detail_provider_response">प्रदायकको प्रतिक्रिया</string>
     <string name="session_chat_sheet_tool_detail_tool">टुल</string>
@@ -2192,4 +2197,5 @@
     <string name="dictation_speech_model_progress">स्पिच मोडेल %d%%</string>
     <string name="dictation_download_interrupted">डाउनलोड अवरुद्ध भयो</string>
     <string name="dictation_ready">डिक्टेसन तयार</string>
+    <string name="dictation_try">डिक्टेसन चलाएर हेर्नुहोस्</string>
 </resources>

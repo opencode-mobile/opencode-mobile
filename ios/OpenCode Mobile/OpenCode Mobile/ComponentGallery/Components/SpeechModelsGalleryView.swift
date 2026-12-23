@@ -49,6 +49,7 @@ struct SpeechModelsGalleryView: View {
                     OpenCodeFloatingPill(layout: .label("Download interrupted"), state: .error)
                     OpenCodeFloatingPill(layout: .iconLabel(icon: .check, label: "Parakeet V2 is ready"), state: .ready)
                 }
+                OpenCodeFloatingPill(layout: .closable(label: "Try dictation", icon: .mic), state: .ready, action: {}, onClose: {})
 
                 OpenCodeButton(variant: .fullWidthText(title: .verbatim("Open Speech models"))) { showScreen = true }
                     .accessibilityIdentifier("speechModelsGalleryOpen")

@@ -1099,6 +1099,10 @@
     <string name="session_chat_manage_models_shown_by_you">Ditampilkan oleh Anda</string>
     <string name="session_chat_manage_models_hidden_by_you">Disembunyikan oleh Anda</string>
     <string name="session_chat_manage_models_shown_count">%1$d dari %2$d</string>
+    <string name="session_chat_manage_models_search_hint">Cari model atau penyedia</string>
+    <plurals name="session_chat_manage_models_see_all">
+        <item quantity="other">Lihat semua %1$d model</item>
+    </plurals>
     <string name="session_chat_manage_models_intro">Model yang disembunyikan keluar dari pemilih dan Favorit. Sesi yang memakainya tetap berjalan.</string>
     <string name="session_chat_sheet_tool_detail_provider_response">Respons penyedia</string>
     <string name="session_chat_sheet_tool_detail_tool">Alat</string>
@@ -2081,4 +2085,5 @@
     <string name="dictation_speech_model_progress">Model suara %d%%</string>
     <string name="dictation_download_interrupted">Unduhan terputus</string>
     <string name="dictation_ready">Dikte siap</string>
+    <string name="dictation_try">Coba dikte</string>
 </resources>

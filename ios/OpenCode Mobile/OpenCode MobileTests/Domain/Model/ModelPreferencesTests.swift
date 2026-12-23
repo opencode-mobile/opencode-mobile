@@ -216,6 +216,28 @@ struct ModelPreferencesTests {
         #expect(!noneShown.allows(.hideAll))
     }
 
+    @Test func manageModels_shortListTakesTheFirstModelsShownAtOpen() {
+        let options = (1 ... 6).map { option("anthropic", "m\($0)", hidden: $0 == 2) }
+        let atOpen = ModelPreferences()
+        var edited = atOpen
+        edited.setVisible(false, for: options[0])
+
+        let provider = ManagedModels.providers(options: options, preferences: edited)[0]
+        let short = provider.shortList(preferencesAtOpen: atOpen)
+
+        #expect(short.count == 3)
+        #expect(!short.contains { $0.option.modelID == "m2" })
+        // Switched off after opening: the row stays, with its switch off.
+        #expect(short.contains { $0.option.modelID == "m1" && !$0.isVisible })
+    }
+
+    @Test func manageModels_shortListListsASmallProviderWhole() {
+        let options = (1 ... 4).map { option("anthropic", "m\($0)", hidden: $0 == 2) }
+        let provider = ManagedModels.providers(options: options, preferences: ModelPreferences())[0]
+
+        #expect(provider.shortList(preferencesAtOpen: ModelPreferences()) == provider.models)
+    }
+
     @Test func manageModels_rowNamesItsSourceOnlyWhenNotTheDefault() {
         let option = option("anthropic", "sonnet")
 

@@ -41,12 +41,13 @@ data class SpeechModelChoice(
     val ready: Boolean get() = active != null
 
     /**
-     * English → the catalogue's first; a European language → Parakeet Ultra; else Whisper Small. None when that
-     * model doesn't know the language, which only a removed found model's language can lead to: the card is the gap.
+     * The default for the language: English → Parakeet V2; another European language → Parakeet Ultra; else
+     * Whisper Small. None when that model doesn't know the language, which only a removed found model's language
+     * can lead to: the card is the gap.
      */
     fun suggested(): SpeechModel? =
         when {
-            spoken == "en" -> models.firstOrNull { !it.builtIn && !it.custom }
+            spoken == "en" -> model(SpeechModelCatalogue.PARAKEET_V2)
             spoken in SpeechModelCatalogue.EUROPEAN -> model(SpeechModelCatalogue.PARAKEET_ULTRA)
             else -> model(SpeechModelCatalogue.WHISPER_SMALL)
         }?.takeIf { it.knows(spoken) }

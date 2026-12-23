@@ -1099,6 +1099,10 @@
     <string name="session_chat_manage_models_shown_by_you">ཁྱོད་ཀྱིས་སྟོན་ཡོད།</string>
     <string name="session_chat_manage_models_hidden_by_you">ཁྱོད་ཀྱིས་སྦ་ཡོད།</string>
     <string name="session_chat_manage_models_shown_count">%2$d ལས་ %1$d</string>
+    <string name="session_chat_manage_models_search_hint">དཔེ་ཚད་ཡང་ན་བྱིན་མི་འཚོལ།</string>
+    <plurals name="session_chat_manage_models_see_all">
+        <item quantity="other">དཔེ་ཚད་ %1$d ཆ་མཉམ་ལྟ།</item>
+    </plurals>
     <string name="session_chat_manage_models_intro">སྦ་བཞག་མི་དཔེ་ཚད་ཚུ་ གདམ་བྱེད་དང་ དགའ་ཤོས་ནང་ལས་ཐོན་འགྱོཝ་ཨིན། དེ་ཚུ་ལག་ལེན་འཐབ་མི་ལཱ་ཡུན་ཚུ་ མུ་མཐུད་དེ་ལཱ་འབད་འོང་།</string>
     <string name="session_chat_sheet_tool_detail_provider_response">བྱིན་མིའི་ལན།</string>
     <string name="session_chat_sheet_tool_detail_tool">ལག་ཆ།</string>
@@ -2081,4 +2085,5 @@
     <string name="dictation_speech_model_progress">སྐད་ཆའི་དཔེ་ཚད་ %d%%</string>
     <string name="dictation_download_interrupted">ཕབ་ལེན་བར་ཆད་ཐེབས་ཡི།</string>
     <string name="dictation_ready">ཁ་ནང་ཡིག་འབྲི་གྲ་སྒྲིག་ཡོད།</string>
+    <string name="dictation_try">ཁ་ནང་ཡིག་འབྲི་ཚོད་ལྟ།</string>
 </resources>

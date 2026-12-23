@@ -1161,6 +1161,11 @@
     <string name="session_chat_manage_models_shown_by_you">Siz göstərdiniz</string>
     <string name="session_chat_manage_models_hidden_by_you">Siz gizlətdiniz</string>
     <string name="session_chat_manage_models_shown_count">%1$d/%2$d</string>
+    <string name="session_chat_manage_models_search_hint">Model və ya provayder axtar</string>
+    <plurals name="session_chat_manage_models_see_all">
+        <item quantity="one">Bütün %1$d modelə bax</item>
+        <item quantity="other">Bütün %1$d modelə bax</item>
+    </plurals>
     <string name="session_chat_manage_models_intro">Gizlədilmiş modellər seçicidən və Seçilmişlərdən çıxır. Onlardan istifadə edən sessiyalar işləməyə davam edir.</string>
     <string name="session_chat_sheet_tool_detail_provider_response">Provayder cavabı</string>
     <string name="session_chat_sheet_tool_detail_tool">Alət</string>
@@ -2192,4 +2197,5 @@
     <string name="dictation_speech_model_progress">Nitq modeli %%%d</string>
     <string name="dictation_download_interrupted">Endirmə kəsildi</string>
     <string name="dictation_ready">Səslə yazma hazırdır</string>
+    <string name="dictation_try">Səslə yazmanı sına</string>
 </resources>

@@ -1161,6 +1161,11 @@
     <string name="session_chat_manage_models_shown_by_you">Εμφανίστηκε από εσάς</string>
     <string name="session_chat_manage_models_hidden_by_you">Κρύφτηκε από εσάς</string>
     <string name="session_chat_manage_models_shown_count">%1$d από %2$d</string>
+    <string name="session_chat_manage_models_search_hint">Αναζήτηση μοντέλων ή παρόχων</string>
+    <plurals name="session_chat_manage_models_see_all">
+        <item quantity="one">Προβολή %1$d μοντέλου</item>
+        <item quantity="other">Προβολή όλων των %1$d μοντέλων</item>
+    </plurals>
     <string name="session_chat_manage_models_intro">Τα κρυφά μοντέλα φεύγουν από την επιλογή και τα Αγαπημένα. Οι συνεδρίες που τα χρησιμοποιούν συνεχίζουν να εκτελούνται.</string>
     <string name="session_chat_sheet_tool_detail_provider_response">Απάντηση παρόχου</string>
     <string name="session_chat_sheet_tool_detail_tool">Εργαλείο</string>
@@ -2192,4 +2197,5 @@
     <string name="dictation_speech_model_progress">Μοντέλο ομιλίας %d%%</string>
     <string name="dictation_download_interrupted">Η λήψη διακόπηκε</string>
     <string name="dictation_ready">Η υπαγόρευση είναι έτοιμη</string>
+    <string name="dictation_try">Δοκιμή υπαγόρευσης</string>
 </resources>

@@ -1161,6 +1161,11 @@
     <string name="session_chat_manage_models_shown_by_you">Általad megjelenítve</string>
     <string name="session_chat_manage_models_hidden_by_you">Általad elrejtve</string>
     <string name="session_chat_manage_models_shown_count">%1$d/%2$d</string>
+    <string name="session_chat_manage_models_search_hint">Modellek vagy szolgáltatók keresése</string>
+    <plurals name="session_chat_manage_models_see_all">
+        <item quantity="one">Összes modell megtekintése (%1$d)</item>
+        <item quantity="other">Összes modell megtekintése (%1$d)</item>
+    </plurals>
     <string name="session_chat_manage_models_intro">A rejtett modellek eltűnnek a választóból és a Kedvencekből. Az őket használó munkamenetek tovább futnak.</string>
     <string name="session_chat_sheet_tool_detail_provider_response">Szolgáltató válasza</string>
     <string name="session_chat_sheet_tool_detail_tool">Eszköz</string>
@@ -2192,4 +2197,5 @@
     <string name="dictation_speech_model_progress">Beszédmodell %d%%</string>
     <string name="dictation_download_interrupted">A letöltés megszakadt</string>
     <string name="dictation_ready">A diktálás kész</string>
+    <string name="dictation_try">Diktálás kipróbálása</string>
 </resources>

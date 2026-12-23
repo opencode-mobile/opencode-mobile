@@ -1161,6 +1161,11 @@
     <string name="session_chat_manage_models_shown_by_you">Sýnt af þér</string>
     <string name="session_chat_manage_models_hidden_by_you">Falið af þér</string>
     <string name="session_chat_manage_models_shown_count">%1$d af %2$d</string>
+    <string name="session_chat_manage_models_search_hint">Leita í líkönum eða þjónustuveitum</string>
+    <plurals name="session_chat_manage_models_see_all">
+        <item quantity="one">Skoða öll líkön (%1$d)</item>
+        <item quantity="other">Skoða öll líkön (%1$d)</item>
+    </plurals>
     <string name="session_chat_manage_models_intro">Falin líkön hverfa úr valinu og Eftirlæti. Lotur sem nota þau halda áfram að keyra.</string>
     <string name="session_chat_sheet_tool_detail_provider_response">Svar þjónustuveitu</string>
     <string name="session_chat_sheet_tool_detail_tool">Verkfæri</string>
@@ -2192,4 +2197,5 @@
     <string name="dictation_speech_model_progress">Talgreiningarlíkan %d%%</string>
     <string name="dictation_download_interrupted">Niðurhal rofnaði</string>
     <string name="dictation_ready">Raddinnsláttur tilbúinn</string>
+    <string name="dictation_try">Prófa raddinnslátt</string>
 </resources>

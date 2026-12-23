@@ -1223,6 +1223,12 @@
     <string name="session_chat_manage_models_shown_by_you">Mostrat per tu</string>
     <string name="session_chat_manage_models_hidden_by_you">Amagat per tu</string>
     <string name="session_chat_manage_models_shown_count">%1$d de %2$d</string>
+    <string name="session_chat_manage_models_search_hint">Cerca models o proveïdors</string>
+    <plurals name="session_chat_manage_models_see_all">
+        <item quantity="one">Consulta %1$d model</item>
+        <item quantity="many">Consulta tots els %1$d de models</item>
+        <item quantity="other">Consulta tots els %1$d models</item>
+    </plurals>
     <string name="session_chat_manage_models_intro">Els models amagats surten del selector i dels Preferits. Les sessions que els fan servir continuen funcionant.</string>
     <string name="session_chat_sheet_tool_detail_provider_response">Resposta del proveïdor</string>
     <string name="session_chat_sheet_tool_detail_tool">Eina</string>
@@ -2303,4 +2309,5 @@
     <string name="dictation_speech_model_progress">Model de veu %d%%</string>
     <string name="dictation_download_interrupted">Baixada interrompuda</string>
     <string name="dictation_ready">Dictat a punt</string>
+    <string name="dictation_try">Prova el dictat</string>
 </resources>

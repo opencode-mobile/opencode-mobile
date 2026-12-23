@@ -10,6 +10,7 @@ struct FloatingPillGalleryView: View {
         ("Live counter", .counter(label: "1 subagent · 2 shells")),
         ("Live counter, waiting item", .counter(label: "general needs input · 2 running", waiting: true)),
         ("Label + close", .closable(label: "Request failed")),
+        ("Icon + label + close", .closable(label: "Try dictation", icon: .mic)),
         ("Label only", .label("+3")),
         ("Summary (round, count badge)", .summary(count: 3)),
         ("Progress ring", .progress(label: "Speech model 26%", fraction: 0.26)),

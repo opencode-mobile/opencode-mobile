@@ -1161,6 +1161,11 @@
     <string name="session_chat_manage_models_shown_by_you">Ցուցադրված է ձեր կողմից</string>
     <string name="session_chat_manage_models_hidden_by_you">Թաքցված է ձեր կողմից</string>
     <string name="session_chat_manage_models_shown_count">%2$d-ից %1$d</string>
+    <string name="session_chat_manage_models_search_hint">Որոնել մոդելներ կամ մատակարարներ</string>
+    <plurals name="session_chat_manage_models_see_all">
+        <item quantity="one">Դիտել %1$d մոդելը</item>
+        <item quantity="other">Դիտել բոլոր %1$d մոդելները</item>
+    </plurals>
     <string name="session_chat_manage_models_intro">Թաքցված մոդելները դուրս են գալիս ընտրիչից և Ընտրյալներից։ Դրանք օգտագործող նիստերը շարունակում են աշխատել։</string>
     <string name="session_chat_sheet_tool_detail_provider_response">Մատակարարի պատասխանը</string>
     <string name="session_chat_sheet_tool_detail_tool">Գործիք</string>
@@ -2192,4 +2197,5 @@
     <string name="dictation_speech_model_progress">Խոսքի մոդել %d%%</string>
     <string name="dictation_download_interrupted">Ներբեռնումն ընդհատվեց</string>
     <string name="dictation_ready">Թելադրումը պատրաստ է</string>
+    <string name="dictation_try">Փորձել թելադրումը</string>
 </resources>

@@ -1099,6 +1099,10 @@
     <string name="session_chat_manage_models_shown_by_you">직접 표시함</string>
     <string name="session_chat_manage_models_hidden_by_you">직접 숨김</string>
     <string name="session_chat_manage_models_shown_count">%2$d개 중 %1$d개</string>
+    <string name="session_chat_manage_models_search_hint">모델 또는 제공업체 검색</string>
+    <plurals name="session_chat_manage_models_see_all">
+        <item quantity="other">모델 %1$d개 모두 보기</item>
+    </plurals>
     <string name="session_chat_manage_models_intro">숨긴 모델은 선택 목록과 즐겨찾기에서 빠져요. 해당 모델을 쓰는 세션은 계속 실행돼요.</string>
     <string name="session_chat_sheet_tool_detail_provider_response">제공업체 응답</string>
     <string name="session_chat_sheet_tool_detail_tool">도구</string>
@@ -2081,4 +2085,5 @@
     <string name="dictation_speech_model_progress">음성 모델 %d%%</string>
     <string name="dictation_download_interrupted">다운로드 중단됨</string>
     <string name="dictation_ready">받아쓰기 준비됨</string>
+    <string name="dictation_try">받아쓰기 사용해 보기</string>
 </resources>

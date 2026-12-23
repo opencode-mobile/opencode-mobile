@@ -1161,6 +1161,11 @@
     <string name="session_chat_manage_models_shown_by_you">ඔබ පෙන්වූ</string>
     <string name="session_chat_manage_models_hidden_by_you">ඔබ සැඟවූ</string>
     <string name="session_chat_manage_models_shown_count">%2$dන් %1$dක්</string>
+    <string name="session_chat_manage_models_search_hint">ආකෘති හෝ සපයන්නන් සොයන්න</string>
+    <plurals name="session_chat_manage_models_see_all">
+        <item quantity="one">සියලු ආකෘති බලන්න (%1$d)</item>
+        <item quantity="other">සියලු ආකෘති බලන්න (%1$d)</item>
+    </plurals>
     <string name="session_chat_manage_models_intro">සඟවන ලද ආකෘති තෝරනයෙන් සහ ප්‍රියතමයෙන් ඉවත් වේ. ඒවා භාවිත කරන සැසි දිගටම ක්‍රියාත්මක වේ.</string>
     <string name="session_chat_sheet_tool_detail_provider_response">සපයන්නාගේ ප්‍රතිචාරය</string>
     <string name="session_chat_sheet_tool_detail_tool">මෙවලම</string>
@@ -2192,4 +2197,5 @@
     <string name="dictation_speech_model_progress">කථන ආකෘතිය %d%%</string>
     <string name="dictation_download_interrupted">බාගැනීම බාධා විය</string>
     <string name="dictation_ready">කථනයෙන් ලිවීම සූදානම්</string>
+    <string name="dictation_try">කථනයෙන් ලිවීම අත්හදා බලන්න</string>
 </resources>

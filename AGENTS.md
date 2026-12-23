@@ -170,10 +170,22 @@ Xcode, so make sure the intended project is open before using it. Build, test,
 and source-edit actions through these tools are project mutations: keep them
 within the requested scope and report results.
 
-The macOS machine is also the CI runner, so devices are borrowed, never kept:
-run simulator and emulator work through `scripts/with-device.sh ios|android --
-<command>`, which shares one agent device per platform, takes turns with other
-agents, runs at background priority, and shuts the device down afterwards.
+Agents in several worktrees share one Mac, so use the scripts that take turns:
+
+- `scripts/ios.sh build` and `scripts/ios.sh test [<Suite> ...]` for iOS
+  (`--app hexcode` for Hex Code). They reuse this checkout's `build/ios`; do not
+  pass a new `-derivedDataPath`, a clean build is several times slower.
+- `scripts/build-slot.sh gradle -- ./gradlew ...` for Gradle builds, and
+  `scripts/build-slot.sh xcode -- ...` for an `xcodebuild` that `ios.sh` does
+  not cover.
+- `scripts/with-device.sh ios|android -- <command>` for simulator and emulator
+  work. It boots the shared agent device and shuts it down afterwards, so build
+  first and take the device only for the run; never build inside it.
+- `scripts/evidence.sh <screen>... [ios|android]` for screenshots of app screens
+  (see Pull Request Evidence). It builds, then takes the devices, by itself.
+
+A machine that is also a CI runner runs these at background priority, which is
+much slower. Do not add `taskpolicy -b` yourself.
 
 Measured device geometry for unusual form factors (iPhone Duo poses, safe
 areas, status column, fold, system bars, simulator pose control) lives in
@@ -247,6 +259,10 @@ areas, status column, fold, system bars, simulator pose control) lives in
   material, not feature ledgers, progress logs, ticket plans, research dumps,
   generated reports, or prototypes. `CONTEXT.md` stays limited to product
   vocabulary.
+- The main checkout stays on `main` with nothing uncommitted. Work in a
+  worktree: `scripts/wt.sh new <issue>` (or `new <branch>`) creates one from
+  fresh `main` with the branch name below and the Android SDK path, and
+  `scripts/wt.sh done` removes it once its pull request merged.
 - Ticket-backed branches: `feature/<number>-<short-slug>`, or
   `feature/ope-<number>-<short-slug>` when the issue title starts with
   `OPE-<number>:`. Use `fix/` instead of `feature/` for bug tickets. Slug is
@@ -266,6 +282,10 @@ areas, status column, fold, system bars, simulator pose control) lives in
 - Before opening or updating a pull request that changes what users see or
   how the app talks to a server, load the `feature` skill and follow its
   **Evidence** section. It covers what to capture and how to attach it.
+- For how a screen or component looks, run `scripts/evidence.sh <screen>`
+  (`--list` shows them): the real apps with sample data, light and dark. A
+  screen it does not know needs a few lines in `scripts/evidence/screens.json`,
+  committed with the change. Do not write throwaway capture tests or scripts.
 - Never push an `evidence/` branch, commit evidence to a feature branch, or
   link images from a branch (`blob/<branch>/…?raw=true`). If the upload
   fails, say so in the pull request instead.

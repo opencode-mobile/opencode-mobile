@@ -37,17 +37,17 @@ class SpeechModelChoiceTest {
     @Test
     fun theCatalogueIsInPickerOrderWithBuiltInLast() {
         assertEquals(
-            listOf(PARAKEET_110M, PARAKEET_V2, PARAKEET_ULTRA, WHISPER_SMALL, WHISPER_LARGE_TURBO, BUILT_IN),
+            listOf(PARAKEET_V2, PARAKEET_110M, PARAKEET_ULTRA, WHISPER_SMALL, WHISPER_LARGE_TURBO, BUILT_IN),
             choice().models.map { it.id },
         )
     }
 
     @Test
-    fun englishSuggestsTheFirstModel() {
+    fun englishSuggestsParakeetV2() {
         val c = choice(spoken = "en")
 
-        assertEquals(PARAKEET_110M, c.suggested()?.id)
-        assertEquals(PARAKEET_110M, c.chosen)
+        assertEquals(PARAKEET_V2, c.suggested()?.id)
+        assertEquals(PARAKEET_V2, c.chosen)
         assertNull(c.active)
         assertFalse(c.picked)
     }
@@ -75,7 +75,7 @@ class SpeechModelChoiceTest {
     fun builtInIsNeverChosenAutomatically() {
         val c = choice(spoken = "en", builtIn = true)
 
-        assertEquals(PARAKEET_110M, c.chosen)
+        assertEquals(PARAKEET_V2, c.chosen)
         assertNull(c.active)
     }
 
@@ -94,14 +94,14 @@ class SpeechModelChoiceTest {
         assertTrue(started.busy)
         assertTrue(started.picked)
 
-        val done = started.withPhase(PARAKEET_110M, SpeechModelPhase.Installed)
+        val done = started.withPhase(PARAKEET_V2, SpeechModelPhase.Installed)
         assertFalse(done.busy)
-        assertEquals(PARAKEET_110M, done.active)
+        assertEquals(PARAKEET_V2, done.active)
     }
 
     @Test
     fun aSecondDownloadDoesNotStartWhileOneRuns() {
-        val started = choice().startDownload().withPhase(PARAKEET_110M, SpeechModelPhase.Downloading(10, 100))
+        val started = choice().startDownload().withPhase(PARAKEET_V2, SpeechModelPhase.Downloading(10, 100))
 
         assertEquals(started, started.startDownload())
     }
@@ -110,20 +110,20 @@ class SpeechModelChoiceTest {
     fun cancelForgetsTheProgress() {
         val c = choice().startDownload().cancel()
 
-        assertEquals(SpeechModelPhase.None, c.phaseOf(PARAKEET_110M))
+        assertEquals(SpeechModelPhase.None, c.phaseOf(PARAKEET_V2))
         assertFalse(c.busy)
     }
 
     @Test
     fun aFailedDownloadCanStartAgain() {
-        val failed = choice().startDownload().withPhase(PARAKEET_110M, SpeechModelPhase.Failed(SpeechModelProblem.Connection))
+        val failed = choice().startDownload().withPhase(PARAKEET_V2, SpeechModelPhase.Failed(SpeechModelProblem.Connection))
 
-        assertTrue(failed.startDownload().phaseOf(PARAKEET_110M) is SpeechModelPhase.Downloading)
+        assertTrue(failed.startDownload().phaseOf(PARAKEET_V2) is SpeechModelPhase.Downloading)
     }
 
     @Test
     fun waitingForWifiIsBusyAndTryAgainIsNotConsent() {
-        val waiting = choice().startDownload().withPhase(PARAKEET_110M, SpeechModelPhase.WaitingForWifi(0, 100))
+        val waiting = choice().startDownload().withPhase(PARAKEET_V2, SpeechModelPhase.WaitingForWifi(0, 100))
 
         assertTrue(waiting.busy)
         assertEquals(waiting, waiting.startDownload())
@@ -132,15 +132,15 @@ class SpeechModelChoiceTest {
     @Test
     fun choosingAnotherModelWhileOneDownloadsDropsTheUnfinishedOneAndKeepsTheActive() {
         val c =
-            choice(installed = listOf(PARAKEET_110M))
-                .pick(PARAKEET_V2)
+            choice(installed = listOf(PARAKEET_V2))
+                .pick(PARAKEET_110M)
                 .startDownload()
                 .pick(WHISPER_SMALL)
 
         assertEquals(WHISPER_SMALL, c.chosen)
-        assertEquals(SpeechModelPhase.None, c.phaseOf(PARAKEET_V2))
-        // "Whisper Small · using Parakeet 110M until ready"
-        assertEquals(PARAKEET_110M, c.active)
+        assertEquals(SpeechModelPhase.None, c.phaseOf(PARAKEET_110M))
+        // "Whisper Small · using Parakeet V2 until ready"
+        assertEquals(PARAKEET_V2, c.active)
     }
 
     @Test
@@ -153,33 +153,33 @@ class SpeechModelChoiceTest {
 
     @Test
     fun changingToALanguageTheModelDoesNotKnowMovesOnWithoutDeletingAnything() {
-        val c = choice(installed = listOf(PARAKEET_110M)).speak("ja")
+        val c = choice(installed = listOf(PARAKEET_V2)).speak("ja")
 
         assertEquals(WHISPER_SMALL, c.chosen)
         assertNull(c.active)
-        assertTrue(c.installed(PARAKEET_110M))
+        assertTrue(c.installed(PARAKEET_V2))
     }
 
     @Test
     fun removingTheModelInUseSwitchesToAnotherThatFits() {
-        val c = choice(installed = listOf(PARAKEET_110M, WHISPER_SMALL)).pick(PARAKEET_110M)
-        assertEquals(WHISPER_SMALL, c.nextAfterRemoving(PARAKEET_110M)?.id)
+        val c = choice(installed = listOf(PARAKEET_V2, WHISPER_SMALL)).pick(PARAKEET_V2)
+        assertEquals(WHISPER_SMALL, c.nextAfterRemoving(PARAKEET_V2)?.id)
 
-        val removed = c.removed(PARAKEET_110M)
+        val removed = c.removed(PARAKEET_V2)
 
         assertEquals(WHISPER_SMALL, removed.active)
-        assertFalse(removed.installed(PARAKEET_110M))
+        assertFalse(removed.installed(PARAKEET_V2))
     }
 
     @Test
     fun removingTheOnlyModelStopsDictation() {
-        val c = choice(installed = listOf(PARAKEET_110M))
-        assertNull(c.nextAfterRemoving(PARAKEET_110M))
+        val c = choice(installed = listOf(PARAKEET_V2))
+        assertNull(c.nextAfterRemoving(PARAKEET_V2))
 
-        val removed = c.removed(PARAKEET_110M)
+        val removed = c.removed(PARAKEET_V2)
 
         assertNull(removed.active)
-        assertEquals(PARAKEET_110M, removed.chosen)
+        assertEquals(PARAKEET_V2, removed.chosen)
         assertFalse(removed.picked)
     }
 
@@ -189,7 +189,7 @@ class SpeechModelChoiceTest {
         val c = choice(found = emptyList()).adding(found).pick(found.id)
         assertEquals(found.id, c.chosen)
 
-        val next = c.pick(PARAKEET_V2)
+        val next = c.pick(PARAKEET_110M)
 
         assertNull(next.model(found.id))
         assertEquals(listOf(found), c.droppedCustomModels(next))
@@ -228,5 +228,19 @@ class SpeechModelChoiceTest {
         assertNull(removed.suggested())
         assertNull(removed.chosen)
         assertNull(removed.active)
+    }
+
+    @Test
+    fun theSmallModelAlreadyOnThePhoneStaysInUse() {
+        val c = choice(spoken = "en", installed = listOf(PARAKEET_110M))
+
+        assertEquals(PARAKEET_110M, c.chosen)
+        assertEquals(PARAKEET_110M, c.active)
+    }
+
+    @Test
+    fun changingLanguageMovesToThatLanguagesDefault() {
+        assertEquals(PARAKEET_ULTRA, choice(spoken = "en").speak("de").chosen)
+        assertEquals(PARAKEET_V2, choice(spoken = "de").speak("en").chosen)
     }
 }

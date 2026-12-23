@@ -584,21 +584,20 @@ nonisolated final class DisplayMessagePipeline: @unchecked Sendable {
                                 emitDisplayMessages(frame)
                             }
 
-                        // Phase 1: newest markdown message only, then publish.
-                        if let newest = messages.reversed().first(where: {
-                            OpenCodeRenderedMarkdownDetector.shouldRender($0.markdownSourceText)
-                        }) {
+                        // Phase 1: the newest turn, then publish.
+                        let newestTurn = newestTurnMarkdownMessages(messages)
+                        for message in newestTurn {
                             let prepared = await contentPreparer.prepareMessage(
-                                newest,
-                                previous: byID[newest.id],
+                                message,
+                                previous: byID[message.id],
                                 mode: .historyPlainFirst
                             )
                             guard !Task.isCancelled, isCurrent(generation) else { return }
-                            byID[newest.id] = prepared
-                            synced {
-                                previousByID[newest.id] = prepared
-                                preparedHistoryCache.setMessages(previousByID, for: cacheKey)
-                            }
+                            byID[message.id] = prepared
+                            synced { previousByID[message.id] = prepared }
+                        }
+                        if !newestTurn.isEmpty {
+                            synced { preparedHistoryCache.setMessages(previousByID, for: cacheKey) }
                             publish(label: "newest")
                         }
 
@@ -998,23 +997,38 @@ nonisolated func shouldPlainFirstHistoryPublish(
     return false
 }
 
-/// Newest markdown-bearing message ids for the open viewport (bottom of chat).
-nonisolated func newestMarkdownViewportIDs(
-    messages: [Message],
-    maxCount: Int = MessageContentPreparer.historyEnrichViewportMessageCount,
-    charBudget: Int = MessageContentPreparer.historyEnrichViewportCharacterBudget
-) -> Set<String> {
-    guard !messages.isEmpty, maxCount > 0 else { return [] }
-    var ids = Set<String>()
-    var remainingChars = charBudget
+/// Markdown messages the first history frame must already show formatted, newest first: the
+/// newest turn, and earlier whole turns until the open viewport is covered.
+///
+/// Whole turns because a turn can be one timeline row. Formatting changes a message's height, so
+/// a turn left partly plain changes the row's height a frame later and the open list jumps.
+nonisolated func newestTurnMarkdownMessages(
+    _ messages: [Message],
+    viewportCount: Int = MessageContentPreparer.historyEnrichViewportMessageCount,
+    viewportCharBudget: Int = MessageContentPreparer.historyEnrichViewportCharacterBudget
+) -> [Message] {
+    var newest: [Message] = []
+    var chars = 0
     for message in messages.reversed() {
         let source = message.markdownSourceText
-        guard OpenCodeRenderedMarkdownDetector.shouldRender(source) else { continue }
-        ids.insert(message.id)
-        remainingChars -= source.count
-        if ids.count >= maxCount || remainingChars <= 0 { break }
+        if OpenCodeRenderedMarkdownDetector.shouldRender(source) {
+            newest.append(message)
+            chars += source.count
+        }
+        if message.startsVisibleTurn, newest.count >= viewportCount || chars >= viewportCharBudget { break }
     }
-    return ids
+    return newest
+}
+
+private extension Message {
+    /// A prompt the timeline shows. A synthetic one is hidden, so the replies around it share a row.
+    nonisolated var startsVisibleTurn: Bool {
+        guard role == .user else { return false }
+        return parts.isEmpty || parts.contains { part in
+            guard case let .text(text) = part else { return true }
+            return text.isDisplayable
+        }
+    }
 }
 
 nonisolated func hasCompletePreparedMarkdownCache(

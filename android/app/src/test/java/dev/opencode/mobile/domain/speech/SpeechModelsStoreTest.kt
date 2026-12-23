@@ -98,17 +98,17 @@ class SpeechModelsStoreTest {
             advanceUntilIdle()
             val downloading =
                 store.state.value.choice
-                    .phaseOf(SpeechModelCatalogue.PARAKEET_110M)
+                    .phaseOf(SpeechModelCatalogue.PARAKEET_V2)
             assertTrue(downloading is SpeechModelPhase.Downloading)
             assertEquals(0.5f, (downloading as SpeechModelPhase.Downloading).fraction, 0.01f)
 
-            engine.downloads.getValue(SpeechModelCatalogue.PARAKEET_110M).complete(Unit)
+            engine.downloads.getValue(SpeechModelCatalogue.PARAKEET_V2).complete(Unit)
             advanceUntilIdle()
 
-            assertEquals(SpeechModelCatalogue.PARAKEET_110M, store.state.value.choice.active)
+            assertEquals(SpeechModelCatalogue.PARAKEET_V2, store.state.value.choice.active)
             assertFalse(store.state.value.needsSetup)
             assertTrue(events.single() is SpeechModelEvent.Ready)
-            assertEquals(SpeechModelCatalogue.PARAKEET_110M, preferences.chosenModel)
+            assertEquals(SpeechModelCatalogue.PARAKEET_V2, preferences.chosenModel)
             assertTrue(preferences.picked)
         }
 
@@ -126,7 +126,7 @@ class SpeechModelsStoreTest {
             assertEquals(
                 SpeechModelPhase.None,
                 store.state.value.choice
-                    .phaseOf(SpeechModelCatalogue.PARAKEET_110M),
+                    .phaseOf(SpeechModelCatalogue.PARAKEET_V2),
             )
         }
 
@@ -161,14 +161,14 @@ class SpeechModelsStoreTest {
             val store = store()
             store.download()
             advanceUntilIdle()
-            engine.downloads.getValue(SpeechModelCatalogue.PARAKEET_110M).completeExceptionally(
+            engine.downloads.getValue(SpeechModelCatalogue.PARAKEET_V2).completeExceptionally(
                 ModelDownloadException(ModelProblem.Damaged, "checksum"),
             )
             advanceUntilIdle()
             assertEquals(
                 SpeechModelPhase.Failed(SpeechModelProblem.Damaged),
                 store.state.value.choice
-                    .phaseOf(SpeechModelCatalogue.PARAKEET_110M),
+                    .phaseOf(SpeechModelCatalogue.PARAKEET_V2),
             )
 
             engine.downloads.clear()
@@ -178,7 +178,7 @@ class SpeechModelsStoreTest {
             assertEquals(2, engine.downloadCalls)
             assertTrue(
                 store.state.value.choice
-                    .phaseOf(SpeechModelCatalogue.PARAKEET_110M) is SpeechModelPhase.Downloading,
+                    .phaseOf(SpeechModelCatalogue.PARAKEET_V2) is SpeechModelPhase.Downloading,
             )
         }
 
@@ -188,11 +188,11 @@ class SpeechModelsStoreTest {
             val store = store()
             store.download()
             advanceUntilIdle()
-            engine.downloads.getValue(SpeechModelCatalogue.PARAKEET_110M).completeExceptionally(WaitingForWifiException(100))
+            engine.downloads.getValue(SpeechModelCatalogue.PARAKEET_V2).completeExceptionally(WaitingForWifiException(100))
             advanceUntilIdle()
             assertTrue(
                 store.state.value.choice
-                    .phaseOf(SpeechModelCatalogue.PARAKEET_110M) is SpeechModelPhase.WaitingForWifi,
+                    .phaseOf(SpeechModelCatalogue.PARAKEET_V2) is SpeechModelPhase.WaitingForWifi,
             )
 
             // Try Again is not consent: nothing starts.
@@ -204,7 +204,7 @@ class SpeechModelsStoreTest {
 
             store.useMobileData()
             advanceUntilIdle()
-            assertEquals(listOf(SpeechModelCatalogue.PARAKEET_110M), engine.mobileData)
+            assertEquals(listOf(SpeechModelCatalogue.PARAKEET_V2), engine.mobileData)
             assertEquals(2, engine.downloadCalls)
         }
 
@@ -214,7 +214,7 @@ class SpeechModelsStoreTest {
             val store = store()
             store.download()
             advanceUntilIdle()
-            engine.downloads.getValue(SpeechModelCatalogue.PARAKEET_110M).completeExceptionally(WaitingForWifiException(100))
+            engine.downloads.getValue(SpeechModelCatalogue.PARAKEET_V2).completeExceptionally(WaitingForWifiException(100))
             advanceUntilIdle()
             engine.downloads.clear()
 
@@ -228,14 +228,14 @@ class SpeechModelsStoreTest {
     @Test
     fun removingTheModelInUseUnloadsAndDeletesItAndSwitches() =
         runTest(dispatcher) {
-            engine.installed += listOf(SpeechModelCatalogue.PARAKEET_110M, SpeechModelCatalogue.WHISPER_SMALL)
+            engine.installed += listOf(SpeechModelCatalogue.PARAKEET_V2, SpeechModelCatalogue.WHISPER_SMALL)
             val store = store()
-            assertEquals(SpeechModelCatalogue.PARAKEET_110M, store.state.value.choice.active)
+            assertEquals(SpeechModelCatalogue.PARAKEET_V2, store.state.value.choice.active)
 
-            store.remove(SpeechModelCatalogue.PARAKEET_110M)
+            store.remove(SpeechModelCatalogue.PARAKEET_V2)
             advanceUntilIdle()
 
-            assertEquals(listOf(SpeechModelCatalogue.PARAKEET_110M), engine.deleted)
+            assertEquals(listOf(SpeechModelCatalogue.PARAKEET_V2), engine.deleted)
             assertEquals(SpeechModelCatalogue.WHISPER_SMALL, store.state.value.choice.active)
         }
 
@@ -263,7 +263,7 @@ class SpeechModelsStoreTest {
                     .custom,
             )
 
-            store.pick(SpeechModelCatalogue.PARAKEET_V2)
+            store.pick(SpeechModelCatalogue.PARAKEET_110M)
             advanceUntilIdle()
 
             assertEquals(listOf(id), engine.removedCustom)
@@ -329,7 +329,7 @@ class SpeechModelsStoreTest {
             assertTrue(state.choice.onPhone.all { it.builtIn })
             assertEquals("en", state.choice.spoken)
             // The suggestion, not yet picked, as on a new install.
-            assertEquals(SpeechModelCatalogue.PARAKEET_110M, state.choice.chosen)
+            assertEquals(SpeechModelCatalogue.PARAKEET_V2, state.choice.chosen)
             assertFalse(state.choice.picked)
             assertNull(preferences.spokenLanguage)
             assertNull(preferences.chosenModel)
@@ -355,7 +355,7 @@ class SpeechModelsStoreTest {
             assertEquals(
                 SpeechModelPhase.None,
                 store.state.value.choice
-                    .phaseOf(SpeechModelCatalogue.PARAKEET_110M),
+                    .phaseOf(SpeechModelCatalogue.PARAKEET_V2),
             )
         }
 
@@ -379,11 +379,11 @@ class SpeechModelsStoreTest {
             advanceUntilIdle()
             assertTrue(
                 store.state.value.choice
-                    .phaseOf(SpeechModelCatalogue.PARAKEET_110M) is SpeechModelPhase.Downloading,
+                    .phaseOf(SpeechModelCatalogue.PARAKEET_V2) is SpeechModelPhase.Downloading,
             )
             assertTrue(events.isEmpty())
 
-            engine.downloads.getValue(SpeechModelCatalogue.PARAKEET_110M).complete(Unit)
+            engine.downloads.getValue(SpeechModelCatalogue.PARAKEET_V2).complete(Unit)
             advanceUntilIdle()
 
             assertEquals(2, engine.downloadCalls)
@@ -391,7 +391,7 @@ class SpeechModelsStoreTest {
             assertEquals(
                 SpeechModelPhase.Installed,
                 store.state.value.choice
-                    .phaseOf(SpeechModelCatalogue.PARAKEET_110M),
+                    .phaseOf(SpeechModelCatalogue.PARAKEET_V2),
             )
             assertTrue(events.single() is SpeechModelEvent.Ready)
         }
@@ -456,5 +456,19 @@ class SpeechModelsStoreTest {
             val choice = store.state.value.choice
             assertEquals("Parakeet TDT CTC 110M", choice.model(choice.chosen)?.name)
             assertEquals(listOf("Parakeet TDT CTC 110M"), engine.custom.map { it.title })
+        }
+
+    @Test
+    fun clearAllDataBringsTheInviteBack() =
+        runTest(dispatcher) {
+            val store = store()
+            advanceUntilIdle()
+            store.dismissInvite(reason = "closed")
+            assertEquals(false, store.state.value.invitesDictation)
+
+            store.clearAll()
+            advanceUntilIdle()
+
+            assertEquals(true, store.state.value.invitesDictation)
         }
 }

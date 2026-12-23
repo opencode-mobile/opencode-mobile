@@ -1099,6 +1099,10 @@
     <string name="session_chat_manage_models_shown_by_you">由你显示</string>
     <string name="session_chat_manage_models_hidden_by_you">由你隐藏</string>
     <string name="session_chat_manage_models_shown_count">%1$d/%2$d</string>
+    <string name="session_chat_manage_models_search_hint">搜索模型或提供商</string>
+    <plurals name="session_chat_manage_models_see_all">
+        <item quantity="other">查看全部 %1$d 个模型</item>
+    </plurals>
     <string name="session_chat_manage_models_intro">隐藏的模型不会出现在选择器和收藏中。正在使用它们的会话会继续运行。</string>
     <string name="session_chat_sheet_tool_detail_provider_response">提供商响应</string>
     <string name="session_chat_sheet_tool_detail_tool">工具</string>
@@ -2081,4 +2085,5 @@
     <string name="dictation_speech_model_progress">语音模型 %d%%</string>
     <string name="dictation_download_interrupted">下载已中断</string>
     <string name="dictation_ready">听写已就绪</string>
+    <string name="dictation_try">试用听写</string>
 </resources>

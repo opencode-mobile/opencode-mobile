@@ -1161,6 +1161,11 @@
     <string name="session_chat_manage_models_shown_by_you">Аз ҷониби шумо нишон дода шуд</string>
     <string name="session_chat_manage_models_hidden_by_you">Аз ҷониби шумо пинҳон шуд</string>
     <string name="session_chat_manage_models_shown_count">%1$d аз %2$d</string>
+    <string name="session_chat_manage_models_search_hint">Ҷустуҷӯи моделҳо ё таъминкунандагон</string>
+    <plurals name="session_chat_manage_models_see_all">
+        <item quantity="one">Дидани ҳамаи %1$d модел</item>
+        <item quantity="other">Дидани ҳамаи %1$d модел</item>
+    </plurals>
     <string name="session_chat_manage_models_intro">Моделҳои пинҳоншуда аз интихобкунанда ва Дӯстдоштаҳо хориҷ мешаванд. Сессияҳое, ки онҳоро истифода мебаранд, кор карданро идома медиҳанд.</string>
     <string name="session_chat_sheet_tool_detail_provider_response">Ҷавоби таъминкунанда</string>
     <string name="session_chat_sheet_tool_detail_tool">Абзор</string>
@@ -2192,4 +2197,5 @@
     <string name="dictation_speech_model_progress">Модели нутқ %d%%</string>
     <string name="dictation_download_interrupted">Боргирӣ қатъ шуд</string>
     <string name="dictation_ready">Вурудоти овозӣ тайёр</string>
+    <string name="dictation_try">Санҷидани вурудоти овозӣ</string>
 </resources>
