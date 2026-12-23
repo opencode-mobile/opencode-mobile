@@ -49,7 +49,7 @@ import dev.opencode.mobile.ui.settings.speechmodels.SpeechModelsViewModel
 import dev.opencode.mobile.ui.settings.speechmodels.speechModelName
 import dev.opencode.mobile.ui.settings.speechmodels.spokenLanguageName
 
-private enum class SpeechModelsGallerySample(
+internal enum class SpeechModelsGallerySample(
     val label: String,
 ) {
     Offer("Offer"),
@@ -153,7 +153,7 @@ private fun galleryChoice(
         active = active,
     )
 
-private fun galleryState(sample: SpeechModelsGallerySample): SpeechModelsUiState {
+internal fun speechModelsGalleryState(sample: SpeechModelsGallerySample): SpeechModelsUiState {
     val choice =
         when (sample) {
             SpeechModelsGallerySample.Downloading, SpeechModelsGallerySample.SetupDownloading ->
@@ -225,7 +225,7 @@ private fun galleryState(sample: SpeechModelsGallerySample): SpeechModelsUiState
 fun SpeechModelsGalleryScreen(modifier: Modifier = Modifier) {
     var sampleName by rememberSaveable { mutableStateOf(SpeechModelsGallerySample.Offer.name) }
     val sample = SpeechModelsGallerySample.entries.firstOrNull { it.name == sampleName } ?: SpeechModelsGallerySample.Offer
-    val state = galleryState(sample)
+    val state = speechModelsGalleryState(sample)
 
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -243,8 +243,8 @@ fun SpeechModelsGalleryScreen(modifier: Modifier = Modifier) {
                         docked = true,
                     )
                 }
-            SpeechModelsGallerySample.Pills -> GalleryPills()
-            SpeechModelsGallerySample.TryOut -> GalleryTryOut(state)
+            SpeechModelsGallerySample.Pills -> SpeechModelsGalleryPills()
+            SpeechModelsGallerySample.TryOut -> SpeechModelsGalleryTryOut(state)
             SpeechModelsGallerySample.Storage, SpeechModelsGallerySample.StorageEmpty ->
                 GalleryFrame { SpeechModelsStorageScreen(state = state, onNavigateBack = {}, onRemove = {}) }
             SpeechModelsGallerySample.Remove ->
@@ -289,7 +289,7 @@ private fun GalleryFrame(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun GalleryPills() {
+internal fun SpeechModelsGalleryPills() {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         OpenCodeFloatingPill(
             layout = OpenCodeFloatingPillLayout.Progress(stringResource(R.string.dictation_speech_model_progress, 42), 0.42f),
@@ -316,7 +316,7 @@ private fun GalleryPills() {
 }
 
 @Composable
-private fun GalleryTryOut(state: SpeechModelsUiState) {
+internal fun SpeechModelsGalleryTryOut(state: SpeechModelsUiState) {
     val model = state.chosen ?: return
     val label = stringResource(R.string.speech_models_trying, speechModelName(model), spokenLanguageName(state.spoken))
     DictationGalleryChrome {

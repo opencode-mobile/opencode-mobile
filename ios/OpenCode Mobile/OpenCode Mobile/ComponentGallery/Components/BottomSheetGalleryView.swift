@@ -1,6 +1,6 @@
 import SwiftUI
 
-private enum GalleryBottomSheetDecoratorKind: String, CaseIterable, Identifiable {
+enum GalleryBottomSheetDecoratorKind: String, CaseIterable, Identifiable {
     case none
     case icon
     case illustration
@@ -39,8 +39,8 @@ struct BottomSheetGalleryView: View {
     @State private var isExpandPresented = false
     @State private var expandFilter = ""
 
-    private var entryStartDecorator: BottomSheetEntryDecorator {
-        switch startDecorator {
+    static func startDecorator(_ kind: GalleryBottomSheetDecoratorKind) -> BottomSheetEntryDecorator {
+        switch kind {
         case .none:
             .none
         case .icon:
@@ -50,8 +50,8 @@ struct BottomSheetGalleryView: View {
         }
     }
 
-    private var entryEndDecorator: BottomSheetEntryDecorator {
-        switch endDecorator {
+    static func endDecorator(_ kind: GalleryBottomSheetDecoratorKind) -> BottomSheetEntryDecorator {
+        switch kind {
         case .none:
             .none
         case .icon:
@@ -224,7 +224,7 @@ struct BottomSheetGalleryView: View {
                         action: {}
                     )
                     OpenCodeBottomSheetEntry(
-                        title: "/Users/demo/Projects",
+                        title: "/Users/example/Projects",
                         startDecorator: .icon(.folderCheck),
                         action: {}
                     )
@@ -261,88 +261,126 @@ struct BottomSheetGalleryView: View {
 
     @ViewBuilder
     private var actionEntries: some View {
+        Self.actionEntries(
+            itemCount: itemCount,
+            entryEnabled: entryEnabled,
+            entrySelected: entrySelected,
+            entryTagged: entryTagged,
+            entryNew: entryNew,
+            start: startDecorator,
+            end: endDecorator,
+            onSelect: { isPresented = false }
+        )
+        Self.modelEntries(
+            starred: $galleryStarred,
+            revealed: $galleryRevealed,
+            fast: $galleryFast,
+            onSelect: { isPresented = false }
+        )
+    }
+
+    /// The model sheet's rows: tags with a star, the tinted active row, swipe to remove, and a switch.
+    @ViewBuilder
+    static func modelEntries(
+        starred: Binding<Bool>,
+        revealed: Binding<Bool>,
+        fast: Binding<Bool>,
+        onSelect: @escaping () -> Void = {}
+    ) -> some View {
+        // A model row: tags, a detail line and a star beside the row (#1278).
+        OpenCodeBottomSheetEntry(
+            title: "Big Pickle",
+            subtitle: "200K context",
+            tags: [
+                OpenCodeBottomSheetEntryTag(title: "Free", tone: .success),
+                OpenCodeBottomSheetEntryTag(title: "Latest", tone: .accent),
+            ],
+            toggleAction: OpenCodeBottomSheetEntryToggleAction(
+                content: .favoriteStar,
+                isOn: starred.wrappedValue,
+                accessibilityLabel: "Favorite",
+                action: { starred.wrappedValue.toggle() }
+            ),
+            selectionStyle: .tint,
+            action: onSelect
+        )
+        // The active row of the model sheet: tinted, no check.
+        OpenCodeBottomSheetEntry(
+            title: "Acme Coder 1",
+            subtitle: "Acme · 200K context",
+            selected: true,
+            selectionStyle: .tint,
+            action: {}
+        )
+        // A favorite: swipe toward the leading edge to reveal Remove.
+        OpenCodeBottomSheetEntry(
+            title: "Acme Mini",
+            subtitle: "Acme",
+            action: {}
+        )
+        .openCodeSwipeReveal(
+            "Remove",
+            accessibilityLabel: "Remove Acme Mini from favorites",
+            isRevealed: revealed,
+            action: { revealed.wrappedValue = false }
+        )
+        OpenCodeBottomSheetEntry(
+            title: "Fast",
+            subtitle: "Faster responses at 2× the price",
+            endDecorator: .toggle(isOn: fast.wrappedValue),
+            action: { fast.wrappedValue.toggle() }
+        )
+    }
+
+    /// The Session actions sheet entries. 12 items add six plain extra actions;
+    /// `destructive` marks Abort active work, `entrySubtitle` gives the first entry a subtitle.
+    @ViewBuilder
+    static func actionEntries(
+        itemCount: Int,
+        entryEnabled: Bool = true,
+        entrySelected: Bool = false,
+        entryTagged: Bool = false,
+        entryNew: Bool = false,
+        entrySubtitle: Bool = false,
+        destructive: Bool = false,
+        start: GalleryBottomSheetDecoratorKind = .icon,
+        end: GalleryBottomSheetDecoratorKind = .none,
+        onSelect: @escaping () -> Void = {}
+    ) -> some View {
+        OpenCodeBottomSheetEntry(
+            title: "Open current project",
+            subtitle: entrySubtitle ? "Tool cards and groups between the agent's messages" : nil,
+            enabled: entryEnabled,
+            startDecorator: startDecorator(start),
+            endDecorator: endDecorator(end),
+            selected: entrySelected,
+            tag: entryTagged ? "Recommended" : nil,
+            isNew: entryNew,
+            action: onSelect
+        )
+        OpenCodeBottomSheetEntry(
+            title: "Create new session",
+            startDecorator: .icon(.add),
+            action: onSelect
+        )
+        if itemCount >= 4 {
+            OpenCodeBottomSheetEntry(title: "Rename session", startDecorator: .icon(.edit), action: onSelect)
+            OpenCodeBottomSheetEntry(title: "Fork session", endDecorator: .icon(.chevronRight), action: onSelect)
+        }
+        if itemCount >= 6 {
+            OpenCodeBottomSheetEntry(title: "Review diff", startDecorator: .icon(.description), action: onSelect)
             OpenCodeBottomSheetEntry(
-                title: "Open current project",
-                enabled: entryEnabled,
-                startDecorator: entryStartDecorator,
-                endDecorator: entryEndDecorator,
-                selected: entrySelected,
-                tag: entryTagged ? "Recommended" : nil,
-                isNew: entryNew,
-                action: { isPresented = false }
+                title: "Abort active work",
+                destructive: destructive,
+                startDecorator: .icon(.stopCircle),
+                action: onSelect
             )
-            OpenCodeBottomSheetEntry(
-                title: "Create new session",
-                startDecorator: .icon(.add),
-                action: { isPresented = false }
-            )
-            // A model row: tags, a detail line and a star beside the row (#1278).
-            OpenCodeBottomSheetEntry(
-                title: "Big Pickle",
-                subtitle: "200K context",
-                tags: [
-                    OpenCodeBottomSheetEntryTag(title: "Free", tone: .success),
-                    OpenCodeBottomSheetEntryTag(title: "Latest", tone: .accent),
-                ],
-                toggleAction: OpenCodeBottomSheetEntryToggleAction(
-                    content: .favoriteStar,
-                    isOn: galleryStarred,
-                    accessibilityLabel: "Favorite",
-                    action: { galleryStarred.toggle() }
-                ),
-                selectionStyle: .tint,
-                action: { isPresented = false }
-            )
-            // The active row of the model sheet: tinted, no check.
-            OpenCodeBottomSheetEntry(
-                title: "Acme Coder 1",
-                subtitle: "Acme · 200K context",
-                selected: true,
-                selectionStyle: .tint,
-                action: {}
-            )
-            // A favorite: swipe toward the leading edge to reveal Remove.
-            OpenCodeBottomSheetEntry(
-                title: "Acme Mini",
-                subtitle: "Acme",
-                action: {}
-            )
-            .openCodeSwipeReveal(
-                "Remove",
-                accessibilityLabel: "Remove Acme Mini from favorites",
-                isRevealed: $galleryRevealed,
-                action: { galleryRevealed = false }
-            )
-            OpenCodeBottomSheetEntry(
-                title: "Fast",
-                subtitle: "Faster responses at 2× the price",
-                endDecorator: .toggle(isOn: galleryFast),
-                action: { galleryFast.toggle() }
-            )
-            if itemCount >= 4 {
-                OpenCodeBottomSheetEntry(
-                    title: "Rename session",
-                    startDecorator: .icon(.edit),
-                    action: { isPresented = false }
-                )
-                OpenCodeBottomSheetEntry(
-                    title: "Fork session",
-                    endDecorator: .icon(.chevronRight),
-                    action: { isPresented = false }
-                )
+        }
+        if itemCount >= 12 {
+            ForEach(1 ... 6, id: \.self) { index in
+                OpenCodeBottomSheetEntry(title: .verbatim("Extra action \(index)"), action: onSelect)
             }
-            if itemCount >= 6 {
-                OpenCodeBottomSheetEntry(
-                    title: "Review diff",
-                    startDecorator: .icon(.description),
-                    action: { isPresented = false }
-                )
-                OpenCodeBottomSheetEntry(
-                    title: "Abort active work",
-                    startDecorator: .icon(.stopCircle),
-                    action: { isPresented = false }
-                )
-            }
+        }
     }
 }
 

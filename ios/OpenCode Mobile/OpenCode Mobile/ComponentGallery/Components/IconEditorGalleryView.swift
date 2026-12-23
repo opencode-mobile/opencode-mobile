@@ -21,7 +21,7 @@ struct IconEditorGalleryView: View {
                 startDecoratorAction: OpenCodeListItemDecoratorAction(accessibilityLabel: "item_icon.edit") {}
             )
             OpenCodeSectionHeader(title: .verbatim("Editor"), variant: .plain, inset: .flush)
-            OpenCodeIconEditor(state: state, onAction: apply)
+            OpenCodeIconEditor(state: Self.editorState(draft), onAction: apply)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -61,15 +61,15 @@ struct IconEditorGalleryView: View {
         }
     }
 
-    private var state: OpenCodeIconEditorState {
+    static func editorState(_ draft: ItemIcon) -> OpenCodeIconEditorState {
         OpenCodeIconEditorState(
             title: "web-app",
             subtitle: "~/Projects/web-app",
-            badge: BadgeIdentity(glyph: .glyph(for: "web-app", icon: draft), accent: draft.color ?? Self.automatic),
+            badge: BadgeIdentity(glyph: .glyph(for: "web-app", icon: draft), accent: draft.color ?? automatic),
             emoji: draft.emoji,
             pickedColor: draft.color,
-            resolvedColor: draft.color ?? Self.automatic,
-            usage: Self.usage,
+            resolvedColor: draft.color ?? automatic,
+            usage: usage,
             caption: OpenCodeText(LocalizedStringResource(
                 "item_icon.caption_project",
                 defaultValue: "Auto picks the color fewest other projects on \("Studio") use. A number shows how many already use a color."

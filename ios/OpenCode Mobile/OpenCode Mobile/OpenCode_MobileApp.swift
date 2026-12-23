@@ -26,6 +26,9 @@ struct OpenCode_MobileApp: App {
             profileStore: Container.shared.connectionProfileStore(),
             iconStore: Container.shared.badgeIconStore()
         )
+        #if DEBUG
+        ComponentCaptureLaunch.prepareIfRequested()
+        #endif
     }
 
     var body: some Scene {
@@ -88,7 +91,9 @@ struct OpenCode_MobileApp: App {
     @ViewBuilder
     private var rootView: some View {
         #if DEBUG
-        if UnitTestHost.isActive {
+        if let capture = ComponentCaptureLaunch.requested {
+            ComponentCaptureHost(launch: capture)
+        } else if UnitTestHost.isActive {
             Color.clear
         } else if ProcessInfo.processInfo.environment["OPENCODE_UI_TEST_CHANGES"] == "1" {
             NavigationStack {

@@ -45,7 +45,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.sin
 
-private enum class DictationCardGallerySample(
+internal enum class DictationCardGallerySample(
     val label: String,
 ) {
     Demo("Interactive"),
@@ -109,7 +109,7 @@ fun DictationCardGalleryScreen(modifier: Modifier = Modifier) {
                     }
                 }
             }
-            val state = sampleState(sample, level)
+            val state = dictationCardGalleryState(sample, level)
             DictationGalleryChrome {
                 OpenCodeDictationCard(state = state, elapsedSeconds = 12, actions = OpenCodeDictationCardActions())
             }
@@ -117,7 +117,8 @@ fun DictationCardGalleryScreen(modifier: Modifier = Modifier) {
     }
 }
 
-private fun sampleState(
+/** The card's state for one gallery sample; shared with the debug Component Capture registry. */
+internal fun dictationCardGalleryState(
     sample: DictationCardGallerySample,
     level: Float,
 ): ComposerDictationUiState {

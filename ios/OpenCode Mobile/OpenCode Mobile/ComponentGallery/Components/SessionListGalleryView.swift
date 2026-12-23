@@ -185,7 +185,7 @@ private enum SessionListGalleryMode: CaseIterable {
     }
 }
 
-private let sessionListGallerySamples: [SessionListSession] = {
+let sessionListGallerySamples: [SessionListSession] = {
     let now = Int64(Date().timeIntervalSince1970 * 1000)
     return [
         SessionListSession(
@@ -260,14 +260,14 @@ private let sessionListGallerySamples: [SessionListSession] = {
     ]
 }()
 
-private let sessionListGalleryFilterTabs: [SessionListFilterTab] = [
+let sessionListGalleryFilterTabs: [SessionListFilterTab] = [
     .all(projectCount: 3),
     .project(worktree: "/Users/example/opencode-mobile", title: "opencode-mobile"),
     .project(worktree: "/Users/example/playground", title: "playground"),
     .project(worktree: "/Users/example/api-client", title: "api-client"),
 ]
 
-private let sessionListGalleryOneProjectFilterTabs: [SessionListFilterTab] = [
+let sessionListGalleryOneProjectFilterTabs: [SessionListFilterTab] = [
     .project(worktree: "/Users/example/opencode-mobile", title: "opencode-mobile"),
 ]
 
@@ -277,7 +277,7 @@ private let sessionListGalleryOneProjectFilterTabs: [SessionListFilterTab] = [
 }
 
 /// The samples idle at their own times: every recent one can be removed from Recents.
-private let sessionListGalleryIdleSamples: [SessionListSession] = sessionListGallerySamples.map { sample in
+let sessionListGalleryIdleSamples: [SessionListSession] = sessionListGallerySamples.map { sample in
     SessionListSession(
         id: sample.id,
         title: sample.title,
@@ -292,7 +292,7 @@ private let sessionListGalleryIdleSamples: [SessionListSession] = sessionListGal
 }
 
 /// The samples days old and idle: nothing is recent.
-private let sessionListGalleryQuietSamples: [SessionListSession] = {
+let sessionListGalleryQuietSamples: [SessionListSession] = {
     let now = Int64(Date().timeIntervalSince1970 * 1000)
     return sessionListGallerySamples.enumerated().map { index, sample in
         SessionListSession(

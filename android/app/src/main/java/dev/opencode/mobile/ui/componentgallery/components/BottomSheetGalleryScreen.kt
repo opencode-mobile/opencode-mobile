@@ -191,18 +191,7 @@ fun BottomSheetGalleryScreen(modifier: Modifier = Modifier) {
         height = height,
         keyboard = keyboard,
         pinnedTop = {
-            if (showsPinnedTop) {
-                OpenCodeBottomSheetEntry(
-                    title = "Go up",
-                    startDecorator = BottomSheetEntryDecorator.Icon(OpenCodeIcons.ArrowUpward),
-                    onClick = {},
-                )
-                OpenCodeBottomSheetEntry(
-                    title = "/Users/demo/Projects",
-                    startDecorator = BottomSheetEntryDecorator.Icon(OpenCodeIcons.FolderCheck),
-                    onClick = {},
-                )
-            }
+            if (showsPinnedTop) BottomSheetGalleryPinnedTop()
         },
         pinnedBottom =
             if (showsPinnedBottom) {
@@ -218,20 +207,7 @@ fun BottomSheetGalleryScreen(modifier: Modifier = Modifier) {
     ) {
         // Keyboard policies other than Dismiss need a field to type into.
         if (keyboard != OpenCodeBottomSheetKeyboard.Dismiss) {
-            OpenCodeTextInput(
-                value = formValue,
-                onValueChange = { formValue = it },
-                hint = "Server URL",
-                kind = OpenCodeTextInputKind.Url,
-                modifier = Modifier.openCodeBottomSheetContentInset(),
-            )
-            OpenCodeTextInput(
-                value = "gallery password",
-                onValueChange = {},
-                hint = "Password",
-                kind = OpenCodeTextInputKind.Password,
-                modifier = Modifier.openCodeBottomSheetContentInset(),
-            )
+            BottomSheetGalleryForm(formValue = formValue, onFormValueChange = { formValue = it })
         }
         ActionSheetEntries(
             enabled = enabled,
@@ -247,7 +223,7 @@ fun BottomSheetGalleryScreen(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun KeyboardExpandBottomSheet(
+internal fun KeyboardExpandBottomSheet(
     visible: Boolean,
     filter: String,
     onFilterChange: (String) -> Unit,
@@ -280,8 +256,9 @@ private fun KeyboardExpandBottomSheet(
     }
 }
 
+/** The sheet's sample entries; shared with the debug Component Capture registry. */
 @Composable
-private fun ActionSheetEntries(
+internal fun ActionSheetEntries(
     enabled: Boolean,
     selected: Boolean,
     tag: String?,
@@ -290,6 +267,9 @@ private fun ActionSheetEntries(
     endDecorator: BottomSheetEntryDecorator,
     itemCount: Int,
     onDismiss: () -> Unit,
+    subtitle: String? = null,
+    destructive: Boolean = false,
+    modelRows: Boolean = true,
 ) {
     OpenCodeBottomSheetEntry(
         title = "Open current project",
@@ -298,6 +278,7 @@ private fun ActionSheetEntries(
         endDecorator = endDecorator,
         selected = selected,
         tag = tag,
+        subtitle = subtitle,
         onClick = onDismiss,
     )
     OpenCodeBottomSheetEntry(
@@ -306,46 +287,16 @@ private fun ActionSheetEntries(
         isNew = isNew,
         onClick = onDismiss,
     )
-    // A model row: tags, a detail line, and a favorite star with its own tap (#1278).
-    var starred by remember { mutableStateOf(true) }
-    OpenCodeBottomSheetEntry(
-        title = "Claude Sonnet",
-        subtitle = "Anthropic · 200K context · $3 / $15 per 1M tokens",
-        tags = listOf("Latest"),
-        trailingAction =
-            OpenCodeBottomSheetEntryAction.Favorite(
-                starred = starred,
-                contentDescription = if (starred) "Remove Claude Sonnet from favorites" else "Add Claude Sonnet to favorites",
-                onClick = { starred = !starred },
-            ),
-        onClick = onDismiss,
-    )
-    // The current choice tinted rather than checked (#1278), with a Remove action in edit modes.
-    OpenCodeBottomSheetEntry(
-        title = "GPT-5.5",
-        subtitle = "OpenAI · 400K context",
-        selected = true,
-        selection = OpenCodeBottomSheetEntrySelection.Highlight,
-        trailingAction =
-            OpenCodeBottomSheetEntryAction.Text(
-                title = "Remove",
-                tone = OpenCodeBottomSheetEntryActionTone.Destructive,
-                contentDescription = "Remove GPT-5.5 from favorites",
-                onClick = {},
-            ),
-        onClick = onDismiss,
-    )
-    // Swipe toward the start reveals Remove; only a tap on it acts.
-    var revealed by remember { mutableStateOf(false) }
-    OpenCodeSwipeToReveal(
-        actionLabel = "Remove",
-        actionDescription = "Remove Big Pickle from favorites",
-        revealed = revealed,
-        onRevealedChange = { revealed = it },
-        onAction = {},
-        container = OpenCodeSwipeToRevealContainer.Sheet,
-    ) {
-        OpenCodeBottomSheetEntry(title = "Big Pickle", subtitle = "Swipe toward the start", onClick = onDismiss)
+    if (modelRows) {
+        var starred by remember { mutableStateOf(true) }
+        var revealed by remember { mutableStateOf(false) }
+        ModelSheetEntries(
+            starred = starred,
+            onStarredChange = { starred = it },
+            revealed = revealed,
+            onRevealedChange = { revealed = it },
+            onDismiss = onDismiss,
+        )
     }
     if (itemCount >= 4) {
         OpenCodeBottomSheetEntry(
@@ -368,6 +319,7 @@ private fun ActionSheetEntries(
         OpenCodeBottomSheetEntry(
             title = "Abort active work",
             startDecorator = BottomSheetEntryDecorator.Icon(OpenCodeIcons.StopCircle),
+            destructive = destructive,
             onClick = onDismiss,
         )
     }
@@ -376,6 +328,56 @@ private fun ActionSheetEntries(
         repeat(6) { index ->
             OpenCodeBottomSheetEntry(title = "Extra action ${index + 1}", onClick = onDismiss)
         }
+    }
+}
+
+/** The model sheet's rows: tags with a star, the tinted current choice, and swipe to remove. */
+@Composable
+internal fun ModelSheetEntries(
+    starred: Boolean,
+    onStarredChange: (Boolean) -> Unit,
+    revealed: Boolean,
+    onRevealedChange: (Boolean) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    // A model row: tags, a detail line, and a favorite star with its own tap (#1278).
+    OpenCodeBottomSheetEntry(
+        title = "Claude Sonnet",
+        subtitle = "Anthropic · 200K context · $3 / $15 per 1M tokens",
+        tags = listOf("Latest"),
+        trailingAction =
+            OpenCodeBottomSheetEntryAction.Favorite(
+                starred = starred,
+                contentDescription = if (starred) "Remove Claude Sonnet from favorites" else "Add Claude Sonnet to favorites",
+                onClick = { onStarredChange(!starred) },
+            ),
+        onClick = onDismiss,
+    )
+    // The current choice tinted rather than checked (#1278), with a Remove action in edit modes.
+    OpenCodeBottomSheetEntry(
+        title = "GPT-5.5",
+        subtitle = "OpenAI · 400K context",
+        selected = true,
+        selection = OpenCodeBottomSheetEntrySelection.Highlight,
+        trailingAction =
+            OpenCodeBottomSheetEntryAction.Text(
+                title = "Remove",
+                tone = OpenCodeBottomSheetEntryActionTone.Destructive,
+                contentDescription = "Remove GPT-5.5 from favorites",
+                onClick = {},
+            ),
+        onClick = onDismiss,
+    )
+    // Swipe toward the start reveals Remove; only a tap on it acts.
+    OpenCodeSwipeToReveal(
+        actionLabel = "Remove",
+        actionDescription = "Remove Big Pickle from favorites",
+        revealed = revealed,
+        onRevealedChange = onRevealedChange,
+        onAction = {},
+        container = OpenCodeSwipeToRevealContainer.Sheet,
+    ) {
+        OpenCodeBottomSheetEntry(title = "Big Pickle", subtitle = "Swipe toward the start", onClick = onDismiss)
     }
 }
 
@@ -450,3 +452,40 @@ private inline fun <reified T : Enum<T>> galleryEnumValue(
     name: String,
     fallback: T,
 ): T = enumValues<T>().firstOrNull { it.name == name } ?: fallback
+
+/** The sheet's pinned-top sample rows; shared with the debug Component Capture registry. */
+@Composable
+internal fun BottomSheetGalleryPinnedTop() {
+    OpenCodeBottomSheetEntry(
+        title = "Go up",
+        startDecorator = BottomSheetEntryDecorator.Icon(OpenCodeIcons.ArrowUpward),
+        onClick = {},
+    )
+    OpenCodeBottomSheetEntry(
+        title = "/Users/example/Projects",
+        startDecorator = BottomSheetEntryDecorator.Icon(OpenCodeIcons.FolderCheck),
+        onClick = {},
+    )
+}
+
+/** The fields the keyboard policies need; shared with the debug Component Capture registry. */
+@Composable
+internal fun BottomSheetGalleryForm(
+    formValue: String,
+    onFormValueChange: (String) -> Unit,
+) {
+    OpenCodeTextInput(
+        value = formValue,
+        onValueChange = onFormValueChange,
+        hint = "Server URL",
+        kind = OpenCodeTextInputKind.Url,
+        modifier = Modifier.openCodeBottomSheetContentInset(),
+    )
+    OpenCodeTextInput(
+        value = "gallery password",
+        onValueChange = {},
+        hint = "Password",
+        kind = OpenCodeTextInputKind.Password,
+        modifier = Modifier.openCodeBottomSheetContentInset(),
+    )
+}

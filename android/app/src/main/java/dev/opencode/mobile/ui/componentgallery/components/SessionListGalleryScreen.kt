@@ -204,7 +204,7 @@ fun SessionListGalleryScreen(modifier: Modifier = Modifier) {
     }
 }
 
-private val sessionListGallerySamples: List<SessionListSession>
+internal val sessionListGallerySamples: List<SessionListSession>
     get() {
         val now = System.currentTimeMillis()
         return listOf(
@@ -320,7 +320,7 @@ private val sessionListGallerySamples: List<SessionListSession>
     }
 
 /** [session] as a quiet scope has it: idle and four days older, so nothing is recent. */
-private fun idleGallerySample(session: SessionListSession): SessionListSession =
+internal fun idleGallerySample(session: SessionListSession): SessionListSession =
     session.copy(
         status = SessionListStatus.Idle,
         isBusy = false,
@@ -329,7 +329,7 @@ private fun idleGallerySample(session: SessionListSession): SessionListSession =
         retryAttempt = null,
     )
 
-private fun quietGallerySample(session: SessionListSession): SessionListSession =
+internal fun quietGallerySample(session: SessionListSession): SessionListSession =
     session.copy(
         status = SessionListStatus.Idle,
         isBusy = false,
@@ -342,7 +342,7 @@ private fun quietGallerySample(session: SessionListSession): SessionListSession 
 
 private const val GALLERY_QUIET_AGE_MS = 4 * 86_400_000L
 
-private val sessionListGalleryFilterTabs =
+internal val sessionListGalleryFilterTabs =
     listOf(
         SessionListFilterTab.all(projectCount = 3, hasSessions = true),
         SessionListFilterTab.project(
@@ -354,7 +354,7 @@ private val sessionListGalleryFilterTabs =
         SessionListFilterTab.project(worktree = "/Users/example/api-client", title = "api-client", hasSessions = true),
     )
 
-private val sessionListGalleryOneProjectFilterTabs =
+internal val sessionListGalleryOneProjectFilterTabs =
     listOf(
         SessionListFilterTab.project(
             worktree = "/Users/example/opencode-mobile",

@@ -64,17 +64,7 @@ struct SpeechModelsGalleryView: View {
     }
 
     private func apply(_ scenario: GallerySpeechModelScenario) {
-        let defaults = UserDefaults(suiteName: "speech-models-gallery") ?? .standard
-        defaults.removePersistentDomain(forName: "speech-models-gallery")
-        engine.phases = scenario.phases
-        let store = SpeechModelsStore(
-            engine: engine,
-            preferences: SpeechModelPreferences(defaults: defaults),
-            hasBuiltIn: scenario.hasBuiltIn,
-            deviceLanguage: scenario.spoken
-        )
-        if let chosen = scenario.chosen { store.pick(chosen) }
-        self.store = store
+        store = scenario.makeStore(engine: engine)
     }
 }
 
@@ -134,6 +124,22 @@ enum GallerySpeechModelScenario: CaseIterable {
         case .ready: return [v2.id: .installed]
         case .readyWithTwo: return [v2.id: .installed, SpeechModelCatalog.parakeetUltra.id: .installed]
         }
+    }
+
+    /// A store in this state over the fake engine, with its own empty preferences.
+    @MainActor
+    func makeStore(engine: GallerySpeechModelEngine) -> SpeechModelsStore {
+        let defaults = UserDefaults(suiteName: "speech-models-gallery") ?? .standard
+        defaults.removePersistentDomain(forName: "speech-models-gallery")
+        engine.phases = phases
+        let store = SpeechModelsStore(
+            engine: engine,
+            preferences: SpeechModelPreferences(defaults: defaults),
+            hasBuiltIn: hasBuiltIn,
+            deviceLanguage: spoken
+        )
+        if let chosen { store.pick(chosen) }
+        return store
     }
 }
 

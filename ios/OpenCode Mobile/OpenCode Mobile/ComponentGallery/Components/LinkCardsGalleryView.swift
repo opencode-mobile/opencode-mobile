@@ -1,11 +1,11 @@
 import SwiftUI
 
 struct LinkCardsGalleryView: View {
-    private static let reply =
+    static let reply =
         "Found it: the [event stream](https://example.com/docs/events) closes in the background. "
             + "Same as https://github.com/example/app/issues/12. Schema: http://localhost:4096/doc"
-    private static let prompt = "Can you check https://example.com/guide and https://example.org/changelog?"
-    private static let many =
+    static let prompt = "Can you check https://example.com/guide and https://example.org/changelog?"
+    static let many =
         "https://example.com/a https://example.com/b https://example.com/c https://example.com/d https://example.com/e"
 
     @State private var replyDocument = OpenCodeRenderedMarkdownParser.parse(reply, variant: .assistantMessage)
