@@ -88,7 +88,7 @@ finish() {
   fi
   if ! is_merged "${branch}"; then echo "wt: keeping ${path}: ${branch} has unmerged commits" >&2; return 1; fi
   ignored="$(git -C "${path}" ls-files --others --ignored --exclude-standard --directory \
-    | grep -vE '(^|/)(build|node_modules|\.gradle|\.kotlin|\.cxx|DerivedData|xcuserdata)/$|(^|/)(local\.properties|\.DS_Store)$' || true)"
+    | grep -vE '(^|/)(build|node_modules|\.gradle|\.kotlin|\.cxx|\.swiftpm|DerivedData|xcuserdata)/$|(^|/)(local\.properties|\.DS_Store)$' || true)"
   if [[ -n "${ignored}" ]]; then
     echo "wt: keeping ${path}: move or delete these ignored files first:" >&2
     printf '%s\n' "${ignored}" | head -20 >&2
