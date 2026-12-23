@@ -11,18 +11,29 @@ fi
 # caller would lock a new file of the same name.
 machine_lock_root="${OPENCODE_DEVICE_LOCK_DIR:-${HOME}/.local/state/opencode-mobile/locks}"
 
-# take_lock <name> [slots]: wait for one of <slots> locks and hold it on file
-# descriptor 9, with its number in lock_slot. The kernel drops the lock when this process ends, however it
-# ends, so there are no stale locks to clean up. Children must not inherit the
-# descriptor (start them with 9>&-): a daemon would keep the lock forever.
+# slots_up_to <count>: the slot numbers 1 to <count>.
+slots_up_to() {
+  if [[ ! "$1" =~ ^[1-9]$ ]]; then
+    log "the number of slots must be 1 to 9, not \"$1\""
+    return 1
+  fi
+  local slot
+  for ((slot = 1; slot <= $1; slot++)); do echo "${slot}"; done
+}
+
+# take_lock <name> <slot...>: wait for one of these slots, first choice first, and
+# hold it on file descriptor 9, with its number in lock_slot. The kernel drops the
+# lock when this process ends, however it ends, so there are no stale locks to
+# clean up. Children must not inherit the descriptor (start them with 9>&-): a
+# daemon would keep the lock forever.
 # Only a holder killed with SIGKILL can leave its command running without the lock.
 lock_slot=""
 take_lock() {
-  local name="$1" slots="${2:-1}" waited=0 slot file
+  local name="$1" waited=0 slot file
+  shift
   mkdir -p "${machine_lock_root}"
   while true; do
-    slot=1
-    while ((slot <= slots)); do
+    for slot in "$@"; do
       file="${machine_lock_root}/${name}-${slot}.lock"
       exec 9>>"${file}"
       if perl -e 'use Fcntl ":flock"; open(my $f, ">&=", 9) or exit 2; exit(flock($f, LOCK_EX | LOCK_NB) ? 0 : 1)'; then
@@ -32,7 +43,6 @@ take_lock() {
         return 0
       fi
       exec 9>&-
-      slot=$((slot + 1))
     done
     if ((waited % 60 == 0)); then
       log "waiting for ${name} (held by $(cat "${machine_lock_root}/${name}"-*.lock 2>/dev/null | paste -s -d ',' -))"
