@@ -25,6 +25,23 @@ set(CMAKE_VISIBILITY_INLINES_HIDDEN ON)
 add_compile_options(-fvisibility=hidden -ffunction-sections -fdata-sections)
 find_program(PATCH_EXECUTABLE patch REQUIRED)
 
+# Compiling transcribe.cpp takes most of a new checkout's first build. With ccache installed, debug builds reuse what
+# another checkout compiled: paths below the module are hashed relative to the build folder, and the folder itself is
+# left out, so debug info may name the other checkout. Release builds always compile. ggml's own ccache support is off
+# below because it has neither setting.
+set(launcher_args "")
+if(CMAKE_BUILD_TYPE STREQUAL "Debug")
+    find_program(CCACHE_EXECUTABLE ccache HINTS /opt/homebrew/bin /usr/local/bin)
+    if(CCACHE_EXECUTABLE)
+        get_filename_component(module_dir ${CMAKE_CURRENT_LIST_DIR}/../../.. ABSOLUTE)
+        set(launcher ${CMAKE_COMMAND} -E env CCACHE_BASEDIR=${module_dir} CCACHE_NOHASHDIR=1 ${CCACHE_EXECUTABLE})
+        set(CMAKE_C_COMPILER_LAUNCHER ${launcher})
+        set(CMAKE_CXX_COMPILER_LAUNCHER ${launcher})
+        string(REPLACE ";" "|" launcher "${launcher}")
+        set(launcher_args "-DCMAKE_C_COMPILER_LAUNCHER=${launcher}" "-DCMAKE_CXX_COMPILER_LAUNCHER=${launcher}")
+    endif()
+endif()
+
 # The variants the app ships, as name=-march value[=items, comma separated: defines, compiler flags starting with "-",
 # or CMake settings for transcribe.cpp's build starting with "+"]. The first is the baseline every arm64 phone runs;
 # NativeLibrary.kt has the CPU features each other one needs, under the same names. A library is libvoiceengine.so for
@@ -115,6 +132,7 @@ foreach(variant IN LISTS VOICEENGINE_VARIANTS VOICEENGINE_EXTRA_VARIANTS)
         DOWNLOAD_COMMAND ""
         SOURCE_DIR ${TRANSCRIBE_SOURCE_DIR}
         DEPENDS transcribe_src
+        LIST_SEPARATOR "|"
         CMAKE_ARGS -DCMAKE_TOOLCHAIN_FILE=${CMAKE_TOOLCHAIN_FILE} -DANDROID_ABI=${ANDROID_ABI}
             -DANDROID_PLATFORM=${ANDROID_PLATFORM} -DANDROID_STL=${ANDROID_STL}
             -DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=${ANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES}
@@ -123,7 +141,8 @@ foreach(variant IN LISTS VOICEENGINE_VARIANTS VOICEENGINE_EXTRA_VARIANTS)
             -DTRANSCRIBE_BUILD_TESTS=OFF -DTRANSCRIBE_BUILD_EXAMPLES=OFF -DTRANSCRIBE_BUILD_TOOLS=OFF
             -DTRANSCRIBE_METAL=OFF -DTRANSCRIBE_VULKAN=OFF -DTRANSCRIBE_USE_SYSTEM_BLAS=OFF
             -DTRANSCRIBE_BUILD_SHARED=OFF -DTRANSCRIBE_GGML_BACKEND_DL=OFF -DTRANSCRIBE_INSTALL=OFF -DGGML_NATIVE=OFF
-            -DGGML_OPENMP=${openmp} -DGGML_CPU_ARM_ARCH=${march} ${cmake_args}
+            -DGGML_OPENMP=${openmp} -DGGML_CPU_ARM_ARCH=${march} -DGGML_CCACHE=OFF
+            ${launcher_args} ${cmake_args}
         INSTALL_COMMAND ""
         BUILD_BYPRODUCTS <BINARY_DIR>/src/libtranscribe.a <BINARY_DIR>/ggml/src/libggml.a
             <BINARY_DIR>/ggml/src/libggml-cpu.a <BINARY_DIR>/ggml/src/libggml-base.a)

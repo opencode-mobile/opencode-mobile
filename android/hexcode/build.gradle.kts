@@ -168,6 +168,11 @@ dependencies {
     implementation(libs.androidx.exifinterface)
     implementation(libs.androidx.activity.compose)
     implementation(platform(libs.androidx.compose.bom))
+    constraints {
+        implementation(libs.androidx.navigationevent) {
+            because("Compose brings in 1.1.0, which crashes when a back gesture reaches a removed input (#1363)")
+        }
+    }
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.ui.tooling.preview)
