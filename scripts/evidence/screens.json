@@ -1,13 +1,22 @@
 {
   "home": {
     "about": "Home with projects and sessions",
-    "steps": [],
-    "ready": "Git status check"
+    "steps": [{ "wait": "Git status check" }, { "wait": "Running" }],
+    "ready": "Needs input"
   },
   "chat": {
     "about": "Session Chat with a running turn",
-    "steps": [{ "tap": "Code samples request" }],
-    "ready": "Ask anything..."
+    "steps": [
+      { "tap": "Code samples request" },
+      {
+        "wait": {
+          "ios": "sealed interface OpenCodeButtonVariant",
+          "android": "Should this also expose an IconCircle variant"
+        }
+      },
+      { "wait": "Grok 4.5" }
+    ],
+    "ready": "Session todos"
   },
   "models": {
     "about": "Manage models, from the model picker in Session Chat",

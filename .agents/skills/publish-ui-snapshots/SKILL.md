@@ -22,7 +22,8 @@ Results are in `.snapshot-evidence/screens/` (git-ignored, replaced by each run)
 full size, and `comment.md` is the pull request comment.
 
 1. **Look at every combined image.** The command fails on a missing or blank
-   image and on a screen it could not reach, but not on a wrong design.
+   image and on a screen it could not reach, but it cannot tell a wrong design
+   or a loading state.
 2. **Attach** with the `gh` command it prints, per the `feature` skill's
    **Evidence** section. Never the artifact server, never a branch.
 
@@ -34,8 +35,10 @@ Nothing else is needed, and nothing goes into the apps.
 - `steps` start at Home. `tap`, `scroll` (down until it shows) and `wait` take a
   visible text or an accessibility label, exact or as the start of one. Use
   `{"ios": "...", "android": "..."}` where the platforms differ.
-- `ready` is a text only the target screen has. The run fails when it already
-  shows before the last tap.
+- `ready` is the last thing the target screen loads, not its title or input
+  field: a frozen spinner looks like a finished screen. `wait` for anything else
+  that loads separately. The run fails when `ready` already shows before the
+  last tap.
 - A component: open its Component Gallery entry, like `buttons` does.
 - Data comes from `scripts/store-screenshots/fixtures/default.json`, which the
   store screenshots share. Extend it with invented content only, and check that
