@@ -7,7 +7,9 @@ if ! command -v perl >/dev/null 2>&1; then
   exit 1
 fi
 
-machine_lock_root="${OPENCODE_DEVICE_LOCK_DIR:-${HOME}/Library/Caches/opencode-mobile/locks}"
+# Not in a cache folder: cleaning one would delete a held lock file, and the next
+# caller would lock a new file of the same name.
+machine_lock_root="${OPENCODE_DEVICE_LOCK_DIR:-${HOME}/.local/state/opencode-mobile/locks}"
 
 # take_lock <name> [slots]: wait for one of <slots> locks and hold it on file
 # descriptor 9. The kernel drops the lock when this process ends, however it
