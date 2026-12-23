@@ -27,8 +27,9 @@
 #          the Mac's GPU: the headless default is software rendering, which took
 #          ten times the CPU. OPENCODE_EMULATOR_GPU overrides the mode.
 #
-# --keep leaves the device running afterwards (for an interactive check); shut
-# it down yourself when done. The lock is released either way.
+# --keep leaves the device running afterwards (for an interactive check). Shut
+# it down when done; otherwise it stops after OPENCODE_KEEP_MINUTES (default 60).
+# The lock is released either way.
 set -euo pipefail
 
 platform="${1:-}"
@@ -53,6 +54,17 @@ log() { echo "with-device: $*" >&2; }
 source "${repo_root}/scripts/lib/machine-lock.sh"
 
 emulator_pid=""
+
+# Leave the device on, with a detached watcher that shuts it down later.
+keep_device() {
+  local device="${SIMULATOR_UDID:-${ANDROID_SERIAL:-}}" minutes="${OPENCODE_KEEP_MINUTES:-60}"
+  [[ -n "${device}" ]] || return 0
+  perl -MPOSIX=setsid -e 'fork and exit; setsid(); exec @ARGV' \
+    "${repo_root}/scripts/lib/stop-kept-device.sh" "${platform}" "${device}" "${avd:--}" \
+    "${machine_lock_root}/${platform}-device-${lock_slot}.lock" "${minutes}" </dev/null >/dev/null 2>&1 9>&-
+  log "left the ${platform} device running (--keep) for ${minutes} minutes: shut it down when done"
+}
+
 cleanup() {
   local status=$?
   stop_limited
@@ -66,7 +78,7 @@ cleanup() {
       log "shut down the emulator"
     fi
   else
-    log "left the ${platform} device running (--keep): shut it down when done"
+    keep_device
   fi
   exit "${status}"
 }
