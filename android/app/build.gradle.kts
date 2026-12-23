@@ -316,6 +316,11 @@ dependencies {
     androidTestImplementation(libs.androidx.test.espresso.core)
     androidTestImplementation(libs.androidx.test.uiautomator)
 
+    constraints {
+        implementation(libs.androidx.navigationevent) {
+            because("Compose brings in 1.1.0, which crashes when a back gesture reaches a removed input (#1363)")
+        }
+    }
     implementation(libs.androidx.navigation3.ui)
     implementation(libs.androidx.navigation3.runtime)
     implementation(libs.androidx.lifecycle.viewmodel.navigation3)
