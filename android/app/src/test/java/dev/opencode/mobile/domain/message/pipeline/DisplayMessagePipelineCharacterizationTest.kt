@@ -154,6 +154,25 @@ class DisplayMessagePipelineCharacterizationTest {
         }
 
     @Test
+    fun firstHistoryFrameShowsTheFreshMessageWhenOnlyItsTextIsUnchanged() =
+        runTest(testDispatcher) {
+            val harness = startHarness(holdDelays = true)
+            val reply = markdownAssistant("reply", "Some prose with `code`. ".repeat(20))
+            harness.source.emit(MessageListUpdate.Messages(listOf(reply), isFromCache = true))
+            val seen = harness.emissions.size
+
+            harness.source.emit(MessageListUpdate.Messages(listOf(reply.copy(completedAtEpochMs = 42L)), isFromCache = true))
+
+            val firstFrame = harness.emissions[seen] as DisplayMessageListUpdate.Messages
+            assertEquals(
+                42L,
+                firstFrame.messages
+                    .single()
+                    .message.completedAtEpochMs,
+            )
+        }
+
+    @Test
     fun firstHistoryFrameAddsWholeEarlierTurnsWhenTheNewestIsShort() {
         val history =
             listOf(
@@ -169,7 +188,7 @@ class DisplayMessagePipelineCharacterizationTest {
 
         assertEquals(
             listOf("reply-3", "reply-2c", "reply-2b", "reply-2a"),
-            newestTurnMarkdownIds(history).toList(),
+            newestTurnMarkdownMessages(history).map { it.id },
         )
     }
 
