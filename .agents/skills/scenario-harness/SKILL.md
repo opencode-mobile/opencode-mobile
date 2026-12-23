@@ -51,7 +51,8 @@ node scripts/scenario-harness/harness.mjs --protocol v1 --state-dir <scratch>/ha
 
 Run each device step through `scripts/with-device.sh ios|android -- <command>`
 (the shared agent simulator or emulator, booted for the command and shut down
-after it; `--keep` for an interactive check you then shut down yourself).
+after it; `--keep` for an interactive check you then shut down yourself, or it
+stops after an hour).
 
 **iOS (Debug build, signed — do not pass `CODE_SIGNING_ALLOWED=NO`).** Build
 with `scripts/ios.sh build` (it prints the app path), install, then launch with
@@ -254,5 +255,6 @@ Seen on 2026-10-17 (v1 1.19.1, v2 `dev`); recheck before reporting them again.
   "Reverting this message" banner. v2 staged revert: iOS hides the reverted
   turns immediately, Android only after commit.
 - v1 tool rows show absolute paths (both apps).
-- Stop the harness (`pkill -f scenario-harness/harness.mjs`) when done; it
-  also stops opencode.
+- Stop the harness when done: `kill` the pid you started, which also stops
+  opencode. Do not `pkill` it by name, other sessions may be running their own.
+  A forgotten one stops after two unused hours (`--idle-minutes`).

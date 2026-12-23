@@ -31,9 +31,10 @@
 # macOS reports normal memory pressure: two of each fit, but builds then swap.
 # OPENCODE_IOS_DEVICES and OPENCODE_ANDROID_DEVICES override the counts.
 #
-# --keep leaves the device running afterwards (for an interactive check); shut
-# it down yourself when done. The lock is released either way. Later calls from the
-# same checkout go back to that device, and others take it only as a last choice.
+# --keep leaves the device running afterwards (for an interactive check). Shut
+# it down when done; otherwise it stops after OPENCODE_KEEP_MINUTES (default 60).
+# The lock is released either way. Later calls from the same checkout go back to
+# that device, and others take it only as a last choice.
 set -euo pipefail
 
 platform="${1:-}"
@@ -82,6 +83,20 @@ kept_by() {
 
 device_id=""
 emulator_pid=""
+
+# Leave the device on, with a detached watcher that shuts it down later. The file
+# is written before the lock is released, so the next call and the watcher of an
+# earlier --keep already see it.
+keep_device() {
+  local token minutes="${OPENCODE_KEEP_MINUTES:-60}"
+  token="$$-$(date +%s)"
+  printf '%s\n%s\n' "${repo_root}" "${token}" > "$(kept_file "${lock_slot}")"
+  perl -MPOSIX=setsid -e 'fork and exit; setsid(); exec @ARGV' \
+    "${repo_root}/scripts/lib/stop-kept-device.sh" "${platform}" "${device_id}" "${avd:--}" \
+    "${machine_lock_root}/${platform}-device-${lock_slot}" "${token}" "${minutes}" </dev/null >/dev/null 2>&1 9>&-
+  log "left the ${platform} device running (--keep) for ${minutes} minutes: shut it down when done"
+}
+
 cleanup() {
   local status=$?
   stop_limited
@@ -95,9 +110,7 @@ cleanup() {
       log "shut down the emulator"
     fi
   elif [[ -n "${device_id}" ]]; then
-    # Written before the lock is released, so the next call already sees it.
-    printf '%s\n%s\n' "${repo_root}" "$$-$(date +%s)" > "$(kept_file "${lock_slot}")"
-    log "left the ${platform} device running (--keep): shut it down when done"
+    keep_device
   fi
   exit "${status}"
 }

@@ -174,3 +174,38 @@ test("done keeps ignored files that are not build output, and never removes the 
   assert.equal(run(main, ["done"]).status, 1);
   assert.ok(existsSync(main));
 });
+
+// Runs the --keep watcher with a stand-in xcrun that records its calls.
+function watcher(dir, udid, extra = {}) {
+  writeFileSync(join(dir, "xcrun"), `#!/bin/sh\necho "$@" >> "${dir}/calls"\n`, { mode: 0o755 });
+  writeFileSync(join(dir, "ios.kept"), "/checkout\ntoken-1\n");
+  const args = ["ios", udid, "-", join(dir, "ios"), "token-1", "0"];
+  return spawn(join(scripts, "lib/stop-kept-device.sh"), args, {
+    env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, OPENCODE_LOCK_POLL_SECONDS: "0.1", ...extra },
+  });
+}
+
+test("a kept device is shut down when its time is up, but not while someone uses it", async () => {
+  const dir = scratch();
+  const user = spawn("perl", ["-e", 'use Fcntl ":flock"; open(F, ">>", $ARGV[0]); flock(F, LOCK_EX); $| = 1; print "held"; <STDIN>', join(dir, "ios.lock")]);
+  await once(user.stdout, "data");
+  const watch = watcher(dir, "UDID-1");
+  const closed = once(watch, "close");
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  assert.ok(!existsSync(join(dir, "calls")));
+  user.stdin.end();
+  await closed;
+  assert.equal(readFileSync(join(dir, "calls"), "utf8"), "simctl shutdown UDID-1\n");
+});
+
+test("a newer --keep replaces the earlier watcher", async () => {
+  const dir = scratch();
+  const user = spawn("perl", ["-e", 'use Fcntl ":flock"; open(F, ">>", $ARGV[0]); flock(F, LOCK_EX); $| = 1; print "held"; <STDIN>', join(dir, "ios.lock")]);
+  await once(user.stdout, "data");
+  const watch = watcher(dir, "UDID-1");
+  const closed = once(watch, "close");
+  writeFileSync(join(dir, "ios.kept"), "/checkout\ntoken-2\n");
+  user.stdin.end();
+  assert.equal((await closed)[0], 0);
+  assert.ok(!existsSync(join(dir, "calls")));
+});
