@@ -112,7 +112,7 @@ class MessageContentPreparerTest {
                     preparer.prepareMessage(message, mode = MessagePreparationMode.HistoryEnrichment)
                     preparer.prepareMessages(listOf(message), mode = MessagePreparationMode.Final)
                     shouldPlainFirstHistoryPublish(listOf(message), previousById = emptyMap())
-                    newestMarkdownViewportIds(listOf(message))
+                    newestTurnMarkdownMessages(listOf(message))
                 }
 
             val mine = inputs.filter { (_, input) -> input.contains(marker) }
