@@ -25,7 +25,9 @@ screens=()
 platforms=()
 for argument in "$@"; do
   case "${argument}" in
-    ios | android) platforms+=("${argument}") ;;
+    ios | android)
+      if [[ " ${platforms[*]-} " != *" ${argument} "* ]]; then platforms+=("${argument}"); fi
+      ;;
     --list) exec node "${tools}/screens.mjs" list ;;
     -*) sed -n '5,7s/^# \{0,1\}//p' "${BASH_SOURCE[0]}" >&2; exit 2 ;;
     *) screens+=("${argument}") ;;
@@ -53,7 +55,9 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 
 # Reject an unknown screen before spending a build on it.
-node "${tools}/screens.mjs" plan "${platforms[0]}" http://127.0.0.1 ${screens[@]+"${screens[@]}"} >/dev/null
+for platform in "${platforms[@]}"; do
+  node "${tools}/screens.mjs" plan "${platform}" http://127.0.0.1 ${screens[@]+"${screens[@]}"} >/dev/null
+done
 
 # An image left from an earlier run must never pass for this one's.
 rm -rf "${out}"
