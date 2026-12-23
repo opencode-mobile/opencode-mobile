@@ -1,6 +1,7 @@
 // Shared helpers and the component registry.
 (() => {
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   const I = (n, s) => `<span class="i"${s ? ` style="--s:${s}px"` : ""}>${window.DS.icons[n]?.svg ?? ""}</span>`;
   const sel = (key, options, def, label) => ({ key, label: label ?? key, type: "select", options, default: def ?? options[0] });
   const text = (key, def, label) => ({ key, label: label ?? key, type: "text", default: def });
@@ -29,6 +30,8 @@
     IF: (n, s) => `<span class="i"${s ? ` style="--s:${s}px"` : ""}>${window.DS.icons[n]?.filled ?? window.DS.icons[n]?.svg ?? ""}</span>`, ctx: { dark: false, tokens: {}, platform: "ios" },
     /** Register components. Each needs id, params, render(props, ctx); optional states, sheet, tokens, doc. */
     define(list) { for (const c of list) { c.params ??= []; c.defaults = Object.fromEntries(c.params.map((x) => [x.key, x.default])); components[c.id] = c; } },
+    /** Capture states of a component on one platform. `nativeStates` lists them when they differ from the page's own states. */
+    nativeStates(id, os) { const c = components[id]; return (c?.nativeStates?.[os] ?? c?.states ?? [["Default", {}]]).map(([name, props]) => ({ id: slug(name), name, props: { ...c?.defaults, ...props } })); },
     /** Render another component with its defaults, for composition across groups. */
     use(id, props = {}, ctx = window.Kit.ctx) { const c = components[id]; if (!c) throw new Error("Unknown component: " + id); return c.render({ ...c.defaults, ...props }, ctx); },
   };

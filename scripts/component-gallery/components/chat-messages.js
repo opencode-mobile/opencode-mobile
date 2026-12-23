@@ -149,7 +149,6 @@
   const chip = (p, ctx) => {
     const os = plat(ctx);
     if (p.upload === "starting" && os === "ios") return na("Android only: an upload with no progress report yet.");
-    if (p.locked && os === "ios") return na("Android only: enabled = false locks the chip.");
     if (p.detail && os === "android") return na("iOS only: a custom detail line under the name.");
     const pct = p.upload === "progress" ? 42 : null, up = p.upload !== "none";
     const det = up ? (pct == null ? "Uploading…" : `Uploading ${pct}%`) : (p.detail || KIND[p.variant]);

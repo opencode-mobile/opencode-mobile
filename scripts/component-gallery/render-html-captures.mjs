@@ -43,7 +43,7 @@ try {
     for (const component of contract.components) {
       if (!native.captures.some((x) => x.component === component.id)) continue;
       for (const state of component.states) for (const appearance of contract.appearances) {
-        await page.evaluate((id, props, pl, dark, w) => window.renderTile(id, props, pl, dark, w), component.id, state.props, platform, appearance === "dark", width);
+        await page.evaluate((id, props, pl, dark, w) => window.renderTile(id, props, pl, dark, w), state.page ?? component.id, state.props, platform, appearance === "dark", width);
         await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
         const file = `${component.id}/${state.id}--${appearance}.png`;
         mkdirSync(join(here, `captures/html-${platform}/${component.id}`), { recursive: true });

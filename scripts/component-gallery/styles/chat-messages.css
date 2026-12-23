@@ -122,6 +122,8 @@ html[data-platform=android] .cm-chip .cm-prev { width: 36px; height: 36px; borde
 html[data-platform=ios] .cm-x { width: 20px; height: 20px; --s: 20px; }
 html[data-platform=android] .cm-x { width: 36px; height: 36px; --s: 24px; }
 .cm-x[disabled] { cursor: default; }
+/* The feedback sheet locks its chips with .disabled while it sends, which dims the plain remove button. */
+html[data-platform=ios] .cm-x[disabled] { opacity: .5; }
 .cm-hair { position: absolute; left: 0; bottom: 0; height: 2px; }
 html[data-platform=ios] .cm-hair { background: var(--interactive); }
 html[data-platform=android] .cm-hair { background: var(--text-interactive-base); }
@@ -238,6 +240,7 @@ html[data-platform=android] .c-tn-tag { font-size: calc(12px * var(--ts, 1)); li
 .c-trunc-t b { color: var(--text-strong); font-size: calc(14px * var(--ts, 1)); font-weight: 500; line-height: calc(20px * var(--ts, 1)); }
 html[data-platform=android] .c-trunc-t b { line-height: calc(18px * var(--ts, 1)); }
 .c-trunc-t span { color: var(--text-weak); font-size: calc(13px * var(--ts, 1)); line-height: calc(18px * var(--ts, 1)); }
+html[data-platform=ios] :is(.c-trunc-t b, .c-trunc-t span) { line-height: normal; }
 .c-trunc .i { --s: 16px; color: var(--text-base); }
 html[data-platform=ios] .c-trunc.press { transition: transform .16s ease; }
 html[data-platform=ios] .c-trunc.press:active, html[data-platform=ios] .c-trunc.press.is-pressed { transform: scale(.97); opacity: 1; }

@@ -57,7 +57,6 @@
   };
 
   const split = (p, ctx = Kit.ctx) => {
-    if (p.contrast === "subtle" && isAndroid(ctx)) return iosOnly();
     const base = { contrast: p.contrast, disabled: p.disabled, size: "medium" };
     return `<span class="c-split" data-split>${button({ ...base, variant: "compactText", title: p.title, segment: "leading", pressed: p.pressed === "label" }, ctx)}${button({ ...base, variant: "iconSquare", icon: "keyboard_arrow_down", segment: "trailing", pressed: p.pressed === "menu" }, ctx)}</span>`;
   };
@@ -74,13 +73,11 @@
   };
   const chromeStyle = (ctx) => `style="--fp-fill:${pillFill(ctx)}"`;
 
-  const actionPill = (p, ctx = Kit.ctx) => {
-    if (p.kind === "expandPill") {
-      if (isAndroid(ctx)) return iosOnly();
-      return `<button class="${cx("c-expand", p.expanded && "open", p.pressed && "is-pressed")}" data-expand aria-expanded="${!!p.expanded}"${p.disabled ? " disabled" : ""}><span>${esc(p.title)}</span>${I("keyboard_arrow_down", 14)}</button>`;
-    }
-    return `<button class="${cx("apill float c-fp-chrome press", p.pressed && "is-pressed")}" ${chromeStyle(ctx)}${p.disabled ? " disabled" : ""}>${I("arrow_downward", 16)}<span>Scroll to end</span></button>`;
-  };
+  const actionPill = (p, ctx = Kit.ctx) => `<button class="${cx("apill float c-fp-chrome press", p.pressed && "is-pressed")}" ${chromeStyle(ctx)}${p.disabled ? " disabled" : ""}>${I("arrow_downward", 16)}<span>Scroll to end</span></button>`;
+
+  const expandPill = (p, ctx = Kit.ctx) => `<button class="${cx("c-expand", isAndroid(ctx) && "press", p.expanded && "open")}" data-expand aria-expanded="${!!p.expanded}"${p.disabled ? " disabled" : ""}><span>${esc(p.title)}</span>${I("keyboard_arrow_down", isAndroid(ctx) ? 16 : 14)}</button>`;
+  // Both native capture suites file these under Action Pill.
+  const EXPAND_CAPTURES = [["Expand, collapsed", {}], ["Expand, open", { expanded: true }], ["Expand, disabled", { disabled: true }]];
 
   /* ---------- Action tile ---------- */
   const tileBadge = (p) => {
@@ -255,10 +252,10 @@
       source: { ios: "Components/Input/OpenCodeButton.swift", android: "ui/components/input/OpenCodeButton.kt" }, render: (p, ctx = Kit.ctx) => (p.demo === "pillRow" ? pillRow(p, ctx) : button(p, ctx)) },
 
     { id: "split-button", align: "center",
-      params: [sel("contrast", ["low", "high", "subtle", "accent", "destructive"]), text("title", "Deny"), bool("disabled"), sel("pressed", ["none", "label", "menu"])],
+      params: [sel("contrast", ["low", "high", "accent", "destructive"]), text("title", "Deny"), bool("disabled"), sel("pressed", ["none", "label", "menu"])],
       states: [["Low", {}], ["High", { contrast: "high", title: "Run" }], ["Disabled", { disabled: true }], ["High disabled", { contrast: "high", title: "Run", disabled: true }], ["Label pressed", { pressed: "label" }], ["Menu pressed", { pressed: "menu" }]],
       sheet: [
-        { title: "Contrast × state", kind: "matrix", rows: CONTRASTS.filter(([, x]) => x.contrast !== "text"), cols: [["Enabled", {}], ["Disabled", { disabled: true }]] },
+        { title: "Contrast × state", kind: "matrix", rows: CONTRASTS.filter(([, x]) => x.contrast !== "text" && x.contrast !== "subtle"), cols: [["Enabled", {}], ["Disabled", { disabled: true }]] },
         { title: "Pressed half", kind: "rows", items: [["Label", { pressed: "label" }], ["Menu", { pressed: "menu" }]] },
         { title: "Beside compact buttons, as in the permission prompt", kind: "stack", inset: true, items: [["Tap ▾, long-press, or right-click to open the menu", { demo: "prompt" }]] },
       ],
@@ -290,14 +287,22 @@
       mount: (stage) => once(stage, ".c-grp-head .c-grp", (el) => { const b = el.firstElementChild; b.addEventListener("click", () => { b.firstElementChild.textContent = b.classList.toggle("active") ? "Done" : "Edit"; }); }) },
 
     { id: "action-pill", doc: "action-pill", align: "center",
-      params: [sel("kind", ["scrollToEnd", "expandPill"]), text("title", "3 worktrees"), bool("expanded"), bool("disabled"), bool("pressed")],
-      states: [["Enabled", {}], ["Pressed", { pressed: true }], ["Disabled", { disabled: true }], ["Expand, collapsed", { kind: "expandPill" }], ["Expand, open", { kind: "expandPill", expanded: true }], ["Expand, disabled", { kind: "expandPill", disabled: true }]],
+      params: [bool("disabled"), bool("pressed")],
+      states: [["Enabled", {}], ["Pressed", { pressed: true }], ["Disabled", { disabled: true }]],
       sheet: [
         { title: "Scroll to end", kind: "rows", items: [["Enabled", {}], ["Pressed", { pressed: true }], ["Disabled", { disabled: true }]] },
-        { title: "Expand pill", kind: "rows", base: { kind: "expandPill" }, items: [["Collapsed", {}], ["Expanded", { expanded: true }], ["Disabled", { disabled: true }]] },
       ],
-      tokens: [["actionPill.minHeight", 36], ["actionPill.paddingHorizontal", 14], ["actionPill.paddingVertical", 8], ["actionPill.iconSize", 16], ["actionPill.iconSpacing", 6], ["actionPill.shadowElevation", "4, Android"], ["actionPill.disabled", "iOS 0.72 opacity, Android fill 0.7"], ["expandPill.padding", "10 × 4"], ["expandPill.icon", "14, gap 4"], ["expandPill.fill", "text-strong 0.10, disabled 0.05"], ["type", "type.button"]],
-      source: { ios: "Components/Input/OpenCodeActionPill.swift", android: "ui/components/input/OpenCodeActionPill.kt" }, render: actionPill,
+      tokens: [["actionPill.minHeight", 36], ["actionPill.paddingHorizontal", 14], ["actionPill.paddingVertical", 8], ["actionPill.iconSize", 16], ["actionPill.iconSpacing", 6], ["actionPill.shadowElevation", "4, Android"], ["actionPill.disabled", "iOS 0.72 opacity, Android fill 0.7"], ["type", "type.button"]],
+      source: { ios: "Components/Input/OpenCodeActionPill.swift", android: "ui/components/input/OpenCodeActionPill.kt" }, render: actionPill },
+
+    { id: "expand-pill", align: "center",
+      params: [text("title", "3 worktrees"), bool("expanded"), bool("disabled")],
+      states: [["Collapsed", {}], ["Expanded", { expanded: true }], ["Disabled", { disabled: true }]],
+      nativeStates: { ios: EXPAND_CAPTURES, android: EXPAND_CAPTURES },
+      sheet: [{ title: "States, tap to expand", kind: "rows", items: [["Collapsed", {}], ["Expanded", { expanded: true }], ["Disabled", { disabled: true }]] }],
+      tokens: [["padding", "iOS 10 × 4 · Android 10 start, 6 end, 4 vertical"], ["minHeight", "Android 28"], ["icon", "iOS 14, gap 4 · Android 16, gap 2"], ["fill", "text-strong, iOS 0.10, disabled 0.05 · Android 0.08, disabled 0.04"], ["text", "iOS text-strong, disabled text-weaker · Android text-base, disabled text-weak"], ["type", "13, iOS semibold · Android medium"], ["press", "Android ripple"]],
+      spec: "## Intent\nA small capsule on a row that shows or hides the rows nested under it, such as a project's worktrees.\n\n## Public API\n- `title`, expanded, enabled, accessibility label, action.\n- iOS has it as a design-system component. Android builds the same pill inside the session list, as `SessionListWorktreesPill`.\n\n## Behavior\n- It is its own tap target inside the row.\n- The chevron turns over while expanded.\n- Disabled keeps it visible and ignores taps.",
+      source: { ios: "Components/Input/OpenCodeExpandPill.swift", android: "ui/components/chrome/OpenCodeSessionListDock.kt" }, render: expandPill,
       mount: (stage) => once(stage, "[data-expand]:not([disabled])", (el) => el.addEventListener("click", () => { const o = el.classList.toggle("open"); el.setAttribute("aria-expanded", o); })) },
 
     { id: "action-tile", doc: "action-tile", align: "stretch", pad: true,

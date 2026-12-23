@@ -9,7 +9,7 @@ window.renderTile = (id, props, platform, dark, width) => {
   const tokens = platform === "ios" ? t.ios[m] : t[m], root = document.documentElement;
   root.dataset.platform = platform; root.style.colorScheme = m;
   for (const [k, v] of Object.entries(tokens)) root.style.setProperty("--" + k, v);
-  Kit.ctx = { dark, tokens, platform };
+  Kit.ctx = { dark, tokens, platform, capture: true };
   const el = document.getElementById("tile"), c = COMPONENTS[id];
   el.className = c.align === "stretch" ? "stretch" : ""; el.style.width = width + "px";
   el.innerHTML = Kit.use(id, props, Kit.ctx);

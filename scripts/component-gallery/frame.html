@@ -52,12 +52,14 @@ function render() {
   const ctx = { dark, tokens, platform };
   Kit.ctx = ctx;
   const one = (props) => c.render({ ...c.defaults, ...props }, ctx);
+  // `pad` may be a function, for a component that relies on its host for the side margin in some cases only.
+  const padded = (props, base = {}) => typeof c.pad === "function" ? c.pad({ ...c.defaults, ...base, ...props }, ctx) : c.pad;
   // In the overview, only text edits carry across cells. Cell values always win.
   const textEdits = Object.fromEntries(Object.entries(cfg.props).filter(([k]) => c.params?.find((p) => p.key === k)?.type === "text"));
   const cell = (base, props) => one({ ...base, ...textEdits, ...props });
   const stackItem = ([n, s], base = {}, inset = false) => {
     const boxed = !!c.cellHeight;
-    const cls = ["st", !boxed && (c.pad || inset) && "inset", !boxed && c.align === "center" && "center"].filter(Boolean).join(" ");
+    const cls = ["st", !boxed && (padded(s, base) || inset) && "inset", !boxed && c.align === "center" && "center"].filter(Boolean).join(" ");
     return `<div class="${cls}"><span class="lbl">${n}</span><div class="host${boxed ? " boxed" : ""}"${boxed ? ` style="height:${c.cellHeight}px"` : ""}>${cell(base, s)}</div></div>`;
   };
   const section = (x) => {
@@ -68,7 +70,7 @@ function render() {
     if (x.kind === "flow") return `<section class="sec">${h}<div class="fl">${x.items.map(([, s]) => cell(b, s)).join("")}</div></section>`;
     return `<section class="sec bleed">${h}${x.items.map((i) => stackItem(i, b, x.inset)).join("")}</section>`;
   };
-  const wrap = (html) => c.pad ? `<div class="pad">${html}</div>` : html;
+  const wrap = (html) => padded(cfg.props) ? `<div class="pad">${html}</div>` : html;
   const keepScroll = renderedKey === cfg.id + cfg.view ? stage.scrollTop : 0;
   renderedKey = cfg.id + cfg.view;
   stage.className = "";

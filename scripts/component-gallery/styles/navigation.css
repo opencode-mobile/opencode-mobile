@@ -42,10 +42,9 @@ html[data-platform=android] .c-tb-subtext.capped { max-width: 220px; }
 .c-tb-actions { flex: none; display: flex; align-items: center; gap: 8px; }
 .c-tb-ic { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 50%; color: var(--text-strong); }
 html[data-platform=ios] .c-tb-ic { background: color-mix(in srgb, var(--surface-raised-base) 72%, transparent); -webkit-backdrop-filter: blur(18px) saturate(1.7); backdrop-filter: blur(18px) saturate(1.7); box-shadow: inset 0 0 0 .5px rgb(255 255 255 / .22), 0 2px 8px rgb(0 0 0 / .12); }
-html[data-platform=android] .c-tb-ic { background: var(--button-secondary-base); box-shadow: inset 0 0 0 1px var(--border-weak-base); }
+html[data-platform=android] .c-tb-ic { background: var(--surface-raised-base); box-shadow: inset 0 0 0 1px var(--border-weaker-base); }
 .c-tb-ic.off { color: var(--text-base); cursor: default; }
 html[data-platform=ios] .c-tb-ic.off { opacity: .5; }
-html[data-platform=android] .c-tb-ic.off { opacity: .5; }
 .c-tb-duo { position: relative; height: 312px; padding-right: 84px; background: var(--background-base); overflow: hidden; }
 .c-tb-duo-main { min-width: 0; }
 .c-tb-rail { position: absolute; top: 0; right: 0; width: 84px; height: 100%; display: flex; flex-direction: column; align-items: center; gap: 12px; }

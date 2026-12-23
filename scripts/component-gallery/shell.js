@@ -21,37 +21,58 @@
     { id: "compact-android", name: "Compact, 3-button", os: "android", w: 360, h: 640, safe: { t: 24, r: 0, b: 48, l: 0 }, radii: 16, chrome: "buttons" },
   ];
   const device = (id) => DEVICES.find((d) => d.id === id);
-  const CATS = ["Foundations", "Controls", "Lists", "Navigation", "Chat", "Session", "Diffs"];
   const docFor = (e) => COMPONENTS[e.id]?.doc ?? (docs[e.id] ? e.id : null);
 
   const state = { id: "button", platform: "both", ios: "iphone-17", android: "pixel-10", theme: "porcelain", mode: "light", scale: 1, view: "all", tab: "props", inspect: false, only: false, q: "", props: {}, insp: null };
   try {
     const h = new URLSearchParams(location.hash.slice(1));
-    if (h.get("c") && entries.some((e) => e.id === h.get("c"))) state.id = h.get("c");
+    // Links made before two pages were merged still use the other platform's id.
+    const linked = h.get("c") && (entries.find((e) => e.id === h.get("c")) ?? entries.find((e) => Object.values(e.native).includes(h.get("c"))));
+    if (linked) state.id = linked.id;
     for (const k of ["platform", "ios", "android", "theme", "mode", "view", "tab"]) if (h.get(k)) state[k] = h.get(k);
     if (state.view !== "single") state.view = "all";
   } catch { /* default state */ }
-  const syncHash = () => { const h = new URLSearchParams({ c: state.id, platform: state.platform, ios: state.ios, android: state.android, theme: state.theme, mode: state.mode, view: state.view, tab: state.tab }); history.replaceState(null, "", "#" + h); };
+  const syncHash = (push) => { const h = new URLSearchParams({ c: state.id, platform: state.platform, ios: state.ios, android: state.android, theme: state.theme, mode: state.mode, view: state.view, tab: state.tab }); history[push ? "pushState" : "replaceState"](null, "", "#" + h); };
 
   /* ---------- Nav ---------- */
   const built = entries.filter((e) => COMPONENTS[e.id]).length;
   $("#cover-bar").style.width = (built / entries.length) * 100 + "%";
   $("#cover-text").textContent = `${built} of ${entries.length} replicated`;
-  let visible = [], kb = -1;
+  $(".cover").hidden = built === entries.length;
+  // Every page has one place in groups.js. A page added without one still shows, at the end of the last tab.
+  const placed = new Set(window.GROUPS.flatMap((t) => t.groups.flatMap((g) => g.pages)));
+  const unplaced = entries.filter((e) => !placed.has(e.id)).map((e) => e.id);
+  const TABS = window.GROUPS.map((t, i, all) => (unplaced.length && i === all.length - 1 ? { ...t, groups: [...t.groups, { title: "Not in groups.js yet", pages: unplaced }] } : t));
+  const placeOf = (id) => { for (const t of TABS) for (const g of t.groups) if (g.pages.includes(id)) return { t, g }; };
+  // `visible` is what the arrow keys walk: the search results, or every page across the tabs.
+  let visible = [], kb = -1, navTab = placeOf(state.id).t;
   function renderNav() {
-    const q = state.q.trim().toLowerCase();
-    visible = [];
+    const q = state.q.trim().toLowerCase(), hit = (s) => s.toLowerCase().includes(q);
+    const pagesOf = (t, g) => g.pages.map((id) => entries.find((e) => e.id === id)).filter((e) => e && (!state.only || COMPONENTS[e.id]) && (!q || hit(e.title + " " + e.description) || hit(g.title) || hit(t.title)));
+    visible = TABS.flatMap((t) => t.groups.flatMap((g) => pagesOf(t, g)));
+    $("#levels").innerHTML = TABS.map((t, i) => `<button data-tab="${i}" class="${!q && t === navTab ? "on" : ""}" aria-pressed="${!q && t === navTab}" title="${esc(t.hint)}">${esc(t.title)}</button>`).join("");
     let html = "";
-    for (const cat of CATS) {
-      const rows = entries.filter((e) => e.category === cat && (!state.only || COMPONENTS[e.id]) && (!q || (e.title + " " + e.description).toLowerCase().includes(q))).sort((a, b) => (COMPONENTS[b.id] ? 1 : 0) - (COMPONENTS[a.id] ? 1 : 0) || a.title.localeCompare(b.title));
-      if (!rows.length) continue;
-      html += `<div class="cat"><span>${cat}</span><span>${rows.length}</span></div>`;
-      for (const e of rows) { const i = visible.push(e) - 1; html += `<button class="item ${COMPONENTS[e.id] ? "" : "todo"} ${e.id === state.id ? "on" : ""} ${i === kb ? "kb" : ""}" data-id="${e.id}" title="${esc(e.description)}"><i></i>${esc(e.title)}</button>`; }
+    for (const t of q ? TABS : [navTab]) for (const g of t.groups) {
+      const rows = pagesOf(t, g);
+      if (rows.length) html += `<div class="cat">${esc(g.title)}</div>` + rows.map((e) => `<button class="item ${COMPONENTS[e.id] ? "" : "todo"} ${e.id === state.id ? "on" : ""} ${kb >= 0 && visible[kb] === e ? "kb" : ""}" data-id="${e.id}" title="${esc(e.description)}">${esc(e.title)}${e.platforms.length === 1 ? `<small>${e.platforms[0] === "ios" ? "iOS" : "Android"}</small>` : ""}</button>`).join("");
     }
     $("#list").innerHTML = html || '<div class="empty">No components match</div>';
     $("#list .kb")?.scrollIntoView({ block: "nearest" });
   }
+  $("#levels").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    navTab = TABS[+b.dataset.tab]; state.q = ""; $("#q").value = ""; kb = -1;
+    renderNav(); $("#list").scrollTop = 0; $(`#levels [data-tab="${b.dataset.tab}"]`).focus();
+  });
   $("#list").addEventListener("click", (e) => { const b = e.target.closest(".item"); if (b) select(b.dataset.id); });
+
+  /* ---------- Built from, used in ---------- */
+  const builtFrom = window.DS.builtFrom, usedIn = (id) => entries.filter((e) => builtFrom[e.id].includes(id)).map((e) => e.id);
+  function renderLinks() {
+    const row = (label, ids) => ids.length ? `<div><span>${label}</span><p>${ids.map((id) => { const e = entries.find((x) => x.id === id); return `<button data-id="${id}" title="${esc(e.description)}">${esc(e.title)}</button>`; }).join("")}</p></div>` : "";
+    $("#links").innerHTML = row("Built from", builtFrom[state.id]) + row("Used in", usedIn(state.id));
+  }
+  $("#links").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) select(b.dataset.id); });
   $("#q").addEventListener("input", (e) => { state.q = e.target.value; kb = state.q ? 0 : -1; renderNav(); });
   $("#q").addEventListener("keydown", (e) => {
     if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); kb = Math.max(0, Math.min(visible.length - 1, kb + (e.key === "ArrowDown" ? 1 : -1))); renderNav(); }
@@ -67,7 +88,9 @@
     else if (e.key.toLowerCase() === "d" && !e.metaKey) { state.mode = state.mode === "dark" ? "light" : state.mode === "light" ? "dark" : "light"; renderBar(); update(); }
     else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); const i = visible.findIndex((v) => v.id === state.id), n = visible[i + (e.key === "ArrowDown" ? 1 : -1)]; if (n) select(n.id); }
   });
-  function select(id) { state.id = id; state.props = {}; state.insp = null; state.view = "all"; kb = -1; renderNav(); $(`#list [data-id="${id}"]`)?.scrollIntoView({ block: "nearest" }); renderBar(); renderStage(); renderPanel(); syncHash(); }
+  function select(id, push = id !== state.id) { state.id = id; navTab = placeOf(id).t; state.props = {}; state.insp = null; state.view = "all"; kb = -1; renderNav(); $(`#list [data-id="${id}"]`)?.scrollIntoView({ block: "nearest" }); renderBar(); renderStage(); renderPanel(); syncHash(push); }
+  // Back and Forward walk the components you opened.
+  addEventListener("popstate", () => { const id = new URLSearchParams(location.hash.slice(1)).get("c"); if (id !== state.id && entries.some((e) => e.id === id)) select(id, false); });
 
   /* ---------- Toolbar ---------- */
   const seg = (el, opts, cur, fn) => { el.innerHTML = opts.map(([v, l]) => `<button data-v="${v}" class="${v === cur ? "on" : ""}">${l}</button>`).join(""); el.onclick = (e) => { const b = e.target.closest("button"); if (b) fn(b.dataset.v); }; };
@@ -126,9 +149,10 @@
   function renderStage() {
     const e = entries.find((x) => x.id === state.id);
     const c = COMPONENTS[state.id];
-    const n = c ? variantCount(c) : 0;
-    $("#title").innerHTML = `<h1>${esc(e.title)}</h1>${e.platforms?.length === 1 ? `<span class="only">${e.platforms[0] === "ios" ? "iOS" : "Android"} only</span>` : ""}<p>${esc(e.description)}</p>${n ? '<div class="seg" id="view"></div>' : ""}`;
+    const n = c ? variantCount(c) : 0, place = placeOf(state.id);
+    $("#title").innerHTML = `<h1>${esc(e.title)}</h1><span class="where">${esc(`${place.t.title} / ${place.g.title}`)}</span>${e.platforms?.length === 1 ? `<span class="only">${e.platforms[0] === "ios" ? "iOS" : "Android"} only</span>` : ""}<p>${esc(e.description)}</p>${n ? '<div class="seg" id="view"></div>' : ""}`;
     if (n) seg($("#view"), viewOptions(c), state.view, setView);
+    renderLinks();
     const st = $("#stage");
     frames = [];
     if (!c) {
@@ -215,12 +239,12 @@
     } else if (state.tab === "spec") {
       b.innerHTML = doc ? `<div class="doc">${md(section(doc, ["intent", "public api", "behavior", "token usage"]))}</div>${c?.spec ? `<div class="doc" style="margin-top:14px">${md(c.spec)}</div>` : ""}` : c?.spec ? `<div class="note" style="margin-bottom:12px">No Markdown spec. This is derived from the native code.</div><div class="doc">${md(c.spec)}</div>` : `<div class="note">No written spec for ${esc(e.title)}. Native code is the source of truth.</div>`;
     } else if (state.tab === "native") {
-      NativeTab.render(b, { id: state.id, platform: state.platform, mode: state.mode, captures, ready: capturesReady, overlayHost: $("#main") });
+      NativeTab.render(b, { id: state.id, native: e.native, platform: state.platform, mode: state.mode, captures, ready: capturesReady, overlayHost: $("#main") });
     } else if (state.tab === "tokens") {
       b.innerHTML = `<table>${c.tokens.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join("")}</table>`;
     } else {
       const s = doc ? section(doc, ["platform notes", "parity"]) : "";
-      const divs = window.DS.divergences?.[state.id] ?? [];
+      const divs = [...new Set([state.id, ...Object.values(e.native)])].flatMap((id) => window.DS.divergences?.[id] ?? []);
       const found = divs.length ? `<div class="h">Divergences found <span style="font-weight:400">(local, unverified)</span></div>${divs.map((d) => `<div class="div ${esc(d.severity)}"><b>${esc(d.severity)}</b> ${inline(d.title)}</div>`).join("")}` : "";
       const src = c?.source ? `<div class="h">Native source</div><table>${Object.entries(c.source).map(([k, v]) => `<tr><td>${esc(k)}</td><td style="text-align:left;word-break:break-all">${esc(v)}</td></tr>`).join("")}</table>` : "";
       b.innerHTML = found + src + (s ? `<div class="doc" style="margin-top:14px">${md(s)}</div>` : found || src ? "" : '<div class="note">No platform notes recorded for this component.</div>');

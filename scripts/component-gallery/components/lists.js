@@ -163,6 +163,24 @@
   };
   const BARS = { ios: Array.from({ length: 96 }, (_, i) => (i % 17 === 0 ? (i % 3) + 1 : 0)), android: Array.from({ length: 48 }, (_, i) => (i % 11 === 3 ? (i % 3) + 1 : 0)) };
   const BAR_GAPS = { ios: [40, 41, 42, 43], android: [18, 19, 20, 21] };
+  // Both phones show the same sample here, so what differs is the drawing. Native captures compare
+  // against each app's own gallery sample instead (ctx.capture).
+  for (const set of [LAT, BAND, STRIP, BARS, BAR_GAPS]) set.shared = set.android;
+  const CHART_TEXT = {
+    ios: { latency: "median 24 ms · p95 41 ms", latencyAxis: ["09:00", "21:00", "now"], live: "98.7% live", liveAxis: null, reconnects: "7 reconnects" },
+    android: { latency: "median 24 ms · p95 61 ms", latencyAxis: ["24 h ago", "now"], live: "97.4% live", liveAxis: ["24 h ago", "12 h", "now"], reconnects: "4 reconnects" },
+    shared: { latency: "median 28 ms · p95 72 ms", latencyAxis: ["24 h ago", "12 h", "now"], live: "91.9% live", liveAxis: ["24 h ago", "12 h", "now"], reconnects: "10 reconnects" },
+  };
+  const CHART_STATS = {
+    ios: [["Uptime", "99.82%", "of 6 h 12 m measured"], ["Reconnects", "2", "back in 4.2 s median"], ["Error rate", "0.4%"], ["Between drops", "—", "no drops"]],
+    android: [["Uptime", "99.97%", "of 6 h 12 m measured"], ["Reconnects", "0", "no drops"]],
+    shared: [["Uptime", "99.82%", "of 6 h 12 m measured"], ["Reconnects", "1", "back in 4.2 s"], ["Error rate", "0.4%"], ["Between drops", "—", "only one drop"]],
+  };
+  const CHART_ERRORS = {
+    ios: [["Network", "6", 0.6, "warning"], ["Server error", "3", 0.3, "info"], ["Authentication", "1", 0.1, "error"]],
+    android: [["Heartbeat stall", "6", 0.6, "warning"], ["Server error", "3", 0.3, "error"], ["Other", "1", 0.1, "info"]],
+  };
+  CHART_ERRORS.shared = CHART_ERRORS.android;
 
   const niceCeil = (v) => { if (!(v > 0)) return 0; const m = 10 ** Math.floor(Math.log10(v)); for (const s of [1, 2, 2.5, 5, 10]) if (s * m >= v - 1e-9) return s * m; return 10 * m; };
   const bandMax = (pts) => Math.max(40, niceCeil(Math.max(0, ...pts.map(([m, u]) => u ?? m ?? 0)) * 1.08));
@@ -287,40 +305,37 @@
   const LEG = { latency: [["Median", "interactive"], ["p95", "interactiveWeak"], ["Offline", "error"], ["Not measured", "unobserved"]], conn: [["Live", "success"], ["Unsteady", "warning"], ["Down", "error"], ["Not measured", "unobserved"]] };
   const stripEl = (segs) => chart({ type: "strip", segments: segs }, 14);
   const chartsRender = (p, c) => {
-    const P = isA(c) ? "android" : "ios", android = P === "android";
+    const android = isA(c), S = c.capture ? (android ? "android" : "ios") : "shared", T = CHART_TEXT[S];
     if (p.chart === "sparkline") {
-      const vals = p.data === "rising" ? [80, 95, 120, 140] : p.data === "short" ? [12, 14, 13, 18, 16] : LAT[P];
+      const vals = p.data === "rising" ? [80, 95, 120, 140] : p.data === "steady" ? [18, 13, 17, 12, 18, 14, 17, 13] : LAT[S];
       return chart({ type: "spark", values: vals, tone: p.tone, gaps: p.gaps }, Number(p.height));
     }
-    if (p.chart === "band") return chartCard({ title: "Latency", summary: android ? "median 24 ms · p95 61 ms" : "median 24 ms · p95 41 ms", axis: android ? ["24 h ago", "now"] : ["09:00", "21:00", "now"], legend: LEG.latency, content: chart({ type: "band", points: BAND[P], unit: "ms", android }, 120) }, c);
-    if (p.chart === "strip") return chartCard({ title: "Connection", summary: android ? "97.4% live" : "98.7% live", axis: android ? ["24 h ago", "12 h", "now"] : null, legend: LEG.conn, content: android ? stripEl(STRIP.android) : `<div class="c-ch-col">${stripEl(STRIP.ios)}${stripEl(STRIP.ios.slice(0, 24))}</div>` }, c);
-    if (p.chart === "bar") return chartCard({ title: "Reconnects", summary: android ? "4 reconnects" : "7 reconnects", content: chart({ type: "bar", values: BARS[P], unobserved: BAR_GAPS[P], tone: p.tone === "interactive" ? "warning" : p.tone }, 56) }, c);
-    if (p.chart === "stat") return android
-      ? `<div class="c-ch-tiles" style="gap:8px">${statTile({ label: "Uptime", value: "99.97%", detail: "of 6 h 12 m measured" }, c)}${statTile({ label: "Reconnects", value: "0", detail: "no drops" }, c)}</div>`
-      : `<div class="c-ch-col" style="gap:10px"><div class="c-ch-tiles" style="gap:10px">${statTile({ label: "Uptime", value: "99.82%", detail: "of 6 h 12 m measured" }, c)}${statTile({ label: "Reconnects", value: "2", detail: "back in 4.2 s median" }, c)}</div><div class="c-ch-tiles" style="gap:10px">${statTile({ label: "Error rate", value: "0.4%" }, c)}${statTile({ label: "Between drops", value: "—", detail: "no drops" }, c)}</div></div>`;
-    if (p.chart === "proportion") {
-      const rows = android ? [["Heartbeat stall", "6", 0.6, "warning"], ["Server error", "3", 0.3, "error"], ["Other", "1", 0.1, "info"]] : [["Network", "6", 0.6, "warning"], ["Server error", "3", 0.3, "info"], ["Authentication", "1", 0.1, "error"]];
-      const list = `<div class="c-ch-col" style="gap:${android ? 8 : 10}px">${rows.map(([label, count, fraction, tone]) => proportion({ label, count, fraction, tone }, c)).join("")}</div>`;
-      return android ? chartCard({ title: "Errors", content: list }, c) : list;
+    if (p.chart === "band") return chartCard({ title: "Latency", summary: T.latency, axis: T.latencyAxis, legend: LEG.latency, content: chart({ type: "band", points: BAND[S], unit: "ms", android }, 120) }, c);
+    if (p.chart === "strip") return chartCard({ title: "Connection", summary: T.live, axis: T.liveAxis, legend: LEG.conn, content: S === "ios" ? `<div class="c-ch-col">${stripEl(STRIP.ios)}${stripEl(STRIP.ios.slice(0, 24))}</div>` : stripEl(STRIP[S]) }, c);
+    if (p.chart === "bar") return chartCard({ title: "Reconnects", summary: T.reconnects, content: chart({ type: "bar", values: BARS[S], unobserved: BAR_GAPS[S], tone: p.tone === "interactive" ? "warning" : p.tone }, 56) }, c);
+    if (p.chart === "stat") {
+      const gap = android ? 8 : 10, tiles = CHART_STATS[S].map(([label, value, detail]) => statTile({ label, value, detail }, c)), pairs = [];
+      for (let i = 0; i < tiles.length; i += 2) pairs.push(`<div class="c-ch-tiles" style="gap:${gap}px">${tiles.slice(i, i + 2).join("")}</div>`);
+      return `<div class="c-ch-col" style="gap:${gap}px">${pairs.join("")}</div>`;
     }
-    return listItem({ ...Kit.components["list-item"].defaults, title: "Workstation", subtitle: "192.168.1.2:4096", caption: "", status: android ? "success" : "interactive", statusText: "Active", style: "card", decorator: "letter", letter: "W", accent: android ? "cyan" : "blue", footerSlot: true }, c);
+    if (p.chart === "proportion") {
+      const list = `<div class="c-ch-col" style="gap:${android ? 8 : 10}px">${CHART_ERRORS[S].map(([label, count, fraction, tone]) => proportion({ label, count, fraction, tone }, c)).join("")}</div>`;
+      return S === "ios" ? list : chartCard({ title: "Errors", content: list }, c);
+    }
+    const blue = S === "ios";
+    return listItem({ ...Kit.components["list-item"].defaults, title: "Workstation", subtitle: "192.168.1.2:4096", caption: "", status: blue ? "interactive" : "success", statusText: "Active", style: "card", decorator: "letter", letter: "W", accent: blue ? "blue" : "cyan", footerSlot: true }, c);
   };
 
-  /* ---------- Picker Card (Android) and Run Session In Card (iOS) ---------- */
-  const PICK_ROWS = {
-    picker: {
-      local: [["Project", "opencode-mobile", { letter: "O", accent: "cyan" }], ["Worktree", "Local", { icon: "terminal" }]],
-      worktree: [["Project", "opencode-mobile", { letter: "O", accent: "cyan" }], ["Worktree", "New worktree", { icon: "add", hi: true }], ["Starts from", "main", { icon: "call_split" }, { mono: true }]],
-      notgit: [["Project", "opencode-mobile", { letter: "O", accent: "cyan" }], ["Worktree", "None · not a Git repo", { icon: "folder" }, { off: true }]],
-    },
-    run: {
-      local: [["Project", "opencode-mobile", { letter: "O", accent: "violet" }], ["Worktree", "New worktree", { icon: "add", hi: true }], ["Starts from", "main", { icon: "git_branch" }, { mono: true }]],
-      worktree: [["Project", "opencode-mobile", { letter: "O", accent: "violet" }], ["Worktree", "New worktree", { icon: "add", hi: true }], ["Starts from", "main", { icon: "git_branch" }, { mono: true }]],
-      notgit: [["Project", "notes", { letter: "N", accent: "cyan" }], ["Worktree", "None · not a Git repo", { icon: "folder" }, { off: true }]],
-    },
+  /* ---------- Run Session In Card (Android calls it Picker Card) ---------- */
+  const pickRows = (kind, android, capture) => {
+    const accent = capture && !android ? "violet" : "cyan", branch = android ? "call_split" : "git_branch";
+    const project = ["Project", "opencode-mobile", { letter: "O", accent }];
+    if (kind === "worktree") return [project, ["Worktree", "New worktree", { icon: "add", hi: true }], ["Starts from", "main", { icon: branch }, { mono: true }]];
+    if (kind === "notgit") return [capture && android ? project : ["Project", "notes", { letter: "N", accent: "cyan" }], ["Worktree", "None · not a Git repo", { icon: "folder" }, { off: true }]];
+    return [project, ["Worktree", "Local", { icon: android ? "terminal" : "folder_check" }]];
   };
-  const pickerCard = (p, c, android) => {
-    const compact = !!p.compact, rows = PICK_ROWS[android ? "picker" : "run"][p.rows] ?? [], size = compact ? 34 : 40, tileR = compact ? 10 : 12;
+  const pickerCard = (p, c) => {
+    const android = isA(c), compact = !!p.compact, rows = pickRows(p.rows, android, c.capture), size = compact ? 34 : 40, tileR = compact ? 10 : 12;
     const iconSize = android ? (compact ? 18 : 20) : compact ? 17 : 20, chevron = android ? 18 : 16, vpad = android ? (compact ? 8 : 12) : compact ? 7 : 12;
     const rowsHtml = rows.map(([label, value, tile, o = {}], i) => {
       const on = !o.off;
@@ -526,7 +541,7 @@
 
   const featureItem = (p, c) => {
     const android = isA(c), t = type(c), ok = p.tone === "success";
-    return `<div class="c-fi" style="padding:12px ${android ? 16 : 0}px"><span class="c-fi-tile" style="background:${ok ? mix("success", 14) : "var(--surface-raised-base)"};color:var(--${ok ? "success" : "icon-strong-base"})">${I(p.icon, 20)}</span><span class="c-fi-tx"><span style="${t.body(600)}color:var(--text-strong)">${esc(p.title)}</span>${p.body ? `<span style="${t.secondary}color:var(--${android ? "text-weak" : "text-base"})">${esc(p.body)}</span>` : ""}</span></div>`;
+    return `<div class="c-feat" style="padding:12px ${android ? 16 : 0}px"><span class="c-feat-tile" style="background:${ok ? mix("success", 14) : "var(--surface-raised-base)"};color:var(--${ok ? "success" : "icon-strong-base"})">${I(p.icon, 20)}</span><span class="c-feat-tx"><span style="${t.body(600)}color:var(--text-strong)">${esc(p.title)}</span>${p.body ? `<span style="${t.secondary}color:var(--${android ? "text-weak" : "text-base"})">${esc(p.body)}</span>` : ""}</span></div>`;
   };
 
   const optionCard = (p, c) => {
@@ -601,16 +616,16 @@
       render: listGroup,
     },
     {
-      id: "section-header", align: "stretch",
+      id: "section-header", align: "stretch", pad: (p) => p.inset === "flush", // Flush is for a host that already has its own margin.
       params: [text("title", "Server"), sel("variant", ["label", "plain"]), text("value", ""), sel("trailing", ["none", "count", "detail", "action"]), text("count", "3"), text("detail", "3 of 5"), text("action", "Clear all"), sel("inset", ["standard", "flush"])],
       states: [["Label", {}], ["Plain with count", { title: "Sources/App/Features/SessionChat", variant: "plain", trailing: "count" }], ["Label with detail", { title: "Globex", trailing: "detail" }], ["Plain with action", { title: "3 waiting", variant: "plain", trailing: "action" }], ["Label with value", { title: "Recent", value: "24h", trailing: "action", action: "All sessions" }], ["Flush", { title: "Context breakdown", inset: "flush" }]],
       sheet: [
         { title: "Variant × trailing", kind: "stack", items: [["Label", { title: "Server" }], ["Label + count", { title: "Recent", trailing: "count" }], ["Label + detail", { title: "Globex", trailing: "detail" }], ["Label + action", { title: "Recent", trailing: "action" }], ["Label + value (tap to change)", { title: "Recent", value: "24h", trailing: "action", action: "All sessions" }], ["Plain", { title: "Sources/App/Features/SessionChat", variant: "plain" }], ["Plain + count", { title: "Sources/App/Features/SessionChat", variant: "plain", trailing: "count" }], ["Plain + action", { title: "3 waiting", variant: "plain", trailing: "action" }]] },
-        { title: "Inset", kind: "stack", items: [["Standard (16)", { title: "Context breakdown" }], ["Flush (0)", { title: "Context breakdown", inset: "flush" }]] },
+        { title: "Inset", kind: "stack", items: [["Standard (16)", { title: "Context breakdown" }], ["Flush (0), inside a padded container", { title: "Context breakdown", inset: "flush" }]] },
         { title: "Long path", kind: "stack", items: [["iOS cuts the middle, Android the end", { title: "Sources/App/Features/SessionChat/Timeline/Components/Rows/Generated", variant: "plain", trailing: "count" }]] },
       ],
       tokens: [["inset", "16 standard, 0 flush"], ["padding", "16 top, 4 bottom"], ["trailing spacing", 8], ["label tracking", 0.5], ["label", "iOS 13 semibold · Android 12 semibold"], ["plain", "13 regular, text-base"], ["count, detail", "13, text-weak"], ["action", "13 medium, interactive"], ["value", "after \" · \", title style, interactive"]],
-      spec: "## Intent\nCaption-level title above a group of rows or a region, with an optional trailing count, detail, or action, and an optional tappable value.\n\n## Public API\n- `value`: short value after the title (`RECENT · 24h`) that opens its picker.\n- `variant`: `label` (uppercase, semibold, 0.5 tracking) or `plain` (kept as written, one line).\n- `trailing`: none, `count(Int)`, `detail(text)`, or `action(label, handler)`.\n- `inset`: `standard` (16) or `flush` (0).\n\n## Behavior\nThe title takes the remaining width and truncates. iOS cuts a plain title in the middle; Android cuts it at the end. With a count, screen readers hear the title and the item count as one element.",
+      spec: "## Intent\nCaption-level title above a group of rows or a region, with an optional trailing count, detail, or action, and an optional tappable value.\n\n## Public API\n- `value`: short value after the title (`RECENT · 24h`) that opens its picker.\n- `variant`: `label` (uppercase, semibold, 0.5 tracking) or `plain` (kept as written, one line).\n- `trailing`: none, `count(Int)`, `detail(text)`, or `action(label, handler)`.\n- `inset`: `standard` (16) or `flush` (0), for a container that already has its own margin.\n\n## Behavior\nThe title takes the remaining width and truncates. iOS cuts a plain title in the middle; Android cuts it at the end. With a count, screen readers hear the title and the item count as one element.",
       source: { ios: "Components/List/OpenCodeSectionHeader.swift", android: "ui/components/list/OpenCodeSectionHeader.kt" },
       render: sectionHeader,
     },
@@ -629,10 +644,10 @@
     },
     {
       id: "charts", align: "stretch", pad: true,
-      params: [sel("chart", ["band", "strip", "bar", "sparkline", "stat", "proportion", "footer"]), sel("tone", ["success", "warning", "error", "interactive"]), bool("gaps", true, "showsGaps"), sel("data", ["latency", "rising", "short"]), sel("height", ["40", "56"])],
+      params: [sel("chart", ["band", "strip", "bar", "sparkline", "stat", "proportion", "footer"]), sel("tone", ["success", "warning", "error", "interactive"]), bool("gaps", true, "showsGaps"), sel("data", ["latency", "rising", "steady"]), sel("height", ["40", "56"])],
       states: [["Band chart", { chart: "band" }], ["Status strip", { chart: "strip" }], ["Bar chart", { chart: "bar", tone: "warning" }], ["Sparkline", { chart: "sparkline" }], ["Sparkline, gaps hidden", { chart: "sparkline", tone: "warning", gaps: false }], ["Stat tiles", { chart: "stat" }], ["Proportion rows", { chart: "proportion" }], ["List Item footer", { chart: "footer" }]],
       sheet: [
-        { title: "Sparkline", kind: "stack", inset: true, base: { chart: "sparkline" }, items: [["Success, with gaps", { tone: "success" }], ["Warning, gaps hidden", { tone: "warning", gaps: false }], ["Error, rising", { tone: "error", data: "rising" }], ["Interactive", { tone: "interactive", data: "short" }]] },
+        { title: "Sparkline", kind: "stack", inset: true, base: { chart: "sparkline" }, items: [["Success, with gaps", { tone: "success" }], ["Warning, gaps hidden", { tone: "warning", gaps: false }], ["Error, rising", { tone: "error", data: "rising" }], ["Interactive, steady", { tone: "interactive", data: "steady" }]] },
         { title: "Chart Card", kind: "stack", inset: true, items: [["Band chart", { chart: "band" }], ["Status strip", { chart: "strip" }], ["Bar chart", { chart: "bar", tone: "warning" }]] },
         { title: "Stat Tile", kind: "stack", inset: true, items: [["Label, value, detail", { chart: "stat" }]] },
         { title: "Proportion Row", kind: "stack", inset: true, items: [["Warning, error, info", { chart: "proportion" }]] },
@@ -644,11 +659,11 @@
       render: chartsRender,
     },
     {
-      id: "feature-item", align: "stretch",
+      id: "feature-item", align: "stretch", pad: (p, c) => !isA(c), // The iOS row has no side padding of its own; its sheet supplies it.
       params: [text("title", "Start a session as a draft"), text("body", "Write first, then pick the project and worktree. The session is created when you send."), sel("icon", ["edit", "star", "check"]), sel("tone", ["neutral", "success"])],
       states: [["Neutral", {}], ["Title only", { title: "Title only", body: "", icon: "star" }], ["Success", { title: "Steadier reconnects", body: "Session Chat picks up where it left off after the network drops.", icon: "check", tone: "success" }]],
       sheet: [{ title: "Tone and content", kind: "stack", items: [["Neutral", {}], ["Title only", { title: "Title only", body: "", icon: "star" }], ["Success", { title: "Steadier reconnects", body: "Session Chat picks up where it left off after the network drops.", icon: "check", tone: "success" }]] }],
-      tokens: [["tile", "40, radius 12"], ["icon", 20], ["spacing", 14], ["vertical padding", 12], ["horizontal padding", "iOS 0 · Android 16"], ["title", "16 semibold"], ["body", "14, iOS text-base · Android text-weak"], ["success tile", "success 14%"]],
+      tokens: [["tile", "40, radius 12"], ["icon", 20], ["spacing", 14], ["vertical padding", 12], ["horizontal padding", "iOS 0, set by the host · Android 16"], ["title", "16 semibold"], ["body", "14, iOS text-base · Android text-weak"], ["success tile", "success 14%"]],
       spec: "## Intent\nRead-only row describing one feature or change, used by release notes.\n\n## Public API\n- `icon`, `title`, `body` (empty hides it).\n- `tone`: `neutral` (something added or improved) or `success` (something fixed).\n\n## Behavior\nThe row is static. The title and body wrap, and the icon tile stays at the top. Screen readers hear the title and body as one element and skip the icon.",
       source: { ios: "Components/List/OpenCodeFeatureItem.swift", android: "ui/components/list/OpenCodeFeatureItem.kt" },
       render: featureItem,
@@ -700,34 +715,27 @@
       params: [bool("reorder", true, "Reorder"), bool("contextAction", true, "Context action"), bool("handles", false, "Drag handles"), bool("twoActions", false, "Edit icon + Remove"), sel("state", ["rest", "pressed", "lifted", "swiped"], "rest", "row 2 state")],
       states: [["Long-press to lift", {}], ["Drag handles", { handles: true }], ["Pressed row", { state: "pressed" }], ["Lifted row", { state: "lifted" }], ["Swiped open", { state: "swiped" }], ["Swiped open, two actions", { state: "swiped", twoActions: true }], ["Reorder off", { reorder: false }], ["Context action off", { contextAction: false }]],
       sheet: [
+        { title: "What it adds to a list row", kind: "stack", items: [["Lifted while dragging", { state: "lifted" }], ["Swiped open", { state: "swiped" }], ["Swiped open, two actions", { state: "swiped", twoActions: true }], ["Drag handles, which drag at once", { handles: true }], ["Pressed", { state: "pressed" }]] },
         { title: "Try it: long-press and drag, or swipe left", kind: "stack", items: [["Interactive", {}]] },
-        { title: "Drag handles", kind: "stack", items: [["Handles drag at once", { handles: true }]] },
-        { title: "Row states", kind: "stack", items: [["Pressed", { state: "pressed" }], ["Lifted", { state: "lifted" }], ["Swiped open", { state: "swiped" }], ["Swiped open, two actions", { state: "swiped", twoActions: true }]] },
       ],
       tokens: [["row radius", 8], ["pressed scale", 0.965], ["lifted scale", 1.03], ["lift shadow", "iOS black 18%, radius 14, y 6 · Android elevation 8"], ["long press", "iOS 0.42 s · Android system timeout"], ["swipe reveal", "88 per action"], ["second action", "iOS surface-raised-base, 4 gap · Android primary, no gap"], ["swipe open threshold", 44], ["swipe activation", "iOS 14 · Android touch slop"], ["handle", "iOS 18 in 28 + 8 inset · Android 20 in 40"], ["Remove label", "iOS surface-base · Android white"]],
-      spec: "## Intent\nStacked rows that reorder with long-press and drag, and expose one secondary action behind a horizontal swipe.\n\n## Public API\n- `items`, `canMove`, `onMove`, `onSelect`, `onContextAction`, `supportsContextAction`, `contextActionLabel`.\n- iOS: `activation` (`longPress` or `handle`), `secondaryContextAction`, and a `trailing` slot.\n- Android: rows place `DragHandle` themselves; `menuActions` with `swipeMenuActions` adds actions to the swipe.\n\n## Behavior\nTap selects. Long-press lifts a movable row, neighbors shift live, and release commits the move. Swiping left reveals an 88-wide action, which stays open past 44. A second action, such as Edit icon, sits before it in its own 88. One row stays open at a time. Pinned rows never lift or get crossed. Screen readers get Move up, Move down, and the context action.",
+      spec: "## Intent\nBehaviour around ordinary rows, not another row design: it adds long-press reordering and a swipe action to whatever rows it holds. The rows shown here are List Items.\n\n## Public API\n- `items`, `canMove`, `onMove`, `onSelect`, `onContextAction`, `supportsContextAction`, `contextActionLabel`.\n- iOS: `activation` (`longPress` or `handle`), `secondaryContextAction`, and a `trailing` slot.\n- Android: rows place `DragHandle` themselves; `menuActions` with `swipeMenuActions` adds actions to the swipe.\n\n## Behavior\nTap selects. Long-press lifts a movable row, neighbors shift live, and release commits the move. Swiping left reveals an 88-wide action, which stays open past 44. A second action, such as Edit icon, sits before it in its own 88. One row stays open at a time. Pinned rows never lift or get crossed. Screen readers get Move up, Move down, and the context action.",
       source: { ios: "Components/List/OpenCodeReorderableList.swift", android: "ui/components/list/OpenCodeReorderableList.kt" },
       render: reorderable,
     },
     {
-      id: "picker-card", align: "center", pad: true,
-      params: [text("caption", "Run session in"), sel("rows", ["local", "worktree", "notgit"]), text("footnote", "/Users/example/project"), bool("footIsPath", true, "footnoteIsPath"), bool("compact")],
-      states: [["Local", {}], ["New worktree, compact", { rows: "worktree", footnote: "Created when you send", footIsPath: false, compact: true }], ["Disabled row", { rows: "notgit", footnote: "" }]],
-      sheet: [{ title: "Gallery states", kind: "stack", inset: true, items: [["Local", {}], ["New worktree, compact", { rows: "worktree", footnote: "Created when you send", footIsPath: false, compact: true }], ["New worktree, regular", { rows: "worktree", footnote: "Created when you send", footIsPath: false }], ["Disabled row, no footnote", { rows: "notgit", footnote: "" }]] }],
-      tokens: [["max width", 340], ["card radius", 16], ["tile", "40 radius 12, compact 34 radius 10"], ["row padding", "14 horizontal, 12 vertical, compact 8"], ["tile gap", 12], ["tile icon", "20, compact 18"], ["tile letter", "17 bold, emoji 21"], ["chevron", "18 icon-base"], ["caption", "12 medium, +0.8, centered"], ["label", "12 text-weak"], ["value", "14 semibold"], ["disabled row", "0.55"]],
-      spec: "## Intent\nA short stack of choices that set up what comes next, such as where a new session runs. This is the Android counterpart of iOS Run Session In Card.\n\n## Public API\n- `rows`: label, value, tile (letter, emoji, or icon, optionally highlighted), `monospaceValue`, `enabled`, `onClick`.\n- `caption`, `footnote`, `footnoteIsPath` (a path, in monospace), `compact`.\n\n## Behavior\nA row with a handler shows a chevron and opens its picker. Without one it is read-only. Compact tightens the rows and hides the caption while the keyboard is up.",
-      source: { android: "ui/components/list/OpenCodePickerCard.kt" },
-      render: (p, c) => pickerCard(p, c, true),
-    },
-    {
       id: "run-session-in-card", align: "center", pad: true,
-      params: [text("caption", "Run session in"), sel("rows", ["worktree", "notgit"]), text("footnote", "Created when you send"), bool("compact", false, "Keyboard up (compact)")],
-      states: [["New worktree", {}], ["Keyboard up", { compact: true }], ["Not a Git repo", { rows: "notgit", footnote: "/Users/example/notes" }], ["Not a Git repo, keyboard up", { rows: "notgit", footnote: "/Users/example/notes", compact: true }]],
-      sheet: [{ title: "Gallery states", kind: "stack", inset: true, items: [["New worktree", {}], ["Keyboard up (compact)", { compact: true }], ["Not a Git repo", { rows: "notgit", footnote: "/Users/example/notes" }], ["Not a Git repo, keyboard up", { rows: "notgit", footnote: "/Users/example/notes", compact: true }]] }],
-      tokens: [["max width", 340], ["card radius", 18], ["tile", "40 radius 12, compact 34 radius 10"], ["row padding", "14 horizontal, 12 vertical, compact 7"], ["row spacing", 12], ["tile icon", "20, compact 17"], ["letter", "17 bold rounded, compact 15 · emoji 21, compact 19"], ["chevron", "16 icon-weak-base"], ["caption", "13 semibold, +0.5, leading"], ["label", "13 text-weak"], ["value", "15 semibold"], ["footnote", "12 mono, text-weaker"], ["compact animation", "ease-in-out 0.2 s"]],
-      spec: "## Intent\nShows where a New session will run: a caption, one card of tappable rows with inset dividers, and a muted checkout path. This is the iOS counterpart of Android Picker Card.\n\n## Public API\n- `caption`, `entries` (id, row, action), `footnote`, `compact`.\n- Row: tile (letter, emoji, or icon), `label`, `value`, `monospacedValue`, `highlighted`, `enabled`.\n\n## Behavior\nEnabled rows show a chevron. Disabled rows are greyed and take no tap. Compact hides the caption and tightens the rows while the keyboard is up.",
-      source: { ios: "Components/List/RunSessionInCard.swift" },
-      render: (p, c) => pickerCard(p, c, false),
+      params: [text("caption", "Run session in"), sel("rows", ["local", "worktree", "notgit"]), text("footnote", "/Users/example/project"), bool("footIsPath", true, "footnoteIsPath (Android)"), bool("compact", false, "Keyboard up (compact)")],
+      states: [["Local", {}], ["New worktree", { rows: "worktree" }], ["Keyboard up", { rows: "worktree", compact: true }], ["Not a Git repo", { rows: "notgit", footnote: "/Users/example/notes" }], ["No footnote", { footnote: "" }]],
+      nativeStates: {
+        ios: [["New worktree", { rows: "worktree", footnote: "Created when you send" }], ["Keyboard up", { rows: "worktree", footnote: "Created when you send", compact: true }], ["Not a Git repo", { rows: "notgit", footnote: "/Users/example/notes" }], ["Not a Git repo, keyboard up", { rows: "notgit", footnote: "/Users/example/notes", compact: true }]],
+        android: [["Local", {}], ["New worktree, compact", { rows: "worktree", footnote: "Created when you send", footIsPath: false, compact: true }], ["Disabled row", { rows: "notgit", footnote: "" }]],
+      },
+      sheet: [{ title: "States", kind: "stack", inset: true, items: [["Local", {}], ["New worktree", { rows: "worktree" }], ["Keyboard up (compact)", { rows: "worktree", compact: true }], ["Not a Git repo", { rows: "notgit", footnote: "/Users/example/notes" }], ["Not a Git repo, keyboard up", { rows: "notgit", footnote: "/Users/example/notes", compact: true }], ["No footnote", { footnote: "" }]] }],
+      tokens: [["max width", 340], ["card radius", "iOS 18 · Android 16"], ["tile", "40 radius 12, compact 34 radius 10"], ["row padding", "14 horizontal, 12 vertical, compact iOS 7 · Android 8"], ["tile gap", 12], ["tile icon", "20, compact iOS 17 · Android 18"], ["tile letter", "17 bold, iOS compact 15"], ["chevron", "iOS 16 icon-weak-base · Android 18 icon-base"], ["caption", "iOS 13 semibold, +0.5, leading · Android 12 medium, +0.8, centered"], ["label", "iOS 13 · Android 12, text-weak"], ["value", "iOS 15 · Android 14, semibold"], ["disabled row", "iOS text-weaker · Android 0.55"], ["footnote", "iOS 12 mono, text-weaker, leading · Android 12, mono for a path, text-weak, centered"], ["compact animation", "iOS ease-in-out 0.2 s"]],
+      spec: "## Intent\nShows where a New session will run: a caption, one card of rows that each open a picker, and the checkout path. Android calls the same component Picker Card.\n\n## Public API\n- Rows: tile (letter, emoji, or icon, optionally highlighted), `label`, `value`, monospaced value, enabled, action.\n- `caption`, `footnote`, `compact`. Android also has `footnoteIsPath`; iOS always sets the footnote in monospace.\n\n## Behavior\nEnabled rows show a chevron and open their picker. Disabled rows are greyed and take no tap. Compact hides the caption and tightens the rows while the keyboard is up.",
+      source: { ios: "Components/List/RunSessionInCard.swift", android: "ui/components/list/OpenCodePickerCard.kt" },
+      render: pickerCard,
       mount: mountAll,
     },
   ]);

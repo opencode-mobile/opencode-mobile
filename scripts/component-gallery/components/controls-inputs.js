@@ -135,20 +135,22 @@
   /* Sliders */
   const STEPS = ["Smallest", "Extra small", "Small", "Default", "Large", "Extra large"];
   const FACTORS = [0.78, 0.85, 0.92, 1, 1.12, 1.26];
-  const GALLERY_STEPS = ["Extra small", "Small", "Default", "Large", "Extra large"];
   const stepSlider = (p, ctx) => {
     const index = Math.max(0, STEPS.indexOf(p.step));
     const last = STEPS.length - 1, def = p.markDefault ? 3 : -1;
     const ticks = STEPS.map((_, i) => `<i class="c-step-tick${i === def ? " def" : ""}${i <= index ? " on" : ""}" data-i="${i}" style="--x:${i / last}"></i>`).join("");
-    return `<div class="c-step-wrap" style="--step-f:${FACTORS[index]}"><div class="c-step-head"><b>Size</b><span class="c-step-val">${esc(STEPS[index])}</span></div><div class="c-step${ctx.dark ? " dark" : ""}"><span class="c-step-a" style="font-size:12px">A</span><div class="c-step-track" role="slider" tabindex="0" aria-label="Size" aria-valuemin="0" aria-valuemax="${last}" aria-valuenow="${index}" aria-valuetext="${esc(STEPS[index])}" data-count="${STEPS.length}" data-inset="12" style="--f:${index / last}"><span class="c-step-line"></span><span class="c-step-fill"></span>${ticks}<span class="c-step-knob"></span></div><span class="c-step-a" style="font-size:19px">A</span></div><div class="c-step-sample">The quick brown fox</div></div>`;
+    return `<div class="c-step-wrap" style="--step-f:${FACTORS[index]}"><div class="c-step-head"><b>${esc(p.title)}</b><span class="c-step-val">${esc(STEPS[index])}</span></div><div class="c-step${ctx.dark ? " dark" : ""}"><span class="c-step-a" style="font-size:12px">A</span><div class="c-step-track" role="slider" tabindex="0" aria-label="Size" aria-valuemin="0" aria-valuemax="${last}" aria-valuenow="${index}" aria-valuetext="${esc(STEPS[index])}" data-count="${STEPS.length}" data-inset="12" style="--f:${index / last}"><span class="c-step-line"></span><span class="c-step-fill"></span>${ticks}<span class="c-step-knob"></span></div><span class="c-step-a" style="font-size:19px">A</span></div><div class="c-step-sample">The quick brown fox</div></div>`;
   };
   const textSizeSlider = (p, ctx) => {
-    const names = p.steps === "five" ? GALLERY_STEPS : STEPS;
-    const found = names.indexOf(p.step);
-    const index = found >= 0 ? found : Math.floor(names.length / 2);
-    const last = names.length - 1, def = Math.floor(names.length / 2);
+    const names = STEPS, index = Math.max(0, names.indexOf(p.step));
+    const last = names.length - 1, def = 3;
     const ticks = names.map((_, i) => `<i class="c-tss-tick${i === def ? " def" : ""}" style="--x:${i / last}"></i>`).join("");
     return `<div class="c-tss${ctx.dark ? " dark" : ""}${p.disabled ? " off" : ""}" data-names="${esc(names.join("|"))}"><div class="c-tss-head"><b>${esc(p.title)}</b><span class="c-tss-val">${esc(names[index])}</span></div><div class="c-tss-row"><span class="c-tss-sm">A</span><div class="c-tss-track" role="slider" tabindex="${p.disabled ? -1 : 0}" aria-label="${esc(p.title)}" aria-valuemin="0" aria-valuemax="${last}" aria-valuenow="${index}" aria-valuetext="${esc(names[index])}"${p.disabled ? ' aria-disabled="true"' : ""} data-count="${names.length}" data-inset="11" style="--f:${index / last}"><span class="c-tss-line"></span><span class="c-tss-fill"></span>${ticks}<span class="c-tss-thumb"></span></div><span class="c-tss-lg">A</span></div></div>`;
+  };
+  // One component with two names: OpenCodeStepSlider on iOS, OpenCodeTextSizeSlider on Android.
+  const sizeSlider = (p, ctx) => {
+    if (ctx.platform === "android") return p.markDefault ? textSizeSlider(p, ctx) : `<span class="c-na">iOS only: Android always marks the default step</span>`;
+    return p.disabled ? `<span class="c-na">Android only: the iOS slider has no disabled state</span>` : stepSlider(p, ctx);
   };
   const bindTrack = (track, onChange) => {
     const count = Number(track.dataset.count), inset = Number(track.dataset.inset);
@@ -313,29 +315,21 @@
       source: { ios: "Components/Input/OpenCodeServerAddressInput.swift", android: "ui/components/input/OpenCodeServerAddressInput.kt" },
       render: serverAddress, mount: mountServerAddress },
 
-    { id: "text-size-slider", align: "stretch", pad: true,
-      params: [text("title", "Size"), sel("step", STEPS, "Default"), sel("steps", ["six", "five"], "six"), bool("disabled")],
-      states: STEPS.map((s) => [s, { step: s }]).concat([["Disabled", { step: "Extra large", disabled: true }]]),
-      sheet: [
-        { title: "Steps (production, six)", kind: "stack", inset: true, items: STEPS.map((s) => [s, { step: s }]) },
-        { title: "Gallery (five steps)", kind: "stack", inset: true, base: { steps: "five" }, items: [["Interactive", { step: "Default" }], ["Disabled", { step: "Extra large", disabled: true }]] },
-      ],
-      tokens: [["card.radius", 12], ["card.padding", "12 16 4"], ["row.spacing", 12], ["track.height", 2], ["tick.size", 8], ["thumb.size", 22], ["track", "border-weak-base"], ["track.active", "text-strong"], ["tick.default", "text-weaker"], ["thumb.light", "surface-raised-base"], ["thumb.dark", "text-strong"]],
-      spec: "## Intent\nA card that picks one named text size for a region in Settings › Appearance.\n\n## Public API\n- `title`, `stepNames` (two or more), `selectedIndex`, `onSelectedIndexChange`\n- `defaultIndex` (defaults to the middle step), `accessibilityLabel`, `enabled`\n\n## Behavior\n- Drag or tap snaps to a step.\n- The default step's tick uses `text-weaker`; the others use `border-weak-base`.\n- Screen readers hear the label and the step name.\n- iOS has the same concept as Step Slider.",
-      source: { android: "ui/components/input/OpenCodeTextSizeSlider.kt" },
-      render: textSizeSlider, mount: mountTextSizeSlider },
-
     { id: "step-slider", align: "stretch", pad: true,
-      params: [sel("step", STEPS, "Default"), bool("markDefault", true, "default tick")],
-      states: STEPS.map((s) => [s, { step: s }]).concat([["No default mark", { markDefault: false }]]),
+      params: [text("title", "Size"), sel("step", STEPS, "Default"), bool("markDefault", true, "default tick (iOS)"), bool("disabled", false, "disabled (Android)")],
+      states: [...STEPS.map((s) => [s, { step: s }]), ["No default mark", { markDefault: false }], ["Disabled", { step: "Extra large", disabled: true }]],
+      nativeStates: {
+        ios: [...STEPS.map((s) => [s, { step: s }]), ["No default mark", { markDefault: false }]],
+        android: [...STEPS.map((s) => [s, { step: s }]), ["Disabled", { step: "Extra large", disabled: true }]],
+      },
       sheet: [
         { title: "Steps", kind: "stack", inset: true, items: STEPS.map((s) => [s, { step: s }]) },
-        { title: "Default mark", kind: "stack", inset: true, items: [["defaultIndex = 3", {}], ["defaultIndex = nil", { markDefault: false }]] },
+        { title: "On one platform only", kind: "stack", inset: true, items: [["No default mark", { markDefault: false }], ["Disabled", { step: "Extra large", disabled: true }]] },
       ],
-      tokens: [["track.height", 4], ["tick.size", 6], ["tick.default", 10], ["knob.size", 24], ["glyph.small", 12], ["glyph.large", 19], ["row.spacing", 12], ["minHeight", 44], ["track", "border-weaker-base"], ["track.active", "text-strong"], ["tick.inactive", "border-weak-base"], ["knob.light", "background-base"], ["knob.dark", "text-strong"], ["motion", "easeOut 120ms"]],
-      spec: "## Intent\nA slider that snaps to a few named steps. Settings › Appearance uses it for text size.\n\n## Public API\n- `stepCount`, `selectedIndex`, `defaultIndex` (optional), `variant` (`textSize`)\n- `accessibilityLabel`, `accessibilityValue`, `onSelect`\n\n## Behavior\n- Drag or tap selects the nearest step, moving in 120ms ease-out.\n- Ticks at or before the selection use `text-strong`.\n- VoiceOver adjusts by one step and reads the step name.\n- The title row and sample belong to the host screen and are shown here as in the gallery.\n- Android has the same concept as Text Size Slider.",
-      source: { ios: "Components/Input/OpenCodeStepSlider.swift" },
-      render: stepSlider, mount: mountStepSlider },
+      tokens: [["frame", "iOS none, the host adds the title row · Android card, radius 12, padding 12 16 4"], ["track.height", "iOS 4 · Android 2"], ["tick.size", "iOS 6, default 10 · Android 8"], ["thumb.size", "iOS 24 · Android 22"], ["row.spacing", 12], ["glyph.small", 12], ["glyph.large", "iOS 19 · Android 20"], ["track", "iOS border-weaker-base · Android border-weak-base"], ["track.active", "text-strong"], ["tick.reached", "iOS text-strong · Android unchanged"], ["tick.default", "iOS larger · Android text-weaker"], ["thumb.light", "iOS background-base · Android surface-raised-base"], ["thumb.dark", "text-strong"], ["motion", "iOS easeOut 120ms"]],
+      spec: "## Intent\nA slider that snaps to a few named steps. Settings › Appearance uses it for text size. iOS calls it Step Slider and Android calls it Text Size Slider.\n\n## Public API\n- iOS: `stepCount`, `selectedIndex`, `defaultIndex` (optional), `variant` (`textSize`), `accessibilityLabel`, `accessibilityValue`, `onSelect`.\n- Android: `title`, `stepNames`, `selectedIndex`, `onSelectedIndexChange`, `defaultIndex` (the middle step unless set), `accessibilityLabel`, `enabled`.\n\n## Behavior\n- Drag or tap selects the nearest step.\n- Screen readers hear the label and the step name.\n- Android draws the card and title row itself. On iOS the title row and the sample text belong to the host screen and are shown here as in the gallery.",
+      source: { ios: "Components/Input/OpenCodeStepSlider.swift", android: "ui/components/input/OpenCodeTextSizeSlider.kt" },
+      render: sizeSlider, mount: (stage) => { mountStepSlider(stage); mountTextSizeSlider(stage); } },
 
     { id: "composer-suggestion-overlay", doc: "composer-suggestion-overlay", align: "stretch", pad: true,
       params: [sel("scenario", ["populated", "short", "mentions", "empty"]), text("emptyMessage", "No commands")],

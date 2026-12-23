@@ -5,6 +5,7 @@ import { cpSync, existsSync, readFileSync, readdirSync, writeFileSync } from "no
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
+import { relations } from "./relations.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "../..");
@@ -99,6 +100,24 @@ const iosEntries = [...iosSrc.slice(iosSrc.indexOf("let componentGalleryEntries"
 for (const e of entries) e.platforms = iosEntries.some((x) => x.id === e.id) ? ["ios", "android"] : ["android"];
 for (const e of iosEntries) if (!entries.some((x) => x.id === e.id)) entries.push({ ...e, platforms: ["ios"] });
 
+// A website page is a native gallery entry, except where one page covers a component the apps name
+// differently (`replaces`), or one the native galleries only show inside another entry. `native` is
+// the native entry each platform's captures are filed under.
+const PAGES = [
+  { id: "step-slider", title: "Step Slider", category: "Controls", description: "Slider that snaps to named steps, used for text size. Android calls it Text Size Slider.", native: { ios: "step-slider", android: "text-size-slider" }, replaces: true },
+  { id: "run-session-in-card", title: "Run Session In Card", category: "Lists", description: "Where a New session draft runs: project, worktree and base rows with icon tiles. Android calls it Picker Card.", native: { ios: "run-session-in-card", android: "picker-card" }, replaces: true },
+  { id: "expand-pill", title: "Expand Pill", category: "Controls", description: "Small capsule on a row that shows or hides the rows nested under it, such as a project's worktrees.", native: { ios: "action-pill", android: "action-pill" } },
+];
+const nativeEntries = entries.slice();
+for (const p of PAGES) for (const [os, id] of Object.entries(p.native)) {
+  if (!nativeEntries.some((e) => e.id === id && e.platforms.includes(os))) throw new Error(`PAGES: ${p.id} points at ${id}, which is not in the ${os} gallery`);
+}
+const replaced = new Set(PAGES.filter((p) => p.replaces).flatMap((p) => Object.values(p.native)));
+const pages = [
+  ...nativeEntries.filter((e) => !replaced.has(e.id)).map((e) => ({ ...e, native: Object.fromEntries(e.platforms.map((os) => [os, e.id])) })),
+  ...PAGES.map(({ replaces, ...p }) => ({ ...p, platforms: Object.keys(p.native) })),
+];
+
 // Divergence notes are local and unverified: divergences/*.md is git-ignored. Parsed when present.
 const divergences = {};
 const divDir = join(here, "divergences");
@@ -117,6 +136,7 @@ if (existsSync(divDir)) {
 const duo = JSON.parse(read("docs/devices/iphone-duo/geometry.json"));
 cpSync(join(root, "icons/file-types/svg"), join(here, "assets/file-types"), { recursive: true });
 const fileIconMaps = JSON.parse(read("icons/file-types/maps.json"));
-const data = { divergences, themes, icons, docs, entries, fileIconMaps, duo: { displays: duo.displays, poses: duo.poses } };
+const builtFrom = relations(root, pages);
+const data = { builtFrom, divergences, themes, icons, docs, entries: pages, nativeEntries, fileIconMaps, duo: { displays: duo.displays, poses: duo.poses } };
 writeFileSync(join(here, "data.js"), `window.DS=${JSON.stringify(data)};\n`);
-console.log(`themes ${themes.length}, icons ${Object.keys(icons).length}/${manifest.length}, docs ${Object.keys(docs).length}, entries ${entries.length}`);
+console.log(`themes ${themes.length}, icons ${Object.keys(icons).length}/${manifest.length}, docs ${Object.keys(docs).length}, pages ${pages.length}, native entries ${nativeEntries.length}`);

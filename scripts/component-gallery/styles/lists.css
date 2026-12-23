@@ -137,9 +137,9 @@ html[data-platform=android] .c-ch-lab.mid { top: calc(50% - 7px); transform: tra
 .c-ch-prop.plat-a .n { flex: 12 1 0; min-width: 0; }
 
 /* Feature Item */
-.c-fi { width: 100%; display: flex; align-items: flex-start; gap: 14px; }
-.c-fi-tile { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; }
-.c-fi-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.c-feat { width: 100%; display: flex; align-items: flex-start; gap: 14px; }
+.c-feat-tile { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; }
+.c-feat-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 
 /* Option Card */
 .c-opt-group, .c-sc-group { width: 100%; display: flex; flex-direction: column; }

@@ -278,8 +278,5 @@ html[data-platform=android] .sl-lock { font-size: calc(11px * var(--ts, 1)); fon
 .sl-grip { flex: none; width: 28px; margin-left: 8px; display: grid; place-items: center; color: var(--icon-base); }
 html[data-platform=android] .sl-grip { width: 40px; margin-left: 4px; }
 .sl-tree { padding-left: 28px; }
-.sl-trees { display: inline-flex; align-items: center; gap: 2px; min-height: 28px; padding: 4px 6px 4px 10px; border-radius: 999px; font-size: calc(13px * var(--ts, 1)); font-weight: 500; line-height: calc(18px * var(--ts, 1)); white-space: nowrap; color: var(--text-base); background: color-mix(in srgb, var(--text-strong) 8%, transparent); }
-.sl-trees.open .i { transform: rotate(180deg); }
-.sl-trees[disabled] { color: var(--text-weak); background: color-mix(in srgb, var(--text-strong) 4%, transparent); }
 .sl-fade { position: absolute; left: 0; right: 0; bottom: 0; height: 176px; pointer-events: none; background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--background-base) 70%, transparent) 16px); }
 .sl-screen > .sl-dock-wrap { position: absolute; left: 0; right: 0; bottom: 0; }

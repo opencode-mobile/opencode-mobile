@@ -83,11 +83,13 @@ html[data-platform=android] .apill { line-height: calc(18px * var(--ts, 1)); }
 html[data-platform=ios] .apill[disabled] { background: color-mix(in srgb, var(--surface-raised-base) 70%, transparent); opacity: .72; }
 html[data-platform=android] .apill[disabled] { background: color-mix(in srgb, var(--fp-fill, var(--surface-raised-base)) 70%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text-strong) 10%, transparent); }
 
-/* Expand pill, iOS */
+/* Expand pill */
 .c-expand { display: inline-flex; align-items: center; flex: none; gap: 4px; padding: 4px 10px; border-radius: 999px; color: var(--text-strong); background: color-mix(in srgb, var(--text-strong) 10%, transparent); font-size: calc(13px * var(--ts, 1)); font-weight: 600; line-height: calc(16px * var(--ts, 1)); white-space: nowrap; }
 .c-expand .i { transition: transform .2s ease-in-out; }
 .c-expand.open .i { transform: rotate(180deg); }
 .c-expand[disabled] { color: var(--text-weaker); background: color-mix(in srgb, var(--text-strong) 5%, transparent); cursor: not-allowed; }
+html[data-platform=android] .c-expand { gap: 2px; min-height: 28px; padding: 4px 6px 4px 10px; color: var(--text-base); background: color-mix(in srgb, var(--text-strong) 8%, transparent); font-weight: 500; line-height: calc(18px * var(--ts, 1)); }
+html[data-platform=android] .c-expand[disabled] { color: var(--text-weak); background: color-mix(in srgb, var(--text-strong) 4%, transparent); }
 
 /* Action tile */
 .c-tile-one { width: 100%; }

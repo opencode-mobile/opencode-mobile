@@ -2,23 +2,26 @@
 // HTML renders in captures/html-<platform>/ (render-html-captures.mjs) power the swipe comparison.
 (() => {
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   const OS = { ios: "iOS", android: "Android" };
   const html = { ios: null, android: null };
   const htmlReady = Promise.allSettled(["ios", "android"].map((os) => fetch(`captures/html-${os}/manifest.json`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((m) => { html[os] = m; })));
   const local = { os: null, ap: null, swipe: false, only: new Set(), forId: null };
   let ctx = null, body = null;
 
-  const statesOf = (id) => (window.COMPONENTS[id]?.states ?? [["Default", {}]]).map(([name]) => ({ id: slug(name), name }));
-  const native = (os, st, ap) => ctx.captures[os]?.captures?.find((x) => x.component === ctx.id && x.state === st && x.appearance === ap);
-  const skipped = (os, st) => ctx.captures[os]?.skipped?.find((x) => x.component === ctx.id && x.state === st);
-  const htmlCap = (os, st, ap) => html[os]?.captures?.find((x) => x.component === ctx.id && x.state === st && x.appearance === ap);
-  const captured = () => ["ios", "android"].some((os) => ctx.captures[os]?.captures?.some((x) => x.component === ctx.id));
+  // Captures are filed under each platform's own gallery entry, which can differ from the page's id.
+  const statesOf = (os) => Kit.nativeStates(ctx.id, os);
+  const allStates = () => { const m = new Map(); for (const os of Object.keys(ctx.native)) for (const s of statesOf(os)) if (!m.has(s.id)) m.set(s.id, s); return [...m.values()]; };
+  const find = (list, os, st, ap) => list?.find((x) => x.component === ctx.native[os] && x.state === st && (!ap || x.appearance === ap));
+  const native = (os, st, ap) => find(ctx.captures[os]?.captures, os, st, ap);
+  const skipped = (os, st) => find(ctx.captures[os]?.skipped, os, st);
+  const htmlCap = (os, st, ap) => find(html[os]?.captures, os, st, ap);
+  const captured = () => Object.keys(ctx.native).some((os) => statesOf(os).some((s) => native(os, s.id)));
   const oses = () => (local.os === "both" ? ["ios", "android"] : [local.os]);
 
   const tile = (os, st, ap, open = true) => {
     const n = native(os, st, ap);
     if (n) return `<button class="nt-tile" ${open ? `data-open="${os}|${st}"` : 'tabindex="-1"'} title="Open ${OS[os]} capture large"><img src="captures/${os}/${n.file}" alt="${OS[os]} native capture, ${esc(st)}, ${ap}" loading="lazy"></button>`;
+    if (!ctx.native[os] || !statesOf(os).some((s) => s.id === st)) return `<div class="nt-miss">Not in the ${OS[os]} gallery</div>`;
     const s = skipped(os, st);
     return `<div class="nt-miss">${s ? `Not on ${OS[os]}: ${esc(s.reason)}` : "Not captured yet"}</div>`;
   };
@@ -42,15 +45,15 @@
 
   function list() {
     if (local.forId !== ctx.id) { local.only.clear(); local.forId = ctx.id; }
-    const all = statesOf(ctx.id), shown = local.only.size ? all.filter((s) => local.only.has(s.id)) : all;
-    const haveHtml = oses().some((os) => html[os]?.captures?.some((x) => x.component === ctx.id));
+    const all = allStates(), shown = local.only.size ? all.filter((s) => local.only.has(s.id)) : all;
+    const haveHtml = oses().some((os) => html[os]?.captures?.some((x) => x.component === ctx.native[os]));
     return `<div class="nt-chips"><button data-only="*" class="${local.only.size ? "" : "on"}">All · ${all.length}</button>${all.map((s) => `<button data-only="${s.id}" class="${local.only.has(s.id) ? "on" : ""}">${esc(s.name)}</button>`).join("")}</div>
       <div class="nt-row"><label class="nt-check${haveHtml ? "" : " off"}" title="${haveHtml ? "" : "Run npm run gallery:html-captures first"}"><input type="checkbox" data-swipe-toggle ${local.swipe && haveHtml ? "checked" : ""} ${haveHtml ? "" : "disabled"}> Swipe against HTML</label><span class="nt-count">${shown.length} of ${all.length} states</span></div>
       ${shown.map((s) => `<section class="nt-state"><h4>${esc(s.name)}<small>${s.id}</small></h4>${oses().map((os) => `<div class="nt-lab">${OS[os]}</div>${local.swipe && haveHtml ? swipe(os, s.id, local.ap) : tile(os, s.id, local.ap)}`).join("")}</section>`).join("")}`;
   }
 
   function lightbox(os, st) {
-    const name = statesOf(ctx.id).find((s) => s.id === st)?.name ?? st;
+    const name = allStates().find((s) => s.id === st)?.name ?? st;
     let box = ctx.overlayHost.querySelector(".nt-lightbox");
     if (!box) { box = document.createElement("div"); box.className = "nt-lightbox"; ctx.overlayHost.append(box); }
     box.innerHTML = `<div class="nt-lb" role="dialog" aria-label="${esc(name)}, ${OS[os]}"><header><b>${esc(name)}</b><span>${OS[os]} · native capture</span><button class="x" aria-label="Close">×</button></header>
@@ -68,7 +71,7 @@
     local.os ??= c.platform; local.ap ??= c.mode === "dark" ? "dark" : "light";
     if (!c.ready) { b.innerHTML = '<div class="note">Loading captures…</div>'; return; }
     if (!captured()) {
-      b.innerHTML = `<div class="nt-empty"><b>No native captures yet</b><p>Render this component on a simulator and an emulator:</p><code>scripts/component-gallery/capture-ios.sh ${esc(c.id)}</code><code>scripts/component-gallery/capture-android.sh ${esc(c.id)}</code><p>Then <code>npm run gallery:html-captures</code> for the swipe comparison.</p></div>`;
+      b.innerHTML = `<div class="nt-empty"><b>No native captures yet</b><p>Render this component natively:</p>${Object.entries(c.native).map(([os, id]) => `<code>scripts/component-gallery/capture-${os}.sh ${esc(id)}</code>`).join("")}<p>Then <code>npm run gallery:html-captures</code> for the swipe comparison.</p></div>`;
       return;
     }
     b.innerHTML = `<div class="nt-tools">${seg("os", [["both", "Both"], ["ios", "iOS"], ["android", "Android"]])}${seg("ap", [["light", "Light"], ["dark", "Dark"]])}</div>${meta()}${list()}`;

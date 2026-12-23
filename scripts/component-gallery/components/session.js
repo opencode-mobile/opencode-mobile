@@ -429,9 +429,7 @@
 
   /* Filter by project sheet's rows. */
   const WORKTREES = [["main", "~/opencode-mobile"], ["feature/compact-rows", "~/opencode-mobile-803"]];
-  const treesPill = (open, off) => C.platform === "ios"
-    ? Kit.use("action-pill", { kind: "expandPill", title: "2 worktrees", expanded: open, disabled: off }, C)
-    : `<button class="sl-trees ${open ? "open" : ""}"${off ? " disabled" : ""}><span>2 worktrees</span>${I("keyboard_arrow_down", 16)}</button>`;
+  const treesPill = (open, off) => Kit.use("expand-pill", { title: "2 worktrees", expanded: open, disabled: off }, C);
   const picker = (edit) => {
     const handle = `<span class="sl-grip">${I("drag_handle", C.platform === "ios" ? 18 : 20)}</span>`;
     const project = (id, open) => { const t = TABS[id]; return `<div class="sl-pick">${edit ? handle : ""}${Kit.use("list-item", { title: t.title, subtitle: t.subtitle, caption: "", status: "none", decorator: "letter", letter: t.letter, accent: t.accent, editable: edit }, C)}${id === "mobile" ? `<span class="sl-pick-end">${treesPill(open, edit)}</span>` : ""}</div>`; };
