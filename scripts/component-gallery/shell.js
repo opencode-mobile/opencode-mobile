@@ -29,8 +29,10 @@
     // Links made before two pages were merged still use the other platform's id.
     const linked = h.get("c") && (entries.find((e) => e.id === h.get("c")) ?? entries.find((e) => Object.values(e.native).includes(h.get("c"))));
     if (linked) state.id = linked.id;
-    for (const k of ["platform", "ios", "android", "theme", "mode", "view", "tab"]) if (h.get(k)) state[k] = h.get(k);
-    if (state.view !== "single") state.view = "all";
+    // The link is untrusted: a value that is not a known choice keeps the default.
+    const ids = (os) => DEVICES.filter((d) => d.os === os).map((d) => d.id);
+    const allowed = { platform: ["ios", "both", "android"], ios: ids("ios"), android: ids("android"), theme: themes.map((t) => t.id), mode: ["light", "dark", "split"], view: ["all", "single"], tab: ["props", "spec", "tokens", "parity", "native"] };
+    for (const [k, values] of Object.entries(allowed)) if (values.includes(h.get(k))) state[k] = h.get(k);
   } catch { /* default state */ }
   const syncHash = (push) => { const h = new URLSearchParams({ c: state.id, platform: state.platform, ios: state.ios, android: state.android, theme: state.theme, mode: state.mode, view: state.view, tab: state.tab }); history[push ? "pushState" : "replaceState"](null, "", "#" + h); };
 
@@ -128,7 +130,7 @@
     return `<div class="sys top" style="top:0;height:${d.safe.t}px;padding:0 ${buttons ? 12 : 26}px;font-size:${buttons ? 12 : 14}px;font-weight:500;color:${fg}"><span>9:41</span><span class="r">${WIFI}${SIGNAL}${BATT}</span></div>${buttons ? "" : `<div class="punch" style="top:${Math.round(d.safe.t / 2) - 8}px;left:50%;width:16px;height:16px;margin-left:-8px;border-radius:50%"></div>`}${buttons ? `<div class="sys" style="bottom:0;height:48px;padding:0 64px;color:${fg}"><span style="width:0;height:0;border:7px solid transparent;border-right:11px solid currentColor;margin-left:-11px"></span><span style="width:14px;height:14px;border-radius:50%;background:currentColor"></span><span style="width:13px;height:13px;background:currentColor;border-radius:2px"></span></div>` : `<div class="homebar" style="bottom:9px;width:108px;height:4px;color:${fg}"></div>`}`;
   }
   const radiusCss = (r) => Array.isArray(r) ? r.map((x) => x + "px").join(" ") : r + "px";
-  const tokensFor = (dark, os = "android") => { const t = themes.find((x) => x.id === state.theme), m = dark ? "dark" : "light"; return os === "ios" ? t.ios[m] : t[m]; };
+  const tokensFor = (dark, os) => { const t = themes.find((x) => x.id === state.theme), m = dark ? "dark" : "light"; return os === "ios" ? t.ios[m] : t[m]; };
 
   const variantCount = (c) => c.sheet
     ? c.sheet.reduce((a, s) => a + (s.kind === "matrix" ? s.rows.length * s.cols.length : s.items.length), 0)
@@ -160,7 +162,7 @@
       return;
     }
     st.innerHTML = plan().map((f, i) => {
-      const d = f.d, dark = f.mode === "dark", t = tokensFor(dark);
+      const d = f.d, dark = f.mode === "dark", t = tokensFor(dark, f.os);
       return `<div class="slot" data-i="${i}"><div class="cap"><b>${esc(d.name)}</b> · ${d.w}×${d.h} · ${f.mode} · <span class="z"></span></div><div class="scaler"><div class="device" style="width:${d.w + 20}px;height:${d.h + 20}px;border-radius:${Array.isArray(d.radii) ? d.radii.map((x) => x + 10 + "px").join(" ") : (d.radii ? d.radii + 10 : 14) + "px"}"><div class="vp" style="left:10px;top:10px;width:${d.w}px;height:${d.h}px;border-radius:${radiusCss(d.radii)};--fg:${t["text-strong"]};color:${t["text-strong"]}"><iframe src="frame.html?f=${i}" title="${esc(e.title)} on ${esc(d.name)}"></iframe>${sysChrome(d)}</div></div></div></div>`;
     }).join("");
     frames = plan().map((f, i) => ({ ...f, el: st.querySelector(`[data-i="${i}"] iframe`), ready: false }));
@@ -181,7 +183,7 @@
     if (!f.ready) return;
     const dark = f.mode === "dark";
     f.el.contentWindow.postMessage({ type: "config", config: { frame: i, id: state.id, platform: f.os, dark, tokens: tokensFor(dark, f.os), safe: f.d.safe, textScale: state.scale, view: state.view, props: state.props, inspect: state.inspect } }, "*");
-    const vp = f.el.parentElement, t = tokensFor(dark); vp.style.setProperty("--fg", t["text-strong"]); vp.style.color = t["text-strong"];
+    const vp = f.el.parentElement, t = tokensFor(dark, f.os); vp.style.setProperty("--fg", t["text-strong"]); vp.style.color = t["text-strong"];
   };
   const update = () => frames.forEach(send);
 

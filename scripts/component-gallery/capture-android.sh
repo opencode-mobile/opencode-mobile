@@ -89,11 +89,19 @@ if ! "$EMULATOR" -list-avds | grep -qx "$AVD"; then
 fi
 
 SERIAL="$(serial_for_avd)"
-BOOTED=0
+EMULATOR_PID=""
+# Stops only an emulator this run started, also when it never showed up in adb.
+cleanup() {
+  [[ -n "$EMULATOR_PID" ]] || return 0
+  log "Shutting down ${SERIAL:-$AVD}"
+  if [[ -n "$SERIAL" ]] && "$ADB" -s "$SERIAL" emu kill >/dev/null 2>&1; then return 0; fi
+  kill "$EMULATOR_PID" 2>/dev/null || true
+}
+trap cleanup EXIT
 if [[ -z "$SERIAL" ]]; then
   log "Booting $AVD"
   "$EMULATOR" -avd "$AVD" -no-window -no-audio -no-boot-anim -no-snapshot >/dev/null 2>&1 &
-  BOOTED=1
+  EMULATOR_PID=$!
   for _ in $(seq 1 90); do
     sleep 2
     SERIAL="$(serial_for_avd)"
@@ -101,13 +109,6 @@ if [[ -z "$SERIAL" ]]; then
   done
   [[ -n "$SERIAL" ]] || die "emulator $AVD did not come up"
 fi
-cleanup() {
-  if [[ "$BOOTED" == 1 && -n "${SERIAL:-}" ]]; then
-    log "Shutting down $SERIAL"
-    "$ADB" -s "$SERIAL" emu kill >/dev/null 2>&1 || true
-  fi
-}
-trap cleanup EXIT
 
 adb_s() { "$ADB" -s "$SERIAL" "$@"; }
 adb_s wait-for-device
@@ -157,10 +158,10 @@ mkdir -p "$OUT"
 HW_NAME="$(sed -n 's/^hw\.device\.name *= *//p' "$AVD_HOME/$AVD.avd/config.ini" 2>/dev/null | head -1)"
 DEVICE_LABEL="${HW_NAME:-$HW_DEVICE} emulator ($AVD)"
 [[ -f "$CONTRACT" ]] || die "contract not found at $CONTRACT; set CAPTURE_CONTRACT"
-node - "$SRC" "$OUT" "$(git -C "$REPO_ROOT" rev-parse HEAD)" "$DEVICE_LABEL" "$CONTRACT" <<'NODE'
+node - "$SRC" "$OUT" "$(git -C "$REPO_ROOT" rev-parse HEAD)" "$DEVICE_LABEL" "$CONTRACT" "$COMPONENTS" <<'NODE'
 const fs = require("fs");
 const path = require("path");
-const [src, out, gitSha, device, contractPath] = process.argv.slice(2);
+const [src, out, gitSha, device, contractPath, requested] = process.argv.slice(2);
 const contract = JSON.parse(fs.readFileSync(contractPath, "utf8"));
 const run = JSON.parse(fs.readFileSync(path.join(src, "captures.json"), "utf8"));
 const touched = new Set([...run.captures, ...run.skipped].map((c) => c.component));
@@ -214,4 +215,11 @@ console.log(`This run: ${run.captures.length} tiles, ${run.skipped.length} state
 console.log("Manifest by category (tiles; skips counted per state and appearance):");
 for (const [cat, r] of Object.entries(byCategory)) console.log(`  ${cat.padEnd(12)} ${String(r.components).padStart(3)} components  ${String(r.captured).padStart(4)} captured  ${String(r.skipped).padStart(3)} skipped  ${String(r.missing).padStart(4)} missing`);
 if (missing.length) console.log(`Missing ${missing.length} tiles, first: ${missing.slice(0, 8).join(", ")}`);
+// Like the iOS test, fail when a component this run was asked for has a state with no tile and no skip.
+const wanted = new Set(requested.split(",").filter(Boolean));
+const failed = missing.filter((m) => !wanted.size || wanted.has(m.split("/")[0]));
+if (failed.length) {
+  console.error(`error: no tile or skip for: ${failed.join(", ")}`);
+  process.exitCode = 1;
+}
 NODE
