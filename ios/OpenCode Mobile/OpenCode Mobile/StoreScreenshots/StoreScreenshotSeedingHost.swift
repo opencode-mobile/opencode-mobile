@@ -83,6 +83,8 @@ enum StoreScreenshotSeeder {
             username: ConnectionProfile.defaultUsername,
             password: StoreScreenshotLaunchEnvironment.serverPassword,
             serverProtocol: nil,
+            // The automatic badge color comes from the id, so a random one changes every capture.
+            id: "studio-mac",
             name: "Studio Mac"
         )
         do {

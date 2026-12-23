@@ -1,48 +1,49 @@
 ---
 name: publish-ui-snapshots
-description: "UI snapshots: use when the user asks to generate and publish isolated or in-session snapshot evidence."
+description: "UI snapshots: use to capture app screens or components on iOS and Android for a pull request, to add a screen to scripts/evidence.sh, or when asked to generate and publish UI snapshots."
 ---
 
-# Publish UI snapshots
+# UI snapshots
 
-Trigger phrase: "create ui snapshots to illustrate the changes and publish
-artifacts".
+`scripts/evidence.sh` runs the real apps against the store screenshot fixture
+server and captures each screen in light and dark on both platforms.
 
-Defaults: subject = assistant message; platforms = iOS and Android; frames =
-`isolated` and `in-session`; appearance = light, plus dark when cheap.
+```bash
+scripts/evidence.sh --list
+scripts/evidence.sh settings chat        # both platforms
+scripts/evidence.sh settings android     # while iterating
+```
 
-1. **Render hosts.** Reuse the committed mocks and hosts under
-   `ios/OpenCode Mobile/OpenCode Mobile/SnapshotEvidence/` and Android
-   `ui/snapshot/`. Use deterministic mock data; never screenshot a live server.
-   If the subject has no mock, add a small committed one or stop and name the
-   gap.
-2. **Throwaway tests.** Write them into the gitignored generated paths in
-   [reference.md](reference.md) using its templates. Do not edit
-   `project.pbxproj`.
-3. **Generate PNGs** with the platform recipe in `reference.md`. Record only;
-   do not verify goldens, run UITests, or run `verifyPaparazziDebug`.
-4. **Report.** Copy PNGs to `.snapshot-evidence/out/` as
-   `{platform}-{frame}-{appearance}.png` (e.g. `ios-isolated-light.png`) and run:
+Name every screen in one call: it is one build and one device session per
+platform. Do not write capture tests, preview hosts or drive scripts for this.
 
-   ```bash
-   bash "$REPO/.agents/skills/publish-ui-snapshots/scripts/write-report.sh" \
-     "$REPO/.snapshot-evidence/out" "UI snapshots"
-   ```
+Results are in `.snapshot-evidence/screens/` (git-ignored, replaced by each run):
+`<screen>.png` combines the platforms, `<platform>-<screen>-<light|dark>.png` are
+full size, and `comment.md` is the pull request comment.
 
-5. **Publish** the PNGs on GitHub, never the artifact server and never a
-   branch. Copy them to a scratch directory as `ios-NN-<frame>-<appearance>.png` /
-   `android-NN-<frame>-<appearance>.png` (same `NN` for the same frame on
-   both platforms), resize to at most 1000 px with `sips -Z 1000`, and write
-   a Markdown table in `<dir>/comment.md` that references them as
-   `![alt](./ios-NN-...png)`. Post it with a recent gh (2.102+, e.g.
-   `$(brew --prefix)/bin/gh`), passing every PNG with its own `--attach`:
-   `gh pr comment <pr> --body-file <dir>/comment.md --attach <dir>/ios-01-….png
-   --attach <dir>/android-01-….png` (or `gh issue comment` when there is no
-   pull request yet). A reference in the body alone posts a broken `./` path.
-   gh uploads the images and rewrites the paths to `user-attachments` URLs;
-   check the posted comment, then paste its URL.
+1. **Look at every combined image.** The command fails on a missing or blank
+   image and on a screen it could not reach, but not on a wrong design.
+2. **Attach** with the `gh` command it prints, per the `feature` skill's
+   **Evidence** section. Never the artifact server, never a branch.
 
-Throwaway tests, PNGs, HTML, and Paparazzi goldens stay out of commits; commit
-durable mock or host changes only when asked. Remove the generated iOS test
-directory when you are done, since stale files there can break later test
-builds.
+## Add a screen
+
+Add an entry to `scripts/evidence/screens.json` and commit it with the change.
+Nothing else is needed, and nothing goes into the apps.
+
+- `steps` start at Home. `tap`, `scroll` (down until it shows) and `wait` take a
+  visible text or an accessibility label, exact or as the start of one. Use
+  `{"ios": "...", "android": "..."}` where the platforms differ.
+- `ready` is a text only the target screen has. The run fails when it already
+  shows before the last tap.
+- A component: open its Component Gallery entry, like `buttons` does.
+- Data comes from `scripts/store-screenshots/fixtures/default.json`, which the
+  store screenshots share. Extend it with invented content only, and check that
+  the store scenes still look right.
+
+When a step fails, the message lists the texts that were on screen, and
+`<platform>-<screen>-failed.png` shows it.
+
+It has no live events beyond the fixture's, no typing, and only phones on the
+v2 protocol. For behavior (streaming, permissions, errors, v1), use
+`scenario-harness`.
