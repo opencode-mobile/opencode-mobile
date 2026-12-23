@@ -125,19 +125,18 @@ else
     if [[ "$(uname)" == "Darwin" ]]; then gpu="host"; fi
     emulator -avd "${avd}" -gpu "${OPENCODE_EMULATOR_GPU:-${gpu}}" -no-window -no-audio -no-boot-anim -no-snapshot-save >/dev/null 2>&1 9>&- &
     emulator_pid=$!
-    boot_deadline=$((SECONDS + ${OPENCODE_EMULATOR_BOOT_SECONDS:-300}))
-    until [[ -n "${serial}" && "$(adb -s "${serial}" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == "1" ]]; do
-      if ((SECONDS >= boot_deadline)) || ! kill -0 "${emulator_pid}" 2>/dev/null; then
-        log "AVD ${avd} did not boot: $(adb devices | sed 1d | tr '\t\n' '  ')"
-        exit 1
-      fi
-      sleep 2
-      serial="$(adb devices | awk '/^emulator-[0-9]+\tdevice$/ {print $1; exit}')"
-    done
-    log "booted AVD ${avd} (${serial})"
-  else
-    log "using the running emulator ${serial}"
   fi
+  # A running emulator may still be booting too: adb lists it long before that.
+  boot_deadline=$((SECONDS + ${OPENCODE_EMULATOR_BOOT_SECONDS:-300}))
+  until [[ -n "${serial}" && "$(adb -s "${serial}" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == "1" ]]; do
+    if ((SECONDS >= boot_deadline)) || { [[ -n "${emulator_pid}" ]] && ! kill -0 "${emulator_pid}" 2>/dev/null; }; then
+      log "the emulator did not boot: $(adb devices | sed 1d | tr '\t\n' '  ')"
+      exit 1
+    fi
+    sleep 2
+    serial="$(adb devices | awk '/^emulator-[0-9]+\tdevice$/ {print $1; exit}')"
+  done
+  if [[ -n "${emulator_pid}" ]]; then log "booted AVD ${avd} (${serial})"; else log "using the running emulator ${serial}"; fi
   export ANDROID_SERIAL="${serial}"
 fi
 

@@ -55,7 +55,7 @@ fi
 # limit_seconds <minutes>: a healthy build is several times slower at background
 # priority, so it gets four times as long before it counts as hung.
 limit_seconds() {
-  if [[ "${agent_priority}" == "background" ]]; then echo $(($1 * 240)); else echo $(($1 * 60)); fi
+  if [[ "${agent_priority}" == "background" ]]; then echo $((10#$1 * 240)); else echo $((10#$1 * 60)); fi
 }
 
 with_agent_priority() {
