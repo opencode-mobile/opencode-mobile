@@ -30,6 +30,13 @@ export function isBlank({ width, height, data }) {
   return most / (last - first) > 0.995;
 }
 
+/** Mean of all channels, 0 to 255. */
+export function brightness({ data }) {
+  let sum = 0;
+  for (const value of data) sum += value;
+  return sum / data.length;
+}
+
 /** The images side by side on gray. */
 export function combine(tiles) {
   const width = tiles.reduce((sum, tile) => sum + tile.width + GAP, GAP);
@@ -57,6 +64,7 @@ export function checkScreen(out, name, platforms, read) {
   const problems = [];
   for (const platform of platforms) {
     const files = APPEARANCES.map((appearance) => join(out, `${platform}-${name}-${appearance}.png`));
+    const shown = [];
     const errorFile = join(out, `${platform}-${name}.error.txt`);
     if (existsSync(errorFile)) problems.push(`${platform} ${name}: ${readFileSync(errorFile, "utf8")}`);
     for (const file of files) {
@@ -67,9 +75,11 @@ export function checkScreen(out, name, platforms, read) {
       const tile = read(file);
       if (isBlank(tile)) problems.push(`blank ${file}`);
       tiles.push(tile);
+      shown.push(tile);
     }
-    if (files.every(existsSync) && readFileSync(files[0]).equals(readFileSync(files[1]))) {
-      problems.push(`${platform} ${name}: light and dark are the same image`);
+    // Not a byte comparison: a moving part makes two light images differ.
+    if (shown.length === 2 && brightness(shown[0]) - brightness(shown[1]) < 20) {
+      problems.push(`${platform} ${name}: the dark image is not darker than the light one`);
     }
   }
   return { tiles, problems };

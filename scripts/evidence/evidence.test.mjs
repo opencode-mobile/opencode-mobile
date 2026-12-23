@@ -65,12 +65,15 @@ test("images are combined side by side", () => {
 
 test("a missing, blank, unswitched or failed capture is a problem", () => {
   const out = mkdtempSync(join(tmpdir(), "evidence-test-"));
-  const check = () => checkScreen(out, "home", ["ios"], (file) => (file.includes("dark") ? busy : flat)).problems.join("\n");
+  let dark = flat;
+  const check = () => checkScreen(out, "home", ["ios"], (file) => (file.includes("dark") ? dark : flat)).problems.join("\n");
   assert.match(check(), /missing .*ios-home-light\.png\nmissing .*ios-home-dark\.png/);
   writeFileSync(join(out, "ios-home-light.png"), "same");
   writeFileSync(join(out, "ios-home-dark.png"), "same");
   writeFileSync(join(out, "ios-home.error.txt"), "tap \"Settings\" timed out");
   assert.match(check(), /tap "Settings" timed out/);
   assert.match(check(), /blank .*ios-home-light\.png/);
-  assert.match(check(), /light and dark are the same image/);
+  assert.match(check(), /the dark image is not darker/);
+  dark = busy;
+  assert.doesNotMatch(check(), /not darker/);
 });
