@@ -181,6 +181,8 @@ Agents in several worktrees share one Mac, so use the scripts that take turns:
 - `scripts/with-device.sh ios|android -- <command>` for simulator and emulator
   work. It boots the shared agent device and shuts it down afterwards, so build
   first and take the device only for the run; never build inside it.
+- `scripts/evidence.sh <screen>... [ios|android]` for screenshots of app screens
+  (see Pull Request Evidence). It builds, then takes the devices, by itself.
 
 A machine that is also a CI runner runs these at background priority, which is
 much slower. Do not add `taskpolicy -b` yourself.
@@ -280,6 +282,10 @@ areas, status column, fold, system bars, simulator pose control) lives in
 - Before opening or updating a pull request that changes what users see or
   how the app talks to a server, load the `feature` skill and follow its
   **Evidence** section. It covers what to capture and how to attach it.
+- For how a screen or component looks, run `scripts/evidence.sh <screen>`
+  (`--list` shows them): the real apps with sample data, light and dark. A
+  screen it does not know needs a few lines in `scripts/evidence/screens.json`,
+  committed with the change. Do not write throwaway capture tests or scripts.
 - Never push an `evidence/` branch, commit evidence to a feature branch, or
   link images from a branch (`blob/<branch>/…?raw=true`). If the upload
   fails, say so in the pull request instead.

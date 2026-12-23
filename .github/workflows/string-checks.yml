@@ -55,6 +55,8 @@ jobs:
             scripts/build-slot.sh
             scripts/wt.sh
             scripts/local-tooling.test.mjs
+            scripts/evidence.sh
+            scripts/evidence/**
             scripts/check-string-keys.mjs
             scripts/check-hardcoded-text.mjs
             scripts/check-translations.mjs
@@ -133,7 +135,7 @@ jobs:
 
       # Machine locks and worktree scripts agents share; bash and git only.
       - name: Local tooling tests
-        run: node --test scripts/local-tooling.test.mjs
+        run: npm run tooling:test
 
   generated-assets:
     # Theme presets and icons are generated from shared sources; fail when the

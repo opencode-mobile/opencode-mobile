@@ -1,0 +1,59 @@
+{
+  "home": {
+    "about": "Home with projects and sessions",
+    "steps": [{ "wait": "Git status check" }, { "wait": "Running" }],
+    "ready": "Needs input"
+  },
+  "chat": {
+    "about": "Session Chat with a running turn",
+    "steps": [
+      { "tap": "Code samples request" },
+      {
+        "wait": {
+          "ios": "sealed interface OpenCodeButtonVariant",
+          "android": "Should this also expose an IconCircle variant"
+        }
+      },
+      { "wait": "Grok 4.5" }
+    ],
+    "ready": "Session todos"
+  },
+  "models": {
+    "about": "Manage models, from the model picker in Session Chat",
+    "steps": [
+      { "tap": "Git status check" },
+      { "tap": "Grok 4.5" },
+      { "tap": "Manage models" }
+    ],
+    "ready": "Hidden models leave the picker"
+  },
+  "settings": {
+    "about": "Settings",
+    "steps": [{ "tap": "More options" }, { "tap": "Settings" }],
+    "ready": "Appearance"
+  },
+  "edit-server": {
+    "about": "Edit server for the connected server",
+    "steps": [
+      { "tap": "More options" },
+      { "tap": "Settings" },
+      { "tap": "Servers" },
+      { "tap": "Edit Studio Mac" }
+    ],
+    "ready": "Edit server"
+  },
+  "buttons": {
+    "about": "Buttons in the Component Gallery",
+    "steps": [
+      { "tap": "More options" },
+      { "tap": "Settings" },
+      { "scroll": "About" },
+      { "tap": "About" },
+      { "tap": "Developer Tools" },
+      { "tap": "Component Gallery" },
+      { "scroll": "Button" },
+      { "tap": "Button" }
+    ],
+    "ready": "High contrast"
+  }
+}

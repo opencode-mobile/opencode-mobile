@@ -23,7 +23,7 @@ currently reports violations without blocking the unit-test gate.
 ./gradlew :app:testDebugUnitTest
 ```
 
-Throwaway UI snapshot evidence uses Paparazzi on `:screenshot` (Java 21 Gradle JVM), not `:app`. The module is included only on Java 21, or when you request a `:screenshot` / Paparazzi task (`-PincludeScreenshot=true` forces it):
+Screenshots for a pull request come from [`scripts/evidence.sh`](../scripts/evidence.sh). `:screenshot` renders single components on the JVM with Paparazzi (Java 21 Gradle JVM), not `:app`. The module is included only on Java 21, or when you request a `:screenshot` / Paparazzi task (`-PincludeScreenshot=true` forces it):
 
 ```bash
 ./gradlew :screenshot:recordPaparazziDebug
