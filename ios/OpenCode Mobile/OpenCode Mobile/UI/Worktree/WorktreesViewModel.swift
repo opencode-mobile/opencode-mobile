@@ -103,8 +103,11 @@ final class WorktreesViewModel {
     @ObservationIgnored private let changeCount: @Sendable (String) async -> Int?
     /// The connected server's protocol, which decides the form's branch and base rows.
     @ObservationIgnored private let serverProtocol: () -> ServerProtocol
+    /// The Connection Profile the app is on; a create belongs to the one it started on.
+    @ObservationIgnored private let profileID: () -> String?
     @ObservationIgnored private var changeCounts: [String: Int?] = [:]
-    @ObservationIgnored private var changesRequested: Set<String> = []
+    /// One load per worktree Home lists.
+    @ObservationIgnored private var changeLoads: [String: Task<Void, Never>] = [:]
     @ObservationIgnored private var removing: Set<String> = []
     /// Removed here; hidden until Home's list no longer has them.
     @ObservationIgnored private var removed: Set<String> = []
@@ -115,24 +118,22 @@ final class WorktreesViewModel {
         repository: any WorktreeRepository,
         changeCount: @escaping @Sendable (String) async -> Int?,
         serverProtocol: @escaping () -> ServerProtocol = { .v1 },
+        profileID: @escaping () -> String? = { nil },
         createForm: WorktreeCreateModel? = nil
     ) {
         self.feed = feed
         self.repository = repository
         self.changeCount = changeCount
         self.serverProtocol = serverProtocol
+        self.profileID = profileID
         self.createForm = createForm ?? WorktreeCreateModel(repository: repository)
     }
 
     /// Reads Home's latest projects and sessions and loads change counts not asked for yet. The
     /// view calls it on appear and whenever the feed changes.
     func sync() {
-        if feed.snapshot.projects.isEmpty {
-            // Another server or a disconnect: its counts and an open form do not apply.
-            changeCounts.removeAll()
-            changesRequested.removeAll()
-            createForm.dismiss()
-        }
+        // Another server or a disconnect: an open form does not apply.
+        if feed.snapshot.projects.isEmpty { createForm.dismiss() }
         snapshot = feed.snapshot
         loadChangeCounts()
         publish()
@@ -187,6 +188,7 @@ final class WorktreesViewModel {
             return
         }
         let project = form.projectID ?? ""
+        let startedOn = profileID()
         DiagnosticLog.info(.session, "worktree create start project=\(project)")
         switch await createForm.submitOutcome() {
         case .notSubmitted:
@@ -194,7 +196,7 @@ final class WorktreesViewModel {
         case .created:
             DiagnosticLog.info(.session, "worktree create success project=\(project)")
             createForm.dismiss()
-            feed.send(.created(directory: form.sourceDirectory))
+            askHomeToList(form, startedOn: startedOn)
         case let .failed(error):
             DiagnosticLog.warning(.session, "worktree create failed project=\(project) cause=\(WorktreeCreateError.logCause(error))")
             // A v1 server without the worktree route now disables every "New worktree…" row.
@@ -202,11 +204,17 @@ final class WorktreesViewModel {
         case .closed(failure: nil):
             // The sheet closed first, but the worktree exists: Home still lists the project again.
             DiagnosticLog.info(.session, "worktree create success project=\(project)")
-            feed.send(.created(directory: form.sourceDirectory))
+            askHomeToList(form, startedOn: startedOn)
         case let .closed(failure: error?):
             DiagnosticLog.warning(.session, "worktree create failed project=\(project) cause=\(WorktreeCreateError.logCause(error))")
             publish()
         }
+    }
+
+    /// After a server switch Home shows another server, which does not have the new worktree.
+    private func askHomeToList(_ form: WorktreeCreateFormState, startedOn: String?) {
+        guard profileID() == startedOn else { return }
+        feed.send(.created(directory: form.sourceDirectory))
     }
 
     /// The sheet closed. A create in flight still finishes on the server.
@@ -325,14 +333,18 @@ final class WorktreesViewModel {
     }
 
     private func loadChangeCounts() {
-        let directories = snapshot.projects
+        let listed = snapshot.projects
             .flatMap { snapshot.removableWorktrees($0) }
             .map(\.directory)
-            .filter { changesRequested.insert($0).inserted }
-        for directory in directories {
-            Task { [weak self, changeCount] in
+        // A worktree that left the list takes its count along: a later one at its path is new.
+        for directory in Set(changeLoads.keys).subtracting(listed) {
+            changeLoads.removeValue(forKey: directory)?.cancel()
+            changeCounts.removeValue(forKey: directory)
+        }
+        for directory in listed where changeLoads[directory] == nil {
+            changeLoads[directory] = Task { [weak self, changeCount] in
                 let count = await changeCount(directory)
-                guard let self else { return }
+                guard let self, !Task.isCancelled else { return }
                 self.changeCounts[directory] = count
                 self.publish()
             }

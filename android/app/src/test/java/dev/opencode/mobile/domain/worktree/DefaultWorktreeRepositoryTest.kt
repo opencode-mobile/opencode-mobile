@@ -4,8 +4,11 @@ import dev.opencode.mobile.data.remote.V1CreatedWorktree
 import dev.opencode.mobile.data.remote.V1WorktreeHttp
 import dev.opencode.mobile.data.remote.WorktreeHttpException
 import dev.opencode.mobile.data.remote.WorktreeRemote
+import dev.opencode.mobile.domain.connection.ConnectionProfile
 import dev.opencode.mobile.domain.connection.ServerProtocol
+import dev.opencode.mobile.domain.recovery.MutableWorktreeProfileStore
 import dev.opencode.mobile.domain.text.resolve
+import dev.opencode.mobile.network.ActiveConnectionManager
 import dev.opencode.mobile.ui.text.EnglishStrings
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -382,6 +385,53 @@ class DefaultWorktreeRepositoryTest {
             }
         }
 
+    /** #1357: a create goes to the server it was started on, or nowhere. */
+    @Test
+    fun createStaysOnTheServerItStartedOn() =
+        runTest {
+            val manager = ActiveConnectionManager(MutableWorktreeProfileStore())
+            manager.applyProfile(profile("mac", "http://192.0.2.1:4096/"), serverProtocol = ServerProtocol.V2)
+            var pinned: String? = null
+            val remote =
+                FakeWorktreeRemote(
+                    onCreate = {
+                        manager.applyProfile(profile("linux", "http://192.0.2.2:4096/"), serverProtocol = ServerProtocol.V1)
+                        pinned = manager.pinnedConnection()?.baseUrl
+                    },
+                )
+
+            DefaultWorktreeRepository(remote, manager).create(CreateWorktreeRequest("proj", "/repo", "tax-fix", baseRef = null))
+
+            assertEquals("http://192.0.2.1:4096/", pinned)
+        }
+
+    /** #1357: a 404 of the previous server says nothing about the next one. */
+    @Test
+    fun aLateCreate404DoesNotDisableTheNextServer() =
+        runTest {
+            lateinit var repository: DefaultWorktreeRepository
+            val remote =
+                FakeWorktreeRemote(
+                    createError = WorktreeHttpException(404, "Not Found"),
+                    onCreate = { repository.onConnection("http://linux") },
+                )
+            repository = repository(remote, ServerProtocol.V1)
+            repository.onConnection("http://mac")
+
+            try {
+                repository.create(CreateWorktreeRequest(null, "/repo", "tax-fix", baseRef = null))
+                fail("expected WorktreeCreateError")
+            } catch (_: WorktreeCreateError) {
+            }
+
+            assertTrue(repository.canCreate.value)
+        }
+
+    private fun profile(
+        id: String,
+        baseUrl: String,
+    ) = ConnectionProfile(id = id, baseUrl = baseUrl, username = "opencode", password = "test-password")
+
     private fun repository(
         remote: FakeWorktreeRemote,
         protocol: ServerProtocol,
@@ -394,6 +444,8 @@ class DefaultWorktreeRepositoryTest {
         private val v1Created: V1CreatedWorktree = V1CreatedWorktree("created", "opencode/created", "/wt/created"),
         private val createError: Exception? = null,
         private val removeError: Exception? = null,
+        /** Runs while a create is in flight. */
+        private val onCreate: suspend () -> Unit = {},
     ) : WorktreeRemote {
         val v2Removes = mutableListOf<Triple<String, String, Boolean>>()
         val v1Removes = mutableListOf<Pair<String, String>>()
@@ -426,6 +478,7 @@ class DefaultWorktreeRepositoryTest {
             branch: String?,
         ): String {
             v2Creates += V2Create(projectId, from, name, branch)
+            onCreate()
             createError?.let { throw it }
             return v2Created
         }
@@ -435,6 +488,7 @@ class DefaultWorktreeRepositoryTest {
             name: String,
         ): V1CreatedWorktree {
             v1Creates += directory to name
+            onCreate()
             createError?.let { throw it }
             return v1Created
         }

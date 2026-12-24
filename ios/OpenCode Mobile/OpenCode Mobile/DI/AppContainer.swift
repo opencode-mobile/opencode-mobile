@@ -1062,7 +1062,8 @@ extension Container {
             feed: feed,
             repository: shared.worktreeRepository(),
             changeCount: { directory in try? await sessions.getVcsStatus(directory: directory).count },
-            serverProtocol: { manager.serverProtocol ?? manager.protocolHint() }
+            serverProtocol: { manager.serverProtocol ?? manager.protocolHint() },
+            profileID: { manager.currentProfile()?.id }
         )
     }
 

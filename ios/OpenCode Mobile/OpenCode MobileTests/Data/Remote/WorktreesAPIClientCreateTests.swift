@@ -108,6 +108,65 @@ struct WorktreesAPIClientCreateTests {
         #expect(try bodyJSON()["name"] as? String == "probe-one")
     }
 
+    /// #1357: a create goes to the server it was started on, even when a switch lands meanwhile.
+    @Test func repositoryCreateStaysOnTheServerItStartedOn() async throws {
+        CreateURLProtocol.reset(status: 200, body: #"{"directory":"/data/worktree/abc123/tax-fix"}"#)
+        let manager = ActiveConnectionManager()
+        manager.apply(
+            ConnectionProfile(baseURL: "https://mac.example.com/", username: "opencode", password: "test-password"),
+            serverProtocol: .v2
+        )
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [CreateURLProtocol.self]
+        let api = WorktreesAPIClient(
+            connectionProvider: {
+                // The switch lands just before the request reads its connection.
+                manager.apply(
+                    ConnectionProfile(baseURL: "https://linux.example.com/", username: "opencode", password: "test-password"),
+                    serverProtocol: .v1
+                )
+                return manager.connection
+            },
+            urlSession: URLSession(configuration: configuration)
+        )
+        let repository = DefaultWorktreeRepository(api: api, activeConnectionManager: manager)
+
+        _ = try await repository.create(
+            CreateWorktreeRequest(projectID: "prj", sourceDirectory: "/src/repo", name: "tax-fix", baseRef: nil)
+        )
+
+        #expect(CreateURLProtocol.lastRequest?.url?.host() == "mac.example.com")
+    }
+
+    /// #1357: a 404 of the previous server says nothing about the next one.
+    @Test func repositoryLateCreate404DoesNotDisableTheNextServer() async {
+        CreateURLProtocol.reset(status: 404, body: "Not Found")
+        let state = WorktreeRepositoryBox()
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [CreateURLProtocol.self]
+        let connection = ServerConnection(baseURL: URL(string: "https://example.test")!, username: "opencode", password: "secret")
+        let repository = DefaultWorktreeRepository(
+            remote: WorktreesAPIClient(
+                connectionProvider: {
+                    state.repository?.onConnection(key: "linux")
+                    return connection
+                },
+                urlSession: URLSession(configuration: configuration)
+            ),
+            protocolProvider: { .v1 }
+        )
+        state.repository = repository
+        repository.onConnection(key: "mac")
+
+        await #expect(throws: WorktreeCreateError.self) {
+            _ = try await repository.create(
+                CreateWorktreeRequest(projectID: nil, sourceDirectory: "/src/repo", name: "tax-fix", baseRef: nil)
+            )
+        }
+
+        #expect(repository.canCreateWorktrees)
+    }
+
     /// #1004: a draft's New worktree sends no name, so the server picks one (v2 and v1).
     @Test func repositoryOmitsTheNameWhenNoneIsGiven() async throws {
         CreateURLProtocol.reset(status: 200, body: #"{"directory":"/data/worktree/abc123/quiet-falcon"}"#)
@@ -354,6 +413,11 @@ struct WorktreesAPIClientCreateTests {
         let connection = ServerConnection(baseURL: URL(string: "https://example.test")!, username: "opencode", password: "secret")
         return WorktreesAPIClient(connectionProvider: { connection }, urlSession: URLSession(configuration: configuration))
     }
+}
+
+/// Lets a remote reach the repository that owns it.
+private nonisolated final class WorktreeRepositoryBox: @unchecked Sendable {
+    var repository: DefaultWorktreeRepository?
 }
 
 private final class CreateURLProtocol: URLProtocol {

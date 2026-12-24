@@ -412,6 +412,34 @@ struct WorktreesViewModelTests {
         #expect(requests.isEmpty)
     }
 
+    /// #1357: a create belongs to its server; the next server's Home is not asked about its folder.
+    @Test(arguments: [false, true])
+    func aCreateThatFinishesAfterAServerSwitchAsksTheNextHomeForNothing(closesForm: Bool) async {
+        let feed = makeFeed()
+        var requests: [HomeWorktreeRequest] = []
+        feed.onRequest = { requests.append($0) }
+        let repository = RemoveRepository()
+        let server = CurrentServer()
+        let model = WorktreesViewModel(
+            feed: feed,
+            repository: repository,
+            changeCount: { _ in nil },
+            profileID: { server.id }
+        )
+        model.sync()
+        model.openCreate(projectKey: "acme")
+        repository.beforeCreateReturns = {
+            await MainActor.run {
+                server.id = "linux"
+                if closesForm { model.dismissCreate() }
+            }
+        }
+        await model.submitCreate()
+
+        #expect(!model.createForm.isPresented)
+        #expect(requests.isEmpty)
+    }
+
     /// #1357: the log says why a create failed, without the server's words.
     @Test(arguments: [false, true])
     func aFailedCreateLogsItsCauseWithoutServerText(closesForm: Bool) async {
@@ -502,6 +530,60 @@ struct WorktreesViewModelTests {
         #expect(entries.contains("worktree remove failed project=\(projectID) cause=\(failure.cause)"))
         #expect(!entries.contains { $0.contains("worktree remove failed") && $0.contains("feature/typo") })
         #expect(!entries.contains { $0.contains("worktree remove failed") && $0.contains("example.com") })
+    }
+
+    /// #1357: the row kept the count of the worktree removed at the same path.
+    @Test func aWorktreeRecreatedAtARemovedPathLoadsItsOwnChangeCount() async {
+        let feed = makeFeed()
+        let listed = feed.snapshot
+        let counts = ChangeCounts(["/wt/search": 3, "/wt/typo": 0])
+        let model = WorktreesViewModel(feed: feed, repository: RemoveRepository(), changeCount: { await counts.count($0) })
+        func publish(_ snapshot: HomeWorktreesSnapshot) async {
+            feed.publish(snapshot)
+            model.sync()
+            await settle()
+        }
+        await publish(listed)
+        model.requestRemove(directory: "/wt/search")
+        await model.confirmRemove()
+
+        // Home publishes for another reason before it lists the project again.
+        var other = listed
+        other.sessions = [session("s1", "/repo")]
+        await publish(other)
+        var without = listed
+        without.removableDirectories = ["/wt/typo"]
+        await publish(without)
+        counts.set("/wt/search", 0)
+        await publish(listed)
+
+        #expect(model.groups[0].worktrees.map(\.name) == ["search", "typo"])
+        #expect(model.groups[0].worktrees.map(\.changeCount) == [0, 0])
+        // The worktree that stayed listed is not asked again.
+        #expect(counts.asked.sorted() == ["/wt/search", "/wt/search", "/wt/typo"])
+    }
+
+    @Test func aLateChangeCountOfARemovedWorktreeIsDropped() async {
+        let feed = makeFeed()
+        let listed = feed.snapshot
+        let counts = ChangeCounts(["/wt/search": 3, "/wt/typo": 0], holdsFirstAnswerFor: "/wt/search")
+        let model = WorktreesViewModel(feed: feed, repository: RemoveRepository(), changeCount: { await counts.count($0) })
+        model.sync()
+        await settle()
+
+        var without = listed
+        without.removableDirectories = ["/wt/typo"]
+        feed.publish(without)
+        model.sync()
+        counts.set("/wt/search", 0)
+        feed.publish(listed)
+        model.sync()
+        await settle()
+        #expect(model.groups[0].worktrees.first?.changeCount == 0)
+        counts.release()
+        await settle()
+
+        #expect(model.groups[0].worktrees.first?.changeCount == 0)
     }
 
     @Test func aServerThatCannotCreateDisablesEveryNewWorktreeRow() {
@@ -599,6 +681,45 @@ struct WorktreesViewModelTests {
     /// Lets the change-count tasks finish.
     private func settle() async {
         for _ in 0 ..< 20 { await Task.yield() }
+    }
+}
+
+/// The Connection Profile the app is on, which a test can switch.
+@MainActor
+private final class CurrentServer {
+    var id = "mac"
+}
+
+/// Change counts by directory; can hold the first answer for one, as it was when asked.
+@MainActor
+private final class ChangeCounts {
+    private var counts: [String: Int]
+    private var heldDirectory: String?
+    private var held: CheckedContinuation<Void, Never>?
+    private(set) var asked: [String] = []
+
+    init(_ counts: [String: Int], holdsFirstAnswerFor heldDirectory: String? = nil) {
+        self.counts = counts
+        self.heldDirectory = heldDirectory
+    }
+
+    func set(_ directory: String, _ count: Int) {
+        counts[directory] = count
+    }
+
+    func count(_ directory: String) async -> Int? {
+        asked.append(directory)
+        let count = counts[directory]
+        if directory == heldDirectory {
+            heldDirectory = nil
+            await withCheckedContinuation { held = $0 }
+        }
+        return count
+    }
+
+    func release() {
+        held?.resume()
+        held = nil
     }
 }
 

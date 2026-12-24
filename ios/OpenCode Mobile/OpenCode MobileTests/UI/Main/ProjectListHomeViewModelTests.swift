@@ -737,6 +737,38 @@ struct ProjectListHomeViewModelTests {
         #expect(rows.first { $0.id == "s-main" }?.location?.parts == [.branch("main")])
     }
 
+    /// #1357: Home publishes an empty worktrees snapshot while it is not loaded, which closes the
+    /// Worktrees screen's open New worktree form. A refresh stays loaded throughout.
+    @Test func refreshing_neverLeavesTheLoadedProjects() async {
+        let repo = Project(id: "prj_repo", worktree: "/repo", displayName: "repo", isRepository: true)
+        let viewModel = makeViewModel(
+            projectRepository: FakeProjectRepository(projectsByDirectory: ["/repo": repo]),
+            connectionProfileStore: FakeConnectionProfileStore(initial: ["/repo"]),
+            worktreeRepository: ScriptedWorktreeRepository(loads: [
+                .loaded(directories: ["/repo", "/wt/tax"], listsSessions: false),
+            ])
+        )
+        await viewModel.refresh()
+        #expect(await waitUntil { viewModel.uiState.projects.first?.worktrees.count == 2 })
+
+        // Re-reads on every published change, as the view does.
+        var emptyReads = 0
+        let watch = Task {
+            await waitUntilObserved {
+                if viewModel.uiState.projects.isEmpty { emptyReads += 1 }
+                return viewModel.uiState.snackbar != nil
+            }
+        }
+        await viewModel.refresh()
+        await viewModel.pullToRefresh()
+        // Adding a project already on Home loads again; its snackbar ends the watch.
+        await viewModel.addProject(worktree: "/repo")
+        _ = await watch.value
+
+        #expect(emptyReads == 0)
+        #expect(viewModel.uiState.projects.first?.worktrees.count == 2)
+    }
+
     @Test func loadedWorktreeInventoriesAreSharedForSessionChat() async {
         let cache = WorktreeInventoryCache()
         let repo = Project(id: "prj_repo", worktree: "/repo", displayName: "repo", isRepository: true)

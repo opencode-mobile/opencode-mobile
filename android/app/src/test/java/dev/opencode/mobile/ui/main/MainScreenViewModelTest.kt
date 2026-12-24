@@ -24,6 +24,7 @@ import dev.opencode.mobile.domain.filesystem.FilesystemRepository
 import dev.opencode.mobile.domain.filesystem.ServerPaths
 import dev.opencode.mobile.domain.home.HomeProjectAdded
 import dev.opencode.mobile.domain.home.HomeProjectsSnapshot
+import dev.opencode.mobile.domain.home.HomeWorktreesFeed
 import dev.opencode.mobile.domain.home.RecentsActiveReason
 import dev.opencode.mobile.domain.home.WorktreeLayout
 import dev.opencode.mobile.domain.live.DefaultSessionLiveStore
@@ -2603,6 +2604,46 @@ class MainScreenViewModelTest {
             assertTrue(viewModel.uiState.value.content is MainScreenUiState.Loaded)
         }
 
+    /** #1357: an empty snapshot closes the Worktrees screen's open New worktree form. */
+    @Test
+    fun refreshing_neverPublishesAnEmptyWorktreesSnapshot() =
+        runTest(testDispatcher) {
+            val feed = HomeWorktreesFeed()
+            val worktrees =
+                object : WorktreeRepository by UnavailableWorktreeRepository {
+                    override suspend fun loadRefreshed(
+                        addedPath: String,
+                        projectId: String?,
+                        mainWorktree: String?,
+                    ): WorktreeLoad = WorktreeLoad.Loaded(listOf("/repo", "/wt/tax"), listsSessions = false)
+                }
+            val viewModel =
+                createViewModel(
+                    connectionProfileStore = FakeConnectionProfileStore(initial = listOf("/repo")),
+                    projectRepository = FakeProjectRepository(projectsByDirectory = repoProjects),
+                    sessionsByWorktree = mapOf("/repo" to emptyList()),
+                    worktreeRepository = worktrees,
+                    serverProtocol = ServerProtocol.V2,
+                    homeWorktreesFeed = feed,
+                )
+            advanceUntilIdle()
+            assertEquals(1, feed.snapshot.value.worktreeCount)
+            val published = mutableListOf<Int>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                feed.snapshot.collect { published += it.projects.size }
+            }
+
+            viewModel.refresh()
+            advanceUntilIdle()
+            viewModel.pullToRefresh()
+            advanceUntilIdle()
+            // Adding a project loads Home again with the new path.
+            viewModel.addProject("/other")
+            advanceUntilIdle()
+
+            assertTrue("published project counts: $published", published.size > 1 && published.none { it == 0 })
+        }
+
     @Test
     fun pullToRefresh_keepsRefreshingUntilLiveStoreCatchUpFinishes() =
         runTest(testDispatcher) {
@@ -4095,6 +4136,7 @@ class MainScreenViewModelTest {
                 .WorktreeInventoryCache(),
         newSessionDraftStore: NewSessionDraftStore = NewSessionDraftStore(),
         homeProjectsSnapshot: HomeProjectsSnapshot = HomeProjectsSnapshot(),
+        homeWorktreesFeed: HomeWorktreesFeed = HomeWorktreesFeed(),
         permissionLiveStore: dev.opencode.mobile.domain.live.PermissionLiveStore =
             dev.opencode.mobile.domain.live.IdlePermissionLiveStore,
         recentsRemovalStore: dev.opencode.mobile.domain.home.RecentsRemovalStore =
@@ -4203,6 +4245,7 @@ class MainScreenViewModelTest {
             worktreeInventoryCache = worktreeInventoryCache,
             newSessionDraftStore = newSessionDraftStore,
             homeProjectsSnapshot = homeProjectsSnapshot,
+            homeWorktreesFeed = homeWorktreesFeed,
             permissionLiveStore = permissionLiveStore,
             recentsRemovalStore = recentsRemovalStore,
         ).apply { homeRowsDispatcher = testDispatcher }
