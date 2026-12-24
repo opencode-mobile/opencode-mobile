@@ -15,6 +15,7 @@ import dev.opencode.mobile.ui.sessionchat.SessionChatChildSessionLinker
 import dev.opencode.mobile.ui.sessionchat.SessionChatInboxRegionState
 import dev.opencode.mobile.ui.sessionchat.SessionChatMessageItem
 import dev.opencode.mobile.ui.sessionchat.SessionChatPillSlots
+import dev.opencode.mobile.ui.sessionchat.SessionChatRunningSubagent
 import dev.opencode.mobile.ui.sessionchat.SessionChatStatusText
 import dev.opencode.mobile.ui.sessionchat.SessionChatSubagent
 import dev.opencode.mobile.ui.sessionchat.SessionCompactChrome
@@ -108,6 +109,7 @@ class SessionChatTurnStatus(
      * Inputs read from the timeline are lambdas so each is read where the resolution needs it.
      *
      * @param messages the presented (live-marked) timeline rows.
+     * @param runningSubagents sessions below the open one that count as running (#1353).
      * @param previousSubagents the rows the last publish showed.
      */
     fun resolve(
@@ -121,6 +123,7 @@ class SessionChatTurnStatus(
         childSessions: () -> List<SessionChatChildSessionCandidate>,
         inboxState: SessionChatInboxRegionState,
         infoState: SessionInfoRegionState,
+        runningSubagents: List<SessionChatRunningSubagent>,
         previousSubagents: List<SessionChatSubagent>,
     ): SessionChatTurnStatusResolution {
         val awaitingUser =
@@ -192,7 +195,7 @@ class SessionChatTurnStatus(
                 nowMs = nowMs(),
             )
         schedulePendingPromptsWake(pendingResolution.wakeAfterMs)
-        val subagents = resolveSubagents(loadedMessages, childSessions, inboxState, infoState, previousSubagents)
+        val subagents = resolveSubagents(loadedMessages, childSessions, inboxState, infoState, runningSubagents, previousSubagents)
         val seenDone = SessionChatBackgroundWork.seenDoneIds(seenDoneSubagentIds, subagents, backgroundWorkDoneVisible)
         seenDoneSubagentIds = seenDone
         return SessionChatTurnStatusResolution(
@@ -317,6 +320,7 @@ class SessionChatTurnStatus(
         childSessions: () -> List<SessionChatChildSessionCandidate>,
         inboxState: SessionChatInboxRegionState,
         infoState: SessionInfoRegionState,
+        runningSubagents: List<SessionChatRunningSubagent>,
         previousSubagents: List<SessionChatSubagent>,
     ): List<SessionChatSubagent> {
         val now = nowMs()
@@ -330,7 +334,14 @@ class SessionChatTurnStatus(
         val seenAt = subagentsSeenAtMs
         val seenLive = isLive && liveSince != null && seenAt != null && seenAt >= liveSince
         subagentsSeenAtMs = now
-        val messages = SessionChatChildSessionLinker.link(loadedMessages(), childSessions())
+        // A running child links its call too, so a call the server has not named a child for
+        // and the child's own row do not both show.
+        val runningChildren =
+            runningSubagents
+                .filter { it.parentId == infoState.sessionId }
+                .map { SessionChatChildSessionCandidate(it.sessionId, it.title.orEmpty(), it.startedAtMs) }
+        val messages =
+            SessionChatChildSessionLinker.link(loadedMessages(), (childSessions() + runningChildren).distinctBy { it.id })
         val sessions = inboxState.permissionSessions + inboxState.questionSessions
         val requestSessionIds =
             inboxState.permissionRequests.map { it.sessionId } + inboxState.questionRequests.map { it.sessionId }
@@ -342,6 +353,7 @@ class SessionChatTurnStatus(
                 busySessionIds = infoState.busySessionIds,
                 requestSessionIds = requestSessionIds,
                 localFinishedAtMs = finishTimes,
+                running = runningSubagents,
             )
         val current = rows(subagentFinishTimes)
         val finishTimes =

@@ -586,4 +586,22 @@ export const P1 = [
     checkVariant: "quick",
     serverChecks: { v2: ["twoShellsListed", "shellKilled"] },
   },
+  {
+    id: "subagent-idle-on-shell",
+    priority: "P1",
+    title: "Subagent ends its turn while its background shell still runs",
+    category: "subagent",
+    protocols: ["v2"],
+    prompt: "Have a subagent run the release build in the background.",
+    expect:
+      "Allow the child's shell ask. The subagent starts the build in the background and ends its turn, then the parent replies and both sessions are idle, but the pill keeps reading '1 subagent' and the panel lists 'Run the release build' under Running (#1353), with no shell row and no Stop. The parent never reads as working for it. The build exits after 3 minutes, the server wakes the subagent and the row moves to Done.",
+    modelCalls: [
+      { steps: [say("Handing the build to a subagent."), { op: "tool", name: subagentTool, child: "build", input: subagent("Run the release build", "Start the release build in the background and report back.") }] },
+      { child: "build", steps: [backgroundShell(backgroundLoop("build", 180), "Run the release build")] },
+      { child: "build", steps: [say("The build is running in the background.", 12)] },
+      { steps: [say("The subagent started the build; it keeps running in the background.", 12)] },
+      // The build's exit wakes the subagent; that call answers "ok".
+    ],
+    automation: [{ on: "permission.asked", delayMs: 500, do: "replyPermission", reply: "once" }],
+  },
 ];

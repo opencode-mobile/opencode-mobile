@@ -26,6 +26,8 @@ struct SessionChatTurnStatusInputs {
     var previousSubagents: [SessionChatSubagent]
     var inboxState: SessionChatInboxRegionState
     var infoState: SessionInfoRegionState
+    /// Sessions below the open one that count as running (#1353).
+    var runningSubagents: [SessionChatRunningSubagent] = []
 }
 
 /// The open session's turn: the working footer (label, collapse, fade, hold and its wake), the
@@ -150,6 +152,7 @@ final class SessionChatTurnStatus {
         let subagents = resolveSubagents(
             inboxState: inboxState,
             infoState: inputs.infoState,
+            runningSubagents: inputs.runningSubagents,
             previous: inputs.previousSubagents
         )
         let seenDone = SessionChatBackgroundWork.seenDoneIDs(
@@ -245,6 +248,7 @@ final class SessionChatTurnStatus {
     private func resolveSubagents(
         inboxState: SessionChatInboxRegionState,
         infoState: SessionInfoRegionState,
+        runningSubagents: [SessionChatRunningSubagent],
         previous: [SessionChatSubagent]
     ) -> [SessionChatSubagent] {
         let nowMs = clock.nowMs()
@@ -257,10 +261,14 @@ final class SessionChatTurnStatus {
         let seenLive = isLive
             && subagentsSeenAtMs.map { seen in subagentLiveSinceMs.map { seen >= $0 } ?? false } == true
         subagentsSeenAtMs = nowMs
-        let messages = SessionChatChildSessionLinker.link(
-            loadedMessages(),
-            children: childSessions()
-        )
+        // A running child links its call too, so a call the server has not named a child for
+        // and the child's own row do not both show.
+        let linkable = childSessions()
+        let linkableIDs = Set(linkable.map(\.id))
+        let runningChildren = runningSubagents
+            .filter { $0.parentID == infoState.sessionID && !linkableIDs.contains($0.sessionID) }
+            .map { SessionChatChildSessionCandidate(id: $0.sessionID, title: $0.title ?? "", createdAtEpochMs: $0.startedAtMs) }
+        let messages = SessionChatChildSessionLinker.link(loadedMessages(), children: linkable + runningChildren)
         func rows(_ finishTimes: [String: Int64]) -> [SessionChatSubagent] {
             SessionChatBackgroundWork.subagents(
                 messages: messages,
@@ -268,7 +276,8 @@ final class SessionChatTurnStatus {
                 busySessionIDs: infoState.busySessionIDs,
                 requestSessionIDs: inboxState.permissionRequests.map(\.sessionID)
                     + inboxState.questionRequests.map(\.sessionID),
-                localFinishedAtMs: finishTimes
+                localFinishedAtMs: finishTimes,
+                running: runningSubagents
             )
         }
         let current = rows(subagentFinishTimes)
