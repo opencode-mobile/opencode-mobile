@@ -592,8 +592,8 @@ class WorktreesViewModelTest {
             feed.publish(listed)
             advanceUntilIdle()
 
-            val rows = model.state.value.groups.first().worktrees
-            assertEquals(listOf("search" to 0, "typo" to 0), rows.map { it.name to it.changeCount })
+            val group = model.state.value.groups.first()
+            assertEquals(listOf("search" to 0, "typo" to 0), group.worktrees.map { it.name to it.changeCount })
             // The worktree that stayed listed is not asked again.
             assertEquals(3, status.calls)
         }
@@ -616,7 +616,9 @@ class WorktreesViewModelTest {
             gate.complete(Unit)
             advanceUntilIdle()
 
-            assertEquals(0, model.state.value.groups.first().worktrees.first { it.name == "search" }.changeCount)
+            val group = model.state.value.groups.first()
+            val row = group.worktrees.first { it.name == "search" }
+            assertEquals(0, row.changeCount)
         }
 
     /** #1357: the log says why a create failed, without the server's words, a path or a branch. */
