@@ -153,9 +153,11 @@ class DefaultWorktreeRepository(
         } catch (error: WorktreeHttpException) {
             if (error.statusCode == 404 && notFoundMeansUnsupported) throw V1CreateNotFound()
             val failure = httpFailure(error.statusCode, error.body)
-            throw WorktreeCreateError(failure.message, failure.text)
+            throw WorktreeCreateError(failure.message, failure.text, worktreeLogCause(error))
         } catch (error: Exception) {
-            throw error.message?.trim()?.takeIf { it.isNotEmpty() }?.let(::WorktreeCreateError) ?: WorktreeCreateError.unknown()
+            val cause = worktreeLogCause(error)
+            throw error.message?.trim()?.takeIf { it.isNotEmpty() }?.let { WorktreeCreateError(it, logCause = cause) }
+                ?: WorktreeCreateError.unknown(cause)
         }
 
     private class V1CreateNotFound : Exception()
@@ -188,11 +190,14 @@ class DefaultWorktreeRepository(
             if (error.statusCode == 404 && notFoundMeansUnsupported) throw WorktreeRemoveError.Unsupported()
             val failure = httpFailure(error.statusCode, error.body)
             if (WorktreeErrorBody.forceRequired(error.body)) throw WorktreeRemoveError.ForceRequired(failure.message)
-            throw WorktreeRemoveError.Failed(failure.message, failure.text)
+            throw WorktreeRemoveError.Failed(failure.message, failure.text, worktreeLogCause(error))
         } catch (error: Exception) {
-            // No HTTP answer: the transport failed. Its text names the server address, so it is
-            // for logs, not for the snackbar.
-            throw WorktreeRemoveError.Unreachable(error.message?.trim()?.takeIf { it.isNotEmpty() } ?: "Unknown error")
+            // No HTTP answer: the transport failed. Its text names the server address, so neither
+            // the snackbar nor the log carries it.
+            throw WorktreeRemoveError.Unreachable(
+                error.message?.trim()?.takeIf { it.isNotEmpty() } ?: "Unknown error",
+                worktreeLogCause(error),
+            )
         }
     }
 

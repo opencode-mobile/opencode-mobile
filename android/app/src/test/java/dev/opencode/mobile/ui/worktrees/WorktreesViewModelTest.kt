@@ -1,7 +1,12 @@
 package dev.opencode.mobile.ui.worktrees
 
 import dev.opencode.mobile.R
+import dev.opencode.mobile.data.remote.V1CreatedWorktree
+import dev.opencode.mobile.data.remote.V1WorktreeHttp
+import dev.opencode.mobile.data.remote.WorktreeHttpException
+import dev.opencode.mobile.data.remote.WorktreeRemote
 import dev.opencode.mobile.domain.connection.ServerProtocol
+import dev.opencode.mobile.domain.diagnostic.DiagnosticLogBuffer
 import dev.opencode.mobile.domain.home.HomeProject
 import dev.opencode.mobile.domain.home.HomeWorktree
 import dev.opencode.mobile.domain.home.HomeWorktreeRequest
@@ -14,6 +19,7 @@ import dev.opencode.mobile.domain.session.VcsFileStatus
 import dev.opencode.mobile.domain.text.UiText
 import dev.opencode.mobile.domain.worktree.CreateWorktreeRequest
 import dev.opencode.mobile.domain.worktree.CreatedWorktree
+import dev.opencode.mobile.domain.worktree.DefaultWorktreeRepository
 import dev.opencode.mobile.domain.worktree.RemoveWorktreeRequest
 import dev.opencode.mobile.domain.worktree.WorktreeCreateError
 import dev.opencode.mobile.domain.worktree.WorktreeLoad
@@ -455,6 +461,49 @@ class WorktreesViewModelTest {
             assertNull(model.state.value.createForm)
         }
 
+    /** #1357: the log says why a create failed, without the server's words, a path or a branch. */
+    @Test
+    fun aFailedCreateLogsItsCauseWithoutServerText() =
+        runTest(dispatcher) {
+            for ((error, cause) in failures) {
+                DiagnosticLogBuffer.shared.clear()
+                val model = model(feed(), DefaultWorktreeRepository(FailingWorktreeRemote(error)) { ServerProtocol.V2 }, protocol = ServerProtocol.V2)
+                advanceUntilIdle()
+
+                model.openCreate("acme")
+                model.updateCreateName("tax-fix")
+                model.submitCreate()
+                awaitIo { model.state.value.createForm?.errorMessage != null }
+
+                assertEquals(
+                    "Couldn't create the worktree: ${shownText(error)}",
+                    model.state.value.createForm?.errorMessage?.english(),
+                )
+                assertEquals("worktree create failed project=acme cause=$cause", loggedLine("worktree create failed"))
+            }
+        }
+
+    /** #1357: the same for a remove. */
+    @Test
+    fun aFailedRemoveLogsItsCauseWithoutServerText() =
+        runTest(dispatcher) {
+            for ((error, cause) in failures) {
+                DiagnosticLogBuffer.shared.clear()
+                val repository = DefaultWorktreeRepository(FailingWorktreeRemote(error)) { ServerProtocol.V2 }
+                val model = model(feed(), repository, changes = mapOf("/wt/typo" to 0))
+                advanceUntilIdle()
+
+                model.requestRemove("/wt/typo")
+                model.confirmRemove()
+                advanceUntilIdle()
+
+                val failed = model.state.value.snackbar as WorktreesSnackbarUi.Failed
+                val expected = if (error is WorktreeHttpException) UiText.verbatim(shownText(error)) else null
+                assertEquals(expected, failed.message)
+                assertEquals("worktree remove failed project=acme cause=$cause", loggedLine("worktree remove failed"))
+            }
+        }
+
     @Test
     fun aServerThatCannotCreateDisablesEveryNewWorktreeRow() =
         runTest(dispatcher) {
@@ -497,6 +546,34 @@ class WorktreesViewModelTest {
             assertEquals("/wt/search", model.state.value.actions?.directory)
             assertEquals("search", model.state.value.actions?.name)
         }
+
+    /** Failures whose text names a path, a branch or the server, with the cause to log for each. */
+    private val failures =
+        listOf(
+            WorktreeHttpException(409, """{"name":"WorktreeError","data":{"message":"$SERVER_TEXT"}}""") to "HTTP 409",
+            WorktreeHttpException(502, SERVER_TEXT) to "HTTP 502",
+            java.net.ConnectException("Failed to connect to /192.0.2.4:4096") to "ConnectException",
+        )
+
+    private fun shownText(error: Exception): String = if (error is WorktreeHttpException) SERVER_TEXT else error.message.orEmpty()
+
+    private fun loggedLine(prefix: String): String? =
+        DiagnosticLogBuffer.shared
+            .snapshot()
+            .entries
+            .lastOrNull { it.message.startsWith(prefix) }
+            ?.message
+
+    /** The create form calls the repository on Dispatchers.IO, which the test scheduler does not drive. */
+    private fun TestScope.awaitIo(done: () -> Boolean) {
+        val deadline = System.nanoTime() + 5_000_000_000
+        while (!done() && System.nanoTime() < deadline) {
+            advanceUntilIdle()
+            Thread.sleep(5)
+        }
+        advanceUntilIdle()
+        assertTrue("the create did not finish", done())
+    }
 
     private fun TestScope.model(
         feed: HomeWorktreesFeed,
@@ -606,6 +683,45 @@ class WorktreesViewModelTest {
         override fun onDisconnected() = Unit
 
         override fun onConnection(key: String) = Unit
+    }
+
+    private class FailingWorktreeRemote(
+        private val error: Exception,
+    ) : WorktreeRemote {
+        override suspend fun listV2(projectId: String): List<String> = throw error
+
+        override suspend fun refreshV2(projectId: String): Unit = throw error
+
+        override suspend fun listV1(directory: String): V1WorktreeHttp = throw error
+
+        override suspend fun createV2(
+            projectId: String,
+            from: String,
+            name: String,
+            branch: String?,
+        ): String = throw error
+
+        override suspend fun createV1(
+            directory: String,
+            name: String,
+        ): V1CreatedWorktree = throw error
+
+        override suspend fun branchesV2(directory: String): List<String> = throw error
+
+        override suspend fun removeV2(
+            projectId: String,
+            directory: String,
+            force: Boolean,
+        ): Unit = throw error
+
+        override suspend fun removeV1(
+            projectDirectory: String,
+            directory: String,
+        ): Unit = throw error
+    }
+
+    private companion object {
+        const val SERVER_TEXT = "fatal: '/wt/tax-fix' is already used by branch 'feature/tax-fix'"
     }
 
     private class FakeStatusRepository(

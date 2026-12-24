@@ -17,6 +17,7 @@ import dev.opencode.mobile.domain.text.UiText
 import dev.opencode.mobile.domain.worktree.RemoveWorktreeRequest
 import dev.opencode.mobile.domain.worktree.WorktreeRemoveError
 import dev.opencode.mobile.domain.worktree.WorktreeRepository
+import dev.opencode.mobile.domain.worktree.worktreeLogCause
 import dev.opencode.mobile.network.ActiveConnectionManager
 import dev.opencode.mobile.ui.worktree.NewWorktreeAvailability
 import dev.opencode.mobile.ui.worktree.WorktreeCreateForm
@@ -202,7 +203,10 @@ class WorktreesViewModel
                     feed.send(HomeWorktreeRequest.Created(request.sourceDirectory))
                 },
                 onFailed = { _, request, error ->
-                    DiagnosticLog.warning(DiagnosticLogArea.Session, "worktree create failed project=${request.projectId}", error)
+                    DiagnosticLog.warning(
+                        DiagnosticLogArea.Session,
+                        "worktree create failed project=${request.projectId} cause=${worktreeLogCause(error)}",
+                    )
                 },
             )
 
@@ -410,7 +414,10 @@ class WorktreesViewModel
                         }
                     }
                     else -> {
-                        DiagnosticLog.warning(DiagnosticLogArea.Session, "worktree remove failed: ${outcome.message}")
+                        DiagnosticLog.warning(
+                            DiagnosticLogArea.Session,
+                            "worktree remove failed project=${project.projectId.orEmpty()} cause=${worktreeLogCause(outcome)}",
+                        )
                         val message = outcome.text.takeUnless { outcome is WorktreeRemoveError.Unreachable }
                         _state.update {
                             it.copy(snackbar = WorktreesSnackbarUi.Failed(name, worktree.directory, message))

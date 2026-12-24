@@ -4082,6 +4082,8 @@ struct SessionChatViewModelTests {
         #expect(await waitUntil { viewModel.uiState.composer.isModelSelectionReady })
         #expect(viewModel.uiState.draft?.rows.map(\.kind) == [.project, .worktree, .startsFrom])
 
+        // The buffer is on disk, so it can hold lines of an earlier run.
+        let earlierLines = Set(DiagnosticLogBuffer.shared.snapshot().entries.map(\.id))
         viewModel.updateComposerText("Try it in a worktree")
         await viewModel.sendPrompt()
 
@@ -4090,6 +4092,12 @@ struct SessionChatViewModelTests {
             CreateWorktreeRequest(projectID: "prj", sourceDirectory: "/repo", name: nil, baseRef: "release"),
         ])
         #expect(refreshed.directories == ["/wt/quiet-falcon"])
+        // #1357: the log names the project, not the new checkout's path.
+        let created = DiagnosticLogBuffer.shared.snapshot().entries
+            .filter { !earlierLines.contains($0.id) && $0.message.hasPrefix("draft worktree created") }
+            .map(\.message)
+        #expect(created.contains("draft worktree created project=prj"))
+        #expect(!created.contains { $0.contains("quiet-falcon") })
         #expect(sessionRepository.createSessionDirectory == "/wt/quiet-falcon")
         #expect(repository.sentSessionID == "ses-wt")
         #expect(repository.sentDirectory == "/wt/quiet-falcon")

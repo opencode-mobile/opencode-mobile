@@ -10,6 +10,7 @@ import dev.opencode.mobile.domain.connection.ConnectionSessionCoordinator
 import dev.opencode.mobile.domain.connection.SecureCredentialStore
 import dev.opencode.mobile.domain.connection.ServerProtocol
 import dev.opencode.mobile.domain.connection.testConnectionSessionCoordinator
+import dev.opencode.mobile.domain.diagnostic.DiagnosticLogBuffer
 import dev.opencode.mobile.domain.event.EventDomainAdapter
 import dev.opencode.mobile.domain.event.EventStreamConnectionState
 import dev.opencode.mobile.domain.event.FakeForegroundEventStream
@@ -3958,6 +3959,31 @@ class MainScreenViewModelTest {
                     .map { it.branch },
             )
             assertEquals(2, sessionRepository.vcsCalls)
+        }
+
+    /** #1357: a failed branch lookup logs what failed, not the checkout's path or the server address. */
+    @Test
+    fun aFailedBranchLookupLogsItsCauseWithoutPathOrAddress() =
+        runTest(testDispatcher) {
+            DiagnosticLogBuffer.shared.clear()
+            val sessionRepository = FakeSessionRepository(mutableMapOf("/repo" to emptyList()))
+            sessionRepository.vcsError =
+                SessionError.Transport(java.net.ConnectException("Failed to connect to /192.0.2.4:4096"))
+            createViewModel(
+                connectionProfileStore = FakeConnectionProfileStore(initial = listOf("/repo")),
+                projectRepository = FakeProjectRepository(projectsByDirectory = repoProjects),
+                sessionRepository = sessionRepository,
+            )
+            advanceUntilIdle()
+
+            val lines =
+                DiagnosticLogBuffer.shared
+                    .snapshot()
+                    .entries
+                    .map { it.message }
+                    .filter { it.startsWith("home branch failed") }
+            assertTrue(lines.isNotEmpty())
+            assertEquals(setOf("home branch failed cause=ConnectException"), lines.toSet())
         }
 
     @Test

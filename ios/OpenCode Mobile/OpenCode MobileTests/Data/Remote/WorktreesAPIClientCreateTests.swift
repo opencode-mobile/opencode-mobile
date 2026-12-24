@@ -316,7 +316,7 @@ struct WorktreesAPIClientCreateTests {
         )
         let repository = DefaultWorktreeRepository(remote: makeClient(), protocolProvider: { .v2 })
 
-        await #expect(throws: WorktreeRemoveError.failed(message: "Invalid worktree directory: /wt/a")) {
+        await #expect(throws: WorktreeRemoveError.failed(message: "Invalid worktree directory: /wt/a", cause: "HTTP 400")) {
             try await repository.remove(
                 RemoveWorktreeRequest(projectID: "prj", projectDirectory: "/src/repo", directory: "/wt/a", force: true)
             )
