@@ -34,6 +34,7 @@ import dev.opencode.mobile.ui.components.OpenCodeSectionHeader
 import dev.opencode.mobile.ui.components.OpenCodeSectionHeaderTrailing
 import dev.opencode.mobile.ui.components.StartDecorator
 import dev.opencode.mobile.ui.text.currentLocale
+import dev.opencode.mobile.ui.text.resolve
 
 /** The chip rows component's default: one row while it fits, else two that scroll together. */
 private const val ACTIVITY_CHIP_ROWS = 2
@@ -173,7 +174,7 @@ private fun ServerHealthEventDetails(
                     ),
             )
         }
-        ServerHealthActivityText.versionChange(entry)?.let {
+        ServerHealthActivityText.versionChange(entry)?.resolve()?.let {
             OpenCodeKeyValueRow(label = stringResource(R.string.server_health_version), value = it)
         }
         address?.let {

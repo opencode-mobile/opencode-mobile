@@ -86,9 +86,10 @@ enum ServerHealthActivityText {
         return String(localized: "server_health.state_change", defaultValue: "\(before) → \(after)")
     }
 
-    /// "2.2.4 → 2.2.5"; nil when neither version is known.
+    /// "2.2.4 → 2.2.5", or "2.2.5" when the restart kept the version; nil when neither version is known.
     static func versionChange(_ entry: ServerHealthActivityEntry) -> String? {
         guard entry.kind == .restart, entry.version != nil || entry.previousVersion != nil else { return nil }
+        if let version = entry.version, version == entry.previousVersion { return version }
         let before = entry.previousVersion ?? ServerHealthText.placeholder
         let after = entry.version ?? ServerHealthText.placeholder
         return String(localized: "server_health.state_change", defaultValue: "\(before) → \(after)")

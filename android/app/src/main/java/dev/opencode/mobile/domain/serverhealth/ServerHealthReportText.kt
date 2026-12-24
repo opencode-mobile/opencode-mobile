@@ -211,7 +211,12 @@ object ServerHealthReportText {
         when (entry.kind) {
             ServerHealthActivityKind.Live ->
                 entry.recoveryMs?.let { "live again, back in ${duration(it)}" } ?: "live"
-            ServerHealthActivityKind.Restart -> "opencode ${entry.previousVersion ?: "?"} → ${entry.version ?: "?"}"
+            ServerHealthActivityKind.Restart ->
+                if (entry.version != null && entry.version == entry.previousVersion) {
+                    "opencode ${entry.version}"
+                } else {
+                    "opencode ${entry.previousVersion ?: "?"} → ${entry.version ?: "?"}"
+                }
             ServerHealthActivityKind.Check, ServerHealthActivityKind.Stream -> {
                 val result = entry.result
                 if (result == null) {

@@ -192,6 +192,7 @@ nonisolated enum ServerHealthReportText {
             guard let recovery = entry.recoveryMs else { return "live" }
             return "live again, back in \(ServerHealthFormat.duration(recovery, locale: fixedLocale))"
         case .restart:
+            if let version = entry.version, version == entry.previousVersion { return "opencode \(version)" }
             return "opencode \(entry.previousVersion ?? "?") → \(entry.version ?? "?")"
         case .check, .stream:
             guard let result = entry.result else { return "live updates dropped" }
