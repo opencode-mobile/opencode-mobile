@@ -115,9 +115,10 @@ and server error bodies. Interpolating `error.message` /
 or the server's words; pass the error to the logger instead.
 
 To refer to a directory, log the session or project ID it belongs to. When
-only the directory identifies the target, log a stable per-install token for
-it (a short salted hash), never the path itself; add that helper to the kit
-on both platforms if it is not there yet, and use it for every directory key.
+only the directory identifies the target, log `DiagnosticLogPath.token(path)`:
+a short hash salted per install (`dir-1a2b3c4d`), the same on every line about
+that directory. A key built from a directory has a `logKey` with the token in
+it (`SseSubscribeTargets`, `HomeProject`); log that, never the key.
 
 ## Volume
 

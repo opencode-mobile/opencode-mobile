@@ -22,6 +22,7 @@ import dev.opencode.mobile.domain.connection.ConnectionSessionCoordinator
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLog
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLogArea
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLogCause
+import dev.opencode.mobile.domain.diagnostic.DiagnosticLogPath
 import dev.opencode.mobile.domain.event.ForegroundEventStream
 import dev.opencode.mobile.domain.event.isStreamReconnect
 import dev.opencode.mobile.domain.event.triggersModelCatalogRefresh
@@ -268,7 +269,7 @@ class SessionChatComposer(
                     ),
             )
         observeModelPreferences()
-        logI("bind session=$sessionId worktree=$worktree")
+        logI("bind session=$sessionId worktree=${DiagnosticLogPath.token(worktree)}")
         seedFromCatalogStore(sessionId, worktree)
         loadCachedSelection()
         loadServerCommands()
@@ -316,7 +317,7 @@ class SessionChatComposer(
         boundSessionId = sessionId
         boundWorktree = worktree
         draftSelection = null
-        logI("adopt created session=$sessionId worktree=$worktree")
+        logI("adopt created session=$sessionId worktree=${DiagnosticLogPath.token(worktree)}")
         if (previousWorktree != worktree) {
             fileSearchJob?.cancel()
             fileSearchGeneration++
@@ -340,7 +341,7 @@ class SessionChatComposer(
         persistDraftJob = null
         val snapshot = currentDraft()
         boundWorktree = worktree
-        logI("move session=$sessionId from=$previousWorktree to=$worktree")
+        logI("move session=$sessionId from=${DiagnosticLogPath.token(previousWorktree)} to=${DiagnosticLogPath.token(worktree)}")
         scope.launch {
             persistDraft(sessionId, previousWorktree, ComposerDraft(text = ""), chatIdentity())
             persistDraft(sessionId, worktree, snapshot, chatIdentity())

@@ -1,6 +1,7 @@
 package dev.opencode.mobile.domain.event
 
 import dev.opencode.mobile.domain.connection.ServerProtocol
+import dev.opencode.mobile.domain.diagnostic.DiagnosticLogPath
 
 object SseSubscribeTargets {
     const val V2_EVENT = "api/event"
@@ -13,6 +14,10 @@ object SseSubscribeTargets {
     ) {
         val key: String
             get() = directory?.let { "$path:$it" } ?: path
+
+        /** [key] for the diagnostic log, which never carries the directory. */
+        val logKey: String
+            get() = directory?.let { "$path:${DiagnosticLogPath.token(it)}" } ?: path
     }
 
     fun forProtocol(

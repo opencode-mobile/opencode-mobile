@@ -1,5 +1,6 @@
 package dev.opencode.mobile.domain.home
 
+import dev.opencode.mobile.domain.diagnostic.DiagnosticLogPath
 import dev.opencode.mobile.domain.filesystem.ServerPathPolicy
 import dev.opencode.mobile.domain.project.Project
 
@@ -56,6 +57,15 @@ data class HomeProject(
      */
     val hasVcs: Boolean = isRepository,
 ) {
+    /** [key] for the diagnostic log, which never carries a path. */
+    val logKey: String
+        get() =
+            if (key.startsWith(HomeProjectGrouping.PATH_KEY_PREFIX)) {
+                HomeProjectGrouping.PATH_KEY_PREFIX + DiagnosticLogPath.token(key.removePrefix(HomeProjectGrouping.PATH_KEY_PREFIX))
+            } else {
+                key
+            }
+
     /** Location for project-level requests. */
     val primaryPath: String
         get() = memberPaths.first()

@@ -575,7 +575,7 @@ nonisolated final class DefaultForegroundEventStream: LiveConnection, @unchecked
                                     handshake.startTimeout(self.firstFrameTimeout) {
                                         DiagnosticLog.warning(
                                             .sse,
-                                            "SSE first frame timeout target=\(target.key)"
+                                            "SSE first frame timeout target=\(target.logKey)"
                                         )
                                         handshake.cancelAttachedStream()
                                     }
@@ -614,7 +614,7 @@ nonisolated final class DefaultForegroundEventStream: LiveConnection, @unchecked
                     while !Task.isCancelled, generation == self.currentGeneration(), !streamTask.isCancelled {
                         let remaining = self.idleTimeout - lease.activity.elapsed()
                         if remaining <= .zero {
-                            DiagnosticLog.warning(.sse, "foreground SSE idle timeout target=\(target.key); reconnecting")
+                            DiagnosticLog.warning(.sse, "foreground SSE idle timeout target=\(target.logKey); reconnecting")
                             if healthReport.claim() {
                                 self.healthObserver.onStreamFailure(.heartbeat(path: target.path))
                             }
@@ -677,7 +677,7 @@ nonisolated final class DefaultForegroundEventStream: LiveConnection, @unchecked
                     httpOpened: handshake.wasOpened,
                     serverConnected: handshake.isConnected
                 ) {
-                    self.requestProtocolRecheck(generation: generation, reason: "sse target=\(target.key)")
+                    self.requestProtocolRecheck(generation: generation, reason: "sse target=\(target.logKey)")
                 }
                 let decision = SseAttemptPolicy.decide(
                     outcome: outcome,
@@ -702,7 +702,7 @@ nonisolated final class DefaultForegroundEventStream: LiveConnection, @unchecked
                         continue
                     }
                     retry.increment()
-                    DiagnosticLog.debug(.sse, "foreground SSE retry target=\(target.key) in \(afterMs)ms")
+                    DiagnosticLog.debug(.sse, "foreground SSE retry target=\(target.logKey) in \(afterMs)ms")
                     let wokeEarly = await self.reconnectWake.wait(milliseconds: afterMs)
                     if wokeEarly {
                         retry.reset()
@@ -716,13 +716,13 @@ nonisolated final class DefaultForegroundEventStream: LiveConnection, @unchecked
     private func logAttemptOutcome(_ targetKey: String, _ outcome: SseAttemptOutcome) {
         switch outcome {
         case .ended:
-            DiagnosticLog.debug(.sse, "SSE attempt ended target=\(targetKey)")
+            DiagnosticLog.debug(.sse, "SSE attempt ended target=\(SseSubscribeTargets.logKey(targetKey))")
         case let .http(status):
-            DiagnosticLog.info(.sse, "SSE attempt http target=\(targetKey) status=\(status)")
+            DiagnosticLog.info(.sse, "SSE attempt http target=\(SseSubscribeTargets.logKey(targetKey)) status=\(status)")
         case let .transport(cause):
             DiagnosticLog.warning(
                 .sse,
-                "SSE attempt transport target=\(targetKey) \(DiagnosticLogCause.summarize(cause))"
+                "SSE attempt transport target=\(SseSubscribeTargets.logKey(targetKey)) \(DiagnosticLogCause.summarize(cause))"
             )
         }
     }
@@ -747,7 +747,7 @@ nonisolated final class DefaultForegroundEventStream: LiveConnection, @unchecked
         lock.unlock()
         DiagnosticLog.warning(
             .sse,
-            "SSE auth failed target=\(targetKey) status=\(status); retrying in \(retryAfterMs)ms"
+            "SSE auth failed target=\(SseSubscribeTargets.logKey(targetKey)) status=\(status); retrying in \(retryAfterMs)ms"
         )
         refreshOverallState(generation: generation)
     }

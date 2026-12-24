@@ -284,7 +284,7 @@ class ArchivedSessionsModel(
                                     } catch (error: CancellationException) {
                                         throw error
                                     } catch (error: Throwable) {
-                                        logW("load failed project=${project.key} ${DiagnosticLogCause.summarize(error)}")
+                                        logW("load failed project=${project.logKey} ${DiagnosticLogCause.summarize(error)}")
                                         null
                                     }
                                 }

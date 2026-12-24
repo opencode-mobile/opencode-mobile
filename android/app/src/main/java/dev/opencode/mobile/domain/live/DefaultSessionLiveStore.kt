@@ -4,6 +4,7 @@ import dev.opencode.mobile.domain.connection.ServerCapabilities
 import dev.opencode.mobile.domain.connection.ServerProtocol
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLog
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLogArea
+import dev.opencode.mobile.domain.diagnostic.DiagnosticLogPath
 import dev.opencode.mobile.domain.event.EventDomainAdapter
 import dev.opencode.mobile.domain.event.ForegroundEventStream
 import dev.opencode.mobile.domain.event.OpencodeEvent
@@ -118,7 +119,7 @@ class DefaultSessionLiveStore
                 windows.grow(directory)
                 DiagnosticLog.info(
                     DiagnosticLogArea.Session,
-                    "sessionLiveStore loadMore directory=$directory limit=${windowSize(directory)}",
+                    "sessionLiveStore loadMore directory=${DiagnosticLogPath.token(directory)} limit=${windowSize(directory)}",
                 )
                 // Load more is interactive: it reads now at the front of the queue.
                 withTimeoutOrNull(LiveStoreRefreshPolicy.INVALIDATION_ACK_TIMEOUT_MS) {

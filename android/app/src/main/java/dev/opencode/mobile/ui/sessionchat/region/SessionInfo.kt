@@ -5,6 +5,7 @@ import dev.opencode.mobile.R
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLog
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLogArea
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLogCause
+import dev.opencode.mobile.domain.diagnostic.DiagnosticLogPath
 import dev.opencode.mobile.domain.event.FixedLiveUpdates
 import dev.opencode.mobile.domain.event.ForegroundEventStream
 import dev.opencode.mobile.domain.event.LiveUpdates
@@ -84,7 +85,7 @@ class SessionInfo(
                 canMutate = chrome.canMutate,
                 composerEnabled = chrome.composerEnabled,
             )
-        logI("bind draft worktree=$worktree")
+        logI("bind draft worktree=${DiagnosticLogPath.token(worktree)}")
         val sessionId = OptimisticSessionCreate.PLACEHOLDER_SESSION_ID
         observationJob =
             scope.launch {
@@ -127,7 +128,7 @@ class SessionInfo(
                 canMutate = liveUpdates.chrome.value.canMutate,
                 composerEnabled = liveUpdates.chrome.value.composerEnabled,
             )
-        logI("bind session=$sessionId worktree=$worktree")
+        logI("bind session=$sessionId worktree=${DiagnosticLogPath.token(worktree)}")
         startObserving(sessionId, worktree)
     }
 
@@ -137,7 +138,7 @@ class SessionInfo(
         if (boundWorktree == worktree) return
         stopObserving()
         boundWorktree = worktree
-        logI("move session=$sessionId worktree=$worktree")
+        logI("move session=$sessionId worktree=${DiagnosticLogPath.token(worktree)}")
         startObserving(sessionId, worktree)
     }
 

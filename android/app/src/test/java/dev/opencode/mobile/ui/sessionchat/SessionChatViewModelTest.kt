@@ -2491,6 +2491,10 @@ class SessionChatViewModelTest {
             val lines = diagnosticLines()
             assertTrue(lines.contains("session.updated title session=ses-1 chars=10"))
             assertTrue(lines.none { "Live title" in it || "Original title" in it })
+            val directory =
+                dev.opencode.mobile.domain.diagnostic.DiagnosticLogPath
+                    .token("/repo")
+            assertTrue(lines.contains("bind session=ses-1 worktree=$directory"))
         }
 
     private fun diagnosticLines(): List<String> =

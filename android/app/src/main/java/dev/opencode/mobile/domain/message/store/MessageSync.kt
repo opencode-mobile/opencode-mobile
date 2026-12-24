@@ -5,6 +5,7 @@ import android.util.Log
 import androidx.annotation.VisibleForTesting
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLog
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLogArea
+import dev.opencode.mobile.domain.diagnostic.DiagnosticLogPath
 import dev.opencode.mobile.domain.event.EventDomainAdapter
 import dev.opencode.mobile.domain.event.EventStreamConnectionState
 import dev.opencode.mobile.domain.event.ForegroundEventStream
@@ -1191,7 +1192,7 @@ class MessageSync(
 
             handleEventFn = { event -> handleEvent(event) }
 
-            logI("observeMessages subscribe session=${key.sessionId} directory=${directory ?: "-"}")
+            logI("observeMessages subscribe session=${key.sessionId} directory=${DiagnosticLogPath.token(directory)}")
             // A session-open window (when none is open) waits for this transcript's tail (same as iOS).
             syncCoordinator.openTimingWindow(SyncWindowKind.SessionOpen, projection)
             try {

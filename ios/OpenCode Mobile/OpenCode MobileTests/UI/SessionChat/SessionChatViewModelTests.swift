@@ -5140,6 +5140,8 @@ struct SessionChatViewModelTests {
         defer { viewModel.stopObserving() }
         await viewModel.loadMessages()
         let adapter = EventDomainAdapter()
+        // The buffer is on disk, so it can hold lines of an earlier run.
+        let earlier = Set(DiagnosticLogBuffer.shared.snapshot().entries.map(\.id))
 
         // Another session moving changes nothing here.
         for event in adapter.parseEvents(
@@ -5154,6 +5156,10 @@ struct SessionChatViewModelTests {
         }
         let moved = await waitUntil { viewModel.uiState.movedDirectory == "/repo-wt" }
         #expect(moved)
+        // #1374: the log tells the directories apart without naming them.
+        let lines = DiagnosticLogBuffer.shared.snapshot().entries.filter { !earlier.contains($0.id) }.map(\.message)
+        #expect(lines.contains("session moved session=ses-1 directory=\(DiagnosticLogPath.token("/repo-wt"))"))
+        #expect(!lines.contains { $0.contains("session moved") && $0.contains("/repo") })
     }
 
     @Test func revertStagedElsewhere_hidesRevertedTurnsUntilCleared() async {

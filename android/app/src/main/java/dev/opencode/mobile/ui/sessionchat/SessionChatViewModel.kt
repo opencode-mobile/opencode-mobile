@@ -16,6 +16,7 @@ import dev.opencode.mobile.domain.connection.ConnectionSessionCoordinator
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLog
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLogArea
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLogCause
+import dev.opencode.mobile.domain.diagnostic.DiagnosticLogPath
 import dev.opencode.mobile.domain.event.FixedLiveUpdates
 import dev.opencode.mobile.domain.event.ForegroundEventStream
 import dev.opencode.mobile.domain.event.LiveUpdates
@@ -23,6 +24,7 @@ import dev.opencode.mobile.domain.event.isWorktreeUpdated
 import dev.opencode.mobile.domain.event.namedProjectId
 import dev.opencode.mobile.domain.event.sessionMoved
 import dev.opencode.mobile.domain.event.sessionRevertUpdate
+import dev.opencode.mobile.domain.feedback.FeedbackLogRedactor
 import dev.opencode.mobile.domain.filesystem.FilesystemRepository
 import dev.opencode.mobile.domain.filesystem.UnavailableFilesystemRepository
 import dev.opencode.mobile.domain.goal.EmptySessionGoalRepository
@@ -604,7 +606,7 @@ class SessionChatViewModel
             timelineOffers.reset()
             turnStatus.reset()
             worktreeMove.reset()
-            logI("bind session=$sessionId worktree=$worktree")
+            logI("bind session=$sessionId worktree=${DiagnosticLogPath.token(worktree)}")
             // A new session starts from no messages, so no shell carries over from the last one.
             shellMessages.value = emptyList()
             projectHeader.seed(worktree)
@@ -662,7 +664,7 @@ class SessionChatViewModel
         private fun rebindMovedSession(directory: String) {
             val sessionId = boundSessionId?.takeIf { hasCreatedSession() } ?: return
             val previous = boundWorktree ?: return
-            logI("session moved session=$sessionId from=$previous to=$directory")
+            logI("session moved session=$sessionId from=${DiagnosticLogPath.token(previous)} to=${DiagnosticLogPath.token(directory)}")
             boundWorktree = directory
             sessionReadyStore.setFocusedSession(sessionId, directory)
             projectHeader.seed(directory)
@@ -701,7 +703,7 @@ class SessionChatViewModel
             worktreeMove.reset()
             newSessionDraft.resetForBind()
             shellMessages.value = emptyList()
-            logI("bind new session draft directory=${draft.directory}")
+            logI("bind new session draft directory=${DiagnosticLogPath.token(draft.directory)}")
             _uiState.value =
                 SessionChatUiState.initial(
                     sessionId = OptimisticSessionCreate.PLACEHOLDER_SESSION_ID,
@@ -2507,6 +2509,9 @@ class SessionChatViewModel
             val (updated, cursor) = spliceDictationText(composerState.text, composerState.cursor, transcript)
             updateComposerText(updated, cursor)
         }
+
+        /** What an attached diagnostic log must not carry about the active server, as in the Settings export. */
+        fun diagnosticLogKnownValues(): List<String> = FeedbackLogRedactor.knownValues(activeConnectionManager.currentProfile())
 
         private fun logI(message: String) {
             DiagnosticLog.info(DiagnosticLogArea.Chat, message)

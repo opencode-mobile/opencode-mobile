@@ -6,6 +6,7 @@ import dev.opencode.mobile.domain.connection.ConnectionProfileStore
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLog
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLogArea
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLogCause
+import dev.opencode.mobile.domain.diagnostic.DiagnosticLogPath
 import dev.opencode.mobile.domain.event.ForegroundEventStream
 import dev.opencode.mobile.domain.event.SessionMovedUpdate
 import dev.opencode.mobile.domain.event.isWorktreeUpdated
@@ -363,7 +364,7 @@ internal class HomeProjectList(
             runCatching { sessionCache.purgeWorktree(serverBaseUrl(), worktree) }
             forgetProjectLoad(worktree)
             homeWorktrees.forget(worktree)
-            logI("remove project worktree=$worktree")
+            logI("remove project worktree=${DiagnosticLogPath.token(worktree)}")
         }
         clearPendingRemoval()
         load(skipProbe = true)

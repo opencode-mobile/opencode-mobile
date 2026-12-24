@@ -245,14 +245,14 @@ final class DefaultSessionStatusLiveStore: SessionStatusLiveStore {
                         idleUnconfirmed.remove(sessionID)
                         DiagnosticLog.info(
                             .session,
-                            "statusLiveStore drop unconfirmed session=\(sessionID) directory=\(directory)"
+                            "statusLiveStore drop unconfirmed session=\(sessionID) directory=\(DiagnosticLogPath.token(directory))"
                         )
                     } else {
                         server[sessionID] = entry
                         idleUnconfirmed.insert(sessionID)
                         DiagnosticLog.info(
                             .session,
-                            "statusLiveStore keep unconfirmed session=\(sessionID) directory=\(directory)"
+                            "statusLiveStore keep unconfirmed session=\(sessionID) directory=\(DiagnosticLogPath.token(directory))"
                         )
                     }
                 }
@@ -303,14 +303,14 @@ final class DefaultSessionStatusLiveStore: SessionStatusLiveStore {
                         syncCoordinator.invalidate(key)
                         return
                     }
-                    DiagnosticLog.info(.session, "statusLiveStore refresh directory=\(directory)")
+                    DiagnosticLog.info(.session, "statusLiveStore refresh directory=\(DiagnosticLogPath.token(directory))")
                     commitLoaded(loaded, reconcile: reconcile)
                 }
             )
             if outcome == .discarded {
                 DiagnosticLog.info(
                     .session,
-                    "statusLiveStore discard directory=\(directory)"
+                    "statusLiveStore discard directory=\(DiagnosticLogPath.token(directory))"
                 )
             }
             if outcome == .failed {

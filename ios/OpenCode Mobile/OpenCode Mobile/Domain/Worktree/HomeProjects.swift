@@ -79,6 +79,12 @@ nonisolated struct HomeProject: Identifiable, Equatable, Sendable {
     let worktrees: [HomeWorktree]
 
     var id: String { key }
+    /// `key` for the diagnostic log, which never carries a path.
+    var logKey: String {
+        guard key.hasPrefix(HomeProjectGrouping.pathKeyPrefix) else { return key }
+        let path = String(key.dropFirst(HomeProjectGrouping.pathKeyPrefix.count))
+        return HomeProjectGrouping.pathKeyPrefix + DiagnosticLogPath.token(path)
+    }
     /// Location for project-level requests.
     var primaryPath: String { memberPaths[0] }
     var hasManyWorktrees: Bool { worktrees.count > 1 }

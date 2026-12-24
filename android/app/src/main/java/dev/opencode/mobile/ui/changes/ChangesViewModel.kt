@@ -9,6 +9,7 @@ import dev.opencode.mobile.domain.connection.ServerCapabilities
 import dev.opencode.mobile.domain.connection.ServerProtocol
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLog
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLogArea
+import dev.opencode.mobile.domain.diagnostic.DiagnosticLogPath
 import dev.opencode.mobile.domain.event.ForegroundEventStream
 import dev.opencode.mobile.domain.event.isSessionRunEnd
 import dev.opencode.mobile.domain.session.FileDiff
@@ -401,7 +402,7 @@ class ChangesViewModel(
                 } catch (error: Throwable) {
                     DiagnosticLog.warning(
                         DiagnosticLogArea.Chat,
-                        "load source=${activeSource.logValue()} session=${target.sessionId} directory=${target.worktree} files=0 result=failure durationMs=${System.currentTimeMillis() - startedAt}",
+                        "load source=${activeSource.logValue()} session=${target.sessionId} directory=${DiagnosticLogPath.token(target.worktree)} files=0 result=failure durationMs=${System.currentTimeMillis() - startedAt}",
                         error,
                     )
                     if (activeSource == ChangeSource.LastTurn) {
@@ -554,7 +555,7 @@ class ChangesViewModel(
     ) {
         DiagnosticLog.info(
             DiagnosticLogArea.Chat,
-            "load source=${source.logValue()} session=${target.sessionId} directory=${target.worktree} files=$fileCount result=$result durationMs=${System.currentTimeMillis() - startedAt}",
+            "load source=${source.logValue()} session=${target.sessionId} directory=${DiagnosticLogPath.token(target.worktree)} files=$fileCount result=$result durationMs=${System.currentTimeMillis() - startedAt}",
         )
     }
 

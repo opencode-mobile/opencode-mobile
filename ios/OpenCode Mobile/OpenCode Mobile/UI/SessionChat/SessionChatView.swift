@@ -2281,7 +2281,7 @@ struct SessionChatView: View {
 
     private func attachDiagnosticLog() {
         do {
-            viewModel.addAttachments([try DiagnosticLogAttachment.make()])
+            viewModel.addAttachments([try viewModel.makeDiagnosticLogAttachment()])
         } catch {
             viewModel.reportAttachmentReadFailure()
         }

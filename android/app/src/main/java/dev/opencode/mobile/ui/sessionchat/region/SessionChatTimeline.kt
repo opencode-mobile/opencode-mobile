@@ -6,6 +6,7 @@ import dev.opencode.mobile.domain.command.CommandInvocationCollapser
 import dev.opencode.mobile.domain.command.ServerCommand
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLog
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLogArea
+import dev.opencode.mobile.domain.diagnostic.DiagnosticLogPath
 import dev.opencode.mobile.domain.event.ResumeTiming
 import dev.opencode.mobile.domain.message.AttachmentPreviewCache
 import dev.opencode.mobile.domain.message.BlockDecorationCache
@@ -294,7 +295,7 @@ class SessionChatTimeline(
         _state.update {
             it.copy(timeline = SessionChatTimelineState.Draft, errorMessage = null)
         }
-        logI("bind draft worktree=$worktree")
+        logI("bind draft worktree=${DiagnosticLogPath.token(worktree)}")
     }
 
     fun bind(
@@ -325,7 +326,7 @@ class SessionChatTimeline(
         _state.update {
             it.copy(timeline = SessionChatTimelineState.Loading, errorMessage = null)
         }
-        logI("bind session=$sessionId worktree=$worktree")
+        logI("bind session=$sessionId worktree=${DiagnosticLogPath.token(worktree)}")
         startLiveObservation(sessionId, worktree)
     }
 
@@ -340,7 +341,7 @@ class SessionChatTimeline(
         val worktree = boundWorktree ?: return
         scope.launch {
             if (!isCurrentBinding(sessionId, worktree)) return@launch
-            logI("loadMessages retry session=$sessionId worktree=$worktree")
+            logI("loadMessages retry session=$sessionId worktree=${DiagnosticLogPath.token(worktree)}")
             _state.update {
                 it.copy(timeline = SessionChatTimelineState.Loading, errorMessage = null)
             }

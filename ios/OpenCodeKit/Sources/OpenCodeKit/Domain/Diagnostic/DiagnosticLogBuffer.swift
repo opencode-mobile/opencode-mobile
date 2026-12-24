@@ -144,6 +144,8 @@ public nonisolated final class DiagnosticLogBuffer: @unchecked Sendable {
     /// The file no longer matches a prefix of memory plus appended lines (torn or unreadable
     /// line, failed write, failed delete), so the next flush rewrites it whole.
     private var needsCompaction = false
+    /// For `DiagnosticLogPath`; its salt is kept next to the log file.
+    let pathTokens: DiagnosticLogPathTokens
 
     public init(
         fileURL: URL? = nil,
@@ -153,6 +155,9 @@ public nonisolated final class DiagnosticLogBuffer: @unchecked Sendable {
         persistDelayMilliseconds: Int? = 250
     ) {
         self.fileURL = fileURL
+        pathTokens = DiagnosticLogPathTokens(
+            saltURL: fileURL?.deletingLastPathComponent().appendingPathComponent(DiagnosticLogPathTokens.fileName)
+        )
         self.clock = clock
         self.persistDelayMilliseconds = persistDelayMilliseconds
         if fileURL != nil {

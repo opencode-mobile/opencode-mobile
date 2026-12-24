@@ -284,7 +284,7 @@ final class SessionChatViewModel {
         snackbarSequence = 0
         turnDiffNotice = nil
         branchCopiedNotice = nil
-        OpenCodeLog.sessionChat.info("bind session=\(sessionID) worktree=\(worktree)")
+        OpenCodeLog.sessionChat.info("bind session=\(sessionID) worktree=\(DiagnosticLogPath.token(worktree))")
         sessionInfo.bind(sessionID: sessionID, sessionTitle: sessionTitle)
         timeline.onChange = { [weak self] in self?.publishUiState() }
         composer.onChange = { [weak self] in
@@ -573,6 +573,10 @@ final class SessionChatViewModel {
 
     func addAttachmentData(_ data: Data, filename: String, declaredMime: String?) {
         composer.addAttachmentData(data, filename: filename, declaredMime: declaredMime)
+    }
+
+    func makeDiagnosticLogAttachment() throws -> Attachment {
+        try DiagnosticLogAttachment.make(redactor: FeedbackLogRedactor(profile: activeConnectionManager.currentProfile()))
     }
 
     func reportAttachmentReadFailure() {
@@ -1652,7 +1656,7 @@ final class SessionChatViewModel {
     var isDraft: Bool { newSessionDraft.isActive }
 
     private func startDraftObserving() {
-        OpenCodeLog.sessionChat.info("draft observing worktree=\(self.worktree)")
+        OpenCodeLog.sessionChat.info("draft observing worktree=\(DiagnosticLogPath.token(self.worktree))")
         timeline.prepareForDraft()
         sessionInfo.startObservingConnection()
         composer.startCatalogLoads()
@@ -1708,7 +1712,7 @@ final class SessionChatViewModel {
         newSessionDraft.save()
         let directory = current.directory
         if directory != worktree {
-            OpenCodeLog.sessionChat.info("draft retarget worktree=\(directory)")
+            OpenCodeLog.sessionChat.info("draft retarget worktree=\(DiagnosticLogPath.token(directory))")
             worktree = directory
             composer.retargetDraft(worktree: directory)
             retargetRegions(directory)

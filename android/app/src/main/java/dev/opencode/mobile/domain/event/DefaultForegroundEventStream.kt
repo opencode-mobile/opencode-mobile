@@ -562,7 +562,7 @@ class DefaultForegroundEventStream
                                             if (lease.currentAttempt() == attemptId) {
                                                 diagnosticLogger.warning(
                                                     DiagnosticLogArea.Sse,
-                                                    "SSE first frame timeout target=${target.key}",
+                                                    "SSE first frame timeout target=${target.logKey}",
                                                 )
                                             }
                                             readJob.cancel(
@@ -581,7 +581,7 @@ class DefaultForegroundEventStream
                                                     lastActivityMs.set(clock())
                                                     diagnosticLogger.info(
                                                         DiagnosticLogArea.Sse,
-                                                        "GET $path status=$statusCode target=${target.key} protocol=${appliedConfig?.protocol?.wireValue}",
+                                                        "GET $path status=$statusCode target=${target.logKey} protocol=${appliedConfig?.protocol?.wireValue}",
                                                     )
                                                     headersOpened.complete(attempt.onHttpStatus(statusCode))
                                                 }
@@ -597,7 +597,7 @@ class DefaultForegroundEventStream
                                                     SseFirstFrameResult.Rejected -> {
                                                         diagnosticLogger.warning(
                                                             DiagnosticLogArea.Sse,
-                                                            "SSE first frame is not server.connected target=${target.key}",
+                                                            "SSE first frame is not server.connected target=${target.logKey}",
                                                         )
                                                         attemptOutcome.complete(
                                                             SseAttemptOutcome.Transport(null),
@@ -645,7 +645,7 @@ class DefaultForegroundEventStream
                                     if (remainingMs <= 0L) {
                                         diagnosticLogger.warning(
                                             DiagnosticLogArea.Sse,
-                                            "foreground SSE idle timeout target=${target.key}; reconnecting",
+                                            "foreground SSE idle timeout target=${target.logKey}; reconnecting",
                                         )
                                         heartbeatStalled.set(true)
                                         serverHealthObserver.onStreamFailure(ServerHealthStreamFailure.heartbeat(target.path))
@@ -692,7 +692,7 @@ class DefaultForegroundEventStream
                             }
                         if (generation != streamGeneration.get() || !isRequired(target.key)) return@launch
                         if (lease.currentAttempt() == attemptId) {
-                            logAttemptOutcome(target.key, outcome)
+                            logAttemptOutcome(target.logKey, outcome)
                             if (!heartbeatStalled.get()) {
                                 ServerHealthStreamFailure
                                     .outcome(outcome, target.path, serverHealthFailureCategory(outcome))
@@ -705,7 +705,7 @@ class DefaultForegroundEventStream
                                 serverConnected = attempt.serverConnected,
                             )
                         ) {
-                            requestProtocolRecheck(generation, "sse target=${target.key}")
+                            requestProtocolRecheck(generation, "sse target=${target.logKey}")
                         }
                         when (
                             val decision =
@@ -718,7 +718,7 @@ class DefaultForegroundEventStream
                             is SseRetryDecision.AuthFailed -> {
                                 val status =
                                     (outcome as? SseAttemptOutcome.Http)?.statusCode ?: 0
-                                markAuthFailed(generation, target.key, status, decision.delayMs)
+                                markAuthFailed(generation, target, status, decision.delayMs)
                                 if (reconnectWake.current() != wakeAtStart) {
                                     retryAttempt = 0
                                     continue
@@ -739,7 +739,7 @@ class DefaultForegroundEventStream
                                 retryAttempt += 1
                                 diagnosticLogger.debug(
                                     DiagnosticLogArea.Sse,
-                                    "foreground SSE retry target=${target.key} attempt=$retryAttempt backoffMs=${decision.delayMs}",
+                                    "foreground SSE retry target=${target.logKey} attempt=$retryAttempt backoffMs=${decision.delayMs}",
                                 )
                                 val wokeEarly = reconnectWake.awaitAfter(wakeAtStart, decision.delayMs)
                                 if (wokeEarly) {
@@ -765,15 +765,15 @@ class DefaultForegroundEventStream
          */
         private fun markAuthFailed(
             generation: Long,
-            targetKey: String,
+            target: SseSubscribeTargets.Target,
             statusCode: Int,
             retryInMs: Long,
         ) {
             if (generation != streamGeneration.get()) return
-            synchronized(leaseLock) { authRejectedTargets += targetKey }
+            synchronized(leaseLock) { authRejectedTargets += target.key }
             diagnosticLogger.warning(
                 DiagnosticLogArea.Sse,
-                "SSE auth failed target=$targetKey status=$statusCode; retrying in ${retryInMs}ms",
+                "SSE auth failed target=${target.logKey} status=$statusCode; retrying in ${retryInMs}ms",
             )
             refreshOverallState(generation)
         }

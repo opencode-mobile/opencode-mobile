@@ -3,6 +3,7 @@ package dev.opencode.mobile.domain.message
 import dev.opencode.mobile.data.remote.MessagesApi
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLog
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLogArea
+import dev.opencode.mobile.domain.diagnostic.DiagnosticLogPath
 import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
 import kotlin.system.measureTimeMillis
@@ -88,7 +89,7 @@ class DefaultMessageRepository
                             .getOrElse { throw adapter.mapError(it) }
                 }
             logI(
-                "listMessages session=$sessionId directory=${directory ?: "-"} " +
+                "listMessages session=$sessionId directory=${DiagnosticLogPath.token(directory)} " +
                     "count=${messages.size} ms=$elapsedMs",
             )
             return messages
@@ -100,7 +101,7 @@ class DefaultMessageRepository
             directory: String?,
         ) {
             logI(
-                "sendPromptAsync session=$sessionId directory=${directory ?: "-"} " +
+                "sendPromptAsync session=$sessionId directory=${DiagnosticLogPath.token(directory)} " +
                     "text=${options.text.isNotBlank()} files=${options.attachments.size}",
             )
             runCatching { messageRemote.sendPromptAsync(sessionId, options, directory) }
@@ -112,7 +113,7 @@ class DefaultMessageRepository
             options: ShellCommandOptions,
             directory: String?,
         ) {
-            logI("runShellCommand session=$sessionId directory=${directory ?: "-"}")
+            logI("runShellCommand session=$sessionId directory=${DiagnosticLogPath.token(directory)}")
             runCatching { messageRemote.runShellCommand(sessionId, options, directory) }
                 .getOrElse { throw adapter.mapError(it) }
         }
