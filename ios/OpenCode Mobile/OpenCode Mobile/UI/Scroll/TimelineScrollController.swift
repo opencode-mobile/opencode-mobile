@@ -46,6 +46,12 @@ final class TimelineScrollController {
         autoFollowState = MessageListAutoFollowState(initialMessageCount: initialMessageCount)
     }
 
+    /// The list should rest at the end, even while a layout pass has moved it away from there.
+    var isFollowingEnd: Bool {
+        userUnpinnedContentOffsetY == nil
+            && autoFollowState.shouldEnsureLayoutEnd(autoFollowEnabled: autoFollowEnabled)
+    }
+
     func attach(_ performer: TimelineScrollPerforming) {
         self.performer = performer
     }

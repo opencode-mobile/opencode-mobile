@@ -15,6 +15,8 @@ enum MessageListTimelineDefaults {
     static let programmaticAnimatedSettleMilliseconds = 250
     static let programmaticImmediateSettleMilliseconds = 50
     static let programmaticPinRetryLimit = 3
+    /// Corrections in a row before a width change stops holding the end.
+    static let widthHoldCorrectionLimit = 12
     /// Spring a pinned list takes to its new position when the bottom inset changes
     /// (a pill row appearing, the keyboard): about half a second with a slight overshoot.
     static let insetGlideDuration: TimeInterval = 0.48

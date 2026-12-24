@@ -147,6 +147,11 @@ where Item.ID == String {
     private var repinOnAdjustedInsetChange = false
     private var repinOnAdjustedInsetGeneration = 0
     private var isCoveredByNavigation = false
+    private var lastLaidOutWidth: CGFloat = 0
+    /// Set when the width changes while the list follows the end, until the list next scrolls
+    /// for another reason. See `holdEndAfterWidthChange`.
+    private var isHoldingEndForWidth = false
+    private var widthHoldCorrections = 0
     private var userScrollEndTask: Task<Void, Never>?
     /// User must drag toward oldest after the first paint before older pages load.
     private var pendingOlderLoadFromUserScroll = false
@@ -971,6 +976,7 @@ where Item.ID == String {
 
         if allowAnimation {
             stopFollowGlide()
+            isHoldingEndForWidth = false
             // Animated scrolls must not sit inside performWithoutAnimation /
             // CATransaction.disableActions or UIKit cancels the animation.
             collectionView.setContentOffset(CGPoint(x: 0, y: bottomOffset), animated: true)
@@ -1058,6 +1064,57 @@ where Item.ID == String {
         }
     }
 
+    /// A new width (the iPad sidebar, rotation, a resized window) wraps every row again. Rows
+    /// resize over several layout passes, and UIKit moves the offset with the rows above. A
+    /// wider list only shrinks, so no content growth brings it back to the end (#1206): put it
+    /// back in the pass that moved it, before that frame draws.
+    private func holdEndAfterWidthChange() {
+        guard let collectionView, !isCoveredByNavigation else { return }
+        let width = collectionView.bounds.width
+        let widthChanged = abs(width - lastLaidOutWidth) > 0.5
+        if widthChanged {
+            isHoldingEndForWidth = lastLaidOutWidth > 0 && hasCompletedInitialScroll
+            widthHoldCorrections = 0
+            lastLaidOutWidth = width
+        }
+        guard isHoldingEndForWidth else { return }
+        guard scrollController?.isFollowingEnd == true,
+              !isHoldingUserScrollPlace,
+              pendingRevealID == nil,
+              !isRestoringOlderPrepend,
+              !collectionView.isDragging,
+              !collectionView.isDecelerating
+        else {
+            isHoldingEndForWidth = false
+            return
+        }
+        if isFollowGliding {
+            // Growth at a settled width keeps its glide. A new width moves the end on every
+            // frame, and the glide would trail behind it with the newest row under the composer.
+            guard widthChanged else { return }
+            stopFollowGlide()
+        }
+        let end = bottomContentOffsetY()
+        guard abs(collectionView.contentOffset.y - end) > 0.5 else {
+            widthHoldCorrections = 0
+            return
+        }
+        // Each correction can bring in rows that still have to resize, so it may take a few
+        // passes. The limit only stops a layout that never settles.
+        guard widthHoldCorrections < MessageListTimelineDefaults.widthHoldCorrectionLimit else {
+            isHoldingEndForWidth = false
+            return
+        }
+        widthHoldCorrections += 1
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        UIView.performWithoutAnimation {
+            collectionView.setContentOffset(CGPoint(x: 0, y: end), animated: false)
+        }
+        CATransaction.commit()
+        reportGeometry()
+    }
+
     private func armRepinOnAdjustedInsetChange() {
         repinOnAdjustedInsetChange = true
         repinOnAdjustedInsetGeneration &+= 1
@@ -1130,6 +1187,7 @@ where Item.ID == String {
         repinOnAdjustedInsetChange = false
         // The user took over before the reveal landed: no flash.
         pendingRevealID = nil
+        isHoldingEndForWidth = false
     }
 
     func scrollViewDidEndDragging(_ scrollView: UIScrollView, willDecelerate decelerate: Bool) {
@@ -1184,7 +1242,8 @@ where Item.ID == String {
             return section
         }
 
-        let collectionView = UICollectionView(frame: view.bounds, collectionViewLayout: layout)
+        let collectionView = MessageListTimelineCollectionView(frame: view.bounds, collectionViewLayout: layout)
+        collectionView.onDidLayout = { [weak self] in self?.holdEndAfterWidthChange() }
         collectionView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         collectionView.backgroundColor = .clear
         collectionView.alwaysBounceVertical = true
