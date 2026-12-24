@@ -198,6 +198,47 @@ class ServerHealthActivityBuilderTest {
     }
 
     @Test
+    fun aDropFromBeforeTheRangeStillHasItsFullLength() {
+        val entries =
+            build(
+                events =
+                    listOf(
+                        ServerHealthEvent.state("p1", start - 900 * second, ServerHealthConnectionState.Live),
+                        ServerHealthEvent.state("p1", start - 600 * second, ServerHealthConnectionState.Reconnecting),
+                        state(ServerHealthConnectionState.Live, 60),
+                    ),
+            )
+        // Only the recovery is in the range: the drop itself gets no line here.
+        assertEquals(listOf(ServerHealthActivityKind.Live), entries.map { it.kind })
+        assertEquals(660 * second, entries.single().recoveryMs)
+    }
+
+    @Test
+    fun anUnknownStartBeforeTheRangeGivesNoLength() {
+        val closedBetween =
+            build(
+                events =
+                    listOf(
+                        ServerHealthEvent.state("p1", start - 900 * second, ServerHealthConnectionState.Live),
+                        ServerHealthEvent.state("p1", start - 600 * second, ServerHealthConnectionState.Reconnecting),
+                        ServerHealthEvent.state("p1", start - 500 * second, ServerHealthConnectionState.Stopped),
+                        state(ServerHealthConnectionState.Live, 60),
+                    ),
+            )
+        assertNull(closedBetween.single().recoveryMs)
+        // The record starts during the outage: when live updates dropped is not known.
+        val cutRecord =
+            build(
+                events =
+                    listOf(
+                        ServerHealthEvent.state("p1", start - 600 * second, ServerHealthConnectionState.Offline),
+                        state(ServerHealthConnectionState.Live, 60),
+                    ),
+            )
+        assertNull(cutRecord.single().recoveryMs)
+    }
+
+    @Test
     fun restartsCarryBothVersions() {
         val entries = build(events = listOf(ServerHealthEvent.restart("p1", start + 10, "2.2.5", "2.2.4")))
         assertEquals(

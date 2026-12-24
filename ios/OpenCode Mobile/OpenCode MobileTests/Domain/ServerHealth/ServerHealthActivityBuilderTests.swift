@@ -142,6 +142,23 @@ import Testing
         #expect(entries.first?.recoveryMs == 10 * second)
     }
 
+    @Test func aDropFromBeforeTheRangeStillHasItsFullLength() {
+        let entries = build(events: [state(.live, at: -900), state(.reconnecting, at: -600), state(.live, at: 60)])
+        // Only the recovery is in the range: the drop itself gets no line here.
+        #expect(entries.map(\.kind) == [.live])
+        #expect(entries.first?.recoveryMs == 660 * second)
+    }
+
+    @Test func anUnknownStartBeforeTheRangeGivesNoLength() {
+        let closedBetween = build(events: [
+            state(.live, at: -900), state(.reconnecting, at: -600), state(.stopped, at: -500), state(.live, at: 60)
+        ])
+        #expect(closedBetween.map(\.recoveryMs) == [nil])
+        // The record starts during the outage: when live updates dropped is not known.
+        let cutRecord = build(events: [state(.offline, at: -600), state(.live, at: 60)])
+        #expect(cutRecord.map(\.recoveryMs) == [nil])
+    }
+
     @Test func restartsCarryBothVersions() {
         let entries = build(events: [.restart(version: "2.2.5", previousVersion: "2.2.4", profileID: "p1", atMs: start + 10)])
         #expect(entries == [ServerHealthActivityEntry(

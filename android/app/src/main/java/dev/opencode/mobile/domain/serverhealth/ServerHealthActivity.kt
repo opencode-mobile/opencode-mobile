@@ -133,7 +133,8 @@ object ServerHealthActivityBuilder {
     ): List<ServerHealthActivityEntry> {
         val range = rangeStartMs..nowMs
         val ordered = events.sortedBy { it.atMs }
-        val transitions = transitions(ordered, rangeStartMs, nowMs)
+        val recorded = transitions(ordered, nowMs)
+        val transitions = recorded.filter { it.atMs >= rangeStartMs }
         // Oldest first; the order of the appends is the order of lines that share a time.
         val entries = mutableListOf<ServerHealthActivityEntry>()
         entries += streamEntries(ordered.filter { it.kind == ServerHealthEventKind.Failure && it.atMs in range }, transitions)
@@ -149,7 +150,8 @@ object ServerHealthActivityBuilder {
                         previousVersion = event.detail,
                     )
             }
-        entries += liveEntries(transitions)
+        // From the whole record: a drop from before the range still has its full length.
+        entries += liveEntries(recorded).filter { it.firstAtMs >= rangeStartMs }
 
         val seen = mutableMapOf<String, Int>()
         return entries
@@ -163,10 +165,9 @@ object ServerHealthActivityBuilder {
             }
     }
 
-    /** State changes inside the range, oldest first. */
+    /** Every recorded state change up to [nowMs], oldest first. */
     private fun transitions(
         ordered: List<ServerHealthEvent>,
-        rangeStartMs: Long,
         nowMs: Long,
     ): List<Transition> {
         var current = ServerHealthConnectionState.Stopped
@@ -175,7 +176,7 @@ object ServerHealthActivityBuilder {
             if (event.atMs > nowMs) continue
             val state = event.state ?: continue
             if (state == current) continue
-            if (event.atMs >= rangeStartMs) result += Transition(event.atMs, current, state)
+            result += Transition(event.atMs, current, state)
             current = state
         }
         return result
