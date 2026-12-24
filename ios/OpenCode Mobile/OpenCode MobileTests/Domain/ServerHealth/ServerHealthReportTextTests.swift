@@ -67,6 +67,20 @@ import Testing
         )
     }
 
+    @Test(arguments: [
+        ("2.2.5", "2.2.5", "2.2.5"),
+        (nil, "2.2.5", "? → 2.2.5"),
+        ("2.2.4", nil, "2.2.4 → ?"),
+        (nil, nil, "? → ?")
+    ] as [(String?, String?, String)])
+    func aRestartLineShowsAnArrowOnlyWhenTheVersionMayHaveChanged(previous: String?, version: String?, expected: String) {
+        let restart = ServerHealthActivityEntry(kind: .restart, firstAtMs: now, version: version, previousVersion: previous)
+        #expect(
+            ServerHealthReportText.line(restart, context: context())
+                == "2026-03-02 09:41:00  restart -         opencode \(expected)"
+        )
+    }
+
     @Test func theAddressIsMaskedInTheServerLineAndInErrorText() {
         let entry = ServerHealthActivityEntry(
             kind: .stream, firstAtMs: now, category: .network,

@@ -97,6 +97,23 @@ class ServerHealthReportTextTest {
     }
 
     @Test
+    fun aRestartLineShowsAnArrowOnlyWhenTheVersionMayHaveChanged() {
+        fun line(
+            previous: String?,
+            version: String?,
+        ) = ServerHealthReportText.line(
+            ServerHealthActivityEntry(ServerHealthActivityKind.Restart, now, version = version, previousVersion = previous),
+            context(),
+        )
+
+        val prefix = "2026-03-02 09:41:00  restart -         opencode"
+        assertEquals("$prefix 2.2.5", line(previous = "2.2.5", version = "2.2.5"))
+        assertEquals("$prefix ? → 2.2.5", line(previous = null, version = "2.2.5"))
+        assertEquals("$prefix 2.2.4 → ?", line(previous = "2.2.4", version = null))
+        assertEquals("$prefix ? → ?", line(previous = null, version = null))
+    }
+
+    @Test
     fun theAddressIsMaskedInTheServerLineAndInErrorText() {
         val entry =
             ServerHealthActivityEntry(

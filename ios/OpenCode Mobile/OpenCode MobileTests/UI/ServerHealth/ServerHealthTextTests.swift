@@ -34,4 +34,18 @@ import Testing
         #expect(ServerHealthText.milliseconds(23) == "23 ms")
         #expect(ServerHealthText.milliseconds(nil) == "—")
     }
+
+    @Test(arguments: [
+        ("2.2.5", "2.2.5", "2.2.5"),
+        ("2.2.4", "2.2.5", "2.2.4 → 2.2.5"),
+        (nil, "2.2.5", "— → 2.2.5"),
+        ("2.2.4", nil, "2.2.4 → —"),
+        (nil, nil, nil)
+    ] as [(String?, String?, String?)])
+    @MainActor func aRestartShowsAnArrowOnlyWhenTheVersionMayHaveChanged(previous: String?, version: String?, expected: String?) {
+        let entry = ServerHealthActivityEntry(kind: .restart, firstAtMs: 0, version: version, previousVersion: previous)
+        #expect(ServerHealthActivityText.versionChange(entry) == expected)
+        #expect(ServerHealthActivityText.title(entry) == "Server restarted")
+        #expect(ServerHealthActivityText.subtitle(entry) == expected ?? "Health check")
+    }
 }

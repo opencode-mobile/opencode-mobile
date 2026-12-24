@@ -14,9 +14,11 @@ import dev.opencode.mobile.domain.serverhealth.ServerHealthActivityKind
 import dev.opencode.mobile.domain.serverhealth.ServerHealthActivityResult
 import dev.opencode.mobile.domain.serverhealth.ServerHealthConnectionState
 import dev.opencode.mobile.domain.serverhealth.ServerHealthFailureCategory
+import dev.opencode.mobile.domain.text.UiText
 import dev.opencode.mobile.ui.components.OpenCodeListItemStatusTone
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
 import dev.opencode.mobile.ui.text.currentLocale
+import dev.opencode.mobile.ui.text.resolve
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -62,7 +64,7 @@ internal object ServerHealthActivityText {
                 entry.recoveryMs?.let {
                     stringResource(R.string.server_health_event_back_in, ServerHealthFormat.duration(it, currentLocale()))
                 } ?: stringResource(R.string.server_health_event_live_detail)
-            ServerHealthActivityKind.Restart -> versionChange(entry) ?: stringResource(R.string.server_health_error_log_check)
+            ServerHealthActivityKind.Restart -> versionChange(entry)?.resolve() ?: stringResource(R.string.server_health_error_log_check)
             ServerHealthActivityKind.Check, ServerHealthActivityKind.Stream -> {
                 val result = entry.result
                 val request = entry.detail?.request
@@ -109,12 +111,12 @@ internal object ServerHealthActivityText {
         )
     }
 
-    /** "2.2.4 → 2.2.5"; null when neither version is known. */
-    @Composable
-    fun versionChange(entry: ServerHealthActivityEntry): String? {
+    /** "2.2.4 → 2.2.5", or "2.2.5" when the restart kept the version; null when neither version is known. */
+    fun versionChange(entry: ServerHealthActivityEntry): UiText? {
         if (entry.kind != ServerHealthActivityKind.Restart || (entry.version == null && entry.previousVersion == null)) return null
-        val unknown = stringResource(R.string.server_health_unknown_value)
-        return stringResource(R.string.server_health_state_change, entry.previousVersion ?: unknown, entry.version ?: unknown)
+        if (entry.version != null && entry.version == entry.previousVersion) return UiText.verbatim(entry.version)
+        val unknown = UiText.resource(R.string.server_health_unknown_value)
+        return UiText.resource(R.string.server_health_state_change, entry.previousVersion ?: unknown, entry.version ?: unknown)
     }
 
     /** "×3" for a run; null for a single line. */
