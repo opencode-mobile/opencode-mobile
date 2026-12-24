@@ -309,6 +309,8 @@ dependencies {
     testImplementation(project(":test-guard"))
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.ktor.client.mock)
+    // Runs the Room migrations on a real SQLite in JVM tests.
+    testImplementation(libs.sqlite.jdbc)
 
     androidTestImplementation(libs.androidx.test.core)
     androidTestImplementation(libs.androidx.test.ext.junit)
