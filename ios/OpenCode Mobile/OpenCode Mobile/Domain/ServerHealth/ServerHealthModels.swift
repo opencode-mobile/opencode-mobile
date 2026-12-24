@@ -48,7 +48,10 @@ nonisolated enum ServerHealthFailureCategory: String, CaseIterable, Equatable, S
 /// error text only: never a body, a header, or a credential. Persisted as JSON with the keys
 /// `request`, `status` and `error`, the same on Android.
 nonisolated struct ServerHealthFailureDetail: Equatable, Sendable, Codable {
+    /// In UTF-16 units, as on Android.
     static let maxErrorLength = 300
+    /// Ends error text that was cut, within `maxErrorLength`.
+    static let cutMark = "…"
 
     /// Method and path, such as "GET /api/info".
     let request: String?
@@ -73,14 +76,45 @@ nonisolated struct ServerHealthFailureDetail: Equatable, Sendable, Codable {
         "GET /" + path.prefix { $0 != "?" && $0 != "#" }.drop { $0 == "/" }
     }
 
-    /// "NSURLErrorDomain:-1001: The request timed out."
+    /// "NSURLErrorDomain:-1001: The request timed out." English like the rest of a copied
+    /// report, so never `localizedDescription`, which follows the device language. Errors without
+    /// a text here keep their domain and code.
     static func errorText(_ error: Error) -> String {
         if let handshake = error as? SseHandshakeError {
             return "SseHandshakeError: \(handshake.reason.rawValue)"
         }
-        let nsError = error as NSError
-        return "\(nsError.domain):\(nsError.code): \(error.localizedDescription)"
+        var nsError = error as NSError
+        if nsError.domain != NSURLErrorDomain, let underlying = nsError.userInfo[NSUnderlyingErrorKey] as? NSError,
+           underlying.domain == NSURLErrorDomain {
+            nsError = underlying
+        }
+        let text: String? = switch nsError.domain {
+        case NSURLErrorDomain: urlErrorTexts[nsError.code]
+        case NSPOSIXErrorDomain: String(cString: strerror(Int32(clamping: nsError.code)))
+        default: nil
+        }
+        return ["\(nsError.domain):\(nsError.code)", text].compactMap { $0 }.joined(separator: ": ")
     }
+
+    private static let urlErrorTexts: [Int: String] = [
+        NSURLErrorBadURL: "Bad URL",
+        NSURLErrorTimedOut: "The request timed out.",
+        NSURLErrorCannotFindHost: "A server with the specified hostname could not be found.",
+        NSURLErrorCannotConnectToHost: "Could not connect to the server.",
+        NSURLErrorNetworkConnectionLost: "The network connection was lost.",
+        NSURLErrorDNSLookupFailed: "The host name could not be looked up.",
+        NSURLErrorNotConnectedToInternet: "The Internet connection appears to be offline.",
+        NSURLErrorBadServerResponse: "The server's response was not valid.",
+        NSURLErrorCannotParseResponse: "The response could not be parsed.",
+        NSURLErrorInternationalRoamingOff: "International roaming is off.",
+        NSURLErrorDataNotAllowed: "Mobile data is not allowed.",
+        NSURLErrorAppTransportSecurityRequiresSecureConnection: "App Transport Security requires a secure connection.",
+        NSURLErrorSecureConnectionFailed: "A secure connection could not be made.",
+        NSURLErrorServerCertificateHasBadDate: "The server certificate has expired or is not valid yet.",
+        NSURLErrorServerCertificateUntrusted: "The server certificate is not trusted.",
+        NSURLErrorServerCertificateHasUnknownRoot: "The server certificate has an unknown root.",
+        NSURLErrorServerCertificateNotYetValid: "The server certificate is not valid yet."
+    ]
 
     var isEmpty: Bool {
         request == nil && httpStatus == nil && error == nil
@@ -148,7 +182,14 @@ nonisolated struct ServerHealthFailureDetail: Equatable, Sendable, Codable {
         )
         let redacted = DiagnosticLogRedactor.redact(withoutQueries)
         guard !redacted.isEmpty else { return nil }
-        return String(redacted.prefix(maxErrorLength))
+        guard redacted.utf16.count > maxErrorLength else { return redacted }
+        // By whole characters, so never inside an emoji.
+        var length = cutMark.utf16.count
+        let kept = redacted.prefix { character in
+            length += character.utf16.count
+            return length <= maxErrorLength
+        }
+        return kept + cutMark
     }
 }
 

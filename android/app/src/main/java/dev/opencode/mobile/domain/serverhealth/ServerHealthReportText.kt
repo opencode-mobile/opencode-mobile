@@ -22,7 +22,7 @@ object ServerHealthReportText {
     const val WITHHELD_ERROR: String = "[error text withheld]"
 
     /** Ends error text that lost its cut-off last word. */
-    const val CUT_MARK: String = "…"
+    const val CUT_MARK: String = ServerHealthFailureDetail.CUT_MARK
 
     data class Context(
         val appVersion: String,
@@ -116,7 +116,9 @@ object ServerHealthReportText {
     ): String {
         if (!context.masksAddress) return stored
         val redact = context.redact ?: return WITHHELD_ERROR
-        if (stored.length < ServerHealthFailureDetail.MAX_ERROR_LENGTH - 1) return redact(stored)
+        // Text stored by earlier versions was cut without the mark.
+        val isCut = stored.endsWith(CUT_MARK) || stored.length >= ServerHealthFailureDetail.MAX_ERROR_LENGTH - 1
+        if (!isCut) return redact(stored)
         val whole = stored.substringBeforeLast(' ', missingDelimiterValue = "")
         return if (whole.isEmpty()) CUT_MARK else "${redact(whole)} $CUT_MARK"
     }

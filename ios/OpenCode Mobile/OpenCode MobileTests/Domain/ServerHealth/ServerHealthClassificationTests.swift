@@ -88,6 +88,24 @@ import Testing
         #expect(ServerHealthStreamFailure.heartbeat(path: "api/event").detail?.request == "GET /api/event")
     }
 
+    @Test func errorTextIsEnglishWhateverTheDeviceLanguage() {
+        func german(_ domain: String, _ code: Int, underlying: Error? = nil) -> NSError {
+            var info: [String: Any] = [NSLocalizedDescriptionKey: "Zeitüberschreitung bei der Anforderung."]
+            info[NSUnderlyingErrorKey] = underlying
+            return NSError(domain: domain, code: code, userInfo: info)
+        }
+        #expect(ServerHealthFailureDetail.errorText(german(NSURLErrorDomain, -1001)) == "NSURLErrorDomain:-1001: The request timed out.")
+        // A code without a text of its own keeps the domain and the code.
+        #expect(ServerHealthFailureDetail.errorText(german(NSURLErrorDomain, -3000)) == "NSURLErrorDomain:-3000")
+        #expect(ServerHealthFailureDetail.errorText(german(NSPOSIXErrorDomain, 61)) == "NSPOSIXErrorDomain:61: Connection refused")
+        #expect(ServerHealthFailureDetail.errorText(german("Example", 7)) == "Example:7")
+        // The category reads a wrapped URL error, so the text names it too.
+        #expect(
+            ServerHealthFailureDetail.errorText(german("Example", 7, underlying: german(NSURLErrorDomain, -1005)))
+                == "NSURLErrorDomain:-1005: The network connection was lost."
+        )
+    }
+
     @Test func storedDetailDropsURLQueriesAndRequestQueries() {
         let detail = ServerHealthFailureDetail(
             error: "timed out for http://192.168.1.2:4096/event?directory=%2FUsers%2Fexample%2Fproject, giving up"
@@ -107,7 +125,7 @@ import Testing
         #expect(ServerHealthFailureDetail.decode(nil) == nil)
         // A restart event keeps the previous version in the same column.
         #expect(ServerHealthFailureDetail.decode("2.2.4") == nil)
-        #expect(ServerHealthFailureDetail(error: String(repeating: "x", count: 900)).error?.count == ServerHealthFailureDetail.maxErrorLength)
+        #expect(ServerHealthFailureDetail(error: String(repeating: "x", count: 900)).error?.utf16.count == ServerHealthFailureDetail.maxErrorLength)
     }
 
     @Test func streamOutcomes() {

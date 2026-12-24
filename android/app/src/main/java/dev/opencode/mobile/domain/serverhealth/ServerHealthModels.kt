@@ -2,6 +2,7 @@ package dev.opencode.mobile.domain.serverhealth
 
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLogRedactor
 import dev.opencode.mobile.domain.event.EventStreamConnectionState
+import dev.opencode.mobile.domain.message.MessageTextLimit
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -84,7 +85,11 @@ data class ServerHealthFailureDetail(
     )
 
     companion object {
+        /** In UTF-16 units, as on iOS. */
         const val MAX_ERROR_LENGTH: Int = 300
+
+        /** Ends error text that was cut, within [MAX_ERROR_LENGTH]. */
+        const val CUT_MARK: String = "…"
 
         private val json =
             Json {
@@ -149,9 +154,11 @@ data class ServerHealthFailureDetail(
 
         private fun cleaned(text: String): String? {
             val oneLine = text.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.joinToString(" ")
-            val cut = DiagnosticLogRedactor.redact(urlQuery.replace(oneLine, "$1")).take(MAX_ERROR_LENGTH)
-            // Never end on half of a surrogate pair.
-            return (if (cut.lastOrNull()?.isHighSurrogate() == true) cut.dropLast(1) else cut).ifEmpty { null }
+            val redacted = DiagnosticLogRedactor.redact(urlQuery.replace(oneLine, "$1"))
+            if (redacted.length <= MAX_ERROR_LENGTH) return redacted.ifEmpty { null }
+            // Never inside an emoji or another grapheme cluster.
+            val end = MessageTextLimit.graphemeFloor(redacted, lineStart = 0, end = MAX_ERROR_LENGTH - CUT_MARK.length)
+            return redacted.take(end) + CUT_MARK
         }
     }
 }

@@ -105,8 +105,8 @@ import Testing
     @Test func aHostCutByTheLengthLimitDoesNotSurviveInPart() throws {
         let long = "Failed to connect: " + String(repeating: "retry ", count: 45) + "studio.example.com:4096"
         let stored = try #require(ServerHealthFailureDetail(error: long).error)
-        #expect(stored.count == ServerHealthFailureDetail.maxErrorLength)
-        #expect(stored.hasSuffix(" studio.exam"))
+        #expect(stored.utf16.count == ServerHealthFailureDetail.maxErrorLength)
+        #expect(stored.hasSuffix(" studio.exa…"))
 
         let copied = ServerHealthReportText.errorText(stored, context: context())
         #expect(!copied.contains("studio"))
@@ -114,6 +114,22 @@ import Testing
         // Text under the limit is whole and keeps its last word.
         #expect(ServerHealthReportText.errorText("lost studio.example.com:4096", context: context()) == "lost [REDACTED-HOST]")
         #expect(ServerHealthReportText.errorText(String(repeating: "x", count: 300), context: context()) == "…")
+    }
+
+    /// Same texts and lengths as on Android.
+    @Test func aCutNeverSplitsAnEmojiAndStaysUnderTheLimit() throws {
+        let family = "\u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467}"
+        func letters(_ count: Int) -> String { String(repeating: "a", count: count) }
+        func stored(_ text: String) -> String? { ServerHealthFailureDetail(error: text).error }
+        #expect(stored(letters(298) + "\u{1F600}" + "b") == letters(298) + "…")
+        #expect(stored(letters(293) + family + "b") == letters(293) + "…")
+        #expect(stored(letters(291) + family + "bb") == letters(291) + family + "…")
+        // Exactly at the limit is whole.
+        #expect(stored(letters(292) + family) == letters(292) + family)
+        // A cut before an emoji still loses its last word in a copied report.
+        let cut = try #require(stored("lost studio " + String(repeating: "x", count: 281) + family + "b"))
+        #expect(cut.utf16.count == 294)
+        #expect(ServerHealthReportText.errorText(cut, context: context()) == "lost studio …")
     }
 
     @Test func aRangeReportListsTheNumbersThenTheEvents() {
