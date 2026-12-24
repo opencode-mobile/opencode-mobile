@@ -195,16 +195,16 @@ final class WorktreesViewModel {
             DiagnosticLog.info(.session, "worktree create success project=\(project)")
             createForm.dismiss()
             feed.send(.created(directory: form.sourceDirectory))
-        case .failed:
-            DiagnosticLog.warning(.session, "worktree create failed project=\(project)")
+        case let .failed(error):
+            DiagnosticLog.warning(.session, "worktree create failed project=\(project) cause=\(WorktreeCreateError.logCause(error))")
             // A v1 server without the worktree route now disables every "New worktree…" row.
             publish()
-        case .closed(created: true):
+        case .closed(failure: nil):
             // The sheet closed first, but the worktree exists: Home still lists the project again.
             DiagnosticLog.info(.session, "worktree create success project=\(project)")
             feed.send(.created(directory: form.sourceDirectory))
-        case .closed(created: false):
-            DiagnosticLog.warning(.session, "worktree create failed project=\(project)")
+        case let .closed(failure: error?):
+            DiagnosticLog.warning(.session, "worktree create failed project=\(project) cause=\(WorktreeCreateError.logCause(error))")
             publish()
         }
     }

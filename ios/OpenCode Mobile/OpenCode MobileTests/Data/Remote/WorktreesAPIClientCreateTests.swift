@@ -134,7 +134,7 @@ struct WorktreesAPIClientCreateTests {
         let repository = DefaultWorktreeRepository(remote: makeClient(), protocolProvider: { .v2 })
 
         for projectID in [nil, "", "global"] as [String?] {
-            await #expect(throws: WorktreeCreateError(message: "Needs a git repository with a commit")) {
+            await #expect(throws: WorktreeCreateError(message: "Needs a git repository with a commit", cause: "noProjectID")) {
                 _ = try await repository.create(
                     CreateWorktreeRequest(projectID: projectID, sourceDirectory: "/src/repo", name: "x", baseRef: nil)
                 )
@@ -162,7 +162,7 @@ struct WorktreesAPIClientCreateTests {
         repository.onConnection(key: "server")
         #expect(repository.canCreateWorktrees)
 
-        await #expect(throws: WorktreeCreateError(message: "This server can't create worktrees")) {
+        await #expect(throws: WorktreeCreateError(message: "This server can't create worktrees", cause: "HTTP 404")) {
             _ = try await repository.create(
                 CreateWorktreeRequest(projectID: nil, sourceDirectory: "/src/repo", name: "x", baseRef: nil)
             )
@@ -185,12 +185,34 @@ struct WorktreesAPIClientCreateTests {
         let repository = DefaultWorktreeRepository(remote: makeClient(), protocolProvider: { .v2 })
         for (status, body, message) in cases {
             CreateURLProtocol.reset(status: status, body: body)
-            await #expect(throws: WorktreeCreateError(message: message)) {
+            await #expect(throws: WorktreeCreateError(message: message, cause: "HTTP \(status)")) {
                 _ = try await repository.create(
                     CreateWorktreeRequest(projectID: "prj", sourceDirectory: "/src/repo", name: "x", baseRef: nil)
                 )
             }
         }
+    }
+
+    /// #1357: the log cause names the failure, never the host, path or server text in it.
+    @Test func createErrorCauseIsSafeToLog() {
+        func cause(_ error: any Error) -> String {
+            WorktreeCreateError.logCause(DefaultWorktreeRepository.createError(error))
+        }
+        let untrusted = NSError(
+            domain: NSURLErrorDomain,
+            code: NSURLErrorServerCertificateUntrusted,
+            userInfo: [
+                NSLocalizedDescriptionKey: "You might be connecting to a server pretending to be \u{201C}example.com\u{201D}",
+                NSURLErrorFailingURLStringErrorKey: "https://example.com/api/worktree",
+            ]
+        )
+        #expect(cause(untrusted) == "NSURLErrorDomain:-1202")
+        #expect(cause(URLError(.timedOut)) == "NSURLErrorDomain:-1001")
+        #expect(cause(WorktreeRemoteError.http(statusCode: 409, body: "/src/repo exists")) == "HTTP 409")
+        #expect(cause(WorktreeRemoteError.invalidResponse) == "invalidResponse")
+        #expect(cause(WorktreeRemoteError.noActiveConnection) == "noActiveConnection")
+        #expect(cause(CancellationError()) == "CancellationError")
+        #expect(WorktreeCreateError.logCause(WorktreeCreateError(message: "/src/repo exists")) == "WorktreeCreateError")
     }
 
     @Test func repositoryV1ErrorUsesDataMessage() async {
@@ -200,7 +222,7 @@ struct WorktreesAPIClientCreateTests {
         )
         let repository = DefaultWorktreeRepository(remote: makeClient(), protocolProvider: { .v1 })
 
-        await #expect(throws: WorktreeCreateError(message: "Worktrees are only supported for git projects")) {
+        await #expect(throws: WorktreeCreateError(message: "Worktrees are only supported for git projects", cause: "HTTP 400")) {
             _ = try await repository.create(
                 CreateWorktreeRequest(projectID: nil, sourceDirectory: "/notes", name: "x", baseRef: nil)
             )

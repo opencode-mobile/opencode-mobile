@@ -75,7 +75,7 @@ struct DefaultWorktreeRepository: WorktreeRepository {
         if await protocolProvider() == .v2 {
             let projectID = request.projectID?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             guard !projectID.isEmpty, projectID != HomeProjectGrouping.globalProjectID else {
-                throw WorktreeCreateError(message: WorktreeCreateCopy.noCommitError)
+                throw WorktreeCreateError(message: WorktreeCreateCopy.noCommitError, cause: "noProjectID")
             }
             do {
                 let directory = ServerPathPolicy.canonical(
@@ -98,7 +98,7 @@ struct DefaultWorktreeRepository: WorktreeRepository {
         } catch WorktreeRemoteError.http(404, _) {
             // No experimental worktree routes on this server: stop listing and creating.
             state.markStopped()
-            throw WorktreeCreateError(message: WorktreeCreateCopy.unsupportedError)
+            throw WorktreeCreateError(message: WorktreeCreateCopy.unsupportedError, cause: "HTTP 404")
         } catch {
             throw Self.createError(error)
         }
@@ -152,15 +152,16 @@ struct DefaultWorktreeRepository: WorktreeRepository {
     /// The server's own words, else its raw body, else the status.
     static func createError(_ error: Error) -> Error {
         if error is CancellationError || error is WorktreeCreateError { return error }
+        let cause = WorktreeCreateError.logCause(error)
         guard case let WorktreeRemoteError.http(statusCode, body) = error else {
-            return WorktreeCreateError(message: error.localizedDescription)
+            return WorktreeCreateError(message: error.localizedDescription, cause: cause)
         }
         if let message = ServerErrorMessage.bodyMessage(body) {
-            return WorktreeCreateError(message: message)
+            return WorktreeCreateError(message: message, cause: cause)
         }
         let trimmed = body.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !trimmed.isEmpty { return WorktreeCreateError(message: trimmed) }
-        return WorktreeCreateError(message: WorktreeCreateCopy.requestFailed(statusCode))
+        if !trimmed.isEmpty { return WorktreeCreateError(message: trimmed, cause: cause) }
+        return WorktreeCreateError(message: WorktreeCreateCopy.requestFailed(statusCode), cause: cause)
     }
 
     private func loadV2(_ projectID: String?) async -> WorktreeLoad {
