@@ -619,7 +619,7 @@ class SessionChatInbox(
         message: String,
         error: Throwable,
     ) {
-        val body = (error as? SessionError.Http)?.let { " status=${it.statusCode} body=${it.body.orEmpty().take(500)}" }
+        val body = (error as? SessionError.Http)?.body?.let { " bodyChars=${it.length}" }
         DiagnosticLog.warning(DiagnosticLogArea.Chat, message + body.orEmpty(), error)
     }
 }

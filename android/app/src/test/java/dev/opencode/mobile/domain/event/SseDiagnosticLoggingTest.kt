@@ -81,9 +81,42 @@ class SseDiagnosticLoggingTest {
                 rawProperties = buildJsonObject { put("message", "model overloaded") },
             )
         assertEquals(
-            "SSE event type=session.error session=ses-1 error=model overloaded",
+            "SSE event type=session.error session=ses-1 error=-",
             SseDiagnosticLogging.bufferMessage(error),
         )
+    }
+
+    @Test
+    fun bufferMessage_sessionErrorKeepsTheNameAndStatusWithoutTheMessage() {
+        fun line(
+            name: String,
+            status: Int?,
+        ) = SseDiagnosticLogging.bufferMessage(
+            OpencodeEvent(
+                type = "session.error",
+                sessionId = "ses-1",
+                rawProperties =
+                    buildJsonObject {
+                        put(
+                            "error",
+                            buildJsonObject {
+                                put("name", name)
+                                put(
+                                    "data",
+                                    buildJsonObject {
+                                        put("message", "cannot read /Users/example/project")
+                                        status?.let { put("statusCode", it) }
+                                    },
+                                )
+                            },
+                        )
+                    },
+            ),
+        )
+
+        assertEquals("SSE event type=session.error session=ses-1 error=APIError status=429", line("APIError", 429))
+        assertEquals("SSE event type=session.error session=ses-1 error=UnknownError", line("UnknownError", null))
+        assertEquals("SSE event type=session.error session=ses-1 error=-", line("cannot read /Users/example/project", null))
     }
 
     @Test
@@ -103,13 +136,14 @@ class SseDiagnosticLoggingTest {
                                         put("message", buildJsonObject { put("code", "x") })
                                     },
                                 )
-                                put("message", "model overloaded")
+                                put("name", buildJsonObject { put("code", "x") })
+                                put("type", "provider.rate_limit")
                             },
                         )
                     },
             )
         assertEquals(
-            "SSE event type=session.error session=ses-1 error=model overloaded",
+            "SSE event type=session.error session=ses-1 error=provider.rate_limit",
             SseDiagnosticLogging.bufferMessage(error),
         )
     }

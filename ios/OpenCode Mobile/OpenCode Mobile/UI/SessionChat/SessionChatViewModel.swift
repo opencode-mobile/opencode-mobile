@@ -284,7 +284,7 @@ final class SessionChatViewModel {
         snackbarSequence = 0
         turnDiffNotice = nil
         branchCopiedNotice = nil
-        OpenCodeLog.sessionChat.info("bind session=\(sessionID) worktree=\(worktree) title=\(sessionTitle)")
+        OpenCodeLog.sessionChat.info("bind session=\(sessionID) worktree=\(worktree)")
         sessionInfo.bind(sessionID: sessionID, sessionTitle: sessionTitle)
         timeline.onChange = { [weak self] in self?.publishUiState() }
         composer.onChange = { [weak self] in

@@ -20,6 +20,28 @@ enum SseDiagnosticLogging {
         return String(line[line.index(after: startQuote)..<endQuote])
     }
 
+    /// The error's name or type and HTTP status. Its message can quote a prompt, a path or a URL.
+    private static func errorCause(_ event: OpencodeEvent) -> String {
+        let error = event.rawProperties?["error"]?.dictionaryValue
+        let data = error?["data"]?.dictionaryValue
+        let name = [error?["name"]?.stringValue, error?["type"]?.stringValue]
+            .compactMap(\.self)
+            .first(where: isErrorName)
+        let status = integer(data?["statusCode"]) ?? integer(error?["status"])
+        return (name ?? "-") + (status.map { " status=\($0)" } ?? "")
+    }
+
+    private static func integer(_ value: AnySendable?) -> Int? {
+        guard case let .int(number)? = value else { return nil }
+        return number
+    }
+
+    /// An identifier from the server's code, such as `ProviderAuthError` or `provider.rate_limit`.
+    private static func isErrorName(_ text: String) -> Bool {
+        (1...60).contains(text.count)
+            && text.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || "._-".contains($0)) }
+    }
+
     static func bufferMessage(for event: OpencodeEvent) -> String? {
         switch event.type {
         case "server.heartbeat",
@@ -42,8 +64,7 @@ enum SseDiagnosticLogging {
                 event.rawProperties?["status"]?.dictionaryValue?["type"]?.stringValue ?? "-"
             return "SSE event type=session.status session=\(event.sessionID ?? "-") status=\(status)"
         case "session.error":
-            let error = event.sessionErrorMessage ?? "-"
-            return "SSE event type=session.error session=\(event.sessionID ?? "-") error=\(error)"
+            return "SSE event type=session.error session=\(event.sessionID ?? "-") error=\(errorCause(event))"
         default:
             return "SSE event type=\(event.type) session=\(event.sessionID ?? "-")"
         }

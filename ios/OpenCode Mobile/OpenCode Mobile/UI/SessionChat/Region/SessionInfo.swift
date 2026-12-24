@@ -368,7 +368,7 @@ final class SessionInfo {
             for await snapshot in sessionStatusLiveStore.observeActivity(directory: worktree) {
                 let activity = snapshot.entries[state.sessionID]?.activity
                 OpenCodeLog.sessionChat.debug(
-                    "live status session=\(self.state.sessionID) seeded=\(snapshot.seeded) activity=\(activity.map(String.init(describing:)) ?? "-")"
+                    "live status session=\(self.state.sessionID) seeded=\(snapshot.seeded) activity=\(activity?.logName ?? "-")"
                 )
                 DiagnosticLog.debug(
                     .session,
@@ -425,7 +425,7 @@ final class SessionInfo {
         state.sessionTitle = update.title
         notifyChange()
         OpenCodeLog.sessionChat.info(
-            "session.updated title session=\(self.state.sessionID) title=\(update.title)"
+            "session.updated title session=\(self.state.sessionID) chars=\(update.title.count)"
         )
         DiagnosticLog.info(.session, "session.updated title session=\(state.sessionID)")
     }

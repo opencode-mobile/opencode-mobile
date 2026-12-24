@@ -604,7 +604,7 @@ class SessionChatViewModel
             timelineOffers.reset()
             turnStatus.reset()
             worktreeMove.reset()
-            logI("bind session=$sessionId worktree=$worktree title=$sessionTitle")
+            logI("bind session=$sessionId worktree=$worktree")
             // A new session starts from no messages, so no shell carries over from the last one.
             shellMessages.value = emptyList()
             projectHeader.seed(worktree)

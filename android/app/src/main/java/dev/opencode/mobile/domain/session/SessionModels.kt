@@ -120,6 +120,15 @@ sealed class SessionActivity {
         }
     }
 
+    /** For the diagnostic log, without the server's retry text. */
+    val logName: String
+        get() =
+            when (this) {
+                Idle -> "idle"
+                Running -> "running"
+                is Retrying -> "retrying"
+            }
+
     fun isBusy(): Boolean = this is Running || this is Retrying
 
     /** The busy state a session row shows, without the server's retry text. */

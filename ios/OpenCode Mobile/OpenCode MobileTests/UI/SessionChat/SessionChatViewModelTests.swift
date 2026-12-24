@@ -1032,6 +1032,8 @@ struct SessionChatViewModelTests {
         // Let SessionInfo finish subscribing to the fake event stream.
         try? await Task.sleep(for: .milliseconds(50))
 
+        // The buffer is on disk, so it can hold lines of an earlier run.
+        let earlier = Set(DiagnosticLogBuffer.shared.snapshot().entries.map(\.id))
         eventStream.emit(
             OpencodeEvent(
                 type: "session.updated",
@@ -1047,6 +1049,10 @@ struct SessionChatViewModelTests {
         let updated = await waitUntil { viewModel.uiState.sessionTitle == "Live title" }
         #expect(updated)
         #expect(viewModel.uiState.sessionTitle == "Live title")
+        // #1374: the log names the session, never its title.
+        let lines = DiagnosticLogBuffer.shared.snapshot().entries.filter { !earlier.contains($0.id) }.map(\.message)
+        #expect(lines.contains("session.updated title session=ses-1 chars=10"))
+        #expect(!lines.contains { $0.contains("Live title") })
     }
 
     @Test func sessionDeletedEvent_leavesOpenSessionOnly() async {

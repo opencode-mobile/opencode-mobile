@@ -127,7 +127,7 @@ class SessionInfo(
                 canMutate = liveUpdates.chrome.value.canMutate,
                 composerEnabled = liveUpdates.chrome.value.composerEnabled,
             )
-        logI("bind session=$sessionId worktree=$worktree title=$sessionTitle")
+        logI("bind session=$sessionId worktree=$worktree")
         startObserving(sessionId, worktree)
     }
 
@@ -378,11 +378,11 @@ class SessionInfo(
                             val label = activity?.let(SessionChatStatusText::label)
                             val retryCard = (activity as? SessionActivity.Retrying)?.retryCard()
                             logD(
-                                "live status session=$sessionId activity=${entry?.activity ?: "-"} seeded=${snapshot.seeded}",
+                                "live status session=$sessionId activity=${entry?.activity?.logName ?: "-"} seeded=${snapshot.seeded}",
                             )
                             DiagnosticLog.debug(
                                 DiagnosticLogArea.Session,
-                                "live status session=$sessionId activity=${entry?.activity ?: "-"} seeded=${snapshot.seeded}",
+                                "live status session=$sessionId activity=${entry?.activity?.logName ?: "-"} seeded=${snapshot.seeded}",
                             )
                             val busySessionIds =
                                 snapshot.entries
@@ -523,7 +523,7 @@ class SessionInfo(
         if (update.title == _state.value.sessionTitle) return
         boundSessionTitle = update.title
         _state.update { it.copy(sessionTitle = update.title) }
-        logI("session.updated title session=$sessionId title=${update.title}")
+        logI("session.updated title session=$sessionId chars=${update.title.length}")
         DiagnosticLog.info(DiagnosticLogArea.Session, "session.updated title session=$sessionId")
     }
 
