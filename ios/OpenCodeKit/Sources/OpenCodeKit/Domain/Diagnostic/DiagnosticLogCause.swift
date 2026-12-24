@@ -1,10 +1,24 @@
 import Foundation
 
+/// An error whose own type cannot say why it happened, so it names the reason itself.
+public nonisolated protocol LogSafeCause: Error {
+    /// A fixed token from the code or an HTTP status. Never server text, a path, a URL or a name.
+    var logCause: String { get }
+}
+
+/// Why something failed, safe for the diagnostic log: error types and cases, HTTP statuses, and
+/// `domain:code` of system errors. An error's message can carry a URL, a path or the server's own
+/// words, so it is never read here.
 public nonisolated enum DiagnosticLogCause: Sendable {
     private static let maxDepth = 4
-    private static let maxFrameMessage = 160
 
+    /// `cause=MessageError.transport <- NSURLErrorDomain:-1004`
     public static func summarize(_ error: Error) -> String {
+        "cause=" + describe(error)
+    }
+
+    /// `summarize` without the `cause=` key.
+    public static func describe(_ error: Error) -> String {
         var parts: [String] = []
         var current: Error? = error
         var seen: Set<ObjectIdentifier> = []
@@ -15,7 +29,7 @@ public nonisolated enum DiagnosticLogCause: Sendable {
             parts.append(frame(unwrapped))
             current = underlying(unwrapped)
         }
-        return "cause=" + parts.joined(separator: " <- ")
+        return parts.joined(separator: " <- ")
     }
 
     public static func appendTo(_ message: String, error: Error?) -> String {
@@ -26,112 +40,52 @@ public nonisolated enum DiagnosticLogCause: Sendable {
     }
 
     private static func frame(_ error: Error) -> String {
-        if let mapped = mappedFrame(error) {
-            return labeled(mapped.name, mapped.message)
+        let type = String(describing: Swift.type(of: error))
+        if let safe = error as? any LogSafeCause {
+            return safe.logCause == type ? type : "\(type): \(safe.logCause)"
         }
-        let nsError = error as NSError
-        let message = firstLine(error.localizedDescription)
-        if nsError.domain == NSURLErrorDomain {
-            let code = "NSURLErrorDomain:\(nsError.code)"
-            return message.isEmpty ? code : "\(code): \(message)"
+        let mirror = Mirror(reflecting: error)
+        if mirror.displayStyle == .enum {
+            guard let name = caseName(error, mirror) else { return type }
+            guard let status = httpStatus(mirror) else { return "\(type).\(name)" }
+            return "\(type).\(name): HTTP \(status)"
         }
-        let name = String(describing: type(of: error))
-        return labeled(name, message)
+        // System errors (NSError, URLError, CocoaError) are told apart by their code. A Swift
+        // error's bridged domain only repeats its type.
+        if error is any CustomNSError || Swift.type(of: error) is NSError.Type {
+            let nsError = error as NSError
+            return "\(nsError.domain):\(nsError.code)"
+        }
+        return type
+    }
+
+    /// The enum case, without its payload.
+    private static func caseName(_ error: Error, _ mirror: Mirror) -> String? {
+        if let payload = mirror.children.first { return payload.label }
+        // With no payload the default description is the case name; a custom one could be anything.
+        let value: Any = error
+        if value is any CustomStringConvertible || value is any CustomDebugStringConvertible { return nil }
+        return String(describing: error)
+    }
+
+    /// The status of an `http(…)` / `httpStatus(…)` case, or of any case with a `statusCode`.
+    private static func httpStatus(_ mirror: Mirror) -> Int? {
+        guard let payload = mirror.children.first else { return nil }
+        let isHTTPCase = payload.label == "http" || payload.label == "httpStatus"
+        if let status = payload.value as? Int { return isHTTPCase ? status : nil }
+        let fields = Mirror(reflecting: payload.value).children
+        if let labeled = fields.first(where: { $0.label == "statusCode" }) { return labeled.value as? Int }
+        return isHTTPCase ? fields.lazy.compactMap { $0.value as? Int }.first : nil
     }
 
     private static func underlying(_ error: Error) -> Error? {
-        if let mapped = mappedFrame(error),
-           let domain = mapped.urlErrorDomain,
-           let code = mapped.urlErrorCode {
-            return NSError(
-                domain: domain,
-                code: code,
-                userInfo: [NSLocalizedDescriptionKey: mapped.urlErrorMessage ?? mapped.message]
-            )
+        let mirror = Mirror(reflecting: error)
+        if mirror.displayStyle == .enum,
+           let failure = mirror.children.first?.value as? TransportFailure,
+           let domain = failure.urlErrorDomain,
+           let code = failure.urlErrorCode {
+            return NSError(domain: domain, code: code)
         }
-        let nsError = error as NSError
-        return nsError.userInfo[NSUnderlyingErrorKey] as? Error
-    }
-
-    private static func labeled(_ name: String, _ message: String) -> String {
-        let line = firstLine(message)
-        if line.isEmpty || line == name {
-            return name
-        }
-        return "\(name): \(line)"
-    }
-
-    private struct MappedFrame {
-        public var name: String
-        public var message: String
-        public var urlErrorDomain: String?
-        public var urlErrorCode: Int?
-        public var urlErrorMessage: String?
-    }
-
-    private static func mappedFrame(_ error: Error) -> MappedFrame? {
-        if let messageError = error as? MessageError {
-            return mappedFrame(name: "MessageError", error: messageError)
-        }
-        if let commandError = error as? CommandError {
-            return mappedFrame(name: "CommandError", error: commandError)
-        }
-        return nil
-    }
-
-    private static func mappedFrame(name: String, error: MessageError) -> MappedFrame {
-        switch error {
-        case let .transport(detail):
-            return transportFrame(name: name, detail: detail)
-        case let .http(statusCode, message):
-            return httpFrame(name: name, statusCode: statusCode, message: message)
-        case let .decoding(message):
-            return MappedFrame(name: name, message: message, urlErrorDomain: nil, urlErrorCode: nil, urlErrorMessage: nil)
-        }
-    }
-
-    private static func mappedFrame(name: String, error: CommandError) -> MappedFrame {
-        switch error {
-        case let .transport(detail):
-            return transportFrame(name: name, detail: detail)
-        case let .http(statusCode, message):
-            return httpFrame(name: name, statusCode: statusCode, message: message)
-        case let .decoding(message):
-            return MappedFrame(name: name, message: message, urlErrorDomain: nil, urlErrorCode: nil, urlErrorMessage: nil)
-        }
-    }
-
-    private static func transportFrame(name: String, detail: TransportFailure) -> MappedFrame {
-        MappedFrame(
-            name: name,
-            message: detail.message,
-            urlErrorDomain: detail.urlErrorDomain,
-            urlErrorCode: detail.urlErrorCode,
-            urlErrorMessage: detail.urlErrorMessage
-        )
-    }
-
-    private static func httpFrame(name: String, statusCode: Int, message: String?) -> MappedFrame {
-        MappedFrame(
-            name: name,
-            message: httpMessage(statusCode: statusCode, message: message),
-            urlErrorDomain: nil,
-            urlErrorCode: nil,
-            urlErrorMessage: nil
-        )
-    }
-
-    private static func httpMessage(statusCode: Int, message: String?) -> String {
-        guard let message, !message.isEmpty else { return "HTTP \(statusCode)" }
-        return "HTTP \(statusCode): \(message)"
-    }
-
-    private static func firstLine(_ text: String) -> String {
-        let line = text.split(whereSeparator: \.isNewline).first.map(String.init) ?? text
-        let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
-        if trimmed.count <= maxFrameMessage {
-            return trimmed
-        }
-        return String(trimmed.prefix(maxFrameMessage)) + "…"
+        return (error as NSError).userInfo[NSUnderlyingErrorKey] as? Error
     }
 }

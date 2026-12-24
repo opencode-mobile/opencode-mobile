@@ -388,7 +388,7 @@ final class SessionChatInbox {
                 state.permissionError = String(localized: "session_chat.permission_unavailable", defaultValue: "Permission request is no longer available")
             } else {
                 OpenCodeLog.sessionChat.warning(
-                    "permission reply failed request=\(request.id) decision=\(decision) error=\(error.localizedDescription)"
+                    "permission reply failed request=\(request.id) decision=\(decision) \(DiagnosticLogCause.summarize(error))"
                 )
                 state.permissionError = InteractionReplyError.permissionReply.message(for: error)
             }
@@ -494,7 +494,7 @@ final class SessionChatInbox {
             }
         } else {
             OpenCodeLog.sessionChat.warning(
-                "question \(dismiss ? "dismiss" : "reply") failed request=\(requestID) error=\(error.localizedDescription)"
+                "question \(dismiss ? "dismiss" : "reply") failed request=\(requestID) \(DiagnosticLogCause.summarize(error))"
             )
             if state.visibleQuestionRequest?.id == requestID {
                 let failure: InteractionReplyError = dismiss ? .questionDismiss : .questionReply

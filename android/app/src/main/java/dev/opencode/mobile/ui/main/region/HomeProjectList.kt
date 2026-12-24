@@ -5,6 +5,7 @@ import dev.opencode.mobile.R
 import dev.opencode.mobile.domain.connection.ConnectionProfileStore
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLog
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLogArea
+import dev.opencode.mobile.domain.diagnostic.DiagnosticLogCause
 import dev.opencode.mobile.domain.event.ForegroundEventStream
 import dev.opencode.mobile.domain.event.SessionMovedUpdate
 import dev.opencode.mobile.domain.event.isWorktreeUpdated
@@ -322,7 +323,7 @@ internal class HomeProjectList(
         val serverBaseUrl = serverBaseUrl()
         scope.launch {
             runCatching { connectionProfileStore.setAddedWorktrees(serverBaseUrl, worktrees) }
-                .onFailure { logI("reorder projects persist failed: ${it.message}") }
+                .onFailure { logI("reorder projects persist failed ${DiagnosticLogCause.summarize(it)}") }
         }
     }
 

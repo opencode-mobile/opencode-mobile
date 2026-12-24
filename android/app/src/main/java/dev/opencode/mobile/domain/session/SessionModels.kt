@@ -1,5 +1,6 @@
 package dev.opencode.mobile.domain.session
 
+import dev.opencode.mobile.domain.diagnostic.LogSafeCause
 import kotlinx.serialization.json.JsonObject
 
 data class Session(
@@ -413,7 +414,10 @@ sealed class SessionError : Exception() {
         override val message: String?,
         /** Raw response body, when it was read. */
         val body: String? = null,
-    ) : SessionError()
+    ) : SessionError(),
+        LogSafeCause {
+        override val logCause: String get() = "HTTP $statusCode"
+    }
 
     data class Decoding(
         override val cause: Throwable,

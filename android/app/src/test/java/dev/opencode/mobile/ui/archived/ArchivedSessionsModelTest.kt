@@ -1,6 +1,7 @@
 package dev.opencode.mobile.ui.archived
 
 import dev.opencode.mobile.R
+import dev.opencode.mobile.domain.diagnostic.DiagnosticLogBuffer
 import dev.opencode.mobile.domain.event.OpencodeEvent
 import dev.opencode.mobile.domain.home.HomeProject
 import dev.opencode.mobile.domain.session.ArchivedSessionList
@@ -195,12 +196,22 @@ class ArchivedSessionsModelTest {
             model.bind("all")
             advanceUntilIdle()
             assertTrue(model.state.value.content is ArchivedSessionsContent.Failed)
+            val line = lastLine("archived load failed")
+            assertTrue(line, line.contains("cause=IllegalStateException"))
+            assertFalse(line, line.contains("offline"))
 
             repository.listError = null
             model.retry()
             advanceUntilIdle()
             assertTrue(model.state.value.content is ArchivedSessionsContent.Loaded)
         }
+
+    private fun lastLine(prefix: String): String =
+        DiagnosticLogBuffer.shared
+            .snapshot()
+            .entries
+            .last { it.message.startsWith(prefix) }
+            .message
 
     @Test
     fun archivedSessionListSkipsAFailingDirectory() =

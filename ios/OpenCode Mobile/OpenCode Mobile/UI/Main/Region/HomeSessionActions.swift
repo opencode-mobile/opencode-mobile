@@ -123,7 +123,7 @@ final class HomeSessionActions {
         } catch {
             guard state.target == target else { return nil }
             OpenCodeLog.sessionChat.warning(
-                "home rename failed session=\(target.sessionId) error=\(error.localizedDescription)"
+                "home rename failed session=\(target.sessionId) \(DiagnosticLogCause.summarize(error))"
             )
             state.renameDialog.isSubmitting = false
             state.renameDialog.errorMessage = mutationErrorMessage(error)
@@ -192,7 +192,7 @@ final class HomeSessionActions {
         } catch {
             guard state.target == target else { return nil }
             OpenCodeLog.sessionChat.warning(
-                "home fork failed session=\(target.sessionId) error=\(error.localizedDescription)"
+                "home fork failed session=\(target.sessionId) \(DiagnosticLogCause.summarize(error))"
             )
             state.forkDialog.isSubmitting = false
             state.forkDialog.errorMessage = mutationErrorMessage(error)
@@ -229,7 +229,7 @@ final class HomeSessionActions {
             return target.sessionId
         } catch {
             OpenCodeLog.sessionChat.warning(
-                "home archive failed session=\(target.sessionId) error=\(error.localizedDescription)"
+                "home archive failed session=\(target.sessionId) \(DiagnosticLogCause.summarize(error))"
             )
             state.actionInFlight = false
             clear()
@@ -285,7 +285,7 @@ final class HomeSessionActions {
             }
         } catch {
             OpenCodeLog.sessionChat.warning(
-                "home delete failed session=\(target.sessionId) error=\(error.localizedDescription)"
+                "home delete failed session=\(target.sessionId) \(DiagnosticLogCause.summarize(error))"
             )
             state.actionInFlight = false
             clear()

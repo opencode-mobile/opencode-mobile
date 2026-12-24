@@ -12,7 +12,7 @@ nonisolated struct RemoveWorktreeRequest: Equatable, Sendable {
 
 /// Remove failed; `message` is the server's own text when it gave one, so it stays out of the log.
 /// `cause` says why, safe to log; see `WorktreeCreateError.logCause`.
-nonisolated enum WorktreeRemoveError: Error, Equatable, Sendable {
+nonisolated enum WorktreeRemoveError: LogSafeCause, Equatable, Sendable {
     /// v2 refused because the checkout has uncommitted changes and the request did not force.
     case forceRequired(message: String)
     /// The server has no worktree remove route, or the project has no v2 id.

@@ -67,7 +67,7 @@ struct V2SessionSelectionApplier: Sendable {
             throw CancellationError()
         } catch {
             try Task.checkCancellation()
-            DiagnosticLog.warning(.chat, "session read before send failed session=\(sessionID) error=\(error.localizedDescription)")
+            DiagnosticLog.warning(.chat, "session read before send failed session=\(sessionID) \(DiagnosticLogCause.summarize(error))")
             return nil
         }
     }

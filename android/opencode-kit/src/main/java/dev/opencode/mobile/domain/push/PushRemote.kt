@@ -1,5 +1,6 @@
 package dev.opencode.mobile.domain.push
 
+import dev.opencode.mobile.domain.diagnostic.LogSafeCause
 import io.ktor.client.HttpClient
 import io.ktor.client.request.delete
 import io.ktor.client.request.get
@@ -59,7 +60,10 @@ data class PushDeviceRegistration(
 class PushRemoteException(
     val reason: Reason,
     val status: Int? = null,
-) : Exception("push ${reason.name.lowercase()}${status?.let { " $it" }.orEmpty()}") {
+) : Exception("push ${reason.name.lowercase()}${status?.let { " $it" }.orEmpty()}"),
+    LogSafeCause {
+    override val logCause: String get() = reason.name + status?.let { " HTTP $it" }.orEmpty()
+
     enum class Reason {
         /**
          * 400 because the server's allowlist doesn't include this app's relay: opencode before

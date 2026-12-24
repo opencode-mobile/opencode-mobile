@@ -298,7 +298,7 @@ final class SessionChatNewSessionDraft {
             }
             _ = try requireDraftServer(pin)
         } catch {
-            OpenCodeLog.sessionChat.warning("draft create failed error=\(error.localizedDescription)")
+            OpenCodeLog.sessionChat.warning("draft create failed \(DiagnosticLogCause.summarize(error))")
             state.isCreating = false
             throw error
         }

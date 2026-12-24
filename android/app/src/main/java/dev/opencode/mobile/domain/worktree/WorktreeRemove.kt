@@ -1,5 +1,6 @@
 package dev.opencode.mobile.domain.worktree
 
+import dev.opencode.mobile.domain.diagnostic.LogSafeCause
 import dev.opencode.mobile.domain.text.UiText
 
 /** Removes a checkout other than the main one. V2 needs [projectId]; V1 asks in [projectDirectory]. */
@@ -20,8 +21,9 @@ data class RemoveWorktreeRequest(
 sealed class WorktreeRemoveError(
     override val message: String,
     val text: UiText = UiText.verbatim(message),
-    val logCause: String,
-) : Exception(message) {
+    override val logCause: String,
+) : Exception(message),
+    LogSafeCause {
     /** V2 refused because the checkout has uncommitted changes and the request did not force. */
     class ForceRequired(
         message: String,

@@ -210,7 +210,7 @@ final class SessionChatTurnStatus {
             } catch is CancellationError {
                 return
             } catch {
-                DiagnosticLog.warning(.chat, "pending prompt update failed session=\(sessionID) error=\(error.localizedDescription)")
+                DiagnosticLog.warning(.chat, "pending prompt update failed session=\(sessionID) \(DiagnosticLogCause.summarize(error))")
                 reportError(Self.pendingPromptFailure)
             }
         }

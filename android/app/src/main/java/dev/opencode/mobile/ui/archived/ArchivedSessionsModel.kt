@@ -3,6 +3,7 @@ package dev.opencode.mobile.ui.archived
 import dev.opencode.mobile.R
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLog
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLogArea
+import dev.opencode.mobile.domain.diagnostic.DiagnosticLogCause
 import dev.opencode.mobile.domain.event.OpencodeEvent
 import dev.opencode.mobile.domain.event.triggersArchivedListRefresh
 import dev.opencode.mobile.domain.home.HomeProject
@@ -197,7 +198,7 @@ class ArchivedSessionsModel(
                 } catch (error: CancellationException) {
                     throw error
                 } catch (error: Throwable) {
-                    logW("delete failed session=${session.id} message=${error.message}")
+                    logW("delete failed session=${session.id} ${DiagnosticLogCause.summarize(error)}")
                     false
                 }
             if (deleted) {
@@ -224,7 +225,7 @@ class ArchivedSessionsModel(
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Throwable) {
-                logW("unarchive failed session=$sessionId message=${error.message}")
+                logW("unarchive failed session=$sessionId ${DiagnosticLogCause.summarize(error)}")
                 unhide(sessionId)
                 showSnackbar(ArchivedSessionsSnackbar(UNARCHIVE_ERROR, OpenCodeSnackbarVariant.Error))
                 return@launch
@@ -255,7 +256,7 @@ class ArchivedSessionsModel(
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Throwable) {
-                logW("undo unarchive failed session=$sessionId message=${error.message}")
+                logW("undo unarchive failed session=$sessionId ${DiagnosticLogCause.summarize(error)}")
                 restoredRows.remove(sessionId)
                 publish()
                 showSnackbar(ArchivedSessionsSnackbar(ARCHIVE_ERROR, OpenCodeSnackbarVariant.Error))
@@ -283,7 +284,7 @@ class ArchivedSessionsModel(
                                     } catch (error: CancellationException) {
                                         throw error
                                     } catch (error: Throwable) {
-                                        logW("load failed project=${project.key} message=${error.message}")
+                                        logW("load failed project=${project.key} ${DiagnosticLogCause.summarize(error)}")
                                         null
                                     }
                                 }

@@ -1,5 +1,6 @@
 package dev.opencode.mobile.domain.command
 
+import dev.opencode.mobile.domain.diagnostic.LogSafeCause
 import dev.opencode.mobile.domain.message.Attachment
 import dev.opencode.mobile.domain.message.FollowUpDelivery
 import dev.opencode.mobile.domain.message.PromptModelSelection
@@ -60,7 +61,10 @@ sealed class CommandError : Exception() {
     data class Http(
         val statusCode: Int,
         override val message: String?,
-    ) : CommandError()
+    ) : CommandError(),
+        LogSafeCause {
+        override val logCause: String get() = "HTTP $statusCode"
+    }
 
     data class Decoding(
         override val cause: Throwable,

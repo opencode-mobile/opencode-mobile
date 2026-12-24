@@ -1,5 +1,7 @@
 package dev.opencode.mobile.domain.terminal
 
+import dev.opencode.mobile.domain.diagnostic.LogSafeCause
+
 enum class TerminalSessionStatus {
     Running,
     Exited,
@@ -26,7 +28,10 @@ sealed class TerminalError : Exception() {
     data class Http(
         val statusCode: Int,
         override val message: String?,
-    ) : TerminalError()
+    ) : TerminalError(),
+        LogSafeCause {
+        override val logCause: String get() = "HTTP $statusCode"
+    }
 
     data class Decoding(
         override val cause: Throwable,

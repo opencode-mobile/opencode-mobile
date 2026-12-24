@@ -42,7 +42,7 @@ nonisolated enum SessionCacheCodec {
             }
             return sessions.map { $0.toDomain() }
         } catch {
-            DiagnosticLog.warning(.session, "session list decode failed: \(error.localizedDescription)")
+            DiagnosticLog.warning(.session, "session list decode failed \(DiagnosticLogCause.summarize(error))")
             return nil
         }
     }
@@ -128,7 +128,7 @@ nonisolated enum SessionCacheCodec {
             }
             return CachedMessageTimeline(messages: messages.map { $0.toDomain() }, thumbnailImageIDs: thumbnailImageIDs)
         } catch {
-            DiagnosticLog.warning(.session, "message decode failed: \(error.localizedDescription)")
+            DiagnosticLog.warning(.session, "message decode failed \(DiagnosticLogCause.summarize(error))")
             return nil
         }
     }
@@ -161,7 +161,7 @@ nonisolated enum SessionCacheCodec {
             }
             return entries.map { $0.toDomain() }
         } catch {
-            DiagnosticLog.warning(.session, "activity decode failed: \(error.localizedDescription)")
+            DiagnosticLog.warning(.session, "activity decode failed \(DiagnosticLogCause.summarize(error))")
             return nil
         }
     }

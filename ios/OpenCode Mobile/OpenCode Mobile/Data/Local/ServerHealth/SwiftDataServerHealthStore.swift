@@ -187,7 +187,7 @@ actor SwiftDataServerHealthStore: ServerHealthStore {
             try body(context)
             try context.save()
         } catch {
-            DiagnosticLog.warning(.connection, "Server health store \(label) failed: \(error.localizedDescription)")
+            DiagnosticLog.warning(.connection, "Server health store \(label) failed \(DiagnosticLogCause.summarize(error))")
         }
     }
 
@@ -195,7 +195,7 @@ actor SwiftDataServerHealthStore: ServerHealthStore {
         do {
             return try body(ModelContext(container))
         } catch {
-            DiagnosticLog.warning(.connection, "Server health store \(label) failed: \(error.localizedDescription)")
+            DiagnosticLog.warning(.connection, "Server health store \(label) failed \(DiagnosticLogCause.summarize(error))")
             return fallback
         }
     }

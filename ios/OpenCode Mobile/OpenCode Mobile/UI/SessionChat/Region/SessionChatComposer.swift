@@ -323,7 +323,7 @@ final class SessionChatComposer {
             // A superseded refresh is cancelled; its failure is not the catalog's state.
             guard generation == catalogLoadGeneration, !Task.isCancelled else { return }
             OpenCodeLog.sessionChat.warning(
-                "loadCatalog failed error=\(error.localizedDescription) ms=\(Self.milliseconds(since: started))"
+                "loadCatalog failed \(DiagnosticLogCause.summarize(error)) ms=\(Self.milliseconds(since: started))"
             )
             if emptyRetryAttempt > 0 {
                 scheduleEmptyCatalogRetry(attempt: emptyRetryAttempt)
@@ -366,7 +366,7 @@ final class SessionChatComposer {
             } catch {
                 guard !Task.isCancelled else { return }
                 OpenCodeLog.sessionChat.warning(
-                    "server command catalog failed error=\(error.localizedDescription)"
+                    "server command catalog failed \(DiagnosticLogCause.summarize(error))"
                 )
                 // Keep any previously loaded catalog on transient refresh failures.
                 refreshComposerSuggestions(for: state.composer.text, cursor: state.composer.cursor)
@@ -387,7 +387,7 @@ final class SessionChatComposer {
             } catch {
                 guard !Task.isCancelled else { return }
                 OpenCodeLog.sessionChat.warning(
-                    "selectable agent catalog failed error=\(error.localizedDescription)"
+                    "selectable agent catalog failed \(DiagnosticLogCause.summarize(error))"
                 )
                 loadedSelectableAgents = true
                 applyInitialSelectionIfReady()
@@ -408,7 +408,7 @@ final class SessionChatComposer {
             } catch {
                 guard !Task.isCancelled else { return }
                 OpenCodeLog.sessionChat.warning(
-                    "mentionable agent catalog failed error=\(error.localizedDescription)"
+                    "mentionable agent catalog failed \(DiagnosticLogCause.summarize(error))"
                 )
                 // Keep any previously loaded catalog on transient refresh failures.
                 refreshComposerSuggestions(for: state.composer.text, cursor: state.composer.cursor)
@@ -1759,7 +1759,7 @@ final class SessionChatComposer {
                     _ = try await sessionRepository.abortSession(id: childID, directory: worktree)
                 } catch {
                     OpenCodeLog.sessionChat.error(
-                        "abort child failed session=\(self.sessionID) child=\(childID) message=\(error.localizedDescription)"
+                        "abort child failed session=\(self.sessionID) child=\(childID) \(DiagnosticLogCause.summarize(error))"
                     )
                 }
             }
@@ -1768,7 +1768,7 @@ final class SessionChatComposer {
             OpenCodeLog.sessionChat.info("abort success session=\(self.sessionID)")
         } catch {
             OpenCodeLog.sessionChat.error(
-                "abort failed session=\(self.sessionID) message=\(error.localizedDescription)"
+                "abort failed session=\(self.sessionID) \(DiagnosticLogCause.summarize(error))"
             )
             state.isAborting = false
             if timelineIsReady {

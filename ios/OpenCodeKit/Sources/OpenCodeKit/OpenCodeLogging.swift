@@ -74,7 +74,7 @@ public nonisolated enum OpenCodeAPITrace {
             return
         }
         OpenCodeLog.api.warning(
-            "API failure \(method(request)) \(path(request)) durationMs=\(durationMs(since: startedAt)) error=\(String(describing: error))"
+            "API failure \(method(request)) \(path(request)) durationMs=\(durationMs(since: startedAt)) \(DiagnosticLogCause.summarize(error))"
         )
     }
 

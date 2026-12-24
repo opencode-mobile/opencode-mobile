@@ -90,6 +90,13 @@ struct FeedbackLogRedactorTests {
         #expect(shared.contains("[REDACTED-HOST]"))
     }
 
+    /// #1374: `domain:code` looks like `host:port`, and the code is what explains the failure.
+    @Test func keepsSystemErrorCodes() {
+        let line = "files export failed cause=NSCocoaErrorDomain:260 <- NSPOSIXErrorDomain:61"
+        #expect(FeedbackLogRedactor().redact(line) == line)
+        #expect(FeedbackLogRedactor().redact("refused by studio:4096") == "refused by [REDACTED-HOST]")
+    }
+
     @Test func redactsCredentialShapesBeforeAddresses() {
         let redactor = FeedbackLogRedactor()
         let line = redactor.redact(#"GET http://opencode:hunter2@192.168.0.5:4096/x {"password":"abc"} key=sk-abcdefghijkl"#)

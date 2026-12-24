@@ -722,7 +722,7 @@ nonisolated final class DefaultForegroundEventStream: LiveConnection, @unchecked
         case let .transport(cause):
             DiagnosticLog.warning(
                 .sse,
-                "SSE attempt transport target=\(targetKey) error=\(String(describing: cause))"
+                "SSE attempt transport target=\(targetKey) \(DiagnosticLogCause.summarize(cause))"
             )
         }
     }

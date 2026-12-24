@@ -1,5 +1,6 @@
 package dev.opencode.mobile.domain.agent
 
+import dev.opencode.mobile.domain.diagnostic.LogSafeCause
 import dev.opencode.mobile.domain.text.TitleCaseIdentifier
 
 data class SelectableAgent(
@@ -150,7 +151,10 @@ sealed class AgentError : Exception() {
     data class Http(
         val statusCode: Int,
         override val message: String?,
-    ) : AgentError()
+    ) : AgentError(),
+        LogSafeCause {
+        override val logCause: String get() = "HTTP $statusCode"
+    }
 
     data class Decoding(
         override val cause: Throwable,

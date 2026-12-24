@@ -1,5 +1,7 @@
 package dev.opencode.mobile.domain.mcp
 
+import dev.opencode.mobile.domain.diagnostic.LogSafeCause
+
 /** Product status of one configured MCP server on the opencode server. */
 enum class McpServerStatus {
     Connected,
@@ -74,7 +76,10 @@ sealed class McpError : Exception() {
     data class Http(
         val statusCode: Int,
         override val message: String?,
-    ) : McpError()
+    ) : McpError(),
+        LogSafeCause {
+        override val logCause: String get() = "HTTP $statusCode"
+    }
 
     data class Decoding(
         override val cause: Throwable,

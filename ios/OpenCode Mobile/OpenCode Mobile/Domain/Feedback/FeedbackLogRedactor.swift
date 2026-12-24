@@ -86,7 +86,7 @@ nonisolated struct FeedbackLogRedactor: Equatable, Sendable {
             (#"\b(?:\d{1,3}\.){3}\d{1,3}(?::\d{1,5})?\b"#, hostMask),
             // host:port pairs such as localhost:4096 or mac.local:4096. The host
             // needs a letter, so clock times (18:02:30) stay.
-            (#"\b(?=[A-Za-z0-9.\-]*[A-Za-z])[A-Za-z0-9](?:[A-Za-z0-9\-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9\-]+)*:\d{2,5}\b"#, hostMask),
+            (#"\b(?![A-Za-z]+ErrorDomain:)(?=[A-Za-z0-9.\-]*[A-Za-z])[A-Za-z0-9](?:[A-Za-z0-9\-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9\-]+)*:\d{2,5}\b"#, hostMask),
             // "port 4096".
             (#"(?i)\bport\s+\d{2,5}\b"#, "port \(mask)"),
         ]

@@ -4,6 +4,7 @@ import android.util.Log
 import dev.opencode.mobile.R
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLog
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLogArea
+import dev.opencode.mobile.domain.diagnostic.DiagnosticLogCause
 import dev.opencode.mobile.domain.event.FixedLiveUpdates
 import dev.opencode.mobile.domain.event.ForegroundEventStream
 import dev.opencode.mobile.domain.event.LiveUpdates
@@ -224,7 +225,7 @@ class SessionInfo(
                     logI("rename success session=$sessionId")
                 }.onFailure { error ->
                     if (!isCurrentBinding(sessionId, worktree)) return@onFailure
-                    logW("rename failed session=$sessionId message=${error.message}")
+                    logW("rename failed session=$sessionId ${DiagnosticLogCause.summarize(error)}")
                     _state.update {
                         it.copy(
                             rename =
@@ -266,7 +267,7 @@ class SessionInfo(
                     }
                 }.onFailure { error ->
                     if (!isCurrentBinding(sessionId, worktree)) return@onFailure
-                    logI("archive failure session=$sessionId error=${error.message}")
+                    logI("archive failure session=$sessionId ${DiagnosticLogCause.summarize(error)}")
                     _state.update {
                         it.copy(
                             isLifecycleActionInFlight = false,
@@ -294,7 +295,7 @@ class SessionInfo(
                     _state.update { it.copy(isLifecycleActionInFlight = false, archivedAtEpochMs = null) }
                 }.onFailure { error ->
                     if (!isCurrentBinding(sessionId, worktree)) return@onFailure
-                    logI("unarchive failure session=$sessionId error=${error.message}")
+                    logI("unarchive failure session=$sessionId ${DiagnosticLogCause.summarize(error)}")
                     _state.update { it.copy(isLifecycleActionInFlight = false, unarchiveFailed = true) }
                 }
         }
@@ -329,7 +330,7 @@ class SessionInfo(
                     }
                 }.onFailure { error ->
                     if (!isCurrentBinding(sessionId, worktree)) return@onFailure
-                    logI("delete failure session=$sessionId error=${error.message}")
+                    logI("delete failure session=$sessionId ${DiagnosticLogCause.summarize(error)}")
                     _state.update {
                         it.copy(
                             isLifecycleActionInFlight = false,
@@ -482,7 +483,7 @@ class SessionInfo(
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Throwable) {
-                logD("session parent unavailable session=$sessionId error=${error.message}")
+                logD("session parent unavailable session=$sessionId ${DiagnosticLogCause.summarize(error)}")
                 return
             }
         if (!isCurrentBinding(sessionId, worktree)) return

@@ -15,6 +15,7 @@ import dev.opencode.mobile.domain.connection.ConnectionProfileStore
 import dev.opencode.mobile.domain.connection.ConnectionSessionCoordinator
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLog
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLogArea
+import dev.opencode.mobile.domain.diagnostic.DiagnosticLogCause
 import dev.opencode.mobile.domain.event.FixedLiveUpdates
 import dev.opencode.mobile.domain.event.ForegroundEventStream
 import dev.opencode.mobile.domain.event.LiveUpdates
@@ -1760,7 +1761,7 @@ class SessionChatViewModel
                                 stopForServerChange()
                                 return@launch
                             }
-                            logI("new session draft create failed error=${error.message}")
+                            logI("new session draft create failed ${DiagnosticLogCause.summarize(error)}")
                             newSessionDraft.failCreate(error)
                             publishUiState()
                             return@launch

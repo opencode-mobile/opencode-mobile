@@ -102,7 +102,7 @@ nonisolated final class DefaultSessionCache: SessionCache, @unchecked Sendable {
                 meta: SessionCacheCommitMeta(syncedAtEpochMs: clock())
             )
         } catch {
-            DiagnosticLog.warning(.session, "encode/commit sessions failed: \(error.localizedDescription)")
+            DiagnosticLog.warning(.session, "encode/commit sessions failed \(DiagnosticLogCause.summarize(error))")
         }
     }
 
@@ -191,7 +191,7 @@ nonisolated final class DefaultSessionCache: SessionCache, @unchecked Sendable {
             lastActivity[activityKey] = entries
             activityLock.unlock()
         } catch {
-            DiagnosticLog.warning(.session, "encode/commit activity failed: \(error.localizedDescription)")
+            DiagnosticLog.warning(.session, "encode/commit activity failed \(DiagnosticLogCause.summarize(error))")
         }
     }
 
@@ -207,7 +207,7 @@ nonisolated final class DefaultSessionCache: SessionCache, @unchecked Sendable {
             let payload = try SessionCacheCodec.encodeProjectResolution(resolution)
             queueHomeRecord(worktree: worktree, kind: .projectResolution, payload: payload)
         } catch {
-            DiagnosticLog.warning(.session, "encode project resolution failed: \(error.localizedDescription)")
+            DiagnosticLog.warning(.session, "encode project resolution failed \(DiagnosticLogCause.summarize(error))")
         }
     }
 
@@ -238,7 +238,7 @@ nonisolated final class DefaultSessionCache: SessionCache, @unchecked Sendable {
         do {
             queueHomeRecord(worktree: worktree, kind: .listScope, payload: try SessionCacheCodec.encodeListScope(scope))
         } catch {
-            DiagnosticLog.warning(.session, "encode list scope failed: \(error.localizedDescription)")
+            DiagnosticLog.warning(.session, "encode list scope failed \(DiagnosticLogCause.summarize(error))")
         }
     }
 
@@ -253,7 +253,7 @@ nonisolated final class DefaultSessionCache: SessionCache, @unchecked Sendable {
             let payload = try SessionCacheCodec.encodeWorktreeLayout(layout)
             queueHomeRecord(worktree: worktree, kind: .worktreeLayout, payload: payload)
         } catch {
-            DiagnosticLog.warning(.session, "encode worktree layout failed: \(error.localizedDescription)")
+            DiagnosticLog.warning(.session, "encode worktree layout failed \(DiagnosticLogCause.summarize(error))")
         }
     }
 
@@ -641,7 +641,7 @@ private nonisolated final class DefaultSessionMessageCacheHandle: SessionMessage
             }
             await onTimelineCommitted(key.connectionId)
         } catch {
-            DiagnosticLog.warning(.session, "encode/commit messages failed: \(error.localizedDescription)")
+            DiagnosticLog.warning(.session, "encode/commit messages failed \(DiagnosticLogCause.summarize(error))")
         }
     }
 }
