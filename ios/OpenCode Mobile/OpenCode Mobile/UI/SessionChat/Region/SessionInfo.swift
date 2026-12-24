@@ -190,7 +190,7 @@ final class SessionInfo {
             } catch {
                 guard !Task.isCancelled, state.sessionID == sessionID else { return }
                 OpenCodeLog.sessionChat.error(
-                    "rename failed session=\(sessionID) message=\(error.localizedDescription)"
+                    "rename failed session=\(sessionID) \(DiagnosticLogCause.summarize(error))"
                 )
                 state.rename.isSubmitting = false
                 state.rename.errorMessage = renameErrorMessage(error)
@@ -230,7 +230,7 @@ final class SessionInfo {
             } catch {
                 guard state.sessionID == sessionID else { return }
                 OpenCodeLog.sessionChat.info(
-                    "archive failure session=\(sessionID) error=\(error.localizedDescription)"
+                    "archive failure session=\(sessionID) \(DiagnosticLogCause.summarize(error))"
                 )
                 state.isLifecycleActionInFlight = false
                 state.lifecycleErrorMessage = Self.archiveError
@@ -297,7 +297,7 @@ final class SessionInfo {
             } catch {
                 guard state.sessionID == sessionID else { return }
                 OpenCodeLog.sessionChat.info(
-                    "unarchive failure session=\(sessionID) error=\(error.localizedDescription)"
+                    "unarchive failure session=\(sessionID) \(DiagnosticLogCause.summarize(error))"
                 )
                 state.isLifecycleActionInFlight = false
                 state.lifecycleErrorMessage = String(
@@ -334,7 +334,7 @@ final class SessionInfo {
             } catch {
                 guard state.sessionID == sessionID else { return }
                 OpenCodeLog.sessionChat.info(
-                    "delete failure session=\(sessionID) error=\(error.localizedDescription)"
+                    "delete failure session=\(sessionID) \(DiagnosticLogCause.summarize(error))"
                 )
                 state.isLifecycleActionInFlight = false
                 state.lifecycleErrorMessage = Self.deleteError
@@ -368,7 +368,7 @@ final class SessionInfo {
             for await snapshot in sessionStatusLiveStore.observeActivity(directory: worktree) {
                 let activity = snapshot.entries[state.sessionID]?.activity
                 OpenCodeLog.sessionChat.debug(
-                    "live status session=\(self.state.sessionID) seeded=\(snapshot.seeded) activity=\(activity.map(String.init(describing:)) ?? "-")"
+                    "live status session=\(self.state.sessionID) seeded=\(snapshot.seeded) activity=\(activity?.logName ?? "-")"
                 )
                 DiagnosticLog.debug(
                     .session,
@@ -425,7 +425,7 @@ final class SessionInfo {
         state.sessionTitle = update.title
         notifyChange()
         OpenCodeLog.sessionChat.info(
-            "session.updated title session=\(self.state.sessionID) title=\(update.title)"
+            "session.updated title session=\(self.state.sessionID) chars=\(update.title.count)"
         )
         DiagnosticLog.info(.session, "session.updated title session=\(state.sessionID)")
     }

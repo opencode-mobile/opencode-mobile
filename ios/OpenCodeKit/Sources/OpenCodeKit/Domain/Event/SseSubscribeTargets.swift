@@ -16,6 +16,12 @@ public nonisolated enum SseSubscribeTargets {
             }
             return path
         }
+
+        /// `key` for the diagnostic log, which never carries the directory.
+        public var logKey: String {
+            guard let directory else { return path }
+            return "\(path):\(DiagnosticLogPath.token(directory))"
+        }
     }
 
     public static func targets(protocol serverProtocol: ServerProtocol, directories: [String] = []) -> [Target] {
@@ -59,6 +65,12 @@ public nonisolated enum SseSubscribeTargets {
         let prefix = "\(v1InstancePath):"
         guard key.hasPrefix(prefix) else { return nil }
         return String(key.dropFirst(prefix.count))
+    }
+
+    /// A target key for the diagnostic log, which never carries the directory.
+    public static func logKey(_ key: String) -> String {
+        guard let directory = directory(ofKey: key) else { return key }
+        return Target(path: v1InstancePath, directory: directory).logKey
     }
 
     public static let v2Path = "api/event"

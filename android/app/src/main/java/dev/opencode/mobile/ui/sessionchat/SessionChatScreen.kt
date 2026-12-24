@@ -524,7 +524,7 @@ private fun SessionChatScreenBody(
             val attachment =
                 runCatching {
                     withContext(Dispatchers.Default) {
-                        DiagnosticLogAttachment.from(DiagnosticLogBuffer.shared)
+                        DiagnosticLogAttachment.from(DiagnosticLogBuffer.shared, viewModel.diagnosticLogKnownValues())
                     }
                 }.getOrElse {
                     viewModel.reportAttachmentError(it.attachmentRejection())

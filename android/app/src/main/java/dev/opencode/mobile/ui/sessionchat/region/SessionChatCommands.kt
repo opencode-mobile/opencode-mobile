@@ -8,6 +8,7 @@ import dev.opencode.mobile.domain.composer.ComposerDraftStore
 import dev.opencode.mobile.domain.connection.ConnectionSessionCoordinator
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLog
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLogArea
+import dev.opencode.mobile.domain.diagnostic.DiagnosticLogCause
 import dev.opencode.mobile.domain.event.SessionRevertUpdate
 import dev.opencode.mobile.domain.mcp.McpRepository
 import dev.opencode.mobile.domain.mcp.McpServerCatalog
@@ -239,7 +240,7 @@ class SessionChatCommands(
                         }
                     }.onFailure { error ->
                         if (error is CancellationException) throw error
-                        logW("mcp servers load failed: ${error.message}")
+                        logW("mcp servers load failed ${DiagnosticLogCause.summarize(error)}")
                         _state.update {
                             it.copy(
                                 mcpLoading = false,
@@ -375,7 +376,7 @@ class SessionChatCommands(
                     sessionRepository.forkSession(id = sessionId, atMessageId = atMessageId, directory = worktree)
                 }.getOrElse { error ->
                     if (error is CancellationException) throw error
-                    logW("fork failed sourceSession=$sessionId error=${error.message}")
+                    logW("fork failed sourceSession=$sessionId ${DiagnosticLogCause.summarize(error)}")
                     _state.update {
                         it.copy(
                             forkSubmitting = false,
@@ -397,7 +398,7 @@ class SessionChatCommands(
                     sessionRepository.updateSession(id = forked.id, title = title, directory = worktree)
                 }.onFailure { error ->
                     if (error is CancellationException) throw error
-                    logW("fork rename failed forkedSession=${forked.id} error=${error.message}")
+                    logW("fork rename failed forkedSession=${forked.id} ${DiagnosticLogCause.summarize(error)}")
                 }.getOrNull()
             val result = renamed ?: forked
             forkedTarget =
@@ -432,7 +433,7 @@ class SessionChatCommands(
             composerDraftStore.save(identity, worktree, forkedSessionId, ComposerDraft(text = text))
         }.onFailure { error ->
             if (error is CancellationException) throw error
-            logW("fork composer draft save failed forkedSession=$forkedSessionId error=${error.message}")
+            logW("fork composer draft save failed forkedSession=$forkedSessionId ${DiagnosticLogCause.summarize(error)}")
         }
     }
 
@@ -586,7 +587,7 @@ class SessionChatCommands(
             }.onFailure { error ->
                 if (pendingCompaction !== pending) return@onFailure
                 logW(
-                    "compact failed session=$sessionId error=${error.message ?: error::class.java.simpleName}",
+                    "compact failed session=$sessionId ${DiagnosticLogCause.summarize(error)}",
                 )
                 pendingCompaction = null
                 _state.update {
@@ -635,7 +636,7 @@ class SessionChatCommands(
                     refreshRevertNow(sessionId, worktree)
                     restoreComposerText(target.text)
                 }.onFailure { error ->
-                    logW("$operation failed session=$sessionId error=${error.message}")
+                    logW("$operation failed session=$sessionId ${DiagnosticLogCause.summarize(error)}")
                     _state.update { it.copy(actionErrorMessage = failureMessage) }
                 }
         }
@@ -659,7 +660,7 @@ class SessionChatCommands(
                     refreshRevertNow(sessionId, worktree)
                     clearComposerRestore()
                 }.onFailure { error ->
-                    logW("$operation failed session=$sessionId error=${error.message}")
+                    logW("$operation failed session=$sessionId ${DiagnosticLogCause.summarize(error)}")
                     _state.update { it.copy(actionErrorMessage = failureMessage) }
                 }
         }

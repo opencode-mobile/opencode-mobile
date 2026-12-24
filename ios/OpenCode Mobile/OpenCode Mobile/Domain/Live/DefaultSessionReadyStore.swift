@@ -417,7 +417,7 @@ final class DefaultSessionReadyStore: SessionReadyStore {
             allowIdleCatchUp: allowIdleCatchUp
         )
         DiagnosticLog.info(.session, 
-            "watch started reason=\(reason) session=\(sessionID) directory=\(directory)"
+            "watch started reason=\(reason) session=\(sessionID) directory=\(DiagnosticLogPath.token(directory))"
         )
         persistState()
         return true
@@ -435,13 +435,13 @@ final class DefaultSessionReadyStore: SessionReadyStore {
         if sessionID == focusedSessionID {
             persistState()
             DiagnosticLog.info(.session, 
-                "idle handled outcome=suppressed-open session=\(sessionID) directory=\(directory)"
+                "idle handled outcome=suppressed-open session=\(sessionID) directory=\(DiagnosticLogPath.token(directory))"
             )
             return false
         }
         ready[sessionID] = ReadyRecord(directory: directory, readyAtEpochMs: clock.nowEpochMs())
         DiagnosticLog.info(.session, 
-            "idle handled outcome=ready session=\(sessionID) directory=\(directory)"
+            "idle handled outcome=ready session=\(sessionID) directory=\(DiagnosticLogPath.token(directory))"
         )
         persistState()
         publishReady(directory: directory)

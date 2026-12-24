@@ -2,6 +2,8 @@ package dev.opencode.mobile.domain.worktree
 
 import dev.opencode.mobile.R
 import dev.opencode.mobile.data.remote.WorktreeHttpException
+import dev.opencode.mobile.domain.diagnostic.DiagnosticLogCause
+import dev.opencode.mobile.domain.diagnostic.LogSafeCause
 import dev.opencode.mobile.domain.text.UiText
 
 /** A new checkout of a project. V1 ignores [projectId] and [baseRef]; V2 needs [projectId]. */
@@ -32,8 +34,9 @@ class WorktreeCreateError(
     override val message: String,
     val text: UiText = UiText.verbatim(message),
     /** Why, safe to log; see [worktreeLogCause]. */
-    val logCause: String = "WorktreeCreateError",
-) : Exception(message) {
+    override val logCause: String = "WorktreeCreateError",
+) : Exception(message),
+    LogSafeCause {
     companion object {
         /** The project has no v2 id: it is not a git repository. */
         fun notGit(): WorktreeCreateError =
@@ -51,14 +54,14 @@ class WorktreeCreateError(
 
 /**
  * A worktree failure for the log, without server text, URLs, paths or names: an HTTP status or
- * the error's type. Never pass the error itself to the logger, which appends its message.
+ * the error's type, without the worktree error the app wrapped it in.
  */
 fun worktreeLogCause(error: Throwable): String =
     when (error) {
         is WorktreeCreateError -> error.logCause
         is WorktreeRemoveError -> error.logCause
         is WorktreeHttpException -> "HTTP ${error.statusCode}"
-        else -> error.javaClass.simpleName.ifEmpty { "Exception" }
+        else -> DiagnosticLogCause.describe(error)
     }
 
 /**

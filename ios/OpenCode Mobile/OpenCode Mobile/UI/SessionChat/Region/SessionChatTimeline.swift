@@ -403,7 +403,7 @@ final class SessionChatTimeline {
             sessions = try await listChildSessions(lookupSessionID)
         } catch {
             OpenCodeLog.sessionChat.warning(
-                "childSessions lookup failed session=\(lookupSessionID) attempt=\(attempt) error=\(String(describing: error))"
+                "childSessions lookup failed session=\(lookupSessionID) attempt=\(attempt) \(DiagnosticLogCause.summarize(error))"
             )
             return true
         }

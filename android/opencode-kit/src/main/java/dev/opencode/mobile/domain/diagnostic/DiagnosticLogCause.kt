@@ -1,10 +1,25 @@
 package dev.opencode.mobile.domain.diagnostic
 
-internal object DiagnosticLogCause {
-    private const val MAX_DEPTH = 4
-    private const val MAX_FRAME_MESSAGE = 160
+import io.ktor.client.plugins.ResponseException
 
-    fun summarize(throwable: Throwable): String {
+/** An error whose type alone cannot say why it happened, so it names the reason itself. */
+interface LogSafeCause {
+    /** A fixed token from the code or an HTTP status. Never server text, a path, a URL or a name. */
+    val logCause: String
+}
+
+/**
+ * Why something failed, safe for the diagnostic log: error types and HTTP statuses. An error's
+ * message can carry a URL, a path or the server's own words, so it is never read here.
+ */
+object DiagnosticLogCause {
+    private const val MAX_DEPTH = 4
+
+    /** `cause=MessageError.Transport <- ConnectException` */
+    fun summarize(throwable: Throwable): String = "cause=" + describe(throwable)
+
+    /** [summarize] without the `cause=` key. */
+    fun describe(throwable: Throwable): String {
         val parts = mutableListOf<String>()
         val seen = mutableListOf<Throwable>()
         var current: Throwable? = throwable
@@ -13,7 +28,7 @@ internal object DiagnosticLogCause {
             parts += frame(current)
             current = current.cause
         }
-        return "cause=" + parts.joinToString(" <- ")
+        return parts.joinToString(" <- ")
     }
 
     fun appendTo(
@@ -26,22 +41,19 @@ internal object DiagnosticLogCause {
     }
 
     private fun frame(error: Throwable): String {
-        val name = error::class.simpleName ?: error.javaClass.simpleName
-        val message = firstLine(error.message)
-        return if (message.isEmpty() || message == name) name else "$name: $message"
+        val name = typeName(error)
+        val detail =
+            when (error) {
+                is LogSafeCause -> error.logCause
+                is ResponseException -> "HTTP ${error.response.status.value}"
+                else -> null
+            }
+        return if (detail == null || detail == name) name else "$name: $detail"
     }
 
-    private fun firstLine(message: String?): String {
-        val line =
-            message
-                ?.lineSequence()
-                ?.firstOrNull()
-                ?.trim()
-                .orEmpty()
-        return if (line.length <= MAX_FRAME_MESSAGE) {
-            line
-        } else {
-            line.take(MAX_FRAME_MESSAGE) + "…"
-        }
-    }
+    /** The class name with its outer classes, so `SessionError.Http` is told from `MessageError.Http`. */
+    private fun typeName(error: Throwable): String =
+        error.javaClass.name
+            .substringAfterLast('.')
+            .replace('$', '.')
 }

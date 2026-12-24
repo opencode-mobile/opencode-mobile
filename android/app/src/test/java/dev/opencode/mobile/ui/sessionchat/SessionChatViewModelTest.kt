@@ -824,7 +824,7 @@ class SessionChatViewModelTest {
             val sessionRepository =
                 FakeSessionRepository(
                     sessions = listOf(Session(id = "ses-1", title = "Title")),
-                    permissionResponseError = SessionError.Http(500, "boom"),
+                    permissionResponseError = SessionError.Http(500, "boom", body = "fatal: /Users/example/project"),
                 )
             val viewModel =
                 createViewModel(
@@ -845,6 +845,9 @@ class SessionChatViewModelTest {
             assertEquals("Use the staging database", state.permissionNote?.text)
             assertFalse(state.permissionSubmitting)
             assertTrue(state.permissionErrorMessage != null)
+            // #1374: the log keeps the status, not the server's reply.
+            val line = diagnosticLines().last { it.startsWith("permission reply failed request=permission-1") }
+            assertTrue(line, line.endsWith(" bodyChars=29 cause=SessionError.Http: HTTP 500"))
         }
 
     @Test
@@ -2484,7 +2487,21 @@ class SessionChatViewModelTest {
             advanceUntilIdle()
 
             assertEquals("Live title", viewModel.uiState.value.sessionTitle)
+            // #1374: the log names the session, never its title.
+            val lines = diagnosticLines()
+            assertTrue(lines.contains("session.updated title session=ses-1 chars=10"))
+            assertTrue(lines.none { "Live title" in it || "Original title" in it })
+            val directory =
+                dev.opencode.mobile.domain.diagnostic.DiagnosticLogPath
+                    .token("/repo")
+            assertTrue(lines.contains("bind session=ses-1 worktree=$directory"))
         }
+
+    private fun diagnosticLines(): List<String> =
+        dev.opencode.mobile.domain.diagnostic.DiagnosticLogBuffer.shared
+            .snapshot()
+            .entries
+            .map { it.message }
 
     @Test
     fun sessionDeletedEvent_leavesOpenSessionOnly() =

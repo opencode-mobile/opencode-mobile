@@ -5,6 +5,7 @@ import dev.opencode.mobile.domain.command.ClientSlashActionCatalog
 import dev.opencode.mobile.domain.command.ClientSlashMessageRef
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLog
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLogArea
+import dev.opencode.mobile.domain.diagnostic.DiagnosticLogCause
 import dev.opencode.mobile.domain.home.RecentsActiveReason
 import dev.opencode.mobile.domain.message.MessageRepository
 import dev.opencode.mobile.domain.message.MessageRole
@@ -147,7 +148,7 @@ class HomeSessionActions(
                 onOutcome(OUTCOME_SUCCESS)
                 clear(target.sessionId)
             }.onFailure { error ->
-                logW("rename failed session=${target.sessionId} message=${error.message}")
+                logW("rename failed session=${target.sessionId} ${DiagnosticLogCause.summarize(error)}")
                 onOutcome(OUTCOME_FAILURE)
                 updateState { current ->
                     if (current.target?.sessionId != target.sessionId) {
@@ -246,7 +247,7 @@ class HomeSessionActions(
                     }
                 }
             }.onFailure { error ->
-                logW("fork failed session=${target.sessionId} message=${error.message}")
+                logW("fork failed session=${target.sessionId} ${DiagnosticLogCause.summarize(error)}")
                 onOutcome(OUTCOME_FAILURE)
                 updateState { current ->
                     if (current.target?.sessionId != target.sessionId) {
@@ -285,7 +286,7 @@ class HomeSessionActions(
                     clear(target.sessionId)
                     onSessionGone(target.sessionId)
                 }.onFailure { error ->
-                    logW("archive failed session=${target.sessionId} message=${error.message}")
+                    logW("archive failed session=${target.sessionId} ${DiagnosticLogCause.summarize(error)}")
                     clear(target.sessionId)
                     onLifecycleError(ARCHIVE_ERROR)
                 }
@@ -320,7 +321,7 @@ class HomeSessionActions(
                         onLifecycleError(DELETE_ERROR)
                     }
                 }.onFailure { error ->
-                    logW("delete failed session=${target.sessionId} message=${error.message}")
+                    logW("delete failed session=${target.sessionId} ${DiagnosticLogCause.summarize(error)}")
                     clear(target.sessionId)
                     onLifecycleError(DELETE_ERROR)
                 }

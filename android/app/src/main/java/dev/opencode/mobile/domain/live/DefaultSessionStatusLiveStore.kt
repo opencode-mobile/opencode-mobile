@@ -4,6 +4,7 @@ import dev.opencode.mobile.domain.connection.ServerCapabilities
 import dev.opencode.mobile.domain.connection.ServerProtocol
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLog
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLogArea
+import dev.opencode.mobile.domain.diagnostic.DiagnosticLogPath
 import dev.opencode.mobile.domain.event.EventDomainAdapter
 import dev.opencode.mobile.domain.event.ForegroundEventStream
 import dev.opencode.mobile.domain.event.OpencodeEvent
@@ -286,14 +287,15 @@ class DefaultSessionStatusLiveStore
                                 idleUnconfirmed.add(sessionId)
                                 DiagnosticLog.info(
                                     DiagnosticLogArea.Session,
-                                    "statusLiveStore idle unconfirmed session=$sessionId directory=$directory",
+                                    "statusLiveStore idle unconfirmed session=$sessionId directory=${DiagnosticLogPath.token(directory)}",
                                 )
                             } else {
                                 nextServer.remove(sessionId)
                                 idleUnconfirmed.remove(sessionId)
                                 DiagnosticLog.info(
                                     DiagnosticLogArea.Session,
-                                    "statusLiveStore idle confirmed drop session=$sessionId directory=$directory",
+                                    "statusLiveStore idle confirmed drop session=$sessionId " +
+                                        "directory=${DiagnosticLogPath.token(directory)}",
                                 )
                             }
                         }
@@ -319,7 +321,7 @@ class DefaultSessionStatusLiveStore
                     fromCache = false
                     DiagnosticLog.info(
                         DiagnosticLogArea.Session,
-                        "statusLiveStore refresh directory=$directory",
+                        "statusLiveStore refresh directory=${DiagnosticLogPath.token(directory)}",
                     )
                     emitSnapshot()
                     persistServerActivity()
@@ -356,7 +358,7 @@ class DefaultSessionStatusLiveStore
                         if (outcome == LiveStoreRefreshOutcome.DISCARDED) {
                             DiagnosticLog.info(
                                 DiagnosticLogArea.Session,
-                                "statusLiveStore discarded directory=$directory",
+                                "statusLiveStore discarded directory=${DiagnosticLogPath.token(directory)}",
                             )
                         }
                     }

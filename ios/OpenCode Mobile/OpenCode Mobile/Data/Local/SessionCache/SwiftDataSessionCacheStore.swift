@@ -101,7 +101,7 @@ nonisolated final class SwiftDataSessionCacheStore: SessionCacheStore, @unchecke
                 retainedAtEpochMs: row.retainedAtEpochMs
             )
         } catch {
-            DiagnosticLog.warning(.session, "SwiftData session cache load failed: \(error.localizedDescription)")
+            DiagnosticLog.warning(.session, "SwiftData session cache load failed \(DiagnosticLogCause.summarize(error))")
             return nil
         }
     }
@@ -137,7 +137,7 @@ nonisolated final class SwiftDataSessionCacheStore: SessionCacheStore, @unchecke
             }
             try context.save()
         } catch {
-            DiagnosticLog.warning(.session, "SwiftData session cache commit failed: \(error.localizedDescription)")
+            DiagnosticLog.warning(.session, "SwiftData session cache commit failed \(DiagnosticLogCause.summarize(error))")
         }
     }
 
@@ -167,7 +167,7 @@ nonisolated final class SwiftDataSessionCacheStore: SessionCacheStore, @unchecke
                 try context.save()
             }
         } catch {
-            DiagnosticLog.warning(.session, "SwiftData session cache retain failed: \(error.localizedDescription)")
+            DiagnosticLog.warning(.session, "SwiftData session cache retain failed \(DiagnosticLogCause.summarize(error))")
         }
     }
 
@@ -206,7 +206,7 @@ nonisolated final class SwiftDataSessionCacheStore: SessionCacheStore, @unchecke
             }
             try context.save()
         } catch {
-            DiagnosticLog.warning(.session, "SwiftData session cache evict failed: \(error.localizedDescription)")
+            DiagnosticLog.warning(.session, "SwiftData session cache evict failed \(DiagnosticLogCause.summarize(error))")
         }
     }
 
@@ -243,7 +243,7 @@ nonisolated final class SwiftDataSessionCacheStore: SessionCacheStore, @unchecke
             }
             return SessionCacheReport(totalBytes: totalBytes, entryCount: Int64(rows.count))
         } catch {
-            DiagnosticLog.warning(.session, "SwiftData session cache report failed: \(error.localizedDescription)")
+            DiagnosticLog.warning(.session, "SwiftData session cache report failed \(DiagnosticLogCause.summarize(error))")
             return SessionCacheReport(totalBytes: 0, entryCount: 0)
         }
     }
@@ -265,7 +265,7 @@ nonisolated final class SwiftDataSessionCacheStore: SessionCacheStore, @unchecke
                 )
             }
         } catch {
-            DiagnosticLog.warning(.session, "SwiftData session cache key list failed: \(error.localizedDescription)")
+            DiagnosticLog.warning(.session, "SwiftData session cache key list failed \(DiagnosticLogCause.summarize(error))")
             return nil
         }
     }
@@ -296,7 +296,7 @@ nonisolated final class SwiftDataSessionCacheStore: SessionCacheStore, @unchecke
             try context.save()
             return keys
         } catch {
-            DiagnosticLog.warning(.session, "SwiftData session cache bound failed: \(error.localizedDescription)")
+            DiagnosticLog.warning(.session, "SwiftData session cache bound failed \(DiagnosticLogCause.summarize(error))")
             return []
         }
     }

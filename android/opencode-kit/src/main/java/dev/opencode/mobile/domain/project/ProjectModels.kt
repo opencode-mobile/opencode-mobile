@@ -1,5 +1,7 @@
 package dev.opencode.mobile.domain.project
 
+import dev.opencode.mobile.domain.diagnostic.LogSafeCause
+
 data class Project(
     val id: String,
     val worktree: String,
@@ -22,7 +24,10 @@ sealed class ServerProbeError : Exception() {
     data class Http(
         val statusCode: Int,
         override val message: String?,
-    ) : ServerProbeError()
+    ) : ServerProbeError(),
+        LogSafeCause {
+        override val logCause: String get() = "HTTP $statusCode"
+    }
 
     data class Unhealthy(
         val version: String?,

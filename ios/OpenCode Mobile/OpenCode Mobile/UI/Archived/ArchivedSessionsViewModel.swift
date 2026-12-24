@@ -306,7 +306,7 @@ final class ArchivedSessionsViewModel {
                     do {
                         return (project.key, try await ArchivedSessionList.load(repository: repository, directories: project.memberPaths))
                     } catch {
-                        DiagnosticLog.warning(.session, "archived load failed project=\(project.key)", error: error)
+                        DiagnosticLog.warning(.session, "archived load failed project=\(project.logKey)", error: error)
                         return (project.key, nil)
                     }
                 }

@@ -139,7 +139,7 @@ struct V2MessageRemote: MessageRemote, Sendable {
         do {
             return try await api.listInboxV2(sessionID: sessionID)
         } catch {
-            DiagnosticLog.warning(.chat, "inbox merge failed session=\(sessionID) error=\(error.localizedDescription)")
+            DiagnosticLog.warning(.chat, "inbox merge failed session=\(sessionID) \(DiagnosticLogCause.summarize(error))")
             return nil
         }
     }

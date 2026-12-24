@@ -45,18 +45,20 @@ nonisolated struct CreateWorktreeRequest: Equatable, Sendable {
     let baseRef: String?
 }
 
-nonisolated struct WorktreeCreateError: Error, Equatable, Sendable {
+nonisolated struct WorktreeCreateError: LogSafeCause, Equatable, Sendable {
     /// The words to show. They can be the server's, so they stay out of the log.
     let message: String
     /// Why, safe to log; see `logCause`.
     var cause: String?
+
+    var logCause: String { cause ?? "WorktreeCreateError" }
 
     /// A create failure without server text, URLs, paths or names: an HTTP status, a URL error
     /// code, or the error's type.
     static func logCause(_ error: any Error) -> String {
         switch error {
         case let error as WorktreeCreateError:
-            return error.cause ?? "WorktreeCreateError"
+            return error.logCause
         case let WorktreeRemoteError.http(statusCode, _):
             return "HTTP \(statusCode)"
         case WorktreeRemoteError.noActiveConnection:
@@ -64,9 +66,7 @@ nonisolated struct WorktreeCreateError: Error, Equatable, Sendable {
         case WorktreeRemoteError.invalidResponse:
             return "invalidResponse"
         default:
-            let nsError = error as NSError
-            if nsError.domain == NSURLErrorDomain { return "NSURLErrorDomain:\(nsError.code)" }
-            return String(describing: type(of: error))
+            return DiagnosticLogCause.describe(error)
         }
     }
 }

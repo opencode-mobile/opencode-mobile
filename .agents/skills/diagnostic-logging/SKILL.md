@@ -22,7 +22,12 @@ anything private?
 Both redact credential shapes and cut lines at 500 characters. Redaction is
 a safety net for secrets; keeping content out is the caller's job. Pass a
 caught error as the logger's `throwable` / `error:` argument: it appends
-`cause=Type: first line`.
+`cause=` with the error's type or case, the HTTP status, or a system error's
+`domain:code`, and the errors under it (`cause=MessageError.transport <-
+NSURLErrorDomain:-1004`). It never reads the message. Where the logger takes
+no error, write `DiagnosticLogCause.summarize(error)` into the line. An error
+whose type does not say why it happened implements `LogSafeCause` with a fixed
+token or a status; on Android that includes every HTTP error type.
 
 ## Area
 
@@ -49,7 +54,7 @@ spaces, booleans as `1`/`0`:
 
 ```text
 archive start session=ses_123
-archive failed session=ses_123 cause=IOException: timeout
+archive failed session=ses_123 cause=SessionError.Http: HTTP 500
 recents remove skipped session=ses_123 reason=not-listed
 v2 features profile=<profile-id> version=2.2.0 archive=1 turnDiff=1 generate=0 shells=1 upload=unread
 session sheet open session=ses_123 archive=0 recents=remove
@@ -106,13 +111,14 @@ version, enum and capability values, error type names.
 Left out: session titles, prompts, message or tool text, file paths and
 directories, worktree names, branch names, URLs, hosts and IPs, usernames,
 and server error bodies. Interpolating `error.message` /
-`localizedDescription` can carry a URL or path; pass the error to the logger
-instead.
+`localizedDescription` / `String(describing: error)` can carry a URL, a path
+or the server's words; pass the error to the logger instead.
 
 To refer to a directory, log the session or project ID it belongs to. When
-only the directory identifies the target, log a stable per-install token for
-it (a short salted hash), never the path itself; add that helper to the kit
-on both platforms if it is not there yet, and use it for every directory key.
+only the directory identifies the target, log `DiagnosticLogPath.token(path)`:
+a short hash salted per install (`dir-1a2b3c4d`), the same on every line about
+that directory. A key built from a directory has a `logKey` with the token in
+it (`SseSubscribeTargets`, `HomeProject`); log that, never the key.
 
 ## Volume
 

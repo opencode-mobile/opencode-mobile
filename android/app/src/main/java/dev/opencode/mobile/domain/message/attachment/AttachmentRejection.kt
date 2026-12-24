@@ -1,6 +1,7 @@
 package dev.opencode.mobile.domain.message
 
 import dev.opencode.mobile.R
+import dev.opencode.mobile.domain.diagnostic.LogSafeCause
 import dev.opencode.mobile.domain.text.UiText
 
 /**
@@ -61,7 +62,10 @@ sealed interface AttachmentRejection {
 /** Thrown where ingestion rejects content; the message is [AttachmentRejection.logMessage]. */
 class AttachmentRejectedException(
     val rejection: AttachmentRejection,
-) : IllegalArgumentException(rejection.logMessage)
+) : IllegalArgumentException(rejection.logMessage),
+    LogSafeCause {
+    override val logCause: String get() = rejection.logMessage
+}
 
 /** The rejection a failed ingestion carries; anything unexpected reads as unreadable. */
 fun Throwable.attachmentRejection(): AttachmentRejection = (this as? AttachmentRejectedException)?.rejection ?: AttachmentRejection.Unreadable

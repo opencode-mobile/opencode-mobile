@@ -21,6 +21,8 @@ import dev.opencode.mobile.domain.composer.ComposerDraftStore
 import dev.opencode.mobile.domain.connection.ConnectionSessionCoordinator
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLog
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLogArea
+import dev.opencode.mobile.domain.diagnostic.DiagnosticLogCause
+import dev.opencode.mobile.domain.diagnostic.DiagnosticLogPath
 import dev.opencode.mobile.domain.event.ForegroundEventStream
 import dev.opencode.mobile.domain.event.isStreamReconnect
 import dev.opencode.mobile.domain.event.triggersModelCatalogRefresh
@@ -267,7 +269,7 @@ class SessionChatComposer(
                     ),
             )
         observeModelPreferences()
-        logI("bind session=$sessionId worktree=$worktree")
+        logI("bind session=$sessionId worktree=${DiagnosticLogPath.token(worktree)}")
         seedFromCatalogStore(sessionId, worktree)
         loadCachedSelection()
         loadServerCommands()
@@ -315,7 +317,7 @@ class SessionChatComposer(
         boundSessionId = sessionId
         boundWorktree = worktree
         draftSelection = null
-        logI("adopt created session=$sessionId worktree=$worktree")
+        logI("adopt created session=$sessionId worktree=${DiagnosticLogPath.token(worktree)}")
         if (previousWorktree != worktree) {
             fileSearchJob?.cancel()
             fileSearchGeneration++
@@ -339,7 +341,7 @@ class SessionChatComposer(
         persistDraftJob = null
         val snapshot = currentDraft()
         boundWorktree = worktree
-        logI("move session=$sessionId from=$previousWorktree to=$worktree")
+        logI("move session=$sessionId from=${DiagnosticLogPath.token(previousWorktree)} to=${DiagnosticLogPath.token(worktree)}")
         scope.launch {
             persistDraft(sessionId, previousWorktree, ComposerDraft(text = ""), chatIdentity())
             persistDraft(sessionId, worktree, snapshot, chatIdentity())
@@ -446,7 +448,7 @@ class SessionChatComposer(
                 }
             }.onFailure { throwable ->
                 if (boundWorktree != worktree) return@onFailure
-                logW("server command catalog failed: ${throwable.message}")
+                logW("server command catalog failed ${DiagnosticLogCause.summarize(throwable)}")
                 // Keep any previously loaded catalog on transient refresh failures.
                 _state.update { state ->
                     state.withComposerSuggestions(
@@ -475,7 +477,7 @@ class SessionChatComposer(
                 applySelectableAgents(agents)
             }.onFailure { throwable ->
                 if (boundWorktree != worktree) return@onFailure
-                logW("selectable agent catalog failed: ${throwable.message}")
+                logW("selectable agent catalog failed ${DiagnosticLogCause.summarize(throwable)}")
                 loadedSelectableAgents = true
                 applyInitialSelectionIfReady()
             }
@@ -503,7 +505,7 @@ class SessionChatComposer(
                 }
             }.onFailure { throwable ->
                 if (boundWorktree != worktree) return@onFailure
-                logW("mentionable agent catalog failed: ${throwable.message}")
+                logW("mentionable agent catalog failed ${DiagnosticLogCause.summarize(throwable)}")
                 _state.update { state ->
                     state.withComposerSuggestions(
                         text = state.composer.text,
@@ -567,7 +569,7 @@ class SessionChatComposer(
             }.onFailure { throwable ->
                 if (generation != catalogLoadGeneration) return@onFailure
                 logW(
-                    "loadCatalog failed error=${throwable.message ?: throwable::class.simpleName} " +
+                    "loadCatalog failed ${DiagnosticLogCause.summarize(throwable)} " +
                         "ms=${started.elapsedNow().inWholeMilliseconds}",
                 )
                 if (emptyRetryAttempt > 0) scheduleEmptyCatalogRetry(emptyRetryAttempt)
@@ -2066,12 +2068,12 @@ class SessionChatComposer(
                 runCatching {
                     sessionRepository.abortSession(childId, directory = worktree)
                 }.onFailure { throwable ->
-                    logW("abort child failed session=$sessionId child=$childId message=${throwable.message}")
+                    logW("abort child failed session=$sessionId child=$childId ${DiagnosticLogCause.summarize(throwable)}")
                 }
             }
             parentResult
                 .onFailure { throwable ->
-                    logW("abort failed session=$sessionId message=${throwable.message}")
+                    logW("abort failed session=$sessionId ${DiagnosticLogCause.summarize(throwable)}")
                     if (boundSessionId == sessionId && boundWorktree == worktree) {
                         _state.update {
                             it.copy(
@@ -2143,7 +2145,7 @@ class SessionChatComposer(
                         composerDraftStore.load(identity, worktree, sessionId)
                     }
                 }.onFailure {
-                    logW("loadComposerDraft failed error=${it.message ?: it::class.simpleName}")
+                    logW("loadComposerDraft failed ${DiagnosticLogCause.summarize(it)}")
                 }.getOrNull()
             if (generation != draftLoadGeneration) return@launch
             if (draftRevision != 0) return@launch
@@ -2185,7 +2187,7 @@ class SessionChatComposer(
         } catch (cancellation: CancellationException) {
             throw cancellation
         } catch (error: Exception) {
-            logW("saveComposerDraft failed error=${error.message ?: error::class.simpleName}")
+            logW("saveComposerDraft failed ${DiagnosticLogCause.summarize(error)}")
         }
     }
 
@@ -2225,10 +2227,10 @@ class SessionChatComposer(
                         runCatching {
                             sessionModelSelectionStore.loadNewSessionPreference(identity, worktree)
                         }
-                    session.exceptionOrNull()?.let { logW("loadSessionSelection failed error=${it.message ?: it::class.simpleName}") }
+                    session.exceptionOrNull()?.let { logW("loadSessionSelection failed ${DiagnosticLogCause.summarize(it)}") }
                     preference.exceptionOrNull()?.let {
                         logW(
-                            "loadNewSessionPreference failed error=${it.message ?: it::class.simpleName}",
+                            "loadNewSessionPreference failed ${DiagnosticLogCause.summarize(it)}",
                         )
                     }
                     LoadedSelections(
@@ -2274,7 +2276,7 @@ class SessionChatComposer(
             scope.launch {
                 runCatching {
                     withContext(ioDispatcher) { sessionModelSelectionStore.saveNewSessionPreference(identity, worktree, selection) }
-                }.onFailure { logW("saveNewSessionPreference failed error=${it.message ?: it::class.simpleName}") }
+                }.onFailure { logW("saveNewSessionPreference failed ${DiagnosticLogCause.summarize(it)}") }
             }
             return
         }
@@ -2292,7 +2294,7 @@ class SessionChatComposer(
                         sessionModelSelectionStore.saveNewSessionPreference(identity, worktree, selection)
                     }
                 }
-            }.onFailure { logW("saveModelSelection failed error=${it.message ?: it::class.simpleName}") }
+            }.onFailure { logW("saveModelSelection failed ${DiagnosticLogCause.summarize(it)}") }
             cachedSelection = selection
         }
     }

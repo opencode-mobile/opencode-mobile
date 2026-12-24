@@ -1,5 +1,6 @@
 package dev.opencode.mobile.data.remote
 
+import dev.opencode.mobile.domain.diagnostic.LogSafeCause
 import dev.opencode.mobile.domain.json.serverPayloadJson
 import dev.opencode.mobile.network.OpencodeHttpClient
 import dev.opencode.mobile.network.applyDirectory
@@ -48,7 +49,10 @@ sealed class V1WorktreeHttp {
 class WorktreeHttpException(
     val statusCode: Int,
     val body: String,
-) : Exception("worktree request failed with status $statusCode")
+) : Exception("worktree request failed with status $statusCode"),
+    LogSafeCause {
+    override val logCause: String get() = "HTTP $statusCode"
+}
 
 /** V1 `POST /experimental/worktree` answer; the server may have changed the name (slug, suffix). */
 data class V1CreatedWorktree(

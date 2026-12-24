@@ -193,7 +193,7 @@ final class SessionChatCommands {
                 state.mcpErrorMessage = nil
             } catch {
                 guard !Task.isCancelled else { return }
-                OpenCodeLog.sessionChat.warning("mcp servers load failed error=\(error.localizedDescription)")
+                OpenCodeLog.sessionChat.warning("mcp servers load failed \(DiagnosticLogCause.summarize(error))")
                 state.mcpLoading = false
                 state.mcpErrorMessage = String(
                     localized: "session_chat.mcp_load_failed",
@@ -319,7 +319,7 @@ final class SessionChatCommands {
             } catch {
                 guard !Task.isCancelled else { return }
                 OpenCodeLog.sessionChat.warning(
-                    "fork failed sourceSession=\(sessionID) error=\(error.localizedDescription)"
+                    "fork failed sourceSession=\(sessionID) \(DiagnosticLogCause.summarize(error))"
                 )
                 state.forkSubmitting = false
                 state.forkErrorMessage = error.localizedDescription
@@ -340,7 +340,7 @@ final class SessionChatCommands {
             } catch {
                 renameFailed = true
                 OpenCodeLog.sessionChat.warning(
-                    "fork rename failed forkedSession=\(forked.id) error=\(error.localizedDescription)"
+                    "fork rename failed forkedSession=\(forked.id) \(DiagnosticLogCause.summarize(error))"
                 )
             }
             guard !Task.isCancelled else { return }
@@ -539,7 +539,7 @@ final class SessionChatCommands {
                     notifyChange()
                     return
                 }
-                OpenCodeLog.sessionChat.warning("compact failed session=\(sessionID) error=\(error.localizedDescription)")
+                OpenCodeLog.sessionChat.warning("compact failed session=\(sessionID) \(DiagnosticLogCause.summarize(error))")
                 state.isCompacting = false
                 state.actionErrorMessage = SessionCompactChrome.failure
                 state.actionSuccessMessage = nil
@@ -590,7 +590,7 @@ final class SessionChatCommands {
             } catch {
                 guard !Task.isCancelled else { return }
                 OpenCodeLog.sessionChat.warning(
-                    "\(operation) failed session=\(sessionID) error=\(error.localizedDescription)"
+                    "\(operation) failed session=\(sessionID) \(DiagnosticLogCause.summarize(error))"
                 )
                 state.actionErrorMessage = failureMessage
                 notifyChange()
@@ -620,7 +620,7 @@ final class SessionChatCommands {
             } catch {
                 guard !Task.isCancelled else { return }
                 OpenCodeLog.sessionChat.warning(
-                    "\(operation) failed session=\(sessionID) error=\(error.localizedDescription)"
+                    "\(operation) failed session=\(sessionID) \(DiagnosticLogCause.summarize(error))"
                 )
                 state.actionErrorMessage = failureMessage
                 notifyChange()

@@ -1,8 +1,6 @@
 package dev.opencode.mobile.domain.diagnostic
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.net.ConnectException
 
@@ -22,17 +20,14 @@ class DiagnosticLogTest {
                     .entries
                     .single()
                     .message
-            assertTrue(message.contains("sendPromptAsync failed"))
-            assertTrue(message.contains("cause="))
-            assertTrue(message.contains("ConnectException"))
-            assertTrue(message.contains("Failed to connect to /10.0.0.1:4096"))
+            assertEquals("sendPromptAsync failed cause=RuntimeException <- ConnectException", message)
         } finally {
             DiagnosticLogBuffer.resetSharedForTests()
         }
     }
 
     @Test
-    fun errorRedactsSecretsInCause() {
+    fun errorLeavesTheCauseMessageOut() {
         DiagnosticLogBuffer.resetSharedForTests()
         try {
             DiagnosticLog.error(
@@ -46,9 +41,7 @@ class DiagnosticLogTest {
                     .entries
                     .single()
                     .message
-            assertFalse(message.contains("super-secret"))
-            assertTrue(message.contains("[REDACTED]"))
-            assertTrue(message.contains("cause="))
+            assertEquals("probe failed cause=RuntimeException", message)
         } finally {
             DiagnosticLogBuffer.resetSharedForTests()
         }

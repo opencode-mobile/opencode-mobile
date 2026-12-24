@@ -225,7 +225,7 @@ final class DefaultSessionLiveStore: SessionLiveStore {
                     )
                     DiagnosticLog.info(
                         .session,
-                        "sessionLiveStore refresh directory=\(directory) count=\(sessions.count) limit=\(loaded.limit) more=\(loaded.window.hasMore)"
+                        "sessionLiveStore refresh directory=\(DiagnosticLogPath.token(directory)) count=\(sessions.count) limit=\(loaded.limit) more=\(loaded.window.hasMore)"
                     )
                 }
             )

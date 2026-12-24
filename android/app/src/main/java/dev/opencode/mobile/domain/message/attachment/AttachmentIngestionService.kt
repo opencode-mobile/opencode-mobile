@@ -40,8 +40,7 @@ class AttachmentIngestionService private constructor(
                 .onSuccess { attachments += it }
                 .onFailure { throwable ->
                     errors += throwable.attachmentRejection()
-                    val message = throwable.message ?: throwable::class.simpleName
-                    DiagnosticLog.warning(DiagnosticLogArea.Chat, "attachment rejected error=$message")
+                    DiagnosticLog.warning(DiagnosticLogArea.Chat, "attachment rejected", throwable)
                 }
         }
         DiagnosticLog.info(

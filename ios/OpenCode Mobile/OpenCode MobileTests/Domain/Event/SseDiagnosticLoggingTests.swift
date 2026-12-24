@@ -83,7 +83,27 @@ struct SseDiagnosticLoggingTests {
         )
         #expect(
             SseDiagnosticLogging.bufferMessage(for: error)
-                == "SSE event type=session.error session=ses-1 error=model overloaded"
+                == "SSE event type=session.error session=ses-1 error=-"
         )
+    }
+
+    /// #1374: the error's name and status say what failed; its message can quote anything.
+    @Test func bufferMessage_sessionErrorKeepsTheNameAndStatusWithoutTheMessage() {
+        func line(_ error: [String: AnySendable]) -> String? {
+            SseDiagnosticLogging.bufferMessage(
+                for: OpencodeEvent(type: "session.error", sessionID: "ses-1", rawProperties: ["error": .dictionary(error)])
+            )
+        }
+        let text = AnySendable.string("cannot read /Users/example/project")
+
+        #expect(
+            line(["name": .string("APIError"), "data": .dictionary(["message": text, "statusCode": .int(429)])])
+                == "SSE event type=session.error session=ses-1 error=APIError status=429"
+        )
+        #expect(
+            line(["type": .string("provider.rate_limit"), "message": text])
+                == "SSE event type=session.error session=ses-1 error=provider.rate_limit"
+        )
+        #expect(line(["name": text]) == "SSE event type=session.error session=ses-1 error=-")
     }
 }

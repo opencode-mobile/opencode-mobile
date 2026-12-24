@@ -144,7 +144,7 @@ final class SessionChatTurnStatus {
             loggedWorkingLamp = true
             lastWorkingLamp = workingLampKey
             OpenCodeLog.sessionChat.info(
-                "workingLamp label=\(workingIndicatorLabel?.text ?? "none") fading=\(workingIndicatorFading ? 1 : 0) hold=\(self.workingHold != nil ? 1 : 0) status=\(inputs.sessionStatusLabel?.text ?? "none") awaitingUser=\(awaitingUser ? 1 : 0) ending=\(String(describing: ending))"
+                "workingLamp label=\(workingIndicatorLabel?.logName ?? "none") fading=\(workingIndicatorFading ? 1 : 0) hold=\(self.workingHold != nil ? 1 : 0) status=\(inputs.sessionStatusLabel?.logName ?? "none") awaitingUser=\(awaitingUser ? 1 : 0) ending=\(String(describing: ending))"
             )
         }
         let pendingResolution = pendingPromptsGate.resolve(inputs.pendingPrompts, nowMs: clock.nowMs())
@@ -213,7 +213,7 @@ final class SessionChatTurnStatus {
             } catch is CancellationError {
                 return
             } catch {
-                DiagnosticLog.warning(.chat, "pending prompt update failed session=\(sessionID) error=\(error.localizedDescription)")
+                DiagnosticLog.warning(.chat, "pending prompt update failed session=\(sessionID) \(DiagnosticLogCause.summarize(error))")
                 reportError(Self.pendingPromptFailure)
             }
         }

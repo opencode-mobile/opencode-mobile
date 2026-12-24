@@ -103,6 +103,15 @@ nonisolated enum SessionTurnLabel: Hashable, Sendable {
         case .idle: String(localized: "session_list.status.idle", defaultValue: "Idle")
         }
     }
+
+    /// For the diagnostic log: which label, never its words, which can be the server's retry reason.
+    var logName: String {
+        switch self {
+        case .working: "working"
+        case .text: "text"
+        case .idle: "idle"
+        }
+    }
 }
 
 nonisolated enum SessionActivity: Sendable, Equatable {
@@ -121,6 +130,15 @@ nonisolated enum SessionActivity: Sendable, Equatable {
         switch self {
         case .running, .retrying: true
         case .idle: false
+        }
+    }
+
+    /// For the diagnostic log, without the server's retry text.
+    var logName: String {
+        switch self {
+        case .idle: "idle"
+        case .running: "running"
+        case .retrying: "retrying"
         }
     }
 

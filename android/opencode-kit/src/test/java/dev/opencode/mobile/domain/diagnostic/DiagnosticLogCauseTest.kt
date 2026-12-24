@@ -1,49 +1,84 @@
 package dev.opencode.mobile.domain.diagnostic
 
+import dev.opencode.mobile.data.remote.WorktreeHttpException
+import dev.opencode.mobile.domain.project.ServerProbeError
+import dev.opencode.mobile.domain.push.PushRemoteException
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respond
+import io.ktor.client.plugins.ResponseException
+import io.ktor.client.request.get
+import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
 import java.net.ConnectException
 
+/** #1374: a cause names what failed, never the message, response body, path or host in it. */
 class DiagnosticLogCauseTest {
     @Test
-    fun summarizeIncludesTypeAndMessage() {
-        val summary = DiagnosticLogCause.summarize(ConnectException("Failed to connect to /10.0.0.1:4096"))
-        assertEquals("cause=ConnectException: Failed to connect to /10.0.0.1:4096", summary)
+    fun summarizeUsesTheTypeAndLeavesTheMessageOut() {
+        val summary = DiagnosticLogCause.summarize(ConnectException("Failed to connect to /192.0.2.4:4096"))
+        assertEquals("cause=ConnectException", summary)
     }
 
     @Test
     fun summarizeWalksCauseChain() {
         val summary =
             DiagnosticLogCause.summarize(
-                RuntimeException(
-                    "wrapper",
-                    ConnectException("Failed to connect to /10.0.0.1:4096"),
-                ),
+                RuntimeException("GET https://example.com/session", ConnectException("Failed to connect to /192.0.2.4:4096")),
             )
+        assertEquals("cause=RuntimeException <- ConnectException", summary)
+    }
+
+    @Test
+    fun summarizeKeepsTheHttpStatusWithoutTheServerText() {
         assertEquals(
-            "cause=RuntimeException: wrapper <- ConnectException: Failed to connect to /10.0.0.1:4096",
-            summary,
+            "cause=ServerProbeError.Http: HTTP 503",
+            DiagnosticLogCause.summarize(ServerProbeError.Http(503, "fatal: /Users/example/project")),
+        )
+        assertEquals(
+            "cause=WorktreeHttpException: HTTP 409",
+            DiagnosticLogCause.summarize(WorktreeHttpException(409, "fatal: /Users/example/project")),
         )
     }
 
     @Test
-    fun summarizeUsesTypeWhenMessageIsBlank() {
-        assertEquals("cause=IllegalStateException", DiagnosticLogCause.summarize(IllegalStateException()))
+    fun summarizeKeepsTheStatusOfAKtorResponse() =
+        runTest {
+            val client =
+                HttpClient(MockEngine { respond("fatal: /Users/example/project", HttpStatusCode.NotFound) }) { expectSuccess = true }
+            val error = runCatching { client.get("https://example.com/file?path=/Users/example/project") }.exceptionOrNull()
+
+            val summary = DiagnosticLogCause.summarize(error as ResponseException)
+
+            assertEquals("cause=ClientRequestException: HTTP 404", summary)
+        }
+
+    @Test
+    fun summarizeKeepsTheReasonOfAPushFailure() {
+        assertEquals(
+            "cause=PushRemoteException: Rejected HTTP 400",
+            DiagnosticLogCause.summarize(PushRemoteException(PushRemoteException.Reason.Rejected, 400)),
+        )
+        assertEquals(
+            "cause=PushRemoteException: Failed",
+            DiagnosticLogCause.summarize(PushRemoteException(PushRemoteException.Reason.Failed)),
+        )
     }
 
     @Test
-    fun summarizeUsesFirstLineOfMultilineMessage() {
-        val summary = DiagnosticLogCause.summarize(RuntimeException("first line\nsecond line"))
-        assertEquals("cause=RuntimeException: first line", summary)
-        assertFalse(summary.contains("second line"))
+    fun summarizeTellsNestedTypesApart() {
+        assertEquals(
+            "cause=ServerProbeError.Transport <- ConnectException",
+            DiagnosticLogCause.summarize(ServerProbeError.Transport(ConnectException("refused"))),
+        )
     }
 
     @Test
     fun summarizeStopsOnCauseCycles() {
-        val cyclic = CyclicException()
-        val summary = DiagnosticLogCause.summarize(cyclic)
-        assertEquals("cause=CyclicException: loop", summary)
+        assertEquals("cause=DiagnosticLogCauseTest.CyclicException", DiagnosticLogCause.summarize(CyclicException()))
     }
 
     @Test
@@ -53,15 +88,9 @@ class DiagnosticLogCauseTest {
 
     @Test
     fun appendToAddsCauseSuffix() {
-        val combined =
-            DiagnosticLogCause.appendTo(
-                "sendPromptAsync failed",
-                ConnectException("Failed to connect to /10.0.0.1:4096"),
-            )
-        assertEquals(
-            "sendPromptAsync failed cause=ConnectException: Failed to connect to /10.0.0.1:4096",
-            combined,
-        )
+        val combined = DiagnosticLogCause.appendTo("sendPromptAsync failed", ConnectException("Failed to connect to /192.0.2.4:4096"))
+        assertEquals("sendPromptAsync failed cause=ConnectException", combined)
+        assertFalse(combined.contains("192.0.2.4"))
     }
 
     @Test

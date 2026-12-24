@@ -115,6 +115,9 @@ class DiagnosticLogBuffer(
 
     private var persistScheduled = false
 
+    /** For [DiagnosticLogPath]; its salt is kept next to [file]. */
+    internal val pathTokens = DiagnosticLogPathTokens(file?.resolveSibling(DiagnosticLogPathTokens.FILE_NAME))
+
     // Persistence bookkeeping, all guarded by [lock]. File I/O itself runs only on [persistExecutor].
 
     /** Trailing [entries] that are not on disk yet. */

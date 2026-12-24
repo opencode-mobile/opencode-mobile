@@ -4,6 +4,7 @@ import dev.opencode.mobile.R
 import dev.opencode.mobile.domain.agent.AgentMention
 import dev.opencode.mobile.domain.agent.FileMention
 import dev.opencode.mobile.domain.agent.SkillMention
+import dev.opencode.mobile.domain.diagnostic.LogSafeCause
 import dev.opencode.mobile.domain.json.serverPayloadJson
 import dev.opencode.mobile.domain.session.ServerErrorReason
 import dev.opencode.mobile.domain.text.UiText
@@ -474,7 +475,10 @@ sealed class MessageError : Exception() {
         val statusCode: Int,
         override val message: String?,
         val reason: ServerErrorReason? = null,
-    ) : MessageError()
+    ) : MessageError(),
+        LogSafeCause {
+        override val logCause: String get() = "HTTP $statusCode"
+    }
 
     data class Decoding(
         override val cause: Throwable,

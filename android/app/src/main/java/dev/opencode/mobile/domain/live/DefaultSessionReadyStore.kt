@@ -2,6 +2,7 @@ package dev.opencode.mobile.domain.live
 
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLog
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLogArea
+import dev.opencode.mobile.domain.diagnostic.DiagnosticLogPath
 import dev.opencode.mobile.domain.event.ForegroundEventStream
 import dev.opencode.mobile.domain.session.SessionActivity
 import dev.opencode.mobile.domain.session.SessionActivitySnapshot
@@ -415,7 +416,7 @@ class DefaultSessionReadyStore
                     watchedAtEpochMs = clock.nowEpochMs(),
                     allowIdleCatchUp = allowIdleCatchUp,
                 )
-            logI("watch started reason=$reason session=$sessionId directory=$directory")
+            logI("watch started reason=$reason session=$sessionId directory=${DiagnosticLogPath.token(directory)}")
             persistStateLocked()
             return true
         }
@@ -433,11 +434,11 @@ class DefaultSessionReadyStore
             }
             return if (sessionId == focusedSessionId) {
                 persistStateLocked()
-                logI("idle handled outcome=suppressed-open session=$sessionId directory=$directory")
+                logI("idle handled outcome=suppressed-open session=$sessionId directory=${DiagnosticLogPath.token(directory)}")
                 false
             } else {
                 ready[sessionId] = ReadyRecord(directory = directory, readyAtEpochMs = clock.nowEpochMs())
-                logI("idle handled outcome=ready session=$sessionId directory=$directory")
+                logI("idle handled outcome=ready session=$sessionId directory=${DiagnosticLogPath.token(directory)}")
                 persistStateLocked()
                 publishReadyLocked(directory)
                 true

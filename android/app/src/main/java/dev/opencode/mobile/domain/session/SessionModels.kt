@@ -1,5 +1,6 @@
 package dev.opencode.mobile.domain.session
 
+import dev.opencode.mobile.domain.diagnostic.LogSafeCause
 import kotlinx.serialization.json.JsonObject
 
 data class Session(
@@ -118,6 +119,15 @@ sealed class SessionActivity {
             )
         }
     }
+
+    /** For the diagnostic log, without the server's retry text. */
+    val logName: String
+        get() =
+            when (this) {
+                Idle -> "idle"
+                Running -> "running"
+                is Retrying -> "retrying"
+            }
 
     fun isBusy(): Boolean = this is Running || this is Retrying
 
@@ -413,7 +423,10 @@ sealed class SessionError : Exception() {
         override val message: String?,
         /** Raw response body, when it was read. */
         val body: String? = null,
-    ) : SessionError()
+    ) : SessionError(),
+        LogSafeCause {
+        override val logCause: String get() = "HTTP $statusCode"
+    }
 
     data class Decoding(
         override val cause: Throwable,

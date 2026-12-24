@@ -114,7 +114,7 @@ enum StoreScreenshotSeeder {
             await store.setAddedWorktrees(serverBaseURL: saved.normalizedBaseURL, worktrees: seeded)
             return nil
         } catch {
-            DiagnosticLog.error(.connection, "store screenshot seed failed: \(error)")
+            DiagnosticLog.error(.connection, "store screenshot seed failed", error: error)
             return String(describing: error)
         }
     }

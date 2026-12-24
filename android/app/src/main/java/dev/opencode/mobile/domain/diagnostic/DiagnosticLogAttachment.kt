@@ -1,5 +1,6 @@
 package dev.opencode.mobile.domain.diagnostic
 
+import dev.opencode.mobile.domain.feedback.FeedbackLogRedactor
 import dev.opencode.mobile.domain.message.Attachment
 import dev.opencode.mobile.domain.message.AttachmentKind
 import dev.opencode.mobile.domain.message.AttachmentLimits
@@ -11,8 +12,12 @@ object DiagnosticLogAttachment {
     const val FILENAME = "opencode-diagnostic-logs.jsonl"
     const val MIME = "text/plain"
 
-    fun from(buffer: DiagnosticLogBuffer): Attachment {
-        val bytes = buffer.exportJsonl().toByteArray(Charsets.UTF_8)
+    /** Masked like the Settings export; [known] is [FeedbackLogRedactor.knownValues] of the active profile. */
+    fun from(
+        buffer: DiagnosticLogBuffer,
+        known: List<String>,
+    ): Attachment {
+        val bytes = FeedbackLogRedactor.redactJsonl(buffer.exportJsonl(), known).toByteArray(Charsets.UTF_8)
         if (bytes.size.toLong() > AttachmentLimits.MAX_DECODED_BYTES) {
             throw AttachmentRejectedException(AttachmentRejection.TooLarge())
         }

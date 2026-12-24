@@ -1,5 +1,6 @@
 package dev.opencode.mobile.domain.push
 
+import dev.opencode.mobile.domain.diagnostic.LogSafeCause
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.HttpTimeout
@@ -34,7 +35,10 @@ interface RelayClient {
 class RelayException(
     val reason: Reason,
     val status: Int? = null,
-) : Exception("relay ${reason.name.lowercase()}${status?.let { " $it" }.orEmpty()}") {
+) : Exception("relay ${reason.name.lowercase()}${status?.let { " $it" }.orEmpty()}"),
+    LogSafeCause {
+    override val logCause: String get() = reason.name + status?.let { " HTTP $it" }.orEmpty()
+
     enum class Reason { Unavailable, Rejected, RateLimited, InvalidResponse, Network }
 }
 

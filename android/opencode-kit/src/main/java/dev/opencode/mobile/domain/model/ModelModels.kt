@@ -1,5 +1,6 @@
 package dev.opencode.mobile.domain.model
 
+import dev.opencode.mobile.domain.diagnostic.LogSafeCause
 import dev.opencode.mobile.domain.message.AttachmentKind
 import dev.opencode.mobile.domain.text.TitleCaseIdentifier
 
@@ -201,7 +202,10 @@ sealed class ModelSelectionError : Exception() {
     data class Http(
         val statusCode: Int,
         override val message: String?,
-    ) : ModelSelectionError()
+    ) : ModelSelectionError(),
+        LogSafeCause {
+        override val logCause: String get() = "HTTP $statusCode"
+    }
 
     data class Decoding(
         override val cause: Throwable,

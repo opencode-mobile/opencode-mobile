@@ -4,6 +4,8 @@ import android.util.Log
 import dev.opencode.mobile.R
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLog
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLogArea
+import dev.opencode.mobile.domain.diagnostic.DiagnosticLogCause
+import dev.opencode.mobile.domain.diagnostic.DiagnosticLogPath
 import dev.opencode.mobile.domain.event.FixedLiveUpdates
 import dev.opencode.mobile.domain.event.ForegroundEventStream
 import dev.opencode.mobile.domain.event.LiveUpdates
@@ -83,7 +85,7 @@ class SessionInfo(
                 canMutate = chrome.canMutate,
                 composerEnabled = chrome.composerEnabled,
             )
-        logI("bind draft worktree=$worktree")
+        logI("bind draft worktree=${DiagnosticLogPath.token(worktree)}")
         val sessionId = OptimisticSessionCreate.PLACEHOLDER_SESSION_ID
         observationJob =
             scope.launch {
@@ -126,7 +128,7 @@ class SessionInfo(
                 canMutate = liveUpdates.chrome.value.canMutate,
                 composerEnabled = liveUpdates.chrome.value.composerEnabled,
             )
-        logI("bind session=$sessionId worktree=$worktree title=$sessionTitle")
+        logI("bind session=$sessionId worktree=${DiagnosticLogPath.token(worktree)}")
         startObserving(sessionId, worktree)
     }
 
@@ -136,7 +138,7 @@ class SessionInfo(
         if (boundWorktree == worktree) return
         stopObserving()
         boundWorktree = worktree
-        logI("move session=$sessionId worktree=$worktree")
+        logI("move session=$sessionId worktree=${DiagnosticLogPath.token(worktree)}")
         startObserving(sessionId, worktree)
     }
 
@@ -224,7 +226,7 @@ class SessionInfo(
                     logI("rename success session=$sessionId")
                 }.onFailure { error ->
                     if (!isCurrentBinding(sessionId, worktree)) return@onFailure
-                    logW("rename failed session=$sessionId message=${error.message}")
+                    logW("rename failed session=$sessionId ${DiagnosticLogCause.summarize(error)}")
                     _state.update {
                         it.copy(
                             rename =
@@ -266,7 +268,7 @@ class SessionInfo(
                     }
                 }.onFailure { error ->
                     if (!isCurrentBinding(sessionId, worktree)) return@onFailure
-                    logI("archive failure session=$sessionId error=${error.message}")
+                    logI("archive failure session=$sessionId ${DiagnosticLogCause.summarize(error)}")
                     _state.update {
                         it.copy(
                             isLifecycleActionInFlight = false,
@@ -294,7 +296,7 @@ class SessionInfo(
                     _state.update { it.copy(isLifecycleActionInFlight = false, archivedAtEpochMs = null) }
                 }.onFailure { error ->
                     if (!isCurrentBinding(sessionId, worktree)) return@onFailure
-                    logI("unarchive failure session=$sessionId error=${error.message}")
+                    logI("unarchive failure session=$sessionId ${DiagnosticLogCause.summarize(error)}")
                     _state.update { it.copy(isLifecycleActionInFlight = false, unarchiveFailed = true) }
                 }
         }
@@ -329,7 +331,7 @@ class SessionInfo(
                     }
                 }.onFailure { error ->
                     if (!isCurrentBinding(sessionId, worktree)) return@onFailure
-                    logI("delete failure session=$sessionId error=${error.message}")
+                    logI("delete failure session=$sessionId ${DiagnosticLogCause.summarize(error)}")
                     _state.update {
                         it.copy(
                             isLifecycleActionInFlight = false,
@@ -377,11 +379,11 @@ class SessionInfo(
                             val label = activity?.let(SessionChatStatusText::label)
                             val retryCard = (activity as? SessionActivity.Retrying)?.retryCard()
                             logD(
-                                "live status session=$sessionId activity=${entry?.activity ?: "-"} seeded=${snapshot.seeded}",
+                                "live status session=$sessionId activity=${entry?.activity?.logName ?: "-"} seeded=${snapshot.seeded}",
                             )
                             DiagnosticLog.debug(
                                 DiagnosticLogArea.Session,
-                                "live status session=$sessionId activity=${entry?.activity ?: "-"} seeded=${snapshot.seeded}",
+                                "live status session=$sessionId activity=${entry?.activity?.logName ?: "-"} seeded=${snapshot.seeded}",
                             )
                             val busySessionIds =
                                 snapshot.entries
@@ -482,7 +484,7 @@ class SessionInfo(
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Throwable) {
-                logD("session parent unavailable session=$sessionId error=${error.message}")
+                logD("session parent unavailable session=$sessionId ${DiagnosticLogCause.summarize(error)}")
                 return
             }
         if (!isCurrentBinding(sessionId, worktree)) return
@@ -522,7 +524,7 @@ class SessionInfo(
         if (update.title == _state.value.sessionTitle) return
         boundSessionTitle = update.title
         _state.update { it.copy(sessionTitle = update.title) }
-        logI("session.updated title session=$sessionId title=${update.title}")
+        logI("session.updated title session=$sessionId chars=${update.title.length}")
         DiagnosticLog.info(DiagnosticLogArea.Session, "session.updated title session=$sessionId")
     }
 

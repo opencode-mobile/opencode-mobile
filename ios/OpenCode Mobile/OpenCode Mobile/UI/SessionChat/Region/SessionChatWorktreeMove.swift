@@ -147,7 +147,7 @@ final class SessionChatWorktreeMove {
     private func applySessionMoved(to directory: String) {
         let canonical = ServerPathPolicy.canonical(directory)
         guard canonical != ServerPathPolicy.canonical(worktree), canonical != state.movedDirectory else { return }
-        OpenCodeLog.sessionChat.info("session moved session=\(self.sessionID) directory=\(canonical)")
+        OpenCodeLog.sessionChat.info("session moved session=\(self.sessionID) directory=\(DiagnosticLogPath.token(canonical))")
         state.movedDirectory = canonical
         notifyChange()
     }
