@@ -1,5 +1,9 @@
 package dev.opencode.mobile.ui.connection
 
+import dev.opencode.mobile.ConnectionSetupHome
+import dev.opencode.mobile.ServersHome
+import dev.opencode.mobile.SettingsHome
+import dev.opencode.mobile.closeConnectionSetup
 import dev.opencode.mobile.domain.composer.InMemoryComposerDraftStore
 import dev.opencode.mobile.domain.connection.ConnectionProbing
 import dev.opencode.mobile.domain.connection.ConnectionProfile
@@ -1858,8 +1862,14 @@ class ConnectionSetupViewModelTest {
             viewModel.submit { }
             advanceUntilIdle()
             assertTrue(viewModel.uiState.value.showsAddDetails)
+            // System back takes the same way out as the top bar's Back: the list reloads, then shows.
+            assertTrue(viewModel.uiState.value.handlesSystemBack)
             assertFalse(viewModel.navigateBack())
-            assertEquals(1, store.saved.size)
+            val backStack = mutableListOf(SettingsHome, ServersHome, ConnectionSetupHome)
+            var savedWhenRefreshed = 0
+            backStack.closeConnectionSetup { savedWhenRefreshed = store.saved.size }
+            assertEquals(1, savedWhenRefreshed)
+            assertEquals(listOf(SettingsHome, ServersHome), backStack)
         }
 
     @Test

@@ -184,6 +184,10 @@ data class ConnectionSetupUiState(
     val showsAddStepForm: Boolean
         get() = !isEdit && !showsAddDetails && showsManualForm
 
+    /** System back goes through the form, as the top bar's Back does, instead of only popping the screen. */
+    val handlesSystemBack: Boolean
+        get() = (showsAddStepForm && !isBusy) || showsAddDetails
+
     /** The step name under the top bar title. `null` on the entry screen, a QR address list, and Edit. */
     val stepSubtitle: UiText?
         get() =
