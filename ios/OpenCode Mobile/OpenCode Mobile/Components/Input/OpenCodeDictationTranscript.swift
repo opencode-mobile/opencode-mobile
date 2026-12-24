@@ -24,6 +24,9 @@ struct OpenCodeDictationTranscript: View {
 
     @Environment(\.openCodeTextScale) private var textScale
     @State private var contentHeight: CGFloat = 0
+    @State private var fadesTop = false
+    @State private var fadesBottom = false
+    @State private var tracker = FollowTracker()
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -32,19 +35,26 @@ struct OpenCodeDictationTranscript: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, Self.runPadding.width)
                     .padding(.vertical, Self.runPadding.height)
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
+                    .id(ContentID.text)
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(ContentID.viewport)) } action: { frame in
+                        if contentHeight != frame.height { contentHeight = frame.height }
+                        tracker.contentHeight = frame.height
+                        tracker.offset = -frame.minY
+                        scrolledOrResized(proxy)
+                    }
             }
+            .coordinateSpace(.named(ContentID.viewport))
             .scrollIndicators(.hidden)
             .scrollBounceBehavior(.basedOnSize)
-            .frame(height: min(max(contentHeight, minHeight), maxHeight))
-            // Overflowing text fades at the edges instead of showing a clipped sliver of a line.
+            .frame(height: viewportHeight(contentHeight))
+            // An edge fades while there is more text past it, instead of showing a clipped sliver of a line.
             .mask {
                 if contentHeight > maxHeight {
                     VStack(spacing: 0) {
-                        LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
+                        LinearGradient(colors: [fadesTop ? .clear : .black, .black], startPoint: .top, endPoint: .bottom)
                             .frame(height: Self.edgeFade)
                         Color.black
-                        LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
+                        LinearGradient(colors: [.black, fadesBottom ? .clear : .black], startPoint: .top, endPoint: .bottom)
                             .frame(height: Self.edgeFade)
                     }
                 } else {
@@ -53,20 +63,86 @@ struct OpenCodeDictationTranscript: View {
             }
             .onChange(of: selectedID) { _, selected in
                 guard let selected else { return }
-                scroll(proxy, to: AnchorID.recording(selected))
+                reveal(proxy, recording: selected)
             }
             .onChange(of: recordings.map(\.id)) { previous, ids in
                 // Keep the new or re-recorded text in view.
                 if let added = ids.first(where: { !previous.contains($0) }) {
-                    scroll(proxy, to: AnchorID.recording(added))
+                    reveal(proxy, recording: added)
                 }
             }
-            .onChange(of: live) { _, live in
-                guard live != nil else { return }
-                scroll(proxy, to: AnchorID.live)
+            .onChange(of: live != nil) { _, recording in
+                tracker.follow = OpenCodeDictationFollow()
+                if recording { scrollToLiveEnd(proxy) }
+            }
+            .onPreferenceChange(RunBoundsKey.self) { bounds in
+                MainActor.assumeIsolated {
+                    tracker.bounds = bounds
+                    scrolledOrResized(proxy)
+                }
             }
         }
         .accessibilityRepresentation { accessibilityContent }
+    }
+
+    // MARK: - Following
+
+    private func viewportHeight(_ contentHeight: CGFloat) -> CGFloat {
+        min(max(contentHeight, minHeight), maxHeight)
+    }
+
+    /// Runs on every scroll frame, so it writes view state only when a fade turns on or off.
+    private func scrolledOrResized(_ proxy: ScrollViewProxy) {
+        let viewport = viewportHeight(tracker.contentHeight)
+        let below = tracker.contentHeight - viewport - tracker.offset
+        if fadesTop != (tracker.offset > Self.fadeSlop) { fadesTop.toggle() }
+        if fadesBottom != (below > Self.fadeSlop) { fadesBottom.toggle() }
+
+        guard let liveEnd else { return }
+        let needsScroll = tracker.follow.update(
+            offset: tracker.offset,
+            contentHeight: tracker.contentHeight,
+            viewportHeight: viewport,
+            liveEnd: liveEnd
+        )
+        if needsScroll { scrollToLiveEnd(proxy) }
+    }
+
+    /// The bottom of the take being recorded: the text's end, or the middle when re-recording.
+    private var liveEnd: CGFloat? {
+        guard live != nil else { return nil }
+        if case .live = pieces.last?.kind { return tracker.contentHeight }
+        return tracker.bounds[OpenCodeDictationTranscriptPiece.liveRangeID]?.maxY
+    }
+
+    private func scrollToLiveEnd(_ proxy: ScrollViewProxy) {
+        // After this pass lays the new text out. The user may have scrolled back by then.
+        DispatchQueue.main.async {
+            guard tracker.follow.isFollowing, let liveEnd else { return }
+            scroll(proxy, to: liveEnd - viewportHeight(tracker.contentHeight))
+        }
+    }
+
+    /// Scrolls just far enough to show a recording, or to its start when it is taller than the view.
+    private func reveal(_ proxy: ScrollViewProxy, recording id: Int) {
+        DispatchQueue.main.async {
+            guard let bounds = tracker.bounds[id] else { return }
+            let viewport = viewportHeight(tracker.contentHeight)
+            if bounds.minY < tracker.offset || bounds.height > viewport {
+                scroll(proxy, to: bounds.minY)
+            } else if bounds.maxY > tracker.offset + viewport {
+                scroll(proxy, to: bounds.maxY - viewport)
+            }
+        }
+    }
+
+    /// iOS 17 has no scroll-to-offset. An anchor lines up the same fraction of the text and the
+    /// view, so the right fraction of the whole text is an exact offset.
+    private func scroll(_ proxy: ScrollViewProxy, to offset: CGFloat) {
+        let end = tracker.contentHeight - viewportHeight(tracker.contentHeight)
+        guard end > 0 else { return }
+        let anchor = UnitPoint(x: 0, y: min(max(offset / end, 0), 1))
+        withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo(ContentID.text, anchor: anchor) }
     }
 
     // MARK: - Text
@@ -95,7 +171,7 @@ struct OpenCodeDictationTranscript: View {
             GeometryReader { geometry in
                 let rects = OpenCodeDictationTranscriptLayout.rects(layouts, geometry: geometry, ranges: ranges)
                 ZStack(alignment: .topLeading) {
-                    scrollAnchors(rects)
+                    Color.clear.preference(key: RunBoundsKey.self, value: Self.bounds(rects))
                     Color.clear
                         .contentShape(Rectangle())
                         .onTapGesture(coordinateSpace: .local) { location in
@@ -147,21 +223,10 @@ struct OpenCodeDictationTranscript: View {
         }
     }
 
-    private func scrollAnchors(_ rects: [Int: [CGRect]]) -> some View {
-        ForEach(Array(rects.keys).sorted(), id: \.self) { id in
-            let bounds = (rects[id] ?? []).reduce(CGRect.null) { $0.union($1) }
-            Color.clear
-                .frame(width: max(bounds.width, 1), height: max(bounds.height, 1))
-                .offset(x: bounds.minX, y: bounds.minY)
-                .id(id == OpenCodeDictationTranscriptPiece.liveRangeID ? AnchorID.live : AnchorID.recording(id))
-                .allowsHitTesting(false)
-        }
-    }
-
-    private func scroll(_ proxy: ScrollViewProxy, to anchor: AnchorID) {
-        // After this pass lays the new text out, so the anchor is where the text is.
-        DispatchQueue.main.async {
-            withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo(anchor) }
+    /// Each run's bounds in the scrolled content, which pads the text.
+    private static func bounds(_ rects: [Int: [CGRect]]) -> [Int: CGRect] {
+        rects.mapValues { boxes in
+            boxes.reduce(CGRect.null) { $0.union($1) }.offsetBy(dx: runPadding.width, dy: runPadding.height)
         }
     }
 
@@ -195,9 +260,26 @@ struct OpenCodeDictationTranscript: View {
         }
     }
 
-    private enum AnchorID: Hashable {
-        case recording(Int)
-        case live
+    private nonisolated enum ContentID: Hashable {
+        case text
+        case viewport
+    }
+
+    private struct RunBoundsKey: PreferenceKey {
+        static let defaultValue: [Int: CGRect] = [:]
+        static func reduce(value: inout [Int: CGRect], nextValue: () -> [Int: CGRect]) {
+            value.merge(nextValue()) { $1 }
+        }
+    }
+
+    /// Scroll positions change every frame; a plain object keeps them from redrawing the text.
+    @MainActor
+    private final class FollowTracker {
+        var follow = OpenCodeDictationFollow()
+        var offset: CGFloat = 0
+        var contentHeight: CGFloat = 0
+        /// Where each recording and the live take lie in the content.
+        var bounds: [Int: CGRect] = [:]
     }
 
     private static func padded(_ rect: CGRect) -> CGRect {
@@ -209,7 +291,46 @@ struct OpenCodeDictationTranscript: View {
     }
     private static let runPadding = CGSize(width: 2, height: 1)
     private static let edgeFade: CGFloat = 14
+    private static let fadeSlop: CGFloat = 2
     private static let lineSpacing: CGFloat = 3
+}
+
+/// Whether the transcript keeps the newest words in view while recording. It does until the user
+/// scrolls away from them, and again once they scroll back. Android's `DictationFollow` is the
+/// same rule.
+struct OpenCodeDictationFollow: Equatable {
+    private struct Layout: Equatable {
+        var contentHeight: CGFloat
+        var viewportHeight: CGFloat
+        var liveEnd: CGFloat
+    }
+
+    /// How far from the newest words still counts as being there.
+    static let slop: CGFloat = 8
+
+    private(set) var isFollowing = true
+    private var layout: Layout?
+    private var distance: CGFloat = 0
+
+    /// Takes the current position and says whether to scroll to the newest words. Only the user
+    /// moves away from them while the text stays the same; growing text is never a scroll.
+    mutating func update(offset: CGFloat, contentHeight: CGFloat, viewportHeight: CGFloat, liveEnd: CGFloat) -> Bool {
+        let end = max(contentHeight - viewportHeight, 0)
+        let target = min(max(liveEnd - viewportHeight, 0), end)
+        let newDistance = abs(min(max(offset, 0), end) - target)
+        let newLayout = Layout(contentHeight: contentHeight, viewportHeight: viewportHeight, liveEnd: liveEnd)
+        let layoutChanged = newLayout != layout
+        if !layoutChanged {
+            if newDistance <= Self.slop {
+                isFollowing = true
+            } else if newDistance > distance {
+                isFollowing = false
+            }
+        }
+        layout = newLayout
+        distance = newDistance
+        return isFollowing && layoutChanged && newDistance > 0
+    }
 }
 
 /// One run of the transcript: a recording, or the take being recorded.

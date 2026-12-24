@@ -50,6 +50,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.opencode.mobile.R
 import dev.opencode.mobile.theme.openCodeColor
+import kotlinx.coroutines.launch
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 private val DictationRecordingTranscriptMaxHeight = 215.dp
@@ -103,8 +105,56 @@ internal fun dictationSpans(recordings: List<DictationRecording>): List<Dictatio
 }
 
 /**
+ * Whether the transcript keeps the newest words in view while recording. It does until the user
+ * scrolls away from them, and again once they scroll back. iOS's `OpenCodeDictationFollow` is the
+ * same rule. All values are pixels.
+ */
+internal class DictationFollow(
+    private val slop: Float,
+) {
+    data class Layout(
+        val maxOffset: Int,
+        val viewportHeight: Int,
+        /** The bottom of the take being recorded. */
+        val liveEnd: Float,
+    ) {
+        /** The offset that puts the newest words at the bottom. */
+        val target: Int get() = (liveEnd - viewportHeight).roundToInt().coerceIn(0, maxOffset.coerceAtLeast(0))
+    }
+
+    var isFollowing = true
+        private set
+    private var layout: Layout? = null
+    private var distance = 0
+
+    /**
+     * Takes the current position and says whether to scroll to [Layout.target]. Only the user
+     * moves away from it while the text stays the same; growing text is never a scroll.
+     */
+    fun update(
+        offset: Int,
+        newLayout: Layout,
+    ): Boolean {
+        val newDistance = abs(offset - newLayout.target)
+        val layoutChanged = newLayout != layout
+        if (!layoutChanged) {
+            if (newDistance <= slop) {
+                isFollowing = true
+            } else if (newDistance > distance) {
+                isFollowing = false
+            }
+        }
+        layout = newLayout
+        distance = newDistance
+        return isFollowing && layoutChanged && newDistance > 0
+    }
+}
+
+private val DictationFollowSlop = 8.dp
+
+/**
  * Recording: earlier recordings dimmed, the live take in place (a re-record replaces its
- * recording) followed by "Listening…". Follows the newest words.
+ * recording) followed by "Listening…". Follows the newest words unless the user scrolls back.
  */
 @Composable
 internal fun DictationRecordingTranscript(
@@ -116,6 +166,7 @@ internal fun DictationRecordingTranscript(
     val strong = openCodeColor("text-strong")
     val weak = openCodeColor("text-weak")
     val listening = stringResource(R.string.dictation_listening_placeholder)
+    var liveEndIndex = 0
     val text =
         buildAnnotatedString {
             val replaced = recordings.any { it.id == take.replacesId }
@@ -131,12 +182,22 @@ internal fun DictationRecordingTranscript(
                         if (take.hasText) append(" ")
                         withStyle(SpanStyle(color = weak, fontWeight = FontWeight.Normal)) { append(listening) }
                     }
+                    liveEndIndex = length
                 }
             }
         }
     val scrollState = rememberScrollState()
-    LaunchedEffect(scrollState) {
-        snapshotFlow { scrollState.maxValue }.collect { scrollState.animateScrollTo(it) }
+    var liveEnd by remember { mutableStateOf<Float?>(null) }
+    val slop = with(LocalDensity.current) { DictationFollowSlop.toPx() }
+    LaunchedEffect(scrollState, take.id, slop) {
+        val follow = DictationFollow(slop)
+        snapshotFlow {
+            liveEnd?.let { scrollState.value to DictationFollow.Layout(scrollState.maxValue, scrollState.viewportSize, it) }
+        }.collect { position ->
+            val (offset, layout) = position ?: return@collect
+            // In its own job: a touch cancels the animation, and that must not end the collection.
+            if (follow.update(offset, layout)) launch { scrollState.animateScrollTo(layout.target) }
+        }
     }
     Box(
         modifier
@@ -145,7 +206,15 @@ internal fun DictationRecordingTranscript(
             .dictationFadingEdges(scrollState)
             .verticalScroll(scrollState),
     ) {
-        Text(text = text, style = dictationTranscriptStyle(), modifier = Modifier.fillMaxWidth())
+        Text(
+            text = text,
+            style = dictationTranscriptStyle(),
+            onTextLayout = { result ->
+                val end = liveEndIndex.coerceAtMost(result.layoutInput.text.length)
+                liveEnd = result.getLineBottom(result.getLineForOffset(end))
+            },
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 

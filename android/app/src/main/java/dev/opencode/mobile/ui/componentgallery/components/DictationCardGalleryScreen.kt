@@ -51,6 +51,7 @@ internal enum class DictationCardGallerySample(
     Demo("Interactive"),
     RecordingQuiet("Recording, quiet"),
     RecordingLoud("Recording, loud"),
+    RecordingLong("Recording, long"),
     RecordingNoText("Recording, no text yet"),
     Rerecording("Re-recording"),
     Transcribing("Transcribing"),
@@ -78,6 +79,19 @@ private val GalleryLines =
         "Leave the locale settings alone.",
         "Add a short explanation of the integer conversion.",
     )
+
+/** Taller than the card, so it shows the newest words and hides the first. */
+private val GalleryLongText =
+    listOf(
+        "Start with the failing checkout test and find out why it fails.",
+        "Run the unit tests for the composer with a subagent.",
+        "If anything fails, fix it before you touch the gallery.",
+        "Then check the largest text size and the dark theme.",
+        "Keep the screenshots to the gallery only.",
+        "Mention what you could not verify on a device.",
+        "Open a pull request with a short summary.",
+        "These are the newest words.",
+    ).joinToString(" ")
 
 private fun galleryRecordings(count: Int): List<DictationRecording> =
     (0 until count).map { DictationRecording(id = it + 1L, text = GalleryLines[it % GalleryLines.size], durationSeconds = 4.0 + it) }
@@ -138,6 +152,8 @@ internal fun dictationCardGalleryState(
             ComposerDictationUiState(ComposerDictationPhase.Recording, take = take.copy(level = 0f))
         DictationCardGallerySample.RecordingLoud ->
             ComposerDictationUiState(ComposerDictationPhase.Recording, take = take.copy(level = level))
+        DictationCardGallerySample.RecordingLong ->
+            ComposerDictationUiState(ComposerDictationPhase.Recording, take = take.copy(committed = GalleryLongText, volatile = "", level = level))
         DictationCardGallerySample.RecordingNoText ->
             ComposerDictationUiState(ComposerDictationPhase.Recording, take = DictationTake(id = 99, level = 0.3f, startedAtEpochMs = 0))
         DictationCardGallerySample.Rerecording ->

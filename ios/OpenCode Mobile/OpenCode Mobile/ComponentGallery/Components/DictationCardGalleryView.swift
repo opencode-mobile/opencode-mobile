@@ -5,6 +5,7 @@ struct DictationCardGalleryView: View {
         case interactive = "Interactive"
         case recordingQuiet = "Recording, quiet"
         case recordingLoud = "Recording, loud"
+        case recordingLong = "Recording, long"
         case recordingNoText = "Recording, no text yet"
         case rerecording = "Re-recording"
         case transcribing = "Transcribing"
@@ -24,7 +25,7 @@ struct DictationCardGalleryView: View {
         /// The level slider drives the recording field, or the download's progress.
         var usesLevel: Bool {
             switch self {
-            case .interactive, .recordingQuiet, .recordingLoud, .recordingNoText, .rerecording, .modelDownloading: true
+            case .interactive, .recordingQuiet, .recordingLoud, .recordingLong, .recordingNoText, .rerecording, .modelDownloading: true
             default: false
             }
         }
@@ -47,6 +48,12 @@ struct DictationCardGalleryView: View {
             switch self {
             case .interactive, .recordingQuiet, .recordingLoud:
                 return OpenCodeDictationCardState(phase: .recording, recordings: Array(Self.recordings.prefix(1)), take: take)
+            case .recordingLong:
+                // Taller than the card, so it shows the newest words and hides the first.
+                return OpenCodeDictationCardState(
+                    phase: .recording,
+                    take: OpenCodeDictationCardTake(committed: Self.longText, level: level, startedAt: startedAt)
+                )
             case .recordingNoText:
                 return OpenCodeDictationCardState(
                     phase: .recording,
@@ -95,6 +102,17 @@ struct DictationCardGalleryView: View {
                 return OpenCodeDictationCardState(phase: .unavailable(.recognizerError("")))
             }
         }
+
+        static let longText = [
+            "Start with the failing checkout test and find out why it fails.",
+            "Run the unit tests for the composer with a subagent.",
+            "If anything fails, fix it before you touch the gallery.",
+            "Then check the largest text size and the dark theme.",
+            "Keep the screenshots to the gallery only.",
+            "Mention what you could not verify on a device.",
+            "Open a pull request with a short summary.",
+            "These are the newest words.",
+        ].joined(separator: " ")
 
         static let recordings: [OpenCodeDictationCardRecording] = [
             "Run the unit tests for the composer with a subagent.",
