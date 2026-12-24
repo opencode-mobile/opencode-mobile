@@ -317,16 +317,23 @@ enum SessionListPaging {
     }
 }
 
-/// Reports where its row ends in list content, as one copy with its own identity.
-private struct SessionListRecentsEndRowReporter<Content: View>: View {
+/// Reports where its row ends in list content, as one copy with its own identity. A pushed screen
+/// makes the row disappear, and `onGeometryChange` stays silent when it comes back in the same
+/// place, so the row keeps its last position and reports it again when it appears.
+struct SessionListRecentsEndRowReporter<Content: View>: View {
     @Binding var measure: SessionListRecentsEndRowMeasure
     @ViewBuilder let content: () -> Content
     @State private var owner = UUID()
+    @State private var lastMaxY: CGFloat?
 
     var body: some View {
         content()
             .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .named(sessionListContentSpace)).maxY }) { maxY in
+                lastMaxY = maxY
                 measure.report(maxY, from: owner)
+            }
+            .onAppear {
+                if let lastMaxY { measure.report(lastMaxY, from: owner) }
             }
             .onDisappear { measure.clear(from: owner) }
     }
@@ -1229,7 +1236,7 @@ private struct SessionListFeedLayer: Identifiable, Equatable {
 private let sessionListTopAnchorID = "session-list-top"
 private let sessionListViewportSpace = "session-list-viewport"
 /// The list's scrolled content, so a row's place in it does not move with the scroll.
-private let sessionListContentSpace = "session-list-content"
+let sessionListContentSpace = "session-list-content"
 
 /// Frame of the selected row in the list viewport; nil while it is not laid out.
 private struct SessionListSelectedRowFrameKey: PreferenceKey {
