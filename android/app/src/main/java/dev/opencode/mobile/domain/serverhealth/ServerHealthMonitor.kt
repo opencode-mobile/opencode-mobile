@@ -68,6 +68,12 @@ class ServerHealthMonitor(
     private var currentOccupancy: StreamOccupancy = StreamOccupancy.Stopped
     private val lastState = mutableMapOf<String, ServerHealthConnectionState>()
     private val lastIdentity = mutableMapOf<String, ServerHealthProcessIdentity?>()
+
+    /**
+     * The latest row of each kind of stream failure since the last state change. A kind is a
+     * category and HTTP status, as in the activity feed.
+     */
+    private val openFailures = mutableMapOf<Pair<ServerHealthFailureCategory, Int?>, ServerHealthEvent>()
     private var pingJob: Job? = null
     private var pingProfile: String? = null
     private var lastPruneMs: Long? = null
@@ -235,12 +241,29 @@ class ServerHealthMonitor(
         }
     }
 
-    /** Every failed attempt is recorded; the activity feed folds repeats into one line. */
+    /**
+     * Every failed attempt is recorded at once. An outage retries every few seconds for as long as
+     * it lasts, so repeats of one kind within a minute share a row that keeps their number and
+     * their first and last time.
+     */
     private suspend fun onStreamFailure(failure: ServerHealthStreamFailure) {
         mutex.withLock {
             val profile = currentProfile ?: return
             if (currentOccupancy == StreamOccupancy.Stopped) return
-            store.appendEvent(ServerHealthEvent.failure(profile, clock(), failure.category, failure.detail))
+            val now = clock()
+            val kind = failure.category to failure.detail?.httpStatus
+            val open = openFailures[kind]
+            val run = open?.failureRun
+            if (open != null && run != null && open.profileId == profile && now - run.firstAtMs in 0 until FAILURE_ROW_SPAN_MS) {
+                val merged =
+                    ServerHealthEvent.failure(profile, now, failure.category, failure.detail ?: run.detail, run.count + 1, run.firstAtMs)
+                store.replaceEvent(open, merged)
+                openFailures[kind] = merged
+            } else {
+                val first = ServerHealthEvent.failure(profile, now, failure.category, failure.detail)
+                store.appendEvent(first)
+                openFailures[kind] = first
+            }
             bumpLocked()
         }
     }
@@ -252,6 +275,7 @@ class ServerHealthMonitor(
         val last = lastState[profile] ?: seedStateLocked(profile)
         if (last == state) return
         lastState[profile] = state
+        openFailures.clear()
         store.appendEvent(ServerHealthEvent.state(profile, clock(), state))
         bumpLocked()
     }
@@ -293,6 +317,9 @@ class ServerHealthMonitor(
 
     companion object {
         const val PING_INTERVAL_MS: Long = 30_000L
+
+        /** Repeats of a stream failure share a row for this long, so a kind adds at most 60 rows an hour. */
+        const val FAILURE_ROW_SPAN_MS: Long = 60_000L
         const val PRUNE_INTERVAL_MS: Long = 60L * 60_000L
     }
 }

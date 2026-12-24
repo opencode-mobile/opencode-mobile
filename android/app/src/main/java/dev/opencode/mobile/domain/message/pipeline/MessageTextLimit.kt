@@ -229,7 +229,7 @@ object MessageTextLimit {
      * code point past [end]: whether [end] is a boundary depends on what comes before it and the
      * code point at it.
      */
-    private fun graphemeFloor(
+    internal fun graphemeFloor(
         text: CharSequence,
         lineStart: Int,
         end: Int,

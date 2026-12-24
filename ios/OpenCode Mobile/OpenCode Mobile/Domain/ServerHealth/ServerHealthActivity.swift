@@ -100,9 +100,9 @@ nonisolated struct ServerHealthActivityEntry: Equatable, Sendable, Identifiable 
         )
     }
 
-    fileprivate func repeated(atMs: Int64, detail newDetail: ServerHealthFailureDetail?) -> ServerHealthActivityEntry {
+    fileprivate func repeated(atMs: Int64, count more: Int = 1, detail newDetail: ServerHealthFailureDetail?) -> ServerHealthActivityEntry {
         ServerHealthActivityEntry(
-            id: id, kind: kind, firstAtMs: firstAtMs, lastAtMs: atMs, count: count + 1, category: category,
+            id: id, kind: kind, firstAtMs: firstAtMs, lastAtMs: atMs, count: count + more, category: category,
             detail: newDetail ?? detail, fromState: fromState, toState: toState, recoveryMs: recoveryMs,
             version: version, previousVersion: previousVersion
         )
@@ -158,7 +158,8 @@ nonisolated enum ServerHealthActivityBuilder {
             .sorted { $0.element.atMs == $1.element.atMs ? $0.offset < $1.offset : $0.element.atMs < $1.element.atMs }
             .map(\.element)
 
-        let transitions = transitions(in: ordered, rangeStartMs: rangeStartMs, nowMs: nowMs)
+        let recorded = Self.transitions(in: ordered, nowMs: nowMs)
+        let transitions = recorded.filter { $0.atMs >= rangeStartMs }
         // Oldest first; the order of the appends is the order of lines that share a time.
         var entries = streamEntries(failures: ordered.filter { $0.kind == .failure && inRange($0.atMs) }, transitions: transitions)
         entries += checkEntries(pings: pings.filter { inRange($0.atMs) }.sorted { $0.atMs < $1.atMs })
@@ -170,7 +171,8 @@ nonisolated enum ServerHealthActivityBuilder {
                 previousVersion: event.detail
             ))
         }
-        entries += liveEntries(transitions: transitions)
+        // From the whole record: a drop from before the range still has its full length.
+        entries += liveEntries(transitions: recorded).filter { $0.firstAtMs >= rangeStartMs }
 
         var seen: [String: Int] = [:]
         return entries.enumerated()
@@ -183,15 +185,13 @@ nonisolated enum ServerHealthActivityBuilder {
             }
     }
 
-    /// State changes inside the range, oldest first.
-    private static func transitions(in ordered: [ServerHealthEvent], rangeStartMs: Int64, nowMs: Int64) -> [Transition] {
+    /// Every recorded state change up to `nowMs`, oldest first.
+    private static func transitions(in ordered: [ServerHealthEvent], nowMs: Int64) -> [Transition] {
         var current: ServerHealthConnectionState = .stopped
         var result: [Transition] = []
         for event in ordered where event.atMs <= nowMs {
             guard let state = event.connectionState, state != current else { continue }
-            if event.atMs >= rangeStartMs {
-                result.append(Transition(atMs: event.atMs, from: current, to: state))
-            }
+            result.append(Transition(atMs: event.atMs, from: current, to: state))
             current = state
         }
         return result
@@ -208,14 +208,21 @@ nonisolated enum ServerHealthActivityBuilder {
         var entries: [ServerHealthActivityEntry] = []
         var lastStretch = -1
         for failure in failures {
-            guard let category = failure.failureCategory else { continue }
-            let detail = failure.failureDetail
+            guard let category = failure.failureCategory, let run = failure.failureRun else { continue }
+            let detail = run.detail
             let stretch = boundaries.filter { $0 <= failure.atMs }.count
             if let last = entries.last, stretch == lastStretch, last.category == category,
                last.detail?.httpStatus == detail?.httpStatus {
-                entries[entries.count - 1] = last.repeated(atMs: failure.atMs, detail: detail)
+                entries[entries.count - 1] = last.repeated(atMs: failure.atMs, count: run.count, detail: detail)
             } else {
-                entries.append(ServerHealthActivityEntry(kind: .stream, firstAtMs: failure.atMs, category: category, detail: detail))
+                entries.append(ServerHealthActivityEntry(
+                    kind: .stream,
+                    firstAtMs: run.firstAtMs,
+                    lastAtMs: failure.atMs,
+                    count: run.count,
+                    category: category,
+                    detail: detail
+                ))
             }
             lastStretch = stretch
         }

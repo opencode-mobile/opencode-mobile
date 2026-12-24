@@ -2,6 +2,7 @@ package dev.opencode.mobile.domain.serverhealth
 
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLogRedactor
 import dev.opencode.mobile.domain.event.EventStreamConnectionState
+import dev.opencode.mobile.domain.message.MessageTextLimit
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -70,18 +71,28 @@ data class ServerHealthFailureDetail(
 
     /** The stored form; null when there is nothing to store. */
     val encoded: String?
-        get() = if (isEmpty) null else json.encodeToString(Stored.serializer(), Stored(error, request, httpStatus))
+        get() {
+            if (isEmpty) return null
+            return json.encodeToString(Stored.serializer(), Stored(error = error, request = request, status = httpStatus))
+        }
 
     /** Keys in alphabetical order, as iOS writes them. */
     @Serializable
     private data class Stored(
+        /** Attempts in the row and when the first failed. Absent on a single failure. */
+        val count: Int? = null,
         val error: String? = null,
+        val first: Long? = null,
         val request: String? = null,
         @SerialName("status") val status: Int? = null,
     )
 
     companion object {
+        /** In UTF-16 units, as on iOS. */
         const val MAX_ERROR_LENGTH: Int = 300
+
+        /** Ends error text that was cut, within [MAX_ERROR_LENGTH]. */
+        const val CUT_MARK: String = "…"
 
         private val json =
             Json {
@@ -113,21 +124,56 @@ data class ServerHealthFailureDetail(
         /** Null for null, for text that is not a stored detail, and for an empty one. */
         fun decode(raw: String?): ServerHealthFailureDetail? {
             if (raw == null) return null
-            val stored = runCatching { json.decodeFromString(Stored.serializer(), raw) }.getOrNull() ?: return null
-            return ServerHealthFailureDetail(stored.request, stored.status, stored.error).takeUnless { it.isEmpty }
+            return stored(raw)?.detail()
         }
+
+        /** The stored form of [run], recorded at [atMs]. */
+        internal fun encodeRun(
+            run: ServerHealthFailureRun,
+            atMs: Long,
+        ): String? {
+            if (run.count <= 1) return run.detail?.encoded
+            val detail = run.detail
+            return json.encodeToString(
+                Stored.serializer(),
+                Stored(run.count, detail?.error, run.firstAtMs.takeIf { it != atMs }, detail?.request, detail?.httpStatus),
+            )
+        }
+
+        internal fun decodeRun(
+            raw: String?,
+            atMs: Long,
+        ): ServerHealthFailureRun {
+            val stored = raw?.let(::stored)
+            return ServerHealthFailureRun(stored?.detail(), stored?.count ?: 1, stored?.first ?: atMs)
+        }
+
+        private fun stored(raw: String): Stored? = runCatching { json.decodeFromString(Stored.serializer(), raw) }.getOrNull()
+
+        private fun Stored.detail(): ServerHealthFailureDetail? =
+            ServerHealthFailureDetail(request, status, error).takeUnless { it.isEmpty }
 
         /** A URL up to its query or fragment, which is not stored: it can carry a project directory. */
         private val urlQuery = Regex("""(\b[A-Za-z][A-Za-z0-9+.-]*://[^\s"'<>?#]*)[?#][^\s"'<>]*""")
 
         private fun cleaned(text: String): String? {
             val oneLine = text.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.joinToString(" ")
-            val cut = DiagnosticLogRedactor.redact(urlQuery.replace(oneLine, "$1")).take(MAX_ERROR_LENGTH)
-            // Never end on half of a surrogate pair.
-            return (if (cut.lastOrNull()?.isHighSurrogate() == true) cut.dropLast(1) else cut).ifEmpty { null }
+            val redacted = DiagnosticLogRedactor.redact(urlQuery.replace(oneLine, "$1"))
+            if (redacted.length <= MAX_ERROR_LENGTH) return redacted.ifEmpty { null }
+            // Never inside an emoji or another grapheme cluster.
+            val end = MessageTextLimit.graphemeFloor(redacted, lineStart = 0, end = MAX_ERROR_LENGTH - CUT_MARK.length)
+            return redacted.take(end) + CUT_MARK
         }
     }
 }
+
+/** Failed live-updates attempts of one kind that share a recorded row; the row's time is the last one's. */
+data class ServerHealthFailureRun(
+    /** The latest attempt's. */
+    val detail: ServerHealthFailureDetail?,
+    val count: Int,
+    val firstAtMs: Long,
+)
 
 /** One health check. Exactly one of [latencyMs] and [failure] is set. */
 data class ServerHealthPing(
@@ -159,8 +205,8 @@ enum class ServerHealthEventKind(
 
 /**
  * A recorded change. State: [value] is a [ServerHealthConnectionState.raw]. Failure: a
- * [ServerHealthFailureCategory.raw] for a failed live-updates attempt, with an encoded
- * [ServerHealthFailureDetail] in [detail]. Restart: the new version or "", with the previous
+ * [ServerHealthFailureCategory.raw] for one or more failed live-updates attempts, with an encoded
+ * [ServerHealthFailureRun] in [detail]. Restart: the new version or "", with the previous
  * version in [detail].
  */
 data class ServerHealthEvent(
@@ -176,8 +222,11 @@ data class ServerHealthEvent(
     val failure: ServerHealthFailureCategory?
         get() = if (kind == ServerHealthEventKind.Failure) ServerHealthFailureCategory.fromRaw(value) else null
 
+    val failureRun: ServerHealthFailureRun?
+        get() = if (kind == ServerHealthEventKind.Failure) ServerHealthFailureDetail.decodeRun(detail, atMs) else null
+
     val failureDetail: ServerHealthFailureDetail?
-        get() = if (kind == ServerHealthEventKind.Failure) ServerHealthFailureDetail.decode(detail) else null
+        get() = failureRun?.detail
 
     companion object {
         fun state(
@@ -191,7 +240,18 @@ data class ServerHealthEvent(
             atMs: Long,
             category: ServerHealthFailureCategory,
             detail: ServerHealthFailureDetail? = null,
-        ): ServerHealthEvent = ServerHealthEvent(profileId, atMs, ServerHealthEventKind.Failure, category.raw, detail?.encoded)
+            count: Int = 1,
+            firstAtMs: Long = atMs,
+        ): ServerHealthEvent {
+            val run = ServerHealthFailureRun(detail, count, firstAtMs)
+            return ServerHealthEvent(
+                profileId,
+                atMs,
+                ServerHealthEventKind.Failure,
+                category.raw,
+                ServerHealthFailureDetail.encodeRun(run, atMs),
+            )
+        }
 
         fun restart(
             profileId: String,

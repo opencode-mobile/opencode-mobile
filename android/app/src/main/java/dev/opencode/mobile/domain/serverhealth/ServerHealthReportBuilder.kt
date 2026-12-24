@@ -89,8 +89,10 @@ object ServerHealthReportBuilder {
         val failureCounts = mutableMapOf<ServerHealthFailureCategory, Int>()
         events
             .filter { it.atMs in rangeStart..nowMs }
-            .mapNotNull { it.failure }
-            .forEach { failureCounts[it] = (failureCounts[it] ?: 0) + 1 }
+            .forEach { event ->
+                val category = event.failure ?: return@forEach
+                failureCounts[category] = (failureCounts[category] ?: 0) + (event.failureRun?.count ?: 1)
+            }
         failedPings.mapNotNull { it.failure }.forEach { failureCounts[it] = (failureCounts[it] ?: 0) + 1 }
         val failuresByCategory =
             failureCounts

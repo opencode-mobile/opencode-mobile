@@ -29,7 +29,7 @@ nonisolated enum ServerHealthReportBuilder {
         var failureCounts: [ServerHealthFailureCategory: Int] = [:]
         for event in events where event.atMs >= rangeStart && event.atMs <= nowMs {
             if let category = event.failureCategory {
-                failureCounts[category, default: 0] += 1
+                failureCounts[category, default: 0] += event.failureRun?.count ?? 1
             }
         }
         for ping in failedPings {

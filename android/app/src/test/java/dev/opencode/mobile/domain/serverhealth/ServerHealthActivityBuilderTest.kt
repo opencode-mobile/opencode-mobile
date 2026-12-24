@@ -108,6 +108,27 @@ class ServerHealthActivityBuilderTest {
         )
     }
 
+    /** Same stored text as on iOS. */
+    @Test
+    fun aRowOfRepeatsCountsEveryAttemptFromTheFirst() {
+        val detail = ServerHealthFailureDetail(request = "GET /api/event", httpStatus = 503)
+        val row =
+            ServerHealthEvent.failure(
+                profileId = "p1",
+                atMs = start + 30 * second,
+                category = ServerHealthFailureCategory.Server,
+                detail = detail,
+                count = 4,
+                firstAtMs = start + 8 * second,
+            )
+        assertEquals("""{"count":4,"first":${start + 8 * second},"request":"GET /api/event","status":503}""", row.detail)
+        assertEquals(detail, row.failureDetail)
+        val alone = build(events = listOf(row)).single()
+        assertEquals(listOf(4L, start + 8 * second, start + 30 * second), listOf(alone.count.toLong(), alone.firstAtMs, alone.lastAtMs))
+        val joined = build(events = listOf(failure(ServerHealthFailureCategory.Server, 1, 503), row)).single()
+        assertEquals(listOf(5L, start + second, start + 30 * second), listOf(joined.count.toLong(), joined.firstAtMs, joined.lastAtMs))
+    }
+
     @Test
     fun aStreamFailureOfAnotherKindStartsItsOwnLine() {
         val entries =
@@ -195,6 +216,47 @@ class ServerHealthActivityBuilderTest {
             )
         assertEquals(listOf(ServerHealthActivityKind.Live, ServerHealthActivityKind.Stream), entries.map { it.kind })
         assertEquals(10 * second, entries.first().recoveryMs)
+    }
+
+    @Test
+    fun aDropFromBeforeTheRangeStillHasItsFullLength() {
+        val entries =
+            build(
+                events =
+                    listOf(
+                        ServerHealthEvent.state("p1", start - 900 * second, ServerHealthConnectionState.Live),
+                        ServerHealthEvent.state("p1", start - 600 * second, ServerHealthConnectionState.Reconnecting),
+                        state(ServerHealthConnectionState.Live, 60),
+                    ),
+            )
+        // Only the recovery is in the range: the drop itself gets no line here.
+        assertEquals(listOf(ServerHealthActivityKind.Live), entries.map { it.kind })
+        assertEquals(660 * second, entries.single().recoveryMs)
+    }
+
+    @Test
+    fun anUnknownStartBeforeTheRangeGivesNoLength() {
+        val closedBetween =
+            build(
+                events =
+                    listOf(
+                        ServerHealthEvent.state("p1", start - 900 * second, ServerHealthConnectionState.Live),
+                        ServerHealthEvent.state("p1", start - 600 * second, ServerHealthConnectionState.Reconnecting),
+                        ServerHealthEvent.state("p1", start - 500 * second, ServerHealthConnectionState.Stopped),
+                        state(ServerHealthConnectionState.Live, 60),
+                    ),
+            )
+        assertNull(closedBetween.single().recoveryMs)
+        // The record starts during the outage: when live updates dropped is not known.
+        val cutRecord =
+            build(
+                events =
+                    listOf(
+                        ServerHealthEvent.state("p1", start - 600 * second, ServerHealthConnectionState.Offline),
+                        state(ServerHealthConnectionState.Live, 60),
+                    ),
+            )
+        assertNull(cutRecord.single().recoveryMs)
     }
 
     @Test

@@ -14,6 +14,12 @@ interface ServerHealthStore {
 
     suspend fun appendEvent(event: ServerHealthEvent)
 
+    /** Puts [new] in the place of the recorded [old]. Does nothing when [old] is gone (purged). */
+    suspend fun replaceEvent(
+        old: ServerHealthEvent,
+        new: ServerHealthEvent,
+    )
+
     /** Checks at or after [sinceMs], oldest first. */
     suspend fun pings(
         profileId: String,
@@ -61,6 +67,16 @@ class InMemoryServerHealthStore : ServerHealthStore {
 
     override suspend fun appendEvent(event: ServerHealthEvent) {
         mutex.withLock { eventRows += event }
+    }
+
+    override suspend fun replaceEvent(
+        old: ServerHealthEvent,
+        new: ServerHealthEvent,
+    ) {
+        mutex.withLock {
+            val index = eventRows.lastIndexOf(old)
+            if (index >= 0) eventRows[index] = new
+        }
     }
 
     override suspend fun pings(

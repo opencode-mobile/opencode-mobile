@@ -141,7 +141,7 @@ class ServerHealthReportTextTest {
         val long = "Failed to connect: " + "retry ".repeat(45) + "studio.example.com:4096"
         val stored = ServerHealthFailureDetail.of(error = long).error!!
         assertEquals(ServerHealthFailureDetail.MAX_ERROR_LENGTH, stored.length)
-        assertTrue(stored.endsWith(" studio.exam"))
+        assertTrue(stored.endsWith(" studio.exa…"))
 
         val copied = ServerHealthReportText.errorText(stored, context())
         assertFalse(copied.contains("studio"))
@@ -149,6 +149,23 @@ class ServerHealthReportTextTest {
         // Text under the limit is whole and keeps its last word.
         assertEquals("lost [REDACTED-HOST]", ServerHealthReportText.errorText("lost studio.example.com:4096", context()))
         assertEquals("…", ServerHealthReportText.errorText("x".repeat(300), context()))
+    }
+
+    /** Same texts and lengths as on iOS. */
+    @Test
+    fun aCutNeverSplitsAnEmojiAndStaysUnderTheLimit() {
+        val family = "\uD83D\uDC68\u200D\uD83D\uDC69\u200D\uD83D\uDC67"
+
+        fun stored(text: String) = ServerHealthFailureDetail.of(error = text).error!!
+        assertEquals("a".repeat(298) + "…", stored("a".repeat(298) + "\uD83D\uDE00" + "b"))
+        assertEquals("a".repeat(293) + "…", stored("a".repeat(293) + family + "b"))
+        assertEquals("a".repeat(291) + family + "…", stored("a".repeat(291) + family + "bb"))
+        // Exactly at the limit is whole.
+        assertEquals("a".repeat(292) + family, stored("a".repeat(292) + family))
+        // A cut before an emoji still loses its last word in a copied report.
+        val cut = stored("lost studio " + "x".repeat(281) + family + "b")
+        assertEquals(294, cut.length)
+        assertEquals("lost studio …", ServerHealthReportText.errorText(cut, context()))
     }
 
     @Test

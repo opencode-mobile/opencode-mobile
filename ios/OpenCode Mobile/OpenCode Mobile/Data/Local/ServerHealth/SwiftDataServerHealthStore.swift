@@ -42,10 +42,10 @@ final class ServerHealthEventRecord {
 }
 
 /// Server Health record in its own SwiftData store (`server_health`), apart from the session cache.
-nonisolated final class SwiftDataServerHealthStore: ServerHealthStore, @unchecked Sendable {
+/// An actor: reads and writes run one at a time and off the main thread, whoever calls. The
+/// monitor waits for each write before the next, which keeps its rows in order.
+actor SwiftDataServerHealthStore: ServerHealthStore {
     private let container: ModelContainer
-    /// Serialises writes so appends from the monitor and purges from settings do not interleave.
-    private let lock = NSLock()
 
     init(container: ModelContainer) {
         self.container = container
@@ -105,6 +105,19 @@ nonisolated final class SwiftDataServerHealthStore: ServerHealthStore, @unchecke
                 value: event.value,
                 detail: event.detail
             ))
+        }
+    }
+
+    func replaceEvent(_ old: ServerHealthEvent, with new: ServerHealthEvent) async {
+        write("replace event") { context in
+            let (profileID, atMs, kind, value, detail) = (old.profileID, old.atMs, old.kind.rawValue, old.value, old.detail)
+            var descriptor = FetchDescriptor<ServerHealthEventRecord>(predicate: #Predicate {
+                $0.profileID == profileID && $0.atMs == atMs && $0.kind == kind && $0.value == value && $0.detail == detail
+            })
+            descriptor.fetchLimit = 1
+            guard let record = try context.fetch(descriptor).first else { return }
+            record.atMs = new.atMs
+            record.detail = new.detail
         }
     }
 
@@ -168,8 +181,6 @@ nonisolated final class SwiftDataServerHealthStore: ServerHealthStore, @unchecke
     }
 
     private func write(_ label: String, _ body: (ModelContext) throws -> Void) {
-        lock.lock()
-        defer { lock.unlock() }
         do {
             let context = ModelContext(container)
             context.autosaveEnabled = false
@@ -181,8 +192,6 @@ nonisolated final class SwiftDataServerHealthStore: ServerHealthStore, @unchecke
     }
 
     private func read<T>(_ label: String, fallback: T, _ body: (ModelContext) throws -> T) -> T {
-        lock.lock()
-        defer { lock.unlock() }
         do {
             return try body(ModelContext(container))
         } catch {

@@ -48,7 +48,10 @@ nonisolated enum ServerHealthFailureCategory: String, CaseIterable, Equatable, S
 /// error text only: never a body, a header, or a credential. Persisted as JSON with the keys
 /// `request`, `status` and `error`, the same on Android.
 nonisolated struct ServerHealthFailureDetail: Equatable, Sendable, Codable {
+    /// In UTF-16 units, as on Android.
     static let maxErrorLength = 300
+    /// Ends error text that was cut, within `maxErrorLength`.
+    static let cutMark = "…"
 
     /// Method and path, such as "GET /api/info".
     let request: String?
@@ -73,14 +76,45 @@ nonisolated struct ServerHealthFailureDetail: Equatable, Sendable, Codable {
         "GET /" + path.prefix { $0 != "?" && $0 != "#" }.drop { $0 == "/" }
     }
 
-    /// "NSURLErrorDomain:-1001: The request timed out."
+    /// "NSURLErrorDomain:-1001: The request timed out." English like the rest of a copied
+    /// report, so never `localizedDescription`, which follows the device language. Errors without
+    /// a text here keep their domain and code.
     static func errorText(_ error: Error) -> String {
         if let handshake = error as? SseHandshakeError {
             return "SseHandshakeError: \(handshake.reason.rawValue)"
         }
-        let nsError = error as NSError
-        return "\(nsError.domain):\(nsError.code): \(error.localizedDescription)"
+        var nsError = error as NSError
+        if nsError.domain != NSURLErrorDomain, let underlying = nsError.userInfo[NSUnderlyingErrorKey] as? NSError,
+           underlying.domain == NSURLErrorDomain {
+            nsError = underlying
+        }
+        let text: String? = switch nsError.domain {
+        case NSURLErrorDomain: urlErrorTexts[nsError.code]
+        case NSPOSIXErrorDomain: String(cString: strerror(Int32(clamping: nsError.code)))
+        default: nil
+        }
+        return ["\(nsError.domain):\(nsError.code)", text].compactMap { $0 }.joined(separator: ": ")
     }
+
+    private static let urlErrorTexts: [Int: String] = [
+        NSURLErrorBadURL: "Bad URL",
+        NSURLErrorTimedOut: "The request timed out.",
+        NSURLErrorCannotFindHost: "A server with the specified hostname could not be found.",
+        NSURLErrorCannotConnectToHost: "Could not connect to the server.",
+        NSURLErrorNetworkConnectionLost: "The network connection was lost.",
+        NSURLErrorDNSLookupFailed: "The host name could not be looked up.",
+        NSURLErrorNotConnectedToInternet: "The Internet connection appears to be offline.",
+        NSURLErrorBadServerResponse: "The server's response was not valid.",
+        NSURLErrorCannotParseResponse: "The response could not be parsed.",
+        NSURLErrorInternationalRoamingOff: "International roaming is off.",
+        NSURLErrorDataNotAllowed: "Mobile data is not allowed.",
+        NSURLErrorAppTransportSecurityRequiresSecureConnection: "App Transport Security requires a secure connection.",
+        NSURLErrorSecureConnectionFailed: "A secure connection could not be made.",
+        NSURLErrorServerCertificateHasBadDate: "The server certificate has expired or is not valid yet.",
+        NSURLErrorServerCertificateUntrusted: "The server certificate is not trusted.",
+        NSURLErrorServerCertificateHasUnknownRoot: "The server certificate has an unknown root.",
+        NSURLErrorServerCertificateNotYetValid: "The server certificate is not valid yet."
+    ]
 
     var isEmpty: Bool {
         request == nil && httpStatus == nil && error == nil
@@ -104,6 +138,36 @@ nonisolated struct ServerHealthFailureDetail: Equatable, Sendable, Codable {
         return detail
     }
 
+    /// The stored form of a failure row. `count` and `first` are absent on a single failure.
+    private struct StoredRun: Codable {
+        let count: Int?
+        let error: String?
+        let first: Int64?
+        let request: String?
+        let status: Int?
+    }
+
+    /// The stored form of `run`, recorded at `atMs`.
+    fileprivate static func encodeRun(_ run: ServerHealthFailureRun, atMs: Int64) -> String? {
+        guard run.count > 1 else { return run.detail?.encoded }
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+        let stored = StoredRun(
+            count: run.count,
+            error: run.detail?.error,
+            first: run.firstAtMs == atMs ? nil : run.firstAtMs,
+            request: run.detail?.request,
+            status: run.detail?.httpStatus
+        )
+        guard let data = try? encoder.encode(stored) else { return nil }
+        return String(data: data, encoding: .utf8)
+    }
+
+    fileprivate static func decodeRun(_ raw: String?, atMs: Int64) -> ServerHealthFailureRun {
+        let stored = raw.flatMap { try? JSONDecoder().decode(StoredRun.self, from: Data($0.utf8)) }
+        return ServerHealthFailureRun(detail: decode(raw), count: stored?.count ?? 1, firstAtMs: stored?.first ?? atMs)
+    }
+
     private static func cleaned(_ text: String) -> String? {
         let oneLine = text
             .split(whereSeparator: \.isNewline)
@@ -118,8 +182,23 @@ nonisolated struct ServerHealthFailureDetail: Equatable, Sendable, Codable {
         )
         let redacted = DiagnosticLogRedactor.redact(withoutQueries)
         guard !redacted.isEmpty else { return nil }
-        return String(redacted.prefix(maxErrorLength))
+        guard redacted.utf16.count > maxErrorLength else { return redacted }
+        // By whole characters, so never inside an emoji.
+        var length = cutMark.utf16.count
+        let kept = redacted.prefix { character in
+            length += character.utf16.count
+            return length <= maxErrorLength
+        }
+        return kept + cutMark
     }
+}
+
+/// Failed live-updates attempts of one kind that share a recorded row; the row's time is the last one's.
+nonisolated struct ServerHealthFailureRun: Equatable, Sendable {
+    /// The latest attempt's.
+    let detail: ServerHealthFailureDetail?
+    let count: Int
+    let firstAtMs: Int64
 }
 
 /// One health check against the server. Exactly one of `latencyMs` and `failure` is set.
@@ -169,7 +248,7 @@ nonisolated enum ServerHealthEventKind: String, CaseIterable, Equatable, Sendabl
     /// `value` is a `ServerHealthConnectionState` raw value.
     case state
     /// `value` is a `ServerHealthFailureCategory` raw value; live-updates failures only.
-    /// `detail` is an encoded `ServerHealthFailureDetail`.
+    /// `detail` is an encoded `ServerHealthFailureRun`.
     case failure
     /// `value` is the new version or ""; `detail` is the previous version.
     case restart
@@ -198,9 +277,18 @@ nonisolated struct ServerHealthEvent: Equatable, Sendable {
         _ category: ServerHealthFailureCategory,
         detail: ServerHealthFailureDetail? = nil,
         profileID: String,
-        atMs: Int64
+        atMs: Int64,
+        count: Int = 1,
+        firstAtMs: Int64? = nil
     ) -> ServerHealthEvent {
-        ServerHealthEvent(profileID: profileID, atMs: atMs, kind: .failure, value: category.rawValue, detail: detail?.encoded)
+        let run = ServerHealthFailureRun(detail: detail, count: count, firstAtMs: firstAtMs ?? atMs)
+        return ServerHealthEvent(
+            profileID: profileID,
+            atMs: atMs,
+            kind: .failure,
+            value: category.rawValue,
+            detail: ServerHealthFailureDetail.encodeRun(run, atMs: atMs)
+        )
     }
 
     static func restart(version: String?, previousVersion: String?, profileID: String, atMs: Int64) -> ServerHealthEvent {
@@ -215,8 +303,12 @@ nonisolated struct ServerHealthEvent: Equatable, Sendable {
         kind == .failure ? ServerHealthFailureCategory(rawValue: value) : nil
     }
 
+    var failureRun: ServerHealthFailureRun? {
+        kind == .failure ? ServerHealthFailureDetail.decodeRun(detail, atMs: atMs) : nil
+    }
+
     var failureDetail: ServerHealthFailureDetail? {
-        kind == .failure ? ServerHealthFailureDetail.decode(detail) : nil
+        failureRun?.detail
     }
 }
 

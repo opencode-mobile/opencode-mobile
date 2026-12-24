@@ -246,7 +246,7 @@ final class ServerHealthViewModel {
         let summary: ServerHealthSummary
     }
 
-    /// The store's methods run on the caller's executor, so this is what keeps the fetch off Main.
+    /// Off Main for every store: the in-memory one runs on the caller's executor.
     @concurrent
     private nonisolated static func loadRecord(
         store: any ServerHealthStore,

@@ -147,14 +147,16 @@ nonisolated enum ServerHealthReportText {
     /// Stands in for error text while the values to hide in it are not known.
     static let withheldError = "[error text withheld]"
     /// Ends error text that lost its cut-off last word.
-    static let cutMark = "…"
+    static let cutMark = ServerHealthFailureDetail.cutMark
 
     /// Error text as a report may carry it. Stored text is cut at a fixed length, so its last word
     /// can be part of an address that no longer matches what is hidden: that word goes first.
     static func errorText(_ stored: String, context: Context) -> String {
         guard context.masksAddress else { return stored }
         guard let redact = context.redact else { return withheldError }
-        guard stored.count >= ServerHealthFailureDetail.maxErrorLength - 1 else { return redact(stored) }
+        // Text stored by earlier versions was cut without the mark.
+        let isCut = stored.hasSuffix(cutMark) || stored.utf16.count >= ServerHealthFailureDetail.maxErrorLength - 1
+        guard isCut else { return redact(stored) }
         guard let lastSpace = stored.lastIndex(of: " ") else { return cutMark }
         let whole = String(stored[..<lastSpace])
         return whole.isEmpty ? cutMark : "\(redact(whole)) \(cutMark)"

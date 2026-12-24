@@ -172,8 +172,8 @@ class KtorServerHealthPingerTest {
         // A restart event keeps the previous version in the same column.
         assertNull(ServerHealthFailureDetail.decode("2.2.4"))
         assertEquals(ServerHealthFailureDetail.MAX_ERROR_LENGTH, ServerHealthFailureDetail.of(error = "x".repeat(900)).error?.length)
-        // A cut that would split an emoji drops the whole character.
-        assertEquals("x".repeat(299), ServerHealthFailureDetail.of(error = "x".repeat(299) + "\uD83D\uDE00").error)
+        // A cut that would split an emoji drops the whole character and is marked.
+        assertEquals("x".repeat(299) + "…", ServerHealthFailureDetail.of(error = "x".repeat(299) + "\uD83D\uDE00").error)
     }
 
     @Test

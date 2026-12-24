@@ -133,7 +133,8 @@ object ServerHealthActivityBuilder {
     ): List<ServerHealthActivityEntry> {
         val range = rangeStartMs..nowMs
         val ordered = events.sortedBy { it.atMs }
-        val transitions = transitions(ordered, rangeStartMs, nowMs)
+        val recorded = transitions(ordered, nowMs)
+        val transitions = recorded.filter { it.atMs >= rangeStartMs }
         // Oldest first; the order of the appends is the order of lines that share a time.
         val entries = mutableListOf<ServerHealthActivityEntry>()
         entries += streamEntries(ordered.filter { it.kind == ServerHealthEventKind.Failure && it.atMs in range }, transitions)
@@ -149,7 +150,8 @@ object ServerHealthActivityBuilder {
                         previousVersion = event.detail,
                     )
             }
-        entries += liveEntries(transitions)
+        // From the whole record: a drop from before the range still has its full length.
+        entries += liveEntries(recorded).filter { it.firstAtMs >= rangeStartMs }
 
         val seen = mutableMapOf<String, Int>()
         return entries
@@ -163,10 +165,9 @@ object ServerHealthActivityBuilder {
             }
     }
 
-    /** State changes inside the range, oldest first. */
+    /** Every recorded state change up to [nowMs], oldest first. */
     private fun transitions(
         ordered: List<ServerHealthEvent>,
-        rangeStartMs: Long,
         nowMs: Long,
     ): List<Transition> {
         var current = ServerHealthConnectionState.Stopped
@@ -175,7 +176,7 @@ object ServerHealthActivityBuilder {
             if (event.atMs > nowMs) continue
             val state = event.state ?: continue
             if (state == current) continue
-            if (event.atMs >= rangeStartMs) result += Transition(event.atMs, current, state)
+            result += Transition(event.atMs, current, state)
             current = state
         }
         return result
@@ -194,13 +195,23 @@ object ServerHealthActivityBuilder {
         var lastStretch = -1
         for (failure in failures) {
             val category = failure.failure ?: continue
-            val detail = failure.failureDetail
+            val run = failure.failureRun ?: continue
+            val detail = run.detail
             val stretch = boundaries.count { it <= failure.atMs }
             val last = entries.lastOrNull()
             if (last != null && stretch == lastStretch && last.category == category && last.detail?.httpStatus == detail?.httpStatus) {
-                entries[entries.lastIndex] = last.copy(lastAtMs = failure.atMs, count = last.count + 1, detail = detail ?: last.detail)
+                entries[entries.lastIndex] =
+                    last.copy(lastAtMs = failure.atMs, count = last.count + run.count, detail = detail ?: last.detail)
             } else {
-                entries += ServerHealthActivityEntry(ServerHealthActivityKind.Stream, failure.atMs, category = category, detail = detail)
+                entries +=
+                    ServerHealthActivityEntry(
+                        kind = ServerHealthActivityKind.Stream,
+                        firstAtMs = run.firstAtMs,
+                        lastAtMs = failure.atMs,
+                        count = run.count,
+                        category = category,
+                        detail = detail,
+                    )
             }
             lastStretch = stretch
         }

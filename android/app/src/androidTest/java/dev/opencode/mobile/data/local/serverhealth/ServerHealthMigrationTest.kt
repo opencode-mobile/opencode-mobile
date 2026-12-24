@@ -61,6 +61,13 @@ class ServerHealthMigrationTest {
                 val detail = ServerHealthFailureDetail(request = "GET /api/info", httpStatus = 503)
                 store.appendPing(ServerHealthPing("p1", 3_000, null, ServerHealthFailureCategory.Server, detail = detail))
                 assertEquals(detail, store.pings("p1", 3_000).single().detail)
+
+                val open = ServerHealthEvent.failure("p1", 4_000, ServerHealthFailureCategory.Network)
+                val merged = ServerHealthEvent.failure("p1", 9_000, ServerHealthFailureCategory.Network, count = 2, firstAtMs = 4_000)
+                store.appendEvent(open)
+                store.replaceEvent(open, merged)
+                assertEquals(merged, store.events("p1", 3_000).last())
+                assertEquals(2, store.events("p1", 3_000).size)
             }
             assertEquals(3, database.openHelper.readableDatabase.version)
         } finally {

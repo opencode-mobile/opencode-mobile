@@ -1,4 +1,5 @@
 import Foundation
+import os
 import SwiftData
 import Testing
 @testable import OpenCode_Mobile
@@ -6,6 +7,24 @@ import Testing
 @Suite struct SwiftDataServerHealthStoreTests {
     private func makeStores() throws -> [any ServerHealthStore] {
         [try SwiftDataServerHealthStore(container: SwiftDataServerHealthStore.makeInMemoryContainer()), InMemoryServerHealthStore()]
+    }
+
+    /// The monitor calls the store from the main actor, every few seconds during an outage.
+    @MainActor
+    @Test func writesFromTheMainActorAreSavedOffTheMainThread() async throws {
+        let container = try SwiftDataServerHealthStore.makeInMemoryContainer()
+        let store = SwiftDataServerHealthStore(container: container)
+        let savedOnMain = OSAllocatedUnfairLock<[Bool]>(initialState: [])
+        let observer = NotificationCenter.default.addObserver(forName: ModelContext.didSave, object: nil, queue: nil) { note in
+            guard (note.object as? ModelContext)?.container === container else { return }
+            let isMain = Thread.isMainThread
+            savedOnMain.withLock { $0.append(isMain) }
+        }
+        defer { NotificationCenter.default.removeObserver(observer) }
+        await store.appendEvent(.state(.live, profileID: "p1", atMs: 1))
+        await store.appendPing(.success(profileID: "p1", atMs: 2, latencyMs: 3))
+        #expect(savedOnMain.withLock { $0 } == [false, false])
+        #expect(await store.pings(profileID: "p1", sinceMs: 0).count == 1)
     }
 
     @Test func pingsComeBackOldestFirstFromSince() async throws {
@@ -64,6 +83,25 @@ import Testing
             #expect(await store.pings(profileID: "p1", sinceMs: 0).count == 1)
             await store.purgeAll()
             #expect(await store.pings(profileID: "p1", sinceMs: 0).isEmpty)
+        }
+    }
+
+    @Test func replaceEventUpdatesThatRowOnly() async throws {
+        let detail = ServerHealthFailureDetail(request: "GET /api/event")
+        let open = ServerHealthEvent.failure(.network, detail: detail, profileID: "p1", atMs: 5)
+        let merged = ServerHealthEvent.failure(.network, detail: detail, profileID: "p1", atMs: 9, count: 2, firstAtMs: 5)
+        let bare = ServerHealthEvent.failure(.timeout, profileID: "p1", atMs: 6)
+        let bareMerged = ServerHealthEvent.failure(.timeout, profileID: "p1", atMs: 10, count: 2, firstAtMs: 6)
+        for store in try makeStores() {
+            await store.appendEvent(.state(.reconnecting, profileID: "p1", atMs: 5))
+            await store.appendEvent(open)
+            await store.appendEvent(bare)
+            await store.replaceEvent(open, with: merged)
+            await store.replaceEvent(bare, with: bareMerged)
+            #expect(await store.events(profileID: "p1", sinceMs: 0) == [.state(.reconnecting, profileID: "p1", atMs: 5), merged, bareMerged])
+            await store.purge(profileID: "p1")
+            await store.replaceEvent(merged, with: open)
+            #expect(await store.events(profileID: "p1", sinceMs: 0).isEmpty)
         }
     }
 

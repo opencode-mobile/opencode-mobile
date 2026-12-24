@@ -12,6 +12,26 @@ interface ServerHealthDao {
     @Insert
     suspend fun insertEvent(entity: ServerHealthEventEntity)
 
+    /** Moves the newest matching row to [newAtMs] with [newDetail]. */
+    @Query(
+        """
+        UPDATE server_health_event SET at_ms = :newAtMs, detail = :newDetail
+        WHERE id = (
+            SELECT MAX(id) FROM server_health_event
+            WHERE profile_id = :profileId AND at_ms = :atMs AND kind = :kind AND value = :value AND detail IS :detail
+        )
+        """,
+    )
+    suspend fun updateLatestEvent(
+        profileId: String,
+        kind: String,
+        value: String,
+        atMs: Long,
+        detail: String?,
+        newAtMs: Long,
+        newDetail: String?,
+    )
+
     @Query("SELECT * FROM server_health_ping WHERE profile_id = :profileId AND at_ms >= :sinceMs ORDER BY at_ms ASC, id ASC")
     suspend fun pings(
         profileId: String,

@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -61,7 +61,9 @@ private val TopBarTitleSpacing = 12.dp
 /** Screen-edge inset for the title when leading is None. */
 private val TopBarTitleEdgeInsetWhenNoLeading = 18.dp
 private val TopBarSubtitleSpacing = 0.dp
-private val TopBarTitleBlockHeight = 48.dp
+
+/** A minimum: with a large system font the two lines need more, and the bar grows with them. */
+private val TopBarTitleBlockMinHeight = 48.dp
 private val TopBarSubtitleMetaSpacing = 6.dp
 private val TopBarLetterBadgeSize = 16.dp
 private val TopBarLetterBadgeRadius = 4.dp
@@ -213,7 +215,7 @@ private fun TopBarTitleBlock(
     Box(
         modifier =
             modifier
-                .height(TopBarTitleBlockHeight)
+                .heightIn(min = TopBarTitleBlockMinHeight)
                 .semantics {
                     contentDescription = titleBlockDescription
                 },
@@ -593,6 +595,14 @@ private fun OpenCodeTopBarLightPreview() {
         ) {
             OpenCodeTopBarPreviewContent()
         }
+    }
+}
+
+@Preview(showBackground = true, fontScale = 2f)
+@Composable
+private fun OpenCodeTopBarLargeTextPreview() {
+    OpenCodeTheme(darkTheme = false) {
+        OpenCodeTopBarPreviewContent()
     }
 }
 
