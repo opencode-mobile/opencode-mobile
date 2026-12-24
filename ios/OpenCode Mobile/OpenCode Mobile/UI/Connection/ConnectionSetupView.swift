@@ -6,6 +6,8 @@ import VisionKit
 struct ConnectionSetupView: View {
     @Bindable var viewModel: ConnectionSetupViewModel
     let onDismiss: () -> Void
+    /// A save or removal finished after the screen closed, so the server lists need a reload.
+    var onChangedAfterLeaving: () -> Void = {}
     @State private var nameFocused = false
     @State private var urlFocused = false
     @State private var usernameFocused = false
@@ -164,10 +166,7 @@ struct ConnectionSetupView: View {
             title: removeDialogTitle,
             subtitle: "servers.remove_dialog.message",
             primaryOption: OpenCodeDialogOption(title: "common.remove", destructive: true) {
-                Task {
-                    await viewModel.removeConnection()
-                    close()
-                }
+                closeWhenDone { await viewModel.removeConnection() }
             },
             secondaryOption: OpenCodeDialogOption(title: "common.cancel") {
                 showRemoveConfirm = false
@@ -181,11 +180,7 @@ struct ConnectionSetupView: View {
             title: "connection.cleartext.title",
             subtitle: viewModel.cleartextWarningMessage,
             primaryOption: OpenCodeDialogOption(title: "connection.cleartext.connect_anyway") {
-                Task {
-                    if await viewModel.confirmCleartextWarning() {
-                        close()
-                    }
-                }
+                closeWhenDone { await viewModel.confirmCleartextWarning() }
             },
             secondaryOption: OpenCodeDialogOption(title: "common.cancel") {
                 viewModel.dismissCleartextWarning()
@@ -199,11 +194,7 @@ struct ConnectionSetupView: View {
             title: "connection.save_conflict.title",
             subtitle: viewModel.saveConflictMessage,
             primaryOption: OpenCodeDialogOption(title: "connection.save_conflict.update") {
-                Task {
-                    if await viewModel.confirmSaveConflict() {
-                        close()
-                    }
-                }
+                closeWhenDone { await viewModel.confirmSaveConflict() }
             },
             secondaryOption: OpenCodeDialogOption(title: "common.cancel") {
                 viewModel.dismissSaveConflict()
@@ -497,11 +488,7 @@ struct ConnectionSetupView: View {
                     variant: .fullWidthText(title: viewModel.detailsActionLabel),
                     enabled: viewModel.primaryEnabled
                 ) {
-                    Task {
-                        if await viewModel.submit() {
-                            close()
-                        }
-                    }
+                    closeWhenDone { await viewModel.submit() }
                 }
             } else if viewModel.addressRecovery != nil {
                 OpenCodeCodeSnippet("opencode pair --remote")
@@ -533,11 +520,7 @@ struct ConnectionSetupView: View {
                         variant: .fullWidthText(title: viewModel.primaryActionLabel),
                         enabled: viewModel.primaryEnabled
                     ) {
-                        Task {
-                            if await viewModel.submit() {
-                                close()
-                            }
-                        }
+                        closeWhenDone { await viewModel.submit() }
                     }
                 }
             }
@@ -614,6 +597,18 @@ struct ConnectionSetupView: View {
     private func close() {
         dismissKeyboard()
         onDismiss()
+    }
+
+    /// Closes the screen when `action` says so. It answers no once the screen was left, since
+    /// another setup screen may be open by then.
+    private func closeWhenDone(_ action: @escaping @MainActor () async -> Bool) {
+        Task {
+            if await action() {
+                close()
+            } else if viewModel.changedAfterLeaving {
+                onChangedAfterLeaving()
+            }
+        }
     }
 
     private func openPairingScanner() {

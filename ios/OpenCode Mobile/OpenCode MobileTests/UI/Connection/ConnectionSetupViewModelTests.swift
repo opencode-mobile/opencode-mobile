@@ -1327,6 +1327,14 @@ enum PairingStage: CaseIterable {
     case finalProbe
 }
 
+/// Where a check is when the user leaves the screen.
+enum LeftStage: CaseIterable {
+    case address
+    case password
+    case redeem
+    case finalProbe
+}
+
 /// Holds whoever calls `pass()` until `open()`.
 private actor CheckGate {
     private var isOpen = false
@@ -1531,9 +1539,15 @@ struct ConnectionSetupSaveConflictTests {
 
 private final class RecordingConnectionProfileStore: ConnectionProfileStore, @unchecked Sendable {
     var saved: [ConnectionProfile] = []
+    /// Holds each save and removal until it opens.
+    var writeGate: CheckGate?
 
     func activeProfile() async -> ConnectionProfile? { saved.last }
-    func saveProfile(_ profile: ConnectionProfile) async throws { saved.append(profile) }
+    func saveProfile(_ profile: ConnectionProfile) async throws {
+        await writeGate?.pass()
+        saved.append(profile)
+    }
+    func removeProfile(id _: String) async { await writeGate?.pass() }
     func addedWorktrees(serverBaseURL: String) async -> [String] { [] }
     func addWorktree(serverBaseURL: String, worktree: String) async {}
     func removeWorktree(serverBaseURL: String, worktree: String) async {}
@@ -1873,6 +1887,103 @@ struct ConnectionSetupStepsTests {
         #expect(viewModel.baseURL == "http://10.0.0.2:4096/")
         #expect(viewModel.password == "second")
         #expect(viewModel.snackbar == nil)
+    }
+
+    @Test(arguments: LeftStage.allCases, [false, true])
+    func leftDuringACheck_savesNothingAndDoesNotClose(stage: LeftStage, edit: Bool) async {
+        // Edit server has no address step.
+        if edit, stage == .address { return }
+        let gate = CheckGate()
+        let store = RecordingConnectionProfileStore()
+        let viewModel = makePairingSetupViewModel(
+            probe: ClosureProbe { connection in
+                if (connection.password ?? "").isEmpty {
+                    guard stage == .address else {
+                        throw ServerProbeError.http(statusCode: 401, message: "Unauthorized")
+                    }
+                    await gate.pass()
+                } else if stage != .redeem {
+                    await gate.pass()
+                }
+                return .v2
+            },
+            redeemer: ClosureRedeemer { _ in
+                if stage == .redeem { await gate.pass() }
+                return "late-token"
+            },
+            store: store
+        )
+        if edit {
+            viewModel.configure(initialProfile: Self.savedMini, mode: .edit)
+        } else {
+            viewModel.showHostPasswordForm()
+            viewModel.baseURL = "http://10.0.0.8:4096/"
+            if stage != .address {
+                _ = await viewModel.submit()
+                #expect(viewModel.addStep == .signIn)
+            }
+        }
+        switch stage {
+        case .address:
+            break
+        case .password:
+            viewModel.password = "typed-password"
+        case .redeem, .finalProbe:
+            viewModel.selectCredentialSegment(.pairingCode)
+            viewModel.pairingCode = "once-code"
+        }
+        let step = viewModel.addStep
+        let check = Task { await viewModel.submit() }
+        await gate.waitUntilEntered()
+        #expect(viewModel.isBusy)
+
+        #expect(viewModel.navigateBack() == false)
+        #expect(viewModel.isBusy == false)
+        await gate.open()
+        #expect(await check.value == false)
+        #expect(store.saved.isEmpty)
+        #expect(viewModel.addStep == step)
+        #expect(viewModel.isBusy == false)
+        #expect(viewModel.snackbar == nil)
+        #expect(viewModel.changedAfterLeaving == false)
+    }
+
+    @Test func edit_leftDuringTheSave_finishesItWithoutClosing() async {
+        let gate = CheckGate()
+        let store = RecordingConnectionProfileStore()
+        store.writeGate = gate
+        let viewModel = makeViewModel(
+            probe: FakeConnectionProbeService(result: .success(.v2)),
+            store: store,
+            initialProfile: Self.savedMini
+        )
+        viewModel.password = "new-password"
+        let save = Task { await viewModel.submit() }
+        await gate.waitUntilEntered()
+        #expect(viewModel.state == .saving)
+
+        #expect(viewModel.navigateBack() == false)
+        await gate.open()
+        #expect(await save.value == false)
+        #expect(store.saved.map(\.password) == ["new-password"])
+        #expect(viewModel.changedAfterLeaving)
+    }
+
+    @Test func edit_leftDuringARemoval_doesNotClose() async {
+        let gate = CheckGate()
+        let store = RecordingConnectionProfileStore()
+        store.writeGate = gate
+        let viewModel = makeViewModel(
+            probe: FakeConnectionProbeService(result: .success(.v2)),
+            store: store,
+            initialProfile: Self.savedMini
+        )
+        let removal = Task { await viewModel.removeConnection() }
+        await gate.waitUntilEntered()
+        #expect(viewModel.navigateBack() == false)
+        await gate.open()
+        #expect(await removal.value == false)
+        #expect(viewModel.changedAfterLeaving)
     }
 
     @Test func add_waitsPatientlyForTheOneTypedHost() async {

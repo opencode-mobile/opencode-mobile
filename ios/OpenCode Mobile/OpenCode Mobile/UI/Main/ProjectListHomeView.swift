@@ -453,6 +453,10 @@ struct ProjectListHomeView: View {
                         connectionSetupPresentation = nil
                         serversRefreshToken += 1
                         Task { await viewModel.refreshServersChrome() }
+                    },
+                    onChangedAfterLeaving: {
+                        serversRefreshToken += 1
+                        Task { await viewModel.refreshServersChrome() }
                     }
                 )
                 .openCodeTheme()
@@ -840,6 +844,7 @@ struct ProjectListHomeView: View {
         // A tap or the plugin setup can come from Settings or the server editor; the session
         // opens on Home's stack once those are closed.
         let covered = connectionSetupPresentation != nil || showSettings
+        connectionSetupPresentation?.viewModel.abandonWork(trigger: "push-open")
         connectionSetupPresentation = nil
         showSettings = false
         Task {

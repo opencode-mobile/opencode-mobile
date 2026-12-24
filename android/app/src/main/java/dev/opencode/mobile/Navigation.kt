@@ -238,10 +238,13 @@ internal fun <T> MutableList<T>.popRouteUnlessRoot() {
     }
 }
 
-/** Closes Add or Edit server. The lists behind it reload first: the name step leaves a saved server behind. */
-internal fun <T> MutableList<T>.closeConnectionSetup(refreshServerLists: () -> Unit) {
+/**
+ * Closes Add or Edit server. The lists behind it reload first: the name step leaves a saved server
+ * behind. Removes that route only: a tapped notification may have opened another screen over it.
+ */
+internal fun MutableList<NavKey>.closeConnectionSetup(refreshServerLists: () -> Unit) {
     refreshServerLists()
-    popRouteUnlessRoot()
+    removeAll { it == ConnectionSetupHome }
 }
 
 /** Pushes [route] unless it is already on top, so a double tap does not stack it twice. */
@@ -331,11 +334,16 @@ fun MainNavigation(appCovered: Boolean = false) {
         )
     }
 
-    fun leaveConnectionSetup() =
-        backStack.closeConnectionSetup {
-            serversViewModel.refresh()
-            settingsViewModel.refreshServersSummary()
-        }
+    fun refreshServerLists() {
+        serversViewModel.refresh()
+        settingsViewModel.refreshServersSummary()
+    }
+
+    fun leaveConnectionSetup() = backStack.closeConnectionSetup { refreshServerLists() }
+
+    LaunchedEffect(setupViewModel) {
+        setupViewModel.changedAfterLeaving.collect { refreshServerLists() }
+    }
 
     fun presentConnectionSetup(
         initialProfile: ConnectionProfile?,

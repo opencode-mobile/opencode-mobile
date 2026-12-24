@@ -1,6 +1,8 @@
 package dev.opencode.mobile.ui.connection
 
+import androidx.navigation3.runtime.NavKey
 import dev.opencode.mobile.ConnectionSetupHome
+import dev.opencode.mobile.ServerHealth
 import dev.opencode.mobile.ServersHome
 import dev.opencode.mobile.SettingsHome
 import dev.opencode.mobile.closeConnectionSetup
@@ -30,6 +32,7 @@ import dev.opencode.mobile.ui.text.english
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -1790,11 +1793,153 @@ class ConnectionSetupViewModelTest {
             runCurrent()
             assertEquals("Checking…", viewModel.uiState.value.primaryActionLabel.english())
             assertFalse(viewModel.uiState.value.primaryEnabled)
-            // Back while the check runs closes the screen, as before; it does not step.
-            assertFalse(viewModel.navigateBack())
             gate.complete(Unit)
             advanceUntilIdle()
             assertTrue(viewModel.uiState.value.showsAddDetails)
+        }
+
+    private enum class CheckStage { Address, Password, Redeem, FinalProbe }
+
+    /** Back during [stage] of a check closes the screen, and the late answer changes nothing. */
+    private suspend fun TestScope.leaveDuringCheck(
+        stage: CheckStage,
+        edit: Boolean,
+    ) {
+        val gate = CompletableDeferred<Unit>()
+        var waiting = false
+        val waitForGate: suspend () -> Unit = {
+            waiting = true
+            gate.await()
+        }
+        val store = RecordingConnectionProfileStore()
+        val viewModel =
+            viewModel(
+                store = store,
+                probe =
+                    ConnectionProbing { connection ->
+                        if (connection.password.isNullOrEmpty()) {
+                            if (stage != CheckStage.Address) throw ServerProbeError.Http(401, "Unauthorized")
+                            waitForGate()
+                        } else if (stage != CheckStage.Redeem) {
+                            waitForGate()
+                        }
+                        ServerProtocol.V2
+                    },
+                redeem =
+                    PairingCodeRedeeming { _, _ ->
+                        if (stage == CheckStage.Redeem) waitForGate()
+                        "late-token"
+                    },
+            )
+        var closed = false
+        if (edit) {
+            viewModel.configure(initialProfile = savedMini, mode = ConnectionSetupMode.Edit)
+        } else {
+            viewModel.configure(initialProfile = null, mode = ConnectionSetupMode.Add)
+            viewModel.showHostPasswordForm()
+            viewModel.onBaseUrlChanged("http://10.0.0.8:4096/")
+        }
+        if (!edit && stage != CheckStage.Address) {
+            viewModel.submit { closed = true }
+            advanceUntilIdle()
+            assertEquals(ConnectionAddStep.SignIn, viewModel.uiState.value.addStep)
+        }
+        when (stage) {
+            CheckStage.Address -> Unit
+            CheckStage.Password -> viewModel.onPasswordChanged("typed-password")
+            CheckStage.Redeem, CheckStage.FinalProbe -> {
+                viewModel.onCredentialSegmentChanged(ConnectionCredentialSegment.PairingCode)
+                viewModel.onPairingCodeChanged("once-code")
+            }
+        }
+        viewModel.submit { closed = true }
+        advanceUntilIdle()
+        assertTrue("$stage edit=$edit", waiting && viewModel.uiState.value.isBusy)
+
+        assertTrue(viewModel.uiState.value.handlesSystemBack)
+        assertFalse(viewModel.navigateBack())
+        val left = viewModel.uiState.value
+        assertFalse(left.isBusy)
+
+        gate.complete(Unit)
+        advanceUntilIdle()
+        assertEquals("$stage edit=$edit", left, viewModel.uiState.value)
+        assertTrue("$stage edit=$edit", store.saved.isEmpty())
+        assertFalse("$stage edit=$edit", closed)
+    }
+
+    @Test
+    fun add_leftDuringACheck_savesNothingAndClosesNothing() =
+        runTest(dispatcher) {
+            CheckStage.entries.forEach { stage -> leaveDuringCheck(stage, edit = false) }
+        }
+
+    @Test
+    fun edit_leftDuringACheck_savesNothingAndClosesNothing() =
+        runTest(dispatcher) {
+            (CheckStage.entries - CheckStage.Address).forEach { stage -> leaveDuringCheck(stage, edit = true) }
+        }
+
+    @Test
+    fun edit_leftDuringTheSave_finishesItWithoutTouchingTheNextForm() =
+        runTest(dispatcher) {
+            val gate = CompletableDeferred<Unit>()
+            val recorded = RecordingConnectionProfileStore()
+            val store =
+                object : ConnectionProfileStore by recorded {
+                    override suspend fun saveProfile(profile: ConnectionProfile) {
+                        gate.await()
+                        recorded.saveProfile(profile)
+                    }
+                }
+            val viewModel = viewModel(store = store, probe = ConnectionProbing { ServerProtocol.V2 })
+            var refreshes = 0
+            backgroundScope.launch { viewModel.changedAfterLeaving.collect { refreshes += 1 } }
+            runCurrent()
+            var closed = false
+            viewModel.configure(initialProfile = savedMini, mode = ConnectionSetupMode.Edit)
+            viewModel.onPasswordChanged("new-password")
+            viewModel.submit { closed = true }
+            advanceUntilIdle()
+            assertEquals(ConnectionSetupState.Saving, viewModel.uiState.value.state)
+
+            assertTrue(viewModel.uiState.value.handlesSystemBack)
+            assertFalse(viewModel.navigateBack())
+            viewModel.configure(initialProfile = null, mode = ConnectionSetupMode.Add)
+            val next = viewModel.uiState.value
+            gate.complete(Unit)
+            advanceUntilIdle()
+            runCurrent()
+            assertEquals("new-password", recorded.saved.single().password)
+            assertEquals(next, viewModel.uiState.value)
+            assertFalse(closed)
+            assertEquals(1, refreshes)
+        }
+
+    @Test
+    fun edit_leftDuringARemoval_doesNotCloseTheNextScreen() =
+        runTest(dispatcher) {
+            val gate = CompletableDeferred<Unit>()
+            val catalog = CatalogConnectionProfileStore()
+            catalog.saveProfile(savedMini)
+            val store =
+                object : ConnectionProfileStore by catalog {
+                    override suspend fun removeProfile(id: String) = gate.await()
+                }
+            val viewModel = viewModel(store = store, probe = neverProbe())
+            var refreshes = 0
+            backgroundScope.launch { viewModel.changedAfterLeaving.collect { refreshes += 1 } }
+            runCurrent()
+            var closed = false
+            viewModel.configure(initialProfile = savedMini, mode = ConnectionSetupMode.Edit)
+            viewModel.removeConnection { closed = true }
+            advanceUntilIdle()
+            assertFalse(viewModel.navigateBack())
+            gate.complete(Unit)
+            advanceUntilIdle()
+            runCurrent()
+            assertFalse(closed)
+            assertEquals(1, refreshes)
         }
 
     @Test
@@ -1865,11 +2010,15 @@ class ConnectionSetupViewModelTest {
             // System back takes the same way out as the top bar's Back: the list reloads, then shows.
             assertTrue(viewModel.uiState.value.handlesSystemBack)
             assertFalse(viewModel.navigateBack())
-            val backStack = mutableListOf(SettingsHome, ServersHome, ConnectionSetupHome)
+            val backStack = mutableListOf<NavKey>(SettingsHome, ServersHome, ConnectionSetupHome)
             var savedWhenRefreshed = 0
             backStack.closeConnectionSetup { savedWhenRefreshed = store.saved.size }
             assertEquals(1, savedWhenRefreshed)
             assertEquals(listOf(SettingsHome, ServersHome), backStack)
+            // Another screen opened over it stays.
+            val covered = mutableListOf<NavKey>(ServersHome, ConnectionSetupHome, ServerHealth("mini-id"))
+            covered.closeConnectionSetup { }
+            assertEquals(listOf(ServersHome, ServerHealth("mini-id")), covered)
         }
 
     @Test

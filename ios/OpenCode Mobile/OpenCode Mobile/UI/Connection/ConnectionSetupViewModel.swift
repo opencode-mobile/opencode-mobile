@@ -254,8 +254,11 @@ final class ConnectionSetupViewModel {
     private var addressProbeFinished = false
     private var unreachableAddresses = Set<String>()
     private var suppressServerURLClear = false
-    /// Counts server checks, so an answer for a superseded check is ignored.
+    /// Counts server checks, so an answer for a superseded check is ignored. Leaving counts too.
     private var probeAttempt = 0
+    /// A save or removal that was already running finished after the screen closed: the server
+    /// lists are out of date.
+    private(set) var changedAfterLeaving = false
     /// Base URL written by QR apply, profile load, or address choice. The view
     /// change handler must not treat that write as the user editing the host.
     private var systemBaseURL: String?
@@ -536,9 +539,13 @@ final class ConnectionSetupViewModel {
 
     /// Back inside Add server: sign-in returns to the address, the address to the entry screen.
     /// Returns false when the screen itself should close: Edit, the entry screen, a QR address
-    /// list, work in flight, and the name and icon step, whose server is already saved.
+    /// list, work in flight, and the name and icon step, whose server is already saved. Closing
+    /// abandons a check in flight.
     func navigateBack() -> Bool {
-        guard showsAddStepForm, !isBusy else { return false }
+        guard showsAddStepForm, !isBusy else {
+            abandonWork(trigger: "back")
+            return false
+        }
         switch addStep {
         case .signIn:
             logStep(.address, trigger: "back")
@@ -553,6 +560,22 @@ final class ConnectionSetupViewModel {
         passwordError = nil
         snackbar = nil
         return true
+    }
+
+    /// The screen closes: a check in flight is dropped. A save or removal that already started
+    /// finishes, but no longer touches the form or closes a screen.
+    func abandonWork(trigger: String) {
+        probeAttempt += 1
+        pendingCleartextResume = nil
+        if state == .connecting {
+            DiagnosticLog.info(.connection, "server setup check cancelled trigger=\(trigger)")
+        }
+        state = .idle
+    }
+
+    private func noteChangedAfterLeaving() {
+        DiagnosticLog.info(.connection, "server setup change finished after leaving")
+        changedAfterLeaving = true
     }
 
     private func logStep(_ step: ConnectionAddStep, trigger: String) {
@@ -1194,6 +1217,7 @@ final class ConnectionSetupViewModel {
         pastedConnectLinkUnconfirmed = false
         state = .saving
         snackbar = nil
+        let attempt = probeAttempt
         // A scanned QR showed its name field before Save; the host form asks for it next.
         let asksDetailsNext = !isEdit && !showsAddDetails && !qrPairingReady
         let savingProtocol = pairedProtocol ?? detectedProtocol
@@ -1206,10 +1230,12 @@ final class ConnectionSetupViewModel {
                 ProductAnalytics.Action.connectionSave,
                 outcome: ProductAnalytics.Outcome.success
             )
-            return await finishSave(asksDetailsNext: asksDetailsNext, savingProtocol: savingProtocol)
+            return await finishSave(asksDetailsNext: asksDetailsNext, savingProtocol: savingProtocol, attempt: attempt)
         } catch let duplicate as DuplicateConnectionProfileException {
+            let conflict = await saveConflict(for: duplicate)
+            guard attempt == probeAttempt else { return false }
             state = .idle
-            if let conflict = await saveConflict(for: duplicate) {
+            if let conflict {
                 // Adding a server that is already saved: offer to update the saved one.
                 saveConflict = conflict
                 return false
@@ -1227,6 +1253,7 @@ final class ConnectionSetupViewModel {
             )
             return false
         } catch {
+            guard attempt == probeAttempt else { return false }
             state = .idle
             snackbar = OpenCodeSnackbarMessage(
                 text: error.localizedDescription,
@@ -1245,11 +1272,20 @@ final class ConnectionSetupViewModel {
     private func finishSave(
         asksDetailsNext: Bool,
         savingProtocol: ServerProtocol?,
+        attempt: Int,
         savedId: String? = nil
     ) async -> Bool {
+        guard attempt == probeAttempt else {
+            noteChangedAfterLeaving()
+            return false
+        }
         state = .idle
         guard asksDetailsNext else { return true }
         let profiles = await connectionSessionCoordinator.listProfiles()
+        guard attempt == probeAttempt else {
+            noteChangedAfterLeaving()
+            return false
+        }
         let draft = draftProfile()
         let saved = profiles.first { profile in
             if let savedId { return profile.id == savedId }
@@ -1327,6 +1363,7 @@ final class ConnectionSetupViewModel {
             profile.name = conflict.savedName
         }
         state = .saving
+        let attempt = probeAttempt
         let asksDetailsNext = !isEdit && !qrPairingReady
         let savingProtocol = pairedProtocol ?? detectedProtocol
         do {
@@ -1338,9 +1375,11 @@ final class ConnectionSetupViewModel {
             return await finishSave(
                 asksDetailsNext: asksDetailsNext,
                 savingProtocol: savingProtocol,
+                attempt: attempt,
                 savedId: conflict.profileId
             )
         } catch {
+            guard attempt == probeAttempt else { return false }
             state = .idle
             snackbar = OpenCodeSnackbarMessage(text: error.localizedDescription, variant: .error)
             logConnectionAction(
@@ -1356,9 +1395,16 @@ final class ConnectionSetupViewModel {
         saveConflict = nil
     }
 
-    func removeConnection() async {
-        guard !profileId.isEmpty else { return }
+    /// Returns whether the screen should close: not when it already did.
+    func removeConnection() async -> Bool {
+        guard !profileId.isEmpty else { return true }
+        let attempt = probeAttempt
         await connectionSessionCoordinator.removeProfile(id: profileId)
+        guard attempt == probeAttempt else {
+            noteChangedAfterLeaving()
+            return false
+        }
+        return true
     }
 
     private func logConnectionAction(_ actionId: String, outcome: String) {
