@@ -20,6 +20,7 @@ import dev.opencode.mobile.domain.project.ServerProbeError
 import dev.opencode.mobile.network.ActiveConnectionManager
 import dev.opencode.mobile.network.OpencodeHttpClient
 import dev.opencode.mobile.network.OpencodeSseHttpClient
+import dev.opencode.mobile.network.ServerConnection
 import dev.opencode.mobile.ui.components.OpenCodeSnackbarVariant
 import dev.opencode.mobile.ui.text.english
 import kotlinx.coroutines.CompletableDeferred
@@ -1790,6 +1791,33 @@ class ConnectionSetupViewModelTest {
             gate.complete(Unit)
             advanceUntilIdle()
             assertTrue(viewModel.uiState.value.showsAddDetails)
+        }
+
+    @Test
+    fun add_waitsPatientlyForTheOneTypedHost() =
+        runTest(dispatcher) {
+            val store = RecordingConnectionProfileStore()
+            // Gives up at once, as on a slow network, unless asked to be patient.
+            val impatient =
+                object : ConnectionProbing {
+                    override suspend fun probe(connection: ServerConnection): ServerProtocol =
+                        throw ServerProbeError.Transport(IllegalStateException("timed out"))
+
+                    override fun patient() = unauthorizedUntilPassword()
+                }
+            val viewModel =
+                viewModel(store = store, probe = impatient, redeem = PairingCodeRedeeming { _, _ -> "paired-token" })
+            viewModel.configure(initialProfile = null, mode = ConnectionSetupMode.Add)
+            viewModel.showPairingCodeForm()
+            viewModel.onBaseUrlChanged("http://10.0.0.1:4096/")
+            viewModel.submit { }
+            advanceUntilIdle()
+            assertEquals(ConnectionAddStep.SignIn, viewModel.uiState.value.addStep)
+            viewModel.onPairingCodeChanged("once-code")
+            viewModel.submit { }
+            advanceUntilIdle()
+            assertTrue(viewModel.uiState.value.showsAddDetails)
+            assertEquals("paired-token", store.saved.single().password)
         }
 
     @Test

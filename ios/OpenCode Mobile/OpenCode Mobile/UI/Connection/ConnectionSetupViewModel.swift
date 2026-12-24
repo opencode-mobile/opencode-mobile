@@ -914,7 +914,7 @@ final class ConnectionSetupViewModel {
             guard let connection = draftConnection(baseURL: winner) else {
                 throw ServerProbeError.transport("Invalid server address")
             }
-            let detected = try await connectionProbeService.probe(connection: connection)
+            let detected = try await connectionProbeService.patient().probe(connection: connection)
             guard attempt == probeAttempt else { return false }
             addressRecovery = nil
             detectedProtocol = detected
@@ -990,7 +990,8 @@ final class ConnectionSetupViewModel {
             username: username,
             password: password,
             currentBaseURL: baseURL,
-            probing: connectionProbeService
+            probing: connectionProbeService,
+            chosenHostProbing: connectionProbeService.patient()
         )
     }
 

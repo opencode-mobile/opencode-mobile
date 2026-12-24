@@ -1360,6 +1360,17 @@ private struct ClosureProbe: ConnectionProbing {
     }
 }
 
+/// Gives up at once, as on a slow network, unless asked to be patient.
+private struct ImpatientProbe: ConnectionProbing {
+    let patientProbe: any ConnectionProbing
+
+    func patient() -> any ConnectionProbing { patientProbe }
+
+    func probe(connection _: ServerConnection) async throws -> ServerProtocol {
+        throw ServerProbeError.transport("timed out")
+    }
+}
+
 private struct ClosureRedeemer: PairingCodeRedeeming {
     let token: @Sendable (_ code: String) async throws -> String
 
@@ -1862,6 +1873,23 @@ struct ConnectionSetupStepsTests {
         #expect(viewModel.baseURL == "http://10.0.0.2:4096/")
         #expect(viewModel.password == "second")
         #expect(viewModel.snackbar == nil)
+    }
+
+    @Test func add_waitsPatientlyForTheOneTypedHost() async {
+        let store = RecordingConnectionProfileStore()
+        let viewModel = makePairingSetupViewModel(
+            probe: ImpatientProbe(patientProbe: ScriptedHostProbe()),
+            redeemer: ScriptedPairingRedeemer(token: "paired-token"),
+            store: store
+        )
+        viewModel.showPairingCodeForm()
+        viewModel.baseURL = "http://10.0.0.1:4096/"
+        _ = await viewModel.submit()
+        #expect(viewModel.addStep == .signIn)
+        viewModel.pairingCode = "once-code"
+        _ = await viewModel.submit()
+        #expect(viewModel.addStep == .details)
+        #expect(store.saved.map(\.password) == ["paired-token"])
     }
 
     @Test func navigateBack_stepsBackInsideAddServer() async {

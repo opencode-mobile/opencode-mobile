@@ -13,6 +13,8 @@ public protocol ConnectionProbing: Sendable {
     /// Like `probeServer`, but returns as soon as the server answers as `expected`, without
     /// waiting on the other health endpoints. Anything else gets the full detection.
     func confirmServer(connection: ServerConnection, expected: ServerProtocol) async throws -> ServerProbeOutcome
+    /// The same check with more time to answer, for the one host a person is waiting on in setup.
+    func patient() -> any ConnectionProbing
     /// Release-dependent v2 features (opencode 2.1.0+). Throws when the server's API contract
     /// could not be read, so the caller can retry later. Defaults to none.
     func probeV2Features(connection: ServerConnection) async throws -> V2ServerFeatures
@@ -26,6 +28,8 @@ extension ConnectionProbing {
     public func confirmServer(connection: ServerConnection, expected _: ServerProtocol) async throws -> ServerProbeOutcome {
         try await probeServer(connection: connection)
     }
+
+    public func patient() -> any ConnectionProbing { self }
 
     public func probeV2Features(connection _: ServerConnection) async throws -> V2ServerFeatures {
         V2ServerFeatures()
@@ -47,15 +51,18 @@ public nonisolated struct ServerProbeOutcome: Equatable, Sendable {
 }
 
 public struct ConnectionProbeService: ConnectionProbing, Sendable {
-    public static let probeSession: URLSession = {
+    public static let probeSession = makeSession(timeout: 5)
+    private static let patientSession = makeSession(timeout: 10)
+
+    private static func makeSession(timeout: TimeInterval) -> URLSession {
         let configuration = URLSessionConfiguration.ephemeral
-        configuration.timeoutIntervalForRequest = 5
-        configuration.timeoutIntervalForResource = 5
+        configuration.timeoutIntervalForRequest = timeout
+        configuration.timeoutIntervalForResource = timeout
         configuration.waitsForConnectivity = false
         configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
         configuration.urlCache = nil
         return URLSession(configuration: configuration, delegate: RedirectPolicyDelegate.shared, delegateQueue: nil)
-    }()
+    }
 
     private let adapter = ProjectDomainAdapter()
     private let urlSession: URLSession
@@ -69,6 +76,10 @@ public struct ConnectionProbeService: ConnectionProbing, Sendable {
     ) {
         self.urlSession = urlSession
         self.globalGrace = globalGrace
+    }
+
+    public func patient() -> any ConnectionProbing {
+        ConnectionProbeService(urlSession: Self.patientSession, globalGrace: globalGrace)
     }
 
     public func probe(connection: ServerConnection) async throws -> ServerProtocol {

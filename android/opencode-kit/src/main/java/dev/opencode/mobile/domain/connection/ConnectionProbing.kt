@@ -8,6 +8,9 @@ fun interface ConnectionProbing {
     /** [probe] plus the reported server version. Probes that only know the protocol omit it. */
     suspend fun probeServer(connection: ServerConnection): DetectedServer = DetectedServer(probe(connection))
 
+    /** The same check with more time to answer, for the one host a person is waiting on in setup. */
+    fun patient(): ConnectionProbing = this
+
     /**
      * Release-dependent v2 features (opencode 2.1.0+). Throws when the server's API
      * contract could not be read, so the caller can retry later.

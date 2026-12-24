@@ -56,6 +56,34 @@ struct ServerAddressProbeTests {
         #expect(probe.authenticated == [lan])
     }
 
+    @Test func resolve_checksOnlyTheChosenHostWithTheSeparateProbe() async {
+        let sweep = RecordingCredentialProbe()
+        let chosenHost = RecordingCredentialProbe()
+        _ = await ServerAddressProbe.resolve(
+            urls: [lan, tailscale],
+            username: "opencode",
+            password: "secret",
+            currentBaseURL: lan,
+            probing: sweep,
+            chosenHostProbing: chosenHost
+        )
+        #expect(Set(sweep.unauthenticated) == Set([lan, tailscale]))
+        #expect(sweep.authenticated.isEmpty)
+        #expect(chosenHost.authenticated == [tailscale])
+        #expect(chosenHost.unauthenticated.isEmpty)
+
+        // One address needs no sweep.
+        _ = await ServerAddressProbe.resolve(
+            urls: [lan],
+            username: "opencode",
+            password: "",
+            currentBaseURL: lan,
+            probing: sweep,
+            chosenHostProbing: chosenHost
+        )
+        #expect(chosenHost.unauthenticated == [lan])
+    }
+
     @Test func resolve_nothingAnswered_choosesNobodyAndSendsNoCredentials() async {
         let probe = RecordingCredentialProbe(silentHosts: ["192.168.1.3", "100.64.0.4"])
         let resolution = await ServerAddressProbe.resolve(

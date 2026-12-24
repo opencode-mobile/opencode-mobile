@@ -1005,7 +1005,7 @@ class ConnectionSetupViewModel
 
         private suspend fun probeOutcome(url: String): ProbeOutcome =
             try {
-                ProbeOutcome.Reachable(url, connectionProbeService.probe(draftConnection(url)))
+                ProbeOutcome.Reachable(url, connectionProbeService.patient().probe(draftConnection(url)))
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: ServerProbeError) {
@@ -1082,6 +1082,7 @@ class ConnectionSetupViewModel
                     password = password,
                     currentBaseUrl = _uiState.value.baseUrl,
                     probing = connectionProbeService,
+                    chosenHostProbing = connectionProbeService.patient(),
                 ),
             )
         }
