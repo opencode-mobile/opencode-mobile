@@ -25,6 +25,8 @@ final class SessionChatViewModel {
     private let inbox: SessionChatInbox
     private let sideQuestions: SessionChatSideQuestions
     private let shells: SessionChatShells
+    /// Subagents that count as running by their own run or a background job (#1353).
+    private let runningSubagents: SessionChatRunningSubagents
     private let goalRegion: SessionChatGoal
     private let turnStatus: SessionChatTurnStatus
     private let projectHeader: SessionChatProjectHeader
@@ -115,7 +117,8 @@ final class SessionChatViewModel {
         agentShellRepository: any AgentShellRepository = UnavailableAgentShellRepository(),
         newSessionDraftStore: NewSessionDraftStore? = nil,
         goalRepository: any SessionGoalRepository = UnavailableSessionGoalRepository(),
-        modelPreferencesStore: ModelPreferencesStore? = nil
+        modelPreferencesStore: ModelPreferencesStore? = nil,
+        sessionJobRepository: any SessionJobRepository = UnavailableSessionJobRepository()
     ) {
         // A New session draft binds where its kept draft runs, whatever the route said.
         let draftStore = newSessionDraftStore ?? NewSessionDraftStore()
@@ -245,6 +248,12 @@ final class SessionChatViewModel {
             supported: { activeConnectionManager.capabilities.supportsSideQuestion }
         )
         self.shells = SessionChatShells(sessionID: sessionID, worktree: worktree, repository: agentShellRepository)
+        self.runningSubagents = SessionChatRunningSubagents(
+            sessionID: sessionID,
+            jobRepository: sessionJobRepository,
+            listChildSessions: { try await sessionRepository.listChildSessions(id: $0) },
+            getSession: { try await sessionRepository.getSession(id: $0, directory: nil) }
+        )
         self.goalRegion = SessionChatGoal(
             sessionID: sessionID,
             worktree: worktree,
@@ -299,6 +308,7 @@ final class SessionChatViewModel {
         inbox.onChange = { [weak self] in self?.publishUiState() }
         sideQuestions.onChange = { [weak self] in self?.publishUiState() }
         shells.onChange = { [weak self] in self?.publishUiState() }
+        runningSubagents.onChange = { [weak self] in self?.publishUiState() }
         goalRegion.onChange = { [weak self] in self?.publishUiState() }
         projectHeader.onChange = { [weak self] in self?.publishUiState() }
         dictation.onChange = { [weak self] in self?.publishUiState() }
@@ -357,6 +367,7 @@ final class SessionChatViewModel {
         timeline.startObserving()
         inbox.startObserving()
         shells.start()
+        runningSubagents.start()
         goalRegion.start()
     }
 
@@ -1607,6 +1618,7 @@ final class SessionChatViewModel {
         inbox.stop()
         sideQuestions.stop()
         shells.stop()
+        runningSubagents.stop()
         goalRegion.stop()
         collapsePreferenceGeneration += 1
         // Only release our own focus: the next Session Chat (child, parent, fork) may already
@@ -1801,6 +1813,7 @@ final class SessionChatViewModel {
         sessionInfo.bind(sessionID: id, sessionTitle: title)
         inbox.bind(sessionID: id)
         shells.rebind(sessionID: id)
+        runningSubagents.rebind(sessionID: id)
         goalRegion.rebind(sessionID: id)
         worktreeMove.rebind(sessionID: id)
         // Left before the create finished: the next screen to show it starts observing.
@@ -1902,6 +1915,7 @@ final class SessionChatViewModel {
             : nextTimelineFrame
         let sessionStatusLabel =
             isCompacting ? .text(SessionCompactChrome.statusLabel) : infoState.sessionStatusLabel
+        runningSubagents.setBusy(infoState.busySessionIDs)
         let turnStatusResolution = turnStatus.resolve(
             SessionChatTurnStatusInputs(
                 sessionStatusLabel: sessionStatusLabel,
@@ -1915,7 +1929,8 @@ final class SessionChatViewModel {
                 ),
                 previousSubagents: uiState.subagents,
                 inboxState: inboxState,
-                infoState: infoState
+                infoState: infoState,
+                runningSubagents: runningSubagents.state
             )
         )
         let subagents = turnStatusResolution.subagents

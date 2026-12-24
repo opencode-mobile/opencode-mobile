@@ -23,6 +23,55 @@ struct SessionChatBackgroundWorkTests {
         #expect(rows.map(\.status) == [.running])
     }
 
+    @Test func subagents_aRunningSessionTurnsItsDoneCallRunningAndKeepsTheCallsIdentity() {
+        let rows = subagents(
+            [task("prt-1", status: .completed, child: "ses-a"), task("prt-2", status: .completed, child: "ses-b")],
+            running: [runningSession("ses-a")]
+        )
+
+        #expect(rows.map(\.id) == ["prt-1", "prt-2"])
+        #expect(rows.map(\.status) == [.running, .done])
+        #expect(rows.first?.title == "Look around")
+        #expect(SessionChatBackgroundWork.pill(for: rows)?.label == "1 subagent")
+    }
+
+    @Test func subagents_aRunningSessionWithoutACallGetsItsOwnRow() throws {
+        let rows = subagents([], running: [runningSession("ses-a")])
+
+        let row = try #require(rows.first)
+        #expect(rows.count == 1)
+        #expect(row.id == "ses-a")
+        #expect(row.childSessionID == "ses-a")
+        #expect(row.title == "Run the build")
+        #expect(row.agentTag == "explore")
+        #expect(row.status == .running)
+        #expect(row.startedAtMs == START)
+    }
+
+    @Test func subagents_jobsDoNotReviveAFailedOrStoppedCall() {
+        let rows = subagents(
+            [
+                task("prt-1", status: .error, child: "ses-a"),
+                task("prt-2", status: .error, child: "ses-b", interrupted: true),
+            ],
+            running: [runningSession("ses-a"), runningSession("ses-b")]
+        )
+
+        #expect(rows.map(\.status) == [.failed, .stopped])
+    }
+
+    @Test func subagents_aRequestShowsOnceOnTheSubagentOfTheOpenSession() {
+        let deep = runningSession("ses-deep", parent: "ses-a")
+
+        let called = subagents([task("prt-1", status: .running, child: "ses-a")], requests: ["ses-deep"], running: [deep])
+        let uncalled = subagents([], requests: ["ses-deep"], running: [runningSession("ses-a"), deep])
+
+        #expect(called.map(\.id) == ["prt-1"])
+        #expect(called.map(\.status) == [.waitingForInput])
+        #expect(uncalled.map(\.id) == ["ses-a"])
+        #expect(uncalled.map(\.status) == [.waitingForInput])
+    }
+
     @Test func subagents_requestFromChildOrItsDescendantIsWaiting() {
         let rows = subagents(
             [
@@ -379,14 +428,20 @@ struct SessionChatBackgroundWorkTests {
         _ parts: [MessagePart],
         sessions: [Session] = [],
         busy: Set<String> = [],
-        requests: [String] = []
+        requests: [String] = [],
+        running: [SessionChatRunningSubagent] = []
     ) -> [SessionChatSubagent] {
         SessionChatBackgroundWork.subagents(
             messages: [assistant(parts)],
             sessions: sessions,
             busySessionIDs: busy,
-            requestSessionIDs: requests
+            requestSessionIDs: requests,
+            running: running
         )
+    }
+
+    private func runningSession(_ id: String, parent: String = "ses-root") -> SessionChatRunningSubagent {
+        SessionChatRunningSubagent(sessionID: id, parentID: parent, title: "Run the build", agentName: "explore", startedAtMs: START)
     }
 
     private func assistant(_ parts: [MessagePart]) -> Message {

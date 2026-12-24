@@ -42,6 +42,57 @@ class SessionChatBackgroundWorkTest {
     }
 
     @Test
+    fun subagents_aRunningSessionTurnsItsDoneCallRunningAndKeepsTheCallsIdentity() {
+        val rows =
+            subagents(
+                task("prt-1", ToolStatus.Completed, child = "ses-a"),
+                task("prt-2", ToolStatus.Completed, child = "ses-b"),
+                running = listOf(runningSession("ses-a")),
+            )
+
+        assertEquals(listOf("prt-1", "prt-2"), rows.map { it.id })
+        assertEquals(listOf(Running, Done), rows.map { it.status })
+        assertEquals("Look around", rows.first().title)
+        assertEquals("1 subagent", SessionChatBackgroundWork.pill(rows)?.labelText?.english())
+    }
+
+    @Test
+    fun subagents_aRunningSessionWithoutACallGetsItsOwnRow() {
+        val rows = subagents(running = listOf(runningSession("ses-a")))
+
+        val row = rows.single()
+        assertEquals("ses-a", row.id)
+        assertEquals("ses-a", row.childSessionId)
+        assertEquals("Run the build", row.title)
+        assertEquals("explore", row.agentTag)
+        assertEquals(Running, row.status)
+        assertEquals(START, row.startedAtMs)
+    }
+
+    @Test
+    fun subagents_jobsDoNotReviveAFailedOrStoppedCall() {
+        val rows =
+            subagents(
+                task("prt-1", ToolStatus.Error, child = "ses-a"),
+                task("prt-2", ToolStatus.Error, child = "ses-b", interrupted = true),
+                running = listOf(runningSession("ses-a"), runningSession("ses-b")),
+            )
+
+        assertEquals(listOf(SessionChatSubagentStatus.Failed, SessionChatSubagentStatus.Stopped), rows.map { it.status })
+    }
+
+    @Test
+    fun subagents_aRequestShowsOnceOnTheSubagentOfTheOpenSession() {
+        val deep = runningSession("ses-deep", parent = "ses-a")
+
+        val called = subagents(task("prt-1", ToolStatus.Running, child = "ses-a"), running = listOf(deep), requests = listOf("ses-deep"))
+        val uncalled = subagents(running = listOf(runningSession("ses-a"), deep), requests = listOf("ses-deep"))
+
+        assertEquals(listOf("prt-1" to WaitingForInput), called.map { it.id to it.status })
+        assertEquals(listOf("ses-a" to WaitingForInput), uncalled.map { it.id to it.status })
+    }
+
+    @Test
     fun subagents_requestFromChildOrItsDescendantIsWaiting() {
         val rows =
             subagents(
@@ -421,12 +472,19 @@ class SessionChatBackgroundWorkTest {
         sessions: List<Session> = emptyList(),
         busy: Set<String> = emptySet(),
         requests: List<String> = emptyList(),
+        running: List<SessionChatRunningSubagent> = emptyList(),
     ) = SessionChatBackgroundWork.subagents(
         messages = listOf(assistant(*parts)),
         sessions = sessions,
         busySessionIds = busy,
         requestSessionIds = requests,
+        running = running,
     )
+
+    private fun runningSession(
+        id: String,
+        parent: String = "ses-root",
+    ) = SessionChatRunningSubagent(id, parent, title = "Run the build", agentName = "explore", startedAtMs = START)
 
     private fun assistant(vararg parts: MessagePart) =
         Message(id = "msg-1", role = MessageRole.Assistant, text = "", parts = parts.toList())

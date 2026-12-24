@@ -479,6 +479,16 @@ extension Container {
         }.singleton
     }
 
+    var sessionJobRepository: Factory<any SessionJobRepository> {
+        onMainActor {
+            DefaultSessionJobRepository(
+                api: JobAPIClient(connectionProvider: self.connectionProvider()),
+                eventStream: self.foregroundEventStream(),
+                activeConnectionManager: self.activeConnectionManager()
+            )
+        }.singleton
+    }
+
     var goalAPIClient: Factory<GoalAPIClient> {
         onMainActor { GoalAPIClient(connectionProvider: self.connectionProvider()) }.singleton
     }
@@ -925,7 +935,8 @@ extension Container {
                 agentShellRepository: self.agentShellRepository(),
                 newSessionDraftStore: self.newSessionDraftStore(),
                 goalRepository: self.sessionGoalRepository(),
-                modelPreferencesStore: self.modelPreferencesStore()
+                modelPreferencesStore: self.modelPreferencesStore(),
+                sessionJobRepository: self.sessionJobRepository()
             )
         }
     }

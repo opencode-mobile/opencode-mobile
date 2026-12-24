@@ -33,6 +33,8 @@ import dev.opencode.mobile.domain.home.HomeProjectAdded
 import dev.opencode.mobile.domain.home.HomeProjectGrouping
 import dev.opencode.mobile.domain.home.HomeProjectsSnapshot
 import dev.opencode.mobile.domain.home.HomeWorktreesFeed
+import dev.opencode.mobile.domain.job.SessionJobRepository
+import dev.opencode.mobile.domain.job.UnavailableSessionJobRepository
 import dev.opencode.mobile.domain.live.EmptySessionReadyStore
 import dev.opencode.mobile.domain.live.EmptySessionTodoLiveStore
 import dev.opencode.mobile.domain.live.NoOpSessionViewReporter
@@ -107,6 +109,7 @@ import dev.opencode.mobile.ui.sessionchat.region.SessionChatPendingPromptAction
 import dev.opencode.mobile.ui.sessionchat.region.SessionChatProjectHeader
 import dev.opencode.mobile.ui.sessionchat.region.SessionChatRepoStrip
 import dev.opencode.mobile.ui.sessionchat.region.SessionChatReviewChanges
+import dev.opencode.mobile.ui.sessionchat.region.SessionChatRunningSubagents
 import dev.opencode.mobile.ui.sessionchat.region.SessionChatShells
 import dev.opencode.mobile.ui.sessionchat.region.SessionChatSideQuestionNotice
 import dev.opencode.mobile.ui.sessionchat.region.SessionChatSideQuestions
@@ -129,6 +132,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -174,6 +178,7 @@ class SessionChatViewModel
         sessionGoalRepository: SessionGoalRepository = EmptySessionGoalRepository,
         filesystemRepository: FilesystemRepository = UnavailableFilesystemRepository,
         modelPreferencesStore: ModelPreferencesStore = InMemoryModelPreferencesStore(),
+        sessionJobRepository: SessionJobRepository = UnavailableSessionJobRepository,
     ) : ViewModel() {
         internal var ioDispatcher: CoroutineDispatcher = Dispatchers.IO
             set(value) {
@@ -187,6 +192,7 @@ class SessionChatViewModel
                 worktreeMove.ioDispatcher = value
                 projectHeader.ioDispatcher = value
                 turnStatus.ioDispatcher = value
+                runningSubagents.ioDispatcher = value
                 newSessionDraft.ioDispatcher = value
             }
 
@@ -307,6 +313,16 @@ class SessionChatViewModel
                 repository = agentShellRepository,
                 scope = viewModelScope,
                 nowMs = { nowMs() },
+            )
+
+        /** Subagents that count as running by their own run or a background job (#1353). */
+        private val runningSubagents =
+            SessionChatRunningSubagents(
+                jobRepository = sessionJobRepository,
+                listChildSessions = { id -> sessionRepository.listChildSessions(id) },
+                getSession = { id -> sessionRepository.getSession(id) },
+                busySessionIds = sessionInfo.state.map { it.busySessionIds },
+                scope = viewModelScope,
             )
 
         /** The session's `/goal` (#1007): pill, sheet and status row. */
@@ -533,6 +549,9 @@ class SessionChatViewModel
                 shells.state.collect { publishUiState() }
             }
             viewModelScope.launch {
+                runningSubagents.state.collect { publishUiState() }
+            }
+            viewModelScope.launch {
                 goal.state.collect { publishUiState() }
             }
             viewModelScope.launch {
@@ -624,6 +643,7 @@ class SessionChatViewModel
             inbox.bind(sessionId, worktree)
             sideQuestions.bind(sessionId)
             bindShells(sessionId, worktree)
+            runningSubagents.bind(sessionId)
             goal.bind(sessionId, worktree)
             syncCoordinator.markFocused(ProjectionKey.Transcript(worktree, sessionId))
             viewModelScope.launch {
@@ -729,6 +749,7 @@ class SessionChatViewModel
                 reviewChanges.bind(OptimisticSessionCreate.PLACEHOLDER_SESSION_ID, directory)
                 commands.bind(OptimisticSessionCreate.PLACEHOLDER_SESSION_ID, directory)
                 shells.reset()
+                runningSubagents.reset()
                 goal.reset()
             }
             viewModelScope.launch { composer.loadCatalog() }
@@ -762,6 +783,7 @@ class SessionChatViewModel
             inbox.bind(sessionId, directory)
             sideQuestions.bind(sessionId)
             bindShells(sessionId, directory)
+            runningSubagents.bind(sessionId)
             goal.bind(sessionId, directory)
             syncCoordinator.markFocused(ProjectionKey.Transcript(directory, sessionId))
             publishUiState()
@@ -2207,6 +2229,7 @@ class SessionChatViewModel
                     childSessions = { timeline.childSessions },
                     inboxState = inboxSnapshot,
                     infoState = infoState,
+                    runningSubagents = runningSubagents.state.value,
                     previousSubagents = _uiState.value.subagents,
                 )
             val syncingIndicatorLabel =
