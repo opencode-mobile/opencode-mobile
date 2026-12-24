@@ -44,6 +44,7 @@ final class ServerHealthMonitor: ServerHealthMonitoring {
     private let now: @MainActor () -> Int64
     private let sleep: @Sendable (Duration) async throws -> Void
     private let pingInterval: Duration
+    private let backgroundExecution: any BackgroundExecution
 
     private var started = false
     private var inputContinuation: AsyncStream<Input>.Continuation?
@@ -54,6 +55,9 @@ final class ServerHealthMonitor: ServerHealthMonitoring {
     /// The latest row of each kind of stream failure since the last state change.
     private var openFailures: [FailureKind: ServerHealthEvent] = [:]
     private var occupancy: StreamOccupancy = .stopped
+    /// Held from the start of the stop grace until `stopped` is written. The stream's own
+    /// assertion ends when the stream stops, which can be before the store has saved.
+    private var graceAssertion: BackgroundAssertion?
     private var snapshot = LiveConnectionSnapshot()
     private var currentProfileID: String?
     private var lastState: [String: ServerHealthConnectionState] = [:]
@@ -73,7 +77,8 @@ final class ServerHealthMonitor: ServerHealthMonitoring {
         pingTarget: @escaping @MainActor () -> ServerHealthPingTarget?,
         now: @escaping @MainActor () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) },
         sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
-        pingInterval: Duration = ServerHealthMonitor.defaultPingInterval
+        pingInterval: Duration = ServerHealthMonitor.defaultPingInterval,
+        backgroundExecution: any BackgroundExecution = NoBackgroundExecution()
     ) {
         self.liveConnection = liveConnection
         self.worldSignals = worldSignals
@@ -84,6 +89,7 @@ final class ServerHealthMonitor: ServerHealthMonitoring {
         self.now = now
         self.sleep = sleep
         self.pingInterval = pingInterval
+        self.backgroundExecution = backgroundExecution
     }
 
     /// Starts observing. Safe to call more than once.
@@ -181,8 +187,10 @@ final class ServerHealthMonitor: ServerHealthMonitoring {
             await recordCurrentState()
         case let .occupancy(next):
             occupancy = next
+            if next == .grace { await holdBackgroundTime() }
             updatePingLoop(restart: false)
             await recordCurrentState()
+            if next != .grace { await releaseBackgroundTime() }
         case let .streamFailure(failure):
             if let profile = currentProfileID, occupancy != .stopped {
                 await record(failure, for: profile)
@@ -355,6 +363,23 @@ final class ServerHealthMonitor: ServerHealthMonitoring {
         if lastProcess[profile] == nil, let stored = await store.lastPid(profileID: profile) {
             lastProcess[profile] = stored
         }
+    }
+
+    // MARK: - Background time
+
+    private func holdBackgroundTime() async {
+        guard graceAssertion == nil else { return }
+        let assertion = BackgroundAssertion(execution: backgroundExecution)
+        graceAssertion = assertion
+        assertion.set(await backgroundExecution.begin(name: "opencode-health-grace") {
+            Task { await assertion.end() }
+        })
+    }
+
+    private func releaseBackgroundTime() async {
+        let assertion = graceAssertion
+        graceAssertion = nil
+        await assertion?.end()
     }
 
     // MARK: - Store

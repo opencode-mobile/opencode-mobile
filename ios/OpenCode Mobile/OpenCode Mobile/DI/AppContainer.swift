@@ -634,7 +634,8 @@ extension Container {
                         connection: connection,
                         serverProtocol: manager.serverProtocol ?? manager.protocolHint()
                     )
-                }
+                },
+                backgroundExecution: UIKitBackgroundExecution()
             )
         }.singleton
     }

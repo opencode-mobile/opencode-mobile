@@ -17,7 +17,8 @@ import Testing
         pinger: ServerHealthFakePinger = ServerHealthFakePinger(),
         pingTarget: @escaping @MainActor () -> ServerHealthPingTarget? = { nil },
         sleep: @escaping @Sendable (Duration) async throws -> Void = { _ in throw CancellationError() },
-        failures: ServerHealthStreamFailureRelay = ServerHealthStreamFailureRelay()
+        failures: ServerHealthStreamFailureRelay = ServerHealthStreamFailureRelay(),
+        backgroundExecution: any BackgroundExecution = NoBackgroundExecution()
     ) -> ServerHealthMonitor {
         let clock = clock
         return ServerHealthMonitor(
@@ -28,7 +29,8 @@ import Testing
             pinger: pinger,
             pingTarget: pingTarget,
             now: { clock.now },
-            sleep: sleep
+            sleep: sleep,
+            backgroundExecution: backgroundExecution
         )
     }
 
@@ -75,6 +77,27 @@ import Testing
         await monitor.handle(.occupancy(.active))
         await monitor.handle(snapshot("p1", .connected))
         #expect(states(store) == ["live", "stopped", "live"])
+    }
+
+    /// The stream's own background time can end before the store has saved the last rows.
+    @Test func backgroundTimeIsHeldUntilTheStopIsWritten() async {
+        let store = InMemoryServerHealthStore()
+        let execution = RecordingBackgroundExecution()
+        let monitor = makeMonitor(store: store, backgroundExecution: execution)
+        await monitor.handle(.occupancy(.active))
+        await monitor.handle(snapshot("p1", .connected))
+        #expect(execution.began == 0)
+        await monitor.handle(.occupancy(.grace))
+        await monitor.handle(snapshot("p1", .reconnecting))
+        #expect(execution.began == 1)
+        #expect(execution.ended.isEmpty)
+        await monitor.handle(.occupancy(.stopped))
+        #expect(states(store) == ["live", "reconnecting", "stopped"])
+        #expect(execution.ended == [1])
+        // Back on screen during the grace: nothing left to hold.
+        await monitor.handle(.occupancy(.grace))
+        await monitor.handle(.occupancy(.active))
+        #expect(execution.ended == [1, 2])
     }
 
     @Test func profileSwitchStopsThePreviousProfile() async {

@@ -1,4 +1,5 @@
 import Foundation
+import os
 import SwiftData
 import Testing
 @testable import OpenCode_Mobile
@@ -6,6 +7,24 @@ import Testing
 @Suite struct SwiftDataServerHealthStoreTests {
     private func makeStores() throws -> [any ServerHealthStore] {
         [try SwiftDataServerHealthStore(container: SwiftDataServerHealthStore.makeInMemoryContainer()), InMemoryServerHealthStore()]
+    }
+
+    /// The monitor calls the store from the main actor, every few seconds during an outage.
+    @MainActor
+    @Test func writesFromTheMainActorAreSavedOffTheMainThread() async throws {
+        let container = try SwiftDataServerHealthStore.makeInMemoryContainer()
+        let store = SwiftDataServerHealthStore(container: container)
+        let savedOnMain = OSAllocatedUnfairLock<[Bool]>(initialState: [])
+        let observer = NotificationCenter.default.addObserver(forName: ModelContext.didSave, object: nil, queue: nil) { note in
+            guard (note.object as? ModelContext)?.container === container else { return }
+            let isMain = Thread.isMainThread
+            savedOnMain.withLock { $0.append(isMain) }
+        }
+        defer { NotificationCenter.default.removeObserver(observer) }
+        await store.appendEvent(.state(.live, profileID: "p1", atMs: 1))
+        await store.appendPing(.success(profileID: "p1", atMs: 2, latencyMs: 3))
+        #expect(savedOnMain.withLock { $0 } == [false, false])
+        #expect(await store.pings(profileID: "p1", sinceMs: 0).count == 1)
     }
 
     @Test func pingsComeBackOldestFirstFromSince() async throws {
