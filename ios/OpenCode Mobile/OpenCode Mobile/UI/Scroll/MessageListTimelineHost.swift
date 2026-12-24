@@ -1184,7 +1184,8 @@ where Item.ID == String {
             return section
         }
 
-        let collectionView = UICollectionView(frame: view.bounds, collectionViewLayout: layout)
+        let collectionView = MessageListTimelineCollectionView(frame: view.bounds, collectionViewLayout: layout)
+        collectionView.snapsRowResizes = { [weak self] in self?.isSettlingInitialLoad == true }
         collectionView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         collectionView.backgroundColor = .clear
         collectionView.alwaysBounceVertical = true
