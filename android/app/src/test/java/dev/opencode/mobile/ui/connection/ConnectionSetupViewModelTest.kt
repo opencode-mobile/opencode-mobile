@@ -26,6 +26,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
@@ -1631,6 +1632,138 @@ class ConnectionSetupViewModelTest {
             advanceUntilIdle()
             assertTrue(viewModel.uiState.value.showsAddDetails)
             assertNull(viewModel.uiState.value.hostError)
+        }
+
+    /**
+     * The Screen Model outlives the screen: Back closes it during a check, and opening another
+     * server configures the same instance while the old answer is still on its way.
+     */
+    private suspend fun TestScope.reopenDuringPairing(
+        gateFinalProbe: Boolean,
+        failure: Exception? = null,
+        scanned: Boolean = false,
+    ) {
+        val gate = CompletableDeferred<Unit>()
+        var waiting = false
+        val waitForGate: suspend () -> Unit = {
+            waiting = true
+            gate.await()
+            failure?.let { throw it }
+        }
+        val store = RecordingConnectionProfileStore()
+        val viewModel =
+            viewModel(
+                store = store,
+                probe =
+                    ConnectionProbing { connection ->
+                        if (connection.password.isNullOrEmpty()) throw ServerProbeError.Http(401, "Unauthorized")
+                        if (gateFinalProbe) waitForGate()
+                        ServerProtocol.V2
+                    },
+                redeem =
+                    PairingCodeRedeeming { _, _ ->
+                        if (!gateFinalProbe) waitForGate()
+                        "old-token"
+                    },
+            )
+        var closed = false
+        viewModel.configure(initialProfile = null, mode = ConnectionSetupMode.Add)
+        if (scanned) {
+            viewModel.applyPairingQR("""{"code":"once-code","urls":["http://10.0.0.8:4096"]}""")
+        } else {
+            viewModel.showPairingCodeForm()
+            viewModel.onBaseUrlChanged("http://10.0.0.8:4096/")
+            viewModel.submit { closed = true }
+            advanceUntilIdle()
+            viewModel.onPairingCodeChanged("once-code")
+            viewModel.submit { closed = true }
+        }
+        advanceUntilIdle()
+        assertTrue(waiting)
+        assertTrue(viewModel.uiState.value.isBusy)
+
+        assertFalse(viewModel.navigateBack())
+        viewModel.configure(initialProfile = savedMini, mode = ConnectionSetupMode.Edit)
+        advanceUntilIdle()
+        viewModel.onNameChanged("Half typed")
+        val reopened = viewModel.uiState.value
+
+        gate.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(reopened, viewModel.uiState.value)
+        assertTrue(store.saved.isEmpty())
+        assertFalse(closed)
+    }
+
+    @Test
+    fun pairingCode_reopenedDuringRedeem_dropsTheToken() = runTest(dispatcher) { reopenDuringPairing(gateFinalProbe = false) }
+
+    @Test
+    fun pairingCode_reopenedDuringRedeem_dropsTheFailure() =
+        runTest(dispatcher) {
+            reopenDuringPairing(gateFinalProbe = false, failure = PairingCodeRedeemException.Expired())
+        }
+
+    @Test
+    fun pairingCode_reopenedDuringFinalProbe_savesNothing() = runTest(dispatcher) { reopenDuringPairing(gateFinalProbe = true) }
+
+    @Test
+    fun pairingCode_reopenedDuringFinalProbe_dropsTheFailure() =
+        runTest(dispatcher) {
+            reopenDuringPairing(gateFinalProbe = true, failure = ServerProbeError.Http(401, "Unauthorized"))
+        }
+
+    @Test
+    fun pairingQR_reopenedDuringRedeem_dropsTheFailure() =
+        runTest(dispatcher) {
+            reopenDuringPairing(gateFinalProbe = false, failure = PairingCodeRedeemException.Expired(), scanned = true)
+        }
+
+    @Test
+    fun pairingQR_reopenedDuringFinalProbe_doesNotOfferSave() =
+        runTest(dispatcher) { reopenDuringPairing(gateFinalProbe = true, scanned = true) }
+
+    @Test
+    fun pairingCode_supersededDuringFinalProbe_leavesTheNewerCheckRunning() =
+        runTest(dispatcher) {
+            val old = CompletableDeferred<Unit>()
+            val newer = CompletableDeferred<Unit>()
+            val store = RecordingConnectionProfileStore()
+            val viewModel =
+                viewModel(
+                    store = store,
+                    probe =
+                        ConnectionProbing { connection ->
+                            if (connection.password.isNullOrEmpty()) throw ServerProbeError.Http(401, "Unauthorized")
+                            if (connection.baseUrl.contains("10.0.0.8")) old.await() else newer.await()
+                            ServerProtocol.V2
+                        },
+                    redeem = PairingCodeRedeeming { _, _ -> "old-token" },
+                )
+            viewModel.configure(initialProfile = null, mode = ConnectionSetupMode.Add)
+            viewModel.showPairingCodeForm()
+            viewModel.onBaseUrlChanged("http://10.0.0.8:4096/")
+            viewModel.submit { }
+            advanceUntilIdle()
+            viewModel.onPairingCodeChanged("once-code")
+            viewModel.submit { }
+            advanceUntilIdle()
+
+            viewModel.onBaseUrlChanged("http://10.0.0.2:4096/")
+            viewModel.onCredentialSegmentChanged(ConnectionCredentialSegment.Password)
+            viewModel.onPasswordChanged("secret")
+            viewModel.submit { }
+            advanceUntilIdle()
+            old.complete(Unit)
+            advanceUntilIdle()
+            assertEquals(ConnectionSetupState.Connecting, viewModel.uiState.value.state)
+            assertTrue(store.saved.isEmpty())
+
+            newer.complete(Unit)
+            advanceUntilIdle()
+            assertFalse(viewModel.uiState.value.isBusy)
+            assertEquals("http://10.0.0.2:4096/", store.saved.single().baseUrl)
+            assertEquals("secret", store.saved.single().password)
         }
 
     @Test

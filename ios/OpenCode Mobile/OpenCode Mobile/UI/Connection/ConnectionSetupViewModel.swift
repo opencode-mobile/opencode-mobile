@@ -870,6 +870,7 @@ final class ConnectionSetupViewModel {
         do {
             token = try await pairingCodeRedeemer.redeem(baseURL: winner, code: code)
         } catch let error as PairingCodeRedeemError {
+            guard attempt == probeAttempt else { return false }
             detectedProtocol = nil
             switch error {
             case .expired:
@@ -898,6 +899,7 @@ final class ConnectionSetupViewModel {
             )
             return false
         } catch {
+            guard attempt == probeAttempt else { return false }
             detectedProtocol = nil
             handleProbeFailure(.transport("Unable to reach the server"), origin: origin)
             logConnectionAction(
@@ -906,12 +908,14 @@ final class ConnectionSetupViewModel {
             )
             return false
         }
+        guard attempt == probeAttempt else { return false }
         password = token
         do {
             guard let connection = draftConnection(baseURL: winner) else {
                 throw ServerProbeError.transport("Invalid server address")
             }
             let detected = try await connectionProbeService.probe(connection: connection)
+            guard attempt == probeAttempt else { return false }
             addressRecovery = nil
             detectedProtocol = detected
             logConnectionAction(
@@ -924,6 +928,7 @@ final class ConnectionSetupViewModel {
             markQrPaired(detected)
             return true
         } catch let error as ServerProbeError {
+            guard attempt == probeAttempt else { return false }
             detectedProtocol = nil
             handleProbeFailure(error, origin: origin)
             logConnectionAction(
@@ -932,6 +937,7 @@ final class ConnectionSetupViewModel {
             )
             return false
         } catch {
+            guard attempt == probeAttempt else { return false }
             detectedProtocol = nil
             handleProbeFailure(.transport("Unable to reach the server"), origin: origin)
             logConnectionAction(

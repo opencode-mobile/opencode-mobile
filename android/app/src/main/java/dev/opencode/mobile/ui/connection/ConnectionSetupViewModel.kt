@@ -29,6 +29,7 @@ import dev.opencode.mobile.domain.project.ServerProbeError
 import dev.opencode.mobile.domain.text.UiText
 import dev.opencode.mobile.network.ServerConnection
 import dev.opencode.mobile.ui.components.OpenCodeSnackbarVariant
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -944,6 +945,7 @@ class ConnectionSetupViewModel
                 try {
                     pairingCodeRedeeming.redeem(winner, code)
                 } catch (error: PairingCodeRedeemException) {
+                    if (generation != addressProbeGeneration) return
                     detectedProtocol = null
                     when (error) {
                         is PairingCodeRedeemException.Expired ->
@@ -973,7 +975,10 @@ class ConnectionSetupViewModel
                 }
             if (generation != addressProbeGeneration) return
             _uiState.value = _uiState.value.copy(password = token, baseUrl = winner)
-            when (val authed = probeOutcome(winner)) {
+            val authed = probeOutcome(winner)
+            // Back closes the screen mid-check, and the next server opened reuses this Screen Model.
+            if (generation != addressProbeGeneration) return
+            when (authed) {
                 is ProbeOutcome.Reachable -> {
                     detectedProtocol = authed.protocol
                     if (persistOnSuccess) {
@@ -1001,6 +1006,8 @@ class ConnectionSetupViewModel
         private suspend fun probeOutcome(url: String): ProbeOutcome =
             try {
                 ProbeOutcome.Reachable(url, connectionProbeService.probe(draftConnection(url)))
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (error: ServerProbeError) {
                 ProbeOutcome.Failed(url, error)
             } catch (error: Throwable) {
