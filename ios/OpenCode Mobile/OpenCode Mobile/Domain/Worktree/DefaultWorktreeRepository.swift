@@ -3,17 +3,25 @@ import Foundation
 struct DefaultWorktreeRepository: WorktreeRepository {
     private let remote: any WorktreeRemote
     private let protocolProvider: @Sendable () async -> ServerProtocol
+    /// Captures the server a create starts on, so its request cannot go to another one.
+    private let pinConnection: (@Sendable () async throws -> PinnedServerConnection)?
     private let state = WorktreeProbeState()
 
-    init(remote: any WorktreeRemote, protocolProvider: @escaping @Sendable () async -> ServerProtocol) {
+    init(
+        remote: any WorktreeRemote,
+        protocolProvider: @escaping @Sendable () async -> ServerProtocol,
+        pinConnection: (@Sendable () async throws -> PinnedServerConnection)? = nil
+    ) {
         self.remote = remote
         self.protocolProvider = protocolProvider
+        self.pinConnection = pinConnection
     }
 
     init(api: WorktreesAPIClient, activeConnectionManager: ActiveConnectionManager) {
         self.init(
             remote: api,
-            protocolProvider: { await activeConnectionManager.currentProtocolOrProbe() }
+            protocolProvider: { await activeConnectionManager.currentProtocolOrProbe() },
+            pinConnection: { try await activeConnectionManager.pinForSend() }
         )
     }
 
@@ -69,6 +77,18 @@ struct DefaultWorktreeRepository: WorktreeRepository {
     }
 
     func create(_ request: CreateWorktreeRequest) async throws -> CreatedWorktree {
+        // The New session draft already pinned its whole send.
+        guard let pinConnection, RequestConnectionPin.current == nil else { return try await send(request) }
+        let pin: PinnedServerConnection
+        do {
+            pin = try await pinConnection()
+        } catch {
+            throw Self.createError(error)
+        }
+        return try await RequestConnectionPin.$current.withValue(pin.connection) { try await send(request) }
+    }
+
+    private func send(_ request: CreateWorktreeRequest) async throws -> CreatedWorktree {
         let trimmedName = request.name?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         let name: String? = trimmedName.isEmpty ? nil : trimmedName
         let source = ServerPathPolicy.canonical(request.sourceDirectory)
@@ -86,6 +106,7 @@ struct DefaultWorktreeRepository: WorktreeRepository {
                 throw Self.createError(error)
             }
         }
+        let startedOn = state.currentKey
         do {
             let created = try await remote.createV1(directory: source, name: name)
             let directory = ServerPathPolicy.canonical(created.directory)
@@ -96,8 +117,9 @@ struct DefaultWorktreeRepository: WorktreeRepository {
                 branch: HomeProjectGrouping.usableBranch(created.branch)
             )
         } catch WorktreeRemoteError.http(404, _) {
-            // No experimental worktree routes on this server: stop listing and creating.
-            state.markStopped()
+            // No experimental worktree routes on this server: stop listing and creating, unless
+            // another one is connected by now.
+            if state.currentKey == startedOn { state.markStopped() }
             throw WorktreeCreateError(message: WorktreeCreateCopy.unsupportedError, cause: "HTTP 404")
         } catch {
             throw Self.createError(error)
@@ -198,6 +220,12 @@ private final class WorktreeProbeState: @unchecked Sendable {
     private let lock = NSLock()
     private var connectionKey: String?
     private var stoppedKey: String?
+
+    var currentKey: String? {
+        lock.lock()
+        defer { lock.unlock() }
+        return connectionKey
+    }
 
     var isStopped: Bool {
         lock.lock()

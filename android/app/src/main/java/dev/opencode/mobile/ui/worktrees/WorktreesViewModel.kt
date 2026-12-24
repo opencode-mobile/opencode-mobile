@@ -25,6 +25,7 @@ import dev.opencode.mobile.ui.worktree.WorktreeCreateForm
 import dev.opencode.mobile.ui.worktree.WorktreeCreateFormState
 import dev.opencode.mobile.ui.worktree.WorktreeCreateOrigin
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -195,7 +196,9 @@ class WorktreesViewModel
 
         private var snapshot = HomeWorktreesSnapshot()
         private val changeCounts = mutableMapOf<String, Int?>()
-        private val changesRequested = mutableSetOf<String>()
+
+        /** One load per worktree Home lists. */
+        private val changeLoads = mutableMapOf<String, Job>()
         private val removing = mutableSetOf<String>()
 
         /** Removed here; hidden until Home's list no longer has them. */
@@ -210,16 +213,16 @@ class WorktreesViewModel
                 repository = worktreeRepository,
                 scope = viewModelScope,
                 onCreated = { _, _ -> },
-                onInventoryChanged = { _, request ->
-                    DiagnosticLog.info(DiagnosticLogArea.Session, "worktree create success project=${request.projectId}")
-                    feed.send(HomeWorktreeRequest.Created(request.sourceDirectory))
-                },
                 onFailed = { _, request, error ->
                     DiagnosticLog.warning(
                         DiagnosticLogArea.Session,
                         "worktree create failed project=${request.projectId} cause=${worktreeLogCause(error)}",
                     )
                 },
+                onCancelled = { _, request ->
+                    DiagnosticLog.info(DiagnosticLogArea.Session, "worktree create cancelled project=${request.projectId}")
+                },
+                createScope = createScope.coroutineScope,
             )
 
         init {
@@ -234,12 +237,8 @@ class WorktreesViewModel
             }
             viewModelScope.launch {
                 feed.snapshot.collect { next ->
-                    if (next.projects.isEmpty()) {
-                        // Another server or a disconnect: its counts and an open form do not apply.
-                        changeCounts.clear()
-                        changesRequested.clear()
-                        createForm.dismiss()
-                    }
+                    // Another server or a disconnect: an open form does not apply.
+                    if (next.projects.isEmpty()) createForm.dismiss()
                     snapshot = next
                     loadChangeCounts()
                     publish()
@@ -305,7 +304,14 @@ class WorktreesViewModel
             if (form.canSubmit) {
                 DiagnosticLog.info(DiagnosticLogArea.Session, "worktree create start project=${form.projectId}")
             }
-            createForm.submit()
+            val startedOn = profileId()
+            createForm.submit(
+                onInventoryChanged = { _, request ->
+                    DiagnosticLog.info(DiagnosticLogArea.Session, "worktree create success project=${request.projectId}")
+                    // After a server switch Home shows another server, which does not have this worktree.
+                    if (profileId() == startedOn) feed.send(HomeWorktreeRequest.Created(request.sourceDirectory))
+                },
+            )
         }
 
         /** The sheet closed. A create in flight still finishes on the server, and still lists. */
@@ -441,24 +447,29 @@ class WorktreesViewModel
         }
 
         private fun loadChangeCounts() {
-            val directories =
+            val listed =
                 snapshot.projects
                     .flatMap { project -> snapshot.removableWorktrees(project) }
-                    .map { it.directory }
-                    .filter { changesRequested.add(it) }
-            for (directory in directories) {
-                viewModelScope.launch {
-                    val count =
-                        try {
-                            sessionRepository.getVcsStatus(directory).size
-                        } catch (cancellation: CancellationException) {
-                            throw cancellation
-                        } catch (_: Exception) {
-                            null
-                        }
-                    changeCounts[directory] = count
-                    publish()
-                }
+                    .mapTo(LinkedHashSet()) { it.directory }
+            // A worktree that left the list takes its count along: a later one at its path is new.
+            for (directory in changeLoads.keys - listed) {
+                changeLoads.remove(directory)?.cancel()
+                changeCounts.remove(directory)
+            }
+            for (directory in listed - changeLoads.keys) {
+                changeLoads[directory] =
+                    viewModelScope.launch {
+                        val count =
+                            try {
+                                sessionRepository.getVcsStatus(directory).size
+                            } catch (cancellation: CancellationException) {
+                                throw cancellation
+                            } catch (_: Exception) {
+                                null
+                            }
+                        changeCounts[directory] = count
+                        publish()
+                    }
             }
         }
 

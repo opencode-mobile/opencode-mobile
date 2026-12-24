@@ -14,13 +14,18 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import javax.inject.Inject
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 
 class DefaultWorktreeRepository(
     private val remote: WorktreeRemote,
+    /** Ties a create to the server it starts on: its request goes there or fails. */
+    private val pinToServer: suspend () -> CoroutineContext = { EmptyCoroutineContext },
     private val protocol: suspend () -> ServerProtocol,
 ) : WorktreeRepository {
     @Inject
@@ -29,6 +34,14 @@ class DefaultWorktreeRepository(
         activeConnectionManager: ActiveConnectionManager,
     ) : this(
         remote = remote,
+        pinToServer = {
+            // The New session draft already pinned its whole send.
+            if (activeConnectionManager.pinnedConnection() != null) {
+                EmptyCoroutineContext
+            } else {
+                activeConnectionManager.pinContext(activeConnectionManager.pinConnection())
+            }
+        },
         protocol = { activeConnectionManager.currentProtocolOrProbe() },
     )
 
@@ -93,9 +106,11 @@ class DefaultWorktreeRepository(
     }
 
     override suspend fun create(request: CreateWorktreeRequest): CreatedWorktree =
-        when (protocol()) {
-            ServerProtocol.V2 -> createV2(request)
-            ServerProtocol.V1 -> createV1(request)
+        withContext(pinToServer()) {
+            when (protocol()) {
+                ServerProtocol.V2 -> createV2(request)
+                ServerProtocol.V1 -> createV1(request)
+            }
         }
 
     override suspend fun baseBranches(directory: String): List<String> =
@@ -124,11 +139,13 @@ class DefaultWorktreeRepository(
     }
 
     private suspend fun createV1(request: CreateWorktreeRequest): CreatedWorktree {
+        val startedOn = connectionKey
         val created =
             try {
                 createCall(notFoundMeansUnsupported = true) { remote.createV1(request.sourceDirectory, request.name) }
             } catch (_: V1CreateNotFound) {
-                _canCreate.value = false
+                // The server that answered may not be the connected one any more.
+                if (connectionKey == startedOn) _canCreate.value = false
                 throw WorktreeCreateError.unsupported()
             }
         val canonical = ServerPathPolicy.canonical(created.directory.trim())

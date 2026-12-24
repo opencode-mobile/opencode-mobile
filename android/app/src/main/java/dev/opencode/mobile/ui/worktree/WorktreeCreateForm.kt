@@ -216,6 +216,10 @@ class WorktreeCreateForm(
     private val onInventoryChanged: (WorktreeCreateOrigin, CreateWorktreeRequest) -> Unit = { _, _ -> },
     /** A create the server refused or that did not reach it, open or not. */
     private val onFailed: (WorktreeCreateOrigin, CreateWorktreeRequest, Exception) -> Unit = { _, _, _ -> },
+    /** A create that stopped without an answer, open or not. */
+    private val onCancelled: (WorktreeCreateOrigin, CreateWorktreeRequest) -> Unit = { _, _ -> },
+    /** Where creates run. The default ends them with [scope]; the Worktrees screen lets them finish. */
+    private val createScope: CoroutineScope = scope,
     private val random: Random = Random.Default,
 ) {
     /** Where repository calls run; the caller's scope by default (the calls suspend, never block). */
@@ -226,6 +230,9 @@ class WorktreeCreateForm(
 
     private var baseJob: Job? = null
 
+    /** Moves on open and dismiss, so a late answer for a closed form is dropped. */
+    private var generation = 0
+
     fun open(
         origin: WorktreeCreateOrigin,
         protocol: ServerProtocol,
@@ -233,6 +240,7 @@ class WorktreeCreateForm(
         sourceDirectory: String,
         sourceBranch: String?,
     ) {
+        generation += 1
         baseJob?.cancel()
         val opened =
             WorktreeCreateFormState(
@@ -268,7 +276,8 @@ class WorktreeCreateForm(
         }
     }
 
-    fun submit() {
+    /** [onInventoryChanged] replaces the form's own for this create. */
+    fun submit(onInventoryChanged: (WorktreeCreateOrigin, CreateWorktreeRequest) -> Unit = this.onInventoryChanged) {
         val current = _state.value ?: return
         if (current.submitting) return
         if (!current.canSubmit) {
@@ -276,30 +285,27 @@ class WorktreeCreateForm(
             return
         }
         _state.value = current.copy(submitting = true, nameErrorVisible = true, errorMessage = null)
-        scope.launch {
+        val token = generation
+        createScope.launch {
             try {
                 val created = withContext(ioDispatcher) { repository.create(current.request) }
                 onInventoryChanged(current.origin, current.request)
-                val stillOpen = _state.value?.let { it.origin == current.origin && it.submitting } == true
-                if (!stillOpen) return@launch
-                baseJob?.cancel()
-                _state.value = null
+                if (token != generation) return@launch
+                dismiss()
                 onCreated(current.origin, created)
             } catch (cancellation: CancellationException) {
+                onCancelled(current.origin, current.request)
                 throw cancellation
             } catch (error: Exception) {
                 onFailed(current.origin, current.request, error)
+                if (token != generation) return@launch
                 // The server's own text stays verbatim.
                 val message =
                     (error as? WorktreeCreateError)?.text
                         ?: error.message?.takeIf { it.isNotBlank() }?.let(UiText::verbatim)
                         ?: UiText.resource(R.string.worktree_unknown_error)
-                _state.update { state ->
-                    if (state == null || state.origin != current.origin) {
-                        state
-                    } else {
-                        state.copy(submitting = false, errorMessage = UiText.resource(R.string.worktree_create_failed, message))
-                    }
+                _state.update {
+                    it?.copy(submitting = false, errorMessage = UiText.resource(R.string.worktree_create_failed, message))
                 }
             }
         }
@@ -307,6 +313,7 @@ class WorktreeCreateForm(
 
     /** Back to the list (or the sheet closed). A create in flight still finishes on the server. */
     fun dismiss() {
+        generation += 1
         baseJob?.cancel()
         baseJob = null
         _state.value = null
