@@ -23,6 +23,11 @@ class ConnectionProbeService(
 ) : ConnectionProbing {
     private val detector = ServerProtocolDetector(adapter)
 
+    override fun patient(): ConnectionProbing =
+        ConnectionProbeService(json, adapter) { connection ->
+            KtorClientFactory.create(connection, json, probe = true, probeTimeoutMillis = PATIENT_TIMEOUT_MS)
+        }
+
     /**
      * Probe health endpoints and return the detected [ServerProtocol].
      *
@@ -97,6 +102,10 @@ class ConnectionProbeService(
             )
         }
         return response.body()
+    }
+
+    companion object {
+        const val PATIENT_TIMEOUT_MS = 10_000L
     }
 }
 

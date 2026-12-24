@@ -80,6 +80,8 @@ object ServerAddressProbe {
         password: String,
         currentBaseUrl: String?,
         probing: ConnectionProbing,
+        /** Checks the one chosen host, which the sweep's short limit need not bound. */
+        chosenHostProbing: ConnectionProbing = probing,
     ): Resolution {
         val unique = ConnectionProfileIdentity.normalizeServerUrls(urls)
         if (unique.size == 1) {
@@ -88,7 +90,7 @@ object ServerAddressProbe {
             val only = unique.single()
             PairingQRPayload.pickReachableUrl(unique, currentBaseUrl)
                 ?: return Resolution(answers = emptyList(), chosen = null, outcome = null)
-            val outcome = probeAuthenticated(only, username, password, probing)
+            val outcome = probeAuthenticated(only, username, password, chosenHostProbing)
             val answer = answerFrom(outcome)
             // A host that never answered is not chosen, exactly as in the multi-candidate sweep;
             // its failure still travels so the caller can show why.
@@ -108,7 +110,7 @@ object ServerAddressProbe {
                     Resolution(answers, chosen, Result.failure(ServerProbeError.Http(401, "Unauthorized")))
             }
         }
-        return Resolution(answers, chosen, probeAuthenticated(chosen, username, password, probing))
+        return Resolution(answers, chosen, probeAuthenticated(chosen, username, password, chosenHostProbing))
     }
 
     /**

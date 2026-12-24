@@ -34,6 +34,8 @@ class PairingCodeRedeemService(
             json,
             contentNegotiation = false,
             probe = true,
+            // The code works once: giving up on a slow answer would lose it.
+            probeTimeoutMillis = 15_000L,
             allowRedirects = false,
         )
     },

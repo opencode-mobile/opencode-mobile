@@ -1321,6 +1321,72 @@ private final class GatedHostProbe: ConnectionProbing, @unchecked Sendable {
     }
 }
 
+/// Where a pairing check is when something newer replaces it.
+enum PairingStage: CaseIterable {
+    case redeem
+    case finalProbe
+}
+
+/// Where a check is when the user leaves the screen.
+enum LeftStage: CaseIterable {
+    case address
+    case password
+    case redeem
+    case finalProbe
+}
+
+/// Holds whoever calls `pass()` until `open()`.
+private actor CheckGate {
+    private var isOpen = false
+    private var hasEntered = false
+    private var enteredWaiters: [CheckedContinuation<Void, Never>] = []
+    private var openWaiters: [CheckedContinuation<Void, Never>] = []
+
+    func pass() async {
+        hasEntered = true
+        enteredWaiters.forEach { $0.resume() }
+        enteredWaiters = []
+        if !isOpen { await withCheckedContinuation { openWaiters.append($0) } }
+    }
+
+    func waitUntilEntered() async {
+        if !hasEntered { await withCheckedContinuation { enteredWaiters.append($0) } }
+    }
+
+    func open() {
+        isOpen = true
+        openWaiters.forEach { $0.resume() }
+        openWaiters = []
+    }
+}
+
+private struct ClosureProbe: ConnectionProbing {
+    let answer: @Sendable (ServerConnection) async throws -> ServerProtocol
+
+    func probe(connection: ServerConnection) async throws -> ServerProtocol {
+        try await answer(connection)
+    }
+}
+
+/// Gives up at once, as on a slow network, unless asked to be patient.
+private struct ImpatientProbe: ConnectionProbing {
+    let patientProbe: any ConnectionProbing
+
+    func patient() -> any ConnectionProbing { patientProbe }
+
+    func probe(connection _: ServerConnection) async throws -> ServerProtocol {
+        throw ServerProbeError.transport("timed out")
+    }
+}
+
+private struct ClosureRedeemer: PairingCodeRedeeming {
+    let token: @Sendable (_ code: String) async throws -> String
+
+    func redeem(baseURL _: String, code: String) async throws -> String {
+        try await token(code)
+    }
+}
+
 private final class ScriptedPairingRedeemer: PairingCodeRedeeming, @unchecked Sendable {
     private let lock = NSLock()
     private var recorded: [(baseURL: String, code: String)] = []
@@ -1473,9 +1539,15 @@ struct ConnectionSetupSaveConflictTests {
 
 private final class RecordingConnectionProfileStore: ConnectionProfileStore, @unchecked Sendable {
     var saved: [ConnectionProfile] = []
+    /// Holds each save and removal until it opens.
+    var writeGate: CheckGate?
 
     func activeProfile() async -> ConnectionProfile? { saved.last }
-    func saveProfile(_ profile: ConnectionProfile) async throws { saved.append(profile) }
+    func saveProfile(_ profile: ConnectionProfile) async throws {
+        await writeGate?.pass()
+        saved.append(profile)
+    }
+    func removeProfile(id _: String) async { await writeGate?.pass() }
     func addedWorktrees(serverBaseURL: String) async -> [String] { [] }
     func addWorktree(serverBaseURL: String, worktree: String) async {}
     func removeWorktree(serverBaseURL: String, worktree: String) async {}
@@ -1719,6 +1791,216 @@ struct ConnectionSetupStepsTests {
         _ = await viewModel.submit()
         #expect(viewModel.addStep == .details)
         #expect(viewModel.hostError == nil)
+    }
+
+    @Test(arguments: PairingStage.allCases, [false, true])
+    func add_addressChangedDuringPairing_dropsTheLateAnswer(stage: PairingStage, fails: Bool) async {
+        let old = CheckGate()
+        let newer = CheckGate()
+        let store = RecordingConnectionProfileStore()
+        let viewModel = makePairingSetupViewModel(
+            probe: ClosureProbe { connection in
+                guard let password = connection.password, !password.isEmpty else {
+                    throw ServerProbeError.http(statusCode: 401, message: "Unauthorized")
+                }
+                if password == "secret" {
+                    await newer.pass()
+                } else if stage == .finalProbe {
+                    await old.pass()
+                    if fails { throw ServerProbeError.http(statusCode: 401, message: "Unauthorized") }
+                }
+                return .v2
+            },
+            redeemer: ClosureRedeemer { _ in
+                if stage == .redeem {
+                    await old.pass()
+                    if fails { throw PairingCodeRedeemError.expired }
+                }
+                return "old-token"
+            },
+            store: store
+        )
+        viewModel.showPairingCodeForm()
+        viewModel.baseURL = "http://10.0.0.1:4096/"
+        _ = await viewModel.submit()
+        viewModel.pairingCode = "once-code"
+        let first = Task { await viewModel.submit() }
+        await old.waitUntilEntered()
+        #expect(viewModel.isBusy)
+
+        // A new address drops the check in flight, and a newer check takes over.
+        viewModel.baseURL = "http://10.0.0.2:4096/"
+        viewModel.selectCredentialSegment(.password)
+        viewModel.password = "secret"
+        let second = Task { await viewModel.submit() }
+        await newer.waitUntilEntered()
+
+        await old.open()
+        #expect(await first.value == false)
+        #expect(viewModel.state == .connecting)
+        #expect(viewModel.password == "secret")
+        #expect(viewModel.snackbar == nil)
+        #expect(viewModel.passwordError == nil)
+        #expect(store.saved.isEmpty)
+
+        await newer.open()
+        _ = await second.value
+        #expect(viewModel.isBusy == false)
+        #expect(store.saved.map(\.baseURL) == ["http://10.0.0.2:4096/"])
+        #expect(store.saved.map(\.password) == ["secret"])
+    }
+
+    @Test(arguments: PairingStage.allCases, [false, true])
+    func secondScanDuringPairing_dropsTheLateAnswerOfTheFirst(stage: PairingStage, fails: Bool) async {
+        let old = CheckGate()
+        let viewModel = makePairingSetupViewModel(
+            probe: ClosureProbe { connection in
+                guard let password = connection.password, !password.isEmpty else {
+                    throw ServerProbeError.http(statusCode: 401, message: "Unauthorized")
+                }
+                if stage == .finalProbe, password == "first" {
+                    await old.pass()
+                    if fails { throw ServerProbeError.transport("down") }
+                }
+                return .v2
+            },
+            redeemer: ClosureRedeemer { code in
+                if stage == .redeem, code == "first" {
+                    await old.pass()
+                    if fails { throw PairingCodeRedeemError.expired }
+                }
+                return code
+            },
+            store: RecordingConnectionProfileStore()
+        )
+        let first = Task {
+            await viewModel.applyPairingQR(#"{"code":"first","urls":["http://10.0.0.1:4096"]}"#)
+        }
+        await old.waitUntilEntered()
+        await viewModel.applyPairingQR(#"{"code":"second","urls":["http://10.0.0.2:4096"]}"#)
+        #expect(viewModel.qrPairingReady)
+
+        await old.open()
+        await first.value
+        #expect(viewModel.qrPairingReady)
+        #expect(viewModel.usesQRLayout)
+        #expect(viewModel.baseURL == "http://10.0.0.2:4096/")
+        #expect(viewModel.password == "second")
+        #expect(viewModel.snackbar == nil)
+    }
+
+    @Test(arguments: LeftStage.allCases, [false, true])
+    func leftDuringACheck_savesNothingAndDoesNotClose(stage: LeftStage, edit: Bool) async {
+        // Edit server has no address step.
+        if edit, stage == .address { return }
+        let gate = CheckGate()
+        let store = RecordingConnectionProfileStore()
+        let viewModel = makePairingSetupViewModel(
+            probe: ClosureProbe { connection in
+                if (connection.password ?? "").isEmpty {
+                    guard stage == .address else {
+                        throw ServerProbeError.http(statusCode: 401, message: "Unauthorized")
+                    }
+                    await gate.pass()
+                } else if stage != .redeem {
+                    await gate.pass()
+                }
+                return .v2
+            },
+            redeemer: ClosureRedeemer { _ in
+                if stage == .redeem { await gate.pass() }
+                return "late-token"
+            },
+            store: store
+        )
+        if edit {
+            viewModel.configure(initialProfile: Self.savedMini, mode: .edit)
+        } else {
+            viewModel.showHostPasswordForm()
+            viewModel.baseURL = "http://10.0.0.8:4096/"
+            if stage != .address {
+                _ = await viewModel.submit()
+                #expect(viewModel.addStep == .signIn)
+            }
+        }
+        switch stage {
+        case .address:
+            break
+        case .password:
+            viewModel.password = "typed-password"
+        case .redeem, .finalProbe:
+            viewModel.selectCredentialSegment(.pairingCode)
+            viewModel.pairingCode = "once-code"
+        }
+        let step = viewModel.addStep
+        let check = Task { await viewModel.submit() }
+        await gate.waitUntilEntered()
+        #expect(viewModel.isBusy)
+
+        #expect(viewModel.navigateBack() == false)
+        #expect(viewModel.isBusy == false)
+        await gate.open()
+        #expect(await check.value == false)
+        #expect(store.saved.isEmpty)
+        #expect(viewModel.addStep == step)
+        #expect(viewModel.isBusy == false)
+        #expect(viewModel.snackbar == nil)
+        #expect(viewModel.changedAfterLeaving == false)
+    }
+
+    @Test func edit_leftDuringTheSave_finishesItWithoutClosing() async {
+        let gate = CheckGate()
+        let store = RecordingConnectionProfileStore()
+        store.writeGate = gate
+        let viewModel = makeViewModel(
+            probe: FakeConnectionProbeService(result: .success(.v2)),
+            store: store,
+            initialProfile: Self.savedMini
+        )
+        viewModel.password = "new-password"
+        let save = Task { await viewModel.submit() }
+        await gate.waitUntilEntered()
+        #expect(viewModel.state == .saving)
+
+        #expect(viewModel.navigateBack() == false)
+        await gate.open()
+        #expect(await save.value == false)
+        #expect(store.saved.map(\.password) == ["new-password"])
+        #expect(viewModel.changedAfterLeaving)
+    }
+
+    @Test func edit_leftDuringARemoval_doesNotClose() async {
+        let gate = CheckGate()
+        let store = RecordingConnectionProfileStore()
+        store.writeGate = gate
+        let viewModel = makeViewModel(
+            probe: FakeConnectionProbeService(result: .success(.v2)),
+            store: store,
+            initialProfile: Self.savedMini
+        )
+        let removal = Task { await viewModel.removeConnection() }
+        await gate.waitUntilEntered()
+        #expect(viewModel.navigateBack() == false)
+        await gate.open()
+        #expect(await removal.value == false)
+        #expect(viewModel.changedAfterLeaving)
+    }
+
+    @Test func add_waitsPatientlyForTheOneTypedHost() async {
+        let store = RecordingConnectionProfileStore()
+        let viewModel = makePairingSetupViewModel(
+            probe: ImpatientProbe(patientProbe: ScriptedHostProbe()),
+            redeemer: ScriptedPairingRedeemer(token: "paired-token"),
+            store: store
+        )
+        viewModel.showPairingCodeForm()
+        viewModel.baseURL = "http://10.0.0.1:4096/"
+        _ = await viewModel.submit()
+        #expect(viewModel.addStep == .signIn)
+        viewModel.pairingCode = "once-code"
+        _ = await viewModel.submit()
+        #expect(viewModel.addStep == .details)
+        #expect(store.saved.map(\.password) == ["paired-token"])
     }
 
     @Test func navigateBack_stepsBackInsideAddServer() async {

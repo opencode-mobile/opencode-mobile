@@ -95,12 +95,14 @@ public enum ServerAddressProbe {
     }
 
     /// Full resolution: unauthenticated sweep, one choice, credentials to that host only.
+    /// `chosenHostProbing` checks the one chosen host, which the sweep's short limit need not bound.
     public static func resolve(
         urls: [String],
         username: String,
         password: String,
         currentBaseURL: String?,
-        probing: any ConnectionProbing
+        probing: any ConnectionProbing,
+        chosenHostProbing: (any ConnectionProbing)? = nil
     ) async -> Resolution {
         let unique = ConnectionProfileIdentity.normalizedAddressList(urls)
         if unique.count == 1, let only = unique.first {
@@ -117,7 +119,7 @@ public enum ServerAddressProbe {
                 url: only,
                 username: username,
                 password: password,
-                probing: probing
+                probing: chosenHostProbing ?? probing
             )
             let answer = answer(from: outcome)
             // A host that never answered is not chosen, exactly as in the multi-candidate sweep;
@@ -155,7 +157,7 @@ public enum ServerAddressProbe {
             url: chosen,
             username: username,
             password: password,
-            probing: probing
+            probing: chosenHostProbing ?? probing
         )
         return Resolution(answers: answers, chosen: chosen, outcome: outcome)
     }

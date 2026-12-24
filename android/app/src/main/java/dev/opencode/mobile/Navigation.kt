@@ -238,6 +238,15 @@ internal fun <T> MutableList<T>.popRouteUnlessRoot() {
     }
 }
 
+/**
+ * Closes Add or Edit server. The lists behind it reload first: the name step leaves a saved server
+ * behind. Removes that route only: a tapped notification may have opened another screen over it.
+ */
+internal fun MutableList<NavKey>.closeConnectionSetup(refreshServerLists: () -> Unit) {
+    refreshServerLists()
+    removeAll { it == ConnectionSetupHome }
+}
+
 /** Pushes [route] unless it is already on top, so a double tap does not stack it twice. */
 private fun <T> MutableList<T>.addRouteUnlessTop(route: T) {
     if (lastOrNull() != route) {
@@ -323,6 +332,17 @@ fun MainNavigation(appCovered: Boolean = false) {
                 opens
             },
         )
+    }
+
+    fun refreshServerLists() {
+        serversViewModel.refresh()
+        settingsViewModel.refreshServersSummary()
+    }
+
+    fun leaveConnectionSetup() = backStack.closeConnectionSetup { refreshServerLists() }
+
+    LaunchedEffect(setupViewModel) {
+        setupViewModel.changedAfterLeaving.collect { refreshServerLists() }
     }
 
     fun presentConnectionSetup(
@@ -962,12 +982,9 @@ fun MainNavigation(appCovered: Boolean = false) {
                                             ConnectionSetupScreen(
                                                 uiState = setupUiState,
                                                 onNavigateBack = {
-                                                    // Add server steps back inside the form first. Closing
-                                                    // refreshes: the name step leaves a saved server behind.
+                                                    // Add server steps back inside the form first.
                                                     if (!setupViewModel.navigateBack()) {
-                                                        serversViewModel.refresh()
-                                                        settingsViewModel.refreshServersSummary()
-                                                        backStack.popRouteUnlessRoot()
+                                                        leaveConnectionSetup()
                                                     }
                                                 },
                                                 onEditTabChanged = setupViewModel::onEditTabChanged,
@@ -982,9 +999,7 @@ fun MainNavigation(appCovered: Boolean = false) {
                                                     setupViewModel::consumePasswordFocusRequest,
                                                 onSubmit = {
                                                     setupViewModel.submit {
-                                                        serversViewModel.refresh()
-                                                        settingsViewModel.refreshServersSummary()
-                                                        backStack.popRouteUnlessRoot()
+                                                        leaveConnectionSetup()
                                                     }
                                                 },
                                                 onSnackbarDismissed = setupViewModel::consumeSnackbar,
@@ -1039,9 +1054,7 @@ fun MainNavigation(appCovered: Boolean = false) {
                                                 },
                                                 onRemove = {
                                                     setupViewModel.removeConnection {
-                                                        serversViewModel.refresh()
-                                                        settingsViewModel.refreshServersSummary()
-                                                        backStack.popRouteUnlessRoot()
+                                                        leaveConnectionSetup()
                                                     }
                                                 },
                                             )

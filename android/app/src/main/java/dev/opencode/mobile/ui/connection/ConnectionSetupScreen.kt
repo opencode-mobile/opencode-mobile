@@ -85,7 +85,7 @@ fun ConnectionSetupScreen(
     // Add server's sign-in and address steps go back one step; [onNavigateBack] decides. The name
     // step closes through it too, so the lists behind pick up the server it already saved.
     BackHandler(
-        enabled = (uiState.showsAddStepForm && !uiState.isBusy) || uiState.showsAddDetails,
+        enabled = uiState.handlesSystemBack,
         onBack = onNavigateBack,
     )
     val cameraPermissionLauncher =

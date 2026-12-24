@@ -29,8 +29,12 @@ import dev.opencode.mobile.domain.project.ServerProbeError
 import dev.opencode.mobile.domain.text.UiText
 import dev.opencode.mobile.network.ServerConnection
 import dev.opencode.mobile.ui.components.OpenCodeSnackbarVariant
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -183,6 +187,13 @@ data class ConnectionSetupUiState(
     val showsAddStepForm: Boolean
         get() = !isEdit && !showsAddDetails && showsManualForm
 
+    /**
+     * System back goes through the form, as the top bar's Back does, instead of only popping the
+     * screen. While busy too, so the work in flight learns that the screen closed.
+     */
+    val handlesSystemBack: Boolean
+        get() = showsAddStepForm || showsAddDetails || isBusy
+
     /** The step name under the top bar title. `null` on the entry screen, a QR address list, and Edit. */
     val stepSubtitle: UiText?
         get() =
@@ -291,6 +302,11 @@ class ConnectionSetupViewModel
         private val _uiState = MutableStateFlow(ConnectionSetupUiState())
         val uiState: StateFlow<ConnectionSetupUiState> = _uiState.asStateFlow()
 
+        private val _changedAfterLeaving = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+        /** A save or removal that was already running finished after its screen closed: the server lists are out of date. */
+        val changedAfterLeaving: SharedFlow<Unit> = _changedAfterLeaving.asSharedFlow()
+
         // Field edits fire on every keystroke; report only the first edit per field
         // per screen appearance so analytics stays a signal of engagement, not volume.
         private val reportedFieldEdits = mutableSetOf<String>()
@@ -380,11 +396,15 @@ class ConnectionSetupViewModel
         /**
          * Back inside Add server: sign-in returns to the address, the address to the entry screen.
          * Returns false when the screen itself should close: Edit, the entry screen, a QR address
-         * list, work in flight, and the name and icon step, whose server is already saved.
+         * list, work in flight, and the name and icon step, whose server is already saved. Closing
+         * abandons a check in flight.
          */
         fun navigateBack(): Boolean {
             val current = _uiState.value
-            if (!current.showsAddStepForm || current.isBusy) return false
+            if (!current.showsAddStepForm || current.isBusy) {
+                abandonWork()
+                return false
+            }
             when (current.addStep) {
                 ConnectionAddStep.SignIn -> {
                     logStep(ConnectionAddStep.Address, trigger = "back")
@@ -399,6 +419,24 @@ class ConnectionSetupViewModel
                 ConnectionAddStep.Details -> return false
             }
             return true
+        }
+
+        /**
+         * The screen closes: a check in flight is dropped. A save or removal that already started
+         * finishes, but no longer touches the form or closes a screen.
+         */
+        private fun abandonWork() {
+            addressProbeGeneration += 1
+            pendingCleartextResume = null
+            if (_uiState.value.state == ConnectionSetupState.Connecting) {
+                DiagnosticLog.info(DiagnosticLogArea.Connection, "server setup check cancelled trigger=back")
+            }
+            _uiState.value = _uiState.value.copy(state = ConnectionSetupState.Idle)
+        }
+
+        private fun noteChangedAfterLeaving() {
+            DiagnosticLog.info(DiagnosticLogArea.Connection, "server setup change finished after leaving")
+            _changedAfterLeaving.tryEmit(Unit)
         }
 
         fun onBaseUrlChanged(value: String) {
@@ -944,6 +982,7 @@ class ConnectionSetupViewModel
                 try {
                     pairingCodeRedeeming.redeem(winner, code)
                 } catch (error: PairingCodeRedeemException) {
+                    if (generation != addressProbeGeneration) return
                     detectedProtocol = null
                     when (error) {
                         is PairingCodeRedeemException.Expired ->
@@ -973,7 +1012,10 @@ class ConnectionSetupViewModel
                 }
             if (generation != addressProbeGeneration) return
             _uiState.value = _uiState.value.copy(password = token, baseUrl = winner)
-            when (val authed = probeOutcome(winner)) {
+            val authed = probeOutcome(winner)
+            // Back closes the screen mid-check, and the next server opened reuses this Screen Model.
+            if (generation != addressProbeGeneration) return
+            when (authed) {
                 is ProbeOutcome.Reachable -> {
                     detectedProtocol = authed.protocol
                     if (persistOnSuccess) {
@@ -1000,7 +1042,9 @@ class ConnectionSetupViewModel
 
         private suspend fun probeOutcome(url: String): ProbeOutcome =
             try {
-                ProbeOutcome.Reachable(url, connectionProbeService.probe(draftConnection(url)))
+                ProbeOutcome.Reachable(url, connectionProbeService.patient().probe(draftConnection(url)))
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (error: ServerProbeError) {
                 ProbeOutcome.Failed(url, error)
             } catch (error: Throwable) {
@@ -1075,6 +1119,7 @@ class ConnectionSetupViewModel
                     password = password,
                     currentBaseUrl = _uiState.value.baseUrl,
                     probing = connectionProbeService,
+                    chosenHostProbing = connectionProbeService.patient(),
                 ),
             )
         }
@@ -1294,7 +1339,9 @@ class ConnectionSetupViewModel
                 actionId = ProductAnalytics.Action.CONNECTION_SAVE,
                 parameters = mapOf(ProductAnalytics.Param.IS_EDIT to isEditingExistingProfile.toString()),
             )
+            val generation = addressProbeGeneration
             viewModelScope.launch {
+                if (generation != addressProbeGeneration) return@launch
                 _uiState.value = _uiState.value.copy(state = ConnectionSetupState.Saving, snackbar = null)
                 saveDraft(onSaved)
             }
@@ -1319,13 +1366,15 @@ class ConnectionSetupViewModel
         }
 
         private suspend fun saveDraft(onSaved: () -> Unit) {
+            val generation = addressProbeGeneration
             try {
                 // A scanned QR showed its name field before Save; the host form asks for it next.
                 val asksDetailsNext = !_uiState.value.isEdit && !_uiState.value.showsAddDetails && !_uiState.value.qrPairingReady
                 connectionSessionCoordinator.saveProfile(draftProfile(), detectedProtocol)
-                finishSave(onSaved, asksDetailsNext)
+                finishSave(onSaved, asksDetailsNext, generation)
             } catch (duplicate: DuplicateConnectionProfileException) {
                 val conflict = saveConflictFor(duplicate)
+                if (generation != addressProbeGeneration) return
                 if (conflict == null) {
                     showSaveFailure(UiText.resource(R.string.connection_error_duplicate_profile))
                     return
@@ -1334,7 +1383,7 @@ class ConnectionSetupViewModel
                 pendingConflictSaved = onSaved
                 _uiState.value = _uiState.value.copy(state = ConnectionSetupState.Idle, saveConflict = conflict)
             } catch (_: SecureCredentialStoreException) {
-                showSaveFailure(credentialStoreFailure)
+                if (generation == addressProbeGeneration) showSaveFailure(credentialStoreFailure)
             }
         }
 
@@ -1342,8 +1391,13 @@ class ConnectionSetupViewModel
         private suspend fun finishSave(
             onSaved: () -> Unit,
             asksDetailsNext: Boolean,
+            generation: Int,
             savedId: String? = null,
         ) {
+            if (generation != addressProbeGeneration) {
+                noteChangedAfterLeaving()
+                return
+            }
             val current = _uiState.value
             val saved =
                 if (asksDetailsNext) {
@@ -1362,6 +1416,10 @@ class ConnectionSetupViewModel
                 } else {
                     null
                 }
+            if (generation != addressProbeGeneration) {
+                noteChangedAfterLeaving()
+                return
+            }
             if (saved == null) {
                 _uiState.value = current.copy(state = ConnectionSetupState.Idle)
                 onSaved()
@@ -1434,15 +1492,18 @@ class ConnectionSetupViewModel
                     name = draft.name.takeIf { it.isNotBlank() } ?: conflict.savedName,
                 )
             _uiState.value = _uiState.value.copy(saveConflict = null, state = ConnectionSetupState.Saving)
+            val generation = addressProbeGeneration
             viewModelScope.launch {
                 try {
                     val asksDetailsNext = !_uiState.value.isEdit && !_uiState.value.qrPairingReady
                     connectionSessionCoordinator.saveProfileAndActivate(profile, detectedProtocol)
-                    finishSave(onSaved ?: {}, asksDetailsNext, savedId = conflict.profileId)
+                    finishSave(onSaved ?: {}, asksDetailsNext, generation, savedId = conflict.profileId)
                 } catch (_: DuplicateConnectionProfileException) {
-                    showSaveFailure(UiText.resource(R.string.connection_error_duplicate_profile))
+                    if (generation == addressProbeGeneration) {
+                        showSaveFailure(UiText.resource(R.string.connection_error_duplicate_profile))
+                    }
                 } catch (_: SecureCredentialStoreException) {
-                    showSaveFailure(credentialStoreFailure)
+                    if (generation == addressProbeGeneration) showSaveFailure(credentialStoreFailure)
                 }
             }
         }
@@ -1460,9 +1521,10 @@ class ConnectionSetupViewModel
         fun removeConnection(onRemoved: () -> Unit) {
             val id = _uiState.value.profileId
             if (id.isBlank()) return
+            val generation = addressProbeGeneration
             viewModelScope.launch {
                 connectionSessionCoordinator.removeProfile(id)
-                onRemoved()
+                if (generation == addressProbeGeneration) onRemoved() else noteChangedAfterLeaving()
             }
         }
 

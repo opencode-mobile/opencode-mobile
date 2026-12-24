@@ -52,6 +52,22 @@ class ServerAddressProbeTest {
         }
 
     @Test
+    fun resolve_checksOnlyTheChosenHostWithTheSeparateProbe() =
+        runTest {
+            val sweep = RecordingCredentialProbe()
+            val chosenHost = RecordingCredentialProbe()
+            ServerAddressProbe.resolve(listOf(lan, tailscale), "opencode", "secret", lan, sweep, chosenHost)
+            assertEquals(setOf(lan, tailscale), sweep.unauthenticated.toSet())
+            assertTrue(sweep.authenticated.isEmpty())
+            assertEquals(listOf(tailscale), chosenHost.authenticated)
+            assertTrue(chosenHost.unauthenticated.isEmpty())
+
+            // One address needs no sweep.
+            ServerAddressProbe.resolve(listOf(lan), "opencode", "", lan, sweep, chosenHost)
+            assertEquals(listOf(lan), chosenHost.unauthenticated)
+        }
+
+    @Test
     fun reachableProfile_movesToTheAddressThatAcceptedThePassword() =
         runTest {
             val profile =

@@ -38,19 +38,15 @@ object KtorClientFactory {
          */
         sse: Boolean = false,
         probe: Boolean = false,
+        /** Replaces the fail-fast [probe] limits, to connect and overall, while a person waits on one host. */
+        probeTimeoutMillis: Long? = null,
         allowRedirects: Boolean = true,
     ): HttpClient {
         HttpEngineShutdownGuard.install()
-        val connectSeconds =
-            when {
-                probe -> 3L
-                sse -> 5L
-                else -> 10L
-            }
         val writeSeconds = if (probe) 60L else 0L
         val connectMillis =
             when {
-                probe -> 3_000L
+                probe -> probeTimeoutMillis ?: 3_000L
                 sse -> 5_000L
                 else -> 10_000L
             }
@@ -62,7 +58,7 @@ object KtorClientFactory {
                         // Keep connect fail-fast. Read/call stay open so Ktor HttpTimeout (and
                         // per-request overrides) can bound normal calls without OkHttp's 10s default
                         // cutting long ops like POST …/summarize mid-compaction.
-                        connectTimeout(connectSeconds, TimeUnit.SECONDS)
+                        connectTimeout(connectMillis, TimeUnit.MILLISECONDS)
                         readTimeout(0, TimeUnit.MILLISECONDS)
                         writeTimeout(writeSeconds, TimeUnit.SECONDS)
                         callTimeout(0, TimeUnit.MILLISECONDS)
@@ -86,8 +82,8 @@ object KtorClientFactory {
                         requestTimeoutMillis = HttpTimeoutConfig.INFINITE_TIMEOUT_MS
                         socketTimeoutMillis = HttpTimeoutConfig.INFINITE_TIMEOUT_MS
                     } else if (probe) {
-                        requestTimeoutMillis = 5_000
-                        socketTimeoutMillis = 5_000
+                        requestTimeoutMillis = probeTimeoutMillis ?: 5_000
+                        socketTimeoutMillis = probeTimeoutMillis ?: 5_000
                     } else {
                         // Default REST ceiling; long endpoints override per request.
                         requestTimeoutMillis = 60_000
