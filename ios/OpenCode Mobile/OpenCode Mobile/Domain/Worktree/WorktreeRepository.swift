@@ -46,7 +46,29 @@ nonisolated struct CreateWorktreeRequest: Equatable, Sendable {
 }
 
 nonisolated struct WorktreeCreateError: Error, Equatable, Sendable {
+    /// The words to show. They can be the server's, so they stay out of the log.
     let message: String
+    /// Why, safe to log; see `logCause`.
+    var cause: String?
+
+    /// A create failure without server text, URLs, paths or names: an HTTP status, a URL error
+    /// code, or the error's type.
+    static func logCause(_ error: any Error) -> String {
+        switch error {
+        case let error as WorktreeCreateError:
+            return error.cause ?? "WorktreeCreateError"
+        case let WorktreeRemoteError.http(statusCode, _):
+            return "HTTP \(statusCode)"
+        case WorktreeRemoteError.noActiveConnection:
+            return "noActiveConnection"
+        case WorktreeRemoteError.invalidResponse:
+            return "invalidResponse"
+        default:
+            let nsError = error as NSError
+            if nsError.domain == NSURLErrorDomain { return "NSURLErrorDomain:\(nsError.code)" }
+            return String(describing: type(of: error))
+        }
+    }
 }
 
 /// Tests and previews: never calls the server, so nothing is badged.

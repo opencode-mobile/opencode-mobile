@@ -412,6 +412,40 @@ struct WorktreesViewModelTests {
         #expect(requests.isEmpty)
     }
 
+    /// #1357: the log says why a create failed, without the server's words.
+    @Test(arguments: [false, true])
+    func aFailedCreateLogsItsCauseWithoutServerText(closesForm: Bool) async {
+        let projectID = "prj-1357-\(closesForm)"
+        let feed = HomeWorktreesFeed()
+        feed.publish(HomeWorktreesSnapshot(projects: [
+            HomeProject(
+                key: projectID,
+                projectID: projectID,
+                displayName: "Acme",
+                memberPaths: ["/repo"],
+                isRepository: true,
+                worktrees: [HomeWorktree(directory: "/repo", branch: "main", isMain: true)]
+            ),
+        ]))
+        let repository = RemoveRepository(
+            createError: WorktreeCreateError(message: "fatal: '/wt/tax-fix' already exists", cause: "HTTP 409")
+        )
+        let model = makeModel(feed, repository: repository)
+
+        model.openCreate(projectKey: projectID)
+        model.createForm.updateName("tax-fix")
+        if closesForm {
+            repository.beforeCreateReturns = { await MainActor.run { model.dismissCreate() } }
+        }
+        await model.submitCreate()
+
+        let entry = DiagnosticLogBuffer.shared.snapshot().entries.last {
+            $0.message.hasPrefix("worktree create failed project=\(projectID)")
+        }
+        #expect(entry?.level == .warning)
+        #expect(entry?.message == "worktree create failed project=\(projectID) cause=HTTP 409")
+    }
+
     @Test func aServerThatCannotCreateDisablesEveryNewWorktreeRow() {
         let repository = RemoveRepository()
         repository.canCreateWorktrees = false

@@ -239,13 +239,13 @@ final class WorktreeCreateModel {
         let token = generation
         do {
             let created = try await repository.create(current.request)
-            guard token == generation, state != nil else { return .closed(created: true) }
+            guard token == generation, state != nil else { return .closed(failure: nil) }
             return .created(created)
         } catch {
-            guard token == generation, state != nil else { return .closed(created: false) }
+            guard token == generation, state != nil else { return .closed(failure: error) }
             state?.submitting = false
             state?.errorMessage = OpenCodeText(WorktreeCreateCopy.failed(Self.message(error)))
-            return .failed
+            return .failed(error)
         }
     }
 
@@ -282,7 +282,7 @@ enum WorktreeCreateOutcome {
     case notSubmitted
     case created(CreatedWorktree)
     /// The server refused; the form shows why.
-    case failed
-    /// The form closed while the request was in flight; `created` is what the server did.
-    case closed(created: Bool)
+    case failed(any Error)
+    /// The form closed while the request was in flight; without a `failure` the worktree exists.
+    case closed(failure: (any Error)?)
 }

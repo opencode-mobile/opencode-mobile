@@ -229,6 +229,29 @@ struct WorktreeCreateModelTests {
         #expect(model.state == nil)
     }
 
+    /// #1357: the owner logs why, with the form still open and after it closed.
+    @Test func aFailedSubmitCarriesTheErrorWithTheFormOpenOrClosed() async {
+        let failure = WorktreeCreateError(message: "fatal: already exists", cause: "HTTP 409")
+        let open = openV1(repository: FormWorktreeRepository(created: .failure(failure)))
+        guard case let .failed(error) = await open.submitOutcome() else {
+            Issue.record("expected a failure with the form open")
+            return
+        }
+        #expect(error as? WorktreeCreateError == failure)
+
+        let repository = FormWorktreeRepository(created: .failure(failure), gateCreate: true)
+        let closed = openV1(repository: repository)
+        let submit = Task { await closed.submitOutcome() }
+        #expect(await waitFor { repository.requests.count == 1 })
+        closed.dismiss()
+        repository.openCreate()
+        guard case let .closed(failure: closedError?) = await submit.value else {
+            Issue.record("expected a failure after the form closed")
+            return
+        }
+        #expect(closedError as? WorktreeCreateError == failure)
+    }
+
     // MARK: Availability
 
     @Test func runInRowChecksInOrder() {
