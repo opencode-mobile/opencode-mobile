@@ -89,7 +89,7 @@ struct DefaultSessionJobRepositoryTests {
     }
 }
 
-private final class JobStubURLProtocol: URLProtocol, @unchecked Sendable {
+private final class JobStubURLProtocol: URLProtocol {
     private static let lock = NSLock()
     nonisolated(unsafe) private static var _requests: [URLRequest] = []
     nonisolated(unsafe) private static var responses: [(Int, String)] = []

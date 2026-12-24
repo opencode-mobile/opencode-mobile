@@ -5,6 +5,7 @@ import dev.opencode.mobile.domain.job.SessionJobRepository
 import dev.opencode.mobile.domain.job.SessionRunningJobs
 import dev.opencode.mobile.domain.session.Session
 import dev.opencode.mobile.ui.sessionchat.SessionChatRunningSubagent
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -15,6 +16,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class SessionChatRunningSubagentsTest {
     private val jobs = MutableStateFlow<SessionRunningJobs?>(null)
     private val busy = MutableStateFlow<Set<String>>(emptySet())

@@ -225,7 +225,8 @@ object SessionChatBackgroundWork {
                             childId != null && childId in waitingIds -> SessionChatSubagentStatus.WaitingForInput
                             tool.status == ToolStatus.Running ||
                                 tool.status == ToolStatus.Pending ||
-                                (childId != null && (childId in busySessionIds || childId in runningIds)) -> SessionChatSubagentStatus.Running
+                                (childId != null && (childId in busySessionIds || childId in runningIds)) ->
+                                SessionChatSubagentStatus.Running
                             else -> SessionChatSubagentStatus.Done
                         }
                     val isActive =
