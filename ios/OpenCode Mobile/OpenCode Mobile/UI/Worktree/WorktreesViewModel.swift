@@ -103,6 +103,8 @@ final class WorktreesViewModel {
     @ObservationIgnored private let changeCount: @Sendable (String) async -> Int?
     /// The connected server's protocol, which decides the form's branch and base rows.
     @ObservationIgnored private let serverProtocol: () -> ServerProtocol
+    /// The Connection Profile the app is on; a create belongs to the one it started on.
+    @ObservationIgnored private let profileID: () -> String?
     @ObservationIgnored private var changeCounts: [String: Int?] = [:]
     @ObservationIgnored private var changesRequested: Set<String> = []
     @ObservationIgnored private var removing: Set<String> = []
@@ -115,12 +117,14 @@ final class WorktreesViewModel {
         repository: any WorktreeRepository,
         changeCount: @escaping @Sendable (String) async -> Int?,
         serverProtocol: @escaping () -> ServerProtocol = { .v1 },
+        profileID: @escaping () -> String? = { nil },
         createForm: WorktreeCreateModel? = nil
     ) {
         self.feed = feed
         self.repository = repository
         self.changeCount = changeCount
         self.serverProtocol = serverProtocol
+        self.profileID = profileID
         self.createForm = createForm ?? WorktreeCreateModel(repository: repository)
     }
 

@@ -261,6 +261,52 @@ class WorktreeCreateFormTest {
             assertEquals(1, changed.size)
         }
 
+    /** #1357: the first create's answer used to close (or fail) the form opened after it. */
+    @Test
+    fun anAnswerForAClosedFormLeavesTheReopenedOneAlone() =
+        runTest {
+            for (firstFails in listOf(false, true)) {
+                val gates = listOf(CompletableDeferred<CreatedWorktree>(), CompletableDeferred())
+                var calls = 0
+                val created = mutableListOf<String>()
+                val changed = mutableListOf<String>()
+                val form =
+                    WorktreeCreateForm(
+                        repository = FakeRepository(createAnswer = { gates[calls++].await() }),
+                        scope = this,
+                        onCreated = { _, worktree -> created += worktree.name },
+                        onInventoryChanged = { _, request -> changed += request.name },
+                    )
+
+                fun openAndSubmit(name: String) {
+                    form.open(WorktreeCreateOrigin.Worktrees("proj"), ServerProtocol.V1, "proj", "/repo", sourceBranch = null)
+                    form.updateName(name)
+                    form.submit()
+                    runCurrent()
+                }
+                openAndSubmit("first")
+                form.dismiss()
+                openAndSubmit("second")
+
+                if (firstFails) {
+                    gates[0].completeExceptionally(WorktreeCreateError("fatal: already exists"))
+                } else {
+                    gates[0].complete(CreatedWorktree("/wt/first", "first", null))
+                }
+                advanceUntilIdle()
+                assertEquals("second", form.state.value?.name)
+                assertTrue(form.state.value!!.submitting)
+                assertNull(form.state.value!!.errorMessage)
+
+                gates[1].complete(CreatedWorktree("/wt/second", "second", null))
+                advanceUntilIdle()
+                assertNull(form.state.value)
+                assertEquals(listOf("second"), created)
+                // Home still lists the project again for a create that finished after its form closed.
+                assertEquals(if (firstFails) listOf("second") else listOf("first", "second"), changed)
+            }
+        }
+
     private fun TestScope.form(
         repository: WorktreeRepository,
         random: Random = FixedRandom(0, 0),

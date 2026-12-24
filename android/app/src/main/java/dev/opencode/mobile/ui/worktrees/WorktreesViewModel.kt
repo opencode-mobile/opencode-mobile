@@ -15,6 +15,7 @@ import dev.opencode.mobile.domain.home.worktreePathKey
 import dev.opencode.mobile.domain.session.SessionRepository
 import dev.opencode.mobile.domain.text.UiText
 import dev.opencode.mobile.domain.worktree.RemoveWorktreeRequest
+import dev.opencode.mobile.domain.worktree.WorktreeCreateScope
 import dev.opencode.mobile.domain.worktree.WorktreeRemoveError
 import dev.opencode.mobile.domain.worktree.WorktreeRepository
 import dev.opencode.mobile.domain.worktree.worktreeLogCause
@@ -160,6 +161,10 @@ class WorktreesViewModel
         private val feed: HomeWorktreesFeed,
         private val worktreeRepository: WorktreeRepository,
         private val sessionRepository: SessionRepository,
+        /** Where a create runs: it finishes, and Home lists it, after this screen closes. */
+        createScope: WorktreeCreateScope,
+        /** The Connection Profile the app is on; a create belongs to the one it started on. */
+        private val profileId: () -> String?,
         /** The connected server's protocol, which decides the New worktree form's branch and base rows. */
         private val protocolHint: () -> ServerProtocol,
     ) : ViewModel() {
@@ -168,9 +173,16 @@ class WorktreesViewModel
             feed: HomeWorktreesFeed,
             worktreeRepository: WorktreeRepository,
             sessionRepository: SessionRepository,
+            createScope: WorktreeCreateScope,
             activeConnectionManager: ActiveConnectionManager,
-        ) : this(feed, worktreeRepository, sessionRepository, { activeConnectionManager.protocolHint() })
-
+        ) : this(
+            feed,
+            worktreeRepository,
+            sessionRepository,
+            createScope,
+            { activeConnectionManager.currentProfile()?.id },
+            { activeConnectionManager.protocolHint() },
+        )
 
         private val _state = MutableStateFlow(WorktreesUiState())
         val state: StateFlow<WorktreesUiState> = _state.asStateFlow()

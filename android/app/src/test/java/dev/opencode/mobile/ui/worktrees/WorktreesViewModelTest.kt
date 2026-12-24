@@ -1,5 +1,6 @@
 package dev.opencode.mobile.ui.worktrees
 
+import androidx.lifecycle.viewModelScope
 import dev.opencode.mobile.R
 import dev.opencode.mobile.data.remote.V1CreatedWorktree
 import dev.opencode.mobile.data.remote.V1WorktreeHttp
@@ -22,15 +23,20 @@ import dev.opencode.mobile.domain.worktree.CreatedWorktree
 import dev.opencode.mobile.domain.worktree.DefaultWorktreeRepository
 import dev.opencode.mobile.domain.worktree.RemoveWorktreeRequest
 import dev.opencode.mobile.domain.worktree.WorktreeCreateError
+import dev.opencode.mobile.domain.worktree.WorktreeCreateScope
 import dev.opencode.mobile.domain.worktree.WorktreeLoad
 import dev.opencode.mobile.domain.worktree.WorktreeRemoveError
 import dev.opencode.mobile.domain.worktree.WorktreeRepository
 import dev.opencode.mobile.ui.text.EnglishStrings
 import dev.opencode.mobile.ui.text.english
 import dev.opencode.mobile.ui.worktree.WorktreeCreateOrigin
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -40,6 +46,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -196,7 +203,7 @@ class WorktreesViewModelTest {
         runTest(dispatcher) {
             val feed = feed()
             val status = FakeStatusRepository(mapOf("/wt/search" to 1, "/wt/typo" to 0))
-            WorktreesViewModel(feed, FakeRemoveRepository(), status) { ServerProtocol.V1 }
+            model(feed, status = status)
             advanceUntilIdle()
             assertEquals(2, status.calls)
 
@@ -461,6 +468,157 @@ class WorktreesViewModelTest {
             assertNull(model.state.value.createForm)
         }
 
+    @Test
+    fun closingTheFormMidCreateStillAsksHomeToListTheProjectAgain() =
+        runTest(dispatcher) {
+            DiagnosticLogBuffer.shared.clear()
+            val feed = feed()
+            val gate = CompletableDeferred<Unit>()
+            val model = model(feed, FakeRemoveRepository(onCreate = { gate.await() }))
+            advanceUntilIdle()
+            model.openCreate("acme")
+            model.submitCreate()
+            advanceUntilIdle()
+
+            model.dismissCreate()
+            gate.complete(Unit)
+            advanceUntilIdle()
+
+            assertNull(model.state.value.createForm)
+            assertEquals(HomeWorktreeRequest.Created("/repo"), feed.nextRequest())
+            assertEquals("worktree create success project=acme", loggedLine("worktree create"))
+        }
+
+    @Test
+    fun closingTheFormBeforeAFailedCreateListsNothing() =
+        runTest(dispatcher) {
+            DiagnosticLogBuffer.shared.clear()
+            val feed = feed()
+            val gate = CompletableDeferred<Unit>()
+            val error = WorktreeCreateError("fatal: already exists", logCause = "HTTP 409")
+            val model = model(feed, FakeRemoveRepository(createError = error, onCreate = { gate.await() }))
+            advanceUntilIdle()
+            model.openCreate("acme")
+            model.submitCreate()
+            advanceUntilIdle()
+
+            model.dismissCreate()
+            gate.complete(Unit)
+            advanceUntilIdle()
+
+            assertNull(model.state.value.createForm)
+            assertNull(feed.nextRequest())
+            assertEquals("worktree create failed project=acme cause=HTTP 409", loggedLine("worktree create"))
+        }
+
+    /** #1357: Back during a create used to cancel the request, and Home never listed the worktree. */
+    @Test
+    fun leavingTheScreenMidCreateStillAsksHomeToListTheProjectAgain() =
+        runTest(dispatcher) {
+            DiagnosticLogBuffer.shared.clear()
+            val feed = feed()
+            val gate = CompletableDeferred<Unit>()
+            val model = model(feed, FakeRemoveRepository(onCreate = { gate.await() }))
+            advanceUntilIdle()
+            model.openCreate("acme")
+            model.submitCreate()
+            advanceUntilIdle()
+
+            // What clearing the ViewModel does.
+            model.viewModelScope.cancel()
+            gate.complete(Unit)
+            advanceUntilIdle()
+
+            assertEquals(HomeWorktreeRequest.Created("/repo"), feed.nextRequest())
+            assertEquals("worktree create success project=acme", loggedLine("worktree create"))
+        }
+
+    /** #1357: a create belongs to its server; the next server's Home is not asked about its folder. */
+    @Test
+    fun aCreateThatFinishesAfterAServerSwitchAsksTheNextHomeForNothing() =
+        runTest(dispatcher) {
+            DiagnosticLogBuffer.shared.clear()
+            val feed = feed()
+            val gate = CompletableDeferred<Unit>()
+            var profile = "mac"
+            val model = model(feed, FakeRemoveRepository(onCreate = { gate.await() }), profileId = { profile })
+            advanceUntilIdle()
+            model.openCreate("acme")
+            model.submitCreate()
+            advanceUntilIdle()
+
+            profile = "linux"
+            gate.complete(Unit)
+            advanceUntilIdle()
+
+            assertNull(feed.nextRequest())
+            assertEquals("worktree create success project=acme", loggedLine("worktree create"))
+        }
+
+    @Test
+    fun aCancelledCreateLogsItsOutcome() =
+        runTest(dispatcher) {
+            DiagnosticLogBuffer.shared.clear()
+            // The HTTP client closes under the request, as on a server switch.
+            val model = model(feed(), FakeRemoveRepository(onCreate = { throw CancellationException("client closed") }))
+            advanceUntilIdle()
+
+            model.openCreate("acme")
+            model.submitCreate()
+            advanceUntilIdle()
+
+            assertEquals("worktree create cancelled project=acme", loggedLine("worktree create"))
+        }
+
+    /** #1357: the row kept the count of the worktree removed at the same path. */
+    @Test
+    fun aWorktreeRecreatedAtARemovedPathLoadsItsOwnChangeCount() =
+        runTest(dispatcher) {
+            val feed = feed()
+            val listed = feed.snapshot.value
+            val status = FakeStatusRepository(mutableMapOf("/wt/search" to 3, "/wt/typo" to 0))
+            val model = model(feed, status = status)
+            advanceUntilIdle()
+            model.requestRemove("/wt/search")
+            model.confirmRemove()
+            advanceUntilIdle()
+
+            // Home publishes for another reason before it lists the project again.
+            feed.publish(listed.copy(sessions = listOf(session("s1", "/repo"))))
+            advanceUntilIdle()
+            feed.publish(listed.copy(removableDirectories = setOf("/wt/typo")))
+            advanceUntilIdle()
+            status.changes["/wt/search"] = 0
+            feed.publish(listed)
+            advanceUntilIdle()
+
+            val rows = model.state.value.groups.first().worktrees
+            assertEquals(listOf("search" to 0, "typo" to 0), rows.map { it.name to it.changeCount })
+            // The worktree that stayed listed is not asked again.
+            assertEquals(3, status.calls)
+        }
+
+    @Test
+    fun aLateChangeCountOfARemovedWorktreeIsDropped() =
+        runTest(dispatcher) {
+            val feed = feed()
+            val listed = feed.snapshot.value
+            val gate = CompletableDeferred<Unit>()
+            val status = FakeStatusRepository(mutableMapOf("/wt/search" to 3, "/wt/typo" to 0), firstAnswer = gate)
+            val model = model(feed, status = status)
+            advanceUntilIdle()
+
+            feed.publish(listed.copy(removableDirectories = setOf("/wt/typo")))
+            advanceUntilIdle()
+            status.changes["/wt/search"] = 0
+            feed.publish(listed)
+            advanceUntilIdle()
+            gate.complete(Unit)
+            advanceUntilIdle()
+
+            assertEquals(0, model.state.value.groups.first().worktrees.first { it.name == "search" }.changeCount)
+        }
+
     /** #1357: the log says why a create failed, without the server's words, a path or a branch. */
     @Test
     fun aFailedCreateLogsItsCauseWithoutServerText() =
@@ -580,7 +738,18 @@ class WorktreesViewModelTest {
         repository: WorktreeRepository = FakeRemoveRepository(),
         changes: Map<String, Int> = emptyMap(),
         protocol: ServerProtocol = ServerProtocol.V1,
-    ) = WorktreesViewModel(feed, repository, FakeStatusRepository(changes)) { protocol }
+        status: FakeStatusRepository = FakeStatusRepository(changes),
+        profileId: () -> String? = { "mac" },
+    ) = WorktreesViewModel(
+        feed,
+        repository,
+        status,
+        WorktreeCreateScope(CoroutineScope(SupervisorJob() + dispatcher)),
+        profileId,
+    ) { protocol }
+
+    /** The next request Home has waiting; null when there is none. */
+    private suspend fun HomeWorktreesFeed.nextRequest(): HomeWorktreeRequest? = withTimeoutOrNull(1) { requests.first() }
 
     /** Nothing is waiting in the one-shot events. */
     private fun kotlinx.coroutines.flow.Flow<WorktreesEvent>.isEmptyNow(): Boolean {
@@ -645,6 +814,8 @@ class WorktreesViewModelTest {
         private val gate: CompletableDeferred<Unit>? = null,
         private val createError: WorktreeCreateError? = null,
         private val branches: List<String> = emptyList(),
+        /** Runs while a create is in flight, before the server's answer. */
+        private val onCreate: suspend () -> Unit = {},
     ) : WorktreeRepository {
         val requests = mutableListOf<RemoveWorktreeRequest>()
         val createRequests = mutableListOf<CreateWorktreeRequest>()
@@ -652,6 +823,7 @@ class WorktreesViewModelTest {
 
         override suspend fun create(request: CreateWorktreeRequest): CreatedWorktree {
             createRequests += request
+            onCreate()
             createError?.let { throw it }
             return CreatedWorktree("/wt/${request.name}", request.name, branch = null)
         }
@@ -725,13 +897,18 @@ class WorktreesViewModelTest {
     }
 
     private class FakeStatusRepository(
-        private val changes: Map<String, Int>,
+        changes: Map<String, Int>,
+        /** Holds the first answer, which is the count from when it was asked. */
+        private val firstAnswer: CompletableDeferred<Unit>? = null,
     ) : SessionRepository by unsupportedSessionRepository() {
+        val changes = changes.toMutableMap()
         var calls = 0
 
         override suspend fun getVcsStatus(directory: String?): List<VcsFileStatus> {
             calls += 1
+            val isFirst = calls == 1
             val count = changes[directory] ?: error("no status for $directory")
+            if (isFirst) firstAnswer?.await()
             return List(count) { VcsFileStatus("file$it.kt", FileDiffStatus.Modified, 1, 0) }
         }
     }
