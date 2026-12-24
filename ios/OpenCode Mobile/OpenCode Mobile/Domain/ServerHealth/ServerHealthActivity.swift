@@ -100,9 +100,9 @@ nonisolated struct ServerHealthActivityEntry: Equatable, Sendable, Identifiable 
         )
     }
 
-    fileprivate func repeated(atMs: Int64, detail newDetail: ServerHealthFailureDetail?) -> ServerHealthActivityEntry {
+    fileprivate func repeated(atMs: Int64, count more: Int = 1, detail newDetail: ServerHealthFailureDetail?) -> ServerHealthActivityEntry {
         ServerHealthActivityEntry(
-            id: id, kind: kind, firstAtMs: firstAtMs, lastAtMs: atMs, count: count + 1, category: category,
+            id: id, kind: kind, firstAtMs: firstAtMs, lastAtMs: atMs, count: count + more, category: category,
             detail: newDetail ?? detail, fromState: fromState, toState: toState, recoveryMs: recoveryMs,
             version: version, previousVersion: previousVersion
         )
@@ -208,14 +208,21 @@ nonisolated enum ServerHealthActivityBuilder {
         var entries: [ServerHealthActivityEntry] = []
         var lastStretch = -1
         for failure in failures {
-            guard let category = failure.failureCategory else { continue }
-            let detail = failure.failureDetail
+            guard let category = failure.failureCategory, let run = failure.failureRun else { continue }
+            let detail = run.detail
             let stretch = boundaries.filter { $0 <= failure.atMs }.count
             if let last = entries.last, stretch == lastStretch, last.category == category,
                last.detail?.httpStatus == detail?.httpStatus {
-                entries[entries.count - 1] = last.repeated(atMs: failure.atMs, detail: detail)
+                entries[entries.count - 1] = last.repeated(atMs: failure.atMs, count: run.count, detail: detail)
             } else {
-                entries.append(ServerHealthActivityEntry(kind: .stream, firstAtMs: failure.atMs, category: category, detail: detail))
+                entries.append(ServerHealthActivityEntry(
+                    kind: .stream,
+                    firstAtMs: run.firstAtMs,
+                    lastAtMs: failure.atMs,
+                    count: run.count,
+                    category: category,
+                    detail: detail
+                ))
             }
             lastStretch = stretch
         }

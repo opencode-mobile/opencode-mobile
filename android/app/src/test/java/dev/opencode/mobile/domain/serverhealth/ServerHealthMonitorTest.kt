@@ -176,6 +176,66 @@ class ServerHealthMonitorTest {
         }
 
     @Test
+    fun aLongOutage_keepsItsCountsAndTimesInFewRows() =
+        runTest {
+            val h = Harness(this, backgroundScope)
+            h.monitor.start()
+            h.emit("a", EventStreamConnectionState.Connected)
+            runCurrent()
+            h.emit("a", EventStreamConnectionState.Reconnecting)
+            runCurrent()
+            val timeout = ServerHealthStreamFailure(ServerHealthFailureCategory.Timeout, ServerHealthFailureDetail(request = "GET /event"))
+            val unavailable =
+                ServerHealthStreamFailure(ServerHealthFailureCategory.Server, ServerHealthFailureDetail(request = "GET /event", httpStatus = 503))
+            // An hour of two event streams that fail in different ways, each every 8 s.
+            repeat(450) {
+                h.relay.onStreamFailure(timeout)
+                h.relay.onStreamFailure(unavailable)
+                runCurrent()
+                advanceTimeBy(8_000)
+            }
+            val lastFailureAt = EPOCH + 449 * 8_000L
+            h.emit("a", EventStreamConnectionState.Connected)
+            runCurrent()
+
+            val rows = h.store.allEvents.filter { it.kind == ServerHealthEventKind.Failure }
+            assertTrue("${rows.size} rows", rows.size <= 2 * 60)
+            val now = testScheduler.currentTime + EPOCH
+            val report = ServerHealthReportBuilder.build(h.store.allPings, h.store.allEvents, now, ServerHealthRange.Day)
+            assertEquals(
+                listOf(ServerHealthFailureCategory.Timeout to 450, ServerHealthFailureCategory.Server to 450),
+                report.failuresByCategory.map { it.category to it.count },
+            )
+            val lines =
+                ServerHealthActivityBuilder
+                    .build(h.store.allPings, h.store.allEvents, EPOCH, now)
+                    .filter { it.kind == ServerHealthActivityKind.Stream }
+            assertEquals(900, lines.sumOf { it.count })
+            assertEquals(EPOCH, lines.minOf { it.firstAtMs })
+            assertEquals(lastFailureAt, lines.maxOf { it.lastAtMs })
+        }
+
+    /** Nothing waits in memory: an app that is killed mid-outage loses no attempt. */
+    @Test
+    fun everyRepeatedFailure_isInTheRecordAtOnce() =
+        runTest {
+            val h = Harness(this, backgroundScope, initialOccupancy = StreamOccupancy.Grace)
+            h.monitor.start()
+            h.emit("a", EventStreamConnectionState.Reconnecting)
+            runCurrent()
+            repeat(20) { index ->
+                h.relay.onStreamFailure(ServerHealthStreamFailure(ServerHealthFailureCategory.Network))
+                runCurrent()
+                val now = testScheduler.currentTime + EPOCH
+                val report = ServerHealthReportBuilder.build(emptyList(), h.store.allEvents, now, ServerHealthRange.Hour)
+                assertEquals(index + 1, report.failuresByCategory.single().count)
+                val line = report.activity.single { it.kind == ServerHealthActivityKind.Stream }
+                assertEquals(listOf(EPOCH, now), listOf(line.firstAtMs, line.lastAtMs))
+                advanceTimeBy(8_000)
+            }
+        }
+
+    @Test
     fun streamFailures_whileStoppedAreIgnored() =
         runTest {
             val h = Harness(this, backgroundScope, initialOccupancy = StreamOccupancy.Grace)

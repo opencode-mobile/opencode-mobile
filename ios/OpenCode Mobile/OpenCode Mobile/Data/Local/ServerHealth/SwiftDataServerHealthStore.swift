@@ -108,6 +108,19 @@ nonisolated final class SwiftDataServerHealthStore: ServerHealthStore, @unchecke
         }
     }
 
+    func replaceEvent(_ old: ServerHealthEvent, with new: ServerHealthEvent) async {
+        write("replace event") { context in
+            let (profileID, atMs, kind, value, detail) = (old.profileID, old.atMs, old.kind.rawValue, old.value, old.detail)
+            var descriptor = FetchDescriptor<ServerHealthEventRecord>(predicate: #Predicate {
+                $0.profileID == profileID && $0.atMs == atMs && $0.kind == kind && $0.value == value && $0.detail == detail
+            })
+            descriptor.fetchLimit = 1
+            guard let record = try context.fetch(descriptor).first else { return }
+            record.atMs = new.atMs
+            record.detail = new.detail
+        }
+    }
+
     func pings(profileID: String, sinceMs: Int64) async -> [ServerHealthPing] {
         read("pings", fallback: []) { context in
             let descriptor = FetchDescriptor<ServerHealthPingRecord>(

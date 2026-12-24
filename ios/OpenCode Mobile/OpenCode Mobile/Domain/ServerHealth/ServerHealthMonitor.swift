@@ -23,6 +23,14 @@ final class ServerHealthMonitor: ServerHealthMonitoring {
     }
 
     static let defaultPingInterval: Duration = .seconds(30)
+    /// Repeats of a stream failure share a row for this long, so a kind adds at most 60 rows an hour.
+    static let failureRowSpanMs: Int64 = 60_000
+
+    /// As the activity feed tells failures apart.
+    private struct FailureKind: Hashable {
+        let category: ServerHealthFailureCategory
+        let httpStatus: Int?
+    }
 
     private(set) var revision = 0
     private(set) var liveStatus = ServerHealthLiveStatus.stopped
@@ -43,6 +51,8 @@ final class ServerHealthMonitor: ServerHealthMonitoring {
     private var pingTask: Task<Void, Never>?
     private var pingProfileID: String?
 
+    /// The latest row of each kind of stream failure since the last state change.
+    private var openFailures: [FailureKind: ServerHealthEvent] = [:]
     private var occupancy: StreamOccupancy = .stopped
     private var snapshot = LiveConnectionSnapshot()
     private var currentProfileID: String?
@@ -146,6 +156,7 @@ final class ServerHealthMonitor: ServerHealthMonitoring {
         }
         if profileID == nil || profileID == currentProfileID {
             lastPingMs = nil
+            openFailures = [:]
         }
         revision += 1
         refreshLiveStatus()
@@ -173,9 +184,8 @@ final class ServerHealthMonitor: ServerHealthMonitoring {
             updatePingLoop(restart: false)
             await recordCurrentState()
         case let .streamFailure(failure):
-            // Every failed attempt is recorded; the activity feed folds repeats into one line.
             if let profile = currentProfileID, occupancy != .stopped {
-                await append(event: .failure(failure.category, detail: failure.detail, profileID: profile, atMs: now()))
+                await record(failure, for: profile)
             }
         case let .ping(profileID, atMs, outcome):
             await recordPing(profileID: profileID, atMs: atMs, outcome: outcome)
@@ -206,6 +216,7 @@ final class ServerHealthMonitor: ServerHealthMonitoring {
         // Nothing recorded yet reads as stopped, so a profile never starts with a stopped event.
         guard (lastState[profile] ?? .stopped) != state else { return }
         lastState[profile] = state
+        openFailures = [:]
         await append(event: .state(state, profileID: profile, atMs: now()))
     }
 
@@ -229,6 +240,34 @@ final class ServerHealthMonitor: ServerHealthMonitoring {
     private nonisolated static func profileID(of snapshot: LiveConnectionSnapshot) -> String? {
         guard let id = snapshot.config?.profileID, !id.isEmpty else { return nil }
         return id
+    }
+
+    // MARK: - Stream failures
+
+    /// Every failed attempt is recorded at once. An outage retries every few seconds for as long
+    /// as it lasts, so repeats of one kind within a minute share a row that keeps their number
+    /// and their first and last time.
+    private func record(_ failure: ServerHealthStreamFailure, for profile: String) async {
+        let atMs = now()
+        let kind = FailureKind(category: failure.category, httpStatus: failure.detail?.httpStatus)
+        if let open = openFailures[kind], let run = open.failureRun, open.profileID == profile,
+           (0 ..< Self.failureRowSpanMs).contains(atMs - run.firstAtMs) {
+            let merged = ServerHealthEvent.failure(
+                failure.category,
+                detail: failure.detail ?? run.detail,
+                profileID: profile,
+                atMs: atMs,
+                count: run.count + 1,
+                firstAtMs: run.firstAtMs
+            )
+            openFailures[kind] = merged
+            await store.replaceEvent(open, with: merged)
+            revision += 1
+            return
+        }
+        let first = ServerHealthEvent.failure(failure.category, detail: failure.detail, profileID: profile, atMs: atMs)
+        openFailures[kind] = first
+        await append(event: first)
     }
 
     // MARK: - Checks

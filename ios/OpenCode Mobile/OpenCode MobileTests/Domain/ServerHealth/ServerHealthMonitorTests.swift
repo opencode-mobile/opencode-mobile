@@ -145,6 +145,61 @@ import Testing
         ])
     }
 
+    @Test func aLongOutageKeepsItsCountsAndTimesInFewRows() async {
+        let store = InMemoryServerHealthStore()
+        let monitor = makeMonitor(store: store)
+        let start = clock.now
+        await monitor.handle(.occupancy(.active))
+        await monitor.handle(snapshot("p1", .connected))
+        await monitor.handle(snapshot("p1", .reconnecting))
+        let timeout = ServerHealthStreamFailure(.timeout, detail: ServerHealthFailureDetail(request: "GET /event"))
+        let unavailable = ServerHealthStreamFailure(.server, detail: ServerHealthFailureDetail(request: "GET /event", httpStatus: 503))
+        // An hour of two event streams that fail in different ways, each every 8 s, with a check every 32 s.
+        for attempt in 0 ..< 450 {
+            clock.now = start + Int64(attempt) * 8000
+            await monitor.handle(.streamFailure(timeout))
+            await monitor.handle(.streamFailure(unavailable))
+            if attempt.isMultiple(of: 4) {
+                await monitor.handle(.ping(profileID: "p1", atMs: clock.now, outcome: .failure(.timeout)))
+            }
+        }
+        let lastFailureAt = clock.now
+        clock.now += 8000
+        await monitor.handle(snapshot("p1", .connected))
+
+        let rows = store.allEvents.filter { $0.kind == .failure }
+        #expect(rows.count <= 2 * 60)
+        let report = ServerHealthReportBuilder.build(pings: [], events: store.allEvents, nowMs: clock.now, range: .day)
+        #expect(report.failuresByCategory == [
+            ServerHealthFailureCount(category: .timeout, count: 450),
+            ServerHealthFailureCount(category: .server, count: 450)
+        ])
+        let lines = ServerHealthActivityBuilder
+            .build(pings: [], events: store.allEvents, rangeStartMs: start, nowMs: clock.now)
+            .filter { $0.kind == .stream }
+        #expect(lines.map(\.count).reduce(0, +) == 900)
+        #expect(lines.map(\.firstAtMs).min() == start)
+        #expect(lines.map(\.lastAtMs).max() == lastFailureAt)
+    }
+
+    /// Nothing waits in memory: an app that is killed mid-outage loses no attempt.
+    @Test func everyRepeatedFailureIsInTheRecordAtOnce() async {
+        let store = InMemoryServerHealthStore()
+        let monitor = makeMonitor(store: store)
+        let start = clock.now
+        await monitor.handle(.occupancy(.active))
+        await monitor.handle(snapshot("p1", .reconnecting))
+        for attempt in 0 ..< 20 {
+            clock.now = start + Int64(attempt) * 8000
+            await monitor.handle(.streamFailure(ServerHealthStreamFailure(.network)))
+            let report = ServerHealthReportBuilder.build(pings: [], events: store.allEvents, nowMs: clock.now, range: .hour)
+            #expect(report.failuresByCategory == [ServerHealthFailureCount(category: .network, count: attempt + 1)])
+            let lines = report.activity.filter { $0.kind == .stream }
+            #expect(lines.map(\.firstAtMs) == [start])
+            #expect(lines.map(\.lastAtMs) == [clock.now])
+        }
+    }
+
     @Test func streamFailureWhileStoppedIsIgnored() async {
         let store = InMemoryServerHealthStore()
         let monitor = makeMonitor(store: store)
@@ -240,6 +295,18 @@ import Testing
         await monitor.handle(snapshot("p1", .reconnecting))
         await monitor.handle(snapshot("p1", .connected))
         #expect(states(store) == ["reconnecting", "live"])
+    }
+
+    @Test func aFailureAfterAPurgeStartsItsOwnRow() async {
+        let store = InMemoryServerHealthStore()
+        let monitor = makeMonitor(store: store)
+        await monitor.handle(.occupancy(.active))
+        await monitor.handle(snapshot("p1", .reconnecting))
+        await monitor.handle(.streamFailure(ServerHealthStreamFailure(.network)))
+        await store.purge(profileID: "p1")
+        monitor.forget(profileID: "p1")
+        await monitor.handle(.streamFailure(ServerHealthStreamFailure(.network)))
+        #expect(store.allEvents.filter { $0.kind == .failure }.map(\.failureRun?.count) == [1])
     }
 
     @Test func prunesOldRecordsOnStartAndHourly() async {

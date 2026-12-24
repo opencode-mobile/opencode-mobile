@@ -67,6 +67,25 @@ import Testing
         }
     }
 
+    @Test func replaceEventUpdatesThatRowOnly() async throws {
+        let detail = ServerHealthFailureDetail(request: "GET /api/event")
+        let open = ServerHealthEvent.failure(.network, detail: detail, profileID: "p1", atMs: 5)
+        let merged = ServerHealthEvent.failure(.network, detail: detail, profileID: "p1", atMs: 9, count: 2, firstAtMs: 5)
+        let bare = ServerHealthEvent.failure(.timeout, profileID: "p1", atMs: 6)
+        let bareMerged = ServerHealthEvent.failure(.timeout, profileID: "p1", atMs: 10, count: 2, firstAtMs: 6)
+        for store in try makeStores() {
+            await store.appendEvent(.state(.reconnecting, profileID: "p1", atMs: 5))
+            await store.appendEvent(open)
+            await store.appendEvent(bare)
+            await store.replaceEvent(open, with: merged)
+            await store.replaceEvent(bare, with: bareMerged)
+            #expect(await store.events(profileID: "p1", sinceMs: 0) == [.state(.reconnecting, profileID: "p1", atMs: 5), merged, bareMerged])
+            await store.purge(profileID: "p1")
+            await store.replaceEvent(merged, with: open)
+            #expect(await store.events(profileID: "p1", sinceMs: 0).isEmpty)
+        }
+    }
+
     @Test func failureDetailsComeBack() async throws {
         let detail = ServerHealthFailureDetail(request: "GET /api/info", httpStatus: 503)
         for store in try makeStores() {

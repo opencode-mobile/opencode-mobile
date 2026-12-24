@@ -83,6 +83,24 @@ import Testing
         #expect(entries.allSatisfy { $0.fromState == .live && $0.toState == .reconnecting })
     }
 
+    /// Same stored text as on Android.
+    @Test func aRowOfRepeatsCountsEveryAttemptFromTheFirst() {
+        let detail = ServerHealthFailureDetail(request: "GET /api/event", httpStatus: 503)
+        let row = ServerHealthEvent.failure(
+            .server, detail: detail, profileID: "p1", atMs: start + 30 * second, count: 4, firstAtMs: start + 8 * second
+        )
+        #expect(row.detail == #"{"count":4,"first":\#(start + 8 * second),"request":"GET /api/event","status":503}"#)
+        #expect(row.failureDetail == detail)
+        let alone = build(events: [row])
+        #expect(alone.map(\.count) == [4])
+        #expect(alone.map(\.firstAtMs) == [start + 8 * second])
+        #expect(alone.map(\.lastAtMs) == [start + 30 * second])
+        let joined = build(events: [failure(.server, at: 1, status: 503), row])
+        #expect(joined.map(\.count) == [5])
+        #expect(joined.map(\.firstAtMs) == [start + second])
+        #expect(joined.map(\.lastAtMs) == [start + 30 * second])
+    }
+
     @Test func aStreamFailureOfAnotherKindStartsItsOwnLine() {
         let entries = build(events: [
             state(.live, at: 0),

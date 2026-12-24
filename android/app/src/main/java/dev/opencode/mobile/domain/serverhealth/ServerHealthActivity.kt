@@ -195,13 +195,22 @@ object ServerHealthActivityBuilder {
         var lastStretch = -1
         for (failure in failures) {
             val category = failure.failure ?: continue
-            val detail = failure.failureDetail
+            val run = failure.failureRun ?: continue
+            val detail = run.detail
             val stretch = boundaries.count { it <= failure.atMs }
             val last = entries.lastOrNull()
             if (last != null && stretch == lastStretch && last.category == category && last.detail?.httpStatus == detail?.httpStatus) {
-                entries[entries.lastIndex] = last.copy(lastAtMs = failure.atMs, count = last.count + 1, detail = detail ?: last.detail)
+                entries[entries.lastIndex] = last.copy(lastAtMs = failure.atMs, count = last.count + run.count, detail = detail ?: last.detail)
             } else {
-                entries += ServerHealthActivityEntry(ServerHealthActivityKind.Stream, failure.atMs, category = category, detail = detail)
+                entries +=
+                    ServerHealthActivityEntry(
+                        kind = ServerHealthActivityKind.Stream,
+                        firstAtMs = run.firstAtMs,
+                        lastAtMs = failure.atMs,
+                        count = run.count,
+                        category = category,
+                        detail = detail,
+                    )
             }
             lastStretch = stretch
         }

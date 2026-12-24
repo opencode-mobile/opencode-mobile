@@ -4,6 +4,8 @@ import Foundation
 nonisolated protocol ServerHealthStore: AnyObject, Sendable {
     func appendPing(_ ping: ServerHealthPing) async
     func appendEvent(_ event: ServerHealthEvent) async
+    /// Puts `new` in the place of the recorded `old`. Does nothing when `old` is gone (purged).
+    func replaceEvent(_ old: ServerHealthEvent, with new: ServerHealthEvent) async
     /// Checks at or after `sinceMs`, oldest first.
     func pings(profileID: String, sinceMs: Int64) async -> [ServerHealthPing]
     /// Events at or after `sinceMs`, oldest first. The latest state event before `sinceMs`
@@ -55,6 +57,12 @@ nonisolated final class InMemoryServerHealthStore: ServerHealthStore, @unchecked
     func appendEvent(_ event: ServerHealthEvent) async {
         lock.lock()
         storedEvents.append(event)
+        lock.unlock()
+    }
+
+    func replaceEvent(_ old: ServerHealthEvent, with new: ServerHealthEvent) async {
+        lock.lock()
+        if let index = storedEvents.lastIndex(of: old) { storedEvents[index] = new }
         lock.unlock()
     }
 

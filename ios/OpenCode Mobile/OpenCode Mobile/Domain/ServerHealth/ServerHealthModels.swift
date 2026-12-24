@@ -104,6 +104,36 @@ nonisolated struct ServerHealthFailureDetail: Equatable, Sendable, Codable {
         return detail
     }
 
+    /// The stored form of a failure row. `count` and `first` are absent on a single failure.
+    private struct StoredRun: Codable {
+        let count: Int?
+        let error: String?
+        let first: Int64?
+        let request: String?
+        let status: Int?
+    }
+
+    /// The stored form of `run`, recorded at `atMs`.
+    fileprivate static func encodeRun(_ run: ServerHealthFailureRun, atMs: Int64) -> String? {
+        guard run.count > 1 else { return run.detail?.encoded }
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+        let stored = StoredRun(
+            count: run.count,
+            error: run.detail?.error,
+            first: run.firstAtMs == atMs ? nil : run.firstAtMs,
+            request: run.detail?.request,
+            status: run.detail?.httpStatus
+        )
+        guard let data = try? encoder.encode(stored) else { return nil }
+        return String(data: data, encoding: .utf8)
+    }
+
+    fileprivate static func decodeRun(_ raw: String?, atMs: Int64) -> ServerHealthFailureRun {
+        let stored = raw.flatMap { try? JSONDecoder().decode(StoredRun.self, from: Data($0.utf8)) }
+        return ServerHealthFailureRun(detail: decode(raw), count: stored?.count ?? 1, firstAtMs: stored?.first ?? atMs)
+    }
+
     private static func cleaned(_ text: String) -> String? {
         let oneLine = text
             .split(whereSeparator: \.isNewline)
@@ -120,6 +150,14 @@ nonisolated struct ServerHealthFailureDetail: Equatable, Sendable, Codable {
         guard !redacted.isEmpty else { return nil }
         return String(redacted.prefix(maxErrorLength))
     }
+}
+
+/// Failed live-updates attempts of one kind that share a recorded row; the row's time is the last one's.
+nonisolated struct ServerHealthFailureRun: Equatable, Sendable {
+    /// The latest attempt's.
+    let detail: ServerHealthFailureDetail?
+    let count: Int
+    let firstAtMs: Int64
 }
 
 /// One health check against the server. Exactly one of `latencyMs` and `failure` is set.
@@ -169,7 +207,7 @@ nonisolated enum ServerHealthEventKind: String, CaseIterable, Equatable, Sendabl
     /// `value` is a `ServerHealthConnectionState` raw value.
     case state
     /// `value` is a `ServerHealthFailureCategory` raw value; live-updates failures only.
-    /// `detail` is an encoded `ServerHealthFailureDetail`.
+    /// `detail` is an encoded `ServerHealthFailureRun`.
     case failure
     /// `value` is the new version or ""; `detail` is the previous version.
     case restart
@@ -198,9 +236,18 @@ nonisolated struct ServerHealthEvent: Equatable, Sendable {
         _ category: ServerHealthFailureCategory,
         detail: ServerHealthFailureDetail? = nil,
         profileID: String,
-        atMs: Int64
+        atMs: Int64,
+        count: Int = 1,
+        firstAtMs: Int64? = nil
     ) -> ServerHealthEvent {
-        ServerHealthEvent(profileID: profileID, atMs: atMs, kind: .failure, value: category.rawValue, detail: detail?.encoded)
+        let run = ServerHealthFailureRun(detail: detail, count: count, firstAtMs: firstAtMs ?? atMs)
+        return ServerHealthEvent(
+            profileID: profileID,
+            atMs: atMs,
+            kind: .failure,
+            value: category.rawValue,
+            detail: ServerHealthFailureDetail.encodeRun(run, atMs: atMs)
+        )
     }
 
     static func restart(version: String?, previousVersion: String?, profileID: String, atMs: Int64) -> ServerHealthEvent {
@@ -215,8 +262,12 @@ nonisolated struct ServerHealthEvent: Equatable, Sendable {
         kind == .failure ? ServerHealthFailureCategory(rawValue: value) : nil
     }
 
+    var failureRun: ServerHealthFailureRun? {
+        kind == .failure ? ServerHealthFailureDetail.decodeRun(detail, atMs: atMs) : nil
+    }
+
     var failureDetail: ServerHealthFailureDetail? {
-        kind == .failure ? ServerHealthFailureDetail.decode(detail) : nil
+        failureRun?.detail
     }
 }
 

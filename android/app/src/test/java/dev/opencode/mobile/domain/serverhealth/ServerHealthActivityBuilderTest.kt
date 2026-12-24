@@ -108,6 +108,20 @@ class ServerHealthActivityBuilderTest {
         )
     }
 
+    /** Same stored text as on iOS. */
+    @Test
+    fun aRowOfRepeatsCountsEveryAttemptFromTheFirst() {
+        val detail = ServerHealthFailureDetail(request = "GET /api/event", httpStatus = 503)
+        val row =
+            ServerHealthEvent.failure("p1", start + 30 * second, ServerHealthFailureCategory.Server, detail, count = 4, firstAtMs = start + 8 * second)
+        assertEquals("""{"count":4,"first":${start + 8 * second},"request":"GET /api/event","status":503}""", row.detail)
+        assertEquals(detail, row.failureDetail)
+        val alone = build(events = listOf(row)).single()
+        assertEquals(listOf(4L, start + 8 * second, start + 30 * second), listOf(alone.count.toLong(), alone.firstAtMs, alone.lastAtMs))
+        val joined = build(events = listOf(failure(ServerHealthFailureCategory.Server, 1, 503), row)).single()
+        assertEquals(listOf(5L, start + second, start + 30 * second), listOf(joined.count.toLong(), joined.firstAtMs, joined.lastAtMs))
+    }
+
     @Test
     fun aStreamFailureOfAnotherKindStartsItsOwnLine() {
         val entries =

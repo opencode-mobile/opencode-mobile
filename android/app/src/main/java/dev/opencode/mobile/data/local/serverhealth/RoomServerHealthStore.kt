@@ -44,6 +44,13 @@ class RoomServerHealthStore
             )
         }
 
+        override suspend fun replaceEvent(
+            old: ServerHealthEvent,
+            new: ServerHealthEvent,
+        ) {
+            dao.updateLatestEvent(old.profileId, old.kind.raw, old.value, old.atMs, old.detail, new.atMs, new.detail)
+        }
+
         override suspend fun pings(
             profileId: String,
             sinceMs: Long,
