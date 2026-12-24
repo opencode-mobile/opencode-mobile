@@ -55,6 +55,7 @@ jobs:
             scripts/build-slot.sh
             scripts/wt.sh
             scripts/local-tooling.test.mjs
+            .github/scripts/run-ios-unit-tests.sh
             scripts/evidence.sh
             scripts/evidence/**
             scripts/check-string-keys.mjs

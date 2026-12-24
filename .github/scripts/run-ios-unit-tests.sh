@@ -77,10 +77,16 @@ xctest_finished_pattern="^Test Suite '(All tests|Selected tests)' (passed|failed
 swift_started_pattern="◇ Test run started\."
 swift_finished_pattern="Test run with [0-9]+ tests? .*(passed|failed) after "
 
-# Exit status the printed results stand for: 0 when neither framework failed.
+# xcodebuild relaunches the app after a crash and runs only the tests that are left, so
+# the last printed result says nothing about the launch that crashed.
+relaunched_pattern="^Restarting after unexpected exit, crash, or test timeout"
+
+# Exit status the printed results stand for: 0 when neither framework failed and the
+# test app never had to be relaunched.
 printed_status() {
   local output="$1"
-  if grep -Eq "^Test Suite '(All tests|Selected tests)' failed at " "${output}" ||
+  if grep -Eq "${relaunched_pattern}" "${output}" ||
+    grep -Eq "^Test Suite '(All tests|Selected tests)' failed at " "${output}" ||
     grep -Eq "Test run with [0-9]+ tests? .*failed after " "${output}"; then
     echo 65
   else
@@ -128,6 +134,9 @@ run_once() {
       stop_tree "${xcodebuild_pid}"
       wait "${xcodebuild_pid}" 2>/dev/null
       status="$(printed_status "${output}")"
+      if grep -Eq "${relaunched_pattern}" "${output}"; then
+        echo "::error title=Test app crashed::The test app crashed or timed out and was relaunched, so its results are incomplete."
+      fi
       echo "::warning title=xcodebuild did not exit::Every test reported its result; using that result (exit ${status}) instead of rerunning the suite."
       stop_tail "${tail_pid}"
       rm -f "${output}"
