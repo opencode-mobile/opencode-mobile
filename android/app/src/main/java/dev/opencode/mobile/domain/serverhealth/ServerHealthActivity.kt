@@ -200,7 +200,8 @@ object ServerHealthActivityBuilder {
             val stretch = boundaries.count { it <= failure.atMs }
             val last = entries.lastOrNull()
             if (last != null && stretch == lastStretch && last.category == category && last.detail?.httpStatus == detail?.httpStatus) {
-                entries[entries.lastIndex] = last.copy(lastAtMs = failure.atMs, count = last.count + run.count, detail = detail ?: last.detail)
+                entries[entries.lastIndex] =
+                    last.copy(lastAtMs = failure.atMs, count = last.count + run.count, detail = detail ?: last.detail)
             } else {
                 entries +=
                     ServerHealthActivityEntry(

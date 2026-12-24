@@ -71,7 +71,10 @@ data class ServerHealthFailureDetail(
 
     /** The stored form; null when there is nothing to store. */
     val encoded: String?
-        get() = if (isEmpty) null else json.encodeToString(Stored.serializer(), Stored(error = error, request = request, status = httpStatus))
+        get() {
+            if (isEmpty) return null
+            return json.encodeToString(Stored.serializer(), Stored(error = error, request = request, status = httpStatus))
+        }
 
     /** Keys in alphabetical order, as iOS writes them. */
     @Serializable
@@ -147,7 +150,8 @@ data class ServerHealthFailureDetail(
 
         private fun stored(raw: String): Stored? = runCatching { json.decodeFromString(Stored.serializer(), raw) }.getOrNull()
 
-        private fun Stored.detail(): ServerHealthFailureDetail? = ServerHealthFailureDetail(request, status, error).takeUnless { it.isEmpty }
+        private fun Stored.detail(): ServerHealthFailureDetail? =
+            ServerHealthFailureDetail(request, status, error).takeUnless { it.isEmpty }
 
         /** A URL up to its query or fragment, which is not stored: it can carry a project directory. */
         private val urlQuery = Regex("""(\b[A-Za-z][A-Za-z0-9+.-]*://[^\s"'<>?#]*)[?#][^\s"'<>]*""")

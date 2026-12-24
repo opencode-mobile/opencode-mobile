@@ -186,7 +186,10 @@ class ServerHealthMonitorTest {
             runCurrent()
             val timeout = ServerHealthStreamFailure(ServerHealthFailureCategory.Timeout, ServerHealthFailureDetail(request = "GET /event"))
             val unavailable =
-                ServerHealthStreamFailure(ServerHealthFailureCategory.Server, ServerHealthFailureDetail(request = "GET /event", httpStatus = 503))
+                ServerHealthStreamFailure(
+                    ServerHealthFailureCategory.Server,
+                    ServerHealthFailureDetail(request = "GET /event", httpStatus = 503),
+                )
             // An hour of two event streams that fail in different ways, each every 8 s.
             repeat(450) {
                 h.relay.onStreamFailure(timeout)

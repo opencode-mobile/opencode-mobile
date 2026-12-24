@@ -113,7 +113,14 @@ class ServerHealthActivityBuilderTest {
     fun aRowOfRepeatsCountsEveryAttemptFromTheFirst() {
         val detail = ServerHealthFailureDetail(request = "GET /api/event", httpStatus = 503)
         val row =
-            ServerHealthEvent.failure("p1", start + 30 * second, ServerHealthFailureCategory.Server, detail, count = 4, firstAtMs = start + 8 * second)
+            ServerHealthEvent.failure(
+                profileId = "p1",
+                atMs = start + 30 * second,
+                category = ServerHealthFailureCategory.Server,
+                detail = detail,
+                count = 4,
+                firstAtMs = start + 8 * second,
+            )
         assertEquals("""{"count":4,"first":${start + 8 * second},"request":"GET /api/event","status":503}""", row.detail)
         assertEquals(detail, row.failureDetail)
         val alone = build(events = listOf(row)).single()
