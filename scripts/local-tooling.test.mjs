@@ -1,4 +1,4 @@
-// Tests for build-slot.sh, lib/machine-lock.sh and wt.sh. They use throwaway
+// Tests for build-slot.sh, lib/machine-lock.sh, wt.sh and the CI unit test runner. They use throwaway
 // lock folders and repositories, no Xcode, Gradle, device or network.
 import assert from "node:assert/strict";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
@@ -208,4 +208,30 @@ test("a newer --keep replaces the earlier watcher", async () => {
   user.stdin.end();
   assert.equal((await closed)[0], 0);
   assert.ok(!existsSync(join(dir, "calls")));
+});
+
+// Runs the CI unit test runner with a stand-in xcodebuild that prints these lines and never exits.
+function hungTestRun(lines) {
+  const dir = scratch();
+  writeFileSync(join(dir, "output"), lines.join("\n") + "\n");
+  writeFileSync(join(dir, "xcodebuild"), `#!/bin/sh\ncat "${dir}/output"\nexec sleep 60\n`, { mode: 0o755 });
+  writeFileSync(join(dir, "xcrun"), "#!/bin/sh\n", { mode: 0o755 });
+  return spawnSync("bash", [join(scripts, "../.github/scripts/run-ios-unit-tests.sh"), "UDID-1", "10"], {
+    env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, EXIT_GRACE_SECONDS: "0" },
+    encoding: "utf8",
+  });
+}
+
+const xctestPassed = "Test Suite 'All tests' passed at 2026-01-01 10:00:00.000.";
+const swiftPassed = "\u2714 Test run with 617 tests in 32 suites passed after 26.010 seconds.";
+
+test("a test run that passed but did not exit counts as passed", () => {
+  assert.equal(hungTestRun([xctestPassed, swiftPassed]).status, 0);
+});
+
+test("a test run whose app crashed fails, whatever the relaunched app printed", () => {
+  const relaunch = "Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous launches.";
+  const run = hungTestRun([relaunch, xctestPassed, swiftPassed]);
+  assert.equal(run.status, 65);
+  assert.match(run.stdout, /::error title=Test app crashed::/);
 });
