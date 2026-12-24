@@ -1,6 +1,7 @@
 package dev.opencode.mobile.domain.worktree
 
 import dev.opencode.mobile.R
+import dev.opencode.mobile.data.remote.WorktreeHttpException
 import dev.opencode.mobile.domain.text.UiText
 
 /** A new checkout of a project. V1 ignores [projectId] and [baseRef]; V2 needs [projectId]. */
@@ -25,23 +26,40 @@ data class CreatedWorktree(
 
 /**
  * Create failed. [text] is what the app shows: the server's own words verbatim when it gave
- * some, else keyed app text. [message] is the same for logs (no app text).
+ * some, else keyed app text. [message] can be the server's words too, so log [logCause] instead.
  */
 class WorktreeCreateError(
     override val message: String,
     val text: UiText = UiText.verbatim(message),
+    /** Why, safe to log; see [worktreeLogCause]. */
+    val logCause: String = "WorktreeCreateError",
 ) : Exception(message) {
     companion object {
         /** The project has no v2 id: it is not a git repository. */
-        fun notGit(): WorktreeCreateError = WorktreeCreateError("not a git project", UiText.resource(R.string.worktree_not_git))
+        fun notGit(): WorktreeCreateError =
+            WorktreeCreateError("not a git project", UiText.resource(R.string.worktree_not_git), logCause = "noProjectID")
 
         /** The server has no worktree create route. */
-        fun unsupported(): WorktreeCreateError = WorktreeCreateError("unsupported", WorktreeCreateCopy.unsupported)
+        fun unsupported(): WorktreeCreateError =
+            WorktreeCreateError("unsupported", WorktreeCreateCopy.unsupported, logCause = "HTTP 404")
 
         /** A failure with no text of its own. */
-        fun unknown(): WorktreeCreateError = WorktreeCreateError("unknown error", UiText.resource(R.string.worktree_unknown_error))
+        fun unknown(logCause: String): WorktreeCreateError =
+            WorktreeCreateError("unknown error", UiText.resource(R.string.worktree_unknown_error), logCause)
     }
 }
+
+/**
+ * A worktree failure for the log, without server text, URLs, paths or names: an HTTP status or
+ * the error's type. Never pass the error itself to the logger, which appends its message.
+ */
+fun worktreeLogCause(error: Throwable): String =
+    when (error) {
+        is WorktreeCreateError -> error.logCause
+        is WorktreeRemoveError -> error.logCause
+        is WorktreeHttpException -> "HTTP ${error.statusCode}"
+        else -> error.javaClass.simpleName.ifEmpty { "Exception" }
+    }
 
 /**
  * Keyed error text the worktree repository throws. The form shows it inside its own keyed

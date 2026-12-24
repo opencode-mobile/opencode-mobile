@@ -139,13 +139,16 @@ struct DefaultWorktreeRepository: WorktreeRepository {
             let message = (Self.createError(WorktreeRemoteError.http(statusCode: statusCode, body: body))
                 as? WorktreeCreateError)?.message ?? WorktreeCreateCopy.requestFailed(statusCode)
             if WorktreeErrorBody.forceRequired(body) { throw WorktreeRemoveError.forceRequired(message: message) }
-            throw WorktreeRemoveError.failed(message: message)
+            throw WorktreeRemoveError.failed(message: message, cause: "HTTP \(statusCode)")
         } catch let error as WorktreeRemoveError {
             throw error
         } catch {
-            // No HTTP answer: the transport failed. Its text can name the server, so it is for
-            // logs, not for the snackbar.
-            throw WorktreeRemoveError.unreachable(message: error.localizedDescription)
+            // No HTTP answer: the transport failed. Its text can name the server, so neither the
+            // snackbar nor the log carries it.
+            throw WorktreeRemoveError.unreachable(
+                message: error.localizedDescription,
+                cause: WorktreeCreateError.logCause(error)
+            )
         }
     }
 

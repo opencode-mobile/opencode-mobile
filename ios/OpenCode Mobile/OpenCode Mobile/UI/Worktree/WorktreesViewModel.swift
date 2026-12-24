@@ -297,7 +297,7 @@ final class WorktreesViewModel {
         } catch let error as WorktreeRemoveError {
             failure = error
         } catch {
-            failure = .failed(message: error.localizedDescription)
+            failure = .failed(message: error.localizedDescription, cause: WorktreeCreateError.logCause(error))
         }
         removing.remove(worktree.directory)
         switch failure {
@@ -317,7 +317,7 @@ final class WorktreesViewModel {
                 hasSessions: !snapshot.sessions(in: worktree.directory).isEmpty
             )
         case let error?:
-            DiagnosticLog.warning(.session, "worktree remove failed: \(error.message)")
+            DiagnosticLog.warning(.session, "worktree remove failed project=\(project.projectID ?? "") cause=\(error.logCause)")
             let message: String? = if case .unreachable = error { nil } else { error.message }
             snackbar = .failed(name: worktree.folderName, directory: worktree.directory, message: message)
         }

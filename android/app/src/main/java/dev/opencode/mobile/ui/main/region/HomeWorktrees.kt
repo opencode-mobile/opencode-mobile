@@ -19,6 +19,7 @@ import dev.opencode.mobile.domain.sessioncache.SessionCache
 import dev.opencode.mobile.domain.worktree.WorktreeInventory
 import dev.opencode.mobile.domain.worktree.WorktreeInventoryCache
 import dev.opencode.mobile.domain.worktree.WorktreeRepository
+import dev.opencode.mobile.domain.worktree.worktreeLogCause
 import dev.opencode.mobile.ui.main.HomeBranchLookups
 import dev.opencode.mobile.ui.main.HomeDirectoryRows
 import dev.opencode.mobile.ui.main.HomePathLoad
@@ -472,7 +473,7 @@ internal class HomeWorktrees(
         } catch (error: SessionError.Http) {
             if (error.statusCode in 400..499) HomeBranchLookups.Outcome.Branch(null) else HomeBranchLookups.Outcome.Unknown
         } catch (error: Exception) {
-            DiagnosticLog.info(DiagnosticLogArea.Chat, "home branch failed directory=$directory: ${error.message}")
+            DiagnosticLog.info(DiagnosticLogArea.Chat, "home branch failed cause=${worktreeLogCause(error.cause ?: error)}")
             HomeBranchLookups.Outcome.Unknown
         }
 }

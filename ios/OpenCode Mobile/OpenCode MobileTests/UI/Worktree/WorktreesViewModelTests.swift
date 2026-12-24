@@ -446,6 +446,64 @@ struct WorktreesViewModelTests {
         #expect(entry?.message == "worktree create failed project=\(projectID) cause=HTTP 409")
     }
 
+    /// #1357: the same for a remove; the snackbar still shows the server's words.
+    @Test(arguments: [
+        RemoveFailureCase(
+            error: WorktreeRemoteError.http(
+                statusCode: 409,
+                body: #"{"name":"WorktreeError","data":{"message":"fatal: '/wt/typo' is used by branch 'feature/typo'"}}"#
+            ),
+            shown: "fatal: '/wt/typo' is used by branch 'feature/typo'",
+            cause: "HTTP 409"
+        ),
+        RemoveFailureCase(
+            error: URLError(.cannotConnectToHost, userInfo: [NSLocalizedDescriptionKey: "No answer from example.com"]),
+            shown: nil,
+            cause: "NSURLErrorDomain:-1004"
+        ),
+    ])
+    func aFailedRemoveLogsItsCauseWithoutServerText(failure: RemoveFailureCase) async {
+        let projectID = "prj-1357-remove-\(failure.cause)"
+        let feed = HomeWorktreesFeed()
+        feed.publish(HomeWorktreesSnapshot(
+            projects: [
+                HomeProject(
+                    key: projectID,
+                    projectID: projectID,
+                    displayName: "Acme",
+                    memberPaths: ["/repo"],
+                    isRepository: true,
+                    worktrees: [
+                        HomeWorktree(directory: "/repo", branch: "main", isMain: true),
+                        HomeWorktree(directory: "/wt/typo", branch: "feature/typo", isMain: false),
+                    ]
+                ),
+            ],
+            removableDirectories: ["/wt/typo"]
+        ))
+        let repository = DefaultWorktreeRepository(
+            remote: FailingRemoveRemote(error: failure.error),
+            protocolProvider: { .v2 }
+        )
+        let model = makeModel(feed, repository: repository, changes: ["/wt/typo": 0])
+        await settle()
+
+        // The buffer is on disk, so it can hold lines of an earlier run.
+        let earlier = Set(DiagnosticLogBuffer.shared.snapshot().entries.map(\.id))
+        model.requestRemove(directory: "/wt/typo")
+        await model.confirmRemove()
+
+        guard case let .failed(_, _, message, _)? = model.snackbar else {
+            Issue.record("expected the failure snackbar")
+            return
+        }
+        #expect(message == failure.shown)
+        let entries = DiagnosticLogBuffer.shared.snapshot().entries.filter { !earlier.contains($0.id) }.map(\.message)
+        #expect(entries.contains("worktree remove failed project=\(projectID) cause=\(failure.cause)"))
+        #expect(!entries.contains { $0.contains("worktree remove failed") && $0.contains("feature/typo") })
+        #expect(!entries.contains { $0.contains("worktree remove failed") && $0.contains("example.com") })
+    }
+
     @Test func aServerThatCannotCreateDisablesEveryNewWorktreeRow() {
         let repository = RemoveRepository()
         repository.canCreateWorktrees = false
@@ -542,6 +600,26 @@ struct WorktreesViewModelTests {
     private func settle() async {
         for _ in 0 ..< 20 { await Task.yield() }
     }
+}
+
+struct RemoveFailureCase: Sendable {
+    let error: any Error
+    /// What the snackbar shows.
+    let shown: String?
+    let cause: String
+}
+
+private struct FailingRemoveRemote: WorktreeRemote {
+    let error: any Error
+
+    func listV2(projectID: String) async throws -> [String] { throw error }
+    func refreshV2(projectID: String) async throws { throw error }
+    func listV1(directory: String) async -> V1WorktreeHTTP { .notFound }
+    func createV2(projectID: String, from: String, name: String?, branch: String?) async throws -> String { throw error }
+    func createV1(directory: String, name: String?) async throws -> CreatedWorktree { throw error }
+    func branchesV2(directory: String) async throws -> [String] { throw error }
+    func removeV2(projectID: String, directory: String, force: Bool) async throws { throw error }
+    func removeV1(projectDirectory: String, directory: String) async throws { throw error }
 }
 
 private final class RemoveRepository: WorktreeRepository, @unchecked Sendable {

@@ -257,7 +257,7 @@ final class SessionChatNewSessionDraft {
                     let created = try await RequestConnectionPin.$current.withValue(pin.connection) {
                         try await worktreeRepository.create(request)
                     }
-                    OpenCodeLog.sessionChat.info("draft worktree created directory=\(created.directory)")
+                    OpenCodeLog.sessionChat.info("draft worktree created project=\(request.projectID ?? "")")
                     state.draft?.createdWorktree = created
                     save()
                     directory = created.directory

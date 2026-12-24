@@ -10,20 +10,31 @@ nonisolated struct RemoveWorktreeRequest: Equatable, Sendable {
     let force: Bool
 }
 
-/// Remove failed; `message` is the server's own text when it gave one.
+/// Remove failed; `message` is the server's own text when it gave one, so it stays out of the log.
+/// `cause` says why, safe to log; see `WorktreeCreateError.logCause`.
 nonisolated enum WorktreeRemoveError: Error, Equatable, Sendable {
     /// v2 refused because the checkout has uncommitted changes and the request did not force.
     case forceRequired(message: String)
     /// The server has no worktree remove route, or the project has no v2 id.
     case unsupported
-    case failed(message: String)
+    case failed(message: String, cause: String? = nil)
     /// The request got no answer (offline, connection dropped); `message` is transport detail.
-    case unreachable(message: String)
+    case unreachable(message: String, cause: String? = nil)
 
     var message: String {
         switch self {
-        case let .forceRequired(message), let .failed(message), let .unreachable(message): message
+        case let .forceRequired(message), let .failed(message, _), let .unreachable(message, _): message
         case .unsupported: WorktreeCreateCopy.unsupportedError
+        }
+    }
+
+    /// The failure without server text, URLs, paths or names.
+    var logCause: String {
+        switch self {
+        case .forceRequired: "forceRequired"
+        case .unsupported: "unsupported"
+        case let .failed(_, cause): cause ?? "failed"
+        case let .unreachable(_, cause): cause ?? "unreachable"
         }
     }
 }
