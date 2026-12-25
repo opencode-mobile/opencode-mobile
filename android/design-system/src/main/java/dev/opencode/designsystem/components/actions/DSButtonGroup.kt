@@ -106,6 +106,7 @@ private fun GroupButton(
         enabled = item.enabled,
         loading = item.loading,
         fillsTouch = attached,
+        tight = true,
     )
 }
 
@@ -126,7 +127,7 @@ private fun RoundedCornerShape.joined(
 
 /**
  * One line of buttons, equally wide when it should [fill] the width. Otherwise each takes its natural width, and all
- * shrink in proportion when they do not fit.
+ * shrink when they do not fit.
  */
 @Composable
 private fun ButtonRow(
@@ -145,7 +146,7 @@ private fun ButtonRow(
             when {
                 fill && bounded -> List(natural.size) { room * (it + 1) / natural.size - room * it / natural.size }
                 fill -> natural.map { natural.max() }
-                natural.sum() > room -> natural.map { (it.toLong() * room / natural.sum()).toInt() }
+                natural.sum() > room -> natural.shrunkTo(room)
                 else -> natural
             }
         val height = measurables.zip(widths).maxOf { (button, width) -> button.minIntrinsicHeight(width) }
@@ -162,4 +163,12 @@ private fun ButtonRow(
             }
         }
     }
+}
+
+/** Takes the same from every width, since it is the padding that gives; in proportion when that would halve one. */
+private fun List<Int>.shrunkTo(room: Int): List<Int> {
+    val over = sum() - room
+    val even = mapIndexed { index, width -> width - (over * (index + 1) / size - over * index / size) }
+    val fair = zip(even).all { (natural, width) -> width * 2 >= natural }
+    return if (fair) even else map { (it.toLong() * room / sum()).toInt() }
 }

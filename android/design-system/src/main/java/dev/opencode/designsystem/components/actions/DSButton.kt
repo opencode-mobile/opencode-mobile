@@ -10,8 +10,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
+import androidx.compose.ui.unit.offset
 import dev.opencode.designsystem.components.feedback.DSSpinner
 import dev.opencode.designsystem.components.feedback.DSSpinnerSize
 import dev.opencode.designsystem.draw.DSGlyphMark
@@ -61,7 +66,8 @@ fun DSButton(
 
 /**
  * [DSButton] in a given [shape], for a Button Group that joins its buttons. [fillsTouch] makes the drawn button itself
- * as large as the touch size, so that no reserved space parts it from its neighbours.
+ * as large as the touch size, so that no reserved space parts it from its neighbours. [tight] gives up side padding
+ * before it shortens the label.
  */
 @Composable
 internal fun ButtonBody(
@@ -77,6 +83,7 @@ internal fun ButtonBody(
     enabled: Boolean,
     loading: Boolean,
     fillsTouch: Boolean = false,
+    tight: Boolean = false,
 ) {
     val style = DSTheme.component("button")
     val stroke = style.stroke("stroke")
@@ -106,7 +113,8 @@ internal fun ButtonBody(
                 Modifier
                     .dsNaturalWidth()
                     .defaultMinSize(minWidth = least, minHeight = max(height, least))
-                    .padding(horizontal = style.space("padX"), vertical = DSTheme.space.xs)
+                    .sidePadding(style.space("padX"), least = if (tight) DSTheme.space.sm else style.space("padX"))
+                    .padding(vertical = DSTheme.space.xs)
                     .alpha(if (loading) 0f else 1f),
             horizontalArrangement = Arrangement.spacedBy(DSTheme.space.sm, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
@@ -124,3 +132,20 @@ internal fun ButtonBody(
         if (loading) DSSpinner(size = if (compact) DSSpinnerSize.small else DSSpinnerSize.medium)
     }
 }
+
+/** [full] padding at both sides, down to [least] when the content would not fit otherwise. */
+private fun Modifier.sidePadding(
+    full: Dp,
+    least: Dp,
+): Modifier =
+    layout { measurable, constraints ->
+        val side =
+            if (constraints.hasBoundedWidth) {
+                val room = constraints.maxWidth - measurable.maxIntrinsicWidth(Constraints.Infinity)
+                (room / 2).coerceIn(least.roundToPx(), full.roundToPx())
+            } else {
+                full.roundToPx()
+            }
+        val content = measurable.measure(constraints.offset(horizontal = -2 * side))
+        layout(constraints.constrainWidth(content.width + 2 * side), content.height) { content.placeRelative(side, 0) }
+    }

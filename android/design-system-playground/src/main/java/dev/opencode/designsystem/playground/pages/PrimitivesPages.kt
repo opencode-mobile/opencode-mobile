@@ -181,7 +181,8 @@ private fun SkeletonSpecimens() {
     Section("Shape") {
         SpecimenRow {
             DSSkeletonShape.entries.forEach { shape ->
-                Specimen(shape.name) { DSSkeleton(Modifier.width(DSTheme.size.row * 2.5f), shape) }
+                val width = if (shape == DSSkeletonShape.circle) Modifier else Modifier.width(DSTheme.size.row * 2.5f)
+                Specimen(shape.name) { DSSkeleton(width, shape) }
             }
         }
     }

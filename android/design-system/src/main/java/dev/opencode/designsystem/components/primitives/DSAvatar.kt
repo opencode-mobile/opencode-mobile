@@ -53,8 +53,11 @@ fun DSAvatar(
                 .toDp()
                 .value / type.text.fontSize.value
         }
+    val picture = source?.takeIf { content == DSAvatarContent.image }
+    val fill = dsFill(style.option("fill"), stroke = style.stroke("stroke"))
     DSContainer(
-        fill = dsFill(style.option("fill"), stroke = style.stroke("stroke")),
+        // Behind a picture the fill would only show as a fringe, and hide a border in its own colour.
+        fill = if (picture == null) fill else fill.copy(background = DSTheme.colors.surfaceSunken),
         shape = style.shape("radius"),
         modifier =
             modifier
@@ -77,8 +80,8 @@ fun DSAvatar(
                         DSAvatarSize.large -> DSTheme.size.iconLg
                     },
                 )
-            content == DSAvatarContent.image && source != null ->
-                Image(source, contentDescription = null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            picture != null ->
+                Image(picture, contentDescription = null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             else -> DSLabel(initials, type, maxLines = 1)
         }
     }

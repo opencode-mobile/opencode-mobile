@@ -114,7 +114,7 @@ private fun FlowLayoutSpecimens() {
 private fun GridSpecimens() {
     DSGridColumns.entries.forEach { columns ->
         Section(columns.name) {
-            DSGrid(columns = columns) { listOf("One", "Two", "Three", "Four", "Five", "Six").forEach { Cell(it) } }
+            DSGrid(columns = columns) { (1..6).forEach { Cell("$it") } }
         }
     }
 }
