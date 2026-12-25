@@ -89,30 +89,37 @@ it reacts to touch. The lists above describe the first state, which is what
 captures show. From there:
 
 1. **Controls keep their own state.** Switch, Checkbox, Radio Group, Segmented
-   Control, Slider, Stepper, Select, Accordion, Tabs, a Tab Bar's selected item
-   and Chips with single selection all change when used. Text Input, Text Area
+   Control, Slider, Stepper, Select, Accordion and Chips with single selection
+   all change when used. Text Input, Text Area
    and Search Field can be typed in, and the Search Field's clear button works.
    Nothing else on the screen changes with them.
 2. **Everything else that looks tappable is tappable.** Buttons, Icon Buttons,
    Top Bar actions, a Floating Action Button, Links, Section Header actions,
-   Chips without selection, and every List Item (unless its only job is to hold
+   Chips without selection, the items of a Tab Bar and of Tabs other than the
+   selected one (the selection stays where it is, since the screen has nowhere
+   to go), and every List Item (unless its only job is to hold
    a control, where the row toggles that control) show their pressed state and
    then the tap notice below. Text, Tags, Stat Tiles, Meters, Key Value Rows,
    Images and plain Cards are not tappable.
 3. **The tap notice** is a Snackbar, tone `neutral`, with no action, whose
    message is the label of what was tapped (its accessibility label when it
-   has no visible one): "Start walk", "See all", "Harbour and back". A new
+   has no visible one) followed by " · demo", so it reads as the playground
+   speaking and not the app: "Start walk · demo", "See all · demo". A new
    notice replaces the one showing. It sits above a Tab Bar, Toolbar or
    Floating Action Button, never over them.
 4. A `back` button leaves the screen as the playground's own navigation does.
 
 5. A tap notice shows for 2.5 seconds; a Snackbar with an action shows for 5.
-   "Undo" shows the tap notice "Undo" and restores nothing.
+   "Undo" shows the tap notice "Undo · demo" and restores nothing.
 6. A Bottom Sheet and a Menu close on a tap outside them; a Dialog does not.
    Menu rows other than the one named below close the Menu and show the tap
    notice. "Done" and "Cancel" only close what they are in.
 7. A List Item that holds a button of its own (a track's "More") is two
    targets: the row and the button each show their own pressed state.
+8. Everything a person did on a screen survives a change of style, theme or
+   mode: text typed, controls changed, the selected track, an open overlay and
+   the scroll position. The playground's "Reset" button, or leaving the
+   screen, puts it back in the first state.
 
 These screens do more than the tap notice:
 
@@ -140,8 +147,8 @@ Screen Scaffold with Top Bar (leading `back`, no title, actions Icon Button `plu
 
 1. Text caption subtle "P-18"; below it a row with Icon `globe` (large, accent tone) and Text title "Open the harbour routes".
 2. Tabs, scrolling to the screen's edges: "Overview", "Activity", "Projects" selected, "Top Priority".
-3. Section Header "In Progress", with no gap to its rows. Plain List Group of List Items, one line, each with a leading Icon (medium, in the tone given) and a trailing Tag with an icon and no text: "Low-battery route saving" `bolt` accent, on track; "Offline maps - Coast pilot" `phone` default, on track; "Live Walk Sharing with Friends" `pin` accent, on track; "Regional ticket prices" `card` default, off track; "Island launch" `send` accent, on track; "Planned Group Walks" `calendar` danger, at risk.
-4. Section Header "Discovery", same rows: "Clearer turn-by-turn view" `globe` accent, on track.
+3. Section Header "In Progress", with no gap to its rows. Plain List Group of List Items, one line, each with a leading Icon (medium, in the tone given, `solid` where the glyph can be) and a trailing Tag with an icon and no text: "Low-battery route saving" `bolt` warning, on track; "Offline maps - Coast pilot" `phone` default, on track; "Live Walk Sharing with Friends" `pin` accent, on track; "Regional ticket prices" `card` info, off track; "Island launch" `send` accent, on track; "Planned Group Walks" `calendar` danger, at risk.
+4. Section Header "Discovery", same rows: "Clearer turn-by-turn view" `globe` success, on track.
 5. Section Header "Idea", same rows: "Yearly summary for guides and their groups" `chart` muted, on track. The title is cut to one line.
 
 The status Tags are success `check` "On track", warning `clock` "At risk" and danger `chevronDown` "Off track"; the text is the accessibility label.
@@ -150,13 +157,13 @@ The status Tags are success `check` "On track", warning `clock` "At risk" and da
 
 View in `spotify`, dark. Follows the layout of a playlist page in the Spotify mobile app.
 
-Screen Scaffold, no top bar and no bottom bar.
+Screen Scaffold, no top bar and no bottom bar, `wash` `#2B2D5B` (the cover's sky).
 
-1. Image, ratio `square`, centred, 73% of the content width.
-2. Text title "Slow Trains"; a row with Avatar small, initials "RO", and Text bodyStrong "Robin"; a row with Icon `globe` (small, muted) and Text body muted "1h 52m".
-3. One line with two ends. Start: Icon Buttons tertiary `download` "Download", `user` "Invite", `more` "More", the first glyph on the page's edge. End: Icon Button tertiary `refresh` "Shuffle", Icon Button primary `play` "Play".
+1. Image `sample:2`, ratio `square`, centred, 73% of the content width.
+2. Text title "Slow Trains"; a row with Avatar small, picture `sample:5`, and Text bodyStrong "Robin"; a row with Icon `globe` (small, muted) and Text body muted "1h 52m".
+3. One line with two ends. Start: Icon Buttons tertiary `download` "Download", `user` "Invite", `more` "More", the first glyph on the page's edge. End: Icon Button tertiary `refresh` "Shuffle", Icon Button primary `play`, solid, "Play" (`pause`, solid, while playing).
 4. Chips, selection `none`, scrolling to the screen's edges, each with a leading icon: "Add" `plus`, "Mix" `sliders`, "Edit" `list`, "Sort" `filter`, "Name" `edit`.
-5. Plain List Group of List Items, two lines, each with a leading Image (ratio `square`) and a trailing Icon Button tertiary compact `more`: "Platform Nine" / "THE LAST BUS", selected; "Window" / "Paper Harbour"; "Night Ferry" / "Low Tide Club"; "Two Stops Early" / "Fern and Fox".
+5. Plain List Group of List Items, two lines, each with a leading Image (ratio `square`, the picture given) and a trailing Icon Button tertiary compact `more`: "Platform Nine" / "THE LAST BUS" `sample:3`, selected; "Window" / "Paper Harbour" `sample:4`; "Night Ferry" / "Low Tide Club" `sample:6`; "Two Stops Early" / "Fern and Fox" `sample:1`.
 
 ### `refWise`: Cards
 
@@ -164,7 +171,7 @@ View in `wise`, light. Follows the layout of the Cards page in the Wise mobile a
 
 Screen Scaffold with Top Bar (size `large`, title "Cards", action Floating Action Button small, extended, no glyph, "Order a card") and Tab Bar (Home `home` selected, Card `card`, Recipients `user`, Payments `send`). Parts are `xxl` apart.
 
-1. Surface, level `inverse`, centred, 85% of the content width, in a bank card's proportions (1.586 to 1). On its top line, at the two ends: Icon `card` (large, inverse tone) and Text heading inverse "Trail".
+1. Surface, level `inverse`, corner `md`, centred, 85% of the content width, in a bank card's proportions (1.586 to 1), drawn as an invented payment card. On its top line, at the two ends: Icon `card` (large, inverse tone) and Text heading inverse "Trail". Half way down, at the start: a Surface, level `sunken`, corner `xs`, 40 by 30 units, with no content (the chip). On its bottom line, at the start: Text label inverse "ROBIN OAKES".
 2. A centred row, gap `lg`: Text bodyStrong "Physical card" and Text bodyStrong "•••• 2718".
 3. Grid of three, centred, 90% of the content width. Each cell is an Icon Button primary over a centred Text labelSmall in the accent tone: `grid` "Show PIN", `card` "Card details", `lock` "Freeze card".
 4. Section Header "Manage card".

@@ -11,6 +11,7 @@ renderer has a bug.
 | `icons.json` | The glyph set as stroke paths on a 24 unit grid, generated from Lucide by `scripts/design-system/icons.mjs` |
 | `renderers.md` | How each custom renderer a style names is drawn |
 | `screens.md` | The sample screens every playground builds, with their exact content |
+| `playground.md` | What the three playgrounds share: areas, controls, the Components and Compare pages |
 | `styles/manifest.json` | The styles that ship, in display order, and the default |
 | `styles/<id>.json` | One style: colour themes, typography, shape, spacing, size, stroke, elevation, motion, press and focus behaviour, per-component settings |
 
@@ -118,7 +119,11 @@ component's own shape, and shows for keyboard focus only.
 - When a content name equals a variant name (`leading` on List Item and Top
   Bar), the content parameter is named `<name>Content`.
 - The Spinner's accent tone draws in `accentText`.
-- A placeholder draws in `textSubtle`.
+- A placeholder draws in `textMuted`, which reaches 4.5 to 1 on the field's own fill in every theme (`tool.mjs check` fails otherwise).
+- The touch target of everything tappable is at least `touch` in both directions, centred on the visible shape, which keeps its own size (a `controlSm` button, a field's clear button). Where two targets would overlap they meet halfway.
+- A modal overlay (Bottom Sheet, Dialog, Menu) keeps keyboard focus inside itself: Tab and Shift+Tab go round its own controls, Escape closes it from wherever focus is, and focus returns to what opened it.
+- An Icon with `fill: solid` draws the glyph's paths as one shape, filled with the even-odd rule and stroked, in the icon's colour. Only glyphs marked `solid` in `icons.json` can be solid; any other glyph stays an outline.
+- Sample pictures are named `sample:1` to `sample:6` (see below); a source of that name needs no file and no network.
 - The library holds no translated text. A component takes any text it speaks or shows (a copy button's label, a badge's meaning) from the caller.
 - A `renderer` is not inherited through `extends`.
 - An `outline` fill casts no shadow.
@@ -152,7 +157,10 @@ first and is the reference for anything not listed here.
 | Radio Group | A radio is always a circle, whatever the style's radii, so it never reads as a checkbox |
 | Chips, Segmented Control | Selected chips use the accent tone. A `solid` segment uses `primary` |
 | Switch | Off is a `textSubtle` track with a `bg` thumb. With `thumbColor: inverse` the thumb is `surfaceInverse` on and off, so the style's on colour and `textSubtle` must both differ from `surfaceInverse`; the check fails a style where either is under 1.5:1 |
-| Slider | `steps` counts positions, both ends included. A `square` thumb uses the `xs` radius |
+| Slider | `steps` counts positions, both ends included. A `square` thumb uses the `xs` radius. While dragging, a halo in the slider's colour at 0.16 opacity reaches 8 units past the thumb on every side, in the thumb's shape |
+| Surface | `corner` replaces the style's radius for one Surface; `style` (the default) keeps it |
+| Screen Scaffold | `wash` is a colour that fades from the top edge of the screen to nothing 320 units down, drawn over the fill and behind the Top Bar and the content, and scrolling with the content |
+| Tab Bar | With `selectedGlyph: solid` the selected item's Icon is `solid` |
 | Select | The `chip` shape reads Chips' settings. Its menu reads Menu's settings |
 | Tabs, Tab Bar | Selected `pill` fills with `accentSoft` for `accent` and `surfaceSunken` for `text` and `primary`. Selected `block` fills with `accent`, `surfaceInverse` and `primary`. The Tabs pill uses the `full` radius |
 | Meter, Progress Bar, Progress Ring | The value is a fraction from 0 to 1. The ring draws in `accentText`; its small size shows no label |
@@ -173,6 +181,22 @@ first and is the reference for anything not listed here.
 | Tag, Floating Action Button, Top Bar, Screen Scaffold | A Tag can be icon only, with an accessibility label. An extended Floating Action Button can leave out its glyph. A Top Bar can have no title. A Screen Scaffold takes one round button beside its Tab Bar, floating or docked |
 | Select | Its `chip` shape reads Chips' settings, so it takes the `ghost` and `neutral` fills too |
 | Toolbar, Empty State | The inline toolbar and the empty state's icon box use Surface's radius |
+
+## Sample pictures
+
+One invented drawing, 4 by 3: a sky, a sun (a circle of radius 34 at 290, 80
+on a 400 by 300 grid), far hills and near hills. Six colourings make six
+pictures; the even ones are mirrored left to right. A picture's sky is the
+colour to give a Screen Scaffold's `wash` behind it.
+
+| Source | Sky | Sun | Far hills | Near hills |
+| --- | --- | --- | --- | --- |
+| `sample:1` | `#9CC4D9` | `#F8DC8C` | `#6B9A9A` | `#3F6B62` |
+| `sample:2` | `#2B2D5B` | `#F2A65A` | `#5B4B8A` | `#1F1D3D` |
+| `sample:3` | `#F4B183` | `#FFF1C1` | `#C8553D` | `#6B2D2A` |
+| `sample:4` | `#D9D9D6` | `#FFFFFF` | `#9AA5A8` | `#55626A` |
+| `sample:5` | `#F3E9C6` | `#F08A4B` | `#8FB36B` | `#2F6B4F` |
+| `sample:6` | `#101A33` | `#E8ECF5` | `#24345C` | `#0A1022` |
 
 ## Custom drawing
 

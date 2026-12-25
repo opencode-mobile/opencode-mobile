@@ -29,13 +29,13 @@
       "style": {} },
     { "id": "icon", "title": "Icon", "group": "primitives", "wave": 1,
       "summary": "One glyph from the icon set, tinted by a colour role.",
-      "variants": { "size": ["small", "medium", "large"], "tone": ["default", "muted", "accent", "danger", "inverse"] },
+      "variants": { "size": ["small", "medium", "large"], "tone": ["default", "muted", "accent", "success", "warning", "danger", "info", "inverse"], "fill": ["outline", "solid"] },
       "states": ["enabled", "disabled"],
       "content": ["glyph"],
       "style": {} },
     { "id": "surface", "title": "Surface", "group": "primitives", "wave": 1,
       "summary": "The container shape other components sit on.",
-      "variants": { "level": ["base", "raised", "sunken", "inverse"] },
+      "variants": { "level": ["base", "raised", "sunken", "inverse"], "corner": ["style", "none", "xs", "sm", "md", "lg", "xl"] },
       "states": ["enabled", "pressed"],
       "content": ["content"],
       "style": {
@@ -699,6 +699,7 @@
         "elevation": { "type": "elevation", "default": "none" },
         "text": { "type": "text", "default": "labelSmall" },
         "selectedColor": { "options": ["accent", "text", "primary"], "default": "accent" },
+        "selectedGlyph": { "options": ["outline", "solid"], "default": "outline", "note": "`solid` fills the selected item's glyph when the glyph can be solid" },
         "fill": { "options": ["surface", "bg"], "default": "surface", "note": "What the bar itself is filled with" }
       } },
     { "id": "tabs", "title": "Tabs", "group": "navigation", "wave": 1,
@@ -854,7 +855,7 @@
       "summary": "A screen's frame: top bar, content, bottom bar, insets and keyboard.",
       "variants": {},
       "states": ["enabled"],
-      "content": ["topBar", "content", "bottomBar", "floating"],
+      "content": ["topBar", "content", "bottomBar", "floating", "wash"],
       "style": {
         "padX": { "type": "space", "default": "screen" },
         "fill": { "options": ["bg", "bgSubtle"], "default": "bg" }

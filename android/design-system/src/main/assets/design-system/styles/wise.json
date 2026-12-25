@@ -147,7 +147,7 @@
     "statusStack": { "gap": "sm" },
     "statusLabel": { "marker": "pill", "text": "labelSmall" },
     "topBar": { "titleAlign": "start", "titleText": "heading", "largeTitleText": "title", "fill": "bg", "rule": "none", "ruleAlways": "false", "actionFill": "tonal" },
-    "tabBar": { "indicator": "pill", "container": "floating", "radius": "full", "stroke": "none", "elevation": "mid", "text": "labelSmall", "selectedColor": "text" },
+    "tabBar": { "indicator": "pill", "container": "floating", "radius": "full", "stroke": "none", "elevation": "mid", "text": "labelSmall", "selectedColor": "text", "selectedGlyph": "solid" },
     "tabs": { "indicator": "underline", "text": "label", "rule": "hairline", "selectedColor": "accent" },
     "navigationRail": { "indicator": "pill", "stroke": "none" },
     "navigationDrawer": { "radius": "xl", "elevation": "high" },

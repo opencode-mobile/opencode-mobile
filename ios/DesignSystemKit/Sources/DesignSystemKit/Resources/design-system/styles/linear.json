@@ -115,7 +115,7 @@
     "statusStack": { "gap": "sm" },
     "statusLabel": { "marker": "dot", "text": "caption" },
     "topBar": { "titleAlign": "start", "titleText": "heading", "largeTitleText": "title", "fill": "bg", "rule": "none", "ruleAlways": "false", "actionFill": "tonal", "actionSize": "touch", "actionGlyph": "iconLg", "actionGroup": "joined", "backGlyph": "chevron" },
-    "tabBar": { "indicator": "pill", "container": "floating", "radius": "full", "stroke": "hairline", "elevation": "mid", "text": "labelSmall", "selectedColor": "text", "fill": "surface" },
+    "tabBar": { "indicator": "pill", "container": "floating", "radius": "full", "stroke": "hairline", "elevation": "mid", "text": "labelSmall", "selectedColor": "text", "selectedGlyph": "solid", "fill": "surface" },
     "tabs": { "indicator": "pill", "text": "overline", "rule": "none", "selectedColor": "text" },
     "navigationRail": { "indicator": "pill", "stroke": "hairline" },
     "navigationDrawer": { "radius": "xl", "elevation": "high" },
