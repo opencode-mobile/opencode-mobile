@@ -12,3 +12,7 @@
 .screen-inset > .ds-surface { aspect-ratio: 1.586; }
 /* Plain icon buttons at the start of a line put their glyph on the page's edge. */
 .screen-split > .ds-stack:first-child:has(> .ds-iconButton) { margin-inline-start: calc((var(--ds-size-iconMd) - var(--ds-iconButton-size)) / 2); }
+/* What live.js adds: a Snackbar above the bottom of the screen, over any overlay. */
+.live-dock { position: absolute; inset-block-end: calc(var(--above) + var(--ds-space-md)); inset-inline: var(--ds-screenScaffold-padX, var(--ds-space-screen)); display: grid; justify-items: center; pointer-events: none; }
+.live-dock > .ds-snackbar { pointer-events: auto; }
+.live-saying .ds-screenScaffold-floating > .ds-snackbar { visibility: hidden; }

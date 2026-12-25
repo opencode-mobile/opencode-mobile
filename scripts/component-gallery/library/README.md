@@ -10,6 +10,7 @@ the current app components and is separate.
 | `core/base.css` | Typography, fill, press, focus, disabled and glyph rules every component shares |
 | `components/<group>.js`, `.css` | The components of one catalogue group, and any custom renderers for them |
 | `screens.js`, `screens.css` | Sample screens, registered with `defineScreen` |
+| `live.js` | What taps on the sample screens do: the tap notice, overlays, the back button |
 | `shell.js`, `shell.css` | The pages and controls. Adding a component does not touch these |
 | `spec.mjs`, `check.mjs` | Bundle the spec into one script; render everything and lint component CSS |
 
@@ -120,6 +121,11 @@ needs, extend the component. `fixed: true` keeps a screen one phone high, for
 screens with an overlay. `overlays` shows one overlay at a time, picked by
 `view`: `bottomSheet` (default), `dialog`, `menu`, `snackbar` or `tooltip`.
 
+The screens are live. A tap on a control changes that control; a tap on anything
+else shows the tap notice, a Snackbar with its name. `on` in `defineScreen` maps
+such a name to something else to do, with the helpers of `live.js` (`say`,
+`open`, `close`, `swap`). Several screens on one page each keep their own state.
+
 Slots the screens rely on, all HTML:
 
 - Card `content` sits under the body. The title is optional.
@@ -127,7 +133,8 @@ Slots the screens rely on, all HTML:
 - Top Bar without a `title` holds only its buttons.
 - List Item `leadingSlot` and `trailingSlot` replace what its variants draw, for
   example with an Image or a Tag. They only show something; a button goes in
-  `trailingContent` with `trailing: "control"`.
+  `trailingContent` with `trailing: "control"`. Add `pressable` when the row
+  itself can be pressed as well.
 - Tag with an empty `label` is an icon-only mark and needs an
   `accessibilityLabel`. An extended Floating Action Button may have no `glyph`.
 - Screen Scaffold `bottomBar` may hold an icon-only Floating Action Button after

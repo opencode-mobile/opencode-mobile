@@ -7,6 +7,10 @@
 .ds-listItem:focus-visible { z-index: 1; }
 .ds-listItem-text { display: grid; flex: 1; min-width: 0; }
 .ds-listItem-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ds-listItem-hit { cursor: inherit; }
+.ds-listItem-hit::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.ds-root .ds-listItem .ds-listItem-hit:focus-visible { outline: none; }
+.ds-listItem:has(.ds-listItem-hit:focus-visible) { z-index: 1; outline: var(--ds-focus-width) solid var(--ds-focusRing-color); outline-offset: var(--ds-focus-offset); }
 .ds-listItem-subtitle { color: var(--ds-color-textMuted); }
 .ds-listItem-clamp { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1; }
 .ds-listItem[data-lines="three"] .ds-listItem-clamp { -webkit-line-clamp: 2; line-clamp: 2; }
@@ -79,7 +83,7 @@
 /* Scaling the header alone would leave a ring of card around it, so the whole card gives. */
 .ds-root .ds-accordion[data-set-container="card"] .ds-accordion-header.ds-press[data-ds-press="scale"] { scale: none; }
 .ds-accordion[data-set-container="card"] > .ds-accordion-item { transition: scale var(--ds-motion-quick) var(--ds-motion-easing); }
-.ds-accordion[data-set-container="card"] > .ds-accordion-item:has(> .ds-accordion-header[data-ds-press="scale"]:is(:active, [data-state="pressed"])) { scale: var(--ds-press-scale); }
+.ds-accordion[data-set-container="card"] > .ds-accordion-item:has(> .ds-accordion-header[data-ds-press="scale"]:is(:active, [data-touched], [data-state="pressed"])) { scale: var(--ds-press-scale); }
 .ds-accordion-indicator { display: grid; flex: none; color: var(--ds-color-textMuted); }
 .ds-accordion-indicator > * { grid-area: 1 / 1; transition: rotate var(--ds-motion-standard) var(--ds-motion-easing); }
 .ds-accordion[data-set-indicator="chevron"] [open] > .ds-accordion-header .ds-glyph { rotate: 180deg; }

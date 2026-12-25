@@ -31,6 +31,7 @@
       { label: "icon and control", props: { leading: "icon", leadingContent: "moon", trailing: "control", title: "Quiet hours" } },
     ] }, { title: "own leading and trailing content", items: [
       { label: "leadingSlot: Image, trailing icon button", make: (ctx) => ({ lines: "two", title: "Harbour at dawn", subtitle: "Twelve photos", leadingSlot: ctx.render("image", { ratio: "square" }), trailing: "control", trailingContent: ctx.render("iconButton", { emphasis: "tertiary", size: "compact", glyph: "more", accessibilityLabel: "More" }) }) },
+      { label: "pressable, with a button of its own", make: (ctx) => ({ pressable: true, title: "Morning walk", trailing: "control", trailingContent: ctx.render("iconButton", { emphasis: "tertiary", size: "compact", glyph: "more", accessibilityLabel: "More" }) }) },
       { label: "trailingSlot: Tag", make: (ctx) => ({ leading: "icon", leadingContent: "home", title: "Cabin", trailingSlot: ctx.render("tag", { tone: "success", label: "", leadingIcon: "check", accessibilityLabel: "Booked" }) }) },
     ] }],
     compare: [
@@ -49,19 +50,21 @@
     ],
     // `leadingContent` is a glyph id, initials or, for a control, HTML. `trailingContent` is a value, a count or, for a control, HTML.
     // `leadingSlot` and `trailingSlot` are HTML that only shows something, such as an Image, an Icon or a Tag, in place of what the variant draws.
-    // A row that holds a control is not a button itself: pressing it presses the control.
+    // A row that holds a control is not a button itself: pressing it presses the control. With `pressable` it is one as well, for a
+    // row that opens something next to, say, a More button: the title becomes a button that covers the row, under the control.
     render(p, ctx) {
       const s = ctx.settings("listItem"), holdsControl = p.leading === "control" || p.trailing === "control";
       const tag = holdsControl ? "div" : "button", off = p.state === "disabled" && !holdsControl;
       const slot = (side, html) => (html ? `<span class="ds-listItem-${side}">${html}</span>` : "");
       const subtitle = p.lines !== "one" && p.subtitle ? `<span class="ds-listItem-subtitle"><span ${ctx.look({ class: "ds-listItem-clamp", text: s.subtitleText })}>${esc(p.subtitle)}</span></span>` : "";
-      return `<${tag}${holdsControl ? "" : ' type="button"'} ${ctx.attrs("listItem", p, { press: true })}${off ? " disabled" : ""}${p.state === "selected" && !holdsControl ? ' aria-current="true"' : ""}>`
+      const hit = p.pressable && holdsControl, title = ctx.look({ class: `ds-listItem-title${hit ? " ds-listItem-hit" : ""}`, text: s.titleText }), current = p.state === "selected" ? ' aria-current="true"' : "";
+      return `<${tag}${holdsControl ? "" : ' type="button"'} ${ctx.attrs("listItem", p, { press: true })}${off ? " disabled" : ""}${holdsControl ? "" : current}>`
         + slot("leading", p.leadingSlot ?? leadingSlot[p.leading](p, ctx))
-        + `<span class="ds-listItem-text"><span ${ctx.look({ class: "ds-listItem-title", text: s.titleText })}>${esc(p.title)}</span>${subtitle}</span>`
+        + `<span class="ds-listItem-text">${hit ? `<button type="button" ${title}${current}${p.state === "disabled" ? " disabled" : ""}>${esc(p.title)}</button>` : `<span ${title}>${esc(p.title)}</span>`}${subtitle}</span>`
         + slot("trailing", p.trailingSlot ?? trailingSlot[p.trailing](p, ctx)) + `</${tag}>`;
     },
     attach(element) {
-      if (element.tagName !== "DIV") return;
+      if (element.tagName !== "DIV" || element.querySelector(".ds-listItem-hit")) return;
       const control = element.querySelector(':is([data-leading="control"] > .ds-listItem-leading, [data-trailing="control"] > .ds-listItem-trailing) :is(input, button)');
       if (!control) return;
       // A checkbox without a label of its own is named by the row.

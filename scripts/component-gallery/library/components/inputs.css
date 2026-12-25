@@ -13,10 +13,10 @@
 
 /* A press anywhere on a labelled control shows on its drawn part. The overlay takes that part's text colour. */
 .ds-hold { position: relative; cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; }
-.ds-root .ds-hold:is(:active, [data-state="pressed"]) > .ds-hold-part { background-image: linear-gradient(var(--ds-press-overlay), var(--ds-press-overlay)); }
-.ds-root .ds-hold:is(:active, [data-state="pressed"]) > .ds-hold-part[data-ds-press="flat"] { background-image: linear-gradient(var(--ds-press-overlay-flat), var(--ds-press-overlay-flat)); }
-.ds-root .ds-hold:is(:active, [data-state="pressed"]) > .ds-hold-part[data-ds-press="scale"] { scale: var(--ds-press-scale); }
-.ds-root .ds-hold:is(:active, [data-state="pressed"]) > .ds-hold-part[data-ds-press="sink"] { background-image: none; translate: var(--ds-box-x) var(--ds-box-y); box-shadow: none; }
+.ds-root .ds-hold:is(:active, [data-touched], [data-state="pressed"]) > .ds-hold-part { background-image: linear-gradient(var(--ds-press-overlay), var(--ds-press-overlay)); }
+.ds-root .ds-hold:is(:active, [data-touched], [data-state="pressed"]) > .ds-hold-part[data-ds-press="flat"] { background-image: linear-gradient(var(--ds-press-overlay-flat), var(--ds-press-overlay-flat)); }
+.ds-root .ds-hold:is(:active, [data-touched], [data-state="pressed"]) > .ds-hold-part[data-ds-press="scale"] { scale: var(--ds-press-scale); }
+.ds-root .ds-hold:is(:active, [data-touched], [data-state="pressed"]) > .ds-hold-part[data-ds-press="sink"] { background-image: none; translate: var(--ds-box-x) var(--ds-box-y); box-shadow: none; }
 
 /* ---------- Fields ---------- */
 /* The line is a pseudo-element, so a thicker one on focus does not move the text. */
@@ -165,7 +165,7 @@
 .ds-slider[data-set-thumb="bar"] .ds-slider-thumb { border-radius: var(--ds-slider-radius); }
 /* Without a border, a gap in the page colour separates the thumb from its track. */
 .ds-slider-default:not([data-lined]) > .ds-slider-thumb { box-shadow: 0 0 0 var(--ds-space-xxs) var(--ds-color-bg); }
-.ds-slider:is(:active, [data-state="dragging"]) .ds-slider-thumb { scale: 1.2; }
+.ds-slider:is(:active, [data-touched], [data-state="dragging"]) .ds-slider-thumb { scale: 1.2; }
 
 /* ---------- Stepper ---------- */
 .ds-stepper { display: inline-flex; align-items: stretch; min-height: var(--ds-stepper-height); }

@@ -1,7 +1,7 @@
 // The library's pages: style controls, navigation, foundations, component pages, compare and screens.
 // The whole page is one style scope, so its own chrome restyles too. Selection lives in the URL hash.
 (() => {
-  const { catalog, icons, manifest, styles, components, screens, renderers, createContext, resolveSettings, settingRows, rendererKey, esc, SCALES } = window.DSLibrary;
+  const { catalog, icons, manifest, styles, components, screens, renderers, createContext, resolveSettings, settingRows, rendererKey, esc, SCALES, live } = window.DSLibrary;
   const root = document.getElementById("library"), systemDark = matchMedia("(prefers-color-scheme: dark)");
   const entry = (id) => catalog.components.find((c) => c.id === id);
   const MODES = ["light", "dark", "system"];
@@ -118,7 +118,10 @@
   // `full` grows a screen to its whole length, for captures. A screen with an overlay stays one phone high.
   // The phone's own status bar, part of this gallery's frame and not of the library. It lies on the scaffold, under any overlay.
   const STATUS_BAR = '<div class="lib-status" aria-hidden="true"><span>9:41</span><svg viewBox="0 0 72 13"><path d="M0 8.5h3V12H0zM5 6h3v6H5zM10 3.5h3V12h-3zM15 1h3v11h-3z"/><path d="M32.5 12l-2.2-2.7a3.4 3.4 0 0 1 4.4 0zM28.7 7.4a6 6 0 0 1 7.6 0l1.3-1.6a8 8 0 0 0-10.2 0zM26.1 4.2a10.1 10.1 0 0 1 12.8 0l1.3-1.6a12.2 12.2 0 0 0-15.4 0z"/><rect x="46.5" y=".5" width="22" height="12" rx="3.5" class="lib-status-case"/><rect x="48.5" y="2.5" width="18" height="8" rx="1.8"/><path d="M70 4.5v4a2.2 2.2 0 0 0 0-4z"/></svg></div>';
-  const phone = (ctx, s) => `<div class="lib-phone"${state.full && !s.fixed ? " data-full" : ""}>${s.render(ctx, state.view)}</div>`;
+  /** The screens on this page in drawing order, so paint() can bring each to life with its own context. */
+  let frames = [];
+  const drawScreen = (ctx, s) => { frames.push({ ctx, on: s.fixed ? {} : s.on }); return s.render(ctx, state.view); };
+  const phone = (ctx, s) => `<div class="lib-phone"${state.full && !s.fixed ? " data-full" : ""}>${drawScreen(ctx, s)}</div>`;
   const options = (list, chosen) => list.map(([value, label]) => `<option value="${esc(value)}" ${value === chosen ? "selected" : ""}>${esc(label)}</option>`).join("");
   const viewPicker = (s) => (s.views && !state.bare ? `<label class="lib-pick">Overlay <select data-control="view">${options(s.views.map((v) => [v, entry(v).title]), state.view || s.views[0])}</select></label>` : "");
   /** One screen in every style. The selected style keeps its theme; the others show their first. */
@@ -132,7 +135,7 @@
   const grouped = (group) => [...screens.values()].filter((s) => (s.group ?? "") === group);
   const screensPage = (ctx) => head("Screens", "Composed only from library components.") + SCREEN_GROUPS.map(([id, title, hint]) => block(title, phones(ctx, grouped(id)), hint)).join("");
   const phones = (ctx, list) => `<div class="lib-phones">${list.map((s) => `<figure>${phone(ctx, s)}<figcaption>${link(`screen:${s.id}`, esc(s.title))} <a href="${esc(hash({ page: "screens-compare", screen: s.id, view: "" }))}">Compare styles</a></figcaption></figure>`).join("")}</div>`;
-  const screenPage = (ctx, s) => (state.bare ? s.render(ctx, state.view) : head(s.title, s.summary, "Screen") + `<div class="lib-picks">${viewPicker(s)}<a href="${esc(hash({ page: "screens-compare", screen: s.id }))}">Compare styles</a></div>` + phone(ctx, s));
+  const screenPage = (ctx, s) => (state.bare ? drawScreen(ctx, s) : head(s.title, s.summary, "Screen") + `<div class="lib-picks">${viewPicker(s)}<a href="${esc(hash({ page: "screens-compare", screen: s.id }))}">Compare styles</a></div>` + phone(ctx, s));
 
   /* ---------- Frame ---------- */
   function page(ctx) {
@@ -152,6 +155,9 @@
   }
   const sidebar = () => `<aside class="lib-side"><nav aria-label="Components">${catalog.groups.map((g) => `<h2 data-ds-text="labelSmall">${esc(g.title)}</h2>${catalog.components.filter((c) => c.group === g.id).map((c) => link(c.id, `${esc(c.title)}<small title="Wave ${c.wave}">${components.has(c.id) ? "" : "Planned "}${c.wave}</small>`, components.has(c.id) ? "" : "planned")).join("")}`).join("")}</nav></aside>`;
 
+  /** Runs each component's own behaviour in `el`, itself included. */
+  const attachAll = (el) => { for (const [id, def] of components) if (def.attach) [...(el.matches(`[data-ds="${id}"]`) ? [el] : []), ...el.querySelectorAll(`[data-ds="${id}"]`)].forEach((x) => def.attach(x)); };
+
   function paint() {
     const ctx = createContext({ style: state.style, theme: state.theme, mode: resolvedMode() });
     const withSide = !state.bare && (state.page === "components" || entry(state.page));
@@ -159,13 +165,15 @@
     root.dir = state.dir;
     document.documentElement.style.background = ctx.colors.bg; // The canvas past the page's end, in place of white.
     document.documentElement.style.fontSize = `${state.text}%`; // Type is in rem, so this is the user's text size.
+    frames = [];
     root.innerHTML = ctx.scope(`${state.bare ? "" : controls(ctx)}<div class="lib-body">${withSide ? sidebar() : ""}<main ${state.page.startsWith("screen:") && state.bare ? `class="lib-bare-screen"${state.full && !screens.get(state.page.slice(7)).fixed ? " data-full" : ""}` : ""}>${page(ctx)}</main></div>`, `lib ${state.bare ? "lib-bare" : ""}`);
     root.querySelectorAll(".screen > .ds-screenScaffold").forEach((el) => el.insertAdjacentHTML("afterend", STATUS_BAR));
     if (root.querySelector(".lib-side")) root.querySelector(".lib-side").scrollTop = side;
     // Repainting replaces the control the user is on, so give focus back.
     if (control) root.querySelector(`[data-control="${control}"]${value ? `[data-value="${value}"]` : ""}`)?.focus();
     // Behaviour a component needs after its HTML is in the page.
-    for (const [id, def] of components) if (def.attach) root.querySelectorAll(`[data-ds="${id}"]`).forEach((el) => def.attach(el));
+    attachAll(root);
+    root.querySelectorAll(".screen").forEach((el, i) => live(el, { ...frames[i], attach: attachAll, leave: () => { location.hash = hash({ page: "screens", view: "" }); } }));
     window.DSLibraryPage = state.page; // capture-web.mjs checks it got the page it asked for
     document.title = `${entry(state.page)?.title ?? state.page} · Design system library`;
   }
@@ -180,6 +188,17 @@
   root.addEventListener("click", (e) => { const b = e.target.closest("button[data-control]"); if (b) set(b.dataset.control, b.dataset.value); });
   root.addEventListener("change", (e) => { if (e.target.matches("select[data-control]")) set(e.target.dataset.control, e.target.value); });
   addEventListener("hashchange", () => { const before = state.page; state = readHash(); paint(); if (state.page !== before) scrollTo(0, 0); });
+  // Pressed under a finger: the innermost thing that shows a press, at least long enough to see a quick tap. A scroll takes it off at once.
+  const SEEN = 120;
+  document.addEventListener("pointerdown", (e) => {
+    const el = e.pointerType !== "mouse" && (e.target.closest(".ds-hold, .ds-slider") ?? e.target.closest(".ds-press"));
+    if (!el) return;
+    const start = performance.now(), off = new AbortController();
+    const end = (wait) => { off.abort(); setTimeout(() => el.removeAttribute("data-touched"), wait); };
+    el.setAttribute("data-touched", "");
+    document.addEventListener("pointerup", () => end(Math.max(0, SEEN - (performance.now() - start))), { signal: off.signal });
+    document.addEventListener("pointercancel", () => end(0), { signal: off.signal });
+  });
   systemDark.addEventListener("change", () => { if (state.mode === "system") paint(); });
   paint();
 })();

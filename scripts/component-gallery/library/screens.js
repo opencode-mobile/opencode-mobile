@@ -1,5 +1,7 @@
 // The sample screens of shared/design-system/screens.md, composed only from components.
 // render(ctx, view) returns one screen that fills its positioned, sized parent. `views` are the overlays a screen can show.
+// `on` maps the name of something tappable to what it does in the live gallery, in place of the tap notice: (screen, target) => void, with
+// the `screen` helpers of live.js. `on.row` is for rows that hold a button of their own.
 (() => {
   const { defineScreen } = window.DSLibrary;
 
@@ -19,9 +21,42 @@
   const tabs = (ctx, selected) => ctx.render("tabBar", { selected, items: [{ glyph: "pin", label: "Routes" }, { glyph: "bookmark", label: "Saved" }, { glyph: "chart", label: "Stats", badge: 3 }, { glyph: "user", label: "Profile" }] });
   const picture = (ctx) => ctx.render("image", { ratio: "wide", accessibilityLabel: "Hills under a low sun" });
 
+  /* ---------- What taps do ---------- */
+  const signIn = (screen, button) => {
+    const loading = screen.swap(button, screen.ctx.render("button", { label: "Sign in", width: "fill", state: "loading" }));
+    setTimeout(() => {
+      if (!loading.isConnected) return;
+      screen.swap(loading, screen.ctx.render("button", { label: "Sign in", width: "fill" }));
+      screen.say("Signed in", { tone: "success" });
+    }, 1500);
+  };
+  const save = (label, leadingIcon) => (screen, button) => screen.swap(button, screen.ctx.render("button", { size: "compact", emphasis: "secondary", label, leadingIcon }));
+  const play = (glyph, accessibilityLabel) => (screen, button) => screen.swap(button, screen.ctx.render("iconButton", { emphasis: "primary", glyph, accessibilityLabel }));
+  const units = (_, row) => { const value = row.querySelector(".ds-listItem-trailing > span"); value.textContent = value.textContent === "Miles" ? "Kilometres" : "Miles"; };
+  const chooseTrack = ({ el }, hit) => {
+    for (const x of el.querySelectorAll(".ds-listItem-hit")) {
+      x.closest(".ds-listItem").dataset.state = x === hit ? "selected" : "enabled";
+      if (x === hit) x.setAttribute("aria-current", "true"); else x.removeAttribute("aria-current");
+    }
+  };
+  const shutOnly = (screen) => screen.close();
+  /** A destructive Dialog. Only its buttons and Escape close it. */
+  const confirmDelete = (title, body) => (ctx) => ctx.render("dialog", { state: "open", framed: false, kind: "destructive", title, body, actions: [{ label: "Cancel", emphasis: "secondary" }, { label: "Delete", emphasis: "danger" }] });
+  const deleteRoute = confirmDelete("Delete this route?", "Your notes and photos for it are deleted too."), deleteAccount = confirmDelete("Delete your account?", "This cannot be undone.");
+  const shareSheet = (ctx) => ctx.render("bottomSheet", { state: "open", framed: false, title: "Share route", content: [["copy", "Copy link"], ["send", "Send to a friend"], ["download", "Save offline"]].map(([leadingContent, title]) => ctx.render("listItem", { leading: "icon", leadingContent, title })).join(""), actions: [{ label: "Done" }] });
+  const routeMenu = (ctx) => ctx.render("menu", { state: "open", framed: false, item: "danger", sections: [[{ label: "Rename", glyph: "edit" }, { label: "Duplicate", glyph: "copy" }, { label: "Share", glyph: "share" }], [{ label: "Delete", glyph: "trash", danger: true }]] });
+  const onRoute = {
+    Share: (screen) => screen.open(shareSheet(screen.ctx), { light: true, on: { Done: shutOnly } }),
+    More: (screen) => screen.open(routeMenu(screen.ctx), { light: true, on: {
+      Delete: () => screen.open(deleteRoute(screen.ctx), { on: { Cancel: shutOnly, Delete: () => { screen.close(); screen.say("Route deleted", { action: "Undo" }); } } }),
+    } }),
+    "Save for later": (screen) => screen.say("Route saved", { tone: "success", action: "Undo" }),
+  };
+
   /* ---------- Sign in ---------- */
   defineScreen({
     id: "signIn",
+    on: { "Sign in": signIn },
     title: "Sign in",
     summary: "A form with an error, a notice and two ways in.",
     render: (ctx) => screen(ctx, {
@@ -40,6 +75,7 @@
   /* ---------- Routes ---------- */
   defineScreen({
     id: "home",
+    on: { Save: save("Saved", "check"), Saved: save("Save") },
     title: "Routes",
     summary: "The first tab: search, filters, cards and a list.",
     render(ctx) {
@@ -81,7 +117,7 @@
       ctx.render("codeSnippet", { kind: "block", code: "trail://route/morning-walk" }),
     ]),
   });
-  defineScreen({ id: "route", title: "Route detail", summary: "One walk: a picture, numbers, stops and details.", render: (ctx) => screen(ctx, route(ctx)) });
+  defineScreen({ id: "route", on: onRoute, title: "Route detail", summary: "One walk: a picture, numbers, stops and details.", render: (ctx) => screen(ctx, route(ctx)) });
 
   /* ---------- Stats ---------- */
   defineScreen({
@@ -109,6 +145,7 @@
   /* ---------- Settings ---------- */
   defineScreen({
     id: "settings",
+    on: { Units: units, "Delete account": (screen) => screen.open(deleteAccount(screen.ctx), { on: { Cancel: shutOnly } }) },
     title: "Settings",
     summary: "Every kind of control on one page.",
     render(ctx) {
@@ -132,9 +169,9 @@
 
   /* ---------- Overlays ---------- */
   const OVERLAYS = {
-    bottomSheet: (ctx) => screen(ctx, route(ctx), ctx.render("bottomSheet", { state: "open", framed: false, title: "Share route", content: [["copy", "Copy link"], ["send", "Send to a friend"], ["download", "Save offline"]].map(([leadingContent, title]) => ctx.render("listItem", { leading: "icon", leadingContent, title })).join(""), actions: [{ label: "Done" }] })),
-    dialog: (ctx) => screen(ctx, route(ctx), ctx.render("dialog", { state: "open", framed: false, kind: "destructive", title: "Delete this route?", body: "Your notes and photos for it are deleted too.", actions: [{ label: "Cancel", emphasis: "secondary" }, { label: "Delete", emphasis: "danger" }] })),
-    menu: (ctx) => screen(ctx, route(ctx), ctx.render("menu", { state: "open", framed: false, item: "danger", sections: [[{ label: "Rename", glyph: "edit" }, { label: "Duplicate", glyph: "copy" }, { label: "Share", glyph: "share" }], [{ label: "Delete", glyph: "trash", danger: true }]] })),
+    bottomSheet: (ctx) => screen(ctx, route(ctx), shareSheet(ctx)),
+    dialog: (ctx) => screen(ctx, route(ctx), deleteRoute(ctx)),
+    menu: (ctx) => screen(ctx, route(ctx), routeMenu(ctx)),
     snackbar: (ctx) => screen(ctx, route(ctx, { floating: ctx.render("snackbar", { tone: "success", message: "Route saved", action: "button", actionLabel: "Undo" }) })),
     tooltip: (ctx) => screen(ctx, route(ctx, { share: ctx.render("tooltip", { edge: "below", state: "shown", framed: false, text: "Share route", anchor: ctx.render("iconButton", { emphasis: "tertiary", size: "compact", glyph: "share", accessibilityLabel: "Share" }) }) })),
   };
@@ -179,12 +216,13 @@
 
   defineScreen({
     id: "refSpotify",
+    on: { row: chooseTrack, Play: play("pause", "Pause"), Pause: play("play", "Play") },
     group: "reference",
     title: "Playlist",
     summary: "Made for Spotify, dark. A cover, round actions, chips and tracks.",
     render(ctx) {
       const button = (glyph, accessibilityLabel, emphasis = "tertiary", size = "regular") => ctx.render("iconButton", { glyph, accessibilityLabel, emphasis, size });
-      const track = ([title, subtitle], i) => ({ title, subtitle, lines: "two", state: i === 0 ? "selected" : "enabled", leadingSlot: ctx.render("image", { ratio: "square", accessibilityLabel: "Cover" }), trailing: "control", trailingContent: button("more", `More for ${title}`, "tertiary", "compact") });
+      const track = ([title, subtitle], i) => ({ title, subtitle, pressable: true, lines: "two", state: i === 0 ? "selected" : "enabled", leadingSlot: ctx.render("image", { ratio: "square", accessibilityLabel: "Cover" }), trailing: "control", trailingContent: button("more", `More for ${title}`, "tertiary", "compact") });
       return screen(ctx, {
         content: column(ctx, [
           inset("73%", ctx.render("image", { ratio: "square", accessibilityLabel: "Playlist cover" })),

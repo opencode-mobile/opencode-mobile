@@ -106,6 +106,14 @@ captures show. From there:
    Floating Action Button, never over them.
 4. A `back` button leaves the screen as the playground's own navigation does.
 
+5. A tap notice shows for 2.5 seconds; a Snackbar with an action shows for 5.
+   "Undo" shows the tap notice "Undo" and restores nothing.
+6. A Bottom Sheet and a Menu close on a tap outside them; a Dialog does not.
+   Menu rows other than the one named below close the Menu and show the tap
+   notice. "Done" and "Cancel" only close what they are in.
+7. A List Item that holds a button of its own (a track's "More") is two
+   targets: the row and the button each show their own pressed state.
+
 These screens do more than the tap notice:
 
 | Screen | What happens |
@@ -113,8 +121,8 @@ These screens do more than the tap notice:
 | `signIn` | "Sign in" shows its `loading` state for 1.5 seconds, then a Snackbar, tone `success`, "Signed in" |
 | `home` | "Save" on the first Card becomes "Saved" with a leading `check`, and back again |
 | `route` | The `share` action opens the Bottom Sheet "Share route" from `overlays`, and its rows and "Done" close it. The `more` action opens the Menu from `overlays`; "Delete" opens the Dialog, and its "Delete" closes it and shows a Snackbar "Route deleted" with the action "Undo". "Save for later" shows a Snackbar, tone `success`, "Route saved", action "Undo". The Code Snippet's copy button shows "Copied" |
-| `settings` | "Units" changes its value between "Kilometres" and "Miles". "Delete account" opens a Dialog, kind `destructive`, title "Delete your account?", body "This cannot be undone.", actions "Cancel" and "Delete" |
-| `overlays` | As today: one overlay at a time through the screen's control |
+| `settings` | "Units" changes its value between "Kilometres" and "Miles". "Delete account" opens a Dialog, kind `destructive`, title "Delete your account?", body "This cannot be undone.", actions "Cancel" and "Delete"; "Delete" closes it and shows the tap notice |
+| `overlays` | As today: one overlay at a time through the screen's control. Buttons inside the open overlay only show the tap notice; the control decides what is open |
 | `refSpotify` | Tapping a track makes it the selected one. The play button changes to `pause` and back |
 
 ## Reference screens
