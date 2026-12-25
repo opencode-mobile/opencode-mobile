@@ -37,7 +37,7 @@ fun DSIconButton(
     val stroke = style.stroke("stroke")
     val fill =
         when (emphasis) {
-            DSIconButtonEmphasis.primary -> dsFill("solid", DSTone.primary, stroke)
+            DSIconButtonEmphasis.primary -> dsFill("solid", DSTone.of(style.option("primaryColor")), stroke)
             DSIconButtonEmphasis.secondary -> dsFill(style.option("secondaryFill"), DSTone.neutral, stroke)
             DSIconButtonEmphasis.tertiary -> dsFill("ghost")
         }

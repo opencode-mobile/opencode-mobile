@@ -164,7 +164,7 @@ internal fun Modifier.dsFocusRing(
 ): Modifier {
     if (!focused) return this
     val state = DSTheme.state
-    val color = DSTheme.colors.focus
+    val color = DSTheme.component("focusRing").color("color")
     return drawWithContent {
         drawContent()
         val width = state.focusWidth.toPx()
