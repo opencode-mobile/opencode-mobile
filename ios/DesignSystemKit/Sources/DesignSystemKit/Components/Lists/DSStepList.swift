@@ -67,7 +67,7 @@ public struct DSStepList: View {
         }
         // Lets the connector take the height of the text and no more.
         .fixedSize(horizontal: false, vertical: true)
-        .modifier(DSStepAccessibility(step: step, number: index + 1))
+        .modifier(DSStepAccessibility(words: [step.title, step.text], state: step.state, number: index + 1))
     }
 
     private func horizontal(_ index: Int, _ style: DSComponentStyle) -> some View {
@@ -81,7 +81,7 @@ public struct DSStepList: View {
             title(step, theme.type.label).multilineTextAlignment(.leading)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .modifier(DSStepAccessibility(step: step, number: index + 1))
+        .modifier(DSStepAccessibility(words: [step.title], state: step.state, number: index + 1))
     }
 
     private func title(_ step: DSStep, _ style: DSTextStyle) -> some View {
@@ -94,20 +94,21 @@ public struct DSStepList: View {
     }
 }
 
-/// Reads one step as its words, then its number and state.
+/// Reads one step as the words it shows, then its number and state.
 private struct DSStepAccessibility: ViewModifier {
-    let step: DSStep
+    let words: [String?]
+    let state: DSStep.State
     let number: Int
 
     func body(content: Content) -> some View {
         content
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel([step.title, step.text].compactMap(\.self).joined(separator: ", "))
+            .accessibilityLabel(words.compactMap(\.self).joined(separator: ", "))
             .accessibilityValue("\(number), \(stateName)")
     }
 
     private var stateName: String {
-        switch step.state {
+        switch state {
         case .done: "done"
         case .current: "current step"
         case .upcoming: "to do"

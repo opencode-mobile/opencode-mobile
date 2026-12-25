@@ -152,9 +152,7 @@ private struct DSAccordionHeader: View {
             .frame(minHeight: max(theme.size.row, theme.size.touch))
         }
         .buttonStyle(.dsPressable(DSBox(theme.fill(.ghost), radius: radius)))
-        // The system's own disclosure control says "expanded" and "collapsed" in the user's language.
-        .accessibilityRepresentation {
-            DisclosureGroup(title, isExpanded: Binding { isExpanded } set: { _ in toggle() }) { EmptyView() }
-        }
+        .accessibilityLabel(title)
+        .accessibilityValue(isExpanded ? "expanded" : "collapsed")
     }
 }
