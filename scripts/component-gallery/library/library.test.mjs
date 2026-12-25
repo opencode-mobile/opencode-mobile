@@ -72,12 +72,13 @@ test("what was done on a page depends on the page, not on its style or layout", 
   assert.notEqual(lib.pageKey({ ...page, page: "screens-compare" }), lib.pageKey({ ...page, page: "screens-compare", screen: "stats" }));
 });
 
-test("A and B are one page, and columns keep their own", () => {
-  const kept = (entries) => new Map(Object.entries(entries)), read = (map) => Object.fromEntries(map);
-  const was = kept({ a1: { on: true }, b1: { on: false } });
-  assert.deepEqual(plain(read(lib.carryOver(was, "a1", "b1"))), { a1: { on: true }, b1: { on: true } });
-  assert.notEqual(was.get("a1"), was.get("b1")); // A copy, so columns can go their own way again.
-  for (const [from, to] of [["a1", undefined], [undefined, "b1"], [undefined, undefined], ["a1", "a1"]]) assert.deepEqual(plain(read(lib.carryOver(kept({ a1: 1, b1: 2 }), from, to))), { a1: 1, b1: 2 });
+test("A and B on a narrow window share a copy, which goes back to the style shown last", () => {
+  const columns = () => new Map([["a1", { state: { n: 1 } }], ["b1", { state: { n: 2 } }]]), done = (m) => plain(Object.fromEntries([...m].map(([k, v]) => [k, v.state.n])));
+  const shut = (m, last, edit) => { lib.carryOver([m], undefined, "a1"); lib.carryOver([m], "a1", "b1"); if (edit) m.get(lib.PAIR).state.n = edit; if (last === "a1") lib.carryOver([m], "b1", "a1"); lib.carryOver([m], last, undefined); return done(m); };
+  assert.deepEqual(shut(columns(), "a1"), { a1: 1, b1: 2 });
+  assert.deepEqual(shut(columns(), "b1"), { a1: 1, b1: 2 }); // Nothing was done, so nothing is written.
+  assert.deepEqual(shut(columns(), "a1", 9), { a1: 9, b1: 2 });
+  assert.deepEqual(shut(columns(), "b1", 9), { a1: 1, b1: 9 });
 });
 
 test("contrast is WCAG's and rounds down", () => {
@@ -116,4 +117,27 @@ test("a Top Bar shows its status only when it has one, and no dot where Status L
 test("a quiet Link is a caption that ignores the style's own text role", () => {
   assert.match(ctx("hex").render("link", { placement: "standalone", emphasis: "quiet" }), /data-ds-text="caption"/);
   assert.match(ctx("hex").render("link", { placement: "standalone" }), /data-ds-text="body"/);
+});
+
+test("an Inline Notice carries its action and a close button together", () => {
+  const notice = (props) => ctx().render("inlineNotice", { title: "Full", body: "Remove files.", actionLabel: "Clean up", ...props }), close = /aria-label="Dismiss"/;
+  assert.match(notice({ action: "button", dismissible: true }), /ds-button[\s\S]*Clean up[\s\S]*aria-label="Dismiss"/);
+  assert.match(notice({ action: "link", dismissible: true }), close);
+  assert.match(notice({ action: "dismiss" }), close);
+  assert.doesNotMatch(notice({ action: "button" }), close);
+});
+
+test("a paged Carousel has a Page Indicator and full-width items; a peek one has neither", () => {
+  const row = (props) => ctx().render("carousel", { itemWidth: 150, pages: ["a", "b"], ...props });
+  assert.match(row({ kind: "paged" }), /--item:100%[\s\S]*ds-pageIndicator/);
+  assert.match(row({ kind: "peek" }), /--item:150px/);
+  assert.doesNotMatch(row({ kind: "peek" }), /ds-pageIndicator/);
+});
+
+test("a quiet Search Field is filled in every style, and an Action Tile takes a picture only inline", () => {
+  assert.match(ctx("spotify").render("searchField", { tone: "quiet" }), /data-set-field="filled"/);
+  assert.match(ctx("spotify").render("searchField", {}), /data-set-field="inverse"/);
+  const tile = (layout) => ctx().render("actionTile", { layout, source: "sample:1", label: "Walk" });
+  assert.match(tile("inline"), /ds-actionTile-picture/);
+  assert.doesNotMatch(tile("stacked"), /ds-actionTile-picture/);
 });

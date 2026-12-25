@@ -61,7 +61,7 @@
     /** One Snackbar at a time, above whatever is at the bottom of the screen. */
     const say = (message, { tone = "neutral", action } = {}) => {
       hush();
-      const inWay = [...el.querySelectorAll(".ds-screenScaffold-bottomBar, .ds-screenScaffold-floating > .ds-fab, .ds-bottomSheet-panel")].filter((x) => !x.closest("[inert]")).map((x) => x.getBoundingClientRect().top); // An overlay on its way out is inert.
+      const inWay = [...el.querySelectorAll(".ds-screenScaffold-bottomBar, .ds-screenScaffold-floating > :is(.ds-fab, .screen-player), .ds-bottomSheet-panel")].filter((x) => !x.closest("[inert]")).map((x) => x.getBoundingClientRect().top); // An overlay on its way out is inert.
       const bottom = el.getBoundingClientRect().bottom, gap = inWay.length ? (bottom - Math.min(...inWay)) / scale() : step("--ds-safe-bottom");
       const below = (bottom - innerHeight) / scale(); // A phone taller than the window ends out of sight.
       dock = html(`<div class="live-dock" style="--above:${Math.round(Math.max(gap, below))}px">${ctx.render("snackbar", { tone, message, ...(action ? { action: "button", actionLabel: action } : {}) })}</div>`);
@@ -131,7 +131,7 @@
     };
 
     /* ---------- Taps ---------- */
-    const screen = { ctx, el, state: memory.state, say, swap, open, close };
+    const screen = { ctx, el, state: memory.state, say, swap, open, close, leave };
     // The app has nowhere to go, so a tab says what it is and the selection stays.
     el.addEventListener("ds-select", (e) => e.preventDefault());
     el.addEventListener("click", (e) => {

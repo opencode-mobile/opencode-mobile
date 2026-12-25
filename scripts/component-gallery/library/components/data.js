@@ -108,9 +108,46 @@
     },
   });
 
+  /* ---------- Carousel ---------- */
+  const PLACES = [["sample:1", "Hill hut"], ["sample:3", "Harbour room"], ["sample:5", "Old town loft"], ["sample:2", "Lake house"]];
+  define({
+    id: "carousel",
+    sample: { itemWidth: 160, accessibilityLabel: "Places to stay" },
+    wide: true,
+    extra: [{ title: "itemWidth, peek", items: [{ label: "120 units", props: { kind: "peek", itemWidth: 120 } }, { label: "88%", props: { kind: "peek", itemWidth: "88%" } }] }],
+    compare: [{ kind: "peek" }, { kind: "paged" }],
+    // `pages` is a list of HTML strings. `itemWidth` is a number of units or a share of the content width, such as "88%".
+    // A `ds-page` event says which item is first, counted from 0, whenever that changes.
+    render(p, ctx) {
+      const pages = p.pages ?? PLACES.map(([source, name]) => ctx.stack([ctx.render("image", { source, ratio: p.kind === "paged" ? "wide" : "square", accessibilityLabel: name }), ctx.render("text", { role: "bodyStrong", text: name })], { gap: "sm" }));
+      const width = p.kind === "paged" ? "100%" : typeof p.itemWidth === "number" ? `${p.itemWidth}px` : p.itemWidth;
+      return `<div ${ctx.attrs("carousel", p)}><div class="ds-carousel-row" tabindex="0" role="region" aria-label="${esc(p.accessibilityLabel)}" style="--item:${esc(width)}">${pages.map((html) => `<div class="ds-carousel-item">${html}</div>`).join("")}</div>${p.kind === "paged" ? ctx.render("pageIndicator", { count: pages.length, current: 1 }) : ""}</div>`;
+    },
+    attach(el) {
+      const row = el.querySelector(".ds-carousel-row"), items = [...row.children], dots = el.querySelector(":scope > .ds-pageIndicator");
+      let at = 0;
+      const start = (x) => { const r = x.getBoundingClientRect(); return getComputedStyle(row).direction === "rtl" ? -r.right : r.left; };
+      row.addEventListener("scroll", () => {
+        const gone = Math.abs(row.scrollLeft), room = row.scrollWidth - row.clientWidth, edge = start(row) + (parseFloat(getComputedStyle(row).paddingInlineStart) || 0);
+        const now = gone > 0 && gone >= room - 2 ? items.length - 1 : items.reduce((best, x, i) => (Math.abs(start(x) - edge) < Math.abs(start(items[best]) - edge) ? i : best), 0);
+        if (now === at) return;
+        at = now;
+        if (dots) showPage(dots, at + 1);
+        el.dispatchEvent(new CustomEvent("ds-page", { bubbles: true, detail: at }));
+      }, { passive: true });
+    },
+  });
+
   /* ---------- Page Indicator ---------- */
+  /** Moves a drawn Page Indicator to page `n`, counted from 1. */
+  const showPage = (el, n) => {
+    el.setAttribute("aria-label", el.getAttribute("aria-label").replace(/\d+/, n));
+    if (el.querySelector("b")) el.querySelector("b").textContent = n;
+    el.querySelectorAll("i").forEach((x, i) => x.toggleAttribute("data-current", i + 1 === n));
+  };
   define({
     id: "pageIndicator",
+    show: showPage,
     sample: { count: 5, current: 2 },
     extra: [{ title: "position", items: [1, 3, 5].map((current) => ({ label: `${current} of 5`, props: { current } })) }],
     compare: [{}],

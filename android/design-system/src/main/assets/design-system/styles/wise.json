@@ -20,8 +20,8 @@
         "focus": "#163300", "scrim": "#0E0F0C66", "shadow": "#454745", "overlay": "#163300"
       },
       "dark": {
-        "bg": "#121511", "bgSubtle": "#1E211D",
-        "surface": "#2A2C29", "surfaceRaised": "#363835", "surfaceSunken": "#FFFFFF1A", "surfaceInverse": "#F3F5F1",
+        "bg": "#10150F", "bgSubtle": "#1C211B",
+        "surface": "#272C26", "surfaceRaised": "#323731", "surfaceSunken": "#FFFFFF1A", "surfaceInverse": "#F3F5F1",
         "text": "#F3F5F1", "textMuted": "#CACFC7", "textSubtle": "#A3A69F", "textDisabled": "#5C605A", "textInverse": "#121511",
         "border": "#FFFFFF33", "borderStrong": "#B9BAB7",
         "primary": "#9FE870", "onPrimary": "#163300",
@@ -93,7 +93,7 @@
     "surface": { "radius": "xl", "stroke": "none", "elevation": "none" },
     "divider": { "stroke": "hairline", "line": "solid", "color": "border", "inset": "none" },
     "image": { "radius": "lg", "stroke": "none" },
-    "avatar": { "radius": "full", "fill": "tonal", "stroke": "none", "text": "labelSmall" },
+    "avatar": { "radius": "full", "fill": "tonal", "stroke": "none", "text": "label" },
     "skeleton": { "radius": "sm", "animation": "shimmer" },
     "button": { "radius": "full", "height": "controlLg", "heightCompact": "controlSm", "padX": "lg", "text": "label", "primaryFill": "solid", "primaryColor": "primary", "secondaryFill": "tonal", "tertiaryFill": "underline", "dangerFill": "tonal", "stroke": "none", "elevation": "none" },
     "iconButton": { "radius": "full", "size": "controlLg", "sizeCompact": "controlMd", "primaryColor": "accent", "secondaryFill": "tonal", "stroke": "none", "elevation": "none" },

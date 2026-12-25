@@ -303,4 +303,181 @@
       });
     },
   });
+
+  /* Two screens of a music app, with a mini player over the Tab Bar. */
+  const line = (items) => bleed(`<div class="screen-line">${items.join("")}</div>`);
+  const cover = (ctx, source, accessibilityLabel, ratio = "square") => ctx.render("image", { source, ratio, accessibilityLabel });
+  const carousel = (ctx, itemWidth, accessibilityLabel, pages) => bleed(ctx.render("carousel", { kind: "peek", itemWidth, accessibilityLabel, pages }));
+  const musicTabs = (ctx, selected) => ctx.render("tabBar", { selected, items: [["home", "Home"], ["search", "Search"], ["library", "Your Library"], ["plus", "Create"]].map(([glyph, label]) => ({ glyph, label })) });
+  const playerButton = (ctx, state) => ctx.render("iconButton", { emphasis: "tertiary", glyphFill: "solid", ...(state.playing ? { glyph: "pause", accessibilityLabel: "Pause" } : { glyph: "play", accessibilityLabel: "Play" }) });
+  const playPlayer = (screen, button) => { screen.state.playing = !screen.state.playing; screen.swap(button, playerButton(screen.ctx, screen.state)); };
+  const player = (ctx, state) => {
+    const button = (glyph, accessibilityLabel) => ctx.render("iconButton", { emphasis: "tertiary", glyph, accessibilityLabel });
+    return `<div class="screen-player">${ctx.render("surface", { level: "raised", corner: "sm", content: "" })}<div class="screen-player-line">${cover(ctx, "sample:6", "Cover")}${group(ctx, [text(ctx, "label", "Night Ferry"), text(ctx, "caption", "Low Tide Club", "muted")], "none")}<div class="screen-player-buttons">${button("devices", "Devices")}${button("plusCircle", "Add")}${playerButton(ctx, state)}</div></div>${ctx.render("progressBar", { value: 0.3, accessibilityLabel: "Night Ferry" })}</div>`;
+  };
+  /** Parts `lg` apart, the later ones in blocks `xl` apart. */
+  const blocks = (ctx, items) => ctx.stack(items, { gap: "xl" });
+
+  const FOLLOWED = { "Low Tide Club": true };
+  const followButton = (state, name) => ({ size: "compact", emphasis: "secondary", label: (state.follows?.[name] ?? FOLLOWED[name]) ? "Following" : "Follow" });
+  const follow = (screen, button) => {
+    const name = button.closest(".ds-listItem").querySelector(".ds-listItem-title").textContent, { state } = screen;
+    state.follows = { ...state.follows, [name]: button.textContent.trim() === "Follow" };
+    screen.swap(button, screen.ctx.render("button", followButton(state, name)));
+  };
+  defineScreen({
+    id: "refSpotifySearch",
+    group: "reference",
+    on: { Back: (screen) => screen.leave(), Follow: follow, Following: follow, Play: playPlayer, Pause: playPlayer },
+    title: "Search results",
+    summary: "Made for Spotify, dark. A quiet search field, artists to follow and rows that scroll sideways.",
+    render(ctx, view, state = {}) {
+      const artist = (title, avatar) => ({ title, titleIcon: "verified", titleIconLabel: "Verified", subtitle: "Artist", pressable: true, lines: "two", leadingSlot: ctx.render("avatar", { size: "large", accessibilityLabel: title, ...avatar }), trailing: "control", trailingContent: ctx.render("button", followButton(state, title)) });
+      const picture = (source) => ({ content: "image", source });
+      return screen(ctx, {
+        bottomBar: musicTabs(ctx, 1),
+        floating: player(ctx, state),
+        content: blocks(ctx, [
+          column(ctx, [
+            `<div class="screen-fill">${ctx.render("iconButton", { emphasis: "tertiary", glyph: "arrowLeft", accessibilityLabel: "Back" })}${ctx.render("searchField", { tone: "quiet", state: "filled", value: "l", placeholder: "Search" })}</div>`,
+            bleed(ctx.render("chips", { selection: "none", layout: "scroll", accessibilityLabel: "Kinds of result", items: ["Artists", "Playlists", "Genres & Moods", "Songs", "Albums"].map((label) => ({ label })) })),
+            rows(ctx, [artist("Low Tide Club", picture("sample:6"))]),
+          ]),
+          section(ctx, "Featuring Low Tide Club", [carousel(ctx, 150, "Featuring Low Tide Club", [["sample:3", "Harbour Hours"], ["sample:5", "Low Tide Club Radio"], ["sample:2", "Slow Trains"]].map(([source, name]) => group(ctx, [cover(ctx, source, name), text(ctx, "label", name)])))]),
+          rows(ctx, [
+            artist("Lanterns", { initials: "L" }), artist("Lark", picture("sample:4")),
+            { title: "Weekly Finds", subtitle: "Playlist · Made for you", pressable: true, lines: "two", leadingSlot: cover(ctx, "sample:1", "Cover"), trailing: "control", trailingContent: ctx.render("iconButton", { emphasis: "tertiary", size: "compact", glyph: "plusCircle", accessibilityLabel: "Add" }) },
+            { title: "Long winter?", subtitle: "Genre", lines: "two", leadingSlot: cover(ctx, "sample:6", "Cover") },
+          ]),
+          section(ctx, "Music videos", [carousel(ctx, 280, "Music videos", ["sample:2", "sample:3"].map((source) => cover(ctx, source, "Music video", "wide")))]),
+        ]),
+      });
+    },
+  });
+
+  defineScreen({
+    id: "refSpotifyHome",
+    group: "reference",
+    on: { Play: playPlayer, Pause: playPlayer },
+    title: "Music home",
+    summary: "Made for Spotify, dark. Picture tiles, one large invitation and a mini player.",
+    render(ctx, view, state = {}) {
+      const tile = ([label, source]) => ctx.render("actionTile", { layout: "inline", label, caption: "", ...(source ? { source } : { glyph: "heart", glyphFill: "solid" }) });
+      return screen(ctx, {
+        bottomBar: musicTabs(ctx, 0),
+        floating: player(ctx, state),
+        content: blocks(ctx, [
+          column(ctx, [
+            line([ctx.render("avatar", { size: "small", content: "image", source: "sample:5", initials: "RO", accessibilityLabel: "Robin" }), ctx.render("chips", { selection: "single", layout: "scroll", selected: [0], accessibilityLabel: "Show", items: ["All", "Music", "Podcasts", "Audiobooks"].map((label) => ({ label })) })]),
+            ctx.render("grid", { columns: "two", items: [["Night Ferry Radio", "sample:6"], ["Weekly Finds", "sample:1"], ["Slow Trains", "sample:2"], ["Low Tide Club", "sample:3"], ["Liked Songs"], ["Fern and Fox Mix", "sample:4"], ["Paper Harbour", "sample:5"], ["Two Stops Early Radio", "sample:1"]].map(tile) }),
+          ]),
+          ctx.render("surface", { level: "sunken", corner: "lg", content: `<div class="screen-breath">${group(ctx, [text(ctx, "title", "Your year in sound", "accent"), text(ctx, "body", "See which songs you and your friends share.", "accent"), ctx.render("button", { size: "compact", label: "Let's go" })])}</div>` }),
+          section(ctx, "Fresh this Friday", [carousel(ctx, 180, "Fresh this Friday", [["sample:3", "New songs from Fern and Fox and Lark"], ["sample:4", "From artists you follow, plus picks for you"], ["sample:2", "The week's quiet releases"]].map(([source, words]) => group(ctx, [cover(ctx, source, "Cover"), text(ctx, "caption", words, "muted")])))]),
+        ]),
+      });
+    },
+  });
+
+  /* Two list pages of a planning app, with the bottom bar of `refLinear`. */
+  const planBars = (ctx, title, selected) => ({
+    topBar: ctx.render("topBar", { title, actions: [{ glyph: "compose", label: "New issue" }, { glyph: "more", label: "More" }] }),
+    bottomBar: ctx.render("tabBar", { labels: "none", selected, items: [{ glyph: "inbox", label: "Inbox", badge: true }, { glyph: "pullRequest", label: "Reviews" }, { glyph: "focus", label: "My issues" }, { glyph: "chevronsUpDown", label: "Teams" }] }) + ctx.render("fab", { label: "icon", glyph: "note", labelContent: "New note" }),
+  });
+  const planTabs = (ctx, accessibilityLabel, items) => bleed(ctx.render("tabs", { width: "scroll", selected: 0, accessibilityLabel, items }));
+  const mark = (ctx, glyph, tone) => ctx.render("icon", { glyph, tone, size: "medium" });
+  const dense = (ctx, title, items) => group(ctx, [ctx.render("sectionHeader", { title }), rows(ctx, items)], "none");
+
+  defineScreen({
+    id: "refLinearReviews",
+    group: "reference",
+    title: "Reviews",
+    summary: "Made for Linear, dark. Three groups of one-line rows with their age.",
+    render(ctx) {
+      const part = (title, glyph, tone, list) => dense(ctx, title, list.map(([title, age]) => ({ title, leadingSlot: mark(ctx, glyph, tone), trailing: "value", trailingContent: age })));
+      return screen(ctx, {
+        ...planBars(ctx, "Reviews", 1),
+        content: column(ctx, [
+          planTabs(ctx, "Reviews", [{ label: "Created" }, { label: "To review" }]),
+          part("Ready to merge", "pullRequest", "success", [["Offline map chip that never scrolls", "9d"], ["Walk Lab: say which watch is paired", "9d"], ["Watch: pair again on its own after a restart", "12d"], ["Show the safety notes on every route page", "3w"]]),
+          part("Draft", "pullRequestDraft", "muted", [["#218 Route sharing with a live position", "18h"], ["Move the route catalogue to its own service", "3mo"]]),
+          part("Merged", "pullRequest", "accent", [["Stop the route timeline jumping to its end", "20h"], ["#204 Keep the newest spoken words in view", "20h"], ["Log route ids only, never place names", "1d"], ["Open the last walk from the lock screen", "1d"], ["Keep the map centred when it is turned", "2d"], ["Let a saved walk finish uploading on its own", "2d"]]),
+        ]),
+      });
+    },
+  });
+
+  defineScreen({
+    id: "refLinearIssues",
+    group: "reference",
+    title: "My issues",
+    summary: "Made for Linear, dark. Two short groups under a tab with a filter.",
+    render(ctx) {
+      const part = (title, glyph, tone, list) => dense(ctx, title, list.map((title) => ({ title, leadingSlot: mark(ctx, "priority", "muted") + mark(ctx, glyph, tone) })));
+      return screen(ctx, {
+        ...planBars(ctx, "My issues", 2),
+        content: column(ctx, [
+          planTabs(ctx, "My issues", [{ label: "Assigned", trailingIcon: "filter" }, { label: "Created" }, { label: "Subscribed" }]),
+          part("Todo", "circle", "default", ["Route card while it loads and when it is empty", "Pick a map from a preview with filters", "Polish the pace and climb numbers on a walk"]),
+          bleed(ctx.render("divider")),
+          part("Backlog", "circleDashed", "muted", ["Count failed syncs by their cause"]),
+        ]),
+      });
+    },
+  });
+
+  /* Two tabs of a money app. */
+  const moneyTabs = (ctx, selected) => ctx.render("tabBar", { selected, items: [["home", "Home"], ["card", "Cards"], ["users", "Recipients"], ["transfer", "Payments"]].map(([glyph, label]) => ({ glyph, label })) });
+  const small = (ctx, label, emphasis = "secondary", icons = {}) => ctx.render("button", { size: "compact", label, emphasis, ...icons });
+  /** The notice removes itself. */
+  const dismissed = { Dismiss: () => {} };
+
+  defineScreen({
+    id: "refWiseRecipients",
+    group: "reference",
+    on: dismissed,
+    title: "Recipients",
+    summary: "Made for Wise, dark. Labelled buttons in the bar, people, and a notice at the foot.",
+    render(ctx) {
+      const person = ([title, subtitle, initials]) => ({ title, subtitle, lines: "two", leadingSlot: ctx.render("avatar", { size: "large", initials, accessibilityLabel: title }), trailing: "chevron" });
+      return screen(ctx, {
+        topBar: ctx.render("topBar", { size: "large", title: "Recipients", leadingContent: small(ctx, "Invite", "secondary", { leadingIcon: "gift" }), actions: [small(ctx, "Add", "primary", { leadingIcon: "plus" }), small(ctx, "Upload", "secondary", { leadingIcon: "focus" })] }),
+        bottomBar: moneyTabs(ctx, 2),
+        content: `<div class="screen-foot">${column(ctx, [
+          `<div class="screen-end">${small(ctx, "Search", "secondary", { leadingIcon: "search" })}</div>`,
+          section(ctx, "All accounts", [rows(ctx, [["Mara Pryce", "Card ending in 4410", "MP"], ["Robin Oakes", "robin@example.com", "RO"], ["Tomas Faris", "Card ending in 2087", "TF"], ["Olive Marsh", "Harbour Bank · 5521", "OM"], ["Hugo Varga", "Northern Savings · 3306", "HV"]].map(person))]),
+        ])}${ctx.render("inlineNotice", { tone: "neutral", dismissible: true, media: "sample:5", title: "", body: "Find the friends who already walk with Trail.", action: "link", actionLabel: "Open your contacts" })}</div>`,
+      });
+    },
+  });
+
+  const balance = (ctx, state) => text(ctx, "title", state.hidden ? "••••" : "128.40 EUR");
+  const balanceButton = (ctx, state) => ctx.render("iconButton", { emphasis: "secondary", size: "compact", ...(state.hidden ? { glyph: "eye", accessibilityLabel: "Show balance" } : { glyph: "eyeOff", accessibilityLabel: "Hide balance" }) });
+  const hideBalance = ({ ctx, state, swap }, button) => {
+    state.hidden = !state.hidden;
+    swap(button.parentElement.querySelector(".ds-text"), balance(ctx, state));
+    swap(button, balanceButton(ctx, state));
+  };
+  defineScreen({
+    id: "refWiseHome",
+    group: "reference",
+    on: { ...dismissed, "Hide balance": hideBalance, "Show balance": hideBalance },
+    resume: ({ el }) => el.addEventListener("ds-page", (e) => window.DSLibrary.components.get("pageIndicator").show(el.querySelector(".ds-pageIndicator"), e.detail + 1)),
+    title: "Money home",
+    summary: "Made for Wise, dark. A warning, a balance, account cards and an offer.",
+    render(ctx, view, state = {}) {
+      const account = ([name, amount]) => ctx.render("card", { emphasis: "plain", title: "", body: "", content: `<div class="screen-wallet">${rows(ctx, [{ title: name, trailing: "chevron" }, { title: amount, leading: "icon", leadingSlot: ctx.render("icon", { glyph: "globe" }), trailing: "chevron" }])}${small(ctx, "Account details", "secondary", { leadingIcon: "bank" })}</div>` });
+      return screen(ctx, {
+        topBar: ctx.render("topBar", { title: "", leadingContent: ctx.render("avatar", { size: "medium", initials: "RO", accessibilityLabel: "Robin Oakes", badge: { kind: "dot", tone: "danger" } }), actions: [small(ctx, "Invite friends", "primary"), small(ctx, "Do more", "secondary", { trailingIcon: "plus" })] }),
+        bottomBar: moneyTabs(ctx, 0),
+        content: column(ctx, [
+          ctx.render("inlineNotice", { tone: "danger", title: "Your Trail account is paused.", body: "One detail about you is still open.", action: "button", actionLabel: "Finish setting up" }),
+          group(ctx, [text(ctx, "body", "Total balance", "muted"), row(ctx, [balance(ctx, state), balanceButton(ctx, state), ctx.render("iconButton", { emphasis: "secondary", size: "compact", glyph: "chart", accessibilityLabel: "Insights" })])], "xs"),
+          line([small(ctx, "Send", "primary"), small(ctx, "Add money"), small(ctx, "Request"), small(ctx, "Upload", "secondary", { leadingIcon: "focus" })]),
+          carousel(ctx, "88%", "Accounts", [["Main account", "€128.40"], ["Savings", "€0.00"]].map(account)),
+          center(ctx.render("pageIndicator", { count: 2, current: 1 })),
+          ctx.render("inlineNotice", { tone: "info", dismissible: true, glyph: "card", title: "Order a Trail card", body: "Pay with the money you keep here." }),
+        ]),
+      });
+    },
+  });
 })();

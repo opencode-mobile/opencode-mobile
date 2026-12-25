@@ -31,14 +31,24 @@
 
   /** Names what a page shows. What was done on a page lasts while its key is the same, so style, window size and layout are not in it. */
   const pageKey = ({ page, only, screen, view }) => [page, only, page === "screens-compare" ? screen : "", view].join("|");
+  /** Where the narrow comparison keeps what is done in it, among the styles' own, and what it began with. */
+  const PAIR = "pair", BEGAN = "pair, at first";
+  const edits = (was) => JSON.stringify([was?.inputs, was?.open, was?.parts, was?.state, was?.overlay]);
   /**
-   * What each style of a comparison was left with, by style id. Columns keep their own. A and B on a narrow window are one page, so
-   * going from the style `was` to `now` there takes it along. `was` and `now` are undefined for columns.
+   * Moves what was done between the two layouts of a comparison. Each of `maps` holds it by style id. In columns every style has its own.
+   * On a narrow window A and B are one page with a copy of its own, so going from one to the other leaves the columns alone.
+   * `was` and `now` are the style that was and will be shown there, undefined for columns. Back in columns, only the style that was
+   * shown last gets the copy, and only when something was done in it.
    */
-  function carryOver(kept, was, now) {
-    if (was && now && was !== now && kept.has(was)) kept.set(now, structuredClone(kept.get(was)));
-    return kept;
+  function carryOver(maps, was, now) {
+    if (!was && now) for (const m of maps) if (m.has(now)) { m.set(PAIR, structuredClone(m.get(now))); m.set(BEGAN, structuredClone(m.get(now))); }
+    if (!was || now) return;
+    const edited = maps.some((m) => m.has(PAIR) && (!m.has(BEGAN) || edits(m.get(PAIR)) !== edits(m.get(BEGAN))));
+    for (const m of maps) {
+      if (edited && m.has(PAIR)) m.set(was, m.get(PAIR));
+      m.delete(PAIR); m.delete(BEGAN);
+    }
   }
 
-  Object.assign(window.DSLibrary, { pageKey, carryOver, mix, contrast, ratioText, findComponents, firstPair, choosePair });
+  Object.assign(window.DSLibrary, { pageKey, carryOver, PAIR, mix, contrast, ratioText, findComponents, firstPair, choosePair });
 })();

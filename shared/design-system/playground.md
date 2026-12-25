@@ -85,9 +85,10 @@ against `bg`, as "4.6 : 1".
   Style control makes it A.
 - In the columns every style keeps its own state. In the narrow window A and B
   are one page seen in two styles, so a switch turned on in A is on in B.
-- Going from one layout to the other loses nothing: columns open with what was
-  done on the style that was shown, in that style's column, and the narrow
-  window opens with what was done in the column of the style it shows.
+- The narrow window opens with what was done in the column of the style it
+  shows, and works on a copy of it. Going back to columns, the style that was
+  shown last gets that copy, if anything was done in it. Every other column is as
+  it was left, however often A and B were switched.
 - Overview is the same list everywhere, top to bottom: Buttons primary
   "Continue" and secondary "Cancel" in a row; Text Input, label "Email", value
   "robin@example.com"; Search Field, placeholder "Search routes"; a row of

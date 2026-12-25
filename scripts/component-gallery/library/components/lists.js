@@ -33,6 +33,9 @@
       { label: "leadingSlot: Image, trailing icon button", make: (ctx) => ({ lines: "two", title: "Harbour at dawn", subtitle: "Twelve photos", leadingSlot: ctx.render("image", { ratio: "square" }), trailing: "control", trailingContent: ctx.render("iconButton", { emphasis: "tertiary", size: "compact", glyph: "more", accessibilityLabel: "More" }) }) },
       { label: "pressable, with a button of its own", make: (ctx) => ({ pressable: true, title: "Morning walk", trailing: "control", trailingContent: ctx.render("iconButton", { emphasis: "tertiary", size: "compact", glyph: "more", accessibilityLabel: "More" }) }) },
       { label: "trailingSlot: Tag", make: (ctx) => ({ leading: "icon", leadingContent: "home", title: "Cabin", trailingSlot: ctx.render("tag", { tone: "success", label: "", leadingIcon: "check", accessibilityLabel: "Booked" }) }) },
+      { label: "titleIcon, trailing compact Button", make: (ctx) => ({ pressable: true, lines: "two", title: "Harbour choir", titleIcon: "verified", titleIconLabel: "Checked", subtitle: "Sings on Thursdays", leadingSlot: ctx.render("avatar", { size: "large", initials: "HC" }), trailing: "control", trailingContent: ctx.render("button", { size: "compact", emphasis: "secondary", label: "Join" }) }) },
+      { label: "titleIcon, a long title", props: { title: "Everything the harbour choir sang between spring and autumn", titleIcon: "star", titleIconLabel: "Favourite", trailing: "chevron" } },
+      { label: "leadingSlot: two Icons", make: (ctx) => ({ title: "Book the ferry", leadingSlot: ctx.render("icon", { glyph: "priority", tone: "muted" }) + ctx.render("icon", { glyph: "circle" }), trailing: "value", trailingContent: "2d" }) },
     ] }],
     compare: [
       { leading: "icon", leadingContent: "bell", trailing: "chevron", title: "Reminders" },
@@ -50,6 +53,7 @@
     ],
     // `leadingContent` is a glyph id, initials or, for a control, HTML. `trailingContent` is a value, a count or, for a control, HTML.
     // `leadingSlot` and `trailingSlot` are HTML that only shows something, such as an Image, an Icon or a Tag, in place of what the variant draws.
+    // `titleIcon` is a glyph after the title and `titleIconLabel` says what it means.
     // A row that holds a control is not a button itself: pressing it presses the control. With `pressable` it is one as well, for a
     // row that opens something next to, say, a More button: the title becomes a button that covers the row, under the control.
     render(p, ctx) {
@@ -58,9 +62,10 @@
       const slot = (side, html) => (html ? `<span class="ds-listItem-${side}">${html}</span>` : "");
       const subtitle = p.lines !== "one" && p.subtitle ? `<span class="ds-listItem-subtitle"><span ${ctx.look({ class: "ds-listItem-clamp", text: s.subtitleText })}>${esc(p.subtitle)}</span></span>` : "";
       const hit = p.pressable && holdsControl, title = ctx.look({ class: `ds-listItem-title${hit ? " ds-listItem-hit" : ""}`, text: s.titleText }), current = p.state === "selected" ? ' aria-current="true"' : "";
+      const named = (html) => (p.titleIcon ? `<span class="ds-listItem-named">${html}<span class="ds-listItem-mark"${p.titleIconLabel ? ` role="img" aria-label="${esc(p.titleIconLabel)}"` : ""}>${ctx.icon(p.titleIcon, "small", "solid")}</span></span>` : html);
       return `<${tag}${holdsControl ? "" : ' type="button"'} ${ctx.attrs("listItem", p, { press: true })}${off ? " disabled" : ""}${holdsControl ? "" : current}>`
         + slot("leading", p.leadingSlot ?? leadingSlot[p.leading](p, ctx))
-        + `<span class="ds-listItem-text">${hit ? `<button type="button" ${title}${current}${p.state === "disabled" ? " disabled" : ""}>${esc(p.title)}</button>` : `<span ${title}>${esc(p.title)}</span>`}${subtitle}</span>`
+        + `<span class="ds-listItem-text">${named(hit ? `<button type="button" ${title}${current}${p.state === "disabled" ? " disabled" : ""}>${esc(p.title)}</button>` : `<span ${title}>${esc(p.title)}</span>`)}${subtitle}</span>`
         + slot("trailing", p.trailingSlot ?? trailingSlot[p.trailing](p, ctx)) + `</${tag}>`;
     },
     attach(element) {

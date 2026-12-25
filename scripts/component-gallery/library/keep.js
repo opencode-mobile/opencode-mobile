@@ -3,7 +3,7 @@
 // nth control before is the nth control after. What a sample screen changes beyond its controls is in live.js.
 (() => {
   const { components } = window.DSLibrary;
-  const SCROLLERS = '[role="region"][tabindex], .ds-chips, .ds-tabs-list, .ds-bottomSheet-body, textarea';
+  const SCROLLERS = '[role="region"][tabindex], .ds-chips, .ds-tabs-list, .screen-line, .ds-bottomSheet-body, textarea';
   const PAGE_PARTS = ".lib-specimen, .lib-block, .lib-token, .lib-part, .lib-phone, .lib-card";
   const FOCUSABLE = "button, a, input, textarea, summary, [tabindex]";
   const all = (root, selector) => [...root.querySelectorAll(selector)];

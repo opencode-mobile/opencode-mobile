@@ -75,6 +75,9 @@
 .ds-inlineNotice-text { flex: 1; display: grid; gap: var(--ds-space-xxs); min-width: 0; overflow-wrap: anywhere; }
 .ds-inlineNotice-body { color: var(--ds-color-text); }
 .ds-inlineNotice-link { margin-block-start: var(--ds-space-xs); justify-self: start; }
+.ds-inlineNotice-button { margin-block-start: var(--ds-space-sm); justify-self: start; }
+.ds-inlineNotice-media { flex: none; inline-size: calc(var(--ds-size-controlLg) + var(--ds-space-sm)); }
+.ds-root .ds-inlineNotice-media > .ds-image { border-radius: var(--ds-radius-xs); }
 .ds-notice-link { color: var(--ds-color-accentText); }
 
 .ds-banner { display: flex; align-items: center; gap: var(--ds-space-md); min-height: var(--ds-size-touch); padding: var(--ds-space-sm) var(--ds-space-screen); }

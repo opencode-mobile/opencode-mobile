@@ -138,6 +138,7 @@ first and is the reference for anything not listed here.
 | Component | Reading |
 | --- | --- |
 | Avatar | Sizes are `controlSm`, `controlMd`, `controlLg` |
+| Avatar | `badge` is a Badge, a dot or a count, whose centre lies on the avatar's edge at 45 degrees towards the top end corner. It is drawn over the avatar and is not clipped by its shape |
 | Skeleton | A 12% wash of `text`. Circles use `full`, blocks cap their radius at `lg` |
 | Link | Visited draws in `textMuted`. An inline link keeps the sentence's font and size and takes only the weight from `text` |
 | Link | `emphasis: quiet` draws in `textMuted` and is never underlined, whatever `color` and `underline` say, pressed included. Standalone it takes the `caption` role in place of `text`; inline it keeps the sentence's font, size and weight |
@@ -146,6 +147,7 @@ first and is the reference for anything not listed here.
 | Icon Button | `emphasis: danger` is the tertiary button with its glyph (and its spinner and pressed tint) in `danger`. In a Top Bar with `actionFill: tonal` it gets the circle like the others and keeps the colour |
 | Button Group | `attached` ignores `gap` |
 | Action Tile | Selected is an `accentSoft` fill, an `accentText` border and a check mark |
+| Action Tile | `source` is a picture, for the `inline` layout only (`stacked` keeps its glyph). It takes the glyph's place: `touch` wide and as tall as the tile, so a square until large text makes the tile taller, when it is cropped as `cover` does. It is flush with the tile's start, top and bottom and clipped by the tile's radius, with the words `sm` after it. The tile is then `touch` tall at least, and the label takes up to two lines. `glyphFill` works as on Icon Button |
 | List Group | `separator: gap` makes each row its own shape. `container: inset` is a sunken block with inner padding and no shadow. `plain` ignores radius, stroke and elevation |
 | Key Value Row | Inside a List Group it uses List Item's padding |
 | Section Header | Its rule uses Divider's stroke and colour |
@@ -157,6 +159,7 @@ first and is the reference for anything not listed here.
 | Page Indicator | The pages that are not current draw in `textDisabled` |
 | Feature Item | `tonal` is the neutral soft fill |
 | Text Input, Search Field | `outlined` is `surface` with a `borderStrong` line of at least `thin`. `filled` is `surfaceSunken`. `underlined` is a bottom line only and ignores `radius`. On focus the line becomes `focusStroke` in `focus`, in place of the outer ring. Read-only is a dashed line with no fill. Search Field uses `thick`, `md` and `body` for focus stroke, padding and text |
+| Search Field | `tone: quiet` draws as a `filled` field whatever the style's `field` is, with the style's own radius, stroke and height |
 | Text Area | `height` sets the vertical padding, so the first line sits where a one-line field puts it |
 | Radio Group | A radio is always a circle, whatever the style's radii, so it never reads as a checkbox |
 | Chips, Segmented Control | Selected chips use the accent tone. A `solid` segment uses `primary` |
@@ -166,16 +169,22 @@ first and is the reference for anything not listed here.
 | Screen Scaffold | `wash` is a colour that fades from the top edge of the screen to nothing 320 units down, drawn over the fill and behind the Top Bar and the content, and scrolling with the content. It is linear, from the full colour at the very top (behind the status bar) to the same colour at 0 opacity, the same in light and dark. A Top Bar over a wash has no fill while the page is at its top and its own fill once it is scrolled |
 | Tab Bar | With `selectedGlyph: solid` the selected item's Icon is `solid` |
 | Select | The `chip` shape reads Chips' settings. Its menu reads Menu's settings |
+| Tabs | An item's `trailingIcon` is a small glyph after its label. In a `pill` indicator a `hairline` in `borderStrong`, as tall as the pill, stands between them, `sm` from each; the other indicators have no line and the glyph is `sm` from the label. It belongs to the tab and is not a target of its own |
+| Tab Bar | An item's `badge` is a count or a dot, as Badge draws them |
 | Tabs, Tab Bar | Selected `pill` fills with `accentSoft` for `accent` and `surfaceSunken` for `text` and `primary`. Selected `block` fills with `accent`, `surfaceInverse` and `primary`. The Tabs pill uses the `full` radius |
 | Meter | `segments` is a whole number of dashes, 8 when left out; they share the width equally, `xs` apart, and the value lights the nearest whole number of them. `kind: bar` ignores it. `valueText` takes the place of the percentage, in the same style; an empty one shows nothing there, and a screen reader still hears the percentage |
 | Meter, Progress Bar, Progress Ring | The value is a fraction from 0 to 1. The ring draws in `accentText`; its small size shows no label |
 | Snackbar | A tone shows as a small solid icon chip, since status colours are hard to read on the inverse fill |
 | Inline Notice | `accent: none` shows no icon and no bar |
+| Inline Notice | `action: button` is a Button, secondary compact, where the link would be, `sm` under the text. `dismissible` adds the close button at the top end beside whatever `action` is, so a notice can have both; `action: dismiss` stays and is the same as `dismissible` with no other action. A dismissed notice leaves no gap |
+| Inline Notice | `media` is a picture drawn in place of the icon, whatever `accent` says: `controlLg` plus `sm` wide, ratio `wide`, corners `xs`, lined up with the top of the text. It is decoration, so a screen reader skips it |
+| Carousel | `itemWidth` is a number of units, or a share of the page's content width (88%); `peek` reads it, and `paged` always shows one item across the whole width. Items keep their own height and stand at the top of the row, `gap` apart. The row scrolls sideways and comes to rest with an item's start on the page's text edge, or at its end. It runs to both edges of the screen, as scrolling Chips do, while the first item starts on the text edge. `paged` has a Page Indicator, centred, `md` under it; `peek` has none, and tells its caller which item is first so that one can be placed. The last item counts as first once the row is at its end |
 | Status Label | `working` is the accent tone with a pulse |
 | Dialog | An action row aligns to the end, or fills the width when the dialog is centred. A stack puts the main action first |
 | Top Bar | `status` is one of Status Label's tones. Its dot, `sm` wide and pulsing for `working`, stands `sm` before the title, and the title draws in the tone's colour as Status Label's dot does: `textMuted` for `neutral`, `accentText` for `working`. A style whose Status Label has `marker: pill` gets the dot, since a title has no pill round it; `marker: none` gets the colour alone. The large title gets both as well; the subtitle does not change |
 | Top Bar | A regular title with a `status` takes a second line when it does not fit on one, and is cut short with an ellipsis only after that. The bar grows with it, and the dot stays on the first line. A regular title without a `status` stays on one line |
 | Top Bar | `actionStroke` lies inside the shape, so sizes stay the same, and only with `actionFill: tonal`: a `ghost` action has no shape to line. It goes round the leading button too, and not round a `primary` action |
+| Top Bar | The leading slot and the actions also take compact Buttons with a label. Such a Button keeps its own emphasis and fill: `actionFill`, `actionStroke` and `actionGroup` are for Icon Buttons only. With `actionFill: tonal` it is `actionSize` tall, so it stands level with the circles. Buttons are `sm` apart and lie on the page's text edge. When they do not all fit, as with large text, the trailing ones wrap to a line of their own |
 | Top Bar | The large size collapses to the regular title once scrolled |
 | Floating Dock | Its buttons draw no shadow of their own |
 | Accordion | In the `plain` container the header and body start at the same inset as a List Item, so they line up with list rows |
@@ -185,8 +194,11 @@ first and is the reference for anything not listed here.
 | Top Bar | With `actionFill: tonal` a `primary` action keeps its own colour and takes the same circle size, and a `secondary` action becomes a `surfaceSunken` circle like the rest; circles sit on the page margin; the gap between the back circle and the title is `sm` |
 | Search Field | `inverse` has no border at rest. When active it shows the Focus Ring outside the field instead of a focus line, because `focus` can match the inverse fill. Selected text is highlighted with `textInverse` at 30% |
 | List Item | A tappable row that holds a button of its own keeps the two apart: pressing the button does not press the row, and pressing the row does not press the button |
+| List Item | `titleIcon` is a glyph `xs` after the title, small, in `accentText`, `solid` when it can be. A long title is cut short before it, so it always shows. It takes an accessibility label, read after the title |
+| List Item | `leadingSlot` also takes two Icons, `sm` apart. `trailingSlot` also takes a compact Button or an Icon Button, which is a target of its own beside the row |
 | List Item | `leadingSlot` and `trailingSlot` take an Image, an Icon or a Tag. A leading picture is `controlLg` wide with corners capped at `sm` |
 | Tag, Floating Action Button, Top Bar, Screen Scaffold | A Tag can be icon only, with an accessibility label. An extended Floating Action Button can leave out its glyph. A Top Bar can have no title. A Screen Scaffold takes one round button beside its Tab Bar, floating or docked |
+| Screen Scaffold | The floating slot also takes a strip, such as a mini player. It is as wide as the page's content and `sm` above the bottom bar, and the page can scroll its last part clear of it, however tall large text makes the strip |
 | Select | Its `chip` shape reads Chips' settings, so it takes the `ghost` and `neutral` fills too |
 | Toolbar | At the bottom, one that holds a Button Group or a `fill` Floating Action Button has `screen` padding at its sides and `sm` above and below, so its ends line up with the page. Items beside a `fill` button are `sm` apart |
 | Toolbar, Empty State | The inline toolbar and the empty state's icon box use Surface's radius |

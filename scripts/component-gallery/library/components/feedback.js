@@ -96,6 +96,8 @@
   const TONE_GLYPH = { info: "info", success: "success", warning: "warning", danger: "error", neutral: "bell" };
   const dismiss = (ctx) => `<span class="ds-dismiss">${ctx.render("iconButton", { emphasis: "tertiary", size: "compact", glyph: "close", accessibilityLabel: "Dismiss" })}</span>`;
   /** The dismiss button takes the message away. */
+  /** A dismissed message stays away when its page is drawn again. */
+  const keepDismissed = { read: (el) => el.hidden, write: (el, hidden) => { el.hidden = hidden; } };
   const dismissable = (el) => el.querySelector(".ds-dismiss button")?.addEventListener("click", () => { el.hidden = true; });
   const urgency = (tone) => `role="${tone === "danger" ? "alert" : "status"}"`;
 
@@ -103,13 +105,16 @@
     id: "inlineNotice",
     sample: { title: "Backup finished", body: "Twelve photos were added to the album.", actionLabel: "Show album" },
     wide: true,
+    keep: keepDismissed,
+    extra: [{ title: "dismissible", items: [{ label: "with a link", props: { action: "link", dismissible: true } }, { label: "with a button", props: { tone: "warning", title: "Storage is almost full", body: "Remove old files to keep saving.", action: "button", actionLabel: "Clean up", dismissible: true } }] }, { title: "media", items: [{ label: "", props: { tone: "neutral", media: "sample:5", title: "", body: "See which friends are already here.", action: "link", actionLabel: "Look them up", dismissible: true } }] }],
     compare: [{ tone: "info", action: "link" }, { tone: "warning", title: "Storage is almost full", body: "Remove old files to keep saving.", action: "dismiss" }, { tone: "danger", title: "Upload failed", body: "Check the connection and try again." }, { tone: "neutral", title: "Quiet hours are on", body: "Alerts start again at eight." }],
     attach: dismissable,
+    // `media` is a picture in place of the icon. `dismissible` adds the close button to any `action`.
     render(p, ctx) {
-      const s = ctx.settings("inlineNotice");
+      const s = ctx.settings("inlineNotice"), mark = p.media ? `<span class="ds-inlineNotice-media" aria-hidden="true">${ctx.render("image", { source: p.media, ratio: "wide", accessibilityLabel: "" })}</span>` : s.accent === "icon" ? `<span ${ctx.look({ class: "ds-tone", text: "bodyStrong" })}>${ctx.icon(p.glyph ?? TONE_GLYPH[p.tone])}</span>` : "";
       const link = () => optional(ctx, "link", { label: p.actionLabel, placement: "standalone" }, () => `<button type="button" ${ctx.look({ class: "ds-notice-link", text: "label", press: true })}>${esc(p.actionLabel)}</button>`);
-      const text = `<div class="ds-inlineNotice-text">${p.title ? `<span ${ctx.look({ class: "ds-inlineNotice-title", text: "bodyStrong" })}>${esc(p.title)}</span>` : ""}${p.body ? `<span ${ctx.look({ class: "ds-inlineNotice-body", text: "caption" })}>${esc(p.body)}</span>` : ""}${p.action === "link" ? `<span class="ds-inlineNotice-link">${link()}</span>` : ""}</div>`;
-      return `<div ${ctx.attrs("inlineNotice", p, { fill: s.fill, tone: s.fill === "surface" ? "neutral" : p.tone, stroke: s.stroke, radius: s.radius })} ${urgency(p.tone)}>${s.accent === "icon" ? `<span ${ctx.look({ class: "ds-tone", text: "bodyStrong" })}>${ctx.icon(p.glyph ?? TONE_GLYPH[p.tone])}</span>` : ""}${text}${p.action === "dismiss" ? dismiss(ctx) : ""}</div>`;
+      const text = `<div class="ds-inlineNotice-text">${p.title ? `<span ${ctx.look({ class: "ds-inlineNotice-title", text: "bodyStrong" })}>${esc(p.title)}</span>` : ""}${p.body ? `<span ${ctx.look({ class: "ds-inlineNotice-body", text: "caption" })}>${esc(p.body)}</span>` : ""}${p.action === "link" ? `<span class="ds-inlineNotice-link">${link()}</span>` : p.action === "button" ? `<span class="ds-inlineNotice-button">${ctx.render("button", { emphasis: "secondary", size: "compact", label: p.actionLabel })}</span>` : ""}</div>`;
+      return `<div ${ctx.attrs("inlineNotice", p, { fill: s.fill, tone: s.fill === "surface" ? "neutral" : p.tone, stroke: s.stroke, radius: s.radius })} ${urgency(p.tone)}>${mark}${text}${p.action === "dismiss" || p.dismissible ? dismiss(ctx) : ""}</div>`;
     },
   });
 
@@ -117,6 +122,7 @@
     id: "banner",
     sample: { message: "A new version is ready to install.", actionLabel: "Update" },
     wide: true,
+    keep: keepDismissed,
     compare: [{ tone: "info", action: "button" }, { tone: "danger", message: "You are offline. Changes are saved on this device.", action: "dismiss" }, { tone: "success", message: "Back online." }],
     attach: dismissable,
     render(p, ctx) {

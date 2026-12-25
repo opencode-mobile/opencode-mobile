@@ -114,11 +114,17 @@
     id: "actionTile",
     sample: { glyph: "camera", label: "Scan a page", caption: "Uses the camera" },
     compare: [{}, { state: "selected", glyph: "bookmark", label: "Saved", caption: "12 places" }, { layout: "inline", glyph: "folder", label: "Open folder", caption: "Recent files" }],
+    extra: [
+      { title: "source, inline", items: [{ label: "", props: { layout: "inline", source: "sample:1", label: "Morning walk", caption: "" } }, { label: "a long label", props: { layout: "inline", source: "sample:6", label: "Every ferry timetable for the islands this summer", caption: "" } }] },
+      { title: "glyphFill: solid", items: [{ label: "", props: { layout: "inline", glyph: "heart", glyphFill: "solid", label: "Favourites", caption: "" } }] },
+    ],
+    // `source` is a picture that takes the glyph's place in the inline layout.
     render(p, ctx) {
+      const picture = p.source && p.layout === "inline" ? `<img class="ds-actionTile-picture" src="${esc(window.DSLibrary.pictureUrl(p.source))}" alt="" draggable="false">` : "";
       const s = ctx.settings("actionTile"), selected = p.state === "selected";
       const look = { fill: selected ? "tonal" : s.fill, tone: selected ? "accent" : "neutral", stroke: s.stroke, radius: s.radius, elevation: s.elevation, press: true };
-      const words = `<span class="ds-actionTile-words"><span ${ctx.look({ text: "label" })}>${esc(p.label)}</span>${p.caption ? `<span ${ctx.look({ class: "ds-actionTile-caption", text: "caption" })}>${esc(p.caption)}</span>` : ""}</span>`;
-      return `<button type="button" ${ctx.attrs("actionTile", p, look)}${selected ? ' aria-pressed="true"' : ""}${off(p)}>${ctx.icon(p.glyph, "large")}${words}${selected ? `<span class="ds-actionTile-check">${ctx.icon("check", "small")}</span>` : ""}</button>`;
+      const words = `<span class="ds-actionTile-words"><span ${ctx.look({ class: "ds-actionTile-label", text: "label" })}>${esc(p.label)}</span>${p.caption ? `<span ${ctx.look({ class: "ds-actionTile-caption", text: "caption" })}>${esc(p.caption)}</span>` : ""}</span>`;
+      return `<button type="button" ${ctx.attrs("actionTile", p, look)}${selected ? ' aria-pressed="true"' : ""}${picture ? " data-picture" : ""}${off(p)}>${picture || ctx.icon(p.glyph, "large", p.glyphFill)}${words}${selected ? `<span class="ds-actionTile-check">${ctx.icon("check", "small")}</span>` : ""}</button>`;
     },
   });
 })();

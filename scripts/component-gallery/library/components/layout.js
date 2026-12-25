@@ -30,7 +30,7 @@
       const wash = p.wash ? `<div class="ds-screenScaffold-wash" style="--wash:${esc(p.wash)};height:${WASH}px" aria-hidden="true"></div>` : "";
       return `<div ${ctx.attrs("screenScaffold", p)}>${wash}${slot("topBar")}<div class="ds-screenScaffold-middle"><div class="ds-screenScaffold-content" tabindex="0" role="region" aria-label="${esc(p.accessibilityLabel ?? "Content")}">${slots.content}</div>${slot("floating")}</div>${slot("bottomBar")}</div>`;
     },
-    // Tells the top bar when content is under it, and the content how much of it a floating bottom bar covers.
+    // Tells the top bar when content is under it, and the content how much of it a floating bottom bar and what floats above it cover.
     attach(el) {
       const content = el.querySelector(":scope > .ds-screenScaffold-middle > .ds-screenScaffold-content"), bar = el.querySelector(":scope > .ds-screenScaffold-topBar > .ds-topBar"), bottom = el.querySelector(":scope > .ds-screenScaffold-bottomBar");
       if (bar) content.addEventListener("scroll", () => {
@@ -40,10 +40,13 @@
       });
       const wash = el.querySelector(":scope > .ds-screenScaffold-wash");
       if (wash) content.addEventListener("scroll", () => { wash.style.translate = `0 ${-content.scrollTop}px`; });
-      if (!bottom) return;
-      const measure = () => el.style.setProperty("--ds-scaffold-bar", `${bottom.offsetHeight}px`);
-      measure(); // The observer first reports a frame later, after the page was already laid out with a guess.
-      new ResizeObserver(measure).observe(bottom);
+      const floating = el.querySelector(":scope > .ds-screenScaffold-middle > .ds-screenScaffold-floating");
+      for (const [part, name] of [[bottom, "bar"], [floating, "floating"]]) {
+        if (!part) continue;
+        const measure = () => el.style.setProperty(`--ds-scaffold-${name}`, `${part.offsetHeight}px`);
+        measure(); // The observer first reports a frame later, after the page was already laid out with a guess.
+        new ResizeObserver(measure).observe(part);
+      }
     },
   });
 

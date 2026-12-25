@@ -2,7 +2,7 @@
 // says what they hold and how they behave; the native playgrounds follow the same.
 // The whole page is one style scope, so its own chrome restyles too. Selection lives in the URL hash.
 (() => {
-  const { catalog, icons, manifest, styles, components, screens, renderers, createContext, resolveSettings, settingRows, rendererKey, esc, SCALES, live, keep, mix, contrast, ratioText, findComponents, firstPair, choosePair, pageKey, carryOver, parts } = window.DSLibrary;
+  const { catalog, icons, manifest, styles, components, screens, renderers, createContext, resolveSettings, settingRows, rendererKey, esc, SCALES, live, keep, mix, contrast, ratioText, findComponents, firstPair, choosePair, pageKey, carryOver, PAIR, parts } = window.DSLibrary;
   const root = document.getElementById("library"), systemDark = matchMedia("(prefers-color-scheme: dark)");
   const entry = (id) => catalog.components.find((c) => c.id === id);
   const MODES = ["light", "dark", "system"];
@@ -189,7 +189,7 @@
   /** What people did on those screens beyond their controls: by style in a comparison, otherwise by screen. It outlives a repaint of the same page. */
   let memories = new Map();
   const drawScreen = (ctx, s) => {
-    const name = state.page === "screens-compare" ? ctx.style.id : s.id;
+    const name = state.page === "screens-compare" ? (paired() ? PAIR : ctx.style.id) : s.id;
     if (!memories.has(name)) memories.set(name, { state: {} });
     const memory = memories.get(name);
     frames.push({ ctx, memory, on: s.on, overlays: s.overlays, resume: s.resume });
@@ -317,9 +317,8 @@
     const place = same ? keep.readPage(reading(wasPair ?? nowPair ?? state.style)) : undefined, left = sideways()?.scrollLeft;
     if (same) {
       for (const was of kept.values()) was.focus = -1; // Focus is in one place, and not in a style that was put away.
-      for (const [name, el] of slots()) kept.set(name, keep.read(el));
-      carryOver(kept, wasPair, nowPair);
-      carryOver(memories, wasPair, nowPair);
+      for (const [name, el] of slots()) kept.set(wasPair ? PAIR : name, keep.read(el));
+      carryOver([kept, memories], wasPair, nowPair);
     } else { kept = new Map(); memories = new Map(); }
     if (painted !== key) panelOpen = panelOpen && painted?.split("|")[0] === state.page;
     painted = key;
@@ -339,7 +338,7 @@
     attachAll(root);
     root.querySelectorAll(".screen").forEach((el, i) => state.page === "screens" || live(el, { ...frames[i], alone: frames.length === 1, attach: attachAll, leave: () => { location.hash = hash({ page: "screens", view: "" }); } }));
     if (same) {
-      for (const [name, el] of slots()) if (kept.has(name)) keep.write(el, kept.get(name));
+      for (const [name, el] of slots()) { const was = kept.get(nowPair ? PAIR : name); if (was) keep.write(el, was); }
       keep.writePage(reading(nowPair ?? wasPair ?? state.style), place);
       const row = sideways(), shown = row?.querySelector(`[data-slot="${wasPair}"]`);
       if (shown) row.scrollLeft += shown.getBoundingClientRect().left - row.getBoundingClientRect().left; // From one style to columns: its own column first.

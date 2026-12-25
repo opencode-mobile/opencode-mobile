@@ -67,7 +67,7 @@
       "summary": "A person or thing as initials, an icon or a picture.",
       "variants": { "size": ["small", "medium", "large"], "content": ["initials", "icon", "image"] },
       "states": ["enabled"],
-      "content": ["initials", "glyph", "source"],
+      "content": ["initials", "glyph", "source", "badge"],
       "style": {
         "radius": { "type": "radius", "default": "full" },
         "stroke": { "type": "stroke", "default": "none" },
@@ -168,7 +168,7 @@
       "summary": "A square or wide tile with an icon and a label, used in grids of actions.",
       "variants": { "layout": ["stacked", "inline"] },
       "states": ["enabled", "pressed", "disabled", "selected"],
-      "content": ["glyph", "label", "caption"],
+      "content": ["glyph", "glyphFill", "source", "label", "caption"],
       "style": {
         "radius": { "type": "radius", "default": "md" },
         "stroke": { "type": "stroke", "default": "hairline" },
@@ -207,7 +207,7 @@
       "style": {} },
     { "id": "searchField", "title": "Search Field", "group": "inputs", "wave": 1,
       "summary": "A text input for searching, with a search icon and a clear button.",
-      "variants": {},
+      "variants": { "tone": ["default", "quiet"] },
       "states": ["empty", "filled", "focused", "disabled"],
       "content": ["value", "placeholder"],
       "style": {
@@ -360,7 +360,7 @@
       "summary": "One row with a title and optional leading and trailing content.",
       "variants": { "lines": ["one", "two", "three"], "leading": ["none", "icon", "avatar", "control"], "trailing": ["none", "chevron", "value", "control", "badge"] },
       "states": ["enabled", "pressed", "selected", "disabled"],
-      "content": ["title", "subtitle", "leading", "trailing"],
+      "content": ["title", "titleIcon", "subtitle", "leading", "trailing"],
       "style": {
         "minHeight": { "type": "size", "default": "row" },
         "padX": { "type": "space", "default": "lg" },
@@ -536,11 +536,11 @@
         "color": { "options": ["accent", "primary"], "default": "accent", "note": "What the accent tone draws with" },
         "trackColor": { "options": ["border", "sunken"], "default": "border", "note": "What the unfilled track draws in: `border` or `surfaceSunken`" }
       } },
-    { "id": "carousel", "title": "Carousel", "group": "data", "wave": 3,
+    { "id": "carousel", "title": "Carousel", "group": "data", "wave": 2,
       "summary": "Pages or cards the user swipes through sideways.",
       "variants": { "kind": ["paged", "peek"] },
       "states": ["enabled"],
-      "content": ["pages"],
+      "content": ["pages", "itemWidth"],
       "style": {
         "gap": { "type": "space", "default": "md" }
       } },
@@ -604,9 +604,9 @@
       } },
     { "id": "inlineNotice", "title": "Inline Notice", "group": "feedback", "wave": 1,
       "summary": "A message inside the page about the content near it.",
-      "variants": { "tone": ["info", "success", "warning", "danger", "neutral"], "action": ["none", "link", "dismiss"] },
+      "variants": { "tone": ["info", "success", "warning", "danger", "neutral"], "action": ["none", "link", "button", "dismiss"] },
       "states": ["enabled"],
-      "content": ["glyph", "title", "body", "action"],
+      "content": ["glyph", "media", "title", "body", "action", "dismissible"],
       "style": {
         "radius": { "type": "radius", "default": "sm" },
         "fill": { "options": ["tonal", "outline", "surface"], "default": "tonal" },

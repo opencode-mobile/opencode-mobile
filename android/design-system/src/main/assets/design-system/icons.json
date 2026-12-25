@@ -767,6 +767,221 @@
    "paths": [
     "M 5 3 h 14 a 2 2 0 0 1 2 2 v 14 a 2 2 0 0 1 -2 2 h -14 a 2 2 0 0 1 -2 -2 v -14 a 2 2 0 0 1 2 -2 z"
    ]
+  },
+  {
+   "id": "library",
+   "lucide": "library",
+   "mirror": false,
+   "solid": false,
+   "paths": [
+    "m16 6 4 14",
+    "M12 6v14",
+    "M8 8v12",
+    "M4 4v16"
+   ]
+  },
+  {
+   "id": "devices",
+   "lucide": "monitor-speaker",
+   "mirror": false,
+   "solid": false,
+   "paths": [
+    "M5.5 20H8",
+    "M17 9h.01",
+    "M 14 4 h 6 a 2 2 0 0 1 2 2 v 12 a 2 2 0 0 1 -2 2 h -6 a 2 2 0 0 1 -2 -2 v -12 a 2 2 0 0 1 2 -2 z",
+    "M8 6H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h4",
+    "M 16 15 a 1 1 0 1 0 2 0 a 1 1 0 1 0 -2 0"
+   ]
+  },
+  {
+   "id": "plusCircle",
+   "lucide": "circle-plus",
+   "mirror": false,
+   "solid": false,
+   "paths": [
+    "M 2 12 a 10 10 0 1 0 20 0 a 10 10 0 1 0 -20 0",
+    "M8 12h8",
+    "M12 8v8"
+   ]
+  },
+  {
+   "id": "verified",
+   "lucide": "badge-check",
+   "mirror": false,
+   "solid": false,
+   "paths": [
+    "M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z",
+    "m16 9-5.5 5.5L8 12"
+   ]
+  },
+  {
+   "id": "music",
+   "lucide": "music",
+   "mirror": false,
+   "solid": false,
+   "paths": [
+    "M9 18V5l12-2v13",
+    "M 3 18 a 3 3 0 1 0 6 0 a 3 3 0 1 0 -6 0",
+    "M 15 16 a 3 3 0 1 0 6 0 a 3 3 0 1 0 -6 0"
+   ]
+  },
+  {
+   "id": "pullRequest",
+   "lucide": "git-pull-request",
+   "mirror": false,
+   "solid": false,
+   "paths": [
+    "M 15 18 a 3 3 0 1 0 6 0 a 3 3 0 1 0 -6 0",
+    "M 3 6 a 3 3 0 1 0 6 0 a 3 3 0 1 0 -6 0",
+    "M13 6h3a2 2 0 0 1 2 2v7",
+    "M 6 9 L 6 21"
+   ]
+  },
+  {
+   "id": "pullRequestDraft",
+   "lucide": "git-pull-request-draft",
+   "mirror": false,
+   "solid": false,
+   "paths": [
+    "M 15 18 a 3 3 0 1 0 6 0 a 3 3 0 1 0 -6 0",
+    "M 3 6 a 3 3 0 1 0 6 0 a 3 3 0 1 0 -6 0",
+    "M18 6V5",
+    "M18 11v-1",
+    "M 6 9 L 6 21"
+   ]
+  },
+  {
+   "id": "compose",
+   "lucide": "square-pen",
+   "mirror": false,
+   "solid": false,
+   "paths": [
+    "M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7",
+    "M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z"
+   ]
+  },
+  {
+   "id": "focus",
+   "lucide": "focus",
+   "mirror": false,
+   "solid": false,
+   "paths": [
+    "M 9 12 a 3 3 0 1 0 6 0 a 3 3 0 1 0 -6 0",
+    "M3 7V5a2 2 0 0 1 2-2h2",
+    "M17 3h2a2 2 0 0 1 2 2v2",
+    "M21 17v2a2 2 0 0 1-2 2h-2",
+    "M7 21H5a2 2 0 0 1-2-2v-2"
+   ]
+  },
+  {
+   "id": "chevronsUpDown",
+   "lucide": "chevrons-up-down",
+   "mirror": false,
+   "solid": false,
+   "paths": [
+    "m7 15 5 5 5-5",
+    "m7 9 5-5 5 5"
+   ]
+  },
+  {
+   "id": "note",
+   "lucide": "sticky-note",
+   "mirror": false,
+   "solid": false,
+   "paths": [
+    "M21 9a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 15 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2z",
+    "M15 3v5a1 1 0 0 0 1 1h5"
+   ]
+  },
+  {
+   "id": "priority",
+   "lucide": "chart-no-axes-column-increasing",
+   "mirror": false,
+   "solid": false,
+   "paths": [
+    "M5 21v-6",
+    "M12 21V9",
+    "M19 21V3"
+   ]
+  },
+  {
+   "id": "circle",
+   "lucide": "circle",
+   "mirror": false,
+   "solid": false,
+   "paths": [
+    "M 2 12 a 10 10 0 1 0 20 0 a 10 10 0 1 0 -20 0"
+   ]
+  },
+  {
+   "id": "circleDashed",
+   "lucide": "circle-dashed",
+   "mirror": false,
+   "solid": false,
+   "paths": [
+    "M10.1 2.182a10 10 0 0 1 3.8 0",
+    "M13.9 21.818a10 10 0 0 1-3.8 0",
+    "M17.609 3.721a10 10 0 0 1 2.69 2.7",
+    "M2.182 13.9a10 10 0 0 1 0-3.8",
+    "M20.279 17.609a10 10 0 0 1-2.7 2.69",
+    "M21.818 10.1a10 10 0 0 1 0 3.8",
+    "M3.721 6.391a10 10 0 0 1 2.7-2.69",
+    "M6.391 20.279a10 10 0 0 1-2.69-2.7"
+   ]
+  },
+  {
+   "id": "gift",
+   "lucide": "gift",
+   "mirror": false,
+   "solid": false,
+   "paths": [
+    "M12 7v14",
+    "M20 11v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8",
+    "M7.5 7a1 1 0 0 1 0-5A4.8 8 0 0 1 12 7a4.8 8 0 0 1 4.5-5 1 1 0 0 1 0 5",
+    "M 4 7 h 16 a 1 1 0 0 1 1 1 v 2 a 1 1 0 0 1 -1 1 h -16 a 1 1 0 0 1 -1 -1 v -2 a 1 1 0 0 1 1 -1 z"
+   ]
+  },
+  {
+   "id": "users",
+   "lucide": "users",
+   "mirror": false,
+   "solid": true,
+   "filled": [
+    0,
+    3
+   ],
+   "paths": [
+    "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2",
+    "M16 3.128a4 4 0 0 1 0 7.744",
+    "M22 21v-2a4 4 0 0 0-3-3.87",
+    "M 5 7 a 4 4 0 1 0 8 0 a 4 4 0 1 0 -8 0"
+   ]
+  },
+  {
+   "id": "transfer",
+   "lucide": "arrow-left-right",
+   "mirror": false,
+   "solid": false,
+   "paths": [
+    "M8 3 4 7l4 4",
+    "M4 7h16",
+    "m16 21 4-4-4-4",
+    "M20 17H4"
+   ]
+  },
+  {
+   "id": "bank",
+   "lucide": "landmark",
+   "mirror": false,
+   "solid": false,
+   "paths": [
+    "M10 18v-7",
+    "M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z",
+    "M14 18v-7",
+    "M18 18v-7",
+    "M3 22h18",
+    "M6 18v-7"
+   ]
   }
  ]
 }

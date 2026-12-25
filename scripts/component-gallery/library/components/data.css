@@ -68,6 +68,13 @@
 .ds-meter-fill[data-fill="danger"] { --fill: var(--ds-color-danger); }
 
 /* Page Indicator */
+/* The row scrolls in a box of its own, with room for a focus ring round what is in it. */
+.ds-carousel { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ds-space-md); }
+.ds-carousel-row { --room: calc(var(--ds-focus-width) + var(--ds-focus-offset)); display: flex; align-items: flex-start; gap: var(--ds-carousel-gap); margin: calc(var(--room) * -1); padding: var(--room); scroll-padding-inline: var(--room); overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+.ds-root .ds-carousel-row:focus-visible { outline-offset: calc(var(--ds-focus-width) * -1); }
+.ds-carousel-item { flex: none; inline-size: var(--item); min-inline-size: 0; scroll-snap-align: start; }
+.ds-carousel > .ds-pageIndicator { justify-self: center; }
+
 .ds-pageIndicator { --on: var(--ds-color-text); display: inline-flex; align-items: center; gap: var(--ds-space-sm); font-variant-numeric: tabular-nums; }
 .ds-pageIndicator[data-set-color="accent"] { --on: var(--ds-color-accentText); }
 .ds-pageIndicator > i { width: var(--ds-space-sm); height: var(--ds-space-sm); background: var(--ds-color-textDisabled); border-radius: var(--ds-pageIndicator-radius); }

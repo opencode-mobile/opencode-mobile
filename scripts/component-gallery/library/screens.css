@@ -4,6 +4,11 @@
 .screen-bleed { margin-inline: calc(var(--ds-screenScaffold-padX) * -1); }
 .screen-bleed > .ds-chips { margin-inline: 0; padding-inline: var(--ds-screenScaffold-padX); }
 .screen-bleed > .ds-tabs > .ds-tabs-list { padding-inline: var(--ds-screenScaffold-padX); }
+.screen-bleed > .ds-carousel > .ds-carousel-row { margin-inline: 0; padding-inline: var(--ds-screenScaffold-padX); scroll-padding-inline: var(--ds-screenScaffold-padX); }
+/* Any parts in one line that scrolls as a whole. Chips in it do not scroll on their own. */
+.screen-line { --room: max(calc(var(--ds-focus-width) + var(--ds-focus-offset)), calc((var(--ds-size-touch) - var(--ds-size-controlSm)) / 2)); display: flex; align-items: center; gap: var(--ds-space-sm); margin-block: calc(var(--room) * -1); padding: var(--room) var(--ds-screenScaffold-padX); overflow-x: auto; scrollbar-width: none; contain: inline-size; }
+.screen-line > * { flex: none; }
+.screen-line > .ds-chips { margin: 0; padding: 0; overflow: visible; contain: none; }
 .screen-bleed:first-child > .ds-banner { margin-block-start: calc(var(--ds-space-md) * -1); }
 /* Layout glue for the reference screens: a centred part, two ends of one line, a picture narrower than the page. */
 .screen-center { display: grid; justify-items: center; text-align: center; }
@@ -17,6 +22,30 @@
 .screen-split > .ds-stack:first-child:has(> .ds-iconButton) { margin-inline-start: calc((var(--ds-size-iconMd) - var(--ds-iconButton-size)) / 2); }
 /* A column centred between the bars, or from the top when it does not fit. */
 .screen-middle { display: grid; align-content: center; grid-template-columns: minmax(0, 1fr); min-block-size: 100%; }
+/* One part of a line takes the room that is left. */
+.screen-fill { display: flex; align-items: center; gap: var(--ds-space-sm); }
+.screen-fill > :last-child { flex: 1; min-inline-size: 0; }
+.screen-fill > .ds-iconButton:first-child { margin-inline-start: calc((var(--ds-size-iconMd) - var(--ds-iconButton-size)) / 2); }
+.screen-end { display: grid; justify-items: end; }
+.screen-breath { display: grid; justify-items: center; text-align: center; padding-block: calc(var(--ds-space-xxl) - var(--ds-space-lg)); }
+.screen-breath .ds-button { margin-block-start: var(--ds-space-sm); }
+.screen-breath > .ds-stack { align-items: center; }
+/* A page whose last part stands at its bottom edge when there is room. */
+.screen-foot { display: flex; flex-direction: column; justify-content: space-between; gap: var(--ds-space-lg); min-block-size: 100%; }
+/* Empty room at the top of an account card. */
+.screen-wallet { display: grid; gap: var(--ds-space-sm); grid-template-columns: minmax(0, 1fr); padding-block-start: var(--ds-space-xxl); }
+/* The mini player: a line and a bar over an empty Surface. The scaffold gives it the page's width. */
+.ds-screenScaffold-floating:has(> .screen-player) { inset-inline: var(--ds-screenScaffold-padX); inset-block-end: calc(var(--ds-space-sm) + var(--covered, 0px)); }
+.ds-screenScaffold-content:has(+ .ds-screenScaffold-floating > .screen-player) { --over: calc(var(--covered, 0px) + var(--ds-scaffold-floating, 0px) + var(--ds-space-sm)); padding-block-end: calc(var(--over) + var(--ds-space-lg)); scroll-padding-block-end: calc(var(--over) + var(--ds-space-sm)); }
+.screen-player { position: relative; }
+.screen-player > .ds-surface { position: absolute; inset: 0; }
+.screen-player-line { position: relative; display: flex; align-items: center; gap: var(--ds-space-sm); padding: var(--ds-space-sm); }
+.screen-player-line > .ds-stack { flex: 1; }
+.screen-player-line > .ds-image { flex: none; inline-size: calc(var(--ds-track-slim) * 10); }
+.ds-root .screen-player-line > .ds-image { border-radius: min(var(--ds-image-radius), var(--ds-radius-sm)); }
+.screen-wallet > .ds-button { justify-self: start; }
+.screen-player-buttons { display: flex; flex: none; gap: max(0px, calc(var(--ds-size-touch) - var(--ds-iconButton-size))); margin-block: calc(var(--ds-space-sm) * -1); }
+.screen-player > .ds-progressBar { pointer-events: none; position: absolute; inset-block-end: 0; inset-inline: var(--ds-space-sm); inline-size: auto; }
 .screen-answers { margin-block-start: var(--ds-space-sm); }
 /* What live.js adds: a Snackbar above the bottom of the screen, over any overlay. */
 .live-dock { position: absolute; inset-block-end: calc(var(--above) + var(--ds-space-md)); inset-inline: var(--ds-screenScaffold-padX, var(--ds-space-screen)); display: grid; justify-items: center; pointer-events: none; }

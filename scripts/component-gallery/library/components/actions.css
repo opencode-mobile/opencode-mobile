@@ -74,6 +74,11 @@
 .ds-actionTile[data-layout="inline"] { align-items: center; }
 .ds-actionTile-words { display: grid; gap: var(--ds-space-xxs); min-inline-size: 0; overflow-wrap: anywhere; }
 .ds-actionTile[data-layout="inline"] > .ds-actionTile-words { flex: 1; }
+/* A picture stands flush with the tile's edge, as tall as the tile. The words set the height, so the picture lies beside them. */
+.ds-actionTile[data-picture] { overflow: hidden; padding: 0; padding-inline-end: var(--ds-space-md); gap: var(--ds-space-sm); }
+.ds-actionTile-picture { flex: none; align-self: stretch; inline-size: var(--ds-size-touch); min-block-size: var(--ds-size-touch); object-fit: cover; }
+.ds-actionTile[data-picture] > .ds-actionTile-words { padding-block: var(--ds-space-xs); }
+.ds-actionTile[data-picture] .ds-actionTile-label { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 .ds-actionTile-caption { color: var(--ds-color-textMuted); }
 .ds-actionTile[data-state="selected"] .ds-actionTile-caption { color: inherit; }
 .ds-root .ds-actionTile[data-state="selected"] { border-color: var(--ds-color-accentText); }

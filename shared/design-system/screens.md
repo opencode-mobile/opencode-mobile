@@ -92,6 +92,7 @@ captures show. From there:
    Control, Slider, Stepper, Select, Accordion and Chips with single selection
    all change when used. Text Input, Text Area
    and Search Field can be typed in, and the Search Field's clear button works.
+   A Carousel is swiped, and an Inline Notice's close button removes it.
    Nothing else on the screen changes with them.
 2. **Everything else that looks tappable is tappable.** Buttons, Icon Buttons,
    Top Bar actions, a Floating Action Button, Links, Section Header actions,
@@ -107,7 +108,7 @@ captures show. From there:
    speaking and not the app: "Start walk · demo", "See all · demo". A new
    notice replaces the one showing. It sits above a Tab Bar, Toolbar or
    Floating Action Button, never over them.
-4. A `back` button leaves the screen as the playground's own navigation does.
+4. A `back` button, in a Top Bar or on its own, leaves the screen as the playground's own navigation does.
 
 5. A tap notice shows for 2.5 seconds; a Snackbar with an action shows for 5.
    Only the action takes taps: a tap on the rest of either goes to what is under it.
@@ -136,10 +137,14 @@ These screens do more than the tap notice:
 | `overlays` | As today: one overlay at a time through the screen's control. Buttons inside the open overlay only show the tap notice; the control decides what is open |
 | `refHex` | "Review" opens the Bottom Sheet "Permission requested". "Deny", "Always" and "Allow once" only close it, as does a tap outside. "Say what to do instead" closes it and shows the tap notice |
 | `refSpotify` | Tapping a track makes it the selected one. The play button changes to `pause` and back |
+| `refSpotifySearch` | "Follow" becomes "Following" and back, and so does "Following". The mini player's play button changes to `pause` and back |
+| `refSpotifyHome` | The mini player's play button changes to `pause` and back |
+| `refWiseRecipients` | The notice's close button removes it |
+| `refWiseHome` | The Page Indicator follows the Carousel. The `info` notice's close button removes it. "Hide balance" changes the amount to "••••" and itself to `eye` "Show balance", and back |
 
 ## Reference screens
 
-Four more screens test how close a style comes to the app it is modelled on.
+Ten more screens test how close a style comes to the app it is modelled on.
 Each follows the layout of one real app's screen, with text of our own and no
 logo, photo or artwork from the app. Judge each in the style and mode it names;
 it still has to render in every style. Galleries show them in their own group.
@@ -202,3 +207,79 @@ The overlay is a Bottom Sheet, detent `content`, title "Permission requested", n
 3. Text caption subtle "Always allows bun * in this project, from now on."
 4. Action Tile, layout `inline`, `mic`, "Say what to do instead", no caption.
 5. One line with two ends, `sm` further down. Start: Button danger compact "Deny". End: Button Group, row, hug: Button secondary compact "Always", Button primary compact "Allow once".
+
+### `refSpotifySearch`: Search results
+
+View in `spotify`, dark. Follows the layout of search results in the Spotify mobile app.
+
+Screen Scaffold, no top bar; Tab Bar (Home `home`, Search `search` selected, Your Library `library`, Create `plus`); in the floating slot the mini player described below. Parts are `lg` apart, a part that starts with a Section Header `xl` after the one before it.
+
+1. One line, `sm` apart: Icon Button tertiary `arrowLeft` "Back", its glyph on the page's edge, then a Search Field, tone `quiet`, value "l", filling the rest.
+2. Chips, selection `none`, scrolling to the screen's edges: "Artists", "Playlists", "Genres & Moods", "Songs", "Albums".
+3. Plain List Group, one List Item, two lines: "Low Tide Club" with `titleIcon` `verified` / "Artist", leading Avatar large, picture `sample:6`, trailing Button secondary compact "Following".
+4. Section Header "Featuring Low Tide Club".
+5. Carousel, `peek`, items 150 units wide, each an Image (ratio `square`) over a Text label, `sm` apart: `sample:3` "Harbour Hours"; `sample:5` "Low Tide Club Radio"; `sample:2` "Slow Trains".
+6. Plain List Group of List Items, two lines: "Lanterns" with `verified` / "Artist", leading Avatar large, initials "L", trailing Button secondary compact "Follow"; "Lark" with `verified` / "Artist", leading Avatar large, picture `sample:4`, trailing Button secondary compact "Follow"; "Weekly Finds" / "Playlist · Made for you", leading Image `sample:1`, trailing Icon Button tertiary compact `plusCircle` "Add"; "Long winter?" / "Genre", leading Image `sample:6`.
+7. Section Header "Music videos".
+8. Carousel, `peek`, items 280 units wide, Images ratio `wide`: `sample:2`, `sample:3`.
+
+A Section Header and the Carousel after it are `sm` apart. The accessibility label of `verified` is "Verified".
+
+**Mini player**, the same on both Spotify screens: a Surface, level `raised`, corner `sm`, as wide as the content, with no content of its own so that it has no padding. Over it lies one line, `sm` in from every edge and `sm` between its parts: Image `sample:6` (ratio `square`, 40 units, corners as in a List Item), a column of Text label "Night Ferry" over Text caption muted "Low Tide Club" that takes the room that is left, then Icon Buttons tertiary, their touch areas side by side: `devices` "Devices", `plusCircle` "Add", `play` (solid) "Play". The picture sets the height: the buttons reach into the room above and below it. A Progress Bar, value 0.3, lies along the Surface's bottom edge, `sm` in from both sides.
+
+### `refSpotifyHome`: Home
+
+View in `spotify`, dark. Follows the layout of the Home tab in the Spotify mobile app.
+
+Screen Scaffold, no top bar; the same Tab Bar with Home selected; the same mini player. Parts are `lg` apart, parts 3 and 4 `xl` after the one before.
+
+1. One line scrolling to the screen's edges as a whole, `sm` apart: Avatar small, picture `sample:5`, accessibility label "Robin", then Chips, single selection: "All" (selected), "Music", "Podcasts", "Audiobooks".
+2. Grid of two of Action Tiles, layout `inline`, no caption, each with a picture: "Night Ferry Radio" `sample:6`; "Weekly Finds" `sample:1`; "Slow Trains" `sample:2`; "Low Tide Club" `sample:3`; "Liked Songs" (no picture: glyph `heart`, solid); "Fern and Fox Mix" `sample:4`; "Paper Harbour" `sample:5`; "Two Stops Early Radio" `sample:1`.
+3. Surface, level `sunken`, corner `lg`, its content centred, `sm` apart, with `xxl` of space above and below it: Text title in the accent tone "Your year in sound"; Text body in the accent tone "See which songs you and your friends share."; `sm` further down, Button primary compact "Let's go".
+4. Section Header "Fresh this Friday".
+5. Carousel, `peek`, items 180 units wide, each an Image (ratio `square`) over a Text caption muted, `sm` apart: `sample:3` "New songs from Fern and Fox and Lark"; `sample:4` "From artists you follow, plus picks for you"; `sample:2` "The week's quiet releases".
+
+### `refLinearReviews`: Reviews
+
+View in `linear`, dark. Follows the layout of the Reviews page in the Linear mobile app.
+
+Screen Scaffold with Top Bar (no leading button, title "Reviews", actions Icon Button `compose` "New issue", Icon Button `more` "More") and a bottom bar as on `refLinear`: Tab Bar, labels `none` (Inbox `inbox` with a dot, Reviews `pullRequest` selected, My issues `focus`, Teams `chevronsUpDown`), with a Floating Action Button `note`, icon only, "New note", beside it.
+
+1. Tabs, scrolling to the screen's edges: "Created" selected, "To review".
+2. Section Header "Ready to merge", with no gap to its rows. Plain List Group of List Items, one line, the title cut to one line, each with a leading Icon `pullRequest` (medium, success tone) and a trailing value: "Offline map chip that never scrolls" "9d"; "Walk Lab: say which watch is paired" "9d"; "Watch: pair again on its own after a restart" "12d"; "Show the safety notes on every route page" "3w".
+3. Section Header "Draft", same rows with Icon `pullRequestDraft`, muted: "#218 Route sharing with a live position" "18h"; "Move the route catalogue to its own service" "3mo".
+4. Section Header "Merged", same rows with Icon `pullRequest`, accent: "Stop the route timeline jumping to its end" "20h"; "#204 Keep the newest spoken words in view" "20h"; "Log route ids only, never place names" "1d"; "Open the last walk from the lock screen" "1d"; "Keep the map centred when it is turned" "2d"; "Let a saved walk finish uploading on its own" "2d".
+
+### `refLinearIssues`: My issues
+
+View in `linear`, dark. Follows the layout of the My issues page in the Linear mobile app.
+
+The same Top Bar with the title "My issues", and the same bottom bar with My issues selected.
+
+1. Tabs, scrolling to the screen's edges: "Assigned" selected, with `trailingIcon` `filter`; "Created"; "Subscribed".
+2. Section Header "Todo", with no gap to its rows. Plain List Group of List Items, one line, the title cut to one line, each with two leading Icons, `priority` (muted) and `circle` (default): "Route card while it loads and when it is empty"; "Pick a map from a preview with filters"; "Polish the pace and climb numbers on a walk".
+3. Divider, reaching the screen's edges.
+4. Section Header "Backlog", same rows with `priority` and `circleDashed` (muted): "Count failed syncs by their cause".
+
+### `refWiseRecipients`: Recipients
+
+View in `wise`, dark. Follows the layout of the Recipients tab in the Wise mobile app.
+
+Screen Scaffold with Top Bar (size `large`, title "Recipients", leading content Button secondary compact, leading icon `gift`, "Invite"; actions Button primary compact, leading icon `plus`, "Add" and Button secondary compact, leading icon `focus`, "Upload") and Tab Bar (Home `home`, Cards `card`, Recipients `users` selected, Payments `transfer`).
+
+1. At the end of its line: Button secondary compact, leading icon `search`, "Search".
+2. Section Header "All accounts", with a plain List Group of List Items, two lines, each with a leading Avatar large (initials) and a trailing chevron: "Mara Pryce" / "Card ending in 4410", "MP"; "Robin Oakes" / "robin@example.com", "RO"; "Tomas Faris" / "Card ending in 2087", "TF"; "Olive Marsh" / "Harbour Bank · 5521", "OM"; "Hugo Varga" / "Northern Savings · 3306", "HV".
+3. At the foot of the content, against its bottom edge when there is room: Inline Notice, tone `neutral`, dismissible, media `sample:5`, no title, body "Find the friends who already walk with Trail.", action link "Open your contacts".
+
+### `refWiseHome`: Home
+
+View in `wise`, dark. Follows the layout of the Home tab in the Wise mobile app.
+
+Screen Scaffold with Top Bar (no title; leading content Avatar medium, initials "RO", accessibility label "Robin Oakes", with a Badge dot in the danger tone; actions Button primary compact "Invite friends" and Button secondary compact, trailing icon `plus`, "Do more") and the same Tab Bar with Home selected.
+
+1. Inline Notice, tone `danger`: title "Your Trail account is paused.", body "One detail about you is still open.", action button "Finish setting up".
+2. Text body muted "Total balance"; `xs` under it one line, `sm` apart: Text title "128.40 EUR", then Icon Buttons secondary compact `eyeOff` "Hide balance" and `chart` "Insights".
+3. One line scrolling to the screen's edges, `sm` apart: Button primary compact "Send", Buttons secondary compact "Add money", "Request" and, with leading icon `focus`, "Upload".
+4. Carousel, `peek`, items 88% of the content width, each a Card, emphasis `plain`, no title or body, with `xxl` of empty space above its content: a List Item, one line, "Main account", trailing chevron; a List Item, one line, "€128.40", leading Icon `globe`, trailing chevron; `sm` further down, Button secondary compact, leading icon `bank`, "Account details". The second Card is the same with "Savings" and "€0.00".
+5. Page Indicator, two pages, the first current, centred.
+6. Inline Notice, tone `info`, dismissible, icon `card`: title "Order a Trail card", body "Pay with the money you keep here."

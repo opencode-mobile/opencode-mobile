@@ -7,6 +7,8 @@
 .ds-listItem:focus-visible { z-index: 1; }
 .ds-listItem-text { display: grid; flex: 1; min-width: 0; }
 .ds-listItem-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ds-listItem-named { display: flex; align-items: center; gap: var(--ds-space-xs); min-width: 0; }
+.ds-listItem-mark { flex: none; color: var(--ds-color-accentText); }
 .ds-listItem-hit { cursor: inherit; }
 .ds-listItem-hit::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
 .ds-root .ds-listItem .ds-listItem-hit:focus-visible { outline: none; }
@@ -15,7 +17,7 @@
 .ds-listItem-clamp { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1; }
 .ds-listItem[data-lines="three"] .ds-listItem-clamp { -webkit-line-clamp: 2; line-clamp: 2; }
 .ds-listItem[data-lines="three"] { align-items: flex-start; }
-.ds-listItem-leading, .ds-listItem-trailing { display: flex; align-items: center; flex: none; max-width: 50%; }
+.ds-listItem-leading, .ds-listItem-trailing { display: flex; align-items: center; gap: var(--ds-space-sm); flex: none; max-width: 50%; }
 .ds-listItem-leading { color: var(--ds-color-textMuted); }
 .ds-listItem-trailing { color: var(--ds-color-textMuted); }
 .ds-listItem-disc { display: grid; place-items: center; inline-size: var(--ds-size-controlMd); block-size: var(--ds-size-controlMd); border-radius: var(--ds-radius-full); color: var(--ds-color-text); }

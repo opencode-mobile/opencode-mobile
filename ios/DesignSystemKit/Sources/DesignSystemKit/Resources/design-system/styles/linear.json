@@ -19,7 +19,7 @@
         "focus": "#5E6AD2", "scrim": "#00000052", "shadow": "#000000", "overlay": "#000000"
       },
       "dark": {
-        "bg": "#0F1011", "bgSubtle": "#141516", "surface": "#1B1C1E", "surfaceRaised": "#222326", "surfaceSunken": "#28292C", "surfaceInverse": "#E5E5E6",
+        "bg": "#0D0D0E", "bgSubtle": "#141516", "surface": "#1B1C1E", "surfaceRaised": "#222326", "surfaceSunken": "#FFFFFF14", "surfaceInverse": "#E5E5E6",
         "text": "#F7F8F8", "textMuted": "#8B9099", "textSubtle": "#6C7078", "textDisabled": "#3E3E44", "textInverse": "#08090A",
         "border": "#FFFFFF14", "borderStrong": "#FFFFFF2E",
         "primary": "#E5E5E6", "onPrimary": "#08090A",
@@ -46,7 +46,7 @@
   },
   "shape": { "none": 0, "xs": 6, "sm": 10, "md": 16, "lg": 20, "xl": 28, "full": 999 },
   "spacing": { "none": 0, "xxs": 2, "xs": 4, "sm": 8, "md": 12, "lg": 16, "xl": 22, "xxl": 32, "screen": 16 },
-  "size": { "controlSm": 36, "controlMd": 40, "controlLg": 48, "touch": 44, "row": 47, "iconSm": 14, "iconMd": 18, "iconLg": 22 },
+  "size": { "controlSm": 36, "controlMd": 36, "controlLg": 48, "touch": 44, "row": 47, "iconSm": 14, "iconMd": 20, "iconLg": 24 },
   "icon": { "strokeWidth": 1.75 },
   "stroke": { "none": 0, "hairline": 1, "thin": 1, "thick": 1.5 },
   "elevation": {
@@ -114,7 +114,7 @@
     "emptyState": { "align": "center", "iconContainer": "none", "titleText": "heading" },
     "statusStack": { "gap": "sm" },
     "statusLabel": { "marker": "dot", "text": "caption" },
-    "topBar": { "titleAlign": "start", "titleText": "heading", "largeTitleText": "title", "fill": "bg", "rule": "none", "ruleAlways": "false", "actionFill": "tonal", "actionSize": "touch", "actionGlyph": "iconLg", "actionGroup": "joined", "backGlyph": "chevron" },
+    "topBar": { "titleAlign": "start", "titleText": "title", "largeTitleText": "title", "fill": "bg", "rule": "none", "ruleAlways": "false", "actionFill": "tonal", "actionSize": "touch", "actionGlyph": "iconMd", "actionGroup": "joined", "backGlyph": "chevron" },
     "tabBar": { "indicator": "pill", "container": "floating", "radius": "full", "stroke": "hairline", "elevation": "mid", "text": "labelSmall", "selectedColor": "text", "selectedGlyph": "solid", "fill": "surface" },
     "tabs": { "indicator": "pill", "text": "overline", "rule": "none", "selectedColor": "text" },
     "navigationRail": { "indicator": "pill", "stroke": "hairline" },

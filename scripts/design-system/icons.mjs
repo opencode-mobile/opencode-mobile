@@ -22,13 +22,17 @@ const GLYPHS = {
   palette: "palette", card: "credit-card", pin: "map-pin", phone: "phone", camera: "camera", mic: "mic",
   play: "play", pause: "pause", bolt: "zap", shield: "shield-check", chart: "chart-column", inbox: "inbox",
   logOut: "log-out", globe: "globe", target: "target", paperclip: "paperclip", stop: "square",
+  library: "library", devices: "monitor-speaker", plusCircle: "circle-plus", verified: "badge-check", music: "music",
+  pullRequest: "git-pull-request", pullRequestDraft: "git-pull-request-draft", compose: "square-pen", focus: "focus",
+  chevronsUpDown: "chevrons-up-down", note: "sticky-note", priority: "chart-no-axes-column-increasing", circle: "circle", circleDashed: "circle-dashed",
+  gift: "gift", users: "users", transfer: "arrow-left-right", bank: "landmark",
 };
 const MIRRORED = new Set(["chevronRight", "chevronLeft", "arrowLeft", "arrowRight", "externalLink", "send", "logOut", "list"]);
 
 // Glyphs that still read when filled: an Icon with `fill: solid` fills these and leaves every other glyph an outline.
 // `filled` lists the paths to fill, by index. The others are only stroked: a lock's shackle, a microphone's stand.
-const SOLID = new Set(["play", "pause", "home", "star", "heart", "bell", "user", "bookmark", "folder", "bolt", "pin", "send", "lock", "shield", "mic", "moon", "stop"]);
-const FILLED = { lock: [0], mic: [2], shield: [0], send: [0] };
+const SOLID = new Set(["play", "pause", "home", "star", "heart", "bell", "user", "bookmark", "folder", "bolt", "pin", "send", "lock", "shield", "mic", "moon", "stop", "users"]);
+const FILLED = { lock: [0], mic: [2], shield: [0], send: [0], users: [0, 3] };
 
 const require = createRequire(import.meta.url);
 const lucide = dirname(require.resolve("lucide-static/package.json"));

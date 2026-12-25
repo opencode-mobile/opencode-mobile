@@ -32,6 +32,10 @@
     extra: [
       { title: "subtitle", items: [{ label: "with a back button", props: { subtitle: "Three stops", leading: "back" } }, { label: "a long title", props: { title: "A very long title that cannot fit on one line of a phone", leading: "close" } }] },
       { title: "status", items: ["neutral", "success", "warning", "danger", "working"].map((status) => ({ label: status, props: { status, title: { neutral: "Paused", success: "Ready", warning: "Needs input", danger: "Failed", working: "Working" }[status] } })) },
+      { title: "labelled Buttons", items: [
+        { label: "both ends", make: (ctx) => ({ title: "", leadingContent: ctx.render("button", { size: "compact", emphasis: "secondary", leadingIcon: "gift", label: "Invite" }), actions: [ctx.render("button", { size: "compact", leadingIcon: "plus", label: "Add" }), { glyph: "more", label: "More" }] }) },
+        { label: "large", make: (ctx) => ({ size: "large", title: "People", leadingContent: ctx.render("avatar", { initials: "MO", badge: { kind: "dot" } }), actions: [ctx.render("button", { size: "compact", label: "Invite" })] }) },
+      ] },
       { title: "scroll it", items: [{ label: "regular", props: { live: true, leading: "back" } }, { label: "large", props: { live: true, size: "large", subtitle: "Three stops" } }] },
     ],
     compare: [{ leading: "back", state: "scrolled" }, { size: "large", leading: "menu", subtitle: "Three stops" }],
@@ -78,13 +82,14 @@
     wide: true,
     compare: [{}, { labels: "selected", selected: 2 }, { labels: "none" }],
     settings: [{ key: "fill" }, { key: "selectedGlyph" }],
-    // items: [{ glyph, label, badge }]. `selected` is an index. A `ds-select` event asks before the selection moves; cancel it to keep it.
+    extra: [{ title: "badge", items: [{ label: "a count and a dot", props: { items: PLACES.map((x, i) => (i === 2 ? { ...x, badge: true } : x)) } }] }],
+    // items: [{ glyph, label, badge }]. A badge is a count, or `true` for a dot. `selected` is an index. A `ds-select` event asks before the selection moves; cancel it to keep it.
     render(p, ctx) {
       const s = ctx.settings("tabBar"), floating = s.container === "floating";
-      const badge = (count) => optional(ctx, "badge", { kind: "count", count }, () => `<span ${ctx.look({ class: "ds-tabBar-count", fill: "solid", tone: "danger", radius: "full", text: "labelSmall" })}>${esc(count)}</span>`);
+      const badge = (count) => optional(ctx, "badge", count === true ? { kind: "dot" } : { kind: "count", count }, () => `<span ${ctx.look({ class: "ds-tabBar-count", fill: "solid", tone: "danger", radius: "full", text: "labelSmall" })}>${esc(count)}</span>`);
       const items = p.items.map((item, i) => {
         const { current, state } = itemState(p, i);
-        return `<button type="button" ${ctx.look({ class: "ds-tabBar-item", press: true })}${itemAttrs(state)}${current ? ' aria-current="page"' : ""} aria-label="${esc(item.label)}${item.badge ? `, ${esc(item.badge)} new` : ""}"><span class="ds-tabBar-icon">${ctx.icon(item.glyph, "medium", s.selectedGlyph)}${item.badge ? `<span class="ds-tabBar-badge">${badge(item.badge)}</span>` : ""}</span><span ${ctx.look({ class: "ds-tabBar-label", text: s.text })}>${esc(item.label)}</span></button>`;
+        return `<button type="button" ${ctx.look({ class: "ds-tabBar-item", press: true })}${itemAttrs(state)}${current ? ' aria-current="page"' : ""} aria-label="${esc(item.label)}${item.badge ? `, ${item.badge === true ? "" : `${esc(item.badge)} `}new` : ""}"><span class="ds-tabBar-icon">${ctx.icon(item.glyph, "medium", s.selectedGlyph)}${item.badge ? `<span class="ds-tabBar-badge">${badge(item.badge)}</span>` : ""}</span><span ${ctx.look({ class: "ds-tabBar-label", text: s.text })}>${esc(item.label)}</span></button>`;
       });
       return `<nav ${ctx.attrs("tabBar", container(p), { class: s.fill === "bg" ? "ds-bar-bg" : "", fill: "surface", stroke: s.stroke, radius: floating ? s.radius : "none", elevation: s.elevation })} aria-label="Main">${items.join("")}</nav>`;
     },
@@ -105,14 +110,14 @@
     id: "tabs",
     sample: { accessibilityLabel: "Trip" },
     wide: true,
-    extra: [{ title: "with panels", items: [{ label: "", props: { width: "fill", items: [{ label: "Route", panel: "Harbour, lighthouse, mill." }, { label: "Packing", panel: "Tent, lamp, two flasks." }, { label: "Budget", panel: "Forty for food, twenty for the ferry." }] } }] }],
+    extra: [{ title: "trailingIcon", items: [{ label: "", props: { selected: 0, items: [{ label: "Assigned", trailingIcon: "filter" }, { label: "Created" }, { label: "Followed" }] } }] }, { title: "with panels", items: [{ label: "", props: { width: "fill", items: [{ label: "Route", panel: "Harbour, lighthouse, mill." }, { label: "Packing", panel: "Tent, lamp, two flasks." }, { label: "Budget", panel: "Forty for food, twenty for the ferry." }] } }] }],
     compare: [{ width: "fill" }, { width: "scroll", selected: 1 }],
-    // items: [{ label, panel }]. `panel` is optional text shown while its tab is selected.
+    // items: [{ label, trailingIcon, panel }]. `panel` is optional text shown while its tab is selected.
     render(p, ctx) {
       const s = ctx.settings("tabs"), items = p.items ?? (p.width === "fill" ? VIEWS.slice(0, 3) : VIEWS), id = uid();
       const tabs = items.map((item, i) => {
         const { current, state } = itemState(p, i);
-        return `<button type="button" role="tab" id="${id}-tab-${i}" ${ctx.look({ class: "ds-tabs-item", text: s.text, press: true })}${itemAttrs(state)} aria-selected="${current}" tabindex="${current ? 0 : -1}"${item.panel ? ` aria-controls="${id}-panel-${i}"` : ""}><span>${esc(item.label)}</span></button>`;
+        return `<button type="button" role="tab" id="${id}-tab-${i}" ${ctx.look({ class: "ds-tabs-item", text: s.text, press: true })}${itemAttrs(state)} aria-selected="${current}" tabindex="${current ? 0 : -1}"${item.panel ? ` aria-controls="${id}-panel-${i}"` : ""}><span>${esc(item.label)}</span>${item.trailingIcon ? `<span class="ds-tabs-mark">${ctx.icon(item.trailingIcon, "small")}</span>` : ""}</button>`;
       });
       const panels = items.map((item, i) => (item.panel ? `<div role="tabpanel" id="${id}-panel-${i}" aria-labelledby="${id}-tab-${i}" tabindex="0"${itemState(p, i).current ? "" : " hidden"}>${ctx.render("text", { role: "body", text: item.panel })}</div>` : ""));
       return `<div ${ctx.attrs("tabs", container(p))}><div class="ds-tabs-list" role="tablist" aria-label="${esc(p.accessibilityLabel)}">${tabs.join("")}</div>${panels.join("")}</div>`;
