@@ -17,10 +17,16 @@ import dev.opencode.designsystem.components.inputs.thumbColor
 import dev.opencode.designsystem.components.lists.iconFill
 import dev.opencode.designsystem.components.lists.rowInset
 import dev.opencode.designsystem.components.lists.titleColor
+import dev.opencode.designsystem.components.navigation.BarButtonLook
+import dev.opencode.designsystem.components.navigation.DSBarAction
+import dev.opencode.designsystem.components.navigation.actionGroups
+import dev.opencode.designsystem.components.navigation.backGlyph
+import dev.opencode.designsystem.components.navigation.barButtonLook
 import dev.opencode.designsystem.components.navigation.barFill
 import dev.opencode.designsystem.components.navigation.circleFill
 import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.dsFill
+import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
 import org.junit.Assert.assertEquals
@@ -40,6 +46,42 @@ class SettingLooksTest {
         assertEquals(tonal, look("topBar") { circleFill(DSIconButtonEmphasis.secondary) })
         val primary = look("iconButton", "primaryColor" to "accent") { circleFill(DSIconButtonEmphasis.primary) }
         assertEquals(listOf(colors.accent, colors.onAccent), listOf(primary.background, primary.content))
+    }
+
+    @Test
+    fun `a top bar's buttons follow its size, glyph and group settings`() {
+        val size = style.size
+        val tonal = "actionFill" to "tonal"
+        assertEquals(
+            BarButtonLook(circled = true, side = size.controlMd, glyphSize = size.iconMd, joined = false),
+            look("topBar", tonal) { it.barButtonLook() },
+        )
+        assertEquals(
+            BarButtonLook(circled = true, side = size.touch, glyphSize = size.iconLg, joined = true),
+            look("topBar", tonal, "actionSize" to "touch", "actionGlyph" to "iconLg", "actionGroup" to "joined") { it.barButtonLook() },
+        )
+        val compact = look("iconButton") { it.size("sizeCompact") }
+        assertEquals(
+            BarButtonLook(circled = false, side = compact, glyphSize = size.iconSm, joined = false),
+            look("topBar", "actionFill" to "ghost", "actionSize" to "touch", "actionGroup" to "joined") { it.barButtonLook() },
+        )
+        assertEquals(size.iconLg, look("topBar", "actionFill" to "ghost", "actionGlyph" to "iconLg") { it.barButtonLook() }.glyphSize)
+    }
+
+    @Test
+    fun `joined actions share a capsule without the primary one`() {
+        val plain = DSBarAction(DSGlyph.search, "Search") {}
+        val primary = DSBarAction(DSGlyph.plus, "Add", DSIconButtonEmphasis.primary) {}
+        assertEquals(listOf(listOf(0), listOf(1)), actionGroups(listOf(plain, plain), joined = false))
+        assertEquals(listOf(listOf(0, 1), listOf(2)), actionGroups(listOf(plain, plain, primary), joined = true))
+        assertEquals(listOf(listOf(0, 2), listOf(1)), actionGroups(listOf(plain, primary, plain), joined = true))
+        assertEquals(listOf(listOf(0), listOf(1)), actionGroups(listOf(primary, plain), joined = true))
+    }
+
+    @Test
+    fun `the back button's glyph follows the setting`() {
+        assertEquals(DSGlyph.arrowLeft, look("topBar", "backGlyph" to "arrow") { it.backGlyph() })
+        assertEquals(DSGlyph.chevronLeft, look("topBar", "backGlyph" to "chevron") { it.backGlyph() })
     }
 
     @Test

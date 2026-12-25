@@ -117,6 +117,37 @@ private fun TopBarSpecimens() {
             actions = barActions + DSBarAction(DSGlyph.plus, "Add", DSIconButtonEmphasis.primary) {},
         )
     }
+    val tonal = mapOf("actionFill" to "tonal")
+    SettingSection(
+        "topBar",
+        "actionSize",
+        hint = "With tonal actions.",
+        values = listOf("controlSm", "controlMd", "touch", "controlLg"),
+        with = tonal,
+    ) { SampleTopBar() }
+    listOf("ghost", "tonal").forEach { fill ->
+        SettingSection("topBar", "actionGlyph", hint = "With $fill actions.", with = mapOf("actionFill" to fill)) { SampleTopBar() }
+    }
+    SettingSection(
+        "topBar",
+        "actionGroup",
+        hint = "With tonal actions: a primary one too, one alone, then the first pressed, focused and disabled.",
+        with = tonal,
+    ) {
+        Column {
+            SampleTopBar(barActions + DSBarAction(DSGlyph.plus, "Add", DSIconButtonEmphasis.primary) {})
+            SampleTopBar(barActions.take(1))
+            DSForcedItem(0, DSInteractionState.pressed) { SampleTopBar() }
+            DSForcedItem(0, DSInteractionState.focused) { SampleTopBar() }
+            SampleTopBar(listOf(DSBarAction(DSGlyph.search, "Search", enabled = false) {}) + barActions.drop(1))
+        }
+    }
+    SettingSection("topBar", "backGlyph") { SampleTopBar() }
+}
+
+@Composable
+private fun SampleTopBar(actions: List<DSBarAction> = barActions) {
+    DSTopBar("Weekend trip", leading = DSTopBarLeading.back, leadingLabel = "Back", actions = actions)
 }
 
 private val places =

@@ -7,10 +7,8 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -37,6 +35,7 @@ import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.spec.DSTypeRole
+import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.dsShape
 
@@ -77,7 +76,8 @@ fun DSTopBar(
             "transparent" -> Color.Transparent
             else -> colors.bg
         }
-    val circled = style.option("actionFill") == "tonal"
+    val buttons = style.barButtonLook()
+    val circled = buttons.circled
     val ruled = scrolled || style.flag("ruleAlways")
     val ruleColor by animateColorAsState(
         if (ruled) colors.border else colors.border.copy(alpha = 0f),
@@ -89,7 +89,7 @@ fun DSTopBar(
     val glyph =
         when (leading) {
             DSTopBarLeading.none -> null
-            DSTopBarLeading.back -> DSGlyph.arrowLeft
+            DSTopBarLeading.back -> style.backGlyph()
             DSTopBarLeading.close -> DSGlyph.close
             DSTopBarLeading.menu -> DSGlyph.menu
         }
@@ -111,7 +111,7 @@ fun DSTopBar(
                 centered = centered,
                 minHeight = DSTheme.size.controlLg,
                 leading = {
-                    val hang = buttonHang(circled)
+                    val hang = buttonHang(buttons)
                     when {
                         leadingContent != null ->
                             Box(
@@ -119,7 +119,7 @@ fun DSTopBar(
                             ) { leadingContent() }
                         glyph != null ->
                             Box(Modifier.padding(start = hang, end = if (circled) DSTheme.space.sm else DSTheme.space.xs)) {
-                                BarActionButton(DSBarAction(glyph, leadingLabel.orEmpty(), onClick = onLeading), circled)
+                                BarActionButton(DSBarAction(glyph, leadingLabel.orEmpty(), onClick = onLeading), buttons)
                             }
                         else -> Box(Modifier.padding(start = DSTheme.space.screen))
                     }
@@ -141,12 +141,7 @@ fun DSTopBar(
                     } else if (actions.isEmpty()) {
                         Box(Modifier.padding(end = DSTheme.space.screen))
                     } else {
-                        Row(
-                            modifier = Modifier.padding(start = DSTheme.space.sm, end = buttonHang(circled)),
-                            horizontalArrangement = Arrangement.spacedBy(if (circled) DSTheme.space.sm else DSTheme.space.xs),
-                        ) {
-                            actions.forEach { BarActionButton(it, circled) }
-                        }
+                        BarActions(actions, buttons, Modifier.padding(start = DSTheme.space.sm, end = buttonHang(buttons)))
                     }
                 },
             )
@@ -175,11 +170,13 @@ fun DSTopBar(
     }
 }
 
+internal fun DSComponentStyle.backGlyph(): DSGlyph = if (option("backGlyph") == "chevron") DSGlyph.chevronLeft else DSGlyph.arrowLeft
+
 /** The outer padding that lines what an icon button shows, its glyph or its circle, up with the page edge. */
 @Composable
-private fun buttonHang(circled: Boolean): Dp {
-    if (circled) return DSTheme.space.screen
-    val aroundGlyph = (DSTheme.component("iconButton").size("sizeCompact") - DSTheme.size.iconSm) / 2
+private fun buttonHang(look: BarButtonLook): Dp {
+    if (look.circled) return DSTheme.space.screen
+    val aroundGlyph = (look.side - look.glyphSize) / 2
     return (DSTheme.space.screen - aroundGlyph).coerceAtLeast(0.dp)
 }
 

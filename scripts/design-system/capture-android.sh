@@ -12,6 +12,8 @@
 # --tall makes the screen that many dp high, so a long page fits in one picture. <page>@<dp> does it for one page.
 # The device's own screen size comes back afterwards. Pages read left to right, or right to left with --rtl.
 #
+# The status bar shows 09:41, full signal and a full battery, and nothing else (System UI demo mode).
+#
 # Build the debug APK first, from android/:
 #   ../scripts/build-slot.sh gradle -- ./gradlew :design-system-playground:assembleDebug
 # The script takes the shared emulator itself and shuts it down afterwards.
@@ -109,8 +111,31 @@ set_direction() {
     sleep 5
   fi
 }
+demo() { on am broadcast -a com.android.systemui.demo -e command "$@" >/dev/null; }
+# The same status bar in every picture.
+clean_status_bar() {
+  on settings put global sysui_demo_allowed 1
+  # Demo mode leaves the icons of real notifications, such as "Set a screen lock".
+  on cmd statusbar send-disable-flag notification-icons
+  demo enter
+  demo clock -e hhmm 0941
+  demo battery -e level 100 -e plugged false -e powersave false
+  # Without "fully" the bars get an exclamation mark, and without a slot the signal shows 3G.
+  demo network -e wifi show -e level 4 -e fully true
+  demo network -e mobile show -e slot 0 -e level 4 -e fully true -e datatype not
+  demo notifications -e visible false
+  demo status -e volume hide -e zen hide -e mute hide -e alarm hide -e location hide -e bluetooth hide -e sync hide \
+    -e tty hide -e eri hide -e speakerphone hide -e managed_profile hide -e cast hide -e hotspot hide
+  # The icons that go fade out.
+  sleep 2
+}
 cleanup() {
-  on "wm size reset; wm density reset"
+  # One step that fails must not keep the next from running.
+  demo exit || true
+  on settings delete global sysui_demo_allowed >/dev/null || true
+  on cmd statusbar send-disable-flag none || true
+  on settings delete global hide_error_dialogs >/dev/null || true
+  on "wm size reset; wm density reset" || true
   # The next run boots left to right again.
   store_direction ltr
 }
@@ -128,18 +153,30 @@ fi
 
 on input keyevent KEYCODE_WAKEUP
 on wm dismiss-keyguard >/dev/null
+# The launcher can crash on a very long screen, and its dialog would dim the page.
+on settings put global hide_error_dialogs 1
 
 screen=""
 # Changes the display only when it differs from the last page's.
 set_screen() {
   [[ "${screen}" != "$1" ]] || return 0
   screen="$1"
-  on "$1"
+  # A new display size builds the status bar again. In demo mode it would then show every icon twice.
+  demo exit
   sleep 1
+  on "$1"
+  sleep 4
+  clean_status_bar
 }
 phone_screen() { set_screen "wm size reset; wm density reset"; }
-# 320 dpi is two pixels per dp.
-sized_screen() { set_screen "wm size $(($1 * 2))x$(($2 * 2)); wm density 320"; }
+# Android cuts a forced size off at three times the screen's own, without a word.
+longest=$((3 * $(on wm size | tr -d '\r' | sed -n 's/^Physical size: [0-9]*x//p')))
+# 320 dpi is two pixels per dp. A page too long for that gets fewer pixels.
+sized_screen() {
+  local dpi=$((longest * 160 / $2))
+  [[ "${dpi}" -lt 320 ]] || dpi=320
+  set_screen "wm size $(($1 * dpi / 160))x$(($2 * dpi / 160)); wm density ${dpi}"
+}
 columns="$(node -p 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).styles.length' \
   "${root}/shared/design-system/styles/manifest.json")"
 

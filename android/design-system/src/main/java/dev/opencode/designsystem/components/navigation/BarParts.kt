@@ -1,8 +1,10 @@
 package dev.opencode.designsystem.components.navigation
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
@@ -17,11 +19,12 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
-import dev.opencode.designsystem.components.actions.DSIconButton
 import dev.opencode.designsystem.components.actions.DSIconButtonEmphasis
 import dev.opencode.designsystem.components.actions.DSIconButtonSize
 import dev.opencode.designsystem.components.actions.IconButtonFrame
+import dev.opencode.designsystem.components.actions.SizedIconButton
 import dev.opencode.designsystem.components.data.DSBadge
+import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSForcedState
 import dev.opencode.designsystem.draw.DSGlyphMark
@@ -34,6 +37,7 @@ import dev.opencode.designsystem.draw.dsInsetFocusRing
 import dev.opencode.designsystem.draw.dsPressMotion
 import dev.opencode.designsystem.draw.rememberDSPress
 import dev.opencode.designsystem.spec.DSGlyph
+import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.LocalDSContentColor
 import dev.opencode.designsystem.theme.dsShape
@@ -53,17 +57,101 @@ class DSBarAction(
     val onClick: () -> Unit,
 )
 
-/** With [circled], as in a Top Bar with tonal actions, the button is a filled circle whatever its emphasis. */
+/** How a Top Bar draws its icon buttons: [circled] ones are [side] across, and [joined] ones share a capsule. */
+internal data class BarButtonLook(
+    val circled: Boolean,
+    val side: Dp,
+    val glyphSize: Dp,
+    val joined: Boolean,
+)
+
+/** The button look a Top Bar's settings ask for. */
+@Composable
+internal fun DSComponentStyle.barButtonLook(): BarButtonLook {
+    val circled = option("actionFill") == "tonal"
+    val size = DSTheme.size
+    return BarButtonLook(
+        circled = circled,
+        side = if (circled) size("actionSize") else DSTheme.component("iconButton").size("sizeCompact"),
+        glyphSize =
+            when (option("actionGlyph")) {
+                "iconMd" -> size.iconMd
+                "iconLg" -> size.iconLg
+                else -> if (circled) size.iconMd else size.iconSm
+            },
+        joined = circled && option("actionGroup") == "joined",
+    )
+}
+
+/**
+ * The actions of a Top Bar as it draws them, by index: each alone, or with [joined] all that are not `primary` together,
+ * where the first of them stands.
+ */
+internal fun actionGroups(
+    actions: List<DSBarAction>,
+    joined: Boolean,
+): List<List<Int>> {
+    val shared = actions.indices.filter { actions[it].emphasis != DSIconButtonEmphasis.primary }
+    if (!joined || shared.size < 2) return actions.indices.map { listOf(it) }
+    return actions.indices.mapNotNull { index ->
+        when (index) {
+            shared.first() -> shared
+            in shared -> null
+            else -> listOf(index)
+        }
+    }
+}
+
+/** The trailing actions of a Top Bar. `DSForcedItem` around the bar holds one of them in a state. */
+@Composable
+internal fun BarActions(
+    actions: List<DSBarAction>,
+    look: BarButtonLook,
+    modifier: Modifier = Modifier,
+) {
+    val space = DSTheme.space
+    val forced = LocalForcedItem.current
+    val button: @Composable (Int, Boolean) -> Unit = { index, inCapsule ->
+        if (forced?.index == index) {
+            DSForcedState(forced.state) { BarActionButton(actions[index], look, inCapsule) }
+        } else {
+            BarActionButton(actions[index], look, inCapsule)
+        }
+    }
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(if (look.circled) space.sm else space.xs),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        actionGroups(actions, look.joined).forEach { group ->
+            if (group.size == 1) {
+                button(group.single(), false)
+            } else {
+                DSContainer(circleFill(DSIconButtonEmphasis.tertiary), dsShape(DSTheme.shape.full)) {
+                    Row { group.forEach { button(it, true) } }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * One icon button of a bar. With a circled [look], as in a Top Bar with tonal actions, it is a filled circle whatever its
+ * emphasis; [inCapsule] the capsule around has the fill, and the circle shows only the pressed and focused states.
+ */
 @Composable
 internal fun BarActionButton(
     action: DSBarAction,
-    circled: Boolean = false,
+    look: BarButtonLook? = null,
+    inCapsule: Boolean = false,
 ) {
+    val glyphSize = look?.glyphSize ?: DSTheme.size.iconSm
     action.anchor {
         Box(contentAlignment = Alignment.Center) {
-            if (!circled) {
-                DSIconButton(
+            if (look?.circled != true) {
+                SizedIconButton(
                     glyph = action.glyph,
+                    glyphSize = glyphSize,
                     accessibilityLabel = action.label,
                     onClick = action.onClick,
                     emphasis = action.emphasis,
@@ -74,14 +162,15 @@ internal fun BarActionButton(
                 IconButtonFrame(
                     accessibilityLabel = action.label,
                     onClick = action.onClick,
-                    fill = circleFill(action.emphasis),
+                    fill = if (inCapsule) dsFill("ghost") else circleFill(action.emphasis),
                     shape = dsShape(DSTheme.shape.full),
-                    side = DSTheme.size.controlMd,
+                    side = look.side,
                     elevation = DSTheme.elevation.none,
                     press = rememberDSPress(enabled = action.enabled),
-                ) { DSGlyphMark(action.glyph, DSTheme.size.iconMd) }
+                    insetFocus = inCapsule,
+                ) { DSGlyphMark(action.glyph, glyphSize) }
             }
-            if (action.badge) DSBadge(Modifier.onGlyphCorner(if (circled) DSTheme.size.iconMd else DSTheme.size.iconSm))
+            if (action.badge) DSBadge(Modifier.onGlyphCorner(glyphSize))
         }
     }
 }

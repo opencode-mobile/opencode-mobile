@@ -40,6 +40,23 @@ fun DSIconButton(
     enabled: Boolean = true,
     loading: Boolean = false,
 ) {
+    val glyphSize = if (size == DSIconButtonSize.compact) DSTheme.size.iconSm else DSTheme.size.iconMd
+    SizedIconButton(glyph, glyphSize, accessibilityLabel, onClick, modifier, emphasis, size, enabled, loading)
+}
+
+/** A [DSIconButton] whose glyph has a size of its own, as in a Top Bar with `actionGlyph`. */
+@Composable
+internal fun SizedIconButton(
+    glyph: DSGlyph,
+    glyphSize: Dp,
+    accessibilityLabel: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    emphasis: DSIconButtonEmphasis = DSIconButtonEmphasis.secondary,
+    size: DSIconButtonSize = DSIconButtonSize.regular,
+    enabled: Boolean = true,
+    loading: Boolean = false,
+) {
     val style = DSTheme.component("iconButton")
     val stroke = style.stroke("stroke")
     val fill =
@@ -50,7 +67,6 @@ fun DSIconButton(
         }
     val compact = size == DSIconButtonSize.compact
     val side = style.size(if (compact) "sizeCompact" else "size")
-    val glyphSize = if (compact) DSTheme.size.iconSm else DSTheme.size.iconMd
     val hangs = LocalDSRowEnd.current && emphasis == DSIconButtonEmphasis.tertiary
 
     IconButtonFrame(
@@ -74,7 +90,10 @@ fun DSIconButton(
 /** True at the end of a List Item, where a plain icon button puts its glyph, not its circle, on the row's edge. */
 internal val LocalDSRowEnd = staticCompositionLocalOf { false }
 
-/** The pressable [side] square of an icon button. A Top Bar draws its own [fill] and [shape] in it. */
+/**
+ * The pressable [side] square of an icon button. A Top Bar draws its own [fill] and [shape] in it. With [insetFocus] the
+ * focus ring stays inside the square.
+ */
 @Composable
 internal fun IconButtonFrame(
     accessibilityLabel: String,
@@ -85,6 +104,7 @@ internal fun IconButtonFrame(
     elevation: DSElevation,
     press: DSPress,
     modifier: Modifier = Modifier,
+    insetFocus: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     DSPressable(
@@ -94,6 +114,7 @@ internal fun IconButtonFrame(
         modifier = modifier.semantics { contentDescription = accessibilityLabel },
         elevation = elevation,
         press = press,
+        joined = insetFocus,
     ) {
         Box(Modifier.size(side), contentAlignment = Alignment.Center) { content() }
     }
