@@ -73,7 +73,7 @@ fun DSProgressRing(
                     val line = stroke.toPx()
                     val corner = Offset(line / 2, line / 2)
                     val ring = Size(this.size.width - line, this.size.height - line)
-                    drawArc(colors.surfaceSunken, 0f, FULL_TURN, false, corner, ring, style = Stroke(line))
+                    drawArc(colors.border, 0f, FULL_TURN, false, corner, ring, style = Stroke(line))
                     if (drawn.value > 0f) {
                         val sweep = FULL_TURN * drawn.value
                         drawArc(colors.accentText, TOP, sweep, false, corner, ring, style = Stroke(line, cap = cap))
