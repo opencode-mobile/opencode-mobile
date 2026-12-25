@@ -1,0 +1,136 @@
+import CoreGraphics
+import SwiftUI
+import Testing
+@testable import DesignSystemKit
+
+@MainActor
+struct ListsTests {
+    @Test func variantNamesMatchTheCatalogue() throws {
+        let built: [String: [String: [String]]] = [
+            "listItem": [
+                "lines": DSListItemLines.allCases.map(\.rawValue),
+                "leading": DSListItemLeading.allCases.map(\.rawValue),
+                "trailing": DSListItemTrailing.allCases.map(\.rawValue),
+            ],
+            "listGroup": [:],
+            "sectionHeader": ["action": DSSectionHeader.Action.allCases.map(\.rawValue)],
+            "keyValueRow": ["layout": DSKeyValueRow.Layout.allCases.map(\.rawValue)],
+            "accordion": ["group": DSAccordion.Group.allCases.map(\.rawValue)],
+            "featureItem": ["layout": DSFeatureItem.Layout.allCases.map(\.rawValue)],
+            "stepList": ["axis": DSStepList.Axis.allCases.map(\.rawValue)],
+        ]
+        for (id, variants) in built {
+            let entry = try #require(DSLibrary.shared.catalog.component(id))
+            #expect(Dictionary(uniqueKeysWithValues: entry.variants.map { ($0.id, $0.values) }) == variants, "\(id)")
+        }
+        #expect(DSLibrary.shared.catalog.component("stepList")?.states == DSStep.State.allCases.map(\.rawValue))
+    }
+
+    @Test func aSingleAccordionKeepsOneItemOpen() {
+        #expect(DSAccordion.Group.single.toggling("b", in: ["a"]) == ["b"])
+        #expect(DSAccordion.Group.single.toggling("a", in: ["a"]) == [])
+        #expect(DSAccordion.Group.multiple.toggling("b", in: ["a"]) == ["a", "b"])
+        #expect(DSAccordion.Group.multiple.toggling("a", in: ["a", "b"]) == ["b"])
+    }
+
+    @Test func onlyTheOuterRowsOfAGroupAreRound() {
+        func corners(rowAt y: CGFloat) -> RectangleCornerRadii {
+            .dsRow(8, height: 50, block: CGRect(x: 0, y: -y, width: 300, height: 150))
+        }
+        #expect(corners(rowAt: 0) == RectangleCornerRadii(topLeading: 8, topTrailing: 8))
+        #expect(corners(rowAt: 50) == RectangleCornerRadii())
+        #expect(corners(rowAt: 100) == RectangleCornerRadii(bottomLeading: 8, bottomTrailing: 8))
+        #expect(RectangleCornerRadii.dsRow(8, height: 50, block: nil) == RectangleCornerRadii())
+    }
+
+    /// The fill of a selected row must not stick out of the group's round corners.
+    @Test(arguments: ["divider", "gap"])
+    func aSelectedRowKeepsInsideTheCorners(separator: String) throws {
+        let theme = DSTheme(style: try #require(DSLibrary.shared.style("pebble"))).overriding(
+            "listGroup", ["container": "card", "separator": separator, "radius": "lg", "stroke": "none", "elevation": "none"]
+        )
+        let group = DSListGroup {
+            DSListItem("Tickets", isSelected: true, action: {})
+            DSListItem("Alerts", action: {})
+        }
+        let image = try #require(render(group, theme))
+        #expect(try pixel(image, x: 42, y: 42) == pixel(image, x: 4, y: 4), "the corner shows the page")
+        #expect(try pixel(image, x: 200, y: 42) != pixel(image, x: 4, y: 4), "the edge shows the row")
+    }
+
+    @Test func aKeyValueRowInAGroupHasTheItemPadding() throws {
+        let base = DSTheme(style: DSLibrary.shared.defaultStyle)
+        func height(_ space: String) throws -> Int {
+            let theme = base.overriding("listItem", ["padY": space])
+            return try #require(render(DSListGroup { DSKeyValueRow("Seats", value: "21") }, theme)).height
+        }
+        #expect(try height("xl") - height("none") == Int(base.space.xl * 2))
+    }
+
+    /// Two or more words for every setting must give as many different pictures.
+    @Test(arguments: ["listItem", "listGroup", "sectionHeader", "keyValueRow", "accordion", "featureItem", "stepList"])
+    func everySettingChangesTheDrawing(id: String) throws {
+        let base = DSTheme(style: try #require(DSLibrary.shared.style("opencode")))
+            .overriding("accordion", ["container": "card"])
+        // The same settings give the same picture, so a difference below comes from the setting.
+        #expect(try picture(id, base) == picture(id, base))
+        for resolved in base.component(id).settings {
+            let words = try #require(resolved.setting.options ?? Self.steps[resolved.setting.type ?? ""])
+            var pictures: [Data] = []
+            for word in words {
+                pictures.append(try picture(id, base.overriding(id, [resolved.key: word])))
+            }
+            #expect(Set(pictures).count == words.count, "\(id).\(resolved.key): \(words)")
+        }
+    }
+
+    private static let steps = [
+        "radius": ["none", "lg"], "stroke": ["none", "thick"], "space": ["none", "xxl"], "size": ["touch", "row"],
+        "text": ["caption", "title"], "elevation": ["none", "high"],
+    ]
+
+    private func picture(_ id: String, _ theme: DSTheme) throws -> Data {
+        try #require(render(sample(id), theme)?.dataProvider?.data) as Data
+    }
+
+    /// `content` 320 points wide with 40 points of page around it, at one pixel per point.
+    private func render(_ content: some View, _ theme: DSTheme) -> CGImage? {
+        ImageRenderer(
+            content: content
+                .frame(width: 320)
+                .padding(40)
+                .background(theme.colors.bg)
+                .environment(\.dsTheme, theme)
+        ).cgImage
+    }
+
+    private func pixel(_ image: CGImage, x: Int, y: Int) throws -> [UInt8] {
+        let data = try #require(image.dataProvider?.data) as Data
+        let size = image.bitsPerPixel / 8
+        let start = y * image.bytesPerRow + x * size
+        return Array(data[start ..< start + size])
+    }
+
+    @ViewBuilder private func sample(_ id: String) -> some View {
+        switch id {
+        case "listItem":
+            // One row at its smallest height, one with a subtitle.
+            VStack {
+                DSListItem("Morning walk", isSelected: true, action: {})
+                DSListItem("Morning walk", subtitle: "Along the river", lines: .two, action: {})
+            }
+        case "listGroup":
+            DSListGroup(header: "Weekend trip", footer: "Shared") {
+                DSListItem("Tickets")
+                DSListItem("Alerts")
+            }
+        case "sectionHeader": DSSectionHeader("This week", action: .link, actionContent: "See all") {}
+        case "keyValueRow": DSKeyValueRow("Departure", value: "Friday 9:40")
+        case "accordion":
+            DSAccordion([DSAccordionItem("What should I pack?", content: "A warm layer.")], initiallyExpanded: ["What should I pack?"])
+        case "featureItem": DSFeatureItem(.bell, title: "Gentle reminders", body: "A nudge the evening before.")
+        default:
+            DSStepList([DSStep("Choose", state: .done), DSStep("Book", state: .current), DSStep("Leave", state: .upcoming)])
+        }
+    }
+}
