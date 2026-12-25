@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Screen readers say one of these after a step's title in a list of steps. -->
+    <string name="ds_step_done">Done</string>
+    <string name="ds_step_current">Current step</string>
+    <string name="ds_step_upcoming">To do</string>
+    <string name="ds_step_failed">Failed</string>
+</resources>
