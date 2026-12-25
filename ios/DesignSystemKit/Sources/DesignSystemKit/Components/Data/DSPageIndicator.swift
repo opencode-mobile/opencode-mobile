@@ -6,12 +6,15 @@ public struct DSPageIndicator: View {
 
     private let count: Int
     private let current: Int
+    private let label: String
     @Environment(\.dsTheme) private var theme
     @Environment(\.locale) private var locale
 
-    public init(count: Int, current: Int) {
+    /// `accessibilityLabel` says the position in words, such as "Page 2 of 5".
+    public init(count: Int, current: Int, accessibilityLabel: String) {
         self.count = max(0, count)
         self.current = current
+        label = accessibilityLabel
     }
 
     public var body: some View {
@@ -26,7 +29,7 @@ public struct DSPageIndicator: View {
         }
         .animation(theme.motion.animation(.quick), value: current)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Page \(number(current)) of \(number(count))")
+        .accessibilityLabel(label)
     }
 
     private func marks(_ style: DSComponentStyle, width: CGFloat, height: CGFloat, gap: CGFloat) -> some View {

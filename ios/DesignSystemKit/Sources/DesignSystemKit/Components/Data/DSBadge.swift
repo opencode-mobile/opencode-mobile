@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A count or a dot that marks something new. A dot reads as "New" unless it has a label.
+/// A count or a dot that marks something new. A dot is hidden from VoiceOver unless it has a label.
 public struct DSBadge: View {
     public enum Kind: String, CaseIterable, Sendable { case dot, count }
     public enum Tone: String, CaseIterable, Sendable { case danger, accent, neutral }
@@ -28,7 +28,8 @@ public struct DSBadge: View {
         content(style, stroke: stroke)
             .dsBox(DSBox(theme.fill(.solid, tone: fillTone, stroke: stroke), radius: style.radius("radius")))
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(label ?? (kind == .dot ? "New" : Self.text(count, locale: locale)))
+            .accessibilityLabel(label ?? Self.text(count, locale: locale))
+            .accessibilityHidden(kind == .dot && label == nil)
     }
 
     static func text(_ count: Int, locale: Locale) -> String {

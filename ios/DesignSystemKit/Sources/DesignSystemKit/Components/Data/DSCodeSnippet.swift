@@ -12,14 +12,19 @@ public struct DSCodeSnippet: View {
 
     private let code: String
     private let kind: Kind
+    private let copyLabel: String
+    private let copiedLabel: String
     @State private var isCopied: Bool
     @State private var copies = 0
     @Environment(\.dsTheme) private var theme
 
-    /// `isCopied` starts in the copied state, which then stays until the first press. For previews.
-    public init(_ code: String, kind: Kind = .inline, isCopied: Bool = false) {
+    /// `copyLabel` names the copy action for VoiceOver. `copiedLabel` is spoken, and shown in a block, once
+    /// it is done. `isCopied` starts in the copied state, which then stays until the first press. For previews.
+    public init(_ code: String, kind: Kind = .inline, copyLabel: String, copiedLabel: String, isCopied: Bool = false) {
         self.code = code
         self.kind = kind
+        self.copyLabel = copyLabel
+        self.copiedLabel = copiedLabel
         _isCopied = State(initialValue: isCopied)
     }
 
@@ -53,7 +58,9 @@ public struct DSCodeSnippet: View {
             .padding(.vertical, theme.space.xxs)
         }
         .buttonStyle(.dsPressable(box))
-        .accessibilityLabel(isCopied ? "Copied" : "Copy \(code)")
+        .accessibilityLabel(code)
+        .accessibilityValue(isCopied ? copiedLabel : "")
+        .accessibilityHint(copyLabel)
     }
 
     private func block(_ box: DSBox) -> some View {
@@ -80,13 +87,13 @@ public struct DSCodeSnippet: View {
         return Button(action: copy) {
             HStack(spacing: theme.space.xs) {
                 DSIcon(isCopied ? .check : .copy, size: .small)
-                if isCopied { Text("Copied").dsTextStyle(theme.type.labelSmall).fixedSize() }
+                if isCopied { Text(copiedLabel).dsTextStyle(theme.type.labelSmall).fixedSize() }
             }
             .padding(.horizontal, theme.space.md)
             .frame(minWidth: theme.size.touch, minHeight: theme.size.touch)
         }
         .buttonStyle(.dsPressable(DSBox(fill, radius: box.radius)))
-        .accessibilityLabel(isCopied ? "Copied" : "Copy")
+        .accessibilityLabel(isCopied ? copiedLabel : copyLabel)
     }
 
     private func copy() {
@@ -98,6 +105,6 @@ public struct DSCodeSnippet: View {
         #endif
         isCopied = true
         copies += 1
-        AccessibilityNotification.Announcement("Copied").post()
+        AccessibilityNotification.Announcement(copiedLabel).post()
     }
 }

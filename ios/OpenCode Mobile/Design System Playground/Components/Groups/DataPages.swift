@@ -31,7 +31,7 @@ private struct DataOverview: View {
             DSTag("Late", tone: .danger)
             DSBadge(kind: .count, count: 3)
         }
-        DSStatTile(value: "42 km", label: "Distance", trend: .up, delta: "12%")
+        DSStatTile(value: "42 km", label: "Distance", trend: .up, delta: "12%", deltaAccessibilityLabel: "Up 12%")
         DSMeter("Storage", value: 0.62)
     }
 }
@@ -131,7 +131,7 @@ private struct BadgeSpecimens: View {
             SpecimenSection("Tone, \(kind.rawValue)") {
                 SpecimenFlow {
                     ForEach(DSBadge.Tone.allCases, id: \.self) { tone in
-                        Specimen(tone.rawValue) { DSBadge(kind: kind, tone: tone, count: 3) }
+                        Specimen(tone.rawValue) { DSBadge(kind: kind, tone: tone, count: 3, accessibilityLabel: kind == .dot ? "New" : nil) }
                     }
                 }
             }
@@ -151,15 +151,19 @@ private struct StatTileSpecimens: View {
 
     var body: some View {
         SpecimenSection("Trend") {
-            Specimen("none") { DSStatTile(value: "42 km", label: "Distance") }
-            Specimen("up") { DSStatTile(value: "42 km", label: "Distance", trend: .up, delta: "12%") }
-            Specimen("down") { DSStatTile(value: "7", label: "Stops", trend: .down, delta: "2") }
-        }
-        SpecimenSection("In a grid") {
-            HStack(alignment: .top, spacing: theme.space.md) {
-                DSStatTile(value: "5", label: "Walks", trend: .up, delta: "2")
-                DSStatTile(value: "18", label: "Hours")
+            SpecimenFlow {
+                Specimen("none") { DSStatTile(value: "42 km", label: "Distance") }
+                Specimen("up") {
+                    DSStatTile(value: "42 km", label: "Distance", trend: .up, delta: "12%", deltaAccessibilityLabel: "Up 12%")
+                }
+                Specimen("down") {
+                    DSStatTile(value: "7", label: "Stops", trend: .down, delta: "2", deltaAccessibilityLabel: "Down 2")
+                }
             }
+        }
+        SpecimenSection("In a narrow space") {
+            DSStatTile(value: "3 h 40 min", label: "Moving time", trend: .down, delta: "20 min", deltaAccessibilityLabel: "Down 20 min")
+                .frame(maxWidth: theme.size.row * 4, alignment: .leading)
         }
     }
 }
@@ -191,12 +195,12 @@ private struct PageIndicatorSpecimens: View {
         SpecimenSection("Position") {
             SpecimenFlow {
                 ForEach([1, 3, 5], id: \.self) { page in
-                    Specimen("\(page) of 5") { DSPageIndicator(count: 5, current: page) }
+                    Specimen("\(page) of 5") { DSPageIndicator(count: 5, current: page, accessibilityLabel: "Page \(page) of 5") }
                 }
             }
         }
         SpecimenSection("Try it") {
-            DSPageIndicator(count: 5, current: current)
+            DSPageIndicator(count: 5, current: current, accessibilityLabel: "Page \(current) of 5")
             DSButton("Next page", emphasis: .secondary, size: .compact) { current = current % 5 + 1 }
         }
     }
@@ -212,10 +216,14 @@ private struct CodeSnippetSpecimens: View {
     var body: some View {
         ForEach(DSCodeSnippet.Kind.allCases, id: \.self) { kind in
             SpecimenSection("States, \(kind.rawValue)") {
-                Specimen("enabled, press to copy") { DSCodeSnippet("npm run build", kind: kind) }
-                Specimen("copied") { DSCodeSnippet("npm run build", kind: kind, isCopied: true) }
+                Specimen("enabled, press to copy") { snippet("npm run build", kind) }
+                Specimen("copied") { snippet("npm run build", kind, isCopied: true) }
             }
         }
-        SpecimenSection("Several lines") { DSCodeSnippet(lines, kind: .block) }
+        SpecimenSection("Several lines") { snippet(lines, .block) }
+    }
+
+    private func snippet(_ code: String, _ kind: DSCodeSnippet.Kind, isCopied: Bool = false) -> DSCodeSnippet {
+        DSCodeSnippet(code, kind: kind, copyLabel: "Copy", copiedLabel: "Copied", isCopied: isCopied)
     }
 }
