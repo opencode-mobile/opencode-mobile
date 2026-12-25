@@ -13,6 +13,7 @@ public struct DSImage: View {
     private let label: String?
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsIsCardMedia) private var isCardMedia
+    @Environment(\.dsLeadsRow) private var leadsRow
 
     public init(
         _ source: DSImageSource,
@@ -34,13 +35,19 @@ public struct DSImage: View {
             // The card already draws the outline around its picture.
             .dsBox(DSBox(
                 theme.fill(.sunken, stroke: isCardMedia ? 0 : style.stroke("stroke")),
-                radius: isCardMedia ? 0 : style.radius("radius"),
+                radius: isCardMedia ? 0 : radius(style),
                 clipsContent: true
             ))
+            .frame(width: leadsRow ? theme.size.controlLg : nil)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(label ?? "")
             .accessibilityAddTraits(.isImage)
             .accessibilityHidden(label == nil)
+    }
+
+    /// A large radius would make a circle of a row's small picture.
+    private func radius(_ style: DSComponentStyle) -> CGFloat {
+        leadsRow ? min(style.radius("radius"), theme.shape.sm) : style.radius("radius")
     }
 
     @ViewBuilder private func framed(_ phase: DSImagePhase) -> some View {

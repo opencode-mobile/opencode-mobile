@@ -6,12 +6,14 @@ import SwiftUI
 ///
 /// The content scrolls, and a Top Bar in `topBar` follows it. Set `scrolls` to false for content that
 /// scrolls by itself, such as a lazy list; it then gets the space between the bars, with side margins only.
+/// `besideTabBar` holds one round button, an icon-only Floating Action Button, beside the Tab Bar in `bottomBar`.
 /// `floating` holds a Floating Action Button, or a Snackbar Host, which takes the whole width.
-public struct DSScreenScaffold<Content: View, TopBar: View, BottomBar: View, Floating: View>: View {
+public struct DSScreenScaffold<Content: View, TopBar: View, BottomBar: View, BesideTabBar: View, Floating: View>: View {
     private let scrolls: Bool
     private let content: Content
     private let topBar: TopBar
     private let bottomBar: BottomBar
+    private let besideTabBar: BesideTabBar
     private let floating: Floating
     @State private var isScrolled = false
     @State private var safeBottom: CGFloat = 0
@@ -26,12 +28,14 @@ public struct DSScreenScaffold<Content: View, TopBar: View, BottomBar: View, Flo
         @ViewBuilder content: () -> Content,
         @ViewBuilder topBar: () -> TopBar = { EmptyView() },
         @ViewBuilder bottomBar: () -> BottomBar = { EmptyView() },
+        @ViewBuilder besideTabBar: () -> BesideTabBar = { EmptyView() },
         @ViewBuilder floating: () -> Floating = { EmptyView() }
     ) {
         self.scrolls = scrolls
         self.content = content()
         self.topBar = topBar()
         self.bottomBar = bottomBar()
+        self.besideTabBar = besideTabBar()
         self.floating = floating()
     }
 
@@ -49,17 +53,33 @@ public struct DSScreenScaffold<Content: View, TopBar: View, BottomBar: View, Flo
                         .padding(.horizontal, padX)
                         .padding(.bottom, theme.space.lg)
                 }
-                .safeAreaInset(edge: .bottom, spacing: 0) {
-                    bottomBar.environment(
-                        \.dsBarPlacement,
-                        DSBarPlacement(margin: padX, bottomGap: max(0, theme.space.md - safeBottom))
-                    )
-                }
+                .safeAreaInset(edge: .bottom, spacing: 0) { bottom(padX: padX) }
         }
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { safeBottom = $0 }
         .background { color.ignoresSafeArea() }
         .environment(\.dsScreenColor, color)
         .dsTooltipHost()
+    }
+
+    @ViewBuilder private func bottom(padX: CGFloat) -> some View {
+        let gap = max(0, theme.space.md - safeBottom)
+        if BesideTabBar.self == EmptyView.self {
+            bottomBar.environment(\.dsBarPlacement, DSBarPlacement(margin: padX, bottomGap: gap))
+        } else {
+            switch theme.component("tabBar").option("container", as: DSTabBarContainer.self) {
+            case .floating:
+                HStack(spacing: theme.space.sm) {
+                    bottomBar.environment(\.dsBarPlacement, DSBarPlacement(margin: padX, trailing: 0))
+                    besideTabBar.padding(.trailing, padX)
+                }
+                .padding(.bottom, gap)
+            case .docked:
+                let button = theme.size.controlLg + theme.space.sm
+                bottomBar
+                    .environment(\.dsBarPlacement, DSBarPlacement(margin: padX, trailing: button + theme.space.sm + padX))
+                    .overlay(alignment: .trailing) { besideTabBar.padding(.trailing, padX) }
+            }
+        }
     }
 
     @ViewBuilder private func middle(padX: CGFloat) -> some View {
@@ -133,6 +153,8 @@ private struct DSScreenBleed: ViewModifier {
 /// The room a floating bar keeps around itself. Nothing outside a scaffold.
 struct DSBarPlacement {
     var margin: CGFloat = 0
+    /// The room at the end when a button stands there.
+    var trailing: CGFloat?
     var bottomGap: CGFloat = 0
 }
 

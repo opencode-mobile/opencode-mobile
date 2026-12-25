@@ -8,6 +8,7 @@ public struct DSBarAction {
     let isEnabled: Bool
     let hasBadge: Bool
     let action: () -> Void
+    private(set) var decorate: (AnyView) -> AnyView = { $0 }
 
     /// `label` is what VoiceOver reads. `hasBadge` puts a dot on the icon; say what is new in `label`.
     public init(
@@ -25,6 +26,13 @@ public struct DSBarAction {
         self.hasBadge = hasBadge
         self.action = action
     }
+
+    /// Adds something to the button that needs its place on screen, such as `dsMenu` or `dsTooltip`.
+    public func anchoring(@ViewBuilder _ decorate: @escaping (AnyView) -> some View) -> DSBarAction {
+        var copy = self
+        copy.decorate = { AnyView(decorate($0)) }
+        return copy
+    }
 }
 
 /// A bar action as a compact Icon Button.
@@ -41,7 +49,7 @@ struct DSBarActionButton: View {
     }
 
     var body: some View {
-        button
+        action.decorate(AnyView(button))
             .overlay { if action.hasBadge { DSBadge().offset(badgeOffset).allowsHitTesting(false) } }
             .disabled(!action.isEnabled)
     }
@@ -56,7 +64,7 @@ struct DSBarActionButton: View {
 extension DSBarActionButton {
     /// From the middle of the button to the top trailing corner of its glyph.
     private var badgeOffset: CGSize {
-        let corner = theme.size.iconSm * iconScale / 2
+        let corner = (isCircle ? theme.size.iconMd : theme.size.iconSm) * iconScale / 2
         let dot = theme.space.sm + theme.component("badge").stroke("stroke") * 2
         let x = corner - theme.space.xs + dot / 2
         return CGSize(width: layoutDirection == .rightToLeft ? -x : x, height: dot / 4 - corner - theme.space.xxs)

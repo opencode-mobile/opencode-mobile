@@ -115,8 +115,8 @@ extension EnvironmentValues {
     @Entry var dsGroupHasEdges = false
 }
 
-/// Where a row's content starts, from List Item's `padX`. With no padding the content keeps to the page's
-/// text edge, and the row's fill needs room of its own so it never touches the text or the icon.
+/// Where a row's content starts, from List Item's `padX`. A fill clears its content by at least a small step.
+/// With less padding than that the content keeps its place and the fill reaches out.
 struct DSRowInsets {
     /// From the edge of the fill to the content.
     let content: CGFloat
@@ -125,8 +125,8 @@ struct DSRowInsets {
 
     init(_ theme: DSTheme, hasEdges: Bool) {
         let padding = theme.component("listItem").space("padX")
-        content = padding > 0 ? padding : theme.space.sm
-        outset = padding > 0 || hasEdges ? 0 : theme.space.sm
+        content = max(padding, theme.space.sm)
+        outset = hasEdges ? 0 : content - padding
     }
 }
 
@@ -138,14 +138,15 @@ private extension CoordinateSpaceProtocol where Self == NamedCoordinateSpace {
 /// Gives a row's corners to `content`: the first row of a block rounds its top ones and the last row
 /// its bottom ones. A row finds its place by comparing its bounds with the block's.
 struct DSRowCornerReader<Content: View>: View {
-    /// The radius of every corner outside a group.
+    /// The radius of every corner of a row that is on the page or in a plain group.
     let freeRadius: CGFloat
     @ViewBuilder let content: (RectangleCornerRadii) -> Content
     @Environment(\.dsGroupCorner) private var groupCorner
+    @Environment(\.dsGroupHasEdges) private var groupHasEdges
 
     var body: some View {
         GeometryReader { row in
-            if let groupCorner {
+            if groupHasEdges, let groupCorner {
                 content(.dsRow(groupCorner, height: row.size.height, block: row.bounds(of: .dsRowBlock)))
             } else {
                 let radius = min(freeRadius, row.size.height / 2)

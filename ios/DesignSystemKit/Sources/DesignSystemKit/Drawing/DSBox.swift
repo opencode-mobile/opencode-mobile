@@ -1,9 +1,7 @@
 import SwiftUI
 
 /// The outline every component uses for a radius from the style.
-public func dsShape(_ radius: CGFloat) -> RoundedRectangle {
-    RoundedRectangle(cornerRadius: radius, style: .continuous)
-}
+public func dsShape(_ radius: CGFloat) -> DSBoxShape { DSBoxShape(radius: radius) }
 
 /// A component's container: fill, border, corner radius and shadow. Only a filled box has a shadow,
 /// so an `outline`, `ghost` or `underline` fill drops the elevation.

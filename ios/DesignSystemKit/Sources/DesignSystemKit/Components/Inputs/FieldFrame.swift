@@ -83,6 +83,10 @@ private struct DSFieldFrame: ViewModifier {
                 }
             }
             .modifier(DSBoxModifier(box: DSBox(fill, radius: look.radius), isPressed: status.isPressed))
+            .overlay {
+                // `focus` can match the inverse fill, so this field has the ring outside itself instead of a line.
+                if look.field == .inverse { Color.clear.dsFocusRing(radius: look.radius, isFocused: status.isActive).allowsHitTesting(false) }
+            }
             .dsAnimates(.quick, value: status.isActive)
     }
 
@@ -104,14 +108,11 @@ private struct DSFieldFrame: ViewModifier {
     }
 
     private var lineWidth: CGFloat {
+        if look.field == .inverse { return 0 }
         if status.isActive { return look.focusStroke }
         if status.isError { return max(look.stroke, theme.stroke.thin) }
         if status.isReadOnly { return theme.stroke.thin }
-        return switch look.field {
-        case .filled: look.stroke
-        case .inverse: 0
-        case .outlined, .underlined: max(look.stroke, theme.stroke.thin)
-        }
+        return look.field == .filled ? look.stroke : max(look.stroke, theme.stroke.thin)
     }
 }
 

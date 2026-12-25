@@ -44,11 +44,15 @@ public struct DSTabBar<ID: Hashable>: View {
             row(style, spacing: theme.space.xxs)
                 .padding(theme.space.xs + stroke)
                 .dsBox(DSBox(fill(style, stroke: stroke), radius: style.radius("radius"), elevation: style.elevation("elevation")))
-                .padding(.horizontal, placement.margin)
+                .padding(.leading, placement.margin)
+                .padding(.trailing, placement.trailing ?? placement.margin)
                 .padding(.bottom, placement.bottomGap)
         case .docked:
             row(style, spacing: 0)
                 .padding(isPadded ? theme.space.xs : 0)
+                // The bar runs on under a button beside its items.
+                .padding(.vertical, placement.trailing != nil && !isPadded ? theme.space.xs : 0)
+                .padding(.trailing, placement.trailing.map { $0 - (isPadded ? theme.space.xs : 0) } ?? 0)
                 .padding(.top, stroke)
                 .overlay(alignment: .top) {
                     Rectangle().fill(theme.colors.border).frame(height: stroke).accessibilityHidden(true)
@@ -84,7 +88,7 @@ public struct DSTabBar<ID: Hashable>: View {
 }
 
 private enum DSTabBarIndicator: String, CaseIterable { case none, pill, bar, block }
-private enum DSTabBarContainer: String, CaseIterable { case docked, floating }
+enum DSTabBarContainer: String, CaseIterable { case docked, floating }
 
 private struct DSTabBarButton<ID: Hashable>: View {
     let item: DSTabBarItem<ID>

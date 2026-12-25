@@ -49,12 +49,14 @@ public struct DSCard<Media: View, Content: View, Actions: View>: View {
         VStack(alignment: .leading, spacing: 0) {
             if media == .top { mediaArea(line: style.stroke("stroke")).allowsHitTesting(action == nil) }
             VStack(alignment: .leading, spacing: theme.space.sm) {
-                VStack(alignment: .leading, spacing: theme.space.xs) {
-                    if let title { DSText(title, role: .heading) }
-                    if let text { DSText(text, tone: .muted) }
+                if title != nil || text != nil {
+                    VStack(alignment: .leading, spacing: theme.space.xs) {
+                        if let title { DSText(title, role: .heading) }
+                        if let text { DSText(text, tone: .muted) }
+                    }
+                    .accessibilityHidden(action != nil)
+                    .allowsHitTesting(action == nil)
                 }
-                .accessibilityHidden(action != nil)
-                .allowsHitTesting(action == nil)
                 if Content.self != EmptyView.self { content.allowsHitTesting(action == nil) }
                 if Actions.self != EmptyView.self { actionRow.padding(.top, theme.space.xs) }
             }

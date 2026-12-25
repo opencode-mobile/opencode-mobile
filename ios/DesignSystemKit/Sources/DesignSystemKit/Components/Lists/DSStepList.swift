@@ -174,6 +174,8 @@ private struct DSStepConnector: View {
                     isDone ? theme.colors.surfaceInverse : theme.colors.borderStrong,
                     style: StrokeStyle(lineWidth: width, dash: connector == .dashed ? [width * 2, width * 1.5] : [])
                 )
+                // Takes the room that is left. A shape's own ideal length would push the steps apart.
+                .frame(idealWidth: 0, idealHeight: 0)
                 .frame(width: axis == .vertical ? width : nil, height: axis == .vertical ? nil : width)
         }
     }

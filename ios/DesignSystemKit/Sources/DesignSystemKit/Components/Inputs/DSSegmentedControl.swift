@@ -123,7 +123,8 @@ private struct DSSegmentLook {
         let start = position.isFirst ? inner : 0
         let end = position.isLast ? inner : 0
         return UnevenRoundedRectangle(
-            topLeadingRadius: start, bottomLeadingRadius: start, bottomTrailingRadius: end, topTrailingRadius: end, style: .continuous
+            topLeadingRadius: start, bottomLeadingRadius: start, bottomTrailingRadius: end, topTrailingRadius: end,
+            style: dsCornerStyle(inner, in: CGSize(width: CGFloat.infinity, height: height))
         )
     }
 }

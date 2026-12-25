@@ -3,22 +3,19 @@ import SwiftUI
 
 struct RouteScreen: View {
     var body: some View {
-        RoutePage {
-            DSIconButton(.share, accessibilityLabel: "Share", emphasis: .tertiary, size: .compact) {}
-            DSIconButton(.more, accessibilityLabel: "More", emphasis: .tertiary, size: .compact) {}
-        }
+        RoutePage(actions: [DSBarAction(.share, label: "Share") {}, DSBarAction(.more, label: "More") {}])
     }
 }
 
 /// The route screen with its bar actions, and what floats over it, left open.
-struct RoutePage<Actions: View, Floating: View>: View {
-    var onSave: () -> Void = {}
-    @ViewBuilder let actions: Actions
+struct RoutePage<Floating: View>: View {
+    let actions: [DSBarAction]
+    let onSave: () -> Void
     @ViewBuilder let floating: Floating
 
-    init(onSave: @escaping () -> Void = {}, @ViewBuilder actions: () -> Actions, @ViewBuilder floating: () -> Floating = { EmptyView() }) {
+    init(actions: [DSBarAction], onSave: @escaping () -> Void = {}, @ViewBuilder floating: () -> Floating = { EmptyView() }) {
+        self.actions = actions
         self.onSave = onSave
-        self.actions = actions()
         self.floating = floating()
     }
 
@@ -52,7 +49,7 @@ struct RoutePage<Actions: View, Floating: View>: View {
                 DSCodeSnippet("trail://route/morning-walk", kind: .block, copyLabel: "Copy", copiedLabel: "Copied")
             }
         } topBar: {
-            DSTopBar("Morning walk", leading: .back, leadingLabel: "Back", actionsContent: { actions })
+            DSTopBar("Morning walk", leading: .back, leadingLabel: "Back", actions: actions)
         } bottomBar: {
             DSToolbar(accessibilityLabel: "Route actions") {
                 DSButtonGroup([

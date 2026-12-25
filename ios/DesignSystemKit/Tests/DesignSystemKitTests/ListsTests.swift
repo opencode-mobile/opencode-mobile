@@ -73,7 +73,23 @@ struct ListsTests {
         let card = theme.overriding("listGroup", ["container": "card", "elevation": "none"])
         #expect(try pixel(#require(render(DSListGroup { row }, card)), x: 38, y: 60) == pixel(free, x: 4, y: 4))
         #expect(DSRowInsets(card, hasEdges: true).content == theme.space.sm)
+        let narrow = DSRowInsets(theme.overriding("listItem", ["padX": "xs"]), hasEdges: false)
+        #expect(narrow.content == theme.space.sm && narrow.outset == theme.space.sm - theme.space.xs)
         #expect(DSRowInsets(card, hasEdges: true).outset == 0)
+    }
+
+    /// `selectedRadius` rounds a row on the page and in a plain group; a card's rows keep the card's corners.
+    @Test func selectedRadiusSkipsRowsInACard() throws {
+        func changes(_ container: String) throws -> Bool {
+            let theme = try DSTheme(style: testStyle([:])).overriding("listGroup", ["container": container])
+            func picture(_ radius: String) throws -> Data {
+                let group = DSListGroup { DSListItem("Tickets", isSelected: true, action: {}) }
+                return try #require(render(group, theme.overriding("listItem", ["selectedRadius": radius]))?.dataProvider?.data) as Data
+            }
+            return try picturesDiffer(picture("none"), picture("lg"))
+        }
+        #expect(try changes("plain"))
+        #expect(try !changes("card"))
     }
 
     @Test func aPlainAccordionStartsWhereAListItemDoes() throws {

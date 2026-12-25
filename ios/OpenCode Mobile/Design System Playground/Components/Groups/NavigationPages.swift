@@ -49,6 +49,7 @@ private struct TopBarSpecimens: View {
             Specimen("a long title") {
                 DSTopBar("A very long title that cannot fit on one line of a phone", leading: .close, leadingLabel: "Close", actions: Self.actions)
             }
+            Specimen("no title") { DSTopBar(leading: .back, leadingLabel: "Back", actions: Self.actions) }
             Specimen("an action with a badge") {
                 DSTopBar("Weekend trip", actions: [DSBarAction(.bell, label: "Alerts, new", hasBadge: true) {}])
             }

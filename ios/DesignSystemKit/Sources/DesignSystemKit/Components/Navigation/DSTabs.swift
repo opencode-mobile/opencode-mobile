@@ -28,6 +28,7 @@ public struct DSTabs<ID: Hashable>: View {
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsPreviewState) private var previewState
     @Environment(\.layoutDirection) private var layoutDirection
+    @Environment(\.dsBleed) private var bleed
 
     public init(_ items: [Item], selection: Binding<ID>, width: Width = .scroll) {
         self.items = items
@@ -43,7 +44,7 @@ public struct DSTabs<ID: Hashable>: View {
             case .fill: row(style, indicator)
             case .scroll:
                 ScrollViewReader { scroll in
-                    ScrollView(.horizontal, showsIndicators: false) { row(style, indicator) }
+                    ScrollView(.horizontal, showsIndicators: false) { row(style, indicator).padding(.horizontal, bleed) }
                         .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
                         .onAppear { scroll.scrollTo(selection) }
                         .onChange(of: selection) {

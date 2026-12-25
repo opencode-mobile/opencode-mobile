@@ -12,6 +12,7 @@ public struct DSStatTile: View {
     private let deltaLabel: String?
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsFillsCell) private var fillsCell
+    @DSIconScale private var iconScale
 
     /// `delta` shows only with a trend. The direction is only drawn, so pass what VoiceOver reads for it
     /// in `deltaAccessibilityLabel`, such as "Up 12%".
@@ -45,15 +46,18 @@ public struct DSStatTile: View {
     }
 
     @ViewBuilder private func numbers(_ style: DSComponentStyle) -> some View {
-        Text(value).monospacedDigit().dsTextStyle(style.text("valueText"))
+        Text(value).dsTextStyle(style.text("valueText"))
         if let delta, trend != .none {
             let color = trend == .up ? theme.colors.success : theme.colors.danger
+            let drop = theme.size.iconSm * iconScale / 2
             HStack(spacing: 0) {
                 DSIcon(trend == .up ? .chevronUp : .chevronDown, size: .small)
-                Text(delta).monospacedDigit().dsTextStyle(theme.type.labelSmall)
+                Text(delta).dsTextStyle(theme.type.labelSmall)
             }
             .foregroundStyle(color)
             .environment(\.dsContentColor, color)
+            // The arrow stands on the value's baseline, which puts the small text at the height of the digits.
+            .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + drop }
         }
     }
 }

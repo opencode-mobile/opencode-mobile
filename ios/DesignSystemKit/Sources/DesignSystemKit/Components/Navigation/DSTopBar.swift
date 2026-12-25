@@ -8,7 +8,7 @@ public struct DSTopBar: View {
     private enum Fill: String, CaseIterable { case bg, surface, transparent }
     private enum ActionFill: String, CaseIterable { case ghost, tonal }
 
-    private let title: String
+    private let title: String?
     private let subtitle: String?
     private let size: Size
     private let leading: Leading
@@ -22,6 +22,7 @@ public struct DSTopBar: View {
     @Environment(\.dsScreenIsScrolled) private var screenIsScrolled
 
     /// - Parameters:
+    ///   - title: Without one the bar holds only its buttons, for a page with a heading of its own.
     ///   - leadingLabel: What VoiceOver reads for the button of the `leading` variant.
     ///   - isScrolled: Whether content has moved under the bar. The large title collapses then. In a Screen
     ///     Scaffold that scrolls, the bar knows by itself.
@@ -29,7 +30,7 @@ public struct DSTopBar: View {
     ///   - leadingContent: Takes the place of that button.
     ///   - actionsContent: Follows `actions`, for a button that needs more than an icon.
     public init<LeadingContent: View, ActionsContent: View>(
-        _ title: String,
+        _ title: String? = nil,
         subtitle: String? = nil,
         size: Size = .regular,
         leading: Leading = .none,
@@ -57,7 +58,7 @@ public struct DSTopBar: View {
         let align = style.option("titleAlign", as: TitleAlign.self)
         let rule = style.stroke("rule")
         let showsRule = isScrolled || style.option("ruleAlways") == "true"
-        let showsLargeTitle = size == .large && !isScrolled
+        let showsLargeTitle = size == .large && !isScrolled && title != nil
         VStack(spacing: 0) {
             DSTopBarRow(isCentered: align == .center) {
                 leadingSide
@@ -100,8 +101,8 @@ public struct DSTopBar: View {
 
     private func titles(_ text: DSTextStyle, align: TitleAlign, isLarge: Bool) -> some View {
         VStack(alignment: align == .center ? .center : .leading, spacing: 0) {
-            Text(title).dsTextStyle(text).accessibilityAddTraits(.isHeader)
-            if let subtitle { DSText(subtitle, role: .caption, tone: .muted) }
+            if let title { Text(title).dsTextStyle(text).accessibilityAddTraits(.isHeader) }
+            if let subtitle, title != nil { DSText(subtitle, role: .caption, tone: .muted) }
         }
         .lineLimit(isLarge ? nil : 1)
         .multilineTextAlignment(align == .center ? .center : .leading)
@@ -129,7 +130,7 @@ public struct DSTopBar: View {
     }
 
     @ViewBuilder private var trailingSide: some View {
-        HStack(spacing: theme.space.xs) {
+        HStack(spacing: hasCircles ? theme.space.sm : theme.space.xs) {
             ForEach(actions.indices, id: \.self) { DSBarActionButton(actions[$0], isCircle: hasCircles) }
             actionsContent
         }

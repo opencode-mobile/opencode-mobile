@@ -91,39 +91,38 @@ private struct DefaultSpinner: View {
     }
 
     private func ring(_ phase: Double) -> some View {
-        ZStack {
-            Circle().stroke(configuration.color.opacity(0.2), lineWidth: configuration.stroke)
-            Circle()
-                .trim(from: 0, to: 0.28)
-                .stroke(configuration.color, style: StrokeStyle(lineWidth: configuration.stroke, lineCap: .round))
-                .rotationEffect(.degrees(phase * 360))
-        }
-        .padding(configuration.stroke / 2)
+        // The gap starts at the top.
+        Circle()
+            .trim(from: 0, to: 0.75)
+            .stroke(configuration.color, lineWidth: configuration.stroke)
+            .rotationEffect(.degrees(phase * 360 - 45))
+            .padding(configuration.stroke / 2)
     }
 
     private func dots(_ phase: Double) -> some View {
-        HStack(spacing: configuration.size / 8) {
+        HStack(spacing: configuration.size * 0.11) {
             ForEach(0 ..< 3) { index in
                 Circle()
                     .fill(configuration.color)
-                    .scaleEffect(0.5 + 0.5 * wave(phase, index))
-                    .opacity(0.35 + 0.65 * wave(phase, index))
+                    .frame(width: configuration.size * 0.26, height: configuration.size * 0.26)
+                    .opacity(0.25 + 0.75 * pulse(phase, index))
             }
         }
     }
 
     private func bars(_ phase: Double) -> some View {
-        HStack(spacing: configuration.size / 8) {
+        HStack(spacing: configuration.size * 0.17) {
             ForEach(0 ..< 3) { index in
                 Rectangle()
                     .fill(configuration.color)
-                    .frame(height: configuration.size * (0.35 + 0.65 * wave(phase, index)))
+                    .frame(width: configuration.size * 0.22, height: configuration.size * (0.4 + 0.6 * pulse(phase, index)))
             }
         }
     }
 
-    /// 0 to 1 and back, each part a little after the one before it.
-    private func wave(_ phase: Double, _ index: Int) -> Double {
-        0.5 + 0.5 * cos(2 * .pi * (phase - Double(index) / 5))
+    /// 0 to 1 and back in the first part of a round, then rest. Each part starts a sixth of a round after the one before it.
+    private func pulse(_ phase: Double, _ index: Int) -> Double {
+        let time = (phase - Double(index) / 6 + 1).truncatingRemainder(dividingBy: 1)
+        return time < 0.6 ? 0.5 - 0.5 * cos(2 * .pi * time / 0.6) : 0
     }
 }

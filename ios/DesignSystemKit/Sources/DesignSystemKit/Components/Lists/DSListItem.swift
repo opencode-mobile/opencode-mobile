@@ -8,7 +8,9 @@ public enum DSListItemTrailing: String, CaseIterable, Sendable { case none, chev
 /// One row with a title and optional leading and trailing content.
 ///
 /// The leading and trailing words say what the slots hold; the content comes from the caller, except
-/// for the chevron. A row with an action is a button. A row that holds a control is not: its action
+/// for the chevron. `avatar` and `badge` hold anything that only shows something and add nothing of
+/// their own, so an Image, a coloured Icon or a Tag goes there. A leading picture becomes a thumbnail.
+/// A row with an action is a button. A row that holds a control is not: its action
 /// runs for a press beside the control and should do what the control does, and VoiceOver reads the
 /// row's text as the control's label.
 public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
@@ -101,14 +103,16 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
             switch leading {
             case .none: EmptyView()
             case .icon: icon(style.option("iconContainer", as: DSListItemIconContainer.self), chrome, quiet)
-            case .avatar, .control: slot(leadingContent, quiet, namesControl: leading == .control)
+            case .avatar: slot(leadingContent, chrome.fill.content).environment(\.dsLeadsRow, true)
+            case .control: slot(leadingContent, quiet, namesControl: true).environment(\.dsLeadsRow, true)
             }
             text(style, chrome, quiet)
             switch trailing {
             case .none: EmptyView()
             case .chevron: slot(DSIcon(.chevronRight, size: .small), quiet)
             case .value: slot(trailingContent.dsTextStyle(style.text("subtitleText")).lineLimit(titleLimit), quiet)
-            case .control, .badge: slot(trailingContent, quiet, namesControl: trailing == .control)
+            case .badge: slot(trailingContent, quiet)
+            case .control: slot(trailingContent, quiet, namesControl: true).environment(\.dsEndsRow, true)
             }
         }
         .padding(.horizontal, insets.content)
@@ -181,7 +185,7 @@ struct DSRowChrome {
 
     let fill: DSFillStyle
     let selection: Selection?
-    /// The corners of a row outside a group.
+    /// The corners of a row on the page or in a plain group.
     let radius: CGFloat
 }
 
@@ -191,10 +195,10 @@ private struct DSRowChromeModifier: ViewModifier {
     let chrome: DSRowChrome
     let isPressed: Bool
     @Environment(\.dsTheme) private var theme
-    @Environment(\.dsGroupCorner) private var groupCorner
+    @Environment(\.dsGroupHasEdges) private var groupHasEdges
 
     func body(content: Content) -> some View {
-        if groupCorner == nil {
+        if !groupHasEdges {
             // The box has the corners itself, so they cut only the fill and never the content.
             content
                 .overlay { marker.mask { corners }.allowsHitTesting(false) }

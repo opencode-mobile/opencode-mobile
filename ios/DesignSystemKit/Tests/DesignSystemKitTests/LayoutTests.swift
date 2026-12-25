@@ -39,6 +39,13 @@ struct LayoutTests {
         #expect(!path.contains(CGPoint(x: 1, y: 39)))
         #expect(path.contains(CGPoint(x: 99, y: 1)))
         #expect(path.contains(CGPoint(x: 99, y: 39)))
-        #expect(DSBoxShape(radius: 12).path(in: rect) == dsShape(12).path(in: rect))
+    }
+
+    @Test func pillHasRoundEnds() {
+        let size = CGSize(width: 100, height: 40)
+        let rect = CGRect(origin: .zero, size: size)
+        #expect(dsShape(999).path(in: rect) == Capsule(style: .circular).path(in: rect))
+        #expect(dsCornerStyle(20, in: size) == .circular)
+        #expect(dsCornerStyle(12, in: size) == .continuous)
     }
 }

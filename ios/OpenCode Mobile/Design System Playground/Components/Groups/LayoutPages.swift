@@ -86,12 +86,37 @@ private struct ScreenScaffoldSpecimens: View {
             }
             .modifier(SamplePhone())
         }
+        ForEach(["floating", "docked"], id: \.self) { container in
+            SpecimenSection("A button beside a \(container) Tab Bar") {
+                DSScreenScaffold {
+                    SampleNotes()
+                } bottomBar: {
+                    SampleShortTabBar()
+                } besideTabBar: {
+                    DSFloatingActionButton(.edit, labelContent: "New note") {}
+                }
+                .environment(\.dsTheme, theme.overriding("tabBar", ["container": container]))
+                .modifier(SamplePhone())
+            }
+        }
         SpecimenSection("Content only, bgSubtle") {
             DSScreenScaffold { SampleNotes() }
                 .overlay(alignment: .bottom) { DSBottomFade() }
                 .environment(\.dsTheme, theme.overriding("screenScaffold", ["fill": "bgSubtle"]))
                 .modifier(SamplePhone())
         }
+    }
+}
+
+private struct SampleShortTabBar: View {
+    @State private var selection = "home"
+
+    var body: some View {
+        DSTabBar([
+            DSTabBarItem(id: "home", glyph: .home, label: "Home"),
+            DSTabBarItem(id: "search", glyph: .search, label: "Search"),
+            DSTabBarItem(id: "inbox", glyph: .inbox, label: "Inbox"),
+        ], selection: $selection, labels: .none)
     }
 }
 
@@ -121,15 +146,14 @@ private struct ReadableColumnSpecimens: View {
     var body: some View {
         SpecimenSection("Width, scroll sideways on a phone") {
             ScrollView(.horizontal) {
-                VStack(alignment: .center, spacing: theme.space.md) {
+                VStack(alignment: .leading, spacing: theme.space.md) {
                     ForEach(DSReadableColumnWidth.allCases, id: \.self) { width in
-                        DSReadableColumn(width: width) { DSText("\(width.rawValue): \(Self.text)") }.background { Outline() }
+                        DSReadableColumn(width: width) { DSText("\(width.rawValue): \(Self.text)") }
+                            .fixedSize(horizontal: true, vertical: false)
+                            .background { Outline() }
                     }
                 }
-                // Wider than the widest column.
-                .frame(width: 1000)
             }
-            .defaultScrollAnchor(.center)
         }
         SpecimenSection("In this page") {
             DSReadableColumn { DSText(Self.text) }

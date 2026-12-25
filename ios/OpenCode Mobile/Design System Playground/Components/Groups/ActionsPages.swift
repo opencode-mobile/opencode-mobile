@@ -188,6 +188,13 @@ private struct FloatingActionButtonSpecimens: View {
                 }
             }
         }
+        SpecimenSection("Extended, no glyph") {
+            SpecimenFlow {
+                ForEach(DSFloatingActionButton.Size.allCases, id: \.self) { size in
+                    Specimen(size.rawValue) { DSFloatingActionButton("New note", size: size) {} }
+                }
+            }
+        }
         ForEach(DSFloatingActionButton.Label.allCases, id: \.self) { label in
             SpecimenSection("States, \(label.rawValue)") {
                 SpecimenFlow {

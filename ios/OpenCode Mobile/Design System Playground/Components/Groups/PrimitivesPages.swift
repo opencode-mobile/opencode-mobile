@@ -163,6 +163,7 @@ enum SamplePicture {
     static let source = DSImageSource.image(image)
     /// As the sample screens show it.
     static var wide: DSImage { DSImage(source, ratio: .wide, accessibilityLabel: "Hills under a low sun") }
+    static func square(_ label: String) -> DSImage { DSImage(source, ratio: .square, accessibilityLabel: label) }
     /// Loads nothing, to show what happens then.
     static let missing = DSImageSource.url(URL.temporaryDirectory.appending(path: "no-such-picture.png"))
 

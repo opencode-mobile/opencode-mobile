@@ -14,12 +14,12 @@ struct OverlaysScreen: View {
     @State private var messages = DSSnackbarHostState()
 
     var body: some View {
-        RoutePage(onSave: save) {
-            DSIconButton(.share, accessibilityLabel: "Share", emphasis: .tertiary, size: .compact) { open = .bottomSheet }
-                .dsTooltip("Share route", edge: .below, isPresented: isOpen(.tooltip))
-            DSIconButton(.more, accessibilityLabel: "More", emphasis: .tertiary, size: .compact) { open = .menu }
-                .dsMenu(isPresented: isOpen(.menu), sections: menu, dismissLabel: "Close")
-        } floating: {
+        RoutePage(actions: [
+            DSBarAction(.share, label: "Share") { open = .bottomSheet }
+                .anchoring { $0.dsTooltip("Share route", edge: .below, isPresented: isOpen(.tooltip)) },
+            DSBarAction(.more, label: "More") { open = .menu }
+                .anchoring { $0.dsMenu(isPresented: isOpen(.menu), sections: menu, dismissLabel: "Close") },
+        ], onSave: save) {
             DSSnackbarHost(messages)
         }
         .dsBottomSheet(isPresented: isOpen(.bottomSheet), title: "Share route", actions: [DSOverlayAction("Done")], dismissLabel: "Close") { rows }

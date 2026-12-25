@@ -14,6 +14,7 @@ public struct DSIconButton: View {
     /// Set by a Top Bar whose `actionFill` is `tonal`: the button is a filled circle of the middle control size.
     var isBarCircle = false
     @Environment(\.dsTheme) private var theme
+    @Environment(\.dsEndsRow) private var endsRow
 
     public init(
         _ glyph: DSGlyph,
@@ -34,15 +35,18 @@ public struct DSIconButton: View {
     public var body: some View {
         let style = theme.component("iconButton")
         let side = isBarCircle ? theme.size.controlMd : style.size(size == .regular ? "size" : "sizeCompact")
+        let isLarge = size == .regular || isBarCircle
         Button(action: action) {
             ZStack {
-                if isLoading { DSSpinner(size: .small) } else { DSIcon(glyph, size: size == .regular ? .medium : .small) }
+                if isLoading { DSSpinner(size: isLarge ? .medium : .small) } else { DSIcon(glyph, size: isLarge ? .medium : .small) }
             }
             .dsIconFrame(side)
         }
         .buttonStyle(.dsPressable(box(style)))
         .dsBusy(isLoading)
         .accessibilityLabel(label)
+        // At the end of a row the glyph, not its empty frame, lines up with the row's edge.
+        .padding(.trailing, endsRow && emphasis == .tertiary ? ((isLarge ? theme.size.iconMd : theme.size.iconSm) - side) / 2 : 0)
     }
 
     private func box(_ style: DSComponentStyle) -> DSBox {

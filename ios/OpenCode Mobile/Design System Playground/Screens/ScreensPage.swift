@@ -4,8 +4,21 @@ import SwiftUI
 /// The sample screens of `shared/design-system/screens.md`, opened with `-dsPage screen:<id>`.
 enum SampleScreen: String, CaseIterable, Identifiable {
     case signIn, home, route, stats, settings, overlays
+    case refLinear, refSpotify, refWise
+
+    enum Group: String, CaseIterable {
+        case samples = "Sample screens"
+        case reference = "Reference screens"
+    }
 
     var id: String { rawValue }
+
+    var group: Group {
+        switch self {
+        case .signIn, .home, .route, .stats, .settings, .overlays: .samples
+        case .refLinear, .refSpotify, .refWise: .reference
+        }
+    }
 
     var title: String {
         switch self {
@@ -15,6 +28,9 @@ enum SampleScreen: String, CaseIterable, Identifiable {
         case .stats: "Stats"
         case .settings: "Settings"
         case .overlays: "Overlays"
+        case .refLinear: "Project page"
+        case .refSpotify: "Playlist"
+        case .refWise: "Cards"
         }
     }
 
@@ -26,6 +42,9 @@ enum SampleScreen: String, CaseIterable, Identifiable {
         case .stats: "Numbers, progress and an empty part."
         case .settings: "Every kind of control on one page."
         case .overlays: "The route screen with one overlay open."
+        case .refLinear: "Made for Linear, dark. Dense plain rows under pill tabs."
+        case .refSpotify: "Made for Spotify, dark. A cover, round actions, chips and tracks."
+        case .refWise: "Made for Wise, light. One card, three actions and a floating bar."
         }
     }
 
@@ -38,6 +57,9 @@ enum SampleScreen: String, CaseIterable, Identifiable {
         case .stats: StatsScreen()
         case .settings: SettingsScreen()
         case .overlays: OverlaysScreen(start: overlay, isInPlace: isInPlace)
+        case .refLinear: ProjectScreen()
+        case .refSpotify: PlaylistScreen()
+        case .refWise: CardsScreen()
         }
     }
 }
@@ -47,11 +69,13 @@ struct ScreensPage: View {
 
     var body: some View {
         PageScroll {
-            DSListGroup {
-                ForEach(SampleScreen.allCases) { screen in
-                    DSListItem(screen.title, subtitle: screen.summary, lines: .three, trailing: .chevron, action: {
-                        model.page = .screen(screen.id)
-                    })
+            ForEach(SampleScreen.Group.allCases, id: \.self) { group in
+                DSListGroup(header: group.rawValue) {
+                    ForEach(SampleScreen.allCases.filter { $0.group == group }) { screen in
+                        DSListItem(screen.title, subtitle: screen.summary, lines: .three, trailing: .chevron, action: {
+                            model.page = .screen(screen.id)
+                        })
+                    }
                 }
             }
         }

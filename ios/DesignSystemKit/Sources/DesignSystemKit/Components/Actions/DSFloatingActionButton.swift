@@ -6,7 +6,7 @@ public struct DSFloatingActionButton: View {
     public enum Size: String, CaseIterable, Sendable { case regular, small }
     public enum Label: String, CaseIterable, Sendable { case icon, extended }
 
-    private let glyph: DSGlyph
+    private let glyph: DSGlyph?
     private let labelContent: String
     private let size: Size
     private let label: Label
@@ -27,6 +27,15 @@ public struct DSFloatingActionButton: View {
         self.action = action
     }
 
+    /// Only text, without a glyph.
+    public init(_ labelContent: String, size: Size = .regular, action: @escaping () -> Void) {
+        glyph = nil
+        self.labelContent = labelContent
+        self.size = size
+        label = .extended
+        self.action = action
+    }
+
     public var body: some View {
         let style = theme.component("fab")
         let space = theme.space
@@ -35,12 +44,12 @@ public struct DSFloatingActionButton: View {
         let fill = fill(style)
         Button(action: action) {
             HStack(spacing: space.sm) {
-                DSIcon(glyph, size: isSmall ? .medium : .large)
+                if let glyph { DSIcon(glyph, size: isSmall ? .medium : .large) }
                 if label == .extended { Text(labelContent).dsTextStyle(theme.type.label) }
             }
             .padding(.vertical, label == .extended ? space.xs : 0)
-            .padding(.leading, label == .extended ? (isSmall ? space.md : space.lg) : 0)
-            .padding(.trailing, label == .extended ? (isSmall ? space.lg : space.xl) : 0)
+            .padding(.leading, label == .extended ? (isSmall && glyph != nil ? space.md : space.lg) : 0)
+            .padding(.trailing, label == .extended ? (isSmall || glyph == nil ? space.lg : space.xl) : 0)
             .frame(minWidth: side, minHeight: side)
         }
         .buttonStyle(.dsPressable(DSBox(fill, radius: style.radius("radius"), elevation: style.elevation("elevation"))))

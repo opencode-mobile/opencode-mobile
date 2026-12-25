@@ -122,6 +122,13 @@ private struct TagSpecimens: View {
                 Specimen("danger") { DSTag("Late", tone: .danger, leadingIcon: .clock) }
             }
         }
+        SpecimenSection("Icon only") {
+            SpecimenFlow {
+                Specimen("success") { DSTag(icon: .check, tone: .success, accessibilityLabel: "On track") }
+                Specimen("warning") { DSTag(icon: .clock, tone: .warning, accessibilityLabel: "At risk") }
+                Specimen("danger") { DSTag(icon: .close, tone: .danger, accessibilityLabel: "Off track") }
+            }
+        }
     }
 }
 

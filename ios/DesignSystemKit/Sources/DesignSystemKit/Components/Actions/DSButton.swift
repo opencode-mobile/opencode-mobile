@@ -41,16 +41,17 @@ public struct DSButton: View {
 
     public var body: some View {
         let style = theme.component("button")
+        let iconSize: DSIcon.Size = size == .regular ? .medium : .small
         Button(action: action) {
             HStack(spacing: theme.space.sm) {
-                if let leadingIcon { DSIcon(leadingIcon, size: .small) }
+                if let leadingIcon { DSIcon(leadingIcon, size: iconSize) }
                 Text(label)
                     .dsTextStyle(style.text("text"))
                     .multilineTextAlignment(.center)
-                if let trailingIcon { DSIcon(trailingIcon, size: .small) }
+                if let trailingIcon { DSIcon(trailingIcon, size: iconSize) }
             }
             .opacity(isLoading ? 0 : 1)
-            .overlay { if isLoading { DSSpinner(size: .small) } }
+            .overlay { if isLoading { DSSpinner(size: size == .regular ? .medium : .small) } }
             .padding(.horizontal, style.space("padX"))
             .padding(.vertical, theme.space.xs)
             .frame(

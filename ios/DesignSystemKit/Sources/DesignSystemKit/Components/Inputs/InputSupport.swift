@@ -70,16 +70,27 @@ struct DSChoiceRow<Indicator: View>: View {
     let label: String
     @ViewBuilder let indicator: Indicator
     @Environment(\.dsTheme) private var theme
+    @Environment(\.dsLeadsRow) private var leadsRow
 
     var body: some View {
+        // At the start of a row the title follows the box, not its touch target.
+        let minimum = leadsRow ? 0 : theme.size.touch
         HStack(spacing: theme.space.sm) {
             indicator
             if !label.isEmpty {
                 Text(label).dsTextStyle(theme.type.body).multilineTextAlignment(.leading)
             }
         }
-        .frame(minWidth: theme.size.touch, minHeight: theme.size.touch, alignment: .leading)
+        .frame(minWidth: minimum, minHeight: minimum, alignment: .leading)
+        .contentShape(DSTouchTarget(minimum: theme.size.touch))
     }
+}
+
+extension EnvironmentValues {
+    /// Set by a List Item on its leading picture or control.
+    @Entry var dsLeadsRow = false
+    /// Set by a List Item on its trailing control.
+    @Entry var dsEndsRow = false
 }
 
 extension View {
