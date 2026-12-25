@@ -103,7 +103,7 @@ internal fun FieldLook.ink(colors: DSColors): FieldInk =
         val ink = colors.textInverse
         FieldInk(ink, ink.copy(alpha = ink.alpha * INVERSE_PLACEHOLDER), ink, ink, ink.copy(alpha = ink.alpha * INVERSE_SELECTION))
     } else {
-        FieldInk(colors.text, colors.textSubtle, colors.textMuted, colors.accentText, colors.accentSoft)
+        FieldInk(colors.text, colors.textMuted, colors.textMuted, colors.accentText, colors.accentSoft)
     }
 
 /** The look of `textInput` and the components that extend it. */
@@ -296,5 +296,5 @@ private object UpperCase : VisualTransformation {
 private const val DASH = 3f
 
 // How strongly an inverse field's text colour draws its placeholder and its selection.
-private const val INVERSE_PLACEHOLDER = 0.6f
+private const val INVERSE_PLACEHOLDER = 0.7f
 private const val INVERSE_SELECTION = 0.3f

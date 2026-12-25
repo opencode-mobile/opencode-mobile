@@ -4,8 +4,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import dev.opencode.designsystem.components.actions.DSButtonEmphasis
 import dev.opencode.designsystem.components.actions.DSButtonGroup
@@ -58,7 +56,7 @@ internal fun RouteScreen(
 ) {
     val scroll = rememberScrollState()
     val notices = rememberTapNotices()
-    var open by remember { mutableStateOf(first) }
+    var open by sample("open") { first }
     val close = { open = null }
     val stays = first != null
     val covered = open == Overlay.BottomSheet || open == Overlay.Dialog || open == Overlay.Menu
@@ -81,7 +79,7 @@ internal fun RouteScreen(
                                 RouteMenu(
                                     open = open == Overlay.Menu,
                                     onDismiss = { if (open == Overlay.Menu) close() },
-                                    onDelete = { if (stays) notices.show("Delete") else open = Overlay.Dialog },
+                                    onDelete = { if (stays) notices.demo("Delete") else open = Overlay.Dialog },
                                     stays = stays,
                                     button = button,
                                 )
@@ -111,8 +109,9 @@ internal fun RouteScreen(
             RouteDetails()
         }
     }
+    Covers(open.takeIf { covered })
     ScreenPanels(place) {
-        val inside: (String) -> Unit = { label -> if (stays) notices.show(label) else close() }
+        val inside: (String) -> Unit = { label -> if (stays) notices.demo(label) else close() }
         ShareSheet(open == Overlay.BottomSheet, close, inside)
         DeleteDialog(open == Overlay.Dialog, close) { label ->
             inside(label)

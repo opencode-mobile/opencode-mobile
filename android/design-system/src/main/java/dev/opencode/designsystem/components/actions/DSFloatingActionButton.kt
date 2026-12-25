@@ -3,6 +3,7 @@ package dev.opencode.designsystem.components.actions
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -25,9 +26,12 @@ enum class DSFloatingActionButtonSize { regular, small }
 
 enum class DSFloatingActionButtonLabel { icon, extended }
 
+enum class DSFloatingActionButtonWidth { hug, fill }
+
 /**
  * The main action of a screen, floating above its content. [labelContent] shows when [label] is `extended`; otherwise
- * it is what a screen reader says. An `extended` button can leave out its [glyph].
+ * it is what a screen reader says. An `extended` button can leave out its [glyph]. One that
+ * fills the [width] is as tall as a Button; beside other things in a row, give it a `weight` too.
  */
 @Composable
 fun DSFloatingActionButton(
@@ -37,17 +41,24 @@ fun DSFloatingActionButton(
     modifier: Modifier = Modifier,
     size: DSFloatingActionButtonSize = DSFloatingActionButtonSize.regular,
     label: DSFloatingActionButtonLabel = DSFloatingActionButtonLabel.icon,
+    width: DSFloatingActionButtonWidth = DSFloatingActionButtonWidth.hug,
     enabled: Boolean = true,
 ) {
     val style = DSTheme.component("fab")
     val space = DSTheme.space
     val small = size == DSFloatingActionButtonSize.small
     val extended = label == DSFloatingActionButtonLabel.extended
-    val side = if (small) DSTheme.size.controlMd else DSTheme.size.controlLg + space.sm
+    val fills = width == DSFloatingActionButtonWidth.fill
+    val side =
+        when {
+            small -> DSTheme.size.controlMd
+            fills -> DSTheme.size.controlLg
+            else -> DSTheme.size.controlLg + space.sm
+        }
     val padding =
         when {
             !extended -> Modifier
-            glyph == null -> Modifier.padding(horizontal = space.lg, vertical = space.xs)
+            glyph == null || fills -> Modifier.padding(horizontal = space.lg, vertical = space.xs)
             small -> Modifier.padding(start = space.md, end = space.lg, top = space.xs, bottom = space.xs)
             else -> Modifier.padding(start = space.lg, end = space.xl, top = space.xs, bottom = space.xs)
         }
@@ -55,20 +66,22 @@ fun DSFloatingActionButton(
         onClick = onClick,
         fill = style.fabFill(),
         shape = style.shape("radius"),
-        modifier = if (extended) modifier else modifier.semantics { contentDescription = labelContent },
+        modifier =
+            modifier
+                .then(if (fills) Modifier.fillMaxWidth() else Modifier)
+                .then(if (extended) Modifier else Modifier.semantics { contentDescription = labelContent }),
         elevation = style.elevation("elevation"),
         press = rememberDSPress(enabled),
     ) {
         Row(
             modifier =
-                Modifier
-                    .dsNaturalWidth()
+                (if (fills) Modifier.fillMaxWidth() else Modifier.dsNaturalWidth())
                     .defaultMinSize(side, side)
                     .then(padding),
             horizontalArrangement = Arrangement.spacedBy(space.sm, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (glyph != null) DSGlyphMark(glyph, if (small) DSTheme.size.iconMd else DSTheme.size.iconLg)
+            if (glyph != null) DSGlyphMark(glyph, if (small || fills) DSTheme.size.iconMd else DSTheme.size.iconLg)
             if (extended) DSLabel(labelContent, DSTheme.type.label, Modifier.weight(1f, fill = false), maxLines = 1)
         }
     }

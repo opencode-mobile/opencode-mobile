@@ -1,10 +1,10 @@
 package dev.opencode.designsystem.playground.pages
 
-import androidx.compose.runtime.Composable
+import dev.opencode.designsystem.playground.ComponentSample
 import dev.opencode.designsystem.spec.DSComponentSpec
 
-/** Catalogue id to the specimens of that component. The page around them is generated. */
-typealias PageMap = Map<String, @Composable () -> Unit>
+/** Catalogue id to how that component is drawn. The page around it is generated. */
+typealias PageMap = Map<String, ComponentSample>
 
 private val pagesByGroup: Map<String, PageMap> =
     mapOf(
@@ -20,4 +20,4 @@ private val pagesByGroup: Map<String, PageMap> =
     )
 
 /** Null when nobody has built the component here yet. */
-fun specimensFor(spec: DSComponentSpec): (@Composable () -> Unit)? = pagesByGroup[spec.group]?.get(spec.id)
+fun sampleFor(spec: DSComponentSpec): ComponentSample? = pagesByGroup[spec.group]?.get(spec.id)

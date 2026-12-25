@@ -54,6 +54,9 @@ import dev.opencode.designsystem.theme.dsShape
 
 enum class DSLinkPlacement { inline, standalone }
 
+/** `quiet` is for a link beside the main thing: muted, small and never underlined. */
+enum class DSLinkEmphasis { default, quiet }
+
 /**
  * Text that goes somewhere when pressed. A `standalone` link is a control of its own. An `inline` one is part of the
  * sentence [before] + [label] + [after], which wraps as one text in the [sentenceRole]; the link keeps the sentence's
@@ -65,6 +68,7 @@ fun DSLink(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     placement: DSLinkPlacement = DSLinkPlacement.standalone,
+    emphasis: DSLinkEmphasis = DSLinkEmphasis.default,
     before: String = "",
     after: String = "",
     sentenceRole: DSTextRole = DSTextRole.body,
@@ -73,20 +77,22 @@ fun DSLink(
     visited: Boolean = false,
 ) {
     val style = DSTheme.component("link")
+    val quiet = emphasis == DSLinkEmphasis.quiet
     val color =
         when {
-            visited -> DSTheme.colors.textMuted
+            visited || quiet -> DSTheme.colors.textMuted
             style.option("color") == "text" -> DSTheme.colors.text
             else -> DSTheme.colors.accentText
         }
     when (placement) {
-        DSLinkPlacement.standalone -> StandaloneLink(label, onClick, modifier, color, trailingIcon, enabled)
+        DSLinkPlacement.standalone -> StandaloneLink(label, onClick, modifier, color, quiet, trailingIcon, enabled)
         DSLinkPlacement.inline ->
             InlineLink(
                 label = label,
                 onClick = onClick,
                 modifier = modifier,
                 color = color,
+                quiet = quiet,
                 before = before,
                 after = after,
                 sentenceRole = sentenceRole,
@@ -102,6 +108,7 @@ private fun StandaloneLink(
     onClick: () -> Unit,
     modifier: Modifier,
     color: Color,
+    quiet: Boolean,
     trailingIcon: DSGlyph?,
     enabled: Boolean,
 ) {
@@ -121,9 +128,9 @@ private fun StandaloneLink(
         ) {
             DSLabel(
                 text = label,
-                type = style.text("text"),
+                type = if (quiet) DSTheme.type.caption else style.text("text"),
                 modifier = Modifier.weight(1f, fill = false),
-                underline = underlined(style.option("underline"), press.pressed),
+                underline = !quiet && underlined(style.option("underline"), press.pressed),
             )
             trailingIcon?.let { DSGlyphMark(it, DSTheme.size.iconSm) }
         }
@@ -137,6 +144,7 @@ private fun InlineLink(
     onClick: () -> Unit,
     modifier: Modifier,
     color: Color,
+    quiet: Boolean,
     before: String,
     after: String,
     sentenceRole: DSTextRole,
@@ -146,7 +154,7 @@ private fun InlineLink(
     val style = DSTheme.component("link")
     val state = DSTheme.state
     val type = DSTheme.type[sentenceRole.name] ?: DSTheme.type.body
-    val underline = style.option("underline")
+    val underline = if (quiet) "none" else style.option("underline")
     // For forced states, and to show a quick tap long enough: a real press or focus belongs to the text link.
     val press = rememberDSPress(enabled)
     val click by rememberUpdatedState(onClick)
@@ -163,7 +171,7 @@ private fun InlineLink(
     val rest =
         SpanStyle(
             color = if (enabled) color else color.copy(alpha = color.alpha * state.disabledOpacity),
-            fontWeight = style.text("text").text.fontWeight,
+            fontWeight = if (quiet) null else style.text("text").text.fontWeight,
             textDecoration = if (underlined(underline, false)) TextDecoration.Underline else TextDecoration.None,
         )
     val held =

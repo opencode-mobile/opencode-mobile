@@ -84,6 +84,12 @@ The library holds no text. A word that is shown or spoken, such as "Clear" or
   `scrollInset = DSTheme.space.screen` with it.
 - `floating` holds a Floating Action Button, and `message` a `DSSnackbarHost`,
   which stands above the bars and that button.
+- `wash` takes a colour that fades out from the top of the screen, such as a
+  `DSSamplePicture`'s `sky`. The Top Bar over it has no fill until the page
+  scrolls.
+- `DSToolbar { }` is a row. A Floating Action Button with
+  `width = DSFloatingActionButtonWidth.fill` between two icon buttons takes
+  `Modifier.weight(1f)`.
 - `DSBarAction(anchor = { button -> DSMenu(…) { button() } })` hangs a menu or a
   tooltip on a bar's button.
 
@@ -96,9 +102,13 @@ parent instead, for a gallery.
    names (`DSTagTone.neutral`), and the composable. No parameter takes a colour,
    radius, font or padding, and no number appears that a token has.
 2. `DSLibraryTest`: one `assertVariant` line per variant enum.
-3. Playground, `pages/<Group>Pages.kt`: add `"<catalogue id>" to { … }` with a
-   `Section` per variant and state. The page header, the settings table and the
-   comparison of all styles are generated.
+3. Playground, `pages/<Group>Pages.kt`: add
+   `"<catalogue id>" to ComponentSample { DSTag("Draft", tone = it.variant("tone")) }`.
+   The page and Compare draw it once for every value of each variant and once
+   for every state in the catalogue, so a new value needs no change there. Its
+   other parameters are `wide`, for a specimen that takes a line of its own,
+   `extra`, for the web's extra examples under the same headings, and
+   `settings`.
 
 ```kotlin
 package dev.opencode.designsystem.components.data
@@ -132,8 +142,8 @@ To show a setting whatever the current style picks, use
 setting changes, put the choice in a small function on `DSComponentStyle`, such
 as `chipFill`, and read it in `SettingLooksTest`.
 
-For a pressed or focused specimen, wrap the component in
-`DSForcedState(DSInteractionState.pressed) { … }`.
+The page holds the `pressed` and `focused` states itself. Elsewhere, wrap the
+component in `DSForcedState(DSInteractionState.pressed) { … }`.
 
 ## Custom drawing
 
@@ -174,17 +184,25 @@ scripts/design-system/capture-android.sh --out build/ds --styles opencode,hex --
 `--tall 2400`, or `button@2400` for one page, makes the screen that many dp high
 so a long page fits in one picture. The script sets the emulator to left to
 right first; `--rtl` captures right to left and sets it back. It takes the shared
-emulator itself and never touches a connected phone.
+emulator itself and never touches a connected phone. A sample screen is captured
+alone; `--controls` keeps the playground's bar above it. `--width 412` captures
+Compare as a phone shows it, with two styles that take turns.
 
 The playground opens anywhere with string extras: `page`, `style`, `theme`,
-and `mode`. Pages are a catalogue id,
+and `mode`. The boolean extra `bare` shows a sample screen without the
+playground's own bar. Pages are a catalogue id,
 `foundations`, `components`, `screens`, `compare`, `compare:<catalogue id>`,
 `screen:<id>`, `compare:screen:<id>`, and `screen:overlays:<overlay>` with
 `bottomSheet`, `dialog`, `menu`, `snackbar` or `tooltip`.
 
 The sample screens of `shared/design-system/screens.md` are in the playground's
-`screens` folder, one file each, listed in `Screens.kt`. The three reference
-screens (`refLinear`, `refSpotify`, `refWise`) follow a real app's layout and
+`screens` folder, one file each, listed in `Screens.kt`. The four reference
+screens (`refLinear`, `refSpotify`, `refWise`, `refHex`) follow a real app's layout and
 are in their own group there. They all use library
 components only: when a screen needs something a component cannot do, change the
 component.
+
+What a person does on a sample screen survives a change of style, so its state
+is `var query by sample("query") { "" }` instead of `remember`, named once per
+screen. "Reset" clears it. A screen that opens an overlay calls `Covers(…)`, so
+the playground's bar stays within reach over it.

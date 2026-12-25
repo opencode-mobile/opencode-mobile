@@ -9,7 +9,7 @@ import dev.opencode.designsystem.spec.DSLibrary
 
 /**
  * Opens on a page and look given as string extras: `style`, `theme`, `mode` (light, dark, system) and `page` (see
- * [PlaygroundPage.parse]).
+ * [PlaygroundPage.parse]). The boolean extra `bare` leaves the playground's controls off a sample screen.
  */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -24,6 +24,7 @@ class MainActivity : ComponentActivity() {
                         themeId = intent.getStringExtra("theme"),
                         mode = PlaygroundMode.entries.firstOrNull { it.id == intent.getStringExtra("mode") } ?: PlaygroundMode.System,
                         page = intent.getStringExtra("page").orEmpty(),
+                        bare = intent.getBooleanExtra("bare", false),
                     )
                 }
             PlaygroundApp(library, start)

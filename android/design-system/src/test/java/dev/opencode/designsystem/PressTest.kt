@@ -22,7 +22,7 @@ class PressTest {
     private val press = PressInteraction.Press(Offset.Zero)
 
     private suspend fun TestScope.shown(interactions: Flow<Interaction>): List<Pair<Long, Boolean>> =
-        buildList { interactions.followPresses(hold = 100, now = { currentTime }) { add(currentTime to it) } }
+        buildList { interactions.followPresses(hold = { 100 }, now = { currentTime }) { add(currentTime to it) } }
 
     @Test
     fun aTapThatEndsAtOnceStillShows() =

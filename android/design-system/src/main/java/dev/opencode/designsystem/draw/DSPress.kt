@@ -20,6 +20,7 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Rect
@@ -98,7 +99,9 @@ internal fun rememberDSPress(
 @Composable
 private fun InteractionSource.collectShownPress(hold: Long): State<Boolean> {
     val shown = remember(this) { mutableStateOf(false) }
-    LaunchedEffect(this, hold) { interactions.followPresses(hold, SystemClock::uptimeMillis) { shown.value = it } }
+    // Not a key: a tap can change the style, and a new effect would miss the release it has to show.
+    val shortest by rememberUpdatedState(hold)
+    LaunchedEffect(this) { interactions.followPresses({ shortest }, SystemClock::uptimeMillis) { shown.value = it } }
     return shown
 }
 
@@ -107,7 +110,7 @@ internal fun shortestPress(quick: Long): Long = quick + PRESS_SHOWN
 
 /** Calls [show] as presses begin and end. A release waits until [hold] has passed; a press that turns into a scroll ends at once. */
 internal suspend fun Flow<Interaction>.followPresses(
-    hold: Long,
+    hold: () -> Long,
     now: () -> Long,
     show: (Boolean) -> Unit,
 ) {
@@ -119,7 +122,7 @@ internal suspend fun Flow<Interaction>.followPresses(
                 show(true)
             }
             is PressInteraction.Release -> {
-                delay(hold - (now() - since))
+                delay(hold() - (now() - since))
                 show(false)
             }
             is PressInteraction.Cancel -> show(false)

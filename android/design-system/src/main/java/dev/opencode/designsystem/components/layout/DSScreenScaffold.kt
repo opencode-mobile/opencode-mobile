@@ -23,7 +23,11 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.layoutId
@@ -44,6 +48,9 @@ internal val LocalDSScreenMargin = staticCompositionLocalOf { 0.dp }
 /** How far from the screen's end edge a Tab Bar ends to leave room for the scaffold's `besideBar` button; 0 without one. */
 internal val LocalDSBesideBar = staticCompositionLocalOf { 0.dp }
 
+/** True under a scaffold with a `wash`, where a Top Bar has no fill while the page is at its top. */
+internal val LocalDSWashed = staticCompositionLocalOf { false }
+
 /** The layout id of a bottom bar that floats over the content instead of ending it. */
 internal const val FLOATING_BAR = "floating bar"
 
@@ -63,6 +70,7 @@ fun Modifier.dsFullBleed(first: Boolean = false): Modifier {
  * edge-to-edge window. The [floating] slot lies over the lower end corner of the content, or as wide as its content asks.
  * [besideBar] takes one round button, a regular Floating Action Button with only its icon, beside the Tab Bar in
  * [bottomBar]. [message] is the place for a `DSSnackbarHost`: above the bars and the buttons, taking no room from the page.
+ * [wash] is a colour that fades out from the top edge of the screen, behind the Top Bar and the content, and scrolls with it.
  *
  * The content scrolls. Set [scrolls] to false for content that scrolls by itself, such as a lazy list; it then gets the
  * space between the bars, with side margins only. Pass a [scroll] state to tell the Top Bar when the page has scrolled.
@@ -75,6 +83,7 @@ fun DSScreenScaffold(
     besideBar: (@Composable () -> Unit)? = null,
     floating: (@Composable () -> Unit)? = null,
     message: (@Composable () -> Unit)? = null,
+    wash: Color? = null,
     scrolls: Boolean = true,
     scroll: ScrollState = rememberScrollState(),
     content: @Composable ColumnScope.() -> Unit,
@@ -115,7 +124,7 @@ fun DSScreenScaffold(
     val notice: @Composable () -> Unit = {
         // A floating control below already keeps clear of the system bar.
         val inset = if (floating == null) clear else Modifier.consumeWindowInsets(bottom)
-        message?.let { Box(inset.padding(start = padX, end = padX, bottom = space.lg)) { it() } }
+        message?.let { Box(inset.padding(start = padX, end = padX, bottom = space.md)) { it() } }
     }
 
     // Below it the same room as below the bar, so the middles of the two line up.
@@ -137,6 +146,7 @@ fun DSScreenScaffold(
     CompositionLocalProvider(
         LocalDSScreenColor provides color,
         LocalDSScreenMargin provides padX,
+        LocalDSWashed provides (wash != null),
         LocalDSContentColor provides DSTheme.colors.text,
     ) {
         Layout(
@@ -145,6 +155,7 @@ fun DSScreenScaffold(
                 modifier
                     .fillMaxSize()
                     .background(color)
+                    .topWash(wash, scroll)
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
                     // Lifts a bottom bar and a floating control over the keyboard, and ends the content there.
                     .imePadding(),
@@ -184,6 +195,24 @@ fun DSScreenScaffold(
         }
     }
 }
+
+/** [color] from the top edge down to nothing. It moves with [scroll]; read while drawing, so scrolling composes nothing. */
+private fun Modifier.topWash(
+    color: Color?,
+    scroll: ScrollState,
+): Modifier =
+    if (color == null) {
+        this
+    } else {
+        drawWithCache {
+            val reach = WASH_HEIGHT.toPx()
+            // Clear in the same colour: a fade to transparent black would look dirty half way.
+            val fade = Brush.verticalGradient(listOf(color, color.copy(alpha = 0f)), endY = reach)
+            onDrawBehind { translate(top = -scroll.value.toFloat()) { drawRect(fade, size = Size(size.width, reach)) } }
+        }
+    }
+
+private val WASH_HEIGHT = 320.dp
 
 /** Leaves [height] free below the content. Read while measuring, so a change needs no new composition. */
 private fun Modifier.bottomRoom(height: () -> Int): Modifier =

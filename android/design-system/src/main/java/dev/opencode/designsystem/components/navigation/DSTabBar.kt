@@ -182,7 +182,7 @@ private fun RowScope.TabBarItem(
             verticalArrangement = Arrangement.spacedBy(DSTheme.space.xxs, Alignment.CenterVertically),
         ) {
             Box(contentAlignment = Alignment.Center) {
-                DSGlyphMark(item.glyph, DSTheme.size.iconMd)
+                DSGlyphMark(item.glyph, DSTheme.size.iconMd, solid = selected && style.option("selectedGlyph") == "solid")
                 item.badge?.let { DSBadge(Modifier.onGlyphCorner(DSTheme.size.iconMd, count = true), DSBadgeKind.count, count = it) }
             }
             if (labels == DSTabBarLabels.always || labels == DSTabBarLabels.selected && selected) {

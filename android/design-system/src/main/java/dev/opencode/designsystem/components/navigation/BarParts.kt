@@ -57,12 +57,13 @@ class DSBarAction(
     val onClick: () -> Unit,
 )
 
-/** How a Top Bar draws its icon buttons: [circled] ones are [side] across, and [joined] ones share a capsule. */
+/** How a Top Bar draws its icon buttons: [circled] ones are [side] across, and [joined] ones share a capsule. [stroke] lines their shape. */
 internal data class BarButtonLook(
     val circled: Boolean,
     val side: Dp,
     val glyphSize: Dp,
     val joined: Boolean,
+    val stroke: Dp,
 )
 
 /** The button look a Top Bar's settings ask for. */
@@ -80,6 +81,7 @@ internal fun DSComponentStyle.barButtonLook(): BarButtonLook {
                 else -> if (circled) size.iconMd else size.iconSm
             },
         joined = circled && option("actionGroup") == "joined",
+        stroke = if (circled) stroke("actionStroke") else DSTheme.stroke.none,
     )
 }
 
@@ -127,7 +129,7 @@ internal fun BarActions(
             if (group.size == 1) {
                 button(group.single(), false)
             } else {
-                DSContainer(circleFill(DSIconButtonEmphasis.tertiary), dsShape(DSTheme.shape.full)) {
+                DSContainer(circleFill(DSIconButtonEmphasis.tertiary, look.stroke), dsShape(DSTheme.shape.full)) {
                     Row { group.forEach { button(it, true) } }
                 }
             }
@@ -162,7 +164,7 @@ internal fun BarActionButton(
                 IconButtonFrame(
                     accessibilityLabel = action.label,
                     onClick = action.onClick,
-                    fill = if (inCapsule) dsFill("ghost") else circleFill(action.emphasis),
+                    fill = if (inCapsule) capsuleFill(action.emphasis) else circleFill(action.emphasis, look.stroke),
                     shape = dsShape(DSTheme.shape.full),
                     side = look.side,
                     elevation = DSTheme.elevation.none,
@@ -175,13 +177,27 @@ internal fun BarActionButton(
     }
 }
 
-/** A `primary` action keeps its own colour in the circle; the others are tonal. */
+/** One action of a capsule, which has the fill and the line for all of them. */
 @Composable
-internal fun circleFill(emphasis: DSIconButtonEmphasis): DSFill =
+private fun capsuleFill(emphasis: DSIconButtonEmphasis): DSFill =
+    if (emphasis == DSIconButtonEmphasis.danger) dsFill("ghost").copy(content = DSTheme.colors.danger) else dsFill("ghost")
+
+/** A `primary` action keeps its own colour in the circle; the others are tonal, with a line [stroke] wide inside their edge. */
+@Composable
+internal fun circleFill(
+    emphasis: DSIconButtonEmphasis,
+    stroke: Dp,
+): DSFill =
     if (emphasis == DSIconButtonEmphasis.primary) {
         dsFill("solid", DSTone.of(DSTheme.component("iconButton").option("primaryColor")))
     } else {
-        dsFill("sunken")
+        val sunken = dsFill("sunken")
+        DSFill(
+            background = sunken.background,
+            content = if (emphasis == DSIconButtonEmphasis.danger) DSTheme.colors.danger else sunken.content,
+            border = DSTheme.colors.border,
+            borderWidth = stroke,
+        )
     }
 
 /**

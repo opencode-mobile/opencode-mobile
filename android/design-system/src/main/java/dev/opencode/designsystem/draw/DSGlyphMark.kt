@@ -29,8 +29,11 @@ internal fun DSGlyphMark(
     modifier: Modifier = Modifier,
     color: Color = LocalDSContentColor.current,
     accessibilityLabel: String? = null,
+    /** Fills the glyph in, when the icon set says it can be. */
+    solid: Boolean = false,
 ) {
     val spec = DSTheme.style.icons.getValue(glyph.name)
+    val filled = solid && spec.solid
     val stroke = Stroke(DSTheme.iconStrokeWidth, cap = StrokeCap.Round, join = StrokeJoin.Round)
     val label =
         if (accessibilityLabel == null) {
@@ -46,7 +49,10 @@ internal fun DSGlyphMark(
             val unit = this.size.minDimension / GRID
             val flip = if (spec.mirror && layoutDirection == LayoutDirection.Rtl) -1f else 1f
             scale(scaleX = flip, scaleY = 1f) {
-                scale(unit, pivot = Offset.Zero) { drawPath(spec.path, color, style = stroke) }
+                scale(unit, pivot = Offset.Zero) {
+                    if (filled) drawPath(spec.solidPath, color)
+                    drawPath(spec.path, color, style = stroke)
+                }
             }
         },
     )

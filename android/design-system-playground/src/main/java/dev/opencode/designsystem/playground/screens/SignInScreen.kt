@@ -3,8 +3,6 @@ package dev.opencode.designsystem.playground.screens
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import dev.opencode.designsystem.components.actions.DSButtonEmphasis
 import dev.opencode.designsystem.components.actions.DSButtonGroup
@@ -34,10 +32,10 @@ import kotlinx.coroutines.delay
 
 @Composable
 internal fun SignInScreen() {
-    var email by remember { mutableStateOf("sam@example.com") }
-    var password by remember { mutableStateOf("paper-lantern") }
-    var stay by remember { mutableStateOf(true) }
-    var signingIn by remember { mutableStateOf(false) }
+    var email by sample("email") { "sam@example.com" }
+    var password by sample("password") { "paper-lantern" }
+    var stay by sample("stay") { true }
+    var signingIn by sample("signingIn") { false }
     val notices = rememberTapNotices()
     LaunchedEffect(signingIn) {
         if (signingIn) {

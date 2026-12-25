@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.draw.DSContainer
@@ -38,7 +39,10 @@ enum class DSMeterKind { bar, segments }
 
 enum class DSMeterTone { accent, success, warning, danger }
 
-/** How much of a fixed amount is used. [value] is a fraction, 0 to 1. */
+/**
+ * How much of a fixed amount is used. [value] is a fraction, 0 to 1; as `segments` it lights the nearest whole number of
+ * the [segments] dashes. [valueText] stands in for the percentage, and an empty one shows nothing there.
+ */
 @Composable
 fun DSMeter(
     value: Float,
@@ -46,6 +50,8 @@ fun DSMeter(
     modifier: Modifier = Modifier,
     kind: DSMeterKind = DSMeterKind.bar,
     tone: DSMeterTone = DSMeterTone.accent,
+    segments: Int = 8,
+    valueText: String? = null,
 ) {
     val style = DSTheme.component("meter")
     val part = value.coerceIn(0f, 1f)
@@ -59,17 +65,20 @@ fun DSMeter(
             modifier.fillMaxWidth().clearAndSetSemantics {
                 contentDescription = label
                 progressBarRangeInfo = ProgressBarRangeInfo(part, 0f..1f)
+                if (!valueText.isNullOrEmpty()) stateDescription = valueText
             },
         verticalArrangement = Arrangement.spacedBy(DSTheme.space.sm),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(DSTheme.space.md)) {
             DSLabel(label, DSTheme.type.label, Modifier.weight(1f).alignByBaseline())
-            DSLabel(
-                text = localPercent(part),
-                type = DSTheme.type.caption.tabular(),
-                modifier = Modifier.alignByBaseline(),
-                color = DSTheme.colors.textMuted,
-            )
+            if (valueText != "") {
+                DSLabel(
+                    text = valueText ?: localPercent(part),
+                    type = DSTheme.type.caption.tabular(),
+                    modifier = Modifier.alignByBaseline(),
+                    color = DSTheme.colors.textMuted,
+                )
+            }
         }
         when (kind) {
             DSMeterKind.bar -> {
@@ -78,9 +87,10 @@ fun DSMeter(
                 Track(style, color, filled.coerceIn(0f, 1f), Modifier.fillMaxWidth(), edge = style.stroke("stroke"))
             }
             DSMeterKind.segments -> {
-                val lit = (part * SEGMENTS).roundToInt()
+                val count = segments.coerceAtLeast(1)
+                val lit = litSegments(part, count)
                 Row(horizontalArrangement = Arrangement.spacedBy(DSTheme.space.xs)) {
-                    repeat(SEGMENTS) { index -> Track(style, color, if (index < lit) 1f else 0f, Modifier.weight(1f)) }
+                    repeat(count) { index -> Track(style, color, if (index < lit) 1f else 0f, Modifier.weight(1f)) }
                 }
             }
         }
@@ -122,4 +132,8 @@ private fun Track(
     }
 }
 
-private const val SEGMENTS = 8
+/** The nearest whole number of [count] dashes to [value]. */
+internal fun litSegments(
+    value: Float,
+    count: Int,
+): Int = (value * count).roundToInt()

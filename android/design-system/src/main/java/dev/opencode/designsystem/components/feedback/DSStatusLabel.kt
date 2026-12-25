@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSLabel
@@ -35,38 +36,52 @@ fun DSStatusLabel(
     val type = style.text("text")
     val space = DSTheme.space
     val working = tone == DSStatusLabelTone.working
-    val statusTone = if (working) DSTone.accent else DSTone.of(tone.name)
-    val ink = if (statusTone == DSTone.neutral) DSTheme.colors.textMuted else DSTheme.colors.tone(statusTone).ink
-    val pulse = if (working) Modifier.pulse() else Modifier
-    val dot =
-        Modifier
-            .then(pulse)
-            .size(space.sm)
+    val ink = tone.ink()
 
     when (style.option("marker")) {
         "pill" ->
-            DSContainer(dsFill("tonal", statusTone), dsShape(DSTheme.shape.full), modifier) {
+            DSContainer(dsFill("tonal", tone.spec), dsShape(DSTheme.shape.full), modifier) {
                 Row(
                     modifier = Modifier.padding(horizontal = space.sm, vertical = space.xs),
                     horizontalArrangement = Arrangement.spacedBy(space.xs),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    if (working) Spacer(dot.background(LocalDSContentColor.current, dsShape(DSTheme.shape.full)))
+                    if (working) StatusDot(tone, LocalDSContentColor.current)
                     DSLabel(label, type)
                 }
             }
-        "none" -> DSLabel(label, type, modifier.then(pulse), color = ink)
+        "none" -> DSLabel(label, type, modifier.then(if (working) Modifier.pulse() else Modifier), color = ink)
         else ->
             Row(
                 modifier = modifier,
                 horizontalArrangement = Arrangement.spacedBy(space.sm),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Spacer(dot.background(ink, dsShape(DSTheme.shape.full)))
+                StatusDot(tone, ink)
                 DSLabel(label, type)
             }
     }
 }
+
+private val DSStatusLabelTone.spec: DSTone
+    get() = if (this == DSStatusLabelTone.working) DSTone.accent else DSTone.of(name)
+
+/** The colour of the state on the page. */
+@Composable
+internal fun DSStatusLabelTone.ink(): Color = if (spec == DSTone.neutral) DSTheme.colors.textMuted else DSTheme.colors.tone(spec).ink
+
+/** The marker of a state in [color]; `working` pulses. */
+@Composable
+internal fun StatusDot(
+    tone: DSStatusLabelTone,
+    color: Color,
+    modifier: Modifier = Modifier,
+) = Spacer(
+    modifier
+        .then(if (tone == DSStatusLabelTone.working) Modifier.pulse() else Modifier)
+        .size(DSTheme.space.sm)
+        .background(color, dsShape(DSTheme.shape.full)),
+)
 
 /** Fades down and back, for ever. */
 @Composable

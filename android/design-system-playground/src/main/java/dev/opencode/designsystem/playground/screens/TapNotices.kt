@@ -9,6 +9,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
 import dev.opencode.designsystem.components.feedback.DSSnackbarHost
 import dev.opencode.designsystem.components.feedback.DSSnackbarHostState
 import dev.opencode.designsystem.components.feedback.DSSnackbarTone
@@ -35,10 +36,16 @@ internal class TapNotices(
             scope.launch {
                 val acted = host.show(message, tone, action, time = if (action == null) NOTICE_TIME else ACTION_TIME)
                 // The sample restores nothing; its button is one more thing to tap.
-                if (acted && action != null) host.show(action, time = NOTICE_TIME)
+                if (acted && action != null) host.show(demoNotice(action), time = NOTICE_TIME)
             }
     }
+
+    /** The tap notice of something called [label]. */
+    fun demo(label: String) = show(demoNotice(label))
 }
+
+/** What a tap notice says: the playground speaks, not the app. */
+internal fun demoNotice(label: String): String = "$label · demo"
 
 @Composable
 internal fun rememberTapNotices(): TapNotices {
@@ -46,13 +53,13 @@ internal fun rememberTapNotices(): TapNotices {
     return remember(scope) { TapNotices(scope) }
 }
 
-private val LocalTapNotices = staticCompositionLocalOf<TapNotices> { error("Only inside a SampleScaffold") }
+internal val LocalTapNotices = staticCompositionLocalOf<TapNotices> { error("Only inside a SampleScaffold") }
 
 /** What a tap does on something with no behaviour of its own: a notice with the [label] of what was tapped. */
 @Composable
 internal fun tapNotice(label: String): () -> Unit {
     val notices = LocalTapNotices.current
-    return remember(notices, label) { { notices.show(label) } }
+    return remember(notices, label) { { notices.demo(label) } }
 }
 
 /**
@@ -68,6 +75,8 @@ internal fun SampleScaffold(
     scroll: ScrollState = rememberScrollState(),
     notices: TapNotices = rememberTapNotices(),
     noticesOver: Boolean = false,
+    wash: Color? = null,
+    scrolls: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) = CompositionLocalProvider(LocalTapNotices provides notices) {
     DSScreenScaffold(
@@ -76,6 +85,8 @@ internal fun SampleScaffold(
         besideBar = besideBar,
         floating = floating,
         message = { if (!noticesOver) DSSnackbarHost(notices.host) },
+        wash = wash,
+        scrolls = scrolls,
         scroll = scroll,
         content = content,
     )

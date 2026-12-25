@@ -37,7 +37,7 @@ class DSLibrary internal constructor(
             }
 
         /** Parses the spec; [read] returns a file's text by its path in `shared/design-system`. */
-        internal fun parse(read: (String) -> String): DSLibrary {
+        fun parse(read: (String) -> String): DSLibrary {
             val catalog = json.decodeFromString<DSCatalog>(read("catalog.json"))
             val icons = json.decodeFromString<DSIconFile>(read("icons.json")).glyphs.associateBy { it.id }
             val manifest = json.decodeFromString<Manifest>(read("styles/manifest.json"))

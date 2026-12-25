@@ -3,10 +3,6 @@ package dev.opencode.designsystem.playground.screens
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import dev.opencode.designsystem.components.actions.DSFloatingActionButton
 import dev.opencode.designsystem.components.data.DSTag
@@ -26,6 +22,7 @@ import dev.opencode.designsystem.components.navigation.DSTabsItem
 import dev.opencode.designsystem.components.navigation.DSTopBar
 import dev.opencode.designsystem.components.navigation.DSTopBarLeading
 import dev.opencode.designsystem.components.primitives.DSIcon
+import dev.opencode.designsystem.components.primitives.DSIconFill
 import dev.opencode.designsystem.components.primitives.DSIconSize
 import dev.opencode.designsystem.components.primitives.DSIconTone
 import dev.opencode.designsystem.components.primitives.DSText
@@ -53,21 +50,24 @@ private class Project(
 
 private val inProgress =
     listOf(
-        Project("Low-battery route saving", DSGlyph.bolt, DSIconTone.accent),
+        Project("Low-battery route saving", DSGlyph.bolt, DSIconTone.warning),
         Project("Offline maps - Coast pilot", DSGlyph.phone, DSIconTone.default),
         Project("Live Walk Sharing with Friends", DSGlyph.pin, DSIconTone.accent),
-        Project("Regional ticket prices", DSGlyph.card, DSIconTone.default, Mark.OffTrack),
+        Project("Regional ticket prices", DSGlyph.card, DSIconTone.info, Mark.OffTrack),
         Project("Island launch", DSGlyph.send, DSIconTone.accent),
         Project("Planned Group Walks", DSGlyph.calendar, DSIconTone.danger, Mark.AtRisk),
     )
-private val discovery = listOf(Project("Clearer turn-by-turn view", DSGlyph.globe, DSIconTone.accent))
+private val discovery = listOf(Project("Clearer turn-by-turn view", DSGlyph.globe, DSIconTone.success))
 private val idea = listOf(Project("Yearly summary for guides and their groups", DSGlyph.chart, DSIconTone.muted))
+
+private val tabs = listOf("Overview", "Activity", "Projects", "Top Priority")
+private const val OPEN_TAB = 2
+private const val OPEN_PLACE = 3
 
 /** A project page, made for Linear in dark. */
 @Composable
 internal fun RefLinearScreen(onBack: () -> Unit) {
     val scroll = rememberScrollState()
-    var tab by remember { mutableIntStateOf(2) }
     SampleScaffold(
         topBar = {
             DSTopBar(
@@ -96,9 +96,9 @@ internal fun RefLinearScreen(onBack: () -> Unit) {
                 }
             }
             DSTabs(
-                items = listOf("Overview", "Activity", "Projects", "Top Priority").map { DSTabsItem(it) },
-                selected = tab,
-                onSelect = { tab = it },
+                items = tabs.map { DSTabsItem(it) },
+                selected = OPEN_TAB,
+                onSelect = tabNotices(tabs, OPEN_TAB),
                 modifier = Modifier.dsFullBleed(),
                 accessibilityLabel = "Project",
                 scrollInset = DSTheme.space.screen,
@@ -123,7 +123,7 @@ private fun Projects(
                 DSListItem(
                     title = project.title,
                     leading = DSListItemLeading.icon,
-                    leadingContent = { DSIcon(project.glyph, tone = project.tone) },
+                    leadingContent = { DSIcon(project.glyph, tone = project.tone, fill = DSIconFill.solid) },
                     trailing = DSListItemTrailing.badge,
                     trailingContent = { DSTag(project.mark.glyph, project.mark.label, tone = project.mark.tone) },
                     onClick = tapNotice(project.title),
@@ -135,17 +135,17 @@ private fun Projects(
 
 @Composable
 private fun ProjectTabBar() {
-    var selected by remember { mutableIntStateOf(3) }
+    val items =
+        listOf(
+            DSTabBarItem(DSGlyph.inbox, "Inbox"),
+            DSTabBarItem(DSGlyph.search, "Search"),
+            DSTabBarItem(DSGlyph.bolt, "Pulse"),
+            DSTabBarItem(DSGlyph.send, "Projects"),
+        )
     DSTabBar(
-        items =
-            listOf(
-                DSTabBarItem(DSGlyph.inbox, "Inbox"),
-                DSTabBarItem(DSGlyph.search, "Search"),
-                DSTabBarItem(DSGlyph.bolt, "Pulse"),
-                DSTabBarItem(DSGlyph.send, "Projects"),
-            ),
-        selected = selected,
-        onSelect = { selected = it },
+        items = items,
+        selected = OPEN_PLACE,
+        onSelect = tabNotices(items.map { it.label }, OPEN_PLACE),
         labels = DSTabBarLabels.none,
     )
 }

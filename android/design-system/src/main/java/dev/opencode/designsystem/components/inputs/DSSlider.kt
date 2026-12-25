@@ -27,7 +27,6 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -47,7 +46,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.util.lerp
 import dev.opencode.designsystem.draw.DSPress
 import dev.opencode.designsystem.draw.DSRendered
 import dev.opencode.designsystem.draw.DSTone
@@ -293,12 +291,10 @@ private fun DefaultSlider(
         Spacer(
             Modifier
                 .sliderThumb(config.fraction, config.thumbWidth, thumbHeight)
-                .graphicsLayer {
-                    scaleX = lerp(1f, DRAG_SCALE, config.press.fraction)
-                    scaleY = scaleX
-                }.dsFocusRing(config.press.focused, dsShape(corner))
+                .dsFocusRing(config.press.focused, dsShape(corner))
                 .drawBehind {
                     val radius = minOf(corner.toPx(), size.minDimension / 2)
+                    val held = config.press.fraction
                     if (!lined) {
                         // Without a line, a gap in the page colour keeps the thumb apart from its track.
                         val grow = gap.toPx()
@@ -307,6 +303,16 @@ private fun DefaultSlider(
                             topLeft = Offset(-grow, -grow),
                             size = Size(size.width + 2 * grow, size.height + 2 * grow),
                             cornerRadius = CornerRadius(if (radius > 0f) radius + grow else 0f),
+                        )
+                    }
+                    if (held > 0f) {
+                        val reach = HALO.toPx() * held
+                        drawRoundRect(
+                            color = config.color,
+                            topLeft = Offset(-reach, -reach),
+                            size = Size(size.width + 2 * reach, size.height + 2 * reach),
+                            cornerRadius = CornerRadius(radius + reach),
+                            alpha = HALO_OPACITY,
                         )
                     }
                     drawRoundRect(config.color, cornerRadius = CornerRadius(radius))
@@ -372,7 +378,9 @@ private fun Modifier.sliderThumb(
         layout(full, thumb.height) { thumb.placeRelative(((full - thumb.width) * fraction).roundToInt(), 0) }
     }
 
-private const val DRAG_SCALE = 1.2f
+/** How far the halo of a thumb being dragged reaches past it, and how strongly it draws. */
+private val HALO = 8.dp
+private const val HALO_OPACITY = 0.16f
 private const val DEFAULT_STEPS = 5
 
 /** Arrow key presses from one end of a continuous slider to the other. */

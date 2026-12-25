@@ -1,23 +1,16 @@
 package dev.opencode.designsystem.playground.screens
 
-import android.view.WindowManager
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.window.DialogWindowProvider
-import androidx.core.view.WindowCompat
 import dev.opencode.designsystem.components.actions.DSButtonEmphasis
 import dev.opencode.designsystem.components.feedback.DSSnackbarHost
 import dev.opencode.designsystem.components.lists.DSListItem
@@ -149,23 +142,7 @@ internal fun NoticesOver(
         return
     }
     if (!notices.host.isShowing) return
-    val dark = DSTheme.isDark
-    Dialog({}, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        val view = LocalView.current
-        val window = (view.parent as? DialogWindowProvider)?.window
-        SideEffect {
-            // The top window decides the colour of the status bar's icons.
-            window?.let {
-                val bars = WindowCompat.getInsetsController(it, view)
-                bars.isAppearanceLightStatusBars = !dark
-                bars.isAppearanceLightNavigationBars = !dark
-            }
-            window?.addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE)
-            window?.setDimAmount(0f)
-            window?.setWindowAnimations(0)
-        }
-        host()
-    }
+    OverWindow(OverWindowKind.Notice, host)
 }
 
 /** Room for the share sheet, or for the toolbar, in touch sizes. */

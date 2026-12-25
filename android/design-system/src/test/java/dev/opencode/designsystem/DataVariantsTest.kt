@@ -9,6 +9,7 @@ import dev.opencode.designsystem.components.data.DSMeterKind
 import dev.opencode.designsystem.components.data.DSMeterTone
 import dev.opencode.designsystem.components.data.DSStatTileTrend
 import dev.opencode.designsystem.components.data.DSTagTone
+import dev.opencode.designsystem.components.data.litSegments
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import kotlin.enums.EnumEntries
@@ -27,6 +28,12 @@ class DataVariantsTest {
         assertVariant("meter", "kind", DSMeterKind.entries)
         assertVariant("meter", "tone", DSMeterTone.entries)
         assertVariant("codeSnippet", "kind", DSCodeSnippetKind.entries)
+    }
+
+    @Test
+    fun `a meter lights the nearest whole number of its dashes`() {
+        assertEquals(listOf(0, 1, 2, 3, 4), listOf(0f, 0.3f, 0.5f, 0.75f, 1f).map { litSegments(it, 4) })
+        assertEquals(5, litSegments(0.62f, 8))
     }
 
     private fun assertVariant(

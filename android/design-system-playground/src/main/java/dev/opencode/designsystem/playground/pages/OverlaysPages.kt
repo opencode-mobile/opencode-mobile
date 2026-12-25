@@ -32,19 +32,85 @@ import dev.opencode.designsystem.components.primitives.DSText
 import dev.opencode.designsystem.components.primitives.DSTextRole
 import dev.opencode.designsystem.components.primitives.DSTextTone
 import dev.opencode.designsystem.draw.DSInteractionState
-import dev.opencode.designsystem.playground.Section
+import dev.opencode.designsystem.playground.Block
+import dev.opencode.designsystem.playground.ComponentSample
 import dev.opencode.designsystem.playground.Specimen
-import dev.opencode.designsystem.playground.SpecimenRow
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSTheme
 
 val OverlaysPages: PageMap =
     mapOf(
-        "bottomSheet" to { BottomSheetSpecimens() },
-        "dialog" to { DialogSpecimens() },
-        "menu" to { MenuSpecimens() },
-        "tooltip" to { TooltipSpecimens() },
+        "bottomSheet" to
+            ComponentSample {
+                val detent = it.variant<DSBottomSheetDetent>("detent")
+                if (it.state == "closed") {
+                    Trigger("Open sheet") { open, close -> SampleSheet(detent, open, close) }
+                } else {
+                    ChromeFrame(height = 460.dp) { DSInlineOverlays(sheetDragging = it.state == "dragging") { SampleSheet(detent) } }
+                }
+            },
+        "dialog" to
+            ComponentSample {
+                val kind = it.variant<DSDialogKind>("kind")
+                if (it.state == "closed") {
+                    Trigger(dialogTriggers.getValue(kind)) { open, close -> SampleDialog(kind, open, close) }
+                } else {
+                    ChromeFrame(height = 460.dp) { DSInlineOverlays { SampleDialog(kind) } }
+                }
+            },
+        "menu" to
+            ComponentSample(holdsStates = true, extra = { OpenMenus() }) {
+                val item = it.variant<DSMenuItemKind>("item")
+                when (it.state) {
+                    "closed" -> SampleMenu(item)
+                    "pressed" -> DSForcedItem(1, DSInteractionState.pressed) { OpenMenu(item) }
+                    else -> OpenMenu(item, disabled = !it.enabled)
+                }
+            },
+        "tooltip" to
+            ComponentSample {
+                val edge = it.variant<DSTooltipEdge>("edge")
+                if (it.state == "shown") {
+                    ChromeFrame(height = 150.dp, page = {}) {
+                        Column(Modifier.align(Alignment.Center)) { DSInlineOverlays { SampleTooltip(edge) } }
+                    }
+                } else {
+                    SampleTooltip(edge)
+                }
+            },
     )
+
+private val dialogTriggers =
+    mapOf(DSDialogKind.alert to "Show alert", DSDialogKind.confirm to "Ask to confirm", DSDialogKind.destructive to "Delete trip")
+
+@Composable
+private fun SampleMenu(item: DSMenuItemKind) {
+    var open by remember { mutableStateOf(false) }
+    DSMenu(open, { open = false }, menuSections(item), "Actions") {
+        DSButton(if (item == DSMenuItemKind.checked) "Sort" else "Actions", { open = true }, emphasis = DSButtonEmphasis.secondary)
+    }
+}
+
+@Composable
+private fun OpenMenus() = Block("open, by item") { DSMenuItemKind.entries.forEach { item -> Specimen(item.name) { OpenMenu(item) } } }
+
+@Composable
+private fun OpenMenu(
+    item: DSMenuItemKind,
+    disabled: Boolean = false,
+) {
+    ChromeFrame(height = 370.dp) {
+        DSInlineOverlays {
+            DSMenu(
+                open = true,
+                onDismiss = {},
+                sections = menuSections(item, disabled),
+                accessibilityLabel = "Actions",
+                modifier = Modifier.align(Alignment.TopEnd).padding(top = DSTheme.size.controlLg + DSTheme.space.lg),
+            ) {}
+        }
+    }
+}
 
 /** A button that opens the overlay [content] draws. */
 @Composable
@@ -84,25 +150,6 @@ private fun SampleSheet(
                     DSText(detail, role = DSTextRole.caption, tone = DSTextTone.muted)
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun BottomSheetSpecimens() {
-    Section("Closed", "Each button opens the real sheet.") {
-        SpecimenRow {
-            DSBottomSheetDetent.entries.forEach { detent ->
-                Trigger("Open ${detent.name}") { open, close -> SampleSheet(detent, open, close) }
-            }
-        }
-    }
-    Section("Open") {
-        DSBottomSheetDetent.entries.forEach { detent ->
-            Specimen(detent.name) { ChromeFrame(height = 460.dp) { DSInlineOverlays { SampleSheet(detent) } } }
-        }
-        Specimen("dragging") {
-            ChromeFrame(height = 460.dp) { DSInlineOverlays(sheetDragging = true) { SampleSheet(DSBottomSheetDetent.content) } }
         }
     }
 }
@@ -149,26 +196,18 @@ private fun SampleDialog(
 }
 
 @Composable
-private fun DialogSpecimens() {
-    Section("Closed", "Each button opens the real dialog.") {
-        SpecimenRow {
-            DSDialogKind.entries.forEach { kind -> Trigger("Open ${kind.name}") { open, close -> SampleDialog(kind, open, close) } }
-        }
-    }
-    Section("Open") {
-        DSDialogKind.entries.forEach { kind ->
-            Specimen(kind.name) { ChromeFrame(height = 460.dp) { DSInlineOverlays { SampleDialog(kind) } } }
-        }
-    }
-}
-
-@Composable
-private fun menuSections(item: DSMenuItemKind): List<List<DSMenuItem>> {
+private fun menuSections(
+    item: DSMenuItemKind,
+    disabled: Boolean = false,
+): List<List<DSMenuItem>> {
     var sort by remember { mutableIntStateOf(0) }
     val icon = DSMenuItemKind.icon
     return when (item) {
         DSMenuItemKind.plain ->
-            listOf(listOf(DSMenuItem("Rename"), DSMenuItem("Duplicate"), DSMenuItem("Move to folder")), listOf(DSMenuItem("Print")))
+            listOf(
+                listOf(DSMenuItem("Rename"), DSMenuItem("Duplicate", enabled = !disabled), DSMenuItem("Move to folder")),
+                listOf(DSMenuItem("Print")),
+            )
         DSMenuItemKind.icon ->
             listOf(
                 listOf(
@@ -186,63 +225,9 @@ private fun menuSections(item: DSMenuItemKind): List<List<DSMenuItem>> {
             )
         DSMenuItemKind.danger ->
             listOf(
-                listOf(DSMenuItem("Rename", icon, DSGlyph.edit), DSMenuItem("Share", icon, DSGlyph.share, enabled = false)),
+                listOf(DSMenuItem("Rename", icon, DSGlyph.edit), DSMenuItem("Share", icon, DSGlyph.share)),
                 listOf(DSMenuItem("Delete", item, DSGlyph.trash)),
             )
-    }
-}
-
-@Composable
-private fun MenuSpecimens() {
-    Section("Closed", "Each button opens the real menu.") {
-        SpecimenRow {
-            DSMenuItemKind.entries.forEach { item ->
-                var open by remember { mutableStateOf(false) }
-                DSMenu(open, { open = false }, menuSections(item), "Actions") {
-                    DSButton("Open ${item.name}", { open = true }, emphasis = DSButtonEmphasis.secondary)
-                }
-            }
-        }
-    }
-    Section("Open") {
-        DSMenuItemKind.entries.forEach { item ->
-            Specimen(if (item == DSMenuItemKind.danger) "danger, one disabled" else item.name) { OpenMenu(item) }
-        }
-        Specimen("pressed") { DSForcedItem(1, DSInteractionState.pressed) { OpenMenu(DSMenuItemKind.plain) } }
-        Specimen("focused") { DSForcedItem(1, DSInteractionState.focused) { OpenMenu(DSMenuItemKind.plain) } }
-    }
-}
-
-@Composable
-private fun OpenMenu(item: DSMenuItemKind) {
-    ChromeFrame(height = 370.dp) {
-        DSInlineOverlays {
-            DSMenu(
-                open = true,
-                onDismiss = {},
-                sections = menuSections(item),
-                accessibilityLabel = "Actions",
-                modifier = Modifier.align(Alignment.TopEnd).padding(top = DSTheme.size.controlLg + DSTheme.space.lg),
-            ) {}
-        }
-    }
-}
-
-@Composable
-private fun TooltipSpecimens() {
-    Section("Hidden", "Long press the button, or reach it with a pointer or the keyboard.") {
-        SpecimenRow {
-            DSTooltipEdge.entries.forEach { edge -> Specimen(edge.name) { SampleTooltip(edge) } }
-        }
-    }
-    Section("Shown") {
-        DSTooltipEdge.entries.forEach { edge ->
-            Specimen(edge.name) {
-                ChromeFrame(height = 150.dp, page = {}) {
-                    Column(Modifier.align(Alignment.Center)) { DSInlineOverlays { SampleTooltip(edge) } }
-                }
-            }
-        }
     }
 }
 

@@ -14,6 +14,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.actions.DSButton
 import dev.opencode.designsystem.components.actions.DSButtonEmphasis
@@ -25,93 +26,74 @@ import dev.opencode.designsystem.components.actions.DSFloatingActionButton
 import dev.opencode.designsystem.components.layout.DSBottomFade
 import dev.opencode.designsystem.components.layout.DSFlowLayout
 import dev.opencode.designsystem.components.layout.DSGrid
-import dev.opencode.designsystem.components.layout.DSGridColumns
 import dev.opencode.designsystem.components.layout.DSReadableColumn
-import dev.opencode.designsystem.components.layout.DSReadableColumnWidth
 import dev.opencode.designsystem.components.layout.DSScreenScaffold
 import dev.opencode.designsystem.components.navigation.DSBarAction
 import dev.opencode.designsystem.components.navigation.DSToolbar
 import dev.opencode.designsystem.components.navigation.DSTopBar
+import dev.opencode.designsystem.components.primitives.DSSamplePicture
 import dev.opencode.designsystem.components.primitives.DSSurface
 import dev.opencode.designsystem.components.primitives.DSText
 import dev.opencode.designsystem.components.primitives.DSTextRole
-import dev.opencode.designsystem.playground.Section
+import dev.opencode.designsystem.playground.Block
+import dev.opencode.designsystem.playground.ComponentSample
+import dev.opencode.designsystem.playground.SpecimenProps
+import dev.opencode.designsystem.playground.screens.SampleScaffold
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSTheme
 
+private val wide: (SpecimenProps) -> Boolean = { true }
+
 val LayoutPages: PageMap =
     mapOf(
-        "screenScaffold" to { ScreenScaffoldSpecimens() },
-        "readableColumn" to { ReadableColumnSpecimens() },
-        "flowLayout" to { FlowLayoutSpecimens() },
-        "grid" to { GridSpecimens() },
-        "bottomFade" to { BottomFadeSpecimens() },
+        "screenScaffold" to ComponentSample(wide, extra = { WashedScaffold() }) { SampleScaffold() },
+        "readableColumn" to
+            ComponentSample(wide) {
+                DSReadableColumn(width = it.variant("width")) {
+                    DSText(
+                        "The path follows the shore for an hour, then climbs through pines to a flat rock where the whole bay " +
+                            "opens up. Stop there. The light is best just before six.",
+                    )
+                }
+            },
+        "flowLayout" to
+            ComponentSample(wide) {
+                DSFlowLayout {
+                    listOf("Beach", "Mountains", "Quiet", "Near a station", "Dogs welcome", "Open all year", "Showers").forEach { label ->
+                        DSButton(label, {}, emphasis = DSButtonEmphasis.secondary, size = DSButtonSize.compact)
+                    }
+                }
+            },
+        "grid" to ComponentSample(wide) { DSGrid(columns = it.variant("columns")) { (1..6).forEach { cell -> Cell("$cell") } } },
+        "bottomFade" to
+            ComponentSample(wide) {
+                Box(Modifier.height(DSTheme.size.row * 4)) {
+                    Column(Modifier.verticalScroll(rememberScrollState())) { Notes() }
+                    DSBottomFade(Modifier.align(Alignment.BottomCenter))
+                }
+            },
     )
 
 @Composable
-private fun ScreenScaffoldSpecimens() {
-    Section("Every slot", "The phone's outline belongs to the specimen, not to the component.") {
-        ChromeFrame(height = SCREEN_HEIGHT, page = {}) {
-            val scroll = rememberScrollState()
-            val scrolled by remember { derivedStateOf { scroll.value > 0 } }
-            DSScreenScaffold(
-                topBar = { DSTopBar("Packing list", actions = listOf(DSBarAction(DSGlyph.search, "Search") {}), scrolled = scrolled) },
-                bottomBar = {
-                    DSToolbar { DSButtonGroup(listOf(DSButtonGroupItem("Share list", {})), distribution = DSButtonGroupDistribution.fill) }
-                },
-                floating = { DSFloatingActionButton(DSGlyph.plus, "Add item", {}) },
-                scroll = scroll,
-            ) { Notes() }
-        }
+private fun WashedScaffold() = Block("wash") { SampleScaffold(wash = DSSamplePicture.all[1].sky) }
+
+@Composable
+private fun SampleScaffold(wash: Color? = null) =
+    ChromeFrame(height = SCREEN_HEIGHT, page = {}) {
+        val scroll = rememberScrollState()
+        val scrolled by remember { derivedStateOf { scroll.value > 0 } }
+        DSScreenScaffold(
+            topBar = { DSTopBar("Packing list", actions = listOf(DSBarAction(DSGlyph.search, "Search") {}), scrolled = scrolled) },
+            bottomBar = {
+                DSToolbar { DSButtonGroup(listOf(DSButtonGroupItem("Share list", {})), distribution = DSButtonGroupDistribution.fill) }
+            },
+            floating = { DSFloatingActionButton(DSGlyph.plus, "Add item", {}) },
+            wash = wash,
+            scroll = scroll,
+        ) { Notes() }
     }
-    Section("Content only") { ChromeFrame(height = SCREEN_HEIGHT, page = {}) { DSScreenScaffold { Notes() } } }
-}
 
 private val SCREEN_HEIGHT = 640.dp
-
-@Composable
-private fun ReadableColumnSpecimens() {
-    DSReadableColumnWidth.entries.forEach { width ->
-        Section(width.name) {
-            DSReadableColumn(width = width) {
-                DSText(
-                    "The path follows the shore for an hour, then climbs through pines to a flat rock where the whole bay " +
-                        "opens up. Stop there. The light is best just before six.",
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun FlowLayoutSpecimens() {
-    Section("Wraps to the width") {
-        DSFlowLayout {
-            listOf("Beach", "Mountains", "Quiet", "Near a station", "Dogs welcome", "Open all year", "Showers").forEach { label ->
-                DSButton(label, {}, emphasis = DSButtonEmphasis.secondary, size = DSButtonSize.compact)
-            }
-        }
-    }
-}
-
-@Composable
-private fun GridSpecimens() {
-    DSGridColumns.entries.forEach { columns ->
-        Section(columns.name) {
-            DSGrid(columns = columns) { (1..6).forEach { Cell("$it") } }
-        }
-    }
-}
-
-@Composable
-private fun BottomFadeSpecimens() {
-    Section("Over scrolling content") {
-        Box(Modifier.height(DSTheme.size.row * 4)) {
-            Column(Modifier.verticalScroll(rememberScrollState())) { Notes() }
-            DSBottomFade(Modifier.align(Alignment.BottomCenter))
-        }
-    }
-}
 
 @Composable
 private fun Notes() {

@@ -12,6 +12,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.layout.DSScreenScaffold
@@ -64,6 +67,9 @@ val SampleScreens: List<SampleScreen> =
         SampleScreen("refWise", "Cards", "Made for Wise, light: one card, three actions and a floating bar", reference = true) {
             RefWiseScreen()
         },
+        SampleScreen("refHex", "Talk", "Made for Hex, light: one large sentence between two quiet bars", reference = true) {
+            RefHexScreen(it)
+        },
     )
 
 fun sampleScreen(id: String): SampleScreen? = SampleScreens.firstOrNull { it.id == id }
@@ -72,7 +78,7 @@ fun sampleScreen(id: String): SampleScreen? = SampleScreens.firstOrNull { it.id 
 fun ScreensList(open: (PlaygroundPage) -> Unit) {
     PageColumn {
         val (reference, samples) = SampleScreens.partition { it.reference }
-        DSListGroup(footer = "Go back with the system's back gesture.") {
+        DSListGroup {
             samples.forEach { screen ->
                 row(screen.id) { LinkRow(screen.title, screen.summary) { open(PlaygroundPage.Screen(screen.id)) } }
             }
@@ -90,17 +96,19 @@ fun ScreensList(open: (PlaygroundPage) -> Unit) {
     }
 }
 
-/** [route] is a screen's id, and for `overlays` the overlay to open after a colon. */
+/** The screen of [route] by itself, with what a person did on it in [state]. */
 @Composable
-fun ScreenPage(
+internal fun ScreenPage(
     route: String,
+    state: SampleState,
     onBack: () -> Unit,
 ) {
     val screen = sampleScreen(route.substringBefore(':'))
     if (screen == null) {
         DSScreenScaffold { DSText("No sample screen \"$route\".") }
     } else {
-        screen.content(SampleScreenPlace(onBack, overlay = route.substringAfter(':', "").ifEmpty { null }))
+        val place = SampleScreenPlace(onBack, overlay = route.substringAfter(':', "").ifEmpty { null })
+        key(state.round) { CompositionLocalProvider(LocalSampleState provides state) { screen.content(place) } }
     }
 }
 
@@ -137,7 +145,11 @@ fun ScreenCompare(
                     verticalArrangement = Arrangement.spacedBy(DSTheme.space.md),
                 ) {
                     DSText(style.name, role = DSTextRole.overline, tone = DSTextTone.accent)
-                    ChromeFrame(height = SCREEN_HEIGHT, page = {}) { screen.content(SampleScreenPlace(framed = true)) }
+                    ChromeFrame(height = SCREEN_HEIGHT, page = {}) {
+                        CompositionLocalProvider(LocalSampleState provides remember { SampleState() }) {
+                            screen.content(SampleScreenPlace(framed = true))
+                        }
+                    }
                 }
             }
         }

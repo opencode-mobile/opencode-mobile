@@ -1,18 +1,19 @@
 package dev.opencode.designsystem.playground.screens
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.actions.DSFloatingActionButton
 import dev.opencode.designsystem.components.actions.DSFloatingActionButtonLabel
 import dev.opencode.designsystem.components.actions.DSFloatingActionButtonSize
@@ -32,6 +33,7 @@ import dev.opencode.designsystem.components.primitives.DSIcon
 import dev.opencode.designsystem.components.primitives.DSIconSize
 import dev.opencode.designsystem.components.primitives.DSIconTone
 import dev.opencode.designsystem.components.primitives.DSSurface
+import dev.opencode.designsystem.components.primitives.DSSurfaceCorner
 import dev.opencode.designsystem.components.primitives.DSSurfaceLevel
 import dev.opencode.designsystem.components.primitives.DSText
 import dev.opencode.designsystem.components.primitives.DSTextAlign
@@ -43,6 +45,9 @@ import dev.opencode.designsystem.theme.DSTheme
 private const val CARD_SHARE = 0.85f
 private const val ACTIONS_SHARE = 0.9f
 private const val BANK_CARD = 1.586f
+
+/** The chip on a bank card. */
+private val CHIP = DpSize(40.dp, 30.dp)
 
 /** The cards page, made for Wise in light. */
 @Composable
@@ -102,12 +107,15 @@ private fun OrderButton() =
 
 @Composable
 private fun BankCard() =
-    DSSurface(Modifier.fillMaxWidth().aspectRatio(BANK_CARD), level = DSSurfaceLevel.inverse) {
-        TwoEnds(
-            modifier = Modifier.padding(DSTheme.space.lg),
-            start = { DSIcon(DSGlyph.card, size = DSIconSize.large, tone = DSIconTone.inverse) },
-            end = { DSText("Trail", role = DSTextRole.heading, tone = DSTextTone.inverse) },
-        )
+    DSSurface(Modifier.fillMaxWidth().aspectRatio(BANK_CARD), level = DSSurfaceLevel.inverse, corner = DSSurfaceCorner.md) {
+        Box(Modifier.fillMaxSize().padding(DSTheme.space.lg)) {
+            TwoEnds(
+                start = { DSIcon(DSGlyph.card, size = DSIconSize.large, tone = DSIconTone.inverse) },
+                end = { DSText("Trail", role = DSTextRole.heading, tone = DSTextTone.inverse) },
+            )
+            DSSurface(Modifier.align(Alignment.CenterStart).size(CHIP), DSSurfaceLevel.raised, DSSurfaceCorner.xs) {}
+            DSText("ROBIN OAKES", Modifier.align(Alignment.BottomStart), role = DSTextRole.label, tone = DSTextTone.inverse)
+        }
     }
 
 @Composable
@@ -121,16 +129,12 @@ private fun CardAction(
 
 @Composable
 private fun MoneyTabBar() {
-    var selected by remember { mutableIntStateOf(0) }
-    DSTabBar(
-        items =
-            listOf(
-                DSTabBarItem(DSGlyph.home, "Home"),
-                DSTabBarItem(DSGlyph.card, "Card"),
-                DSTabBarItem(DSGlyph.user, "Recipients"),
-                DSTabBarItem(DSGlyph.send, "Payments"),
-            ),
-        selected = selected,
-        onSelect = { selected = it },
-    )
+    val items =
+        listOf(
+            DSTabBarItem(DSGlyph.home, "Home"),
+            DSTabBarItem(DSGlyph.card, "Card"),
+            DSTabBarItem(DSGlyph.user, "Recipients"),
+            DSTabBarItem(DSGlyph.send, "Payments"),
+        )
+    DSTabBar(items, selected = 0, onSelect = tabNotices(items.map { it.label }, selected = 0))
 }

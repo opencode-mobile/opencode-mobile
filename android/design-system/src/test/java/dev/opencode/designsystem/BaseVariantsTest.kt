@@ -5,6 +5,8 @@ import dev.opencode.designsystem.components.actions.DSButtonGroupAxis
 import dev.opencode.designsystem.components.actions.DSButtonGroupDistribution
 import dev.opencode.designsystem.components.actions.DSFloatingActionButtonLabel
 import dev.opencode.designsystem.components.actions.DSFloatingActionButtonSize
+import dev.opencode.designsystem.components.actions.DSFloatingActionButtonWidth
+import dev.opencode.designsystem.components.actions.DSLinkEmphasis
 import dev.opencode.designsystem.components.actions.DSLinkPlacement
 import dev.opencode.designsystem.components.actions.DSSplitButtonEmphasis
 import dev.opencode.designsystem.components.layout.DSGridColumns
@@ -35,6 +37,8 @@ class BaseVariantsTest {
         assertVariant("splitButton", "emphasis", DSSplitButtonEmphasis.entries)
         assertVariant("fab", "size", DSFloatingActionButtonSize.entries)
         assertVariant("fab", "label", DSFloatingActionButtonLabel.entries)
+        assertVariant("fab", "width", DSFloatingActionButtonWidth.entries)
+        assertVariant("link", "emphasis", DSLinkEmphasis.entries)
         assertVariant("link", "placement", DSLinkPlacement.entries)
         assertVariant("actionTile", "layout", DSActionTileLayout.entries)
         assertVariant("readableColumn", "width", DSReadableColumnWidth.entries)

@@ -90,7 +90,7 @@ internal class SnackbarVisit(
 
 /**
  * Where the messages of [state] appear, centred; a Screen Scaffold's `floating` slot is the place for it. A message leaves by
- * itself, but not while the pointer or keyboard focus is on it, and later when the user's settings ask for more time.
+ * itself, but not while the pointer or keyboard focus is on its action, and later when the user's settings ask for more time.
  */
 @Composable
 fun DSSnackbarHost(
@@ -137,7 +137,6 @@ fun DSSnackbarHost(
                 pose = if (visit.state == DSSnackbarState.shown) SnackbarPose.shown else SnackbarPose.gone,
                 modifier =
                     Modifier
-                        .hoverable(interactions)
                         .onFocusChanged { focused = it.hasFocus }
                         .semantics {
                             dismiss {
@@ -145,6 +144,8 @@ fun DSSnackbarHost(
                                 true
                             }
                         },
+                // On the whole bar it would keep touches from what is under it.
+                actionModifier = Modifier.hoverable(interactions),
             )
         }
     }

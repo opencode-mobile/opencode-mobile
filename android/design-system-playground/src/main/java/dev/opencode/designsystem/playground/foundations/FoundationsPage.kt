@@ -91,6 +91,7 @@ private fun <T> Cells(
 
 @Composable
 private fun Swatches() {
+    val page = DSTheme.colors.bg
     Cells(steps("color"), DSTheme.size.row * 2) { role ->
         val color = DSTheme.colors[role] ?: return@Cells
         val shape = dsShape(min(DSTheme.shape.sm, DSTheme.size.controlSm / 2))
@@ -102,10 +103,19 @@ private fun Swatches() {
                     .background(color, shape)
                     .border(DSTheme.stroke.hairline, DSTheme.colors.border, shape),
             )
-            DSText(role, role = DSTextRole.caption, maxLines = 1)
+            Column {
+                DSText(role, role = DSTextRole.caption, maxLines = 1)
+                DSText(hexOf(color), role = DSTextRole.caption, tone = DSTextTone.muted, maxLines = 1)
+                if (role in TEXT_ROLES) {
+                    DSText(contrastText(color, page), role = DSTextRole.caption, tone = DSTextTone.muted, maxLines = 1)
+                }
+            }
         }
     }
 }
+
+/** The roles that draw text on the page, so their contrast against it matters. */
+private val TEXT_ROLES = setOf("text", "textMuted", "textSubtle", "accentText")
 
 @Composable
 private fun TypeRoles() {

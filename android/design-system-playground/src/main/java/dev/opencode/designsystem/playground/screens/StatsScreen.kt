@@ -6,8 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,10 +36,10 @@ import dev.opencode.designsystem.theme.DSTheme
 @Composable
 internal fun StatsScreen() {
     val scroll = rememberScrollState()
-    var period by remember { mutableIntStateOf(0) }
+    var period by sample("period") { 0 }
     SampleScaffold(
         topBar = { DSTopBar("Stats", scrolled = scroll.isScrolled()) },
-        bottomBar = { TrailTabs(first = 2) },
+        bottomBar = { TrailTabs(selected = 2) },
         scroll = scroll,
     ) {
         ScreenColumn {

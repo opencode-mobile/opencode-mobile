@@ -14,7 +14,7 @@ import dev.opencode.designsystem.components.primitives.DSTextRole
 import dev.opencode.designsystem.components.primitives.DSTextTone
 import dev.opencode.designsystem.theme.DSTheme
 
-/** Specimens side by side, wrapping when the page is narrow. Use one [Section] per variant or state. */
+/** Specimens side by side, wrapping when the page is narrow. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SpecimenRow(specimens: @Composable () -> Unit) {
@@ -27,7 +27,7 @@ fun SpecimenRow(specimens: @Composable () -> Unit) {
 }
 
 /**
- * [content] once for each value of one setting, whatever the current style picks. The values are the setting's options, or
+ * A [Block] with [content] once for each value of one setting, whatever the current style picks. The values are the setting's options, or
  * [values] for a token. [with] sets other settings of the component that the one shown needs, such as `thumb`.
  */
 @Composable
@@ -45,7 +45,8 @@ fun SettingSection(
             .settings(component)
             .first { it.key == key }
             .spec.options
-    Section("Setting: $key", hint) {
+    Block("setting: $key") {
+        hint?.let { DSText(it, role = DSTextRole.caption, tone = DSTextTone.muted) }
         shown.forEach { value ->
             Specimen(value, Modifier.fillMaxWidth()) {
                 val changed = remember(style, value) { style.withSettings(mapOf(component to with + (key to value))) }
@@ -62,8 +63,15 @@ fun Specimen(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(DSTheme.space.xs)) {
+    Column(modifier.keptInView(), verticalArrangement = Arrangement.spacedBy(DSTheme.space.xs)) {
         content()
         DSText(name, role = DSTextRole.caption, tone = DSTextTone.subtle)
     }
 }
+
+/** A [Specimen] as wide as the page. */
+@Composable
+fun WideSpecimen(
+    name: String,
+    content: @Composable () -> Unit,
+) = Specimen(name, Modifier.fillMaxWidth(), content)

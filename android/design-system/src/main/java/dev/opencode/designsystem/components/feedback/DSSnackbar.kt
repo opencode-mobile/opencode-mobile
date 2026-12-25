@@ -65,7 +65,7 @@ internal data class SnackbarPose(
     }
 }
 
-/** Draws a snackbar and animates it to [pose]. */
+/** Draws a snackbar and animates it to [pose]. Only its action takes touches; [actionModifier] is for that button. */
 @Composable
 internal fun SnackbarBar(
     message: String,
@@ -74,6 +74,7 @@ internal fun SnackbarBar(
     onAction: () -> Unit,
     pose: SnackbarPose,
     modifier: Modifier = Modifier,
+    actionModifier: Modifier = Modifier,
 ) {
     val style = DSTheme.component("snackbar")
     val space = DSTheme.space
@@ -115,7 +116,7 @@ internal fun SnackbarBar(
             actionLabel?.let { label ->
                 val content = if (word == "surface") DSTheme.colors.accentText else fill.content
                 val tertiary = dsFill(DSTheme.component("button").option("tertiaryFill")).copy(content = content)
-                MessageButton(label, onAction, tertiary, padX = space.sm, modifier = Modifier.outset(end = space.sm))
+                MessageButton(label, onAction, tertiary, padX = space.sm, modifier = actionModifier.outset(end = space.sm))
             }
         }
     }

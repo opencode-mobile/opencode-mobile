@@ -12,6 +12,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import dev.opencode.designsystem.components.feedback.DSSpinner
 import dev.opencode.designsystem.components.feedback.DSSpinnerSize
+import dev.opencode.designsystem.components.primitives.DSIconFill
 import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSPress
@@ -24,11 +25,11 @@ import dev.opencode.designsystem.spec.DSElevation
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSTheme
 
-enum class DSIconButtonEmphasis { primary, secondary, tertiary }
+enum class DSIconButtonEmphasis { primary, secondary, tertiary, danger }
 
 enum class DSIconButtonSize { regular, compact }
 
-/** A button that shows only an icon, so [accessibilityLabel] says what it does. */
+/** A button that shows only an icon, `solid` with [glyphFill] when the glyph can be, so [accessibilityLabel] says what it does. */
 @Composable
 fun DSIconButton(
     glyph: DSGlyph,
@@ -39,9 +40,10 @@ fun DSIconButton(
     size: DSIconButtonSize = DSIconButtonSize.regular,
     enabled: Boolean = true,
     loading: Boolean = false,
+    glyphFill: DSIconFill = DSIconFill.outline,
 ) {
     val glyphSize = if (size == DSIconButtonSize.compact) DSTheme.size.iconSm else DSTheme.size.iconMd
-    SizedIconButton(glyph, glyphSize, accessibilityLabel, onClick, modifier, emphasis, size, enabled, loading)
+    SizedIconButton(glyph, glyphSize, accessibilityLabel, onClick, modifier, emphasis, size, enabled, loading, glyphFill)
 }
 
 /** A [DSIconButton] whose glyph has a size of its own, as in a Top Bar with `actionGlyph`. */
@@ -56,6 +58,7 @@ internal fun SizedIconButton(
     size: DSIconButtonSize = DSIconButtonSize.regular,
     enabled: Boolean = true,
     loading: Boolean = false,
+    glyphFill: DSIconFill = DSIconFill.outline,
 ) {
     val style = DSTheme.component("iconButton")
     val stroke = style.stroke("stroke")
@@ -64,10 +67,11 @@ internal fun SizedIconButton(
             DSIconButtonEmphasis.primary -> dsFill("solid", DSTone.of(style.option("primaryColor")), stroke)
             DSIconButtonEmphasis.secondary -> dsFill(style.option("secondaryFill"), DSTone.neutral, stroke)
             DSIconButtonEmphasis.tertiary -> dsFill("ghost")
+            DSIconButtonEmphasis.danger -> dsFill("ghost").copy(content = DSTheme.colors.danger)
         }
     val compact = size == DSIconButtonSize.compact
     val side = style.size(if (compact) "sizeCompact" else "size")
-    val hangs = LocalDSRowEnd.current && emphasis == DSIconButtonEmphasis.tertiary
+    val hangs = LocalDSRowEnd.current && (emphasis == DSIconButtonEmphasis.tertiary || emphasis == DSIconButtonEmphasis.danger)
 
     IconButtonFrame(
         accessibilityLabel = accessibilityLabel,
@@ -82,7 +86,7 @@ internal fun SizedIconButton(
         if (loading) {
             DSSpinner(size = if (compact) DSSpinnerSize.small else DSSpinnerSize.medium)
         } else {
-            DSGlyphMark(glyph, glyphSize)
+            DSGlyphMark(glyph, glyphSize, solid = glyphFill == DSIconFill.solid)
         }
     }
 }

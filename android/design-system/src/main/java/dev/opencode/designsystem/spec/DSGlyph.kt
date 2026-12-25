@@ -2,6 +2,7 @@ package dev.opencode.designsystem.spec
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.vector.PathParser
 import kotlinx.serialization.Serializable
 
@@ -71,6 +72,9 @@ enum class DSGlyph {
     inbox,
     logOut,
     globe,
+    target,
+    paperclip,
+    stop,
 }
 
 /** One glyph in `icons.json`: stroke paths on a square grid. */
@@ -79,11 +83,23 @@ enum class DSGlyph {
 class DSIconSpec(
     val id: String,
     val mirror: Boolean = false,
+    /** Whether the glyph also reads filled in. */
+    val solid: Boolean = false,
+    /** The paths to fill then, by index. The others are only stroked. */
+    val filled: List<Int> = emptyList(),
     val paths: List<String>,
 ) {
     /** All strokes as one path, so overlapping strokes of a translucent colour do not darken. */
     internal val path: Path by lazy {
         Path().apply { paths.forEach { addPath(PathParser().parsePathString(it).toPath()) } }
+    }
+
+    /** The [filled] paths as one shape, where a path inside another cuts a hole: a home's door, a pin's middle. */
+    internal val solidPath: Path by lazy {
+        Path().apply {
+            filled.forEach { addPath(PathParser().parsePathString(paths[it]).toPath()) }
+            fillType = PathFillType.EvenOdd
+        }
     }
 }
 

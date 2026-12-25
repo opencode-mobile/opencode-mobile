@@ -29,6 +29,10 @@ android {
         compose = true
     }
 
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
+
     lint {
         ignoreTestSources = true
         // Network lookups that slow lint and vary run to run; Dependabot tracks versions.
@@ -49,4 +53,10 @@ dependencies {
             because("Compose brings in 1.1.0, which crashes when a back gesture reaches a removed input (#1363)")
         }
     }
+
+    testImplementation(libs.junit)
+    testImplementation(project(":test-guard"))
 }
+
+// Every unit test runs under the network block and isolation guard (android/test-guard).
+apply(from = rootProject.file("gradle/test-guard.gradle.kts"))

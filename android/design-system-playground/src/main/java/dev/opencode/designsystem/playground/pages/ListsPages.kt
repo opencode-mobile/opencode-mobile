@@ -20,7 +20,6 @@ import dev.opencode.designsystem.components.lists.DSAccordion
 import dev.opencode.designsystem.components.lists.DSAccordionGroup
 import dev.opencode.designsystem.components.lists.DSAccordionItem
 import dev.opencode.designsystem.components.lists.DSFeatureItem
-import dev.opencode.designsystem.components.lists.DSFeatureItemLayout
 import dev.opencode.designsystem.components.lists.DSKeyValueRow
 import dev.opencode.designsystem.components.lists.DSKeyValueRowLayout
 import dev.opencode.designsystem.components.lists.DSListGroup
@@ -29,76 +28,104 @@ import dev.opencode.designsystem.components.lists.DSListItemLeading
 import dev.opencode.designsystem.components.lists.DSListItemLines
 import dev.opencode.designsystem.components.lists.DSListItemTrailing
 import dev.opencode.designsystem.components.lists.DSSectionHeader
-import dev.opencode.designsystem.components.lists.DSSectionHeaderAction
 import dev.opencode.designsystem.components.lists.DSStep
 import dev.opencode.designsystem.components.lists.DSStepList
-import dev.opencode.designsystem.components.lists.DSStepListAxis
 import dev.opencode.designsystem.components.lists.DSStepState
 import dev.opencode.designsystem.components.primitives.DSAvatar
 import dev.opencode.designsystem.components.primitives.DSAvatarSize
 import dev.opencode.designsystem.components.primitives.DSImage
+import dev.opencode.designsystem.components.primitives.DSSamplePicture
 import dev.opencode.designsystem.draw.DSForcedState
 import dev.opencode.designsystem.draw.DSInteractionState
-import dev.opencode.designsystem.playground.Section
+import dev.opencode.designsystem.playground.Block
+import dev.opencode.designsystem.playground.ComponentSample
 import dev.opencode.designsystem.playground.SettingSection
-import dev.opencode.designsystem.playground.Specimen
+import dev.opencode.designsystem.playground.SpecimenProps
+import dev.opencode.designsystem.playground.WideSpecimen
 import dev.opencode.designsystem.spec.DSGlyph
+
+private val wide: (SpecimenProps) -> Boolean = { true }
 
 val ListsPages: PageMap =
     mapOf(
-        "listItem" to { ListItemSpecimens() },
-        "listGroup" to { ListGroupSpecimens() },
-        "sectionHeader" to { SectionHeaderSpecimens() },
-        "keyValueRow" to { KeyValueRowSpecimens() },
-        "accordion" to { AccordionSpecimens() },
-        "featureItem" to { FeatureItemSpecimens() },
-        "stepList" to { StepListSpecimens() },
+        "listItem" to
+            ComponentSample(wide, extra = { ListItemsTogether() }, settings = { ListItemSettings() }) {
+                SampleListItem(it.variant("lines"), it.variant("leading"), it.variant("trailing"), it.state == "selected", it.enabled)
+            },
+        "listGroup" to ComponentSample(wide, extra = { ValueRows() }) { TripGroup() },
+        "sectionHeader" to
+            ComponentSample(wide) { DSSectionHeader("This week", action = it.variant("action"), actionContent = "See all") },
+        "keyValueRow" to
+            ComponentSample(wide, extra = { LongValues() }) { DSKeyValueRow("Departure", "Friday 9:40", layout = it.variant("layout")) },
+        "accordion" to
+            ComponentSample(wide, extra = { SeveralOpen() }, settings = { AccordionSettings() }) {
+                DSAccordion(
+                    items =
+                        if (it.enabled) {
+                            questions
+                        } else {
+                            questions.map { q ->
+                                DSAccordionItem(q.title, enabled = false, content = q.content)
+                            }
+                        },
+                    group = it.variant("group"),
+                    initiallyExpanded = if (it.state == "expanded") setOf(questions[0].id) else emptySet(),
+                )
+            },
+        "featureItem" to
+            ComponentSample(wide) {
+                DSFeatureItem(
+                    glyph = DSGlyph.bell,
+                    title = "Gentle reminders",
+                    body = "A nudge the evening before, and nothing after that.",
+                    layout = it.variant("layout"),
+                )
+            },
+        "stepList" to ComponentSample(wide) { DSStepList(trip(DSStepState.valueOf(it.state)), ::stepWords, axis = it.variant("axis")) },
     )
 
 @Composable
-private fun ListItemSpecimens() {
-    Section("States") {
-        DSInteractionState.entries.forEach { state ->
-            Specimen(state.name) { DSForcedState(state) { ReminderRow() } }
-        }
-        Specimen("selected") { ReminderRow(selected = true) }
-        Specimen("disabled") { ReminderRow(enabled = false) }
-    }
-    Section("Lines") {
-        DSListItemLines.entries.forEach { lines ->
-            Specimen(lines.name) {
-                DSListItem(
-                    title = "Morning walk",
-                    subtitle = "Along the river and back over the old bridge, before the shops open and the paths fill up.",
-                    lines = lines,
-                    onClick = {},
-                )
-            }
-        }
-    }
-    Section("Leading") {
-        Specimen(DSListItemLeading.none.name) { DSListItem("Morning walk", onClick = {}) }
-        Specimen(DSListItemLeading.icon.name) {
-            DSListItem("Morning walk", leading = DSListItemLeading.icon, leadingIcon = DSGlyph.star, onClick = {})
-        }
-        Specimen(DSListItemLeading.avatar.name) {
-            DSListItem("Morning walk", leading = DSListItemLeading.avatar, leadingContent = {
-                DSAvatar("AB", size = DSAvatarSize.medium)
-            }, onClick = {})
-        }
-        Specimen(DSListItemLeading.control.name) { CheckRow() }
-    }
-    Section("Trailing") {
-        Specimen(DSListItemTrailing.none.name) { DSListItem("Morning walk", onClick = {}) }
-        Specimen(DSListItemTrailing.chevron.name) {
-            DSListItem("Morning walk", trailing = DSListItemTrailing.chevron, onClick = {})
-        }
-        Specimen(DSListItemTrailing.value.name) {
-            DSListItem("Morning walk", trailing = DSListItemTrailing.value, trailingValue = "Daily", onClick = {})
-        }
-        Specimen(DSListItemTrailing.control.name) { SwitchRow("Quiet hours", DSGlyph.moon) }
-        Specimen("control, disabled") { SwitchRow("Quiet hours", DSGlyph.moon, enabled = false) }
-        Specimen(DSListItemTrailing.badge.name) {
+private fun SampleListItem(
+    lines: DSListItemLines,
+    leading: DSListItemLeading,
+    trailing: DSListItemTrailing,
+    selected: Boolean,
+    enabled: Boolean,
+) {
+    var on by remember { mutableStateOf(true) }
+    val controlled = leading == DSListItemLeading.control || trailing == DSListItemTrailing.control
+    DSListItem(
+        title = "Morning walk",
+        subtitle = "Along the river and back over the old bridge, before the shops open and the paths fill up.",
+        lines = lines,
+        leading = leading,
+        leadingIcon = DSGlyph.star,
+        leadingContent =
+            when (leading) {
+                DSListItemLeading.avatar -> ({ DSAvatar("MW", size = DSAvatarSize.medium) })
+                DSListItemLeading.control -> ({ DSCheckbox(on, { on = it }) })
+                else -> null
+            },
+        trailing = trailing,
+        trailingValue = "Daily",
+        trailingContent =
+            when (trailing) {
+                DSListItemTrailing.control -> ({ DSSwitch(on, { on = it }, "Morning walk") })
+                DSListItemTrailing.badge -> ({ DSBadge(kind = DSBadgeKind.count, count = 3) })
+                else -> null
+            },
+        selected = selected,
+        checked = on.takeIf { controlled },
+        enabled = enabled,
+        onClick = { on = !on },
+    )
+}
+
+@Composable
+private fun ListItemsTogether() {
+    Block("together") {
+        WideSpecimen("icon and chevron") { ReminderRow() }
+        WideSpecimen("avatar and badge") {
             DSListItem(
                 title = "Book club",
                 subtitle = "Chapter nine is up",
@@ -110,29 +137,25 @@ private fun ListItemSpecimens() {
                 onClick = {},
             )
         }
+        WideSpecimen("icon and control") { SwitchRow("Quiet hours", DSGlyph.moon) }
     }
-    Section("Own leading and trailing content") {
-        Specimen("a picture and an icon button") {
+    Block("own leading and trailing content") {
+        WideSpecimen("a picture and an icon button") {
             DSListItem(
                 title = "Harbour at dawn",
                 subtitle = "Twelve photos",
                 lines = DSListItemLines.two,
                 leading = DSListItemLeading.avatar,
-                leadingContent = { DSImage(SamplePicture, "Hills under a low sun") },
+                leadingContent = { DSImage(DSSamplePicture.all[0], "Hills under a low sun") },
                 trailing = DSListItemTrailing.control,
-                trailingContent = {
-                    DSIconButton(
-                        glyph = DSGlyph.more,
-                        accessibilityLabel = "More",
-                        onClick = {},
-                        emphasis = DSIconButtonEmphasis.tertiary,
-                        size = DSIconButtonSize.compact,
-                    )
-                },
+                trailingContent = { MoreButton() },
                 onClick = {},
             )
         }
-        Specimen("a tag") {
+        WideSpecimen("pressable, with a button of its own") {
+            DSListItem("Morning walk", trailing = DSListItemTrailing.control, trailingContent = { MoreButton() }, onClick = {})
+        }
+        WideSpecimen("a tag") {
             DSListItem(
                 title = "Cabin",
                 leading = DSListItemLeading.icon,
@@ -143,6 +166,13 @@ private fun ListItemSpecimens() {
             )
         }
     }
+}
+
+@Composable
+private fun MoreButton() = DSIconButton(DSGlyph.more, "More", {}, emphasis = DSIconButtonEmphasis.tertiary, size = DSIconButtonSize.compact)
+
+@Composable
+private fun ListItemSettings() {
     SettingSection("listItem", "selected") { ReminderRow(selected = true) }
     SettingSection(
         component = "listItem",
@@ -150,12 +180,7 @@ private fun ListItemSpecimens() {
         hint = "Selected, then pressed.",
         values = listOf("none", "md", "xl"),
         with = mapOf("selected" to "tonal"),
-    ) {
-        Column {
-            ReminderRow(selected = true)
-            DSForcedState(DSInteractionState.pressed) { ReminderRow() }
-        }
-    }
+    ) { SelectedThenPressed() }
     SettingSection("listItem", "iconContainer", hint = "At rest, then selected.") {
         Column {
             ReminderRow()
@@ -168,13 +193,78 @@ private fun ListItemSpecimens() {
         hint = "Selected and pressed fills keep clear of the text.",
         values = listOf("none", "lg"),
         with = mapOf("selected" to "tonal"),
-    ) {
-        Column {
-            ReminderRow(selected = true)
-            DSForcedState(DSInteractionState.pressed) { ReminderRow() }
+    ) { SelectedThenPressed() }
+}
+
+@Composable
+private fun SelectedThenPressed() =
+    Column {
+        ReminderRow(selected = true)
+        DSForcedState(DSInteractionState.pressed) { ReminderRow() }
+    }
+
+@Composable
+private fun TripGroup() =
+    DSListGroup(header = "Weekend trip", footer = "Changes are shared with everyone on the trip.") {
+        row {
+            DSListItem(
+                title = "Tickets",
+                leading = DSListItemLeading.icon,
+                leadingIcon = DSGlyph.file,
+                trailing = DSListItemTrailing.value,
+                trailingValue = "2 booked",
+                onClick = {},
+            )
+        }
+        row {
+            DSListItem(
+                title = "Places to stay",
+                subtitle = "One cabin saved",
+                lines = DSListItemLines.two,
+                leading = DSListItemLeading.icon,
+                leadingIcon = DSGlyph.home,
+                trailing = DSListItemTrailing.chevron,
+                selected = true,
+                onClick = {},
+            )
+        }
+        row { SwitchRow("Alerts", DSGlyph.bell) }
+    }
+
+@Composable
+private fun ValueRows() =
+    Block("rows of values") {
+        DSListGroup(header = "Booking") {
+            row { DSKeyValueRow("Leaves", "Friday 9:40") }
+            row { DSKeyValueRow("Seats", "21 and 22") }
+            row { DSKeyValueRow("Price", "48.00") }
         }
     }
-}
+
+@Composable
+private fun LongValues() =
+    Block("long value") {
+        DSKeyValueRowLayout.entries.forEach { layout ->
+            WideSpecimen(layout.name) {
+                DSKeyValueRow("Notes", "Bring the small tent, two mugs and the map with the pencil marks", layout = layout)
+            }
+        }
+    }
+
+@Composable
+private fun SeveralOpen() =
+    Block("several open") {
+        DSAccordion(questions, group = DSAccordionGroup.multiple, initiallyExpanded = setOf(questions[0].id, questions[1].id))
+    }
+
+@Composable
+private fun AccordionSettings() =
+    SettingSection("accordion", "container", hint = "In a plain one the headers line up with list rows.") {
+        Column {
+            DSListItem("A list row", onClick = {})
+            DSAccordion(questions.take(2), initiallyExpanded = setOf(questions[0].id))
+        }
+    }
 
 @Composable
 private fun ReminderRow(
@@ -191,18 +281,6 @@ private fun ReminderRow(
         selected = selected,
         enabled = enabled,
         onClick = {},
-    )
-}
-
-@Composable
-private fun CheckRow() {
-    var checked by remember { mutableStateOf(true) }
-    DSListItem(
-        title = "Morning walk",
-        leading = DSListItemLeading.control,
-        leadingContent = { DSCheckbox(checked, { checked = it }) },
-        checked = checked,
-        onClick = { checked = !checked },
     )
 }
 
@@ -225,138 +303,12 @@ private fun SwitchRow(
     )
 }
 
-@Composable
-private fun ListGroupSpecimens() {
-    Section("Rows") {
-        DSListGroup(header = "Weekend trip", footer = "Changes are shared with everyone on the trip.") {
-            row {
-                DSListItem(
-                    title = "Tickets",
-                    leading = DSListItemLeading.icon,
-                    leadingIcon = DSGlyph.file,
-                    trailing = DSListItemTrailing.value,
-                    trailingValue = "2 booked",
-                    onClick = {},
-                )
-            }
-            row {
-                DSListItem(
-                    title = "Places to stay",
-                    subtitle = "One cabin saved",
-                    lines = DSListItemLines.two,
-                    leading = DSListItemLeading.icon,
-                    leadingIcon = DSGlyph.home,
-                    trailing = DSListItemTrailing.chevron,
-                    selected = true,
-                    onClick = {},
-                )
-            }
-            row { SwitchRow("Alerts", DSGlyph.bell) }
-        }
-    }
-    Section("Values") {
-        DSListGroup(header = "Booking") {
-            row { DSKeyValueRow("Leaves", "Friday 9:40") }
-            row { DSKeyValueRow("Seats", "21 and 22") }
-            row { DSKeyValueRow("Price", "48.00") }
-        }
-    }
-    Section("First and last row", "Fills and focus rings follow the group's corners.") {
-        DSListGroup {
-            row { DSListItem("Selected", selected = true, onClick = {}) }
-            row { DSListItem("Enabled", onClick = {}) }
-            row { DSForcedState(DSInteractionState.pressed) { DSListItem("Pressed", onClick = {}) } }
-        }
-    }
-}
-
-@Composable
-private fun SectionHeaderSpecimens() {
-    Section("Action") {
-        Specimen(DSSectionHeaderAction.none.name) { DSSectionHeader("This week") }
-        Specimen(DSSectionHeaderAction.link.name) {
-            DSSectionHeader("This week", action = DSSectionHeaderAction.link, actionContent = "See all")
-        }
-    }
-    Section("Long title") {
-        DSSectionHeader(
-            title = "Walks you saved for a long weekend away",
-            action = DSSectionHeaderAction.link,
-            actionContent = "See all",
-        )
-    }
-}
-
-@Composable
-private fun KeyValueRowSpecimens() {
-    Section("Layout") {
-        DSKeyValueRowLayout.entries.forEach { layout ->
-            Specimen(layout.name) { DSKeyValueRow("Departure", "Friday 9:40", layout = layout) }
-        }
-    }
-    Section("Long value") {
-        DSKeyValueRowLayout.entries.forEach { layout ->
-            Specimen(layout.name) {
-                DSKeyValueRow("Notes", "Bring the small tent, two mugs and the map with the pencil marks", layout = layout)
-            }
-        }
-    }
-}
-
 private val questions =
     listOf(
         DSAccordionItem("What should I pack?", "A warm layer, a rain jacket and shoes you can walk in all day."),
         DSAccordionItem("Can I change the date?", "Yes, up to the evening before. The new date starts from the same station."),
         DSAccordionItem("Is breakfast included?", "Bread, fruit and coffee are set out from seven."),
     )
-
-@Composable
-private fun AccordionSpecimens() {
-    Section("Group") {
-        Specimen(DSAccordionGroup.single.name) {
-            DSAccordion(questions, initiallyExpanded = setOf(questions[0].id))
-        }
-        Specimen(DSAccordionGroup.multiple.name) {
-            DSAccordion(
-                items = questions,
-                group = DSAccordionGroup.multiple,
-                initiallyExpanded = setOf(questions[0].id, questions[1].id),
-            )
-        }
-    }
-    Section("States") {
-        Specimen("collapsed") { DSAccordion(questions.take(1)) }
-        Specimen("expanded") { DSAccordion(questions.take(1), initiallyExpanded = setOf(questions[0].id)) }
-        Specimen("pressed") { DSForcedState(DSInteractionState.pressed) { DSAccordion(questions.take(1)) } }
-        Specimen("focused") { DSForcedState(DSInteractionState.focused) { DSAccordion(questions.take(1)) } }
-        Specimen("disabled") {
-            DSAccordion(listOf(DSAccordionItem("What should I pack?", "A warm layer.", enabled = false)))
-        }
-    }
-    SettingSection("accordion", "container", hint = "In a plain one the headers line up with list rows.") {
-        Column {
-            DSListItem("A list row", onClick = {})
-            DSAccordion(questions.take(2), initiallyExpanded = setOf(questions[0].id))
-        }
-    }
-}
-
-@Composable
-private fun FeatureItemSpecimens() {
-    Section("Layout") {
-        Specimen(DSFeatureItemLayout.row.name) {
-            DSFeatureItem(DSGlyph.bell, "Gentle reminders", "A nudge the evening before, and nothing after that.")
-        }
-        Specimen(DSFeatureItemLayout.stacked.name) {
-            DSFeatureItem(
-                glyph = DSGlyph.globe,
-                title = "Works offline",
-                body = "Maps and tickets stay on your phone.",
-                layout = DSFeatureItemLayout.stacked,
-            )
-        }
-    }
-}
 
 /** The second step has [state]; the ones around it follow from that. */
 private fun trip(state: DSStepState) =
@@ -366,19 +318,6 @@ private fun trip(state: DSStepState) =
         DSStep("Pack", if (state == DSStepState.done) DSStepState.current else DSStepState.upcoming, "Tent, mugs and a map"),
         DSStep("Leave", DSStepState.upcoming, "Platform four at 9:40"),
     )
-
-@Composable
-private fun StepListSpecimens() {
-    Section("Axis") {
-        DSStepListAxis.entries.forEach { axis -> Specimen(axis.name) { DSStepList(trip(DSStepState.done), ::stepWords, axis = axis) } }
-    }
-    Section("States", "Of the second step.") {
-        (DSStepState.entries - DSStepState.done).forEach { state ->
-            Specimen(state.name) { DSStepList(trip(state), ::stepWords, axis = DSStepListAxis.horizontal) }
-        }
-        Specimen("failed, vertical") { DSStepList(trip(DSStepState.failed), ::stepWords) }
-    }
-}
 
 internal fun stepWords(state: DSStepState): String =
     when (state) {

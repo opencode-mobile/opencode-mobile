@@ -7,11 +7,14 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -30,9 +33,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.opencode.designsystem.components.feedback.DSStatusLabelTone
+import dev.opencode.designsystem.components.feedback.StatusDot
+import dev.opencode.designsystem.components.feedback.ink
+import dev.opencode.designsystem.components.layout.LocalDSWashed
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSLabel
+import dev.opencode.designsystem.draw.lineHeight
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.spec.DSTypeRole
 import dev.opencode.designsystem.theme.DSComponentStyle
@@ -49,13 +57,15 @@ enum class DSTopBarLeading { none, back, close, menu }
  *
  * [leadingContent] replaces the button of [leading]. Always pass a [leadingLabel] with that button: it is what a screen
  * reader says for it. [actionsContent] replaces [actions], for something other than icon buttons. Without a [title] the
- * bar holds only its buttons; give the page a heading of its own.
+ * bar holds only its buttons; give the page a heading of its own. [status] is the state of what the page is about: its dot
+ * stands before the title, which takes its colour.
  */
 @Composable
 fun DSTopBar(
     title: String?,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
+    status: DSStatusLabelTone? = null,
     size: DSTopBarSize = DSTopBarSize.regular,
     leading: DSTopBarLeading = DSTopBarLeading.none,
     onLeading: () -> Unit = {},
@@ -71,9 +81,11 @@ fun DSTopBar(
     val large = size == DSTopBarSize.large && title != null
     val colors = DSTheme.colors
     val background =
-        when (style.option("fill")) {
-            "surface" -> colors.surface
-            "transparent" -> Color.Transparent
+        when {
+            // The wash of the scaffold around shows through until the page scrolls.
+            LocalDSWashed.current && !scrolled -> Color.Transparent
+            style.option("fill") == "surface" -> colors.surface
+            style.option("fill") == "transparent" -> Color.Transparent
             else -> colors.bg
         }
     val buttons = style.barButtonLook()
@@ -129,6 +141,7 @@ fun DSTopBar(
                     BarTitle(
                         title = title,
                         subtitle = subtitle,
+                        status = status,
                         type = style.text("titleText"),
                         centered = centered,
                         maxLines = 1,
@@ -155,6 +168,7 @@ fun DSTopBar(
                     BarTitle(
                         title = title,
                         subtitle = subtitle,
+                        status = status,
                         type = style.text("largeTitleText"),
                         centered = centered,
                         maxLines = Int.MAX_VALUE,
@@ -184,6 +198,7 @@ private fun buttonHang(look: BarButtonLook): Dp {
 private fun BarTitle(
     title: String?,
     subtitle: String?,
+    status: DSStatusLabelTone?,
     type: DSTypeRole,
     centered: Boolean,
     maxLines: Int,
@@ -191,7 +206,21 @@ private fun BarTitle(
 ) {
     val align = if (centered) TextAlign.Center else TextAlign.Start
     Column(modifier, horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start) {
-        title?.let { DSLabel(it, type, Modifier.semantics { heading() }, maxLines = maxLines, align = align) }
+        title?.let {
+            val heading = Modifier.semantics { heading() }
+            if (status == null) {
+                DSLabel(it, type, heading, maxLines = maxLines, align = align)
+            } else {
+                val ink = status.ink()
+                Row(horizontalArrangement = Arrangement.spacedBy(DSTheme.space.sm)) {
+                    if (DSTheme.component("statusLabel").option("marker") != "none") {
+                        // In the middle of the first line.
+                        Box(Modifier.height(type.lineHeight()), contentAlignment = Alignment.Center) { StatusDot(status, ink) }
+                    }
+                    DSLabel(it, type, heading, color = ink, maxLines = maxLines, align = align)
+                }
+            }
+        }
         subtitle?.let { DSLabel(it, DSTheme.type.caption, color = DSTheme.colors.textMuted, maxLines = maxLines, align = align) }
     }
 }

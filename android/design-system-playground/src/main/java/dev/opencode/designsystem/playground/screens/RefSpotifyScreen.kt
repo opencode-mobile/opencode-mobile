@@ -2,9 +2,6 @@ package dev.opencode.designsystem.playground.screens
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import dev.opencode.designsystem.components.actions.DSIconButton
@@ -20,25 +17,36 @@ import dev.opencode.designsystem.components.lists.DSListItemLeading
 import dev.opencode.designsystem.components.lists.DSListItemLines
 import dev.opencode.designsystem.components.lists.DSListItemTrailing
 import dev.opencode.designsystem.components.primitives.DSAvatar
+import dev.opencode.designsystem.components.primitives.DSAvatarContent
 import dev.opencode.designsystem.components.primitives.DSIcon
+import dev.opencode.designsystem.components.primitives.DSIconFill
 import dev.opencode.designsystem.components.primitives.DSIconSize
 import dev.opencode.designsystem.components.primitives.DSIconTone
 import dev.opencode.designsystem.components.primitives.DSImage
+import dev.opencode.designsystem.components.primitives.DSSamplePicture
 import dev.opencode.designsystem.components.primitives.DSText
 import dev.opencode.designsystem.components.primitives.DSTextRole
 import dev.opencode.designsystem.components.primitives.DSTextTone
-import dev.opencode.designsystem.playground.pages.SamplePicture
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSTheme
 
 private const val COVER_SHARE = 0.73f
 
+/** [picture] is the number of its sample picture. */
+private class Song(
+    val title: String,
+    val artist: String,
+    val picture: Int,
+)
+
+private fun picture(number: Int) = DSSamplePicture.all[number - 1]
+
 private val tracks =
     listOf(
-        "Platform Nine" to "THE LAST BUS",
-        "Window" to "Paper Harbour",
-        "Night Ferry" to "Low Tide Club",
-        "Two Stops Early" to "Fern and Fox",
+        Song("Platform Nine", "THE LAST BUS", picture = 3),
+        Song("Window", "Paper Harbour", picture = 4),
+        Song("Night Ferry", "Low Tide Club", picture = 6),
+        Song("Two Stops Early", "Fern and Fox", picture = 1),
     )
 
 private val tools =
@@ -54,14 +62,15 @@ private val tools =
 @Composable
 internal fun RefSpotifyScreen() {
     val notices = rememberTapNotices()
-    var playing by remember { mutableIntStateOf(0) }
-    SampleScaffold(notices = notices) {
+    var selected by sample("track") { 0 }
+    val cover = picture(2)
+    SampleScaffold(notices = notices, wash = cover.sky) {
         ScreenColumn {
-            Centered(COVER_SHARE) { DSImage(SamplePicture, "Playlist cover") }
+            Centered(COVER_SHARE) { DSImage(cover, "Playlist cover") }
             Together {
                 DSText("Slow Trains", role = DSTextRole.title, isHeading = true)
                 Line {
-                    DSAvatar("RO", accessibilityLabel = "Robin")
+                    DSAvatar("RO", content = DSAvatarContent.image, source = picture(5), accessibilityLabel = "Robin")
                     DSText("Robin", role = DSTextRole.bodyStrong)
                 }
                 Line {
@@ -73,14 +82,14 @@ internal fun RefSpotifyScreen() {
             DSChips(
                 items = tools,
                 modifier = Modifier.dsFullBleed(),
-                onPress = { notices.show(tools[it].label) },
+                onPress = { notices.demo(tools[it].label) },
                 selection = DSChipsSelection.none,
                 accessibilityLabel = "Playlist tools",
                 scrollInset = DSTheme.space.screen,
             )
             DSListGroup {
-                tracks.forEachIndexed { index, (title, artist) ->
-                    row(title) { Track(title, artist, selected = index == playing) { playing = index } }
+                tracks.forEachIndexed { index, song ->
+                    row(song.title) { Track(song, selected = index == selected) { selected = index } }
                 }
             }
         }
@@ -100,12 +109,13 @@ private fun PlaylistActions() =
         end = {
             Line {
                 PlainButton(DSGlyph.refresh, "Shuffle")
-                var on by remember { mutableStateOf(false) }
+                var on by sample("playing") { false }
                 DSIconButton(
                     glyph = if (on) DSGlyph.pause else DSGlyph.play,
                     accessibilityLabel = if (on) "Pause" else "Play",
                     onClick = { on = !on },
                     emphasis = DSIconButtonEmphasis.primary,
+                    glyphFill = DSIconFill.solid,
                 )
             }
         },
@@ -119,22 +129,21 @@ private fun PlainButton(
 
 @Composable
 private fun Track(
-    title: String,
-    artist: String,
+    song: Song,
     selected: Boolean,
     onClick: () -> Unit,
 ) = DSListItem(
-    title = title,
-    subtitle = artist,
+    title = song.title,
+    subtitle = song.artist,
     lines = DSListItemLines.two,
     leading = DSListItemLeading.avatar,
-    leadingContent = { DSImage(SamplePicture, "Cover") },
+    leadingContent = { DSImage(picture(song.picture), "Cover") },
     trailing = DSListItemTrailing.control,
     trailingContent = {
         DSIconButton(
             glyph = DSGlyph.more,
-            accessibilityLabel = "More for $title",
-            onClick = tapNotice("More for $title"),
+            accessibilityLabel = "More for ${song.title}",
+            onClick = tapNotice("More for ${song.title}"),
             emphasis = DSIconButtonEmphasis.tertiary,
             size = DSIconButtonSize.compact,
         )

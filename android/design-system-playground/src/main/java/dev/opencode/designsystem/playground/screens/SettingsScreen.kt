@@ -6,10 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import dev.opencode.designsystem.components.actions.DSButtonEmphasis
@@ -51,7 +47,7 @@ import dev.opencode.designsystem.theme.DSTheme
 internal fun SettingsScreen(place: SampleScreenPlace) {
     val scroll = rememberScrollState()
     val notices = rememberTapNotices()
-    var deleting by remember { mutableStateOf(false) }
+    var deleting by sample("deleting") { false }
     SampleScaffold(
         topBar = {
             DSTopBar(
@@ -103,10 +99,11 @@ internal fun SettingsScreen(place: SampleScreenPlace) {
             )
         }
     }
+    Covers("delete".takeIf { deleting })
     ScreenPanels(place) {
         DeleteAccountDialog(deleting, { deleting = false }) {
             deleting = false
-            notices.show("Delete")
+            notices.demo("Delete")
         }
     }
 }
@@ -134,7 +131,7 @@ private fun WalkingPart() =
     Part("Walking") {
         DSListGroup {
             row {
-                var metric by remember { mutableStateOf(true) }
+                var metric by sample("metric") { true }
                 DSListItem(
                     title = "Units",
                     trailing = DSListItemTrailing.value,
@@ -152,7 +149,7 @@ private fun ToggleRow(
     title: String,
     initial: Boolean,
 ) {
-    var on by remember { mutableStateOf(initial) }
+    var on by sample(title) { initial }
     DSListItem(
         title = title,
         trailing = DSListItemTrailing.control,
@@ -164,8 +161,8 @@ private fun ToggleRow(
 
 @Composable
 private fun PacePart() {
-    var pace by remember { mutableFloatStateOf(3f) }
-    var stops by remember { mutableIntStateOf(4) }
+    var pace by sample("pace") { 3f }
+    var stops by sample("stops") { 4 }
     Part("Pace") {
         DSSlider(pace, { pace = it }, "Pace", range = 1f..5f, kind = DSSliderKind.stepped, steps = 5)
         Row(
@@ -180,7 +177,7 @@ private fun PacePart() {
 
 @Composable
 private fun MapStylePart() {
-    var picked by remember { mutableIntStateOf(0) }
+    var picked by sample("picked") { 0 }
     Part("Map style") {
         DSRadioGroup(listOf("Standard", "Satellite", "Terrain"), picked, { picked = it }, accessibilityLabel = "Map style")
     }
@@ -188,10 +185,10 @@ private fun MapStylePart() {
 
 @Composable
 private fun NotificationsPart() {
-    var summary by remember { mutableStateOf(true) }
-    var friends by remember { mutableStateOf(false) }
+    var summary by sample("summary") { true }
+    var friends by sample("friends") { false }
     // Null while only some route updates are on.
-    var routes by remember { mutableStateOf<Boolean?>(null) }
+    var routes by sample<Boolean?>("routes") { null }
     Part("Notifications") {
         Column {
             DSCheckbox(summary, { summary = it }, label = "Weekly summary")
@@ -203,8 +200,8 @@ private fun NotificationsPart() {
 
 @Composable
 private fun AboutPart() {
-    var area by remember { mutableStateOf("Riverside") }
-    var about by remember { mutableStateOf("") }
+    var area by sample("area") { "Riverside" }
+    var about by sample("about") { "" }
     DSFormField("Home area") { DSSelect(listOf("Riverside", "Old town", "Hillside"), area, { area = it }) }
     DSFormField("About you", requirement = DSFormFieldRequirement.optional, requirementLabel = "Optional") {
         DSTextArea(about, { about = it }, placeholder = "Tell friends what you like to walk")

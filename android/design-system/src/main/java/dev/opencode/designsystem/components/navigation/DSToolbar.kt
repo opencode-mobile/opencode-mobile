@@ -3,6 +3,7 @@ package dev.opencode.designsystem.components.navigation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -42,17 +43,26 @@ fun DSToolbar(
     }
 }
 
-/** A toolbar whose [actions] are buttons with labels, usually one `DSButtonGroup`. They line up with the page. */
+/**
+ * A toolbar whose [actions] are buttons with labels: a `DSButtonGroup`, or a Floating Action Button that fills it between
+ * plain icon buttons. They line up with the page.
+ */
 @Composable
 fun DSToolbar(
     modifier: Modifier = Modifier,
     placement: DSToolbarPlacement = DSToolbarPlacement.bottom,
     accessibilityLabel: String? = null,
-    actions: @Composable () -> Unit,
+    actions: @Composable RowScope.() -> Unit,
 ) {
     val space = DSTheme.space
     val inline = placement == DSToolbarPlacement.inline
-    ToolbarBar(modifier, inline, accessibilityLabel, if (inline) space.xs else space.screen, space.sm, actions)
+    ToolbarBar(modifier, inline, accessibilityLabel, if (inline) space.xs else space.screen, space.sm) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(space.sm, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+            content = actions,
+        )
+    }
 }
 
 @Composable

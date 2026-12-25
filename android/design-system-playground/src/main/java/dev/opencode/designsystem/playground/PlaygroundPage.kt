@@ -16,11 +16,11 @@ sealed interface PlaygroundPage {
         override val route = id
     }
 
-    /** One specimen block in every style; [id] is a component, or null for the overview block. */
+    /** Compare, opened on the component [id]. The area by itself opens on the overview. */
     data class Compare(
-        val id: String?,
+        val id: String,
     ) : PlaygroundPage {
-        override val route = if (id == null) COMPARE else "$COMPARE:$id"
+        override val route = "$COMPARE:$id"
     }
 
     /** A sample screen in every style. */
@@ -50,7 +50,6 @@ sealed interface PlaygroundPage {
             return when {
                 area != null -> Area(area)
                 route.isEmpty() -> Area(PlaygroundArea.Components)
-                route == COMPARE -> Compare(null)
                 route.startsWith("$COMPARE:$SCREEN:") -> CompareScreen(route.substringAfterLast(':'))
                 route.startsWith("$COMPARE:") -> Compare(route.substringAfter(':'))
                 route.startsWith("$SCREEN:") -> Screen(route.substringAfter(':'))
@@ -67,6 +66,7 @@ enum class PlaygroundArea(
     Foundations("foundations", "Foundations"),
     Components("components", "Components"),
     Screens("screens", "Screens"),
+    Compare("compare", "Compare"),
 }
 
 enum class PlaygroundMode(
@@ -84,4 +84,6 @@ class PlaygroundStart(
     val themeId: String?,
     val mode: PlaygroundMode,
     val page: String,
+    /** Shows a sample screen without the playground's own controls, for captures. */
+    val bare: Boolean = false,
 )

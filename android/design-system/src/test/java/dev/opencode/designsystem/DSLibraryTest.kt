@@ -15,8 +15,11 @@ import dev.opencode.designsystem.components.feedback.DSSpinnerSize
 import dev.opencode.designsystem.components.feedback.DSSpinnerTone
 import dev.opencode.designsystem.components.primitives.DSDividerAxis
 import dev.opencode.designsystem.components.primitives.DSDividerInset
+import dev.opencode.designsystem.components.primitives.DSIconFill
 import dev.opencode.designsystem.components.primitives.DSIconSize
 import dev.opencode.designsystem.components.primitives.DSIconTone
+import dev.opencode.designsystem.components.primitives.DSSamplePicture
+import dev.opencode.designsystem.components.primitives.DSSurfaceCorner
 import dev.opencode.designsystem.components.primitives.DSSurfaceLevel
 import dev.opencode.designsystem.components.primitives.DSTextRole
 import dev.opencode.designsystem.components.primitives.DSTextTone
@@ -26,6 +29,7 @@ import dev.opencode.designsystem.spec.DSPressStyle
 import dev.opencode.designsystem.spec.parseColor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -92,6 +96,26 @@ class DSLibraryTest {
         )
     }
 
+    @Test
+    fun `only glyphs that read filled in have a solid form`() {
+        val icons = library.defaultStyle.icons
+        listOf("home", "bell", "play", "bookmark").forEach { assertTrue(it, icons.getValue(it).solid) }
+        listOf("check", "search", "chevronDown").forEach { assertFalse(it, icons.getValue(it).solid) }
+        icons.forEach { (name, icon) ->
+            assertEquals(name, icon.solid, icon.filled.isNotEmpty())
+            assertTrue(name, icon.filled.all { it in icon.paths.indices })
+        }
+    }
+
+    @Test
+    fun `sample pictures go by the names in the spec`() {
+        assertEquals((1..6).map { "sample:$it" }, DSSamplePicture.all.map { it.source })
+        assertEquals(DSSamplePicture.all[1], DSSamplePicture.named("sample:2"))
+        assertNull(DSSamplePicture.named("sample:7"))
+        assertEquals(Color(0xFF2B2D5B), DSSamplePicture.all[1].sky)
+        assertEquals(listOf(2, 4, 6), DSSamplePicture.all.filter { it.mirrored }.map { it.number })
+    }
+
     /** Add a line for every variant enum: the names are the catalogue's. */
     @Test
     fun `variant enums match the catalogue`() {
@@ -99,6 +123,8 @@ class DSLibraryTest {
         assertVariant("text", "tone", DSTextTone.entries)
         assertVariant("icon", "size", DSIconSize.entries)
         assertVariant("icon", "tone", DSIconTone.entries)
+        assertVariant("icon", "fill", DSIconFill.entries)
+        assertVariant("surface", "corner", DSSurfaceCorner.entries)
         assertVariant("surface", "level", DSSurfaceLevel.entries)
         assertVariant("divider", "axis", DSDividerAxis.entries)
         assertVariant("divider", "inset", DSDividerInset.entries)

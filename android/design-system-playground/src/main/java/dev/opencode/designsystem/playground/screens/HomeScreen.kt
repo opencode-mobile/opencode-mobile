@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import dev.opencode.designsystem.components.actions.DSButton
@@ -41,8 +39,8 @@ import dev.opencode.designsystem.theme.DSTheme
 @Composable
 internal fun HomeScreen() {
     val scroll = rememberScrollState()
-    var query by remember { mutableStateOf("") }
-    var filter by remember { mutableStateOf(setOf(0)) }
+    var query by sample("query") { "" }
+    var filter by sample("filter") { setOf(0) }
     SampleScaffold(
         topBar = {
             DSTopBar(
@@ -52,7 +50,7 @@ internal fun HomeScreen() {
                 scrolled = scroll.isScrolled(),
             )
         },
-        bottomBar = { TrailTabs(first = 0) },
+        bottomBar = { TrailTabs(selected = 0) },
         floating = {
             DSFloatingActionButton(DSGlyph.plus, "New route", tapNotice("New route"), label = DSFloatingActionButtonLabel.extended)
         },
@@ -93,7 +91,7 @@ private fun MorningWalkCard() =
         media = DSCardMedia.top,
         mediaContent = { Picture() },
         actions = {
-            var saved by remember { mutableStateOf(false) }
+            var saved by sample("saved") { false }
             DSButton(
                 label = if (saved) "Saved" else "Save",
                 onClick = { saved = !saved },

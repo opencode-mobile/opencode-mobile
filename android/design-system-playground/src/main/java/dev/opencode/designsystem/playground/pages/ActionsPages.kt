@@ -16,218 +16,198 @@ import dev.opencode.designsystem.components.actions.DSButtonGroupAxis
 import dev.opencode.designsystem.components.actions.DSButtonGroupDistribution
 import dev.opencode.designsystem.components.actions.DSButtonGroupItem
 import dev.opencode.designsystem.components.actions.DSButtonSize
-import dev.opencode.designsystem.components.actions.DSButtonWidth
 import dev.opencode.designsystem.components.actions.DSFloatingActionButton
 import dev.opencode.designsystem.components.actions.DSFloatingActionButtonLabel
 import dev.opencode.designsystem.components.actions.DSFloatingActionButtonSize
+import dev.opencode.designsystem.components.actions.DSFloatingActionButtonWidth
 import dev.opencode.designsystem.components.actions.DSIconButton
 import dev.opencode.designsystem.components.actions.DSIconButtonEmphasis
-import dev.opencode.designsystem.components.actions.DSIconButtonSize
 import dev.opencode.designsystem.components.actions.DSLink
+import dev.opencode.designsystem.components.actions.DSLinkEmphasis
 import dev.opencode.designsystem.components.actions.DSLinkPlacement
 import dev.opencode.designsystem.components.actions.DSSplitButton
 import dev.opencode.designsystem.components.actions.DSSplitButtonEmphasis
-import dev.opencode.designsystem.draw.DSForcedState
-import dev.opencode.designsystem.draw.DSInteractionState
-import dev.opencode.designsystem.playground.Section
+import dev.opencode.designsystem.components.primitives.DSIconFill
+import dev.opencode.designsystem.playground.Block
+import dev.opencode.designsystem.playground.ComponentSample
 import dev.opencode.designsystem.playground.SettingSection
 import dev.opencode.designsystem.playground.Specimen
 import dev.opencode.designsystem.playground.SpecimenRow
+import dev.opencode.designsystem.playground.WideSpecimen
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSTheme
 
 val ActionsPages: PageMap =
     mapOf(
-        "button" to { ButtonSpecimens() },
-        "iconButton" to { IconButtonSpecimens() },
-        "buttonGroup" to { ButtonGroupSpecimens() },
-        "splitButton" to { SplitButtonSpecimens() },
-        "fab" to { FloatingActionButtonSpecimens() },
-        "link" to { LinkSpecimens() },
-        "actionTile" to { ActionTileSpecimens() },
+        "button" to
+            ComponentSample(wide = { it["width"] == "fill" }, extra = { ButtonIcons() }) {
+                DSButton(
+                    label = "Continue",
+                    onClick = {},
+                    emphasis = it.variant("emphasis"),
+                    size = it.variant("size"),
+                    width = it.variant("width"),
+                    enabled = it.enabled,
+                    loading = it.state == "loading",
+                )
+            },
+        "iconButton" to
+            ComponentSample(extra = { SolidIconButtons() }) {
+                DSIconButton(
+                    glyph = DSGlyph.plus,
+                    accessibilityLabel = "Add",
+                    onClick = {},
+                    emphasis = it.variant("emphasis"),
+                    size = it.variant("size"),
+                    enabled = it.enabled,
+                    loading = it.state == "loading",
+                )
+            },
+        "buttonGroup" to
+            ComponentSample(wide = { it["distribution"] == "fill" }, extra = { ButtonGroups() }) {
+                DSButtonGroup(saveOrDiscard, axis = it.variant("axis"), distribution = it.variant("distribution"))
+            },
+        "splitButton" to ComponentSample { SampleSplitButton(it.variant("emphasis"), it.enabled) },
+        "fab" to
+            ComponentSample({ it["width"] == "fill" }, extra = { ExtendedButtons() }, settings = { FabSettings() }) {
+                DSFloatingActionButton(
+                    glyph = DSGlyph.plus,
+                    labelContent = "New note",
+                    onClick = {},
+                    size = it.variant("size"),
+                    label = it.variant("label"),
+                    width = it.variant("width"),
+                    enabled = it.enabled,
+                )
+            },
+        "link" to
+            ComponentSample(extra = { Links() }) {
+                DSLink(
+                    label = "Read the guide",
+                    onClick = {},
+                    placement = it.variant("placement"),
+                    emphasis = it.variant("emphasis"),
+                    enabled = it.enabled,
+                    visited = it.state == "visited",
+                )
+            },
+        "actionTile" to ComponentSample { SampleActionTile(it.variant("layout"), it.state == "selected", it.enabled) },
     )
 
 @Composable
-private fun ButtonSpecimens() {
-    DSButtonEmphasis.entries.forEach { emphasis ->
-        Section(emphasis.name) {
-            SpecimenRow {
-                DSInteractionState.entries.forEach { state ->
-                    Specimen(state.name) { DSForcedState(state) { DSButton("Continue", {}, emphasis = emphasis) } }
-                }
-                Specimen("disabled") { DSButton("Continue", {}, emphasis = emphasis, enabled = false) }
-                Specimen("loading") { DSButton("Continue", {}, emphasis = emphasis, loading = true) }
-            }
-        }
-    }
-    Section("Size and icons") {
+private fun ButtonIcons() =
+    Block("icons") {
         SpecimenRow {
-            DSButtonSize.entries.forEach { size ->
-                Specimen(size.name) { DSButton("Send", {}, size = size, leadingIcon = DSGlyph.send) }
-            }
-            Specimen("trailing icon") {
-                DSButton("Next", {}, emphasis = DSButtonEmphasis.secondary, trailingIcon = DSGlyph.arrowRight)
+            Specimen("leadingIcon") { DSButton("Continue", {}, leadingIcon = DSGlyph.plus) }
+            Specimen("trailingIcon") {
+                DSButton("Continue", {}, emphasis = DSButtonEmphasis.secondary, trailingIcon = DSGlyph.arrowRight)
             }
         }
     }
-    Section("Width") {
-        DSButtonWidth.entries.forEach { width -> Specimen(width.name) { DSButton("Create account", {}, width = width) } }
-    }
-}
 
 @Composable
-private fun IconButtonSpecimens() {
-    DSIconButtonEmphasis.entries.forEach { emphasis ->
-        Section(emphasis.name) {
-            SpecimenRow {
-                DSInteractionState.entries.forEach { state ->
-                    Specimen(state.name) { DSForcedState(state) { DSIconButton(DSGlyph.heart, "Favourite", {}, emphasis = emphasis) } }
-                }
-                Specimen("disabled") { DSIconButton(DSGlyph.heart, "Favourite", {}, emphasis = emphasis, enabled = false) }
-                Specimen("loading") { DSIconButton(DSGlyph.heart, "Favourite", {}, emphasis = emphasis, loading = true) }
-            }
-        }
-    }
-    Section("Size") {
+private fun SolidIconButtons() =
+    Block("glyphFill: solid") {
         SpecimenRow {
-            DSIconButtonSize.entries.forEach { size ->
-                Specimen(size.name) { DSIconButton(DSGlyph.settings, "Settings", {}, size = size) }
+            Specimen("play") {
+                DSIconButton(DSGlyph.play, "Play", {}, emphasis = DSIconButtonEmphasis.primary, glyphFill = DSIconFill.solid)
+            }
+            Specimen("bookmark") {
+                DSIconButton(DSGlyph.bookmark, "Bookmark", {}, emphasis = DSIconButtonEmphasis.tertiary, glyphFill = DSIconFill.solid)
             }
         }
     }
-}
+
+private val saveOrDiscard = listOf(DSButtonGroupItem("Save", {}), DSButtonGroupItem("Discard", {}, DSButtonEmphasis.secondary))
 
 @Composable
-private fun ButtonGroupSpecimens() {
-    val buttons = listOf(DSButtonGroupItem("Save", {}), DSButtonGroupItem("Discard", {}, DSButtonEmphasis.secondary))
-    DSButtonGroupAxis.entries.forEach { axis ->
-        Section(axis.name) {
-            DSButtonGroupDistribution.entries.forEach { distribution ->
-                Specimen(distribution.name) { DSButtonGroup(buttons, axis = axis, distribution = distribution) }
-            }
-        }
-    }
-    Section("Three buttons, compact") {
+private fun ButtonGroups() {
+    Block("three buttons") {
         DSButtonGroup(
             listOf("Day", "Week", "Month").map { DSButtonGroupItem(it, {}, DSButtonEmphasis.secondary) },
             size = DSButtonSize.compact,
         )
     }
+    Block("stack, fill") {
+        DSButtonGroup(saveOrDiscard, axis = DSButtonGroupAxis.stack, distribution = DSButtonGroupDistribution.fill)
+    }
 }
 
 @Composable
-private fun SplitButtonSpecimens() {
-    DSSplitButtonEmphasis.entries.forEach { emphasis ->
-        Section(emphasis.name) {
-            SpecimenRow {
-                Specimen("enabled") {
-                    var open by remember { mutableStateOf(false) }
-                    DSSplitButton("Merge", {}, "More ways to merge", { open = !open }, emphasis = emphasis, menuOpen = open)
+private fun SampleSplitButton(
+    emphasis: DSSplitButtonEmphasis,
+    enabled: Boolean,
+) {
+    var open by remember { mutableStateOf(false) }
+    DSSplitButton("Merge", {}, "More ways to merge", { open = !open }, emphasis = emphasis, menuOpen = open, enabled = enabled)
+}
+
+@Composable
+private fun ExtendedButtons() {
+    Block("small, extended") {
+        SpecimenRow {
+            listOf("with a glyph" to DSGlyph.plus, "no glyph" to null).forEach { (name, glyph) ->
+                Specimen(name) {
+                    DSFloatingActionButton(
+                        glyph = glyph,
+                        labelContent = "New note",
+                        onClick = {},
+                        size = DSFloatingActionButtonSize.small,
+                        label = DSFloatingActionButtonLabel.extended,
+                    )
                 }
-                Specimen("pressed") {
-                    DSForcedState(DSInteractionState.pressed) {
-                        DSSplitButton("Merge", {}, "More ways to merge", {}, emphasis = emphasis)
-                    }
-                }
-                Specimen("disabled") {
-                    DSSplitButton("Merge", {}, "More ways to merge", {}, emphasis = emphasis, enabled = false)
-                }
+            }
+        }
+    }
+    Block("extended, fill") {
+        DSFloatingActionButtonSize.entries.forEach { size ->
+            WideSpecimen(size.name) {
+                DSFloatingActionButton(
+                    glyph = DSGlyph.plus,
+                    labelContent = "New note",
+                    onClick = {},
+                    size = size,
+                    label = DSFloatingActionButtonLabel.extended,
+                    width = DSFloatingActionButtonWidth.fill,
+                )
             }
         }
     }
 }
 
 @Composable
-private fun FloatingActionButtonSpecimens() {
-    DSFloatingActionButtonLabel.entries.forEach { label ->
-        Section(label.name) {
-            SpecimenRow {
-                DSFloatingActionButtonSize.entries.forEach { size ->
-                    Specimen(size.name) { DSFloatingActionButton(DSGlyph.plus, "New note", {}, size = size, label = label) }
-                }
-                listOf(DSInteractionState.pressed, DSInteractionState.focused).forEach { state ->
-                    Specimen(state.name) {
-                        DSForcedState(state) { DSFloatingActionButton(DSGlyph.plus, "New note", {}, label = label) }
-                    }
-                }
-                Specimen("disabled") { DSFloatingActionButton(DSGlyph.plus, "New note", {}, label = label, enabled = false) }
-            }
-        }
-    }
-    Section("Extended, no glyph") {
-        DSFloatingActionButton(
-            glyph = null,
-            labelContent = "New note",
+private fun FabSettings() = SettingSection("fab", "color") { DSFloatingActionButton(DSGlyph.plus, "New note", {}) }
+
+@Composable
+private fun Links() {
+    Block("in a sentence") {
+        DSLink(
+            label = "Check the timetable",
             onClick = {},
-            size = DSFloatingActionButtonSize.small,
-            label = DSFloatingActionButtonLabel.extended,
+            placement = DSLinkPlacement.inline,
+            before = "Trains fill up early in summer. ",
+            after = " a day ahead and keep a seat by the window.",
         )
     }
-    SettingSection("fab", "color") { DSFloatingActionButton(DSGlyph.plus, "New note", {}) }
+    Block("trailingIcon") { DSLink("Read the guide", {}, trailingIcon = DSGlyph.externalLink) }
+    Block("quiet, standalone") { DSLink("Details", {}, emphasis = DSLinkEmphasis.quiet, trailingIcon = DSGlyph.chevronRight) }
 }
 
 @Composable
-private fun LinkSpecimens() {
-    Section(DSLinkPlacement.standalone.name) {
-        SpecimenRow {
-            DSInteractionState.entries.forEach { state ->
-                Specimen(state.name) { DSForcedState(state) { DSLink("Read the guide", {}) } }
-            }
-            Specimen("disabled") { DSLink("Read the guide", {}, enabled = false) }
-            Specimen("visited") { DSLink("Read the guide", {}, visited = true) }
-            Specimen("trailing icon") { DSLink("Read the guide", {}, trailingIcon = DSGlyph.externalLink) }
-        }
-    }
-    Section(DSLinkPlacement.inline.name) {
-        DSInteractionState.entries.forEach { state ->
-            Specimen(state.name) { DSForcedState(state) { SentenceLink() } }
-        }
-        Specimen("disabled") { SentenceLink(enabled = false) }
-        Specimen("visited") { SentenceLink(visited = true) }
-        Specimen("trailing icon") { SentenceLink(trailingIcon = DSGlyph.externalLink) }
-    }
-}
-
-@Composable
-private fun SentenceLink(
-    enabled: Boolean = true,
-    visited: Boolean = false,
-    trailingIcon: DSGlyph? = null,
+private fun SampleActionTile(
+    layout: DSActionTileLayout,
+    initial: Boolean,
+    enabled: Boolean,
 ) {
-    DSLink(
-        label = "Check the timetable",
-        onClick = {},
-        placement = DSLinkPlacement.inline,
-        before = "Trains fill up early in summer. ",
-        after = " a day ahead and keep a seat by the window.",
-        trailingIcon = trailingIcon,
+    var selected by remember { mutableStateOf(initial) }
+    DSActionTile(
+        glyph = DSGlyph.camera,
+        label = "Scan a page",
+        onClick = { selected = !selected },
+        modifier = Modifier.width(DSTheme.size.row * if (layout == DSActionTileLayout.inline) 4f else 2.7f),
+        layout = layout,
+        caption = "Uses the camera",
+        selected = selected,
         enabled = enabled,
-        visited = visited,
     )
-}
-
-@Composable
-private fun ActionTileSpecimens() {
-    DSActionTileLayout.entries.forEach { layout ->
-        val width = Modifier.width(DSTheme.size.row * if (layout == DSActionTileLayout.inline) 4f else 2.7f)
-        Section(layout.name) {
-            SpecimenRow {
-                Specimen("enabled") {
-                    var selected by remember { mutableStateOf(false) }
-                    DSActionTile(DSGlyph.camera, "Scan a page", { selected = !selected }, width, layout, "Uses the camera", selected)
-                }
-                Specimen("pressed") {
-                    DSForcedState(DSInteractionState.pressed) {
-                        DSActionTile(DSGlyph.camera, "Scan a page", {}, width, layout, "Uses the camera")
-                    }
-                }
-                Specimen("selected") {
-                    DSActionTile(DSGlyph.bookmark, "Saved", {}, width, layout, "12 places", selected = true)
-                }
-                Specimen("disabled") {
-                    DSActionTile(DSGlyph.camera, "Scan a page", {}, width, layout, "Uses the camera", enabled = false)
-                }
-            }
-        }
-    }
 }

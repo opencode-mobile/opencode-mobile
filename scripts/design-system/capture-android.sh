@@ -1,13 +1,17 @@
 #!/usr/bin/env bash
 # Screenshots of DS Playground pages, one per style and mode.
 #
-# Usage: scripts/design-system/capture-android.sh --out <dir> [--styles a,b] [--modes light,dark] [--tall <dp>] [--rtl] <page>...
+# Usage: scripts/design-system/capture-android.sh --out <dir> [--styles a,b] [--modes light,dark] [--tall <dp>] [--width <dp>]
+#          [--rtl] [--controls] <page>...
 #
 # A page is a catalogue id (button), foundations, components, screens, compare, compare:<catalogue id>,
 # screen:<id>, screen:overlays:<overlay> or compare:screen:<id>. The screens are home, route, stats, settings, signIn,
-# overlays, and the reference screens refLinear, refSpotify and refWise. Styles default to all in styles/manifest.json, modes
+# overlays, and the reference screens refLinear, refSpotify, refWise and refHex. Styles default to all in styles/manifest.json, modes
 # to light. Files are named <dir>/android-<page>-<style>-<mode>.png, with ":" in a page written as "-". Compare pages
-# are taken on a wide screen so every style fits, the chosen one first; one style is enough for them.
+# are taken on a wide screen so every style fits; one style is enough for them. --width takes them as wide as a phone or
+# tablet of that many dp instead.
+#
+# A sample screen is taken alone. With --controls the playground's own bar is above it, as in the app.
 #
 # --tall makes the screen that many dp high, so a long page fits in one picture. <page>@<dp> does it for one page.
 # The device's own screen size comes back afterwards. Pages read left to right, or right to left with --rtl.
@@ -24,26 +28,31 @@ apk="${root}/android/design-system-playground/build/outputs/apk/debug/design-sys
 app="dev.opencode.designsystem.playground"
 
 usage() {
-  sed -n '4,14s/^# \{0,1\}//p' "${BASH_SOURCE[0]}" >&2
+  sed -n '4,17s/^# \{0,1\}//p' "${BASH_SOURCE[0]}" >&2
   exit 2
 }
 
-out="" styles="" modes="light" tall=0 direction=ltr on_device=0
+out="" styles="" modes="light" tall=0 width=0 bare=true direction=ltr on_device=0
 pages=()
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --out | --styles | --modes | --tall)
+    --out | --styles | --modes | --tall | --width)
       [[ $# -ge 2 ]] || usage
       case "$1" in
         --out) out="$2" ;;
         --styles) styles="$2" ;;
         --modes) modes="$2" ;;
         --tall) tall="$2" ;;
+        --width) width="$2" ;;
       esac
       shift 2
       ;;
     --rtl)
       direction=rtl
+      shift
+      ;;
+    --controls)
+      bare=false
       shift
       ;;
     --on-device) # Internal: this script calling itself with the emulator taken.
@@ -57,7 +66,7 @@ while [[ $# -gt 0 ]]; do
       ;;
   esac
 done
-[[ -n "${out}" && ${#pages[@]} -gt 0 && "${tall}" =~ ^[0-9]+$ ]] || usage
+[[ -n "${out}" && ${#pages[@]} -gt 0 && "${tall}" =~ ^[0-9]+$ && "${width}" =~ ^[0-9]+$ ]] || usage
 if [[ -z "${styles}" ]]; then
   styles="$(node -p 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).styles.join(",")' \
     "${root}/shared/design-system/styles/manifest.json")"
@@ -71,8 +80,9 @@ if [[ "${on_device}" -eq 0 ]]; then
   mkdir -p "${out}"
   extra=()
   [[ "${direction}" == ltr ]] || extra+=(--rtl)
+  [[ "${bare}" == true ]] || extra+=(--controls)
   exec "${root}/scripts/with-device.sh" android -- "${BASH_SOURCE[0]}" --on-device ${extra[@]+"${extra[@]}"} \
-    --out "$(cd "${out}" && pwd)" --styles "${styles}" --modes "${modes}" --tall "${tall}" "${pages[@]}"
+    --out "$(cd "${out}" && pwd)" --styles "${styles}" --modes "${modes}" --tall "${tall}" --width "${width}" "${pages[@]}"
 fi
 
 # with-device.sh names the shared emulator here, and every adb call below obeys it. Without it adb could pick a phone.
@@ -180,11 +190,19 @@ sized_screen() {
 columns="$(node -p 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).styles.length' \
   "${root}/shared/design-system/styles/manifest.json")"
 
+# Room for every style side by side.
+wide_screen() {
+  case "${page}" in
+    compare:screen:*) sized_screen $((columns * 392)) 1010 ;; # ScreenCompare's column width.
+    *) sized_screen $((columns * 300)) "$((height > 0 ? height : 1100))" ;; # ComparePage's column width.
+  esac
+}
+
 # -S starts afresh, -W waits for the first frame.
 launch() {
   local attempt result=""
   for attempt in 1 2 3; do
-    result="$(on am start -S -W -n "${app}/.MainActivity" --es page "$1" --es style "$2" --es mode "$3" || true)"
+    result="$(on am start -S -W -n "${app}/.MainActivity" --es page "$1" --es style "$2" --es mode "$3" --ez bare "${bare}" || true)"
     if [[ "${result}" == *"Status: ok"* ]]; then return 0; fi
     sleep 3
   done
@@ -197,8 +215,7 @@ for entry in "${pages[@]}"; do
   height="${tall}"
   [[ "${entry}" != *@* ]] || height="${entry##*@}"
   case "${page}" in
-    compare:screen:*) sized_screen $((columns * 392)) 1010 ;; # ScreenCompare's column width.
-    compare*) sized_screen $((columns * 300)) "$((height > 0 ? height : 1100))" ;; # ComparePage's column width.
+    compare*) if [[ "${width}" -gt 0 ]]; then sized_screen "${width}" "$((height > 0 ? height : 915))"; else wide_screen; fi ;;
     *) if [[ "${height}" -gt 0 ]]; then sized_screen 412 "${height}"; else phone_screen; fi ;;
   esac
   for style in ${styles//,/ }; do

@@ -8,14 +8,19 @@ import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSPressable
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.theme.DSTheme
+import dev.opencode.designsystem.theme.dsShape
 
 enum class DSSurfaceLevel { base, raised, sunken, inverse }
+
+/** The corners of one surface; `style` keeps the style's own. */
+enum class DSSurfaceCorner { style, none, xs, sm, md, lg, xl }
 
 /** The container shape other components sit on. It has no padding of its own; with [onClick] it is pressable. */
 @Composable
 fun DSSurface(
     modifier: Modifier = Modifier,
     level: DSSurfaceLevel = DSSurfaceLevel.base,
+    corner: DSSurfaceCorner = DSSurfaceCorner.style,
     onClick: (() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
@@ -29,7 +34,7 @@ fun DSSurface(
             DSSurfaceLevel.inverse -> dsFill("inverse", stroke = stroke)
         }
     val elevation = if (level == DSSurfaceLevel.raised) style.elevation("elevation") else DSTheme.elevation.none
-    val shape = style.shape("radius")
+    val shape = if (corner == DSSurfaceCorner.style) style.shape("radius") else dsShape(requireNotNull(DSTheme.shape[corner.name]))
     if (onClick == null) {
         DSContainer(fill, shape, modifier, elevation, content = content)
     } else {

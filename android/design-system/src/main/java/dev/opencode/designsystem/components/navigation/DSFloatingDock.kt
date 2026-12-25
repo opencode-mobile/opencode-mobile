@@ -62,6 +62,7 @@ private fun DockButton(
             }
             DSIconButtonEmphasis.secondary -> dsFill(style.option("secondaryFill"), stroke = stroke)
             DSIconButtonEmphasis.tertiary -> dsFill("ghost").copy(content = if (inverse) colors.textInverse else colors.text)
+            DSIconButtonEmphasis.danger -> dsFill("ghost").copy(content = colors.danger)
         }
     val button = @Composable {
         DSPressable(

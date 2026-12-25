@@ -42,10 +42,22 @@ class SettingLooksTest {
     @Test
     fun `a top bar's circles are tonal except for a primary action`() {
         val tonal = DSFill(colors.surfaceSunken, colors.text, colors.border)
-        assertEquals(tonal, look("topBar") { circleFill(DSIconButtonEmphasis.tertiary) })
-        assertEquals(tonal, look("topBar") { circleFill(DSIconButtonEmphasis.secondary) })
-        val primary = look("iconButton", "primaryColor" to "accent") { circleFill(DSIconButtonEmphasis.primary) }
+        assertEquals(tonal, look("topBar") { circleFill(DSIconButtonEmphasis.tertiary, 0.dp) })
+        assertEquals(tonal, look("topBar") { circleFill(DSIconButtonEmphasis.secondary, 0.dp) })
+        val primary = look("iconButton", "primaryColor" to "accent") { circleFill(DSIconButtonEmphasis.primary, 0.dp) }
         assertEquals(listOf(colors.accent, colors.onAccent), listOf(primary.background, primary.content))
+    }
+
+    @Test
+    fun `a top bar lines its circles but not a primary one, and keeps danger red`() {
+        val lined = look("topBar") { circleFill(DSIconButtonEmphasis.tertiary, 1.dp) }
+        assertEquals(DSFill(colors.surfaceSunken, colors.text, colors.border, 1.dp), lined)
+        val danger = look("topBar") { circleFill(DSIconButtonEmphasis.danger, 1.dp) }
+        assertEquals(DSFill(colors.surfaceSunken, colors.danger, colors.border, 1.dp), danger)
+        assertEquals(0.dp, look("topBar") { circleFill(DSIconButtonEmphasis.primary, 1.dp) }.borderWidth)
+        assertEquals(strokes.thin, look("topBar", "actionFill" to "tonal", "actionStroke" to "thin") { it.barButtonLook() }.stroke)
+        // A ghost action has no shape to line.
+        assertEquals(0.dp, look("topBar", "actionFill" to "ghost", "actionStroke" to "thin") { it.barButtonLook() }.stroke)
     }
 
     @Test
@@ -53,16 +65,16 @@ class SettingLooksTest {
         val size = style.size
         val tonal = "actionFill" to "tonal"
         assertEquals(
-            BarButtonLook(circled = true, side = size.controlMd, glyphSize = size.iconMd, joined = false),
+            BarButtonLook(circled = true, side = size.controlMd, glyphSize = size.iconMd, joined = false, stroke = 0.dp),
             look("topBar", tonal) { it.barButtonLook() },
         )
         assertEquals(
-            BarButtonLook(circled = true, side = size.touch, glyphSize = size.iconLg, joined = true),
+            BarButtonLook(circled = true, side = size.touch, glyphSize = size.iconLg, joined = true, stroke = 0.dp),
             look("topBar", tonal, "actionSize" to "touch", "actionGlyph" to "iconLg", "actionGroup" to "joined") { it.barButtonLook() },
         )
         val compact = look("iconButton") { it.size("sizeCompact") }
         assertEquals(
-            BarButtonLook(circled = false, side = compact, glyphSize = size.iconSm, joined = false),
+            BarButtonLook(circled = false, side = compact, glyphSize = size.iconSm, joined = false, stroke = 0.dp),
             look("topBar", "actionFill" to "ghost", "actionSize" to "touch", "actionGroup" to "joined") { it.barButtonLook() },
         )
         assertEquals(size.iconLg, look("topBar", "actionFill" to "ghost", "actionGlyph" to "iconLg") { it.barButtonLook() }.glyphSize)
@@ -123,11 +135,11 @@ class SettingLooksTest {
         assertEquals(0.dp, inverse.restingLine(strokes.thin))
         val ink = inverse.ink(colors)
         assertEquals(listOf(colors.textInverse, colors.textInverse), listOf(ink.text, ink.glyph))
-        assertEquals(colors.textInverse.copy(alpha = 0.6f), ink.placeholder)
+        assertEquals(colors.textInverse.copy(alpha = 0.7f), ink.placeholder)
         val outlined = FieldLook("outlined", 8.dp, 0.dp, 2.dp, 40.dp, 12.dp)
         assertEquals(colors.surface, outlined.background(colors))
         assertEquals(strokes.thin, outlined.restingLine(strokes.thin))
-        assertEquals(listOf(colors.text, colors.textSubtle), listOf(outlined.ink(colors).text, outlined.ink(colors).placeholder))
+        assertEquals(listOf(colors.text, colors.textMuted), listOf(outlined.ink(colors).text, outlined.ink(colors).placeholder))
     }
 
     @Test

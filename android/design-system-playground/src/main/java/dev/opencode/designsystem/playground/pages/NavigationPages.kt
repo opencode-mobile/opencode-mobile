@@ -1,8 +1,6 @@
 package dev.opencode.designsystem.playground.pages
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -16,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.actions.DSIconButtonEmphasis
+import dev.opencode.designsystem.components.feedback.DSStatusLabelTone
 import dev.opencode.designsystem.components.navigation.DSBarAction
 import dev.opencode.designsystem.components.navigation.DSFloatingDock
 import dev.opencode.designsystem.components.navigation.DSForcedItem
@@ -32,91 +31,100 @@ import dev.opencode.designsystem.components.navigation.DSTopBarLeading
 import dev.opencode.designsystem.components.navigation.DSTopBarSize
 import dev.opencode.designsystem.components.primitives.DSText
 import dev.opencode.designsystem.draw.DSInteractionState
-import dev.opencode.designsystem.playground.Section
+import dev.opencode.designsystem.playground.Block
+import dev.opencode.designsystem.playground.ComponentSample
 import dev.opencode.designsystem.playground.SettingSection
-import dev.opencode.designsystem.playground.Specimen
+import dev.opencode.designsystem.playground.SpecimenProps
+import dev.opencode.designsystem.playground.WideSpecimen
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSTheme
 
+private val wide: (SpecimenProps) -> Boolean = { true }
+
 val NavigationPages: PageMap =
     mapOf(
-        "topBar" to { TopBarSpecimens() },
-        "tabBar" to { TabBarSpecimens() },
-        "tabs" to { TabsSpecimens() },
-        "toolbar" to { ToolbarSpecimens() },
-        "floatingDock" to { FloatingDockSpecimens() },
+        "topBar" to
+            ComponentSample(wide, extra = { TopBars() }, settings = { TopBarSettings() }) {
+                val leading = it.variant<DSTopBarLeading>("leading")
+                DSTopBar(
+                    title = "Weekend trip",
+                    size = it.variant("size"),
+                    leading = leading,
+                    leadingLabel = leading.name,
+                    actions = barActions,
+                    scrolled = it.state == "scrolled",
+                )
+            },
+        "tabBar" to
+            ComponentSample(wide, holdsStates = true, settings = { TabBarSettings() }) {
+                SecondItem(it.state) { SampleTabBar(it.variant("labels"), if (it.state == "selected") 1 else 0) }
+            },
+        "tabs" to
+            ComponentSample(wide, holdsStates = true, extra = { TabsWithPanels() }) {
+                SecondItem(it.state) { SampleTabs(it.variant("width"), if (it.state == "selected") 1 else 0, disabled = !it.enabled) }
+            },
+        "toolbar" to
+            ComponentSample({ it["placement"] != "inline" }) {
+                // The bar that floats in the page is too short for all of them on a narrow phone.
+                val placement = it.variant<DSToolbarPlacement>("placement")
+                DSToolbar(
+                    if (placement == DSToolbarPlacement.inline) edits.take(4) else edits,
+                    placement = placement,
+                    accessibilityLabel = "Page actions",
+                )
+            },
+        "floatingDock" to
+            ComponentSample(extra = { DockOverAScreen() }) { DSFloatingDock(dockActions, accessibilityLabel = "Quick actions") },
     )
 
-private val barActions = listOf(DSBarAction(DSGlyph.search, "Search") {}, DSBarAction(DSGlyph.more, "More") {})
+/** Holds the second item in [state]. */
+@Composable
+private fun SecondItem(
+    state: String,
+    content: @Composable () -> Unit,
+) {
+    if (state == "pressed") DSForcedItem(1, DSInteractionState.pressed, content) else content()
+}
 
 @Composable
-private fun TopBarSpecimens() {
-    Section("State") {
-        Specimen("resting") { DSTopBar("Weekend trip", leading = DSTopBarLeading.back, leadingLabel = "Back", actions = barActions) }
-        Specimen("scrolled") {
-            DSTopBar("Weekend trip", leading = DSTopBarLeading.back, leadingLabel = "Back", actions = barActions, scrolled = true)
+private fun TopBars() {
+    Block("subtitle") {
+        WideSpecimen("with a back button") {
+            DSTopBar("Weekend trip", subtitle = "Three stops", leading = DSTopBarLeading.back, leadingLabel = "Back", actions = barActions)
         }
-    }
-    Section("Large") {
-        Specimen("resting") {
+        WideSpecimen("a long title") {
             DSTopBar(
-                title = "Weekend trip",
-                subtitle = "Three stops",
-                size = DSTopBarSize.large,
-                leading = DSTopBarLeading.menu,
-                leadingLabel = "Menu",
-                actions = barActions,
-            )
-        }
-        Specimen("scrolled") {
-            DSTopBar(
-                "Weekend trip",
-                size = DSTopBarSize.large,
-                leading = DSTopBarLeading.menu,
-                leadingLabel = "Menu",
-                actions = barActions,
-                scrolled = true,
-            )
-        }
-    }
-    Section("Leading") {
-        DSTopBarLeading.entries.forEach { leading ->
-            Specimen(leading.name) {
-                DSTopBar("Trip", subtitle = "Three stops", leading = leading, leadingLabel = leading.name, actions = barActions.take(1))
-            }
-        }
-        Specimen("a long title") {
-            DSTopBar(
-                "A very long title that cannot fit on one line",
+                "A very long title that cannot fit on one line of a phone",
                 leading = DSTopBarLeading.close,
                 leadingLabel = "Close",
                 actions = barActions,
             )
         }
     }
-    Section("Scroll it") {
-        DSTopBarSize.entries.forEach { size ->
-            val scroll = rememberScrollState()
-            val scrolled by remember { derivedStateOf { scroll.value > 0 } }
-            ChromeFrame(
-                height = 300.dp,
-                page = {},
-            ) {
-                Column {
-                    DSTopBar("Places", size = size, leading = DSTopBarLeading.back, leadingLabel = "Back", scrolled = scrolled)
-                    Column(Modifier.weight(1f).verticalScroll(scroll)) { repeat(3) { SampleRows() } }
-                }
-            }
+    Block("status") {
+        val titles = listOf("Paused", "Ready", "Needs input", "Failed", "Working")
+        DSStatusLabelTone.entries.zip(titles).forEach { (tone, title) ->
+            WideSpecimen(tone.name) { DSTopBar(title, status = tone, actions = barActions) }
         }
     }
-    SettingSection("topBar", "actionFill") {
-        DSTopBar(
-            "Weekend trip",
-            leading = DSTopBarLeading.back,
-            leadingLabel = "Back",
-            actions = barActions + DSBarAction(DSGlyph.plus, "Add", DSIconButtonEmphasis.primary) {},
-        )
+    Block("scroll it") { DSTopBarSize.entries.forEach { size -> WideSpecimen(size.name) { ScrollingTopBar(size) } } }
+}
+
+@Composable
+private fun ScrollingTopBar(size: DSTopBarSize) {
+    val scroll = rememberScrollState()
+    val scrolled by remember { derivedStateOf { scroll.value > 0 } }
+    ChromeFrame(height = 300.dp, page = {}) {
+        Column {
+            DSTopBar("Places", size = size, leading = DSTopBarLeading.back, leadingLabel = "Back", scrolled = scrolled)
+            Column(Modifier.weight(1f).verticalScroll(scroll)) { repeat(3) { SampleRows() } }
+        }
     }
+}
+
+@Composable
+private fun TopBarSettings() {
+    SettingSection("topBar", "actionFill") { SampleTopBar(barActions + addAction) }
     val tonal = mapOf("actionFill" to "tonal")
     SettingSection(
         "topBar",
@@ -135,15 +143,66 @@ private fun TopBarSpecimens() {
         with = tonal,
     ) {
         Column {
-            SampleTopBar(barActions + DSBarAction(DSGlyph.plus, "Add", DSIconButtonEmphasis.primary) {})
+            SampleTopBar(barActions + addAction)
             SampleTopBar(barActions.take(1))
             DSForcedItem(0, DSInteractionState.pressed) { SampleTopBar() }
             DSForcedItem(0, DSInteractionState.focused) { SampleTopBar() }
             SampleTopBar(listOf(DSBarAction(DSGlyph.search, "Search", enabled = false) {}) + barActions.drop(1))
         }
     }
+    listOf("separate", "joined").forEach { group ->
+        SettingSection("topBar", "actionStroke", hint = "With $group tonal actions.", with = tonal + ("actionGroup" to group)) {
+            SampleTopBar()
+        }
+    }
     SettingSection("topBar", "backGlyph") { SampleTopBar() }
 }
+
+private val addAction = DSBarAction(DSGlyph.plus, "Add", DSIconButtonEmphasis.primary) {}
+
+@Composable
+private fun TabBarSettings() {
+    SettingSection("tabBar", "fill") { SampleTabBar() }
+    SettingSection("tabBar", "selectedGlyph") { SampleTabBar() }
+}
+
+@Composable
+private fun SampleTabs(
+    width: DSTabsWidth,
+    start: Int = 0,
+    disabled: Boolean = false,
+) {
+    var selected by remember { mutableIntStateOf(start) }
+    val items =
+        listOf("Overview", "Route", "Packing", "Budget", "Photos", "Notes")
+            .take(if (width == DSTabsWidth.fill) 3 else 6)
+            .mapIndexed { index, label -> DSTabsItem(label, enabled = !(disabled && index == 1)) }
+    DSTabs(items, selected, { selected = it }, width = width, accessibilityLabel = "Trip")
+}
+
+@Composable
+private fun TabsWithPanels() =
+    Block("with panels") {
+        var selected by remember { mutableIntStateOf(0) }
+        val texts = listOf("Harbour, lighthouse, mill.", "Tent, lamp, two flasks.", "Forty for food, twenty for the ferry.")
+        DSTabs(
+            items = listOf("Route", "Packing", "Budget").map { DSTabsItem(it) },
+            selected = selected,
+            onSelect = { selected = it },
+            width = DSTabsWidth.fill,
+        )
+        DSText(texts[selected])
+    }
+
+@Composable
+private fun DockOverAScreen() =
+    Block("over a screen") {
+        ChromeFrame(height = 300.dp) {
+            DSFloatingDock(dockActions, Modifier.align(Alignment.BottomCenter).padding(bottom = DSTheme.space.xl))
+        }
+    }
+
+private val barActions = listOf(DSBarAction(DSGlyph.search, "Search") {}, DSBarAction(DSGlyph.more, "More") {})
 
 @Composable
 private fun SampleTopBar(actions: List<DSBarAction> = barActions) {
@@ -167,58 +226,6 @@ private fun SampleTabBar(
     DSTabBar(places, selected, { selected = it }, labels = labels)
 }
 
-@Composable
-private fun TabBarSpecimens() {
-    Section("Labels") {
-        DSTabBarLabels.entries.forEachIndexed { index, labels -> Specimen(labels.name) { SampleTabBar(labels, index) } }
-    }
-    Section("State", "On the second item.") {
-        DSInteractionState.entries.forEach { state -> Specimen(state.name) { DSForcedItem(1, state) { SampleTabBar() } } }
-        Specimen("selected") { SampleTabBar(start = 1) }
-    }
-    SettingSection("tabBar", "fill") { SampleTabBar() }
-}
-
-private val views = listOf("Overview", "Route", "Packing", "Budget", "Photos", "Notes").map { DSTabsItem(it) }
-
-@Composable
-private fun SampleTabs(
-    width: DSTabsWidth,
-    items: List<DSTabsItem> = if (width == DSTabsWidth.fill) views.take(3) else views,
-    start: Int = 0,
-) {
-    var selected by remember { mutableIntStateOf(start) }
-    DSTabs(items, selected, { selected = it }, width = width, accessibilityLabel = "Trip")
-}
-
-@Composable
-private fun TabsSpecimens() {
-    Section("Width") {
-        DSTabsWidth.entries.forEach { width -> Specimen(width.name) { SampleTabs(width, start = 1) } }
-        Specimen("scroll, the last one selected") { SampleTabs(DSTabsWidth.scroll, start = views.lastIndex) }
-    }
-    Section("State", "On the second item.") {
-        DSInteractionState.entries.forEach { state ->
-            Specimen(state.name) { DSForcedItem(1, state) { SampleTabs(DSTabsWidth.fill) } }
-        }
-        Specimen("selected") { SampleTabs(DSTabsWidth.fill, start = 1) }
-        Specimen("disabled") {
-            SampleTabs(DSTabsWidth.fill, listOf(DSTabsItem("Overview"), DSTabsItem("Route", enabled = false), DSTabsItem("Packing")))
-        }
-    }
-    Section("With content") {
-        var selected by remember { mutableIntStateOf(0) }
-        val texts = listOf("Harbour, lighthouse, mill.", "Tent, lamp, two flasks.", "Forty for food, twenty for the ferry.")
-        DSTabs(
-            items = listOf("Route", "Packing", "Budget").map { DSTabsItem(it) },
-            selected = selected,
-            onSelect = { selected = it },
-            width = DSTabsWidth.fill,
-        )
-        DSText(texts[selected])
-    }
-}
-
 private val edits =
     listOf(
         DSBarAction(DSGlyph.share, "Share") {},
@@ -228,17 +235,6 @@ private val edits =
         DSBarAction(DSGlyph.trash, "Delete") {},
     )
 
-@Composable
-private fun ToolbarSpecimens() {
-    Section("Placement") {
-        Specimen("bottom") { DSToolbar(edits, accessibilityLabel = "Page actions") }
-        Specimen("inline") { DSToolbar(edits.take(4), placement = DSToolbarPlacement.inline, accessibilityLabel = "Page actions") }
-    }
-    Section("On a screen") {
-        ChromeFrame(height = 260.dp) { DSToolbar(edits, Modifier.align(Alignment.BottomCenter)) }
-    }
-}
-
 private val dockActions =
     listOf(
         DSBarAction(DSGlyph.list, "List") {},
@@ -246,17 +242,3 @@ private val dockActions =
         DSBarAction(DSGlyph.plus, "Add", DSIconButtonEmphasis.primary) {},
         DSBarAction(DSGlyph.bell, "Alerts") {},
     )
-
-@Composable
-private fun FloatingDockSpecimens() {
-    Section("Enabled") {
-        Column(Modifier.fillMaxWidth().padding(DSTheme.space.md), Arrangement.Center) {
-            DSFloatingDock(dockActions, accessibilityLabel = "Quick actions")
-        }
-    }
-    Section("Over a screen") {
-        ChromeFrame(height = 300.dp) {
-            DSFloatingDock(dockActions, Modifier.align(Alignment.BottomCenter).padding(bottom = DSTheme.space.xl))
-        }
-    }
-}
