@@ -1,0 +1,149 @@
+package dev.opencode.designsystem.components.data
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import dev.opencode.designsystem.draw.DSContainer
+import dev.opencode.designsystem.draw.DSFill
+import dev.opencode.designsystem.draw.DSGlyphMark
+import dev.opencode.designsystem.draw.DSLabel
+import dev.opencode.designsystem.draw.DSPressable
+import dev.opencode.designsystem.draw.dsDisabled
+import dev.opencode.designsystem.draw.dsFill
+import dev.opencode.designsystem.draw.rememberDSPress
+import dev.opencode.designsystem.spec.DSGlyph
+import dev.opencode.designsystem.theme.DSTheme
+
+enum class DSCardEmphasis { plain, raised, tonal }
+
+enum class DSCardMedia { none, top }
+
+/**
+ * A block of related content, as wide as its parent allows. With [onClick] the whole card is pressable, and buttons in
+ * [actions] stay buttons of their own.
+ *
+ * [mediaContent] shows with [DSCardMedia.top], at the card's full width; without it the card draws a placeholder.
+ */
+@Composable
+fun DSCard(
+    title: String,
+    modifier: Modifier = Modifier,
+    body: String? = null,
+    emphasis: DSCardEmphasis = DSCardEmphasis.plain,
+    media: DSCardMedia = DSCardMedia.none,
+    onClick: (() -> Unit)? = null,
+    enabled: Boolean = true,
+    mediaContent: (@Composable () -> Unit)? = null,
+    actions: (@Composable () -> Unit)? = null,
+) {
+    val style = DSTheme.component("card")
+    val stroke = style.stroke("stroke")
+    val fill =
+        when (emphasis) {
+            DSCardEmphasis.plain -> dsFill("surface", stroke = stroke)
+            DSCardEmphasis.raised -> dsFill("raised", stroke = stroke)
+            DSCardEmphasis.tonal -> dsFill("tonal", stroke = stroke)
+        }
+    val elevation = if (emphasis == DSCardEmphasis.raised) style.elevation("elevation") else DSTheme.elevation.none
+    val shape = style.shape("radius")
+    val hasMedia = media == DSCardMedia.top
+    val content: @Composable () -> Unit = {
+        Column(Modifier.fillMaxWidth()) {
+            if (hasMedia) CardMedia(fill, mediaContent)
+            Column(
+                modifier = Modifier.padding(style.space("pad")),
+                verticalArrangement = Arrangement.spacedBy(DSTheme.space.xs),
+            ) {
+                DSLabel(title, DSTheme.type.heading, if (onClick == null) Modifier.semantics { heading() } else Modifier)
+                body?.let { DSLabel(it, DSTheme.type.body, color = DSTheme.colors.textMuted) }
+                actions?.let { CardActions(enabled, it) }
+            }
+        }
+    }
+    if (onClick == null) {
+        DSContainer(
+            fill = fill,
+            shape = shape,
+            modifier =
+                modifier
+                    .fillMaxWidth()
+                    .then(if (enabled) Modifier else Modifier.semantics { disabled() })
+                    .dsDisabled(!enabled),
+            elevation = elevation,
+            clipContent = hasMedia,
+        ) { content() }
+    } else {
+        DSPressable(
+            onClick = onClick,
+            fill = fill,
+            shape = shape,
+            modifier = modifier.fillMaxWidth(),
+            elevation = elevation,
+            press = rememberDSPress(enabled),
+            contentAlignment = Alignment.TopStart,
+            clipContent = hasMedia,
+        ) { content() }
+    }
+}
+
+/** The media area and the line below it, which continues the card's border. */
+@Composable
+private fun CardMedia(
+    fill: DSFill,
+    content: (@Composable () -> Unit)?,
+) {
+    if (content == null) {
+        val placeholder = DSTheme.colors
+        Box(
+            modifier = Modifier.fillMaxWidth().aspectRatio(PLACEHOLDER_RATIO).background(placeholder.accentSoft),
+            contentAlignment = Alignment.Center,
+        ) { DSGlyphMark(DSGlyph.image, DSTheme.size.iconLg, color = placeholder.onAccentSoft) }
+    } else {
+        Box(Modifier.fillMaxWidth(), propagateMinConstraints = true) { content() }
+    }
+    if (fill.borderWidth > 0.dp) Spacer(Modifier.fillMaxWidth().height(fill.borderWidth).background(fill.border))
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CardActions(
+    enabled: Boolean,
+    actions: @Composable () -> Unit,
+) {
+    FlowRow(
+        modifier = Modifier.padding(top = DSTheme.space.sm).then(if (enabled) Modifier else Modifier.inert()),
+        horizontalArrangement = Arrangement.spacedBy(DSTheme.space.sm),
+        verticalArrangement = Arrangement.spacedBy(DSTheme.space.sm),
+    ) { actions() }
+}
+
+/** Takes touch, keyboard focus and screen readers away from everything inside. */
+private fun Modifier.inert(): Modifier =
+    clearAndSetSemantics {}
+        .focusProperties { canFocus = false }
+        .pointerInput(Unit) {
+            awaitPointerEventScope {
+                while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
+            }
+        }
+
+private const val PLACEHOLDER_RATIO = 5f / 2f
