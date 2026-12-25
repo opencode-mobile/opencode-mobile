@@ -88,7 +88,7 @@
     "high": { "x": 8, "y": 8, "blur": 0, "opacity": 1 }
   },
   "motion": { "quick": 70, "standard": 120, "slow": 180, "easing": [0, 0, 1, 1], "pressScale": 1 },
-  "state": { "press": "sink", "pressedOverlay": 0, "disabledOpacity": 0.45, "focusWidth": 3, "focusOffset": 3 },
+  "state": { "press": "sink", "pressedOverlay": 0, "disabledOpacity": 0.45, "focusWidth": 3, "focusOffset": 3, "solidBorder": "border" },
   "components": {
     "surface": { "stroke": "thin", "elevation": "low" },
     "divider": { "stroke": "thin", "color": "borderStrong", "line": "solid" },

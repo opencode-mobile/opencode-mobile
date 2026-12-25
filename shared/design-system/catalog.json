@@ -51,6 +51,7 @@
       "style": {
         "stroke": { "type": "stroke", "default": "hairline" },
         "line": { "options": ["solid", "dashed", "dotted"], "default": "solid" },
+        "inset": { "type": "space", "default": "lg", "note": "How far an inset divider stops short of the edge" },
         "color": { "type": "color", "default": "border" }
       } },
     { "id": "image", "title": "Image", "group": "primitives", "wave": 2,

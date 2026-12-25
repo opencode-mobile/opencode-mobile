@@ -88,7 +88,7 @@
     "high": { "x": 0, "y": 0, "blur": 0, "opacity": 0 }
   },
   "motion": { "quick": 100, "standard": 180, "slow": 260, "easing": [0.4, 0, 0.2, 1], "pressScale": 1 },
-  "state": { "press": "overlay", "pressedOverlay": 0.07, "disabledOpacity": 0.4, "focusWidth": 1, "focusOffset": 3 },
+  "state": { "press": "overlay", "pressedOverlay": 0.07, "disabledOpacity": 0.4, "focusWidth": 1, "focusOffset": 3, "solidBorder": "fill" },
   "components": {
     "surface": { "radius": "none", "stroke": "hairline", "elevation": "none" },
     "divider": { "stroke": "hairline", "line": "solid", "color": "borderStrong" },

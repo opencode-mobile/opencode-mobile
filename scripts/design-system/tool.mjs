@@ -155,6 +155,7 @@ function check() {
     for (const key of STATE) if (style.state?.[key] === undefined) at(`state lacks ${key}`);
     if (!PRESS.includes(style.state?.press)) at(`state.press ${style.state?.press}`);
     if (typeof style.icon?.strokeWidth !== "number") at("icon.strokeWidth is missing");
+    if (!["fill", "border"].includes(style.state?.solidBorder)) at(`state.solidBorder ${style.state?.solidBorder}`);
     for (const [component, overrides] of Object.entries(style.components ?? {})) {
       if (!byId.has(component)) {
         at(`components has unknown ${component}`);

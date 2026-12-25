@@ -46,7 +46,7 @@ rem). Colours are `#RRGGBB` or `#RRGGBBAA`.
 | `icon.strokeWidth` | Line weight of every glyph, on the 24 unit grid |
 | `elevation.<level>` | A shadow: `x`, `y`, `blur`, `opacity`. Colour is the theme's `shadow`. `blur: 0` is a hard copy of the shape, offset |
 | `motion` | `quick`, `standard`, `slow` in ms, `easing` as a cubic bezier, `pressScale` |
-| `state` | `press`, `pressedOverlay`, `disabledOpacity`, `focusWidth`, `focusOffset` |
+| `state` | `press`, `pressedOverlay`, `disabledOpacity`, `focusWidth`, `focusOffset`, `solidBorder` (`fill` or `border`) |
 | `components.<id>` | Overrides of that component's settings, and an optional `renderer` |
 
 Font families map to the platform: `sans` is the system font, `serif` and
@@ -76,10 +76,11 @@ Fills:
 
 | Word | Background | Content | Border |
 | --- | --- | --- | --- |
-| `solid` | the emphasis colour (`primary`, `accent`, `danger`, a status colour) | its `on…` colour | the component's `stroke` in `border`, when not `none` |
+| `solid` | the emphasis colour (`primary`, `accent`, `danger`, a status colour; `primary` for neutral) | its `on…` colour | the component's `stroke`, when not `none`, in the colour `state.solidBorder` names: `fill` (the fill itself, so the size matches an outlined sibling) or `border` (`borderStrong`) |
 | `tonal` | the soft colour (`accentSoft`, `successSoft`, …; `surfaceSunken` for neutral) | `onAccentSoft` for accent, the status colour for a status, `text` for neutral | the component's `stroke` in `border`, when not `none` |
 | `outline` | none | `text`, or the tone's colour | the component's `stroke`, at least `thin`, in `borderStrong` or the tone's colour |
 | `surface` | `surface` | `text` | the component's `stroke` in `border` |
+| `raised` | `surfaceRaised` | `text` | the component's `stroke` in `border` |
 | `ghost` | none | `text` | none |
 | `underline` | none | `text`, underlined | none |
 | `sunken` | `surfaceSunken` | `text` | the component's `stroke` in `border` |
@@ -96,13 +97,22 @@ Press (`state.press`), applied by every pressable component:
 
 | Value | While pressed |
 | --- | --- |
-| `overlay` | The theme's `overlay` colour at `pressedOverlay` opacity is drawn over the fill |
+| `overlay` | The fill's content colour at `pressedOverlay` opacity is drawn over the fill (the theme's `overlay` colour when the component has no content colour) |
 | `scale` | As `overlay`, and the control scales to `motion.pressScale` |
 | `sink` | The control moves by its elevation's `x` and `y` and its shadow is not drawn. With no elevation it behaves as `overlay` at 0.12 |
 
 Disabled components draw at `disabledOpacity` and take no input. The focus
 ring is `focusWidth` thick in the `focus` colour, `focusOffset` outside the
 component's own shape, and shows for keyboard focus only.
+
+## Decisions that apply to every renderer
+
+- A loading button keeps its width and shows a spinner in place of its label.
+- Shadows apply to filled emphases only. A `ghost` or `underline` control never has one.
+- When a content name equals a variant name (`leading` on List Item and Top
+  Bar), the content parameter is named `<name>Content`.
+- The Spinner's accent tone draws in `accentText`.
+- A placeholder draws in `textSubtle`.
 
 ## Custom drawing
 
