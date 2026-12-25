@@ -29,5 +29,16 @@
     return { [slot]: style, [other]: pair[other] === style ? pair[slot] : pair[other] };
   }
 
-  Object.assign(window.DSLibrary, { mix, contrast, ratioText, findComponents, firstPair, choosePair });
+  /** Names what a page shows. What was done on a page lasts while its key is the same, so style, window size and layout are not in it. */
+  const pageKey = ({ page, only, screen, view }) => [page, only, page === "screens-compare" ? screen : "", view].join("|");
+  /**
+   * What each style of a comparison was left with, by style id. Columns keep their own. A and B on a narrow window are one page, so
+   * going from the style `was` to `now` there takes it along. `was` and `now` are undefined for columns.
+   */
+  function carryOver(kept, was, now) {
+    if (was && now && was !== now && kept.has(was)) kept.set(now, structuredClone(kept.get(was)));
+    return kept;
+  }
+
+  Object.assign(window.DSLibrary, { pageKey, carryOver, mix, contrast, ratioText, findComponents, firstPair, choosePair });
 })();

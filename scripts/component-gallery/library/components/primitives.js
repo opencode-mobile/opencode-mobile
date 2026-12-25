@@ -37,14 +37,21 @@
     render: (p, ctx) => `<div ${ctx.attrs("divider", p)} role="separator" aria-orientation="${p.axis}"></div>`,
   });
 
-  /* One invented picture, 4 by 3, in six colourings, so the samples need no file and no network. shared/design-system/README.md, "Sample pictures". */
+  /* Three invented drawings, 4 by 3, in two colourings each, so the samples need no file and no network. shared/design-system/README.md, "Sample pictures".
+     A drawing is its parts from back to front over the sky; each part is a path in one of the picture's colours: sky, light, far, near. */
+  const DRAWINGS = [
+    [["light", "M256 80a34 34 0 1 0 68 0a34 34 0 1 0-68 0z"], ["far", "M0 190 120 80l100 100 60-50 120 100v70H0z"], ["near", "M0 240q100-60 200-10t200-20v90H0z"]],
+    [["light", "M250 45a50 50 0 1 0 50 50a40 40 0 1 1-50-50z"], ["far", "M0 205h400v95H0z"], ["near", "M0 270q110-45 230-20t170-40v90H0z"]],
+    [["far", "M0 150h70v-50h80v70h60V80h90v60h100v160H0z"], ["near", "M0 220h50v-60h90v90h70v-70h80v40h50v-70h60v150H0z"], ["light", "M70 180h18v18H70zM102 180h18v18h-18zM70 212h18v18H70zM230 200h18v18h-18zM252 232h18v18h-18zM361 172h18v18h-18z"]],
+  ];
   const PICTURES = [["#9CC4D9", "#F8DC8C", "#6B9A9A", "#3F6B62"], ["#2B2D5B", "#F2A65A", "#5B4B8A", "#1F1D3D"], ["#F4B183", "#FFF1C1", "#C8553D", "#6B2D2A"], ["#D9D9D6", "#FFFFFF", "#9AA5A8", "#55626A"], ["#F3E9C6", "#F08A4B", "#8FB36B", "#2F6B4F"], ["#101A33", "#E8ECF5", "#24345C", "#0A1022"]];
   /** An address the browser can load: a data URL for `sample:1` to `sample:6`, anything else as it is. */
   function pictureUrl(source) {
     const n = /^sample:([1-6])$/.exec(source)?.[1];
     if (!n) return source;
-    const [sky, sun, far, near] = PICTURES[n - 1];
-    return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300"><g${n % 2 ? "" : ' transform="matrix(-1 0 0 1 400 0)"'}><path fill="${sky}" d="M0 0h400v300H0z"/><circle cx="290" cy="80" r="34" fill="${sun}"/><path fill="${far}" d="M0 190 120 80l100 100 60-50 120 100v70H0z"/><path fill="${near}" d="M0 240q100-60 200-10t200-20v90H0z"/></g></svg>`)}`;
+    const [sky, light, far, near] = PICTURES[n - 1], colour = { light, far, near };
+    const parts = DRAWINGS[Math.ceil(n / 2) - 1].map(([role, d]) => `<path fill="${colour[role]}" d="${d}"/>`).join("");
+    return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300"><g${n % 2 ? "" : ' transform="matrix(-1 0 0 1 400 0)"'}><path fill="${sky}" d="M0 0h400v300H0z"/>${parts}</g></svg>`)}`;
   }
   window.DSLibrary.pictureUrl = pictureUrl;
 

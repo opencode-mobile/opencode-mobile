@@ -131,11 +131,18 @@ body { margin: 0; }
 .lib-pair { position: sticky; top: var(--bar, 0px); z-index: 10; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px var(--ds-space-sm); padding: 6px var(--ds-space-screen); background: var(--ds-color-surface); border-block: 1px solid var(--ds-color-border); }
 .lib-pair > label { max-width: calc(50% - var(--ds-space-sm)); display: flex; align-items: center; gap: 4px; min-width: 0; font: var(--ds-text-caption-font); }
 .lib-pair select { field-sizing: content; }
-.lib-pair .lib-seg button { padding-inline: 8px; }
+.lib-pair .lib-seg { flex: 1 1 auto; }
+.lib-pair .lib-seg button { flex: 1 1 auto; padding-inline: 8px; text-align: center; }
 .lib-one { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ds-space-xl); padding: var(--ds-space-xl) var(--ds-space-lg) 80px; }
 
+.lib-compare > .lib-control { padding-inline: var(--ds-space-screen); }
+.lib-one > .lib-phone { justify-self: center; }
+
 .lib-phones { display: flex; flex-wrap: wrap; gap: var(--ds-space-xl); }
-.lib-phones figure { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ds-space-sm); min-width: 0; max-width: 100%; }
+.lib-phones figure { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ds-space-sm); min-width: 0; max-width: 100%; }
+/* The whole picture is its link. */
+.lib-phones figcaption > a:first-child::after { content: ""; position: absolute; inset: 0; }
+.lib-phones figcaption > a + a { position: relative; }
 .lib-phones figcaption { display: flex; justify-content: space-between; gap: var(--ds-space-md); }
 /* The phone's status bar over a sample screen, in the fill of what is below it: the Top Bar, or the page. */
 .lib-phone, .lib-bare-screen { --ds-safe-top: 54px; }

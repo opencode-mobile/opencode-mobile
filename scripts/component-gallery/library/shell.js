@@ -2,7 +2,7 @@
 // says what they hold and how they behave; the native playgrounds follow the same.
 // The whole page is one style scope, so its own chrome restyles too. Selection lives in the URL hash.
 (() => {
-  const { catalog, icons, manifest, styles, components, screens, renderers, createContext, resolveSettings, settingRows, rendererKey, esc, SCALES, live, keep, mix, contrast, ratioText, findComponents, firstPair, choosePair } = window.DSLibrary;
+  const { catalog, icons, manifest, styles, components, screens, renderers, createContext, resolveSettings, settingRows, rendererKey, esc, SCALES, live, keep, mix, contrast, ratioText, findComponents, firstPair, choosePair, pageKey, carryOver, parts } = window.DSLibrary;
   const root = document.getElementById("library"), systemDark = matchMedia("(prefers-color-scheme: dark)");
   const entry = (id) => catalog.components.find((c) => c.id === id);
   const MODES = ["light", "dark", "system"];
@@ -30,16 +30,16 @@
     };
   }
   let state = readHash();
-  const hash = (change = {}) => { const s = { ...state, ...change }, h = { page: s.page, style: s.style, theme: s.theme, mode: s.mode }; if (s.only) h.only = s.only; if (s.bare) h.bare = "1"; if (s.page === "screens-compare") h.screen = s.screen; if (s.page === "compare") Object.assign(h, { a: s.a, b: s.b, side: s.side }); if (s.view) h.view = s.view; if (s.dir === "rtl") h.dir = "rtl"; if (s.text !== "100") h.text = s.text; if (s.full) h.full = "1"; return "#" + new URLSearchParams(h); };
+  const hash = (change = {}) => { const s = { ...state, ...change }, h = { page: s.page, style: s.style, theme: s.theme, mode: s.mode }; if (s.only) h.only = s.only; if (s.bare) h.bare = "1"; if (s.page === "screens-compare") h.screen = s.screen; if (s.page === "compare" || s.page === "screens-compare") Object.assign(h, { a: s.a, b: s.b, side: s.side }); if (s.view) h.view = s.view; if (s.dir === "rtl") h.dir = "rtl"; if (s.text !== "100") h.text = s.text; if (s.full) h.full = "1"; return "#" + new URLSearchParams(h); };
   const link = (page, html, name = "") => `<a class="${name}" href="${esc(hash({ page, only: "", view: "" }))}"${state.page === page ? ' aria-current="page"' : ""}>${html}</a>`;
   const resolvedMode = () => (state.mode === "system" ? (systemDark.matches ? "dark" : "light") : state.mode);
 
   /* ---------- Shared page parts ---------- */
-  const head = (title, summary, over = "") => `<header class="lib-head">${over ? `<span data-ds-text="overline">${esc(over)}</span>` : ""}<h1 data-ds-text="display">${esc(title)}</h1><p>${esc(summary)}</p></header>`;
+  /** A page heading takes focus when the page opens. At a compact width it is smaller, so large text does not break it inside a word. */
+  const h1 = (title) => `<h1 tabindex="-1" data-ds-text="${innerWidth < BESIDE ? "title" : "display"}">${esc(title)}</h1>`;
+  const head = (title, summary, over = "") => `<header class="lib-head">${over ? `<span data-ds-text="overline">${esc(over)}</span>` : ""}${h1(title)}<p>${esc(summary)}</p></header>`;
   /** Whether this page is a phone with its controls beside it. */
   const beside = () => !state.bare && state.page.startsWith("screen:") && innerWidth >= BESIDE;
-  /** On a narrow window a screen page keeps only its title, small, so the phone starts high. */
-  const screenHead = (title, summary, over) => (innerWidth < BESIDE ? `<header class="lib-head"><h1 data-ds-text="title">${esc(title)}</h1></header>` : head(title, summary, over));
   const block = (title, html, hint = "") => `<section class="lib-block">${title ? `<h2 data-ds-text="heading">${esc(title)}</h2>` : ""}${hint ? `<p class="lib-hint" data-ds-text="caption">${esc(hint)}</p>` : ""}${html}</section>`;
   const table = (headings, rows) => `<div class="lib-scroll"><table class="lib-table"><thead><tr>${headings.map((h) => `<th data-ds-text="labelSmall">${h}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
   const code = (s) => `<code data-ds-text="code">${esc(s)}</code>`;
@@ -78,7 +78,7 @@
   }
   /** The three sections, a jump button for each and the way to Compare. */
   const PARTS = [["variants", "Variants"], ["states", "States"], ["settings", "Settings"]];
-  const part = (id, title, html) => `<section class="lib-section" id="part-${id}"><h2 data-ds-text="title">${title}</h2>${html}</section>`;
+  const part = (id, title, html) => `<section class="lib-section" id="part-${id}"><h2 tabindex="-1" data-ds-text="title">${title}</h2>${html}</section>`;
   function componentPage(ctx, id) {
     const c = entry(id), title = head(c.title, c.summary, catalog.groups.find((g) => g.id === c.group).title);
     if (!components.has(id)) {
@@ -156,19 +156,28 @@
   }
   const options = (list, chosen) => list.map(([value, label]) => `<option value="${esc(value)}" ${value === chosen ? "selected" : ""}>${esc(label)}</option>`).join("");
   const segments = (key, list, chosen, label = key) => `<div class="lib-seg" role="group" aria-label="${esc(label)}">${list.map(([v, l]) => `<button type="button" data-control="${key}" data-value="${v}" aria-pressed="${chosen === v}">${esc(l)}</button>`).join("")}</div>`;
-  const narrow = () => innerWidth < COLUMNS;
+  /** Whether a comparison shows one of two styles, A and B, in place of all of them side by side. */
+  const paired = () => (state.page === "compare" && innerWidth < COLUMNS) || (state.page === "screens-compare" && innerWidth < BESIDE);
+  /** The style a comparison is read in: the side shown, or the current style's column. */
+  const shownStyle = () => (paired() ? state[state.side] : state.style);
+  const compareHead = (picker) => `<header class="lib-head lib-compare-head"><h1 tabindex="-1" data-ds-text="title">Compare</h1>${picker}</header>`;
+  /** The row that chooses A and B and which of them is drawn. */
+  function pairRow() {
+    const names = styles.map((s) => [s.id, s.name]), name = (id) => styles.find((s) => s.id === id).name;
+    return state.bare ? "" : `<div class="lib-pair"><label>A <select data-control="a">${options(names, state.a)}</select></label><label>B <select data-control="b">${options(names, state.b)}</select></label>${segments("side", [["a", name(state.a)], ["b", name(state.b)]], state.side, "Style shown")}</div>`;
+  }
+  /** Marks what holds a style's own state, so keep.js can carry it from one layout to another. */
+  const slot = (html, name) => html.replace("<div ", `<div data-slot="${name}" `);
   /** Another style draws in its first theme; the current one keeps the theme that is chosen. */
   const contextOf = (ctx, id) => (id === ctx.style.id ? ctx : createContext({ style: id, mode: ctx.mode }));
   function comparePage(ctx) {
     const picker = state.bare ? "" : `<label class="lib-pick">Show <select data-control="only"><option value="">Overview</option>${[...components.keys()].sort((x, y) => catalog.components.indexOf(entry(x)) - catalog.components.indexOf(entry(y))).map((id) => `<option value="${id}" ${id === state.only ? "selected" : ""}>${esc(entry(id).title)}</option>`).join("")}</select></label>`;
-    const title = `<header class="lib-head lib-compare-head"><h1 data-ds-text="title">Compare</h1>${picker}</header>`;
-    if (narrow()) {
-      const c = contextOf(ctx, state[state.side]), names = styles.map((s) => [s.id, s.name]), name = (id) => styles.find((s) => s.id === id).name;
-      const pair = state.bare ? "" : `<div class="lib-pair"><label>A <select data-control="a">${options(names, state.a)}</select></label><label>B <select data-control="b">${options(names, state.b)}</select></label>${segments("side", [["a", name(state.a)], ["b", name(state.b)]], state.side, "Style shown")}</div>`;
-      return title + pair + c.scope(comparedParts(c).join(""), "lib-one");
+    if (paired()) {
+      const c = contextOf(ctx, shownStyle());
+      return compareHead(picker) + pairRow() + slot(c.scope(comparedParts(c).join(""), "lib-one"), c.style.id);
     }
-    const columns = styles.map((s) => { const c = contextOf(ctx, s.id), parts = comparedParts(c); return { rows: parts.length, html: c.scope(`<div class="lib-column-name"><b data-ds-text="heading">${esc(s.name)}</b><span data-ds-text="caption">${esc(c.theme.name)}</span></div>${parts.join("")}`, "lib-column") }; });
-    return title + `<div class="lib-columns" tabindex="0" role="region" aria-label="Styles side by side" style="--rows:${columns[0].rows + 1}">${columns.map((c) => c.html).join("")}</div>`;
+    const columns = styles.map((s) => { const c = contextOf(ctx, s.id), parts = comparedParts(c); return { rows: parts.length, html: slot(c.scope(`<div class="lib-column-name"><b data-ds-text="heading">${esc(s.name)}</b><span data-ds-text="caption">${esc(c.theme.name)}</span></div>${parts.join("")}`, "lib-column"), s.id) }; });
+    return compareHead(picker) + `<div class="lib-columns" tabindex="0" role="region" aria-label="Styles side by side" style="--rows:${columns[0].rows + 1}">${columns.map((c) => c.html).join("")}</div>`;
   }
 
   /* ---------- Screens ---------- */
@@ -177,32 +186,40 @@
   const STATUS_BAR = '<div class="lib-status" aria-hidden="true"><span>9:41</span><svg viewBox="0 0 72 13"><path d="M0 8.5h3V12H0zM5 6h3v6H5zM10 3.5h3V12h-3zM15 1h3v11h-3z"/><path d="M32.5 12l-2.2-2.7a3.4 3.4 0 0 1 4.4 0zM28.7 7.4a6 6 0 0 1 7.6 0l1.3-1.6a8 8 0 0 0-10.2 0zM26.1 4.2a10.1 10.1 0 0 1 12.8 0l1.3-1.6a12.2 12.2 0 0 0-15.4 0z"/><rect x="46.5" y=".5" width="22" height="12" rx="3.5" class="lib-status-case"/><rect x="48.5" y="2.5" width="18" height="8" rx="1.8"/><path d="M70 4.5v4a2.2 2.2 0 0 0 0-4z"/></svg></div>';
   /** The screens on this page in drawing order, so paint() can bring each to life with its own context. */
   let frames = [];
-  /** What people did on those screens, in the same order. It outlives a repaint of the same page. */
-  let memories = [];
+  /** What people did on those screens beyond their controls: by style in a comparison, otherwise by screen. It outlives a repaint of the same page. */
+  let memories = new Map();
   const drawScreen = (ctx, s) => {
-    const memory = memories[frames.length] ??= { state: {} };
+    const name = state.page === "screens-compare" ? ctx.style.id : s.id;
+    if (!memories.has(name)) memories.set(name, { state: {} });
+    const memory = memories.get(name);
     frames.push({ ctx, memory, on: s.on, overlays: s.overlays, resume: s.resume });
     return s.render(ctx, state.view, memory.state);
   };
-  const phone = (ctx, s) => `<div class="lib-phone"${state.full && !s.fixed ? " data-full" : ""}>${drawScreen(ctx, s)}</div>`;
+  const phone = (ctx, s, attrs = "") => `<div class="lib-phone"${attrs}${state.full && !s.fixed ? " data-full" : ""}>${drawScreen(ctx, s)}</div>`;
   // Buttons, so choosing the overlay that was closed opens it again.
   const viewPicker = (s) => (s.views && !state.bare ? `<div class="lib-control"><span>Overlay</span>${chips("view", s.views.map((v) => [v, entry(v).title]), state.view || s.views[0])}</div>` : "");
-  /** One screen in every style. The selected style keeps its theme; the others show their first. */
+  /** One screen in every style, or on a narrow window in A or B. The selected style keeps its theme; the others show their first. */
   function screensCompare(ctx) {
     const s = screens.get(state.screen);
-    const picker = state.bare ? "" : `<div class="lib-picks"><label class="lib-pick">Screen <select data-control="screen">${SCREEN_GROUPS.map(([id, title]) => `<optgroup label="${title}">${options(grouped(id).map((x) => [x.id, x.title]), s.id)}</optgroup>`).join("")}</select></label>${viewPicker(s)}</div>`;
-    return screenHead(`Compare: ${s.title}`, `${s.summary} The same code in every style.`, "Screens") + picker
-      + `<div class="lib-phone-row">${styles.map((x) => { const c = contextOf(ctx, x.id); return c.scope(`<h2 data-ds-text="title">${esc(x.name)}</h2>${phone(c, s)}`, "lib-phone-column"); }).join("")}</div>`;
+    const choose = state.bare ? "" : `<label class="lib-pick">Screen <select data-control="screen">${SCREEN_GROUPS.map(([id, title]) => `<optgroup label="${title}">${options(grouped(id).map((x) => [x.id, x.title]), s.id)}</optgroup>`).join("")}</select></label>`;
+    if (paired()) {
+      const c = contextOf(ctx, shownStyle());
+      return compareHead(choose) + viewPicker(s) + pairRow() + slot(c.scope(phone(c, s), "lib-one"), c.style.id);
+    }
+    const picker = choose && `<div class="lib-picks">${choose}${viewPicker(s)}</div>`;
+    return head(`Compare: ${s.title}`, `${s.summary} The same code in every style.`, "Screens") + picker
+      + `<div class="lib-phone-row">${styles.map((x) => { const c = contextOf(ctx, x.id); return slot(c.scope(`<h2 data-ds-text="title">${esc(x.name)}</h2>${phone(c, s)}`, "lib-phone-column"), x.id); }).join("")}</div>`;
   }
   const SCREEN_GROUPS = [["", "Sample screens", "One invented app, for judging a style on whole pages."], ["reference", "Reference screens", "Each follows the layout of a real app's screen, with sample text of our own."]];
   const grouped = (group) => [...screens.values()].filter((s) => (s.group ?? "") === group);
   const screensPage = (ctx) => head("Screens", "Composed only from library components.") + SCREEN_GROUPS.map(([id, title, hint]) => block(title, phones(ctx, grouped(id)), hint)).join("");
-  const phones = (ctx, list) => `<div class="lib-phones">${list.map((s) => `<figure>${phone(ctx, s)}<figcaption>${link(`screen:${s.id}`, esc(s.title))} <a href="${esc(hash({ page: "screens-compare", screen: s.id, view: "" }))}">Compare styles</a></figcaption></figure>`).join("")}</div>`;
+  /** Pictures of the screens: nothing in them takes focus or taps, and a tap on one opens its screen. */
+  const phones = (ctx, list) => `<div class="lib-phones">${list.map((s) => `<figure>${phone(ctx, s, " inert")}<figcaption>${link(`screen:${s.id}`, esc(s.title))} <a href="${esc(hash({ page: "screens-compare", screen: s.id, view: "" }))}">Compare styles</a></figcaption></figure>`).join("")}</div>`;
   const compareLink = (s) => `<a class="lib-chip" href="${esc(hash({ page: "screens-compare", screen: s.id }))}">Compare styles</a>`;
   function screenPage(ctx, s) {
     if (state.bare) return drawScreen(ctx, s);
-    if (!beside()) return screenHead(s.title) + viewPicker(s) + phone(ctx, s); // The rest is in the Settings panel, so the phone starts high.
-    return `<div class="lib-aside">${head(s.title, s.summary, "Screen")}${viewPicker(s)}${controls(ctx)}<div class="lib-picks">${resetButton(ctx)}${compareLink(s)}</div></div>${phone(ctx, s)}`;
+    if (!beside()) return `<header class="lib-head">${h1(s.title)}</header>` + viewPicker(s) + phone(ctx, s, ' data-slot="page"'); // The rest is in the Settings panel, so the phone starts high.
+    return `<div class="lib-aside">${head(s.title, s.summary, "Screen")}${viewPicker(s)}${controls(ctx)}<div class="lib-picks">${resetButton(ctx)}${compareLink(s)}</div></div>${phone(ctx, s, ' data-slot="page"')}`;
   }
 
   /* ---------- Frame ---------- */
@@ -230,7 +247,7 @@
   function topOf(ctx) {
     const area = entry(state.page) ? "components" : state.page.startsWith("screen") ? "screens" : state.page;
     const nav = `<header class="lib-bar"><nav aria-label="Areas">${AREAS.map(([id, l]) => `<a href="${esc(hash({ page: id, only: "", view: "" }))}" ${id === area ? 'aria-current="page"' : ""}>${l}</a>`).join("")}<a href="../index.html">App gallery</a></nav></header>`;
-    const onScreens = state.page.startsWith("screen"), one = screens.get(state.page.slice(7));
+    const onScreens = state.page !== "screens" && state.page.startsWith("screen"), one = screens.get(state.page.slice(7));
     if (beside()) return `<div class="lib-top">${nav}</div>`;
     return `<div class="lib-top">${nav}<div class="lib-tools"><button type="button" class="lib-chip lib-opener" data-panel aria-expanded="${panelOpen}" aria-controls="lib-controls">${ctx.icon("sliders", "small")}Settings</button><span class="lib-now" aria-hidden="true">${esc(ctx.style.name)} · ${ctx.mode === "dark" ? "Dark" : "Light"}</span>${controls(ctx, onScreens ? resetButton(ctx) + (one ? compareLink(one) : "") : "")}</div></div>`;
   }
@@ -238,6 +255,7 @@
 
   /* ---------- Fitting the window ---------- */
   let panelOpen = false;
+  const openPanel = (on) => { panelOpen = on; root.firstElementChild.classList.toggle("lib-open", on); root.querySelector("[data-panel]")?.setAttribute("aria-expanded", on); };
   const stuck = () => (root.firstElementChild?.classList.contains("lib-tight") ? root.querySelector(".lib-tools") : root.querySelector(".lib-top"))?.offsetHeight ?? 0;
   /** Everything at the top of the window that the page scrolls under. */
   const line = () => stuck() + (root.querySelector(".lib-jumps")?.offsetHeight ?? 0);
@@ -246,7 +264,8 @@
     if (state.bare) return;
     lib.classList.remove("lib-tight");
     lib.classList.toggle("lib-tight", !!row && (innerWidth < BESIDE || row.scrollWidth > row.clientWidth + 1));
-    lib.classList.toggle("lib-open", panelOpen);
+    if (!lib.classList.contains("lib-tight")) panelOpen = false;
+    openPanel(panelOpen);
     const bar = stuck(), room = innerHeight - bar, tight = innerWidth < BESIDE;
     lib.style.setProperty("--bar", `${bar}px`);
     lib.style.setProperty("--jumps", `${root.querySelector(".lib-jumps")?.offsetHeight ?? 0}px`);
@@ -280,22 +299,37 @@
   /** Runs each component's own behaviour in `el`, itself included. */
   const attachAll = (el) => { for (const [id, def] of components) if (def.attach) [...(el.matches(`[data-ds="${id}"]`) ? [el] : []), ...el.querySelectorAll(`[data-ds="${id}"]`)].forEach((x) => def.attach(x)); };
 
-  /** Two paints with the same key show the same page, so what was done on it stays. */
-  const pageKey = () => [state.page, state.only, state.page === "screens-compare" ? state.screen : "", state.view, narrow()].join("|");
-  let painted;
+  /** What was done in each slot of the page, by its name. Two paints with the same key show the same page, so it stays, in any layout. */
+  let kept = new Map();
+  let painted, pair;
+  const slots = () => { const main = root.querySelector(".lib-page"), own = [...root.querySelectorAll("[data-slot]")]; return (own.length ? own : [main]).map((el) => [el.dataset.slot ?? "page", el]); };
+  /** What scrolls the page, the part of it that is read (the slot `name`, if there is one) and the line under what stays at the top. In columns the style names stay. */
+  function reading(name) {
+    const columns = root.querySelector(".lib-columns"), names = columns?.querySelector(".lib-column-name");
+    const at = root.querySelector(`[data-slot="${name}"]`) ?? root.querySelector(".lib-page");
+    return columns ? { scroller: columns, root: at, line: names.getBoundingClientRect().bottom } : { scroller: document.scrollingElement, root: at, line: line() };
+  }
+  const sideways = () => root.querySelector(".lib-columns, .lib-phone-row");
   function paint({ fresh = false } = {}) {
-    const ctx = createContext({ style: state.style, theme: state.theme, mode: resolvedMode() }), key = pageKey();
-    const page = root.querySelector(".lib-page"), was = !fresh && painted === key && page ? keep.read(page, line()) : undefined;
-    if (!was) memories = [];
+    const ctx = createContext({ style: state.style, theme: state.theme, mode: resolvedMode() }), key = pageKey(state), same = !fresh && painted === key;
+    const wasPair = same ? pair : undefined, nowPair = paired() ? shownStyle() : undefined;
+    // The old page is still there, in its old layout. The style it was read in, or the one that is read next, says where the reader is.
+    const place = same ? keep.readPage(reading(wasPair ?? nowPair ?? state.style)) : undefined, left = sideways()?.scrollLeft;
+    if (same) {
+      for (const was of kept.values()) was.focus = -1; // Focus is in one place, and not in a style that was put away.
+      for (const [name, el] of slots()) kept.set(name, keep.read(el));
+      carryOver(kept, wasPair, nowPair);
+      carryOver(memories, wasPair, nowPair);
+    } else { kept = new Map(); memories = new Map(); }
     if (painted !== key) panelOpen = panelOpen && painted?.split("|")[0] === state.page;
     painted = key;
     const side = root.querySelector(".lib-side")?.scrollTop ?? 0, tools = root.querySelector(".lib-tools > .lib-controls")?.scrollTop ?? 0;
-    const active = document.activeElement?.dataset ?? {}, { control } = active, value = active.value;
+    const active = document.activeElement?.dataset ?? {}, { control } = active, value = active.value, onOpener = "panel" in active;
     root.dir = state.dir;
     document.documentElement.style.background = ctx.colors.bg; // The canvas past the page's end, in place of white.
     document.documentElement.style.fontSize = `${state.text}%`; // Type is in rem, so this is the user's text size.
     frames = [];
-    const phoneAlone = state.page.startsWith("screen:") && state.bare, kind = phoneAlone ? "lib-bare-screen" : beside() ? "lib-beside" : state.page === "compare" ? "lib-compare" : "";
+    const phoneAlone = state.page.startsWith("screen:") && state.bare, kind = phoneAlone ? "lib-bare-screen" : beside() ? "lib-beside" : state.page === "compare" || paired() ? "lib-compare" : "";
     root.innerHTML = ctx.scope(`${state.bare ? "" : topOf(ctx)}<div class="lib-body">${!state.bare && entry(state.page) ? sidebar() : ""}<main class="lib-page ${kind}"${phoneAlone && state.full && !screens.get(state.page.slice(7)).fixed ? " data-full" : ""}>${pageOf(ctx)}</main></div>`, `lib ${state.bare ? "lib-bare" : ""}`);
     root.querySelectorAll(".screen > .ds-screenScaffold").forEach((el, i) => { el.insertAdjacentHTML("afterend", STATUS_BAR); washStatus(el, el.nextElementSibling, frames[i].ctx); });
     if (root.querySelector(".lib-side")) root.querySelector(".lib-side").scrollTop = side;
@@ -303,10 +337,18 @@
     if (root.querySelector(".lib-tools > .lib-controls")) root.querySelector(".lib-tools > .lib-controls").scrollTop = tools;
     // Behaviour a component needs after its HTML is in the page.
     attachAll(root);
-    root.querySelectorAll(".screen").forEach((el, i) => live(el, { ...frames[i], attach: attachAll, leave: () => { location.hash = hash({ page: "screens", view: "" }); } }));
-    if (was) keep.write(root.querySelector(".lib-page"), was, line());
+    root.querySelectorAll(".screen").forEach((el, i) => state.page === "screens" || live(el, { ...frames[i], alone: frames.length === 1, attach: attachAll, leave: () => { location.hash = hash({ page: "screens", view: "" }); } }));
+    if (same) {
+      for (const [name, el] of slots()) if (kept.has(name)) keep.write(el, kept.get(name));
+      keep.writePage(reading(nowPair ?? wasPair ?? state.style), place);
+      const row = sideways(), shown = row?.querySelector(`[data-slot="${wasPair}"]`);
+      if (shown) row.scrollLeft += shown.getBoundingClientRect().left - row.getBoundingClientRect().left; // From one style to columns: its own column first.
+      else if (row) row.scrollLeft = left ?? 0;
+    }
+    pair = nowPair;
     // Repainting replaces the control the user is on, so give focus back. The mode button now holds the other value.
     if (control) (root.querySelector(`[data-control="${control}"][data-value="${value}"]`) ?? root.querySelector(`[data-control="${control}"]`))?.focus({ preventScroll: true });
+    if (onOpener) root.querySelector("[data-panel]")?.focus({ preventScroll: true });
     markJump();
     window.DSLibraryPage = state.page; // capture-web.mjs checks it got the page it asked for
     document.title = `${entry(state.page)?.title ?? (screens.get(state.page.slice(7)) ?? {}).title ?? AREAS.find(([id]) => id === state.page)?.[1] ?? "Compare"} · Design system library`;
@@ -321,23 +363,32 @@
     history.replaceState(null, "", hash());
     paint();
   }
-  const openPanel = (on) => { panelOpen = on; root.firstElementChild.classList.toggle("lib-open", on); root.querySelector("[data-panel]")?.setAttribute("aria-expanded", on); };
   root.addEventListener("click", (e) => {
     const b = e.target.closest("button[data-control], [data-panel], [data-jump]");
     if (panelOpen && !e.target.closest(".lib-tools")) openPanel(false);
     if (!b) return;
     if (b.matches("[data-panel]")) openPanel(!panelOpen);
-    else if (b.dataset.jump) document.getElementById(`part-${b.dataset.jump}`).scrollIntoView({ block: "start" });
+    else if (b.dataset.jump) {
+      const section = document.getElementById(`part-${b.dataset.jump}`);
+      section.scrollIntoView({ block: "start" });
+      section.querySelector("h2").focus({ preventScroll: true }); // The next Tab goes on from there.
+    }
     else if (b.dataset.control === "reset" && panelOpen) { openPanel(false); set("reset"); root.querySelector("[data-panel]").focus({ preventScroll: true }); } // Shows what it did.
     else set(b.dataset.control, b.dataset.value);
   });
-  root.addEventListener("keydown", (e) => { if (e.key === "Escape" && panelOpen && e.target.closest(".lib-tools")) { e.preventDefault(); openPanel(false); root.querySelector("[data-panel]").focus(); } });
+  // The open panel is on top of everything, so it hears keys first: Tab goes round it and its button, Escape closes it.
+  document.addEventListener("keydown", (e) => {
+    if (!panelOpen) return;
+    if (e.key === "Tab") parts.trap(root.querySelector(".lib-tools"), e);
+    if (e.key === "Escape") { e.preventDefault(); openPanel(false); root.querySelector("[data-panel]").focus({ preventScroll: true }); }
+  }, { capture: true });
+  root.addEventListener("focusin", (e) => { if (panelOpen && !e.target.closest(".lib-tools")) openPanel(false); });
   root.addEventListener("change", (e) => { if (e.target.matches("select[data-control]")) set(e.target.dataset.control, e.target.value); });
   root.addEventListener("input", (e) => { if (e.target.closest(".lib-find")) filterIndex(e.target.value); });
   addEventListener("scroll", markJump, { passive: true });
-  addEventListener("hashchange", () => { const before = painted; state = readHash(); paint(); if (painted !== before) scrollTo(0, 0); });
+  addEventListener("hashchange", () => { const before = painted; state = readHash(); paint(); if (painted === before) return; scrollTo(0, 0); root.querySelector("h1")?.focus({ preventScroll: true }); });
   // Crossing a width changes what a page is made of; anything else only changes how it fits.
-  const shapeNow = () => [innerWidth >= BESIDE, narrow()].join();
+  const shapeNow = () => [innerWidth >= BESIDE, innerWidth < COLUMNS].join();
   let shape = shapeNow();
   addEventListener("resize", () => { const now = shapeNow(); if (now === shape) fit(); else { shape = now; paint(); } });
   // A press shows on the innermost thing that has a pressed look, for at least SEEN ms so a quick tap is seen. The tap itself does not wait.

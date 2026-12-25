@@ -16,6 +16,8 @@ Foundations, Components, Screens, Compare, in that order.
   (`sun` and `moon`). The web labels them "Style", "Theme" and "Mode".
 - Changing any of them keeps the page, its scroll position and everything the
   person did on it: text typed, controls changed, the overlay that is open.
+- What was done on a page never depends on the window: resizing it or turning
+  the phone keeps all of it too.
 - A sample screen has a "Reset" button (`refresh`) beside these controls. It
   puts the screen back in its first state. Leaving the screen does the same.
 
@@ -70,8 +72,10 @@ against `bg`, as "4.6 : 1".
 - A narrower window shows two styles, A and B. One row holds two Selects that
   choose them (A starts as the current style, B as the next in the list) and a
   Segmented Control with the two style names that picks which one is drawn,
-  full width. Switching keeps the scroll position, so the same specimen stays
-  under the thumb.
+  full width. Where that does not fit on one line, as on a phone, the switch
+  moves to a line of its own below, across the full width, and the Select for
+  what is compared may join the other two on the line above it. Switching keeps
+  the scroll position, so the same specimen stays under the thumb.
 - What is compared is chosen with a Select: "Overview" or any built component.
   A component shows its page's Variants and States, in the same blocks and with
   the same captions.
@@ -81,6 +85,9 @@ against `bg`, as "4.6 : 1".
   Style control makes it A.
 - In the columns every style keeps its own state. In the narrow window A and B
   are one page seen in two styles, so a switch turned on in A is on in B.
+- Going from one layout to the other loses nothing: columns open with what was
+  done on the style that was shown, in that style's column, and the narrow
+  window opens with what was done in the column of the style it shows.
 - Overview is the same list everywhere, top to bottom: Buttons primary
   "Continue" and secondary "Cancel" in a row; Text Input, label "Email", value
   "robin@example.com"; Search Field, placeholder "Search routes"; a row of
@@ -113,5 +120,20 @@ against `bg`, as "4.6 : 1".
   text), they collapse into one labelled "Settings" button that opens them as
   a panel. On a sample screen the panel also holds "Reset", which closes it, and
   "Compare styles", and the page shows the screen's title, in the `title`
-  role and without its description, so the phone frame starts high. Nothing reaches past the window's edge at 390 units wide and 200%
-  text, and the bar that stays in view takes at most a quarter of the height.
+  role and without its description, so the phone frame starts high. While the
+  panel is open Tab stays in it and its button, and Escape closes it and returns
+  focus to the button.
+- Nothing reaches past the window's edge at 390 units wide and 200% text, page
+  titles use the `title` role under 900 units so they do not break inside a
+  word, and the bar that stays in view takes at most a quarter of the height.
+- Only the web has "Compare styles" for a whole sample screen. The apps leave it
+  out: switching the style on the screen itself shows the same. It shows the
+  screen in every style side by side on a window at least 900 units wide. On a
+  narrower one it has Compare's A and B, with the phone frame as wide as the
+  window allows.
+- Opening a page moves focus to its heading, and a jump Chip moves it to the
+  heading of its section, so the next Tab goes on from there. The phones on the
+  Screens page are pictures: nothing in them takes focus. An overlay keeps focus
+  only when a person opened it or its screen is the only one on the page.
+- An overlay that opens past the window's edge scrolls the page just enough to
+  show it.

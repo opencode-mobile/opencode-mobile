@@ -40,6 +40,8 @@
 .ds-topBar-title { display: grid; min-width: 0; }
 .ds-topBar-small > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* The state of what the page is about. The colours are Status Label's. */
+/* A status is worth reading whole, so its title takes a second line before it is cut short. */
+.ds-topBar-small > :has(> .ds-topBar-status) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; }
 .ds-topBar-status { --tone: var(--ds-color-textMuted); color: var(--tone); }
 .ds-topBar-status[data-tone="success"] { --tone: var(--ds-color-success); }
 .ds-topBar-status[data-tone="warning"] { --tone: var(--ds-color-warning); }

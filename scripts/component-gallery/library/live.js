@@ -10,14 +10,16 @@
 
   /** Open overlays of every live screen, the last one on top. A page drawn again leaves its old ones behind, which are no longer connected. */
   let opened = [];
-  const top = () => (opened = opened.filter((o) => o.host.isConnected)).at(-1);
-  // Escape closes from wherever focus is. Tab stays inside, and goes in from a page that has no focus anywhere.
+  const within = (o) => o.host.contains(document.activeElement);
+  const top = () => (opened = opened.filter((o) => o.host.isConnected)).findLast((o) => !o.passive || within(o));
+  // Escape closes from wherever focus is, and Tab stays inside once focus is there. A passive overlay is only on show, as one of several
+  // screens on a page: Escape closes it from inside, and Tab passes through.
   document.addEventListener("keydown", (e) => {
     const over = top();
     if (!over || e.defaultPrevented || document.querySelector("dialog[open], :popover-open")) return;
     if (e.key === "Escape") { e.preventDefault(); over.close(); return; }
-    const inside = opened.find((o) => o.host.contains(document.activeElement)) ?? (document.activeElement === document.body ? over : undefined);
-    if (inside) trap(inside.host, e);
+    const inside = opened.find(within);
+    if (inside && !inside.passive) trap(inside.host, e);
   });
 
   /** The words on something, or its accessibility label when it shows none. */
@@ -26,9 +28,9 @@
   /**
    * `el` is one drawn screen, `on` maps the name of something tappable to what tapping it does, `attach` runs the components'
    * own behaviour on new HTML and `leave` goes back. `memory` is `{ state, overlay }`: what the screen's render() draws from and the
-   * name of the open one of `overlays`. Every frame has its own, so several can be live side by side.
+   * name of the open one of `overlays`. Every frame has its own, so several can be live side by side; `alone` says this is the only one.
    */
-  function live(el, { ctx, on = {}, overlays = {}, resume, memory, attach, leave }) {
+  function live(el, { ctx, on = {}, overlays = {}, resume, memory, attach, leave, alone = true }) {
     const scaffold = el.querySelector(":scope > .ds-screenScaffold"), under = [scaffold, ...el.querySelectorAll(":scope > .lib-status")];
     const step = (name) => parseFloat(getComputedStyle(el).getPropertyValue(name)) || 0;
     const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -97,9 +99,16 @@
       const panel = host.querySelector(".ds-bottomSheet-panel, .ds-dialog-panel, .ds-menu-panel"), title = panel.querySelector('[role="heading"]')?.textContent;
       overlay = { host, close, on: {}, ...rest };
       opened.push(overlay);
+      host.tabIndex = -1; // A tap on its bare parts, or on the scrim, keeps focus inside.
       if (title) { host.setAttribute("role", panel.matches(".ds-dialog-panel") ? "alertdialog" : "dialog"); host.setAttribute("aria-modal", "true"); host.setAttribute("aria-label", title); }
       for (const x of under) x.inert = true;
       return panel;
+    };
+    /** Scrolls the page just enough to show `panel`, on a phone that does not fit in the window. */
+    const reveal = (panel) => {
+      const { top, bottom } = panel.getBoundingClientRect(), over = top - step("--bar"), under = bottom - innerHeight;
+      if (under > 0) scrollBy({ top: Math.max(0, Math.min(under, over)), behavior: "instant" });
+      else if (over < 0) scrollBy({ top: Math.max(over, under), behavior: "instant" });
     };
     /**
      * Opens one of the screen's `overlays`: `draw(ctx)` is its HTML and `light` lets a tap outside close it. Its `on` works as the screen's own;
@@ -116,6 +125,7 @@
       attach(host);
       host.addEventListener("click", (e) => { if (light && !panel.contains(e.target)) close(); });
       if (again) return;
+      reveal(panel);
       (panel.querySelector('.ds-overlay-actions .ds-button[data-emphasis="secondary"]') ?? panel.querySelector(".ds-listItem, button"))?.focus({ preventScroll: true });
       move(host, false);
     };
@@ -137,7 +147,7 @@
 
     // An overlay the screen was drawn with. The page's own control opens it, so taps in it only show the notice.
     const drawn = el.querySelector(":scope > :is(.ds-bottomSheet, .ds-dialog, .ds-menu)");
-    if (drawn) show(drawn, { drawn: true });
+    if (drawn) show(drawn, { drawn: true, passive: !alone });
     if (memory.overlay) open(memory.overlay, true);
     resume?.(screen);
   }

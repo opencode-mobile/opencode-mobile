@@ -174,6 +174,7 @@ first and is the reference for anything not listed here.
 | Status Label | `working` is the accent tone with a pulse |
 | Dialog | An action row aligns to the end, or fills the width when the dialog is centred. A stack puts the main action first |
 | Top Bar | `status` is one of Status Label's tones. Its dot, `sm` wide and pulsing for `working`, stands `sm` before the title, and the title draws in the tone's colour as Status Label's dot does: `textMuted` for `neutral`, `accentText` for `working`. A style whose Status Label has `marker: pill` gets the dot, since a title has no pill round it; `marker: none` gets the colour alone. The large title gets both as well; the subtitle does not change |
+| Top Bar | A regular title with a `status` takes a second line when it does not fit on one, and is cut short with an ellipsis only after that. The bar grows with it, and the dot stays on the first line. A regular title without a `status` stays on one line |
 | Top Bar | `actionStroke` lies inside the shape, so sizes stay the same, and only with `actionFill: tonal`: a `ghost` action has no shape to line. It goes round the leading button too, and not round a `primary` action |
 | Top Bar | The large size collapses to the regular title once scrolled |
 | Floating Dock | Its buttons draw no shadow of their own |
@@ -192,21 +193,39 @@ first and is the reference for anything not listed here.
 
 ## Sample pictures
 
-One invented drawing, 4 by 3: a sky, a sun (a circle of radius 34 at 290, 80
-on a 400 by 300 grid), far hills and near hills. Six colourings make six
-pictures; the even ones are mirrored left to right. A picture's sky is the
-colour to give a Screen Scaffold's `wash` behind it. An Image or Avatar without a
-source of its own shows `sample:1` in specimens. The picture fills its box as any
-picture does, `cover` cropping from the centre. On the 400 by 300 grid, in SVG
-path syntax:
+Three invented drawings, 4 by 3, in two colourings each make six pictures.
+Every picture has four colours: sky, light, far and near. The even ones are
+mirrored left to right. A picture's sky is the colour to give a Screen
+Scaffold's `wash` behind it. An Image or Avatar without a source of its own
+shows `sample:1` in specimens. The picture fills its box as any picture does,
+`cover` cropping from the centre.
 
-- Sky: the whole grid. The sun is drawn on it, then the hills.
-- Far hills: `M0 190 120 80l100 100 60-50 120 100v70H0z`
-- Near hills: `M0 240q100-60 200-10t200-20v90H0z`
+The sky fills the whole 400 by 300 grid. The parts are drawn on it in the order
+given, in SVG path syntax; all paths are filled and none has a stroke.
 
-A mirrored picture mirrors all four parts about x = 200.
+**Hills under a sun**, `sample:1` and `sample:2`:
 
-| Source | Sky | Sun | Far hills | Near hills |
+1. Light, a circle of radius 34 at 290, 80:
+   `M256 80a34 34 0 1 0 68 0a34 34 0 1 0-68 0z`
+2. Far: `M0 190 120 80l100 100 60-50 120 100v70H0z`
+3. Near: `M0 240q100-60 200-10t200-20v90H0z`
+
+**A shore under a crescent moon**, `sample:3` and `sample:4`:
+
+1. Light, the moon: `M250 45a50 50 0 1 0 50 50a40 40 0 1 1-50-50z`
+2. Far, the sea: `M0 205h400v95H0z`
+3. Near, the beach: `M0 270q110-45 230-20t170-40v90H0z`
+
+**Rows of blocks with lit windows**, `sample:5` and `sample:6`. The light is
+drawn last here, on top of the near blocks:
+
+1. Far: `M0 150h70v-50h80v70h60V80h90v60h100v160H0z`
+2. Near: `M0 220h50v-60h90v90h70v-70h80v40h50v-70h60v150H0z`
+3. Light, six windows: `M70 180h18v18H70zM102 180h18v18h-18zM70 212h18v18H70zM230 200h18v18h-18zM252 232h18v18h-18zM361 172h18v18h-18z`
+
+A mirrored picture mirrors every part about x = 200.
+
+| Source | Sky | Light | Far | Near |
 | --- | --- | --- | --- | --- |
 | `sample:1` | `#9CC4D9` | `#F8DC8C` | `#6B9A9A` | `#3F6B62` |
 | `sample:2` | `#2B2D5B` | `#F2A65A` | `#5B4B8A` | `#1F1D3D` |

@@ -10,6 +10,7 @@ import { specScript } from "./spec.mjs";
 const here = dirname(fileURLToPath(import.meta.url));
 const sandbox = { console };
 sandbox.window = sandbox;
+sandbox.structuredClone = structuredClone;
 vm.createContext(sandbox);
 vm.runInContext(specScript(join(here, "../../..")), sandbox);
 for (const file of ["core/runtime.js", "core/logic.js", ...["primitives", "actions", "inputs", "lists", "data", "feedback", "navigation", "overlays", "layout"].map((x) => `components/${x}.js`), "screens.js"]) vm.runInContext(readFileSync(join(here, file), "utf8"), sandbox, { filename: file });
@@ -35,11 +36,15 @@ test("a tab bar's selected glyph is solid only in styles that ask for it", () =>
   assert.doesNotMatch(ctx("hex").render("tabBar"), /ds-glyph-fill/);
 });
 
-test("sample:1 to sample:6 are six pictures, the even ones mirrored; anything else is left alone", () => {
+test("sample:1 to sample:6 are three drawings in two colourings each, the even ones mirrored; anything else is left alone", () => {
   const urls = [1, 2, 3, 4, 5, 6].map((n) => decodeURIComponent(lib.pictureUrl(`sample:${n}`)));
   assert.equal(new Set(urls).size, 6);
   urls.forEach((url, i) => assert.equal(url.includes("matrix(-1"), i % 2 === 1));
   assert.match(urls[1], /#2B2D5B/);
+  const shapes = urls.map((url) => [...url.matchAll(/ d="([^"]+)"/g)].map(([, d]) => d).join());
+  assert.deepEqual(shapes.map((s) => shapes.indexOf(s)), [0, 0, 2, 2, 4, 4]);
+  const readme = readFileSync(join(here, "../../../shared/design-system/README.md"), "utf8");
+  for (const d of shapes.flatMap((s) => s.split(",").slice(1))) assert.ok(readme.includes(`\`${d}\``), `README.md lacks ${d}`);
   for (const other of ["sample:7", "sample:0", "https://example.com/a.png"]) assert.equal(lib.pictureUrl(other), other);
 });
 
@@ -58,6 +63,21 @@ test("Compare starts with the current style and the next, and never shows one tw
   assert.deepEqual(plain(lib.choosePair({ a: "a1", b: "b1" }, "a", "c1")), { a: "c1", b: "b1" });
   assert.deepEqual(plain(lib.choosePair({ a: "a1", b: "b1" }, "a", "b1")), { a: "b1", b: "a1" });
   assert.deepEqual(plain(lib.choosePair({ a: "a1", b: "b1" }, "b", "a1")), { a: "b1", b: "a1" });
+});
+
+test("what was done on a page depends on the page, not on its style or layout", () => {
+  const page = { page: "screen:home", only: "", screen: "home", view: "", style: "wise", mode: "light", side: "a" };
+  assert.equal(lib.pageKey(page), lib.pageKey({ ...page, style: "hex", mode: "dark", text: "200", side: "b", a: "hex" }));
+  for (const other of [{ page: "screen:stats" }, { view: "menu" }, { only: "button" }]) assert.notEqual(lib.pageKey(page), lib.pageKey({ ...page, ...other }));
+  assert.notEqual(lib.pageKey({ ...page, page: "screens-compare" }), lib.pageKey({ ...page, page: "screens-compare", screen: "stats" }));
+});
+
+test("A and B are one page, and columns keep their own", () => {
+  const kept = (entries) => new Map(Object.entries(entries)), read = (map) => Object.fromEntries(map);
+  const was = kept({ a1: { on: true }, b1: { on: false } });
+  assert.deepEqual(plain(read(lib.carryOver(was, "a1", "b1"))), { a1: { on: true }, b1: { on: true } });
+  assert.notEqual(was.get("a1"), was.get("b1")); // A copy, so columns can go their own way again.
+  for (const [from, to] of [["a1", undefined], [undefined, "b1"], [undefined, undefined], ["a1", "a1"]]) assert.deepEqual(plain(read(lib.carryOver(kept({ a1: 1, b1: 2 }), from, to))), { a1: 1, b1: 2 });
 });
 
 test("contrast is WCAG's and rounds down", () => {
