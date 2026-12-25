@@ -1,0 +1,128 @@
+import SwiftUI
+
+/// The messages of one `DSSnackbarHost`, shown one at a time in the order they came.
+@MainActor
+@Observable
+public final class DSSnackbarHostState {
+    /// One message's place in the queue.
+    struct Visit: Identifiable {
+        let id: UUID
+        let message: String
+        let tone: DSSnackbar.Tone
+        let actionLabel: String?
+        fileprivate let gone: CheckedContinuation<Bool, Never>
+    }
+
+    private(set) var queue: [Visit] = []
+
+    public init() {}
+
+    /// Shows a message and waits until it is gone. With an `actionLabel` it has a button; true means it was
+    /// pressed. Cancelling the task takes the message away.
+    @discardableResult
+    public func show(_ message: String, tone: DSSnackbar.Tone = .neutral, actionLabel: String? = nil) async -> Bool {
+        let id = UUID()
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { gone in
+                guard !Task.isCancelled else { return gone.resume(returning: false) }
+                queue.append(Visit(id: id, message: message, tone: tone, actionLabel: actionLabel, gone: gone))
+            }
+        } onCancel: {
+            Task { @MainActor in self.finish(id, acted: false) }
+        }
+    }
+
+    /// Only the first call for a message counts.
+    func finish(_ id: Visit.ID, acted: Bool) {
+        guard let index = queue.firstIndex(where: { $0.id == id }) else { return }
+        queue.remove(at: index).gone.resume(returning: acted)
+    }
+}
+
+public extension View {
+    /// Shows the messages of `state` over the bottom of this view.
+    func dsSnackbarHost(_ state: DSSnackbarHostState) -> some View {
+        overlay(alignment: .bottom) { DSSnackbarHost(state) }
+    }
+}
+
+/// Where the messages of a state appear; place it above the content, at the bottom of the screen. A message
+/// leaves after five seconds, but not while it is touched, focused or under the pointer. With VoiceOver on,
+/// one with a button stays until it is used or dismissed with the escape gesture.
+public struct DSSnackbarHost: View {
+    private let state: DSSnackbarHostState
+    /// Follows the queue, with a pause between two messages for the first one to leave.
+    @State private var shown: DSSnackbarHostState.Visit?
+    @Environment(\.dsTheme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
+
+    public init(_ state: DSSnackbarHostState) { self.state = state }
+
+    public var body: some View {
+        ZStack(alignment: .bottom) {
+            if let shown {
+                DSSnackbarVisitView(visit: shown) { state.finish(shown.id, acted: $0) }
+                    .id(shown.id)
+                    .transition(DSSnackbarTransition(moves: !reducesMotion))
+            }
+        }
+        .animation(theme.motion.animation(.standard), value: shown?.id)
+        .task(id: state.queue.first?.id) {
+            guard shown?.id != state.queue.first?.id else { return }
+            if shown != nil {
+                shown = nil
+                do { try await Task.sleep(for: .seconds(theme.motion.seconds(.standard))) } catch { return }
+            }
+            shown = state.queue.first
+        }
+    }
+}
+
+private struct DSSnackbarTransition: Transition {
+    let moves: Bool
+
+    func body(content: Content, phase: TransitionPhase) -> some View {
+        content.modifier(DSSnackbarPosition(shift: phase.isIdentity || !moves ? 0 : 0.6, opacity: phase.isIdentity ? 1 : 0))
+    }
+}
+
+/// One message on screen, with its countdown.
+private struct DSSnackbarVisitView: View {
+    let visit: DSSnackbarHostState.Visit
+    let leave: (_ acted: Bool) -> Void
+    @Environment(\.dsTheme) private var theme
+    @Environment(\.accessibilityVoiceOverEnabled) private var hasVoiceOver
+    @GestureState private var isTouched = false
+    @State private var isHovered = false
+    @FocusState private var isFocused: Bool
+    @AccessibilityFocusState private var isRead: Bool
+
+    /// To read a short message. No style changes how fast people read.
+    private static let readingTime = Duration.seconds(5)
+
+    var body: some View {
+        DSSnackbar(
+            visit.message,
+            tone: visit.tone,
+            action: visit.actionLabel == nil ? .none : .button,
+            actionLabel: visit.actionLabel ?? ""
+        ) { leave(true) }
+            .simultaneousGesture(DragGesture(minimumDistance: 0).updating($isTouched) { _, state, _ in state = true })
+            .onHover { isHovered = $0 }
+            .focused($isFocused)
+            .accessibilityFocused($isRead)
+            .accessibilityAction(.escape) { leave(false) }
+            .padding(.horizontal, theme.space.screen)
+            .padding(.vertical, theme.space.lg)
+            .onAppear { AccessibilityNotification.Announcement(visit.message).post() }
+            .task(id: isHeld) {
+                guard !isHeld else { return }
+                do { try await Task.sleep(for: Self.readingTime) } catch { return }
+                leave(false)
+            }
+    }
+
+    private var isHeld: Bool {
+        isTouched || isHovered || isFocused || isRead || (hasVoiceOver && visit.actionLabel != nil)
+    }
+}
