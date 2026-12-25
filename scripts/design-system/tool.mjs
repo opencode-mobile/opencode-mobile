@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Design system library spec: copy it into the platform bundles and validate it.
 //   node scripts/design-system/tool.mjs sync    copy shared/design-system into the Android and iOS libraries
-//   node scripts/design-system/tool.mjs check   validate every style against the catalogue, fail on a stale copy
+//   node scripts/design-system/tool.mjs check   validate every style against the catalogue, check colour contrast, fail on a stale copy
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -43,8 +43,48 @@ const STATE = ["press", "pressedOverlay", "disabledOpacity", "focusWidth", "focu
 const PRESS = ["overlay", "scale", "sink"];
 const COLOR = /^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
 
+/** Text on background pairs the components draw. */
+const CONTRAST_PAIRS = [
+  ["text", "bg"], ["text", "surface"], ["text", "surfaceSunken"],
+  ["textMuted", "bg"], ["textMuted", "surface"], ["textInverse", "surfaceInverse"],
+  ["onPrimary", "primary"], ["onAccent", "accent"], ["onAccentSoft", "accentSoft"], ["accentText", "bg"], ["accentText", "surface"],
+  ...["success", "warning", "danger", "info"].flatMap((tone) => [
+    [`on${tone[0].toUpperCase()}${tone.slice(1)}`, tone],
+    [tone, `${tone}Soft`],
+  ]),
+];
+const CONTRAST_FAIL = 3;
+const CONTRAST_WARN = 4.5;
+
+/** `#RRGGBB` or `#RRGGBBAA` as red, green, blue (0 to 255) and alpha (0 to 1). */
+function parseColor(hex) {
+  const at = (i) => parseInt(hex.slice(i, i + 2), 16);
+  return [at(1), at(3), at(5), hex.length === 9 ? at(7) / 255 : 1];
+}
+
+/** `top` drawn over the opaque `under`. */
+const composite = (top, under) => [0, 1, 2].map((i) => top[i] * top[3] + under[i] * (1 - top[3])).concat(1);
+
+function luminance(color) {
+  const [r, g, b] = color.slice(0, 3).map((c) => {
+    const v = c / 255;
+    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** WCAG contrast of two roles of one mode, alpha composited over `bg`. */
+function contrast(colors, foreground, background) {
+  const base = composite(parseColor(colors.bg), [255, 255, 255, 1]);
+  const under = composite(parseColor(colors[background]), base);
+  const a = luminance(composite(parseColor(colors[foreground]), under));
+  const b = luminance(under);
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+}
+
 function check() {
   const errors = [];
+  const warnings = [];
   const catalog = read(join(source, "catalog.json"));
   const types = catalog.settingTypes;
   const groups = new Set(catalog.groups.map((g) => g.id));
@@ -89,6 +129,14 @@ function check() {
           else if (!COLOR.test(value)) at(`theme ${theme.id} ${mode} ${role} is not a colour: ${value}`);
         }
         for (const role of Object.keys(theme[mode] ?? {})) if (!types.color.includes(role)) at(`theme ${theme.id} ${mode} has unknown role ${role}`);
+        for (const [foreground, background] of CONTRAST_PAIRS) {
+          if (![foreground, background, "bg"].every((role) => COLOR.test(theme[mode]?.[role] ?? ""))) continue;
+          const ratio = contrast(theme[mode], foreground, background);
+          // Rounded down, so a ratio just under a limit never prints as the limit.
+          const message = `theme ${theme.id} ${mode} ${foreground} on ${background} is ${(Math.floor(ratio * 100) / 100).toFixed(2)}:1`;
+          if (ratio < CONTRAST_FAIL) at(`${message}, under ${CONTRAST_FAIL}:1`);
+          else if (ratio < CONTRAST_WARN) warnings.push(`${id}: ${message}, under ${CONTRAST_WARN}:1`);
+        }
       }
     }
     for (const role of types.text) {
@@ -132,6 +180,7 @@ function check() {
     }
   }
 
+  if (warnings.length) console.warn(warnings.map((w) => `warning: ${w}`).join("\n"));
   if (errors.length) {
     console.error(errors.join("\n"));
     process.exit(1);

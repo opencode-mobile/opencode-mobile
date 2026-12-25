@@ -7,7 +7,7 @@
     "space": ["none", "xxs", "xs", "sm", "md", "lg", "xl", "xxl", "screen"],
     "size": ["controlSm", "controlMd", "controlLg", "touch", "row", "iconSm", "iconMd", "iconLg"],
     "text": ["display", "title", "heading", "body", "bodyStrong", "label", "labelSmall", "caption", "overline", "code"],
-    "color": ["bg", "bgSubtle", "surface", "surfaceRaised", "surfaceSunken", "surfaceInverse", "text", "textMuted", "textSubtle", "textDisabled", "textInverse", "border", "borderStrong", "primary", "onPrimary", "accent", "onAccent", "accentSoft", "onAccentSoft", "success", "onSuccess", "successSoft", "warning", "onWarning", "warningSoft", "danger", "onDanger", "dangerSoft", "info", "onInfo", "infoSoft", "focus", "scrim", "shadow", "overlay"]
+    "color": ["bg", "bgSubtle", "surface", "surfaceRaised", "surfaceSunken", "surfaceInverse", "text", "textMuted", "textSubtle", "textDisabled", "textInverse", "border", "borderStrong", "primary", "onPrimary", "accent", "onAccent", "accentSoft", "onAccentSoft", "accentText", "success", "onSuccess", "successSoft", "warning", "onWarning", "warningSoft", "danger", "onDanger", "dangerSoft", "info", "onInfo", "infoSoft", "focus", "scrim", "shadow", "overlay"]
   },
   "groups": [
     { "id": "primitives", "title": "Primitives", "hint": "The parts every other component is made of" },
@@ -106,6 +106,7 @@
         "primaryColor": { "options": ["primary", "accent"], "default": "primary" },
         "secondaryFill": { "options": ["outline", "tonal", "surface"], "default": "outline" },
         "tertiaryFill": { "options": ["ghost", "underline"], "default": "ghost" },
+        "dangerFill": { "options": ["solid", "tonal", "outline"], "default": "solid" },
         "stroke": { "type": "stroke", "default": "thin" },
         "elevation": { "type": "elevation", "default": "none", "note": "Applies to primary, secondary and danger" }
       } },
@@ -524,7 +525,8 @@
       "style": {
         "radius": { "type": "radius", "default": "full" },
         "track": { "options": ["slim", "regular", "chunky"], "default": "regular" },
-        "stroke": { "type": "stroke", "default": "none" }
+        "stroke": { "type": "stroke", "default": "none" },
+        "color": { "options": ["accent", "primary"], "default": "accent", "note": "What the accent tone draws with" }
       } },
     { "id": "carousel", "title": "Carousel", "group": "data", "wave": 3,
       "summary": "Pages or cards the user swipes through sideways.",
@@ -578,7 +580,8 @@
       "style": {
         "track": { "options": ["slim", "regular", "chunky"], "default": "slim" },
         "radius": { "type": "radius", "default": "full" },
-        "stroke": { "type": "stroke", "default": "none" }
+        "stroke": { "type": "stroke", "default": "none" },
+        "color": { "options": ["accent", "primary"], "default": "accent", "note": "What the accent tone draws with" }
       } },
     { "id": "progressRing", "title": "Progress Ring", "group": "feedback", "wave": 2,
       "summary": "How far a task has got, as a ring.",

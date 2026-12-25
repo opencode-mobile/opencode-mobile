@@ -1,4 +1,4 @@
 {
   "default": "opencode",
-  "styles": ["opencode", "slab"]
+  "styles": ["opencode", "hex", "slab", "pebble", "ledger"]
 }

@@ -85,6 +85,11 @@ Fills:
 | `sunken` | `surfaceSunken` | `text` | the component's `stroke` in `border` |
 | `inverse` | `surfaceInverse` | `textInverse` | the component's `stroke` in `border` |
 
+`accent` is a fill colour. Text and icons in the accent tone that sit on `bg`
+or a surface (links, accent text, a selected tab's label, an outline in the
+accent tone) use `accentText`, which every theme keeps readable there. A
+setting whose options are `accent` and `text` follows the same rule.
+
 Tracks (`slim`, `regular`, `chunky`) are 4, 8 and 14 units thick.
 
 Press (`state.press`), applied by every pressable component:
