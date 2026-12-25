@@ -32,12 +32,12 @@
 .ds-searchField[data-set-field="inverse"]::after { content: none; }
 .ds-root .ds-searchField[data-set-field="inverse"]:is([data-state="focused"], :has(> .ds-field-control:focus)) { outline: var(--ds-focus-width) solid var(--ds-focusRing-color); outline-offset: var(--ds-focus-offset); }
 .ds-searchField[data-set-field="inverse"] > :is(.ds-glyph, .ds-field-clear) { color: inherit; }
-.ds-searchField[data-set-field="inverse"] > .ds-field-control::placeholder { color: color-mix(in srgb, currentColor 60%, transparent); }
+.ds-searchField[data-set-field="inverse"] > .ds-field-control::placeholder { color: color-mix(in srgb, currentColor 70%, transparent); }
 .ds-searchField[data-set-field="inverse"] > .ds-field-control::selection { background: color-mix(in srgb, var(--ds-color-textInverse) 30%, transparent); }
 .ds-field > .ds-glyph { color: var(--ds-color-textMuted); }
 .ds-field-control { flex: 1; min-width: 0; width: 100%; min-height: inherit; padding: 0; border: 0; border-radius: 0; background: none; appearance: none; }
 .ds-root .ds-field-control:focus-visible { outline: none; }
-.ds-field-control::placeholder { color: var(--ds-color-textSubtle); opacity: 1; }
+.ds-field-control::placeholder { color: var(--ds-color-textMuted); opacity: 1; }
 .ds-field-control::-webkit-search-cancel-button { display: none; }
 .ds-field-clear { display: grid; place-items: center; flex: none; width: var(--ds-size-iconLg); height: var(--ds-size-iconLg); border-radius: var(--ds-radius-full); color: var(--ds-color-textMuted); }
 .ds-field-control:placeholder-shown ~ .ds-field-clear { visibility: hidden; }
@@ -59,7 +59,7 @@
 .ds-select[data-shape="chip"] { display: inline-block; max-width: 100%; }
 .ds-select-trigger { cursor: pointer; }
 .ds-select-value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: start; }
-.ds-select[data-shape="field"][data-filled="false"] .ds-select-value { color: var(--ds-color-textSubtle); }
+.ds-select[data-shape="field"][data-filled="false"] .ds-select-value { color: var(--ds-color-textMuted); }
 .ds-select-indicator { display: grid; flex: none; }
 .ds-field .ds-select-indicator { color: var(--ds-color-textMuted); }
 .ds-select[data-set-indicator="arrows"] .ds-glyph { margin-block: calc(var(--ds-size-iconSm) * -0.18); }
@@ -137,6 +137,8 @@
 /* ---------- Chips ---------- */
 .ds-chips { display: flex; gap: var(--ds-chips-gap); min-width: 0; }
 .ds-chips[data-layout="wrap"] { flex-wrap: wrap; }
+/* The chip carries the touch target, which stops half way to the next row. */
+.ds-root .ds-chips[data-layout="wrap"] .ds-native { width: 100%; height: 100%; }
 /* Room for the focus ring and the touch area, which the scroll box would cut off. Its chips never widen the page. */
 .ds-chips[data-layout="scroll"] { --room: max(calc(var(--ds-focus-width) + var(--ds-focus-offset)), calc((var(--ds-size-touch) - var(--ds-chips-height)) / 2)); margin: calc(var(--room) * -1); padding: var(--room); overflow-x: auto; scrollbar-width: none; contain: inline-size; }
 .ds-chip { display: inline-flex; align-items: center; justify-content: center; flex: none; gap: var(--ds-space-xs); max-width: 100%; min-height: var(--ds-chips-height); padding: var(--ds-space-xxs) var(--ds-space-md); white-space: nowrap; }
@@ -149,7 +151,7 @@
 .ds-slider[data-set-track-color="border"] { --rest: var(--ds-color-border); }
 .ds-slider[data-set-track-color="sunken"] { --rest: var(--ds-color-surfaceSunken); }
 /* Where a value sits on the track. Each part works it out, because a tick has its own --ds-at. */
-.ds-slider-fill, .ds-slider-tick, .ds-slider-ring { --center: calc(var(--thumb) / 2 + var(--ds-at) * (100% - var(--thumb))); }
+.ds-slider-fill, .ds-slider-tick, .ds-slider-halo, .ds-slider-ring { --center: calc(var(--thumb) / 2 + var(--ds-at) * (100% - var(--thumb))); }
 .ds-slider[data-set-thumb="bar"] { --thumb: calc(var(--ds-track-slim) + 2 * var(--ds-slider-stroke)); }
 .ds-slider-native { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; appearance: none; touch-action: pan-y; }
 .ds-slider-native::-webkit-slider-thumb { appearance: none; width: var(--thumb); height: var(--ds-size-touch); }
@@ -159,17 +161,22 @@
 .ds-slider-fill { position: absolute; inset-block: 0; inset-inline-start: 0; width: var(--center); background: var(--ds-on-bg); }
 .ds-slider-tick { position: absolute; inset-inline-start: var(--center); }
 .ds-slider-default > .ds-slider-tick { inset-block-start: calc(50% - var(--ds-track-slim) * 1.5); width: var(--ds-stroke-thick); height: calc(var(--ds-track-slim) * 3); margin-inline-start: calc(var(--ds-stroke-thick) / -2); background: var(--ds-color-textSubtle); }
-.ds-slider-thumb { position: absolute; inset-block-start: calc((100% - var(--size)) / 2); inset-inline-start: calc(var(--center) - var(--thumb) / 2); width: var(--thumb); height: var(--size); border: var(--ds-slider-stroke) solid var(--ds-color-borderStrong); background: var(--ds-on-bg); transition: scale var(--ds-motion-quick) var(--ds-motion-easing); }
+.ds-slider-thumb { position: absolute; inset-block-start: calc((100% - var(--size)) / 2); inset-inline-start: calc(var(--center) - var(--thumb) / 2); width: var(--thumb); height: var(--size); border: var(--ds-slider-stroke) solid var(--ds-color-borderStrong); background: var(--ds-on-bg); }
 .ds-slider[data-set-thumb="round"] .ds-slider-thumb { border-radius: 50%; }
 .ds-slider[data-set-thumb="square"] .ds-slider-thumb { border-radius: var(--ds-radius-xs); }
 .ds-slider[data-set-thumb="bar"] .ds-slider-thumb { border-radius: var(--ds-slider-radius); }
 /* Without a border, a gap in the page colour separates the thumb from its track. */
 .ds-slider-default:not([data-lined]) > .ds-slider-thumb { box-shadow: 0 0 0 var(--ds-space-xxs) var(--ds-color-bg); }
-.ds-slider:is(:active, [data-touched], [data-state="dragging"]) .ds-slider-thumb { scale: 1.2; }
+/* While dragging, a halo in the thumb's shape lies over the track and under the thumb. */
+.ds-slider-halo { --out: var(--ds-halo); display: none; position: absolute; inset-block-start: calc((100% - var(--size)) / 2 - var(--out)); inset-inline-start: calc(var(--center) - var(--thumb) / 2 - var(--out)); width: calc(var(--thumb) + 2 * var(--out)); height: calc(var(--size) + 2 * var(--out)); background: var(--ds-on-bg); opacity: 0.16; pointer-events: none; }
+.ds-slider[data-set-thumb="round"] .ds-slider-halo { border-radius: 50%; }
+.ds-slider[data-set-thumb="square"] .ds-slider-halo { border-radius: calc(var(--ds-radius-xs) + var(--out)); }
+.ds-slider[data-set-thumb="bar"] .ds-slider-halo { border-radius: calc(min(var(--ds-slider-radius), var(--thumb) / 2) + var(--out)); }
+.ds-slider:is(:active, [data-touched], [data-state="dragging"]) .ds-slider-halo { display: block; }
 
 /* ---------- Stepper ---------- */
 .ds-stepper { display: inline-flex; align-items: stretch; min-height: var(--ds-stepper-height); }
 .ds-stepper-button { display: grid; place-items: center; min-width: max(var(--ds-stepper-height), var(--ds-size-touch)); border-radius: max(0px, calc(var(--ds-stepper-radius) - var(--ds-stepper-stroke))); }
 .ds-stepper output { display: grid; place-items: center; min-width: var(--ds-stepper-height); padding-inline: var(--ds-space-sm); border: 0 solid var(--ds-box-line); border-inline-width: var(--ds-stepper-stroke); font-variant-numeric: tabular-nums; }
 
-@media (prefers-reduced-motion: reduce) { .ds-root :is(.ds-switch *, .ds-checkbox-box, .ds-radioGroup-ring, .ds-slider-thumb) { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .ds-root :is(.ds-switch *, .ds-checkbox-box, .ds-radioGroup-ring) { transition: none; } }

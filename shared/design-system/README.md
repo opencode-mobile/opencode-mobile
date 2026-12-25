@@ -119,10 +119,11 @@ component's own shape, and shows for keyboard focus only.
 - When a content name equals a variant name (`leading` on List Item and Top
   Bar), the content parameter is named `<name>Content`.
 - The Spinner's accent tone draws in `accentText`.
-- A placeholder draws in `textMuted`, which reaches 4.5 to 1 on the field's own fill in every theme (`tool.mjs check` fails otherwise).
+- A placeholder draws in `textMuted`, which reaches 4.5 to 1 on the field's own fill in every theme (`tool.mjs check` fails otherwise). An `underlined` field has no fill, so its background is `bg`. On an `inverse` Search Field `textMuted` belongs to the wrong surface; there the placeholder is `textInverse` at 0.7 opacity, held to the same 4.5.
 - The touch target of everything tappable is at least `touch` in both directions, centred on the visible shape, which keeps its own size (a `controlSm` button, a field's clear button). Where two targets would overlap they meet halfway.
 - A modal overlay (Bottom Sheet, Dialog, Menu) keeps keyboard focus inside itself: Tab and Shift+Tab go round its own controls, Escape closes it from wherever focus is, and focus returns to what opened it.
-- An Icon with `fill: solid` draws the glyph's paths as one shape, filled with the even-odd rule and stroked, in the icon's colour. Only glyphs marked `solid` in `icons.json` can be solid; any other glyph stays an outline.
+- An Icon with `fill: solid` fills the paths that `icons.json` lists in the glyph's `filled` (indexes into `paths`) as one shape with the even-odd rule, so a home keeps its door and a pin its hole, and strokes every path as an outline icon does, all in the icon's colour. Each path starts from the origin, so a relative `m` at the start of one does not continue the path before it. Only glyphs marked `solid` can be solid; any other glyph stays an outline.
+- Icon Button takes `glyphFill` (`outline`, the default, or `solid`) as content and hands it to its glyph.
 - Sample pictures are named `sample:1` to `sample:6` (see below); a source of that name needs no file and no network.
 - The library holds no translated text. A component takes any text it speaks or shows (a copy button's label, a badge's meaning) from the caller.
 - A `renderer` is not inherited through `extends`.
@@ -157,9 +158,9 @@ first and is the reference for anything not listed here.
 | Radio Group | A radio is always a circle, whatever the style's radii, so it never reads as a checkbox |
 | Chips, Segmented Control | Selected chips use the accent tone. A `solid` segment uses `primary` |
 | Switch | Off is a `textSubtle` track with a `bg` thumb. With `thumbColor: inverse` the thumb is `surfaceInverse` on and off, so the style's on colour and `textSubtle` must both differ from `surfaceInverse`; the check fails a style where either is under 1.5:1 |
-| Slider | `steps` counts positions, both ends included. A `square` thumb uses the `xs` radius. While dragging, a halo in the slider's colour at 0.16 opacity reaches 8 units past the thumb on every side, in the thumb's shape |
-| Surface | `corner` replaces the style's radius for one Surface; `style` (the default) keeps it |
-| Screen Scaffold | `wash` is a colour that fades from the top edge of the screen to nothing 320 units down, drawn over the fill and behind the Top Bar and the content, and scrolling with the content |
+| Slider | `steps` counts positions, both ends included. A `square` thumb uses the `xs` radius. While dragging, a halo in the slider's colour at 0.16 opacity reaches 8 units past the thumb on every side, in the thumb's shape: a circle for `round`, otherwise a rectangle whose radius is the thumb's plus 8. It lies over the track and under the thumb. The thumb itself keeps its size |
+| Surface | `corner` replaces the style's radius for one Surface; `style` (the default) keeps it. A Surface without content has no padding, and the caller sets its size |
+| Screen Scaffold | `wash` is a colour that fades from the top edge of the screen to nothing 320 units down, drawn over the fill and behind the Top Bar and the content, and scrolling with the content. It is linear, from the full colour at the very top (behind the status bar) to the same colour at 0 opacity, the same in light and dark. A Top Bar over a wash has no fill while the page is at its top and its own fill once it is scrolled |
 | Tab Bar | With `selectedGlyph: solid` the selected item's Icon is `solid` |
 | Select | The `chip` shape reads Chips' settings. Its menu reads Menu's settings |
 | Tabs, Tab Bar | Selected `pill` fills with `accentSoft` for `accent` and `surfaceSunken` for `text` and `primary`. Selected `block` fills with `accent`, `surfaceInverse` and `primary`. The Tabs pill uses the `full` radius |
@@ -187,7 +188,16 @@ first and is the reference for anything not listed here.
 One invented drawing, 4 by 3: a sky, a sun (a circle of radius 34 at 290, 80
 on a 400 by 300 grid), far hills and near hills. Six colourings make six
 pictures; the even ones are mirrored left to right. A picture's sky is the
-colour to give a Screen Scaffold's `wash` behind it.
+colour to give a Screen Scaffold's `wash` behind it. An Image or Avatar without a
+source of its own shows `sample:1` in specimens. The picture fills its box as any
+picture does, `cover` cropping from the centre. On the 400 by 300 grid, in SVG
+path syntax:
+
+- Sky: the whole grid. The sun is drawn on it, then the hills.
+- Far hills: `M0 190 120 80l100 100 60-50 120 100v70H0z`
+- Near hills: `M0 240q100-60 200-10t200-20v90H0z`
+
+A mirrored picture mirrors all four parts about x = 200.
 
 | Source | Sky | Sun | Far hills | Near hills |
 | --- | --- | --- | --- | --- |

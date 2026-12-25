@@ -53,6 +53,11 @@ const CONTRAST_PAIRS = [
     [tone, `${tone}Soft`],
   ]),
 ];
+/** What a field's `field` setting fills it with. The placeholder on it is `textMuted`, or on `inverse` a faded `textInverse`. */
+const FIELD_FILL = { outlined: "surface", filled: "surfaceSunken", underlined: "bg", inverse: "surfaceInverse" };
+const FIELDS = ["textInput", "textArea", "searchField", "select"];
+const INVERSE_PLACEHOLDER = 0.7;
+const PLACEHOLDER_FAIL = 4.5;
 const CONTRAST_FAIL = 3;
 const CONTRAST_WARN = 4.5;
 /** An `inverse` switch thumb must differ at least this much from each track it sits on. */
@@ -75,11 +80,12 @@ function luminance(color) {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
-/** WCAG contrast of two roles of one mode, alpha composited over `bg`. */
-function contrast(colors, foreground, background) {
+/** WCAG contrast of two roles of one mode, alpha composited over `bg`. `opacity` fades the foreground. */
+function contrast(colors, foreground, background, opacity = 1) {
   const base = composite(parseColor(colors.bg), [255, 255, 255, 1]);
   const under = composite(parseColor(colors[background]), base);
-  const a = luminance(composite(parseColor(colors[foreground]), under));
+  const [r, g, b0, alpha] = parseColor(colors[foreground]);
+  const a = luminance(composite([r, g, b0, alpha * opacity], under));
   const b = luminance(under);
   return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 }
@@ -169,6 +175,27 @@ function check() {
         const setting = settings[key];
         if (!setting) at(`${component}.${key} is not a setting of that component`);
         else if (!(setting.type ? types[setting.type] : setting.options).includes(value)) at(`${component}.${key} cannot be ${value}`);
+      }
+    }
+    // A placeholder has to be read on the fill its own field draws on.
+    /** A setting of the style, looked up through `extends`, or its default. */
+    const styled = (id, key) => {
+      for (let c = byId.get(id); c; c = byId.get(c.extends)) if (style.components?.[c.id]?.[key] !== undefined) return style.components[c.id][key];
+      return settingsOf(id)[key].default;
+    };
+    for (const theme of style.themes ?? []) {
+      for (const mode of ["light", "dark"]) {
+        const failed = new Map();
+        for (const field of FIELDS) {
+          const kind = styled(field, "field"), fill = FIELD_FILL[kind], [role, opacity] = kind === "inverse" ? ["textInverse", INVERSE_PLACEHOLDER] : ["textMuted", 1];
+          if (![role, fill, "bg"].every((r) => COLOR.test(theme[mode]?.[r] ?? ""))) continue;
+          const ratio = contrast(theme[mode], role, fill, opacity);
+          if (ratio < PLACEHOLDER_FAIL) {
+            const what = `${role}${opacity < 1 ? ` at ${opacity}` : ""} on ${fill} is ${(Math.floor(ratio * 100) / 100).toFixed(2)}:1`;
+            failed.set(what, [...(failed.get(what) ?? []), field]);
+          }
+        }
+        for (const [what, fields] of failed) at(`theme ${theme.id} ${mode} placeholder ${what} in ${fields.join(", ")}, under ${PLACEHOLDER_FAIL}:1`);
       }
     }
     // An `inverse` switch thumb is `surfaceInverse` on and off, so it has to stand out from both tracks.

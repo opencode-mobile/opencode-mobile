@@ -110,6 +110,7 @@ captures show. From there:
 4. A `back` button leaves the screen as the playground's own navigation does.
 
 5. A tap notice shows for 2.5 seconds; a Snackbar with an action shows for 5.
+   Only the action takes taps: a tap on the rest of either goes to what is under it.
    "Undo" shows the tap notice "Undo · demo" and restores nothing.
 6. A Bottom Sheet and a Menu close on a tap outside them; a Dialog does not.
    Menu rows other than the one named below close the Menu and show the tap
@@ -120,6 +121,9 @@ captures show. From there:
    mode: text typed, controls changed, the selected track, an open overlay and
    the scroll position. The playground's "Reset" button, or leaving the
    screen, puts it back in the first state.
+9. On `overlays` the modal overlays keep keyboard focus inside and close with
+   Escape or the system's back, as everywhere. "Reset", or picking an overlay in
+   the screen's control, opens it again.
 
 These screens do more than the tap notice:
 
@@ -171,7 +175,7 @@ View in `wise`, light. Follows the layout of the Cards page in the Wise mobile a
 
 Screen Scaffold with Top Bar (size `large`, title "Cards", action Floating Action Button small, extended, no glyph, "Order a card") and Tab Bar (Home `home` selected, Card `card`, Recipients `user`, Payments `send`). Parts are `xxl` apart.
 
-1. Surface, level `inverse`, corner `md`, centred, 85% of the content width, in a bank card's proportions (1.586 to 1), drawn as an invented payment card. On its top line, at the two ends: Icon `card` (large, inverse tone) and Text heading inverse "Trail". Half way down, at the start: a Surface, level `sunken`, corner `xs`, 40 by 30 units, with no content (the chip). On its bottom line, at the start: Text label inverse "ROBIN OAKES".
+1. Surface, level `inverse`, corner `md`, centred, 85% of the content width, in a bank card's proportions (1.586 to 1), drawn as an invented payment card. On its top line, at the two ends: Icon `card` (large, inverse tone) and Text heading inverse "Trail". Half way down, at the start: a Surface, level `raised`, corner `xs`, 40 by 30 units, with no content (the chip; `sunken` is see-through in some styles and would not show). On its bottom line, at the start: Text label inverse "ROBIN OAKES".
 2. A centred row, gap `lg`: Text bodyStrong "Physical card" and Text bodyStrong "•••• 2718".
 3. Grid of three, centred, 90% of the content width. Each cell is an Icon Button primary over a centred Text labelSmall in the accent tone: `grid` "Show PIN", `card` "Card details", `lock` "Freeze card".
 4. Section Header "Manage card".

@@ -37,6 +37,7 @@
     "gallery": "node scripts/component-gallery/serve.mjs",
     "gallery:build": "node scripts/component-gallery/build.mjs",
     "gallery:check": "node scripts/component-gallery/check.mjs",
+    "gallery:test": "node --test scripts/component-gallery/library/library.test.mjs",
     "gallery:html-captures": "node scripts/component-gallery/render-html-captures.mjs",
     "terminal-web:test": "node --test scripts/terminal-web/*.test.mjs",
     "themes:generate-syntax": "node scripts/generate-syntax-presets.mjs"

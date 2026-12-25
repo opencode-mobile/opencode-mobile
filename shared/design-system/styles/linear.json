@@ -8,7 +8,7 @@
       "name": "Standard",
       "light": {
         "bg": "#FFFFFF", "bgSubtle": "#F8F8F8", "surface": "#F9F8F9", "surfaceRaised": "#FFFFFF", "surfaceSunken": "#F0F0F1", "surfaceInverse": "#282A30",
-        "text": "#282A30", "textMuted": "#6F6E77", "textSubtle": "#86848D", "textDisabled": "#C4C3C8", "textInverse": "#FFFFFF",
+        "text": "#282A30", "textMuted": "#6D6C75", "textSubtle": "#86848D", "textDisabled": "#C4C3C8", "textInverse": "#FFFFFF",
         "border": "#00000014", "borderStrong": "#00000033",
         "primary": "#282A30", "onPrimary": "#FFFFFF",
         "accent": "#5E6AD2", "onAccent": "#FFFFFF", "accentSoft": "#E8E9FB", "onAccentSoft": "#4450B8", "accentText": "#5561C9",
@@ -20,7 +20,7 @@
       },
       "dark": {
         "bg": "#0F1011", "bgSubtle": "#141516", "surface": "#1B1C1E", "surfaceRaised": "#222326", "surfaceSunken": "#28292C", "surfaceInverse": "#E5E5E6",
-        "text": "#F7F8F8", "textMuted": "#8A8F98", "textSubtle": "#6C7078", "textDisabled": "#3E3E44", "textInverse": "#08090A",
+        "text": "#F7F8F8", "textMuted": "#8B9099", "textSubtle": "#6C7078", "textDisabled": "#3E3E44", "textInverse": "#08090A",
         "border": "#FFFFFF14", "borderStrong": "#FFFFFF2E",
         "primary": "#E5E5E6", "onPrimary": "#08090A",
         "accent": "#5E6AD2", "onAccent": "#FFFFFF", "accentSoft": "#23264A", "onAccentSoft": "#B9C0FF", "accentText": "#828FFF",
@@ -56,7 +56,7 @@
     "high": { "x": 0, "y": 7, "blur": 32, "opacity": 0.35 }
   },
   "motion": { "quick": 100, "standard": 250, "slow": 350, "easing": [0.25, 0.46, 0.45, 0.94], "pressScale": 0.97 },
-  "state": { "press": "scale", "pressedOverlay": 0.08, "disabledOpacity": 0.4, "focusWidth": 2, "focusOffset": 2, "solidBorder": "fill" },
+  "state": { "press": "scale", "pressedOverlay": 0.15, "disabledOpacity": 0.4, "focusWidth": 2, "focusOffset": 2, "solidBorder": "fill" },
   "components": {
     "surface": { "radius": "lg", "stroke": "hairline", "elevation": "none" },
     "divider": { "stroke": "hairline", "line": "solid", "color": "border", "inset": "none" },

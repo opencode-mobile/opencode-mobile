@@ -115,7 +115,7 @@
       "summary": "A button that shows only an icon.",
       "variants": { "emphasis": ["primary", "secondary", "tertiary"], "size": ["regular", "compact"] },
       "states": ["enabled", "pressed", "focused", "disabled", "loading"],
-      "content": ["glyph", "accessibilityLabel"],
+      "content": ["glyph", "glyphFill", "accessibilityLabel"],
       "style": {
         "radius": { "type": "radius", "default": "full" },
         "size": { "type": "size", "default": "controlMd" },

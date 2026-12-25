@@ -5,7 +5,6 @@
   define({
     id: "text",
     sample: { text: "The quick brown fox" },
-    stateAxis: null,
     compare: [{ role: "display", text: "Display" }, { role: "title", text: "Title" }, { role: "body", text: "Body text" }, { role: "caption", text: "Caption", tone: "muted" }, { role: "overline", text: "Overline" }],
     render: (p, ctx) => `<span ${ctx.attrs("text", p, { text: p.role })}>${esc(p.text)}</span>`,
   });
@@ -13,9 +12,9 @@
   define({
     id: "icon",
     sample: { glyph: "check" },
-    stateAxis: "tone",
     compare: [{ size: "small" }, { size: "medium" }, { size: "large" }, { size: "large", tone: "muted" }],
-    render: (p, ctx) => `<span ${ctx.attrs("icon", p)}>${ctx.icon(p.glyph, p.size)}</span>`,
+    extra: [{ title: "fill: solid", items: ["home", "bell", "pin", "lock", "play"].map((glyph) => ({ label: glyph, props: { glyph, size: "large", fill: "solid" } })) }],
+    render: (p, ctx) => `<span ${ctx.attrs("icon", p)}>${ctx.icon(p.glyph, p.size, p.fill)}</span>`,
   });
 
   define({
@@ -26,8 +25,8 @@
     render(p, ctx) {
       const s = ctx.settings("surface"), press = p.pressable || p.state === "pressed";
       const fill = { base: "surface", raised: "raised", sunken: "sunken", inverse: "inverse" }[p.level];
-      const look = { fill, stroke: s.stroke, radius: s.radius, elevation: p.level === "raised" ? s.elevation : "none", press };
-      return `<div ${ctx.attrs("surface", p, look)}${press ? ' role="button" tabindex="0"' : ""}>${p.content}</div>`;
+      const look = { fill, stroke: s.stroke, radius: p.corner === "style" ? s.radius : p.corner, elevation: p.level === "raised" ? s.elevation : "none", press };
+      return `<div ${ctx.attrs("surface", p, look)}${p.content ? "" : " data-empty"}${press ? ' role="button" tabindex="0"' : ""}>${p.content}</div>`;
     },
   });
 
@@ -38,20 +37,27 @@
     render: (p, ctx) => `<div ${ctx.attrs("divider", p)} role="separator" aria-orientation="${p.axis}"></div>`,
   });
 
-  // An invented picture, 4 by 3, so the samples need no file and no network.
-  const PICTURE = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300"><path fill="#9cc4d9" d="M0 0h400v300H0z"/><circle cx="290" cy="80" r="34" fill="#f8dc8c"/><path fill="#6b9a9a" d="M0 190 120 80l100 100 60-50 120 100v70H0z"/><path fill="#3f6b62" d="M0 240q100-60 200-10t200-20v90H0z"/></svg>')}`;
+  /* One invented picture, 4 by 3, in six colourings, so the samples need no file and no network. shared/design-system/README.md, "Sample pictures". */
+  const PICTURES = [["#9CC4D9", "#F8DC8C", "#6B9A9A", "#3F6B62"], ["#2B2D5B", "#F2A65A", "#5B4B8A", "#1F1D3D"], ["#F4B183", "#FFF1C1", "#C8553D", "#6B2D2A"], ["#D9D9D6", "#FFFFFF", "#9AA5A8", "#55626A"], ["#F3E9C6", "#F08A4B", "#8FB36B", "#2F6B4F"], ["#101A33", "#E8ECF5", "#24345C", "#0A1022"]];
+  /** An address the browser can load: a data URL for `sample:1` to `sample:6`, anything else as it is. */
+  function pictureUrl(source) {
+    const n = /^sample:([1-6])$/.exec(source)?.[1];
+    if (!n) return source;
+    const [sky, sun, far, near] = PICTURES[n - 1];
+    return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300"><g${n % 2 ? "" : ' transform="matrix(-1 0 0 1 400 0)"'}><path fill="${sky}" d="M0 0h400v300H0z"/><circle cx="290" cy="80" r="34" fill="${sun}"/><path fill="${far}" d="M0 190 120 80l100 100 60-50 120 100v70H0z"/><path fill="${near}" d="M0 240q100-60 200-10t200-20v90H0z"/></g></svg>`)}`;
+  }
+  window.DSLibrary.pictureUrl = pictureUrl;
 
   define({
     id: "image",
-    sample: { source: PICTURE, accessibilityLabel: "Hills under a low sun", state: "loaded" },
-    stateAxis: null,
+    sample: { source: "sample:1", accessibilityLabel: "Hills under a low sun", state: "loaded" },
     compare: [{ ratio: "wide" }, { state: "loading" }, { state: "failed" }],
     extra: [{ title: "ratio, contain", items: ["square", "wide", "tall", "free"].map((ratio) => ({ label: ratio, props: { ratio, fit: "contain" } })) }],
     // `placeholder` is a glyph. A loaded image that is still arriving, or fails, changes state in attach().
     render(p, ctx) {
       const s = ctx.settings("image"), failed = p.state === "failed";
       const mark = `<span class="ds-image-mark">${ctx.icon(failed ? "warning" : (p.placeholder ?? "image"), "large")}</span>`;
-      const picture = p.state === "loaded" ? `<img src="${esc(p.source)}" alt="" draggable="false">` : "";
+      const picture = p.state === "loaded" ? `<img src="${esc(pictureUrl(p.source))}" alt="" draggable="false">` : "";
       return `<div ${ctx.attrs("image", p, { fill: "sunken", stroke: s.stroke, radius: s.radius })} role="img" aria-label="${esc(p.accessibilityLabel)}"${p.state === "loading" ? ' aria-busy="true"' : ""}>${mark}${picture}</div>`;
     },
     attach(el) {
@@ -66,15 +72,14 @@
 
   define({
     id: "avatar",
-    sample: { initials: "MO", glyph: "user", source: PICTURE, accessibilityLabel: "Sample person" },
-    stateAxis: null,
+    sample: { initials: "MO", glyph: "user", source: "sample:1", accessibilityLabel: "Sample person" },
     compare: [{ size: "small" }, { size: "medium" }, { size: "large" }, { size: "large", content: "icon" }, { size: "large", content: "image" }],
     extra: ["icon", "image"].map((content) => ({ title: `size, ${content}`, items: ["small", "medium", "large"].map((size) => ({ label: size, props: { size, content } })) })),
     // A picture sits over the initials, so they show while it loads and when it fails.
     render(p, ctx) {
       const s = ctx.settings("avatar");
       const inside = p.content === "icon" ? ctx.icon(p.glyph, p.size) : `<span ${ctx.look({ text: s.text })}>${esc(p.initials)}</span>`;
-      const picture = p.content === "image" ? `<img src="${esc(p.source)}" alt="" draggable="false">` : "";
+      const picture = p.content === "image" ? `<img src="${esc(pictureUrl(p.source))}" alt="" draggable="false">` : "";
       return `<span ${ctx.attrs("avatar", p, { fill: s.fill, stroke: s.stroke, radius: s.radius })} role="img" aria-label="${esc(p.accessibilityLabel)}">${inside}${picture}</span>`;
     },
     attach(el) {
@@ -87,7 +92,6 @@
 
   define({
     id: "skeleton",
-    stateAxis: null,
     compare: [{ shape: "circle" }, { shape: "line" }, { shape: "block" }],
     // Decorative: the region that loads says so with aria-busy.
     render: (p, ctx) => `<span ${ctx.attrs("skeleton", p)} aria-hidden="true"></span>`,
@@ -96,7 +100,6 @@
   define({
     id: "focusRing",
     sample: { on: "button" },
-    stateAxis: null,
     compare: [{ on: "button" }, { on: "iconButton" }, { on: "surface" }],
     extra: [
       { title: "follows the shape of", items: [{ on: "button" }, { on: "iconButton" }, { on: "link" }, { on: "surface" }].map((props) => ({ label: props.on, props })) },

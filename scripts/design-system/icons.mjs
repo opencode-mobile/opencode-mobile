@@ -26,13 +26,15 @@ const GLYPHS = {
 const MIRRORED = new Set(["chevronRight", "chevronLeft", "arrowLeft", "arrowRight", "externalLink", "send", "logOut", "list"]);
 
 // Glyphs that still read when filled: an Icon with `fill: solid` fills these and leaves every other glyph an outline.
+// `filled` lists the paths to fill, by index. The others are only stroked: a lock's shackle, a microphone's stand.
 const SOLID = new Set(["play", "pause", "home", "star", "heart", "bell", "user", "bookmark", "folder", "bolt", "pin", "send", "lock", "shield", "mic", "moon"]);
+const FILLED = { lock: [0], mic: [2], shield: [0], send: [0] };
 
 const require = createRequire(import.meta.url);
 const lucide = dirname(require.resolve("lucide-static/package.json"));
 const glyphs = Object.entries(GLYPHS).map(([id, name]) => {
   const { paths } = parseSvg(readFileSync(join(lucide, "icons", `${name}.svg`), "utf8"));
-  return { id, lucide: name, mirror: MIRRORED.has(id), solid: SOLID.has(id), paths };
+  return { id, lucide: name, mirror: MIRRORED.has(id), solid: SOLID.has(id), ...(SOLID.has(id) ? { filled: FILLED[id] ?? paths.map((_, i) => i) } : {}), paths };
 });
 const out = join(REPO_ROOT, "shared", "design-system", "icons.json");
 writeFileSync(out, `${JSON.stringify({ viewBox: 24, source: "Lucide (ISC)", glyphs }, null, 1)}\n`);

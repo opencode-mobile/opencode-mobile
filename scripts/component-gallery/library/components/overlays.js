@@ -3,7 +3,7 @@
 // state draws the open overlay in a phone-sized frame, or bare inside its positioned parent with framed: false.
 (() => {
   const { define, esc, parts } = window.DSLibrary;
-  const { uid, frame, rove } = parts;
+  const { uid, frame, rove, trap, meet } = parts;
 
   const trigger = (ctx, label) => ctx.render("button", { emphasis: "secondary", label });
   /** A modal: the same scrim and panel in a frame, bare, or in a native <dialog> behind a trigger. */
@@ -13,12 +13,13 @@
     const open = `<div ${ctx.attrs(id, p, { class: "ds-overlay-still" })}>${inside}</div>`;
     return p.framed === false ? open : frame(ctx, open);
   }
-  /** Buttons inside `.ds-overlay-actions` close; Escape and focus come with <dialog>. */
+  /** Buttons inside `.ds-overlay-actions` close; Escape and the return of focus come with <dialog>. */
   function attachModal(el, { light, focus }) {
     const dialog = el.querySelector(":scope > dialog");
     if (!dialog) return;
     el.querySelector(":scope > .ds-button").addEventListener("click", () => { dialog.showModal(); if (focus) dialog.querySelector(focus)?.focus(); });
     dialog.addEventListener("click", (e) => { if (e.target.closest(".ds-overlay-actions button") || (light && e.target.matches(".ds-scrim"))) dialog.close(); });
+    dialog.addEventListener("keydown", (e) => trap(dialog, e));
     return dialog;
   }
   /** Put a popover next to its anchor, on the other side when there is no room, inside the window. */
@@ -88,7 +89,6 @@
   };
   define({
     id: "menu",
-    stateAxis: null,
     extra: [{ title: "open, by item", items: ["plain", "icon", "checked", "danger"].map((item) => ({ label: item, props: { item, state: "open" } })) }],
     compare: [{ item: "danger", state: "open" }, { item: "checked", state: "open" }],
     // sections: [[{ label, glyph, checked, danger, disabled }]], or `items` for one section without dividers.
@@ -109,6 +109,7 @@
     attach(el) {
       const menu = el.querySelector(".ds-menu-panel");
       rove(menu, ".ds-menu-item", { vertical: true });
+      meet(menu);
       const pick = (item) => { if (item.hasAttribute("aria-checked")) menu.querySelectorAll("[aria-checked]").forEach((x) => x.setAttribute("aria-checked", x === item)); };
       if (!menu.popover) { menu.addEventListener("click", (e) => { const item = e.target.closest(".ds-menu-item"); if (item) pick(item); }); return; }
       const button = el.querySelector(":scope > .ds-button"), close = () => menu.hidePopover();
@@ -121,8 +122,12 @@
         if (open) { place(button, menu, { edge: "below", align: "start" }); (menu.querySelector('[aria-checked="true"]') ?? menu.querySelector('.ds-menu-item:not([aria-disabled="true"])'))?.focus(); addEventListener("scroll", close, { once: true }); } else removeEventListener("scroll", close);
       });
       button.addEventListener("keydown", (e) => { if (e.key === "ArrowDown") { e.preventDefault(); menu.showPopover(); } });
-      menu.addEventListener("keydown", (e) => { if (e.key === "Tab") close(); });
+      menu.addEventListener("keydown", (e) => trap(menu, e));
       menu.addEventListener("click", (e) => { const item = e.target.closest(".ds-menu-item"); if (item) { pick(item); close(); button.focus(); } });
+    },
+    keep: {
+      read: (el) => [...el.querySelectorAll("[aria-checked]")].findIndex((x) => x.getAttribute("aria-checked") === "true"),
+      write: (el, at) => el.querySelectorAll("[aria-checked]").forEach((x, i) => x.setAttribute("aria-checked", i === at)),
     },
   });
 

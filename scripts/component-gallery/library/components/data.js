@@ -45,7 +45,6 @@
   define({
     id: "badge",
     sample: { count: 3 },
-    stateAxis: "kind",
     extra: [
       { title: "counts", items: [1, 24, 128].map((count) => ({ label: String(count), props: { kind: "count", count } })) },
       { title: "count tones", items: ["danger", "accent", "neutral"].map((tone) => ({ label: tone, props: { kind: "count", tone } })) },
@@ -97,7 +96,6 @@
     id: "meter",
     sample: { value: 0.62, label: "Storage" },
     wide: true,
-    stateAxis: "tone",
     extra: [{ title: "segment tones", items: ["success", "warning", "danger"].map((tone, i) => ({ label: tone, props: { kind: "segments", tone, value: [0.25, 0.75, 1][i] } })) }],
     compare: [{}, { kind: "segments", value: 0.38, label: "Battery" }, { tone: "danger", value: 0.92, label: "Data" }],
     // `value` is a fraction from 0 to 1, as in Progress Bar.

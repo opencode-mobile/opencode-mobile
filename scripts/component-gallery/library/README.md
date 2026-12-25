@@ -7,12 +7,15 @@ the current app components and is separate.
 | File | Holds |
 | --- | --- |
 | `core/runtime.js` | `window.DSLibrary`: registry, setting resolution, CSS variables, `ctx` helpers |
+| `core/logic.js` | Decisions that need no page: contrast, component search, the A and B styles of Compare |
 | `core/base.css` | Typography, fill, press, focus, disabled and glyph rules every component shares |
 | `components/<group>.js`, `.css` | The components of one catalogue group, and any custom renderers for them |
 | `screens.js`, `screens.css` | Sample screens, registered with `defineScreen` |
 | `live.js` | What taps on the sample screens do: the tap notice, overlays, the back button |
+| `keep.js` | Carries typed text, changed controls, focus and scroll place over a repaint |
 | `shell.js`, `shell.css` | The pages and controls. Adding a component does not touch these |
 | `spec.mjs`, `check.mjs` | Bundle the spec into one script; render everything and lint component CSS |
+| `library.test.mjs` | Unit tests, run without a browser |
 
 ## Add a component
 
@@ -28,7 +31,6 @@ and the registry.
 define({
   id: "tag",                          // catalogue id
   sample: { label: "Draft" },         // default content
-  compare: [{ tone: "neutral" }, { tone: "success" }], // shown on the Compare page
   render(p, ctx) {                    // p: variants, state and content, defaults filled in
     const s = ctx.settings("tag");    // resolved settings, as catalogue words
     const look = { fill: s.fill, tone: p.tone, stroke: s.stroke, radius: s.radius, text: s.text };
@@ -43,9 +45,7 @@ define({
 
 Optional `define` fields:
 
-- `stateAxis`: the variant shown across each state row. Default: the first
-  variant. `null` shows one specimen per state.
-- `extra`: more specimen rows, `[{ title, items: [{ label, props, settings }] }]`.
+- `extra`: more specimen rows under Variants, `[{ title, items: [{ label, props, settings }] }]`.
   `settings` draws that item with other values than the style's.
   Use `make: (ctx) => props` instead of `props` when they hold a rendered
   component.
@@ -53,9 +53,13 @@ Optional `define` fields:
   with one item for each of `values`. `with` holds other settings it depends on. Default: every option in the catalogue.
   Add one for each setting a style may change, so its page shows them all.
   `note` tells two rows for the same setting apart.
+- `compare`: more props for `gallery:check` to render, for combinations no
+  specimen shows. It draws nothing on a page.
 - `wide`: `true` or `(props) => boolean`. The specimen takes the full width.
 - `attach(element)`: runs after each paint for every element of this
   component, for behaviour HTML cannot do. Prefer native elements.
+- `keep`: `{ read(element), write(element, value) }`, for a component whose
+  state is not in a native input, such as Tabs. See "State over a repaint".
 
 ## Helpers on `ctx`
 
@@ -64,7 +68,7 @@ Optional `define` fields:
 | `settings(id)` | `{ key: word }`, resolved in the spec's order |
 | `attrs(id, props, look?)` | Attributes for the outer element: class `ds-<id>`, `data-<variant>`, `data-state`, `data-set-<setting>` for word settings, `aria-disabled`, and `look` |
 | `look({ class, fill, tone, stroke, radius, elevation, text, press })` | Attributes for an inner part with its own fill or press behaviour |
-| `icon(glyph, size?)` | An inline glyph in the current text colour: `small`, `medium`, `large` |
+| `icon(glyph, size?, fill?)` | An inline glyph in the current text colour: `small`, `medium`, `large`. `solid` fills a glyph that has a solid form |
 | `render(id, props?)` | Another component |
 | `stack(items, { axis, gap })` | A column or a wrapping `row` |
 | `draw(id, props, fallback)` | The style's custom drawing, or `fallback()` |
@@ -122,9 +126,25 @@ screens with an overlay. `overlays` shows one overlay at a time, picked by
 `view`: `bottomSheet` (default), `dialog`, `menu`, `snackbar` or `tooltip`.
 
 The screens are live. A tap on a control changes that control; a tap on anything
-else shows the tap notice, a Snackbar with its name. `on` in `defineScreen` maps
-such a name to something else to do, with the helpers of `live.js` (`say`,
-`open`, `close`, `swap`). Several screens on one page each keep their own state.
+else, a Tab Bar item or a tab included, shows the tap notice, a Snackbar with its
+name and " · demo". `on` in `defineScreen` maps such a name to something else to
+do, with the helpers of `live.js`; `overlays` names the overlays it may open.
+Several screens on one page each keep their own state.
+
+## State over a repaint
+
+A change of style, theme, mode, text size or direction draws the page again.
+`keep.js` reads the old page and writes to the new one by order, so the third
+switch stays the third switch; a scroller returns to the part that was at its
+top. What a screen changes beyond its controls (Saved, Miles, an open sheet)
+lives in its `state`, which `render(ctx, view, state)` draws from. Leaving the
+page or pressing Reset clears both.
+
+## Touch targets
+
+`press: true` extends the target to `touch` around the shape. Where neighbours
+sit closer than that, `--reach-<side>` stops each half way: a row Stack sets it
+in CSS, and a component whose items wrap calls `parts.meet(element)` in `attach`.
 
 Slots the screens rely on, all HTML:
 
@@ -155,6 +175,7 @@ one. Components only leave `--ds-safe-top` free. Component pages have none.
 and mode, and fails on an error, a raw value in CSS, or a setting with two
 values that nothing draws differently: the HTML must change, or a CSS rule for
 `data-set-<setting>="<value>"` or `--ds-<id>-<setting>` must exist.
+`npm run gallery:test` runs the unit tests.
 
 ## Run
 
@@ -172,7 +193,9 @@ every style, side by side).
 | Option | Does |
 | --- | --- |
 | `--only <id>` | Narrows `compare` to one component, with every variant and state |
-| `--width <px>` | Page width. Default: a phone. The compare pages keep their own |
+| `--width <px>` | Page width. Default: a phone, or a column per style on the compare pages. `compare` under 700 shows style A |
+| `--side b` | Shows style B there |
+| `--chrome` | Keeps the gallery's own bars |
 | `--view <overlay>` | The overlay the `overlays` screen shows |
 | `--full` | Draws a screen at its whole length instead of one phone height |
 | `--rtl` | Mirrors the page |
@@ -182,4 +205,4 @@ every style, side by side).
 Every view is a link: `library/#page=button&style=wise&theme=green&mode=dark`.
 Compare screens are `#page=screens-compare&screen=home`. `only=<id>` narrows
 Compare to one component; `bare=1` hides the controls; `view`, `full=1`,
-`dir=rtl` and `text=160` do what the capture options above do.
+`a`, `b` and `side` are the narrow Compare; `dir=rtl` and `text=160` do what the capture options above do.

@@ -30,7 +30,29 @@
       onMove?.(next);
     });
   };
-  window.DSLibrary.parts = { uid, optional, frame, rove };
+  /** Keeps Tab inside an open modal: it goes round the controls of `host`, which in a menu are its items. */
+  const trap = (host, e) => {
+    if (e.key !== "Tab") return;
+    const items = [...host.querySelectorAll('button, a[href], input, textarea, select, [tabindex="0"]')].filter((x) => !x.disabled && x.getAttribute("aria-disabled") !== "true" && (x.tabIndex >= 0 || x.closest('[role="menu"]')) && x.getClientRects().length);
+    const at = items.indexOf(document.activeElement), next = items[(at + (e.shiftKey ? (at < 0 ? 0 : -1) : 1) + items.length) % items.length];
+    e.preventDefault();
+    next?.focus();
+  };
+  /** Lets the touch targets of the buttons in `group` meet half way where they would overlap, whatever row each has wrapped to. */
+  const meet = (group) => {
+    const measure = () => {
+      const scale = group.getBoundingClientRect().width / group.offsetWidth || 1, rtl = getComputedStyle(group).direction === "rtl";
+      const items = [...group.querySelectorAll('.ds-press:not([aria-disabled="true"], :disabled)')].map((el) => ({ el, at: el.getBoundingClientRect(), near: {} })).filter(({ at }) => at.width);
+      const limit = (x, side, gap) => { x.near[side] = Math.min(x.near[side] ?? Infinity, Math.max(0, gap / scale / 2)); };
+      for (const x of items) for (const y of items) {
+        if (x === y) continue;
+        if (x.at.top < y.at.bottom && y.at.top < x.at.bottom) { if (x.at.left < y.at.left) { limit(x, rtl ? "start" : "end", y.at.left - x.at.right); limit(y, rtl ? "end" : "start", y.at.left - x.at.right); } } else if (x.at.left < y.at.right && y.at.left < x.at.right && x.at.top < y.at.top) { limit(x, "bottom", y.at.top - x.at.bottom); limit(y, "top", y.at.top - x.at.bottom); }
+      }
+      for (const { el, near } of items) for (const side of ["top", "bottom", "start", "end"]) if (near[side] === undefined) el.style.removeProperty(`--reach-${side}`); else el.style.setProperty(`--reach-${side}`, `${near[side]}px`);
+    };
+    new ResizeObserver(measure).observe(group);
+  };
+  window.DSLibrary.parts = { uid, optional, frame, rove, trap, meet };
 
   /* ---------- Progress ---------- */
   define({
@@ -49,7 +71,6 @@
   define({
     id: "progressBar",
     sample: { value: 0.64, accessibilityLabel: "Upload" },
-    stateAxis: "kind",
     wide: true,
     extra: [{ title: "value", items: [0, 0.08, 0.5, 1].map((value) => ({ label: `${value * 100}%`, props: { value } })) }],
     compare: [{ value: 0.64 }, { tone: "success", value: 0.4 }, { kind: "indeterminate" }, { tone: "danger", value: 0.85 }],
@@ -110,7 +131,6 @@
     id: "snackbar",
     // Shown is what a screen draws; entering and leaving are the two ends of its movement.
     sample: { state: "shown", message: "Moved to the archive", actionLabel: "Undo" },
-    stateAxis: null,
     extra: [
       { title: "over a screen", items: [{ label: "shown", props: { framed: true, action: "button" } }] },
       { title: "open it", items: [{ label: "neutral", props: { trigger: true, action: "button" } }, { label: "success", props: { trigger: true, tone: "success", message: "Link copied" } }, { label: "danger", props: { trigger: true, tone: "danger", message: "Could not save", actionLabel: "Retry", action: "button" } }] },

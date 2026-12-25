@@ -139,7 +139,6 @@
     id: "accordion",
     sample: { items: questions },
     wide: true,
-    stateAxis: null,
     extra: [{ title: "several open", items: [{ label: "multiple", props: { group: "multiple", items: questions.map((q, i) => ({ ...q, open: i < 2 })) } }] }],
     compare: [{ state: "expanded" }],
     // One header from `title` and `content`, or a set from `items`. The state belongs to the first. `single` closes the others.
@@ -179,7 +178,6 @@
     id: "stepList",
     sample: { steps: [{ title: "Choose", body: "Pick a date and a place" }, { title: "Book", body: "Two seats by the window" }, { title: "Pack", body: "Tent, mugs and a map" }, { title: "Leave", body: "Platform four at 9:40" }] },
     wide: true,
-    stateAxis: "axis",
     compare: [{ state: "current" }, { axis: "horizontal", state: "failed" }],
     // Steps carry their own `state`. Those without one take it from their place around the second step, which has the state `p.state`.
     render(p, ctx) {

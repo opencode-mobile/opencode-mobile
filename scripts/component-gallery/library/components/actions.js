@@ -28,12 +28,13 @@
     id: "iconButton",
     sample: { glyph: "plus", accessibilityLabel: "Add" },
     compare: [{ emphasis: "primary" }, { emphasis: "secondary" }, { emphasis: "tertiary" }, { state: "loading" }],
+    extra: [{ title: "glyphFill: solid", items: ["play", "bookmark"].map((glyph, i) => ({ label: glyph, props: { glyph, glyphFill: "solid", emphasis: i ? "tertiary" : "primary", accessibilityLabel: glyph } })) }],
     render(p, ctx) {
       const s = ctx.settings("iconButton"), size = p.size === "compact" ? "small" : "medium";
       const fill = { primary: "solid", secondary: s.secondaryFill, tertiary: "ghost" }[p.emphasis];
       const tone = p.emphasis === "primary" ? s.primaryColor : "neutral";
       const look = { fill, tone, stroke: s.stroke, radius: s.radius, elevation: p.emphasis === "tertiary" ? "none" : s.elevation, press: true };
-      const inside = p.state === "loading" ? ctx.render("spinner", { size }) : ctx.icon(p.glyph, size);
+      const inside = p.state === "loading" ? ctx.render("spinner", { size }) : ctx.icon(p.glyph, size, p.glyphFill);
       return `<button type="button" ${ctx.attrs("iconButton", p, look)} aria-label="${esc(p.accessibilityLabel)}"${off(p)}${busy(p)}>${inside}</button>`;
     },
   });
@@ -43,7 +44,6 @@
     // `buttons` is a list of Button props.
     sample: { buttons: [{ label: "Save" }, { label: "Discard", emphasis: "secondary" }], accessibilityLabel: "Sample actions" },
     wide: (p) => p.distribution === "fill",
-    stateAxis: null,
     compare: [{}, { axis: "stack", distribution: "fill" }],
     extra: [
       { title: "three buttons", items: [{ label: "", props: { buttons: ["Day", "Week", "Month"].map((label) => ({ label, emphasis: "secondary", size: "compact" })) } }] },
@@ -76,7 +76,6 @@
   define({
     id: "fab",
     sample: { glyph: "plus", labelContent: "New note" },
-    stateAxis: "label",
     compare: [{ label: "icon" }, { size: "small" }, { label: "extended" }],
     settings: [{ key: "color", props: { label: "extended" } }, { key: "color", note: "pressed", values: ["surface"], props: { state: "pressed" } }],
     extra: [{ title: "small, extended", items: [{ label: "", props: { size: "small", label: "extended" } }, { label: "no glyph", props: { size: "small", label: "extended", glyph: "" } }] }],

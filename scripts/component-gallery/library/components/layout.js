@@ -8,10 +8,15 @@
   const NOTES = ["Pack the small tent", "Book the early train", "Charge the camera", "Fill two bottles", "Check the tide table", "Bring a paper map", "Call the campsite", "Leave the key next door"];
   const notes = (ctx) => ctx.stack(NOTES.map((n) => cell(ctx, n)), { gap: "sm" });
 
+  /** How far down a wash reaches. */
+  const WASH = 320;
+
   define({
     id: "screenScaffold",
     wide: true,
+    extra: [{ title: "wash", items: [{ label: "", props: { wash: "#2B2D5B" } }] }],
     // Slots are HTML. The top and bottom bars run edge to edge and bring their own padding; content gets padX.
+    // `wash` is a colour that fades down from the top edge, behind everything, and scrolls away with the content.
     // With no `content` it draws a sample screen. The specimen's phone shape comes from layout.css, not from the component.
     render(p, ctx) {
       const slots = p.content !== undefined ? p : {
@@ -22,7 +27,8 @@
         ...Object.fromEntries(Object.entries(p).filter(([, v]) => v !== undefined)),
       };
       const slot = (name) => (slots[name] ? `<div class="ds-screenScaffold-${name}">${slots[name]}</div>` : "");
-      return `<div ${ctx.attrs("screenScaffold", p)}>${slot("topBar")}<div class="ds-screenScaffold-middle"><div class="ds-screenScaffold-content" tabindex="0" role="region" aria-label="${esc(p.accessibilityLabel ?? "Content")}">${slots.content}</div>${slot("floating")}</div>${slot("bottomBar")}</div>`;
+      const wash = p.wash ? `<div class="ds-screenScaffold-wash" style="--wash:${esc(p.wash)};height:${WASH}px" aria-hidden="true"></div>` : "";
+      return `<div ${ctx.attrs("screenScaffold", p)}>${wash}${slot("topBar")}<div class="ds-screenScaffold-middle"><div class="ds-screenScaffold-content" tabindex="0" role="region" aria-label="${esc(p.accessibilityLabel ?? "Content")}">${slots.content}</div>${slot("floating")}</div>${slot("bottomBar")}</div>`;
     },
     // Tells the top bar when content is under it, and the content how much of it a floating bottom bar covers.
     attach(el) {
@@ -32,6 +38,8 @@
         const room = content.scrollHeight - content.clientHeight > (bar.querySelector(".ds-topBar-large")?.offsetHeight ?? 0);
         bar.dataset.state = content.scrollTop > 0 && (room || bar.dataset.state === "scrolled") ? "scrolled" : "resting";
       });
+      const wash = el.querySelector(":scope > .ds-screenScaffold-wash");
+      if (wash) content.addEventListener("scroll", () => { wash.style.translate = `0 ${-content.scrollTop}px`; });
       if (!bottom) return;
       const measure = () => el.style.setProperty("--ds-scaffold-bar", `${bottom.offsetHeight}px`);
       measure(); // The observer first reports a frame later, after the page was already laid out with a guess.
@@ -42,7 +50,6 @@
   define({
     id: "readableColumn",
     wide: true,
-    stateAxis: null,
     compare: [{ width: "narrow" }],
     render: (p, ctx) => `<div ${ctx.attrs("readableColumn", p)}>${p.content ?? text(ctx, "body", "The path follows the shore for an hour, then climbs through pines to a flat rock where the whole bay opens up. Stop there. The light is best just before six, and the last bus waits at the bottom of the hill until half past seven.")}</div>`,
   });
@@ -52,6 +59,7 @@
     wide: true,
     compare: [{}],
     // `items` is a list of HTML strings.
+    attach: (el) => window.DSLibrary.parts.meet(el),
     render(p, ctx) {
       const items = p.items ?? ["Beach", "Mountains", "Quiet", "Near a station", "Dogs welcome", "Open all year", "Showers"].map((label) => ctx.render("button", { label, emphasis: "secondary", size: "compact" }));
       return `<div ${ctx.attrs("flowLayout", p)}>${items.join("")}</div>`;
@@ -61,7 +69,6 @@
   define({
     id: "grid",
     wide: true,
-    stateAxis: null,
     compare: [{ columns: "two" }, { columns: "three" }],
     // `items` is a list of HTML strings.
     render: (p, ctx) => `<div ${ctx.attrs("grid", p)}>${(p.items ?? ["1", "2", "3", "4", "5", "6"].map((n) => cell(ctx, n))).join("")}</div>`,

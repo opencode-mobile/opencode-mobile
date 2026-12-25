@@ -15,7 +15,7 @@ export function checkLibrary() {
   vm.createContext(sandbox);
   const index = read("index.html"), group = readdirSync(join(here, "components")).filter((f) => f.endsWith(".js")).map((f) => `components/${f}`);
   vm.runInContext(specScript(join(here, "../../..")), sandbox);
-  for (const file of ["core/runtime.js", ...group, "screens.js"]) {
+  for (const file of ["core/runtime.js", "core/logic.js", ...group, "screens.js"]) {
     if (!index.includes(`src="${file}"`)) errors.push(`${file} is not in library/index.html`);
     vm.runInContext(read(file), sandbox, { filename: file });
   }

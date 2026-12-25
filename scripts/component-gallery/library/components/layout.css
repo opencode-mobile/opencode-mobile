@@ -3,6 +3,9 @@
 /* Screen Scaffold */
 .ds-screenScaffold { isolation: isolate; --ds-fade-color: var(--ds-color-bg); display: flex; flex-direction: column; position: relative; min-inline-size: 0; block-size: 100%; overflow: hidden; background: var(--ds-fade-color); color: var(--ds-color-text); }
 .ds-screenScaffold[data-set-fill="bgSubtle"] { --ds-fade-color: var(--ds-color-bgSubtle); }
+.ds-screenScaffold-wash { position: absolute; inset: 0 0 auto; background: linear-gradient(var(--wash), transparent); pointer-events: none; }
+/* At the top of the page the bar lets the wash through. */
+.ds-screenScaffold-wash + .ds-screenScaffold-topBar:has(> .ds-topBar[data-state="resting"]), .ds-screenScaffold-wash + .ds-screenScaffold-topBar > .ds-topBar[data-state="resting"] { background: none; }
 .ds-screenScaffold-topBar { flex: none; position: relative; z-index: 1; padding-block-start: var(--ds-safe-top, env(safe-area-inset-top, 0px)); }
 .ds-screenScaffold-topBar:has(> .ds-topBar[data-set-fill="surface"]) { background: var(--ds-color-surface); }
 /* Whichever is taller, the home indicator or the keyboard, pushes the bottom bar up. */
@@ -21,10 +24,12 @@
 .ds-screenScaffold-bottomBar > .ds-tabBar[data-set-container="docked"] + .ds-fab { inline-size: calc(var(--ds-size-controlLg) + var(--ds-space-sm)); margin-inline: calc(var(--beside) * -1) var(--ds-screenScaffold-padX); position: relative; }
 .ds-screenScaffold-middle { display: flex; flex: 1; position: relative; min-block-size: 0; }
 .ds-screenScaffold-content { flex: 1; min-inline-size: 0; overflow-y: auto; padding: var(--ds-space-md) var(--ds-screenScaffold-padX) calc(var(--ds-space-xl) + var(--covered, 0px)); }
-.ds-screenScaffold-middle:first-child > .ds-screenScaffold-content { padding-block-start: calc(var(--ds-space-xl) + var(--ds-safe-top, env(safe-area-inset-top, 0px))); }
+.ds-screenScaffold:not(:has(> .ds-screenScaffold-topBar)) > .ds-screenScaffold-middle > .ds-screenScaffold-content { padding-block-start: calc(var(--ds-space-xl) + var(--ds-safe-top, env(safe-area-inset-top, 0px))); }
 .ds-screenScaffold-content:has(+ .ds-screenScaffold-floating) { padding-block-end: calc(var(--ds-size-controlLg) + var(--ds-space-xxl) + var(--covered, 0px)); }
 /* The page already keeps its content off the edge. */
 .ds-screenScaffold-content .ds-emptyState { padding-inline: 0; }
+/* What gets focus stops clear of a bar that floats over the end. */
+.ds-screenScaffold-content { scroll-padding-block-end: calc(var(--covered, 0px) + var(--ds-space-sm)); }
 .ds-screenScaffold-content:focus-visible { outline-offset: calc(var(--ds-focus-width) * -1); }
 .ds-screenScaffold-floating { position: absolute; inset-block-end: calc(var(--ds-space-lg) + var(--covered, 0px)); inset-inline-end: var(--ds-screenScaffold-padX); }
 /* A message takes the width; a button stays in the corner. */

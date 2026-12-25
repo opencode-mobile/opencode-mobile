@@ -61,6 +61,7 @@
 .ds-tabBar[data-set-indicator="pill"] > [aria-current] { background-color: var(--soft); color: var(--on-soft); }
 .ds-tabBar[data-set-indicator="block"] > [aria-current] { background-color: var(--solid); color: var(--on-solid); }
 .ds-tabBar[data-set-indicator="bar"] > [aria-current]::after { content: ""; position: absolute; inset-block-start: 0; inset-inline: var(--ds-space-md); block-size: var(--ds-stroke-thick); background: var(--on); border-radius: var(--ds-tabBar-radius); }
+.ds-tabBar-item:not([aria-current]) .ds-glyph-fill { display: none; }
 .ds-tabBar-icon { position: relative; display: inline-flex; }
 .ds-tabBar-label { max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ds-tabBar[data-labels="none"] .ds-tabBar-label, .ds-tabBar[data-labels="selected"] > :not([aria-current]) .ds-tabBar-label { display: none; }

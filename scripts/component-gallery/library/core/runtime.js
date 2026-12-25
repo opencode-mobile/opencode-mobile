@@ -13,13 +13,15 @@
     rounded: 'ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", "Hiragino Maru Gothic ProN", system-ui, sans-serif',
   };
   const TRACKS = { slim: 4, regular: 8, chunky: 14 };
-  const SMALL_THUMB = 14;
+  const SMALL_THUMB = 14, HALO = 8;
   const FLAT_SINK_OVERLAY = 0.12;
 
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const kebab = (s) => s.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase());
   // Values go inside a double-quoted style attribute, so font names use single quotes.
   const css = (vars) => Object.entries(vars).map(([k, v]) => `${k}:${String(v).replaceAll('"', "'")}`).join(";");
+  /** The paths a solid glyph fills, as one shape. Each starts from the origin, so a relative first move stays its own. */
+  const solidPath = (glyph) => glyph.filled.map((i) => glyph.paths[i]).map((d) => (d.startsWith("m") ? `M0 0${d}` : d)).join("");
   const color = (role) => `var(--ds-color-${role})`;
   /** A #RRGGBB or #RRGGBBAA colour with its alpha multiplied by `opacity`. */
   const fade = (hex, opacity) => {
@@ -72,6 +74,7 @@
     for (const [type, scale] of Object.entries(SCALES)) for (const step of catalog.settingTypes[type]) v[`--ds-${type}-${step}`] = `${style[scale][step]}px`;
     for (const [step, units] of Object.entries(TRACKS)) v[`--ds-track-${step}`] = `${units}px`;
     v["--ds-thumb-small"] = `${SMALL_THUMB}px`;
+    v["--ds-halo"] = `${HALO}px`;
     for (const [level, e] of Object.entries(style.elevation)) {
       v[`--ds-elevation-${level}`] = e.opacity ? `${e.x}px ${e.y}px ${e.blur}px ${fade(colors.shadow, e.opacity)}` : "none";
       v[`--ds-elevation-${level}-x`] = `${e.x}px`;
@@ -168,11 +171,11 @@
       return `${look({ ...options, class: `ds-${id} ${options.class ?? ""}`.trim() })} ${Object.entries(data).map(([k, v]) => `${k}="${esc(v)}"`).join(" ")}`;
     }
 
-    /** A bare glyph in the current text colour. `size` is small, medium or large. */
-    function icon(id, size = "medium") {
+    /** A bare glyph in the current text colour. `size` is small, medium or large. `fill: "solid"` fills a glyph that can be solid. */
+    function icon(id, size = "medium", fill = "outline") {
       const g = glyphs.get(id);
       if (!g) throw new Error(`Unknown glyph: ${id}`);
-      return `<svg class="ds-glyph${g.mirror ? " ds-mirror" : ""}" data-size="${size}" viewBox="0 0 ${icons.viewBox} ${icons.viewBox}" aria-hidden="true">${g.paths.map((d) => `<path d="${d}"/>`).join("")}</svg>`;
+      return `<svg class="ds-glyph${g.mirror ? " ds-mirror" : ""}" data-size="${size}" viewBox="0 0 ${icons.viewBox} ${icons.viewBox}" aria-hidden="true">${fill === "solid" && g.solid ? `<path class="ds-glyph-fill" d="${solidPath(g)}"/>` : ""}${g.paths.map((d) => `<path d="${d}"/>`).join("")}</svg>`;
     }
 
     /** Draw a component's inside: the style's custom renderer when this page knows its key, otherwise `fallback()`. */
@@ -205,6 +208,6 @@
 
   window.DSLibrary = {
     catalog, icons, manifest, styles, components, screens, renderers,
-    define, defineRenderer, defineScreen, createContext, resolveSettings, settingRows, resolveFill, rendererKey, esc, SCALES,
+    define, defineRenderer, defineScreen, createContext, resolveSettings, settingRows, resolveFill, rendererKey, solidPath, esc, SCALES,
   };
 })();

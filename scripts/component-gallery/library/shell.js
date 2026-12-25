@@ -1,13 +1,16 @@
-// The library's pages: style controls, navigation, foundations, component pages, compare and screens.
+// The library's pages: style controls, navigation, foundations, component pages, screens and compare. shared/design-system/playground.md
+// says what they hold and how they behave; the native playgrounds follow the same.
 // The whole page is one style scope, so its own chrome restyles too. Selection lives in the URL hash.
 (() => {
-  const { catalog, icons, manifest, styles, components, screens, renderers, createContext, resolveSettings, settingRows, rendererKey, esc, SCALES, live } = window.DSLibrary;
+  const { catalog, icons, manifest, styles, components, screens, renderers, createContext, resolveSettings, settingRows, rendererKey, esc, SCALES, live, keep, mix, contrast, ratioText, findComponents, firstPair, choosePair } = window.DSLibrary;
   const root = document.getElementById("library"), systemDark = matchMedia("(prefers-color-scheme: dark)");
   const entry = (id) => catalog.components.find((c) => c.id === id);
   const MODES = ["light", "dark", "system"];
-  const AREAS = [["foundations", "Foundations"], ["components", "Components"], ["compare", "Compare"], ["screens", "Screens"]];
+  const AREAS = [["foundations", "Foundations"], ["components", "Components"], ["screens", "Screens"], ["compare", "Compare"]];
 
   /* ---------- State ---------- */
+  /** Window widths at which the pages change: the phone gets a column of controls beside it, Compare gets a column for every style. */
+  const BESIDE = 900, COLUMNS = 700;
   const TEXT_SIZES = ["100", "130", "160", "200"];
   const validPage = (p) => p === "screens-compare" || AREAS.some(([id]) => id === p) || !!entry(p) || (p?.startsWith("screen:") && screens.has(p.slice(7)));
   /** The hash is untrusted: anything that is not a known choice falls back. `bare` hides the chrome, for captures. */
@@ -15,7 +18,9 @@
     const h = new URLSearchParams(location.hash.slice(1)), pick = (key, ok, fallback) => (ok(h.get(key)) ? h.get(key) : fallback);
     const screen = pick("page", (p) => p?.startsWith("screen:"), "").slice(7) || pick("screen", (s) => screens.has(s), [...screens.keys()][0]);
     const style = styles.find((s) => s.id === h.get("style")) ?? styles.find((s) => s.id === manifest.default) ?? styles[0];
+    const known = (id) => styles.some((s) => s.id === id), first = firstPair(styles.map((s) => s.id), style.id), a = pick("a", known, first.a);
     return {
+      a, b: pick("b", (id) => known(id) && id !== a, firstPair(styles.map((s) => s.id), a).b), side: pick("side", (x) => x === "b", "a"),
       page: pick("page", validPage, "components"), style: style.id,
       theme: pick("theme", (t) => style.themes.some((x) => x.id === t), style.themes[0].id),
       mode: pick("mode", (m) => MODES.includes(m), "system"),
@@ -25,25 +30,26 @@
     };
   }
   let state = readHash();
-  const hash = (change = {}) => { const s = { ...state, ...change }, h = { page: s.page, style: s.style, theme: s.theme, mode: s.mode }; if (s.only) h.only = s.only; if (s.bare) h.bare = "1"; if (s.page === "screens-compare") h.screen = s.screen; if (s.view) h.view = s.view; if (s.dir === "rtl") h.dir = "rtl"; if (s.text !== "100") h.text = s.text; if (s.full) h.full = "1"; return "#" + new URLSearchParams(h); };
+  const hash = (change = {}) => { const s = { ...state, ...change }, h = { page: s.page, style: s.style, theme: s.theme, mode: s.mode }; if (s.only) h.only = s.only; if (s.bare) h.bare = "1"; if (s.page === "screens-compare") h.screen = s.screen; if (s.page === "compare") Object.assign(h, { a: s.a, b: s.b, side: s.side }); if (s.view) h.view = s.view; if (s.dir === "rtl") h.dir = "rtl"; if (s.text !== "100") h.text = s.text; if (s.full) h.full = "1"; return "#" + new URLSearchParams(h); };
   const link = (page, html, name = "") => `<a class="${name}" href="${esc(hash({ page, only: "", view: "" }))}"${state.page === page ? ' aria-current="page"' : ""}>${html}</a>`;
   const resolvedMode = () => (state.mode === "system" ? (systemDark.matches ? "dark" : "light") : state.mode);
 
   /* ---------- Shared page parts ---------- */
   const head = (title, summary, over = "") => `<header class="lib-head">${over ? `<span data-ds-text="overline">${esc(over)}</span>` : ""}<h1 data-ds-text="display">${esc(title)}</h1><p>${esc(summary)}</p></header>`;
-  const block = (title, html, hint = "") => `<section class="lib-block"><h2 data-ds-text="heading">${esc(title)}</h2>${hint ? `<p class="lib-hint" data-ds-text="caption">${esc(hint)}</p>` : ""}${html}</section>`;
+  /** Whether this page is a phone with its controls beside it. */
+  const beside = () => !state.bare && state.page.startsWith("screen:") && innerWidth >= BESIDE;
+  const block = (title, html, hint = "") => `<section class="lib-block">${title ? `<h2 data-ds-text="heading">${esc(title)}</h2>` : ""}${hint ? `<p class="lib-hint" data-ds-text="caption">${esc(hint)}</p>` : ""}${html}</section>`;
   const table = (headings, rows) => `<div class="lib-scroll"><table class="lib-table"><thead><tr>${headings.map((h) => `<th data-ds-text="labelSmall">${h}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
   const code = (s) => `<code data-ds-text="code">${esc(s)}</code>`;
 
   /* ---------- Specimens ---------- */
-  /** Rows of specimens from the catalogue: one per variant axis, then one per state across `stateAxis`. */
+  /** A component's Variants: a block per axis, then its extra examples. Then its States, on the default variant. */
   function specimensOf(id) {
-    const c = entry(id), def = components.get(id), axes = Object.entries(c.variants);
-    const rows = axes.map(([axis, values]) => ({ title: axis, items: values.map((v) => ({ label: v, props: { [axis]: v } })) }));
-    const axis = def.stateAxis === undefined ? axes[0]?.[0] : def.stateAxis;
-    const across = axis ? c.variants[axis].map((v) => ({ label: v, props: { [axis]: v } })) : [{ label: "", props: {} }];
-    const states = c.states.length > 1 || !axes.length ? c.states : [];
-    return [...rows, ...(def.extra ?? []), ...settingRows(id), ...states.map((s) => ({ title: `state: ${s}`, items: across.map((a) => ({ label: a.label || s, props: { ...a.props, state: s } })) }))];
+    const c = entry(id), axes = Object.entries(c.variants).map(([axis, values]) => ({ title: axis, items: values.map((v) => ({ label: v, props: { [axis]: v } })) }));
+    return {
+      variants: [...(axes.length ? axes : [{ title: "", items: [{ label: "default", props: {} }] }]), ...(components.get(id).extra ?? [])],
+      states: [{ title: "", items: c.states.map((state) => ({ label: state, props: { state } })) }],
+    };
   }
   /** One specimen with its caption, drawn with other `settings` than the style's when it has them. Inverse tones get the inverse surface they are meant for. */
   function specimen(ctx, id, { label, make, props = make?.(ctx), settings }) {
@@ -68,25 +74,52 @@
     if (renderer) rows.push([code("renderer"), `<b>${esc(renderer)}</b>`, "", "style", renderers.has(renderer) ? "custom drawing" : "not on the web yet, default drawing used"]);
     return rows.length ? table(["Setting", "Value", "Resolves to", "From", "Accepts"], rows) : "<p>This component reads no settings of its own.</p>";
   }
+  /** The three sections, a jump button for each and the way to Compare. */
+  const PARTS = [["variants", "Variants"], ["states", "States"], ["settings", "Settings"]];
+  const part = (id, title, html) => `<section class="lib-section" id="part-${id}"><h2 data-ds-text="title">${title}</h2>${html}</section>`;
   function componentPage(ctx, id) {
-    const c = entry(id), group = catalog.groups.find((g) => g.id === c.group), built = components.has(id);
-    const list = (items) => (items.length ? items.map(code).join(" ") : "None");
-    const facts = table(["Contract", "Values"], [...Object.entries(c.variants).map(([k, v]) => [code(k), list(v)]), ["States", list(c.states)], ["Content", list(c.content)], ...(c.extends ? [["Extends", link(c.extends, esc(entry(c.extends).title))]] : [])]);
-    const live = built
-      ? specimensOf(id).map((r) => block(r.title, specimenRow(ctx, id, r.items))).join("")
-      : `<div class="lib-planned"><b data-ds-text="heading">Planned</b><p>Wave ${c.wave}. The contract below is final; the web drawing is not built yet.</p></div>`;
-    return head(c.title, c.summary, `${group.title} / wave ${c.wave}`) + live + block("Variants and states", facts) + block("Settings", settingsTable(ctx, id), `Resolved for ${ctx.style.name}`);
+    const c = entry(id), title = head(c.title, c.summary, catalog.groups.find((g) => g.id === c.group).title);
+    if (!components.has(id)) {
+      const list = (items) => (items.length ? items.map(code).join(" ") : "None");
+      return title + `<div class="lib-planned"><b data-ds-text="heading">Planned</b><p>Not drawn yet. This is what it will take.</p></div>`
+        + table(["Takes", "Values"], [...Object.entries(c.variants).map(([k, v]) => [code(k), list(v)]), ["States", list(c.states)], ["Content", list(c.content)]]);
+    }
+    const jumps = state.bare ? "" : `<div class="lib-jumps"><nav aria-label="On this page">${PARTS.map(([p, l]) => `<button type="button" class="lib-chip" data-jump="${p}">${l}</button>`).join("")}</nav><a class="lib-chip" href="${esc(hash({ page: "compare", only: id }))}">Compare</a></div>`;
+    const { variants, states } = specimensOf(id), rows = (list) => list.map((r) => block(r.title, specimenRow(ctx, id, r.items))).join("");
+    return title + jumps + part("variants", "Variants", rows(variants)) + part("states", "States", rows(states))
+      + part("settings", "Settings", settingsTable(ctx, id) + `<div class="lib-values">${rows(settingRows(id))}</div>`);
   }
-  const componentIndex = () => head("Components", `${components.size} of ${catalog.components.length} built on the web.`) + catalog.groups.map((g) => block(g.title, `<div class="lib-cards">${catalog.components.filter((c) => c.group === g.id).map((c) => link(c.id, `<b data-ds-text="bodyStrong">${esc(c.title)}</b><span data-ds-text="caption">${esc(c.summary)}</span><small data-ds-text="labelSmall">Wave ${c.wave}${components.has(c.id) ? "" : " · Planned"}</small>`, "lib-card")).join("")}</div>`, g.hint)).join("");
+  const built = (group) => catalog.components.filter((c) => c.group === group && components.has(c.id));
+  const card = (c) => link(c.id, `<b data-ds-text="bodyStrong">${esc(c.title)}</b><span data-ds-text="caption">${esc(c.summary)}</span>`, "lib-card");
+  function componentIndex(ctx) {
+    const planned = catalog.components.filter((c) => !components.has(c.id));
+    return head("Components", `${components.size} built on the web.`)
+      + `<div class="lib-find">${ctx.render("searchField", { state: "empty", placeholder: "Search components", accessibilityLabel: "Search components" })}</div>`
+      + catalog.groups.filter((g) => built(g.id).length).map((g) => block(g.title, `<div class="lib-cards">${built(g.id).map(card).join("")}</div>`)).join("")
+      + `<p class="lib-none" role="status" hidden>No components match</p>`
+      + (planned.length ? `<details class="lib-plans"><summary data-ds-text="heading">Planned (${planned.length})</summary><div class="lib-cards">${planned.map(card).join("")}</div></details>` : "");
+  }
+  /** Shows the cards that match, and hides groups that have none. */
+  function filterIndex(query) {
+    const found = new Set(findComponents(query));
+    for (const group of root.querySelectorAll(".lib-block")) {
+      for (const a of group.querySelectorAll(".lib-card")) a.hidden = !found.has(new URLSearchParams(a.hash.slice(1)).get("page"));
+      group.hidden = !group.querySelector(".lib-card:not([hidden])");
+    }
+    root.querySelector(".lib-none").hidden = found.size > 0;
+    const plans = root.querySelector(".lib-plans");
+    if (plans) plans.hidden = !!query.trim();
+  }
 
   /* ---------- Foundations ---------- */
+  const TEXT_ROLES = ["text", "textMuted", "textSubtle", "accentText"];
   function foundations(ctx) {
     const { style, colors } = ctx, steps = (type) => catalog.settingTypes[type];
     const tile = (demo, name, value) => `<div class="lib-token">${demo}<b data-ds-text="labelSmall">${esc(name)}</b><small data-ds-text="caption">${esc(value)}</small></div>`;
     const tiles = (html) => `<div class="lib-tokens">${html.join("")}</div>`;
     const e = style.motion;
     return head("Foundations", style.blurb, `${style.name} / ${ctx.theme.name} / ${ctx.mode}`)
-      + block("Colour", tiles(steps("color").map((r) => tile(`<i class="lib-swatch" style="background:var(--ds-color-${r})"></i>`, r, colors[r]))))
+      + block("Colour", tiles(steps("color").map((r) => tile(`<i class="lib-swatch" style="background:var(--ds-color-${r})"></i>`, r, colors[r].toUpperCase() + (TEXT_ROLES.includes(r) ? `\n${ratioText(contrast(colors[r], colors.bg))} on bg` : "")))), "Text roles show their contrast against the page, bg.")
       + block("Typography", `<div class="lib-types">${steps("text").map((r) => { const t = style.typography[r]; return `<div>${ctx.render("text", { role: r, text: "Pack light, leave early" })}<small data-ds-text="caption">${r} · ${t.family} ${t.size}/${t.lineHeight} · ${t.weight}${t.case === "upper" ? " · upper" : ""}</small></div>`; }).join("")}</div>`)
       + block("Shape", tiles(steps("radius").map((s) => tile(`<i class="lib-shape" style="border-radius:var(--ds-radius-${s})"></i>`, s, style.shape[s]))))
       + block("Elevation", tiles(steps("elevation").map((s) => { const l = style.elevation[s]; return tile(`<i class="lib-raise" style="box-shadow:var(--ds-elevation-${s})"></i>`, s, `${l.x} ${l.y} blur ${l.blur}`); })))
@@ -99,19 +132,41 @@
   }
 
   /* ---------- Compare ---------- */
-  /** Every built component's `compare` items, or all specimens of one component. */
-  function compareBlock(ctx) {
-    const title = (id) => `<span class="lib-over" data-ds-text="caption">${esc(entry(id).title)}</span>`;
-    if (state.only) return specimensOf(state.only).map((r) => `<span class="lib-over" data-ds-text="caption">${esc(r.title)}</span>${specimenRow(ctx, state.only, r.items)}`).join("");
-    return catalog.components.filter((c) => components.get(c.id)?.compare).map((c) => title(c.id) + specimenRow(ctx, c.id, components.get(c.id).compare.map((props) => ({ label: "", props })))).join("");
+  /** The ten parts of Overview, the same on every platform. */
+  const overview = (ctx) => [
+    ctx.stack([ctx.render("button", { label: "Continue" }), ctx.render("button", { label: "Cancel", emphasis: "secondary" })], { axis: "row", gap: "sm" }),
+    ctx.render("formField", { label: "Email", helper: "", input: ctx.render("textInput", { kind: "email", state: "filled", value: "robin@example.com" }) }),
+    ctx.render("searchField", { state: "empty", placeholder: "Search routes" }),
+    ctx.stack([ctx.render("switch", { state: "on" }), ctx.render("checkbox", { state: "checked", label: "", accessibilityLabel: "Checkbox" }), ctx.render("radioGroup", { state: "selected", options: [""], accessibilityLabel: "Radio" })], { axis: "row", gap: "lg" }),
+    ctx.render("chips", { selection: "single", layout: "wrap", selected: [0], items: ["All", "Nearby", "Saved"].map((label) => ({ label })) }),
+    ctx.render("segmentedControl", { width: "fill", selected: 1, segments: ["Day", "Week", "Month"].map((label) => ({ label })) }),
+    ctx.render("listGroup", { header: "", footer: "", rows: [{ title: "Harbour and back", subtitle: "4.2 km · 52 min", lines: "two", trailing: "chevron" }, { title: "Notifications", trailing: "control", trailingContent: ctx.render("switch", { state: "on", accessibilityLabel: "Notifications" }) }] }),
+    ctx.render("card", { title: "Morning loop", body: "A flat walk along the river.", actions: [{ label: "Start" }] }),
+    ctx.stack([["neutral", "Draft"], ["success", "Done"], ["danger", "Late"]].map(([tone, label]) => ctx.render("tag", { tone, label })), { axis: "row", gap: "xs" }),
+    ctx.render("snackbar", { tone: "neutral", message: "Route saved", action: "button", actionLabel: "Undo" }),
+  ];
+  /** What a column shows, one HTML string per row. Columns share the rows, so the same part is at the same height in every style. */
+  function comparedParts(ctx) {
+    if (!state.only) return overview(ctx).map((html) => `<div class="lib-part">${html}</div>`);
+    const { variants, states } = specimensOf(state.only), heading = (t) => `<h3 data-ds-text="heading">${t}</h3>`;
+    const rows = (list) => list.map((r) => `<div class="lib-part">${r.title ? `<span class="lib-over" data-ds-text="caption">${esc(r.title)}</span>` : ""}${specimenRow(ctx, state.only, r.items)}</div>`);
+    return [heading("Variants"), ...rows(variants), heading("States"), ...rows(states)];
   }
-  /** How many children a compare column has: its name, its blurb, then a title and a row per block. Columns share these rows. */
-  const comparedRows = () => 2 + 2 * (state.only ? specimensOf(state.only).length : catalog.components.filter((c) => components.get(c.id)?.compare).length);
+  const options = (list, chosen) => list.map(([value, label]) => `<option value="${esc(value)}" ${value === chosen ? "selected" : ""}>${esc(label)}</option>`).join("");
+  const segments = (key, list, chosen, label = key) => `<div class="lib-seg" role="group" aria-label="${esc(label)}">${list.map(([v, l]) => `<button type="button" data-control="${key}" data-value="${v}" aria-pressed="${chosen === v}">${esc(l)}</button>`).join("")}</div>`;
+  const narrow = () => innerWidth < COLUMNS;
+  /** Another style draws in its first theme; the current one keeps the theme that is chosen. */
+  const contextOf = (ctx, id) => (id === ctx.style.id ? ctx : createContext({ style: id, mode: ctx.mode }));
   function comparePage(ctx) {
-    const picker = `<label class="lib-pick">Show <select data-control="only"><option value="">Everything</option>${[...components.keys()].map((id) => `<option value="${id}" ${id === state.only ? "selected" : ""}>${esc(entry(id).title)}</option>`).join("")}</select></label>`;
-    // The selected style keeps its selected theme; the others show their first.
-    const columns = styles.map((s) => { const c = s.id === ctx.style.id ? ctx : createContext({ style: s.id, mode: ctx.mode }); return c.scope(`<h2 data-ds-text="title">${esc(s.name)}</h2><p data-ds-text="caption">${esc(s.blurb)}</p>${compareBlock(c)}`, "lib-column"); });
-    return head("Compare", "The same components and the same code in every style.") + (state.bare ? "" : picker) + `<div class="lib-columns" style="--rows:${comparedRows()}">${columns.join("")}</div>`;
+    const picker = state.bare ? "" : `<label class="lib-pick">Show <select data-control="only"><option value="">Overview</option>${[...components.keys()].sort((x, y) => catalog.components.indexOf(entry(x)) - catalog.components.indexOf(entry(y))).map((id) => `<option value="${id}" ${id === state.only ? "selected" : ""}>${esc(entry(id).title)}</option>`).join("")}</select></label>`;
+    const title = `<header class="lib-head lib-compare-head"><h1 data-ds-text="title">Compare</h1>${picker}</header>`;
+    if (narrow()) {
+      const c = contextOf(ctx, state[state.side]), names = styles.map((s) => [s.id, s.name]), name = (id) => styles.find((s) => s.id === id).name;
+      const pair = state.bare ? "" : `<div class="lib-pair"><label>A <select data-control="a">${options(names, state.a)}</select></label><label>B <select data-control="b">${options(names, state.b)}</select></label>${segments("side", [["a", name(state.a)], ["b", name(state.b)]], state.side, "Style shown")}</div>`;
+      return title + pair + c.scope(comparedParts(c).join(""), "lib-one");
+    }
+    const columns = styles.map((s) => { const c = contextOf(ctx, s.id), parts = comparedParts(c); return { rows: parts.length, html: c.scope(`<div class="lib-column-name"><b data-ds-text="heading">${esc(s.name)}</b><span data-ds-text="caption">${esc(c.theme.name)}</span></div>${parts.join("")}`, "lib-column") }; });
+    return title + `<div class="lib-columns" tabindex="0" role="region" aria-label="Styles side by side" style="--rows:${columns[0].rows + 1}">${columns.map((c) => c.html).join("")}</div>`;
   }
 
   /* ---------- Screens ---------- */
@@ -120,74 +175,166 @@
   const STATUS_BAR = '<div class="lib-status" aria-hidden="true"><span>9:41</span><svg viewBox="0 0 72 13"><path d="M0 8.5h3V12H0zM5 6h3v6H5zM10 3.5h3V12h-3zM15 1h3v11h-3z"/><path d="M32.5 12l-2.2-2.7a3.4 3.4 0 0 1 4.4 0zM28.7 7.4a6 6 0 0 1 7.6 0l1.3-1.6a8 8 0 0 0-10.2 0zM26.1 4.2a10.1 10.1 0 0 1 12.8 0l1.3-1.6a12.2 12.2 0 0 0-15.4 0z"/><rect x="46.5" y=".5" width="22" height="12" rx="3.5" class="lib-status-case"/><rect x="48.5" y="2.5" width="18" height="8" rx="1.8"/><path d="M70 4.5v4a2.2 2.2 0 0 0 0-4z"/></svg></div>';
   /** The screens on this page in drawing order, so paint() can bring each to life with its own context. */
   let frames = [];
-  const drawScreen = (ctx, s) => { frames.push({ ctx, on: s.fixed ? {} : s.on }); return s.render(ctx, state.view); };
+  /** What people did on those screens, in the same order. It outlives a repaint of the same page. */
+  let memories = [];
+  const drawScreen = (ctx, s) => {
+    const memory = memories[frames.length] ??= { state: {} };
+    frames.push({ ctx, memory, on: s.on, overlays: s.overlays, resume: s.resume });
+    return s.render(ctx, state.view, memory.state);
+  };
   const phone = (ctx, s) => `<div class="lib-phone"${state.full && !s.fixed ? " data-full" : ""}>${drawScreen(ctx, s)}</div>`;
-  const options = (list, chosen) => list.map(([value, label]) => `<option value="${esc(value)}" ${value === chosen ? "selected" : ""}>${esc(label)}</option>`).join("");
-  const viewPicker = (s) => (s.views && !state.bare ? `<label class="lib-pick">Overlay <select data-control="view">${options(s.views.map((v) => [v, entry(v).title]), state.view || s.views[0])}</select></label>` : "");
+  // Buttons, so choosing the overlay that was closed opens it again.
+  const viewPicker = (s) => (s.views && !state.bare ? `<div class="lib-control"><span>Overlay</span>${chips("view", s.views.map((v) => [v, entry(v).title]), state.view || s.views[0])}</div>` : "");
   /** One screen in every style. The selected style keeps its theme; the others show their first. */
   function screensCompare(ctx) {
     const s = screens.get(state.screen);
     const picker = state.bare ? "" : `<div class="lib-picks"><label class="lib-pick">Screen <select data-control="screen">${SCREEN_GROUPS.map(([id, title]) => `<optgroup label="${title}">${options(grouped(id).map((x) => [x.id, x.title]), s.id)}</optgroup>`).join("")}</select></label>${viewPicker(s)}</div>`;
     return head(`Compare: ${s.title}`, `${s.summary} The same code in every style.`, "Screens") + picker
-      + `<div class="lib-phone-row">${styles.map((x) => { const c = x.id === ctx.style.id ? ctx : createContext({ style: x.id, mode: ctx.mode }); return c.scope(`<h2 data-ds-text="title">${esc(x.name)}</h2>${phone(c, s)}`, "lib-phone-column"); }).join("")}</div>`;
+      + `<div class="lib-phone-row">${styles.map((x) => { const c = contextOf(ctx, x.id); return c.scope(`<h2 data-ds-text="title">${esc(x.name)}</h2>${phone(c, s)}`, "lib-phone-column"); }).join("")}</div>`;
   }
   const SCREEN_GROUPS = [["", "Sample screens", "One invented app, for judging a style on whole pages."], ["reference", "Reference screens", "Each follows the layout of a real app's screen, with sample text of our own."]];
   const grouped = (group) => [...screens.values()].filter((s) => (s.group ?? "") === group);
   const screensPage = (ctx) => head("Screens", "Composed only from library components.") + SCREEN_GROUPS.map(([id, title, hint]) => block(title, phones(ctx, grouped(id)), hint)).join("");
   const phones = (ctx, list) => `<div class="lib-phones">${list.map((s) => `<figure>${phone(ctx, s)}<figcaption>${link(`screen:${s.id}`, esc(s.title))} <a href="${esc(hash({ page: "screens-compare", screen: s.id, view: "" }))}">Compare styles</a></figcaption></figure>`).join("")}</div>`;
-  const screenPage = (ctx, s) => (state.bare ? drawScreen(ctx, s) : head(s.title, s.summary, "Screen") + `<div class="lib-picks">${viewPicker(s)}<a href="${esc(hash({ page: "screens-compare", screen: s.id }))}">Compare styles</a></div>` + phone(ctx, s));
+  function screenPage(ctx, s) {
+    if (state.bare) return drawScreen(ctx, s);
+    const compare = `<a class="lib-chip" href="${esc(hash({ page: "screens-compare", screen: s.id }))}">Compare styles</a>`;
+    if (!beside()) return head(s.title, s.summary, "Screen") + `<div class="lib-picks">${viewPicker(s)}${compare}</div>` + phone(ctx, s);
+    return `<div class="lib-aside">${head(s.title, s.summary, "Screen")}${viewPicker(s)}${controls(ctx)}<div class="lib-picks">${resetButton(ctx)}${compare}</div></div>${phone(ctx, s)}`;
+  }
 
   /* ---------- Frame ---------- */
-  function page(ctx) {
+  function pageOf(ctx) {
     const p = state.page;
     if (p === "foundations") return foundations(ctx);
-    if (p === "components") return componentIndex();
+    if (p === "components") return componentIndex(ctx);
     if (p === "compare") return comparePage(ctx);
     if (p === "screens") return screensPage(ctx);
     if (p === "screens-compare") return screensCompare(ctx);
     if (p.startsWith("screen:")) return screenPage(ctx, screens.get(p.slice(7)));
     return componentPage(ctx, p);
   }
+  const chips = (key, list, chosen, label = key) => `<div class="lib-chips" role="group" aria-label="${esc(label)}">${list.map(([v, l]) => `<button type="button" class="lib-chip" data-control="${key}" data-value="${v}" aria-pressed="${chosen === v}">${esc(l)}</button>`).join("")}</div>`;
+  /** Style, theme and mode by name, then what only the web has: text size and direction. */
   function controls(ctx) {
-    const seg = (key, options) => `<div class="lib-seg" role="group" aria-label="${key}">${options.map(([v, l]) => `<button type="button" data-control="${key}" data-value="${v}" aria-pressed="${state[key] === v}">${esc(l)}</button>`).join("")}</div>`;
-    const area = entry(state.page) ? "components" : state.page.startsWith("screen") ? "screens" : state.page;
-    return `<header class="lib-bar"><nav aria-label="Areas"><a href="../index.html">← Gallery</a>${AREAS.map(([id, l]) => `<a href="${esc(hash({ page: id, only: "", view: "" }))}" ${id === area ? 'aria-current="page"' : ""}>${l}</a>`).join("")}</nav><div class="lib-controls">${seg("style", styles.map((s) => [s.id, s.name]))}<select data-control="theme" aria-label="Colour theme">${ctx.style.themes.map((t) => `<option value="${t.id}" ${t.id === state.theme ? "selected" : ""}>${esc(t.name)}</option>`).join("")}</select>${seg("mode", [["light", "Light"], ["dark", "Dark"], ["system", "System"]])}<select data-control="text" aria-label="Text size">${options(TEXT_SIZES.map((t) => [t, `Text ${t}%`]), state.text)}</select>${seg("dir", [["ltr", "LTR"], ["rtl", "RTL"]])}</div></header>`;
+    const control = (label, html) => `<div class="lib-control"><span>${label}</span>${html}</div>`, other = ctx.mode === "dark" ? "light" : "dark", name = ctx.mode === "dark" ? "Dark" : "Light";
+    return `<div class="lib-controls" id="lib-controls">${control("Style", chips("style", styles.map((s) => [s.id, s.name]), state.style))}`
+      + (ctx.style.themes.length > 1 ? control("Theme", `<select data-control="theme" aria-label="Theme">${options(ctx.style.themes.map((t) => [t.id, t.name]), state.theme)}</select>`) : "")
+      + control("Mode", `<button type="button" class="lib-chip" data-control="mode" data-value="${other}" aria-label="Mode: ${name}. Switch to ${other}">${ctx.icon(ctx.mode === "dark" ? "moon" : "sun", "small")}${name}</button>`)
+      + control("Text", `<select data-control="text" aria-label="Text size">${options(TEXT_SIZES.map((t) => [t, `${t}%`]), state.text)}</select><button type="button" class="lib-chip" data-control="dir" data-value="${state.dir === "rtl" ? "ltr" : "rtl"}" aria-pressed="${state.dir === "rtl"}" aria-label="Right to left">RTL</button>`) + "</div>";
   }
-  const sidebar = () => `<aside class="lib-side"><nav aria-label="Components">${catalog.groups.map((g) => `<h2 data-ds-text="labelSmall">${esc(g.title)}</h2>${catalog.components.filter((c) => c.group === g.id).map((c) => link(c.id, `${esc(c.title)}<small title="Wave ${c.wave}">${components.has(c.id) ? "" : "Planned "}${c.wave}</small>`, components.has(c.id) ? "" : "planned")).join("")}`).join("")}</nav></aside>`;
+  const resetButton = (ctx) => `<button type="button" class="lib-chip" data-control="reset">${ctx.icon("refresh", "small")}Reset</button>`;
+  /** What stays at the top: the areas, and the controls or, where they do not fit on a line, the button that opens them. */
+  function topOf(ctx) {
+    const area = entry(state.page) ? "components" : state.page.startsWith("screen") ? "screens" : state.page;
+    const nav = `<header class="lib-bar"><nav aria-label="Areas">${AREAS.map(([id, l]) => `<a href="${esc(hash({ page: id, only: "", view: "" }))}" ${id === area ? 'aria-current="page"' : ""}>${l}</a>`).join("")}<a href="../index.html">App gallery</a></nav></header>`;
+    if (beside()) return `<div class="lib-top">${nav}</div>`;
+    return `<div class="lib-top">${nav}<div class="lib-tools"><button type="button" class="lib-chip lib-opener" data-panel aria-expanded="${panelOpen}" aria-controls="lib-controls">${ctx.icon("sliders", "small")}Settings</button><span class="lib-now" aria-hidden="true">${esc(ctx.style.name)} · ${ctx.mode === "dark" ? "Dark" : "Light"}</span>${state.page.startsWith("screen") ? resetButton(ctx) : ""}${controls(ctx)}</div></div>`;
+  }
+  const sidebar = () => `<aside class="lib-side"><nav aria-label="Components">${catalog.groups.filter((g) => built(g.id).length).map((g) => `<h2 data-ds-text="labelSmall">${esc(g.title)}</h2>${built(g.id).map((c) => link(c.id, esc(c.title))).join("")}`).join("")}</nav></aside>`;
+
+  /* ---------- Fitting the window ---------- */
+  let panelOpen = false;
+  const stuck = () => (root.firstElementChild?.classList.contains("lib-tight") ? root.querySelector(".lib-tools") : root.querySelector(".lib-top"))?.offsetHeight ?? 0;
+  /** Everything at the top of the window that the page scrolls under. */
+  const line = () => stuck() + (root.querySelector(".lib-jumps")?.offsetHeight ?? 0);
+  function fit() {
+    const lib = root.firstElementChild, row = lib.querySelector(".lib-tools > .lib-controls");
+    if (state.bare) return;
+    lib.classList.remove("lib-tight");
+    lib.classList.toggle("lib-tight", !!row && (innerWidth < BESIDE || row.scrollWidth > row.clientWidth + 1));
+    lib.classList.toggle("lib-open", panelOpen);
+    const bar = stuck(), room = innerHeight - bar, tight = innerWidth < BESIDE;
+    lib.style.setProperty("--bar", `${bar}px`);
+    lib.style.setProperty("--jumps", `${root.querySelector(".lib-jumps")?.offsetHeight ?? 0}px`);
+    // The whole phone fits under the bar: drawn smaller on a wide window, less tall on a phone.
+    const PHONE = 874, FRAME = 16, around = beside() ? 32 : 72;
+    lib.style.setProperty("--fit", tight ? 1 : Math.min(1, Math.max(0.4, (room - around) / (PHONE + FRAME))).toFixed(4));
+    lib.style.setProperty("--phone", `${tight ? Math.max(420, Math.min(PHONE, room - FRAME - 16)) : PHONE}px`);
+  }
+  /** Marks the jump button of the section at the top of the page. */
+  function markJump() {
+    const buttons = [...root.querySelectorAll("[data-jump]")];
+    if (!buttons.length) return;
+    const from = line() + 24, atEnd = scrollY > 0 && scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
+    const now = atEnd ? buttons.at(-1) : buttons.findLast((b) => document.getElementById(`part-${b.dataset.jump}`).getBoundingClientRect().top <= from) ?? buttons[0];
+    for (const b of buttons) b.toggleAttribute("aria-current", b === now);
+  }
+  /** The status strip over a wash shows the same wash, so the content scrolls away under it, and its text stays readable. */
+  function washStatus(scaffold, strip, { colors }) {
+    const wash = scaffold.querySelector(":scope > .ds-screenScaffold-wash");
+    if (!wash) return;
+    const content = scaffold.querySelector(".ds-screenScaffold-content"), colour = wash.style.getPropertyValue("--wash"), height = parseFloat(wash.style.height);
+    const draw = () => {
+      const top = content.scrollTop, under = mix(colour, colors.bg, Math.max(0, 1 - (top + 27) / height));
+      strip.style.background = `linear-gradient(${colour}, transparent) 0 ${-top}px / 100% ${height}px no-repeat, ${colors.bg}`;
+      strip.style.color = contrast(colors.text, under) >= contrast(colors.textInverse, under) ? colors.text : colors.textInverse;
+    };
+    draw();
+    content.addEventListener("scroll", draw);
+  }
 
   /** Runs each component's own behaviour in `el`, itself included. */
   const attachAll = (el) => { for (const [id, def] of components) if (def.attach) [...(el.matches(`[data-ds="${id}"]`) ? [el] : []), ...el.querySelectorAll(`[data-ds="${id}"]`)].forEach((x) => def.attach(x)); };
 
-  function paint() {
-    const ctx = createContext({ style: state.style, theme: state.theme, mode: resolvedMode() });
-    const withSide = !state.bare && (state.page === "components" || entry(state.page));
-    const side = root.querySelector(".lib-side")?.scrollTop ?? 0, control = document.activeElement?.dataset?.control, value = document.activeElement?.dataset?.value;
+  /** Two paints with the same key show the same page, so what was done on it stays. */
+  const pageKey = () => [state.page, state.only, state.page === "screens-compare" ? state.screen : "", state.view, narrow()].join("|");
+  let painted;
+  function paint({ fresh = false } = {}) {
+    const ctx = createContext({ style: state.style, theme: state.theme, mode: resolvedMode() }), key = pageKey();
+    const page = root.querySelector(".lib-page"), was = !fresh && painted === key && page ? keep.read(page, line()) : undefined;
+    if (!was) memories = [];
+    if (painted !== key) panelOpen = panelOpen && painted?.split("|")[0] === state.page;
+    painted = key;
+    const side = root.querySelector(".lib-side")?.scrollTop ?? 0, tools = root.querySelector(".lib-tools > .lib-controls")?.scrollTop ?? 0;
+    const active = document.activeElement?.dataset ?? {}, { control } = active, value = active.value;
     root.dir = state.dir;
     document.documentElement.style.background = ctx.colors.bg; // The canvas past the page's end, in place of white.
     document.documentElement.style.fontSize = `${state.text}%`; // Type is in rem, so this is the user's text size.
     frames = [];
-    root.innerHTML = ctx.scope(`${state.bare ? "" : controls(ctx)}<div class="lib-body">${withSide ? sidebar() : ""}<main ${state.page.startsWith("screen:") && state.bare ? `class="lib-bare-screen"${state.full && !screens.get(state.page.slice(7)).fixed ? " data-full" : ""}` : ""}>${page(ctx)}</main></div>`, `lib ${state.bare ? "lib-bare" : ""}`);
-    root.querySelectorAll(".screen > .ds-screenScaffold").forEach((el) => el.insertAdjacentHTML("afterend", STATUS_BAR));
+    const phoneAlone = state.page.startsWith("screen:") && state.bare, kind = phoneAlone ? "lib-bare-screen" : beside() ? "lib-beside" : state.page === "compare" ? "lib-compare" : "";
+    root.innerHTML = ctx.scope(`${state.bare ? "" : topOf(ctx)}<div class="lib-body">${!state.bare && entry(state.page) ? sidebar() : ""}<main class="lib-page ${kind}"${phoneAlone && state.full && !screens.get(state.page.slice(7)).fixed ? " data-full" : ""}>${pageOf(ctx)}</main></div>`, `lib ${state.bare ? "lib-bare" : ""}`);
+    root.querySelectorAll(".screen > .ds-screenScaffold").forEach((el, i) => { el.insertAdjacentHTML("afterend", STATUS_BAR); washStatus(el, el.nextElementSibling, frames[i].ctx); });
     if (root.querySelector(".lib-side")) root.querySelector(".lib-side").scrollTop = side;
-    // Repainting replaces the control the user is on, so give focus back.
-    if (control) root.querySelector(`[data-control="${control}"]${value ? `[data-value="${value}"]` : ""}`)?.focus();
+    fit();
+    if (root.querySelector(".lib-tools > .lib-controls")) root.querySelector(".lib-tools > .lib-controls").scrollTop = tools;
     // Behaviour a component needs after its HTML is in the page.
     attachAll(root);
     root.querySelectorAll(".screen").forEach((el, i) => live(el, { ...frames[i], attach: attachAll, leave: () => { location.hash = hash({ page: "screens", view: "" }); } }));
+    if (was) keep.write(root.querySelector(".lib-page"), was, line());
+    // Repainting replaces the control the user is on, so give focus back. The mode button now holds the other value.
+    if (control) (root.querySelector(`[data-control="${control}"][data-value="${value}"]`) ?? root.querySelector(`[data-control="${control}"]`))?.focus({ preventScroll: true });
+    markJump();
     window.DSLibraryPage = state.page; // capture-web.mjs checks it got the page it asked for
-    document.title = `${entry(state.page)?.title ?? state.page} · Design system library`;
+    document.title = `${entry(state.page)?.title ?? (screens.get(state.page.slice(7)) ?? {}).title ?? AREAS.find(([id]) => id === state.page)?.[1] ?? "Compare"} · Design system library`;
   }
-  /** Change style, theme, mode or the compare filter in place, without a history entry. */
+  /** Change style, theme, mode or what is compared in place, without a history entry. */
   function set(key, value) {
-    state = { ...state, [key]: value };
+    if (key === "reset" || (key === "view" && value === (state.view || value))) { paint({ fresh: true }); if (key === "reset") return; }
+    const pair = key === "a" || key === "b" ? choosePair(state, key, value) : key === "style" ? choosePair(state, "a", value) : {};
+    state = { ...state, ...pair, [key]: value };
     history.replaceState(null, "", hash());
     state = readHash();
     history.replaceState(null, "", hash());
     paint();
   }
-  root.addEventListener("click", (e) => { const b = e.target.closest("button[data-control]"); if (b) set(b.dataset.control, b.dataset.value); });
+  const openPanel = (on) => { panelOpen = on; root.firstElementChild.classList.toggle("lib-open", on); root.querySelector("[data-panel]")?.setAttribute("aria-expanded", on); };
+  root.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-control], [data-panel], [data-jump]");
+    if (panelOpen && !e.target.closest(".lib-tools")) openPanel(false);
+    if (!b) return;
+    if (b.matches("[data-panel]")) openPanel(!panelOpen);
+    else if (b.dataset.jump) document.getElementById(`part-${b.dataset.jump}`).scrollIntoView({ block: "start" });
+    else set(b.dataset.control, b.dataset.value);
+  });
+  root.addEventListener("keydown", (e) => { if (e.key === "Escape" && panelOpen && e.target.closest(".lib-tools")) { e.preventDefault(); openPanel(false); root.querySelector("[data-panel]").focus(); } });
   root.addEventListener("change", (e) => { if (e.target.matches("select[data-control]")) set(e.target.dataset.control, e.target.value); });
-  addEventListener("hashchange", () => { const before = state.page; state = readHash(); paint(); if (state.page !== before) scrollTo(0, 0); });
+  root.addEventListener("input", (e) => { if (e.target.closest(".lib-find")) filterIndex(e.target.value); });
+  addEventListener("scroll", markJump, { passive: true });
+  addEventListener("hashchange", () => { const before = painted; state = readHash(); paint(); if (painted !== before) scrollTo(0, 0); });
+  // Crossing a width changes what a page is made of; anything else only changes how it fits.
+  let shape = [beside(), narrow()].join();
+  addEventListener("resize", () => { const now = [beside(), narrow()].join(); if (now === shape) fit(); else { shape = now; paint(); } });
   // A press shows on the innermost thing that has a pressed look, for at least SEEN ms so a quick tap is seen. The tap itself does not wait.
   // A scroll takes it off at once. The value tells presses apart, so an earlier one does not end a later one.
   const SEEN = 200;
@@ -206,5 +353,6 @@
     document.addEventListener("pointercancel", () => end(0), { signal: off.signal });
   });
   systemDark.addEventListener("change", () => { if (state.mode === "system") paint(); });
+  document.fonts?.ready.then(() => fit());
   paint();
 })();

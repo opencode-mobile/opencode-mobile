@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // Captures library pages in a headless browser, one PNG per page, style and mode.
-//   node scripts/design-system/capture-web.mjs --out <dir> [--styles a,b] [--modes light,dark] [--width <px>] [--only <id>] [--view <overlay>] [--full] [--rtl] [--text <percent>] [--url <gallery>] <page>...
+//   node scripts/design-system/capture-web.mjs --out <dir> [--styles a,b] [--modes light,dark] [--width <px>] [--only <id>] [--view <overlay>] [--full] [--rtl] [--text <percent>] [--chrome] [--url <gallery>] <page>...
 // A page is a catalogue id, foundations, components, compare, screens, screen:<id> or screens-compare:<id>.
-// --width sets the page width (default: a phone); compare and screens-compare keep their own, one column per style.
+// --width sets the page width (default: a phone); compare and screens-compare default to one column per style. Compare under 700 wide shows styles A and B.
+// --side b draws B there. --chrome keeps the gallery's own bars, which captures leave out.
 // --only narrows compare to one component: every variant and state of it, in every style, in one image.
 // --view picks the overlay of the overlays screen. --full draws a screen at its whole length instead of one phone height.
 // --rtl mirrors the page. --text sets the text size: 130, 160 or 200.
@@ -17,8 +18,8 @@ import { parseArgs } from "node:util";
 import { crc32, deflateSync, inflateSync } from "node:zlib";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const PHONE = { width: 402, height: 874 }, COLUMN = 340, PHONE_COLUMN = 450, EDGE = 48;
-const { values, positionals: pages } = parseArgs({ allowPositionals: true, options: { out: { type: "string" }, styles: { type: "string" }, modes: { type: "string", default: "light,dark" }, url: { type: "string" }, width: { type: "string" }, only: { type: "string" }, view: { type: "string" }, full: { type: "boolean" }, rtl: { type: "boolean" }, text: { type: "string" } } });
+const PHONE = { width: 402, height: 874 }, COLUMN = 300, PHONE_COLUMN = 450, EDGE = 48;
+const { values, positionals: pages } = parseArgs({ allowPositionals: true, options: { out: { type: "string" }, styles: { type: "string" }, modes: { type: "string", default: "light,dark" }, url: { type: "string" }, width: { type: "string" }, only: { type: "string" }, view: { type: "string" }, full: { type: "boolean" }, rtl: { type: "boolean" }, text: { type: "string" }, side: { type: "string" }, chrome: { type: "boolean" } } });
 const fail = (message) => { console.error(message); process.exit(2); };
 if (!values.out || !pages.length) fail("usage: capture-web.mjs --out <dir> [--styles a,b] [--modes light,dark] [--width <px>] [--only <id>] [--view <overlay>] [--full] [--rtl] [--text <percent>] [--url <gallery>] <page>...");
 const { styles: known } = JSON.parse(readFileSync(join(root, "shared/design-system/styles/manifest.json"), "utf8"));
@@ -105,12 +106,14 @@ try {
     const extra = { ...(phones ? { screen: id ?? "" } : {}), ...(only ? { only } : {}), ...(isScreen && values.view ? { view: values.view } : {}), ...(isScreen && values.full ? { full: "1" } : {}), ...(values.rtl ? { dir: "rtl" } : {}), ...(values.text ? { text: values.text } : {}) };
     page.on("pageerror", (e) => errors.push(e.message));
     // Compare needs its columns side by side; everything else is a phone unless --width says otherwise.
-    await page.setViewport({ ...PHONE, width: compare ? known.length * COLUMN : phones ? known.length * PHONE_COLUMN + EDGE : +(values.width ?? PHONE.width), deviceScaleFactor: 2 });
-    await page.goto(`${base}/library/index.html#${new URLSearchParams({ page: phones ? area : name, style, mode, bare: "1", ...extra })}`, { waitUntil: "load" });
+    await page.setViewport({ ...PHONE, width: +(values.width ?? (compare ? known.length * COLUMN : phones ? known.length * PHONE_COLUMN + EDGE : PHONE.width)), deviceScaleFactor: 2 });
+    await page.goto(`${base}/library/index.html#${new URLSearchParams({ page: phones ? area : name, style, mode, ...(values.chrome ? {} : { bare: "1" }), ...(compare && values.side ? { side: values.side } : {}), ...extra })}`, { waitUntil: "load" });
+    // The page is shot in slices, and what stays at the top of the window would repeat in each.
+    if (values.chrome) await page.addStyleTag({ content: ".lib :is(.lib-top, .lib-tools, .lib-jumps, .lib-pair, .lib-side) { position: relative; top: 0; }" });
     const shown = await page.evaluate((screen, view) => { const p = new URLSearchParams(location.hash.slice(1)), { screens } = window.DSLibrary; return p.get("page") === window.DSLibraryPage && (!screen || screens.has(screen)) && (!view || !!screens.get(screen)?.views?.includes(view)); }, isScreen ? id ?? "" : "", isScreen && values.view);
     if (errors.length || !shown) throw new Error(`${name} in ${style}: ${errors.join("; ") || "no such page or view"}`);
     if (only && !(await page.evaluate((id) => window.DSLibrary.components.has(id), only))) throw new Error(`--only ${only}: no such component on the web`);
-    const label = [name.replace(/[^\w-]/g, "-"), only, !compare && !phones && values.width && `w${values.width}`, isScreen && values.view, isScreen && values.full && "full", values.rtl && "rtl", values.text && `text${values.text}`].filter(Boolean).join("-");
+    const label = [name.replace(/[^\w-]/g, "-"), only, compare && values.side, values.chrome && "chrome", values.width && `w${values.width}`, isScreen && values.view, isScreen && values.full && "full", values.rtl && "rtl", values.text && `text${values.text}`].filter(Boolean).join("-");
     const file = join(out, `web-${label}-${style}-${mode}.png`);
     writeFileSync(file, await capture(page));
     console.log(file);

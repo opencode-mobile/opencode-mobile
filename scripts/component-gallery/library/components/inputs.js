@@ -40,7 +40,6 @@
   define({
     id: "textInput",
     wide: true,
-    stateAxis: null,
     sample: { accessibilityLabel: "Text" },
     compare: [{ state: "empty", adornment: "leadingIcon", kind: "email" }, { state: "filled", adornment: "clear" }, { state: "focused" }, { state: "error", kind: "email", value: "hello@example" }],
     render(p, ctx) {
@@ -57,7 +56,6 @@
   define({
     id: "textArea",
     wide: true,
-    stateAxis: null,
     sample: { value: "Pack the small tent, two lamps and the blue rope.", placeholder: "Add a note", limit: 120, accessibilityLabel: "Note" },
     extra: [{ title: "growth: auto, long text", items: [{ label: "grows with the content", props: { growth: "auto", state: "filled", limit: 200, value: "Pack the small tent, two lamps and the blue rope.\nCheck the weather the night before.\nLeave by eight and stop for bread on the way." } }] }],
     compare: [{ state: "empty" }, { state: "filled", growth: "auto" }],
@@ -108,6 +106,7 @@
     },
     attach(el) {
       const button = el.querySelector("[role=combobox]"), list = el.querySelector("[role=listbox]"), options = [...list.querySelectorAll("[role=option]")];
+      window.DSLibrary.parts.meet(list);
       let active = -1;
       // Only the keyboard shows which option is active, as in Menu.
       const activate = (i, keys) => {
@@ -122,12 +121,7 @@
         if (open) activate(Math.max(0, options.findIndex((o) => o.ariaSelected === "true")), keys);
         else button.removeAttribute("aria-activedescendant");
       };
-      const pick = (option) => {
-        options.forEach((o) => { o.ariaSelected = String(o === option); });
-        el.querySelector(".ds-select-value").textContent = option.dataset.value;
-        el.dataset.filled = "true";
-        toggle(false);
-      };
+      const pick = (option) => { this.keep.write(el, option.dataset.value); toggle(false); };
       button.addEventListener("click", (e) => toggle(list.hidden, e.detail === 0));
       button.addEventListener("blur", () => toggle(false));
       button.addEventListener("keydown", (e) => {
@@ -143,6 +137,15 @@
       list.addEventListener("pointerdown", (e) => e.preventDefault()); // keeps focus on the button
       list.addEventListener("click", (e) => { const o = e.target.closest("[role=option]"); if (o) pick(o); });
       list.addEventListener("pointermove", (e) => { const i = options.indexOf(e.target.closest("[role=option]")); if (i >= 0 && i !== active) activate(i); });
+    },
+    keep: {
+      read: (el) => el.querySelector('[role="option"][aria-selected="true"]')?.dataset.value,
+      write(el, value) {
+        if (value === undefined) return;
+        el.querySelectorAll('[role="option"]').forEach((o) => { o.ariaSelected = String(o.dataset.value === value); });
+        el.querySelector(".ds-select-value").textContent = value;
+        el.dataset.filled = "true";
+      },
     },
   });
 
@@ -252,6 +255,7 @@
       };
       return `<div ${withVars(ctx.attrs("chips", p), chipOnVars(ctx))} role="${p.selection === "single" ? "radiogroup" : "group"}" aria-label="${esc(p.accessibilityLabel)}">${p.items.map(chip).join("")}</div>`;
     },
+    attach: (el) => window.DSLibrary.parts.meet(el),
   });
 
   /* ---------- Slider, Stepper ---------- */
@@ -268,7 +272,7 @@
       const step = stepped ? (max - min) / (p.steps - 1) : (max - min) / 100;
       const value = min + Math.round((p.value - min) / step) * step, at = (value - min) / (max - min);
       const ticks = (n) => Array.from({ length: n }, (_, i) => `<i class="ds-slider-tick" style="--ds-at:${+(i / (n - 1)).toFixed(4)}"></i>`).join("");
-      const drawing = ctx.draw("slider", p, () => `<span class="ds-slider-default"${s.stroke === "none" ? "" : " data-lined"}><span class="ds-slider-track"><span class="ds-slider-fill"></span></span>${stepped ? ticks(p.steps) : ""}<span class="ds-slider-thumb ds-slider-ring"></span></span>`);
+      const drawing = ctx.draw("slider", p, () => `<span class="ds-slider-default"${s.stroke === "none" ? "" : " data-lined"}><span class="ds-slider-track"><span class="ds-slider-fill"></span></span>${stepped ? ticks(p.steps) : ""}<span class="ds-slider-halo"></span><span class="ds-slider-thumb ds-slider-ring"></span></span>`);
       return `<div ${withVars(ctx.attrs("slider", p), `${onVars(ctx, s.color)};--ds-at:${+at.toFixed(4)}`)}><input class="ds-slider-native" type="range" min="${min}" max="${max}" step="${step}" value="${value}" aria-label="${esc(p.accessibilityLabel)}"${flags({ disabled: p.state === "disabled" })}>${drawing}</div>`;
     },
     attach(el) {
@@ -293,15 +297,22 @@
         const by = Number(e.target.closest("button")?.dataset.by);
         if (!by) return;
         const value = Math.max(+el.dataset.min, Math.min(+el.dataset.max, Number(output.textContent) + by));
-        output.textContent = value;
         const focused = document.activeElement;
-        for (const b of buttons) {
-          b.disabled = value === Number(b.dataset.by < 0 ? el.dataset.min : el.dataset.max);
-          if (b.disabled) b.setAttribute("aria-disabled", "true"); else b.removeAttribute("aria-disabled");
-        }
+        this.keep.write(el, value);
         // A disabled button cannot keep focus, so the other one takes it.
         if (focused.disabled && el.contains(focused)) buttons.find((b) => !b.disabled)?.focus();
       });
+    },
+    keep: {
+      read: (el) => Number(el.querySelector("output").textContent),
+      write(el, value) {
+        el.querySelector("output").textContent = value;
+        if (el.dataset.state === "disabled") return;
+        for (const b of el.querySelectorAll("button")) {
+          b.disabled = value === Number(b.dataset.by < 0 ? el.dataset.min : el.dataset.max);
+          if (b.disabled) b.setAttribute("aria-disabled", "true"); else b.removeAttribute("aria-disabled");
+        }
+      },
     },
   });
 })();

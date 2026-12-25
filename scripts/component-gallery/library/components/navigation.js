@@ -1,7 +1,7 @@
 // Navigation. Recipe: ../README.md
 (() => {
   const { define, esc, parts } = window.DSLibrary;
-  const { uid, optional, frame, rove } = parts;
+  const { uid, optional, frame, rove, meet } = parts;
 
   const iconButton = (ctx, a, emphasis = "tertiary") => ctx.render("iconButton", { emphasis: a.emphasis ?? emphasis, size: "compact", glyph: a.glyph, accessibilityLabel: a.label, state: a.state ?? (a.disabled ? "disabled" : "enabled") });
   /** A bar action: a button, with a dot when it has `badge`, or ready HTML. */
@@ -19,6 +19,9 @@
   /** The container itself is never pressed or disabled; its items are. */
   const container = (p) => ({ ...p, state: "enabled" });
   const itemAttrs = (state) => ` data-state="${state}"${state === "disabled" ? ' aria-disabled="true"' : ""}`;
+
+  /** Whether the selection may move to `item`. A page that shows the same place whatever is tapped cancels it. */
+  const asked = (item) => item.dispatchEvent(new CustomEvent("ds-select", { bubbles: true, cancelable: true }));
 
   /* ---------- Top Bar ---------- */
   const LEADING = { back: ["arrowLeft", "Back"], close: ["close", "Close"], menu: ["menu", "Menu"] };
@@ -56,6 +59,7 @@
       return `<div class="ds-frame" data-crop="top"><div class="ds-frame-screen ds-topBar-live">${bar}<div class="ds-topBar-scroller" tabindex="0" role="region" aria-label="Scrolling content"><div class="ds-frame-rows">${[...lines, ...lines].map((text) => ctx.render("text", { role: "body", text })).join("")}</div></div></div></div>`;
     },
     attach(el) {
+      meet(el);
       const scroller = el.parentElement.querySelector(":scope > .ds-topBar-scroller");
       scroller?.addEventListener("scroll", () => { el.dataset.state = scroller.scrollTop > 0 ? "scrolled" : "resting"; });
     },
@@ -66,23 +70,27 @@
   define({
     id: "tabBar",
     sample: { items: PLACES },
-    stateAxis: null,
     wide: true,
     compare: [{}, { labels: "selected", selected: 2 }, { labels: "none" }],
-    settings: [{ key: "fill" }],
-    // items: [{ glyph, label, badge }]. `selected` is an index.
+    settings: [{ key: "fill" }, { key: "selectedGlyph" }],
+    // items: [{ glyph, label, badge }]. `selected` is an index. A `ds-select` event asks before the selection moves; cancel it to keep it.
     render(p, ctx) {
       const s = ctx.settings("tabBar"), floating = s.container === "floating";
       const badge = (count) => optional(ctx, "badge", { kind: "count", count }, () => `<span ${ctx.look({ class: "ds-tabBar-count", fill: "solid", tone: "danger", radius: "full", text: "labelSmall" })}>${esc(count)}</span>`);
       const items = p.items.map((item, i) => {
         const { current, state } = itemState(p, i);
-        return `<button type="button" ${ctx.look({ class: "ds-tabBar-item", press: true })}${itemAttrs(state)}${current ? ' aria-current="page"' : ""} aria-label="${esc(item.label)}${item.badge ? `, ${esc(item.badge)} new` : ""}"><span class="ds-tabBar-icon">${ctx.icon(item.glyph)}${item.badge ? `<span class="ds-tabBar-badge">${badge(item.badge)}</span>` : ""}</span><span ${ctx.look({ class: "ds-tabBar-label", text: s.text })}>${esc(item.label)}</span></button>`;
+        return `<button type="button" ${ctx.look({ class: "ds-tabBar-item", press: true })}${itemAttrs(state)}${current ? ' aria-current="page"' : ""} aria-label="${esc(item.label)}${item.badge ? `, ${esc(item.badge)} new` : ""}"><span class="ds-tabBar-icon">${ctx.icon(item.glyph, "medium", s.selectedGlyph)}${item.badge ? `<span class="ds-tabBar-badge">${badge(item.badge)}</span>` : ""}</span><span ${ctx.look({ class: "ds-tabBar-label", text: s.text })}>${esc(item.label)}</span></button>`;
       });
       return `<nav ${ctx.attrs("tabBar", container(p), { class: s.fill === "bg" ? "ds-bar-bg" : "", fill: "surface", stroke: s.stroke, radius: floating ? s.radius : "none", elevation: s.elevation })} aria-label="Main">${items.join("")}</nav>`;
     },
     attach(el) {
-      const items = el.querySelectorAll(".ds-tabBar-item");
-      items.forEach((item) => item.addEventListener("click", () => items.forEach((x) => (x === item ? x.setAttribute("aria-current", "page") : x.removeAttribute("aria-current")))));
+      el.querySelectorAll(".ds-tabBar-item").forEach((item, i) => item.addEventListener("click", () => { if (asked(item)) this.keep.write(el, i); }));
+    },
+    keep: {
+      read: (el) => [...el.querySelectorAll(".ds-tabBar-item")].findIndex((x) => x.hasAttribute("aria-current")),
+      write: (el, at) => el.querySelectorAll(".ds-tabBar-item").forEach((x, i) => {
+        if (i === at) x.setAttribute("aria-current", "page"); else x.removeAttribute("aria-current");
+      }),
     },
   });
 
@@ -91,7 +99,6 @@
   define({
     id: "tabs",
     sample: { accessibilityLabel: "Trip" },
-    stateAxis: "width",
     wide: true,
     extra: [{ title: "with panels", items: [{ label: "", props: { width: "fill", items: [{ label: "Route", panel: "Harbour, lighthouse, mill." }, { label: "Packing", panel: "Tent, lamp, two flasks." }, { label: "Budget", panel: "Forty for food, twenty for the ferry." }] } }] }],
     compare: [{ width: "fill" }, { width: "scroll", selected: 1 }],
@@ -107,27 +114,28 @@
     },
     attach(el) {
       const tabs = [...el.querySelectorAll('[role="tab"]')];
-      const select = (tab) => {
-        for (const x of tabs) {
-          x.setAttribute("aria-selected", x === tab);
-          const panel = x.hasAttribute("aria-controls") && document.getElementById(x.getAttribute("aria-controls"));
-          if (panel) panel.hidden = x !== tab;
-        }
-        tab.scrollIntoView({ block: "nearest", inline: "nearest" });
-      };
+      const select = (tab) => { if (asked(tab)) this.keep.write(el, tabs.indexOf(tab)); tab.scrollIntoView({ block: "nearest", inline: "nearest" }); };
       tabs.forEach((tab) => tab.addEventListener("click", () => select(tab)));
       rove(el.querySelector(".ds-tabs-list"), '[role="tab"]', { start: (x) => x.getAttribute("aria-selected") === "true", onMove: select });
+    },
+    keep: {
+      read: (el) => [...el.querySelectorAll('[role="tab"]')].findIndex((x) => x.getAttribute("aria-selected") === "true"),
+      write: (el, at) => el.querySelectorAll('[role="tab"]').forEach((x, i) => {
+        x.setAttribute("aria-selected", i === at);
+        x.tabIndex = i === at ? 0 : -1;
+        const panel = x.hasAttribute("aria-controls") && document.getElementById(x.getAttribute("aria-controls"));
+        if (panel) panel.hidden = i !== at;
+      }),
     },
   });
 
   /* ---------- Bars of actions ---------- */
   const EDIT = [{ glyph: "share", label: "Share" }, { glyph: "edit", label: "Edit" }, { glyph: "copy", label: "Copy" }, { glyph: "bookmark", label: "Save", disabled: true }, { glyph: "trash", label: "Delete" }];
-  const actionBar = { attach: (el) => rove(el, "button") };
+  const actionBar = { attach: (el) => { rove(el, "button"); meet(el); } };
   define({
     ...actionBar,
     id: "toolbar",
     sample: { actions: EDIT, accessibilityLabel: "Page actions" },
-    stateAxis: "placement",
     wide: (p) => p.placement !== "inline",
     compare: [{}, { placement: "inline", actions: EDIT.slice(0, 4) }],
     // actions: [{ glyph, label, emphasis, disabled }], or `content` as HTML, such as a Button Group. Inline has the corners of a Surface.

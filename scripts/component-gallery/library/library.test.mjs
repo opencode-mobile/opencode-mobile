@@ -1,0 +1,77 @@
+// The parts of the library that need no page. Run: npm run gallery:test
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import vm from "node:vm";
+import { specScript } from "./spec.mjs";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const sandbox = { console };
+sandbox.window = sandbox;
+vm.createContext(sandbox);
+vm.runInContext(specScript(join(here, "../../..")), sandbox);
+for (const file of ["core/runtime.js", "core/logic.js", ...["primitives", "actions", "inputs", "lists", "data", "feedback", "navigation", "overlays", "layout"].map((x) => `components/${x}.js`), "screens.js"]) vm.runInContext(readFileSync(join(here, file), "utf8"), sandbox, { filename: file });
+const lib = sandbox.DSLibrary, plain = (x) => JSON.parse(JSON.stringify(x));
+const ctx = (style = "linear") => lib.createContext({ style });
+
+test("only a glyph marked solid is filled, and only its listed paths", () => {
+  const c = ctx(), filled = /ds-glyph-fill/;
+  assert.match(c.icon("lock", "medium", "solid"), filled);
+  assert.doesNotMatch(c.icon("lock", "medium", "outline"), filled);
+  assert.doesNotMatch(c.icon("search", "medium", "solid"), filled);
+  for (const g of lib.icons.glyphs) {
+    assert.equal(!!g.filled, g.solid, g.id);
+    for (const i of g.filled ?? []) assert.ok(g.paths[i], `${g.id} has no path ${i}`);
+  }
+  const lock = lib.icons.glyphs.find((g) => g.id === "lock");
+  assert.equal(lib.solidPath(lock), lock.paths[0]);
+  assert.equal(lib.solidPath({ paths: ["M1 1z", "m2 2z"], filled: [0, 1] }), "M1 1zM0 0m2 2z");
+});
+
+test("a tab bar's selected glyph is solid only in styles that ask for it", () => {
+  assert.match(ctx("wise").render("tabBar"), /ds-glyph-fill/);
+  assert.doesNotMatch(ctx("hex").render("tabBar"), /ds-glyph-fill/);
+});
+
+test("sample:1 to sample:6 are six pictures, the even ones mirrored; anything else is left alone", () => {
+  const urls = [1, 2, 3, 4, 5, 6].map((n) => decodeURIComponent(lib.pictureUrl(`sample:${n}`)));
+  assert.equal(new Set(urls).size, 6);
+  urls.forEach((url, i) => assert.equal(url.includes("matrix(-1"), i % 2 === 1));
+  assert.match(urls[1], /#2B2D5B/);
+  for (const other of ["sample:7", "sample:0", "https://example.com/a.png"]) assert.equal(lib.pictureUrl(other), other);
+});
+
+test("search finds built components by title", () => {
+  assert.deepEqual(plain(lib.findComponents("  SEARCH ")), ["searchField"]);
+  assert.equal(lib.findComponents("").length, lib.components.size);
+  assert.deepEqual(plain(lib.findComponents("nothing like it")), []);
+  const planned = lib.catalog.components.find((c) => !lib.components.has(c.id));
+  if (planned) assert.ok(!lib.findComponents(planned.title).includes(planned.id));
+});
+
+test("Compare starts with the current style and the next, and never shows one twice", () => {
+  const ids = ["a1", "b1", "c1"];
+  assert.deepEqual(plain(lib.firstPair(ids, "a1")), { a: "a1", b: "b1" });
+  assert.deepEqual(plain(lib.firstPair(ids, "c1")), { a: "c1", b: "a1" });
+  assert.deepEqual(plain(lib.choosePair({ a: "a1", b: "b1" }, "a", "c1")), { a: "c1", b: "b1" });
+  assert.deepEqual(plain(lib.choosePair({ a: "a1", b: "b1" }, "a", "b1")), { a: "b1", b: "a1" });
+  assert.deepEqual(plain(lib.choosePair({ a: "a1", b: "b1" }, "b", "a1")), { a: "b1", b: "a1" });
+});
+
+test("contrast is WCAG's and rounds down", () => {
+  assert.equal(Math.round(lib.contrast("#000000", "#FFFFFF")), 21);
+  assert.equal(lib.ratioText(4.59), "4.5 : 1");
+  assert.equal(lib.mix("#00000080", "#FFFFFF"), "#7f7f7f");
+});
+
+test("a screen draws from what was done on it, and its first state is the same without", () => {
+  const draw = (id, state) => lib.screens.get(id).render(ctx("wise"), "", state).replace(/ds-[\w]+-\d+/g, "");
+  for (const id of lib.screens.keys()) assert.equal(draw(id), draw(id, {}), id);
+  assert.match(draw("home", { saved: true }), /Saved<\/span><\/span><\/button>/);
+  assert.match(draw("settings", { miles: true }), /Miles/);
+  assert.match(draw("refSpotify", { playing: true }), /aria-label="Pause"/);
+  assert.match(draw("signIn", { busyUntil: 1 }), /aria-busy="true"/);
+  assert.doesNotMatch(draw("overlays", { closed: true }), /ds-bottomSheet/);
+});

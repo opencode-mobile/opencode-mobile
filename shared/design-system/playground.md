@@ -32,11 +32,31 @@ against `bg`, as "4.6 : 1".
   ("Search components") that filters by title as it is typed in and shows
   "No components match" when nothing does. Planned components sit in one
   group, "Planned", at the end, closed until opened.
-- A component page has the same sections in the same order everywhere:
-  **Variants** (one block per variant axis, in the catalogue's order),
-  **States** (the catalogue's states, in its order, on the default variant),
-  **Settings** (what the current style sets for this component). The web's
-  specimens inside a section are the reference for the other two.
+- The search looks at built components only, by title, ignoring case and spaces
+  at the ends. While something is typed, groups without a match and the
+  "Planned" group are not shown.
+- A component page has the same three sections in the same order everywhere. A
+  specimen is one drawing of the component with a caption under it; everything
+  its caption does not name is the default: the first value of each variant, the
+  first state, the component's sample content (the web's `sample`).
+  1. **Variants**: one block per variant axis, in the catalogue's order, headed
+     with the axis's name as the catalogue writes it (`emphasis`), one specimen
+     per value, in order, captioned with the value. Then the component's extra
+     examples, the web's `extra` rows, under the same headings; a platform
+     leaves out an example that shows something only a browser does. A component
+     without variants shows one specimen, "default".
+  2. **States**: one block without a heading, one specimen per state, in the
+     catalogue's order, captioned with the state, on the default variant only. A
+     component with a single state shows that one.
+  3. **Settings**: one row per setting, in the catalogue's order: its name, the
+     current style's value, what a token step comes to (`md`, "12") and whether
+     the style sets it or it is the default. The web then draws every value of
+     each setting; the other two need not.
+- Specimens that hug their content flow in rows, `lg` apart; one that fills its
+  width takes a line of its own. A specimen in an `inverse` tone sits on
+  `surfaceInverse`. The page has nothing else: what a component accepts is read
+  off the captions. A planned component's page shows its variants, states and
+  content as words.
 - Under the title sits a row of jump Chips, "Variants", "States", "Settings",
   that stays in view while the page scrolls, and a "Compare" button that opens
   Compare on this component.
@@ -53,7 +73,14 @@ against `bg`, as "4.6 : 1".
   full width. Switching keeps the scroll position, so the same specimen stays
   under the thumb.
 - What is compared is chosen with a Select: "Overview" or any built component.
-  A component shows its page's Variants and States.
+  A component shows its page's Variants and States, in the same blocks and with
+  the same captions.
+- The current style draws in its current theme, every other style in its first.
+  Mode is shared. Choosing A or B does not change the current style. Choosing
+  the style the other one has swaps the two. Changing the current style with the
+  Style control makes it A.
+- In the columns every style keeps its own state. In the narrow window A and B
+  are one page seen in two styles, so a switch turned on in A is on in B.
 - Overview is the same list everywhere, top to bottom: Buttons primary
   "Continue" and secondary "Cancel" in a row; Text Input, label "Email", value
   "robin@example.com"; Search Field, placeholder "Search routes"; a row of
@@ -63,6 +90,18 @@ against `bg`, as "4.6 : 1".
   chevron and "Notifications" with a Switch; a Card, title "Morning loop",
   body "A flat walk along the river.", Button "Start"; Tags neutral "Draft",
   success "Done", danger "Late"; Snackbar "Route saved", action "Undo".
+- Overview has no captions or headings. Its ten parts are `xl` apart, `lg` in
+  from the edges, and each takes the full width except the two Buttons, the row
+  of controls, the Chips and the Tags. In full: the Buttons are regular size,
+  `sm` apart; the Text Input sits in a Form Field "Email" with no helper, state
+  `filled`, kind `email`, no icon; the Search Field is `empty`; the Checkbox and
+  the Radio have no label, and the three controls are `lg` apart; the Chips are
+  single selection, layout `wrap`, without icons; the Segmented Control has
+  width `fill` and text only; the List Items are one or two lines as given,
+  without leading icons, the Switch on; the Card is the default emphasis,
+  without media, its Button primary; the Tags are `xs` apart, without icons; the
+  Snackbar is tone `neutral` and drawn in place. The controls work; nothing here
+  shows a tap notice.
 
 ## Web only
 

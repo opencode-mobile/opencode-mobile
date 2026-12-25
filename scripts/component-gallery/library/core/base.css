@@ -23,13 +23,16 @@
 
 /* Press. data-state="pressed" holds the look for specimens. The page sets data-touched on every press, since :active is too short for a quick tap and unreliable under a finger. A press inside a nested control does not press its container. */
 .ds-press { position: relative; cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; transition: translate var(--ds-motion-quick) var(--ds-motion-easing), scale var(--ds-motion-quick) var(--ds-motion-easing), box-shadow var(--ds-motion-quick) var(--ds-motion-easing); }
-.ds-press::before { content: ""; position: absolute; inset: min(0px, calc((100% - var(--ds-size-touch)) / 2)); }
+/* The touch target, centred on the shape. --reach-* stops it half way to a neighbour whose own target would overlap it. */
+.ds-press::before { --out: min(0px, calc((100% - var(--ds-size-touch)) / 2)); content: ""; position: absolute; inset-block: max(var(--out), calc(var(--reach-top, 100vmax) * -1)) max(var(--out), calc(var(--reach-bottom, 100vmax) * -1)); inset-inline: max(var(--out), calc(var(--reach-start, 100vmax) * -1)) max(var(--out), calc(var(--reach-end, 100vmax) * -1)); }
+.ds-stack[data-axis="row"] > .ds-press:not(:first-child) { --reach-start: calc(var(--ds-stack-gap) / 2); }
+.ds-stack[data-axis="row"] > .ds-press:not(:last-child) { --reach-end: calc(var(--ds-stack-gap) / 2); }
 .ds-press:is([data-state="pressed"], [data-touched], :active:not(:has(.ds-press:active, [data-touched]))) { background-image: linear-gradient(var(--ds-press-overlay), var(--ds-press-overlay)); }
 .ds-press[data-ds-press="flat"]:is([data-state="pressed"], [data-touched], :active:not(:has(.ds-press:active, [data-touched]))) { background-image: linear-gradient(var(--ds-press-overlay-flat), var(--ds-press-overlay-flat)); }
 .ds-press[data-ds-press="scale"]:is([data-state="pressed"], [data-touched], :active:not(:has(.ds-press:active, [data-touched]))) { scale: var(--ds-press-scale); }
 .ds-root .ds-press[data-ds-press="sink"]:is([data-state="pressed"], [data-touched], :active:not(:has(.ds-press:active, [data-touched]))) { background-image: none; translate: var(--ds-box-x) var(--ds-box-y); box-shadow: none; }
 /* Full strength from the first frame: only the way back is animated. A part inside a control keeps its other movements. */
-.ds-press[data-touched], .ds-root .ds-slider[data-touched] .ds-slider-thumb, .ds-root .ds-accordion-item:has(> [data-touched]) { transition: none; }
+.ds-press[data-touched], .ds-root .ds-accordion-item:has(> [data-touched]) { transition: none; }
 .ds-root .ds-hold[data-touched] > .ds-hold-part { transition-property: inset-inline-start, background-color, border-color; }
 
 /* Focus and disabled */
@@ -40,6 +43,7 @@
 
 /* Glyphs */
 .ds-glyph { display: block; flex: none; width: var(--ds-size-iconMd); height: var(--ds-size-iconMd); fill: none; stroke: currentColor; stroke-width: var(--ds-icon-stroke); stroke-linecap: round; stroke-linejoin: round; }
+.ds-glyph-fill { fill: currentColor; fill-rule: evenodd; stroke: none; }
 .ds-glyph[data-size="small"] { width: var(--ds-size-iconSm); height: var(--ds-size-iconSm); }
 .ds-glyph[data-size="large"] { width: var(--ds-size-iconLg); height: var(--ds-size-iconLg); }
 [dir="rtl"] .ds-mirror { scale: -1 1; }

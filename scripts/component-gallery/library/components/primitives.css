@@ -7,11 +7,15 @@
 :is(.ds-text, .ds-icon)[data-tone="muted"] { color: var(--ds-color-textMuted); }
 :is(.ds-text, .ds-icon)[data-tone="subtle"] { color: var(--ds-color-textSubtle); }
 :is(.ds-text, .ds-icon)[data-tone="accent"] { color: var(--ds-color-accentText); }
+.ds-icon[data-tone="success"] { color: var(--ds-color-success); }
+.ds-icon[data-tone="warning"] { color: var(--ds-color-warning); }
+.ds-icon[data-tone="info"] { color: var(--ds-color-info); }
 :is(.ds-text, .ds-icon)[data-tone="danger"] { color: var(--ds-color-danger); }
 :is(.ds-text, .ds-icon)[data-tone="inverse"] { color: var(--ds-color-textInverse); }
 
 /* Surface */
 .ds-surface { padding: var(--ds-space-lg); }
+.ds-surface[data-empty] { padding: 0; }
 
 /* Divider */
 .ds-divider { --line: var(--ds-divider-stroke) solid var(--ds-divider-color); }
