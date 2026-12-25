@@ -51,8 +51,10 @@ private val barActions = listOf(DSBarAction(DSGlyph.search, "Search") {}, DSBarA
 @Composable
 private fun TopBarSpecimens() {
     Section("State") {
-        Specimen("resting") { DSTopBar("Weekend trip", leading = DSTopBarLeading.back, actions = barActions) }
-        Specimen("scrolled") { DSTopBar("Weekend trip", leading = DSTopBarLeading.back, actions = barActions, scrolled = true) }
+        Specimen("resting") { DSTopBar("Weekend trip", leading = DSTopBarLeading.back, leadingLabel = "Back", actions = barActions) }
+        Specimen("scrolled") {
+            DSTopBar("Weekend trip", leading = DSTopBarLeading.back, leadingLabel = "Back", actions = barActions, scrolled = true)
+        }
     }
     Section("Large") {
         Specimen("resting") {
@@ -61,19 +63,34 @@ private fun TopBarSpecimens() {
                 subtitle = "Three stops",
                 size = DSTopBarSize.large,
                 leading = DSTopBarLeading.menu,
+                leadingLabel = "Menu",
                 actions = barActions,
             )
         }
         Specimen("scrolled") {
-            DSTopBar("Weekend trip", size = DSTopBarSize.large, leading = DSTopBarLeading.menu, actions = barActions, scrolled = true)
+            DSTopBar(
+                "Weekend trip",
+                size = DSTopBarSize.large,
+                leading = DSTopBarLeading.menu,
+                leadingLabel = "Menu",
+                actions = barActions,
+                scrolled = true,
+            )
         }
     }
     Section("Leading") {
         DSTopBarLeading.entries.forEach { leading ->
-            Specimen(leading.name) { DSTopBar("Trip", subtitle = "Three stops", leading = leading, actions = barActions.take(1)) }
+            Specimen(leading.name) {
+                DSTopBar("Trip", subtitle = "Three stops", leading = leading, leadingLabel = leading.name, actions = barActions.take(1))
+            }
         }
         Specimen("a long title") {
-            DSTopBar("A very long title that cannot fit on one line", leading = DSTopBarLeading.close, actions = barActions)
+            DSTopBar(
+                "A very long title that cannot fit on one line",
+                leading = DSTopBarLeading.close,
+                leadingLabel = "Close",
+                actions = barActions,
+            )
         }
     }
     Section("Scroll it") {
@@ -85,7 +102,7 @@ private fun TopBarSpecimens() {
                 page = {},
             ) {
                 Column {
-                    DSTopBar("Places", size = size, leading = DSTopBarLeading.back, scrolled = scrolled)
+                    DSTopBar("Places", size = size, leading = DSTopBarLeading.back, leadingLabel = "Back", scrolled = scrolled)
                     Column(Modifier.weight(1f).verticalScroll(scroll)) { repeat(3) { SampleRows() } }
                 }
             }

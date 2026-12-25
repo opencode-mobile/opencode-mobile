@@ -198,7 +198,7 @@ private fun MenuSpecimens() {
         SpecimenRow {
             DSMenuItemKind.entries.forEach { item ->
                 var open by remember { mutableStateOf(false) }
-                DSMenu(open, { open = false }, menuSections(item)) {
+                DSMenu(open, { open = false }, menuSections(item), "Actions") {
                     DSButton("Open ${item.name}", { open = true }, emphasis = DSButtonEmphasis.secondary)
                 }
             }
@@ -206,15 +206,7 @@ private fun MenuSpecimens() {
     }
     Section("Open") {
         DSMenuItemKind.entries.forEach { item ->
-            Specimen(
-                if (item ==
-                    DSMenuItemKind.danger
-                ) {
-                    "danger, one disabled"
-                } else {
-                    item.name
-                },
-            ) { OpenMenu(item) }
+            Specimen(if (item == DSMenuItemKind.danger) "danger, one disabled" else item.name) { OpenMenu(item) }
         }
         Specimen("pressed") { DSForcedItem(1, DSInteractionState.pressed) { OpenMenu(DSMenuItemKind.plain) } }
         Specimen("focused") { DSForcedItem(1, DSInteractionState.focused) { OpenMenu(DSMenuItemKind.plain) } }
@@ -229,6 +221,7 @@ private fun OpenMenu(item: DSMenuItemKind) {
                 open = true,
                 onDismiss = {},
                 sections = menuSections(item),
+                accessibilityLabel = "Actions",
                 modifier = Modifier.align(Alignment.TopEnd).padding(top = DSTheme.size.controlLg + DSTheme.space.lg),
             ) {}
         }

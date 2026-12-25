@@ -28,7 +28,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.zIndex
 import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
@@ -187,7 +186,6 @@ private fun RowScope.Segment(
         modifier =
             Modifier
                 .weight(1f)
-                .zIndex(if (press.focused) 1f else 0f)
                 .semantics { selected = chosen }
                 .then(name)
                 .innerPressable(press, onSelect, shape, elevation, Role.RadioButton)

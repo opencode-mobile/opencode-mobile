@@ -14,6 +14,7 @@ import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.DSTone
 import dev.opencode.designsystem.draw.dsFill
+import dev.opencode.designsystem.draw.lineHeight
 import dev.opencode.designsystem.theme.DSTheme
 
 enum class DSBadgeKind { dot, count }

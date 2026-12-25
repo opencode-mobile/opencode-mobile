@@ -27,8 +27,9 @@ import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.DSTone
-import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.tone
+import dev.opencode.designsystem.draw.trackFill
+import dev.opencode.designsystem.draw.trackThickness
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
 import kotlin.math.roundToInt
@@ -98,12 +99,10 @@ private fun Track(
     val stroke = style.stroke("stroke")
     val shape = style.shape("radius")
     val border = DSTheme.colors.border
-    val sunken = dsFill("sunken", stroke = stroke)
     DSContainer(
-        // Without a border the sunken colour is too close to the background to show what is left.
-        fill = if (stroke == 0.dp) sunken.copy(background = border) else sunken,
+        fill = style.trackFill(),
         shape = shape,
-        modifier = modifier.height(trackThickness(style.option("track"))),
+        modifier = modifier.height(style.trackThickness()),
         clipContent = true,
     ) {
         if (filled > 0f) {
@@ -122,13 +121,5 @@ private fun Track(
         }
     }
 }
-
-/** The spec's track words. */
-private fun trackThickness(word: String): Dp =
-    when (word) {
-        "slim" -> 4.dp
-        "chunky" -> 14.dp
-        else -> 8.dp
-    }
 
 private const val SEGMENTS = 8

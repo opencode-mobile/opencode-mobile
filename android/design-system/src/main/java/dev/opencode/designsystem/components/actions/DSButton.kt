@@ -107,6 +107,7 @@ internal fun ButtonBody(
         modifier = modifier.then(fillWidth),
         elevation = style.elevation("elevation"),
         press = rememberDSPress(enabled = enabled, busy = loading),
+        joined = fillsTouch,
     ) {
         Row(
             modifier =

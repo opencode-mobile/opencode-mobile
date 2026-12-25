@@ -24,7 +24,6 @@ import dev.opencode.designsystem.components.inputs.DSSegmentedControl
 import dev.opencode.designsystem.components.inputs.DSSegmentedControlContent
 import dev.opencode.designsystem.components.inputs.DSSegmentedControlWidth
 import dev.opencode.designsystem.components.inputs.DSSelect
-import dev.opencode.designsystem.components.inputs.DSSelectOpenSample
 import dev.opencode.designsystem.components.inputs.DSSelectShape
 import dev.opencode.designsystem.components.inputs.DSSlider
 import dev.opencode.designsystem.components.inputs.DSSliderKind
@@ -35,6 +34,7 @@ import dev.opencode.designsystem.components.inputs.DSTextAreaGrowth
 import dev.opencode.designsystem.components.inputs.DSTextInput
 import dev.opencode.designsystem.components.inputs.DSTextInputAdornment
 import dev.opencode.designsystem.components.inputs.DSTextInputKind
+import dev.opencode.designsystem.components.overlays.DSInlineOverlays
 import dev.opencode.designsystem.draw.DSForcedState
 import dev.opencode.designsystem.draw.DSInteractionState
 import dev.opencode.designsystem.playground.Section
@@ -92,6 +92,7 @@ private fun SampleInput(
         readOnly = readOnly,
         error = error,
         accessibilityLabel = accessibilityLabel,
+        clearLabel = "Clear",
     )
 }
 
@@ -163,7 +164,7 @@ private fun SampleSearch(
     enabled: Boolean = true,
 ) {
     var value by remember { mutableStateOf(initial) }
-    DSSearchField(value, { value = it }, placeholder = "Search places", enabled = enabled)
+    DSSearchField(value, { value = it }, "Clear", placeholder = "Search places", enabled = enabled)
 }
 
 @Composable
@@ -189,11 +190,22 @@ private fun FormFieldSpecimens() {
     }
     Section("Requirement") {
         DSFormFieldRequirement.entries.forEach { requirement ->
-            WideSpecimen(requirement.name) { DSFormField("Email", requirement = requirement) { email("") } }
+            WideSpecimen(requirement.name) {
+                DSFormField(
+                    "Email",
+                    requirement = requirement,
+                    requirementLabel = requirement.name.replaceFirstChar(Char::uppercase),
+                ) { email("") }
+            }
         }
     }
     Section("Other inputs") {
-        DSFormField("Note", requirement = DSFormFieldRequirement.optional, helper = "Shown to everyone on the trip.") {
+        DSFormField(
+            label = "Note",
+            requirement = DSFormFieldRequirement.optional,
+            requirementLabel = "Optional",
+            helper = "Shown to everyone on the trip.",
+        ) {
             SampleArea(accessibilityLabel = null)
         }
         DSFormField("Room", helper = "You can change it later.") { SampleSelect(accessibilityLabel = null) }
@@ -369,7 +381,7 @@ private fun SampleStepper(
     enabled: Boolean = true,
 ) {
     var value by remember { mutableIntStateOf(initial) }
-    DSStepper(value, { value = it }, 1..9, "Guests", enabled = enabled)
+    DSStepper(value, { value = it }, 1..9, "Guests", "Fewer", "More", enabled = enabled)
 }
 
 @Composable
@@ -413,7 +425,7 @@ private fun SelectSpecimens() {
         Section(shape.name) {
             WideSpecimen("empty") { SampleSelect(shape = shape) }
             WideSpecimen("filled") { SampleSelect("Balcony", shape) }
-            WideSpecimen("open") { DSSelectOpenSample(Rooms, "Balcony", shape, "Room") }
+            WideSpecimen("open") { DSInlineOverlays { SampleSelect("Balcony", shape) } }
             WideSpecimen("disabled") { SampleSelect("Balcony", shape, enabled = false) }
             WideSpecimen("error") { SampleSelect(shape = shape, error = true) }
         }

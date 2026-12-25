@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
@@ -74,7 +75,10 @@ internal fun DSContainer(
     }
 }
 
-/** A [DSContainer] that can be pressed: touch size, press behaviour, focus ring and disabled look included. */
+/**
+ * A [DSContainer] that can be pressed: touch size, press behaviour, focus ring and disabled look included. A [joined] one
+ * touches its neighbours, so its focus ring lies inside its shape.
+ */
 @Composable
 internal fun DSPressable(
     onClick: () -> Unit,
@@ -86,18 +90,21 @@ internal fun DSPressable(
     role: Role? = Role.Button,
     contentAlignment: Alignment = Alignment.Center,
     clipContent: Boolean = false,
+    joined: Boolean = false,
     content: @Composable BoxScope.() -> Unit,
 ) {
     DSContainer(
         fill = fill,
         shape = shape,
-        modifier = modifier.dsPressable(press, onClick, shape, fill.shadow(elevation), role),
+        modifier = modifier.dsPressable(press, onClick, shape, fill.shadow(elevation), role, joined),
         elevation = elevation,
         press = press,
         contentAlignment = contentAlignment,
         clipContent = clipContent,
-        content = content,
-    )
+    ) {
+        content()
+        if (joined) Spacer(Modifier.matchParentSize().dsInsetFocusRing(press.focused, shape))
+    }
 }
 
 /** A surface at one elevation [level], for the playground's foundations page. App code uses `DSSurface`. */

@@ -36,6 +36,7 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionOnScreen
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
@@ -74,19 +75,25 @@ class DSMenuItem(
 
 /**
  * A short list of actions that opens below [anchor], or above it when there is no room. Picking an item runs it and
- * then calls [onDismiss]; so do Back and a tap outside. A divider separates the [sections].
+ * then calls [onDismiss]; so do Back and a tap outside. A divider separates the [sections]. A screen reader says
+ * [accessibilityLabel] when the menu opens.
  */
 @Composable
 fun DSMenu(
     open: Boolean,
     onDismiss: () -> Unit,
     sections: List<List<DSMenuItem>>,
+    accessibilityLabel: String,
     modifier: Modifier = Modifier,
-    accessibilityLabel: String = "Actions",
+    matchAnchorWidth: Boolean = false,
     anchor: @Composable () -> Unit,
 ) {
     if (LocalInlineOverlay.current != null) {
-        if (open) MenuPanel(sections, onDismiss, accessibilityLabel, modifier)
+        if (open) {
+            MenuPanel(sections, onDismiss, accessibilityLabel, modifier.padding(horizontal = DSTheme.space.screen))
+        } else {
+            anchor()
+        }
         return
     }
     var anchorPlace by remember { mutableStateOf<LayoutCoordinates?>(null) }
@@ -105,7 +112,10 @@ fun DSMenu(
             gap = DSTheme.space.xs,
             margin = DSTheme.space.screen,
             modifier = Modifier.fillMaxSize().graphicsLayer { alpha = motion.opacity }.safeDrawingPadding(),
-        ) { MenuPanel(sections, onDismiss, accessibilityLabel) }
+        ) {
+            val width = anchorPlace?.takeIf { matchAnchorWidth }?.let { with(LocalDensity.current) { it.size.width.toDp() } }
+            MenuPanel(sections, onDismiss, accessibilityLabel, if (width == null) Modifier else Modifier.width(width))
+        }
     }
 }
 
@@ -127,7 +137,8 @@ private fun MenuPlacement(
                 origin = IntOffset(place.x.toInt(), place.y.toInt())
             },
     ) { measurables, constraints ->
-        val room = (constraints.maxWidth - 2 * margin.roundToPx()).coerceAtLeast(0)
+        val side = margin.roundToPx()
+        val room = (constraints.maxWidth - 2 * side).coerceAtLeast(0)
         val panel = measurables.first().measure(Constraints(maxWidth = room, maxHeight = constraints.maxHeight))
         val width = constraints.maxWidth
         val height = constraints.maxHeight
@@ -140,7 +151,7 @@ private fun MenuPlacement(
             val y = if (below + panel.height + space > height && above >= 0) above else below
             val x = if (layoutDirection == LayoutDirection.Rtl) near.right.toInt() - panel.width else near.left.toInt()
             panel.place(
-                x.coerceIn(space, (width - panel.width - space).coerceAtLeast(space)),
+                x.coerceIn(side, (width - panel.width - side).coerceAtLeast(side)),
                 y.coerceIn(0, (height - panel.height - space).coerceAtLeast(0)),
             )
         }
@@ -148,7 +159,7 @@ private fun MenuPlacement(
 }
 
 @Composable
-private fun MenuPanel(
+internal fun MenuPanel(
     sections: List<List<DSMenuItem>>,
     onDismiss: () -> Unit,
     accessibilityLabel: String,
@@ -173,10 +184,9 @@ private fun MenuPanel(
         shape = style.shape("radius"),
         modifier =
             modifier
-                .then(if (inline) Modifier.padding(horizontal = DSTheme.space.screen) else Modifier)
                 .widthIn(min = touch * MIN_WIDTH_TOUCHES)
                 .width(IntrinsicSize.Max)
-                .semantics { paneTitle = accessibilityLabel }
+                .semantics { if (accessibilityLabel.isNotEmpty()) paneTitle = accessibilityLabel }
                 .outsideTap {},
         elevation = style.elevation("elevation"),
     ) {

@@ -6,10 +6,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -26,7 +29,7 @@ import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.dsShape
 
-/** A small screen with sample content, for components that lie over one. */
+/** A small screen with sample content under [over], for components that lie over one and for whole screens. */
 @Composable
 internal fun ChromeFrame(
     modifier: Modifier = Modifier,
@@ -40,6 +43,8 @@ internal fun ChromeFrame(
             .widthIn(max = 352.dp)
             .fillMaxWidth()
             .height(height)
+            // The real system bars are not at this screen's edges.
+            .consumeWindowInsets(WindowInsets.safeDrawing)
             .clip(shape)
             .background(DSTheme.colors.bg)
             .border(DSTheme.stroke.thin, DSTheme.colors.borderStrong, shape),

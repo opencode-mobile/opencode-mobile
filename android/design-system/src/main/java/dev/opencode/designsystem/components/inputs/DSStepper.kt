@@ -37,10 +37,10 @@ fun DSStepper(
     onValueChange: (Int) -> Unit,
     range: IntRange,
     accessibilityLabel: String?,
+    decreaseLabel: String,
+    increaseLabel: String,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    decreaseLabel: String = "Decrease",
-    increaseLabel: String = "Increase",
 ) {
     val style = DSTheme.component("stepper")
     val press = rememberInputPress(enabled)

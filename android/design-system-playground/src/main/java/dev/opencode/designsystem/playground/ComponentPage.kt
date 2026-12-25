@@ -14,7 +14,8 @@ import androidx.compose.ui.Modifier
 import dev.opencode.designsystem.components.actions.DSButton
 import dev.opencode.designsystem.components.actions.DSButtonEmphasis
 import dev.opencode.designsystem.components.actions.DSButtonSize
-import dev.opencode.designsystem.components.primitives.DSDivider
+import dev.opencode.designsystem.components.lists.DSListGroup
+import dev.opencode.designsystem.components.lists.DSListItemLines
 import dev.opencode.designsystem.components.primitives.DSText
 import dev.opencode.designsystem.components.primitives.DSTextRole
 import dev.opencode.designsystem.components.primitives.DSTextTone
@@ -34,15 +35,24 @@ fun ComponentsList(
     open: (PlaygroundPage) -> Unit,
 ) {
     PageColumn {
-        LinkRow("Compare styles", "One block of components in every style, side by side") { open(PlaygroundPage.Compare(null)) }
+        DSListGroup {
+            row {
+                LinkRow("Compare styles", "One block of components in every style, side by side") {
+                    open(PlaygroundPage.Compare(null))
+                }
+            }
+        }
         library.catalog.groups.forEach { group ->
-            Section(group.title, group.hint) {
-                Column {
-                    library.catalog.components(group.id).forEach { spec ->
-                        DSDivider()
-                        LinkRow(spec.title, spec.summary, "Planned".takeIf { specimensFor(spec) == null }) {
-                            open(PlaygroundPage.Component(spec.id))
-                        }
+            DSListGroup(header = group.title, footer = group.hint) {
+                library.catalog.components(group.id).forEach { spec ->
+                    row(spec.id) {
+                        LinkRow(
+                            title = spec.title,
+                            summary = spec.summary,
+                            trailing = "Planned".takeIf { specimensFor(spec) == null },
+                            // Some summaries need a second line.
+                            lines = DSListItemLines.three,
+                        ) { open(PlaygroundPage.Component(spec.id)) }
                     }
                 }
             }

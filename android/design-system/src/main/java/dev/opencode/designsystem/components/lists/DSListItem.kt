@@ -36,6 +36,7 @@ import dev.opencode.designsystem.draw.DSTone
 import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsNaturalWidth
+import dev.opencode.designsystem.draw.outset
 import dev.opencode.designsystem.draw.rememberDSPress
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSTheme
@@ -76,6 +77,8 @@ fun DSListItem(
     val mark = style.option("selected").takeIf { selected }
     val fill = if (mark == "tonal") dsFill("tonal", DSTone.accent) else dsFill("ghost")
     val shape = LocalDSRowShape.current
+    val flush = LocalDSFlushRows.current && !LocalDSInListGroup.current
+    val placed = if (flush) modifier.outset(start = style.space("padX"), end = style.space("padX")) else modifier
     // The control dims itself, so the row dims only what is around it.
     val holdsControl = leading == DSListItemLeading.control || trailing == DSListItemTrailing.control
     val dimmed = Modifier.dsDisabled(!enabled && holdsControl)
@@ -134,14 +137,14 @@ fun DSListItem(
         DSContainer(
             fill = fill,
             shape = shape,
-            modifier = modifier.semantics(mergeDescendants = !holdsControl) {}.then(state).dsDisabled(!enabled && !holdsControl),
+            modifier = placed.semantics(mergeDescendants = !holdsControl) {}.then(state).dsDisabled(!enabled && !holdsControl),
         ) { content() }
     } else {
         DSPressable(
             onClick = onClick,
             fill = fill,
             shape = shape,
-            modifier = modifier.then(state),
+            modifier = placed.then(state),
             press = rememberDSPress(enabled = enabled || holdsControl, busy = !enabled),
             role =
                 when {

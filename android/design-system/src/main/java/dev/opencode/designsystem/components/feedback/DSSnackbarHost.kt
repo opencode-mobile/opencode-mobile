@@ -3,6 +3,8 @@ package dev.opencode.designsystem.components.feedback
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -11,6 +13,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalAccessibilityManager
@@ -78,7 +81,7 @@ internal class SnackbarVisit(
 }
 
 /**
- * Where the messages of [state] appear; place it above the content, at the bottom of the screen. A message leaves by
+ * Where the messages of [state] appear, centred; a Screen Scaffold's `floating` slot is the place for it. A message leaves by
  * itself, but not while the pointer or keyboard focus is on it, and later when the user's settings ask for more time.
  */
 @Composable
@@ -116,23 +119,26 @@ fun DSSnackbarHost(
                 }
             }
         }
-        SnackbarBar(
-            message = visit.message,
-            tone = visit.tone,
-            actionLabel = visit.actionLabel,
-            onAction = { visit.leave(acted = true) },
-            pose = if (visit.state == DSSnackbarState.shown) SnackbarPose.shown else SnackbarPose.gone,
-            modifier =
-                modifier
-                    .hoverable(interactions)
-                    .onFocusChanged { focused = it.hasFocus }
-                    .semantics {
-                        dismiss {
-                            visit.leave(acted = false)
-                            true
-                        }
-                    },
-        )
+        // Empty at the sides, where touches go through to what is below.
+        Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            SnackbarBar(
+                message = visit.message,
+                tone = visit.tone,
+                actionLabel = visit.actionLabel,
+                onAction = { visit.leave(acted = true) },
+                pose = if (visit.state == DSSnackbarState.shown) SnackbarPose.shown else SnackbarPose.gone,
+                modifier =
+                    Modifier
+                        .hoverable(interactions)
+                        .onFocusChanged { focused = it.hasFocus }
+                        .semantics {
+                            dismiss {
+                                visit.leave(acted = false)
+                                true
+                            }
+                        },
+            )
+        }
     }
 }
 

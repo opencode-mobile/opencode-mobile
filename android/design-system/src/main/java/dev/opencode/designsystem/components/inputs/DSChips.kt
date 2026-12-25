@@ -46,7 +46,8 @@ data class DSChip(
 
 /**
  * Small pills for filters and choices. A press gives [onSelectedChange] the new set of indexes; with
- * [DSChipsSelection.none] chips are plain buttons and only [onPress] runs.
+ * [DSChipsSelection.none] chips are plain buttons and only [onPress] runs. [scrollInset] is the room before the first and
+ * after the last chip of a row that scrolls from edge to edge.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -60,6 +61,7 @@ fun DSChips(
     layout: DSChipsLayout = DSChipsLayout.scroll,
     enabled: Boolean = true,
     accessibilityLabel: String? = null,
+    scrollInset: Dp = 0.dp,
 ) {
     val style = DSTheme.component("chips")
     val gap = style.space("gap")
@@ -84,7 +86,7 @@ fun DSChips(
     when (layout) {
         DSChipsLayout.scroll ->
             Row(
-                modifier = group.scrollWithRoom(DSTheme.state.focusWidth + DSTheme.state.focusOffset),
+                modifier = group.scrollWithRoom(DSTheme.state.focusWidth + DSTheme.state.focusOffset, scrollInset),
                 horizontalArrangement = Arrangement.spacedBy(gap),
             ) { chips() }
         DSChipsLayout.wrap -> {
@@ -168,9 +170,12 @@ internal fun ChipFrame(
 
 /** A horizontal scroll that clips [room] outside its own edges, so the first chip's focus ring is whole. */
 @Composable
-private fun Modifier.scrollWithRoom(room: Dp): Modifier =
+private fun Modifier.scrollWithRoom(
+    room: Dp,
+    inset: Dp,
+): Modifier =
     layout { measurable, constraints ->
         val extra = room.roundToPx()
         val row = measurable.measure(constraints.offset(horizontal = 2 * extra))
         layout(row.width - 2 * extra, row.height) { row.place(-extra, 0) }
-    }.horizontalScroll(rememberScrollState()).padding(horizontal = room)
+    }.horizontalScroll(rememberScrollState()).padding(horizontal = room + inset)

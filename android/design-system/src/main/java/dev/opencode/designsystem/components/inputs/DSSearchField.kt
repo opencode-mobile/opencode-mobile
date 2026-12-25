@@ -13,17 +13,20 @@ import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSTheme
 
-/** A text input for searching, with a search icon and a clear button. [onSearch] runs from the keyboard's search key. */
+/**
+ * A text input for searching, with a search icon and a clear button. [onSearch] runs from the keyboard's search key,
+ * and [clearLabel] is what a screen reader says for the clear button.
+ */
 @Composable
 fun DSSearchField(
     value: String,
     onValueChange: (String) -> Unit,
+    clearLabel: String,
     modifier: Modifier = Modifier,
     placeholder: String? = null,
     onSearch: (() -> Unit)? = null,
     enabled: Boolean = true,
     accessibilityLabel: String? = placeholder,
-    clearLabel: String = "Clear",
 ) {
     val style = DSTheme.component("searchField")
     val field = style.option("field")

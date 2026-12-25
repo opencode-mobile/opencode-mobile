@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
@@ -22,6 +23,7 @@ import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import dev.opencode.designsystem.components.primitives.LocalDSBareImage
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSGlyphMark
@@ -41,11 +43,13 @@ enum class DSCardMedia { none, top }
  * A block of related content, as wide as its parent allows. With [onClick] the whole card is pressable, and buttons in
  * [actions] stay buttons of their own.
  *
+ * [content] is free space between the [body] and the [actions].
+ *
  * [mediaContent] shows with [DSCardMedia.top], at the card's full width; without it the card draws a placeholder.
  */
 @Composable
 fun DSCard(
-    title: String,
+    title: String? = null,
     modifier: Modifier = Modifier,
     body: String? = null,
     emphasis: DSCardEmphasis = DSCardEmphasis.plain,
@@ -54,6 +58,7 @@ fun DSCard(
     enabled: Boolean = true,
     mediaContent: (@Composable () -> Unit)? = null,
     actions: (@Composable () -> Unit)? = null,
+    content: (@Composable () -> Unit)? = null,
 ) {
     val style = DSTheme.component("card")
     val stroke = style.stroke("stroke")
@@ -66,15 +71,19 @@ fun DSCard(
     val elevation = if (emphasis == DSCardEmphasis.raised) style.elevation("elevation") else DSTheme.elevation.none
     val shape = style.shape("radius")
     val hasMedia = media == DSCardMedia.top
-    val content: @Composable () -> Unit = {
+    val inside: @Composable () -> Unit = {
         Column(Modifier.fillMaxWidth()) {
             if (hasMedia) CardMedia(fill, mediaContent)
             Column(
                 modifier = Modifier.padding(style.space("pad")),
                 verticalArrangement = Arrangement.spacedBy(DSTheme.space.xs),
             ) {
-                DSLabel(title, DSTheme.type.heading, if (onClick == null) Modifier.semantics { heading() } else Modifier)
+                title?.let { DSLabel(it, DSTheme.type.heading, if (onClick == null) Modifier.semantics { heading() } else Modifier) }
                 body?.let { DSLabel(it, DSTheme.type.body, color = DSTheme.colors.textMuted) }
+                content?.let {
+                    val gap = if (title == null && body == null) DSTheme.space.none else DSTheme.space.xs
+                    Box(Modifier.fillMaxWidth().padding(top = gap).then(if (enabled) Modifier else Modifier.inert())) { it() }
+                }
                 actions?.let { CardActions(enabled, it) }
             }
         }
@@ -90,7 +99,7 @@ fun DSCard(
                     .dsDisabled(!enabled),
             elevation = elevation,
             clipContent = hasMedia,
-        ) { content() }
+        ) { inside() }
     } else {
         DSPressable(
             onClick = onClick,
@@ -101,7 +110,7 @@ fun DSCard(
             press = rememberDSPress(enabled),
             contentAlignment = Alignment.TopStart,
             clipContent = hasMedia,
-        ) { content() }
+        ) { inside() }
     }
 }
 
@@ -118,7 +127,9 @@ private fun CardMedia(
             contentAlignment = Alignment.Center,
         ) { DSGlyphMark(DSGlyph.image, DSTheme.size.iconLg, color = placeholder.onAccentSoft) }
     } else {
-        Box(Modifier.fillMaxWidth(), propagateMinConstraints = true) { content() }
+        CompositionLocalProvider(LocalDSBareImage provides true) {
+            Box(Modifier.fillMaxWidth(), propagateMinConstraints = true) { content() }
+        }
     }
     if (fill.borderWidth > 0.dp) Spacer(Modifier.fillMaxWidth().height(fill.borderWidth).background(fill.border))
 }

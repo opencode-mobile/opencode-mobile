@@ -6,10 +6,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import dev.opencode.designsystem.spec.DSTypeRole
 import dev.opencode.designsystem.theme.LocalDSContentColor
 import java.util.Locale
@@ -68,3 +70,7 @@ internal fun DSTypeRole.cased(
     text: String,
     locale: Locale,
 ): String = if (uppercase) text.uppercase(locale) else text
+
+/** The height of one line, which grows with the system text size. */
+@Composable
+internal fun DSTypeRole.lineHeight(): Dp = with(LocalDensity.current) { text.lineHeight.toDp() }

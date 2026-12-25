@@ -13,24 +13,23 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.text.style.TextAlign
+import dev.opencode.designsystem.components.data.localPercent
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSTheme
-import java.text.NumberFormat
 
 enum class DSProgressRingSize { small, medium, large }
 
 /**
  * How far a task has got, from 0 to 1. A [complete] ring is full and shows a check mark. The small ring has no room
- * for its [label], so only screen readers get it there.
+ * for its [label], so only screen readers get it there. A label that only repeats the percentage is not drawn twice.
  */
 @Composable
 fun DSProgressRing(
@@ -45,9 +44,11 @@ fun DSProgressRing(
     val sizes = DSTheme.size
     val small = size == DSProgressRingSize.small
     val large = size == DSProgressRingSize.large
+    val track = if (style.option("trackColor") == "sunken") colors.surfaceSunken else colors.border
     val stroke = maxOf(style.stroke("stroke"), DSTheme.stroke.hairline)
     val cap = if (style.option("cap") == "round") StrokeCap.Round else StrokeCap.Butt
     val fraction = progressFraction(value, complete)
+    val percent = localPercent(fraction)
     val drawn = animateFloatAsState(fraction, DSTheme.motion.standardSpec(), label = "progress")
     // The percentage has to fit inside, so the ring grows with the user's text size.
     val textScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
@@ -73,7 +74,7 @@ fun DSProgressRing(
                     val line = stroke.toPx()
                     val corner = Offset(line / 2, line / 2)
                     val ring = Size(this.size.width - line, this.size.height - line)
-                    drawArc(colors.border, 0f, FULL_TURN, false, corner, ring, style = Stroke(line))
+                    drawArc(track, 0f, FULL_TURN, false, corner, ring, style = Stroke(line))
                     if (drawn.value > 0f) {
                         val sweep = FULL_TURN * drawn.value
                         drawArc(colors.accentText, TOP, sweep, false, corner, ring, style = Stroke(line, cap = cap))
@@ -91,18 +92,16 @@ fun DSProgressRing(
                         }
                     DSGlyphMark(DSGlyph.check, mark, color = colors.accentText)
                 }
-                !small -> {
-                    val percent = NumberFormat.getPercentInstance(LocalConfiguration.current.locales[0])
+                !small ->
                     DSLabel(
-                        text = percent.format(fraction),
+                        text = percent,
                         type = if (large) DSTheme.type.heading else DSTheme.type.labelSmall,
                         color = colors.text,
                         maxLines = 1,
                     )
-                }
             }
         }
-        if (!small) DSLabel(label, DSTheme.type.caption, color = colors.textMuted, align = TextAlign.Center)
+        if (!small && label != percent) DSLabel(label, DSTheme.type.caption, color = colors.textMuted, align = TextAlign.Center)
     }
 }
 

@@ -23,6 +23,14 @@ sealed interface PlaygroundPage {
         override val route = if (id == null) COMPARE else "$COMPARE:$id"
     }
 
+    /** A sample screen in every style. */
+    data class CompareScreen(
+        val id: String,
+    ) : PlaygroundPage {
+        override val route = "$COMPARE:$SCREEN:$id"
+    }
+
+    /** A sample screen by itself; `overlays` takes the overlay to open after another colon. */
     data class Screen(
         val id: String,
     ) : PlaygroundPage {
@@ -33,13 +41,17 @@ sealed interface PlaygroundPage {
         private const val COMPARE = "compare"
         private const val SCREEN = "screen"
 
-        /** `foundations`, `components`, `screens`, `compare`, `compare:<catalogue id>`, `screen:<id>` or a catalogue id. */
+        /**
+         * `foundations`, `components`, `screens`, `compare`, `compare:<catalogue id>`, `compare:screen:<id>`,
+         * `screen:<id>` or a catalogue id.
+         */
         fun parse(route: String): PlaygroundPage {
             val area = PlaygroundArea.entries.firstOrNull { it.route == route }
             return when {
                 area != null -> Area(area)
                 route.isEmpty() -> Area(PlaygroundArea.Components)
                 route == COMPARE -> Compare(null)
+                route.startsWith("$COMPARE:$SCREEN:") -> CompareScreen(route.substringAfterLast(':'))
                 route.startsWith("$COMPARE:") -> Compare(route.substringAfter(':'))
                 route.startsWith("$SCREEN:") -> Screen(route.substringAfter(':'))
                 else -> Component(route)

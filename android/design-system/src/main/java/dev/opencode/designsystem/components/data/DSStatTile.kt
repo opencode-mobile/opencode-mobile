@@ -4,8 +4,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -22,7 +25,7 @@ import dev.opencode.designsystem.theme.DSTheme
 enum class DSStatTileTrend { none, up, down }
 
 /**
- * One number with its label. [delta] is the change, shown with an arrow when there is a [trend].
+ * One number with its label, as wide as its parent allows. [delta] is the change, shown with an arrow when there is a [trend].
  *
  * [deltaAccessibilityLabel] is the change in words, such as "Up 12%", for a screen reader, which does not see the arrow.
  */
@@ -40,7 +43,7 @@ fun DSStatTile(
     DSContainer(
         fill = dsFill("surface", stroke = style.stroke("stroke")),
         shape = style.shape("radius"),
-        modifier = modifier.semantics(mergeDescendants = true) {},
+        modifier = modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
         elevation = style.elevation("elevation"),
     ) {
         Column(Modifier.padding(style.space("pad")), verticalArrangement = Arrangement.spacedBy(DSTheme.space.xs)) {
@@ -49,9 +52,12 @@ fun DSStatTile(
                 horizontalArrangement = Arrangement.spacedBy(DSTheme.space.sm),
                 verticalArrangement = Arrangement.spacedBy(DSTheme.space.xs),
             ) {
-                DSLabel(value, style.text("valueText").tabular(), Modifier.alignByBaseline())
+                // A Grid asks how high the tile will be, and the row answers from its parts' narrowest widths. These do not
+                // break before the row does.
+                val whole = Modifier.alignByBaseline().width(IntrinsicSize.Max)
+                DSLabel(value, style.text("valueText").tabular(), whole)
                 if (trend != DSStatTileTrend.none && delta != null) {
-                    Delta(trend == DSStatTileTrend.up, delta, deltaAccessibilityLabel, Modifier.alignByBaseline())
+                    Delta(trend == DSStatTileTrend.up, delta, deltaAccessibilityLabel, whole)
                 }
             }
         }

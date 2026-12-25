@@ -46,12 +46,43 @@ colour roles. A key the catalogue lacks throws in debug builds.
 | `DSLabel(text, type, modifier, color, underline, maxLines, align)` | All text. Applies the role's font and upper case |
 | `Modifier.dsNaturalWidth()` | First on a row whose label has `weight(1f, fill = false)`, so it also works in a horizontally scrolling parent |
 | `DSGlyphMark(glyph, size, modifier, color)` | An icon inside a component |
-| `Modifier.dsPressable`, `.dsContainer`, `.dsShadow`, `.dsFocusRing`, `.dsDisabled`, `.dsTouchTarget`, `.dsPressMotion` | The parts of the two containers, for a control whose pressable area and fill are different nodes |
+| `DSTypeRole.lineHeight()` | One line of a role at the user's text size, to centre an icon on it |
+| `DSComponentStyle.trackThickness()`, `.trackFill()` | The `track` and `trackColor` settings of Meter, Progress Bar and Slider |
+| `Modifier.outset(start, end, vertical, top)` | Reaches over the parent's padding, as a negative margin would |
+| `Modifier.dsPressable`, `.dsContainer`, `.dsShadow`, `.dsFocusRing`, `.dsInsetFocusRing`, `.dsDisabled`, `.dsTouchTarget`, `.dsPressMotion` | The parts of the two containers, for a control whose pressable area and fill are different nodes |
+
+A control that touches its neighbours, such as a segment or a joined button,
+puts its focus ring inside its shape: pass `joined = true` to `DSPressable`, or
+use `dsInsetFocusRing`.
 
 `DSLabel`, `DSGlyphMark` and `DSSpinner` draw in the container's content colour
 unless told otherwise. For a selected or checked control, add
 `Modifier.semantics { selected = … }` or `toggleableState` to the modifier you
 pass to `DSPressable`, and give it the matching `role`.
+
+The library holds no text. A word that is shown or spoken, such as "Clear" or
+"Back", is a parameter the caller fills in its own language.
+
+## Build a screen
+
+`DSScreenScaffold` is the frame. It needs an edge-to-edge window.
+
+- `DSTopBar`, `DSTabBar` and `DSToolbar` keep clear of the system bars
+  themselves, so their fill reaches the screen's edge. A bar of your own has to
+  do the same.
+- Pass a `scroll` state and give the Top Bar `scrolled = scroll.value > 0`
+  (through `derivedStateOf`).
+- A style may float the Tab Bar. The content then scrolls under it, with room
+  after the last item.
+- `Modifier.dsFullBleed()` runs an item over the page margin; `first = true`
+  also joins a Banner to the Top Bar. A scrolling `DSChips` takes
+  `scrollInset = DSTheme.space.screen` with it.
+- `floating` holds a Floating Action Button or a `DSSnackbarHost`.
+- `DSBarAction(anchor = { button -> DSMenu(…) { button() } })` hangs a menu or a
+  tooltip on a bar's button.
+
+Overlays open in a window of their own. `DSInlineOverlays` draws them in their
+parent instead, for a gallery.
 
 ## Add a component
 
@@ -127,5 +158,17 @@ From the repository root, after building:
 scripts/design-system/capture-android.sh --out build/ds --styles opencode,slab --modes light,dark button compare
 ```
 
-The playground opens anywhere with string extras: `page` (as above, or
-`compare:<id>`, `screen:<id>`, `foundations`), `style`, `theme` and `mode`.
+`--tall 2400`, or `button@2400` for one page, makes the screen that many dp high
+so a long page fits in one picture. The script sets the emulator to left to
+right first; `--rtl` captures right to left and sets it back.
+
+The playground opens anywhere with string extras: `page`, `style`, `theme`,
+and `mode`. Pages are a catalogue id,
+`foundations`, `components`, `screens`, `compare`, `compare:<catalogue id>`,
+`screen:<id>`, `compare:screen:<id>`, and `screen:overlays:<overlay>` with
+`bottomSheet`, `dialog`, `menu`, `snackbar` or `tooltip`.
+
+The sample screens of `shared/design-system/screens.md` are in the playground's
+`screens` folder, one file each, listed in `Screens.kt`. They use library
+components only: when a screen needs something a component cannot do, change the
+component.

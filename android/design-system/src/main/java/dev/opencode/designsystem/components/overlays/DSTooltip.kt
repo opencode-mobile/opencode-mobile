@@ -53,13 +53,15 @@ enum class DSTooltipEdge { above, below }
 
 /**
  * A short hint about [anchor]. It shows on a long press, under a mouse pointer and with keyboard focus, on the other
- * side of the anchor when [edge] has no room. The anchor keeps its own accessibility label.
+ * side of the anchor when [edge] has no room, and stays while [shown] is true. The anchor keeps its own accessibility
+ * label.
  */
 @Composable
 fun DSTooltip(
     text: String,
     modifier: Modifier = Modifier,
     edge: DSTooltipEdge = DSTooltipEdge.above,
+    shown: Boolean = false,
     anchor: @Composable () -> Unit,
 ) {
     if (LocalInlineOverlay.current != null) {
@@ -121,7 +123,7 @@ fun DSTooltip(
             },
     ) {
         anchor()
-        TipPopup(text, edge, shown = pressed || hovered || focused && keyboard)
+        TipPopup(text, edge, shown = shown || pressed || hovered || focused && keyboard)
     }
 }
 

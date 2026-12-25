@@ -214,7 +214,7 @@ internal fun FieldText(
 @Composable
 internal fun FieldClearButton(
     visible: Boolean,
-    label: String,
+    label: String?,
     onClear: () -> Unit,
 ) {
     val slot = Modifier.size(DSTheme.size.iconLg)
@@ -228,7 +228,7 @@ internal fun FieldClearButton(
 
 @Composable
 private fun ClearMark(
-    label: String,
+    label: String?,
     onClear: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -238,7 +238,7 @@ private fun ClearMark(
     Box(
         modifier =
             Modifier
-                .semantics { contentDescription = label }
+                .semantics { label?.let { contentDescription = it } }
                 .innerPressable(press, onClear, shape)
                 .dsContainer(dsFill("ghost").copy(content = muted), shape, press = press)
                 .then(modifier),

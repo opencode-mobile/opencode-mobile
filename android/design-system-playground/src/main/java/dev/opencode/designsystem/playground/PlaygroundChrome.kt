@@ -1,39 +1,30 @@
 package dev.opencode.designsystem.playground
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
-import dev.opencode.designsystem.components.actions.DSButton
-import dev.opencode.designsystem.components.actions.DSButtonEmphasis
-import dev.opencode.designsystem.components.actions.DSButtonSize
-import dev.opencode.designsystem.components.actions.DSIconButton
-import dev.opencode.designsystem.components.actions.DSIconButtonEmphasis
-import dev.opencode.designsystem.components.primitives.DSDivider
-import dev.opencode.designsystem.components.primitives.DSIcon
-import dev.opencode.designsystem.components.primitives.DSIconTone
+import dev.opencode.designsystem.components.inputs.DSChip
+import dev.opencode.designsystem.components.inputs.DSChips
+import dev.opencode.designsystem.components.lists.DSListItem
+import dev.opencode.designsystem.components.lists.DSListItemLines
+import dev.opencode.designsystem.components.lists.DSListItemTrailing
+import dev.opencode.designsystem.components.navigation.DSBarAction
+import dev.opencode.designsystem.components.navigation.DSTabBar
+import dev.opencode.designsystem.components.navigation.DSTabBarItem
+import dev.opencode.designsystem.components.navigation.DSTopBar
+import dev.opencode.designsystem.components.navigation.DSTopBarLeading
+import dev.opencode.designsystem.components.overlays.DSMenu
+import dev.opencode.designsystem.components.overlays.DSMenuItem
+import dev.opencode.designsystem.components.overlays.DSMenuItemKind
 import dev.opencode.designsystem.components.primitives.DSText
 import dev.opencode.designsystem.components.primitives.DSTextRole
 import dev.opencode.designsystem.components.primitives.DSTextTone
@@ -41,134 +32,75 @@ import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.spec.DSLibrary
 import dev.opencode.designsystem.theme.DSTheme
 
-// The playground's own bars and rows. They use library components and tokens, so they restyle with the style.
+// The playground's own bars and rows. They are library components, so they restyle with the style.
 
+/** The page's title, a menu for the colour theme and light or dark, and the styles to pick from. */
 @Composable
 fun PlaygroundTopBar(
     title: String,
-    onBack: (() -> Unit)?,
-    onLook: () -> Unit,
-) {
-    val screen = DSTheme.space.screen
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = screen).defaultMinSize(minHeight = DSTheme.size.row),
-        horizontalArrangement = Arrangement.spacedBy(DSTheme.space.sm),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        onBack?.let { DSIconButton(DSGlyph.arrowLeft, "Back", it, emphasis = DSIconButtonEmphasis.tertiary) }
-        DSText(title, Modifier.weight(1f), role = DSTextRole.title, maxLines = 1, isHeading = true)
-        DSIconButton(DSGlyph.palette, "Theme and mode", onLook)
-    }
-}
-
-@Composable
-fun StylePicker(
     library: DSLibrary,
-    onStyle: (String) -> Unit,
-) {
-    val current = DSTheme.style.id
-    ChoiceRow {
-        library.styles.forEach { style -> Choice(style.name, style.id == current) { onStyle(style.id) } }
-    }
-}
-
-/** The style's colour themes, then light, dark or system. */
-@Composable
-fun LookPicker(
     mode: PlaygroundMode,
+    scrolled: Boolean,
+    onBack: (() -> Unit)?,
+    onStyle: (String) -> Unit,
     onTheme: (String) -> Unit,
     onMode: (PlaygroundMode) -> Unit,
 ) {
-    val current = DSTheme.colorTheme.id
-    ChoiceRow {
-        DSTheme.style.themes.forEach { theme -> Choice(theme.name, theme.id == current) { onTheme(theme.id) } }
+    var menuOpen by remember { mutableStateOf(false) }
+    val style = DSTheme.style
+    val theme = DSTheme.colorTheme.id
+    val themes =
+        style.themes.map { DSMenuItem(it.name, DSMenuItemKind.checked, checked = it.id == theme) { onTheme(it.id) } }
+    val modes =
+        PlaygroundMode.entries.map { DSMenuItem(it.title, DSMenuItemKind.checked, checked = it == mode) { onMode(it) } }
+    Column {
+        DSTopBar(
+            title = title,
+            leading = if (onBack == null) DSTopBarLeading.none else DSTopBarLeading.back,
+            onLeading = { onBack?.invoke() },
+            leadingLabel = "Back",
+            actions =
+                listOf(
+                    DSBarAction(
+                        glyph = DSGlyph.palette,
+                        label = "Theme and mode",
+                        anchor = { button -> DSMenu(menuOpen, { menuOpen = false }, listOf(themes, modes), "Theme and mode") { button() } },
+                    ) { menuOpen = true },
+                ),
+            scrolled = scrolled,
+        )
+        DSChips(
+            items = library.styles.map { DSChip(it.name) },
+            selected = setOf(library.styles.indexOfFirst { it.id == style.id }),
+            onSelectedChange = { picked -> onStyle(library.styles[picked.first()].id) },
+            accessibilityLabel = "Style",
+            scrollInset = DSTheme.space.screen,
+        )
     }
-    ChoiceRow {
-        PlaygroundMode.entries.forEach { option -> Choice(option.title, option == mode) { onMode(option) } }
-    }
 }
 
-@Composable
-private fun ChoiceRow(choices: @Composable () -> Unit) {
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = DSTheme.space.screen, vertical = DSTheme.space.xs),
-        horizontalArrangement = Arrangement.spacedBy(DSTheme.space.sm),
-    ) { choices() }
-}
-
-/** Stands in for the library's chips until they exist. */
-@Composable
-private fun Choice(
-    title: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-) {
-    val place = remember { BringIntoViewRequester() }
-    LaunchedEffect(selected) { if (selected) place.bringIntoView() }
-    DSButton(
-        label = title,
-        onClick = onClick,
-        modifier = Modifier.bringIntoViewRequester(place).semantics { this.selected = selected },
-        emphasis = if (selected) DSButtonEmphasis.primary else DSButtonEmphasis.secondary,
-        size = DSButtonSize.compact,
-    )
-}
-
-/** Stands in for the library's tab bar until it exists. */
 @Composable
 fun AreaBar(
     current: PlaygroundArea,
     onArea: (PlaygroundArea) -> Unit,
 ) {
-    val icons =
+    val glyphs =
         mapOf(
             PlaygroundArea.Foundations to DSGlyph.palette,
             PlaygroundArea.Components to DSGlyph.grid,
             PlaygroundArea.Screens to DSGlyph.image,
         )
-    DSDivider()
-    Row(Modifier.fillMaxWidth().background(DSTheme.colors.surface)) {
-        PlaygroundArea.entries.forEach { area ->
-            val selected = area == current
-            Column(
-                modifier =
-                    Modifier
-                        .weight(1f)
-                        .clickable { onArea(area) }
-                        .semantics(mergeDescendants = true) { this.selected = selected }
-                        .defaultMinSize(minHeight = DSTheme.size.row)
-                        .padding(DSTheme.space.sm),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(DSTheme.space.xs, Alignment.CenterVertically),
-            ) {
-                DSIcon(icons.getValue(area), tone = if (selected) DSIconTone.accent else DSIconTone.muted)
-                DSText(
-                    area.title,
-                    role = DSTextRole.labelSmall,
-                    tone = if (selected) DSTextTone.accent else DSTextTone.muted,
-                    maxLines = 1,
-                )
-            }
-        }
-    }
+    DSTabBar(
+        items = PlaygroundArea.entries.map { DSTabBarItem(glyphs.getValue(it), it.title) },
+        selected = current.ordinal,
+        onSelect = { onArea(PlaygroundArea.entries[it]) },
+    )
 }
 
-/** A page's scrolling column with the page margins. */
+/** A page's column. The scaffold around it scrolls and brings the page margins. */
 @Composable
 fun PageColumn(content: @Composable ColumnScope.() -> Unit) {
-    Column(
-        modifier =
-            Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = DSTheme.space.screen, vertical = DSTheme.space.lg),
-        verticalArrangement = Arrangement.spacedBy(DSTheme.space.lg),
-        content = content,
-    )
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(DSTheme.space.lg), content = content)
 }
 
 /** A titled block of a page. */
@@ -188,29 +120,21 @@ fun Section(
     }
 }
 
-/** A row that opens a page. Stands in for the library's list item until it exists. */
+/** A row that opens a page, for a List Group. */
 @Composable
 fun LinkRow(
     title: String,
     summary: String,
     trailing: String? = null,
+    lines: DSListItemLines = DSListItemLines.two,
     onClick: () -> Unit,
 ) {
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .clickable(onClick = onClick)
-                .defaultMinSize(minHeight = DSTheme.size.row)
-                .padding(vertical = DSTheme.space.sm),
-        horizontalArrangement = Arrangement.spacedBy(DSTheme.space.sm),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            DSText(title, role = DSTextRole.bodyStrong)
-            DSText(summary, role = DSTextRole.caption, tone = DSTextTone.muted)
-        }
-        trailing?.let { DSText(it, role = DSTextRole.caption, tone = DSTextTone.subtle) }
-        Box(Modifier.width(DSTheme.size.iconMd)) { DSIcon(DSGlyph.chevronRight, tone = DSIconTone.muted) }
-    }
+    DSListItem(
+        title = title,
+        subtitle = summary,
+        lines = lines,
+        trailing = if (trailing == null) DSListItemTrailing.chevron else DSListItemTrailing.value,
+        trailingValue = trailing,
+        onClick = onClick,
+    )
 }

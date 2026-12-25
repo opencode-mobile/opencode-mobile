@@ -13,23 +13,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.dismiss
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
+import dev.opencode.designsystem.components.actions.DSLink
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
-import dev.opencode.designsystem.draw.DSPressable
 import dev.opencode.designsystem.draw.DSTone
 import dev.opencode.designsystem.draw.dsFill
-import dev.opencode.designsystem.draw.rememberDSPress
+import dev.opencode.designsystem.draw.lineHeight
 import dev.opencode.designsystem.draw.tone
 import dev.opencode.designsystem.spec.DSGlyph
-import dev.opencode.designsystem.spec.DSTypeRole
 import dev.opencode.designsystem.theme.DSTheme
-import dev.opencode.designsystem.theme.dsShape
 
 enum class DSInlineNoticeTone { info, success, warning, danger, neutral }
 
@@ -106,42 +102,11 @@ fun DSInlineNotice(
                 DSLabel(title, type.bodyStrong)
                 body?.let { DSLabel(it, type.caption, color = DSTheme.colors.text) }
                 if (action == DSInlineNoticeAction.link) {
-                    NoticeLink(actionLabel, onAction, Modifier.padding(top = space.xs))
+                    val line = DSTheme.component("link").text("text").lineHeight()
+                    DSLink(actionLabel, onAction, Modifier.padding(top = space.xs).overlapTouch(line))
                 }
             }
             if (action == DSInlineNoticeAction.dismiss) DismissButton(actionLabel, onAction)
         }
     }
 }
-
-/** A standalone link, drawn from Link's own settings. */
-@Composable
-private fun NoticeLink(
-    label: String,
-    onClick: () -> Unit,
-    modifier: Modifier,
-) {
-    val style = DSTheme.component("link")
-    val type = style.text("text")
-    val press = rememberDSPress()
-    val color = if (style.option("color") == "accent") DSTheme.colors.accentText else DSTheme.colors.text
-    val underline =
-        when (style.option("underline")) {
-            "always" -> true
-            "pressed" -> press.pressed
-            else -> false
-        }
-    DSPressable(
-        onClick = onClick,
-        fill = dsFill("ghost").copy(content = color),
-        shape = dsShape(DSTheme.shape.xs),
-        modifier = modifier.overlapTouch(type.lineHeight()),
-        press = press,
-    ) {
-        DSLabel(label, type, underline = underline)
-    }
-}
-
-/** One line of this role at the user's text size. */
-@Composable
-private fun DSTypeRole.lineHeight(): Dp = with(LocalDensity.current) { text.lineHeight.toDp() }

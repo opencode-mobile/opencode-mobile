@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.isSpecified
@@ -22,12 +23,16 @@ import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSTheme
+import dev.opencode.designsystem.theme.dsShape
 
 enum class DSImageFit { cover, contain }
 
 enum class DSImageRatio { square, wide, tall, free }
 
 enum class DSImageState { loading, loaded, failed }
+
+/** True in a Card's media area, where the card already draws the outline and the corners. */
+internal val LocalDSBareImage = staticCompositionLocalOf { false }
 
 /**
  * A picture with a [placeholder] while it loads or fails. It takes its parent's width; `free` keeps the picture's own
@@ -44,6 +49,7 @@ fun DSImage(
     placeholder: DSGlyph = DSGlyph.image,
 ) {
     val style = DSTheme.component("image")
+    val bare = LocalDSBareImage.current
     val picture = source?.takeIf { state == DSImageState.loaded }
     val ownRatio = picture?.intrinsicSize?.takeIf { it.isSpecified && it.width > 0f && it.height > 0f }?.let { it.width / it.height }
     val shaped =
@@ -59,8 +65,8 @@ fun DSImage(
                 }
         }
     DSContainer(
-        fill = dsFill("sunken", stroke = style.stroke("stroke")),
-        shape = style.shape("radius"),
+        fill = dsFill("sunken", stroke = if (bare) DSTheme.stroke.none else style.stroke("stroke")),
+        shape = if (bare) dsShape(DSTheme.shape.none) else style.shape("radius"),
         modifier =
             modifier
                 .clearAndSetSemantics {

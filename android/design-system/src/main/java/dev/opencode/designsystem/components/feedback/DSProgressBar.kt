@@ -23,13 +23,12 @@ import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSTone
-import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.tone
+import dev.opencode.designsystem.draw.trackFill
+import dev.opencode.designsystem.draw.trackThickness
 import dev.opencode.designsystem.theme.DSTheme
 
 enum class DSProgressBarKind { determinate, indeterminate }
@@ -51,14 +50,12 @@ fun DSProgressBar(
     val shape = style.shape("radius")
     val moving = kind == DSProgressBarKind.indeterminate && !complete
     val fraction = progressFraction(value, complete)
-    val sunken = dsFill("sunken", stroke = stroke)
     val barTone = if (tone == DSProgressBarTone.accent) DSTone.of(style.option("color")) else DSTone.of(tone.name)
     val color = DSTheme.colors.tone(barTone).solid
     val edge = DSTheme.colors.border
 
     DSContainer(
-        // Without a border the sunken fill is too close to some backgrounds to show where the bar ends.
-        fill = if (stroke > 0.dp) sunken else sunken.copy(background = DSTheme.colors.border),
+        fill = style.trackFill(),
         shape = shape,
         modifier =
             modifier
@@ -67,7 +64,7 @@ fun DSProgressBar(
                         if (moving) ProgressBarRangeInfo.Indeterminate else ProgressBarRangeInfo(fraction, 0f..1f)
                     accessibilityLabel?.let { contentDescription = it }
                 }.fillMaxWidth()
-                .height(trackHeight(style.option("track"))),
+                .height(style.trackThickness()),
         clipContent = true,
     ) {
         val inside = Modifier.fillMaxSize().padding(stroke)
@@ -96,14 +93,6 @@ internal fun progressFraction(
         complete -> 1f
         value.isNaN() -> 0f
         else -> value.coerceIn(0f, 1f)
-    }
-
-/** The spec's track heights. */
-private fun trackHeight(track: String): Dp =
-    when (track) {
-        "chunky" -> 14.dp
-        "regular" -> 8.dp
-        else -> 4.dp
     }
 
 /** The bar between two fractions of the track. Where it ends inside a bordered track, the border closes it. */

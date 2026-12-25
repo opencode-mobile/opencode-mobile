@@ -11,9 +11,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -45,7 +47,8 @@ enum class DSTopBarLeading { none, back, close, menu }
  * The bar at the top of a screen. Pass [scrolled] while the content below is off its top: the rule shows and a large
  * title folds into the row. The fill reaches under the status bar.
  *
- * [leadingContent] replaces the button of [leading]. [leadingLabel] is what a screen reader says for that button.
+ * [leadingContent] replaces the button of [leading]. Always pass a [leadingLabel] with that button: it is what a screen
+ * reader says for it.
  */
 @Composable
 fun DSTopBar(
@@ -55,7 +58,7 @@ fun DSTopBar(
     size: DSTopBarSize = DSTopBarSize.regular,
     leading: DSTopBarLeading = DSTopBarLeading.none,
     onLeading: () -> Unit = {},
-    leadingLabel: String = leading.defaultLabel,
+    leadingLabel: String? = null,
     leadingContent: (@Composable () -> Unit)? = null,
     actions: List<DSBarAction> = emptyList(),
     scrolled: Boolean = false,
@@ -96,7 +99,7 @@ fun DSTopBar(
     ) {
         Column(
             Modifier
-                .windowInsetsPadding(WindowInsets.statusBars)
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
                 .padding(vertical = DSTheme.space.xs)
                 .padding(bottom = rule),
         ) {
@@ -112,7 +115,7 @@ fun DSTopBar(
                             ) { leadingContent() }
                         glyph != null ->
                             Box(Modifier.padding(start = hang, end = DSTheme.space.xs)) {
-                                BarActionButton(DSBarAction(glyph, leadingLabel, onClick = onLeading))
+                                BarActionButton(DSBarAction(glyph, leadingLabel.orEmpty(), onClick = onLeading))
                             }
                         else -> Box(Modifier.padding(start = DSTheme.space.screen))
                     }
@@ -160,16 +163,6 @@ fun DSTopBar(
         }
     }
 }
-
-/** English, for callers that pass no label of their own. */
-private val DSTopBarLeading.defaultLabel: String
-    get() =
-        when (this) {
-            DSTopBarLeading.none -> ""
-            DSTopBarLeading.back -> "Back"
-            DSTopBarLeading.close -> "Close"
-            DSTopBarLeading.menu -> "Menu"
-        }
 
 /** The outer padding that lines an icon button's glyph, not its touch area, up with the page edge. */
 @Composable

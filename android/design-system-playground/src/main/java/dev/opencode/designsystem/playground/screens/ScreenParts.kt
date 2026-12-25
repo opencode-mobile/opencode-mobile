@@ -1,0 +1,74 @@
+package dev.opencode.designsystem.playground.screens
+
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import dev.opencode.designsystem.components.data.DSTag
+import dev.opencode.designsystem.components.data.DSTagTone
+import dev.opencode.designsystem.components.layout.DSFlowLayout
+import dev.opencode.designsystem.components.lists.DSSectionHeader
+import dev.opencode.designsystem.components.lists.DSSectionHeaderAction
+import dev.opencode.designsystem.components.navigation.DSTabBar
+import dev.opencode.designsystem.components.navigation.DSTabBarItem
+import dev.opencode.designsystem.components.primitives.DSImage
+import dev.opencode.designsystem.components.primitives.DSImageRatio
+import dev.opencode.designsystem.playground.pages.SamplePicture
+import dev.opencode.designsystem.spec.DSGlyph
+import dev.opencode.designsystem.theme.DSTheme
+
+// What the sample screens share. The gaps between components are the style's own spacing.
+
+@Composable
+internal fun ScreenColumn(content: @Composable ColumnScope.() -> Unit) =
+    Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(DSTheme.space.lg), content = content)
+
+/** Things that belong together. */
+@Composable
+internal fun Together(content: @Composable ColumnScope.() -> Unit) =
+    Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(DSTheme.space.sm), content = content)
+
+@Composable
+internal fun Part(
+    title: String,
+    action: String? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) = Together {
+    DSSectionHeader(title, action = if (action == null) DSSectionHeaderAction.none else DSSectionHeaderAction.link, actionContent = action)
+    content()
+}
+
+@Composable
+internal fun Tags(vararg tags: Pair<String, DSTagTone>) = DSFlowLayout { tags.forEach { (label, tone) -> DSTag(label, tone = tone) } }
+
+@Composable
+internal fun Picture() = DSImage(SamplePicture, "Hills under a low sun", ratio = DSImageRatio.wide)
+
+/** Whether the page has left its top, for the Top Bar. */
+@Composable
+internal fun ScrollState.isScrolled(): Boolean {
+    val scrolled by remember(this) { derivedStateOf { value > 0 } }
+    return scrolled
+}
+
+/** The app's tabs. They only show which one is open. */
+@Composable
+internal fun TrailTabs(selected: Int) =
+    DSTabBar(
+        items =
+            listOf(
+                DSTabBarItem(DSGlyph.pin, "Routes"),
+                DSTabBarItem(DSGlyph.bookmark, "Saved"),
+                DSTabBarItem(DSGlyph.chart, "Stats", badge = 3, accessibilityLabel = "Stats, 3 new"),
+                DSTabBarItem(DSGlyph.user, "Profile"),
+            ),
+        selected = selected,
+        onSelect = {},
+    )

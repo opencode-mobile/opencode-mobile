@@ -7,8 +7,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import dev.opencode.designsystem.draw.DSLabel
+import dev.opencode.designsystem.draw.lineHeight
 import dev.opencode.designsystem.theme.DSTheme
 
 enum class DSTextAreaGrowth { fixed, auto }
@@ -33,9 +33,8 @@ fun DSTextArea(
     val style = DSTheme.component("textArea")
     val look = style.inputLook()
     val type = style.text("text")
-    val lineHeight = with(LocalDensity.current) { type.text.lineHeight.toDp() }
     // Puts the first line where a one-line field of the same height has it.
-    val padY = maxOf(DSTheme.space.xs, (look.height - lineHeight) / 2)
+    val padY = maxOf(DSTheme.space.xs, (look.height - type.lineHeight()) / 2)
     FieldText(
         value = value,
         onValueChange = { text -> onValueChange(if (limit == null) text else text.take(limit)) },

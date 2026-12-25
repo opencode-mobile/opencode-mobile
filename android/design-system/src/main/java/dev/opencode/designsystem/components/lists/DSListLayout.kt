@@ -12,6 +12,9 @@ internal val LocalDSRowShape = staticCompositionLocalOf<Shape> { RectangleShape 
 /** True inside a List Group, where a Key Value Row takes List Item's padding. */
 internal val LocalDSInListGroup = staticCompositionLocalOf { false }
 
+/** True in a Bottom Sheet, where a row outside a List Group lines its content, not its edge, up with the title. */
+internal val LocalDSFlushRows = staticCompositionLocalOf { false }
+
 /** Never wider than half of what the row has left, so the other side keeps room. */
 internal fun Modifier.atMostHalfWidth(): Modifier =
     layout { measurable, constraints ->

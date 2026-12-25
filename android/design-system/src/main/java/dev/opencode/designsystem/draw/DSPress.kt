@@ -87,7 +87,8 @@ internal fun rememberDSPress(
 
 /**
  * Everything a pressable does except its fill: touch size, input, `state.press` movement, focus ring and disabled
- * opacity. Follow it with [dsContainer] and the same [press], [shape] and [elevation]; `DSPressable` does both.
+ * opacity. Follow it with [dsContainer] and the same [press], [shape] and [elevation]; `DSPressable` does both. A [joined]
+ * control touches its neighbours, so it follows [dsContainer] with [dsInsetFocusRing] instead.
  */
 @Composable
 internal fun Modifier.dsPressable(
@@ -96,6 +97,7 @@ internal fun Modifier.dsPressable(
     shape: Shape,
     elevation: DSElevation = DSTheme.elevation.none,
     role: Role? = Role.Button,
+    joined: Boolean = false,
 ): Modifier =
     dsTouchTarget()
         .clickable(
@@ -106,7 +108,7 @@ internal fun Modifier.dsPressable(
             onClick = onClick,
         ).dsPressMotion(press, elevation)
         .dsDisabled(!press.enabled)
-        .dsFocusRing(press.focused, shape)
+        .then(if (joined) Modifier else Modifier.dsFocusRing(press.focused, shape))
 
 /** Reserves at least the `touch` size and centres the control in it. */
 @Composable
@@ -172,6 +174,25 @@ internal fun Modifier.dsFocusRing(
         val ring = Size(size.width + 2 * grow, size.height + 2 * grow)
         val outline = shape.grownBy(grow, size, this).createOutline(ring, layoutDirection, this)
         translate(-grow, -grow) { drawOutline(outline, color, style = Stroke(width)) }
+    }
+}
+
+/** The focus ring inside [shape], for a control that touches its neighbours or a scrolling parent's edge. */
+@Composable
+internal fun Modifier.dsInsetFocusRing(
+    focused: Boolean,
+    shape: Shape,
+): Modifier {
+    if (!focused) return this
+    val width = DSTheme.state.focusWidth
+    val color = DSTheme.component("focusRing").color("color")
+    return drawWithContent {
+        drawContent()
+        val line = width.toPx()
+        val ring = Size(size.width - line, size.height - line)
+        translate(line / 2, line / 2) {
+            drawOutline(shape.createOutline(ring, layoutDirection, this@drawWithContent), color, style = Stroke(line))
+        }
     }
 }
 

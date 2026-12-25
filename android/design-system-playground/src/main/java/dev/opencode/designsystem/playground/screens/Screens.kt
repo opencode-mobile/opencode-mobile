@@ -1,37 +1,131 @@
 package dev.opencode.designsystem.playground.screens
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import dev.opencode.designsystem.components.layout.DSScreenScaffold
+import dev.opencode.designsystem.components.layout.dsFullBleed
+import dev.opencode.designsystem.components.lists.DSListGroup
 import dev.opencode.designsystem.components.primitives.DSText
+import dev.opencode.designsystem.components.primitives.DSTextRole
 import dev.opencode.designsystem.components.primitives.DSTextTone
 import dev.opencode.designsystem.playground.LinkRow
 import dev.opencode.designsystem.playground.PageColumn
 import dev.opencode.designsystem.playground.PlaygroundPage
+import dev.opencode.designsystem.playground.pages.ChromeFrame
+import dev.opencode.designsystem.spec.DSLibrary
+import dev.opencode.designsystem.theme.DSTheme
 
-/** A sample screen composed only of library components. Opens as `screen:<id>`. */
+/** How a sample screen is shown: which [overlay] is open, and whether it is [framed] inside a page. */
+class SampleScreenPlace(
+    val onBack: () -> Unit = {},
+    val overlay: String? = null,
+    val framed: Boolean = false,
+)
+
+/** A screen of `shared/design-system/screens.md`, composed only of library components. Opens as `screen:<id>`. */
 class SampleScreen(
     val id: String,
     val title: String,
     val summary: String,
-    val content: @Composable () -> Unit,
+    val content: @Composable (SampleScreenPlace) -> Unit,
 )
 
 /** Add a sample screen here; keep each one's code in its own file in this folder. */
 val SampleScreens: List<SampleScreen> =
     listOf(
-        SampleScreen("placeholder", "Placeholder", "Planned: whole screens built from the components") {
-            PageColumn { DSText("Sample screens come once more components are built.", tone = DSTextTone.muted) }
-        },
+        SampleScreen("signIn", "Sign in", "A form with an error, a notice and two ways in") { SignInScreen() },
+        SampleScreen("home", "Routes", "The first tab: search, filters, cards and a list") { HomeScreen() },
+        SampleScreen("route", "Route detail", "One walk: a picture, numbers, stops and details") { RouteScreen(it.onBack) },
+        SampleScreen("stats", "Stats", "Numbers, progress and an empty part") { StatsScreen() },
+        SampleScreen("settings", "Settings", "Every kind of control on one page") { SettingsScreen(it.onBack) },
+        SampleScreen("overlays", "Overlays", "The route screen with one overlay open") { OverlaysScreen(it) },
     )
+
+fun sampleScreen(id: String): SampleScreen? = SampleScreens.firstOrNull { it.id == id }
 
 @Composable
 fun ScreensList(open: (PlaygroundPage) -> Unit) {
     PageColumn {
-        SampleScreens.forEach { screen -> LinkRow(screen.title, screen.summary) { open(PlaygroundPage.Screen(screen.id)) } }
+        DSListGroup(footer = "Go back with the system's back gesture.") {
+            SampleScreens.forEach { screen ->
+                row(screen.id) { LinkRow(screen.title, screen.summary) { open(PlaygroundPage.Screen(screen.id)) } }
+            }
+        }
+        DSListGroup(header = "In every style") {
+            SampleScreens.forEach { screen ->
+                row(screen.id) { LinkRow(screen.title, "Side by side") { open(PlaygroundPage.CompareScreen(screen.id)) } }
+            }
+        }
     }
 }
 
+/** [route] is a screen's id, and for `overlays` the overlay to open after a colon. */
 @Composable
-fun ScreenPage(id: String) {
-    val screen = SampleScreens.firstOrNull { it.id == id }
-    if (screen == null) PageColumn { DSText("No sample screen \"$id\".") } else screen.content()
+fun ScreenPage(
+    route: String,
+    onBack: () -> Unit,
+) {
+    val screen = sampleScreen(route.substringBefore(':'))
+    if (screen == null) {
+        DSScreenScaffold { DSText("No sample screen \"$route\".") }
+    } else {
+        screen.content(SampleScreenPlace(onBack, overlay = route.substringAfter(':', "").ifEmpty { null }))
+    }
 }
+
+/** One sample screen in every style, the selected one first. */
+@Composable
+fun ScreenCompare(
+    id: String,
+    library: DSLibrary,
+) {
+    val screen = sampleScreen(id)
+    if (screen == null) {
+        DSText("No sample screen \"$id\".")
+        return
+    }
+    val current = DSTheme.style
+    val currentTheme = DSTheme.colorTheme.id
+    val dark = DSTheme.isDark
+    Row(
+        Modifier
+            .dsFullBleed()
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .horizontalScroll(rememberScrollState()),
+    ) {
+        (listOf(current) + (library.styles - current)).forEach { style ->
+            DSTheme(style, currentTheme.takeIf { style == current }, dark) {
+                Column(
+                    modifier =
+                        Modifier
+                            .width(COLUMN)
+                            .fillMaxHeight()
+                            .background(DSTheme.colors.bg)
+                            .padding(COLUMN_MARGIN),
+                    verticalArrangement = Arrangement.spacedBy(DSTheme.space.md),
+                ) {
+                    DSText(style.name, role = DSTextRole.overline, tone = DSTextTone.accent)
+                    ChromeFrame(height = SCREEN_HEIGHT, page = {}) { screen.content(SampleScreenPlace(framed = true)) }
+                }
+            }
+        }
+    }
+}
+
+// A phone-sized frame and the room around it, the same in every style so the frames line up.
+private val COLUMN = 392.dp
+private val COLUMN_MARGIN = 20.dp
+private val SCREEN_HEIGHT = 760.dp

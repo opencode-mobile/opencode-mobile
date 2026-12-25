@@ -10,12 +10,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.dsDisabled
+import dev.opencode.designsystem.draw.lineHeight
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSTheme
 
@@ -24,6 +24,8 @@ enum class DSFormFieldRequirement { none, required, optional }
 /**
  * A label, helper text and error message around any [input]. An [error] takes the helper's place. The library's own
  * inputs take their screen reader name, error and disabled state from here.
+ *
+ * [requirementLabel] is the [requirement] in a word: shown for `optional`, and read out for the star of `required`.
  */
 @Composable
 fun DSFormField(
@@ -33,8 +35,7 @@ fun DSFormField(
     helper: String? = null,
     error: String? = null,
     enabled: Boolean = true,
-    requiredLabel: String = "Required",
-    optionalLabel: String = "Optional",
+    requirementLabel: String? = null,
     input: @Composable () -> Unit,
 ) {
     val style = DSTheme.component("formField")
@@ -52,11 +53,16 @@ fun DSFormField(
             ) {
                 DSLabel(label, labelText, Modifier.weight(1f, fill = false), colors.text)
                 if (requirement == DSFormFieldRequirement.required) {
-                    DSLabel("*", labelText, Modifier.clearAndSetSemantics { contentDescription = requiredLabel }, colors.danger)
+                    DSLabel(
+                        "*",
+                        labelText,
+                        Modifier.clearAndSetSemantics { requirementLabel?.let { contentDescription = it } },
+                        colors.danger,
+                    )
                 }
             }
-            if (requirement == DSFormFieldRequirement.optional) {
-                DSLabel(optionalLabel, helperText, Modifier.alignByBaseline(), colors.textMuted)
+            if (requirement == DSFormFieldRequirement.optional && requirementLabel != null) {
+                DSLabel(requirementLabel, helperText, Modifier.alignByBaseline(), colors.textMuted)
             }
         }
         CompositionLocalProvider(LocalFormField provides FormFieldInfo(label, error, enabled)) { input() }
@@ -65,8 +71,10 @@ fun DSFormField(
             val color = if (error == null) colors.textMuted else colors.danger
             Row(horizontalArrangement = Arrangement.spacedBy(DSTheme.space.xs)) {
                 if (error != null) {
-                    val line = with(LocalDensity.current) { helperText.text.lineHeight.toDp() }
-                    Box(Modifier.height(line), Alignment.Center) { DSGlyphMark(DSGlyph.error, DSTheme.size.iconSm, color = color) }
+                    Box(
+                        Modifier.height(helperText.lineHeight()),
+                        Alignment.Center,
+                    ) { DSGlyphMark(DSGlyph.error, DSTheme.size.iconSm, color = color) }
                 }
                 DSLabel(note, helperText, color = color)
             }

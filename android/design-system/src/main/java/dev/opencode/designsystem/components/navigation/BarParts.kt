@@ -13,21 +13,21 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.drawOutline
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.actions.DSIconButton
 import dev.opencode.designsystem.components.actions.DSIconButtonEmphasis
 import dev.opencode.designsystem.components.actions.DSIconButtonSize
+import dev.opencode.designsystem.components.data.DSBadge
 import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSForcedState
 import dev.opencode.designsystem.draw.DSInteractionState
-import dev.opencode.designsystem.draw.DSPress
 import dev.opencode.designsystem.draw.dsContainer
 import dev.opencode.designsystem.draw.dsDisabled
+import dev.opencode.designsystem.draw.dsInsetFocusRing
 import dev.opencode.designsystem.draw.dsPressMotion
 import dev.opencode.designsystem.draw.dsTouchTarget
 import dev.opencode.designsystem.draw.rememberDSPress
@@ -35,25 +35,54 @@ import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.LocalDSContentColor
 
-/** One icon action in a Top Bar, Toolbar or Floating Dock. [label] is what a screen reader says. */
+/**
+ * One icon action in a Top Bar, Toolbar or Floating Dock. [label] is what a screen reader says; let it name what a
+ * [badge] stands for, since the dot itself is not read. [anchor] wraps the button, to hang a `DSMenu` or a `DSTooltip`
+ * on it.
+ */
 class DSBarAction(
     val glyph: DSGlyph,
     val label: String,
     val emphasis: DSIconButtonEmphasis = DSIconButtonEmphasis.tertiary,
     val enabled: Boolean = true,
+    val badge: Boolean = false,
+    val anchor: @Composable (button: @Composable () -> Unit) -> Unit = { button -> button() },
     val onClick: () -> Unit,
 )
 
 @Composable
 internal fun BarActionButton(action: DSBarAction) {
-    DSIconButton(
-        glyph = action.glyph,
-        accessibilityLabel = action.label,
-        onClick = action.onClick,
-        emphasis = action.emphasis,
-        size = DSIconButtonSize.compact,
-        enabled = action.enabled,
-    )
+    action.anchor {
+        Box(contentAlignment = Alignment.Center) {
+            DSIconButton(
+                glyph = action.glyph,
+                accessibilityLabel = action.label,
+                onClick = action.onClick,
+                emphasis = action.emphasis,
+                size = DSIconButtonSize.compact,
+                enabled = action.enabled,
+            )
+            if (action.badge) DSBadge(Modifier.onGlyphCorner(DSTheme.size.iconSm))
+        }
+    }
+}
+
+/**
+ * Puts a badge over the upper end corner of the glyph of [glyphSize] in the middle of the parent Box: a dot on the corner
+ * itself, a [count] further in, since it is larger. It takes no space of its own.
+ */
+@Composable
+internal fun Modifier.onGlyphCorner(
+    glyphSize: Dp,
+    count: Boolean = false,
+): Modifier {
+    val over = DSTheme.space.xs
+    val start = if (count) glyphSize / 4 else glyphSize / 2 - over
+    val bottom = if (count) glyphSize / 10 else over - glyphSize / 2
+    return layout { measurable, _ ->
+        val badge = measurable.measure(Constraints())
+        layout(0, 0) { badge.placeRelative(start.roundToPx(), bottom.roundToPx() - badge.height) }
+    }
 }
 
 /** The room a compact icon button reserves for touch beyond what it draws. Bars take it out of their own gaps. */
@@ -127,31 +156,13 @@ internal fun EdgePressable(
                     .dsPressMotion(press, none)
                     .dsDisabled(!enabled)
                     .dsContainer(DSFill(background, contentColor), shape, none, press)
-                    .insetFocusRing(press, shape),
+                    .dsInsetFocusRing(press.focused, shape),
             contentAlignment = contentAlignment,
         ) {
             CompositionLocalProvider(LocalDSContentColor provides contentColor) { content() }
         }
     }
     if (forced == null) item() else DSForcedState(forced.state, item)
-}
-
-@Composable
-private fun Modifier.insetFocusRing(
-    press: DSPress,
-    shape: Shape,
-): Modifier {
-    if (!press.focused) return this
-    val width = DSTheme.state.focusWidth
-    val color = DSTheme.colors.focus
-    return drawWithContent {
-        drawContent()
-        val line = width.toPx()
-        val ring = Size(size.width - line, size.height - line)
-        translate(line / 2, line / 2) {
-            drawOutline(shape.createOutline(ring, layoutDirection, this@drawWithContent), color, style = Stroke(line))
-        }
-    }
 }
 
 /** A line along the top or bottom edge, over the bar's fill. The bar adds [width] of padding there. */

@@ -24,6 +24,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import dev.opencode.designsystem.components.overlays.DSMenu
+import dev.opencode.designsystem.components.overlays.DSMenuItem
+import dev.opencode.designsystem.components.overlays.DSMenuItemKind
+import dev.opencode.designsystem.components.overlays.LocalInlineOverlay
+import dev.opencode.designsystem.components.overlays.MenuPanel
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.dsDisabled
@@ -48,33 +53,20 @@ fun DSSelect(
     accessibilityLabel: String? = null,
 ) {
     var open by remember { mutableStateOf(false) }
-    val anchor = remember { SelectAnchor() }
-    Box(modifier.then(if (shape == DSSelectShape.field) Modifier.fillMaxWidth() else Modifier)) {
-        SelectTrigger(value, placeholder, shape, open, enabled, error, accessibilityLabel, Modifier.selectAnchor(anchor)) { open = true }
-        if (open) {
-            SelectPopup(anchor, wide = shape == DSSelectShape.field, onDismiss = { open = false }) { menu ->
-                SelectMenu(options, value, menu) { picked ->
-                    open = false
-                    onValueChange(picked)
-                }
-            }
+    val field = shape == DSSelectShape.field
+    val fillWidth = if (field) Modifier.fillMaxWidth() else Modifier
+    val name = accessibilityLabel ?: LocalFormField.current?.label ?: placeholder
+    val items =
+        options.map { option -> DSMenuItem(option, DSMenuItemKind.checked, checked = option == value) { onValueChange(option) } }
+    if (LocalInlineOverlay.current != null) {
+        Column(modifier, verticalArrangement = Arrangement.spacedBy(DSTheme.space.xs)) {
+            SelectTrigger(value, placeholder, shape, isOpen = true, enabled, error, accessibilityLabel) {}
+            MenuPanel(listOf(items), {}, name, fillWidth)
         }
+        return
     }
-}
-
-/** A select drawn open with its menu in the page, for the playground. In app code the menu floats over the page. */
-@Composable
-fun DSSelectOpenSample(
-    options: List<String>,
-    value: String?,
-    shape: DSSelectShape,
-    accessibilityLabel: String,
-    modifier: Modifier = Modifier,
-) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(DSTheme.space.xs)) {
-        SelectTrigger(value, "", shape, isOpen = true, enabled = true, isError = false, accessibilityLabel) {}
-        val menu = if (shape == DSSelectShape.field) Modifier.fillMaxWidth() else Modifier.defaultMinSize(minWidth = selectMenuMinWidth())
-        SelectMenu(options, value, menu, floating = false) {}
+    DSMenu(open, { open = false }, listOf(items), name, modifier.then(fillWidth), matchAnchorWidth = field) {
+        SelectTrigger(value, placeholder, shape, open, enabled, error, accessibilityLabel) { open = true }
     }
 }
 

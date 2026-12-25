@@ -12,6 +12,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.actions.DSIconButtonEmphasis
+import dev.opencode.designsystem.components.data.DSBadge
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSPressable
@@ -64,15 +65,23 @@ private fun DockButton(
             DSIconButtonEmphasis.secondary -> dsFill(style.option("secondaryFill"), stroke = stroke)
             DSIconButtonEmphasis.tertiary -> dsFill("ghost").copy(content = if (inverse) colors.textInverse else colors.text)
         }
-    DSPressable(
-        onClick = action.onClick,
-        fill = fill,
-        shape = style.shape("radius"),
-        modifier = Modifier.semantics { contentDescription = action.label },
-        press = rememberDSPress(enabled = action.enabled),
-    ) {
-        Box(Modifier.size(style.size("sizeCompact")), contentAlignment = Alignment.Center) {
-            DSGlyphMark(action.glyph, DSTheme.size.iconSm)
+    val button = @Composable {
+        DSPressable(
+            onClick = action.onClick,
+            fill = fill,
+            shape = style.shape("radius"),
+            modifier = Modifier.semantics { contentDescription = action.label },
+            press = rememberDSPress(enabled = action.enabled),
+        ) {
+            Box(Modifier.size(style.size("sizeCompact")), contentAlignment = Alignment.Center) {
+                DSGlyphMark(action.glyph, DSTheme.size.iconSm)
+            }
+        }
+    }
+    action.anchor {
+        Box(contentAlignment = Alignment.Center) {
+            button()
+            if (action.badge) DSBadge(Modifier.onGlyphCorner(DSTheme.size.iconSm))
         }
     }
 }

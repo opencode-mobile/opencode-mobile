@@ -23,18 +23,19 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Constraints
+import dev.opencode.designsystem.components.data.DSBadge
+import dev.opencode.designsystem.components.data.DSBadgeKind
+import dev.opencode.designsystem.components.layout.FLOATING_BAR
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
-import dev.opencode.designsystem.draw.DSTone
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSComponentStyle
@@ -51,7 +52,10 @@ class DSTabBarItem(
     val accessibilityLabel: String = if (badge == null) label else "$label, $badge",
 )
 
-/** Switches between the main places of an app. A docked bar's fill reaches under the system navigation bar. */
+/**
+ * Switches between the main places of an app. A docked bar's fill reaches under the system navigation bar. A floating one
+ * keeps clear of it and of the screen's edges, and a Screen Scaffold lets the content scroll on under it.
+ */
 @Composable
 fun DSTabBar(
     items: List<DSTabBarItem>,
@@ -77,7 +81,16 @@ fun DSTabBar(
     DSContainer(
         fill = dsFill("surface", stroke = if (floating) stroke else DSTheme.stroke.none),
         shape = if (floating) style.shape("radius") else dsShape(DSTheme.shape.none),
-        modifier = modifier.fillMaxWidth().then(if (floating) Modifier else Modifier.edgeRule(stroke, top = true) { border }),
+        modifier =
+            if (floating) {
+                modifier
+                    .layoutId(FLOATING_BAR)
+                    .windowInsetsPadding(WindowInsets.navigationBars)
+                    .padding(start = space.screen, end = space.screen, bottom = space.md)
+                    .fillMaxWidth()
+            } else {
+                modifier.fillMaxWidth().edgeRule(stroke, top = true) { border }
+            },
         elevation = style.elevation("elevation"),
     ) {
         Row(
@@ -143,9 +156,9 @@ private fun RowScope.TabBarItem(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(DSTheme.space.xxs, Alignment.CenterVertically),
         ) {
-            Box {
+            Box(contentAlignment = Alignment.Center) {
                 DSGlyphMark(item.glyph, DSTheme.size.iconMd)
-                item.badge?.let { Count(it) }
+                item.badge?.let { DSBadge(Modifier.onGlyphCorner(DSTheme.size.iconMd, count = true), DSBadgeKind.count, count = it) }
             }
             if (labels == DSTabBarLabels.always || labels == DSTabBarLabels.selected && selected) {
                 DSLabel(item.label, style.text("text"), maxLines = 1, align = TextAlign.Center)
@@ -172,32 +185,3 @@ private fun SelectedBar(
         },
     )
 }
-
-/** Stands in for the library's Badge: a count over the icon's upper end corner that takes no space of its own. */
-@Composable
-private fun Count(count: Int) {
-    val iconSize = DSTheme.size.iconMd
-    DSContainer(
-        fill = dsFill("solid", DSTone.danger),
-        shape = dsShape(DSTheme.shape.full),
-        modifier =
-            Modifier.layout { measurable, _ ->
-                val icon = iconSize.toPx()
-                val badge = measurable.measure(Constraints())
-                layout(0, 0) { badge.placeRelative((icon * COUNT_START).toInt(), (icon * COUNT_BOTTOM).toInt() - badge.height) }
-            },
-        contentAlignment = Alignment.Center,
-    ) {
-        DSLabel(
-            text = count.toString(),
-            type = DSTheme.type.labelSmall,
-            modifier = Modifier.defaultMinSize(minWidth = DSTheme.size.iconSm).padding(horizontal = DSTheme.space.xs),
-            maxLines = 1,
-            align = TextAlign.Center,
-        )
-    }
-}
-
-// Where the count's start and bottom edges sit, as parts of the icon's size.
-private const val COUNT_START = 0.65f
-private const val COUNT_BOTTOM = 0.7f

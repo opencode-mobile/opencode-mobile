@@ -54,6 +54,7 @@ import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.draw.dsFocusRing
 import dev.opencode.designsystem.draw.dsNaturalWidth
 import dev.opencode.designsystem.draw.tone
+import dev.opencode.designsystem.draw.trackThickness
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.dsShape
 import kotlin.math.roundToInt
@@ -102,12 +103,7 @@ fun DSSlider(
             steps = positions,
             press = press,
             color = DSTheme.colors.tone(DSTone.of(style.option("color"))).solid,
-            track =
-                when (style.option("track")) {
-                    "chunky" -> TRACK_CHUNKY
-                    "regular" -> TRACK_REGULAR
-                    else -> TRACK_SLIM
-                },
+            track = style.trackThickness(),
             radius = style.radius("radius"),
             stroke = stroke,
             thumb = thumb,
@@ -362,13 +358,11 @@ internal fun Modifier.sliderThumb(
 /** The renderer key of [LedgerSlider], whose needle needs less room at the ends than a thumb. */
 internal const val LEDGER_SLIDER = "ledger.slider"
 
-// The spec's track thicknesses.
-private val TRACK_SLIM = 4.dp
-private val TRACK_REGULAR = 8.dp
-private val TRACK_CHUNKY = 14.dp
-
 private const val DRAG_SCALE = 1.2f
 private const val DEFAULT_STEPS = 5
 
 /** Arrow key presses from one end of a continuous slider to the other. */
 private const val KEY_STEPS = 100
+
+/** A slim track's thickness, which the bar thumb and the ticks are drawn from. */
+private val TRACK_SLIM = 4.dp

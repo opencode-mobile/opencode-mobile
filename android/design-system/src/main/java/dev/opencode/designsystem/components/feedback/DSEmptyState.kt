@@ -16,11 +16,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import dev.opencode.designsystem.components.actions.DSButton
 import dev.opencode.designsystem.components.actions.DSButtonEmphasis
+import dev.opencode.designsystem.components.layout.LocalDSScreenColor
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.DSTone
 import dev.opencode.designsystem.draw.dsFill
+import dev.opencode.designsystem.draw.outset
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSTheme
 
@@ -39,13 +41,15 @@ fun DSEmptyState(
 ) {
     val style = DSTheme.component("emptyState")
     val space = DSTheme.space
+    // A scaffold already has the page margin.
+    val inScreen = LocalDSScreenColor.current != null
     val type = DSTheme.type
     val centered = style.option("align") == "center"
     val align = if (centered) TextAlign.Center else TextAlign.Start
     val lineLength = with(LocalDensity.current) { (type.body.text.fontSize * LINE_LENGTH).toDp() }
 
     Column(
-        modifier = modifier.fillMaxWidth().padding(horizontal = space.screen, vertical = space.xl),
+        modifier = modifier.fillMaxWidth().padding(horizontal = if (inScreen) space.none else space.screen, vertical = space.xl),
         horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start,
         verticalArrangement = Arrangement.spacedBy(space.sm),
     ) {

@@ -1,28 +1,27 @@
 package dev.opencode.designsystem.playground.pages
 
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.actions.DSButton
 import dev.opencode.designsystem.components.actions.DSButtonEmphasis
+import dev.opencode.designsystem.components.actions.DSButtonGroup
+import dev.opencode.designsystem.components.actions.DSButtonGroupDistribution
+import dev.opencode.designsystem.components.actions.DSButtonGroupItem
 import dev.opencode.designsystem.components.actions.DSButtonSize
-import dev.opencode.designsystem.components.actions.DSButtonWidth
 import dev.opencode.designsystem.components.actions.DSFloatingActionButton
-import dev.opencode.designsystem.components.actions.DSIconButton
-import dev.opencode.designsystem.components.actions.DSIconButtonEmphasis
 import dev.opencode.designsystem.components.layout.DSBottomFade
 import dev.opencode.designsystem.components.layout.DSFlowLayout
 import dev.opencode.designsystem.components.layout.DSGrid
@@ -30,13 +29,15 @@ import dev.opencode.designsystem.components.layout.DSGridColumns
 import dev.opencode.designsystem.components.layout.DSReadableColumn
 import dev.opencode.designsystem.components.layout.DSReadableColumnWidth
 import dev.opencode.designsystem.components.layout.DSScreenScaffold
+import dev.opencode.designsystem.components.navigation.DSBarAction
+import dev.opencode.designsystem.components.navigation.DSToolbar
+import dev.opencode.designsystem.components.navigation.DSTopBar
 import dev.opencode.designsystem.components.primitives.DSSurface
 import dev.opencode.designsystem.components.primitives.DSText
 import dev.opencode.designsystem.components.primitives.DSTextRole
 import dev.opencode.designsystem.playground.Section
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSTheme
-import dev.opencode.designsystem.theme.dsShape
 
 val LayoutPages: PageMap =
     mapOf(
@@ -50,40 +51,23 @@ val LayoutPages: PageMap =
 @Composable
 private fun ScreenScaffoldSpecimens() {
     Section("Every slot", "The phone's outline belongs to the specimen, not to the component.") {
-        PhoneFrame {
+        ChromeFrame(height = SCREEN_HEIGHT, page = {}) {
+            val scroll = rememberScrollState()
+            val scrolled by remember { derivedStateOf { scroll.value > 0 } }
             DSScreenScaffold(
-                topBar = {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = DSTheme.space.screen, vertical = DSTheme.space.md),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        DSText("Packing list", Modifier.weight(1f), role = DSTextRole.title, isHeading = true)
-                        DSIconButton(DSGlyph.search, "Search", {}, emphasis = DSIconButtonEmphasis.tertiary)
-                    }
-                },
+                topBar = { DSTopBar("Packing list", actions = listOf(DSBarAction(DSGlyph.search, "Search") {}), scrolled = scrolled) },
                 bottomBar = {
-                    Box(Modifier.padding(horizontal = DSTheme.space.screen, vertical = DSTheme.space.md)) {
-                        DSButton("Share list", {}, width = DSButtonWidth.fill)
-                    }
+                    DSToolbar { DSButtonGroup(listOf(DSButtonGroupItem("Share list", {})), distribution = DSButtonGroupDistribution.fill) }
                 },
                 floating = { DSFloatingActionButton(DSGlyph.plus, "Add item", {}) },
+                scroll = scroll,
             ) { Notes() }
         }
     }
-    Section("Content only") { PhoneFrame { DSScreenScaffold { Notes() } } }
+    Section("Content only") { ChromeFrame(height = SCREEN_HEIGHT, page = {}) { DSScreenScaffold { Notes() } } }
 }
 
-@Composable
-private fun PhoneFrame(screen: @Composable () -> Unit) {
-    val shape = dsShape(DSTheme.shape.xl)
-    Box(
-        Modifier
-            .widthIn(max = DSTheme.size.touch * 8)
-            .aspectRatio(9f / 17f)
-            .clip(shape)
-            .border(DSTheme.stroke.thick, DSTheme.colors.borderStrong, shape),
-    ) { screen() }
-}
+private val SCREEN_HEIGHT = 640.dp
 
 @Composable
 private fun ReadableColumnSpecimens() {

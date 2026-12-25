@@ -24,6 +24,7 @@ import dev.opencode.designsystem.components.actions.DSButtonWidth
 import dev.opencode.designsystem.components.actions.DSIconButton
 import dev.opencode.designsystem.components.actions.DSIconButtonEmphasis
 import dev.opencode.designsystem.components.feedback.DSSpinner
+import dev.opencode.designsystem.components.layout.dsFullBleed
 import dev.opencode.designsystem.components.primitives.DSDivider
 import dev.opencode.designsystem.components.primitives.DSIcon
 import dev.opencode.designsystem.components.primitives.DSIconTone
@@ -50,6 +51,7 @@ fun ComparePage(
     val styles = listOf(current) + (library.styles - current)
     Row(
         Modifier
+            .dsFullBleed()
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .horizontalScroll(rememberScrollState())

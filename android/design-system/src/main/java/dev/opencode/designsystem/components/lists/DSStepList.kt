@@ -22,7 +22,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CollectionInfo
 import androidx.compose.ui.semantics.CollectionItemInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -31,7 +30,6 @@ import androidx.compose.ui.semantics.collectionItemInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
-import dev.opencode.designsystem.R
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSGlyphMark
@@ -58,17 +56,21 @@ data class DSStep(
     val body: String? = null,
 )
 
-/** Steps in order. The colour of the line after a step says whether that step is done. */
+/**
+ * Steps in order. The colour of the line after a step says whether that step is done. [stateLabel] is each state in
+ * words, such as "Done", for a screen reader.
+ */
 @Composable
 fun DSStepList(
     steps: List<DSStep>,
+    stateLabel: (DSStepState) -> String,
     modifier: Modifier = Modifier,
     axis: DSStepListAxis = DSStepListAxis.vertical,
 ) {
     when (axis) {
         DSStepListAxis.vertical ->
             Column(modifier.semantics { collectionInfo = CollectionInfo(steps.size, 1) }) {
-                steps.forEachIndexed { index, step -> VerticalStep(step, index, last = index == steps.lastIndex) }
+                steps.forEachIndexed { index, step -> VerticalStep(step, index, stateLabel(step.state), last = index == steps.lastIndex) }
             }
         DSStepListAxis.horizontal ->
             Row(
@@ -76,7 +78,7 @@ fun DSStepList(
                 horizontalArrangement = Arrangement.spacedBy(DSTheme.space.xs),
             ) {
                 steps.forEachIndexed { index, step ->
-                    HorizontalStep(step, index, last = index == steps.lastIndex, Modifier.weight(1f))
+                    HorizontalStep(step, index, stateLabel(step.state), last = index == steps.lastIndex, Modifier.weight(1f))
                 }
             }
     }
@@ -86,13 +88,14 @@ fun DSStepList(
 private fun VerticalStep(
     step: DSStep,
     index: Int,
+    stateLabel: String,
     last: Boolean,
 ) {
     val dot = DSTheme.component("stepList").option("marker") == "dot"
     // A dot is shorter than the title's first line, so it moves down to that line's middle.
     val railTop = if (dot) DSTheme.space.xs else DSTheme.space.none
     Row(
-        modifier = Modifier.height(IntrinsicSize.Min).stepSemantics(step.state, row = index, column = 0),
+        modifier = Modifier.height(IntrinsicSize.Min).stepSemantics(stateLabel, row = index, column = 0),
         horizontalArrangement = Arrangement.spacedBy(DSTheme.space.md),
     ) {
         Column(
@@ -114,11 +117,12 @@ private fun VerticalStep(
 private fun HorizontalStep(
     step: DSStep,
     index: Int,
+    stateLabel: String,
     last: Boolean,
     modifier: Modifier,
 ) {
     Column(
-        modifier = modifier.stepSemantics(step.state, row = 0, column = index),
+        modifier = modifier.stepSemantics(stateLabel, row = 0, column = index),
         verticalArrangement = Arrangement.spacedBy(DSTheme.space.sm),
     ) {
         Row(
@@ -133,26 +137,15 @@ private fun HorizontalStep(
 }
 
 /** Each step is read as one: its texts, its place and its state. */
-@Composable
 private fun Modifier.stepSemantics(
-    state: DSStepState,
+    stateLabel: String,
     row: Int,
     column: Int,
-): Modifier {
-    val description =
-        stringResource(
-            when (state) {
-                DSStepState.done -> R.string.ds_step_done
-                DSStepState.current -> R.string.ds_step_current
-                DSStepState.upcoming -> R.string.ds_step_upcoming
-                DSStepState.failed -> R.string.ds_step_failed
-            },
-        )
-    return semantics(mergeDescendants = true) {
-        stateDescription = description
+): Modifier =
+    semantics(mergeDescendants = true) {
+        stateDescription = stateLabel
         collectionItemInfo = CollectionItemInfo(row, 1, column, 1)
     }
-}
 
 @Composable
 private fun titleColor(state: DSStepState): Color =

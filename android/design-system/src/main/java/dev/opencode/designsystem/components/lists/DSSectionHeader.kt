@@ -13,14 +13,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import dev.opencode.designsystem.components.actions.DSLink
 import dev.opencode.designsystem.draw.DSLabel
-import dev.opencode.designsystem.draw.DSPressable
-import dev.opencode.designsystem.draw.DSTone
-import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsNaturalWidth
-import dev.opencode.designsystem.draw.rememberDSPress
 import dev.opencode.designsystem.theme.DSTheme
-import dev.opencode.designsystem.theme.dsShape
 
 enum class DSSectionHeaderAction { none, link }
 
@@ -66,7 +62,7 @@ fun DSSectionHeader(
                         else -> colors.textMuted
                     },
             )
-            if (linked) ActionLink(actionContent, onAction)
+            if (linked) DSLink(actionContent, onAction)
         }
         if (rule == "below") Rule()
     }
@@ -77,27 +73,4 @@ fun DSSectionHeader(
 private fun Rule() {
     val divider = DSTheme.component("divider")
     Spacer(Modifier.fillMaxWidth().height(divider.stroke("stroke")).background(divider.color("color")))
-}
-
-/** Stands in for `DSLink` with `placement = standalone`: replace it with that. Reads the same settings. */
-@Composable
-private fun ActionLink(
-    label: String,
-    onClick: () -> Unit,
-) {
-    val style = DSTheme.component("link")
-    val press = rememberDSPress()
-    DSPressable(
-        onClick = onClick,
-        fill = dsFill("ghost", if (style.option("color") == "accent") DSTone.accent else DSTone.neutral),
-        shape = dsShape(DSTheme.shape.xs),
-        press = press,
-    ) {
-        val underline = style.option("underline")
-        DSLabel(
-            text = label,
-            type = style.text("text"),
-            underline = underline == "always" || underline == "pressed" && press.pressed,
-        )
-    }
 }

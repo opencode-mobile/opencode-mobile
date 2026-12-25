@@ -23,14 +23,13 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.offset
 import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.DSPressable
 import dev.opencode.designsystem.draw.DSTone
 import dev.opencode.designsystem.draw.dsFill
+import dev.opencode.designsystem.draw.outset
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.LocalDSContentColor
@@ -94,21 +93,6 @@ internal fun MessageButton(
         }
     }
 }
-
-/** Lets the content reach over the parent's padding by these lengths, as a negative margin would. */
-internal fun Modifier.outset(
-    start: Dp = 0.dp,
-    end: Dp = 0.dp,
-    vertical: Dp = 0.dp,
-): Modifier =
-    layout { measurable, constraints ->
-        val across = (start + end).roundToPx()
-        val down = (vertical * 2).roundToPx()
-        val placeable = measurable.measure(constraints.offset(across, down))
-        val width = (placeable.width - across).coerceIn(constraints.minWidth, constraints.maxWidth)
-        val height = (placeable.height - down).coerceIn(constraints.minHeight, constraints.maxHeight)
-        layout(width, height) { placeable.placeRelative(-start.roundToPx(), -vertical.roundToPx()) }
-    }
 
 /** Takes only [height] in the layout when the content is no taller than its touch target, which then overlaps. */
 @Composable

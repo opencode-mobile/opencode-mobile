@@ -25,7 +25,8 @@ enum class DSTextInputAdornment { none, leadingIcon, trailingIcon, clear }
 
 /**
  * One line of text the user types. [adornment] says what sits next to the text; without a [leadingIcon] or
- * [trailingIcon] it is the usual icon for the [kind]. [accessibilityLabel] is not needed inside a `DSFormField`.
+ * [trailingIcon] it is the usual icon for the [kind]. [accessibilityLabel] is not needed inside a `DSFormField`. Always
+ * pass a [clearLabel] with the `clear` adornment: it is what a screen reader says for that button.
  */
 @Composable
 fun DSTextInput(
@@ -41,7 +42,7 @@ fun DSTextInput(
     readOnly: Boolean = false,
     error: Boolean = false,
     accessibilityLabel: String? = null,
-    clearLabel: String = "Clear",
+    clearLabel: String? = null,
     imeAction: ImeAction = ImeAction.Default,
     onImeAction: (() -> Unit)? = null,
 ) {

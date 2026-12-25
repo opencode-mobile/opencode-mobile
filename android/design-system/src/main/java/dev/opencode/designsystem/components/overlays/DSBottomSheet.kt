@@ -26,6 +26,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -43,6 +44,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import dev.opencode.designsystem.components.lists.LocalDSFlushRows
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSLabel
@@ -155,15 +157,13 @@ private fun BoxScope.SheetPanel(
                         ),
                 )
                 Column(
-                    modifier =
-                        Modifier
-                            .weight(1f, fill = detent != DSBottomSheetDetent.content)
-                            .fillMaxWidth()
-                            .verticalScroll(rememberScrollState())
-                            .padding(horizontal = space.screen)
-                            .padding(top = space.xs, bottom = space.lg),
-                    content = content,
-                )
+                    Modifier
+                        .weight(1f, fill = detent != DSBottomSheetDetent.content)
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = space.screen)
+                        .padding(top = space.xs, bottom = space.lg),
+                ) { CompositionLocalProvider(LocalDSFlushRows provides true) { content() } }
                 if (actions.isNotEmpty()) {
                     Column(
                         modifier = Modifier.padding(horizontal = space.screen).padding(top = space.sm, bottom = space.xl),

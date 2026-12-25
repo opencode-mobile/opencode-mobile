@@ -1,19 +1,15 @@
 package dev.opencode.designsystem.playground.pages
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
+import dev.opencode.designsystem.components.data.DSBadge
+import dev.opencode.designsystem.components.data.DSBadgeKind
+import dev.opencode.designsystem.components.inputs.DSCheckbox
+import dev.opencode.designsystem.components.inputs.DSSwitch
 import dev.opencode.designsystem.components.lists.DSAccordion
 import dev.opencode.designsystem.components.lists.DSAccordionGroup
 import dev.opencode.designsystem.components.lists.DSAccordionItem
@@ -32,17 +28,13 @@ import dev.opencode.designsystem.components.lists.DSStep
 import dev.opencode.designsystem.components.lists.DSStepList
 import dev.opencode.designsystem.components.lists.DSStepListAxis
 import dev.opencode.designsystem.components.lists.DSStepState
-import dev.opencode.designsystem.components.primitives.DSIcon
-import dev.opencode.designsystem.components.primitives.DSText
-import dev.opencode.designsystem.components.primitives.DSTextRole
-import dev.opencode.designsystem.components.primitives.DSTextTone
+import dev.opencode.designsystem.components.primitives.DSAvatar
+import dev.opencode.designsystem.components.primitives.DSAvatarSize
 import dev.opencode.designsystem.draw.DSForcedState
 import dev.opencode.designsystem.draw.DSInteractionState
 import dev.opencode.designsystem.playground.Section
 import dev.opencode.designsystem.playground.Specimen
 import dev.opencode.designsystem.spec.DSGlyph
-import dev.opencode.designsystem.theme.DSTheme
-import dev.opencode.designsystem.theme.dsShape
 
 val ListsPages: PageMap =
     mapOf(
@@ -82,7 +74,9 @@ private fun ListItemSpecimens() {
             DSListItem("Morning walk", leading = DSListItemLeading.icon, leadingIcon = DSGlyph.star, onClick = {})
         }
         Specimen(DSListItemLeading.avatar.name) {
-            DSListItem("Morning walk", leading = DSListItemLeading.avatar, leadingContent = { SampleAvatar("AB") }, onClick = {})
+            DSListItem("Morning walk", leading = DSListItemLeading.avatar, leadingContent = {
+                DSAvatar("AB", size = DSAvatarSize.medium)
+            }, onClick = {})
         }
         Specimen(DSListItemLeading.control.name) { CheckRow() }
     }
@@ -102,9 +96,9 @@ private fun ListItemSpecimens() {
                 subtitle = "Chapter nine is up",
                 lines = DSListItemLines.two,
                 leading = DSListItemLeading.avatar,
-                leadingContent = { SampleAvatar("BC") },
+                leadingContent = { DSAvatar("BC", size = DSAvatarSize.medium) },
                 trailing = DSListItemTrailing.badge,
-                trailingContent = { SampleBadge("3") },
+                trailingContent = { DSBadge(kind = DSBadgeKind.count, count = 3) },
                 onClick = {},
             )
         }
@@ -135,7 +129,7 @@ private fun CheckRow() {
     DSListItem(
         title = "Morning walk",
         leading = DSListItemLeading.control,
-        leadingContent = { SampleCheckbox(checked) },
+        leadingContent = { DSCheckbox(checked, { checked = it }) },
         checked = checked,
         onClick = { checked = !checked },
     )
@@ -153,7 +147,7 @@ private fun SwitchRow(
         leading = DSListItemLeading.icon,
         leadingIcon = icon,
         trailing = DSListItemTrailing.control,
-        trailingContent = { SampleSwitch(on, enabled) },
+        trailingContent = { DSSwitch(on, { on = it }, title, enabled = enabled) },
         checked = on,
         enabled = enabled,
         onClick = { on = !on },
@@ -299,60 +293,20 @@ private fun trip(state: DSStepState) =
 @Composable
 private fun StepListSpecimens() {
     Section("Axis") {
-        DSStepListAxis.entries.forEach { axis -> Specimen(axis.name) { DSStepList(trip(DSStepState.done), axis = axis) } }
+        DSStepListAxis.entries.forEach { axis -> Specimen(axis.name) { DSStepList(trip(DSStepState.done), ::stepWords, axis = axis) } }
     }
     Section("States", "Of the second step.") {
         (DSStepState.entries - DSStepState.done).forEach { state ->
-            Specimen(state.name) { DSStepList(trip(state), axis = DSStepListAxis.horizontal) }
+            Specimen(state.name) { DSStepList(trip(state), ::stepWords, axis = DSStepListAxis.horizontal) }
         }
-        Specimen("failed, vertical") { DSStepList(trip(DSStepState.failed)) }
+        Specimen("failed, vertical") { DSStepList(trip(DSStepState.failed), ::stepWords) }
     }
 }
 
-// Stand-ins for DSAvatar, DSBadge, DSSwitch and DSCheckbox. Replace them once those components are in.
-
-@Composable
-private fun SampleAvatar(initials: String) {
-    Box(
-        Modifier.size(DSTheme.size.controlMd).background(DSTheme.colors.surfaceSunken, DSTheme.component("avatar").shape("radius")),
-        contentAlignment = Alignment.Center,
-    ) { DSText(initials, role = DSTextRole.label) }
-}
-
-@Composable
-private fun SampleBadge(count: String) {
-    Box(
-        Modifier
-            .background(DSTheme.colors.surfaceInverse, DSTheme.component("badge").shape("radius"))
-            .defaultMinSize(minWidth = DSTheme.size.iconMd)
-            .padding(horizontal = DSTheme.space.xs, vertical = DSTheme.space.xxs),
-        contentAlignment = Alignment.Center,
-    ) { DSText(count, role = DSTextRole.labelSmall, tone = DSTextTone.inverse) }
-}
-
-@Composable
-private fun SampleSwitch(
-    on: Boolean,
-    enabled: Boolean,
-) {
-    val shape = DSTheme.component("switch").shape("radius")
-    val colors = DSTheme.colors
-    Box(
-        Modifier
-            .alpha(if (enabled) 1f else DSTheme.state.disabledOpacity)
-            .size(DSTheme.size.controlLg, DSTheme.size.iconLg)
-            .background(if (on) colors.primary else colors.surfaceSunken, shape)
-            .border(DSTheme.stroke.thin, if (on) colors.primary else colors.borderStrong, shape)
-            .padding(DSTheme.space.xs),
-        contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart,
-    ) { Box(Modifier.size(DSTheme.size.iconSm).background(if (on) colors.onPrimary else colors.text, shape)) }
-}
-
-@Composable
-private fun SampleCheckbox(checked: Boolean) {
-    val shape = dsShape(DSTheme.shape.xs)
-    Box(
-        Modifier.size(DSTheme.size.iconLg).border(DSTheme.stroke.thick, DSTheme.colors.borderStrong, shape),
-        contentAlignment = Alignment.Center,
-    ) { if (checked) DSIcon(DSGlyph.check) }
-}
+internal fun stepWords(state: DSStepState): String =
+    when (state) {
+        DSStepState.done -> "Done"
+        DSStepState.current -> "Current step"
+        DSStepState.upcoming -> "To do"
+        DSStepState.failed -> "Failed"
+    }

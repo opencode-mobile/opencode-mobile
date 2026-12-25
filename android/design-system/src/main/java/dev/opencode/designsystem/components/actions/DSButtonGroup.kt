@@ -11,13 +11,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.ZeroCornerSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
@@ -92,13 +87,11 @@ private fun GroupButton(
     last: Boolean,
 ) {
     val round = DSTheme.component("button").shape("radius")
-    var focused by remember { mutableStateOf(false) }
     ButtonBody(
         label = item.label,
         onClick = item.onClick,
         shape = if (attached) round.joined(axis, first, last) else round,
-        // The next button would cover the end of the focus ring.
-        modifier = Modifier.zIndex(if (focused) 1f else 0f).onFocusChanged { focused = it.hasFocus },
+        modifier = Modifier,
         emphasis = item.emphasis,
         size = size,
         width = if (axis == DSButtonGroupAxis.stack) DSButtonWidth.fill else DSButtonWidth.hug,
@@ -159,9 +152,9 @@ private fun ButtonRow(
         layout(total, constraints.constrainHeight(placeables.maxOf { it.height })) {
             var x = 0
             placeables.forEachIndexed { index, button ->
-                // The button further right lies on top, so that no shadow falls on a neighbour. Below 1, for the focused one.
+                // The button further right lies on top, so that no shadow falls on a neighbour.
                 val order = if (layoutDirection == LayoutDirection.Rtl) placeables.size - index else index
-                button.placeRelative(x, 0, zIndex = order / (placeables.size + 1f))
+                button.placeRelative(x, 0, zIndex = order.toFloat())
                 x += button.width + gap.roundToPx()
             }
         }

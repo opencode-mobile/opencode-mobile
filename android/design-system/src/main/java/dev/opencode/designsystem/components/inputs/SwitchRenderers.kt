@@ -97,7 +97,7 @@ internal fun PebbleSwitch(
     val shape = dsShape(DSTheme.shape.full)
     val progress = switchProgress(config.on)
     val track by animateColorAsState(
-        targetValue = if (config.on) config.onFill.background else colors.surfaceSunken,
+        targetValue = if (config.on) config.onFill.background else colors.borderStrong,
         animationSpec = DSTheme.motion.standardSpec(),
         label = "track",
     )
@@ -126,7 +126,7 @@ internal fun PebbleSwitch(
                 glyph = DSGlyph.check,
                 size = DSTheme.size.iconSm,
                 modifier = Modifier.graphicsLayer { alpha = progress.value.coerceIn(0f, 1f) },
-                color = config.onFill.background,
+                color = colors.accentText,
             )
         }
     }

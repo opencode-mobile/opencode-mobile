@@ -19,7 +19,7 @@ import dev.opencode.designsystem.draw.DSInteractionState
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.DSPress
 import dev.opencode.designsystem.draw.dsDisabled
-import dev.opencode.designsystem.draw.dsFocusRing
+import dev.opencode.designsystem.draw.dsInsetFocusRing
 import dev.opencode.designsystem.draw.dsPressMotion
 import dev.opencode.designsystem.draw.rememberDSPress
 import dev.opencode.designsystem.spec.DSElevation
@@ -51,7 +51,10 @@ internal fun Modifier.inputLabel(accessibilityLabel: String?): Modifier {
     return semantics { contentDescription = label }
 }
 
-/** `dsPressable` for a part inside another control: it reserves no touch size of its own. Compose still widens its touch area. */
+/**
+ * `dsPressable` for a part inside another control: it reserves no touch size of its own, though Compose still
+ * widens its touch area, and its focus ring lies inside it, clear of its neighbours.
+ */
 @Composable
 internal fun Modifier.innerPressable(
     press: DSPress,
@@ -68,7 +71,7 @@ internal fun Modifier.innerPressable(
         onClick = onClick,
     ).dsPressMotion(press, elevation)
         .dsDisabled(!press.enabled)
-        .dsFocusRing(press.focused, shape)
+        .dsInsetFocusRing(press.focused, shape)
 
 /** Lets a [DSForcedState] around a group reach only one of its items. */
 @Composable
