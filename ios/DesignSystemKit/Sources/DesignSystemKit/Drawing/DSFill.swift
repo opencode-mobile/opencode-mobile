@@ -1,0 +1,99 @@
+import SwiftUI
+
+/// The fill words of the spec ("Words that mean the same everywhere").
+public enum DSFill: String, Sendable, CaseIterable {
+    case solid, tonal, outline, surface, raised, ghost, underline, sunken, inverse
+}
+
+/// The colour a fill is made from.
+public enum DSTone: String, Sendable, CaseIterable {
+    case neutral, primary, accent, success, warning, danger, info
+}
+
+/// A fill turned into colours.
+public struct DSFillStyle: Sendable {
+    public var background: Color?
+    public var content: Color
+    public var border: Color?
+    public var borderWidth: CGFloat
+    public var isUnderlined = false
+}
+
+public extension DSTheme {
+    /// `stroke` is the component's stroke setting; the fill decides whether and in which colour it is drawn.
+    func fill(_ fill: DSFill, tone: DSTone = .neutral, stroke width: CGFloat = 0) -> DSFillStyle {
+        func bordered(_ background: Color, _ content: Color) -> DSFillStyle {
+            DSFillStyle(background: background, content: content, border: width > 0 ? colors.border : nil, borderWidth: width)
+        }
+        switch fill {
+        case .solid:
+            let border = state.solidBorder == .fill ? solid(tone) : colors.borderStrong
+            return DSFillStyle(background: solid(tone), content: onSolid(tone), border: width > 0 ? border : nil, borderWidth: width)
+        case .tonal: return bordered(soft(tone), onSoft(tone))
+        case .surface: return bordered(colors.surface, colors.text)
+        case .raised: return bordered(colors.surfaceRaised, colors.text)
+        case .sunken: return bordered(colors.surfaceSunken, colors.text)
+        case .inverse: return bordered(colors.surfaceInverse, colors.textInverse)
+        case .outline:
+            let border = tone == .neutral ? colors.borderStrong : text(tone)
+            return DSFillStyle(background: nil, content: text(tone), border: border, borderWidth: max(width, stroke.thin))
+        case .ghost, .underline:
+            let content = tone == .accent ? colors.accentText : colors.text
+            return DSFillStyle(background: nil, content: content, border: nil, borderWidth: 0, isUnderlined: fill == .underline)
+        }
+    }
+
+    /// The tone at full strength. Neutral uses `primary`.
+    func solid(_ tone: DSTone) -> Color {
+        switch tone {
+        case .neutral, .primary: colors.primary
+        case .accent: colors.accent
+        case .success: colors.success
+        case .warning: colors.warning
+        case .danger: colors.danger
+        case .info: colors.info
+        }
+    }
+
+    /// The tone as text or an icon on `bg` or a surface.
+    func text(_ tone: DSTone) -> Color {
+        switch tone {
+        case .neutral: colors.text
+        case .accent: colors.accentText
+        case .primary, .success, .warning, .danger, .info: solid(tone)
+        }
+    }
+
+    /// Content on `solid(_:)`.
+    func onSolid(_ tone: DSTone) -> Color {
+        switch tone {
+        case .neutral, .primary: colors.onPrimary
+        case .accent: colors.onAccent
+        case .success: colors.onSuccess
+        case .warning: colors.onWarning
+        case .danger: colors.onDanger
+        case .info: colors.onInfo
+        }
+    }
+
+    /// The soft background of a tone.
+    func soft(_ tone: DSTone) -> Color {
+        switch tone {
+        case .neutral, .primary: colors.surfaceSunken
+        case .accent: colors.accentSoft
+        case .success: colors.successSoft
+        case .warning: colors.warningSoft
+        case .danger: colors.dangerSoft
+        case .info: colors.infoSoft
+        }
+    }
+
+    /// Content on `soft(_:)`.
+    func onSoft(_ tone: DSTone) -> Color {
+        switch tone {
+        case .neutral, .primary: colors.text
+        case .accent: colors.onAccentSoft
+        case .success, .warning, .danger, .info: solid(tone)
+        }
+    }
+}

@@ -1,0 +1,102 @@
+import SwiftUI
+
+/// The outline every component uses for a radius from the style.
+public func dsShape(_ radius: CGFloat) -> RoundedRectangle {
+    RoundedRectangle(cornerRadius: radius, style: .continuous)
+}
+
+/// A component's container: fill, border, corner radius and shadow. Only a filled box has a shadow,
+/// so an `outline`, `ghost` or `underline` fill drops the elevation.
+public struct DSBox: Sendable {
+    public let fill: DSFillStyle
+    public let radius: CGFloat
+    public let elevation: DSElevation
+    /// Cuts the content to the shape, for rows and pictures that touch the edge.
+    public let clipsContent: Bool
+
+    public init(_ fill: DSFillStyle, radius: CGFloat, elevation: DSElevation = .none, clipsContent: Bool = false) {
+        self.fill = fill
+        self.radius = radius
+        self.elevation = fill.background == nil ? .none : elevation
+        self.clipsContent = clipsContent
+    }
+}
+
+public extension View {
+    /// Draws the container behind and around this view. Pressable components use `.buttonStyle(.dsPressable(box))` instead.
+    func dsBox(_ box: DSBox) -> some View { modifier(DSBoxModifier(box: box, isPressed: false)) }
+
+    /// Draws the spec's shadow of `shape` behind this view.
+    func dsShadow(_ elevation: DSElevation, _ shape: some Shape) -> some View {
+        background { DSShadow(elevation: elevation, shape: shape) }
+    }
+}
+
+private struct DSShadow<S: Shape>: View {
+    let elevation: DSElevation
+    let shape: S
+    @Environment(\.dsTheme) private var theme
+
+    var body: some View {
+        if !elevation.isNone {
+            // A CSS blur of `b` is a Gaussian with half that radius.
+            shape.fill(theme.colors.shadow.opacity(elevation.opacity))
+                .blur(radius: elevation.blur / 2)
+                .offset(x: elevation.x, y: elevation.y)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
+    }
+}
+
+struct DSBoxModifier: ViewModifier {
+    let box: DSBox
+    let isPressed: Bool
+    @Environment(\.dsTheme) private var theme
+
+    /// The spec's fallback for `sink` on a control without a shadow.
+    private static let flatSinkOverlay = 0.12
+
+    func body(content: Content) -> some View {
+        let shape = dsShape(box.radius)
+        let press = theme.state.press
+        let sinks = isPressed && press == .sink && !box.elevation.isNone
+        content
+            .underline(box.fill.isUnderlined)
+            .foregroundStyle(box.fill.content)
+            .environment(\.dsContentColor, box.fill.content)
+            .background {
+                ZStack {
+                    if let background = box.fill.background { shape.fill(background) }
+                    shape.fill(box.fill.content).opacity(overlayOpacity(sinks: sinks))
+                }
+                .accessibilityHidden(true)
+            }
+            .clipShape(DSOptionalClip(shape: box.clipsContent ? shape : nil))
+            .overlay {
+                if let border = box.fill.border {
+                    shape.strokeBorder(border, lineWidth: box.fill.borderWidth)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+            }
+            .dsShadow(sinks ? .none : box.elevation, shape)
+            .offset(x: sinks ? box.elevation.x : 0, y: sinks ? box.elevation.y : 0)
+            .scaleEffect(isPressed && press == .scale ? theme.motion.pressScale : 1)
+    }
+
+    private func overlayOpacity(sinks: Bool) -> Double {
+        guard isPressed, !sinks else { return 0 }
+        return theme.state.press == .sink ? Self.flatSinkOverlay : theme.state.pressedOverlay
+    }
+}
+
+/// Clips to a shape, or to nothing, without changing the view's identity.
+private struct DSOptionalClip: Shape {
+    let shape: RoundedRectangle?
+
+    func path(in rect: CGRect) -> Path {
+        // Far enough out for a child's shadow or focus ring.
+        shape?.path(in: rect) ?? Path(rect.insetBy(dx: -1000, dy: -1000))
+    }
+}

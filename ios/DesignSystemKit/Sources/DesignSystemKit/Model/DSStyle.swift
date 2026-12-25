@@ -1,0 +1,192 @@
+import SwiftUI
+
+/// One style file: everything about how the components look.
+public struct DSStyle: Decodable, Sendable, Identifiable {
+    public let id: String
+    public let name: String
+    public let blurb: String
+    public let themes: [DSColorTheme]
+    public let typography: DSScale<DSTextRole, DSTextStyle>
+    public let shape: DSScale<DSRadiusStep, CGFloat>
+    public let spacing: DSScale<DSSpaceStep, CGFloat>
+    public let size: DSScale<DSSizeStep, CGFloat>
+    public let stroke: DSScale<DSStrokeStep, CGFloat>
+    public let icon: DSIconMetrics
+    public let elevation: DSScale<DSElevationLevel, DSElevation>
+    public let motion: DSMotion
+    public let state: DSStateStyle
+    /// Setting overrides per component id, `renderer` included.
+    public internal(set) var components: [String: [String: String]]
+
+    private enum CodingKeys: String, CodingKey {
+        case id, name, blurb, themes, typography, shape, spacing, size, stroke, icon, elevation, motion, state, components
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        name = try container.decode(String.self, forKey: .name)
+        blurb = try container.decode(String.self, forKey: .blurb)
+        themes = try container.decode([DSColorTheme].self, forKey: .themes)
+        guard !themes.isEmpty else {
+            throw DecodingError.dataCorruptedError(forKey: .themes, in: container, debugDescription: "a style needs a theme")
+        }
+        typography = try container.decode(DSScale<DSTextRole, DSTextStyle>.self, forKey: .typography)
+        shape = try container.decode(DSScale<DSRadiusStep, CGFloat>.self, forKey: .shape)
+        spacing = try container.decode(DSScale<DSSpaceStep, CGFloat>.self, forKey: .spacing)
+        size = try container.decode(DSScale<DSSizeStep, CGFloat>.self, forKey: .size)
+        stroke = try container.decode(DSScale<DSStrokeStep, CGFloat>.self, forKey: .stroke)
+        icon = try container.decode(DSIconMetrics.self, forKey: .icon)
+        elevation = try container.decode(DSScale<DSElevationLevel, DSElevation>.self, forKey: .elevation)
+        motion = try container.decode(DSMotion.self, forKey: .motion)
+        state = try container.decode(DSStateStyle.self, forKey: .state)
+        components = try container.decodeIfPresent([String: DSOverrides].self, forKey: .components)?.mapValues(\.values) ?? [:]
+    }
+}
+
+/// Setting overrides of one component. Values that are not words belong to a newer spec and are skipped.
+private struct DSOverrides: Decodable {
+    let values: [String: String]
+
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: DSCodingKey.self)
+        var values: [String: String] = [:]
+        for key in container.allKeys {
+            values[key.stringValue] = try? container.decode(String.self, forKey: key)
+        }
+        self.values = values
+    }
+}
+
+/// A colour set of a style, for light and for dark.
+public struct DSColorTheme: Decodable, Sendable, Identifiable {
+    public let id: String
+    public let name: String
+    public let light: DSScale<DSColorRole, DSColorValue>
+    public let dark: DSScale<DSColorRole, DSColorValue>
+}
+
+/// A colour written as `#RRGGBB` or `#RRGGBBAA`.
+public struct DSColorValue: Decodable, Sendable, Equatable {
+    public let hex: String
+    public let red, green, blue, alpha: Double
+
+    public init?(hex: String) {
+        let digits = hex.dropFirst()
+        guard hex.hasPrefix("#"), digits.count == 6 || digits.count == 8, let value = UInt32(digits, radix: 16) else { return nil }
+        let rgba = digits.count == 6 ? value << 8 | 0xFF : value
+        self.hex = hex
+        red = Double(rgba >> 24 & 0xFF) / 255
+        green = Double(rgba >> 16 & 0xFF) / 255
+        blue = Double(rgba >> 8 & 0xFF) / 255
+        alpha = Double(rgba & 0xFF) / 255
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        let hex = try container.decode(String.self)
+        guard let value = Self(hex: hex) else {
+            throw DecodingError.dataCorruptedError(in: container, debugDescription: "not a colour: \(hex)")
+        }
+        self = value
+    }
+
+    public var color: Color { Color(.sRGB, red: red, green: green, blue: blue, opacity: alpha) }
+}
+
+/// One typography role. Draw text with it through `dsTextStyle(_:)`.
+public struct DSTextStyle: Decodable, Sendable, Equatable {
+    public enum Family: String, Decodable, Sendable { case sans, serif, mono, rounded }
+    public enum Case: String, Decodable, Sendable { case none, upper }
+
+    public let family: Family
+    public let size: CGFloat
+    public let weight: Int
+    /// Absolute, at the default text size.
+    public let lineHeight: CGFloat
+    /// In em.
+    public let tracking: CGFloat
+    public let `case`: Case
+
+    /// The font at `size`, or at a size already scaled for Dynamic Type.
+    public func font(size scaled: CGFloat? = nil) -> Font {
+        .system(size: scaled ?? size, weight: fontWeight, design: design)
+    }
+
+    private var design: Font.Design {
+        switch family {
+        case .sans: .default
+        case .serif: .serif
+        case .mono: .monospaced
+        case .rounded: .rounded
+        }
+    }
+
+    private var fontWeight: Font.Weight {
+        switch weight {
+        case ..<150: .ultraLight
+        case ..<250: .thin
+        case ..<350: .light
+        case ..<450: .regular
+        case ..<550: .medium
+        case ..<650: .semibold
+        case ..<750: .bold
+        case ..<850: .heavy
+        default: .black
+        }
+    }
+}
+
+public struct DSIconMetrics: Decodable, Sendable {
+    /// Line weight of every glyph, on the 24 unit grid.
+    public let strokeWidth: CGFloat
+}
+
+/// A shadow in the theme's `shadow` colour. `blur` 0 is a hard copy of the shape.
+public struct DSElevation: Decodable, Sendable, Equatable {
+    public let x: CGFloat
+    public let y: CGFloat
+    public let blur: CGFloat
+    public let opacity: Double
+
+    /// Draws nothing.
+    public static let none = DSElevation(x: 0, y: 0, blur: 0, opacity: 0)
+
+    public var isNone: Bool { opacity == 0 || (x == 0 && y == 0 && blur == 0) }
+}
+
+public struct DSMotion: Decodable, Sendable {
+    public enum Speed: Sendable { case quick, standard, slow }
+
+    private let quick: Double
+    private let standard: Double
+    private let slow: Double
+    private let easing: [Double]
+    public let pressScale: CGFloat
+
+    public func seconds(_ speed: Speed) -> Double {
+        switch speed {
+        case .quick: quick / 1000
+        case .standard: standard / 1000
+        case .slow: slow / 1000
+        }
+    }
+
+    public func animation(_ speed: Speed) -> Animation {
+        guard easing.count == 4 else { return .linear(duration: seconds(speed)) }
+        return .timingCurve(easing[0], easing[1], easing[2], easing[3], duration: seconds(speed))
+    }
+}
+
+public struct DSStateStyle: Decodable, Sendable {
+    public enum Press: String, Decodable, Sendable { case overlay, scale, sink }
+    /// The colour of a solid fill's border: the fill itself, or `borderStrong`.
+    public enum SolidBorder: String, Decodable, Sendable { case fill, border }
+
+    public let press: Press
+    public let pressedOverlay: Double
+    public let disabledOpacity: Double
+    public let focusWidth: CGFloat
+    public let focusOffset: CGFloat
+    public let solidBorder: SolidBorder
+}

@@ -1,0 +1,129 @@
+import SwiftUI
+
+/// Shows that work is going on, with no known length. Hidden from VoiceOver unless it has a label.
+public struct DSSpinner: View {
+    public enum Size: String, CaseIterable, Sendable { case small, medium, large }
+    public enum Tone: String, CaseIterable, Sendable { case `default`, accent, inverse }
+
+    private let size: Size
+    private let tone: Tone
+    private let label: String?
+    @Environment(\.dsTheme) private var theme
+    @Environment(\.dsContentColor) private var contentColor
+
+    public init(size: Size = .medium, tone: Tone = .default, accessibilityLabel: String? = nil) {
+        self.size = size
+        self.tone = tone
+        label = accessibilityLabel
+    }
+
+    public var body: some View {
+        let style = theme.component("spinner")
+        DSRendered(renderer: style.renderer, configuration: configuration(style)) { DefaultSpinner(configuration: $0) }
+            .accessibilityElement()
+            .accessibilityLabel(label ?? "")
+            .accessibilityAddTraits(.updatesFrequently)
+            .accessibilityHidden(label == nil)
+    }
+
+    private func configuration(_ style: DSComponentStyle) -> DSSpinnerConfiguration {
+        let length = switch size {
+        case .small: theme.size.iconSm
+        case .medium: theme.size.iconMd
+        case .large: theme.size.iconLg
+        }
+        let color = switch tone {
+        case .default: contentColor ?? theme.colors.text
+        case .accent: theme.colors.accentText
+        case .inverse: theme.colors.textInverse
+        }
+        return DSSpinnerConfiguration(
+            kind: style.option("kind", as: DSSpinnerConfiguration.Kind.self),
+            size: length,
+            color: color,
+            stroke: style.stroke("stroke"),
+            period: theme.motion.seconds(.slow) * 3
+        )
+    }
+}
+
+/// What a spinner renderer draws from.
+public struct DSSpinnerConfiguration: Sendable {
+    public enum Kind: String, CaseIterable, Sendable { case ring, dots, bars }
+
+    public let kind: Kind
+    public let size: CGFloat
+    public let color: Color
+    public let stroke: CGFloat
+    /// Seconds for one round.
+    public let period: Double
+}
+
+/// Redraws `content` with a phase that runs from 0 to 1 every `period` seconds.
+public struct DSPhase<Content: View>: View {
+    let period: Double
+    @ViewBuilder let content: (Double) -> Content
+
+    public init(period: Double, @ViewBuilder content: @escaping (Double) -> Content) {
+        self.period = period
+        self.content = content
+    }
+
+    public var body: some View {
+        TimelineView(.animation) { timeline in
+            content(timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: period) / period)
+        }
+    }
+}
+
+private struct DefaultSpinner: View {
+    let configuration: DSSpinnerConfiguration
+
+    var body: some View {
+        DSPhase(period: configuration.period) { phase in
+            switch configuration.kind {
+            case .ring: ring(phase)
+            case .dots: dots(phase)
+            case .bars: bars(phase)
+            }
+        }
+        .frame(width: configuration.size, height: configuration.size)
+    }
+
+    private func ring(_ phase: Double) -> some View {
+        ZStack {
+            Circle().stroke(configuration.color.opacity(0.2), lineWidth: configuration.stroke)
+            Circle()
+                .trim(from: 0, to: 0.28)
+                .stroke(configuration.color, style: StrokeStyle(lineWidth: configuration.stroke, lineCap: .round))
+                .rotationEffect(.degrees(phase * 360))
+        }
+        .padding(configuration.stroke / 2)
+    }
+
+    private func dots(_ phase: Double) -> some View {
+        HStack(spacing: configuration.size / 8) {
+            ForEach(0 ..< 3) { index in
+                Circle()
+                    .fill(configuration.color)
+                    .scaleEffect(0.5 + 0.5 * wave(phase, index))
+                    .opacity(0.35 + 0.65 * wave(phase, index))
+            }
+        }
+    }
+
+    private func bars(_ phase: Double) -> some View {
+        HStack(spacing: configuration.size / 8) {
+            ForEach(0 ..< 3) { index in
+                Rectangle()
+                    .fill(configuration.color)
+                    .frame(height: configuration.size * (0.35 + 0.65 * wave(phase, index)))
+            }
+        }
+    }
+
+    /// 0 to 1 and back, each part a little after the one before it.
+    private func wave(_ phase: Double, _ index: Int) -> Double {
+        0.5 + 0.5 * cos(2 * .pi * (phase - Double(index) / 5))
+    }
+}

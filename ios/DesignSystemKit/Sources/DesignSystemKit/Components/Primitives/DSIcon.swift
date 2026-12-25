@@ -1,0 +1,49 @@
+import SwiftUI
+
+/// One glyph from the icon set, tinted by a colour role. Hidden from VoiceOver unless it has a label.
+public struct DSIcon: View {
+    public enum Size: String, CaseIterable, Sendable { case small, medium, large }
+    public enum Tone: String, CaseIterable, Sendable { case `default`, muted, accent, danger, inverse }
+
+    private let glyph: DSGlyph
+    private let size: Size
+    private let tone: Tone
+    private let label: String?
+    @Environment(\.dsTheme) private var theme
+    @Environment(\.dsContentColor) private var contentColor
+
+    public init(_ glyph: DSGlyph, size: Size = .medium, tone: Tone = .default, accessibilityLabel: String? = nil) {
+        self.glyph = glyph
+        self.size = size
+        self.tone = tone
+        label = accessibilityLabel
+    }
+
+    public var body: some View {
+        DSGlyphView(glyph: glyph, size: length)
+            .foregroundStyle(color)
+            .dsDimsWhenDisabled()
+            .accessibilityElement()
+            .accessibilityLabel(label ?? "")
+            .accessibilityAddTraits(.isImage)
+            .accessibilityHidden(label == nil)
+    }
+
+    private var length: CGFloat {
+        switch size {
+        case .small: theme.size.iconSm
+        case .medium: theme.size.iconMd
+        case .large: theme.size.iconLg
+        }
+    }
+
+    private var color: Color {
+        switch tone {
+        case .default: contentColor ?? theme.colors.text
+        case .muted: theme.colors.textMuted
+        case .accent: theme.colors.accentText
+        case .danger: theme.colors.danger
+        case .inverse: theme.colors.textInverse
+        }
+    }
+}

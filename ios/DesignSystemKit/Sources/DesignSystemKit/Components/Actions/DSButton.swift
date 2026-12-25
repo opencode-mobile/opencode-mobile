@@ -1,0 +1,70 @@
+import SwiftUI
+
+/// Starts an action.
+public struct DSButton: View {
+    public enum Emphasis: String, CaseIterable, Sendable { case primary, secondary, tertiary, danger }
+    public enum Size: String, CaseIterable, Sendable { case regular, compact }
+    public enum Width: String, CaseIterable, Sendable { case hug, fill }
+
+    private let label: String
+    private let emphasis: Emphasis
+    private let size: Size
+    private let width: Width
+    private let leadingIcon: DSGlyph?
+    private let trailingIcon: DSGlyph?
+    private let isLoading: Bool
+    private let action: () -> Void
+    @Environment(\.dsTheme) private var theme
+
+    public init(
+        _ label: String,
+        emphasis: Emphasis = .primary,
+        size: Size = .regular,
+        width: Width = .hug,
+        leadingIcon: DSGlyph? = nil,
+        trailingIcon: DSGlyph? = nil,
+        isLoading: Bool = false,
+        action: @escaping () -> Void
+    ) {
+        self.label = label
+        self.emphasis = emphasis
+        self.size = size
+        self.width = width
+        self.leadingIcon = leadingIcon
+        self.trailingIcon = trailingIcon
+        self.isLoading = isLoading
+        self.action = action
+    }
+
+    public var body: some View {
+        let style = theme.component("button")
+        Button(action: action) {
+            HStack(spacing: theme.space.sm) {
+                if let leadingIcon { DSIcon(leadingIcon, size: .small) }
+                Text(label)
+                    .dsTextStyle(style.text("text"))
+                    .multilineTextAlignment(.center)
+                if let trailingIcon { DSIcon(trailingIcon, size: .small) }
+            }
+            .opacity(isLoading ? 0 : 1)
+            .overlay { if isLoading { DSSpinner(size: .small) } }
+            .padding(.horizontal, style.space("padX"))
+            .padding(.vertical, theme.space.xs)
+            .frame(maxWidth: width == .fill ? .infinity : nil, minHeight: style.size(size == .regular ? "height" : "heightCompact"))
+        }
+        .buttonStyle(.dsPressable(box(style)))
+        .dsBusy(isLoading)
+        .accessibilityLabel(label)
+    }
+
+    private func box(_ style: DSComponentStyle) -> DSBox {
+        let stroke = style.stroke("stroke")
+        let fill = switch emphasis {
+        case .primary: theme.fill(style.fill("primaryFill"), tone: style.tone("primaryColor"), stroke: stroke)
+        case .secondary: theme.fill(style.fill("secondaryFill"), stroke: stroke)
+        case .tertiary: theme.fill(style.fill("tertiaryFill"))
+        case .danger: theme.fill(style.fill("dangerFill"), tone: .danger, stroke: stroke)
+        }
+        return DSBox(fill, radius: style.radius("radius"), elevation: style.elevation("elevation"))
+    }
+}

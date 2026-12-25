@@ -116,6 +116,7 @@ component's own shape, and shows for keyboard focus only.
 - A placeholder draws in `textSubtle`.
 - A `renderer` is not inherited through `extends`.
 - An `outline` fill casts no shadow.
+- A shadow's `x` offset does not flip in right-to-left layouts. The light stays where it is.
 - Spinner sizes are `iconSm`, `iconMd` and `iconLg`. One turn takes three times `motion.slow`.
 
 Where the catalogue has no setting, every renderer uses the same reading. The

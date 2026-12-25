@@ -1,0 +1,50 @@
+import SwiftUI
+
+/// A line between two pieces of content.
+public struct DSDivider: View {
+    public enum Axis: String, CaseIterable, Sendable { case horizontal, vertical }
+    public enum Inset: String, CaseIterable, Sendable { case none, start, both }
+    private enum Line: String, CaseIterable { case solid, dashed, dotted }
+
+    private let axis: Axis
+    private let inset: Inset
+    @Environment(\.dsTheme) private var theme
+
+    public init(axis: Axis = .horizontal, inset: Inset = .none) {
+        self.axis = axis
+        self.inset = inset
+    }
+
+    public var body: some View {
+        let style = theme.component("divider")
+        let width = style.stroke("stroke")
+        let distance = style.space("inset")
+        let isHorizontal = axis == .horizontal
+        DSLine(isHorizontal: isHorizontal)
+            .stroke(style.color("color"), style: stroke(style.option("line", as: Line.self), width: width))
+            .frame(width: isHorizontal ? nil : width, height: isHorizontal ? width : nil)
+            .padding(isHorizontal ? .leading : .top, inset == .none ? 0 : distance)
+            .padding(isHorizontal ? .trailing : .bottom, inset == .both ? distance : 0)
+            .accessibilityHidden(true)
+    }
+
+    private func stroke(_ line: Line, width: CGFloat) -> StrokeStyle {
+        switch line {
+        case .solid: StrokeStyle(lineWidth: width)
+        case .dashed: StrokeStyle(lineWidth: width, dash: [width * 4, width * 3])
+        case .dotted: StrokeStyle(lineWidth: width, lineCap: .round, dash: [0, width * 3])
+        }
+    }
+}
+
+/// A line through the middle of its frame.
+private struct DSLine: Shape {
+    let isHorizontal: Bool
+
+    func path(in rect: CGRect) -> Path {
+        Path { path in
+            path.move(to: CGPoint(x: isHorizontal ? rect.minX : rect.midX, y: isHorizontal ? rect.midY : rect.minY))
+            path.addLine(to: CGPoint(x: isHorizontal ? rect.maxX : rect.midX, y: isHorizontal ? rect.midY : rect.maxY))
+        }
+    }
+}
