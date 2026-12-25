@@ -51,9 +51,9 @@ val SampleScreens: List<SampleScreen> =
     listOf(
         SampleScreen("signIn", "Sign in", "A form with an error, a notice and two ways in") { SignInScreen() },
         SampleScreen("home", "Routes", "The first tab: search, filters, cards and a list") { HomeScreen() },
-        SampleScreen("route", "Route detail", "One walk: a picture, numbers, stops and details") { RouteScreen(it.onBack) },
+        SampleScreen("route", "Route detail", "One walk: a picture, numbers, stops and details") { RouteScreen(it) },
         SampleScreen("stats", "Stats", "Numbers, progress and an empty part") { StatsScreen() },
-        SampleScreen("settings", "Settings", "Every kind of control on one page") { SettingsScreen(it.onBack) },
+        SampleScreen("settings", "Settings", "Every kind of control on one page") { SettingsScreen(it) },
         SampleScreen("overlays", "Overlays", "The route screen with one overlay open") { OverlaysScreen(it) },
         SampleScreen("refLinear", "Project page", "Made for Linear, dark: dense rows under pill tabs", reference = true) {
             RefLinearScreen(it.onBack)

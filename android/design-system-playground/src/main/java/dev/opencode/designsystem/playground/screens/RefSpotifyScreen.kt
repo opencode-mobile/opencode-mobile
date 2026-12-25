@@ -1,6 +1,11 @@
 package dev.opencode.designsystem.playground.screens
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import dev.opencode.designsystem.components.actions.DSIconButton
 import dev.opencode.designsystem.components.actions.DSIconButtonEmphasis
@@ -8,7 +13,6 @@ import dev.opencode.designsystem.components.actions.DSIconButtonSize
 import dev.opencode.designsystem.components.inputs.DSChip
 import dev.opencode.designsystem.components.inputs.DSChips
 import dev.opencode.designsystem.components.inputs.DSChipsSelection
-import dev.opencode.designsystem.components.layout.DSScreenScaffold
 import dev.opencode.designsystem.components.layout.dsFullBleed
 import dev.opencode.designsystem.components.lists.DSListGroup
 import dev.opencode.designsystem.components.lists.DSListItem
@@ -37,10 +41,21 @@ private val tracks =
         "Two Stops Early" to "Fern and Fox",
     )
 
+private val tools =
+    listOf(
+        DSChip("Add", DSGlyph.plus),
+        DSChip("Mix", DSGlyph.sliders),
+        DSChip("Edit", DSGlyph.list),
+        DSChip("Sort", DSGlyph.filter),
+        DSChip("Name", DSGlyph.edit),
+    )
+
 /** A playlist, made for Spotify in dark. */
 @Composable
-internal fun RefSpotifyScreen() =
-    DSScreenScaffold {
+internal fun RefSpotifyScreen() {
+    val notices = rememberTapNotices()
+    var playing by remember { mutableIntStateOf(0) }
+    SampleScaffold(notices = notices) {
         ScreenColumn {
             Centered(COVER_SHARE) { DSImage(SamplePicture, "Playlist cover") }
             Together {
@@ -56,24 +71,21 @@ internal fun RefSpotifyScreen() =
             }
             PlaylistActions()
             DSChips(
-                items =
-                    listOf(
-                        DSChip("Add", DSGlyph.plus),
-                        DSChip("Mix", DSGlyph.sliders),
-                        DSChip("Edit", DSGlyph.list),
-                        DSChip("Sort", DSGlyph.filter),
-                        DSChip("Name", DSGlyph.edit),
-                    ),
+                items = tools,
                 modifier = Modifier.dsFullBleed(),
+                onPress = { notices.show(tools[it].label) },
                 selection = DSChipsSelection.none,
                 accessibilityLabel = "Playlist tools",
                 scrollInset = DSTheme.space.screen,
             )
             DSListGroup {
-                tracks.forEachIndexed { index, (title, artist) -> row(title) { Track(title, artist, playing = index == 0) } }
+                tracks.forEachIndexed { index, (title, artist) ->
+                    row(title) { Track(title, artist, selected = index == playing) { playing = index } }
+                }
             }
         }
     }
+}
 
 @Composable
 private fun PlaylistActions() =
@@ -88,7 +100,13 @@ private fun PlaylistActions() =
         end = {
             Line {
                 PlainButton(DSGlyph.refresh, "Shuffle")
-                DSIconButton(DSGlyph.play, "Play", {}, emphasis = DSIconButtonEmphasis.primary)
+                var on by remember { mutableStateOf(false) }
+                DSIconButton(
+                    glyph = if (on) DSGlyph.pause else DSGlyph.play,
+                    accessibilityLabel = if (on) "Pause" else "Play",
+                    onClick = { on = !on },
+                    emphasis = DSIconButtonEmphasis.primary,
+                )
             }
         },
     )
@@ -97,13 +115,14 @@ private fun PlaylistActions() =
 private fun PlainButton(
     glyph: DSGlyph,
     label: String,
-) = DSIconButton(glyph, label, {}, emphasis = DSIconButtonEmphasis.tertiary)
+) = DSIconButton(glyph, label, tapNotice(label), emphasis = DSIconButtonEmphasis.tertiary)
 
 @Composable
 private fun Track(
     title: String,
     artist: String,
-    playing: Boolean,
+    selected: Boolean,
+    onClick: () -> Unit,
 ) = DSListItem(
     title = title,
     subtitle = artist,
@@ -115,10 +134,11 @@ private fun Track(
         DSIconButton(
             glyph = DSGlyph.more,
             accessibilityLabel = "More for $title",
-            onClick = {},
+            onClick = tapNotice("More for $title"),
             emphasis = DSIconButtonEmphasis.tertiary,
             size = DSIconButtonSize.compact,
         )
     },
-    selected = playing,
+    selected = selected,
+    onClick = onClick,
 )

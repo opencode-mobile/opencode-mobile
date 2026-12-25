@@ -1,19 +1,24 @@
 package dev.opencode.designsystem.draw
 
+import android.os.SystemClock
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.Interaction
+import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -35,6 +40,10 @@ import dev.opencode.designsystem.spec.DSElevation
 import dev.opencode.designsystem.spec.DSPressStyle
 import dev.opencode.designsystem.spec.DSStateStyle
 import dev.opencode.designsystem.theme.DSTheme
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.filterIsInstance
 
 /** A state [DSForcedState] can hold a component in. */
 enum class DSInteractionState { enabled, pressed, focused }
@@ -73,13 +82,49 @@ internal fun rememberDSPress(
 ): DSPress {
     val interactions = remember { MutableInteractionSource() }
     val forced = LocalForcedState.current
-    val touched by interactions.collectIsPressedAsState()
+    val touched by interactions.collectShownPress(shortestPress(DSTheme.motion.quick.toLong()))
     val hasFocus by interactions.collectIsFocusedAsState()
     val keyboard = LocalInputModeManager.current.inputMode == InputMode.Keyboard
     val pressed = enabled && (touched || forced == DSInteractionState.pressed)
     val focused = enabled && (hasFocus && keyboard || forced == DSInteractionState.focused)
     val progress = animateFloatAsState(if (pressed) 1f else 0f, DSTheme.motion.quickSpec(), label = "press")
     return DSPress(interactions, enabled, busy, pressed, focused, progress)
+}
+
+/**
+ * Whether the control draws as pressed. In a scrolling page Compose reports the press of a quick tap only together with
+ * its release, so a press shows for at least [hold] milliseconds.
+ */
+@Composable
+private fun InteractionSource.collectShownPress(hold: Long): State<Boolean> {
+    val shown = remember(this) { mutableStateOf(false) }
+    LaunchedEffect(this, hold) { interactions.followPresses(hold, SystemClock::uptimeMillis) { shown.value = it } }
+    return shown
+}
+
+/** How long a press shows at least, in milliseconds: the time it takes to appear, [quick], and [PRESS_SHOWN]. */
+internal fun shortestPress(quick: Long): Long = quick + PRESS_SHOWN
+
+/** Calls [show] as presses begin and end. A release waits until [hold] has passed; a press that turns into a scroll ends at once. */
+internal suspend fun Flow<Interaction>.followPresses(
+    hold: Long,
+    now: () -> Long,
+    show: (Boolean) -> Unit,
+) {
+    var since = 0L
+    filterIsInstance<PressInteraction>().collectLatest { press ->
+        when (press) {
+            is PressInteraction.Press -> {
+                since = now()
+                show(true)
+            }
+            is PressInteraction.Release -> {
+                delay(hold - (now() - since))
+                show(false)
+            }
+            is PressInteraction.Cancel -> show(false)
+        }
+    }
 }
 
 /**
@@ -209,6 +254,9 @@ private fun Shape.grownBy(
     }
     return RoundedCornerShape(topStart.grown(), topEnd.grown(), bottomEnd.grown(), bottomStart.grown())
 }
+
+/** Milliseconds a press stays at full strength: the spec's 200, and the frames it takes to start drawing. */
+private const val PRESS_SHOWN = 240L
 
 /** The spec's overlay for `sink` on a control with no elevation to sink into. */
 private const val SINK_WITHOUT_SHADOW_OVERLAY = 0.12f

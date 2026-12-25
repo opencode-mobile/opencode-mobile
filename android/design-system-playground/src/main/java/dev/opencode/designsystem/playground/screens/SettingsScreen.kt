@@ -30,7 +30,6 @@ import dev.opencode.designsystem.components.inputs.DSSliderKind
 import dev.opencode.designsystem.components.inputs.DSStepper
 import dev.opencode.designsystem.components.inputs.DSSwitch
 import dev.opencode.designsystem.components.inputs.DSTextArea
-import dev.opencode.designsystem.components.layout.DSScreenScaffold
 import dev.opencode.designsystem.components.lists.DSListGroup
 import dev.opencode.designsystem.components.lists.DSListItem
 import dev.opencode.designsystem.components.lists.DSListItemLeading
@@ -38,6 +37,9 @@ import dev.opencode.designsystem.components.lists.DSListItemLines
 import dev.opencode.designsystem.components.lists.DSListItemTrailing
 import dev.opencode.designsystem.components.navigation.DSTopBar
 import dev.opencode.designsystem.components.navigation.DSTopBarLeading
+import dev.opencode.designsystem.components.overlays.DSDialog
+import dev.opencode.designsystem.components.overlays.DSDialogKind
+import dev.opencode.designsystem.components.overlays.DSOverlayAction
 import dev.opencode.designsystem.components.primitives.DSAvatar
 import dev.opencode.designsystem.components.primitives.DSAvatarSize
 import dev.opencode.designsystem.components.primitives.DSText
@@ -46,19 +48,22 @@ import dev.opencode.designsystem.components.primitives.DSTextTone
 import dev.opencode.designsystem.theme.DSTheme
 
 @Composable
-internal fun SettingsScreen(onBack: () -> Unit) {
+internal fun SettingsScreen(place: SampleScreenPlace) {
     val scroll = rememberScrollState()
-    DSScreenScaffold(
+    val notices = rememberTapNotices()
+    var deleting by remember { mutableStateOf(false) }
+    SampleScaffold(
         topBar = {
             DSTopBar(
                 title = "Settings",
                 leading = DSTopBarLeading.back,
-                onLeading = onBack,
+                onLeading = place.onBack,
                 leadingLabel = "Back",
                 scrolled = scroll.isScrolled(),
             )
         },
         scroll = scroll,
+        notices = notices,
     ) {
         ScreenColumn {
             DSListGroup {
@@ -70,7 +75,7 @@ internal fun SettingsScreen(onBack: () -> Unit) {
                         leading = DSListItemLeading.avatar,
                         leadingContent = { DSAvatar("SR", size = DSAvatarSize.medium) },
                         trailing = DSListItemTrailing.chevron,
-                        onClick = {},
+                        onClick = tapNotice("Sam Rivera"),
                     )
                 }
             }
@@ -85,25 +90,58 @@ internal fun SettingsScreen(onBack: () -> Unit) {
                 tone = DSInlineNoticeTone.warning,
                 action = DSInlineNoticeAction.link,
                 actionLabel = "Open settings",
+                onAction = tapNotice("Open settings"),
             )
             DSButtonGroup(
                 buttons =
                     listOf(
-                        DSButtonGroupItem("Sign out", {}, DSButtonEmphasis.secondary),
-                        DSButtonGroupItem("Delete account", {}, DSButtonEmphasis.danger),
+                        DSButtonGroupItem("Sign out", tapNotice("Sign out"), DSButtonEmphasis.secondary),
+                        DSButtonGroupItem("Delete account", { deleting = true }, DSButtonEmphasis.danger),
                     ),
                 axis = DSButtonGroupAxis.stack,
                 distribution = DSButtonGroupDistribution.fill,
             )
         }
     }
+    ScreenPanels(place) {
+        DeleteAccountDialog(deleting, { deleting = false }) {
+            deleting = false
+            notices.show("Delete")
+        }
+    }
 }
+
+@Composable
+private fun DeleteAccountDialog(
+    open: Boolean,
+    onClose: () -> Unit,
+    onDelete: () -> Unit,
+) = DSDialog(
+    open = open,
+    onDismiss = onClose,
+    title = "Delete your account?",
+    body = "This cannot be undone.",
+    actions =
+        listOf(
+            DSOverlayAction("Cancel", DSButtonEmphasis.secondary, onClose),
+            DSOverlayAction("Delete", DSButtonEmphasis.danger, onDelete),
+        ),
+    kind = DSDialogKind.destructive,
+)
 
 @Composable
 private fun WalkingPart() =
     Part("Walking") {
         DSListGroup {
-            row { DSListItem("Units", trailing = DSListItemTrailing.value, trailingValue = "Kilometres", onClick = {}) }
+            row {
+                var metric by remember { mutableStateOf(true) }
+                DSListItem(
+                    title = "Units",
+                    trailing = DSListItemTrailing.value,
+                    trailingValue = if (metric) "Kilometres" else "Miles",
+                    onClick = { metric = !metric },
+                )
+            }
             row { ToggleRow("Voice guidance", initial = true) }
             row { ToggleRow("Pause at crossings", initial = false) }
         }

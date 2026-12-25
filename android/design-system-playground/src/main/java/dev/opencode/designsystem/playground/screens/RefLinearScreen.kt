@@ -11,7 +11,6 @@ import androidx.compose.ui.Modifier
 import dev.opencode.designsystem.components.actions.DSFloatingActionButton
 import dev.opencode.designsystem.components.data.DSTag
 import dev.opencode.designsystem.components.data.DSTagTone
-import dev.opencode.designsystem.components.layout.DSScreenScaffold
 import dev.opencode.designsystem.components.layout.dsFullBleed
 import dev.opencode.designsystem.components.lists.DSListGroup
 import dev.opencode.designsystem.components.lists.DSListItem
@@ -69,19 +68,23 @@ private val idea = listOf(Project("Yearly summary for guides and their groups", 
 internal fun RefLinearScreen(onBack: () -> Unit) {
     val scroll = rememberScrollState()
     var tab by remember { mutableIntStateOf(2) }
-    DSScreenScaffold(
+    SampleScaffold(
         topBar = {
             DSTopBar(
                 title = null,
                 leading = DSTopBarLeading.back,
                 onLeading = onBack,
                 leadingLabel = "Back",
-                actions = listOf(DSBarAction(DSGlyph.plus, "Add") {}, DSBarAction(DSGlyph.more, "More") {}),
+                actions =
+                    listOf(
+                        DSBarAction(DSGlyph.plus, "Add", onClick = tapNotice("Add")),
+                        DSBarAction(DSGlyph.more, "More", onClick = tapNotice("More")),
+                    ),
                 scrolled = scroll.isScrolled(),
             )
         },
         bottomBar = { ProjectTabBar() },
-        besideBar = { DSFloatingActionButton(DSGlyph.edit, "New issue", {}) },
+        besideBar = { DSFloatingActionButton(DSGlyph.edit, "New issue", tapNotice("New issue")) },
         scroll = scroll,
     ) {
         ScreenColumn {
@@ -123,7 +126,7 @@ private fun Projects(
                     leadingContent = { DSIcon(project.glyph, tone = project.tone) },
                     trailing = DSListItemTrailing.badge,
                     trailingContent = { DSTag(project.mark.glyph, project.mark.label, tone = project.mark.tone) },
-                    onClick = {},
+                    onClick = tapNotice(project.title),
                 )
             }
         }
@@ -131,7 +134,8 @@ private fun Projects(
 }
 
 @Composable
-private fun ProjectTabBar() =
+private fun ProjectTabBar() {
+    var selected by remember { mutableIntStateOf(3) }
     DSTabBar(
         items =
             listOf(
@@ -140,7 +144,8 @@ private fun ProjectTabBar() =
                 DSTabBarItem(DSGlyph.bolt, "Pulse"),
                 DSTabBarItem(DSGlyph.send, "Projects"),
             ),
-        selected = 3,
-        onSelect = {},
+        selected = selected,
+        onSelect = { selected = it },
         labels = DSTabBarLabels.none,
     )
+}

@@ -7,6 +7,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import dev.opencode.designsystem.components.actions.DSFloatingActionButton
@@ -16,7 +20,6 @@ import dev.opencode.designsystem.components.actions.DSIconButton
 import dev.opencode.designsystem.components.actions.DSIconButtonEmphasis
 import dev.opencode.designsystem.components.layout.DSGrid
 import dev.opencode.designsystem.components.layout.DSGridColumns
-import dev.opencode.designsystem.components.layout.DSScreenScaffold
 import dev.opencode.designsystem.components.lists.DSListGroup
 import dev.opencode.designsystem.components.lists.DSListItem
 import dev.opencode.designsystem.components.lists.DSListItemLeading
@@ -45,7 +48,7 @@ private const val BANK_CARD = 1.586f
 @Composable
 internal fun RefWiseScreen() {
     val scroll = rememberScrollState()
-    DSScreenScaffold(
+    SampleScaffold(
         topBar = {
             DSTopBar(
                 title = "Cards",
@@ -78,7 +81,7 @@ internal fun RefWiseScreen() {
                             leading = DSListItemLeading.icon,
                             leadingIcon = DSGlyph.settings,
                             trailing = DSListItemTrailing.chevron,
-                            onClick = {},
+                            onClick = tapNotice("Manage payment methods"),
                         )
                     }
                 }
@@ -92,7 +95,7 @@ private fun OrderButton() =
     DSFloatingActionButton(
         glyph = null,
         labelContent = "Order a card",
-        onClick = {},
+        onClick = tapNotice("Order a card"),
         size = DSFloatingActionButtonSize.small,
         label = DSFloatingActionButtonLabel.extended,
     )
@@ -112,12 +115,13 @@ private fun CardAction(
     glyph: DSGlyph,
     label: String,
 ) = Column(verticalArrangement = Arrangement.spacedBy(DSTheme.space.sm), horizontalAlignment = Alignment.CenterHorizontally) {
-    DSIconButton(glyph, label, {}, emphasis = DSIconButtonEmphasis.primary)
+    DSIconButton(glyph, label, tapNotice(label), emphasis = DSIconButtonEmphasis.primary)
     DSText(label, role = DSTextRole.labelSmall, tone = DSTextTone.accent, align = DSTextAlign.center)
 }
 
 @Composable
-private fun MoneyTabBar() =
+private fun MoneyTabBar() {
+    var selected by remember { mutableIntStateOf(0) }
     DSTabBar(
         items =
             listOf(
@@ -126,6 +130,7 @@ private fun MoneyTabBar() =
                 DSTabBarItem(DSGlyph.user, "Recipients"),
                 DSTabBarItem(DSGlyph.send, "Payments"),
             ),
-        selected = 0,
-        onSelect = {},
+        selected = selected,
+        onSelect = { selected = it },
     )
+}

@@ -23,7 +23,6 @@ import dev.opencode.designsystem.components.inputs.DSSegment
 import dev.opencode.designsystem.components.inputs.DSSegmentedControl
 import dev.opencode.designsystem.components.inputs.DSSegmentedControlWidth
 import dev.opencode.designsystem.components.layout.DSGrid
-import dev.opencode.designsystem.components.layout.DSScreenScaffold
 import dev.opencode.designsystem.components.layout.dsFullBleed
 import dev.opencode.designsystem.components.lists.DSListGroup
 import dev.opencode.designsystem.components.lists.DSListItem
@@ -40,9 +39,9 @@ import dev.opencode.designsystem.theme.DSTheme
 internal fun StatsScreen() {
     val scroll = rememberScrollState()
     var period by remember { mutableIntStateOf(0) }
-    DSScreenScaffold(
+    SampleScaffold(
         topBar = { DSTopBar("Stats", scrolled = scroll.isScrolled()) },
-        bottomBar = { TrailTabs(selected = 2) },
+        bottomBar = { TrailTabs(first = 2) },
         scroll = scroll,
     ) {
         ScreenColumn {
@@ -51,6 +50,7 @@ internal fun StatsScreen() {
                 modifier = Modifier.dsFullBleed(first = true),
                 action = DSBannerAction.button,
                 actionLabel = "View goal",
+                onAction = tapNotice("View goal"),
             )
             DSSegmentedControl(
                 segments = listOf("Week", "Month", "Year").map { DSSegment(it) },
@@ -78,6 +78,7 @@ internal fun StatsScreen() {
                 body = "Invite a friend to see their walks here.",
                 glyph = DSGlyph.inbox,
                 actionLabel = "Invite",
+                onAction = tapNotice("Invite"),
             )
         }
     }
@@ -117,5 +118,5 @@ private fun RecentWalk(
     lines = DSListItemLines.two,
     trailing = DSListItemTrailing.value,
     trailingValue = length,
-    onClick = {},
+    onClick = tapNotice(title),
 )

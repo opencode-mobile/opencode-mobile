@@ -129,6 +129,7 @@ private fun ListItemSpecimens() {
                         size = DSIconButtonSize.compact,
                     )
                 },
+                onClick = {},
             )
         }
         Specimen("a tag") {

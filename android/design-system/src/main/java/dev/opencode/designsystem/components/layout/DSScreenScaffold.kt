@@ -62,7 +62,7 @@ fun Modifier.dsFullBleed(first: Boolean = false): Modifier {
  * and `DSToolbar` do; the content gets the page margin. The keyboard and cutouts are kept clear, which needs an
  * edge-to-edge window. The [floating] slot lies over the lower end corner of the content, or as wide as its content asks.
  * [besideBar] takes one round button, a regular Floating Action Button with only its icon, beside the Tab Bar in
- * [bottomBar].
+ * [bottomBar]. [message] is the place for a `DSSnackbarHost`: above the bars and the buttons, taking no room from the page.
  *
  * The content scrolls. Set [scrolls] to false for content that scrolls by itself, such as a lazy list; it then gets the
  * space between the bars, with side margins only. Pass a [scroll] state to tell the Top Bar when the page has scrolled.
@@ -74,6 +74,7 @@ fun DSScreenScaffold(
     bottomBar: (@Composable () -> Unit)? = null,
     besideBar: (@Composable () -> Unit)? = null,
     floating: (@Composable () -> Unit)? = null,
+    message: (@Composable () -> Unit)? = null,
     scrolls: Boolean = true,
     scroll: ScrollState = rememberScrollState(),
     content: @Composable ColumnScope.() -> Unit,
@@ -111,6 +112,12 @@ fun DSScreenScaffold(
         floating?.let { Box(clear.padding(start = padX, end = padX, bottom = space.lg)) { it() } }
     }
 
+    val notice: @Composable () -> Unit = {
+        // A floating control below already keeps clear of the system bar.
+        val inset = if (floating == null) clear else Modifier.consumeWindowInsets(bottom)
+        message?.let { Box(inset.padding(start = padX, end = padX, bottom = space.lg)) { it() } }
+    }
+
     // Below it the same room as below the bar, so the middles of the two line up.
     val barFloats = DSTheme.component("tabBar").option("container") == "floating"
     val button: @Composable () -> Unit = {
@@ -133,7 +140,7 @@ fun DSScreenScaffold(
         LocalDSContentColor provides DSTheme.colors.text,
     ) {
         Layout(
-            contents = listOf(page, topBar ?: {}, bar, button, control),
+            contents = listOf(page, topBar ?: {}, bar, button, control, notice),
             modifier =
                 modifier
                     .fillMaxSize()
@@ -141,7 +148,9 @@ fun DSScreenScaffold(
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
                     // Lifts a bottom bar and a floating control over the keyboard, and ends the content there.
                     .imePadding(),
-        ) { (pages, tops, bottoms, buttons, controls), constraints ->
+        ) { parts, constraints ->
+            val (pages, tops, bottoms, buttons, controls) = parts
+            val notices = parts.last()
             val width = constraints.maxWidth
             val height = constraints.maxHeight
             val loose = Constraints(minWidth = width, maxWidth = width, maxHeight = height)
@@ -155,11 +164,21 @@ fun DSScreenScaffold(
             val room = (height - headHeight - if (floats) 0 else footHeight).coerceAtLeast(0)
             val body = pages.map { it.measure(Constraints.fixed(width, room)) }
             val over = controls.map { it.measure(Constraints(maxWidth = width, maxHeight = room)) }
+            // The highest of what stands at the bottom.
+            val besideTop = beside.maxOfOrNull { (footHeight + it.height) / 2 } ?: 0
+            val taken = maxOf(footHeight + (over.maxOfOrNull { it.height } ?: 0), besideTop)
+            val above =
+                notices.map {
+                    it.measure(
+                        Constraints(maxWidth = width, maxHeight = (height - headHeight - taken).coerceAtLeast(0)),
+                    )
+                }
             layout(width, height) {
                 body.forEach { it.place(0, headHeight) }
                 foot.forEach { it.place(0, height - it.height) }
                 beside.forEach { it.placeRelative(width - it.width, height - (footHeight + it.height) / 2) }
                 over.forEach { it.placeRelative(width - it.width, height - footHeight - it.height) }
+                above.forEach { it.placeRelative((width - it.width) / 2, height - taken - it.height) }
                 head.forEach { it.place(0, 0) }
             }
         }

@@ -1,5 +1,6 @@
 package dev.opencode.designsystem.components.actions
 
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -17,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -145,10 +147,18 @@ private fun InlineLink(
     val state = DSTheme.state
     val type = DSTheme.type[sentenceRole.name] ?: DSTheme.type.body
     val underline = style.option("underline")
-    // Only for forced states: a real press or focus belongs to the text link.
+    // For forced states, and to show a quick tap long enough: a real press or focus belongs to the text link.
     val press = rememberDSPress(enabled)
     val click by rememberUpdatedState(onClick)
-    val listener = remember { LinkInteractionListener { click() } }
+    val listener =
+        remember {
+            LinkInteractionListener {
+                val tap = PressInteraction.Press(Offset.Unspecified)
+                press.interactions.tryEmit(tap)
+                press.interactions.tryEmit(PressInteraction.Release(tap))
+                click()
+            }
+        }
 
     val rest =
         SpanStyle(

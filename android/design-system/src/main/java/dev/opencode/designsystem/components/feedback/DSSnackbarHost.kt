@@ -33,14 +33,21 @@ class DSSnackbarHostState {
     internal var current by mutableStateOf<SnackbarVisit?>(null)
         private set
 
-    /** Shows a message and waits until it is gone. With an [actionLabel] it has a button; true means it was pressed. */
+    /** Whether a message is on screen, also while it comes and goes. */
+    val isShowing: Boolean get() = current != null
+
+    /**
+     * Shows a message for [time] milliseconds and waits until it is gone. With an [actionLabel] it has a button; true means
+     * it was pressed.
+     */
     suspend fun show(
         message: String,
         tone: DSSnackbarTone = DSSnackbarTone.neutral,
         actionLabel: String? = null,
+        time: Long = READING_TIME,
     ): Boolean =
         turn.withLock {
-            val visit = SnackbarVisit(message, tone, actionLabel)
+            val visit = SnackbarVisit(message, tone, actionLabel, time)
             try {
                 current = visit
                 visit.gone.await()
@@ -56,6 +63,7 @@ internal class SnackbarVisit(
     val message: String,
     val tone: DSSnackbarTone,
     val actionLabel: String?,
+    val time: Long,
 ) {
     var state by mutableStateOf(DSSnackbarState.entering)
         private set
@@ -105,11 +113,11 @@ fun DSSnackbarHost(
                     if (!held) {
                         val time =
                             accessibility?.calculateRecommendedTimeoutMillis(
-                                originalTimeoutMillis = READING_TIME,
+                                originalTimeoutMillis = visit.time,
                                 containsIcons = visit.tone != DSSnackbarTone.neutral,
                                 containsText = true,
                                 containsControls = visit.actionLabel != null,
-                            ) ?: READING_TIME
+                            ) ?: visit.time
                         delay(time)
                         visit.leave(acted = false)
                     }

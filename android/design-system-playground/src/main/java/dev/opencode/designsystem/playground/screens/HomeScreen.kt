@@ -22,7 +22,6 @@ import dev.opencode.designsystem.components.inputs.DSChip
 import dev.opencode.designsystem.components.inputs.DSChips
 import dev.opencode.designsystem.components.inputs.DSSearchField
 import dev.opencode.designsystem.components.layout.DSFlowLayout
-import dev.opencode.designsystem.components.layout.DSScreenScaffold
 import dev.opencode.designsystem.components.layout.dsFullBleed
 import dev.opencode.designsystem.components.lists.DSListGroup
 import dev.opencode.designsystem.components.lists.DSListItem
@@ -44,17 +43,19 @@ internal fun HomeScreen() {
     val scroll = rememberScrollState()
     var query by remember { mutableStateOf("") }
     var filter by remember { mutableStateOf(setOf(0)) }
-    DSScreenScaffold(
+    SampleScaffold(
         topBar = {
             DSTopBar(
                 title = "Routes",
                 size = DSTopBarSize.large,
-                actions = listOf(DSBarAction(DSGlyph.bell, "Alerts, some new", badge = true) {}),
+                actions = listOf(DSBarAction(DSGlyph.bell, "Alerts, some new", badge = true, onClick = tapNotice("Alerts, some new"))),
                 scrolled = scroll.isScrolled(),
             )
         },
-        bottomBar = { TrailTabs(selected = 0) },
-        floating = { DSFloatingActionButton(DSGlyph.plus, "New route", {}, label = DSFloatingActionButtonLabel.extended) },
+        bottomBar = { TrailTabs(first = 0) },
+        floating = {
+            DSFloatingActionButton(DSGlyph.plus, "New route", tapNotice("New route"), label = DSFloatingActionButtonLabel.extended)
+        },
         scroll = scroll,
     ) {
         ScreenColumn {
@@ -92,8 +93,15 @@ private fun MorningWalkCard() =
         media = DSCardMedia.top,
         mediaContent = { Picture() },
         actions = {
-            DSButton("Save", {}, emphasis = DSButtonEmphasis.secondary, size = DSButtonSize.compact)
-            DSButton("Start", {}, size = DSButtonSize.compact)
+            var saved by remember { mutableStateOf(false) }
+            DSButton(
+                label = if (saved) "Saved" else "Save",
+                onClick = { saved = !saved },
+                emphasis = DSButtonEmphasis.secondary,
+                size = DSButtonSize.compact,
+                leadingIcon = if (saved) DSGlyph.check else null,
+            )
+            DSButton("Start", tapNotice("Start"), size = DSButtonSize.compact)
         },
     ) { Tags("Easy" to DSTagTone.success, "4.2 km" to DSTagTone.neutral, "New" to DSTagTone.accent) }
 
@@ -120,5 +128,5 @@ private fun SavedWalk(
     leading = DSListItemLeading.icon,
     leadingIcon = DSGlyph.pin,
     trailing = DSListItemTrailing.chevron,
-    onClick = {},
+    onClick = tapNotice(title),
 )

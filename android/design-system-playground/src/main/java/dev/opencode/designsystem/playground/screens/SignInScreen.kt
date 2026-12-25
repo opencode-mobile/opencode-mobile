@@ -1,6 +1,7 @@
 package dev.opencode.designsystem.playground.screens
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -13,6 +14,7 @@ import dev.opencode.designsystem.components.actions.DSButtonGroupItem
 import dev.opencode.designsystem.components.actions.DSLink
 import dev.opencode.designsystem.components.feedback.DSInlineNotice
 import dev.opencode.designsystem.components.feedback.DSInlineNoticeTone
+import dev.opencode.designsystem.components.feedback.DSSnackbarTone
 import dev.opencode.designsystem.components.inputs.DSCheckbox
 import dev.opencode.designsystem.components.inputs.DSFormField
 import dev.opencode.designsystem.components.inputs.DSFormFieldRequirement
@@ -21,7 +23,6 @@ import dev.opencode.designsystem.components.inputs.DSTextInputAdornment
 import dev.opencode.designsystem.components.inputs.DSTextInputKind
 import dev.opencode.designsystem.components.layout.DSReadableColumn
 import dev.opencode.designsystem.components.layout.DSReadableColumnWidth
-import dev.opencode.designsystem.components.layout.DSScreenScaffold
 import dev.opencode.designsystem.components.primitives.DSIcon
 import dev.opencode.designsystem.components.primitives.DSIconSize
 import dev.opencode.designsystem.components.primitives.DSIconTone
@@ -29,13 +30,23 @@ import dev.opencode.designsystem.components.primitives.DSText
 import dev.opencode.designsystem.components.primitives.DSTextRole
 import dev.opencode.designsystem.components.primitives.DSTextTone
 import dev.opencode.designsystem.spec.DSGlyph
+import kotlinx.coroutines.delay
 
 @Composable
 internal fun SignInScreen() {
     var email by remember { mutableStateOf("sam@example.com") }
     var password by remember { mutableStateOf("paper-lantern") }
     var stay by remember { mutableStateOf(true) }
-    DSScreenScaffold {
+    var signingIn by remember { mutableStateOf(false) }
+    val notices = rememberTapNotices()
+    LaunchedEffect(signingIn) {
+        if (signingIn) {
+            delay(SIGN_IN_TIME)
+            signingIn = false
+            notices.show("Signed in", DSSnackbarTone.success)
+        }
+    }
+    SampleScaffold(notices = notices) {
         DSReadableColumn(width = DSReadableColumnWidth.narrow) {
             ScreenColumn {
                 Together {
@@ -72,14 +83,22 @@ internal fun SignInScreen() {
                 DSButtonGroup(
                     buttons =
                         listOf(
-                            DSButtonGroupItem("Sign in", {}),
-                            DSButtonGroupItem("Continue with a passkey", {}, DSButtonEmphasis.secondary, leadingIcon = DSGlyph.globe),
+                            DSButtonGroupItem("Sign in", { signingIn = true }, loading = signingIn),
+                            DSButtonGroupItem(
+                                label = "Continue with a passkey",
+                                onClick = tapNotice("Continue with a passkey"),
+                                emphasis = DSButtonEmphasis.secondary,
+                                leadingIcon = DSGlyph.globe,
+                            ),
                         ),
                     axis = DSButtonGroupAxis.stack,
                     distribution = DSButtonGroupDistribution.fill,
                 )
-                DSLink("Forgot your password?", {})
+                DSLink("Forgot your password?", tapNotice("Forgot your password?"))
             }
         }
     }
 }
+
+/** Milliseconds that signing in takes. */
+private const val SIGN_IN_TIME = 1500L

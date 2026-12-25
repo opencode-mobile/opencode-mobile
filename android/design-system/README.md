@@ -82,7 +82,8 @@ The library holds no text. A word that is shown or spoken, such as "Clear" or
 - `Modifier.dsFullBleed()` runs an item over the page margin; `first = true`
   also joins a Banner to the Top Bar. A scrolling `DSChips` takes
   `scrollInset = DSTheme.space.screen` with it.
-- `floating` holds a Floating Action Button or a `DSSnackbarHost`.
+- `floating` holds a Floating Action Button, and `message` a `DSSnackbarHost`,
+  which stands above the bars and that button.
 - `DSBarAction(anchor = { button -> DSMenu(…) { button() } })` hangs a menu or a
   tooltip on a bar's button.
 

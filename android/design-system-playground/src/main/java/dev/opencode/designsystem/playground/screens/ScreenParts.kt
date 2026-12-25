@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -42,7 +43,11 @@ internal fun Part(
     action: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) = Together {
-    DSSectionHeader(title, action = if (action == null) DSSectionHeaderAction.none else DSSectionHeaderAction.link, actionContent = action)
+    if (action == null) {
+        DSSectionHeader(title)
+    } else {
+        DSSectionHeader(title, action = DSSectionHeaderAction.link, actionContent = action, onAction = tapNotice(action))
+    }
     content()
 }
 
@@ -67,9 +72,10 @@ internal fun ScrollState.isScrolled(): Boolean {
     return scrolled
 }
 
-/** The app's tabs. They only show which one is open. */
+/** The app's tabs, with the one at [first] open. Another one can be picked, and the page stays. */
 @Composable
-internal fun TrailTabs(selected: Int) =
+internal fun TrailTabs(first: Int) {
+    var selected by remember { mutableIntStateOf(first) }
     DSTabBar(
         items =
             listOf(
@@ -79,5 +85,6 @@ internal fun TrailTabs(selected: Int) =
                 DSTabBarItem(DSGlyph.user, "Profile"),
             ),
         selected = selected,
-        onSelect = {},
+        onSelect = { selected = it },
     )
+}
