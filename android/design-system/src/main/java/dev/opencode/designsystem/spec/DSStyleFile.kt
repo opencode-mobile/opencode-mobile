@@ -1,0 +1,143 @@
+package dev.opencode.designsystem.spec
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
+import kotlinx.serialization.Serializable
+
+/** The JSON shape of `styles/<id>.json`, turned into a [DSStyle] by [toStyle]. */
+@Serializable
+internal class DSStyleFile(
+    val id: String,
+    val name: String,
+    val blurb: String = "",
+    val themes: List<Theme>,
+    val typography: Map<String, TypeRole>,
+    val shape: Map<String, Float>,
+    val spacing: Map<String, Float>,
+    val size: Map<String, Float>,
+    val stroke: Map<String, Float>,
+    val icon: Icon,
+    val elevation: Map<String, Shadow>,
+    val motion: Motion,
+    val state: State,
+    val components: Map<String, Map<String, String>> = emptyMap(),
+) {
+    @Serializable
+    class Theme(
+        val id: String,
+        val name: String,
+        val light: Map<String, String>,
+        val dark: Map<String, String>,
+    )
+
+    @Serializable
+    class TypeRole(
+        val family: String,
+        val size: Float,
+        val weight: Int,
+        val lineHeight: Float,
+        val tracking: Float = 0f,
+        val case: String = "none",
+    )
+
+    @Serializable
+    class Icon(
+        val strokeWidth: Float,
+    )
+
+    @Serializable
+    class Shadow(
+        val x: Float,
+        val y: Float,
+        val blur: Float,
+        val opacity: Float,
+    )
+
+    @Serializable
+    class Motion(
+        val quick: Int,
+        val standard: Int,
+        val slow: Int,
+        val easing: List<Float>,
+        val pressScale: Float,
+    )
+
+    @Serializable
+    class State(
+        val press: String,
+        val pressedOverlay: Float,
+        val disabledOpacity: Float,
+        val focusWidth: Float,
+        val focusOffset: Float,
+        val solidBorder: String = "fill",
+    )
+
+    fun toStyle(
+        catalog: DSCatalog,
+        icons: Map<String, DSIconSpec>,
+    ): DSStyle =
+        DSStyle(
+            id = id,
+            name = name,
+            blurb = blurb,
+            themes = themes.map { DSColorTheme(it.id, it.name, colors(it.light), colors(it.dark)) },
+            type = DSTypography(typography.mapValues { (_, role) -> role.toRole() }),
+            shape = DSShapes(shape.mapValues { it.value.dp }),
+            space = DSSpacing(spacing.mapValues { it.value.dp }),
+            size = DSSizes(size.mapValues { it.value.dp }),
+            stroke = DSStrokes(stroke.mapValues { it.value.dp }),
+            iconStrokeWidth = icon.strokeWidth,
+            elevation = DSElevations(elevation.mapValues { (_, s) -> DSElevation(s.x.dp, s.y.dp, s.blur.dp, s.opacity) }),
+            motion = DSMotion(motion.quick, motion.standard, motion.slow, DSMotion.easing(motion.easing), motion.pressScale),
+            state =
+                DSStateStyle(
+                    press = DSPressStyle.entries.firstOrNull { it.name == state.press } ?: DSPressStyle.overlay,
+                    pressedOverlay = state.pressedOverlay,
+                    disabledOpacity = state.disabledOpacity,
+                    focusWidth = state.focusWidth.dp,
+                    focusOffset = state.focusOffset.dp,
+                    solidBorder = DSSolidBorder.entries.firstOrNull { it.name == state.solidBorder } ?: DSSolidBorder.fill,
+                ),
+            catalog = catalog,
+            icons = icons,
+            components = components,
+        )
+
+    private fun colors(roles: Map<String, String>) = DSColors(roles.mapValues { parseColor(it.value) })
+
+    private fun TypeRole.toRole() =
+        DSTypeRole(
+            text =
+                TextStyle(
+                    fontFamily =
+                        when (family) {
+                            "serif" -> FontFamily.Serif
+                            "mono" -> FontFamily.Monospace
+                            // Android has no system rounded face, so `rounded` is `sans`.
+                            else -> FontFamily.Default
+                        },
+                    fontSize = size.sp,
+                    fontWeight = FontWeight(weight),
+                    lineHeight = lineHeight.sp,
+                    letterSpacing = tracking.em,
+                    lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
+                ),
+            family = family,
+            uppercase = case == "upper",
+        )
+}
+
+/** `#RRGGBB` or `#RRGGBBAA`. */
+internal fun parseColor(hex: String): Color {
+    val digits = hex.removePrefix("#")
+    val value = digits.toLongOrNull(16)
+    require(value != null && (digits.length == 6 || digits.length == 8)) { "Not a colour: $hex" }
+    val argb = if (digits.length == 6) 0xFF000000 or value else (value and 0xFF shl 24) or (value shr 8)
+    return Color(argb)
+}

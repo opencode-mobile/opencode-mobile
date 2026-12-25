@@ -78,13 +78,13 @@ Fills:
 | --- | --- | --- | --- |
 | `solid` | the emphasis colour (`primary`, `accent`, `danger`, a status colour; `primary` for neutral) | its `on…` colour | the component's `stroke`, when not `none`, in the colour `state.solidBorder` names: `fill` (the fill itself, so the size matches an outlined sibling) or `border` (`borderStrong`) |
 | `tonal` | the soft colour (`accentSoft`, `successSoft`, …; `surfaceSunken` for neutral) | `onAccentSoft` for accent, the status colour for a status, `text` for neutral | the component's `stroke` in `border`, when not `none` |
-| `outline` | none | `text`, or the tone's colour | the component's `stroke`, at least `thin`, in `borderStrong` or the tone's colour |
+| `outline` | none | `text`, or the tone's colour (`accentText` for accent) | the component's `stroke`, at least `thin`, in `borderStrong` or the tone's colour |
 | `surface` | `surface` | `text` | the component's `stroke` in `border` |
 | `raised` | `surfaceRaised` | `text` | the component's `stroke` in `border` |
-| `ghost` | none | `text` | none |
+| `ghost` | none | `text`, or the tone's colour (`accentText` for accent) | none |
 | `underline` | none | `text`, underlined | none |
 | `sunken` | `surfaceSunken` | `text` | the component's `stroke` in `border` |
-| `inverse` | `surfaceInverse` | `textInverse` | the component's `stroke` in `border` |
+| `inverse` | `surfaceInverse` | `textInverse` | as `solid` |
 
 `accent` is a fill colour. Text and icons in the accent tone that sit on `bg`
 or a surface (links, accent text, a selected tab's label, an outline in the
@@ -113,6 +113,9 @@ component's own shape, and shows for keyboard focus only.
   Bar), the content parameter is named `<name>Content`.
 - The Spinner's accent tone draws in `accentText`.
 - A placeholder draws in `textSubtle`.
+- A `renderer` is not inherited through `extends`.
+- An `outline` fill casts no shadow.
+- Spinner sizes are `iconSm`, `iconMd` and `iconLg`. One turn takes three times `motion.slow`.
 
 Where the catalogue has no setting, every renderer uses the same reading. The
 web renderer in `scripts/component-gallery/library/components/` was built

@@ -1,0 +1,113 @@
+package dev.opencode.designsystem.draw
+
+import android.util.Log
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.max
+import dev.opencode.designsystem.BuildConfig
+import dev.opencode.designsystem.spec.DSColors
+import dev.opencode.designsystem.spec.DSElevation
+import dev.opencode.designsystem.spec.DSSolidBorder
+import dev.opencode.designsystem.spec.DSStrokes
+import dev.opencode.designsystem.theme.DSTheme
+
+/** What a filled part is about; picks the colour family a fill word uses. */
+internal enum class DSTone {
+    neutral,
+    primary,
+    accent,
+    success,
+    warning,
+    danger,
+    info,
+    ;
+
+    companion object {
+        /** The tone an option such as the button's `primaryColor` names. */
+        fun of(name: String): DSTone = entries.firstOrNull { it.name == name } ?: neutral
+    }
+}
+
+/** A tone's colours: [solid] with [onSolid] on it, [soft] with [onSoft] on it, and [ink] for text and lines. */
+@Immutable
+internal class DSToneColors(
+    val solid: Color,
+    val onSolid: Color,
+    val soft: Color,
+    val onSoft: Color,
+    val ink: Color,
+)
+
+internal fun DSColors.tone(tone: DSTone): DSToneColors =
+    when (tone) {
+        DSTone.neutral -> DSToneColors(primary, onPrimary, surfaceSunken, text, text)
+        DSTone.primary -> DSToneColors(primary, onPrimary, surfaceSunken, text, primary)
+        DSTone.accent -> DSToneColors(accent, onAccent, accentSoft, onAccentSoft, accentText)
+        DSTone.success -> DSToneColors(success, onSuccess, successSoft, success, success)
+        DSTone.warning -> DSToneColors(warning, onWarning, warningSoft, warning, warning)
+        DSTone.danger -> DSToneColors(danger, onDanger, dangerSoft, danger, danger)
+        DSTone.info -> DSToneColors(info, onInfo, infoSoft, info, info)
+    }
+
+/** How to draw a fill: resolved by [dsFill], drawn by `DSContainer`. */
+@Immutable
+internal data class DSFill(
+    val background: Color,
+    val content: Color,
+    val border: Color = Color.Transparent,
+    val borderWidth: Dp = 0.dp,
+    val underline: Boolean = false,
+) {
+    /** Only a filled control casts a shadow: [elevation], or none when there is no background. */
+    @Composable
+    fun shadow(elevation: DSElevation): DSElevation = if (background.alpha == 0f) DSTheme.elevation.none else elevation
+}
+
+/**
+ * The spec's fill words (`solid`, `tonal`, `outline`, `surface`, `raised`, `ghost`, `underline`, `sunken`, `inverse`) for [tone].
+ * [stroke] is the component's `stroke` setting.
+ */
+@Composable
+internal fun dsFill(
+    word: String,
+    tone: DSTone = DSTone.neutral,
+    stroke: Dp = 0.dp,
+): DSFill = DSTheme.colors.fill(word, tone, stroke, DSTheme.stroke, DSTheme.state.solidBorder)
+
+internal fun DSColors.fill(
+    word: String,
+    tone: DSTone,
+    stroke: Dp,
+    strokes: DSStrokes,
+    solidBorder: DSSolidBorder,
+): DSFill {
+    val colors = tone(tone)
+    return when (word) {
+        "solid" -> {
+            val edge = if (solidBorder == DSSolidBorder.fill) colors.solid else borderStrong
+            DSFill(colors.solid, colors.onSolid, edge, stroke)
+        }
+        "tonal" -> DSFill(colors.soft, colors.onSoft, border, stroke)
+        "outline" ->
+            DSFill(
+                background = Color.Transparent,
+                content = colors.ink,
+                border = if (tone == DSTone.neutral) borderStrong else colors.ink,
+                borderWidth = max(stroke, strokes.thin),
+            )
+        "surface" -> DSFill(surface, text, border, stroke)
+        "raised" -> DSFill(surfaceRaised, text, border, stroke)
+        "ghost" -> DSFill(Color.Transparent, if (tone == DSTone.accent) accentText else text)
+        "underline" -> DSFill(Color.Transparent, text, underline = true)
+        "sunken" -> DSFill(surfaceSunken, text, border, stroke)
+        "inverse" -> DSFill(surfaceInverse, textInverse, border, stroke)
+        else -> {
+            if (BuildConfig.DEBUG) error("Design system: unknown fill \"$word\"")
+            Log.e("DesignSystem", "unknown fill \"$word\"")
+            DSFill(surface, text, border, stroke)
+        }
+    }
+}

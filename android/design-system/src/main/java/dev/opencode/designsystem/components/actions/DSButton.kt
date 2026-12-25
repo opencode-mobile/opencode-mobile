@@ -1,0 +1,87 @@
+package dev.opencode.designsystem.components.actions
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import dev.opencode.designsystem.components.feedback.DSSpinner
+import dev.opencode.designsystem.components.feedback.DSSpinnerSize
+import dev.opencode.designsystem.draw.DSGlyphMark
+import dev.opencode.designsystem.draw.DSLabel
+import dev.opencode.designsystem.draw.DSPressable
+import dev.opencode.designsystem.draw.DSTone
+import dev.opencode.designsystem.draw.dsFill
+import dev.opencode.designsystem.draw.dsNaturalWidth
+import dev.opencode.designsystem.draw.rememberDSPress
+import dev.opencode.designsystem.spec.DSGlyph
+import dev.opencode.designsystem.theme.DSTheme
+
+enum class DSButtonEmphasis { primary, secondary, tertiary, danger }
+
+enum class DSButtonSize { regular, compact }
+
+enum class DSButtonWidth { hug, fill }
+
+/** Starts an action. While [loading] it keeps its width, shows a spinner and takes no input. */
+@Composable
+fun DSButton(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    emphasis: DSButtonEmphasis = DSButtonEmphasis.primary,
+    size: DSButtonSize = DSButtonSize.regular,
+    width: DSButtonWidth = DSButtonWidth.hug,
+    leadingIcon: DSGlyph? = null,
+    trailingIcon: DSGlyph? = null,
+    enabled: Boolean = true,
+    loading: Boolean = false,
+) {
+    val style = DSTheme.component("button")
+    val stroke = style.stroke("stroke")
+    val fill =
+        when (emphasis) {
+            DSButtonEmphasis.primary -> dsFill(style.option("primaryFill"), DSTone.of(style.option("primaryColor")), stroke)
+            DSButtonEmphasis.secondary -> dsFill(style.option("secondaryFill"), DSTone.neutral, stroke)
+            DSButtonEmphasis.tertiary -> dsFill(style.option("tertiaryFill"), DSTone.neutral, stroke)
+            DSButtonEmphasis.danger -> dsFill(style.option("dangerFill"), DSTone.danger, stroke)
+        }
+    val compact = size == DSButtonSize.compact
+    val iconSize = if (compact) DSTheme.size.iconSm else DSTheme.size.iconMd
+    val fillWidth = if (width == DSButtonWidth.fill) Modifier.fillMaxWidth() else Modifier
+
+    DSPressable(
+        onClick = onClick,
+        fill = fill,
+        shape = style.shape("radius"),
+        modifier = modifier.then(fillWidth),
+        elevation = style.elevation("elevation"),
+        press = rememberDSPress(enabled = enabled, busy = loading),
+    ) {
+        Row(
+            modifier =
+                Modifier
+                    .dsNaturalWidth()
+                    .defaultMinSize(minHeight = style.size(if (compact) "heightCompact" else "height"))
+                    .padding(horizontal = style.space("padX"), vertical = DSTheme.space.xs)
+                    .alpha(if (loading) 0f else 1f),
+            horizontalArrangement = Arrangement.spacedBy(DSTheme.space.sm),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            leadingIcon?.let { DSGlyphMark(it, iconSize) }
+            DSLabel(
+                text = label,
+                type = style.text("text"),
+                modifier = Modifier.weight(1f, fill = false),
+                underline = fill.underline,
+                maxLines = 1,
+            )
+            trailingIcon?.let { DSGlyphMark(it, iconSize) }
+        }
+        if (loading) DSSpinner(size = if (compact) DSSpinnerSize.small else DSSpinnerSize.medium)
+    }
+}
