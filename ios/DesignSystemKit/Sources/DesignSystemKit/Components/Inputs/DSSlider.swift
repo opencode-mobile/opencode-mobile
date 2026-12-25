@@ -10,7 +10,7 @@ public struct DSSlider: View {
     private let steps: Int
     private let label: String
     @State private var width: CGFloat = 0
-    @GestureState private var isDragging = false
+    @State private var isDragging = false
     @FocusState private var isFocused: Bool
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsPreviewState) private var previewState
@@ -39,7 +39,7 @@ public struct DSSlider: View {
             .dsDimsWhenDisabled()
             .contentShape(Rectangle())
             .onTapGesture { move(to: $0.x, thumb: configuration.thumbWidth) }
-            .gesture(drag(thumb: configuration.thumbWidth))
+            .modifier(DSSidewaysDrag(isDragging: $isDragging) { move(to: $0, thumb: configuration.thumbWidth) })
             .focusable(isEnabled)
             .focused($isFocused)
             .focusEffectDisabled()
@@ -73,14 +73,6 @@ public struct DSSlider: View {
         guard width > thumb else { return }
         let start = layoutDirection == .rightToLeft ? width - x : x
         set((start - thumb / 2) / (width - thumb))
-    }
-
-    /// Only sideways, so a page still scrolls when a swipe starts on the slider.
-    private func drag(thumb: CGFloat) -> some Gesture {
-        func isSideways(_ drag: DragGesture.Value) -> Bool { abs(drag.translation.width) >= abs(drag.translation.height) }
-        return DragGesture()
-            .updating($isDragging) { drag, state, _ in state = state || isSideways(drag) }
-            .onChanged { if isDragging || isSideways($0) { move(to: $0.location.x, thumb: thumb) } }
     }
 
     private func configuration(_ style: DSComponentStyle) -> DSSliderConfiguration {
