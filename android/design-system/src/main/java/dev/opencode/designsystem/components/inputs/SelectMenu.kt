@@ -134,7 +134,8 @@ internal fun SelectMenu(
     options: List<String>,
     value: String?,
     modifier: Modifier = Modifier,
-    takesFocus: Boolean = true,
+    /** False when it is drawn in a page, which already scrolls and keeps its own focus. */
+    floating: Boolean = true,
     onPick: (String) -> Unit,
 ) {
     val style = DSTheme.component("menu")
@@ -142,13 +143,13 @@ internal fun SelectMenu(
     val inset = DSTheme.space.xs
     val itemShape = dsShape((style.radius("radius") - inset).coerceAtLeast(0.dp))
     val first = remember { FocusRequester() }
-    if (takesFocus && options.isNotEmpty()) LaunchedEffect(Unit) { first.requestFocus() }
+    if (floating && options.isNotEmpty()) LaunchedEffect(Unit) { first.requestFocus() }
     val start = options.indexOf(value).coerceAtLeast(0)
     Column(
         modifier
             .dsContainer(dsFill("raised", stroke = stroke), style.shape("radius"), style.elevation("elevation"))
             .padding(stroke + inset)
-            .verticalScroll(rememberScrollState())
+            .then(if (floating) Modifier.verticalScroll(rememberScrollState()) else Modifier)
             .width(IntrinsicSize.Max)
             .selectableGroup(),
     ) {

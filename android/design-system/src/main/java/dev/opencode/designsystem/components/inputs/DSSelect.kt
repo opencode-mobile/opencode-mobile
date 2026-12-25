@@ -74,7 +74,7 @@ fun DSSelectOpenSample(
     Column(modifier, verticalArrangement = Arrangement.spacedBy(DSTheme.space.xs)) {
         SelectTrigger(value, "", shape, isOpen = true, enabled = true, isError = false, accessibilityLabel) {}
         val menu = if (shape == DSSelectShape.field) Modifier.fillMaxWidth() else Modifier.defaultMinSize(minWidth = selectMenuMinWidth())
-        SelectMenu(options, value, menu, takesFocus = false) {}
+        SelectMenu(options, value, menu, floating = false) {}
     }
 }
 

@@ -60,7 +60,12 @@ fun DSTextInput(
         modifier = modifier,
         isError = error,
         readOnly = readOnly,
-        keyboardOptions = KeyboardOptions(keyboardType = kind.keyboard, autoCorrectEnabled = kind == DSTextInputKind.plain, imeAction = imeAction),
+        keyboardOptions =
+            KeyboardOptions(
+                keyboardType = kind.keyboard,
+                autoCorrectEnabled = kind == DSTextInputKind.plain,
+                imeAction = imeAction,
+            ),
         keyboardActions = if (onImeAction == null) KeyboardActions.Default else KeyboardActions { onImeAction() },
         transformation = if (secure) PasswordVisualTransformation() else VisualTransformation.None,
     ) { text ->

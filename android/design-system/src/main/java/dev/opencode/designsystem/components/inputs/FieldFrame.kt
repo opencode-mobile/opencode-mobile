@@ -222,6 +222,16 @@ internal fun FieldClearButton(
         Box(slot.alpha(0f))
         return
     }
+    // A field held in the focused state does not hold its button in it too.
+    ForcedStateFor(false) { ClearMark(label, onClear, slot) }
+}
+
+@Composable
+private fun ClearMark(
+    label: String,
+    onClear: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val press = rememberDSPress()
     val shape = dsShape(DSTheme.shape.full)
     val muted = DSTheme.colors.textMuted
@@ -231,7 +241,7 @@ internal fun FieldClearButton(
                 .semantics { contentDescription = label }
                 .innerPressable(press, onClear, shape)
                 .dsContainer(dsFill("ghost").copy(content = muted), shape, press = press)
-                .then(slot),
+                .then(modifier),
         contentAlignment = Alignment.Center,
     ) { DSGlyphMark(DSGlyph.close, DSTheme.size.iconSm, color = muted) }
 }

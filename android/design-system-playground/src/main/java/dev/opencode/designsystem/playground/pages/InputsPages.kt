@@ -109,7 +109,12 @@ private fun TextInputSpecimens() {
         DSTextInputAdornment.entries.forEach { WideSpecimen(it.name) { SampleInput("Weekend trip", adornment = it) } }
     }
     Section("Kind") {
-        val values = mapOf(DSTextInputKind.secure to "paper-lantern", DSTextInputKind.number to "24", DSTextInputKind.email to "hello@example.com")
+        val values =
+            mapOf(
+                DSTextInputKind.secure to "paper-lantern",
+                DSTextInputKind.number to "24",
+                DSTextInputKind.email to "hello@example.com",
+            )
         DSTextInputKind.entries.forEach { kind ->
             WideSpecimen(kind.name) { SampleInput(values[kind] ?: "Weekend trip", kind, DSTextInputAdornment.leadingIcon) }
         }
@@ -271,7 +276,14 @@ private fun SampleRadios(
     enabled: Boolean = true,
 ) {
     var selected by remember { mutableStateOf(initial) }
-    DSRadioGroup(listOf("Train", "Ferry", "Bicycle"), selected, { selected = it }, axis = axis, enabled = enabled, accessibilityLabel = "Travel by")
+    DSRadioGroup(
+        options = listOf("Train", "Ferry", "Bicycle"),
+        selected = selected,
+        onSelect = { selected = it },
+        axis = axis,
+        enabled = enabled,
+        accessibilityLabel = "Travel by",
+    )
 }
 
 @Composable
@@ -301,7 +313,15 @@ private fun SampleSegments(
     enabled: Boolean = true,
 ) {
     var selected by remember { mutableIntStateOf(initial) }
-    DSSegmentedControl(Segments, selected, { selected = it }, width = width, content = content, enabled = enabled, accessibilityLabel = "Range")
+    DSSegmentedControl(
+        segments = Segments,
+        selected = selected,
+        onSelect = { selected = it },
+        width = width,
+        content = content,
+        enabled = enabled,
+        accessibilityLabel = "Range",
+    )
 }
 
 @Composable
