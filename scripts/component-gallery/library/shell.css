@@ -49,6 +49,13 @@ body { margin: 0; }
 .lib-side a { display: block; padding: 6px var(--ds-space-sm); border-radius: var(--ds-radius-xs); text-decoration: none; }
 .lib-side a[aria-current] { background: var(--ds-color-surfaceSunken); color: var(--ds-color-text); box-shadow: inset 2px 0 var(--ds-color-text); }
 .lib-tight .lib-side { display: none; }
+/* On a narrow window the overlays are one line that scrolls, so the phone under it starts high. */
+.lib-tight .lib-page > .lib-control { margin-bottom: var(--ds-space-md); }
+.lib-tight .lib-page > .lib-control > span { display: none; }
+.lib-tight .lib-page > .lib-control > .lib-chips { flex-wrap: nowrap; overflow-x: auto; padding: 5px; margin: -5px; }
+.lib-tight .lib-page > .lib-control .lib-chip { flex: none; }
+.lib-tight .lib-page:has(> .lib-phone) > .lib-head { margin-bottom: var(--ds-space-md); }
+.lib-tight .lib-page:has(> .lib-phone) { padding-top: var(--ds-space-md); }
 
 .lib-head { display: grid; gap: var(--ds-space-xs); margin-bottom: var(--ds-space-xl); }
 .lib-head > :is(span, p) { color: var(--ds-color-textMuted); }

@@ -73,5 +73,27 @@ test("a screen draws from what was done on it, and its first state is the same w
   assert.match(draw("settings", { miles: true }), /Miles/);
   assert.match(draw("refSpotify", { playing: true }), /aria-label="Pause"/);
   assert.match(draw("signIn", { busyUntil: 1 }), /aria-busy="true"/);
+  assert.match(draw("refHex"), /ds-topBar-status" data-tone="warning"/);
   assert.doesNotMatch(draw("overlays", { closed: true }), /ds-bottomSheet/);
+});
+
+test("a Meter draws as many dashes as asked, and valueText stands in for the percentage", () => {
+  const meter = (props) => ctx().render("meter", { kind: "segments", ...props }), dashes = (html) => html.match(/ds-meter-track/g).length, lit = (html) => html.match(/ds-meter-fill/g)?.length ?? 0;
+  assert.deepEqual([dashes(meter({ value: 1 })), lit(meter({ value: 1 }))], [8, 8]);
+  assert.deepEqual([dashes(meter({ segments: 4, value: 0.75 })), lit(meter({ segments: 4, value: 0.75 }))], [4, 3]);
+  assert.match(meter({ value: 0.75 }), />75%</);
+  assert.match(meter({ value: 0.75, valueText: "3 of 4" }), /aria-valuetext="3 of 4".*>3 of 4</);
+  assert.doesNotMatch(meter({ value: 0.75, valueText: "" }), /75%/);
+});
+
+test("a Top Bar shows its status only when it has one, and no dot where Status Label has none", () => {
+  const bar = (props, marker = "dot") => ctx().withSettings("statusLabel", { marker }).render("topBar", props);
+  assert.doesNotMatch(bar({}), /ds-topBar-status/);
+  assert.match(bar({ status: "danger" }), /data-tone="danger"><i><\/i>/);
+  assert.match(bar({ status: "danger" }, "none"), /data-tone="danger"><span>/);
+});
+
+test("a quiet Link is a caption that ignores the style's own text role", () => {
+  assert.match(ctx("hex").render("link", { placement: "standalone", emphasis: "quiet" }), /data-ds-text="caption"/);
+  assert.match(ctx("hex").render("link", { placement: "standalone" }), /data-ds-text="body"/);
 });

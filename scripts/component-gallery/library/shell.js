@@ -38,6 +38,8 @@
   const head = (title, summary, over = "") => `<header class="lib-head">${over ? `<span data-ds-text="overline">${esc(over)}</span>` : ""}<h1 data-ds-text="display">${esc(title)}</h1><p>${esc(summary)}</p></header>`;
   /** Whether this page is a phone with its controls beside it. */
   const beside = () => !state.bare && state.page.startsWith("screen:") && innerWidth >= BESIDE;
+  /** On a narrow window a screen page keeps only its title, small, so the phone starts high. */
+  const screenHead = (title, summary, over) => (innerWidth < BESIDE ? `<header class="lib-head"><h1 data-ds-text="title">${esc(title)}</h1></header>` : head(title, summary, over));
   const block = (title, html, hint = "") => `<section class="lib-block">${title ? `<h2 data-ds-text="heading">${esc(title)}</h2>` : ""}${hint ? `<p class="lib-hint" data-ds-text="caption">${esc(hint)}</p>` : ""}${html}</section>`;
   const table = (headings, rows) => `<div class="lib-scroll"><table class="lib-table"><thead><tr>${headings.map((h) => `<th data-ds-text="labelSmall">${h}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
   const code = (s) => `<code data-ds-text="code">${esc(s)}</code>`;
@@ -189,18 +191,18 @@
   function screensCompare(ctx) {
     const s = screens.get(state.screen);
     const picker = state.bare ? "" : `<div class="lib-picks"><label class="lib-pick">Screen <select data-control="screen">${SCREEN_GROUPS.map(([id, title]) => `<optgroup label="${title}">${options(grouped(id).map((x) => [x.id, x.title]), s.id)}</optgroup>`).join("")}</select></label>${viewPicker(s)}</div>`;
-    return head(`Compare: ${s.title}`, `${s.summary} The same code in every style.`, "Screens") + picker
+    return screenHead(`Compare: ${s.title}`, `${s.summary} The same code in every style.`, "Screens") + picker
       + `<div class="lib-phone-row">${styles.map((x) => { const c = contextOf(ctx, x.id); return c.scope(`<h2 data-ds-text="title">${esc(x.name)}</h2>${phone(c, s)}`, "lib-phone-column"); }).join("")}</div>`;
   }
   const SCREEN_GROUPS = [["", "Sample screens", "One invented app, for judging a style on whole pages."], ["reference", "Reference screens", "Each follows the layout of a real app's screen, with sample text of our own."]];
   const grouped = (group) => [...screens.values()].filter((s) => (s.group ?? "") === group);
   const screensPage = (ctx) => head("Screens", "Composed only from library components.") + SCREEN_GROUPS.map(([id, title, hint]) => block(title, phones(ctx, grouped(id)), hint)).join("");
   const phones = (ctx, list) => `<div class="lib-phones">${list.map((s) => `<figure>${phone(ctx, s)}<figcaption>${link(`screen:${s.id}`, esc(s.title))} <a href="${esc(hash({ page: "screens-compare", screen: s.id, view: "" }))}">Compare styles</a></figcaption></figure>`).join("")}</div>`;
+  const compareLink = (s) => `<a class="lib-chip" href="${esc(hash({ page: "screens-compare", screen: s.id }))}">Compare styles</a>`;
   function screenPage(ctx, s) {
     if (state.bare) return drawScreen(ctx, s);
-    const compare = `<a class="lib-chip" href="${esc(hash({ page: "screens-compare", screen: s.id }))}">Compare styles</a>`;
-    if (!beside()) return head(s.title, s.summary, "Screen") + `<div class="lib-picks">${viewPicker(s)}${compare}</div>` + phone(ctx, s);
-    return `<div class="lib-aside">${head(s.title, s.summary, "Screen")}${viewPicker(s)}${controls(ctx)}<div class="lib-picks">${resetButton(ctx)}${compare}</div></div>${phone(ctx, s)}`;
+    if (!beside()) return screenHead(s.title) + viewPicker(s) + phone(ctx, s); // The rest is in the Settings panel, so the phone starts high.
+    return `<div class="lib-aside">${head(s.title, s.summary, "Screen")}${viewPicker(s)}${controls(ctx)}<div class="lib-picks">${resetButton(ctx)}${compareLink(s)}</div></div>${phone(ctx, s)}`;
   }
 
   /* ---------- Frame ---------- */
@@ -216,20 +218,21 @@
   }
   const chips = (key, list, chosen, label = key) => `<div class="lib-chips" role="group" aria-label="${esc(label)}">${list.map(([v, l]) => `<button type="button" class="lib-chip" data-control="${key}" data-value="${v}" aria-pressed="${chosen === v}">${esc(l)}</button>`).join("")}</div>`;
   /** Style, theme and mode by name, then what only the web has: text size and direction. */
-  function controls(ctx) {
+  function controls(ctx, more = "") {
     const control = (label, html) => `<div class="lib-control"><span>${label}</span>${html}</div>`, other = ctx.mode === "dark" ? "light" : "dark", name = ctx.mode === "dark" ? "Dark" : "Light";
     return `<div class="lib-controls" id="lib-controls">${control("Style", chips("style", styles.map((s) => [s.id, s.name]), state.style))}`
       + (ctx.style.themes.length > 1 ? control("Theme", `<select data-control="theme" aria-label="Theme">${options(ctx.style.themes.map((t) => [t.id, t.name]), state.theme)}</select>`) : "")
       + control("Mode", `<button type="button" class="lib-chip" data-control="mode" data-value="${other}" aria-label="Mode: ${name}. Switch to ${other}">${ctx.icon(ctx.mode === "dark" ? "moon" : "sun", "small")}${name}</button>`)
-      + control("Text", `<select data-control="text" aria-label="Text size">${options(TEXT_SIZES.map((t) => [t, `${t}%`]), state.text)}</select><button type="button" class="lib-chip" data-control="dir" data-value="${state.dir === "rtl" ? "ltr" : "rtl"}" aria-pressed="${state.dir === "rtl"}" aria-label="Right to left">RTL</button>`) + "</div>";
+      + control("Text", `<select data-control="text" aria-label="Text size">${options(TEXT_SIZES.map((t) => [t, `${t}%`]), state.text)}</select><button type="button" class="lib-chip" data-control="dir" data-value="${state.dir === "rtl" ? "ltr" : "rtl"}" aria-pressed="${state.dir === "rtl"}" aria-label="Right to left">RTL</button>`) + (more ? `<div class="lib-control">${more}</div>` : "") + "</div>";
   }
   const resetButton = (ctx) => `<button type="button" class="lib-chip" data-control="reset">${ctx.icon("refresh", "small")}Reset</button>`;
   /** What stays at the top: the areas, and the controls or, where they do not fit on a line, the button that opens them. */
   function topOf(ctx) {
     const area = entry(state.page) ? "components" : state.page.startsWith("screen") ? "screens" : state.page;
     const nav = `<header class="lib-bar"><nav aria-label="Areas">${AREAS.map(([id, l]) => `<a href="${esc(hash({ page: id, only: "", view: "" }))}" ${id === area ? 'aria-current="page"' : ""}>${l}</a>`).join("")}<a href="../index.html">App gallery</a></nav></header>`;
+    const onScreens = state.page.startsWith("screen"), one = screens.get(state.page.slice(7));
     if (beside()) return `<div class="lib-top">${nav}</div>`;
-    return `<div class="lib-top">${nav}<div class="lib-tools"><button type="button" class="lib-chip lib-opener" data-panel aria-expanded="${panelOpen}" aria-controls="lib-controls">${ctx.icon("sliders", "small")}Settings</button><span class="lib-now" aria-hidden="true">${esc(ctx.style.name)} · ${ctx.mode === "dark" ? "Dark" : "Light"}</span>${state.page.startsWith("screen") ? resetButton(ctx) : ""}${controls(ctx)}</div></div>`;
+    return `<div class="lib-top">${nav}<div class="lib-tools"><button type="button" class="lib-chip lib-opener" data-panel aria-expanded="${panelOpen}" aria-controls="lib-controls">${ctx.icon("sliders", "small")}Settings</button><span class="lib-now" aria-hidden="true">${esc(ctx.style.name)} · ${ctx.mode === "dark" ? "Dark" : "Light"}</span>${controls(ctx, onScreens ? resetButton(ctx) + (one ? compareLink(one) : "") : "")}</div></div>`;
   }
   const sidebar = () => `<aside class="lib-side"><nav aria-label="Components">${catalog.groups.filter((g) => built(g.id).length).map((g) => `<h2 data-ds-text="labelSmall">${esc(g.title)}</h2>${built(g.id).map((c) => link(c.id, esc(c.title))).join("")}`).join("")}</nav></aside>`;
 
@@ -325,6 +328,7 @@
     if (!b) return;
     if (b.matches("[data-panel]")) openPanel(!panelOpen);
     else if (b.dataset.jump) document.getElementById(`part-${b.dataset.jump}`).scrollIntoView({ block: "start" });
+    else if (b.dataset.control === "reset" && panelOpen) { openPanel(false); set("reset"); root.querySelector("[data-panel]").focus({ preventScroll: true }); } // Shows what it did.
     else set(b.dataset.control, b.dataset.value);
   });
   root.addEventListener("keydown", (e) => { if (e.key === "Escape" && panelOpen && e.target.closest(".lib-tools")) { e.preventDefault(); openPanel(false); root.querySelector("[data-panel]").focus(); } });
@@ -333,8 +337,9 @@
   addEventListener("scroll", markJump, { passive: true });
   addEventListener("hashchange", () => { const before = painted; state = readHash(); paint(); if (painted !== before) scrollTo(0, 0); });
   // Crossing a width changes what a page is made of; anything else only changes how it fits.
-  let shape = [beside(), narrow()].join();
-  addEventListener("resize", () => { const now = [beside(), narrow()].join(); if (now === shape) fit(); else { shape = now; paint(); } });
+  const shapeNow = () => [innerWidth >= BESIDE, narrow()].join();
+  let shape = shapeNow();
+  addEventListener("resize", () => { const now = shapeNow(); if (now === shape) fit(); else { shape = now; paint(); } });
   // A press shows on the innermost thing that has a pressed look, for at least SEEN ms so a quick tap is seen. The tap itself does not wait.
   // A scroll takes it off at once. The value tells presses apart, so an earlier one does not end a later one.
   const SEEN = 200;

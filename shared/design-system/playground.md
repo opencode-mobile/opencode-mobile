@@ -111,5 +111,7 @@ against `bg`, as "4.6 : 1".
   without scrolling.
 - On a narrower window, or when the controls would not fit on one line (large
   text), they collapse into one labelled "Settings" button that opens them as
-  a panel. Nothing reaches past the window's edge at 390 units wide and 200%
+  a panel. On a sample screen the panel also holds "Reset", which closes it, and
+  "Compare styles", and the page shows the screen's title, in the `title`
+  role and without its description, so the phone frame starts high. Nothing reaches past the window's edge at 390 units wide and 200%
   text, and the bar that stays in view takes at most a quarter of the height.

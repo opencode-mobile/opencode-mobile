@@ -15,6 +15,9 @@
 .screen-chip > .ds-surface { inline-size: calc(var(--ds-track-slim) * 10); aspect-ratio: 4 / 3; }
 /* Plain icon buttons at the start of a line put their glyph on the page's edge. */
 .screen-split > .ds-stack:first-child:has(> .ds-iconButton) { margin-inline-start: calc((var(--ds-size-iconMd) - var(--ds-iconButton-size)) / 2); }
+/* A column centred between the bars, or from the top when it does not fit. */
+.screen-middle { display: grid; align-content: center; grid-template-columns: minmax(0, 1fr); min-block-size: 100%; }
+.screen-answers { margin-block-start: var(--ds-space-sm); }
 /* What live.js adds: a Snackbar above the bottom of the screen, over any overlay. */
 .live-dock { position: absolute; inset-block-end: calc(var(--above) + var(--ds-space-md)); inset-inline: var(--ds-screenScaffold-padX, var(--ds-space-screen)); display: grid; justify-items: center; pointer-events: none; }
 /* Only its button takes taps, so the row under a notice still works. */

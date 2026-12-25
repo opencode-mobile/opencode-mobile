@@ -11,6 +11,7 @@
 /* Icon Button */
 .ds-iconButton { display: inline-grid; place-items: center; flex: none; width: var(--ds-iconButton-size); height: var(--ds-iconButton-size); }
 .ds-iconButton[data-size="compact"] { width: var(--ds-iconButton-sizeCompact); height: var(--ds-iconButton-sizeCompact); }
+.ds-root .ds-iconButton[data-emphasis="danger"] { color: var(--ds-color-danger); }
 
 /* A spinner inside a button takes the button's content colour. */
 :is(.ds-button, .ds-iconButton) > .ds-spinner[data-tone] { color: inherit; }
@@ -49,6 +50,10 @@
 .ds-fab[data-size="small"] { min-block-size: var(--ds-size-controlMd); min-inline-size: var(--ds-size-controlMd); }
 .ds-fab[data-label="extended"] { padding-block: var(--ds-space-xs); padding-inline: var(--ds-space-lg) var(--ds-space-xl); }
 .ds-fab[data-size="small"][data-label="extended"] { padding-inline: var(--ds-space-md) var(--ds-space-lg); }
+/* Fill: what its place offers, shared with what stands beside it. */
+.ds-fab[data-width="fill"] { flex: 0 1 auto; inline-size: 100%; }
+.ds-fab[data-width="fill"][data-size="regular"] { min-block-size: var(--ds-size-controlLg); }
+.ds-fab[data-width="fill"][data-label="extended"] { padding-inline: var(--ds-space-lg); }
 .ds-fab[data-label="extended"]:not(:has(> .ds-glyph)) { padding-inline: var(--ds-space-lg); }
 
 /* Link. Colours carry .ds-root so a page's own rule for `a` does not win. */
@@ -56,9 +61,10 @@
 .ds-root .ds-link[data-set-color="text"] { color: var(--ds-color-text); }
 .ds-root .ds-link[data-state="visited"] { color: var(--ds-color-textMuted); }
 .ds-link[data-set-underline="always"], .ds-link[data-set-underline="pressed"]:is(:active, [data-touched], [data-state="pressed"]) { text-decoration-line: underline; }
+.ds-root .ds-link[data-emphasis="quiet"] { color: var(--ds-color-textMuted); text-decoration-line: none; }
 .ds-link[data-placement="standalone"] { display: inline-flex; inline-size: fit-content; align-items: center; gap: var(--ds-space-xs); }
 /* In a sentence the hit area is the text itself, so it never covers the line above. */
-.ds-link[data-placement="inline"] { font-weight: var(--ds-link-weight); user-select: auto; }
+.ds-link[data-placement="inline"] { font-weight: var(--ds-link-weight, inherit); user-select: auto; }
 .ds-link[data-placement="inline"]::before { content: none; }
 .ds-link[data-placement="inline"] > .ds-glyph { display: inline-block; margin-inline-start: var(--ds-space-xs); vertical-align: middle; }
 

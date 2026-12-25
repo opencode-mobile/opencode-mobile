@@ -134,11 +134,12 @@ These screens do more than the tap notice:
 | `route` | The `share` action opens the Bottom Sheet "Share route" from `overlays`, and its rows and "Done" close it. The `more` action opens the Menu from `overlays`; "Delete" opens the Dialog, and its "Delete" closes it and shows a Snackbar "Route deleted" with the action "Undo". "Save for later" shows a Snackbar, tone `success`, "Route saved", action "Undo". The Code Snippet's copy button shows "Copied" |
 | `settings` | "Units" changes its value between "Kilometres" and "Miles". "Delete account" opens a Dialog, kind `destructive`, title "Delete your account?", body "This cannot be undone.", actions "Cancel" and "Delete"; "Delete" closes it and shows the tap notice |
 | `overlays` | As today: one overlay at a time through the screen's control. Buttons inside the open overlay only show the tap notice; the control decides what is open |
+| `refHex` | "Review" opens the Bottom Sheet "Permission requested". "Deny", "Always" and "Allow once" only close it, as does a tap outside. "Say what to do instead" closes it and shows the tap notice |
 | `refSpotify` | Tapping a track makes it the selected one. The play button changes to `pause` and back |
 
 ## Reference screens
 
-Three more screens test how close a style comes to the app it is modelled on.
+Four more screens test how close a style comes to the app it is modelled on.
 Each follows the layout of one real app's screen, with text of our own and no
 logo, photo or artwork from the app. Judge each in the style and mode it names;
 it still has to render in every style. Galleries show them in their own group.
@@ -180,3 +181,24 @@ Screen Scaffold with Top Bar (size `large`, title "Cards", action Floating Actio
 3. Grid of three, centred, 90% of the content width. Each cell is an Icon Button primary over a centred Text labelSmall in the accent tone: `grid` "Show PIN", `card` "Card details", `lock` "Freeze card".
 4. Section Header "Manage card".
 5. Plain List Group with one List Item: "Manage payment methods", leading icon `settings`, trailing chevron.
+
+### `refHex`: Talk
+
+View in `hex`, theme Graphite, light. Follows the layout of Hex Code's home screen while it waits for an approval. The app is this repository's own, so the wording is the app's.
+
+Screen Scaffold with Top Bar (title "Needs input", `status` `warning`, no leading button, actions Icon Button `target` "Goal", Icon Button `settings` "Settings") and a bottom Toolbar holding Icon Button tertiary `paperclip` "Attach", Floating Action Button extended, width `fill`, `mic`, "Hold to talk", and Icon Button danger `stop`, solid, "Stop". The content is one column, parts 1 to 3 `lg` apart and the rest `xl`, centred between the two bars; the space above and below it stays empty. When it is taller than that space it starts at the top and scrolls.
+
+1. Text caption subtle "Waiting for you · Login screen rewrite".
+2. Text display "The auth tests need a clean database. Waiting for your approval."
+3. Text body muted "Next: Then run the auth tests."
+4. Meter, kind `segments`, label "4 of 4 · Auth tests", value 0.75, `segments` 4, `valueText` empty.
+5. One line with two ends. Start: Status Label success "1 running", then Link standalone, `quiet`, "Details", trailing icon `chevronRight`, `md` apart. End: Icon `refresh` (small, muted) and Text code subtle "now", `xs` apart.
+6. Inline Notice, tone `warning`, title "Approval needed", body "bun run db:reset, bun test auth", action link "Review".
+
+The overlay is a Bottom Sheet, detent `content`, title "Permission requested", no actions of its own, parts `sm` apart:
+
+1. Text body muted "Run a command".
+2. Code Snippet, block, two lines: `bun run db:reset` and `bun test auth`.
+3. Text caption subtle "Always allows bun * in this project, from now on."
+4. Action Tile, layout `inline`, `mic`, "Say what to do instead", no caption.
+5. One line with two ends, `sm` further down. Start: Button danger compact "Deny". End: Button Group, row, hug: Button secondary compact "Always", Button primary compact "Allow once".

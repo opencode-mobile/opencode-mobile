@@ -113,7 +113,7 @@
       } },
     { "id": "iconButton", "title": "Icon Button", "group": "actions", "wave": 1,
       "summary": "A button that shows only an icon.",
-      "variants": { "emphasis": ["primary", "secondary", "tertiary"], "size": ["regular", "compact"] },
+      "variants": { "emphasis": ["primary", "secondary", "tertiary", "danger"], "size": ["regular", "compact"] },
       "states": ["enabled", "pressed", "focused", "disabled", "loading"],
       "content": ["glyph", "glyphFill", "accessibilityLabel"],
       "style": {
@@ -145,7 +145,7 @@
       } },
     { "id": "fab", "title": "Floating Action Button", "group": "actions", "wave": 2,
       "summary": "The main action of a screen, floating above its content.",
-      "variants": { "size": ["regular", "small"], "label": ["icon", "extended"] },
+      "variants": { "size": ["regular", "small"], "label": ["icon", "extended"], "width": ["hug", "fill"] },
       "states": ["enabled", "pressed", "focused", "disabled"],
       "content": ["glyph", "label"],
       "style": {
@@ -156,7 +156,7 @@
       } },
     { "id": "link", "title": "Link", "group": "actions", "wave": 1,
       "summary": "Text that goes somewhere when pressed.",
-      "variants": { "placement": ["inline", "standalone"] },
+      "variants": { "placement": ["inline", "standalone"], "emphasis": ["default", "quiet"] },
       "states": ["enabled", "pressed", "focused", "disabled", "visited"],
       "content": ["label", "trailingIcon"],
       "style": {
@@ -528,7 +528,7 @@
       "summary": "How much of a fixed amount is used.",
       "variants": { "kind": ["bar", "segments"], "tone": ["accent", "success", "warning", "danger"] },
       "states": ["enabled"],
-      "content": ["value", "label"],
+      "content": ["value", "label", "segments", "valueText"],
       "style": {
         "radius": { "type": "radius", "default": "full" },
         "track": { "options": ["slim", "regular", "chunky"], "default": "regular" },
@@ -672,7 +672,7 @@
       "summary": "The bar at the top of a screen with its title and actions.",
       "variants": { "size": ["regular", "large"], "leading": ["none", "back", "close", "menu"] },
       "states": ["resting", "scrolled"],
-      "content": ["title", "subtitle", "leading", "actions"],
+      "content": ["title", "subtitle", "status", "leading", "actions"],
       "style": {
         "titleAlign": { "options": ["start", "center"], "default": "start" },
         "titleText": { "type": "text", "default": "heading" },
@@ -681,6 +681,7 @@
         "rule": { "type": "stroke", "default": "none", "note": "Drawn on the bottom edge once scrolled" },
         "ruleAlways": { "options": ["false", "true"], "default": "false" },
         "actionFill": { "options": ["ghost", "tonal"], "default": "ghost", "note": "`tonal` puts each icon button of the bar in a circle filled `surfaceSunken`" },
+        "actionStroke": { "type": "stroke", "default": "none", "note": "With `actionFill: tonal`, a line in `border` round each action's own shape, round the capsule when joined" },
         "actionSize": { "type": "size", "default": "controlMd", "note": "With `actionFill: tonal`, the diameter of each circle and the height of a joined capsule. The touch area stays at least `touch`" },
         "actionGlyph": { "options": ["auto", "iconMd", "iconLg"], "default": "auto", "note": "Glyph size of the bar's icon buttons. `auto` is `iconSm` when `actionFill` is `ghost` and `iconMd` when `tonal`" },
         "actionGroup": { "options": ["separate", "joined"], "default": "separate", "note": "With `actionFill: tonal`, `joined` draws the trailing actions that are not `primary`, when there are two or more, in one capsule instead of a circle each" },

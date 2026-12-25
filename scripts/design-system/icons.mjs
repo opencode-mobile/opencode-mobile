@@ -21,13 +21,13 @@ const GLYPHS = {
   send: "send", refresh: "refresh-cw", grid: "layout-grid", list: "list", sun: "sun", moon: "moon",
   palette: "palette", card: "credit-card", pin: "map-pin", phone: "phone", camera: "camera", mic: "mic",
   play: "play", pause: "pause", bolt: "zap", shield: "shield-check", chart: "chart-column", inbox: "inbox",
-  logOut: "log-out", globe: "globe",
+  logOut: "log-out", globe: "globe", target: "target", paperclip: "paperclip", stop: "square",
 };
 const MIRRORED = new Set(["chevronRight", "chevronLeft", "arrowLeft", "arrowRight", "externalLink", "send", "logOut", "list"]);
 
 // Glyphs that still read when filled: an Icon with `fill: solid` fills these and leaves every other glyph an outline.
 // `filled` lists the paths to fill, by index. The others are only stroked: a lock's shackle, a microphone's stand.
-const SOLID = new Set(["play", "pause", "home", "star", "heart", "bell", "user", "bookmark", "folder", "bolt", "pin", "send", "lock", "shield", "mic", "moon"]);
+const SOLID = new Set(["play", "pause", "home", "star", "heart", "bell", "user", "bookmark", "folder", "bolt", "pin", "send", "lock", "shield", "mic", "moon", "stop"]);
 const FILLED = { lock: [0], mic: [2], shield: [0], send: [0] };
 
 const require = createRequire(import.meta.url);

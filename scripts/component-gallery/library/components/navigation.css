@@ -24,20 +24,29 @@
 .ds-topBar[data-set-action-fill="tonal"] .ds-topBar-side { --glyph: var(--ds-size-iconMd); --hang: 0px; gap: var(--ds-space-sm); }
 .ds-topBar[data-set-action-fill="tonal"] .ds-topBar-side:not([data-end]):has(> .ds-iconButton) { margin-inline-end: var(--ds-space-sm); }
 .ds-root .ds-topBar[data-set-action-fill="tonal"] .ds-iconButton { width: var(--ds-topBar-actionSize); height: var(--ds-topBar-actionSize); border-radius: var(--ds-radius-full); }
-.ds-root .ds-topBar[data-set-action-fill="tonal"] .ds-iconButton:not([data-emphasis="primary"]) { background-color: var(--ds-color-surfaceSunken); color: var(--ds-color-text); }
+.ds-root .ds-topBar[data-set-action-fill="tonal"] .ds-iconButton:not([data-emphasis="primary"]) { background-color: var(--ds-color-surfaceSunken); border: var(--ds-topBar-actionStroke) solid var(--ds-color-border); }
+.ds-root .ds-topBar[data-set-action-fill="tonal"] .ds-iconButton:not([data-emphasis="primary"], [data-emphasis="danger"]) { color: var(--ds-color-text); }
 .ds-topBar[data-set-action-glyph="iconMd"] .ds-topBar-side { --glyph: var(--ds-size-iconMd); }
 .ds-topBar[data-set-action-glyph="iconLg"] .ds-topBar-side { --glyph: var(--ds-size-iconLg); }
 .ds-topBar:is([data-set-action-fill="tonal"], [data-set-action-glyph="iconMd"], [data-set-action-glyph="iconLg"]) .ds-iconButton > .ds-glyph { width: var(--glyph); height: var(--glyph); }
 /* One capsule for the joined actions. Each is a round cell in it and the cells touch, so a press or focus stays inside its own cell. */
-.ds-topBar-group { display: flex; background: var(--ds-color-surfaceSunken); border-radius: var(--ds-radius-full); }
+.ds-topBar-group { display: flex; background: var(--ds-color-surfaceSunken); border-radius: var(--ds-radius-full); box-shadow: inset 0 0 0 var(--ds-topBar-actionStroke) var(--ds-color-border); }
 .ds-topBar-side[data-end]:has(> .ds-topBar-group) { margin-inline-start: var(--ds-space-sm); }
-.ds-root .ds-topBar[data-set-action-group="joined"] .ds-topBar-group .ds-iconButton { background-color: transparent; }
+.ds-root .ds-topBar[data-set-action-group="joined"] .ds-topBar-group .ds-iconButton { background-color: transparent; border-width: 0; }
 .ds-root .ds-topBar-group .ds-iconButton:is(:focus-visible, [data-state="focused"]) { outline-offset: calc(var(--ds-focus-width) * -1); }
 /* The dot sits on the corner of the glyph, not of the button around it. */
 .ds-topBar-badged { position: relative; display: inline-flex; }
 .ds-topBar-badge { position: absolute; display: inline-flex; inset-block-start: calc(50% - var(--glyph) / 2 - var(--ds-space-xxs)); inset-inline-start: calc(50% + var(--glyph) / 2 - var(--ds-space-xs)); translate: 0 -25%; pointer-events: none; }
 .ds-topBar-title { display: grid; min-width: 0; }
 .ds-topBar-small > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The state of what the page is about. The colours are Status Label's. */
+.ds-topBar-status { --tone: var(--ds-color-textMuted); color: var(--tone); }
+.ds-topBar-status[data-tone="success"] { --tone: var(--ds-color-success); }
+.ds-topBar-status[data-tone="warning"] { --tone: var(--ds-color-warning); }
+.ds-topBar-status[data-tone="danger"] { --tone: var(--ds-color-danger); }
+.ds-topBar-status[data-tone="working"] { --tone: var(--ds-color-accentText); }
+.ds-topBar-status > i { display: inline-block; inline-size: var(--ds-space-sm); block-size: var(--ds-space-sm); margin-inline-end: var(--ds-space-sm); vertical-align: middle; border-radius: var(--ds-radius-full); background: currentColor; }
+.ds-topBar-status[data-tone="working"] > i { animation: ds-pulse calc(var(--ds-motion-slow) * 5) infinite; }
 .ds-topBar-subtitle { color: var(--ds-color-textMuted); }
 .ds-topBar[data-set-title-align="center"] .ds-topBar-row { grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr); }
 .ds-topBar[data-set-title-align="center"] .ds-topBar-title { text-align: center; }
@@ -87,7 +96,8 @@
 /* Toolbar and Floating Dock */
 .ds-toolbar { display: flex; align-items: center; justify-content: space-around; gap: var(--ds-space-xs); inline-size: 100%; min-block-size: var(--ds-size-controlLg); padding: var(--ds-space-xs) var(--ds-space-sm); }
 /* Labelled buttons line up with the page; bare glyphs keep their own margin. */
-.ds-toolbar[data-placement="bottom"]:has(> .ds-buttonGroup) { padding: var(--ds-space-sm) var(--ds-space-screen); }
+.ds-toolbar[data-placement="bottom"]:has(> :is(.ds-buttonGroup, .ds-fab[data-width="fill"])) { padding: var(--ds-space-sm) var(--ds-space-screen); }
+.ds-toolbar:has(> .ds-fab[data-width="fill"]) { gap: var(--ds-space-sm); }
 .ds-toolbar[data-placement="inline"] { display: inline-flex; inline-size: auto; max-inline-size: 100%; padding-inline: var(--ds-space-xs); }
 .ds-root .ds-toolbar[data-placement="bottom"] { border-width: 0; border-block-start-width: var(--ds-toolbar-stroke); }
 .ds-floatingDock { display: inline-flex; align-items: center; gap: var(--ds-space-sm); max-inline-size: 100%; padding: var(--ds-space-sm); }
@@ -98,4 +108,4 @@
 /* An inverse dock is the primary colour in most styles, so its primary action swaps. */
 .ds-root .ds-floatingDock[data-set-fill="inverse"] > .ds-iconButton[data-emphasis="primary"] { background-color: var(--ds-color-surface); color: var(--ds-color-text); }
 
-@media (prefers-reduced-motion: reduce) { .ds-topBar { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .ds-topBar { transition: none; } .ds-topBar-status > i { animation: none !important; } }

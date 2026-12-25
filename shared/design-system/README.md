@@ -140,7 +140,10 @@ first and is the reference for anything not listed here.
 | Avatar | Sizes are `controlSm`, `controlMd`, `controlLg` |
 | Skeleton | A 12% wash of `text`. Circles use `full`, blocks cap their radius at `lg` |
 | Link | Visited draws in `textMuted`. An inline link keeps the sentence's font and size and takes only the weight from `text` |
+| Link | `emphasis: quiet` draws in `textMuted` and is never underlined, whatever `color` and `underline` say, pressed included. Standalone it takes the `caption` role in place of `text`; inline it keeps the sentence's font, size and weight |
 | Floating Action Button | Regular is `controlLg` plus `sm`, small is `controlMd` |
+| Floating Action Button | `width: fill` takes all the width its place offers; in a row or a Toolbar that is what the other items leave. A regular one is then `controlLg` tall, as a Button is, and its glyph is medium. Glyph and label stay together in the middle |
+| Icon Button | `emphasis: danger` is the tertiary button with its glyph (and its spinner and pressed tint) in `danger`. In a Top Bar with `actionFill: tonal` it gets the circle like the others and keeps the colour |
 | Button Group | `attached` ignores `gap` |
 | Action Tile | Selected is an `accentSoft` fill, an `accentText` border and a check mark |
 | List Group | `separator: gap` makes each row its own shape. `container: inset` is a sunken block with inner padding and no shadow. `plain` ignores radius, stroke and elevation |
@@ -164,11 +167,14 @@ first and is the reference for anything not listed here.
 | Tab Bar | With `selectedGlyph: solid` the selected item's Icon is `solid` |
 | Select | The `chip` shape reads Chips' settings. Its menu reads Menu's settings |
 | Tabs, Tab Bar | Selected `pill` fills with `accentSoft` for `accent` and `surfaceSunken` for `text` and `primary`. Selected `block` fills with `accent`, `surfaceInverse` and `primary`. The Tabs pill uses the `full` radius |
+| Meter | `segments` is a whole number of dashes, 8 when left out; they share the width equally, `xs` apart, and the value lights the nearest whole number of them. `kind: bar` ignores it. `valueText` takes the place of the percentage, in the same style; an empty one shows nothing there, and a screen reader still hears the percentage |
 | Meter, Progress Bar, Progress Ring | The value is a fraction from 0 to 1. The ring draws in `accentText`; its small size shows no label |
 | Snackbar | A tone shows as a small solid icon chip, since status colours are hard to read on the inverse fill |
 | Inline Notice | `accent: none` shows no icon and no bar |
 | Status Label | `working` is the accent tone with a pulse |
 | Dialog | An action row aligns to the end, or fills the width when the dialog is centred. A stack puts the main action first |
+| Top Bar | `status` is one of Status Label's tones. Its dot, `sm` wide and pulsing for `working`, stands `sm` before the title, and the title draws in the tone's colour as Status Label's dot does: `textMuted` for `neutral`, `accentText` for `working`. A style whose Status Label has `marker: pill` gets the dot, since a title has no pill round it; `marker: none` gets the colour alone. The large title gets both as well; the subtitle does not change |
+| Top Bar | `actionStroke` lies inside the shape, so sizes stay the same, and only with `actionFill: tonal`: a `ghost` action has no shape to line. It goes round the leading button too, and not round a `primary` action |
 | Top Bar | The large size collapses to the regular title once scrolled |
 | Floating Dock | Its buttons draw no shadow of their own |
 | Accordion | In the `plain` container the header and body start at the same inset as a List Item, so they line up with list rows |
@@ -181,6 +187,7 @@ first and is the reference for anything not listed here.
 | List Item | `leadingSlot` and `trailingSlot` take an Image, an Icon or a Tag. A leading picture is `controlLg` wide with corners capped at `sm` |
 | Tag, Floating Action Button, Top Bar, Screen Scaffold | A Tag can be icon only, with an accessibility label. An extended Floating Action Button can leave out its glyph. A Top Bar can have no title. A Screen Scaffold takes one round button beside its Tab Bar, floating or docked |
 | Select | Its `chip` shape reads Chips' settings, so it takes the `ghost` and `neutral` fills too |
+| Toolbar | At the bottom, one that holds a Button Group or a `fill` Floating Action Button has `screen` padding at its sides and `sm` above and below, so its ends line up with the page. Items beside a `fill` button are `sm` apart |
 | Toolbar, Empty State | The inline toolbar and the empty state's icon box use Surface's radius |
 
 ## Sample pictures

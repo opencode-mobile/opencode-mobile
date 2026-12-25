@@ -31,9 +31,9 @@
     extra: [{ title: "glyphFill: solid", items: ["play", "bookmark"].map((glyph, i) => ({ label: glyph, props: { glyph, glyphFill: "solid", emphasis: i ? "tertiary" : "primary", accessibilityLabel: glyph } })) }],
     render(p, ctx) {
       const s = ctx.settings("iconButton"), size = p.size === "compact" ? "small" : "medium";
-      const fill = { primary: "solid", secondary: s.secondaryFill, tertiary: "ghost" }[p.emphasis];
+      const fill = { primary: "solid", secondary: s.secondaryFill, tertiary: "ghost", danger: "ghost" }[p.emphasis];
       const tone = p.emphasis === "primary" ? s.primaryColor : "neutral";
-      const look = { fill, tone, stroke: s.stroke, radius: s.radius, elevation: p.emphasis === "tertiary" ? "none" : s.elevation, press: true };
+      const look = { fill, tone, stroke: s.stroke, radius: s.radius, elevation: fill === "ghost" ? "none" : s.elevation, press: true };
       const inside = p.state === "loading" ? ctx.render("spinner", { size }) : ctx.icon(p.glyph, size, p.glyphFill);
       return `<button type="button" ${ctx.attrs("iconButton", p, look)} aria-label="${esc(p.accessibilityLabel)}"${off(p)}${busy(p)}>${inside}</button>`;
     },
@@ -76,15 +76,16 @@
   define({
     id: "fab",
     sample: { glyph: "plus", labelContent: "New note" },
+    wide: (p) => p.width === "fill",
     compare: [{ label: "icon" }, { size: "small" }, { label: "extended" }],
     settings: [{ key: "color", props: { label: "extended" } }, { key: "color", note: "pressed", values: ["surface"], props: { state: "pressed" } }],
-    extra: [{ title: "small, extended", items: [{ label: "", props: { size: "small", label: "extended" } }, { label: "no glyph", props: { size: "small", label: "extended", glyph: "" } }] }],
+    extra: [{ title: "small, extended", items: [{ label: "", props: { size: "small", label: "extended" } }, { label: "no glyph", props: { size: "small", label: "extended", glyph: "" } }] }, { title: "extended, fill", items: ["regular", "small"].map((size) => ({ label: size, props: { size, label: "extended", width: "fill" } })) }],
     // An extended button may leave out its glyph. `label` is the variant, so the text is `labelContent`. It is the accessible name when only the icon shows.
     render(p, ctx) {
       const s = ctx.settings("fab"), extended = p.label === "extended";
       const fill = s.color === "surface" ? { fill: "raised", stroke: "hairline" } : { fill: "solid", tone: s.color, stroke: s.stroke };
       const look = { ...fill, radius: s.radius, elevation: s.elevation, text: "label", press: true };
-      return `<button type="button" ${ctx.attrs("fab", p, look)}${extended ? "" : ` aria-label="${esc(p.labelContent)}"`}${off(p)}>${p.glyph || !extended ? ctx.icon(p.glyph, p.size === "small" ? "medium" : "large") : ""}${extended ? `<span>${esc(p.labelContent)}</span>` : ""}</button>`;
+      return `<button type="button" ${ctx.attrs("fab", p, look)}${extended ? "" : ` aria-label="${esc(p.labelContent)}"`}${off(p)}>${p.glyph || !extended ? ctx.icon(p.glyph, p.size === "small" || p.width === "fill" ? "medium" : "large") : ""}${extended ? `<span>${esc(p.labelContent)}</span>` : ""}</button>`;
     },
   });
 
@@ -95,12 +96,13 @@
     extra: [
       { title: "in a sentence", items: [{ label: "", props: { before: "Trains fill up early in summer. ", label: "Check the timetable", after: " a day ahead and keep a seat by the window." } }] },
       { title: "trailingIcon", items: [{ label: "", props: { placement: "standalone", trailingIcon: "externalLink" } }] },
+      { title: "quiet, standalone", items: [{ label: "", props: { emphasis: "quiet", placement: "standalone", label: "Details", trailingIcon: "chevronRight" } }] },
     ],
     // Inline keeps the size of the sentence and takes only the weight of its text role. `before` and `after` are that sentence, for specimens.
     render(p, ctx) {
-      const s = ctx.settings("link"), inline = p.placement === "inline", disabled = p.state === "disabled";
-      const look = { text: inline ? undefined : s.text, press: true };
-      const weight = inline ? ` style="--ds-link-weight:${ctx.style.typography[s.text].weight}"` : "";
+      const s = ctx.settings("link"), inline = p.placement === "inline", disabled = p.state === "disabled", quiet = p.emphasis === "quiet";
+      const look = { text: inline ? undefined : quiet ? "caption" : s.text, press: true };
+      const weight = inline && !quiet ? ` style="--ds-link-weight:${ctx.style.typography[s.text].weight}"` : "";
       const link = `<a ${ctx.attrs("link", p, look)}${weight}${disabled ? ' role="link"' : ` href="${esc(p.href ?? "#")}"`}><span>${esc(p.label)}</span>${p.trailingIcon ? ctx.icon(p.trailingIcon, "small") : ""}</a>`;
       return p.before || p.after ? `<span class="ds-link-sentence">${esc(p.before)}${link}${esc(p.after)}</span>` : link;
     },
