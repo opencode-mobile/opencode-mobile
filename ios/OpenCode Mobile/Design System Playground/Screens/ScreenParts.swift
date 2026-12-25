@@ -30,16 +30,24 @@ struct TagRow: View {
     }
 }
 
+extension ScreenNotices {
+    /// For a Tab Bar or Tabs whose items have nowhere to go: a tap says what it was and the selection stays.
+    func staying(on place: String) -> Binding<String> {
+        Binding { place } set: { if $0 != place { self.tap($0) } }
+    }
+}
+
 /// The Tab Bar the first screens share.
 struct TrailTabBar: View {
-    @State var selection: String
+    let place: String
+    let notices: ScreenNotices
 
     var body: some View {
         DSTabBar([
-            DSTabBarItem(id: "routes", glyph: .pin, label: "Routes"),
-            DSTabBarItem(id: "saved", glyph: .bookmark, label: "Saved"),
-            DSTabBarItem(id: "stats", glyph: .chart, label: "Stats", badge: 3),
-            DSTabBarItem(id: "profile", glyph: .user, label: "Profile"),
-        ], selection: $selection)
+            DSTabBarItem(id: "Routes", glyph: .pin, label: "Routes"),
+            DSTabBarItem(id: "Saved", glyph: .bookmark, label: "Saved"),
+            DSTabBarItem(id: "Stats", glyph: .chart, label: "Stats", badge: 3),
+            DSTabBarItem(id: "Profile", glyph: .user, label: "Profile"),
+        ], selection: notices.staying(on: place))
     }
 }

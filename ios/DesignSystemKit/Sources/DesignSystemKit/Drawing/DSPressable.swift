@@ -26,7 +26,7 @@ struct DSPressableBody<Label: View>: View {
             .modifier(DSBoxModifier(box: box, isPressed: isPressed))
             .dsFocusRing(radius: box.radius, squareEdges: box.squareEdges, isFocused: isFocused)
             .dsDimsWhenDisabled()
-            .contentShape(DSTouchTarget(minimum: theme.size.touch))
+            .dsTouchTarget()
             .focusEffectDisabled()
             .animation(theme.motion.animation(.quick), value: isPressed)
     }
@@ -35,11 +35,40 @@ struct DSPressableBody<Label: View>: View {
 /// The view's bounds, grown to the smallest touch size without changing the layout.
 public struct DSTouchTarget: Shape {
     let minimum: CGFloat
+    /// How far it may grow past each side, so targets that lie close together meet halfway.
+    let reach: CGSize
 
-    public init(minimum: CGFloat) { self.minimum = minimum }
+    public init(minimum: CGFloat, reach: CGSize = .dsUnlimited) {
+        self.minimum = minimum
+        self.reach = reach
+    }
 
     public func path(in rect: CGRect) -> Path {
-        Path(rect.insetBy(dx: min(0, (rect.width - minimum) / 2), dy: min(0, (rect.height - minimum) / 2)))
+        func growth(_ length: CGFloat, _ limit: CGFloat) -> CGFloat { max(0, min(limit, (minimum - length) / 2)) }
+        return Path(rect.insetBy(dx: -growth(rect.width, reach.width), dy: -growth(rect.height, reach.height)))
+    }
+}
+
+public extension CGSize {
+    static var dsUnlimited: CGSize { CGSize(width: CGFloat.infinity, height: CGFloat.infinity) }
+}
+
+private struct DSTouchTargetModifier: ViewModifier {
+    @Environment(\.dsTheme) private var theme
+    @Environment(\.dsTouchReach) private var reach
+
+    func body(content: Content) -> some View {
+        content.contentShape(DSTouchTarget(minimum: theme.size.touch, reach: reach))
+    }
+}
+
+extension View {
+    /// Makes this view at least the style's `touch` size to the finger, whatever its drawn size.
+    func dsTouchTarget() -> some View { modifier(DSTouchTargetModifier()) }
+
+    /// For a container that lays controls `gap` apart: their touch targets grow up to the middle of the gap.
+    func dsTouchGap(horizontal: CGFloat = .infinity, vertical: CGFloat = .infinity) -> some View {
+        environment(\.dsTouchReach, CGSize(width: max(0, horizontal / 2), height: max(0, vertical / 2)))
     }
 }
 
@@ -48,6 +77,7 @@ public enum DSPreviewState: Sendable { case pressed, focused }
 
 extension EnvironmentValues {
     @Entry var dsPreviewState: DSPreviewState?
+    @Entry var dsTouchReach = CGSize.dsUnlimited
     /// Set once a container has dimmed its content, or when it must not be dimmed.
     @Entry var dsSkipsDimming = false
 }

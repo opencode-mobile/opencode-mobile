@@ -1,4 +1,5 @@
 import DesignSystemKit
+import PlaygroundCore
 import SwiftUI
 
 /// The top bar, the style controls, the current page and the area bar, all from the library.
@@ -11,8 +12,7 @@ struct RootView: View {
     }
 
     private var browser: some View {
-        @Bindable var model = model
-        return DSScreenScaffold(scrolls: false) {
+        DSScreenScaffold(scrolls: false) {
             VStack(spacing: 0) {
                 StyleChips().dsScreenBleed().padding(.vertical, theme.space.sm)
                 DSDivider()
@@ -21,8 +21,10 @@ struct RootView: View {
             .dsScreenBleed()
         } topBar: {
             DSTopBar(
-                title, leading: model.page == nil ? .none : .back, leadingLabel: "Back", onLeading: { model.page = nil },
-                actionsContent: { ThemeMenus() }
+                // A component page has its own title, and the room goes to the controls.
+                model.page == nil ? model.area.title : nil, leading: model.page == nil ? .none : .back, leadingLabel: "Back",
+                onLeading: { model.open(page: nil) },
+                actionsContent: { ThemeControls() }
             )
         } bottomBar: {
             DSTabBar(
@@ -40,28 +42,6 @@ struct RootView: View {
         case (.screens, _): ScreensPage()
         case (.compare, _): ComparePage()
         }
-    }
-
-    private var title: String {
-        if case let .component(id) = model.page { model.library.catalog.component(id)?.title ?? id } else { model.area.title }
-    }
-}
-
-/// Menus for the style's colour theme and for light and dark.
-private struct ThemeMenus: View {
-    @Environment(PlaygroundModel.self) private var model
-    @State private var showsThemes = false
-    @State private var showsModes = false
-
-    var body: some View {
-        DSIconButton(.palette, accessibilityLabel: "Colour theme", emphasis: .tertiary, size: .compact) { showsThemes = true }
-            .dsMenu(isPresented: $showsThemes, sections: [model.style.themes.map { theme in
-                .checked(theme.name, isOn: theme.id == model.themeID) { model.themeID = theme.id }
-            }], dismissLabel: "Close")
-        DSIconButton(model.mode.glyph, accessibilityLabel: "Light or dark", emphasis: .tertiary, size: .compact) { showsModes = true }
-            .dsMenu(isPresented: $showsModes, sections: [PlaygroundModel.Mode.allCases.map { mode in
-                .checked(mode.rawValue.capitalized, isOn: mode == model.mode) { model.mode = mode }
-            }], dismissLabel: "Close")
     }
 }
 
@@ -81,16 +61,6 @@ private extension PlaygroundModel.Area {
         case .components: .grid
         case .screens: .home
         case .compare: .sliders
-        }
-    }
-}
-
-private extension PlaygroundModel.Mode {
-    var glyph: DSGlyph {
-        switch self {
-        case .system: .settings
-        case .light: .sun
-        case .dark: .moon
         }
     }
 }

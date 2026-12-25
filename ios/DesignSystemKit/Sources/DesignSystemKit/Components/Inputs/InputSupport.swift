@@ -57,7 +57,7 @@ private struct DSControlBody<Drawing: View>: View {
     var body: some View {
         draw(DSControlPhase(isPressed: isPressed, isFocused: isFocused))
             .dsDimsWhenDisabled()
-            .contentShape(DSTouchTarget(minimum: theme.size.touch))
+            .dsTouchTarget()
             .focusEffectDisabled()
             .dsAnimates(.quick, value: isPressed)
     }
@@ -80,7 +80,7 @@ struct DSChoiceRow<Indicator: View>: View {
             }
         }
         .frame(minWidth: minimum, minHeight: minimum, alignment: .leading)
-        .contentShape(DSTouchTarget(minimum: theme.size.touch))
+        .dsTouchTarget()
     }
 }
 

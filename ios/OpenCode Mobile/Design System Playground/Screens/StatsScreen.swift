@@ -39,7 +39,7 @@ struct StatsScreen: View {
         } topBar: {
             DSTopBar("Stats")
         } bottomBar: {
-            TrailTabBar(selection: "stats")
+            TrailTabBar(place: "Stats", notices: notices)
         } floating: {
             DSSnackbarHost(notices.host)
         }

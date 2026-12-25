@@ -19,6 +19,7 @@ public struct DSFloatingDock: View {
         HStack(spacing: theme.space.sm) {
             ForEach(actions.indices, id: \.self) { DSDockButton(action: actions[$0], dock: fill, isInverse: word == .inverse) }
         }
+        .dsTouchGap(horizontal: theme.space.sm)
         .padding(theme.space.sm + stroke)
         .dsBox(DSBox(fill, radius: style.radius("radius"), elevation: style.elevation("elevation")))
         .accessibilityElement(children: .contain)
@@ -48,6 +49,7 @@ private struct DSDockButton: View {
         let stroke = style.stroke("stroke")
         return switch action.emphasis {
         case .tertiary: .plain(dock.content)
+        case .danger: .plain(theme.colors.danger)
         // The inverse fill is the primary colour in most styles, so the two swap.
         case .primary where isInverse: theme.fill(.surface, stroke: stroke)
         case .primary: theme.fill(.solid, tone: style.tone("primaryColor"), stroke: stroke)

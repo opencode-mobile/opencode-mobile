@@ -5,21 +5,26 @@ public struct DSMeter: View {
     public enum Kind: String, CaseIterable, Sendable { case bar, segments }
     public enum Tone: String, CaseIterable, Sendable { case accent, success, warning, danger }
 
-    static let segmentCount = 8
-
     private let label: String
     private let value: Double
     private let kind: Kind
     private let tone: Tone
+    private let segments: Int
+    private let valueText: String?
     @Environment(\.dsTheme) private var theme
     @Environment(\.locale) private var locale
 
-    /// `value` runs from 0 to 1.
-    public init(_ label: String, value: Double, kind: Kind = .bar, tone: Tone = .accent) {
+    /// - Parameters:
+    ///   - value: From 0 to 1.
+    ///   - segments: How many dashes the `segments` kind has. The value lights the nearest whole number of them.
+    ///   - valueText: Shown in place of the percentage. Empty shows nothing there, and VoiceOver still reads the percentage.
+    public init(_ label: String, value: Double, kind: Kind = .bar, tone: Tone = .accent, segments: Int = 8, valueText: String? = nil) {
         self.label = label
         self.value = Self.clamped(value)
         self.kind = kind
         self.tone = tone
+        self.segments = max(1, segments)
+        self.valueText = valueText
     }
 
     public var body: some View {
@@ -28,7 +33,7 @@ public struct DSMeter: View {
         VStack(alignment: .leading, spacing: theme.space.sm) {
             HStack(alignment: .firstTextBaseline, spacing: theme.space.md) {
                 DSText(label, role: .label).frame(maxWidth: .infinity, alignment: .leading)
-                Text(percent)
+                Text(valueText ?? percent)
                     .monospacedDigit()
                     .dsTextStyle(theme.type.caption)
                     .foregroundStyle(theme.colors.textMuted)
@@ -38,8 +43,8 @@ public struct DSMeter: View {
                 MeterTrack(style: style, fraction: value, color: color)
             case .segments:
                 HStack(spacing: theme.space.xs) {
-                    ForEach(0 ..< Self.segmentCount, id: \.self) { index in
-                        MeterTrack(style: style, fraction: index < Self.litSegments(value) ? 1 : 0, color: color)
+                    ForEach(0 ..< segments, id: \.self) { index in
+                        MeterTrack(style: style, fraction: index < Self.litSegments(value, of: segments) ? 1 : 0, color: color)
                     }
                 }
             }
@@ -47,11 +52,11 @@ public struct DSMeter: View {
         .animation(theme.motion.animation(.standard), value: value)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
-        .accessibilityValue(percent)
+        .accessibilityValue(valueText.flatMap { $0.isEmpty ? nil : $0 } ?? percent)
     }
 
-    static func litSegments(_ value: Double) -> Int {
-        Int((clamped(value) * Double(segmentCount)).rounded())
+    static func litSegments(_ value: Double, of count: Int) -> Int {
+        Int((clamped(value) * Double(count)).rounded())
     }
 
     static func clamped(_ value: Double) -> Double {

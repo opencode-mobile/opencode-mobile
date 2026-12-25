@@ -1,4 +1,5 @@
 import DesignSystemKit
+import PlaygroundCore
 import SwiftUI
 
 @main
@@ -9,7 +10,7 @@ struct DesignSystemPlaygroundApp: App {
         WindowGroup {
             RootView()
                 .environment(model)
-                .dsTheme(style: model.style, themeID: model.themeID, dark: model.mode.isDark)
+                .dsTheme(style: model.style, themeID: model.themeID, dark: model.isDark)
                 .task { await CaptureSignal.sendWhenDrawn() }
         }
     }

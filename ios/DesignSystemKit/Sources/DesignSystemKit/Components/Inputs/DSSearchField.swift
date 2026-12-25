@@ -27,7 +27,7 @@ public struct DSSearchField: View {
     }
 
     /// How strong the placeholder is on an inverse field, which has no colour role for it.
-    private static let inversePlaceholder = 0.6
+    private static let inversePlaceholder = 0.7
 
     public var body: some View {
         let look = DSFieldLook(search: theme)

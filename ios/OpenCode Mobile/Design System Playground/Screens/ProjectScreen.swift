@@ -1,10 +1,9 @@
 import DesignSystemKit
+import PlaygroundCore
 import SwiftUI
 
 /// Follows the layout of a project page in the Linear app.
 struct ProjectScreen: View {
-    @State private var tab = "Projects"
-    @State private var place = "Projects"
     @State private var notices = ScreenNotices()
     @Environment(PlaygroundModel.self) private var model
     @Environment(\.dsTheme) private var theme
@@ -29,31 +28,31 @@ struct ProjectScreen: View {
                         DSText("Open the harbour routes", role: .title)
                     }
                 }
-                DSTabs(["Overview", "Activity", "Projects", "Top Priority"].map { DSTabsItem(id: $0, label: $0) }, selection: $tab)
+                DSTabs(["Overview", "Activity", "Projects", "Top Priority"].map { DSTabsItem(id: $0, label: $0) }, selection: notices.staying(on: "Projects"))
                     .dsScreenBleed()
                 section("In Progress", [
-                    Project(glyph: .bolt, tone: .accent, title: "Low-battery route saving"),
+                    Project(glyph: .bolt, tone: .warning, title: "Low-battery route saving"),
                     Project(glyph: .phone, tone: .default, title: "Offline maps - Coast pilot"),
                     Project(glyph: .pin, tone: .accent, title: "Live Walk Sharing with Friends"),
-                    Project(glyph: .card, tone: .default, title: "Regional ticket prices", mark: .offTrack),
+                    Project(glyph: .card, tone: .info, title: "Regional ticket prices", mark: .offTrack),
                     Project(glyph: .send, tone: .accent, title: "Island launch"),
                     Project(glyph: .calendar, tone: .danger, title: "Planned Group Walks", mark: .atRisk),
                 ])
-                section("Discovery", [Project(glyph: .globe, tone: .accent, title: "Clearer turn-by-turn view")])
+                section("Discovery", [Project(glyph: .globe, tone: .success, title: "Clearer turn-by-turn view")])
                 section("Idea", [Project(glyph: .chart, tone: .muted, title: "Yearly summary for guides and their groups")])
             }
         } topBar: {
             DSTopBar(leading: .back, leadingLabel: "Back", actions: [
                 DSBarAction(.plus, label: "Add") { notices.tap("Add") },
                 DSBarAction(.more, label: "More") { notices.tap("More") },
-            ]) { model.page = nil }
+            ]) { model.open(page: nil) }
         } bottomBar: {
             DSTabBar([
                 DSTabBarItem(id: "Inbox", glyph: .inbox, label: "Inbox"),
                 DSTabBarItem(id: "Search", glyph: .search, label: "Search"),
                 DSTabBarItem(id: "Pulse", glyph: .bolt, label: "Pulse"),
                 DSTabBarItem(id: "Projects", glyph: .send, label: "Projects"),
-            ], selection: $place, labels: .none)
+            ], selection: notices.staying(on: "Projects"), labels: .none)
         } besideTabBar: {
             DSFloatingActionButton(.edit, labelContent: "New issue") { notices.tap("New issue") }
         } floating: {
@@ -68,7 +67,7 @@ struct ProjectScreen: View {
             DSListGroup {
                 ForEach(projects) { project in
                     DSListItem(project.title, leading: .avatar, trailing: .badge, action: { notices.tap(project.title) }, leadingContent: {
-                        DSIcon(project.glyph, tone: project.tone)
+                        DSIcon(project.glyph, tone: project.tone, fill: .solid)
                     }, trailingContent: {
                         tag(project.mark)
                     })

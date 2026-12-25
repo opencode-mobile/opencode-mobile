@@ -51,7 +51,7 @@ struct SettingResolutionTests {
         #expect(try #require(value("gap", in: theme)) == ("lg", .parentDefault))
         #expect(theme.component("child").space("gap") == theme.space.lg)
         #expect(theme.component("child").fill("fill") == .solid)
-        #expect(theme.component("child").settings.map(\.key) == ["fill", "gap", "radius", "stroke"])
+        #expect(theme.component("child").settings.map(\.key) == ["radius", "stroke", "gap", "fill"])
     }
 
     @Test func rendererIsNotInherited() throws {

@@ -28,7 +28,9 @@ public final class DSLibrary: Sendable {
         guard let defaultStyle = styles.first(where: { $0.id == manifest.default }) ?? styles.first else {
             throw CocoaError(.fileReadCorruptFile)
         }
-        catalog = try read(DSCatalog.self, "catalog.json")
+        var catalog = try read(DSCatalog.self, "catalog.json")
+        try catalog.restoreOrder(from: Data(contentsOf: folder.appending(path: "catalog.json")))
+        self.catalog = catalog
         self.styles = styles
         self.defaultStyle = defaultStyle
         glyphs = try read(IconFile.self, "icons.json").drawings()
@@ -45,6 +47,9 @@ public final class DSLibrary: Sendable {
         struct Entry: Decodable {
             let id: String
             let mirror: Bool?
+            let solid: Bool?
+            /// Which `paths` a solid icon fills. All of them when the file does not say.
+            let filled: [Int]?
             let paths: [String]
         }
 
@@ -54,7 +59,11 @@ public final class DSLibrary: Sendable {
             var result: [DSGlyph: DSGlyphDrawing] = [:]
             for entry in glyphs {
                 guard let glyph = DSGlyph(rawValue: entry.id) else { continue }
-                result[glyph] = try DSGlyphDrawing(paths: entry.paths, mirrors: entry.mirror ?? false)
+                result[glyph] = try DSGlyphDrawing(
+                    paths: entry.paths,
+                    filled: entry.solid == true ? entry.filled ?? Array(entry.paths.indices) : nil,
+                    mirrors: entry.mirror ?? false
+                )
             }
             return result
         }

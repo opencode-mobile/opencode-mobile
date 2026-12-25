@@ -52,12 +52,12 @@ public struct DSToolbar: View {
             row.padding(.top, stroke)
                 .frame(maxWidth: .infinity, minHeight: theme.size.controlLg)
                 .overlay(alignment: .top) {
-                    Rectangle().fill(theme.colors.border).frame(height: stroke).accessibilityHidden(true)
+                    Rectangle().fill(theme.colors.border).frame(height: stroke).ignoresSafeArea(edges: .horizontal).accessibilityHidden(true)
                 }
-                // One shape down to the edge of the screen, or its shadow would show under the buttons.
+                // One shape out to the edges of the screen, or its shadow would show under the buttons.
                 .background {
                     Color.clear.dsBox(DSBox(fill(background, 0), radius: theme.shape.none, elevation: elevation))
-                        .ignoresSafeArea(edges: .bottom)
+                        .ignoresSafeArea(edges: [.bottom, .horizontal])
                 }
         }
     }

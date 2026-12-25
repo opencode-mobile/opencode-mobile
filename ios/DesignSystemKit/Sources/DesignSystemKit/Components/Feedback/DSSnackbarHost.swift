@@ -98,7 +98,6 @@ private struct DSSnackbarVisitView: View {
     let leave: (_ acted: Bool) -> Void
     @Environment(\.dsTheme) private var theme
     @Environment(\.accessibilityVoiceOverEnabled) private var hasVoiceOver
-    @GestureState private var isTouched = false
     @State private var isHovered = false
     @FocusState private var isFocused: Bool
     @AccessibilityFocusState private var isRead: Bool
@@ -113,7 +112,6 @@ private struct DSSnackbarVisitView: View {
             action: visit.actionLabel == nil ? .none : .button,
             actionLabel: visit.actionLabel ?? ""
         ) { leave(true) }
-            .simultaneousGesture(DragGesture(minimumDistance: 0).updating($isTouched) { _, state, _ in state = true })
             .onHover { isHovered = $0 }
             .focused($isFocused)
             .accessibilityFocused($isRead)
@@ -127,6 +125,6 @@ private struct DSSnackbarVisitView: View {
     }
 
     private var isHeld: Bool {
-        isTouched || isHovered || isFocused || isRead || (hasVoiceOver && visit.actionLabel != nil)
+        isHovered || isFocused || isRead || (hasVoiceOver && visit.actionLabel != nil)
     }
 }

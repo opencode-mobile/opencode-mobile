@@ -35,6 +35,17 @@ struct TopBarTests {
         #expect(try !picturesDiffer(plain, picture([add, more], ["actionFill": "ghost", "actionSize": "touch", "actionGroup": "joined"])))
     }
 
+    /// The line lies inside the shape, so sizes stay the same, and a plain button has no shape to line.
+    @Test(arguments: ["separate", "joined"])
+    func anActionStrokeKeepsTheSize(group: String) throws {
+        let words = ["actionSize": "touch", "actionGroup": group], lined = words.merging(["actionStroke": "thick"]) { $1 }
+        #expect(try fill([add, more], words) == fill([add, more], lined))
+        #expect(try picturesDiffer(picture([add, more], words), picture([add, more], lined)))
+        let plain = ["actionFill": "ghost"]
+        #expect(try !picturesDiffer(picture([more], plain), picture([more], plain.merging(["actionStroke": "thick"]) { $1 })))
+        #expect(try !picturesDiffer(picture([save], words), picture([save], lined)), "a primary action has no line")
+    }
+
     /// The extent of everything the bar draws on its page colour.
     private func fill(_ actions: [DSBarAction], _ words: [String: String]) throws -> CGSize {
         let image = try #require(render(actions, words))

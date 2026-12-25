@@ -1,25 +1,66 @@
 import DesignSystemKit
+import PlaygroundCore
 import SwiftUI
 
-/// One component: its specimens, or a "Planned" placeholder, then its settings in the current style.
-/// Everything but the specimens comes from the catalogue.
+/// One component: its Variants, States and Settings, with chips that jump to each and stay in view.
 struct ComponentPage: View {
     let id: String
+    @State private var scroller = PageScroller()
     @Environment(PlaygroundModel.self) private var model
+    @Environment(\.dsTheme) private var theme
+
+    private enum Part: String, CaseIterable { case variants, states, settings }
 
     var body: some View {
-        PageScroll {
-            if let component = model.library.catalog.component(id) {
-                DSText(component.summary, tone: .muted)
-                if let page = PageRegistry.pages[id] { page.content() } else { PlannedContract(component: component) }
-                SettingsTable(id: id)
+        if let component = model.library.catalog.component(id) {
+            if let page = PageRegistry.pages[id] {
+                VStack(spacing: 0) {
+                    header(component.title)
+                    DSDivider()
+                    PageScroll(scroller: scroller) {
+                        DSText(component.summary, tone: .muted)
+                        section(.variants) { VariantSpecimens(component: component, page: page) }
+                        section(.states) { StateSpecimens(component: component, page: page) }
+                        section(.settings) { SettingsTable(id: id) }
+                    }
+                }
             } else {
-                DSText("The catalogue has no component \"\(id)\".", tone: .danger)
+                PageScroll {
+                    DSText(component.title, role: .title).accessibilityAddTraits(.isHeader)
+                    DSText(component.summary, tone: .muted)
+                    PlannedContract(component: component)
+                }
+            }
+        } else {
+            PageScroll { DSText("The catalogue has no component \"\(id)\".", tone: .danger) }
+        }
+    }
+
+    private func header(_ title: String) -> some View {
+        VStack(alignment: .leading, spacing: theme.space.sm) {
+            HStack(spacing: theme.space.sm) {
+                DSText(title, role: .title).accessibilityAddTraits(.isHeader).frame(maxWidth: .infinity, alignment: .leading)
+                DSButton("Compare", emphasis: .secondary, size: .compact) { model.openCompare(on: id) }.fixedSize()
+            }
+            DSChips(Part.allCases.map { DSInputOption($0, label: $0.rawValue.capitalized) }, accessibilityLabel: "Go to") { part in
+                withAnimation(theme.motion.animation(.standard)) { scroller.scroll(to: part.rawValue) }
             }
         }
+        .dsScreenInset()
+        .padding(.vertical, theme.space.sm)
+    }
+
+    private func section(_ part: Part, @ViewBuilder content: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: theme.space.lg) {
+            DSText(part.rawValue.capitalized, role: .heading).accessibilityAddTraits(.isHeader)
+            content()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .pagePart(part.rawValue)
     }
 }
 
+/// What a component that is not built yet will take, in words.
 private struct PlannedContract: View {
     let component: DSCatalogComponent
     @Environment(\.dsTheme) private var theme
@@ -44,79 +85,5 @@ private struct PlannedContract: View {
                 DSText(values.joined(separator: ", "), role: .caption, tone: .muted)
             }
         }
-    }
-}
-
-/// Every style setting of a component with the word and value it has now, and where the word came from.
-private struct SettingsTable: View {
-    let id: String
-    @Environment(\.dsTheme) private var theme
-
-    var body: some View {
-        let style = theme.component(id)
-        SpecimenSection("Settings in \(theme.style.name)") {
-            DSSurface {
-                VStack(alignment: .leading, spacing: 0) {
-                    if let renderer = style.renderer { row("renderer", renderer, detail: "custom drawing") }
-                    ForEach(style.settings) { setting in
-                        row(setting.key, setting.value, detail: detail(setting), color: color(setting))
-                    }
-                    if style.settings.isEmpty, style.renderer == nil {
-                        DSText("This component has no settings of its own.", role: .caption, tone: .muted).padding(theme.space.md)
-                    }
-                }
-            }
-        }
-    }
-
-    private func row(_ key: String, _ value: String, detail: String, color: Color? = nil) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: theme.space.md) {
-            VStack(alignment: .leading, spacing: 0) {
-                DSText(key, role: .code)
-                DSText(detail, role: .caption, tone: .muted)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            if let color {
-                Rectangle().fill(color).frame(width: theme.size.iconSm, height: theme.size.iconSm)
-                    .dsBox(DSBox(theme.fill(.outline), radius: theme.shape.none))
-            }
-            DSText(value, role: .code)
-        }
-        .padding(.horizontal, theme.space.md)
-        .padding(.vertical, theme.space.sm)
-        .accessibilityElement(children: .combine)
-    }
-
-    private func detail(_ setting: DSResolvedSetting) -> String {
-        let source = switch setting.source {
-        case .style: "set by the style"
-        case .parentStyle: "set by the style on the parent"
-        case .default: "default"
-        case .parentDefault: "default of the parent"
-        }
-        return [number(setting), source].compactMap(\.self).joined(separator: ", ")
-    }
-
-    /// What the word stands for in this style.
-    private func number(_ setting: DSResolvedSetting) -> String? {
-        let style = theme.component(id)
-        func points(_ value: CGFloat) -> String { "\(value.formatted()) pt" }
-        switch setting.setting.type {
-        case "radius": return points(style.radius(setting.key))
-        case "stroke": return points(style.stroke(setting.key))
-        case "space": return points(style.space(setting.key))
-        case "size": return points(style.size(setting.key))
-        case "text":
-            let text = style.text(setting.key)
-            return "\(text.family.rawValue) \(text.size.formatted()) / \(text.lineHeight.formatted()), \(text.weight)"
-        case "elevation":
-            let shadow = style.elevation(setting.key)
-            return shadow.isNone ? "no shadow" : "x \(shadow.x.formatted()), y \(shadow.y.formatted()), blur \(shadow.blur.formatted())"
-        default: return nil
-        }
-    }
-
-    private func color(_ setting: DSResolvedSetting) -> Color? {
-        setting.setting.type == "color" ? theme.component(id).color(setting.key) : nil
     }
 }

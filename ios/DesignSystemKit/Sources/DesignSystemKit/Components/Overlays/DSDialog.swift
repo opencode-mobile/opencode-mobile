@@ -65,6 +65,7 @@ public struct DSDialog: View {
                 .scrollBounceBehavior(.basedOnSize)
             }
             buttons(style, isCentered: isCentered)
+                .dsTouchGap(horizontal: theme.space.md, vertical: theme.space.md)
                 .padding(.top, theme.space.md)
                 .fixedSize(horizontal: false, vertical: true)
                 .layoutPriority(1)

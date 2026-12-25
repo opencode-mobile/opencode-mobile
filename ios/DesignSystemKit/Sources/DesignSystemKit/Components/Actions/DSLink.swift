@@ -2,13 +2,15 @@ import SwiftUI
 
 /// Text that goes somewhere when pressed. A `standalone` link is a control of its own. An `inline` one is
 /// part of the sentence `before` + label + `after`, which wraps as one text in `sentenceRole`; the link
-/// keeps the sentence's font and size.
+/// keeps the sentence's font and size. A `quiet` one steps back beside something more important.
 public struct DSLink: View {
     public enum Placement: String, CaseIterable, Sendable { case inline, standalone }
+    public enum Emphasis: String, CaseIterable, Sendable { case `default`, quiet }
     fileprivate enum Underline: String, CaseIterable { case none, always, pressed }
 
     private let label: String
     private let placement: Placement
+    private let emphasis: Emphasis
     private let before: String
     private let after: String
     private let sentenceRole: DSTextRole
@@ -25,6 +27,7 @@ public struct DSLink: View {
     public init(
         _ label: String,
         placement: Placement = .standalone,
+        emphasis: Emphasis = .default,
         before: String = "",
         after: String = "",
         sentenceRole: DSTextRole = .body,
@@ -34,6 +37,7 @@ public struct DSLink: View {
     ) {
         self.label = label
         self.placement = placement
+        self.emphasis = emphasis
         self.before = before
         self.after = after
         self.sentenceRole = sentenceRole
@@ -51,9 +55,9 @@ public struct DSLink: View {
         Button(action: action) {
             HStack(spacing: theme.space.xs) {
                 if placement == .inline {
-                    Text(label).fontWeight(style.text("text").fontWeight).dsTextStyle(theme.type[sentenceRole])
+                    Text(label).fontWeight(inlineWeight(style)).dsTextStyle(theme.type[sentenceRole])
                 } else {
-                    Text(label).dsTextStyle(style.text("text")).multilineTextAlignment(.leading)
+                    Text(label).dsTextStyle(emphasis == .quiet ? theme.type.caption : style.text("text")).multilineTextAlignment(.leading)
                 }
                 if let trailingIcon { DSIcon(trailingIcon, size: .small) }
             }
@@ -71,7 +75,7 @@ public struct DSLink: View {
         var words = AttributedString(label)
         words.foregroundColor = color
         if isEnabled { words.link = Self.address }
-        let link = Text(words).fontWeight(style.text("text").fontWeight).underline(isUnderlined)
+        let link = Text(words).fontWeight(inlineWeight(style)).underline(isUnderlined)
         // A no-break space, so the icon stays with the last word.
         let icon = trailingIcon.map { Text("\u{A0}\(iconImage($0, color: color))") } ?? Text(verbatim: "")
         return Text("\(Text(verbatim: before))\(link)\(icon)\(Text(verbatim: after))")
@@ -91,8 +95,14 @@ public struct DSLink: View {
         return Image(size: CGSize(width: side, height: side)) { $0.stroke(path, with: .color(color), style: stroke) }
     }
 
-    private func color(_ style: DSComponentStyle) -> Color { isVisited ? theme.colors.textMuted : style.color("color") }
-    private func underline(_ style: DSComponentStyle) -> Underline { style.option("underline", as: Underline.self) }
+    private func color(_ style: DSComponentStyle) -> Color {
+        isVisited || emphasis == .quiet ? theme.colors.textMuted : style.color("color")
+    }
+
+    /// A quiet link is as heavy as its sentence.
+    private func inlineWeight(_ style: DSComponentStyle) -> Font.Weight? { emphasis == .quiet ? nil : style.text("text").fontWeight }
+
+    private func underline(_ style: DSComponentStyle) -> Underline { emphasis == .quiet ? .none : style.option("underline", as: Underline.self) }
 }
 
 /// The shared press look without a fill, plus the underline that may depend on the press.

@@ -154,7 +154,9 @@ private struct DefaultSlider: View {
     let configuration: DSSliderConfiguration
     @Environment(\.dsTheme) private var theme
 
-    private static let draggedScale: CGFloat = 1.2
+    /// The spec's halo around the thumb while it is dragged.
+    private static let haloReach: CGFloat = 8
+    private static let haloOpacity = 0.16
 
     var body: some View {
         GeometryReader { area in
@@ -169,6 +171,7 @@ private struct DefaultSlider: View {
                             .dsCentered(at: inset + CGFloat(step) / CGFloat(steps - 1) * length, width: theme.stroke.thick)
                     }
                 }
+                halo.dsCentered(at: inset + configuration.fraction * length, width: configuration.thumbWidth)
                 thumb.dsCentered(at: inset + configuration.fraction * length, width: configuration.thumbWidth)
             }
             .frame(width: area.size.width, height: area.size.height, alignment: .leading)
@@ -187,12 +190,27 @@ private struct DefaultSlider: View {
         .overlay { if isLined { shape.strokeBorder(theme.colors.borderStrong, lineWidth: configuration.stroke) } }
     }
 
-    private var thumb: some View {
-        let radius: CGFloat = switch configuration.thumb {
+    private var thumbRadius: CGFloat {
+        switch configuration.thumb {
         case .round: configuration.thumbWidth / 2
         case .square: theme.shape.xs
         case .bar: configuration.radius
         }
+    }
+
+    /// Over the track and under the thumb, in the thumb's shape.
+    private var halo: some View {
+        dsShape(thumbRadius + Self.haloReach)
+            .fill(configuration.fill.background ?? .clear)
+            .padding(-Self.haloReach)
+            .frame(height: configuration.thumbLength)
+            .opacity(configuration.isDragging ? Self.haloOpacity : 0)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+
+    private var thumb: some View {
+        let radius = thumbRadius
         let gap = theme.space.xxs
         return dsShape(radius)
             .fill(configuration.fill.background ?? .clear)
@@ -205,6 +223,5 @@ private struct DefaultSlider: View {
             }
             .frame(height: configuration.thumbLength)
             .dsFocusRing(radius: radius, isFocused: configuration.isFocused)
-            .scaleEffect(configuration.isDragging ? Self.draggedScale : 1)
     }
 }

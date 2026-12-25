@@ -13,8 +13,8 @@ final class ScreenNotices {
     /// Shorter than the five seconds of a message with a button: there is nothing to press.
     private static let time = Duration.seconds(2.5)
 
-    /// The tap notice: the label of what was tapped.
-    func tap(_ label: String) { show(label) }
+    /// The tap notice: the label of what was tapped, and that this is the playground speaking.
+    func tap(_ label: String) { show("\(label) · demo") }
 
     /// A button in the message only says its own name.
     func show(_ message: String, tone: DSSnackbar.Tone = .neutral, actionLabel: String? = nil) {

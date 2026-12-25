@@ -59,7 +59,7 @@ private struct DSFieldTap: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .contentShape(DSTouchTarget(minimum: theme.size.touch))
+            .dsTouchTarget()
             .onTapGesture(perform: action)
     }
 }
@@ -159,5 +159,5 @@ struct DSFieldClearButton: View {
 }
 
 extension DSTheme {
-    func placeholder(_ text: String, color: Color? = nil) -> Text { Text(text).foregroundStyle(color ?? colors.textSubtle) }
+    func placeholder(_ text: String, color: Color? = nil) -> Text { Text(text).foregroundStyle(color ?? colors.textMuted) }
 }

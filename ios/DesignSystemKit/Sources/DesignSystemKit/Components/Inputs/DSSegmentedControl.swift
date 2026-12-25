@@ -35,6 +35,7 @@ public struct DSSegmentedControl<Value: Hashable>: View {
                 button(segment, at: index, look)
             }
         }
+        .dsTouchGap(horizontal: 0)
         .padding(look.pad + look.line)
         .dsBox(DSBox(look.track, radius: look.radius))
         .accessibilityElement(children: .contain)

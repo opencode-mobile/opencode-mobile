@@ -64,6 +64,7 @@ public struct DSMenu: View {
                         }
                     }
                 }
+                .dsTouchGap(vertical: 0)
                 .padding(.vertical, inset)
             }
             .scrollBounceBehavior(.basedOnSize)

@@ -13,12 +13,15 @@ public struct DSBox: Sendable {
     public let clipsContent: Bool
     /// Edges whose corners are square, where the box joins its neighbour.
     public var squareEdges: Edge.Set = []
+    /// False for a box that floats over a page and lets a tap through to it.
+    public let takesTaps: Bool
 
-    public init(_ fill: DSFillStyle, radius: CGFloat, elevation: DSElevation = .none, clipsContent: Bool = false) {
+    public init(_ fill: DSFillStyle, radius: CGFloat, elevation: DSElevation = .none, clipsContent: Bool = false, takesTaps: Bool = true) {
         self.fill = fill
         self.radius = radius
         self.elevation = fill.background == nil ? .none : elevation
         self.clipsContent = clipsContent
+        self.takesTaps = takesTaps
     }
 }
 
@@ -70,6 +73,7 @@ struct DSBoxModifier: ViewModifier {
                     if let background = box.fill.background { shape.fill(background) }
                     shape.fill(box.fill.content).opacity(overlayOpacity(sinks: sinks))
                 }
+                .allowsHitTesting(box.takesTaps)
                 .accessibilityHidden(true)
             }
             .clipShape(DSOptionalClip(shape: box.clipsContent ? shape : nil))

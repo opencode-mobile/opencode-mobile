@@ -2,10 +2,12 @@ import SwiftUI
 
 /// A button that shows only an icon.
 public struct DSIconButton: View {
-    public enum Emphasis: String, CaseIterable, Sendable { case primary, secondary, tertiary }
+    /// `danger` is a tertiary button whose glyph is in the danger colour.
+    public enum Emphasis: String, CaseIterable, Sendable { case primary, secondary, tertiary, danger }
     public enum Size: String, CaseIterable, Sendable { case regular, compact }
 
     private let glyph: DSGlyph
+    private let glyphFill: DSIcon.Fill
     private let label: String
     private let emphasis: Emphasis
     private let size: Size
@@ -18,6 +20,7 @@ public struct DSIconButton: View {
 
     public init(
         _ glyph: DSGlyph,
+        glyphFill: DSIcon.Fill = .outline,
         accessibilityLabel: String,
         emphasis: Emphasis = .secondary,
         size: Size = .regular,
@@ -25,6 +28,7 @@ public struct DSIconButton: View {
         action: @escaping () -> Void
     ) {
         self.glyph = glyph
+        self.glyphFill = glyphFill
         label = accessibilityLabel
         self.emphasis = emphasis
         self.size = size
@@ -38,7 +42,7 @@ public struct DSIconButton: View {
         let glyphSize = barLook?.glyph ?? (size == .regular ? .medium : .small)
         let button = Button(action: action) {
             ZStack {
-                if isLoading { DSSpinner(size: glyphSize == .small ? .small : .medium) } else { DSIcon(glyph, size: glyphSize) }
+                if isLoading { DSSpinner(size: glyphSize == .small ? .small : .medium) } else { DSIcon(glyph, size: glyphSize, fill: glyphFill) }
             }
             .dsIconFrame(side)
         }
@@ -53,7 +57,7 @@ public struct DSIconButton: View {
         .dsBusy(isLoading)
         .accessibilityLabel(label)
         // At the end of a row the glyph, not its empty frame, lines up with the row's edge.
-        .padding(.trailing, endsRow && emphasis == .tertiary ? (glyphSize.length(theme) - side) / 2 : 0)
+        .padding(.trailing, endsRow && (emphasis == .tertiary || emphasis == .danger) ? (glyphSize.length(theme) - side) / 2 : 0)
     }
 
     private func box(_ style: DSComponentStyle) -> DSBox {
@@ -62,10 +66,13 @@ public struct DSIconButton: View {
         case .primary: theme.fill(.solid, tone: style.tone("primaryColor"), stroke: stroke)
         case .secondary: theme.fill(style.fill("secondaryFill"), stroke: stroke)
         case .tertiary: theme.fill(.ghost)
+        case .danger: theme.fill(.ghost).recoloured(theme.colors.danger)
         }
         if let barLook, barLook.circle != nil {
             // A primary action keeps its colour, or it would no longer stand out. In a capsule the capsule has the fill.
-            let circle = emphasis == .primary ? fill : theme.fill(barLook.isInCapsule ? .ghost : .sunken)
+            var circle = barLook.isInCapsule ? theme.fill(.ghost) : theme.fill(.sunken, stroke: barLook.stroke)
+            if emphasis == .primary { circle = fill }
+            if emphasis == .danger { circle.content = fill.content }
             return DSBox(circle, radius: theme.shape.full)
         }
         return DSBox(fill, radius: style.radius("radius"), elevation: style.elevation("elevation"))

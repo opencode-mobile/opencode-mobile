@@ -35,7 +35,7 @@ struct HomeScreen: View {
         } topBar: {
             DSTopBar("Routes", size: .large, actions: [DSBarAction(.bell, label: "Alerts, new", hasBadge: true) { notices.tap("Alerts, new") }])
         } bottomBar: {
-            TrailTabBar(selection: "routes")
+            TrailTabBar(place: "Routes", notices: notices)
         } floating: {
             VStack(alignment: .trailing, spacing: theme.space.md) {
                 DSSnackbarHost(notices.host)
@@ -49,7 +49,7 @@ struct HomeScreen: View {
             "Morning walk",
             body: "Three stops along the river, about forty minutes at an easy pace.",
             media: .top,
-            mediaContent: { SamplePicture.wide }
+            mediaContent: { DSImage(.sample(.one), ratio: .wide, accessibilityLabel: "Hills under a low sun") }
         ) {
             TagRow([("Easy", .success), ("4.2 km", .neutral), ("New", .accent)])
         } actions: {

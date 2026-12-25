@@ -5,13 +5,20 @@ struct DSGlyphDrawing: Sendable {
     static let grid: CGFloat = 24
 
     let path: Path
+    /// What a solid icon fills besides its strokes. Nil for a glyph that only reads as an outline.
+    let solidPath: Path?
     /// Points the other way in right-to-left layouts.
     let mirrors: Bool
 
-    init(paths: [String], mirrors: Bool) throws {
-        var path = Path()
-        for data in paths { try path.addPath(DSPathParser.path(data)) }
-        self.path = path
+    /// `filled` are the places in `paths` of those a solid icon fills.
+    init(paths: [String], filled: [Int]?, mirrors: Bool) throws {
+        func joined(_ paths: [String]) throws -> Path {
+            var path = Path()
+            for data in paths { try path.addPath(DSPathParser.path(data)) }
+            return path
+        }
+        path = try joined(paths)
+        solidPath = try filled.map { places in try joined(places.filter(paths.indices.contains).map { paths[$0] }) }
         self.mirrors = mirrors
     }
 }
@@ -20,14 +27,20 @@ struct DSGlyphDrawing: Sendable {
 struct DSGlyphView: View {
     let glyph: DSGlyph
     let size: CGFloat
+    /// Only glyphs the spec marks as solid can be; the others stay an outline.
+    var isSolid = false
     @Environment(\.dsTheme) private var theme
 
     var body: some View {
         if let drawing = theme.library.glyphs[glyph] {
             let scale = size / DSGlyphDrawing.grid
+            let zoom = CGAffineTransform(scaleX: scale, y: scale)
             drawing.path
-                .applying(CGAffineTransform(scaleX: scale, y: scale))
+                .applying(zoom)
                 .stroke(style: StrokeStyle(lineWidth: theme.iconStrokeWidth * scale, lineCap: .round, lineJoin: .round))
+                .background {
+                    if isSolid, let solid = drawing.solidPath { solid.applying(zoom).fill(style: FillStyle(eoFill: true)) }
+                }
                 .frame(width: size, height: size)
                 // SwiftUI mirrors every shape in right-to-left layouts; only marked glyphs may flip.
                 .environment(\.layoutDirection, .leftToRight)

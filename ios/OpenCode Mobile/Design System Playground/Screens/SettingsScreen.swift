@@ -1,4 +1,5 @@
 import DesignSystemKit
+import PlaygroundCore
 import SwiftUI
 
 struct SettingsScreen: View {
@@ -40,7 +41,7 @@ struct SettingsScreen: View {
                 ], axis: .stack, distribution: .fill)
             }
         } topBar: {
-            DSTopBar("Settings", leading: .back, leadingLabel: "Back") { model.page = nil }
+            DSTopBar("Settings", leading: .back, leadingLabel: "Back") { model.open(page: nil) }
         } floating: {
             DSSnackbarHost(notices.host)
         }

@@ -68,6 +68,7 @@ public struct DSButtonGroup: View {
                 DSFlow(gap: gap) { content(isAttached: false, stretches: false) }
             }
         }
+        .dsTouchGap(horizontal: axis == .row ? gap : .infinity, vertical: axis == .stack || !isAttached ? gap : .infinity)
         .accessibilityElement(children: .contain)
     }
 

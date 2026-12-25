@@ -4,9 +4,9 @@
 #
 # Usage: scripts/design-system/capture-ios.sh --out <dir> [--styles a,b] [--modes light,dark] <page>...
 #
-# A page is a catalogue id, foundations, components, screens, compare, compare:<id>, screen:<id>,
-# compare:screen:<id>, where a screen is signIn, home, route, stats, settings, overlays, refLinear,
-# refSpotify or refWise, or screen:overlays:<bottomSheet|dialog|menu|snackbar|tooltip>.
+# A page is a catalogue id, foundations, components, screens, compare, compare:<id>, compare:overview:b or
+# screen:<id>, where a screen is signIn, home, route, stats, settings, overlays, refLinear, refSpotify,
+# refWise or refHex, or screen:overlays:<bottomSheet|dialog|menu|snackbar|tooltip>, or screen:refHex:bottomSheet.
 # Add @N to start N screenfuls down a long page (button@1). A screen starts at
 # its end with @1. In file names ":" becomes "-".
 # Default styles: all in the manifest. Default modes: light.

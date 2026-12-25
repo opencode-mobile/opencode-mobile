@@ -114,7 +114,7 @@ private struct DSHalfBody<Label: View>: View {
                     .fill((contentColor ?? theme.colors.text).opacity(isPressed ? theme.state.pressedOverlay : 0))
             }
             .dsFocusRing(radius: radius, squareEdges: squareEdges, isFocused: isFocused)
-            .contentShape(DSTouchTarget(minimum: theme.size.touch))
+            .dsTouchTarget()
             .focusEffectDisabled()
     }
 }

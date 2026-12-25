@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		DSP000000000000000000020 /* DesignSystemKit in Frameworks */ = {isa = PBXBuildFile; productRef = DSP000000000000000000022 /* DesignSystemKit */; };
+		DSP000000000000000000120 /* PlaygroundCore in Frameworks */ = {isa = PBXBuildFile; productRef = DSP000000000000000000122 /* PlaygroundCore */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -28,6 +29,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				DSP000000000000000000020 /* DesignSystemKit in Frameworks */,
+				DSP000000000000000000120 /* PlaygroundCore in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -71,6 +73,7 @@
 			name = "Design System Playground";
 			packageProductDependencies = (
 				DSP000000000000000000022 /* DesignSystemKit */,
+				DSP000000000000000000122 /* PlaygroundCore */,
 			);
 			productName = "Design System Playground";
 			productReference = DSP000000000000000000010 /* Design System Playground.app */;
@@ -346,6 +349,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = DSP000000000000000000021 /* XCLocalSwiftPackageReference "../DesignSystemKit" */;
 			productName = DesignSystemKit;
+		};
+		DSP000000000000000000122 /* PlaygroundCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = DSP000000000000000000021 /* XCLocalSwiftPackageReference "../DesignSystemKit" */;
+			productName = PlaygroundCore;
 		};
 /* End XCSwiftPackageProductDependency section */
 

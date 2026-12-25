@@ -3,7 +3,6 @@ import SwiftUI
 
 /// Follows the layout of the Cards page in the Wise app.
 struct CardsScreen: View {
-    @State private var place = "Home"
     @State private var notices = ScreenNotices()
     @Environment(\.dsTheme) private var theme
 
@@ -40,7 +39,7 @@ struct CardsScreen: View {
                 DSTabBarItem(id: "Card", glyph: .card, label: "Card"),
                 DSTabBarItem(id: "Recipients", glyph: .user, label: "Recipients"),
                 DSTabBarItem(id: "Payments", glyph: .send, label: "Payments"),
-            ], selection: $place)
+            ], selection: notices.staying(on: "Home"))
         } floating: {
             DSSnackbarHost(notices.host)
         }
@@ -48,14 +47,23 @@ struct CardsScreen: View {
 
     /// In a bank card's proportions.
     private var card: some View {
-        DSSurface(level: .inverse) {
-            ScreenSplit {
-                DSIcon(.card, size: .large, tone: .inverse)
-            } end: {
-                DSText("Trail", role: .heading, tone: .inverse)
+        DSSurface(level: .inverse, corner: .md) {
+            ZStack {
+                VStack(alignment: .leading, spacing: 0) {
+                    ScreenSplit {
+                        DSIcon(.card, size: .large, tone: .inverse)
+                    } end: {
+                        DSText("Trail", role: .heading, tone: .inverse)
+                    }
+                    Spacer(minLength: 0)
+                    DSText("ROBIN OAKES", role: .label, tone: .inverse)
+                }
+                // The chip.
+                DSSurface(level: .raised, corner: .xs) { Color.clear.frame(width: 40, height: 30) }
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(theme.space.lg)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .aspectRatio(1.586, contentMode: .fit)
     }

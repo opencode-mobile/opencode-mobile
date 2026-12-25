@@ -4,5 +4,5 @@ public enum DSGlyph: String, CaseIterable, Sendable {
         search, settings, user, home, star, heart, bell, trash, edit, more, moreVertical, info, warning,
         error, success, failed, menu, calendar, clock, copy, eye, eyeOff, lock, mail, image, download, share,
         sliders, filter, grip, externalLink, folder, file, bookmark, send, refresh, grid, list, sun, moon,
-        palette, card, pin, phone, camera, mic, play, pause, bolt, shield, chart, inbox, logOut, globe
+        palette, card, pin, phone, camera, mic, play, pause, bolt, shield, chart, inbox, logOut, globe, target, paperclip, stop
 }

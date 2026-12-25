@@ -14,13 +14,13 @@ struct PlaylistScreen: View {
     ]
 
     var body: some View {
-        DSScreenScaffold {
+        DSScreenScaffold(wash: DSSamplePicture.two.sky) {
             ScreenColumn {
-                ScreenInset(share: 0.73) { SamplePicture.square("Playlist cover") }
+                ScreenInset(share: 0.73) { DSImage(.sample(.two), ratio: .square, accessibilityLabel: "Playlist cover") }
                 ScreenGroup {
                     DSText("Slow Trains", role: .title)
                     HStack(spacing: theme.space.sm) {
-                        DSAvatar("RO", size: .small)
+                        DSAvatar("RO", size: .small, content: .image, source: .sample(.five), accessibilityLabel: "Robin")
                         DSText("Robin", role: .bodyStrong)
                     }
                     HStack(spacing: theme.space.sm) {
@@ -32,10 +32,10 @@ struct PlaylistScreen: View {
                 DSChips(Self.tools, accessibilityLabel: "Playlist tools") { notices.tap($0) }
                     .dsScreenBleed()
                 DSListGroup {
-                    track("Platform Nine", "THE LAST BUS")
-                    track("Window", "Paper Harbour")
-                    track("Night Ferry", "Low Tide Club")
-                    track("Two Stops Early", "Fern and Fox")
+                    track("Platform Nine", "THE LAST BUS", .three)
+                    track("Window", "Paper Harbour", .four)
+                    track("Night Ferry", "Low Tide Club", .six)
+                    track("Two Stops Early", "Fern and Fox", .one)
                 }
             }
         } floating: {
@@ -55,7 +55,9 @@ struct PlaylistScreen: View {
         } end: {
             HStack(spacing: theme.space.sm) {
                 button(.refresh, "Shuffle")
-                DSIconButton(isPlaying ? .pause : .play, accessibilityLabel: isPlaying ? "Pause" : "Play", emphasis: .primary) { isPlaying.toggle() }
+                DSIconButton(
+                    isPlaying ? .pause : .play, glyphFill: .solid, accessibilityLabel: isPlaying ? "Pause" : "Play", emphasis: .primary
+                ) { isPlaying.toggle() }
             }
         }
     }
@@ -64,11 +66,11 @@ struct PlaylistScreen: View {
         DSIconButton(glyph, accessibilityLabel: label, emphasis: .tertiary) { notices.tap(label) }
     }
 
-    private func track(_ title: String, _ artist: String) -> some View {
+    private func track(_ title: String, _ artist: String, _ cover: DSSamplePicture) -> some View {
         DSListItem(
             title, subtitle: artist, lines: .two, leading: .avatar, trailing: .control, controlIsSeparate: true,
             isSelected: title == playing, action: { playing = title },
-            leadingContent: { SamplePicture.square("Cover") },
+            leadingContent: { DSImage(.sample(cover), ratio: .square, accessibilityLabel: "Cover") },
             trailingContent: {
                 DSIconButton(.more, accessibilityLabel: "More for \(title)", emphasis: .tertiary, size: .compact) {
                     notices.tap("More for \(title)")

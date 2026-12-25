@@ -7,9 +7,11 @@ import SwiftUI
 /// The content scrolls, and a Top Bar in `topBar` follows it. Set `scrolls` to false for content that
 /// scrolls by itself, such as a lazy list; it then gets the space between the bars, with side margins only.
 /// `besideTabBar` holds one round button, an icon-only Floating Action Button, beside the Tab Bar in `bottomBar`.
+/// `wash` is a colour that fades from the top of the screen into the page and scrolls with the content.
 /// `floating` holds a Floating Action Button, or a Snackbar Host, which takes the whole width.
 public struct DSScreenScaffold<Content: View, TopBar: View, BottomBar: View, BesideTabBar: View, Floating: View>: View {
     private let scrolls: Bool
+    private let wash: Color?
     private let content: Content
     private let topBar: TopBar
     private let bottomBar: BottomBar
@@ -17,14 +19,18 @@ public struct DSScreenScaffold<Content: View, TopBar: View, BottomBar: View, Bes
     private let floating: Floating
     @State private var isScrolled = false
     @State private var safeBottom: CGFloat = 0
+    /// How far the wash has moved up with the content.
+    @State private var washShift: CGFloat = 0
     @Environment(\.dsTheme) private var theme
 
     /// How far content has to move before it counts as scrolled. More than nothing, so a large title that
     /// collapses does not come back at once.
     private static var scrollThreshold: CGFloat { 8 }
+    private static var washHeight: CGFloat { 320 }
 
     public init(
         scrolls: Bool = true,
+        wash: Color? = nil,
         @ViewBuilder content: () -> Content,
         @ViewBuilder topBar: () -> TopBar = { EmptyView() },
         @ViewBuilder bottomBar: () -> BottomBar = { EmptyView() },
@@ -32,6 +38,7 @@ public struct DSScreenScaffold<Content: View, TopBar: View, BottomBar: View, Bes
         @ViewBuilder floating: () -> Floating = { EmptyView() }
     ) {
         self.scrolls = scrolls
+        self.wash = wash
         self.content = content()
         self.topBar = topBar()
         self.bottomBar = bottomBar()
@@ -44,7 +51,7 @@ public struct DSScreenScaffold<Content: View, TopBar: View, BottomBar: View, Bes
         let color = style.color("fill")
         let padX = style.space("padX")
         VStack(spacing: 0) {
-            topBar.environment(\.dsScreenIsScrolled, isScrolled)
+            topBar.environment(\.dsScreenIsScrolled, isScrolled).environment(\.dsScreenHasWash, wash != nil)
             middle(padX: padX)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .overlay(alignment: .bottomTrailing) {
@@ -56,7 +63,19 @@ public struct DSScreenScaffold<Content: View, TopBar: View, BottomBar: View, Bes
                 .safeAreaInset(edge: .bottom, spacing: 0) { bottom(padX: padX) }
         }
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { safeBottom = $0 }
-        .background { color.ignoresSafeArea() }
+        .background {
+            color
+                .overlay(alignment: .top) {
+                    if let wash {
+                        LinearGradient(colors: [wash, wash.opacity(0)], startPoint: .top, endPoint: .bottom)
+                            .frame(height: Self.washHeight)
+                            .offset(y: -washShift)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .clipped()
+                .ignoresSafeArea()
+        }
         .environment(\.dsScreenColor, color)
         .dsTooltipHost()
     }
@@ -93,6 +112,8 @@ public struct DSScreenScaffold<Content: View, TopBar: View, BottomBar: View, Bes
                 column.padding(.top, topSpace).padding(.bottom, bottomSpace)
                     .onGeometryChange(for: CGFloat.self) { -$0.frame(in: .dsScreenScroll).minY } action: { offset in
                         if offset > Self.scrollThreshold { isScrolled = true } else if offset <= 0 { isScrolled = false }
+                        // Pulled down past its start, the page moves and the colour stays at the edge.
+                        if wash != nil { washShift = min(Self.washHeight, max(0, offset)) }
                     }
             }
             .coordinateSpace(.dsScreenScroll)
@@ -161,6 +182,7 @@ struct DSBarPlacement {
 extension EnvironmentValues {
     /// Whether the content of the scaffold around has moved under its Top Bar.
     @Entry var dsScreenIsScrolled = false
+    @Entry var dsScreenHasWash = false
     /// The page margin of the scaffold around. Nil outside its content.
     @Entry var dsScreenMargin: CGFloat?
     /// How far this view reaches past the page margin. Scrolling content keeps that much inside.

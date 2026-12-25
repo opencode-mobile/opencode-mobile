@@ -55,12 +55,12 @@ public struct DSTabBar<ID: Hashable>: View {
                 .padding(.trailing, placement.trailing.map { $0 - (isPadded ? theme.space.xs : 0) } ?? 0)
                 .padding(.top, stroke)
                 .overlay(alignment: .top) {
-                    Rectangle().fill(theme.colors.border).frame(height: stroke).accessibilityHidden(true)
+                    Rectangle().fill(theme.colors.border).frame(height: stroke).ignoresSafeArea(edges: .horizontal).accessibilityHidden(true)
                 }
-                // One shape down to the edge of the screen, or its shadow would show under the items.
+                // One shape out to the edges of the screen, or its shadow would show under the items.
                 .background {
                     Color.clear.dsBox(DSBox(fill(style), radius: theme.shape.none, elevation: style.elevation("elevation")))
-                        .ignoresSafeArea(edges: .bottom)
+                        .ignoresSafeArea(edges: [.bottom, .horizontal])
                 }
         }
     }
@@ -107,7 +107,7 @@ private struct DSTabBarButton<ID: Hashable>: View {
         let isRound = indicator == .pill || style.option("container", as: DSTabBarContainer.self) == .floating
         Button(action: action) {
             VStack(spacing: theme.space.xxs) {
-                DSIcon(item.glyph)
+                DSIcon(item.glyph, fill: isSelected ? style.option("selectedGlyph", as: DSIcon.Fill.self) : .outline)
                     .overlay(alignment: .bottomLeading) {
                         if let badge = item.badge { count(badge) }
                     }

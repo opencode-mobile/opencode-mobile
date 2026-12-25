@@ -1,10 +1,11 @@
 import DesignSystemKit
+import PlaygroundCore
 import SwiftUI
 
 /// The sample screens of `shared/design-system/screens.md`, opened with `-dsPage screen:<id>`.
 enum SampleScreen: String, CaseIterable, Identifiable {
     case signIn, home, route, stats, settings, overlays
-    case refLinear, refSpotify, refWise
+    case refLinear, refSpotify, refWise, refHex
 
     enum Group: String, CaseIterable {
         case samples = "Sample screens"
@@ -16,7 +17,7 @@ enum SampleScreen: String, CaseIterable, Identifiable {
     var group: Group {
         switch self {
         case .signIn, .home, .route, .stats, .settings, .overlays: .samples
-        case .refLinear, .refSpotify, .refWise: .reference
+        case .refLinear, .refSpotify, .refWise, .refHex: .reference
         }
     }
 
@@ -31,6 +32,7 @@ enum SampleScreen: String, CaseIterable, Identifiable {
         case .refLinear: "Project page"
         case .refSpotify: "Playlist"
         case .refWise: "Cards"
+        case .refHex: "Talk"
         }
     }
 
@@ -45,21 +47,24 @@ enum SampleScreen: String, CaseIterable, Identifiable {
         case .refLinear: "Made for Linear, dark. Dense plain rows under pill tabs."
         case .refSpotify: "Made for Spotify, dark. A cover, round actions, chips and tracks."
         case .refWise: "Made for Wise, light. One card, three actions and a floating bar."
+        case .refHex: "Made for Hex, light. One large sentence between two quiet bars."
         }
     }
 
-    /// `isInPlace` draws the overlay inside the view and not over the window, so what is around it stays in reach.
-    @ViewBuilder func view(overlay: SampleOverlay = .bottomSheet, isInPlace: Bool = false) -> some View {
+    /// Captures show the overlay as an app opens it, over the window. `start` is that overlay; without one it is
+    /// drawn inside the page, which leaves the playground's controls in reach.
+    @ViewBuilder func view(start: SampleOverlay?) -> some View {
         switch self {
         case .signIn: SignInScreen()
         case .home: HomeScreen()
         case .route: RouteScreen()
         case .stats: StatsScreen()
         case .settings: SettingsScreen()
-        case .overlays: if isInPlace { OverlaysScreen(overlay: overlay) } else { RouteScreen(start: overlay) }
+        case .overlays: if let start { RouteScreen(start: start) } else { OverlaysScreen() }
         case .refLinear: ProjectScreen()
         case .refSpotify: PlaylistScreen()
         case .refWise: CardsScreen()
+        case .refHex: TalkScreen()
         }
     }
 }
@@ -68,12 +73,12 @@ struct ScreensPage: View {
     @Environment(PlaygroundModel.self) private var model
 
     var body: some View {
-        PageScroll {
+        PageScroll(savedAs: "screens") {
             ForEach(SampleScreen.Group.allCases, id: \.self) { group in
                 DSListGroup(header: group.rawValue) {
                     ForEach(SampleScreen.allCases.filter { $0.group == group }) { screen in
                         DSListItem(screen.title, subtitle: screen.summary, lines: .three, trailing: .chevron, action: {
-                            model.page = .screen(screen.id)
+                            model.open(page: .screen(screen.id))
                         })
                     }
                 }
@@ -82,45 +87,53 @@ struct ScreensPage: View {
     }
 }
 
-/// A sample screen with nothing of the playground on it but a bar above, which captures leave out.
+/// A sample screen under the playground's controls, which captures leave out.
 struct ScreenPage: View {
-    /// A screen, or a screen and the overlay to open: `overlays:menu`.
     let id: String
     @Environment(PlaygroundModel.self) private var model
     @Environment(\.dsTheme) private var theme
 
     var body: some View {
-        let parts = id.split(separator: ":").map(String.init)
-        let screen = parts.first.flatMap(SampleScreen.init)
-        let overlay = parts.last.flatMap(SampleOverlay.init) ?? .bottomSheet
+        let screen = SampleScreen(rawValue: id)
         VStack(spacing: 0) {
             if !model.isCapturing {
-                HStack(spacing: theme.space.sm) {
-                    DSIconButton(.arrowLeft, accessibilityLabel: "Back to the playground", emphasis: .tertiary, size: .compact) {
-                        model.page = nil
-                    }
-                    StyleChips()
-                }
-                .padding(.horizontal, theme.space.sm)
-                .padding(.vertical, theme.space.xs)
-                if screen == .overlays {
-                    DSChips(
-                        SampleOverlay.allCases.map { DSInputOption($0, label: $0.title) },
-                        selection: Binding { overlay } set: { if let next = $0 { model.page = .screen("overlays:\(next)") } },
-                        accessibilityLabel: "Overlay"
-                    )
-                    .padding(.horizontal, theme.space.sm)
-                    .padding(.bottom, theme.space.xs)
-                }
+                controls(screen)
                 DSDivider()
             }
             if let screen {
-                screen.view(overlay: overlay, isInPlace: !model.isCapturing)
-                    .defaultScrollAnchor(model.startAnchor)
+                screen.view(start: model.isCapturing ? SampleOverlay.picked(in: model) : nil)
+                    // At its end with `@1`.
+                    .defaultScrollAnchor(model.startScreenful == 0 ? .topLeading : .bottomLeading)
+                    // What a person does on the screen lasts as long as this. A change of style does not touch it.
+                    .id(model.screenIdentity)
             } else {
-                DSText("There is no screen \"\(id)\".", tone: .danger)
+                DSText("There is no screen \"\(id)\".", tone: .danger).frame(maxHeight: .infinity)
             }
         }
         .background { theme.colors.bg.ignoresSafeArea() }
+    }
+
+    private func controls(_ screen: SampleScreen?) -> some View {
+        VStack(spacing: theme.space.xs) {
+            HStack(spacing: theme.space.xs) {
+                DSIconButton(.arrowLeft, accessibilityLabel: "Back to the playground", emphasis: .tertiary, size: .compact) {
+                    model.open(page: nil)
+                }
+                Spacer(minLength: 0)
+                ThemeControls()
+                DSButton("Reset", emphasis: .tertiary, size: .compact, leadingIcon: .refresh) { model.reset() }.fixedSize()
+            }
+            .padding(.horizontal, theme.space.sm)
+            StyleChips().dsScreenBleed().dsScreenInset()
+            if screen == .overlays {
+                DSChips(
+                    SampleOverlay.allCases.map { DSInputOption($0, label: $0.title) },
+                    selection: Binding { SampleOverlay.picked(in: model) } set: { model.pick(overlay: $0?.rawValue) },
+                    accessibilityLabel: "Overlay"
+                )
+                .dsScreenBleed().dsScreenInset()
+            }
+        }
+        .padding(.vertical, theme.space.xs)
     }
 }

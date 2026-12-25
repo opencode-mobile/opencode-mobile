@@ -154,5 +154,5 @@ scripts/design-system/capture-ios.sh --out <dir> --styles opencode,hex --modes l
 `button@1` starts one screenful down. The sample screens of `shared/design-system/screens.md` are
 `screen:<id>`, with one file each in the playground's `Screens/`; `screen:home@1` starts at the end.
 `screen:overlays:<overlay>` opens `bottomSheet`, `dialog`, `menu`, `snackbar` or `tooltip`.
-`compare:screen:<id>` shows a screen in every style at once. The playground also takes `-dsStyle`, `-dsTheme`, `-dsMode` and
+`compare:<id>` shows a component in two styles, or in all of them on a wide window. The playground also takes `-dsStyle`, `-dsTheme`, `-dsMode` and
 `-dsPage` as launch arguments.

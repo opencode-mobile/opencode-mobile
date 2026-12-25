@@ -1,158 +1,166 @@
 import DesignSystemKit
+import PlaygroundCore
 import SwiftUI
 
-/// The same specimens in every style side by side, each column in its own nested theme. It starts at
-/// the current style's column.
+/// The same specimens in several styles: a column for each on a wide window, one of two at a time on a phone.
 struct ComparePage: View {
     @Environment(PlaygroundModel.self) private var model
     @Environment(\.dsTheme) private var theme
-    @State private var position = ScrollPosition(idType: String.self)
-    @State private var height: CGFloat = 0
 
-    /// Wide enough for a full-width control, narrow enough to see the next style.
-    private static let columnWidth: CGFloat = 300
+    /// From here on there is room for columns.
+    private static let wide: CGFloat = 700
 
     var body: some View {
-        VStack(spacing: 0) {
-            subjects
-            DSDivider()
-            if let screen = model.comparedScreen { ComparedScreens(screen: screen) } else { columns }
-        }
-    }
-
-    private var columns: some View {
-        ScrollView {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(alignment: .top, spacing: 0) {
-                    ForEach(model.library.styles) { column($0, minHeight: height).id($0.id) }
-                }
-                .scrollTargetLayout()
+        GeometryReader { area in
+            let isWide = area.size.width >= Self.wide
+            VStack(spacing: 0) {
+                pickers(isWide: isWide)
+                DSDivider()
+                if isWide { CompareColumns() } else { single }
             }
-            .scrollPosition($position)
         }
-        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
-        .onAppear { position.scrollTo(id: model.style.id, anchor: .leading) }
     }
 
-    private func column(_ style: DSStyle, minHeight: CGFloat) -> some View {
-        CompareColumn(comparedID: model.comparedID)
-            .frame(width: Self.columnWidth)
-            .frame(minHeight: minHeight, maxHeight: .infinity, alignment: .top)
-            .modifier(ColumnBackground())
-            .dsTheme(style: style, themeID: style.id == model.style.id ? model.themeID : nil, dark: theme.isDark)
+    /// A and B are one page seen in two styles, so what is done in one shows in the other.
+    private var single: some View {
+        let style = model.library.style(model.compare.shown) ?? model.style
+        return PageScroll(margin: \.lg) { ComparedSpecimens(subject: model.compare.subject) }
+            .id(model.compare.subject ?? "overview")
+            .modifier(CompareBackground())
+            .modifier(ComparedStyle(style: style))
     }
 
-    private var subjects: some View {
-        let isScreen = model.comparedScreen != nil
-        return VStack(spacing: theme.space.xs) {
-            DSSegmentedControl(
-                [DSInputOption(false, label: "Components"), DSInputOption(true, label: "Screens")],
-                selection: Binding { isScreen } set: { model.comparedID = $0 ? "screen:home" : nil },
-                width: .fill, accessibilityLabel: "What to compare"
-            )
-            .padding(.horizontal, theme.space.screen)
-            .padding(.top, theme.space.sm)
-            DSChips(
-                isScreen ? Self.screens : components,
-                selection: Binding { model.comparedID ?? Self.overview } set: { model.comparedID = $0 == Self.overview ? nil : $0 },
-                accessibilityLabel: "Subject"
-            )
-            .dsScreenBleed()
-            .id(isScreen)
+    private func pickers(isWide: Bool) -> some View {
+        @Bindable var model = model
+        return VStack(alignment: .leading, spacing: theme.space.sm) {
+            WrapLayout(spacing: theme.space.sm) {
+                select("Compare", subjects, model.compare.subject ?? Self.overview) {
+                    model.compare.subject = $0 == Self.overview ? nil : $0
+                }
+                if !isWide {
+                    select("Style A", styles, model.compare.a) { model.compare.selectA($0) }
+                    select("Style B", styles, model.compare.b) { model.compare.selectB($0) }
+                }
+            }
+            if !isWide {
+                DSSegmentedControl(
+                    [DSInputOption(false, label: name(model.compare.a)), DSInputOption(true, label: name(model.compare.b))],
+                    selection: $model.compare.showsB, width: .fill, accessibilityLabel: "Style shown"
+                )
+            }
         }
-        .padding(.bottom, theme.space.sm)
+        .padding(.vertical, theme.space.sm)
+        .dsScreenInset()
+    }
+
+    private func select(_ label: String, _ options: [DSInputOption<String>], _ value: String, choose: @escaping (String) -> Void) -> some View {
+        DSSelect(
+            options, selection: Binding { value } set: { if let id = $0 { choose(id) } }, placeholder: label, shape: .chip, accessibilityLabel: label
+        )
     }
 
     private static let overview = "overview"
-    private static let screens = SampleScreen.allCases.map { DSInputOption("screen:\($0.id)", label: $0.title) }
 
-    private var components: [DSInputOption<String>] {
+    private var subjects: [DSInputOption<String>] {
         [DSInputOption(Self.overview, label: "Overview")] + model.library.catalog.components
             .filter { PageRegistry.pages[$0.id] != nil }
             .map { DSInputOption($0.id, label: $0.title) }
     }
+
+    private var styles: [DSInputOption<String>] { model.library.styles.map { DSInputOption($0.id, label: $0.name) } }
+
+    private func name(_ id: String) -> String { model.library.style(id)?.name ?? id }
 }
 
-private extension PlaygroundModel {
-    var comparedScreen: SampleScreen? {
-        guard let comparedID, comparedID.hasPrefix("screen:") else { return nil }
-        return SampleScreen(rawValue: String(comparedID.dropFirst("screen:".count)))
-    }
-}
-
-/// One screen in every style, each on a small phone: a row on a wide display, two rows on a phone.
-private struct ComparedScreens: View {
-    let screen: SampleScreen
+/// Every style in a column of its own. The names stay at the top while the columns scroll.
+private struct CompareColumns: View {
     @Environment(PlaygroundModel.self) private var model
-    @Environment(\.dsTheme) private var theme
+    @State private var height: CGFloat = 0
 
-    private static let phone = CGSize(width: 402, height: 780)
+    private static let width: CGFloat = 300
 
     var body: some View {
-        GeometryReader { area in
-            let styles = model.library.styles
-            let columns = area.size.width > area.size.height ? styles.count : (styles.count + 1) / 2
-            let rows = (styles.count + columns - 1) / columns
-            let gap = theme.space.sm
-            let label = theme.type.labelSmall.lineHeight + theme.space.xs
-            let scale = max(0.05, min(
-                (area.size.width - gap * CGFloat(columns + 1)) / CGFloat(columns) / Self.phone.width,
-                (area.size.height - (gap + label) * CGFloat(rows) - gap) / CGFloat(rows) / Self.phone.height
-            ))
-            LazyVGrid(
-                columns: Array(repeating: GridItem(.fixed(Self.phone.width * scale), spacing: gap), count: columns), spacing: gap
-            ) {
-                ForEach(styles) { style in
-                    VStack(spacing: theme.space.xs) {
-                        phone(style, scale: scale)
-                        DSText(style.name, role: .labelSmall, tone: .muted).lineLimit(1)
+        ScrollView(.horizontal) {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 0) {
+                    ForEach(model.library.styles) { style in
+                        CompareName().frame(width: Self.width).modifier(CompareBackground()).modifier(ComparedStyle(style: style))
                     }
                 }
+                ScrollView {
+                    HStack(alignment: .top, spacing: 0) {
+                        ForEach(model.library.styles) { style in
+                            CompareColumn(subject: model.compare.subject)
+                                .frame(width: Self.width)
+                                .frame(minHeight: height, maxHeight: .infinity, alignment: .top)
+                                .modifier(CompareBackground())
+                                .modifier(ComparedStyle(style: style))
+                        }
+                    }
+                }
+                .id(model.compare.subject ?? "overview")
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
             }
-            .padding(.top, gap)
-            .frame(maxWidth: .infinity)
         }
-    }
-
-    private func phone(_ style: DSStyle, scale: CGFloat) -> some View {
-        screen.view(isInPlace: true)
-            .defaultScrollAnchor(model.startAnchor)
-            .frame(width: Self.phone.width, height: Self.phone.height)
-            .clipped()
-            .dsTheme(style: style, themeID: style.id == model.style.id ? model.themeID : nil, dark: theme.isDark)
-            .scaleEffect(scale, anchor: .topLeading)
-            .frame(width: Self.phone.width * scale, height: Self.phone.height * scale, alignment: .topLeading)
-            .border(theme.colors.border, width: theme.stroke.hairline)
-            // To look at, not to use.
-            .allowsHitTesting(false)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(screen.title), \(style.name)")
     }
 }
 
-private struct ColumnBackground: ViewModifier {
+private struct CompareName: View {
     @Environment(\.dsTheme) private var theme
 
-    func body(content: Content) -> some View { content.background(theme.colors.bg) }
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            DSText(theme.style.name, role: .heading)
+            DSText(theme.colorTheme.name, role: .caption, tone: .muted)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(theme.space.lg)
+        .overlay(alignment: .bottom) { DSDivider() }
+    }
 }
 
 private struct CompareColumn: View {
-    let comparedID: String?
+    let subject: String?
     @Environment(\.dsTheme) private var theme
 
     var body: some View {
-        VStack(alignment: .leading, spacing: theme.space.lg) {
-            DSText("\(theme.style.name), \(theme.colorTheme.name)", role: .overline, tone: .muted)
-            if let comparedID {
-                PageRegistry.pages[comparedID]?.content()
-            } else {
-                ForEach(PageRegistry.overview.indices, id: \.self) { PageRegistry.overview[$0].content() }
-            }
+        VStack(alignment: .leading, spacing: theme.space.xl) { ComparedSpecimens(subject: subject) }
+            // As tall as on a page. Offered the column's height, a flexible specimen would shift the others.
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(theme.space.lg)
+    }
+}
+
+/// The current style shows its current theme, every other its first. The mode is the same for all.
+private struct ComparedStyle: ViewModifier {
+    let style: DSStyle
+    @Environment(PlaygroundModel.self) private var model
+    @Environment(\.dsTheme) private var theme
+
+    func body(content: Content) -> some View {
+        content.dsTheme(style: style, themeID: style.id == model.style.id ? model.themeID : nil, dark: theme.isDark)
+    }
+}
+
+private struct CompareBackground: ViewModifier {
+    @Environment(\.dsTheme) private var theme
+
+    func body(content: Content) -> some View { content.background { theme.colors.bg.ignoresSafeArea() } }
+}
+
+private struct ComparedSpecimens: View {
+    let subject: String?
+    @Environment(PlaygroundModel.self) private var model
+
+    var body: some View {
+        if let subject, let component = model.library.catalog.component(subject), let page = PageRegistry.pages[subject] {
+            DSText("Variants", role: .heading).accessibilityAddTraits(.isHeader)
+            VariantSpecimens(component: component, page: page)
+            DSText("States", role: .heading).accessibilityAddTraits(.isHeader)
+            StateSpecimens(component: component, page: page)
+        } else {
+            CompareOverview()
         }
-        // As tall as on a page. Offered the column's height, a flexible specimen would shift the others.
-        .fixedSize(horizontal: false, vertical: true)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.vertical, theme.space.lg)
-        .dsScreenInset()
     }
 }

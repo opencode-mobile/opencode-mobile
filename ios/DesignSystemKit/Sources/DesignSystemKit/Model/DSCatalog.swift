@@ -1,3 +1,5 @@
+import Foundation
+
 /// The core layer: every component with its variants, states and style settings.
 public struct DSCatalog: Decodable, Sendable {
     public struct Group: Decodable, Sendable, Identifiable {
@@ -7,10 +9,19 @@ public struct DSCatalog: Decodable, Sendable {
     }
 
     public let groups: [Group]
-    public let components: [DSCatalogComponent]
+    public private(set) var components: [DSCatalogComponent]
 
     public func component(_ id: String) -> DSCatalogComponent? {
         components.first { $0.id == id }
+    }
+
+    /// Puts variants and settings in the order of the file, which decoding loses.
+    mutating func restoreOrder(from file: Data) {
+        guard case let .object(root)? = DSOrderedJSON.parse(file),
+              case let .array(entries)? = root.first(where: { $0.key == "components" })?.value else { return }
+        for (index, entry) in entries.enumerated() where components.indices.contains(index) {
+            components[index].restoreOrder(variants: entry.keys(of: "variants"), settings: entry.keys(of: "style"))
+        }
     }
 
     /// The component, then its `extends` parents, nearest first.
@@ -38,12 +49,14 @@ public struct DSCatalogComponent: Decodable, Sendable, Identifiable {
     public let wave: Int
     public let summary: String
     public let extends: String?
-    /// Sorted by name: JSON objects have no order.
-    public let variants: [Variant]
+    /// In the catalogue's order.
+    public private(set) var variants: [Variant]
     public let states: [String]
     public let content: [String]
     /// The component's own settings, without its parent's, by key.
     public let settings: [String: DSSetting]
+    /// The keys of `settings` in the catalogue's order.
+    public private(set) var settingKeys: [String]
 
     private enum CodingKeys: String, CodingKey {
         case id, title, group, wave, summary, extends, variants, states, content, style
@@ -63,6 +76,13 @@ public struct DSCatalogComponent: Decodable, Sendable, Identifiable {
         states = try container.decodeIfPresent([String].self, forKey: .states) ?? []
         content = try container.decodeIfPresent([String].self, forKey: .content) ?? []
         settings = try container.decodeIfPresent([String: DSSetting].self, forKey: .style) ?? [:]
+        settingKeys = settings.keys.sorted()
+    }
+
+    fileprivate mutating func restoreOrder(variants names: [String], settings keys: [String]) {
+        func place(_ name: String, in order: [String]) -> Int { order.firstIndex(of: name) ?? order.count }
+        variants.sort { place($0.id, in: names) < place($1.id, in: names) }
+        settingKeys.sort { place($0, in: keys) < place($1, in: keys) }
     }
 }
 

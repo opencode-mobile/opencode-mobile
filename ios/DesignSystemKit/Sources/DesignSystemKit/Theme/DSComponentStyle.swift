@@ -63,9 +63,10 @@ public struct DSComponentStyle: Sendable {
         return option
     }
 
-    /// Every setting, the parent's included, sorted by key.
+    /// Every setting in the catalogue's order, the component's own before those of its parents.
     public var settings: [DSResolvedSetting] {
-        Set(lineage.flatMap(\.settings.keys)).sorted().compactMap(resolve)
+        var seen = Set<String>()
+        return lineage.flatMap(\.settingKeys).filter { seen.insert($0).inserted }.compactMap(resolve)
     }
 
     private func step<Step: RawRepresentable>(_ key: String, _: Step.Type) -> Step? where Step.RawValue == String {

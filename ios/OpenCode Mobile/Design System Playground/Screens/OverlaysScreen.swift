@@ -1,4 +1,5 @@
 import DesignSystemKit
+import PlaygroundCore
 import SwiftUI
 
 /// The overlay to show: `screen:overlays` or `screen:overlays:menu`.
@@ -53,54 +54,76 @@ struct RouteScreen: View {
     }
 }
 
-/// The route screen with one overlay drawn over it. The playground's bar says which; what is in the overlay
-/// only shows the tap notice.
+/// The route screen with one overlay drawn over it, inside the page, so the playground's controls stay in
+/// reach. They say which overlay; picking it again, or Reset, opens it again.
 struct OverlaysScreen: View {
-    let overlay: SampleOverlay
+    @State private var open: SampleOverlay?
     @State private var notices = ScreenNotices()
+    @Environment(PlaygroundModel.self) private var model
     @Environment(\.dsTheme) private var theme
 
     var body: some View {
         RoutePage(actions: [
             DSBarAction(.share, label: "Share") { notices.tap("Share") }
-                .anchoring { $0.dsTooltip("Share route", edge: .below, isPresented: .constant(overlay == .tooltip)) },
+                .anchoring { $0.dsTooltip("Share route", edge: .below, isPresented: .constant(open == .tooltip)) },
             DSBarAction(.more, label: "More") { notices.tap("More") }
                 .anchoring { $0.anchorPreference(key: MenuAnchor.self, value: .bounds) { $0 } },
         ], notices: notices, host: coversPage ? nil : notices.host)
+        // As under a real modal overlay, nothing on the page takes a tap or the keyboard.
+        .dsBusy(coversPage || open == .menu)
+        .accessibilityHidden(coversPage || open == .menu)
         .overlayPreferenceValue(MenuAnchor.self) { button in
-            if overlay == .menu, let button { menu(below: button) }
+            if open == .menu, let button { menu(below: button) }
         }
         .overlay {
-            switch overlay {
+            switch open {
             case .bottomSheet:
-                DSBottomSheet(RouteOverlays.share, actions: [DSOverlayAction("Done") { notices.tap("Done") }]) {
+                DSBottomSheet(RouteOverlays.share, actions: [DSOverlayAction("Done")], dismissLabel: "Close", onDismiss: close) {
                     RouteOverlays.ShareRows { notices.tap($0) }
                 }
             case .dialog:
                 DSDialog(
                     RouteOverlays.question, message: RouteOverlays.warning, kind: .destructive,
-                    actions: ["Cancel", "Delete"].map { label in DSOverlayAction(label) { notices.tap(label) } }
+                    actions: [DSOverlayAction("Cancel"), DSOverlayAction("Delete") { notices.tap("Delete") }], onDismiss: close
                 )
-            case .menu, .snackbar, .tooltip: EmptyView()
+            case .menu, .snackbar, .tooltip, nil: EmptyView()
             }
         }
         // Clear of the panel and the page's bars: high over a sheet, low under a dialog.
-        .overlay(alignment: overlay == .bottomSheet ? .top : .bottom) {
+        .overlay(alignment: open == .bottomSheet ? .top : .bottom) {
             if coversPage { DSSnackbarHost(notices.host).padding(.vertical, theme.size.row * 2) }
         }
-        .onAppear { if overlay == .snackbar { notices.routeSaved() } }
+        .background {
+            if coversPage || open == .menu {
+                Button("", action: close).keyboardShortcut(.cancelAction).opacity(0).accessibilityHidden(true)
+            }
+        }
+        .onChange(of: model.overlayRun, initial: true) {
+            let picked = SampleOverlay.picked(in: model)
+            if picked == .snackbar { notices.routeSaved() }
+            withAnimation(theme.motion.animation(.quick)) { open = picked }
+        }
     }
 
-    private var coversPage: Bool { overlay == .bottomSheet || overlay == .dialog }
+    private var coversPage: Bool { open == .bottomSheet || open == .dialog }
+
+    private func close() { withAnimation(theme.motion.animation(.quick)) { open = nil } }
 
     private func menu(below button: Anchor<CGRect>) -> some View {
         GeometryReader { area in
-            DSMenu(RouteOverlays.menu { notices.tap($0) })
-                .padding(.top, area[button].maxY + theme.space.xs)
-                .padding(.trailing, theme.space.xs)
-                .frame(maxWidth: .infinity, alignment: .trailing)
+            ZStack {
+                Color.clear.contentShape(Rectangle()).onTapGesture(perform: close).accessibilityHidden(true)
+                DSMenu(RouteOverlays.menu { notices.tap($0) }, onDismiss: close)
+                    .padding(.top, area[button].maxY + theme.space.xs)
+                    .padding(.trailing, theme.space.xs)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+            }
         }
     }
+}
+
+extension SampleOverlay {
+    static func picked(in model: PlaygroundModel) -> SampleOverlay { model.overlay.flatMap(SampleOverlay.init) ?? .bottomSheet }
 }
 
 private struct MenuAnchor: PreferenceKey {

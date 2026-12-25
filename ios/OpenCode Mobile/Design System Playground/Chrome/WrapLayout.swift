@@ -1,43 +1,7 @@
-import DesignSystemKit
 import SwiftUI
 
-/// Picks the style of the whole playground.
-struct StyleChips: View {
-    @Environment(PlaygroundModel.self) private var model
-
-    var body: some View {
-        DSChips(
-            model.library.styles.map { DSInputOption($0.id, label: $0.name) },
-            selection: Binding { model.style.id } set: { id in
-                if let style = model.library.styles.first(where: { $0.id == id }) { model.select(style) }
-            },
-            accessibilityLabel: "Style"
-        )
-    }
-}
-
-/// The vertical scroll every page sits in, with the page margins.
-struct PageScroll<Content: View>: View {
-    @ViewBuilder let content: Content
-    @Environment(PlaygroundModel.self) private var model
-    @Environment(\.dsTheme) private var theme
-    @State private var position = ScrollPosition()
-    @State private var height: CGFloat = 0
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: theme.space.xl) { content }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.vertical, theme.space.screen)
-                .dsScreenInset()
-        }
-        .scrollPosition($position)
-        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
-        .onChange(of: height) { position.scrollTo(y: height * CGFloat(model.startScreenful)) }
-    }
-}
-
-/// Lays views out in a row and wraps to the next line.
+/// Lays views out in a row, each on the line's lower edge, and wraps to the next line. A view that can fill the
+/// width gets a line of its own.
 struct WrapLayout: Layout {
     let spacing: CGFloat
 
@@ -53,7 +17,7 @@ struct WrapLayout: Layout {
             var x = bounds.minX
             for index in row.indices {
                 let size = subviews[index].sizeThatFits(ProposedViewSize(width: bounds.width, height: nil))
-                subviews[index].place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(size))
+                subviews[index].place(at: CGPoint(x: x, y: y + row.height - size.height), proposal: ProposedViewSize(size))
                 x += size.width + spacing
             }
             y += row.height + spacing

@@ -13,6 +13,7 @@ public struct DSTopBar: View {
 
     private let title: String?
     private let subtitle: String?
+    private let status: DSStatusLabel.Tone?
     private let size: Size
     private let leading: Leading
     private let leadingLabel: String
@@ -23,10 +24,12 @@ public struct DSTopBar: View {
     private let actionsContent: AnyView?
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsScreenIsScrolled) private var screenIsScrolled
+    @Environment(\.dsScreenHasWash) private var screenHasWash
     @Environment(\.dsPreviewState) private var previewState
 
     /// - Parameters:
     ///   - title: Without one the bar holds only its buttons, for a page with a heading of its own.
+    ///   - status: The state of what the page is about: its dot before the title, and the title in its colour.
     ///   - leadingLabel: What VoiceOver reads for the button of the `leading` variant.
     ///   - isScrolled: Whether content has moved under the bar. The large title collapses then. In a Screen
     ///     Scaffold that scrolls, the bar knows by itself.
@@ -36,6 +39,7 @@ public struct DSTopBar: View {
     public init<LeadingContent: View, ActionsContent: View>(
         _ title: String? = nil,
         subtitle: String? = nil,
+        status: DSStatusLabel.Tone? = nil,
         size: Size = .regular,
         leading: Leading = .none,
         leadingLabel: String = "",
@@ -47,6 +51,7 @@ public struct DSTopBar: View {
     ) {
         self.title = title
         self.subtitle = subtitle
+        self.status = status
         self.size = size
         self.leading = leading
         self.leadingLabel = leadingLabel
@@ -86,9 +91,10 @@ public struct DSTopBar: View {
         .padding(.vertical, theme.space.xs)
         .padding(.bottom, rule)
         .overlay(alignment: .bottom) {
-            Rectangle().fill(theme.colors.border).frame(height: rule).opacity(showsRule ? 1 : 0).accessibilityHidden(true)
+            Rectangle().fill(theme.colors.border).frame(height: rule).opacity(showsRule ? 1 : 0)
+                .ignoresSafeArea(edges: .horizontal).accessibilityHidden(true)
         }
-        .background(background(style.option("fill", as: Fill.self)), ignoresSafeAreaEdges: .top)
+        .background(background(style.option("fill", as: Fill.self)), ignoresSafeAreaEdges: [.top, .horizontal])
         .animation(theme.motion.animation(.quick), value: isScrolled)
         .accessibilityElement(children: .contain)
     }
@@ -97,6 +103,7 @@ public struct DSTopBar: View {
 
     private func background(_ fill: Fill) -> Color {
         switch fill {
+        case _ where screenHasWash && !isScrolled: .clear
         case .bg: theme.colors.bg
         case .surface: theme.colors.surface
         case .transparent: .clear
@@ -105,7 +112,7 @@ public struct DSTopBar: View {
 
     private func titles(_ text: DSTextStyle, align: TitleAlign, isLarge: Bool) -> some View {
         VStack(alignment: align == .center ? .center : .leading, spacing: 0) {
-            if let title { Text(title).dsTextStyle(text).accessibilityAddTraits(.isHeader) }
+            if let title { DSTopBarTitle(title: title, text: text, status: status) }
             if let subtitle, title != nil { DSText(subtitle, role: .caption, tone: .muted) }
         }
         .lineLimit(isLarge ? nil : 1)
@@ -122,7 +129,7 @@ public struct DSTopBar: View {
         case .iconMd: .medium
         case .iconLg: .large
         }
-        return DSBarButtonLook(circle: hasCircles ? style.size("actionSize") : nil, glyph: glyph)
+        return DSBarButtonLook(circle: hasCircles ? style.size("actionSize") : nil, stroke: style.stroke("actionStroke"), glyph: glyph)
     }
 
     /// Moves a plain icon button out so its glyph, not its empty frame, lines up with the page edge. The
@@ -155,8 +162,9 @@ public struct DSTopBar: View {
             }
             actionsContent
         }
+        .dsTouchGap(horizontal: hasCircles ? theme.space.sm : theme.space.xs)
         .padding(.leading, actions.isEmpty && actionsContent == nil ? 0 : theme.space.sm)
-        .padding(.trailing, actionsContent == nil && actions.last?.emphasis == .tertiary ? hang : 0)
+        .padding(.trailing, actionsContent == nil && [.tertiary, .danger].contains(actions.last?.emphasis) ? hang : 0)
     }
 
     private var leadingGlyph: DSGlyph? {
@@ -184,7 +192,33 @@ public struct DSTopBar: View {
                 DSBarActionButton(actions[place], look: look).dsPreviewState(previewState, onItem: index)
             }
         }
-        .dsBox(DSBox(theme.fill(.sunken), radius: theme.shape.full))
+        .dsTouchGap(horizontal: 0)
+        .dsBox(DSBox(theme.fill(.sunken, stroke: look.stroke), radius: theme.shape.full))
+    }
+}
+
+/// The title, after the dot of its state when it has one.
+private struct DSTopBarTitle: View {
+    let title: String
+    let text: DSTextStyle
+    let status: DSStatusLabel.Tone?
+    @Environment(\.dsTheme) private var theme
+
+    var body: some View {
+        let words = Text(title).dsTextStyle(text).accessibilityAddTraits(.isHeader)
+        if let status {
+            HStack(alignment: .firstTextBaseline, spacing: theme.space.sm) {
+                // A title has no pill round it, so a style with pills shows the dot.
+                if theme.component("statusLabel").option("marker", as: DSStatusLabel.Marker.self) != .none {
+                    // In the middle of the small letters, on the first line of a long title.
+                    DSStatusDot(color: theme.marker(status), isPulsing: status == .working)
+                        .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + text.size * 0.26 }
+                }
+                words.foregroundStyle(theme.marker(status))
+            }
+        } else {
+            words
+        }
     }
 }
 

@@ -39,6 +39,8 @@ public struct DSBarAction {
 struct DSBarButtonLook {
     /// The diameter of the circle behind the glyph. Nil for a plain compact button.
     var circle: CGFloat?
+    /// The line round that circle.
+    var stroke: CGFloat = 0
     var glyph = DSIcon.Size.small
     /// The button is a cell of a capsule, which has the fill. Its circle shows only its state.
     var isInCapsule = false
@@ -146,7 +148,7 @@ private struct DSInsetPressableBody<Label: View>: View {
                 }
             }
             .dsDimsWhenDisabled()
-            .contentShape(DSTouchTarget(minimum: theme.size.touch))
+            .dsTouchTarget()
             .focusEffectDisabled()
             .animation(theme.motion.animation(.quick), value: isPressed)
     }

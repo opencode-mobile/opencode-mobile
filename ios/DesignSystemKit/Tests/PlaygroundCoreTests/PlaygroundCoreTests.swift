@@ -1,0 +1,200 @@
+import CoreGraphics
+import DesignSystemKit
+import Foundation
+import Testing
+@testable import PlaygroundCore
+
+struct CompareChoiceTests {
+    private let styles = ["opencode", "hex", "linear", "spotify", "wise"]
+
+    @Test func startsWithTheCurrentStyleAndTheNext() {
+        let choice = CompareChoice(current: "hex", styles: styles)
+        #expect([choice.a, choice.b, choice.shown] == ["hex", "linear", "hex"])
+        #expect(CompareChoice(current: "wise", styles: styles).b == "opencode")
+    }
+
+    @Test func choosingTheOtherSwapsTheTwo() {
+        var choice = CompareChoice(current: "opencode", styles: styles)
+        choice.selectA("hex")
+        #expect([choice.a, choice.b] == ["hex", "opencode"])
+        choice.selectB("hex")
+        #expect([choice.a, choice.b] == ["opencode", "hex"])
+        choice.selectB("wise")
+        #expect([choice.a, choice.b] == ["opencode", "wise"])
+    }
+
+    @Test func showsOneOfTheTwo() {
+        var choice = CompareChoice(current: "opencode", styles: styles)
+        choice.showsB = true
+        #expect(choice.shown == "hex")
+    }
+}
+
+struct ComponentSearchTests {
+    private let catalog = DSLibrary.shared.catalog
+
+    private func search(_ query: String) -> ComponentSearch { ComponentSearch(query, in: catalog) { $0 != "treeRow" && $0 != "textArea" } }
+
+    @Test func listsBuiltComponentsByGroupAndPlannedOnesApart() {
+        let all = search("  ")
+        #expect(all.sections.map(\.group.id) == catalog.groups.map(\.id))
+        #expect(!all.sections.flatMap(\.components).contains { $0.id == "treeRow" })
+        #expect(all.planned.map(\.id) == ["textArea", "treeRow"])
+    }
+
+    @Test func findsTitlesWithoutCaseOrOuterSpaces() {
+        let found = search(" BUTTON ")
+        #expect(found.sections.map(\.group.id) == ["actions"])
+        #expect(found.sections[0].components.map(\.id).prefix(2) == ["button", "iconButton"])
+        #expect(found.planned.isEmpty)
+    }
+
+    @Test func plannedComponentsAreNotSearched() {
+        #expect(search("tree row").isEmpty)
+        #expect(search("zzz").isEmpty)
+    }
+}
+
+struct SpecimenPlanTests {
+    private func plan(_ id: String, usualState: String? = nil) throws -> SpecimenPlan {
+        try SpecimenPlan(#require(DSLibrary.shared.catalog.component(id)), usualState: usualState)
+    }
+
+    @Test func hasABlockForEachVariantInTheOrderOfTheFile() throws {
+        let button = try plan("button")
+        #expect(button.variants.map(\.title) == ["emphasis", "size", "width"])
+        #expect(button.variants[0].items.map(\.caption) == ["primary", "secondary", "tertiary", "danger"])
+        #expect(button.variants[1].items[1].props == SpecimenProps(variants: ["emphasis": "primary", "size": "compact", "width": "hug"], state: "enabled"))
+    }
+
+    @Test func statesUseTheDefaultVariant() throws {
+        let states = try plan("button").states
+        #expect(states.map(\.caption) == ["enabled", "pressed", "focused", "disabled", "loading"])
+        #expect(states.allSatisfy { $0.props["emphasis"] == "primary" })
+    }
+
+    @Test func aComponentWithoutVariantsShowsOneSpecimen() throws {
+        let stepper = try plan("stepper")
+        #expect(stepper.variants.map(\.items.count) == [1])
+        #expect(stepper.variants[0].title == nil)
+        #expect(stepper.variants[0].items[0].caption == "default")
+    }
+
+    @Test func variantsCanUseAnotherStateThanTheFirst() throws {
+        let image = try plan("image", usualState: "loaded")
+        #expect(image.variants[0].items[0].props.state == "loaded")
+        #expect(image.states.map(\.props.state) == ["loading", "loaded", "failed"])
+    }
+}
+
+struct ScrollKeeperTests {
+    @Test func keepsTheSamePartAtTheTop() {
+        let old: [String: CGFloat] = ["a": 0, "b": 100, "c": 200], new: [String: CGFloat] = ["a": 0, "b": 150, "c": 350]
+        #expect(ScrollKeeper.offset(100, from: old, to: new) == 150)
+        #expect(ScrollKeeper.offset(150, from: old, to: new) == 250)
+        #expect(ScrollKeeper.offset(230, from: old, to: new) == 380)
+        #expect(ScrollKeeper.offset(0, from: old, to: new) == 0)
+    }
+
+    @Test func aRowThatWrapsStartsAtItsFirstPart() {
+        let old: [String: CGFloat] = ["a": 0, "b": 100, "c": 100, "d": 200]
+        let new: [String: CGFloat] = ["a": 0, "b": 100, "c": 160, "d": 300]
+        #expect(ScrollKeeper.offset(100, from: old, to: new) == 100)
+        #expect(ScrollKeeper.offset(150, from: old, to: new) == 200)
+    }
+
+    @Test func partsThatCameOrWentAreLeftOut() {
+        #expect(ScrollKeeper.offset(120, from: ["a": 0, "gone": 100], to: ["a": 40, "came": 90]) == 160)
+        #expect(ScrollKeeper.offset(120, from: [:], to: [:]) == 120)
+    }
+}
+
+struct ColorFactsTests {
+    private func color(_ hex: String) throws -> DSColorValue { try #require(DSColorValue(hex: hex)) }
+
+    @Test func writesTheValueInCapitals() throws {
+        #expect(try ColorFacts.hex(color("#0a1b2c")) == "#0A1B2C")
+    }
+
+    @Test func contrastIsCutAndNotRounded() throws {
+        #expect(try ColorFacts.contrast(color("#000000"), color("#FFFFFF")) == "21.0 : 1")
+        #expect(try ColorFacts.contrast(color("#FFFFFF"), color("#777777")) == "4.4 : 1") // 4.48
+        #expect(try ColorFacts.contrast(color("#123456"), color("#123456")) == "1.0 : 1")
+    }
+}
+
+@MainActor
+struct PlaygroundModelTests {
+    private func model(_ values: [String: String] = [:]) throws -> PlaygroundModel {
+        let name = "PlaygroundModelTests.\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        for (key, value) in values { defaults.set(value, forKey: key) }
+        return PlaygroundModel(arguments: defaults)
+    }
+
+    @Test func styleThemeAndModeKeepTheScreenAndItsOverlay() throws {
+        let model = try model(["dsPage": "screen:overlays"])
+        model.pick(overlay: "menu")
+        let identity = model.screenIdentity, run = model.overlayRun
+        for style in model.library.styles {
+            model.select(style)
+            model.themeID = style.themes.last!.id
+            model.switchMode(from: model.isDark ?? false)
+            #expect(model.screenIdentity == identity)
+            #expect(model.overlay == "menu")
+            #expect(model.overlayRun == run)
+            #expect(model.page == .screen("overlays"))
+        }
+    }
+
+    @Test func resetAndLeavingStartTheScreenAfresh() throws {
+        let model = try model(["dsPage": "screen:overlays:dialog"])
+        #expect(model.overlay == "dialog")
+        let first = model.screenIdentity
+        model.pick(overlay: "menu")
+        model.reset()
+        #expect(model.overlay == "dialog")
+        let second = model.screenIdentity
+        #expect(second != first)
+        model.open(page: nil)
+        model.open(page: .screen("overlays"))
+        #expect(model.screenIdentity != second)
+    }
+
+    @Test func pickingTheSameOverlayOpensItAgain() throws {
+        let model = try model(["dsPage": "screen:overlays"])
+        model.pick(overlay: "menu")
+        let run = model.overlayRun
+        model.pick(overlay: "menu")
+        #expect(model.overlayRun != run)
+    }
+
+    @Test func theStyleControlChangesOnlyA() throws {
+        let model = try model(["dsStyle": "opencode"])
+        let linear = try #require(model.library.style("linear"))
+        let other = model.compare.b
+        model.select(linear)
+        #expect([model.compare.a, model.compare.b] == ["linear", other])
+        model.compare.selectA("wise")
+        #expect(model.style.id == "linear")
+    }
+
+    @Test func aThemeTheStyleDoesNotHaveGivesWayToItsFirst() throws {
+        let model = try model(["dsStyle": "hex", "dsTheme": "indigo"])
+        let linear = try #require(model.library.style("linear"))
+        model.select(linear)
+        #expect(model.themeID == linear.themes[0].id)
+    }
+
+    @Test func readsThePageToOpen() throws {
+        #expect(try model(["dsPage": "button@2"]).page == .component("button"))
+        #expect(try model(["dsPage": "button@2"]).startScreenful == 2)
+        let compare = try model(["dsPage": "compare:slider:b"])
+        #expect(compare.area == .compare)
+        #expect(compare.compare.subject == "slider")
+        #expect(compare.compare.showsB)
+        #expect(try model(["dsPage": "compare:overview"]).compare.subject == nil)
+        #expect(try model(["dsPage": "foundations"]).area == .foundations)
+    }
+}

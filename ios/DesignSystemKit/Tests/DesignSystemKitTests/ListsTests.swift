@@ -60,7 +60,7 @@ struct ListsTests {
 
     /// Without padding, the selected fill reaches out past the page's text edge and the text stays on it.
     @Test func aRowWithoutPaddingKeepsItsFillOffTheText() throws {
-        let theme = try DSTheme(style: testStyle([:])).overriding("listItem", ["padX": "none", "selected": "tonal"])
+        let theme = try DSTheme(style: testStyle([:])).overriding("listItem", ["padX": "none", "selected": "tonal", "selectedRadius": "none"])
         let row = DSListItem("Tickets", isSelected: true, action: {})
         let room = Int(theme.space.sm)
         let free = try #require(render(row, theme))

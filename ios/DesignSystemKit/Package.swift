@@ -8,6 +8,8 @@ let package = Package(
     platforms: [.iOS("17.5"), .macOS("14.0")],
     products: [
         .library(name: "DesignSystemKit", targets: ["DesignSystemKit"]),
+        // What the playground app decides without drawing, here so `swift test` covers it.
+        .library(name: "PlaygroundCore", targets: ["PlaygroundCore"]),
     ],
     targets: [
         .target(
@@ -15,6 +17,17 @@ let package = Package(
             path: "Sources/DesignSystemKit",
             resources: [.copy("Resources/design-system")],
             swiftSettings: [.enableUpcomingFeature("MemberImportVisibility")]
+        ),
+        .target(
+            name: "PlaygroundCore",
+            dependencies: ["DesignSystemKit"],
+            path: "Sources/PlaygroundCore",
+            swiftSettings: [.enableUpcomingFeature("MemberImportVisibility")]
+        ),
+        .testTarget(
+            name: "PlaygroundCoreTests",
+            dependencies: ["PlaygroundCore", "DesignSystemKit"],
+            path: "Tests/PlaygroundCoreTests"
         ),
         .testTarget(
             name: "DesignSystemKitTests",

@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// A short message that appears above the content and goes away by itself. This is only the bar:
-/// `DSSnackbarHost` shows, times and removes messages.
+/// `DSSnackbarHost` shows, times and removes messages. Only the action takes taps; the rest lets them through
+/// to what is under it.
 public struct DSSnackbar: View {
     public enum Tone: String, CaseIterable, Sendable { case neutral, success, danger }
     public enum Phase: String, CaseIterable, Sendable { case entering, shown, leaving }
@@ -47,6 +48,7 @@ public struct DSSnackbar: View {
                 if tone != .neutral { chip }
                 Text(message).dsTextStyle(theme.type.body)
             }
+            .allowsHitTesting(false)
             if action == .button {
                 button(color: word == .surface ? theme.colors.accentText : fill.content)
                     .fixedSize(horizontal: !stacks, vertical: false)
@@ -56,7 +58,7 @@ public struct DSSnackbar: View {
         .padding(.vertical, theme.space.sm)
         .padding(.horizontal, theme.space.lg)
         .frame(minHeight: theme.size.controlLg)
-        .dsBox(DSBox(fill, radius: style.radius("radius"), elevation: style.elevation("elevation")))
+        .dsBox(DSBox(fill, radius: style.radius("radius"), elevation: style.elevation("elevation"), takesTaps: false))
         .accessibilityElement(children: .contain)
         .modifier(DSSnackbarPosition(phase: phase))
     }

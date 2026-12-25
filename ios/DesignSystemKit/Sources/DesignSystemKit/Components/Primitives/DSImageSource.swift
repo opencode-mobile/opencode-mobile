@@ -5,8 +5,21 @@ import SwiftUI
 public enum DSImageSource: Sendable {
     case image(Image)
     case url(URL)
+    /// One of the spec's invented pictures.
+    case sample(DSSamplePicture)
     case loading
     case failed
+
+    /// A picture by its name: `sample:1` to `sample:6`, or an address. Anything else is `failed`.
+    public init(_ name: String) {
+        if let picture = DSSamplePicture(rawValue: name) {
+            self = .sample(picture)
+        } else if let url = URL(string: name), url.scheme != nil, !name.hasPrefix("sample:") {
+            self = .url(url)
+        } else {
+            self = .failed
+        }
+    }
 }
 
 enum DSImagePhase {
@@ -22,6 +35,7 @@ struct DSImageLoader<Content: View>: View {
     var body: some View {
         switch source {
         case let .image(image): content(.loaded(image))
+        case let .sample(picture): content(.loaded(picture.image))
         case .loading: content(.loading)
         case .failed: content(.failed)
         case let .url(url):

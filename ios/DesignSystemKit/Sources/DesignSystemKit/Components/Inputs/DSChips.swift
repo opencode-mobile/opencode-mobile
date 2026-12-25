@@ -53,14 +53,27 @@ public struct DSChips<Value: Hashable>: View {
             case .scroll:
                 // Room for the focus ring and the touch area, which the scroll view would cut off.
                 let room = max(theme.state.focusWidth + theme.state.focusOffset, (theme.size.touch - style.size("height")) / 2)
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: gap) { chips(style) }.padding(room).padding(.horizontal, bleed)
+                ScrollViewReader { scroll in
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: gap) { chips(style) }.padding(room).padding(.horizontal, bleed).id(Self.row)
+                    }
+                    .padding(-room)
+                    // The chosen chip is in view at the start, and in a style with wider chips.
+                    .onChange(of: theme.style.id, initial: true) { showSelected(in: scroll) }
                 }
-                .padding(-room)
             }
         }
+        .dsTouchGap(horizontal: gap, vertical: layout == .wrap ? gap : .infinity)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(label)
+    }
+
+    private static var row: String { "dsChipsRow" }
+
+    private func showSelected(in scroll: ScrollViewProxy) {
+        guard selection == .single, let chosen = items.last(where: { selected.contains($0.value) }) else { return }
+        // The last one brings the margin after it along.
+        if chosen.value == items.last?.value { scroll.scrollTo(Self.row, anchor: .trailing) } else { scroll.scrollTo(chosen.id) }
     }
 
     private func chips(_ style: DSComponentStyle) -> some View {

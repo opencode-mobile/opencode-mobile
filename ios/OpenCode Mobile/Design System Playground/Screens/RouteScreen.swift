@@ -1,4 +1,5 @@
 import DesignSystemKit
+import PlaygroundCore
 import SwiftUI
 
 /// The page of the route and overlays screens, without what its buttons open.
@@ -12,7 +13,7 @@ struct RoutePage: View {
     var body: some View {
         DSScreenScaffold {
             ScreenColumn {
-                SamplePicture.wide
+                DSImage(.sample(.one), ratio: .wide, accessibilityLabel: "Hills under a low sun")
                 ScreenGroup {
                     DSText("Morning walk", role: .title)
                     DSStatusLabel("Open now", tone: .success)
@@ -39,7 +40,7 @@ struct RoutePage: View {
                 DSCodeSnippet("trail://route/morning-walk", kind: .block, copyLabel: "Copy", copiedLabel: "Copied")
             }
         } topBar: {
-            DSTopBar("Morning walk", leading: .back, leadingLabel: "Back", actions: actions) { model.page = nil }
+            DSTopBar("Morning walk", leading: .back, leadingLabel: "Back", actions: actions) { model.open(page: nil) }
         } bottomBar: {
             DSToolbar(accessibilityLabel: "Route actions") {
                 DSButtonGroup([

@@ -30,10 +30,12 @@ struct DataComponentTests {
     }
 
     @Test func meterRoundsToSegmentsAndStaysInRange() {
-        #expect(DSMeter.litSegments(0) == 0)
-        #expect(DSMeter.litSegments(0.6) == 5)
-        #expect(DSMeter.litSegments(1) == 8)
-        #expect(DSMeter.litSegments(4) == 8)
+        #expect(DSMeter.litSegments(0, of: 8) == 0)
+        #expect(DSMeter.litSegments(0.6, of: 8) == 5)
+        #expect(DSMeter.litSegments(1, of: 8) == 8)
+        #expect(DSMeter.litSegments(4, of: 8) == 8)
+        #expect(DSMeter.litSegments(0.75, of: 4) == 3)
+        #expect(DSMeter.litSegments(0.5, of: 1) == 1)
         #expect(DSMeter.clamped(-1) == 0)
         #expect(DSMeter.clamped(.nan) == 0)
     }

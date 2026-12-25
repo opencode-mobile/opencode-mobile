@@ -95,8 +95,8 @@ public struct DSCard<Media: View, Content: View, Actions: View>: View {
 
     private var actionRow: some View {
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: theme.space.sm) { actions }
-            VStack(alignment: .leading, spacing: theme.space.sm) { actions }
+            HStack(spacing: theme.space.sm) { actions }.dsTouchGap(horizontal: theme.space.sm)
+            VStack(alignment: .leading, spacing: theme.space.sm) { actions }.dsTouchGap(vertical: theme.space.sm)
         }
     }
 

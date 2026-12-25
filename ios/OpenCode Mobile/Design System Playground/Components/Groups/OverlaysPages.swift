@@ -1,25 +1,42 @@
 import DesignSystemKit
+import PlaygroundCore
 import SwiftUI
 
-/// Pages of the `overlays` group, by catalogue id. Each shows the open overlay drawn in place, for
-/// captures, and buttons that open the real one.
+/// Pages of the `overlays` group, by catalogue id. Closed is a button that opens the real overlay; the other
+/// states are drawn in place, over a piece of a screen.
 enum OverlaysPages {
     static let pages: [String: SpecimenPage] = [
-        "bottomSheet": SpecimenPage { BottomSheetSpecimens() },
-        "dialog": SpecimenPage { DialogSpecimens() },
-        "menu": SpecimenPage { MenuSpecimens() },
-        "tooltip": SpecimenPage { TooltipSpecimens() },
+        "bottomSheet": SpecimenPage(isWide: { $0.state != "closed" }) { props in
+            let detent: DSBottomSheetDetent = props.variant("detent")
+            if props.state == "closed" {
+                SheetTrigger(detent: detent)
+            } else {
+                OverlayFrame { DSBottomSheet("Sort places", detent: detent, actions: [DSOverlayAction("Done")], dismissLabel: "Close") { SheetSample() } }
+            }
+        },
+        "dialog": SpecimenPage(isWide: { $0.state != "closed" }) { props in
+            let sample = DialogSample.of(props.variant("kind"))
+            if props.state == "closed" { DialogTrigger(sample: sample) } else { OverlayFrame(height: 400) { sample.dialog } }
+        },
+        // Pressed and disabled are the second item's.
+        "menu": SpecimenPage(isWide: { $0.state != "closed" }, ownStates: ["disabled"], extra: [
+            ExtraBlock("open, by item", openMenu(.plain), openMenu(.icon), openMenu(.checked), openMenu(.danger)),
+        ]) { props in
+            let item: DSMenu.Item.Variant = props.variant("item")
+            if props.state == "closed" {
+                MenuTrigger(variant: item)
+            } else {
+                MenuFrame { MenuSample(variant: item, isSecondEnabled: props.state != "disabled").menu }
+            }
+        },
+        "tooltip": SpecimenPage(isWide: { $0.state == "shown" }) { props in
+            let edge: DSTooltip.Edge = props.variant("edge")
+            if props.state == "shown" { TooltipFrame(edge: edge) } else { Star().dsTooltip("Mark as favourite", edge: edge) }
+        },
     ]
 
-    /// This group's part of the Compare overview.
-    static let overview: SpecimenPage? = SpecimenPage { OverlaysOverview() }
-}
-
-private struct OverlaysOverview: View {
-    var body: some View {
-        OverlayFrame(height: 380) { DialogSample.destructive.dialog }
-        MenuSample(variant: .danger).menu
-        DSTooltip("Mark as favourite")
+    private static func openMenu(_ item: DSMenu.Item.Variant) -> ExtraItem {
+        ExtraItem(item.rawValue, isWide: true) { MenuFrame { MenuSample(variant: item).menu } }
     }
 }
 
@@ -57,30 +74,6 @@ private struct SheetSample: View {
     }
 }
 
-private struct BottomSheetSpecimens: View {
-    var body: some View {
-        SpecimenSection("Closed, tap to open") {
-            SpecimenFlow {
-                ForEach(DSBottomSheetDetent.allCases, id: \.self) { detent in
-                    Specimen(detent.rawValue) { SheetTrigger(detent: detent) }
-                }
-            }
-        }
-        SpecimenSection("Open") {
-            ForEach(DSBottomSheetDetent.allCases, id: \.self) { detent in
-                Specimen(detent.rawValue) { OverlayFrame { sheet(detent) } }
-            }
-        }
-        SpecimenSection("Dragging") {
-            Specimen("content") { OverlayFrame { sheet(.content).dsPreviewState(.pressed) } }
-        }
-    }
-
-    private func sheet(_ detent: DSBottomSheetDetent) -> some View {
-        DSBottomSheet("Sort places", detent: detent, actions: [DSOverlayAction("Done")], dismissLabel: "Close") { SheetSample() }
-    }
-}
-
 private struct SheetTrigger: View {
     let detent: DSBottomSheetDetent
     @State private var isOpen = false
@@ -95,69 +88,35 @@ private struct SheetTrigger: View {
 
 // MARK: Dialog
 
-@MainActor private struct DialogSample {
+private struct DialogSample {
     let kind: DSDialog.Kind
     let trigger: String
     let title: String
     let message: String
     let actions: [DSOverlayAction]
 
-    static let destructive = DialogSample(
-        kind: .destructive,
-        trigger: "Delete trip",
-        title: "Delete this trip?",
-        message: "Its route, notes and photos go with it. This cannot be undone.",
-        actions: [DSOverlayAction("Cancel"), DSOverlayAction("Delete")]
-    )
-
-    static let all = [
-        DialogSample(
-            kind: .alert,
-            trigger: "Show alert",
-            title: "Ferry cancelled",
-            message: "The evening ferry does not run today. The next one leaves at seven tomorrow.",
-            actions: [DSOverlayAction("OK")]
-        ),
-        DialogSample(
-            kind: .confirm,
-            trigger: "Ask to confirm",
-            title: "Leave without saving?",
-            message: "The changes to this trip are not saved yet.",
-            actions: [DSOverlayAction("Stay"), DSOverlayAction("Leave")]
-        ),
-        destructive,
-    ]
-
-    var dialog: DSDialog { DSDialog(title, message: message, kind: kind, actions: actions) }
-}
-
-private struct DialogSpecimens: View {
-    @Environment(\.dsTheme) private var theme
-
-    var body: some View {
-        SpecimenSection("Closed, tap to open") {
-            SpecimenFlow {
-                ForEach(DialogSample.all, id: \.kind) { sample in
-                    Specimen(sample.kind.rawValue) { DialogTrigger(sample: sample) }
-                }
-            }
-        }
-        SpecimenSection("Open") {
-            ForEach(DialogSample.all.reversed(), id: \.kind) { sample in
-                Specimen(sample.kind.rawValue) { OverlayFrame(height: 400) { sample.dialog } }
-            }
-        }
-        SpecimenSection("Every layout a style can pick") {
-            ForEach(["start", "center"], id: \.self) { align in
-                ForEach(["row", "stack"], id: \.self) { actions in
-                    Specimen("\(align), \(actions)") {
-                        OverlayFrame(height: 400) { DialogSample.all[1].dialog }
-                            .environment(\.dsTheme, theme.overriding("dialog", ["align": align, "actions": actions]))
-                    }
-                }
-            }
+    static func of(_ kind: DSDialog.Kind) -> DialogSample {
+        switch kind {
+        case .alert:
+            DialogSample(
+                kind: kind, trigger: "Show alert", title: "Ferry cancelled",
+                message: "The evening ferry does not run today. The next one leaves at seven tomorrow.", actions: [DSOverlayAction("OK")]
+            )
+        case .confirm:
+            DialogSample(
+                kind: kind, trigger: "Ask to confirm", title: "Leave without saving?", message: "The changes to this trip are not saved yet.",
+                actions: [DSOverlayAction("Stay"), DSOverlayAction("Leave")]
+            )
+        case .destructive:
+            DialogSample(
+                kind: kind, trigger: "Delete trip", title: "Delete this trip?",
+                message: "Its route, notes and photos go with it. This cannot be undone.",
+                actions: [DSOverlayAction("Cancel"), DSOverlayAction("Delete")]
+            )
         }
     }
+
+    var dialog: DSDialog { DSDialog(title, message: message, kind: kind, actions: actions) }
 }
 
 private struct DialogTrigger: View {
@@ -172,7 +131,7 @@ private struct DialogTrigger: View {
 
 // MARK: Menu
 
-@MainActor private struct MenuSample {
+private struct MenuSample {
     let variant: DSMenu.Item.Variant
     var order = "Nearest first"
     var isSecondEnabled = true
@@ -195,31 +154,6 @@ private struct DialogTrigger: View {
             }]
         case .danger:
             [[.icon("Rename", .edit) {}, .icon("Share", .share, isEnabled: isSecondEnabled) {}], [.danger("Delete", glyph: .trash) {}]]
-        }
-    }
-}
-
-private struct MenuSpecimens: View {
-    var body: some View {
-        SpecimenSection("Closed, tap to open") {
-            SpecimenFlow {
-                ForEach(DSMenu.Item.Variant.allCases, id: \.self) { variant in
-                    Specimen(variant.rawValue) { MenuTrigger(variant: variant) }
-                }
-            }
-        }
-        SpecimenSection("Open") {
-            MenuFrame { MenuSample(variant: .danger).menu }
-        }
-        SpecimenSection("Open, by item") {
-            ForEach(DSMenu.Item.Variant.allCases, id: \.self) { variant in
-                Specimen(variant.rawValue) { MenuSample(variant: variant).menu }
-            }
-        }
-        SpecimenSection("States of the second item") {
-            Specimen("pressed") { MenuSample(variant: .icon).menu.dsPreviewState(.pressed) }
-            Specimen("focused") { MenuSample(variant: .icon).menu.dsPreviewState(.focused) }
-            Specimen("disabled") { MenuSample(variant: .icon, isSecondEnabled: false).menu }
         }
     }
 }
@@ -252,40 +186,22 @@ private struct MenuTrigger: View {
 
 // MARK: Tooltip
 
-private struct TooltipSpecimens: View {
-    @State private var isShown = false
+private struct Star: View {
+    var body: some View { DSIconButton(.star, accessibilityLabel: "Favourite") {} }
+}
+
+private struct TooltipFrame: View {
+    let edge: DSTooltip.Edge
     @Environment(\.dsTheme) private var theme
 
     var body: some View {
-        SpecimenSection("Shown") {
-            ForEach(DSTooltip.Edge.allCases, id: \.self) { edge in
-                Specimen(edge.rawValue) {
-                    SpecimenFrame(height: 140) {
-                        VStack(spacing: theme.space.xs) {
-                            if edge == .above { DSTooltip("Mark as favourite") }
-                            star
-                            if edge == .below { DSTooltip("Mark as favourite") }
-                        }
-                        .frame(maxHeight: .infinity)
-                    }
-                }
+        SpecimenFrame(height: 140) {
+            VStack(spacing: theme.space.xs) {
+                if edge == .above { DSTooltip("Mark as favourite") }
+                Star()
+                if edge == .below { DSTooltip("Mark as favourite") }
             }
-        }
-        SpecimenSection("Hidden, hold or point at one") {
-            SpecimenFlow {
-                ForEach(DSTooltip.Edge.allCases, id: \.self) { edge in
-                    Specimen(edge.rawValue) { star.dsTooltip("Mark as favourite", edge: edge) }
-                }
-            }
-        }
-        SpecimenSection("Opened by a button") {
-            DSButton(isShown ? "Hide the hint" : "Show the hint", emphasis: .secondary) { isShown.toggle() }
-                .dsTooltip("This hint stays until you tap again", edge: .below, isPresented: $isShown)
-        }
-        SpecimenSection("Long text") {
-            DSTooltip("A hint that needs more than one line stops growing here and wraps")
+            .frame(maxHeight: .infinity)
         }
     }
-
-    private var star: some View { DSIconButton(.star, accessibilityLabel: "Favourite") {} }
 }
