@@ -42,6 +42,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
@@ -102,6 +103,7 @@ fun DSMenu(
                 } ?: Rect(0f, 0f, 0f, 0f)
             },
             gap = DSTheme.space.xs,
+            margin = DSTheme.space.screen,
             modifier = Modifier.fillMaxSize().graphicsLayer { alpha = motion.opacity }.safeDrawingPadding(),
         ) { MenuPanel(sections, onDismiss, accessibilityLabel) }
     }
@@ -112,6 +114,7 @@ fun DSMenu(
 private fun MenuPlacement(
     anchor: () -> Rect,
     gap: Dp,
+    margin: Dp,
     modifier: Modifier,
     content: @Composable () -> Unit,
 ) {
@@ -124,7 +127,8 @@ private fun MenuPlacement(
                 origin = IntOffset(place.x.toInt(), place.y.toInt())
             },
     ) { measurables, constraints ->
-        val panel = measurables.first().measure(constraints.copy(minWidth = 0, minHeight = 0))
+        val room = (constraints.maxWidth - 2 * margin.roundToPx()).coerceAtLeast(0)
+        val panel = measurables.first().measure(Constraints(maxWidth = room, maxHeight = constraints.maxHeight))
         val width = constraints.maxWidth
         val height = constraints.maxHeight
         layout(width, height) {
@@ -169,7 +173,7 @@ private fun MenuPanel(
         shape = style.shape("radius"),
         modifier =
             modifier
-                .padding(horizontal = DSTheme.space.screen)
+                .then(if (inline) Modifier.padding(horizontal = DSTheme.space.screen) else Modifier)
                 .widthIn(min = touch * MIN_WIDTH_TOUCHES)
                 .width(IntrinsicSize.Max)
                 .semantics { paneTitle = accessibilityLabel }

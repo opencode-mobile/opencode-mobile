@@ -125,7 +125,11 @@ private fun DialogActions(
             actions.asReversed().forEach { OverlayActionButton(it, Modifier.start(it)) }
         }
     } else {
-        FlowRow(Modifier.padding(top = gap).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap, Alignment.End)) {
+        FlowRow(
+            modifier = Modifier.padding(top = gap).fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(gap, Alignment.End),
+            verticalArrangement = Arrangement.spacedBy(DSTheme.space.sm),
+        ) {
             actions.forEach {
                 OverlayActionButton(
                     action = it,

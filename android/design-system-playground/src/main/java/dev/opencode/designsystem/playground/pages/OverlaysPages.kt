@@ -157,7 +157,7 @@ private fun DialogSpecimens() {
     }
     Section("Open") {
         DSDialogKind.entries.forEach { kind ->
-            Specimen(kind.name) { ChromeFrame(height = 360.dp) { DSInlineOverlays { SampleDialog(kind) } } }
+            Specimen(kind.name) { ChromeFrame(height = 460.dp) { DSInlineOverlays { SampleDialog(kind) } } }
         }
     }
 }
@@ -223,7 +223,7 @@ private fun MenuSpecimens() {
 
 @Composable
 private fun OpenMenu(item: DSMenuItemKind) {
-    ChromeFrame(height = 310.dp) {
+    ChromeFrame(height = 370.dp) {
         DSInlineOverlays {
             DSMenu(
                 open = true,
