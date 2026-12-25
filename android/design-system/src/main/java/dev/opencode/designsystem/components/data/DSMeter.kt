@@ -37,18 +37,17 @@ enum class DSMeterKind { bar, segments }
 
 enum class DSMeterTone { accent, success, warning, danger }
 
-/** How much of a fixed amount is used. [value] is a percentage, 0 to 100. */
+/** How much of a fixed amount is used. [value] is a fraction, 0 to 1. */
 @Composable
 fun DSMeter(
-    value: Int,
+    value: Float,
     label: String,
     modifier: Modifier = Modifier,
     kind: DSMeterKind = DSMeterKind.bar,
     tone: DSMeterTone = DSMeterTone.accent,
 ) {
     val style = DSTheme.component("meter")
-    val percent = value.coerceIn(0, FULL)
-    val part = percent / FULL.toFloat()
+    val part = value.coerceIn(0f, 1f)
     val color =
         when (tone) {
             DSMeterTone.accent -> style.color("color")
@@ -65,7 +64,7 @@ fun DSMeter(
         Row(horizontalArrangement = Arrangement.spacedBy(DSTheme.space.md)) {
             DSLabel(label, DSTheme.type.label, Modifier.weight(1f).alignByBaseline())
             DSLabel(
-                text = localPercent(percent),
+                text = localPercent(part),
                 type = DSTheme.type.caption.tabular(),
                 modifier = Modifier.alignByBaseline(),
                 color = DSTheme.colors.textMuted,
@@ -132,5 +131,4 @@ private fun trackThickness(word: String): Dp =
         else -> 8.dp
     }
 
-private const val FULL = 100
 private const val SEGMENTS = 8

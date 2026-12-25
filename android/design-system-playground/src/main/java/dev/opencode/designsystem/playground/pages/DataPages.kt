@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -180,17 +181,17 @@ private fun StatTileSpecimens() {
 @Composable
 private fun MeterSpecimens() {
     Section("Try it") {
-        var value by rememberSaveable { mutableIntStateOf(62) }
+        var value by rememberSaveable { mutableFloatStateOf(0.62f) }
         DSMeter(value, "Storage")
         SpecimenRow {
-            DSButton("Less", { value = maxOf(0, value - 20) }, emphasis = DSButtonEmphasis.secondary, size = DSButtonSize.compact)
-            DSButton("More", { value = minOf(100, value + 20) }, emphasis = DSButtonEmphasis.secondary, size = DSButtonSize.compact)
+            DSButton("Less", { value = maxOf(0f, value - 0.2f) }, emphasis = DSButtonEmphasis.secondary, size = DSButtonSize.compact)
+            DSButton("More", { value = minOf(1f, value + 0.2f) }, emphasis = DSButtonEmphasis.secondary, size = DSButtonSize.compact)
         }
     }
     DSMeterKind.entries.forEach { kind ->
         Section(kind.name) {
             DSMeterTone.entries.forEachIndexed { index, tone ->
-                DSMeter(value = 25 * (index + 1), label = tone.name, kind = kind, tone = tone)
+                DSMeter(value = 0.25f * (index + 1), label = tone.name, kind = kind, tone = tone)
             }
         }
     }
