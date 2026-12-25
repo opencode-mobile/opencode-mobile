@@ -12,11 +12,13 @@
 .ds-listItem-leading, .ds-listItem-trailing { display: flex; align-items: center; flex: none; max-width: 50%; }
 .ds-listItem-leading { color: var(--ds-color-textMuted); }
 .ds-listItem-trailing { color: var(--ds-color-textMuted); }
+/* The row is the touch target, so a checkbox in it takes only its own width. */
+.ds-listItem-leading > .ds-choice { min-width: 0; min-height: 0; }
 /* Selected */
 .ds-listItem[data-set-selected="tonal"][data-state="selected"] { background-color: var(--ds-color-accentSoft); color: var(--ds-color-onAccentSoft); }
 .ds-listItem[data-set-selected="tonal"][data-state="selected"] :is(.ds-listItem-leading, .ds-listItem-trailing, .ds-listItem-subtitle) { color: inherit; }
 .ds-listItem:is([data-set-selected="bar"], [data-set-selected="outline"])[data-state="selected"]::after { content: ""; position: absolute; pointer-events: none; }
-.ds-listItem[data-set-selected="bar"][data-state="selected"]::after { inset-block: 0; inset-inline-start: 0; width: calc(var(--ds-space-xs) + var(--ds-stroke-thick)); background: var(--ds-color-accentText); }
+.ds-listItem[data-set-selected="bar"][data-state="selected"]::after { inset-block: 0; inset-inline-start: 0; width: calc(var(--ds-stroke-thick) * 2); background: var(--ds-color-accentText); }
 .ds-listItem[data-set-selected="outline"][data-state="selected"]::after { inset: 0; border: var(--ds-stroke-thick) solid var(--ds-color-accentText); border-radius: inherit; }
 
 /* List Group. Rows round their own corners instead of being clipped, so a focus ring stays whole. */
@@ -59,6 +61,10 @@
 .ds-accordion-header { display: flex; align-items: center; justify-content: space-between; gap: var(--ds-space-md); min-height: max(var(--ds-size-row), var(--ds-size-touch)); padding: var(--ds-space-sm) var(--pad); border-radius: var(--ds-accordion-radius); list-style: none; }
 .ds-accordion-header::-webkit-details-marker { display: none; }
 .ds-accordion[data-set-container="card"] .ds-accordion-header { border-radius: max(0px, calc(var(--ds-accordion-radius) - var(--ds-accordion-stroke))); }
+/* Scaling the header alone would leave a ring of card around it, so the whole card gives. */
+.ds-root .ds-accordion[data-set-container="card"] .ds-accordion-header.ds-press[data-ds-press="scale"] { scale: none; }
+.ds-accordion[data-set-container="card"] > .ds-accordion-item { transition: scale var(--ds-motion-quick) var(--ds-motion-easing); }
+.ds-accordion[data-set-container="card"] > .ds-accordion-item:has(> .ds-accordion-header[data-ds-press="scale"]:is(:active, [data-state="pressed"])) { scale: var(--ds-press-scale); }
 .ds-accordion-indicator { display: grid; flex: none; color: var(--ds-color-textMuted); }
 .ds-accordion-indicator > * { grid-area: 1 / 1; transition: rotate var(--ds-motion-standard) var(--ds-motion-easing); }
 .ds-accordion[data-set-indicator="chevron"] [open] > .ds-accordion-header .ds-glyph { rotate: 180deg; }

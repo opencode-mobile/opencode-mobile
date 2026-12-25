@@ -37,13 +37,13 @@ Screen Scaffold with Top Bar (leading `back`, title "Morning walk", actions Icon
 
 1. Image, ratio `wide`.
 2. Text title "Morning walk"; Status Label success "Open now"; Tags "Easy" success, "Dog friendly" info.
-3. Grid of two Stat Tiles: "4.2 km" / "Distance"; "42 min" / "Time", trend `down`, delta "3 min faster".
+3. Grid of two Stat Tiles: "4.2 km" / "Distance"; "42 min" / "Time", trend `up`, delta "3 min faster".
 4. Meter, kind `segments`, label "Shade", value 0.6.
 5. Section Header "Stops".
 6. Step List, vertical: "Old bridge" done, "Market square" current, "Boathouse" upcoming.
 7. Section Header "Details".
 8. List Group of Key Value Rows: "Surface" / "Paved"; "Climb" / "38 m"; "Best light" / "Before nine".
-9. Accordion, two items: "Getting there" (expanded, body "Tram 4 stops at the bridge. Bike racks are on the north side."), "Accessibility" (collapsed).
+9. Accordion, two items: "Getting there" (expanded, body "Tram 4 stops at the bridge. Bike racks are on the north side."), "Accessibility" (collapsed, body "Level paths and two benches.").
 10. Code Snippet, block: `trail://route/morning-walk`.
 
 ## `stats`: Stats

@@ -1,27 +1,149 @@
-// Sample screens composed from components. render(ctx) returns the HTML of one phone screen.
+// The sample screens of shared/design-system/screens.md, composed only from components.
+// render(ctx, view) returns one screen that fills its positioned, sized parent. `views` are the overlays a screen can show.
 (() => {
   const { defineScreen } = window.DSLibrary;
 
+  /* ---------- Composition ---------- */
+  const screen = (ctx, slots, over = "") => `<div class="screen">${ctx.render("screenScaffold", slots)}${over}</div>`;
+  const column = (ctx, items) => ctx.stack(items, { gap: "lg" });
+  const group = (ctx, items, gap = "sm") => ctx.stack(items, { gap });
+  const row = (ctx, items, gap = "sm") => ctx.stack(items, { axis: "row", gap });
+  const text = (ctx, role, value, tone = "default") => ctx.render("text", { role, tone, text: value });
+  /** A section header with what belongs to it close below. */
+  const section = (ctx, title, items, action) => group(ctx, [ctx.render("sectionHeader", { title, ...(action ? { action: "link", actionContent: action } : {}) }), ...items]);
+  /** Runs edge to edge inside the scaffold's page padding. */
+  const bleed = (html) => `<div class="screen-bleed">${html}</div>`;
+  const tags = (ctx, list) => row(ctx, list.map(([label, tone]) => ctx.render("tag", { label, tone })), "xs");
+  const rows = (ctx, items) => ctx.render("listGroup", { header: "", footer: "", rows: items });
+  const stats = (ctx, items) => ctx.render("grid", { columns: "two", items: items.map(([value, label, trend = "none", delta = ""]) => ctx.render("statTile", { value, label, trend, delta })) });
+  const tabs = (ctx, selected) => ctx.render("tabBar", { selected, items: [{ glyph: "pin", label: "Routes" }, { glyph: "bookmark", label: "Saved" }, { glyph: "chart", label: "Stats", badge: 3 }, { glyph: "user", label: "Profile" }] });
+  const picture = (ctx) => ctx.render("image", { ratio: "wide", accessibilityLabel: "Hills under a low sun" });
+
+  /* ---------- Sign in ---------- */
   defineScreen({
-    id: "sample",
-    title: "Sample",
-    summary: "Placeholder that shows how a screen is composed. Replace it with real sample screens.",
+    id: "signIn",
+    title: "Sign in",
+    summary: "A form with an error, a notice and two ways in.",
+    render: (ctx) => screen(ctx, {
+      content: ctx.render("readableColumn", { width: "narrow", content: column(ctx, [
+        group(ctx, [ctx.render("icon", { glyph: "pin", size: "large", tone: "accent" }), text(ctx, "display", "Trail"), text(ctx, "body", "Plan a walk, bring a friend.", "muted")]),
+        ctx.render("inlineNotice", { tone: "danger", title: "That password is not right", body: "Try again or reset it." }),
+        ctx.render("formField", { label: "Email", helper: "", input: ctx.render("textInput", { kind: "email", adornment: "leadingIcon", leadingIcon: "mail", state: "filled", value: "sam@example.com" }) }),
+        ctx.render("formField", { label: "Password", requirement: "required", helper: "At least 10 characters", input: ctx.render("textInput", { kind: "secure", adornment: "leadingIcon", leadingIcon: "lock", state: "error" }) }),
+        ctx.render("checkbox", { state: "checked", label: "Keep me signed in" }),
+        ctx.render("buttonGroup", { axis: "stack", distribution: "fill", accessibilityLabel: "Sign in", buttons: [{ label: "Sign in" }, { label: "Continue with a passkey", emphasis: "secondary", leadingIcon: "globe" }] }),
+        ctx.render("link", { placement: "standalone", label: "Forgot your password?" }),
+      ]) }),
+    }),
+  });
+
+  /* ---------- Routes ---------- */
+  defineScreen({
+    id: "home",
+    title: "Routes",
+    summary: "The first tab: search, filters, cards and a list.",
     render(ctx) {
-      const { render, stack } = ctx;
-      const text = (role, value, tone = "default") => render("text", { role, tone, text: value });
-      return `<div class="screen">${stack([
-        text("overline", "Sample screen", "muted"),
-        text("display", "Trip to the coast"),
-        text("body", "Three days, two trains and one very small tent.", "muted"),
-        render("surface", { level: "raised", content: stack([
-          text("heading", "Next train"),
-          text("body", "Platform 4 at 9:40. Seats 21 and 22."),
-          render("divider"),
-          stack([render("spinner", { size: "small" }), text("caption", "Checking for delays", "muted")], { axis: "row", gap: "sm" }),
-        ]) }),
-        render("button", { label: "Open tickets", width: "fill" }),
-        render("button", { label: "Change plans", emphasis: "secondary", width: "fill" }),
-      ], { gap: "lg" })}</div>`;
+      const walk = (title, subtitle) => ({ title, subtitle, lines: "two", leading: "icon", leadingContent: "pin", trailing: "chevron" });
+      return screen(ctx, {
+        topBar: ctx.render("topBar", { size: "large", title: "Routes", actions: [{ glyph: "bell", label: "Alerts", badge: true }] }),
+        bottomBar: tabs(ctx, 0),
+        floating: ctx.render("fab", { label: "extended", glyph: "plus", labelContent: "New route" }),
+        content: column(ctx, [
+          ctx.render("searchField", { state: "empty", placeholder: "Search routes" }),
+          bleed(ctx.render("chips", { selection: "single", layout: "scroll", selected: [0], items: ["All", "Nearby", "Under 1 hour", "Dog friendly", "Step free"].map((label) => ({ label })) })),
+          section(ctx, "This week", [group(ctx, [
+            ctx.render("card", { emphasis: "plain", media: "top", mediaContent: picture(ctx), title: "Morning walk", body: "Three stops along the river, about forty minutes at an easy pace.", content: tags(ctx, [["Easy", "success"], ["4.2 km", "neutral"], ["New", "accent"]]), actions: [{ label: "Save", emphasis: "secondary" }, { label: "Start" }] }),
+            ctx.render("card", { emphasis: "raised", title: "Old town loop", body: "Cobbled lanes and two viewpoints.", content: group(ctx, [
+              tags(ctx, [["Steady", "warning"], ["6.8 km", "neutral"]]),
+              row(ctx, [row(ctx, ["AL", "MK", "JO"].map((initials) => ctx.render("avatar", { size: "small", initials, accessibilityLabel: initials })), "xs"), text(ctx, "caption", "3 friends walked this", "muted")]),
+            ], "md") }),
+          ], "lg")], "See all"),
+          section(ctx, "Saved", [rows(ctx, [walk("Harbour and back", "2.9 km, 35 min"), walk("Hill path", "5.1 km, 1 h 20 min"), walk("Canal at dusk", "3.6 km, 45 min")])]),
+        ]),
+      });
     },
+  });
+
+  /* ---------- Route detail ---------- */
+  /** `share` is the HTML of the share button, so a tooltip can hold it. */
+  const route = (ctx, { share = { glyph: "share", label: "Share" }, floating } = {}) => ({
+    topBar: ctx.render("topBar", { title: "Morning walk", leading: "back", actions: [share, { glyph: "more", label: "More" }] }),
+    bottomBar: ctx.render("toolbar", { placement: "bottom", accessibilityLabel: "Route actions", content: ctx.render("buttonGroup", { distribution: "fill", accessibilityLabel: "Route actions", buttons: [{ label: "Save for later", emphasis: "secondary" }, { label: "Start walk", leadingIcon: "play" }] }) }),
+    floating,
+    content: column(ctx, [
+      picture(ctx),
+      group(ctx, [text(ctx, "title", "Morning walk"), ctx.render("statusLabel", { tone: "success", label: "Open now" }), tags(ctx, [["Easy", "success"], ["Dog friendly", "info"]])]),
+      stats(ctx, [["4.2 km", "Distance"], ["42 min", "Time", "down", "3 min faster"]]),
+      ctx.render("meter", { kind: "segments", label: "Shade", value: 0.6 }),
+      section(ctx, "Stops", [ctx.render("stepList", { axis: "vertical", steps: [{ title: "Old bridge", state: "done" }, { title: "Market square", state: "current" }, { title: "Boathouse", state: "upcoming" }] })]),
+      section(ctx, "Details", [rows(ctx, [{ key: "Surface", value: "Paved" }, { key: "Climb", value: "38 m" }, { key: "Best light", value: "Before nine" }])]),
+      ctx.render("accordion", { state: "expanded", group: "multiple", items: [{ title: "Getting there", content: "Tram 4 stops at the bridge. Bike racks are on the north side." }, { title: "Accessibility", content: "Level paths and two benches." }] }),
+      ctx.render("codeSnippet", { kind: "block", code: "trail://route/morning-walk" }),
+    ]),
+  });
+  defineScreen({ id: "route", title: "Route detail", summary: "One walk: a picture, numbers, stops and details.", render: (ctx) => screen(ctx, route(ctx)) });
+
+  /* ---------- Stats ---------- */
+  defineScreen({
+    id: "stats",
+    title: "Stats",
+    summary: "Numbers, progress and an empty part.",
+    render(ctx) {
+      const walk = (title, subtitle, trailingContent) => ({ title, subtitle, lines: "two", trailing: "value", trailingContent });
+      return screen(ctx, {
+        topBar: ctx.render("topBar", { title: "Stats", actions: [] }),
+        bottomBar: tabs(ctx, 2),
+        content: column(ctx, [
+          bleed(ctx.render("banner", { tone: "info", message: "You are 2 walks from your monthly goal.", action: "button", actionLabel: "View goal" })),
+          ctx.render("segmentedControl", { width: "fill", selected: 0, segments: ["Week", "Month", "Year"].map((label) => ({ label })), accessibilityLabel: "Period" }),
+          stats(ctx, [["18.4 km", "Distance", "up", "+12%"], ["5", "Walks"], ["3 h 40 min", "Moving time"], ["212 m", "Climb", "down", "-8%"]]),
+          ctx.render("card", { emphasis: "plain", title: "Monthly goal", body: "", content: group(ctx, [ctx.render("progressBar", { value: 0.75, accessibilityLabel: "Monthly goal" }), text(ctx, "caption", "9 of 12 walks", "muted")]) }),
+          ctx.render("card", { emphasis: "plain", title: "", body: "", content: row(ctx, [ctx.render("progressRing", { size: "medium", value: 0.4, label: "40%" }), group(ctx, [text(ctx, "heading", "Weekly streak"), text(ctx, "caption", "2 of 5 days", "muted")], "xxs")], "lg") }),
+          section(ctx, "Recent", [rows(ctx, [walk("Morning walk", "Today", "4.2 km"), walk("Hill path", "Monday", "5.1 km"), walk("Canal at dusk", "Last week", "3.6 km")])]),
+          ctx.render("emptyState", { kind: "empty", glyph: "inbox", title: "No shared walks yet", body: "Invite a friend to see their walks here.", actionLabel: "Invite" }),
+        ]),
+      });
+    },
+  });
+
+  /* ---------- Settings ---------- */
+  defineScreen({
+    id: "settings",
+    title: "Settings",
+    summary: "Every kind of control on one page.",
+    render(ctx) {
+      const toggle = (title, state) => ({ title, trailing: "control", trailingContent: ctx.render("switch", { state, accessibilityLabel: title }) });
+      return screen(ctx, {
+        topBar: ctx.render("topBar", { title: "Settings", leading: "back", actions: [] }),
+        content: column(ctx, [
+          rows(ctx, [{ title: "Sam Rivera", subtitle: "sam@example.com", lines: "two", leading: "avatar", leadingContent: "SR", trailing: "chevron" }]),
+          section(ctx, "Walking", [rows(ctx, [{ title: "Units", trailing: "value", trailingContent: "Kilometres" }, toggle("Voice guidance", "on"), toggle("Pause at crossings", "off")])]),
+          section(ctx, "Pace", [ctx.render("slider", { kind: "stepped", steps: 5, range: [1, 5], value: 3, accessibilityLabel: "Pace" }), row(ctx, [ctx.render("stepper", { value: 4, accessibilityLabel: "Rest stops" }), text(ctx, "caption", "Rest stops", "muted")], "md")]),
+          section(ctx, "Map style", [ctx.render("radioGroup", { state: "selected", options: ["Standard", "Satellite", "Terrain"], accessibilityLabel: "Map style" })]),
+          section(ctx, "Notifications", [group(ctx, [["checked", "Weekly summary"], ["unchecked", "Friend activity"], ["indeterminate", "Route updates"]].map(([state, label]) => ctx.render("checkbox", { state, label })), "none")]),
+          ctx.render("formField", { label: "Home area", helper: "", input: ctx.render("select", { state: "filled", value: "Riverside", options: ["Riverside", "Old town", "Hillside"] }) }),
+          ctx.render("formField", { label: "About you", requirement: "optional", helper: "", input: ctx.render("textArea", { state: "empty", placeholder: "Tell friends what you like to walk", limit: 0 }) }),
+          ctx.render("inlineNotice", { tone: "warning", title: "Location is off", body: "Turn it on to record walks.", action: "link", actionLabel: "Open settings" }),
+          ctx.render("buttonGroup", { axis: "stack", distribution: "fill", accessibilityLabel: "Account", buttons: [{ label: "Sign out", emphasis: "secondary" }, { label: "Delete account", emphasis: "danger" }] }),
+        ]),
+      });
+    },
+  });
+
+  /* ---------- Overlays ---------- */
+  const OVERLAYS = {
+    bottomSheet: (ctx) => screen(ctx, route(ctx), ctx.render("bottomSheet", { state: "open", framed: false, title: "Share route", content: [["copy", "Copy link"], ["send", "Send to a friend"], ["download", "Save offline"]].map(([leadingContent, title]) => ctx.render("listItem", { leading: "icon", leadingContent, title })).join(""), actions: [{ label: "Done" }] })),
+    dialog: (ctx) => screen(ctx, route(ctx), ctx.render("dialog", { state: "open", framed: false, kind: "destructive", title: "Delete this route?", body: "Your notes and photos for it are deleted too.", actions: [{ label: "Cancel", emphasis: "secondary" }, { label: "Delete", emphasis: "danger" }] })),
+    menu: (ctx) => screen(ctx, route(ctx), ctx.render("menu", { state: "open", framed: false, item: "danger", sections: [[{ label: "Rename", glyph: "edit" }, { label: "Duplicate", glyph: "copy" }, { label: "Share", glyph: "share" }], [{ label: "Delete", glyph: "trash", danger: true }]] })),
+    snackbar: (ctx) => screen(ctx, route(ctx, { floating: ctx.render("snackbar", { tone: "success", message: "Route saved", action: "button", actionLabel: "Undo" }) })),
+    tooltip: (ctx) => screen(ctx, route(ctx, { share: ctx.render("tooltip", { edge: "below", state: "shown", framed: false, text: "Share route", anchor: ctx.render("iconButton", { emphasis: "tertiary", size: "compact", glyph: "share", accessibilityLabel: "Share" }) }) })),
+  };
+  defineScreen({
+    id: "overlays",
+    title: "Overlays",
+    summary: "The route screen with one overlay open.",
+    fixed: true, // An overlay lies on one phone height, so the whole-page capture does not apply.
+    views: Object.keys(OVERLAYS),
+    render: (ctx, view) => (OVERLAYS[view] ?? OVERLAYS.bottomSheet)(ctx),
   });
 })();

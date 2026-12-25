@@ -6,6 +6,10 @@
 .ds-card-media > * { display: block; width: 100%; }
 .ds-card-placeholder { display: grid; place-items: center; aspect-ratio: 5 / 2; background: var(--ds-color-accentSoft); color: var(--ds-color-onAccentSoft); }
 .ds-card-content { display: flex; flex-direction: column; align-items: flex-start; gap: var(--ds-space-xs); padding: var(--ds-card-pad); overflow-wrap: anywhere; }
+.ds-card-slot { inline-size: 100%; margin-block-start: var(--ds-space-xs); }
+.ds-card-slot:first-child { margin-block-start: 0; }
+/* The card already draws the outline around its picture. */
+.ds-root .ds-card-media > .ds-image { border: 0; border-radius: 0; }
 .ds-card-body { color: var(--ds-color-textMuted); }
 .ds-card-actions { position: relative; display: flex; flex-wrap: wrap; gap: var(--ds-space-sm); margin-block-start: var(--ds-space-sm); }
 .ds-card-hit::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
@@ -13,7 +17,7 @@
 .ds-card:has(.ds-card-hit:focus-visible) { outline: var(--ds-focus-width) solid var(--ds-focusRing-color); outline-offset: var(--ds-focus-offset); }
 
 /* Tag */
-.ds-tag { display: inline-flex; vertical-align: middle; align-items: center; gap: var(--ds-space-xs); max-width: 100%; padding: var(--ds-space-xxs) var(--ds-space-sm); }
+.ds-tag { display: inline-flex; inline-size: fit-content; vertical-align: middle; align-items: center; gap: var(--ds-space-xs); max-width: 100%; padding: var(--ds-space-xxs) var(--ds-space-sm); }
 /* The icon is one line high, so a tag is the same height with and without it. */
 .ds-tag > .ds-glyph { width: 1lh; height: 1lh; }
 .ds-tag > span { min-width: 0; overflow-wrap: anywhere; }
@@ -39,7 +43,7 @@
 .ds-selectableCard:has(input:checked) > .ds-selectableCard-check > .ds-glyph { visibility: visible; }
 
 /* Stat Tile */
-.ds-statTile { display: inline-grid; gap: var(--ds-space-xs); max-width: 100%; padding: var(--ds-statTile-pad); }
+.ds-statTile { display: inline-grid; align-content: start; gap: var(--ds-space-xs); max-width: 100%; padding: var(--ds-statTile-pad); }
 .ds-statTile-label { color: var(--ds-color-textMuted); }
 .ds-statTile-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--ds-space-xs) var(--ds-space-sm); font-variant-numeric: tabular-nums; }
 .ds-statTile-delta { display: inline-flex; align-items: center; }
@@ -51,8 +55,8 @@
 .ds-meter-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--ds-space-md); }
 .ds-meter-value { color: var(--ds-color-textMuted); font-variant-numeric: tabular-nums; }
 .ds-meter-track { display: block; flex: 1; height: var(--ds-meter-track); overflow: hidden; }
-/* Without a border, the sunken colour is too close to the background to show what is left. */
-.ds-root .ds-meter[data-borderless] .ds-meter-track { background-color: var(--ds-color-border); }
+/* The sunken colour is too close to the background to show what is left. */
+.ds-root .ds-meter-track { background-color: var(--ds-color-border); }
 .ds-meter-segments { display: flex; gap: var(--ds-space-xs); }
 .ds-meter-fill { display: block; width: var(--value); height: 100%; background: var(--fill); border-inline-end: var(--ds-meter-stroke) solid var(--ds-color-border); border-radius: var(--ds-meter-radius); transition: width var(--ds-motion-standard) var(--ds-motion-easing); }
 .ds-meter-segments .ds-meter-fill { border: 0; }

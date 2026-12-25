@@ -9,6 +9,7 @@ renderer has a bug.
 | --- | --- |
 | `catalog.json` | Every component: its variants, states, content, and the style settings it reads with their defaults |
 | `icons.json` | The glyph set as stroke paths on a 24 unit grid, generated from Lucide by `scripts/design-system/icons.mjs` |
+| `renderers.md` | How each custom renderer a style names is drawn |
 | `screens.md` | The sample screens every playground builds, with their exact content |
 | `styles/manifest.json` | The styles that ship, in display order, and the default |
 | `styles/<id>.json` | One style: colour themes, typography, shape, spacing, size, stroke, elevation, motion, press and focus behaviour, per-component settings |
@@ -139,7 +140,6 @@ first and is the reference for anything not listed here.
 | Stat Tile | Up draws in `success`, down in `danger` |
 | Accordion | `container: card` makes each item its own card |
 | Step List | Done markers fill with `surfaceInverse`. Markers use the `full` radius |
-| Meter, Progress Bar, Progress Ring | The unfilled track draws in `border` |
 | Page Indicator | The pages that are not current draw in `textDisabled` |
 | Feature Item | `tonal` is the neutral soft fill |
 | Text Input, Search Field | `outlined` is `surface` with a `borderStrong` line of at least `thin`. `filled` is `surfaceSunken`. `underlined` is a bottom line only and ignores `radius`. On focus the line becomes `focusStroke` in `focus`, in place of the outer ring. Read-only is a dashed line with no fill. Search Field uses `thick`, `md` and `body` for focus stroke, padding and text |
@@ -170,7 +170,7 @@ way no setting describes, it names a renderer:
 
 Each platform keeps a registry from renderer key to drawing code. The
 component passes the renderer its configuration (variant, state, content,
-resolved settings) and the renderer draws it. A key the platform does not
+resolved settings) and the renderer draws it. `renderers.md` describes each one. A key the platform does not
 know falls back to the default drawing, so a style file never breaks a
 renderer that has not caught up. Behaviour, accessibility and the public
 interface stay with the component; a renderer only draws.

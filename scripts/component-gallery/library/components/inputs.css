@@ -123,7 +123,7 @@
 
 .ds-radioGroup { display: flex; flex-direction: column; align-items: flex-start; }
 .ds-radioGroup[data-axis="row"] { flex-flow: row wrap; column-gap: var(--ds-space-lg); }
-.ds-radioGroup-ring { --line-width: max(var(--ds-radioGroup-stroke), var(--ds-stroke-thin)); border-radius: var(--ds-radioGroup-radius); }
+.ds-radioGroup-ring { --line-width: max(var(--ds-radioGroup-stroke), var(--ds-stroke-thin)); border-radius: 50%; }
 .ds-radioGroup-ring i { display: none; width: 50%; height: 50%; border-radius: inherit; background: var(--ds-on-ink); }
 .ds-radioGroup[data-set-mark="dot"] :checked + .ds-radioGroup-ring { border-color: var(--ds-on-ink); }
 .ds-radioGroup[data-set-mark="dot"] :checked + .ds-radioGroup-ring i { display: block; }

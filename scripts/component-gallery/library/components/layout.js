@@ -24,6 +24,16 @@
       const slot = (name) => (slots[name] ? `<div class="ds-screenScaffold-${name}">${slots[name]}</div>` : "");
       return `<div ${ctx.attrs("screenScaffold", p)}>${slot("topBar")}<div class="ds-screenScaffold-middle"><div class="ds-screenScaffold-content" tabindex="0" role="region" aria-label="${esc(p.accessibilityLabel ?? "Content")}">${slots.content}</div>${slot("floating")}</div>${slot("bottomBar")}</div>`;
     },
+    // Tells the top bar when content is under it, and the content how much of it a floating bottom bar covers.
+    attach(el) {
+      const content = el.querySelector(":scope > .ds-screenScaffold-middle > .ds-screenScaffold-content"), bar = el.querySelector(":scope > .ds-screenScaffold-topBar > .ds-topBar"), bottom = el.querySelector(":scope > .ds-screenScaffold-bottomBar");
+      if (bar) content.addEventListener("scroll", () => {
+        // Collapsing a large title makes the page taller. On a page that barely scrolls that would undo the scroll.
+        const room = content.scrollHeight - content.clientHeight > (bar.querySelector(".ds-topBar-large")?.offsetHeight ?? 0);
+        bar.dataset.state = content.scrollTop > 0 && (room || bar.dataset.state === "scrolled") ? "scrolled" : "resting";
+      });
+      if (bottom) new ResizeObserver(() => el.style.setProperty("--ds-scaffold-bar", `${bottom.offsetHeight}px`)).observe(bottom);
+    },
   });
 
   define({

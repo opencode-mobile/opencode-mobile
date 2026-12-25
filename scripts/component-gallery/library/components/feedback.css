@@ -38,6 +38,8 @@
 
 /* Progress Bar */
 .ds-progressBar { position: relative; overflow: hidden; inline-size: 100%; block-size: var(--ds-progressBar-track); }
+/* The part still to go draws in the border colour: sunken is too close to the background in some styles. */
+.ds-root .ds-progressBar { background-color: var(--ds-color-border); }
 .ds-progressBar > i { display: block; block-size: 100%; background: var(--ds-color-accent); border-inline-end: var(--ds-progressBar-stroke) solid var(--ds-color-border); border-radius: var(--ds-progressBar-radius); transition: inline-size var(--ds-motion-standard) var(--ds-motion-easing); }
 .ds-progressBar > i[data-end] { border-inline-end: 0; }
 .ds-progressBar[data-tone="accent"][data-set-color="primary"] > i { background: var(--ds-color-primary); }
@@ -54,7 +56,7 @@
 .ds-progressRing-dial { display: grid; place-items: center; inline-size: var(--dial); block-size: var(--dial); }
 .ds-progressRing-dial > * { grid-area: 1 / 1; }
 .ds-progressRing-dial > svg:first-child { inline-size: 100%; block-size: 100%; rotate: -90deg; }
-.ds-progressRing circle { cx: 50%; cy: 50%; r: calc(50% - var(--ds-progressRing-stroke) / 2); fill: none; stroke: var(--ds-color-surfaceSunken); stroke-width: var(--ds-progressRing-stroke); }
+.ds-progressRing circle { cx: 50%; cy: 50%; r: calc(50% - var(--ds-progressRing-stroke) / 2); fill: none; stroke: var(--ds-color-border); stroke-width: var(--ds-progressRing-stroke); }
 .ds-progressRing circle + circle { stroke: var(--ds-color-accentText); transition: stroke-dasharray var(--ds-motion-standard) var(--ds-motion-easing); }
 .ds-progressRing[data-set-cap="round"] circle + circle { stroke-linecap: round; }
 .ds-progressRing-dial > .ds-glyph { color: var(--ds-color-accentText); }
@@ -118,10 +120,10 @@
 .ds-emptyState-action { margin-block-start: var(--ds-space-md); }
 
 /* A see-through button lines its label up with the text above it. */
-.ds-emptyState[data-set-align="start"] .ds-button[data-emphasis="tertiary"] { margin-inline-start: calc(var(--ds-button-padX) * -1); }
+.ds-emptyState[data-set-align="start"] > .ds-emptyState-action:has(> .ds-button[data-emphasis="tertiary"]) { margin-inline-start: calc(var(--ds-button-padX) * -1); }
 
 /* Status Label */
-.ds-statusLabel { --tone: var(--ds-color-textMuted); display: inline-flex; align-items: center; gap: var(--ds-space-sm); }
+.ds-statusLabel { --tone: var(--ds-color-textMuted); display: inline-flex; inline-size: fit-content; align-items: center; gap: var(--ds-space-sm); }
 .ds-statusLabel[data-tone="success"] { --tone: var(--ds-color-success); }
 .ds-statusLabel[data-tone="warning"] { --tone: var(--ds-color-warning); }
 .ds-statusLabel[data-tone="danger"] { --tone: var(--ds-color-danger); }

@@ -4,6 +4,8 @@
   const { uid, optional, frame, rove } = parts;
 
   const iconButton = (ctx, a, emphasis = "tertiary") => ctx.render("iconButton", { emphasis: a.emphasis ?? emphasis, size: "compact", glyph: a.glyph, accessibilityLabel: a.label, state: a.disabled ? "disabled" : "enabled" });
+  /** A bar action: a button, with a dot when it has `badge`, or ready HTML. */
+  const barAction = (ctx, a) => (typeof a === "string" ? a : a.badge ? `<span class="ds-topBar-badged">${iconButton(ctx, a)}<span class="ds-topBar-badge">${ctx.render("badge", { kind: "dot" })}</span></span>` : iconButton(ctx, a));
   /** Which item is current, and what the specimen's state does: it shows on the second item. */
   const itemState = (p, i) => ({ current: (p.selected ?? (p.state === "selected" ? 1 : 0)) === i, state: i === 1 && ["pressed", "disabled"].includes(p.state) ? p.state : "enabled" });
   /** The container itself is never pressed or disabled; its items are. */
@@ -21,12 +23,12 @@
       { title: "scroll it", items: [{ label: "regular", props: { live: true, leading: "back" } }, { label: "large", props: { live: true, size: "large", subtitle: "Three stops" } }] },
     ],
     compare: [{ leading: "back", state: "scrolled" }, { size: "large", leading: "menu", subtitle: "Three stops" }],
-    // `leadingContent` is an HTML slot that replaces the button of the `leading` variant.
+    // actions: [{ glyph, label, badge }] or HTML. `leadingContent` is an HTML slot that replaces the button of the `leading` variant.
     render(p, ctx) {
       const s = ctx.settings("topBar"), large = p.size === "large", lead = LEADING[p.leading];
       const leading = p.leadingContent ?? (lead ? iconButton(ctx, { glyph: lead[0], label: lead[1] }) : "");
       const title = (role, name) => `<div class="ds-topBar-title ${name}"><span ${ctx.look({ text: role })} role="heading" aria-level="1">${esc(p.title)}</span>${p.subtitle ? `<span ${ctx.look({ class: "ds-topBar-subtitle", text: "caption" })}>${esc(p.subtitle)}</span>` : ""}</div>`;
-      const row = `<div class="ds-topBar-row"><div class="ds-topBar-side">${leading}</div>${title(s.titleText, "ds-topBar-small")}<div class="ds-topBar-side" data-end>${(p.actions ?? []).map((a) => iconButton(ctx, a)).join("")}</div></div>`;
+      const row = `<div class="ds-topBar-row"><div class="ds-topBar-side">${leading}</div>${title(s.titleText, "ds-topBar-small")}<div class="ds-topBar-side" data-end>${(p.actions ?? []).map((a) => barAction(ctx, a)).join("")}</div></div>`;
       const bar = `<header ${ctx.attrs("topBar", p)}>${row}${large ? title(s.largeTitleText, "ds-topBar-large") : ""}</header>`;
       if (!p.live) return bar;
       const lines = ["Pack the small tent.", "Buy two train tickets.", "Ask about the ferry.", "Charge the lamp.", "Print the map.", "Find the good flask.", "Water the plants.", "Leave a spare key.", "Check the tide times.", "Book a table for four."];
@@ -106,11 +108,11 @@
     stateAxis: "placement",
     wide: (p) => p.placement !== "inline",
     compare: [{}, { placement: "inline", actions: EDIT.slice(0, 4) }],
-    // actions: [{ glyph, label, emphasis, disabled }]. Inline has the corners of a Surface.
+    // actions: [{ glyph, label, emphasis, disabled }], or `content` as HTML, such as a Button Group. Inline has the corners of a Surface.
     render(p, ctx) {
       const s = ctx.settings("toolbar"), inline = p.placement === "inline";
       const look = { class: s.fill === "bg" ? "ds-toolbar-bg" : "", fill: "surface", stroke: s.stroke, radius: inline ? ctx.settings("surface").radius : "none", elevation: s.elevation };
-      return `<div ${ctx.attrs("toolbar", p, look)} role="toolbar" aria-label="${esc(p.accessibilityLabel)}">${p.actions.map((a) => iconButton(ctx, a)).join("")}</div>`;
+      return `<div ${ctx.attrs("toolbar", p, look)} role="toolbar" aria-label="${esc(p.accessibilityLabel)}">${p.content ?? p.actions.map((a) => iconButton(ctx, a)).join("")}</div>`;
     },
   });
 

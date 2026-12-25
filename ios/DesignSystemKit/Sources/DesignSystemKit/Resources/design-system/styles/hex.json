@@ -10,7 +10,7 @@
         "bg": "#FBFBFC", "bgSubtle": "#F3F3F5",
         "surface": "#FFFFFF", "surfaceRaised": "#FFFFFF", "surfaceSunken": "#F3F3F5", "surfaceInverse": "#17181A",
         "text": "#17181A", "textMuted": "#5F636B", "textSubtle": "#8B8F97", "textDisabled": "#C9CCD1", "textInverse": "#FFFFFF",
-        "border": "#00000014", "borderStrong": "#00000038",
+        "border": "#00000014", "borderStrong": "#00000060",
         "primary": "#17181A", "onPrimary": "#FFFFFF",
         "accent": "#5E6AD2", "onAccent": "#FFFFFF", "accentSoft": "#ECEEFB", "onAccentSoft": "#4450B8", "accentText": "#5E6AD2",
         "success": "#237B52", "onSuccess": "#FFFFFF", "successSoft": "#E6F3ED",
@@ -40,7 +40,7 @@
         "bg": "#FBFBFC", "bgSubtle": "#F3F3F5",
         "surface": "#FFFFFF", "surfaceRaised": "#FFFFFF", "surfaceSunken": "#F3F3F5", "surfaceInverse": "#17181A",
         "text": "#17181A", "textMuted": "#5F636B", "textSubtle": "#8B8F97", "textDisabled": "#C9CCD1", "textInverse": "#FFFFFF",
-        "border": "#00000014", "borderStrong": "#00000038",
+        "border": "#00000014", "borderStrong": "#00000060",
         "primary": "#4F5BC4", "onPrimary": "#FFFFFF",
         "accent": "#4F5BC4", "onAccent": "#FFFFFF", "accentSoft": "#E1E4FA", "onAccentSoft": "#3A46A8", "accentText": "#4F5BC4",
         "success": "#237B52", "onSuccess": "#FFFFFF", "successSoft": "#E6F3ED",
@@ -83,9 +83,9 @@
   "stroke": { "none": 0, "hairline": 1, "thin": 1, "thick": 1.5 },
   "elevation": {
     "none": { "x": 0, "y": 0, "blur": 0, "opacity": 0 },
-    "low":  { "x": 0, "y": 1, "blur": 2, "opacity": 0.2 },
-    "mid":  { "x": 0, "y": 8, "blur": 24, "opacity": 0.3 },
-    "high": { "x": 0, "y": 16, "blur": 40, "opacity": 0.35 }
+    "low":  { "x": 0, "y": 1, "blur": 2, "opacity": 0.12 },
+    "mid":  { "x": 0, "y": 8, "blur": 24, "opacity": 0.2 },
+    "high": { "x": 0, "y": 16, "blur": 40, "opacity": 0.28 }
   },
   "motion": { "quick": 120, "standard": 200, "slow": 280, "easing": [0.25, 0.46, 0.45, 0.94], "pressScale": 0.98 },
   "state": { "press": "scale", "pressedOverlay": 0.05, "disabledOpacity": 0.3, "focusWidth": 1.5, "focusOffset": 2, "solidBorder": "fill" },

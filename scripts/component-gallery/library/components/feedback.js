@@ -66,11 +66,11 @@
     id: "progressRing",
     sample: { value: 0.64, label: "Synced" },
     compare: [{ size: "small" }, { size: "medium" }, { size: "large" }, { size: "large", state: "complete" }],
-    // The small ring has no room for text, so its label is for assistive technology only.
+    // The small ring has no room for text, so its label is for assistive technology only. A label that only repeats the value is not drawn twice.
     render(p, ctx) {
       const n = percent(p), done = p.state === "complete", small = p.size === "small";
       const inside = done ? ctx.icon("check", small ? "small" : p.size) : small ? "" : `<span ${ctx.look({ text: p.size === "large" ? "heading" : "labelSmall" })}>${n}%</span>`;
-      return `<span ${ctx.attrs("progressRing", p)} role="progressbar" aria-label="${esc(p.label)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${n}"><span class="ds-progressRing-dial"><svg aria-hidden="true"><circle/>${n ? `<circle pathLength="100" stroke-dasharray="${n} 100"/>` : ""}</svg>${inside}</span>${small ? "" : `<span ${ctx.look({ class: "ds-progressRing-label", text: "caption" })}>${esc(p.label)}</span>`}</span>`;
+      return `<span ${ctx.attrs("progressRing", p)} role="progressbar" aria-label="${esc(p.label)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${n}"><span class="ds-progressRing-dial"><svg aria-hidden="true"><circle/>${n ? `<circle pathLength="100" stroke-dasharray="${n} 100"/>` : ""}</svg>${inside}</span>${small || p.label === `${n}%` ? "" : `<span ${ctx.look({ class: "ds-progressRing-label", text: "caption" })}>${esc(p.label)}</span>`}</span>`;
     },
   });
 

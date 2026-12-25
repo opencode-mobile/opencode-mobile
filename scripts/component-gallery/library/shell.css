@@ -15,7 +15,7 @@ body { margin: 0; }
 
 .lib-body { display: flex; align-items: flex-start; }
 .lib-body > main { flex: 1; min-width: 0; max-width: 1100px; margin-inline: auto; padding: var(--ds-space-xl) var(--ds-space-screen) 80px; }
-.lib-body > main:has(.lib-columns) { max-width: none; }
+.lib-body > main:has(.lib-columns, .lib-phone-row, .lib-phones) { max-width: none; }
 .lib-side { position: sticky; top: 60px; flex: none; width: 240px; height: calc(100vh - 60px); overflow: auto; padding: var(--ds-space-md); border-inline-end: var(--ds-stroke-hairline) solid var(--ds-color-border); font: var(--ds-text-caption-font); }
 .lib-side h2 { margin: var(--ds-space-lg) 0 var(--ds-space-xs); padding-inline: var(--ds-space-sm); color: var(--ds-color-textMuted); }
 .lib-side a { display: flex; justify-content: space-between; gap: var(--ds-space-sm); padding: var(--ds-space-xs) var(--ds-space-sm); border-radius: var(--ds-radius-xs); text-decoration: none; }
@@ -66,13 +66,25 @@ body { margin: 0; }
 .lib-motion span:hover i { translate: calc(100cqw - 32px) 0; }
 
 .lib-pick { display: flex; gap: var(--ds-space-sm); align-items: center; margin-bottom: var(--ds-space-lg); }
-.lib-columns { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(300px, 1fr); overflow-x: auto; border: var(--ds-stroke-hairline) solid var(--ds-color-border); }
-.lib-column { display: flex; flex-direction: column; gap: var(--ds-space-md); min-width: 0; padding: var(--ds-space-xl) var(--ds-space-screen); }
-.lib-column > p { min-height: 4lh; color: var(--ds-color-textMuted); }
+.lib-columns { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(300px, 1fr); grid-template-rows: repeat(var(--rows), auto); row-gap: 12px; overflow-x: auto; border: var(--ds-stroke-hairline) solid var(--ds-color-border); }
+.lib-column { display: grid; grid-row: span var(--rows); grid-template: subgrid / minmax(0, 1fr); align-items: start; min-width: 0; padding: var(--ds-space-xl) var(--ds-space-screen); }
+.lib-column > p { color: var(--ds-color-textMuted); }
 .lib-column .lib-over { margin-top: var(--ds-space-sm); }
 
 .lib-phones { display: flex; flex-wrap: wrap; gap: var(--ds-space-xl); }
-.lib-phones figure { display: grid; gap: var(--ds-space-sm); }
-.lib-phone { width: 402px; max-width: 100%; height: 800px; overflow: auto; background: var(--ds-color-bg); border: 8px solid #000; border-radius: 40px; }
-.lib-bare .lib-body > main { padding-bottom: var(--ds-space-xl); }
-.lib-body > .lib-bare-screen { align-self: stretch; max-width: none; min-height: 100vh; padding: 0; display: grid; }
+.lib-phones figure { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ds-space-sm); min-width: 0; max-width: 100%; }
+.lib-phones figcaption { display: flex; justify-content: space-between; gap: var(--ds-space-md); }
+.lib-phone { --ds-safe-top: 20px; --ds-safe-bottom: 12px; box-sizing: content-box; width: 402px; max-width: calc(100% - 16px); height: 874px; overflow: hidden; background: var(--ds-color-bg); border: 8px solid #000; outline: 1px solid #8886; border-radius: 44px; }
+.lib-picks { display: flex; flex-wrap: wrap; gap: var(--ds-space-lg); align-items: baseline; margin-bottom: var(--ds-space-lg); }
+.lib-picks > .lib-pick { margin: 0; }
+.lib-phone-row { display: flex; overflow-x: auto; }
+.lib-phone-column { display: grid; flex: none; gap: var(--ds-space-md); align-content: start; padding: 24px 16px; }
+/* The whole length of a screen, for captures. */
+.lib-phone[data-full] { height: auto; min-height: 874px; }
+:is(.lib-phone, .lib-bare-screen)[data-full] .screen { block-size: auto; min-block-size: 100%; }
+:is(.lib-phone, .lib-bare-screen)[data-full] .ds-screenScaffold { block-size: auto; min-block-size: inherit; }
+:is(.lib-phone, .lib-bare-screen)[data-full] .ds-screenScaffold-content { overflow: visible; }
+.lib-bare .lib-body > main:not(.lib-bare-screen) { padding-bottom: var(--ds-space-xl); }
+.lib-body > .lib-bare-screen { align-self: stretch; max-width: none; height: 100vh; padding: 0; }
+.lib-bare .lib-bare-screen[data-full] { height: auto; min-height: 100vh; }
+.lib-bare-screen[data-full] .screen { min-block-size: 100vh; }

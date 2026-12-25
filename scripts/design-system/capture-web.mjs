@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 // Captures library pages in a headless browser, one PNG per page, style and mode.
-//   node scripts/design-system/capture-web.mjs --out <dir> [--styles a,b] [--modes light,dark] [--width <px>] [--only <id>] [--url <gallery>] <page>...
-// A page is a catalogue id, foundations, components, compare, screens or screen:<id>.
-// --width sets the page width (default: a phone); compare keeps its own, one column per style.
+//   node scripts/design-system/capture-web.mjs --out <dir> [--styles a,b] [--modes light,dark] [--width <px>] [--only <id>] [--view <overlay>] [--full] [--rtl] [--text <percent>] [--url <gallery>] <page>...
+// A page is a catalogue id, foundations, components, compare, screens, screen:<id> or screens-compare:<id>.
+// --width sets the page width (default: a phone); compare and screens-compare keep their own, one column per style.
 // --only narrows compare to one component: every variant and state of it, in every style, in one image.
+// --view picks the overlay of the overlays screen. --full draws a screen at its whole length instead of one phone height.
+// --rtl mirrors the page. --text sets the text size: 130, 160 or 200.
 // Starts its own gallery server on a free port unless --url names a running one. Needs Google Chrome (or CHROME_PATH).
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -15,16 +17,17 @@ import { parseArgs } from "node:util";
 import { crc32, deflateSync, inflateSync } from "node:zlib";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const PHONE = { width: 402, height: 874 }, COLUMN = 340;
-const { values, positionals: pages } = parseArgs({ allowPositionals: true, options: { out: { type: "string" }, styles: { type: "string" }, modes: { type: "string", default: "light,dark" }, url: { type: "string" }, width: { type: "string" }, only: { type: "string" } } });
+const PHONE = { width: 402, height: 874 }, COLUMN = 340, PHONE_COLUMN = 450, EDGE = 48;
+const { values, positionals: pages } = parseArgs({ allowPositionals: true, options: { out: { type: "string" }, styles: { type: "string" }, modes: { type: "string", default: "light,dark" }, url: { type: "string" }, width: { type: "string" }, only: { type: "string" }, view: { type: "string" }, full: { type: "boolean" }, rtl: { type: "boolean" }, text: { type: "string" } } });
 const fail = (message) => { console.error(message); process.exit(2); };
-if (!values.out || !pages.length) fail("usage: capture-web.mjs --out <dir> [--styles a,b] [--modes light,dark] [--width <px>] [--only <id>] [--url <gallery>] <page>...");
+if (!values.out || !pages.length) fail("usage: capture-web.mjs --out <dir> [--styles a,b] [--modes light,dark] [--width <px>] [--only <id>] [--view <overlay>] [--full] [--rtl] [--text <percent>] [--url <gallery>] <page>...");
 const { styles: known } = JSON.parse(readFileSync(join(root, "shared/design-system/styles/manifest.json"), "utf8"));
 const styles = values.styles?.split(",") ?? known, modes = values.modes.split(",");
 for (const s of styles) if (!known.includes(s)) fail(`Unknown style: ${s}. Known: ${known.join(", ")}`);
 for (const m of modes) if (!["light", "dark"].includes(m)) fail(`Unknown mode: ${m}`);
 if (values.width && !(/^\d+$/.test(values.width) && +values.width > 0)) fail(`--width takes a number of pixels, got ${values.width}`);
 if (values.only && !pages.includes("compare")) fail("--only works with the compare page");
+if (values.text && !["130", "160", "200"].includes(values.text)) fail(`--text takes 130, 160 or 200, got ${values.text}`);
 const chrome = process.env.CHROME_PATH ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 if (!existsSync(chrome)) fail(`Chrome not found at ${chrome}. Set CHROME_PATH.`);
 const puppeteer = createRequire(join(root, "package.json"))("puppeteer-core");
@@ -96,20 +99,25 @@ try {
   browser = await puppeteer.launch({ headless: "new", executablePath: chrome });
   for (const name of pages) for (const style of styles) for (const mode of modes) {
     const page = await browser.newPage(), errors = [], compare = name === "compare", only = compare && values.only;
+    const [area, id] = name.split(":"), phones = area === "screens-compare", isScreen = phones || area === "screen";
+    const extra = { ...(phones ? { screen: id ?? "" } : {}), ...(only ? { only } : {}), ...(isScreen && values.view ? { view: values.view } : {}), ...(isScreen && values.full ? { full: "1" } : {}), ...(values.rtl ? { dir: "rtl" } : {}), ...(values.text ? { text: values.text } : {}) };
     page.on("pageerror", (e) => errors.push(e.message));
     // Compare needs its columns side by side; everything else is a phone unless --width says otherwise.
-    await page.setViewport({ ...PHONE, width: compare ? known.length * COLUMN : +(values.width ?? PHONE.width), deviceScaleFactor: 2 });
-    await page.goto(`${base}/library/index.html#${new URLSearchParams({ page: name, style, mode, bare: "1", ...(only ? { only } : {}) })}`, { waitUntil: "load" });
-    const shown = await page.evaluate(() => new URLSearchParams(location.hash.slice(1)).get("page") === window.DSLibraryPage);
-    if (errors.length || !shown) throw new Error(`${name} in ${style}: ${errors.join("; ") || "no such page"}`);
+    await page.setViewport({ ...PHONE, width: compare ? known.length * COLUMN : phones ? known.length * PHONE_COLUMN + EDGE : +(values.width ?? PHONE.width), deviceScaleFactor: 2 });
+    await page.goto(`${base}/library/index.html#${new URLSearchParams({ page: phones ? area : name, style, mode, bare: "1", ...extra })}`, { waitUntil: "load" });
+    const shown = await page.evaluate((screen, view) => { const p = new URLSearchParams(location.hash.slice(1)), { screens } = window.DSLibrary; return p.get("page") === window.DSLibraryPage && (!screen || screens.has(screen)) && (!view || !!screens.get(screen)?.views?.includes(view)); }, isScreen ? id ?? "" : "", isScreen && values.view);
+    if (errors.length || !shown) throw new Error(`${name} in ${style}: ${errors.join("; ") || "no such page or view"}`);
     if (only && !(await page.evaluate((id) => window.DSLibrary.components.has(id), only))) throw new Error(`--only ${only}: no such component on the web`);
-    const label = [name.replace(/[^\w-]/g, "-"), only, !compare && values.width && `w${values.width}`].filter(Boolean).join("-");
+    const label = [name.replace(/[^\w-]/g, "-"), only, !compare && !phones && values.width && `w${values.width}`, isScreen && values.view, isScreen && values.full && "full", values.rtl && "rtl", values.text && `text${values.text}`].filter(Boolean).join("-");
     const file = join(out, `web-${label}-${style}-${mode}.png`);
     writeFileSync(file, await capture(page));
     console.log(file);
     await page.close();
   }
 } finally {
-  await browser?.close();
+  // Chrome does not always confirm that it closed, which kept this process alive long after the last image.
+  await Promise.race([browser?.close(), new Promise((ok) => setTimeout(ok, 3000))]);
+  browser?.process()?.kill("SIGKILL");
   server?.kill();
 }
+process.exit(0);

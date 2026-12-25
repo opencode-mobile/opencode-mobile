@@ -35,7 +35,7 @@ export function checkLibrary() {
       for (const p of variants) for (const state of c.states.length ? c.states : [undefined]) attempt(`${id} ${JSON.stringify({ ...p, state })} in ${at}`, () => ctx.render(id, state ? { ...p, state } : p));
       for (const props of [...(def.compare ?? []), ...(def.extra ?? []).flatMap((r) => r.items.map((i) => i.props))]) attempt(`${id} ${JSON.stringify(props)} in ${at}`, () => ctx.render(id, props));
     }
-    for (const [id, screen] of screens) attempt(`screen ${id} in ${at}`, () => screen.render(ctx));
+    for (const [id, screen] of screens) for (const view of screen.views ?? [undefined]) attempt(`screen ${id} ${view ?? ""} in ${at}`, () => screen.render(ctx, view));
   }
   return { errors: [...new Set(errors)], summary: `Library OK: ${components.size} of ${catalog.components.length} components, ${styles.length} styles.` };
 }

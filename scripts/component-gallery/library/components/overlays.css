@@ -18,6 +18,8 @@
 .ds-bottomSheet[data-set-grabber="bar"] .ds-bottomSheet-head { padding-block-start: var(--ds-space-sm); }
 .ds-bottomSheet-grabber { justify-self: center; inline-size: var(--ds-size-controlSm); block-size: var(--ds-space-xs); border-radius: var(--ds-radius-full); background: var(--ds-color-borderStrong); }
 .ds-bottomSheet-body { flex: 1 1 auto; min-block-size: 0; overflow-y: auto; padding: var(--ds-space-xs) var(--ds-space-screen) var(--ds-space-lg); }
+/* Rows bring their own padding, so their text lines up with the title. */
+.ds-bottomSheet-body:has(> .ds-listItem) { padding-inline: max(0px, calc(var(--ds-space-screen) - var(--ds-listItem-padX))); }
 .ds-bottomSheet-actions { flex: none; display: grid; gap: var(--ds-space-sm); padding: var(--ds-space-sm) var(--ds-space-screen) var(--ds-space-xl); }
 .ds-bottomSheet[data-state="dragging"] .ds-bottomSheet-head { cursor: grabbing; }
 .ds-bottomSheet[data-state="dragging"] .ds-bottomSheet-grabber { background: var(--ds-color-textMuted); }
@@ -43,7 +45,7 @@
 .ds-menu-panel[popover]:not(:popover-open) { opacity: 0; }
 @starting-style { .ds-menu-panel[popover]:popover-open { opacity: 0; } }
 .ds-menu-still { position: absolute; inset: 0; }
-.ds-menu-still > .ds-menu-panel { position: absolute; inset-block-start: calc(var(--ds-size-controlLg) + var(--ds-space-lg)); inset-inline-end: var(--ds-space-screen); }
+.ds-menu-still > .ds-menu-panel { position: absolute; inset-block-start: calc(var(--ds-safe-top, 0px) + var(--ds-size-controlLg) + var(--ds-space-lg)); inset-inline-end: var(--ds-space-screen); }
 .ds-menu-item { display: flex; align-items: center; gap: var(--ds-space-md); inline-size: 100%; min-block-size: var(--ds-menu-itemHeight); padding: var(--ds-space-xs) var(--ds-space-lg); text-align: start; }
 .ds-menu-item > span:not(.ds-menu-check) { flex: 1; min-inline-size: 0; overflow-wrap: anywhere; }
 .ds-menu-item[data-danger] { color: var(--ds-color-danger); }
@@ -59,6 +61,9 @@
 .ds-tooltip-tip[popover]:not(:popover-open) { opacity: 0; }
 @starting-style { .ds-tooltip-tip[popover]:popover-open { opacity: 0; } }
 .ds-tooltip[data-state="shown"] { gap: var(--ds-space-xs); }
+/* On a bar the hint floats, so it does not push the other buttons away. */
+.ds-topBar-side > .ds-tooltip[data-state="shown"] { position: relative; }
+.ds-topBar-side > .ds-tooltip[data-state="shown"] > .ds-tooltip-tip { position: absolute; z-index: 1; inset-block-start: calc(100% + var(--ds-space-xs)); }
 .ds-tooltip-stage { display: grid; place-items: center; block-size: 100%; }
 
 @media (prefers-reduced-motion: reduce) { .ds-overlay, .ds-scrim, .ds-bottomSheet-panel, .ds-dialog-panel, .ds-menu-panel[popover], .ds-tooltip-tip[popover] { transition: none; } }

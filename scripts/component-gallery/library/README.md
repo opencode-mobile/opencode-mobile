@@ -92,14 +92,48 @@ calls `ctx.draw`; the renderer returns HTML:
 defineRenderer("slab.spinner", ({ props, settings, ctx }) => `<span class="ds-spinner-slab">…</span>`);
 ```
 
+## Screens
+
+`screens.js` builds the six screens of `shared/design-system/screens.md` with
+`defineScreen({ id, title, summary, render(ctx, view) })`. A screen is made of
+`ctx.render(...)` calls only. When a component cannot express what a screen
+needs, extend the component. `fixed: true` keeps a screen one phone high, for
+screens with an overlay. `overlays` shows one overlay at a time, picked by
+`view`: `bottomSheet` (default), `dialog`, `menu`, `snackbar` or `tooltip`.
+
+Slots the screens rely on, all HTML:
+
+- Card `content` sits under the body. The title is optional.
+- Top Bar `actions` takes `{ glyph, label, badge }` or ready HTML.
+- Toolbar `content` replaces its buttons, for example with a Button Group.
+- Screen Scaffold has slots for the bars, the content and one floating item.
+  Only the content scrolls. The phone frame sets `--ds-safe-top` and
+  `--ds-safe-bottom`.
+
 ## Run
 
 ```sh
 npm run gallery                # http://127.0.0.1:4600/library/ (PORT changes it)
 npm run gallery:build          # static files; writes assets/design-system.js
 npm run gallery:check
-node scripts/design-system/capture-web.mjs --out <dir> --styles opencode,slab button compare screen:sample
+node scripts/design-system/capture-web.mjs --out <dir> --styles opencode,slab button compare screen:home screens-compare:home
 ```
 
+Pages the capture script takes: a catalogue id, `foundations`, `components`,
+`compare`, `screens`, `screen:<id>` and `screens-compare:<id>` (one screen in
+every style, side by side).
+
+| Option | Does |
+| --- | --- |
+| `--only <id>` | Narrows `compare` to one component, with every variant and state |
+| `--width <px>` | Page width. Default: a phone. The compare pages keep their own |
+| `--view <overlay>` | The overlay the `overlays` screen shows |
+| `--full` | Draws a screen at its whole length instead of one phone height |
+| `--rtl` | Mirrors the page |
+| `--text <percent>` | Text size: `130`, `160` or `200` |
+| `--styles`, `--modes` | Comma-separated. Default: all |
+
 Every view is a link: `library/#page=button&style=slab&theme=riso&mode=dark`.
-`only=<id>` narrows Compare to one component; `bare=1` hides the controls.
+Compare screens are `#page=screens-compare&screen=home`. `only=<id>` narrows
+Compare to one component; `bare=1` hides the controls; `view`, `full=1`,
+`dir=rtl` and `text=160` do what the capture options above do.

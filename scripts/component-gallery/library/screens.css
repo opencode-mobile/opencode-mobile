@@ -1,2 +1,6 @@
-/* Sample screens. Variables only. A screen fills the phone frame, or the whole page in a capture. */
-.screen { min-height: 100%; padding: var(--ds-space-xxl) var(--ds-space-screen); }
+/* Sample screens. Variables only. A screen fills its sized parent; only its content scrolls. */
+.screen { position: relative; block-size: 100%; min-inline-size: 0; overflow: hidden; }
+/* Edge to edge inside the scaffold's page padding. Scrolling chips keep that padding inside their own box. */
+.screen-bleed { margin-inline: calc(var(--ds-screenScaffold-padX) * -1); }
+.screen-bleed > .ds-chips { margin-inline: 0; padding-inline: var(--ds-screenScaffold-padX); }
+.screen-bleed:first-child > .ds-banner { margin-block-start: calc(var(--ds-space-md) * -1); }

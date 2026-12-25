@@ -14,16 +14,16 @@
       { title: "pressable", items: [{ label: "try it", props: { emphasis: "raised", pressable: true, body: "Press anywhere on this card." } }] },
     ],
     compare: [{ emphasis: "raised", media: "top", actions: [{ label: "Book" }, { label: "Save", emphasis: "secondary" }] }, { emphasis: "plain", title: "Plain" }, { emphasis: "tonal", title: "Tonal" }],
-    // `mediaContent` is HTML. `actions` is HTML or a list of Button props. `pressable` turns the title into a button that covers the
+    // `mediaContent` and `content` are HTML; `content` sits between the body and the actions. `actions` is HTML or a list of Button props. `pressable` turns the title into a button that covers the
     // card, so buttons inside stay buttons of their own.
     render(p, ctx) {
       const s = ctx.settings("card"), raised = p.emphasis === "raised", off = p.state === "disabled";
       const look = { fill: { plain: "surface", raised: "raised", tonal: "tonal" }[p.emphasis], stroke: s.stroke, radius: s.radius, elevation: raised ? s.elevation : "none", press: p.pressable || p.state === "pressed" };
       const media = p.media === "top" ? `<div class="ds-card-media">${p.mediaContent ?? `<span class="ds-card-placeholder">${ctx.icon("image", "large")}</span>`}</div>` : "";
-      const title = p.pressable ? `<button type="button" ${ctx.look({ class: "ds-card-hit", text: "heading" })}${off ? " disabled" : ""}>${esc(p.title)}</button>` : `<span ${ctx.look({ text: "heading" })}>${esc(p.title)}</span>`;
+      const title = !p.title ? "" : p.pressable ? `<button type="button" ${ctx.look({ class: "ds-card-hit", text: "heading" })}${off ? " disabled" : ""}>${esc(p.title)}</button>` : `<span ${ctx.look({ text: "heading" })}>${esc(p.title)}</span>`;
       const buttons = Array.isArray(p.actions) ? p.actions.map((a) => ctx.render("button", { size: "compact", ...a })).join("") : p.actions;
       return `<div ${ctx.attrs("card", p, look)}>${media}<div class="ds-card-content">${title}${p.body ? `<span ${ctx.look({ class: "ds-card-body", text: "body" })}>${esc(p.body)}</span>` : ""}`
-        + `${buttons ? `<div class="ds-card-actions"${off ? " inert" : ""}>${buttons}</div>` : ""}</div></div>`;
+        + `${p.content ? `<div class="ds-card-slot">${p.content}</div>` : ""}${buttons ? `<div class="ds-card-actions"${off ? " inert" : ""}>${buttons}</div>` : ""}</div></div>`;
     },
   });
 
@@ -94,19 +94,19 @@
   const SEGMENTS = 8;
   define({
     id: "meter",
-    sample: { value: 62, label: "Storage" },
+    sample: { value: 0.62, label: "Storage" },
     wide: true,
     stateAxis: "tone",
-    extra: [{ title: "segment tones", items: ["success", "warning", "danger"].map((tone, i) => ({ label: tone, props: { kind: "segments", tone, value: [25, 75, 100][i] } })) }],
-    compare: [{}, { kind: "segments", value: 38, label: "Battery" }, { tone: "danger", value: 92, label: "Data" }],
-    // `value` is a percentage.
+    extra: [{ title: "segment tones", items: ["success", "warning", "danger"].map((tone, i) => ({ label: tone, props: { kind: "segments", tone, value: [0.25, 0.75, 1][i] } })) }],
+    compare: [{}, { kind: "segments", value: 0.38, label: "Battery" }, { tone: "danger", value: 0.92, label: "Data" }],
+    // `value` is a fraction from 0 to 1, as in Progress Bar.
     render(p, ctx) {
-      const s = ctx.settings("meter"), tone = p.tone === "accent" ? s.color : p.tone, value = Math.min(100, Math.max(0, p.value));
+      const s = ctx.settings("meter"), tone = p.tone === "accent" ? s.color : p.tone, value = Math.round(Math.min(1, Math.max(0, p.value)) * 100);
       const track = { fill: "sunken", stroke: s.stroke, radius: s.radius }, lit = Math.round((value / 100) * SEGMENTS);
       const bar = p.kind === "bar"
         ? `<span ${ctx.look({ class: "ds-meter-track", ...track })}><span class="ds-meter-fill" data-fill="${tone}" style="--value:${value}%"></span></span>`
         : `<span class="ds-meter-segments">${Array.from({ length: SEGMENTS }, (_, i) => `<span ${ctx.look({ class: "ds-meter-track", ...track })}>${i < lit ? `<span class="ds-meter-fill" data-fill="${tone}" style="--value:100%"></span>` : ""}</span>`).join("")}</span>`;
-      return `<div ${ctx.attrs("meter", p)}${s.stroke === "none" ? " data-borderless" : ""} role="meter" aria-label="${esc(p.label)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${value}"><span class="ds-meter-head" aria-hidden="true"><span ${ctx.look({ text: "label" })}>${esc(p.label)}</span><span ${ctx.look({ class: "ds-meter-value", text: "caption" })}>${value}%</span></span>${bar}</div>`;
+      return `<div ${ctx.attrs("meter", p)} role="meter" aria-label="${esc(p.label)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${value}"><span class="ds-meter-head" aria-hidden="true"><span ${ctx.look({ text: "label" })}>${esc(p.label)}</span><span ${ctx.look({ class: "ds-meter-value", text: "caption" })}>${value}%</span></span>${bar}</div>`;
     },
   });
 

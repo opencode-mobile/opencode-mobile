@@ -117,7 +117,7 @@
     "dateTimePicker": { "radius": "none", "selection": "outline" },
     "chips": { "radius": "none", "stroke": "thin", "fill": "outline", "selectedFill": "solid", "height": "controlSm", "text": "caption", "gap": "sm" },
     "codeInput": { "field": "underlined", "radius": "none", "gap": "md" },
-    "listItem": { "minHeight": "row", "padX": "sm", "padY": "md", "titleText": "body", "subtitleText": "caption", "selected": "bar" },
+    "listItem": { "minHeight": "row", "padX": "md", "padY": "md", "titleText": "body", "subtitleText": "caption", "selected": "bar" },
     "listGroup": { "container": "plain", "separator": "divider", "radius": "none", "stroke": "none", "elevation": "none" },
     "sectionHeader": { "text": "overline", "color": "text", "rule": "above", "padX": "sm" },
     "keyValueRow": { "keyText": "overline", "valueText": "body", "keyColor": "textMuted" },

@@ -528,7 +528,8 @@
         "radius": { "type": "radius", "default": "full" },
         "track": { "options": ["slim", "regular", "chunky"], "default": "regular" },
         "stroke": { "type": "stroke", "default": "none" },
-        "color": { "options": ["accent", "primary"], "default": "accent", "note": "What the accent tone draws with" }
+        "color": { "options": ["accent", "primary"], "default": "accent", "note": "What the accent tone draws with" },
+        "trackColor": { "options": ["border", "sunken"], "default": "border", "note": "What the unfilled track draws in: `border` or `surfaceSunken`" }
       } },
     { "id": "carousel", "title": "Carousel", "group": "data", "wave": 3,
       "summary": "Pages or cards the user swipes through sideways.",
@@ -583,7 +584,8 @@
         "track": { "options": ["slim", "regular", "chunky"], "default": "slim" },
         "radius": { "type": "radius", "default": "full" },
         "stroke": { "type": "stroke", "default": "none" },
-        "color": { "options": ["accent", "primary"], "default": "accent", "note": "What the accent tone draws with" }
+        "color": { "options": ["accent", "primary"], "default": "accent", "note": "What the accent tone draws with" },
+        "trackColor": { "options": ["border", "sunken"], "default": "border", "note": "What the unfilled track draws in: `border` or `surfaceSunken`" }
       } },
     { "id": "progressRing", "title": "Progress Ring", "group": "feedback", "wave": 2,
       "summary": "How far a task has got, as a ring.",
@@ -592,7 +594,8 @@
       "content": ["value", "label"],
       "style": {
         "stroke": { "type": "stroke", "default": "thick" },
-        "cap": { "options": ["round", "butt"], "default": "round" }
+        "cap": { "options": ["round", "butt"], "default": "round" },
+        "trackColor": { "options": ["border", "sunken"], "default": "border", "note": "What the unfilled track draws in: `border` or `surfaceSunken`" }
       } },
     { "id": "inlineNotice", "title": "Inline Notice", "group": "feedback", "wave": 1,
       "summary": "A message inside the page about the content near it.",

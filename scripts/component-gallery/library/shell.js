@@ -8,21 +8,25 @@
   const AREAS = [["foundations", "Foundations"], ["components", "Components"], ["compare", "Compare"], ["screens", "Screens"]];
 
   /* ---------- State ---------- */
-  const validPage = (p) => AREAS.some(([id]) => id === p) || !!entry(p) || (p?.startsWith("screen:") && screens.has(p.slice(7)));
+  const TEXT_SIZES = ["100", "130", "160", "200"];
+  const validPage = (p) => p === "screens-compare" || AREAS.some(([id]) => id === p) || !!entry(p) || (p?.startsWith("screen:") && screens.has(p.slice(7)));
   /** The hash is untrusted: anything that is not a known choice falls back. `bare` hides the chrome, for captures. */
   function readHash() {
     const h = new URLSearchParams(location.hash.slice(1)), pick = (key, ok, fallback) => (ok(h.get(key)) ? h.get(key) : fallback);
+    const screen = pick("page", (p) => p?.startsWith("screen:"), "").slice(7) || pick("screen", (s) => screens.has(s), [...screens.keys()][0]);
     const style = styles.find((s) => s.id === h.get("style")) ?? styles.find((s) => s.id === manifest.default) ?? styles[0];
     return {
       page: pick("page", validPage, "components"), style: style.id,
       theme: pick("theme", (t) => style.themes.some((x) => x.id === t), style.themes[0].id),
       mode: pick("mode", (m) => MODES.includes(m), "system"),
       only: pick("only", (c) => components.has(c), ""), bare: h.get("bare") === "1",
+      screen, view: pick("view", (v) => screens.get(screen)?.views?.includes(v), ""),
+      dir: pick("dir", (d) => d === "rtl", "ltr"), text: pick("text", (t) => TEXT_SIZES.includes(t), "100"), full: h.get("full") === "1",
     };
   }
   let state = readHash();
-  const hash = (change = {}) => { const s = { ...state, ...change }, h = { page: s.page, style: s.style, theme: s.theme, mode: s.mode }; if (s.only) h.only = s.only; if (s.bare) h.bare = "1"; return "#" + new URLSearchParams(h); };
-  const link = (page, html, name = "") => `<a class="${name}" href="${esc(hash({ page, only: "" }))}"${state.page === page ? ' aria-current="page"' : ""}>${html}</a>`;
+  const hash = (change = {}) => { const s = { ...state, ...change }, h = { page: s.page, style: s.style, theme: s.theme, mode: s.mode }; if (s.only) h.only = s.only; if (s.bare) h.bare = "1"; if (s.page === "screens-compare") h.screen = s.screen; if (s.view) h.view = s.view; if (s.dir === "rtl") h.dir = "rtl"; if (s.text !== "100") h.text = s.text; if (s.full) h.full = "1"; return "#" + new URLSearchParams(h); };
+  const link = (page, html, name = "") => `<a class="${name}" href="${esc(hash({ page, only: "", view: "" }))}"${state.page === page ? ' aria-current="page"' : ""}>${html}</a>`;
   const resolvedMode = () => (state.mode === "system" ? (systemDark.matches ? "dark" : "light") : state.mode);
 
   /* ---------- Shared page parts ---------- */
@@ -100,17 +104,29 @@
     if (state.only) return specimensOf(state.only).map((r) => `<span class="lib-over" data-ds-text="caption">${esc(r.title)}</span>${specimenRow(ctx, state.only, r.items)}`).join("");
     return catalog.components.filter((c) => components.get(c.id)?.compare).map((c) => title(c.id) + specimenRow(ctx, c.id, components.get(c.id).compare.map((props) => ({ label: "", props })))).join("");
   }
+  /** How many children a compare column has: its name, its blurb, then a title and a row per block. Columns share these rows. */
+  const comparedRows = () => 2 + 2 * (state.only ? specimensOf(state.only).length : catalog.components.filter((c) => components.get(c.id)?.compare).length);
   function comparePage(ctx) {
     const picker = `<label class="lib-pick">Show <select data-control="only"><option value="">Everything</option>${[...components.keys()].map((id) => `<option value="${id}" ${id === state.only ? "selected" : ""}>${esc(entry(id).title)}</option>`).join("")}</select></label>`;
     // The selected style keeps its selected theme; the others show their first.
     const columns = styles.map((s) => { const c = s.id === ctx.style.id ? ctx : createContext({ style: s.id, mode: ctx.mode }); return c.scope(`<h2 data-ds-text="title">${esc(s.name)}</h2><p data-ds-text="caption">${esc(s.blurb)}</p>${compareBlock(c)}`, "lib-column"); });
-    return head("Compare", "The same components and the same code in every style.") + (state.bare ? "" : picker) + `<div class="lib-columns">${columns.join("")}</div>`;
+    return head("Compare", "The same components and the same code in every style.") + (state.bare ? "" : picker) + `<div class="lib-columns" style="--rows:${comparedRows()}">${columns.join("")}</div>`;
   }
 
   /* ---------- Screens ---------- */
-  const phone = (ctx, s) => `<div class="lib-phone">${s.render(ctx)}</div>`;
-  const screensPage = (ctx) => head("Screens", "Sample screens composed only from library components.") + `<div class="lib-phones">${[...screens.values()].map((s) => `<figure>${phone(ctx, s)}<figcaption>${link(`screen:${s.id}`, esc(s.title))}</figcaption></figure>`).join("")}</div>`;
-  const screenPage = (ctx, s) => (state.bare ? s.render(ctx) : head(s.title, s.summary, "Screen") + phone(ctx, s));
+  // `full` grows a screen to its whole length, for captures. A screen with an overlay stays one phone high.
+  const phone = (ctx, s) => `<div class="lib-phone"${state.full && !s.fixed ? " data-full" : ""}>${s.render(ctx, state.view)}</div>`;
+  const options = (list, chosen) => list.map(([value, label]) => `<option value="${esc(value)}" ${value === chosen ? "selected" : ""}>${esc(label)}</option>`).join("");
+  const viewPicker = (s) => (s.views && !state.bare ? `<label class="lib-pick">Overlay <select data-control="view">${options(s.views.map((v) => [v, entry(v).title]), state.view || s.views[0])}</select></label>` : "");
+  /** One screen in every style. The selected style keeps its theme; the others show their first. */
+  function screensCompare(ctx) {
+    const s = screens.get(state.screen);
+    const picker = state.bare ? "" : `<div class="lib-picks"><label class="lib-pick">Screen <select data-control="screen">${options([...screens.values()].map((x) => [x.id, x.title]), s.id)}</select></label>${viewPicker(s)}</div>`;
+    return head(`Compare: ${s.title}`, `${s.summary} The same code in every style.`, "Screens") + picker
+      + `<div class="lib-phone-row">${styles.map((x) => { const c = x.id === ctx.style.id ? ctx : createContext({ style: x.id, mode: ctx.mode }); return c.scope(`<h2 data-ds-text="title">${esc(x.name)}</h2>${phone(c, s)}`, "lib-phone-column"); }).join("")}</div>`;
+  }
+  const screensPage = (ctx) => head("Screens", "Sample screens composed only from library components.") + `<div class="lib-phones">${[...screens.values()].map((s) => `<figure>${phone(ctx, s)}<figcaption>${link(`screen:${s.id}`, esc(s.title))} <a href="${esc(hash({ page: "screens-compare", screen: s.id, view: "" }))}">Compare styles</a></figcaption></figure>`).join("")}</div>`;
+  const screenPage = (ctx, s) => (state.bare ? s.render(ctx, state.view) : head(s.title, s.summary, "Screen") + `<div class="lib-picks">${viewPicker(s)}<a href="${esc(hash({ page: "screens-compare", screen: s.id }))}">Compare styles</a></div>` + phone(ctx, s));
 
   /* ---------- Frame ---------- */
   function page(ctx) {
@@ -119,13 +135,14 @@
     if (p === "components") return componentIndex();
     if (p === "compare") return comparePage(ctx);
     if (p === "screens") return screensPage(ctx);
+    if (p === "screens-compare") return screensCompare(ctx);
     if (p.startsWith("screen:")) return screenPage(ctx, screens.get(p.slice(7)));
     return componentPage(ctx, p);
   }
   function controls(ctx) {
     const seg = (key, options) => `<div class="lib-seg" role="group" aria-label="${key}">${options.map(([v, l]) => `<button type="button" data-control="${key}" data-value="${v}" aria-pressed="${state[key] === v}">${esc(l)}</button>`).join("")}</div>`;
-    const area = entry(state.page) ? "components" : state.page.startsWith("screen:") ? "screens" : state.page;
-    return `<header class="lib-bar"><nav aria-label="Areas"><a href="../index.html">← Gallery</a>${AREAS.map(([id, l]) => `<a href="${esc(hash({ page: id, only: "" }))}" ${id === area ? 'aria-current="page"' : ""}>${l}</a>`).join("")}</nav><div class="lib-controls">${seg("style", styles.map((s) => [s.id, s.name]))}<select data-control="theme" aria-label="Colour theme">${ctx.style.themes.map((t) => `<option value="${t.id}" ${t.id === state.theme ? "selected" : ""}>${esc(t.name)}</option>`).join("")}</select>${seg("mode", [["light", "Light"], ["dark", "Dark"], ["system", "System"]])}</div></header>`;
+    const area = entry(state.page) ? "components" : state.page.startsWith("screen") ? "screens" : state.page;
+    return `<header class="lib-bar"><nav aria-label="Areas"><a href="../index.html">← Gallery</a>${AREAS.map(([id, l]) => `<a href="${esc(hash({ page: id, only: "", view: "" }))}" ${id === area ? 'aria-current="page"' : ""}>${l}</a>`).join("")}</nav><div class="lib-controls">${seg("style", styles.map((s) => [s.id, s.name]))}<select data-control="theme" aria-label="Colour theme">${ctx.style.themes.map((t) => `<option value="${t.id}" ${t.id === state.theme ? "selected" : ""}>${esc(t.name)}</option>`).join("")}</select>${seg("mode", [["light", "Light"], ["dark", "Dark"], ["system", "System"]])}<select data-control="text" aria-label="Text size">${options(TEXT_SIZES.map((t) => [t, `Text ${t}%`]), state.text)}</select>${seg("dir", [["ltr", "LTR"], ["rtl", "RTL"]])}</div></header>`;
   }
   const sidebar = () => `<aside class="lib-side"><nav aria-label="Components">${catalog.groups.map((g) => `<h2 data-ds-text="labelSmall">${esc(g.title)}</h2>${catalog.components.filter((c) => c.group === g.id).map((c) => link(c.id, `${esc(c.title)}<small title="Wave ${c.wave}">${components.has(c.id) ? "" : "Planned "}${c.wave}</small>`, components.has(c.id) ? "" : "planned")).join("")}`).join("")}</nav></aside>`;
 
@@ -133,7 +150,9 @@
     const ctx = createContext({ style: state.style, theme: state.theme, mode: resolvedMode() });
     const withSide = !state.bare && (state.page === "components" || entry(state.page));
     const side = root.querySelector(".lib-side")?.scrollTop ?? 0, control = document.activeElement?.dataset?.control, value = document.activeElement?.dataset?.value;
-    root.innerHTML = ctx.scope(`${state.bare ? "" : controls(ctx)}<div class="lib-body">${withSide ? sidebar() : ""}<main ${state.page.startsWith("screen:") && state.bare ? 'class="lib-bare-screen"' : ""}>${page(ctx)}</main></div>`, `lib ${state.bare ? "lib-bare" : ""}`);
+    root.dir = state.dir;
+    document.documentElement.style.fontSize = `${state.text}%`; // Type is in rem, so this is the user's text size.
+    root.innerHTML = ctx.scope(`${state.bare ? "" : controls(ctx)}<div class="lib-body">${withSide ? sidebar() : ""}<main ${state.page.startsWith("screen:") && state.bare ? `class="lib-bare-screen"${state.full && !screens.get(state.page.slice(7)).fixed ? " data-full" : ""}` : ""}>${page(ctx)}</main></div>`, `lib ${state.bare ? "lib-bare" : ""}`);
     if (root.querySelector(".lib-side")) root.querySelector(".lib-side").scrollTop = side;
     // Repainting replaces the control the user is on, so give focus back.
     if (control) root.querySelector(`[data-control="${control}"]${value ? `[data-value="${value}"]` : ""}`)?.focus();

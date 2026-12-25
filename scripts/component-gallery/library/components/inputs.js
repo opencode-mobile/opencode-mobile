@@ -156,7 +156,7 @@
       const s = ctx.settings("formField"), id = uid("form"), bad = p.state === "error";
       const inputState = { error: "error", disabled: "disabled", enabled: "filled" }[p.state], control = p.control ?? "textInput";
       const input = p.input ?? ctx.render(control, { state: inputState, ...(control === "textInput" ? { kind: "email", ...(bad ? { value: "hello@example" } : {}) } : {}) });
-      const mark = p.requirement === "required" ? '<span class="ds-formField-required" aria-hidden="true">*</span>' : p.requirement === "optional" ? `<span class="ds-formField-optional" data-ds-text="${s.helperText}">Optional</span>` : "";
+      const mark = p.requirement === "required" ? `<span class="ds-formField-required" aria-hidden="true" data-ds-text="${s.labelText}">*</span>` : p.requirement === "optional" ? `<span class="ds-formField-optional" data-ds-text="${s.helperText}">Optional</span>` : "";
       const note = bad ? `${ctx.icon("error", "small")}<span>${esc(p.error)}</span>` : p.helper ? `<span>${esc(p.helper)}</span>` : "";
       return `<div ${ctx.attrs("formField", p)} data-id="${id}"><div class="ds-formField-head"><label data-ds-text="${s.labelText}">${esc(p.label)}</label>${mark}</div><div class="ds-formField-input">${input}</div>${note ? `<div class="ds-formField-note" id="${id}-note" data-ds-text="${s.helperText}">${note}</div>` : ""}</div>`;
     },

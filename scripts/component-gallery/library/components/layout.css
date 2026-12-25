@@ -1,16 +1,26 @@
 /* Layout. Variables and data attributes only. */
 
 /* Screen Scaffold */
-.ds-screenScaffold { --ds-fade-color: var(--ds-color-bg); display: flex; flex-direction: column; position: relative; min-inline-size: 0; block-size: 100%; overflow: hidden; background: var(--ds-fade-color); color: var(--ds-color-text); }
+.ds-screenScaffold { isolation: isolate; --ds-fade-color: var(--ds-color-bg); display: flex; flex-direction: column; position: relative; min-inline-size: 0; block-size: 100%; overflow: hidden; background: var(--ds-fade-color); color: var(--ds-color-text); }
 .ds-screenScaffold[data-set-fill="bgSubtle"] { --ds-fade-color: var(--ds-color-bgSubtle); }
-.ds-screenScaffold-topBar { flex: none; padding-block-start: env(safe-area-inset-top, 0px); }
+.ds-screenScaffold-topBar { flex: none; position: relative; z-index: 1; padding-block-start: var(--ds-safe-top, env(safe-area-inset-top, 0px)); }
+.ds-screenScaffold-topBar:has(> .ds-topBar[data-set-fill="surface"]) { background: var(--ds-color-surface); }
 /* Whichever is taller, the home indicator or the keyboard, pushes the bottom bar up. */
-.ds-screenScaffold-bottomBar { flex: none; padding-block-end: max(env(safe-area-inset-bottom, 0px), env(keyboard-inset-height, 0px)); }
+.ds-screenScaffold-bottomBar { flex: none; padding-block-end: max(var(--ds-safe-bottom, env(safe-area-inset-bottom, 0px)), env(keyboard-inset-height, 0px)); }
+.ds-screenScaffold-bottomBar:has(> :is(.ds-tabBar, .ds-toolbar[data-set-fill="surface"])) { background: var(--ds-color-surface); }
+/* A floating tab bar lies over the content, which scrolls on under it. */
+.ds-screenScaffold-bottomBar:has(> .ds-tabBar[data-set-container="floating"]) { --gap: var(--ds-space-md); position: absolute; z-index: 1; inset-inline: 0; inset-block-end: 0; padding: 0 var(--ds-screenScaffold-padX) max(var(--gap), var(--ds-safe-bottom, env(safe-area-inset-bottom, 0px))); background: none; }
+.ds-screenScaffold:has(> .ds-screenScaffold-bottomBar > .ds-tabBar[data-set-container="floating"]) { --covered: var(--ds-scaffold-bar, calc(var(--ds-size-row) + var(--ds-space-xxl))); }
 .ds-screenScaffold-middle { display: flex; flex: 1; position: relative; min-block-size: 0; }
-.ds-screenScaffold-content { flex: 1; min-inline-size: 0; overflow-y: auto; padding: var(--ds-space-md) var(--ds-screenScaffold-padX) var(--ds-space-xl); }
-.ds-screenScaffold-content:has(+ .ds-screenScaffold-floating) { padding-block-end: calc(var(--ds-size-controlLg) + var(--ds-space-xxl)); }
+.ds-screenScaffold-content { flex: 1; min-inline-size: 0; overflow-y: auto; padding: var(--ds-space-md) var(--ds-screenScaffold-padX) calc(var(--ds-space-xl) + var(--covered, 0px)); }
+.ds-screenScaffold-middle:first-child > .ds-screenScaffold-content { padding-block-start: calc(var(--ds-space-xl) + var(--ds-safe-top, env(safe-area-inset-top, 0px))); }
+.ds-screenScaffold-content:has(+ .ds-screenScaffold-floating) { padding-block-end: calc(var(--ds-size-controlLg) + var(--ds-space-xxl) + var(--covered, 0px)); }
+/* The page already keeps its content off the edge. */
+.ds-screenScaffold-content .ds-emptyState { padding-inline: 0; }
 .ds-screenScaffold-content:focus-visible { outline-offset: calc(var(--ds-focus-width) * -1); }
-.ds-screenScaffold-floating { position: absolute; inset-block-end: var(--ds-space-lg); inset-inline-end: var(--ds-screenScaffold-padX); }
+.ds-screenScaffold-floating { position: absolute; inset-block-end: calc(var(--ds-space-lg) + var(--covered, 0px)); inset-inline-end: var(--ds-screenScaffold-padX); }
+/* A message takes the width; a button stays in the corner. */
+.ds-screenScaffold-floating:has(> .ds-snackbar) { inset-inline: var(--ds-screenScaffold-padX); display: grid; justify-items: center; }
 .ds-screenScaffold-sampleBar { display: flex; align-items: center; justify-content: space-between; gap: var(--ds-space-md); padding: var(--ds-space-md) var(--ds-space-screen); }
 .lib-specimen-body > .ds-screenScaffold { inline-size: min(100%, calc(var(--ds-size-touch) * 8)); block-size: auto; aspect-ratio: 9 / 17; border: var(--ds-stroke-thick) solid var(--ds-color-borderStrong); border-radius: var(--ds-radius-xl); }
 

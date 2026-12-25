@@ -55,7 +55,7 @@
 .ds-root .ds-link[data-set-color="text"] { color: var(--ds-color-text); }
 .ds-root .ds-link[data-state="visited"] { color: var(--ds-color-textMuted); }
 .ds-link[data-set-underline="always"], .ds-link[data-set-underline="pressed"]:is(:active, [data-state="pressed"]) { text-decoration-line: underline; }
-.ds-link[data-placement="standalone"] { display: inline-flex; align-items: center; gap: var(--ds-space-xs); }
+.ds-link[data-placement="standalone"] { display: inline-flex; inline-size: fit-content; align-items: center; gap: var(--ds-space-xs); }
 /* In a sentence the hit area is the text itself, so it never covers the line above. */
 .ds-link[data-placement="inline"] { font-weight: var(--ds-link-weight); user-select: auto; }
 .ds-link[data-placement="inline"]::before { content: none; }

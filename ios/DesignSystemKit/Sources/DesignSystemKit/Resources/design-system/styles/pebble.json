@@ -21,7 +21,7 @@
       },
       "dark": {
         "bg": "#211716", "bgSubtle": "#2A1E1C",
-        "surface": "#30221F", "surfaceRaised": "#3B2B27", "surfaceSunken": "#4A3631", "surfaceInverse": "#FBE6DA",
+        "surface": "#30221F", "surfaceRaised": "#57413B", "surfaceSunken": "#4A3631", "surfaceInverse": "#FBE6DA",
         "text": "#FBEAE2", "textMuted": "#D3B5AB", "textSubtle": "#A58A82", "textDisabled": "#6E5852", "textInverse": "#3D2626",
         "border": "#45322D", "borderStrong": "#6B4F47",
         "primary": "#FF9C80", "onPrimary": "#2B1512",
@@ -51,7 +51,7 @@
       },
       "dark": {
         "bg": "#0F1D1B", "bgSubtle": "#152624",
-        "surface": "#1A2E2B", "surfaceRaised": "#223A36", "surfaceSunken": "#2C524B", "surfaceInverse": "#D9F0E9",
+        "surface": "#1A2E2B", "surfaceRaised": "#386259", "surfaceSunken": "#2C524B", "surfaceInverse": "#D9F0E9",
         "text": "#E3F5F0", "textMuted": "#A3C4BD", "textSubtle": "#76968F", "textDisabled": "#496460", "textInverse": "#16332F",
         "border": "#28433F", "borderStrong": "#42655F",
         "primary": "#7BDCCB", "onPrimary": "#0B2420",
@@ -131,7 +131,7 @@
     "selectableCard": { "selected": "check", "selectedStroke": "thick" },
     "tag": { "radius": "full", "fill": "tonal", "stroke": "none", "text": "labelSmall" },
     "badge": { "radius": "full", "stroke": "none", "text": "labelSmall" },
-    "statTile": { "valueText": "display", "labelText": "caption" },
+    "statTile": { "valueText": "title", "labelText": "caption" },
     "charts": { "radius": "full", "stroke": "thick" },
     "meter": { "radius": "full", "track": "chunky", "stroke": "none" },
     "carousel": { "gap": "lg" },
