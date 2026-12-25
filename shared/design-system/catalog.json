@@ -462,7 +462,7 @@
       "summary": "A block of related content, optionally pressable.",
       "variants": { "emphasis": ["plain", "raised", "tonal"], "media": ["none", "top"] },
       "states": ["enabled", "pressed", "disabled"],
-      "content": ["media", "title", "body", "actions"],
+      "content": ["media", "title", "body", "content", "actions"],
       "style": {
         "radius": { "type": "radius", "default": "md" },
         "stroke": { "type": "stroke", "default": "hairline" },

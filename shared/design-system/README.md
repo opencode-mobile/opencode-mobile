@@ -136,6 +136,7 @@ first and is the reference for anything not listed here.
 | List Group | `separator: gap` makes each row its own shape. `container: inset` is a sunken block with inner padding and no shadow. `plain` ignores radius, stroke and elevation |
 | Key Value Row | Inside a List Group it uses List Item's padding |
 | Section Header | Its rule uses Divider's stroke and colour |
+| Card | `content` is a free slot between the body and the actions; the title is optional. Card, Selectable Card, Stat Tile, Meter and a block Code Snippet fill the width they are given; Tag, Badge and Page Indicator fit their content. A Code Snippet's copied state lasts six times `motion.slow`. A Badge count above 99 shows "99+" |
 | Selectable Card, Stat Tile | The card's `elevation` always applies. With `selected: check`, `selectedStroke` is the ring around the check mark |
 | Stat Tile | Up draws in `success`, down in `danger` |
 | Accordion | `container: card` makes each item its own card |
