@@ -4,20 +4,24 @@ import SwiftUI
 public struct DSSearchField: View {
     @Binding private var text: String
     private let placeholder: String
+    private let clearLabel: String
     private let label: String?
     private let onSubmit: () -> Void
     @FocusState private var isFocused: Bool
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsPreviewState) private var previewState
 
+    /// `clearLabel` names the clear button. Without a label of its own the field is read by its placeholder.
     public init(
         text: Binding<String>,
-        placeholder: String = "Search",
+        placeholder: String,
+        clearLabel: String,
         accessibilityLabel: String? = nil,
         onSubmit: @escaping () -> Void = {}
     ) {
         _text = text
         self.placeholder = placeholder
+        self.clearLabel = clearLabel
         label = accessibilityLabel
         self.onSubmit = onSubmit
     }
@@ -28,7 +32,6 @@ public struct DSSearchField: View {
             DSIcon(.search, tone: .muted).allowsHitTesting(false)
             TextField(text: $text, prompt: theme.placeholder(placeholder)) { EmptyView() }
                 .textFieldStyle(.plain)
-                .dsNaturalLineHeight()
                 .dsTextStyle(look.text)
                 .tint(theme.colors.accentText)
                 .focused($isFocused)
@@ -38,7 +41,7 @@ public struct DSSearchField: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .dsInputAccessibility(label: label, placeholder: placeholder)
                 .accessibilityAddTraits(.isSearchField)
-            DSFieldClearButton(text: $text) { isFocused = true }
+            DSFieldClearButton(text: $text, label: clearLabel) { isFocused = true }
         }
         .dsFieldFrame(look, DSFieldStatus(isActive: isFocused || previewState == .focused))
         .dsFieldTap { isFocused = true }

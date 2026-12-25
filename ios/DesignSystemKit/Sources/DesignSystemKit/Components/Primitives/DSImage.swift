@@ -12,6 +12,7 @@ public struct DSImage: View {
     private let placeholder: DSGlyph
     private let label: String?
     @Environment(\.dsTheme) private var theme
+    @Environment(\.dsIsCardMedia) private var isCardMedia
 
     public init(
         _ source: DSImageSource,
@@ -30,7 +31,12 @@ public struct DSImage: View {
     public var body: some View {
         let style = theme.component("image")
         DSImageLoader(source: source) { framed($0) }
-            .dsBox(DSBox(theme.fill(.sunken, stroke: style.stroke("stroke")), radius: style.radius("radius"), clipsContent: true))
+            // The card already draws the outline around its picture.
+            .dsBox(DSBox(
+                theme.fill(.sunken, stroke: isCardMedia ? 0 : style.stroke("stroke")),
+                radius: isCardMedia ? 0 : style.radius("radius"),
+                clipsContent: true
+            ))
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(label ?? "")
             .accessibilityAddTraits(.isImage)
@@ -63,4 +69,9 @@ public struct DSImage: View {
         case .free: nil
         }
     }
+}
+
+extension EnvironmentValues {
+    /// Set by a Card on the picture at its top.
+    @Entry var dsIsCardMedia = false
 }

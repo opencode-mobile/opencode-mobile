@@ -63,7 +63,7 @@ public struct DSTextArea: View {
             .textFieldStyle(.plain)
             .tint(theme.colors.accentText)
             .focused($isFocused)
-            .dsInputAccessibility(label: label, placeholder: placeholder, isError: isError)
+            .dsInputAccessibility(label: label, placeholder: placeholder)
         let room = Text(verbatim: Array(repeating: " ", count: Self.lines).joined(separator: "\n"))
             .frame(maxWidth: .infinity, alignment: .leading)
             .hidden()

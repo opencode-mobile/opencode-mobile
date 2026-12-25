@@ -37,7 +37,7 @@ private struct DSDockButton: View {
         let style = theme.component("iconButton")
         let side = style.size("sizeCompact")
         Button(action: action.action) {
-            DSIcon(action.glyph, size: .small).frame(width: side, height: side)
+            DSIcon(action.glyph, size: .small).dsIconFrame(side)
         }
         .buttonStyle(.dsPressable(DSBox(fill(style), radius: style.radius("radius"))))
         .disabled(!action.isEnabled)

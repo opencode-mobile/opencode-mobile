@@ -151,7 +151,7 @@ private struct StatTileSpecimens: View {
 
     var body: some View {
         SpecimenSection("Trend") {
-            SpecimenFlow {
+            DSGrid {
                 Specimen("none") { DSStatTile(value: "42 km", label: "Distance") }
                 Specimen("up") {
                     DSStatTile(value: "42 km", label: "Distance", trend: .up, delta: "12%", deltaAccessibilityLabel: "Up 12%")

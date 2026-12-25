@@ -24,7 +24,8 @@ struct DSFormContext {
     let label: String
     let note: String?
     let isError: Bool
-    let isRequired: Bool
+    /// The word for "required" or "optional".
+    let requirement: String?
 }
 
 extension EnvironmentValues {
@@ -74,7 +75,7 @@ struct DSChoiceRow<Indicator: View>: View {
         HStack(spacing: theme.space.sm) {
             indicator
             if !label.isEmpty {
-                Text(label).dsNaturalLineHeight().dsTextStyle(theme.type.body).multilineTextAlignment(.leading)
+                Text(label).dsTextStyle(theme.type.body).multilineTextAlignment(.leading)
             }
         }
         .frame(minWidth: theme.size.touch, minHeight: theme.size.touch, alignment: .leading)
@@ -88,8 +89,8 @@ extension View {
     }
 
     /// Label and hint of a text control: its own label, else the Form Field's, else the placeholder.
-    func dsInputAccessibility(label: String?, placeholder: String = "", isError: Bool = false) -> some View {
-        modifier(DSInputAccessibility(label: label, placeholder: placeholder, isError: isError))
+    func dsInputAccessibility(label: String?, placeholder: String = "") -> some View {
+        modifier(DSInputAccessibility(label: label, placeholder: placeholder))
     }
 }
 
@@ -107,17 +108,15 @@ private struct DSAnimates<Value: Equatable>: ViewModifier {
 private struct DSInputAccessibility: ViewModifier {
     let label: String?
     let placeholder: String
-    let isError: Bool
     @Environment(\.dsFormContext) private var form
 
     func body(content: Content) -> some View {
         content
             .accessibilityLabel(label ?? form?.label ?? placeholder)
             .accessibilityHint([
-                form?.isRequired == true ? "Required" : nil,
-                isError || form?.isError == true ? "Error" : nil,
+                form?.requirement,
                 form?.note,
-            ].compactMap(\.self).joined(separator: ". "))
+            ].compactMap(\.self).filter { !$0.isEmpty }.joined(separator: ". "))
     }
 }
 

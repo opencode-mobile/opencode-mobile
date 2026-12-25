@@ -36,7 +36,7 @@ struct DSMessageDismiss: View {
         let style = theme.component("iconButton")
         let side = style.size("sizeCompact")
         Button(action: action) {
-            DSIcon(.close, size: .small).frame(width: side, height: side)
+            DSIcon(.close, size: .small).dsIconFrame(side)
         }
         .buttonStyle(.dsPressable(DSBox(theme.fill(.ghost).recoloured(color), radius: style.radius("radius"))))
         .accessibilityLabel(label)
@@ -65,40 +65,6 @@ struct DSMessageButton: View {
                 .frame(minHeight: style.size("heightCompact"))
         }
         .buttonStyle(.dsPressable(DSBox(fill, radius: style.radius("radius"))))
-    }
-}
-
-/// The link of a notice, drawn from Link's settings.
-struct DSMessageLink: View {
-    let label: String
-    let action: () -> Void
-    @Environment(\.dsTheme) private var theme
-
-    var body: some View {
-        Button(action: action) {
-            Text(label)
-                .dsTextStyle(theme.component("link").text("text"))
-                .multilineTextAlignment(.leading)
-        }
-        .buttonStyle(DSMessageLinkStyle(theme: theme))
-        .accessibilityAddTraits(.isLink)
-    }
-}
-
-private struct DSMessageLinkStyle: ButtonStyle {
-    private enum Underline: String, CaseIterable { case none, always, pressed }
-
-    let theme: DSTheme
-
-    func makeBody(configuration: Configuration) -> some View {
-        let style = theme.component("link")
-        var fill = theme.fill(.ghost).recoloured(style.color("color"))
-        fill.isUnderlined = switch style.option("underline", as: Underline.self) {
-        case .none: false
-        case .always: true
-        case .pressed: configuration.isPressed
-        }
-        return DSPressableStyle(box: DSBox(fill, radius: theme.shape.xs)).makeBody(configuration: configuration)
     }
 }
 

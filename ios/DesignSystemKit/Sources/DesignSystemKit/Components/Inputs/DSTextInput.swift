@@ -16,6 +16,7 @@ public struct DSTextInput: View {
     private let trailingIcon: DSGlyph?
     private let isError: Bool
     private let isReadOnly: Bool
+    private let clearLabel: String
     private let label: String?
     @FocusState private var isFocused: Bool
     @Environment(\.dsTheme) private var theme
@@ -23,7 +24,7 @@ public struct DSTextInput: View {
     @Environment(\.dsFormContext) private var form
 
     /// Without an icon of its own, an icon adornment shows the one that fits `kind`. The label falls back
-    /// to the Form Field's, then to the placeholder.
+    /// to the Form Field's, then to the placeholder. `clearLabel` names the button of the `clear` adornment.
     public init(
         text: Binding<String>,
         placeholder: String = "",
@@ -33,6 +34,7 @@ public struct DSTextInput: View {
         trailingIcon: DSGlyph? = nil,
         isError: Bool = false,
         isReadOnly: Bool = false,
+        clearLabel: String = "",
         accessibilityLabel: String? = nil
     ) {
         _text = text
@@ -43,6 +45,7 @@ public struct DSTextInput: View {
         self.trailingIcon = trailingIcon
         self.isError = isError
         self.isReadOnly = isReadOnly
+        self.clearLabel = clearLabel
         label = accessibilityLabel
     }
 
@@ -51,12 +54,11 @@ public struct DSTextInput: View {
         HStack(spacing: theme.space.sm) {
             if adornment == .leadingIcon { icon(leadingIcon) }
             control
-                .dsNaturalLineHeight()
                 .dsTextStyle(look.text)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .dsInputAccessibility(label: label, placeholder: placeholder, isError: isError)
+                .dsInputAccessibility(label: label, placeholder: placeholder)
             if adornment == .trailingIcon { icon(trailingIcon) }
-            if adornment == .clear, !isReadOnly { DSFieldClearButton(text: $text) { isFocused = true } }
+            if adornment == .clear, !isReadOnly { DSFieldClearButton(text: $text, label: clearLabel) { isFocused = true } }
         }
         .dsFieldFrame(look, DSFieldStatus(
             isActive: isFocused || previewState == .focused,

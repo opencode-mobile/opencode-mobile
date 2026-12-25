@@ -18,12 +18,12 @@ struct PebbleSwitch: View {
             .dsShadow(theme.elevation.low, Capsule())
             .overlay {
                 DSGlyphView(glyph: .check, size: theme.size.iconSm)
-                    .foregroundStyle(on)
+                    .foregroundStyle(theme.colors.accentText)
                     .opacity(configuration.isOn ? 1 : 0)
             }
             .padding(Self.inset)
             .frame(width: Self.size.width, height: Self.size.height, alignment: configuration.isOn ? .trailing : .leading)
-            .background { Capsule().fill(configuration.isOn ? on : theme.colors.surfaceSunken) }
+            .background { Capsule().fill(configuration.isOn ? on : theme.colors.borderStrong) }
             .dsFocusRing(radius: theme.shape.full, isFocused: configuration.isFocused)
     }
 }

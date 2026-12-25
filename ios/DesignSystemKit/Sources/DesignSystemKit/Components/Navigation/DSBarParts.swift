@@ -6,20 +6,23 @@ public struct DSBarAction {
     let label: String
     let emphasis: DSIconButton.Emphasis
     let isEnabled: Bool
+    let hasBadge: Bool
     let action: () -> Void
 
-    /// `label` is what VoiceOver reads.
+    /// `label` is what VoiceOver reads. `hasBadge` puts a dot on the icon; say what is new in `label`.
     public init(
         _ glyph: DSGlyph,
         label: String,
         emphasis: DSIconButton.Emphasis = .tertiary,
         isEnabled: Bool = true,
+        hasBadge: Bool = false,
         action: @escaping () -> Void
     ) {
         self.glyph = glyph
         self.label = label
         self.emphasis = emphasis
         self.isEnabled = isEnabled
+        self.hasBadge = hasBadge
         self.action = action
     }
 }
@@ -27,12 +30,26 @@ public struct DSBarAction {
 /// A bar action as a compact Icon Button.
 struct DSBarActionButton: View {
     let action: DSBarAction
+    @Environment(\.dsTheme) private var theme
+    @Environment(\.layoutDirection) private var layoutDirection
+    @DSIconScale private var iconScale
 
     init(_ action: DSBarAction) { self.action = action }
 
     var body: some View {
         DSIconButton(action.glyph, accessibilityLabel: action.label, emphasis: action.emphasis, size: .compact, action: action.action)
+            .overlay { if action.hasBadge { DSBadge().offset(badgeOffset).allowsHitTesting(false) } }
             .disabled(!action.isEnabled)
+    }
+}
+
+extension DSBarActionButton {
+    /// From the middle of the button to the top trailing corner of its glyph.
+    private var badgeOffset: CGSize {
+        let corner = theme.size.iconSm * iconScale / 2
+        let dot = theme.space.sm + theme.component("badge").stroke("stroke") * 2
+        let x = corner - theme.space.xs + dot / 2
+        return CGSize(width: layoutDirection == .rightToLeft ? -x : x, height: dot / 4 - corner - theme.space.xxs)
     }
 }
 

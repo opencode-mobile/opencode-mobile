@@ -45,13 +45,15 @@ struct FeedbackTests {
             case "text": words = ["title", "code"]
             default: words = setting.options ?? []
             }
-            var pictures = Set<Data>()
+            var pictures: [Data] = []
             for word in words {
                 // Pebble has round corners, soft shadows and an accent that differs from its primary colour.
                 let theme = DSTheme(style: DSLibrary.shared.style("pebble")!).overriding(id, [key: word])
-                try pictures.insert(picture(specimen(id), theme))
+                let picture = try picture(specimen(id), theme)
+                #expect(!pictures.contains { !picturesDiffer($0, picture) }, "\(id).\(key): \(word)")
+                pictures.append(picture)
             }
-            #expect(words.count > 1 && pictures.count == words.count, "\(id).\(key)")
+            #expect(words.count > 1, "\(id).\(key)")
         }
     }
 

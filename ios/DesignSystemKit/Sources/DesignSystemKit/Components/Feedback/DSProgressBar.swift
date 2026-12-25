@@ -46,7 +46,7 @@ public struct DSProgressBar: View {
         }
         .frame(height: max(0, style.track("track") - stroke * 2))
         .padding(stroke)
-        .dsBox(DSBox(trackFill(stroke), radius: radius, clipsContent: true))
+        .dsBox(DSBox(style.trackFill(stroke), radius: radius, clipsContent: true))
         .accessibilityElement()
         .accessibilityLabel(label)
         .accessibilityValue(isMoving ? "" : dsProgressText(fraction))
@@ -60,13 +60,6 @@ public struct DSProgressBar: View {
         case .warning: .warning
         case .danger: .danger
         }
-    }
-
-    /// `border`, except inside a line of that colour, where the track would vanish into its own outline.
-    private func trackFill(_ stroke: CGFloat) -> DSFillStyle {
-        var fill = theme.fill(.sunken, stroke: stroke)
-        if stroke == 0 { fill.background = theme.colors.border }
-        return fill
     }
 }
 

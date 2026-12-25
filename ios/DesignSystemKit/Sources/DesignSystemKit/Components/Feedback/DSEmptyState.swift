@@ -14,6 +14,7 @@ public struct DSEmptyState: View {
     private let action: () -> Void
     @Environment(\.dsTheme) private var theme
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.dsScreenMargin) private var screenMargin
 
     /// `glyph` nil shows the kind's own. Without `actionLabel` there is no button.
     public init(
@@ -57,7 +58,8 @@ public struct DSEmptyState: View {
         }
         .multilineTextAlignment(isCentered ? .center : .leading)
         .padding(.vertical, theme.space.xl)
-        .padding(.horizontal, theme.space.screen)
+        // A screen brings the page margin itself.
+        .padding(.horizontal, screenMargin == nil ? theme.space.screen : 0)
         .frame(maxWidth: .infinity, alignment: isCentered ? .center : .leading)
         .accessibilityElement(children: .contain)
     }
@@ -69,7 +71,7 @@ public struct DSEmptyState: View {
         case .none: DSIcon(glyph, size: .large, tone: isError ? .danger : .muted)
         case .tonal, .outline:
             DSIcon(glyph, size: .large)
-                .frame(width: side, height: side)
+                .dsIconFrame(side)
                 .dsBox(DSBox(
                     theme.fill(container == .tonal ? .tonal : .outline, tone: isError ? .danger : .neutral),
                     radius: theme.component("surface").radius("radius")

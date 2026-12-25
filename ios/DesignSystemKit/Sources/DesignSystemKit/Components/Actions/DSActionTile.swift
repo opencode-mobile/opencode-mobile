@@ -13,6 +13,7 @@ public struct DSActionTile: View {
     private let action: () -> Void
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsFillsCell) private var fillsCell
+    @DSIconScale private var iconScale
 
     public init(
         _ glyph: DSGlyph,
@@ -43,7 +44,7 @@ public struct DSActionTile: View {
 
     private var stacked: some View {
         words
-            .padding(.top, theme.size.iconLg + theme.space.md)
+            .padding(.top, theme.size.iconLg * iconScale + theme.space.md)
             .frame(
                 maxWidth: .infinity,
                 minHeight: theme.size.row * 2 - theme.space.md * 2,

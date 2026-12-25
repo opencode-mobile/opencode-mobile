@@ -9,6 +9,7 @@ public struct DSBottomSheet<Content: View>: View {
     private let title: String
     private let detent: Detent
     private let actions: [DSOverlayAction]
+    private let dismissLabel: String?
     private let onDismiss: () -> Void
     private let content: Content
     /// How far the finger has moved the sheet down, nil when it is not dragged.
@@ -21,16 +22,19 @@ public struct DSBottomSheet<Content: View>: View {
     @Environment(\.dsPreviewState) private var previewState
     @Environment(\.dsOverlayPhase) private var phase
 
+    /// `dismissLabel` is what VoiceOver reads for the area outside the sheet, which closes it.
     public init(
         _ title: String,
         detent: Detent = .content,
         actions: [DSOverlayAction] = [],
+        dismissLabel: String? = nil,
         onDismiss: @escaping () -> Void = {},
         @ViewBuilder content: () -> Content
     ) {
         self.title = title
         self.detent = detent
         self.actions = actions
+        self.dismissLabel = dismissLabel
         self.onDismiss = onDismiss
         self.content = content()
     }
@@ -45,7 +49,8 @@ public struct DSBottomSheet<Content: View>: View {
                 alignment: .bottom,
                 transition: .move(edge: .bottom).combined(with: .offset(y: overhang)),
                 onTapOutside: onDismiss,
-                onEscape: onDismiss
+                onEscape: onDismiss,
+                dismissLabel: dismissLabel
             ) {
                 panel(style)
                     .frame(height: height(in: area.size.height))
@@ -118,7 +123,8 @@ public struct DSBottomSheet<Content: View>: View {
 
     private var scroller: some View {
         ScrollView {
-            content
+            VStack(alignment: .leading, spacing: 0) { content }
+                .environment(\.dsSheetMargin, theme.space.screen)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.top, theme.space.xs)
                 .padding(.horizontal, theme.space.screen)
@@ -160,6 +166,11 @@ public struct DSBottomSheet<Content: View>: View {
     }
 }
 
+extension EnvironmentValues {
+    /// The side padding of the sheet around, which its List Items reach into.
+    @Entry var dsSheetMargin: CGFloat = 0
+}
+
 public enum DSBottomSheetDetent: String, CaseIterable, Sendable { case content, half, full }
 
 public extension View {
@@ -169,10 +180,14 @@ public extension View {
         title: String,
         detent: DSBottomSheetDetent = .content,
         actions: [DSOverlayAction] = [],
+        dismissLabel: String? = nil,
         @ViewBuilder content: @escaping () -> some View
     ) -> some View {
         modifier(DSOverlayPresenter(isPresented: isPresented, speed: .slow) {
-            DSBottomSheet(title, detent: detent, actions: actions, onDismiss: { isPresented.wrappedValue = false }, content: content)
+            DSBottomSheet(
+                title, detent: detent, actions: actions, dismissLabel: dismissLabel,
+                onDismiss: { isPresented.wrappedValue = false }, content: content
+            )
         })
     }
 }

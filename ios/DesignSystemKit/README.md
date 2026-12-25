@@ -93,7 +93,36 @@ A key the component does not have stops a debug build.
 - `theme.overriding("<id>", ["<setting>": "<word>"])` with `.environment(\.dsTheme, ...)` shows an option the
   current style does not use.
 
+- `.dsIconFrame(_:)` is a square that grows with the icon in it; `@DSIconScale` is that scale as a number.
+- `style.trackFill(_:)` and `style.trackColor` draw the unfilled part of a meter or progress bar.
+- `DSAnchoredLayout` places a view next to a rectangle, as Menu and Tooltip do.
+
 Give controls a minimum height, not a fixed one, so large text fits.
+
+The library holds no text of its own. A component takes every shown or spoken word from the caller, such
+as `clearLabel`, `leadingLabel` or `dismissLabel`. The exception is a mark that is part of a custom drawing.
+
+## Building a screen
+
+```swift
+DSScreenScaffold {
+    DSChips(filters, selection: $filter, accessibilityLabel: "Filters").dsScreenBleed()
+    DSListGroup { ForEach(walks) { DSListItem($0.title, trailing: .chevron) { open($0) } } }
+} topBar: {
+    DSTopBar("Routes", size: .large)
+} bottomBar: {
+    DSTabBar(items, selection: $tab)
+} floating: {
+    DSSnackbarHost(messages)
+}
+```
+
+- The scaffold scrolls its content, collapses a large Top Bar and gives the content the page margin.
+  `.dsScreenBleed()` takes a view out to the edges; `.dsScreenInset()` puts the margin back inside it.
+- `scrolls: false` is for content that scrolls by itself.
+- Every view in a `DSListGroup`, and every element of a `ForEach` in it, is one row.
+- `.dsMenu`, `.dsBottomSheet`, `.dsDialog` and `.dsTooltip` show an overlay from any view. Tooltips are drawn by
+  the nearest scaffold or `dsTheme`, over everything in it.
 
 ### Custom renderers
 
@@ -121,5 +150,8 @@ scripts/ios.sh build --app playground
 scripts/design-system/capture-ios.sh --out <dir> --styles opencode,slab --modes light,dark button button@1 compare:button
 ```
 
-`button@1` starts one screenful down. The playground also takes `-dsStyle`, `-dsTheme`, `-dsMode` and
+`button@1` starts one screenful down. The sample screens of `shared/design-system/screens.md` are
+`screen:<id>`, with one file each in the playground's `Screens/`; `screen:home@1` starts at the end.
+`screen:overlays:<overlay>` opens `bottomSheet`, `dialog`, `menu`, `snackbar` or `tooltip`.
+`compare:screen:<id>` shows a screen in every style at once. The playground also takes `-dsStyle`, `-dsTheme`, `-dsMode` and
 `-dsPage` as launch arguments.

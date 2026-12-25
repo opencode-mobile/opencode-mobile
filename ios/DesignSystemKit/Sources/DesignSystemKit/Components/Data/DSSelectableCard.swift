@@ -78,7 +78,7 @@ private struct SelectionMark: View {
         let side = theme.size.iconMd + theme.space.sm
         DSIcon(.check, size: .small)
             .opacity(isSelected ? 1 : 0)
-            .frame(width: side, height: side)
+            .dsIconFrame(side)
             .dsBox(DSBox(fill, radius: theme.shape.full))
             .accessibilityHidden(true)
     }

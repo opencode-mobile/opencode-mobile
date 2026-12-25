@@ -26,6 +26,8 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
     private let trailingContent: TrailingContent
     @Environment(\.dsTheme) private var theme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.dsGroupCorner) private var groupCorner
+    @Environment(\.dsSheetMargin) private var sheetMargin
 
     public init(
         _ title: String,
@@ -51,6 +53,12 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
 
     public var body: some View {
         let style = theme.component("listItem")
+        shaped(style)
+            // Straight in a sheet, a row's text lines up with the sheet's title.
+            .padding(.horizontal, groupCorner == nil ? -min(sheetMargin, style.space("padX")) : 0)
+    }
+
+    @ViewBuilder private func shaped(_ style: DSComponentStyle) -> some View {
         let chrome = chrome(style)
         if holdsControl {
             row(style, chrome)
@@ -168,7 +176,7 @@ private struct DSRowChromeModifier: ViewModifier {
         case .bar:
             Rectangle()
                 .fill(theme.colors.accentText)
-                .frame(width: theme.space.xs + theme.stroke.thick)
+                .frame(width: theme.stroke.thick * 2)
                 .frame(maxWidth: .infinity, alignment: .leading)
         case .outline:
             DSRowCornerReader { shape($0).strokeBorder(theme.colors.accentText, lineWidth: theme.stroke.thick) }

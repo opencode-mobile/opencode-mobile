@@ -1,17 +1,25 @@
 import SwiftUI
 
 /// A screen's frame. The bars run edge to edge and bring their own padding; the content gets the page
-/// margin. The system bars and the keyboard are kept clear.
+/// margin. The system bars and the keyboard are kept clear. A floating Tab Bar lies over the content, which
+/// scrolls on under it.
 ///
-/// The content scrolls. Set `scrolls` to false for content that scrolls by itself, such as a lazy list;
-/// it then gets the space between the bars, with side margins only.
+/// The content scrolls, and a Top Bar in `topBar` follows it. Set `scrolls` to false for content that
+/// scrolls by itself, such as a lazy list; it then gets the space between the bars, with side margins only.
+/// `floating` holds a Floating Action Button, or a Snackbar Host, which takes the whole width.
 public struct DSScreenScaffold<Content: View, TopBar: View, BottomBar: View, Floating: View>: View {
     private let scrolls: Bool
     private let content: Content
     private let topBar: TopBar
     private let bottomBar: BottomBar
     private let floating: Floating
+    @State private var isScrolled = false
+    @State private var safeBottom: CGFloat = 0
     @Environment(\.dsTheme) private var theme
+
+    /// How far content has to move before it counts as scrolled. More than nothing, so a large title that
+    /// collapses does not come back at once.
+    private static var scrollThreshold: CGFloat { 8 }
 
     public init(
         scrolls: Bool = true,
@@ -32,34 +40,113 @@ public struct DSScreenScaffold<Content: View, TopBar: View, BottomBar: View, Flo
         let color = style.color("fill")
         let padX = style.space("padX")
         VStack(spacing: 0) {
-            topBar
+            topBar.environment(\.dsScreenIsScrolled, isScrolled)
             middle(padX: padX)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .overlay(alignment: .bottomTrailing) {
-                    floating.padding(.trailing, padX).padding(.bottom, theme.space.lg)
+                    floating
+                        .environment(\.dsIsInFloatingSlot, true)
+                        .padding(.horizontal, padX)
+                        .padding(.bottom, theme.space.lg)
                 }
-            bottomBar
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    bottomBar.environment(
+                        \.dsBarPlacement,
+                        DSBarPlacement(margin: padX, bottomGap: max(0, theme.space.md - safeBottom))
+                    )
+                }
         }
+        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { safeBottom = $0 }
         .background { color.ignoresSafeArea() }
         .environment(\.dsScreenColor, color)
+        .dsTooltipHost()
     }
 
     @ViewBuilder private func middle(padX: CGFloat) -> some View {
         let column = VStack(alignment: .leading, spacing: 0) { content }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, padX)
+            .environment(\.dsScreenMargin, padX)
+            .environment(\.dsBleed, 0)
         if scrolls {
             ScrollView {
-                column.padding(.top, theme.space.md).padding(.bottom, bottomSpace)
+                column.padding(.top, topSpace).padding(.bottom, bottomSpace)
+                    .onGeometryChange(for: CGFloat.self) { -$0.frame(in: .dsScreenScroll).minY } action: { offset in
+                        if offset > Self.scrollThreshold { isScrolled = true } else if offset <= 0 { isScrolled = false }
+                    }
             }
+            .coordinateSpace(.dsScreenScroll)
             .scrollDismissesKeyboard(.interactively)
         } else {
             column
         }
     }
 
+    private var topSpace: CGFloat { TopBar.self == EmptyView.self ? theme.space.xl : theme.space.md }
+
     /// The last item can scroll clear of a floating control.
     private var bottomSpace: CGFloat {
         Floating.self == EmptyView.self ? theme.space.xl : theme.size.controlLg + theme.space.xxl
     }
+}
+
+public extension View {
+    /// Runs from edge to edge of the screen inside a Screen Scaffold, for a Banner or scrolling Chips.
+    /// `top` also closes the gap to the Top Bar, for the first item of the content.
+    func dsScreenBleed(top: Bool = false) -> some View { modifier(DSScreenBleed(top: top)) }
+}
+
+public extension View {
+    /// Puts the page margin back inside something that runs from edge to edge, such as a list that scrolls
+    /// by itself in a scaffold whose `scrolls` is false.
+    func dsScreenInset() -> some View { modifier(DSScreenInset()) }
+}
+
+private struct DSScreenInset: ViewModifier {
+    @Environment(\.dsTheme) private var theme
+
+    func body(content: Content) -> some View {
+        let margin = theme.component("screenScaffold").space("padX")
+        content
+            .environment(\.dsBleed, 0)
+            .environment(\.dsScreenMargin, margin)
+            .padding(.horizontal, margin)
+    }
+}
+
+private struct DSScreenBleed: ViewModifier {
+    let top: Bool
+    @Environment(\.dsTheme) private var theme
+    @Environment(\.dsScreenMargin) private var margin
+    @Environment(\.dsBleed) private var bleed
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.dsBleed, margin ?? bleed)
+            // Out at the edge already, so nothing inside can go further.
+            .environment(\.dsScreenMargin, nil)
+            .padding(.horizontal, -(margin ?? 0))
+            .padding(.top, top && margin != nil ? -theme.space.md : 0)
+    }
+}
+
+/// The room a floating bar keeps around itself. Nothing outside a scaffold.
+struct DSBarPlacement {
+    var margin: CGFloat = 0
+    var bottomGap: CGFloat = 0
+}
+
+extension EnvironmentValues {
+    /// Whether the content of the scaffold around has moved under its Top Bar.
+    @Entry var dsScreenIsScrolled = false
+    /// The page margin of the scaffold around. Nil outside its content.
+    @Entry var dsScreenMargin: CGFloat?
+    /// How far this view reaches past the page margin. Scrolling content keeps that much inside.
+    @Entry var dsBleed: CGFloat = 0
+    @Entry var dsBarPlacement = DSBarPlacement()
+    @Entry var dsIsInFloatingSlot = false
+}
+
+private extension CoordinateSpaceProtocol where Self == NamedCoordinateSpace {
+    static var dsScreenScroll: NamedCoordinateSpace { .named("dsScreenScroll") }
 }

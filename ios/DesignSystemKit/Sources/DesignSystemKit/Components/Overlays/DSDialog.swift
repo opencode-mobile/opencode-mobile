@@ -11,23 +11,27 @@ public struct DSDialog: View {
     private let message: String
     private let kind: Kind
     private let actions: [DSOverlayAction]
+    private let dismissLabel: String?
     private let onDismiss: () -> Void
     @Environment(\.dsTheme) private var theme
 
     /// - Parameters:
     ///   - message: The catalogue's `body`.
+    ///   - dismissLabel: What VoiceOver reads for the area outside a `confirm` dialog, which closes it.
     ///   - actions: The main one last. It is `danger` in a `destructive` dialog, the others are secondary.
     public init(
         _ title: String,
         message: String,
         kind: Kind = .alert,
         actions: [DSOverlayAction],
+        dismissLabel: String? = nil,
         onDismiss: @escaping () -> Void = {}
     ) {
         self.title = title
         self.message = message
         self.kind = kind
         self.actions = actions
+        self.dismissLabel = dismissLabel
         self.onDismiss = onDismiss
     }
 
@@ -39,7 +43,8 @@ public struct DSDialog: View {
             transition: .opacity.combined(with: .offset(y: theme.space.md)),
             // The other kinds have to be answered.
             onTapOutside: kind == .confirm ? onDismiss : nil,
-            onEscape: onDismiss
+            onEscape: onDismiss,
+            dismissLabel: dismissLabel
         ) {
             panel(style, isCentered: style.option("align", as: Align.self) == .center)
         }
@@ -115,10 +120,11 @@ public extension View {
         title: String,
         message: String,
         kind: DSDialog.Kind = .alert,
-        actions: [DSOverlayAction]
+        actions: [DSOverlayAction],
+        dismissLabel: String? = nil
     ) -> some View {
         modifier(DSOverlayPresenter(isPresented: isPresented, speed: .standard) {
-            DSDialog(title, message: message, kind: kind, actions: actions) { isPresented.wrappedValue = false }
+            DSDialog(title, message: message, kind: kind, actions: actions, dismissLabel: dismissLabel) { isPresented.wrappedValue = false }
         })
     }
 }

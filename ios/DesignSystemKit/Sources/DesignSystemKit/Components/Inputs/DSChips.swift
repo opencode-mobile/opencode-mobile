@@ -13,6 +13,7 @@ public struct DSChips<Value: Hashable>: View {
     private let onTap: (Value) -> Void
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsPreviewState) private var previewState
+    @Environment(\.dsBleed) private var bleed
 
     /// Exactly one chip selected, or none yet.
     public init(_ items: [DSInputOption<Value>], selection: Binding<Value?>, layout: Layout = .scroll, accessibilityLabel: String) {
@@ -53,7 +54,7 @@ public struct DSChips<Value: Hashable>: View {
                 // Room for the focus ring and the touch area, which the scroll view would cut off.
                 let room = max(theme.state.focusWidth + theme.state.focusOffset, (theme.size.touch - style.size("height")) / 2)
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: gap) { chips(style) }.padding(room)
+                    HStack(spacing: gap) { chips(style) }.padding(room).padding(.horizontal, bleed)
                 }
                 .padding(-room)
             }

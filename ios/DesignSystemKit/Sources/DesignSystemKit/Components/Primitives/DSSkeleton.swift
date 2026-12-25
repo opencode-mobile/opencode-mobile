@@ -50,14 +50,15 @@ public struct DSSkeleton: View {
     }
 }
 
-/// Fades its content down and up again, unless the user asked for less motion.
+/// Fades its content down and up again while `isOn`, unless the user asked for less motion.
 struct DSPulse<Content: View>: View {
+    var isOn = true
     @ViewBuilder let content: Content
     @Environment(\.dsTheme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
 
     var body: some View {
-        if reducesMotion {
+        if reducesMotion || !isOn {
             content
         } else {
             DSPhase(period: theme.motion.seconds(.slow) * 5) { phase in

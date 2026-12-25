@@ -1,6 +1,7 @@
 import SwiftUI
 
 /// How far a task has got, as a ring. The small size has no room for text, so VoiceOver alone reads its label.
+/// A label that is just the percentage is not shown twice.
 public struct DSProgressRing: View {
     public enum Size: String, CaseIterable, Sendable { case small, medium, large }
     private enum Cap: String, CaseIterable { case round, butt }
@@ -25,7 +26,7 @@ public struct DSProgressRing: View {
         let fraction = dsProgressFraction(value, isComplete: isComplete)
         VStack(spacing: theme.space.sm) {
             dial(fraction)
-            if size != .small {
+            if size != .small, label != dsProgressText(fraction) {
                 Text(label)
                     .dsTextStyle(theme.type.caption)
                     .foregroundStyle(theme.colors.textMuted)
@@ -43,7 +44,7 @@ public struct DSProgressRing: View {
         let stroke = style.stroke("stroke")
         let cap: CGLineCap = style.option("cap", as: Cap.self) == .round ? .round : .butt
         return ZStack {
-            Circle().strokeBorder(theme.colors.border, lineWidth: stroke)
+            Circle().strokeBorder(style.trackColor, lineWidth: stroke)
             if fraction > 0 {
                 Circle()
                     .trim(from: 0, to: fraction)

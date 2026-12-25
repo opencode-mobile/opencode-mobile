@@ -77,7 +77,7 @@ private struct BottomSheetSpecimens: View {
     }
 
     private func sheet(_ detent: DSBottomSheetDetent) -> some View {
-        DSBottomSheet("Sort places", detent: detent, actions: [DSOverlayAction("Done")]) { SheetSample() }
+        DSBottomSheet("Sort places", detent: detent, actions: [DSOverlayAction("Done")], dismissLabel: "Close") { SheetSample() }
     }
 }
 
@@ -87,7 +87,7 @@ private struct SheetTrigger: View {
 
     var body: some View {
         DSButton("Open sheet", emphasis: .secondary) { isOpen = true }
-            .dsBottomSheet(isPresented: $isOpen, title: "Sort places", detent: detent, actions: [DSOverlayAction("Done")]) {
+            .dsBottomSheet(isPresented: $isOpen, title: "Sort places", detent: detent, actions: [DSOverlayAction("Done")], dismissLabel: "Close") {
                 SheetSample()
             }
     }
@@ -166,7 +166,7 @@ private struct DialogTrigger: View {
 
     var body: some View {
         DSButton(sample.trigger, emphasis: .secondary) { isOpen = true }
-            .dsDialog(isPresented: $isOpen, title: sample.title, message: sample.message, kind: sample.kind, actions: sample.actions)
+            .dsDialog(isPresented: $isOpen, title: sample.title, message: sample.message, kind: sample.kind, actions: sample.actions, dismissLabel: "Close")
     }
 }
 
@@ -246,7 +246,7 @@ private struct MenuTrigger: View {
 
     var body: some View {
         DSButton(variant == .checked ? "Sort" : "Actions", emphasis: .secondary) { isOpen = true }
-            .dsMenu(isPresented: $isOpen, sections: MenuSample(variant: variant, order: order) { order = $0 }.sections)
+            .dsMenu(isPresented: $isOpen, sections: MenuSample(variant: variant, order: order) { order = $0 }.sections, dismissLabel: "Close")
     }
 }
 
@@ -282,8 +282,6 @@ private struct TooltipSpecimens: View {
             DSButton(isShown ? "Hide the hint" : "Show the hint", emphasis: .secondary) { isShown.toggle() }
                 .dsTooltip("This hint stays until you tap again", edge: .below, isPresented: $isShown)
         }
-        // Over the section that follows.
-        .zIndex(1)
         SpecimenSection("Long text") {
             DSTooltip("A hint that needs more than one line stops growing here and wraps")
         }

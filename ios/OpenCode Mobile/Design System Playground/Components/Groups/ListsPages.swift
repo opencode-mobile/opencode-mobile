@@ -21,8 +21,8 @@ private struct ListsOverview: View {
     var body: some View {
         DSSectionHeader("This week", action: .link, actionContent: "See all") {}
         TripGroup()
-        DSAccordion(Samples.questions, initiallyExpanded: [Samples.questions[0].id])
-        DSStepList(Samples.steps(second: .current), axis: .horizontal)
+        SampleAccordion(Samples.questions, initiallyExpanded: [Samples.questions[0].id])
+        DSStepList(Samples.steps(second: .current), axis: .horizontal, stateLabel: Samples.stateLabel)
     }
 }
 
@@ -36,6 +36,15 @@ private enum Samples {
         DSAccordionItem("Is breakfast included?", content: "Bread, fruit and coffee are set out from seven."),
     ]
 
+    static func stateLabel(_ state: DSStep.State) -> String {
+        switch state {
+        case .done: "Done"
+        case .current: "Current step"
+        case .upcoming: "To do"
+        case .failed: "Failed"
+        }
+    }
+
     /// The first step is done, the second has the state, the rest follow from it.
     static func steps(second state: DSStep.State) -> [DSStep] {
         [
@@ -44,6 +53,23 @@ private enum Samples {
             DSStep("Pack", body: "Tent, mugs and a map", state: state == .done ? .current : .upcoming),
             DSStep("Leave", body: "Platform four at 9:40", state: .upcoming),
         ]
+    }
+}
+
+/// An Accordion with the words VoiceOver reads for its states.
+private struct SampleAccordion: View {
+    let items: [DSAccordionItem]
+    let group: DSAccordion.Group
+    let initiallyExpanded: Set<String>
+
+    init(_ items: [DSAccordionItem], group: DSAccordion.Group = .single, initiallyExpanded: Set<String> = []) {
+        self.items = items
+        self.group = group
+        self.initiallyExpanded = initiallyExpanded
+    }
+
+    var body: some View {
+        DSAccordion(items, group: group, expandedLabel: "Expanded", collapsedLabel: "Collapsed", initiallyExpanded: initiallyExpanded)
     }
 }
 
@@ -81,8 +107,8 @@ private struct ListItemSpecimens: View {
                         switch leading {
                         case .none: EmptyView()
                         case .icon: DSIcon(.star)
-                        case .avatar: SampleAvatar(initials: "AB")
-                        case .control: SampleCheckbox(isOn: $isChecked)
+                        case .avatar: DSAvatar("AB", size: .medium)
+                        case .control: DSCheckbox("", isChecked: $isChecked)
                         }
                     }
                 }
@@ -95,8 +121,8 @@ private struct ListItemSpecimens: View {
                         switch trailing {
                         case .none, .chevron: EmptyView()
                         case .value: Text("Daily")
-                        case .control: SampleSwitch(isOn: $isOn)
-                        case .badge: SampleBadge(count: 3)
+                        case .control: DSSwitch(isOn: $isOn, accessibilityLabel: "Morning walk")
+                        case .badge: DSBadge(kind: .count, count: 3)
                         }
                     })
                 }
@@ -134,7 +160,7 @@ private struct TripGroup: View {
             DSListItem("Alerts", leading: .icon, trailing: .control, action: { hasAlerts.toggle() }) {
                 DSIcon(.bell)
             } trailingContent: {
-                SampleSwitch(isOn: $hasAlerts)
+                DSSwitch(isOn: $hasAlerts, accessibilityLabel: "Alerts")
             }
         }
     }
@@ -202,20 +228,20 @@ private struct AccordionSpecimens: View {
     var body: some View {
         let first = Samples.questions[0]
         SpecimenSection("Group") {
-            Specimen("single") { DSAccordion(Samples.questions, initiallyExpanded: [first.id]) }
+            Specimen("single") { SampleAccordion(Samples.questions, initiallyExpanded: [first.id]) }
             Specimen("multiple") {
-                DSAccordion(Samples.questions, group: .multiple, initiallyExpanded: Set(Samples.questions.prefix(2).map(\.id)))
+                SampleAccordion(Samples.questions, group: .multiple, initiallyExpanded: Set(Samples.questions.prefix(2).map(\.id)))
             }
         }
         SpecimenSection("States") {
-            Specimen("collapsed") { DSAccordion([first]) }
-            Specimen("expanded") { DSAccordion([first], initiallyExpanded: [first.id]) }
-            Specimen("pressed") { DSAccordion([first]).dsPreviewState(.pressed) }
-            Specimen("focused") { DSAccordion([first]).dsPreviewState(.focused) }
-            Specimen("disabled") { DSAccordion([DSAccordionItem("Can I bring a dog?", isDisabled: true, content: "Not yet.")]) }
+            Specimen("collapsed") { SampleAccordion([first]) }
+            Specimen("expanded") { SampleAccordion([first], initiallyExpanded: [first.id]) }
+            Specimen("pressed") { SampleAccordion([first]).dsPreviewState(.pressed) }
+            Specimen("focused") { SampleAccordion([first]).dsPreviewState(.focused) }
+            Specimen("disabled") { SampleAccordion([DSAccordionItem("Can I bring a dog?", isDisabled: true, content: "Not yet.")]) }
         }
-        SettingSpecimens(component: "accordion", setting: "container") { DSAccordion([first], initiallyExpanded: [first.id]) }
-        SettingSpecimens(component: "accordion", setting: "indicator") { DSAccordion([first]) }
+        SettingSpecimens(component: "accordion", setting: "container") { SampleAccordion([first], initiallyExpanded: [first.id]) }
+        SettingSpecimens(component: "accordion", setting: "indicator") { SampleAccordion([first]) }
     }
 }
 
@@ -238,15 +264,15 @@ private struct StepListSpecimens: View {
     var body: some View {
         SpecimenSection("Axis") {
             ForEach(DSStepList.Axis.allCases, id: \.self) { axis in
-                Specimen(axis.rawValue) { DSStepList(Samples.steps(second: .current), axis: axis) }
+                Specimen(axis.rawValue) { DSStepList(Samples.steps(second: .current), axis: axis, stateLabel: Samples.stateLabel) }
             }
         }
         SpecimenSection("State of the second step") {
             ForEach(DSStep.State.allCases, id: \.self) { state in
-                Specimen(state.rawValue) { DSStepList(Samples.steps(second: state), axis: .horizontal) }
+                Specimen(state.rawValue) { DSStepList(Samples.steps(second: state), axis: .horizontal, stateLabel: Samples.stateLabel) }
             }
         }
-        SettingSpecimens(component: "stepList", setting: "marker") { DSStepList(Samples.steps(second: .failed)) }
-        SettingSpecimens(component: "stepList", setting: "connector") { DSStepList(Samples.steps(second: .current), axis: .horizontal) }
+        SettingSpecimens(component: "stepList", setting: "marker") { DSStepList(Samples.steps(second: .failed), stateLabel: Samples.stateLabel) }
+        SettingSpecimens(component: "stepList", setting: "connector") { DSStepList(Samples.steps(second: .current), axis: .horizontal, stateLabel: Samples.stateLabel) }
     }
 }

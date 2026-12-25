@@ -1,8 +1,10 @@
 import SwiftUI
 
-/// `slab.spinner`: four square blocks, one filled at a time, stepping around a 2 by 2 grid.
+/// `slab.spinner`: four square blocks, one solid at a time and the rest faint, stepping around a 2 by 2 grid.
 struct SlabSpinner: View {
     let configuration: DSSpinnerConfiguration
+
+    private static let faint = 0.25
 
     var body: some View {
         let gap = configuration.size / 8
@@ -24,8 +26,7 @@ struct SlabSpinner: View {
 
     private func square(_ side: CGFloat, isOn: Bool) -> some View {
         Rectangle()
-            .fill(isOn ? configuration.color : .clear)
-            .strokeBorder(configuration.color, lineWidth: min(configuration.stroke, side / 4))
+            .fill(configuration.color.opacity(isOn ? 1 : Self.faint))
             .frame(width: side, height: side)
     }
 }

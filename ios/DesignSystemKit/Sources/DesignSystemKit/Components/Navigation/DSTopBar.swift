@@ -11,15 +11,19 @@ public struct DSTopBar: View {
     private let subtitle: String?
     private let size: Size
     private let leading: Leading
-    private let isScrolled: Bool
+    private let leadingLabel: String
+    private let isMarkedScrolled: Bool
     private let actions: [DSBarAction]
     private let onLeading: () -> Void
     private let leadingContent: AnyView?
     private let actionsContent: AnyView?
     @Environment(\.dsTheme) private var theme
+    @Environment(\.dsScreenIsScrolled) private var screenIsScrolled
 
     /// - Parameters:
-    ///   - isScrolled: Whether content has moved under the bar. The large title collapses then.
+    ///   - leadingLabel: What VoiceOver reads for the button of the `leading` variant.
+    ///   - isScrolled: Whether content has moved under the bar. The large title collapses then. In a Screen
+    ///     Scaffold that scrolls, the bar knows by itself.
     ///   - onLeading: Runs for the button of the `leading` variant.
     ///   - leadingContent: Takes the place of that button.
     ///   - actionsContent: Follows `actions`, for a button that needs more than an icon.
@@ -28,6 +32,7 @@ public struct DSTopBar: View {
         subtitle: String? = nil,
         size: Size = .regular,
         leading: Leading = .none,
+        leadingLabel: String = "",
         isScrolled: Bool = false,
         actions: [DSBarAction] = [],
         onLeading: @escaping () -> Void = {},
@@ -38,7 +43,8 @@ public struct DSTopBar: View {
         self.subtitle = subtitle
         self.size = size
         self.leading = leading
-        self.isScrolled = isScrolled
+        self.leadingLabel = leadingLabel
+        isMarkedScrolled = isScrolled
         self.actions = actions
         self.onLeading = onLeading
         self.leadingContent = LeadingContent.self == EmptyView.self ? nil : AnyView(leadingContent())
@@ -60,6 +66,8 @@ public struct DSTopBar: View {
                 trailingSide
             }
             .frame(minHeight: theme.size.controlLg)
+            // Larger icons would leave the title no room.
+            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
             if showsLargeTitle {
                 titles(style.text("largeTitleText"), align: align, isLarge: true)
                     .frame(maxWidth: .infinity, alignment: align == .center ? .center : .leading)
@@ -78,6 +86,8 @@ public struct DSTopBar: View {
         .animation(theme.motion.animation(.quick), value: isScrolled)
         .accessibilityElement(children: .contain)
     }
+
+    private var isScrolled: Bool { isMarkedScrolled || screenIsScrolled }
 
     private func background(_ fill: Fill) -> Color {
         switch fill {
@@ -106,8 +116,8 @@ public struct DSTopBar: View {
         HStack(spacing: 0) {
             if let leadingContent {
                 leadingContent.padding(.trailing, theme.space.sm)
-            } else if let button = leading.button {
-                DSIconButton(button.glyph, accessibilityLabel: button.label, emphasis: .tertiary, size: .compact, action: onLeading)
+            } else if let glyph = leading.glyph {
+                DSIconButton(glyph, accessibilityLabel: leadingLabel, emphasis: .tertiary, size: .compact, action: onLeading)
                     .padding(.leading, hang)
                     .padding(.trailing, theme.space.xs)
             }
@@ -125,12 +135,12 @@ public struct DSTopBar: View {
 }
 
 private extension DSTopBar.Leading {
-    var button: (glyph: DSGlyph, label: String)? {
+    var glyph: DSGlyph? {
         switch self {
         case .none: nil
-        case .back: (.arrowLeft, "Back")
-        case .close: (.close, "Close")
-        case .menu: (.menu, "Menu")
+        case .back: .arrowLeft
+        case .close: .close
+        case .menu: .menu
         }
     }
 }

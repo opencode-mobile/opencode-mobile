@@ -4,13 +4,15 @@
 #
 # Usage: scripts/design-system/capture-ios.sh --out <dir> [--styles a,b] [--modes light,dark] <page>...
 #
-# A page is a catalogue id, foundations, components, screens, compare, compare:<id> or screen:<id>.
-# Add @N to start N screenfuls down a long page (button@1). In file names ":" becomes "-".
+# A page is a catalogue id, foundations, components, screens, compare, compare:<id>, screen:<id>,
+# compare:screen:<id> or screen:overlays:<bottomSheet|dialog|menu|snackbar|tooltip>.
+# Add @N to start N screenfuls down a long page (button@1). A screen starts at
+# its end with @1. In file names ":" becomes "-".
 # Default styles: all in the manifest. Default modes: light.
 set -euo pipefail
 
 usage() {
-  sed -n 's/^# \{0,1\}//; 5,9p' "${BASH_SOURCE[0]}" >&2
+  sed -n 's/^# \{0,1\}//; 5,11p' "${BASH_SOURCE[0]}" >&2
   exit 2
 }
 

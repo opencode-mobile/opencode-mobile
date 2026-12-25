@@ -11,7 +11,6 @@ public struct DSSelect<Value: Hashable>: View {
     private let isError: Bool
     private let label: String?
     @State private var isOpen = false
-    @State private var anchor = DSSelectAnchor()
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsFormContext) private var form
     @Environment(\.dsSelectShowsOpen) private var showsOpen
@@ -36,12 +35,12 @@ public struct DSSelect<Value: Hashable>: View {
         VStack(alignment: .leading, spacing: theme.space.xs) {
             trigger
             // Shown open in the playground, the menu stays in the page and covers nothing.
-            if showsOpen { menu.frame(minWidth: menuWidth).fixedSize(horizontal: shape == .chip, vertical: true) }
+            if showsOpen { menu }
         }
     }
 
     private var trigger: some View {
-        Button { setOpen(true) } label: { EmptyView() }
+        Button { isOpen = true } label: { EmptyView() }
             .buttonStyle(DSControlStyle { phase in
                 DSSelectTrigger(
                     text: selected?.label ?? placeholder,
@@ -52,33 +51,22 @@ public struct DSSelect<Value: Hashable>: View {
                     phase: phase
                 )
             })
-            .dsInputAccessibility(label: label, placeholder: placeholder, isError: isError)
+            .dsInputAccessibility(label: label, placeholder: placeholder)
             .accessibilityValue(selected?.label ?? placeholder)
-            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { anchor.frame = $0 }
-            .modifier(DSSelectPresentation(isOpen: isOpen, close: { setOpen(false) }) {
-                DSSelectPopup(anchor: anchor.frame, width: menuWidth, matchesAnchor: shape == .field, close: { setOpen(false) }) { menu }
-                    .environment(\.dsTheme, theme)
-            })
+            .modifier(DSMenuPresenter(isPresented: $isOpen, sections: sections, matchesAnchorWidth: shape == .field))
     }
 
-    private var menu: some View {
-        DSSelectMenu(options: options, selection: selection) { value in
-            selection = value
-            setOpen(false)
-        }
+    private var sections: [[DSMenu.Item]] {
+        [options.map { option in .checked(option.label, isOn: option.value == selection) { selection = option.value } }]
+    }
+
+    private var menu: DSMenu {
+        var menu = DSMenu(sections)
+        menu.fillsWidth = shape == .field
+        return menu
     }
 
     private var selected: DSInputOption<Value>? { options.first { $0.value == selection } }
-
-    /// The least width of the menu; a chip is too narrow to set it alone.
-    private var menuWidth: CGFloat { shape == .chip ? theme.size.touch * 4 : 0 }
-
-    /// The menu draws its own entrance, so the platform's slide is off.
-    private func setOpen(_ open: Bool) {
-        var transaction = Transaction()
-        transaction.disablesAnimations = true
-        withTransaction(transaction) { isOpen = open }
-    }
 }
 
 public enum DSSelectShape: String, CaseIterable, Sendable { case field, chip }
@@ -90,12 +78,6 @@ public extension View {
 
 private extension EnvironmentValues {
     @Entry var dsSelectShowsOpen = false
-}
-
-/// Where the trigger is on screen. A class, so scrolling the page does not redraw the field.
-@MainActor
-private final class DSSelectAnchor {
-    var frame = CGRect.zero
 }
 
 // MARK: - Trigger
@@ -120,7 +102,6 @@ private struct DSSelectTrigger: View {
         let look = DSFieldLook(input: theme.component("select"))
         return HStack(spacing: theme.space.sm) {
             Text(text)
-                .dsNaturalLineHeight()
                 .dsTextStyle(look.text)
                 .foregroundStyle(isFilled ? theme.colors.text : theme.colors.textSubtle)
                 .lineLimit(1)
@@ -154,9 +135,10 @@ private struct DSSelectIndicator: View {
     private enum Indicator: String, CaseIterable { case chevron, caret, arrows }
 
     @Environment(\.dsTheme) private var theme
+    @DSIconScale private var scale
 
     var body: some View {
-        let size = theme.size.iconSm
+        let size = theme.size.iconSm * scale
         switch theme.component("select").option("indicator", as: Indicator.self) {
         case .chevron: DSGlyphView(glyph: .chevronDown, size: size)
         case .caret:
@@ -176,158 +158,5 @@ private struct DSSelectIndicator: View {
             }
             .padding(.vertical, size * -0.18)
         }
-    }
-}
-
-// MARK: - Menu
-
-/// A private stand-in that reads the Menu component's settings.
-private struct DSSelectMenu<Value: Hashable>: View {
-    let options: [DSInputOption<Value>]
-    let selection: Value?
-    let pick: (Value) -> Void
-    @State private var active: Int?
-    @FocusState private var isFocused: Bool
-    @Environment(\.dsTheme) private var theme
-
-    var body: some View {
-        let style = theme.component("menu")
-        ViewThatFits(in: .vertical) {
-            rows(style)
-            ScrollView { rows(style) }
-        }
-        .dsBox(DSBox(
-            theme.fill(.raised, stroke: style.stroke("stroke")),
-            radius: style.radius("radius"),
-            elevation: style.elevation("elevation")
-        ))
-        .focusable()
-        .focused($isFocused)
-        .focusEffectDisabled()
-        .onKeyPress(keys: [.upArrow, .downArrow, .return, .space], action: handle)
-        .onAppear { isFocused = true }
-        .accessibilityElement(children: .contain)
-    }
-
-    private func rows(_ style: DSComponentStyle) -> some View {
-        VStack(spacing: 0) {
-            ForEach(Array(options.enumerated()), id: \.element.id) { index, option in
-                row(option, isActive: index == activeIndex, style)
-            }
-        }
-        .padding(theme.space.xs)
-    }
-
-    private func row(_ option: DSInputOption<Value>, isActive: Bool, _ style: DSComponentStyle) -> some View {
-        let isSelected = option.value == selection
-        let radius = max(0, style.radius("radius") - theme.space.xs)
-        return Button { pick(option.value) } label: {
-            HStack(spacing: theme.space.md) {
-                Text(option.label)
-                    .dsTextStyle(style.text("text"))
-                    .multilineTextAlignment(.leading)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                DSIcon(.check, size: .small).opacity(isSelected ? 1 : 0)
-            }
-            .padding(.horizontal, theme.space.md)
-            .frame(minHeight: style.size("itemHeight"))
-        }
-        .buttonStyle(.dsPressable(DSBox(theme.fill(isActive ? .sunken : .ghost), radius: radius)))
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-    }
-
-    /// The highlighted row starts at the selection.
-    private var activeIndex: Int { active ?? options.firstIndex { $0.value == selection } ?? 0 }
-
-    private func handle(_ press: KeyPress) -> KeyPress.Result {
-        guard !options.isEmpty else { return .ignored }
-        switch press.key {
-        case .upArrow: active = max(0, activeIndex - 1)
-        case .downArrow: active = min(options.count - 1, activeIndex + 1)
-        default: pick(options[activeIndex].value)
-        }
-        return .handled
-    }
-}
-
-/// The menu over everything else on screen, next to its trigger. A tap outside or Escape closes it.
-private struct DSSelectPopup<Menu: View>: View {
-    let anchor: CGRect
-    let width: CGFloat
-    let matchesAnchor: Bool
-    let close: () -> Void
-    @ViewBuilder let menu: Menu
-    @State private var isShown = false
-    @Environment(\.dsTheme) private var theme
-    @Environment(\.layoutDirection) private var layoutDirection
-
-    var body: some View {
-        GeometryReader { area in
-            let bounds = area.frame(in: .global)
-            // Layouts count from the leading edge, frames from the left.
-            let x = layoutDirection == .rightToLeft ? bounds.maxX - anchor.maxX : anchor.minX - bounds.minX
-            Color.clear
-                .contentShape(Rectangle())
-                .onTapGesture(perform: close)
-                .ignoresSafeArea()
-                .accessibilityHidden(true)
-            DSSelectPlacement(
-                anchor: CGRect(x: x, y: anchor.minY - bounds.minY, width: anchor.width, height: anchor.height),
-                minWidth: width, matchesAnchor: matchesAnchor, gap: theme.space.xs, margin: theme.space.sm
-            ) { menu }
-        }
-        .foregroundStyle(theme.colors.text)
-        .opacity(isShown ? 1 : 0)
-        .dsAnimates(.quick, value: isShown)
-        .onAppear { isShown = true }
-        .onKeyPress(.escape) {
-            close()
-            return .handled
-        }
-        .accessibilityAction(.escape, close)
-    }
-}
-
-/// Below the anchor, or above it when there is more room.
-private struct DSSelectPlacement: Layout {
-    let anchor: CGRect
-    let minWidth: CGFloat
-    let matchesAnchor: Bool
-    let gap: CGFloat
-    let margin: CGFloat
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews _: Subviews, cache _: inout ()) -> CGSize {
-        proposal.replacingUnspecifiedDimensions()
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
-        guard let menu = subviews.first else { return }
-        let ideal = menu.sizeThatFits(.unspecified)
-        let wanted = matchesAnchor ? anchor.width : max(anchor.width, minWidth, ideal.width)
-        let width = max(0, min(wanted, bounds.width - 2 * margin))
-        let below = bounds.height - anchor.maxY - gap - margin
-        let above = anchor.minY - gap - margin
-        let height = menu.sizeThatFits(ProposedViewSize(width: width, height: nil)).height
-        let opensBelow = height <= below || below >= above
-        let room = max(0, min(height, opensBelow ? below : above))
-        let x = max(margin, min(anchor.minX, bounds.width - margin - width))
-        let y = opensBelow ? anchor.maxY + gap : anchor.minY - gap - room
-        menu.place(at: CGPoint(x: bounds.minX + x, y: bounds.minY + y), proposal: ProposedViewSize(width: width, height: room))
-    }
-}
-
-/// The platform container that lifts the popup over the page. Everything visible is the popup's.
-private struct DSSelectPresentation<Popup: View>: ViewModifier {
-    let isOpen: Bool
-    let close: () -> Void
-    @ViewBuilder let popup: () -> Popup
-
-    func body(content: Content) -> some View {
-        let isPresented = Binding { isOpen } set: { if !$0 { close() } }
-        #if os(iOS)
-            content.fullScreenCover(isPresented: isPresented) { popup().presentationBackground(.clear) }
-        #else
-            content.popover(isPresented: isPresented) { popup() }
-        #endif
     }
 }

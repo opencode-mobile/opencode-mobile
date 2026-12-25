@@ -1,56 +1,18 @@
 import DesignSystemKit
 import SwiftUI
 
-/// A small choice pill for the playground's own controls, drawn from the `chips` settings.
-struct Chip: View {
-    let label: String
-    let isSelected: Bool
-    let action: () -> Void
-    @Environment(\.dsTheme) private var theme
-
-    init(_ label: String, isSelected: Bool, action: @escaping () -> Void) {
-        self.label = label
-        self.isSelected = isSelected
-        self.action = action
-    }
+/// Picks the style of the whole playground.
+struct StyleChips: View {
+    @Environment(PlaygroundModel.self) private var model
 
     var body: some View {
-        let style = theme.component("chips")
-        let fill = theme.fill(
-            style.fill(isSelected ? "selectedFill" : "fill"),
-            tone: isSelected ? .accent : .neutral,
-            stroke: style.stroke("stroke")
+        DSChips(
+            model.library.styles.map { DSInputOption($0.id, label: $0.name) },
+            selection: Binding { model.style.id } set: { id in
+                if let style = model.library.styles.first(where: { $0.id == id }) { model.select(style) }
+            },
+            accessibilityLabel: "Style"
         )
-        Button(action: action) {
-            Text(label)
-                .dsTextStyle(style.text("text"))
-                .lineLimit(1)
-                .padding(.horizontal, theme.space.md)
-                .frame(minHeight: style.size("height"))
-        }
-        .buttonStyle(.dsPressable(DSBox(fill, radius: style.radius("radius"))))
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-    }
-}
-
-/// A system menu behind an icon that looks like the style's compact icon button.
-struct ChromeMenu<Items: View>: View {
-    let glyph: DSGlyph
-    let label: String
-    @ViewBuilder let items: Items
-    @Environment(\.dsTheme) private var theme
-
-    var body: some View {
-        let style = theme.component("iconButton")
-        let side = style.size("sizeCompact")
-        let fill = theme.fill(style.fill("secondaryFill"), stroke: style.stroke("stroke"))
-        Menu { items } label: {
-            DSIcon(glyph, size: .small)
-                .frame(width: side, height: side)
-                .dsBox(DSBox(fill, radius: style.radius("radius")))
-                .contentShape(DSTouchTarget(minimum: theme.size.touch))
-        }
-        .accessibilityLabel(label)
     }
 }
 
@@ -66,7 +28,8 @@ struct PageScroll<Content: View>: View {
         ScrollView {
             VStack(alignment: .leading, spacing: theme.space.xl) { content }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(theme.space.screen)
+                .padding(.vertical, theme.space.screen)
+                .dsScreenInset()
         }
         .scrollPosition($position)
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }

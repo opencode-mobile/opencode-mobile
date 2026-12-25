@@ -65,7 +65,7 @@ private struct SampleFlow: View {
 
     var body: some View {
         DSFlowLayout {
-            ForEach(Self.labels, id: \.self) { DSButton($0, emphasis: .secondary, size: .compact) {} }
+            ForEach(Self.labels, id: \.self) { DSTag($0) }
         }
     }
 }
@@ -78,13 +78,9 @@ private struct ScreenScaffoldSpecimens: View {
             DSScreenScaffold {
                 SampleNotes()
             } topBar: {
-                HStack {
-                    DSText("Packing list", role: .title).frame(maxWidth: .infinity, alignment: .leading)
-                    DSIconButton(.search, accessibilityLabel: "Search", emphasis: .tertiary) {}
-                }
-                .modifier(SampleBar())
+                DSTopBar("Packing list", actions: [DSBarAction(.search, label: "Search") {}])
             } bottomBar: {
-                DSButton("Share list", width: .fill) {}.modifier(SampleBar())
+                DSToolbar { DSButton("Share list", width: .fill) {} }
             } floating: {
                 DSFloatingActionButton(.plus, labelContent: "Add item") {}
             }
@@ -96,15 +92,6 @@ private struct ScreenScaffoldSpecimens: View {
                 .environment(\.dsTheme, theme.overriding("screenScaffold", ["fill": "bgSubtle"]))
                 .modifier(SamplePhone())
         }
-    }
-}
-
-/// Bars bring their own padding.
-private struct SampleBar: ViewModifier {
-    @Environment(\.dsTheme) private var theme
-
-    func body(content: Content) -> some View {
-        content.padding(.vertical, theme.space.md).padding(.horizontal, theme.space.screen)
     }
 }
 

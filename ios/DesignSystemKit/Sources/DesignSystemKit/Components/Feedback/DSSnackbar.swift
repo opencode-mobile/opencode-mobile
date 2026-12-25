@@ -64,7 +64,7 @@ public struct DSSnackbar: View {
     private var chip: some View {
         DSIcon(tone == .success ? .check : .close, size: .small)
             .scaleEffect(0.85)
-            .frame(width: theme.size.iconLg, height: theme.size.iconLg)
+            .dsIconFrame(theme.size.iconLg)
             .dsBox(DSBox(theme.fill(.solid, tone: tone == .success ? .success : .danger), radius: theme.shape.full))
             .accessibilityHidden(true)
     }

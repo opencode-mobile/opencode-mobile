@@ -49,12 +49,6 @@ extension View {
         modifier(DSFieldFrame(look: look, status: status))
     }
 
-    /// The font's own line height, for one line centred beside an icon or a box. In a taller line the
-    /// letters sit above the middle, and a text field puts its text and placeholder in different places.
-    @ViewBuilder func dsNaturalLineHeight() -> some View {
-        if #available(iOS 26, macOS 26, *) { lineHeight(nil) } else { self }
-    }
-
     /// A tap anywhere in the field that no control takes, such as on its padding.
     func dsFieldTap(_ action: @escaping () -> Void) -> some View { modifier(DSFieldTap(action: action)) }
 }
@@ -134,6 +128,7 @@ private struct DSFieldLine: Shape {
 /// Empties a field. It keeps its place while there is nothing to clear.
 struct DSFieldClearButton: View {
     @Binding var text: String
+    let label: String
     let onClear: () -> Void
     @Environment(\.dsTheme) private var theme
 
@@ -144,14 +139,14 @@ struct DSFieldClearButton: View {
             text = ""
             onClear()
         } label: {
-            DSIcon(.close, size: .small).frame(width: theme.size.iconLg, height: theme.size.iconLg)
+            DSIcon(.close, size: .small).dsIconFrame(theme.size.iconLg)
         }
         .buttonStyle(.dsPressable(DSBox(fill, radius: theme.shape.full)))
         .environment(\.dsPreviewState, nil)
         .opacity(text.isEmpty ? 0 : 1)
         .allowsHitTesting(!text.isEmpty)
         .accessibilityHidden(text.isEmpty)
-        .accessibilityLabel("Clear")
+        .accessibilityLabel(label)
     }
 }
 

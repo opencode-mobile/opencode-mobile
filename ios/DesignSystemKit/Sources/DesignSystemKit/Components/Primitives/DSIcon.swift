@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// One glyph from the icon set, tinted by a colour role. Hidden from VoiceOver unless it has a label.
+/// One glyph from the icon set, tinted by a colour role. It grows with the text size. Hidden from VoiceOver unless it has a label.
 public struct DSIcon: View {
     public enum Size: String, CaseIterable, Sendable { case small, medium, large }
     public enum Tone: String, CaseIterable, Sendable { case `default`, muted, accent, danger, inverse }
@@ -11,6 +11,7 @@ public struct DSIcon: View {
     private let label: String?
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsContentColor) private var contentColor
+    @DSIconScale private var scale
 
     public init(_ glyph: DSGlyph, size: Size = .medium, tone: Tone = .default, accessibilityLabel: String? = nil) {
         self.glyph = glyph
@@ -20,7 +21,7 @@ public struct DSIcon: View {
     }
 
     public var body: some View {
-        DSGlyphView(glyph: glyph, size: length)
+        DSGlyphView(glyph: glyph, size: length * scale)
             .foregroundStyle(color)
             .dsDimsWhenDisabled()
             .accessibilityElement()

@@ -7,21 +7,25 @@ public struct DSFormField<Input: View>: View {
 
     private let label: String
     private let requirement: Requirement
+    private let requirementLabel: String
     private let helper: String?
     private let error: String?
     private let input: Input
     @Environment(\.dsTheme) private var theme
 
-    /// An `error` puts the field in its error state and takes the helper's place.
+    /// `requirementLabel` is the word for the requirement: shown when `optional`, only spoken when
+    /// `required`. An `error` puts the field in its error state and takes the helper's place.
     public init(
         _ label: String,
         requirement: Requirement = .none,
+        requirementLabel: String = "",
         helper: String? = nil,
         error: String? = nil,
         @ViewBuilder input: () -> Input
     ) {
         self.label = label
         self.requirement = requirement
+        self.requirementLabel = requirementLabel
         self.helper = helper
         self.error = error
         self.input = input()
@@ -32,7 +36,7 @@ public struct DSFormField<Input: View>: View {
         VStack(alignment: .leading, spacing: style.space("gap")) {
             head(style)
             input.environment(\.dsFormContext, DSFormContext(
-                label: label, note: error ?? helper, isError: error != nil, isRequired: requirement == .required
+                label: label, note: error ?? helper, isError: error != nil, requirement: requirement == .none ? nil : requirementLabel
             ))
             note(style.text("helperText"))
         }
@@ -48,10 +52,10 @@ public struct DSFormField<Input: View>: View {
             case .none: EmptyView()
             case .required:
                 Text(verbatim: "*").dsTextStyle(style.text("labelText")).foregroundStyle(theme.colors.danger)
-                    .accessibilityLabel("Required")
+                    .accessibilityLabel(requirementLabel)
             case .optional:
                 Spacer(minLength: 0)
-                Text("Optional").dsTextStyle(style.text("helperText")).foregroundStyle(theme.colors.textMuted)
+                Text(requirementLabel).dsTextStyle(style.text("helperText")).foregroundStyle(theme.colors.textMuted)
             }
         }
         .accessibilityElement(children: .combine)

@@ -36,7 +36,7 @@ public struct DSIconButton: View {
             ZStack {
                 if isLoading { DSSpinner(size: .small) } else { DSIcon(glyph, size: size == .regular ? .medium : .small) }
             }
-            .frame(width: side, height: side)
+            .dsIconFrame(side)
         }
         .buttonStyle(.dsPressable(box(style)))
         .dsBusy(isLoading)

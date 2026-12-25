@@ -96,7 +96,7 @@ public struct DSColorValue: Decodable, Sendable, Equatable {
 
 /// One typography role. Draw text with it through `dsTextStyle(_:)`.
 public struct DSTextStyle: Decodable, Sendable, Equatable {
-    public enum Family: String, Decodable, Sendable { case sans, serif, mono, rounded }
+    public enum Family: String, CaseIterable, Decodable, Sendable { case sans, serif, mono, rounded }
     public enum Case: String, Decodable, Sendable { case none, upper }
 
     public let family: Family

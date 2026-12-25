@@ -27,6 +27,7 @@ public struct DSTabBar<ID: Hashable>: View {
     private let labels: Labels
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsPreviewState) private var previewState
+    @Environment(\.dsBarPlacement) private var placement
 
     public init(_ items: [Item], selection: Binding<ID>, labels: Labels = .always) {
         self.items = items
@@ -43,6 +44,8 @@ public struct DSTabBar<ID: Hashable>: View {
             row(style, spacing: theme.space.xxs)
                 .padding(theme.space.xs + stroke)
                 .dsBox(DSBox(theme.fill(.surface, stroke: stroke), radius: style.radius("radius"), elevation: style.elevation("elevation")))
+                .padding(.horizontal, placement.margin)
+                .padding(.bottom, placement.bottomGap)
         case .docked:
             row(style, spacing: 0)
                 .padding(isPadded ? theme.space.xs : 0)
@@ -50,8 +53,11 @@ public struct DSTabBar<ID: Hashable>: View {
                 .overlay(alignment: .top) {
                     Rectangle().fill(theme.colors.border).frame(height: stroke).accessibilityHidden(true)
                 }
-                .dsBox(DSBox(theme.fill(.surface), radius: theme.shape.none, elevation: style.elevation("elevation")))
-                .background(theme.colors.surface, ignoresSafeAreaEdges: .bottom)
+                // One shape down to the edge of the screen, or its shadow would show under the items.
+                .background {
+                    Color.clear.dsBox(DSBox(theme.fill(.surface), radius: theme.shape.none, elevation: style.elevation("elevation")))
+                        .ignoresSafeArea(edges: .bottom)
+                }
         }
     }
 
@@ -81,16 +87,19 @@ private struct DSTabBarButton<ID: Hashable>: View {
     let style: DSComponentStyle
     let action: () -> Void
     @Environment(\.dsTheme) private var theme
+    @DSIconScale private var iconScale
 
     var body: some View {
         let colors = DSSelectionColors(style.option("selectedColor", as: DSSelectionColors.Word.self), theme: theme)
         let indicator = style.option("indicator", as: DSTabBarIndicator.self)
         let radius = style.radius("radius")
+        // A block in a docked bar runs from edge to edge.
+        let isRound = indicator == .pill || style.option("container", as: DSTabBarContainer.self) == .floating
         Button(action: action) {
             VStack(spacing: theme.space.xxs) {
                 DSIcon(item.glyph)
                     .overlay(alignment: .bottomLeading) {
-                        if let badge = item.badge { DSTabBarBadge(count: badge, iconSize: theme.size.iconMd) }
+                        if let badge = item.badge { count(badge) }
                     }
                 if labels == .always || labels == .selected && isSelected {
                     Text(item.label).dsTextStyle(style.text("text")).lineLimit(1)
@@ -104,11 +113,20 @@ private struct DSTabBarButton<ID: Hashable>: View {
                 }
             }
         }
-        .buttonStyle(DSInsetPressableStyle(box: DSBox(fill(indicator, colors), radius: radius)))
+        .buttonStyle(DSInsetPressableStyle(box: DSBox(fill(indicator, colors), radius: isRound ? radius : theme.shape.none)))
         .accessibilityLabel(item.label)
         .accessibilityValue(item.badge?.formatted() ?? "")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityShowsLargeContentViewer { Text(item.label) }
+    }
+
+    /// Hangs off the icon's top trailing corner without covering the middle of the glyph.
+    private func count(_ badge: Int) -> some View {
+        DSBadge(kind: .count, count: badge)
+            .fixedSize()
+            .padding(.leading, theme.size.iconMd * iconScale * 0.75)
+            .padding(.bottom, theme.size.iconMd * iconScale * 0.4)
+            .accessibilityHidden(true)
     }
 
     private func fill(_ indicator: DSTabBarIndicator, _ colors: DSSelectionColors) -> DSFillStyle {
@@ -118,26 +136,5 @@ private struct DSTabBarButton<ID: Hashable>: View {
         case .pill: colors.pill
         case .block: colors.block
         }
-    }
-}
-
-/// The count over a tab's icon, drawn from Badge's settings. A stand-in until the bar can use `DSBadge`.
-private struct DSTabBarBadge: View {
-    let count: Int
-    let iconSize: CGFloat
-    @Environment(\.dsTheme) private var theme
-
-    var body: some View {
-        let style = theme.component("badge")
-        Text(count.formatted())
-            .dsTextStyle(style.text("text"))
-            .padding(.horizontal, theme.space.xs)
-            .frame(minWidth: theme.size.iconSm)
-            .dsBox(DSBox(theme.fill(.solid, tone: .danger, stroke: style.stroke("stroke")), radius: style.radius("radius")))
-            .fixedSize()
-            // Hangs off the icon's top trailing corner without covering the middle of the glyph.
-            .padding(.leading, iconSize * 0.65)
-            .padding(.bottom, iconSize * 0.3)
-            .accessibilityHidden(true)
     }
 }

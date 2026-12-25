@@ -38,8 +38,9 @@ public struct DSToolbar: View {
             }
             content
         }
-        .padding(.vertical, theme.space.xs)
-        .padding(.horizontal, isInline ? theme.space.xs : theme.space.sm)
+        // Labelled buttons line up with the page; bare icons keep their own margin.
+        .padding(.vertical, isInline || content == nil ? theme.space.xs : theme.space.sm)
+        .padding(.horizontal, isInline ? theme.space.xs : content == nil ? theme.space.sm : theme.space.screen)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(label ?? "")
 
@@ -53,8 +54,11 @@ public struct DSToolbar: View {
                 .overlay(alignment: .top) {
                     Rectangle().fill(theme.colors.border).frame(height: stroke).accessibilityHidden(true)
                 }
-                .dsBox(DSBox(fill(background, 0), radius: theme.shape.none, elevation: elevation))
-                .background(background, ignoresSafeAreaEdges: .bottom)
+                // One shape down to the edge of the screen, or its shadow would show under the buttons.
+                .background {
+                    Color.clear.dsBox(DSBox(fill(background, 0), radius: theme.shape.none, elevation: elevation))
+                        .ignoresSafeArea(edges: .bottom)
+                }
         }
     }
 

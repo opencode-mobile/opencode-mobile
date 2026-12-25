@@ -22,20 +22,20 @@ public struct DSStatusLabel: View {
             switch style.option("marker", as: Marker.self) {
             case .dot:
                 HStack(spacing: theme.space.sm) {
-                    dot(markerColor).modifier(DSPulse(isOn: isWorking))
+                    DSPulse(isOn: isWorking) { dot(markerColor) }
                     text
                 }
             case .pill:
                 let fill = theme.fill(.tonal, tone: fillTone)
                 HStack(spacing: theme.space.xs) {
-                    if isWorking { dot(fill.content).modifier(DSPulse(isOn: true)) }
+                    if isWorking { DSPulse { dot(fill.content) } }
                     text
                 }
                 .padding(.vertical, theme.space.xs)
                 .padding(.horizontal, theme.space.sm)
                 .dsBox(DSBox(fill, radius: theme.shape.full))
             case .none:
-                text.foregroundStyle(markerColor).modifier(DSPulse(isOn: isWorking))
+                DSPulse(isOn: isWorking) { text.foregroundStyle(markerColor) }
             }
         }
         .accessibilityElement(children: .combine)
@@ -59,21 +59,4 @@ public struct DSStatusLabel: View {
     }
 
     private var markerColor: Color { tone == .neutral ? theme.colors.textMuted : theme.text(fillTone) }
-}
-
-/// Fades in and out while something is going on. Still with reduced motion.
-private struct DSPulse: ViewModifier {
-    let isOn: Bool
-    @Environment(\.dsTheme) private var theme
-    @Environment(\.accessibilityReduceMotion) private var reducesMotion
-
-    func body(content: Content) -> some View {
-        if isOn, !reducesMotion {
-            DSPhase(period: theme.motion.seconds(.slow) * 5) { phase in
-                content.opacity(0.7 + 0.3 * cos(2 * .pi * phase))
-            }
-        } else {
-            content
-        }
-    }
 }

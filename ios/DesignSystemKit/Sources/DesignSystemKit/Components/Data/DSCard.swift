@@ -100,7 +100,7 @@ public struct DSCard<Media: View, Content: View, Actions: View>: View {
 
     private func mediaArea(line: CGFloat) -> some View {
         VStack(spacing: 0) {
-            if Media.self == EmptyView.self { CardMediaPlaceholder() } else { mediaContent.frame(maxWidth: .infinity).clipped() }
+            if Media.self == EmptyView.self { CardMediaPlaceholder() } else { mediaContent.environment(\.dsIsCardMedia, true).frame(maxWidth: .infinity).clipped() }
             if line > 0 { Rectangle().fill(theme.colors.border).frame(height: line).accessibilityHidden(true) }
         }
     }

@@ -53,13 +53,14 @@ private struct DSRadioRing: View {
     let isSelected: Bool
     let phase: DSControlPhase
     @Environment(\.dsTheme) private var theme
+    @DSIconScale private var scale
 
     var body: some View {
         let style = theme.component("radioGroup")
         let tone = style.tone("onColor")
         let line = max(style.stroke("stroke"), theme.stroke.thin)
         let showsDot = isSelected && style.option("mark", as: Mark.self) == .dot
-        let side = theme.size.iconLg
+        let side = theme.size.iconLg * scale
         Circle()
             .fill(showsDot ? theme.text(tone) : .clear)
             .frame(width: (side - 2 * line) / 2, height: (side - 2 * line) / 2)

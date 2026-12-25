@@ -1,124 +1,67 @@
 import DesignSystemKit
 import SwiftUI
 
-/// The top bar, the style controls, the current page and the area bar.
+/// The top bar, the style controls, the current page and the area bar, all from the library.
 struct RootView: View {
     @Environment(PlaygroundModel.self) private var model
     @Environment(\.dsTheme) private var theme
 
     var body: some View {
-        VStack(spacing: 0) {
-            TopBar()
-            StyleBar()
-            DSDivider()
-            page.frame(maxWidth: .infinity, maxHeight: .infinity)
-            DSDivider()
-            AreaBar()
+        if case let .screen(id) = model.page { ScreenPage(id: id).id(id) } else { browser }
+    }
+
+    private var browser: some View {
+        @Bindable var model = model
+        return DSScreenScaffold(scrolls: false) {
+            VStack(spacing: 0) {
+                StyleChips().dsScreenBleed().padding(.vertical, theme.space.sm)
+                DSDivider()
+                page.frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            .dsScreenBleed()
+        } topBar: {
+            DSTopBar(
+                title, leading: model.page == nil ? .none : .back, leadingLabel: "Back", onLeading: { model.page = nil },
+                actionsContent: { ThemeMenus() }
+            )
+        } bottomBar: {
+            DSTabBar(
+                PlaygroundModel.Area.allCases.map { DSTabBarItem(id: $0, glyph: $0.glyph, label: $0.title) },
+                selection: Binding { model.area } set: { model.open($0) }
+            )
         }
-        .background { theme.colors.bg.ignoresSafeArea() }
     }
 
     @ViewBuilder private var page: some View {
         switch (model.area, model.page) {
         case let (_, .component(id)): ComponentPage(id: id).id(id)
-        case let (_, .screen(id)): ScreenPage(id: id).id(id)
         case (.foundations, _): FoundationsPage()
         case (.components, _): ComponentsPage()
         case (.screens, _): ScreensPage()
         case (.compare, _): ComparePage()
         }
     }
-}
-
-private struct TopBar: View {
-    @Environment(PlaygroundModel.self) private var model
-    @Environment(\.dsTheme) private var theme
-
-    var body: some View {
-        HStack(spacing: theme.space.sm) {
-            if model.page != nil {
-                DSIconButton(.arrowLeft, accessibilityLabel: "Back", emphasis: .tertiary) { model.page = nil }
-            }
-            DSText(title, role: .title)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityAddTraits(.isHeader)
-        }
-        .frame(minHeight: theme.size.touch)
-        .padding(.horizontal, theme.space.screen)
-    }
 
     private var title: String {
-        switch model.page {
-        case let .component(id): model.library.catalog.component(id)?.title ?? id
-        case let .screen(id): ScreenRegistry.screens.first { $0.id == id }?.title ?? id
-        case nil: model.area.title
-        }
+        if case let .component(id) = model.page { model.library.catalog.component(id)?.title ?? id } else { model.area.title }
     }
 }
 
-/// Style chips, then menus for the style's colour theme and for light and dark.
-private struct StyleBar: View {
+/// Menus for the style's colour theme and for light and dark.
+private struct ThemeMenus: View {
     @Environment(PlaygroundModel.self) private var model
-    @Environment(\.dsTheme) private var theme
+    @State private var showsThemes = false
+    @State private var showsModes = false
 
     var body: some View {
-        @Bindable var model = model
-        HStack(spacing: theme.space.sm) {
-            ScrollViewReader { scroll in
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: theme.space.sm) {
-                        ForEach(model.library.styles) { style in
-                            Chip(style.name, isSelected: style.id == model.style.id) { model.select(style) }.id(style.id)
-                        }
-                    }
-                    .padding(.leading, theme.space.screen)
-                    .padding(.vertical, theme.space.sm)
-                }
-                .onAppear { scroll.scrollTo(model.style.id) }
-            }
-            ChromeMenu(glyph: .palette, label: "Colour theme") {
-                Picker("Colour theme", selection: $model.themeID) {
-                    ForEach(model.style.themes) { Text($0.name).tag($0.id) }
-                }
-            }
-            ChromeMenu(glyph: model.mode.glyph, label: "Light or dark") {
-                Picker("Light or dark", selection: $model.mode) {
-                    ForEach(PlaygroundModel.Mode.allCases, id: \.self) { Text($0.rawValue.capitalized).tag($0) }
-                }
-            }
-        }
-        .padding(.trailing, theme.space.screen)
-    }
-}
-
-private struct AreaBar: View {
-    @Environment(PlaygroundModel.self) private var model
-    @Environment(\.dsTheme) private var theme
-
-    var body: some View {
-        HStack(spacing: 0) {
-            ForEach(PlaygroundModel.Area.allCases, id: \.self) { area in
-                let isSelected = area == model.area
-                Button { model.open(area) } label: {
-                    VStack(spacing: theme.space.xxs) {
-                        DSIcon(area.glyph, tone: isSelected ? .default : .muted)
-                        DSText(area.title, role: .labelSmall, tone: isSelected ? .default : .muted)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.7)
-                    }
-                    .frame(maxWidth: .infinity, minHeight: theme.size.row)
-                }
-                .buttonStyle(.dsPressable(DSBox(theme.fill(isSelected ? .sunken : .ghost), radius: theme.shape.sm)))
-                .accessibilityAddTraits(isSelected ? .isSelected : [])
-            }
-        }
-        .padding(.horizontal, theme.space.sm)
-        .padding(.top, theme.space.xs)
-        // Four labels share the width, so they stop growing before they truncate.
-        .dynamicTypeSize(...DynamicTypeSize.xLarge)
-        .background { theme.colors.surface.ignoresSafeArea() }
+        DSIconButton(.palette, accessibilityLabel: "Colour theme", emphasis: .tertiary, size: .compact) { showsThemes = true }
+            .dsMenu(isPresented: $showsThemes, sections: [model.style.themes.map { theme in
+                .checked(theme.name, isOn: theme.id == model.themeID) { model.themeID = theme.id }
+            }], dismissLabel: "Close")
+        DSIconButton(model.mode.glyph, accessibilityLabel: "Light or dark", emphasis: .tertiary, size: .compact) { showsModes = true }
+            .dsMenu(isPresented: $showsModes, sections: [PlaygroundModel.Mode.allCases.map { mode in
+                .checked(mode.rawValue.capitalized, isOn: mode == model.mode) { model.mode = mode }
+            }], dismissLabel: "Close")
     }
 }
 

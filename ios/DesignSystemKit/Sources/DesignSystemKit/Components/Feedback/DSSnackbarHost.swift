@@ -46,7 +46,8 @@ public extension View {
     }
 }
 
-/// Where the messages of a state appear; place it above the content, at the bottom of the screen. A message
+/// Where the messages of a state appear: the `floating` slot of a Screen Scaffold, or the bottom of any
+/// view with `dsSnackbarHost`. A message
 /// leaves after five seconds, but not while it is touched, focused or under the pointer. With VoiceOver on,
 /// one with a button stays until it is used or dismissed with the escape gesture.
 public struct DSSnackbarHost: View {
@@ -55,6 +56,7 @@ public struct DSSnackbarHost: View {
     @State private var shown: DSSnackbarHostState.Visit?
     @Environment(\.dsTheme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
+    @Environment(\.dsIsInFloatingSlot) private var isInSlot
 
     public init(_ state: DSSnackbarHostState) { self.state = state }
 
@@ -66,6 +68,10 @@ public struct DSSnackbarHost: View {
                     .transition(DSSnackbarTransition(moves: !reducesMotion))
             }
         }
+        // The slot has margins of its own.
+        .padding(.horizontal, isInSlot ? 0 : theme.space.screen)
+        .padding(.vertical, isInSlot ? 0 : theme.space.lg)
+        .frame(maxWidth: .infinity)
         .animation(theme.motion.animation(.standard), value: shown?.id)
         .task(id: state.queue.first?.id) {
             guard shown?.id != state.queue.first?.id else { return }
@@ -112,8 +118,6 @@ private struct DSSnackbarVisitView: View {
             .focused($isFocused)
             .accessibilityFocused($isRead)
             .accessibilityAction(.escape) { leave(false) }
-            .padding(.horizontal, theme.space.screen)
-            .padding(.vertical, theme.space.lg)
             .onAppear { AccessibilityNotification.Announcement(visit.message).post() }
             .task(id: isHeld) {
                 guard !isHeld else { return }

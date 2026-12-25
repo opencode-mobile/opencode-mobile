@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// One number with its label and an optional change.
+/// One number with its label and an optional change. It takes its parent's width, and in a Grid the
+/// height of its row.
 public struct DSStatTile: View {
     public enum Trend: String, CaseIterable, Sendable { case none, up, down }
 
@@ -10,6 +11,7 @@ public struct DSStatTile: View {
     private let delta: String?
     private let deltaLabel: String?
     @Environment(\.dsTheme) private var theme
+    @Environment(\.dsFillsCell) private var fillsCell
 
     /// `delta` shows only with a trend. The direction is only drawn, so pass what VoiceOver reads for it
     /// in `deltaAccessibilityLabel`, such as "Up 12%".
@@ -35,6 +37,7 @@ public struct DSStatTile: View {
             ValueLine(gap: theme.space.sm, lineGap: theme.space.xs) { numbers(style) }
         }
         .padding(style.space("pad"))
+        .frame(maxWidth: .infinity, maxHeight: fillsCell ? .infinity : nil, alignment: .topLeading)
         .dsBox(box)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
@@ -46,10 +49,11 @@ public struct DSStatTile: View {
         if let delta, trend != .none {
             let color = trend == .up ? theme.colors.success : theme.colors.danger
             HStack(spacing: 0) {
-                DSGlyphView(glyph: trend == .up ? .chevronUp : .chevronDown, size: theme.size.iconSm)
+                DSIcon(trend == .up ? .chevronUp : .chevronDown, size: .small)
                 Text(delta).monospacedDigit().dsTextStyle(theme.type.labelSmall)
             }
             .foregroundStyle(color)
+            .environment(\.dsContentColor, color)
         }
     }
 }

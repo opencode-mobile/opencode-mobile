@@ -46,7 +46,7 @@ public struct DSFeatureItem: View {
 
     private func boxed(_ fill: DSFill, _ style: DSComponentStyle) -> some View {
         DSIcon(glyph)
-            .frame(width: theme.size.controlLg, height: theme.size.controlLg)
+            .dsIconFrame(theme.size.controlLg)
             .dsBox(DSBox(theme.fill(fill), radius: style.radius("radius")))
     }
 }

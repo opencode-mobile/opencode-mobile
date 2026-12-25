@@ -9,6 +9,7 @@ public struct DSCheckbox: View {
     @Binding private var value: Value
     private let label: String
     @Environment(\.dsTheme) private var theme
+    @DSIconScale private var scale
 
     /// A tap turns `indeterminate` into `checked`.
     public init(_ label: String, value: Binding<Value>) {
@@ -25,17 +26,18 @@ public struct DSCheckbox: View {
             .buttonStyle(DSControlStyle { phase in
                 DSChoiceRow(label: label) { box(phase) }
             })
-            .accessibilityLabel(label)
-            .accessibilityValue(spokenValue)
-            .accessibilityAddTraits(.isToggle)
+            // The system says the state, "mixed" included, in the user's language.
+            .accessibilityRepresentation { Toggle(sources: spokenParts, isOn: \.self) { Text(label) } }
     }
 
-    private var spokenValue: Text {
-        switch value {
-        case .unchecked: Text("Not checked")
-        case .checked: Text("Checked")
-        case .indeterminate: Text("Partly checked")
+    /// Parts that differ read as mixed.
+    private var spokenParts: [Binding<Bool>] {
+        let parts = switch value {
+        case .unchecked: [false]
+        case .checked: [true]
+        case .indeterminate: [true, false]
         }
+        return parts.map { part in Binding { part } set: { value = $0 ? .checked : .unchecked } }
     }
 
     private func box(_ phase: DSControlPhase) -> some View {
@@ -44,7 +46,7 @@ public struct DSCheckbox: View {
         let line = max(style.stroke("stroke"), theme.stroke.thin)
         let mark = style.option("mark", as: Mark.self)
         let radius = style.radius("radius")
-        let side = theme.size.iconLg
+        let side = theme.size.iconLg * scale
         var fill = DSFillStyle(background: theme.colors.surface, content: theme.colors.text, border: theme.colors.borderStrong, borderWidth: line)
         if value != .unchecked {
             if mark == .fill {

@@ -61,7 +61,7 @@ private struct InputsOverview: View {
                 DSTextInput(text: text, placeholder: "Email address", kind: .email, adornment: .leadingIcon)
             }
         }
-        InputDemo("") { DSSearchField(text: $0, placeholder: "Search places") }
+        InputDemo("") { DSSearchField(text: $0, placeholder: "Search places", clearLabel: "Clear") }
         HStack(spacing: theme.space.lg) {
             InputDemo(true) { DSSwitch(isOn: $0, accessibilityLabel: "Notifications") }
             InputDemo(false) { DSSwitch(isOn: $0, accessibilityLabel: "Sounds") }
@@ -100,7 +100,7 @@ private struct TextInputSpecimens: View {
         SpecimenSection("Adornment") {
             ForEach(DSTextInput.Adornment.allCases, id: \.self) { adornment in
                 Specimen(adornment.rawValue) {
-                    InputDemo("Weekend trip") { DSTextInput(text: $0, placeholder: "Name this list", adornment: adornment) }
+                    InputDemo("Weekend trip") { DSTextInput(text: $0, placeholder: "Name this list", adornment: adornment, clearLabel: "Clear") }
                 }
             }
         }
@@ -165,7 +165,7 @@ private struct SearchFieldSpecimens: View {
     }
 
     private func field(_ text: String) -> some View {
-        InputDemo(text) { DSSearchField(text: $0, placeholder: "Search places") }
+        InputDemo(text) { DSSearchField(text: $0, placeholder: "Search places", clearLabel: "Clear") }
     }
 }
 
@@ -192,7 +192,7 @@ private struct FormFieldSpecimens: View {
         SpecimenSection("Other inputs") {
             Specimen("textArea") {
                 InputDemo("Pack the small tent.") { text in
-                    DSFormField("Note", requirement: .optional, helper: "Shown to everyone on the trip.") { DSTextArea(text: text, limit: 120) }
+                    DSFormField("Note", requirement: .optional, requirementLabel: "Optional", helper: "Shown to everyone on the trip.") { DSTextArea(text: text, limit: 120) }
                 }
             }
             Specimen("select") {
@@ -207,7 +207,7 @@ private struct FormFieldSpecimens: View {
 
     private func field(_ requirement: DSFormFieldRequirement = .none) -> some View {
         InputDemo("hello@example.com") { text in
-            DSFormField("Email", requirement: requirement, helper: Self.helper) { DSTextInput(text: text, kind: .email) }
+            DSFormField("Email", requirement: requirement, requirementLabel: requirement.rawValue.capitalized, helper: Self.helper) { DSTextInput(text: text, kind: .email) }
         }
     }
 }

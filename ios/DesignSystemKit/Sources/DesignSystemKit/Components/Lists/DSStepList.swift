@@ -22,11 +22,14 @@ public struct DSStepList: View {
 
     private let steps: [DSStep]
     private let axis: Axis
+    private let stateLabel: (DSStep.State) -> String
     @Environment(\.dsTheme) private var theme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    public init(_ steps: [DSStep], axis: Axis = .vertical) {
+    /// VoiceOver reads what `stateLabel` gives for a step's state after its number.
+    public init(_ steps: [DSStep], axis: Axis = .vertical, stateLabel: @escaping (DSStep.State) -> String) {
         self.steps = steps
+        self.stateLabel = stateLabel
         self.axis = axis
     }
 
@@ -67,7 +70,7 @@ public struct DSStepList: View {
         }
         // Lets the connector take the height of the text and no more.
         .fixedSize(horizontal: false, vertical: true)
-        .modifier(DSStepAccessibility(words: [step.title, step.text], state: step.state, number: index + 1))
+        .modifier(DSStepAccessibility(words: [step.title, step.text], number: index + 1, stateLabel: stateLabel(step.state)))
     }
 
     private func horizontal(_ index: Int, _ style: DSComponentStyle) -> some View {
@@ -81,7 +84,7 @@ public struct DSStepList: View {
             title(step, theme.type.label).multilineTextAlignment(.leading)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .modifier(DSStepAccessibility(words: [step.title], state: step.state, number: index + 1))
+        .modifier(DSStepAccessibility(words: [step.title], number: index + 1, stateLabel: stateLabel(step.state)))
     }
 
     private func title(_ step: DSStep, _ style: DSTextStyle) -> some View {
@@ -97,23 +100,14 @@ public struct DSStepList: View {
 /// Reads one step as the words it shows, then its number and state.
 private struct DSStepAccessibility: ViewModifier {
     let words: [String?]
-    let state: DSStep.State
     let number: Int
+    let stateLabel: String
 
     func body(content: Content) -> some View {
         content
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(words.compactMap(\.self).joined(separator: ", "))
-            .accessibilityValue("\(number), \(stateName)")
-    }
-
-    private var stateName: String {
-        switch state {
-        case .done: "done"
-        case .current: "current step"
-        case .upcoming: "to do"
-        case .failed: "failed"
-        }
+            .accessibilityValue("\(number), \(stateLabel)")
     }
 }
 
@@ -129,7 +123,7 @@ private struct DSStepMarker: View {
     var body: some View {
         let side = kind == .dot ? theme.space.md : theme.size.iconMd + theme.space.sm
         inside
-            .frame(minWidth: side, minHeight: side)
+            .modifier(DSStepMarkerFrame(side: side, isDot: kind == .dot))
             .dsBox(DSBox(fill, radius: theme.shape.full))
     }
 
@@ -193,5 +187,15 @@ private struct DSStepLine: Shape {
             path.move(to: axis == .vertical ? CGPoint(x: rect.midX, y: rect.minY) : CGPoint(x: rect.minX, y: rect.midY))
             path.addLine(to: axis == .vertical ? CGPoint(x: rect.midX, y: rect.maxY) : CGPoint(x: rect.maxX, y: rect.midY))
         }
+    }
+}
+
+/// A dot is a mark of one size; a marker with something inside grows with it.
+private struct DSStepMarkerFrame: ViewModifier {
+    let side: CGFloat
+    let isDot: Bool
+
+    func body(content: Content) -> some View {
+        if isDot { content.frame(width: side, height: side) } else { content.dsIconFrame(side) }
     }
 }

@@ -39,6 +39,15 @@ public struct DSComponentStyle: Sendable {
     /// The thickness of a `slim`, `regular` or `chunky` track.
     public func track(_ key: String) -> CGFloat { step(key, DSTrack.self)?.thickness ?? DSTrack.regular.thickness }
 
+    /// The unfilled part of a meter or progress bar, in the colour its `trackColor` setting names.
+    func trackFill(_ stroke: CGFloat) -> DSFillStyle {
+        var fill = theme.fill(.sunken, stroke: stroke)
+        fill.background = trackColor
+        return fill
+    }
+
+    var trackColor: Color { option("trackColor") == "sunken" ? theme.colors.surfaceSunken : theme.colors.border }
+
     /// The word itself.
     public func option(_ key: String) -> String { resolve(key)?.value ?? "" }
 

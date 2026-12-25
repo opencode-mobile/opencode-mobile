@@ -50,7 +50,7 @@ public struct DSInlineNotice: View {
             VStack(alignment: .leading, spacing: theme.space.xxs) {
                 texts
                 if action == .link {
-                    DSMessageLink(label: actionLabel, action: onAction).padding(.top, theme.space.xs)
+                    DSLink(actionLabel, action: onAction).padding(.top, theme.space.xs)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

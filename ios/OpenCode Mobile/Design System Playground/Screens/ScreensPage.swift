@@ -1,74 +1,91 @@
 import DesignSystemKit
 import SwiftUI
 
-/// A sample screen composed from components, opened with `-dsPage screen:<id>`.
-struct SampleScreen: Identifiable {
-    let id: String
-    let title: String
-    let summary: String
-    let content: () -> AnyView
+/// The sample screens of `shared/design-system/screens.md`, opened with `-dsPage screen:<id>`.
+enum SampleScreen: String, CaseIterable, Identifiable {
+    case signIn, home, route, stats, settings, overlays
 
-    init(id: String, title: String, summary: String, @ViewBuilder content: @escaping () -> some View) {
-        self.id = id
-        self.title = title
-        self.summary = summary
-        self.content = { AnyView(content()) }
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .signIn: "Sign in"
+        case .home: "Routes"
+        case .route: "Route detail"
+        case .stats: "Stats"
+        case .settings: "Settings"
+        case .overlays: "Overlays"
+        }
     }
-}
 
-/// Add a screen by putting its view in its own file in this folder and one entry here.
-enum ScreenRegistry {
-    static let screens: [SampleScreen] = [
-        SampleScreen(id: "placeholder", title: "Placeholder", summary: "Shows where sample screens go.") { PlaceholderScreen() },
-    ]
+    var summary: String {
+        switch self {
+        case .signIn: "A form with an error, a notice and two ways in."
+        case .home: "The first tab: search, filters, cards and a list."
+        case .route: "One walk: a picture, numbers, stops and details."
+        case .stats: "Numbers, progress and an empty part."
+        case .settings: "Every kind of control on one page."
+        case .overlays: "The route screen with one overlay open."
+        }
+    }
+
+    /// `isInPlace` keeps overlays inside the view, for screens side by side.
+    @ViewBuilder func view(overlay: SampleOverlay = .bottomSheet, isInPlace: Bool = false) -> some View {
+        switch self {
+        case .signIn: SignInScreen()
+        case .home: HomeScreen()
+        case .route: RouteScreen()
+        case .stats: StatsScreen()
+        case .settings: SettingsScreen()
+        case .overlays: OverlaysScreen(start: overlay, isInPlace: isInPlace)
+        }
+    }
 }
 
 struct ScreensPage: View {
     @Environment(PlaygroundModel.self) private var model
-    @Environment(\.dsTheme) private var theme
 
     var body: some View {
         PageScroll {
-            ForEach(ScreenRegistry.screens) { screen in
-                DSSurface(action: { model.page = .screen(screen.id) }) {
-                    HStack(spacing: theme.space.md) {
-                        VStack(alignment: .leading, spacing: theme.space.xxs) {
-                            DSText(screen.title, role: .bodyStrong)
-                            DSText(screen.summary, role: .caption, tone: .muted)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        DSIcon(.chevronRight, size: .small, tone: .muted)
-                    }
-                    .padding(theme.space.lg)
+            DSListGroup {
+                ForEach(SampleScreen.allCases) { screen in
+                    DSListItem(screen.title, subtitle: screen.summary, lines: .three, trailing: .chevron, action: {
+                        model.page = .screen(screen.id)
+                    })
                 }
             }
         }
     }
 }
 
-/// A sample screen fills the page area and scrolls by itself.
+/// A sample screen with nothing of the playground on it but a bar above, which captures leave out.
 struct ScreenPage: View {
+    /// A screen, or a screen and the overlay to open: `overlays:menu`.
     let id: String
-
-    var body: some View {
-        if let screen = ScreenRegistry.screens.first(where: { $0.id == id }) {
-            screen.content()
-        } else {
-            DSText("There is no screen \"\(id)\".", tone: .danger)
-        }
-    }
-}
-
-private struct PlaceholderScreen: View {
+    @Environment(PlaygroundModel.self) private var model
     @Environment(\.dsTheme) private var theme
 
     var body: some View {
-        VStack(spacing: theme.space.lg) {
-            DSIcon(.image, size: .large, tone: .muted)
-            DSText("Sample screens are planned", role: .heading)
-            DSText("They will be put together from the library's components.", tone: .muted)
-                .multilineTextAlignment(.center)
+        let parts = id.split(separator: ":").map(String.init)
+        VStack(spacing: 0) {
+            if !model.isCapturing {
+                HStack(spacing: theme.space.sm) {
+                    DSIconButton(.arrowLeft, accessibilityLabel: "Back to the playground", emphasis: .tertiary, size: .compact) {
+                        model.page = nil
+                    }
+                    StyleChips()
+                }
+                .padding(.horizontal, theme.space.sm)
+                .padding(.vertical, theme.space.xs)
+                DSDivider()
+            }
+            if let screen = parts.first.flatMap(SampleScreen.init) {
+                screen.view(overlay: parts.last.flatMap(SampleOverlay.init) ?? .bottomSheet)
+                    .defaultScrollAnchor(model.startAnchor)
+            } else {
+                DSText("There is no screen \"\(id)\".", tone: .danger)
+            }
         }
-        .padding(theme.space.screen)
+        .background { theme.colors.bg.ignoresSafeArea() }
     }
 }

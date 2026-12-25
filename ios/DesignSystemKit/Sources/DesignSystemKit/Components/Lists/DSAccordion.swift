@@ -36,23 +36,41 @@ public struct DSAccordion: View {
 
     private let items: [DSAccordionItem]
     private let group: Group
+    private let expandedLabel: String
+    private let collapsedLabel: String
     private let binding: Binding<Set<String>>?
     @State private var ownExpanded: Set<String>
     @Environment(\.dsTheme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
 
-    /// Keeps track of the open items itself.
-    public init(_ items: [DSAccordionItem], group: Group = .single, initiallyExpanded: Set<String> = []) {
+    /// Keeps track of the open items itself. VoiceOver reads `expandedLabel` or `collapsedLabel` after a title.
+    public init(
+        _ items: [DSAccordionItem],
+        group: Group = .single,
+        expandedLabel: String,
+        collapsedLabel: String,
+        initiallyExpanded: Set<String> = []
+    ) {
         self.items = items
         self.group = group
+        self.expandedLabel = expandedLabel
+        self.collapsedLabel = collapsedLabel
         binding = nil
         _ownExpanded = State(initialValue: initiallyExpanded)
     }
 
     /// `expanded` holds the ids of the open items.
-    public init(_ items: [DSAccordionItem], group: Group = .single, expanded: Binding<Set<String>>) {
+    public init(
+        _ items: [DSAccordionItem],
+        group: Group = .single,
+        expandedLabel: String,
+        collapsedLabel: String,
+        expanded: Binding<Set<String>>
+    ) {
         self.items = items
         self.group = group
+        self.expandedLabel = expandedLabel
+        self.collapsedLabel = collapsedLabel
         binding = expanded
         _ownExpanded = State(initialValue: [])
     }
@@ -100,6 +118,7 @@ public struct DSAccordion: View {
             DSAccordionHeader(
                 title: item.title,
                 isExpanded: isExpanded,
+                stateLabel: isExpanded ? expandedLabel : collapsedLabel,
                 indicator: style.option("indicator", as: DSAccordionHeader.Indicator.self),
                 padding: padding,
                 radius: radius
@@ -129,6 +148,7 @@ private struct DSAccordionHeader: View {
 
     let title: String
     let isExpanded: Bool
+    let stateLabel: String
     let indicator: Indicator
     let padding: CGFloat
     let radius: CGFloat
@@ -153,6 +173,6 @@ private struct DSAccordionHeader: View {
         }
         .buttonStyle(.dsPressable(DSBox(theme.fill(.ghost), radius: radius)))
         .accessibilityLabel(title)
-        .accessibilityValue(isExpanded ? "expanded" : "collapsed")
+        .accessibilityValue(stateLabel)
     }
 }

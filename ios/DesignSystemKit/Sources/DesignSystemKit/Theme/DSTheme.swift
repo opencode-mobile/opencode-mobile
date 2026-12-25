@@ -68,6 +68,7 @@ private struct DSThemeModifier: ViewModifier {
         let isDark = dark ?? (colorScheme == .dark)
         let theme = DSTheme(style: style, themeID: themeID, dark: isDark)
         content
+            .dsTooltipHost()
             .foregroundStyle(theme.colors.text)
             .tint(theme.colors.accent)
             .environment(\.dsTheme, theme)

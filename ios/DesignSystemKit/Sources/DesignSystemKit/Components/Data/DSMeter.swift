@@ -96,13 +96,6 @@ private struct MeterTrack: View {
                         .frame(width: width)
                 }
             }
-            .dsBox(DSBox(trackFill(stroke), radius: radius, clipsContent: true))
-    }
-
-    private func trackFill(_ stroke: CGFloat) -> DSFillStyle {
-        var fill = theme.fill(.sunken, stroke: stroke)
-        // Without a border, the sunken colour is too close to the background to show what is left.
-        if stroke == 0 { fill.background = theme.colors.border }
-        return fill
+            .dsBox(DSBox(style.trackFill(stroke), radius: radius, clipsContent: true))
     }
 }

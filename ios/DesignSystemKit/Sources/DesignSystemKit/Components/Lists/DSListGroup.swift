@@ -1,27 +1,49 @@
 import SwiftUI
 
+/// One row of a List Group. `DSListRowBuilder` makes them; there is no need to name this type.
+public struct DSListRow {
+    let content: AnyView
+}
+
+/// Turns every view, and every element of a `ForEach` or `for` loop, into one row.
+@resultBuilder
+public enum DSListRowBuilder {
+    public static func buildExpression(_ row: some View) -> [DSListRow] { [DSListRow(content: AnyView(row))] }
+
+    public static func buildExpression<Data: RandomAccessCollection>(_ rows: ForEach<Data, some Hashable, some View>) -> [DSListRow] {
+        rows.data.map { DSListRow(content: AnyView(rows.content($0))) }
+    }
+
+    public static func buildBlock(_ rows: [DSListRow]...) -> [DSListRow] { rows.flatMap(\.self) }
+    public static func buildArray(_ rows: [[DSListRow]]) -> [DSListRow] { rows.flatMap(\.self) }
+    public static func buildOptional(_ rows: [DSListRow]?) -> [DSListRow] { rows ?? [] }
+    public static func buildEither(first rows: [DSListRow]) -> [DSListRow] { rows }
+    public static func buildEither(second rows: [DSListRow]) -> [DSListRow] { rows }
+    public static func buildLimitedAvailability(_ rows: [DSListRow]) -> [DSListRow] { rows }
+}
+
 /// A set of rows shown as one block, with an optional header and footer. Every view in `rows` is one
-/// row: a List Item, a Key Value Row or a view of your own.
-public struct DSListGroup<Rows: View>: View {
+/// row: a List Item, a Key Value Row or a view of your own. Rows are told apart by their place, so it is
+/// for short, settled lists.
+public struct DSListGroup: View {
+    private enum Container: String, CaseIterable { case card, plain, inset }
+    private enum Separator: String, CaseIterable { case divider, none, gap }
+
     private let header: String?
     private let footer: String?
-    private let rows: Rows
+    private let rows: [DSListRow]
     @Environment(\.dsTheme) private var theme
 
-    public init(header: String? = nil, footer: String? = nil, @ViewBuilder rows: () -> Rows) {
+    public init(header: String? = nil, footer: String? = nil, @DSListRowBuilder rows: () -> [DSListRow]) {
         self.header = header
         self.footer = footer
         self.rows = rows()
     }
 
     public var body: some View {
-        let block = DSGroupedRows(theme: theme)
         VStack(alignment: .leading, spacing: theme.space.sm) {
             if let header { DSSectionHeader(header) }
-            _VariadicView.Tree(block) {
-                // Rows take their environment from here. What the block sets around a single row does not reach it.
-                rows.environment(\.dsGroupCorner, block.corner)
-            }
+            block
             if let footer {
                 DSText(footer, role: .caption, tone: .muted)
                     .padding(.horizontal, theme.component("sectionHeader").space("padX"))
@@ -31,47 +53,26 @@ public struct DSListGroup<Rows: View>: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel(header ?? "")
     }
-}
 
-/// Puts the separators between the rows and the container around them, or around each one.
-private struct DSGroupedRows: _VariadicView_UnaryViewRoot {
-    private enum Container: String, CaseIterable { case card, plain, inset }
-    private enum Separator: String, CaseIterable { case divider, none, gap }
-
-    private let theme: DSTheme
-    private let container: Container
-    private let separator: Separator
-    private let box: DSBox?
-
-    init(theme: DSTheme) {
+    /// Separators between the rows, and the container around them or around each one.
+    @ViewBuilder private var block: some View {
         let style = theme.component("listGroup")
-        let stroke = style.stroke("stroke")
-        let radius = style.radius("radius")
-        self.theme = theme
-        container = style.option("container", as: Container.self)
-        separator = style.option("separator", as: Separator.self)
-        box = switch container {
-        case .card: DSBox(theme.fill(.surface, stroke: stroke), radius: radius, elevation: style.elevation("elevation"))
-        case .inset: DSBox(theme.fill(.sunken, stroke: stroke), radius: radius)
-        case .plain: nil
-        }
-    }
-
-    /// The radius inside the border.
-    var corner: CGFloat { box.map { max(0, $0.radius - $0.fill.borderWidth) } ?? 0 }
-
-    func body(children: _VariadicView.Children) -> some View {
+        let container = style.option("container", as: Container.self)
+        let separator = style.option("separator", as: Separator.self)
+        let box = box(container, style)
+        // The radius inside the border.
+        let corner = box.map { max(0, $0.radius - $0.fill.borderWidth) } ?? 0
         if separator == .gap {
             VStack(spacing: theme.space.xs) {
-                ForEach(children) { child in
-                    row(child).coordinateSpace(.dsRowBlock).modifier(DSGroupBox(box: box))
+                ForEach(rows.indices, id: \.self) { index in
+                    row(index, corner: corner).coordinateSpace(.dsRowBlock).modifier(DSGroupBox(box: box))
                 }
             }
         } else {
             VStack(spacing: 0) {
-                ForEach(children) { child in
-                    if separator == .divider, child.id != children.first?.id { DSDivider() }
-                    row(child)
+                ForEach(rows.indices, id: \.self) { index in
+                    if separator == .divider, index > 0 { DSDivider() }
+                    row(index, corner: corner)
                 }
             }
             .coordinateSpace(.dsRowBlock)
@@ -81,8 +82,18 @@ private struct DSGroupedRows: _VariadicView_UnaryViewRoot {
         }
     }
 
-    private func row(_ child: _VariadicView.Children.Element) -> some View {
-        child.frame(maxWidth: .infinity, alignment: .leading)
+    private func box(_ container: Container, _ style: DSComponentStyle) -> DSBox? {
+        let stroke = style.stroke("stroke")
+        let radius = style.radius("radius")
+        return switch container {
+        case .card: DSBox(theme.fill(.surface, stroke: stroke), radius: radius, elevation: style.elevation("elevation"))
+        case .inset: DSBox(theme.fill(.sunken, stroke: stroke), radius: radius)
+        case .plain: nil
+        }
+    }
+
+    private func row(_ index: Int, corner: CGFloat) -> some View {
+        rows[index].content.frame(maxWidth: .infinity, alignment: .leading).environment(\.dsGroupCorner, corner)
     }
 }
 

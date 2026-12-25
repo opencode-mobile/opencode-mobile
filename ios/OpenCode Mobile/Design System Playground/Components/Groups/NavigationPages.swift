@@ -17,7 +17,7 @@ enum NavigationPages {
 
 private struct NavigationOverview: View {
     var body: some View {
-        DSTopBar("Weekend trip", leading: .back, isScrolled: true, actions: [DSBarAction(.more, label: "More") {}])
+        DSTopBar("Weekend trip", leading: .back, leadingLabel: "Back", isScrolled: true, actions: [DSBarAction(.more, label: "More") {}])
         LiveTabs(width: .fill)
         LiveTabBar()
         DSFloatingDock(FloatingDockSpecimens.actions)
@@ -34,18 +34,21 @@ private struct TopBarSpecimens: View {
         }
         SpecimenSection("Leading") {
             ForEach(DSTopBar.Leading.allCases, id: \.self) { leading in
-                Specimen(leading.rawValue) { DSTopBar("Weekend trip", leading: leading, actions: Self.actions) }
+                Specimen(leading.rawValue) { DSTopBar("Weekend trip", leading: leading, leadingLabel: leading.rawValue.capitalized, actions: Self.actions) }
             }
         }
         SpecimenSection("States") {
-            Specimen("resting") { DSTopBar("Weekend trip", leading: .back, actions: Self.actions) }
-            Specimen("scrolled") { DSTopBar("Weekend trip", leading: .back, isScrolled: true, actions: Self.actions) }
+            Specimen("resting") { DSTopBar("Weekend trip", leading: .back, leadingLabel: "Back", actions: Self.actions) }
+            Specimen("scrolled") { DSTopBar("Weekend trip", leading: .back, leadingLabel: "Back", isScrolled: true, actions: Self.actions) }
             Specimen("scrolled, large") { DSTopBar("Weekend trip", size: .large, isScrolled: true, actions: Self.actions) }
         }
         SpecimenSection("Subtitle and long titles") {
-            Specimen("subtitle") { DSTopBar("Weekend trip", subtitle: "Three stops", leading: .back, actions: Self.actions) }
+            Specimen("subtitle") { DSTopBar("Weekend trip", subtitle: "Three stops", leading: .back, leadingLabel: "Back", actions: Self.actions) }
             Specimen("a long title") {
-                DSTopBar("A very long title that cannot fit on one line of a phone", leading: .close, actions: Self.actions)
+                DSTopBar("A very long title that cannot fit on one line of a phone", leading: .close, leadingLabel: "Close", actions: Self.actions)
+            }
+            Specimen("an action with a badge") {
+                DSTopBar("Weekend trip", actions: [DSBarAction(.bell, label: "Alerts, new", hasBadge: true) {}])
             }
             Specimen("own content") {
                 DSTopBar("Trip", leadingContent: { DSIcon(.pin, size: .large) }, actionsContent: {
@@ -73,7 +76,7 @@ private struct ScrollingTopBar: View {
     var body: some View {
         SpecimenFrame(height: 320) {
             VStack(spacing: 0) {
-                DSTopBar("Weekend trip", subtitle: "Three stops", size: size, leading: .back, isScrolled: isScrolled)
+                DSTopBar("Weekend trip", subtitle: "Three stops", size: size, leading: .back, leadingLabel: "Back", isScrolled: isScrolled)
                 ScrollView {
                     VStack(alignment: .leading, spacing: theme.space.md) {
                         ForEach(Self.lines, id: \.self) { DSText($0) }

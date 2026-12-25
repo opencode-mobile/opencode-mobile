@@ -33,6 +33,8 @@ public struct DSMenu: View {
 
     private let sections: [[Item]]
     private let onDismiss: () -> Void
+    /// As wide as its place, for a Select, and not as its items.
+    var fillsWidth = false
     /// Section and place of the item with keyboard focus.
     @FocusState private var focused: IndexPath?
     @Environment(\.dsTheme) private var theme
@@ -50,7 +52,7 @@ public struct DSMenu: View {
         let stroke = style.stroke("stroke")
         let radius = style.radius("radius")
         let inset = min(theme.space.xs, radius)
-        DSHug(minWidth: theme.size.touch * 4.5) {
+        DSHug(minWidth: theme.size.touch * 4.5, fillsWidth: fillsWidth) {
             ScrollView {
                 VStack(spacing: 0) {
                     ForEach(sections.indices, id: \.self) { section in
@@ -120,14 +122,17 @@ public struct DSMenu: View {
 
 public extension View {
     /// Opens a Menu next to this view, usually its button. Picking an item, a tap outside and Escape close it.
-    func dsMenu(isPresented: Binding<Bool>, sections: [[DSMenu.Item]]) -> some View {
-        modifier(DSMenuPresenter(isPresented: isPresented, sections: sections))
+    /// `dismissLabel` is what VoiceOver reads for the area outside the menu.
+    func dsMenu(isPresented: Binding<Bool>, sections: [[DSMenu.Item]], dismissLabel: String? = nil) -> some View {
+        modifier(DSMenuPresenter(isPresented: isPresented, sections: sections, dismissLabel: dismissLabel))
     }
 }
 
-private struct DSMenuPresenter: ViewModifier {
+struct DSMenuPresenter: ViewModifier {
     @Binding var isPresented: Bool
     let sections: [[DSMenu.Item]]
+    var dismissLabel: String?
+    var matchesAnchorWidth = false
     @State private var anchor = CGRect.zero
 
     func body(content: Content) -> some View {
@@ -135,7 +140,9 @@ private struct DSMenuPresenter: ViewModifier {
         content
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { self.anchor = $0 }
             .modifier(DSOverlayPresenter(isPresented: $isPresented, speed: .quick) {
-                DSMenuStage(sections: sections, anchor: anchor) { isPresented = false }
+                DSMenuStage(
+                    sections: sections, anchor: anchor, dismissLabel: dismissLabel, matchesAnchorWidth: matchesAnchorWidth
+                ) { isPresented = false }
             })
     }
 }
@@ -145,47 +152,41 @@ private struct DSMenuStage: View {
     let sections: [[DSMenu.Item]]
     /// In window coordinates.
     let anchor: CGRect
+    let dismissLabel: String?
+    let matchesAnchorWidth: Bool
     let onDismiss: () -> Void
     @Environment(\.dsTheme) private var theme
     @Environment(\.layoutDirection) private var layoutDirection
 
+    private var menu: DSMenu {
+        var menu = DSMenu(sections, onDismiss: onDismiss)
+        menu.fillsWidth = matchesAnchorWidth
+        return menu
+    }
+
     var body: some View {
         GeometryReader { area in
             let origin = area.frame(in: .global).origin
-            DSOverlayLayer(scrim: .clear, alignment: .topLeading, transition: .opacity, onTapOutside: onDismiss, onEscape: onDismiss) {
-                DSMenuLayout(
+            DSOverlayLayer(
+                scrim: .clear, alignment: .topLeading, transition: .opacity,
+                onTapOutside: onDismiss, onEscape: onDismiss, dismissLabel: dismissLabel
+            ) {
+                DSAnchoredLayout(
                     placement: DSAnchoredPlacement(
                         edge: .bottom,
                         alignment: .start,
                         gap: theme.space.xs,
-                        margin: theme.space.screen,
+                        margin: theme.space.xs,
                         isRightToLeft: layoutDirection == .rightToLeft
                     ),
-                    anchor: anchor.offsetBy(dx: -origin.x, dy: -origin.y)
+                    anchor: anchor.offsetBy(dx: -origin.x, dy: -origin.y),
+                    // A longer menu scrolls, so the screen it belongs to stays in view.
+                    heightShare: 0.6,
+                    matchesAnchorWidth: matchesAnchorWidth
                 ) {
-                    DSMenu(sections, onDismiss: onDismiss)
+                    menu
                 }
             }
         }
-    }
-}
-
-private struct DSMenuLayout: Layout {
-    let placement: DSAnchoredPlacement
-    let anchor: CGRect
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews _: Subviews, cache _: inout ()) -> CGSize {
-        proposal.replacingUnspecifiedDimensions()
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
-        guard let menu = subviews.first else { return }
-        // A longer menu scrolls, so the screen it belongs to stays in view.
-        let room = ProposedViewSize(width: bounds.width - placement.margin * 2, height: bounds.height * 0.6)
-        let size = menu.sizeThatFits(room)
-        var origin = placement.origin(of: size, anchor: anchor, in: CGRect(origin: .zero, size: bounds.size))
-        // Layouts count from the leading edge, the anchor from the left.
-        if placement.isRightToLeft { origin.x = bounds.width - origin.x - size.width }
-        menu.place(at: CGPoint(x: bounds.minX + origin.x, y: bounds.minY + origin.y), proposal: ProposedViewSize(size))
     }
 }

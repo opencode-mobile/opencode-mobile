@@ -34,6 +34,8 @@ struct DSOverlayLayer<Panel: View>: View {
     let onTapOutside: (() -> Void)?
     /// Runs for the Escape key and VoiceOver's escape gesture.
     let onEscape: () -> Void
+    /// What VoiceOver reads for the area outside. Without it that area is silent, and the escape gesture closes.
+    var dismissLabel: String?
     @ViewBuilder let panel: Panel
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsOverlayPhase) private var phase
@@ -62,9 +64,10 @@ struct DSOverlayLayer<Panel: View>: View {
         if let onTapOutside {
             color.onTapGesture(perform: onTapOutside)
                 .accessibilityElement()
-                .accessibilityLabel("Close")
+                .accessibilityLabel(dismissLabel ?? "")
                 .accessibilityAddTraits(.isButton)
                 .accessibilitySortPriority(-1)
+                .accessibilityHidden(dismissLabel == nil)
         } else {
             color.accessibilityHidden(true)
         }
@@ -184,5 +187,30 @@ struct DSAnchoredPlacement {
             x: max(area.minX + margin, min(x, area.maxX - margin - size.width)),
             y: max(area.minY, min(y, area.maxY - size.height))
         )
+    }
+}
+
+/// Places its one child next to `anchor`, in an area as large as it is offered.
+struct DSAnchoredLayout: Layout {
+    let placement: DSAnchoredPlacement
+    /// In the area's coordinates, counted from the left.
+    let anchor: CGRect
+    /// The part of the area's height the child may take. What is longer has to scroll.
+    var heightShare: CGFloat = 1
+    var matchesAnchorWidth = false
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews _: Subviews, cache _: inout ()) -> CGSize {
+        proposal.replacingUnspecifiedDimensions()
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
+        guard let child = subviews.first else { return }
+        let width = max(0, bounds.width - placement.margin * 2)
+        let room = ProposedViewSize(width: matchesAnchorWidth ? min(width, anchor.width) : width, height: bounds.height * heightShare)
+        let size = child.sizeThatFits(room)
+        var origin = placement.origin(of: size, anchor: anchor, in: CGRect(origin: .zero, size: bounds.size))
+        // Layouts count from the leading edge, the anchor from the left.
+        if placement.isRightToLeft { origin.x = bounds.width - origin.x - size.width }
+        child.place(at: CGPoint(x: bounds.minX + origin.x, y: bounds.minY + origin.y), proposal: ProposedViewSize(size))
     }
 }

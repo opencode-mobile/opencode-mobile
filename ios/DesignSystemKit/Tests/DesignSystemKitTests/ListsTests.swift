@@ -73,14 +73,16 @@ struct ListsTests {
         let base = DSTheme(style: try #require(DSLibrary.shared.style("opencode")))
             .overriding("accordion", ["container": "card"])
         // The same settings give the same picture, so a difference below comes from the setting.
-        #expect(try picture(id, base) == picture(id, base))
+        #expect(try !picturesDiffer(picture(id, base), picture(id, base)))
         for resolved in base.component(id).settings {
             let words = try #require(resolved.setting.options ?? Self.steps[resolved.setting.type ?? ""])
             var pictures: [Data] = []
             for word in words {
                 pictures.append(try picture(id, base.overriding(id, [resolved.key: word])))
             }
-            #expect(Set(pictures).count == words.count, "\(id).\(resolved.key): \(words)")
+            for (index, picture) in pictures.enumerated() {
+                #expect(!pictures[..<index].contains { !picturesDiffer($0, picture) }, "\(id).\(resolved.key): \(words[index])")
+            }
         }
     }
 
@@ -127,10 +129,10 @@ struct ListsTests {
         case "sectionHeader": DSSectionHeader("This week", action: .link, actionContent: "See all") {}
         case "keyValueRow": DSKeyValueRow("Departure", value: "Friday 9:40")
         case "accordion":
-            DSAccordion([DSAccordionItem("What should I pack?", content: "A warm layer.")], initiallyExpanded: ["What should I pack?"])
+            DSAccordion([DSAccordionItem("What should I pack?", content: "A warm layer.")], expandedLabel: "Open", collapsedLabel: "Closed", initiallyExpanded: ["What should I pack?"])
         case "featureItem": DSFeatureItem(.bell, title: "Gentle reminders", body: "A nudge the evening before.")
         default:
-            DSStepList([DSStep("Choose", state: .done), DSStep("Book", state: .current), DSStep("Leave", state: .upcoming)])
+            DSStepList([DSStep("Choose", state: .done), DSStep("Book", state: .current), DSStep("Leave", state: .upcoming)], stateLabel: \.rawValue)
         }
     }
 }
