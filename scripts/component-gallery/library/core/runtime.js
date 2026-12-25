@@ -13,6 +13,7 @@
     rounded: 'ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", "Hiragino Maru Gothic ProN", system-ui, sans-serif',
   };
   const TRACKS = { slim: 4, regular: 8, chunky: 14 };
+  const SMALL_THUMB = 14;
   const FLAT_SINK_OVERLAY = 0.12;
 
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -32,6 +33,7 @@
   function define(def) {
     if (!byId.has(def.id)) throw new Error(`Not in the catalogue: ${def.id}`);
     if (components.has(def.id)) throw new Error(`Defined twice: ${def.id}`);
+    for (const { key } of def.settings ?? []) if (!byId.get(def.id).style[key]) throw new Error(`${def.id} has no setting ${key}`);
     components.set(def.id, def);
   }
   /** Register custom drawing for a style's `renderer` key: draw({ props, settings, ctx }) returns HTML. */
@@ -57,12 +59,19 @@
   }
   const rendererKey = (style, id) => lineage(id).map((c) => style.components[c.id]?.renderer).find(Boolean);
 
+  /** Specimen rows for a component's `settings`: an item for each value, whatever the style picks. `note` tells two rows of one setting apart. */
+  const settingRows = (id) => (components.get(id).settings ?? []).map(({ key, note, values, props = {} }) => ({
+    title: `setting: ${key}${note ? `, ${note}` : ""}`,
+    items: (values ?? byId.get(id).style[key].options).map((value) => ({ label: value, props, settings: { [key]: value } })),
+  }));
+
   /* ---------- CSS variables ---------- */
   function styleVars(style, colors) {
     const v = {};
     for (const [role, value] of Object.entries(colors)) v[`--ds-color-${role}`] = value;
     for (const [type, scale] of Object.entries(SCALES)) for (const step of catalog.settingTypes[type]) v[`--ds-${type}-${step}`] = `${style[scale][step]}px`;
     for (const [step, units] of Object.entries(TRACKS)) v[`--ds-track-${step}`] = `${units}px`;
+    v["--ds-thumb-small"] = `${SMALL_THUMB}px`;
     for (const [level, e] of Object.entries(style.elevation)) {
       v[`--ds-elevation-${level}`] = e.opacity ? `${e.x}px ${e.y}px ${e.blur}px ${fade(colors.shadow, e.opacity)}` : "none";
       v[`--ds-elevation-${level}-x`] = `${e.x}px`;
@@ -118,9 +127,10 @@
   }
 
   /* ---------- Context ---------- */
-  /** Everything a component needs, bound to one style, theme and resolved mode ("light" or "dark"). */
-  function createContext({ style: styleId, theme: themeId, mode = "light" } = {}) {
-    const style = styles.find((s) => s.id === styleId) ?? styles.find((s) => s.id === manifest.default) ?? styles[0];
+  /** Everything a component needs, bound to one style, theme and resolved mode ("light" or "dark"). `overrides` lies over the style's `components`. */
+  function createContext({ style: styleId, theme: themeId, mode = "light", overrides = {} } = {}) {
+    const base = styles.find((s) => s.id === styleId) ?? styles.find((s) => s.id === manifest.default) ?? styles[0];
+    const style = { ...base, components: { ...base.components, ...Object.fromEntries(Object.entries(overrides).map(([id, values]) => [id, { ...base.components[id], ...values }])) } };
     const theme = style.themes.find((t) => t.id === themeId) ?? style.themes[0];
     const colors = theme[mode], cache = new Map();
 
@@ -186,12 +196,15 @@
     const scope = (html, name = "") => `<div ${scopeAttrs(name)}>${html}</div>`;
     const scopeAttrs = (name = "") => `class="${`ds-root ${name}`.trim()}" data-style="${style.id}" data-theme="${theme.id}" data-mode="${mode}" style="${css(ctx.vars)}"`;
 
-    const ctx = { style, theme, mode, colors, vars: styleVars(style, colors), settings, look, attrs, icon, draw, render, stack, scope };
+    /** The same style with some settings of one component changed. Draw with it inside its own `scope`. */
+    const withSettings = (id, values) => createContext({ style: style.id, theme: theme.id, mode, overrides: { ...overrides, [id]: { ...overrides[id], ...values } } });
+
+    const ctx = { style, theme, mode, colors, vars: styleVars(style, colors), settings, look, attrs, icon, draw, render, stack, scope, withSettings };
     return ctx;
   }
 
   window.DSLibrary = {
     catalog, icons, manifest, styles, components, screens, renderers,
-    define, defineRenderer, defineScreen, createContext, resolveSettings, resolveFill, rendererKey, esc, SCALES,
+    define, defineRenderer, defineScreen, createContext, resolveSettings, settingRows, resolveFill, rendererKey, esc, SCALES,
   };
 })();

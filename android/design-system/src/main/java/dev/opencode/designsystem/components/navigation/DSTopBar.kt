@@ -74,6 +74,7 @@ fun DSTopBar(
             "transparent" -> Color.Transparent
             else -> colors.bg
         }
+    val circled = style.option("actionFill") == "tonal"
     val ruled = scrolled || style.flag("ruleAlways")
     val ruleColor by animateColorAsState(
         if (ruled) colors.border else colors.border.copy(alpha = 0f),
@@ -107,15 +108,15 @@ fun DSTopBar(
                 centered = centered,
                 minHeight = DSTheme.size.controlLg,
                 leading = {
-                    val hang = buttonHang()
+                    val hang = buttonHang(circled)
                     when {
                         leadingContent != null ->
                             Box(
                                 Modifier.padding(start = DSTheme.space.screen, end = DSTheme.space.xs),
                             ) { leadingContent() }
                         glyph != null ->
-                            Box(Modifier.padding(start = hang, end = DSTheme.space.xs)) {
-                                BarActionButton(DSBarAction(glyph, leadingLabel.orEmpty(), onClick = onLeading))
+                            Box(Modifier.padding(start = hang, end = if (circled) circleGap() else DSTheme.space.xs)) {
+                                BarActionButton(DSBarAction(glyph, leadingLabel.orEmpty(), onClick = onLeading), circled)
                             }
                         else -> Box(Modifier.padding(start = DSTheme.space.screen))
                     }
@@ -135,7 +136,9 @@ fun DSTopBar(
                     if (actions.isEmpty()) {
                         Box(Modifier.padding(end = DSTheme.space.screen))
                     } else {
-                        Row(Modifier.padding(start = DSTheme.space.xs, end = buttonHang())) { actions.forEach { BarActionButton(it) } }
+                        Row(Modifier.padding(start = DSTheme.space.xs, end = buttonHang(circled))) {
+                            actions.forEach { BarActionButton(it, circled) }
+                        }
                     }
                 },
             )
@@ -164,11 +167,20 @@ fun DSTopBar(
     }
 }
 
-/** The outer padding that lines an icon button's glyph, not its touch area, up with the page edge. */
+/** The outer padding that lines what an icon button shows, its glyph or its circle, up with the page edge. */
 @Composable
-private fun buttonHang(): Dp {
-    val button = maxOf(DSTheme.component("iconButton").size("sizeCompact"), DSTheme.size.touch)
-    return (DSTheme.space.screen - (button - DSTheme.size.iconSm) / 2).coerceAtLeast(0.dp)
+private fun buttonHang(circled: Boolean): Dp {
+    val size = DSTheme.size
+    val drawn = if (circled) size.controlMd else DSTheme.component("iconButton").size("sizeCompact")
+    val seen = if (circled) size.controlMd else size.iconSm
+    return (DSTheme.space.screen - (maxOf(drawn, size.touch) - seen) / 2).coerceAtLeast(0.dp)
+}
+
+/** What is missing to `sm` between the back circle and the title: the button's touch area already reserves some. */
+@Composable
+private fun circleGap(): Dp {
+    val size = DSTheme.size
+    return (DSTheme.space.sm - (maxOf(size.touch, size.controlMd) - size.controlMd) / 2).coerceAtLeast(0.dp)
 }
 
 @Composable

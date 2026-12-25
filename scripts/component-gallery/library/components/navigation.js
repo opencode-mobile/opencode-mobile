@@ -23,7 +23,8 @@
       { title: "scroll it", items: [{ label: "regular", props: { live: true, leading: "back" } }, { label: "large", props: { live: true, size: "large", subtitle: "Three stops" } }] },
     ],
     compare: [{ leading: "back", state: "scrolled" }, { size: "large", leading: "menu", subtitle: "Three stops" }],
-    // actions: [{ glyph, label, badge }] or HTML. `leadingContent` is an HTML slot that replaces the button of the `leading` variant.
+    settings: [{ key: "actionFill", props: { leading: "back", actions: [{ glyph: "bell", label: "Alerts", badge: true }, { glyph: "plus", label: "Add", emphasis: "primary" }] } }],
+    // actions: [{ glyph, label, badge, emphasis }] or HTML. `leadingContent` is an HTML slot that replaces the button of the `leading` variant.
     render(p, ctx) {
       const s = ctx.settings("topBar"), large = p.size === "large", lead = LEADING[p.leading];
       const leading = p.leadingContent ?? (lead ? iconButton(ctx, { glyph: lead[0], label: lead[1] }) : "");
@@ -48,6 +49,7 @@
     stateAxis: null,
     wide: true,
     compare: [{}, { labels: "selected", selected: 2 }, { labels: "none" }],
+    settings: [{ key: "fill" }],
     // items: [{ glyph, label, badge }]. `selected` is an index.
     render(p, ctx) {
       const s = ctx.settings("tabBar"), floating = s.container === "floating";
@@ -56,7 +58,7 @@
         const { current, state } = itemState(p, i);
         return `<button type="button" ${ctx.look({ class: "ds-tabBar-item", press: true })}${itemAttrs(state)}${current ? ' aria-current="page"' : ""} aria-label="${esc(item.label)}${item.badge ? `, ${esc(item.badge)} new` : ""}"><span class="ds-tabBar-icon">${ctx.icon(item.glyph)}${item.badge ? `<span class="ds-tabBar-badge">${badge(item.badge)}</span>` : ""}</span><span ${ctx.look({ class: "ds-tabBar-label", text: s.text })}>${esc(item.label)}</span></button>`;
       });
-      return `<nav ${ctx.attrs("tabBar", container(p), { fill: "surface", stroke: s.stroke, radius: floating ? s.radius : "none", elevation: s.elevation })} aria-label="Main">${items.join("")}</nav>`;
+      return `<nav ${ctx.attrs("tabBar", container(p), { class: s.fill === "bg" ? "ds-bar-bg" : "", fill: "surface", stroke: s.stroke, radius: floating ? s.radius : "none", elevation: s.elevation })} aria-label="Main">${items.join("")}</nav>`;
     },
     attach(el) {
       const items = el.querySelectorAll(".ds-tabBar-item");
@@ -111,7 +113,7 @@
     // actions: [{ glyph, label, emphasis, disabled }], or `content` as HTML, such as a Button Group. Inline has the corners of a Surface.
     render(p, ctx) {
       const s = ctx.settings("toolbar"), inline = p.placement === "inline";
-      const look = { class: s.fill === "bg" ? "ds-toolbar-bg" : "", fill: "surface", stroke: s.stroke, radius: inline ? ctx.settings("surface").radius : "none", elevation: s.elevation };
+      const look = { class: s.fill === "bg" ? "ds-bar-bg" : "", fill: "surface", stroke: s.stroke, radius: inline ? ctx.settings("surface").radius : "none", elevation: s.elevation };
       return `<div ${ctx.attrs("toolbar", p, look)} role="toolbar" aria-label="${esc(p.accessibilityLabel)}">${p.content ?? p.actions.map((a) => iconButton(ctx, a)).join("")}</div>`;
     },
   });

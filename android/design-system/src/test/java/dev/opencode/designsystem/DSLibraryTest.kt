@@ -44,27 +44,27 @@ class DSLibraryTest {
 
     @Test
     fun `tokens keep the values of the style file`() {
-        val slab = library.style("slab")
-        assertEquals(0.dp, slab.shape.full)
-        assertEquals(3.dp, slab.stroke.thick)
-        assertEquals(DSPressStyle.sink, slab.state.press)
-        assertEquals(5.dp, slab.elevation.mid.x)
-        assertTrue(slab.elevation.none.isNone)
-        assertFalse(slab.elevation.low.isNone)
-        val label = slab.type.label
+        val style = sampleStyle()
+        assertEquals(0.dp, style.shape.full)
+        assertEquals(3.dp, style.stroke.thick)
+        assertEquals(DSPressStyle.sink, style.state.press)
+        assertEquals(5.dp, style.elevation.mid.x)
+        assertTrue(style.elevation.none.isNone)
+        assertFalse(style.elevation.low.isNone)
+        val label = style.type.label
         assertEquals(FontFamily.Monospace, label.text.fontFamily)
         assertEquals(FontWeight(700), label.text.fontWeight)
         assertEquals(13.sp, label.text.fontSize)
         assertEquals(0.06f.em, label.text.letterSpacing)
         assertTrue(label.uppercase)
-        assertEquals(Color(0xFFFFE600), slab.theme("signal").light.accent)
+        assertEquals(Color(0xFFFFE600), style.theme("second").light.accent)
     }
 
     @Test
     fun `an unknown theme id gives the first theme`() {
-        val slab = library.style("slab")
-        assertEquals("riso", slab.theme("riso").id)
-        assertEquals(slab.themes.first().id, slab.theme("nope").id)
+        val style = sampleStyle()
+        assertEquals("second", style.theme("second").id)
+        assertEquals("first", style.theme("nope").id)
     }
 
     @Test
@@ -76,16 +76,11 @@ class DSLibraryTest {
 
     @Test
     fun `upper case follows the locale`() {
-        val label = library.style("slab").type.label
+        val type = sampleStyle().type
+        val label = type.label
         assertEquals("TITLE", label.cased("title", Locale.ENGLISH))
         assertEquals("TİTLE", label.cased("title", Locale.forLanguageTag("tr")))
-        assertEquals(
-            "title",
-            library
-                .style("opencode")
-                .type.label
-                .cased("title", Locale.ENGLISH),
-        )
+        assertEquals("title", type.body.cased("title", Locale.ENGLISH))
     }
 
     @Test

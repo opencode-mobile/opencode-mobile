@@ -37,6 +37,7 @@ import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.DSPressable
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsNaturalWidth
+import dev.opencode.designsystem.draw.outset
 import dev.opencode.designsystem.draw.rememberDSPress
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSTheme
@@ -97,11 +98,11 @@ fun DSAccordion(
                 if (card) {
                     DSContainer(dsFill("surface", stroke = stroke), dsShape(radius), Modifier.fillMaxWidth()) {
                         val inner = (radius - stroke).coerceAtLeast(0.dp)
-                        Section(item, open, toggle, inner, DSTheme.space.lg, Modifier.padding(stroke))
+                        Section(item, open, toggle, inner, DSRowInset(0.dp, DSTheme.space.lg), Modifier.padding(stroke))
                     }
                 } else {
                     // Above the lines, which would cut through the header's focus ring.
-                    Section(item, open, toggle, radius, DSTheme.space.sm, Modifier.zIndex(1f))
+                    Section(item, open, toggle, radius, rowInset(), Modifier.zIndex(1f))
                     Line(stroke)
                 }
             }
@@ -131,7 +132,7 @@ private fun Section(
     open: Boolean,
     toggle: () -> Unit,
     headerRadius: Dp,
-    padX: Dp,
+    inset: DSRowInset,
     modifier: Modifier = Modifier,
 ) {
     val muted = DSTheme.colors.textMuted
@@ -141,7 +142,7 @@ private fun Section(
             fill = dsFill("ghost"),
             shape = dsShape(headerRadius),
             modifier =
-                Modifier.semantics {
+                Modifier.outset(start = inset.outset, end = inset.outset).semantics {
                     if (item.enabled) {
                         val act = {
                             toggle()
@@ -158,7 +159,7 @@ private fun Section(
                         .dsNaturalWidth()
                         .fillMaxWidth()
                         .heightIn(min = maxOf(DSTheme.size.row, DSTheme.size.touch))
-                        .padding(horizontal = padX, vertical = DSTheme.space.sm),
+                        .padding(horizontal = inset.padding, vertical = DSTheme.space.sm),
                 horizontalArrangement = Arrangement.spacedBy(DSTheme.space.md),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -174,7 +175,7 @@ private fun Section(
             Box(
                 Modifier
                     .fillMaxWidth()
-                    .padding(start = padX, top = DSTheme.space.xs, end = padX, bottom = DSTheme.space.lg),
+                    .padding(start = inset.content, top = DSTheme.space.xs, end = inset.content, bottom = DSTheme.space.lg),
             ) {
                 CompositionLocalProvider(LocalDSContentColor provides muted) { item.content() }
             }

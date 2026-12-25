@@ -66,9 +66,6 @@ private struct SpinnerSpecimens: View {
                             .environment(\.dsTheme, theme.overriding("spinner", ["kind": kind.rawValue, "renderer": ""]))
                     }
                 }
-                Specimen("slab.spinner") {
-                    DSSpinner(size: .large).environment(\.dsTheme, theme.overriding("spinner", ["renderer": "slab.spinner"]))
-                }
             }
         }
     }

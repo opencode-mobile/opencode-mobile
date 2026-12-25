@@ -19,39 +19,20 @@ struct SwitchSpecimens: View {
                 Specimen("disabled") { toggle(true).disabled(true) }
             }
         }
-        SpecimenSection("Settings a style can pick, default drawing") {
+        SpecimenSection("Settings a style can pick") {
             SpecimenFlow {
                 InputSettingOptions(component: "switch", setting: "thumb", options: ["inset", "flush"]) { toggle(true) }
                 InputSettingOptions(component: "switch", setting: "onColor", options: ["accent", "primary", "success"]) { toggle(true) }
+                InputSettingOptions(component: "switch", setting: "thumbColor", options: ["content", "inverse"]) {
+                    toggle(true)
+                    toggle(false)
+                }
             }
-        }
-        CustomDrawings(component: "switch", renderers: ["slab.switch", "pebble.switch", "ledger.switch"]) {
-            toggle(false)
-            toggle(true)
         }
     }
 
     private func toggle(_ isOn: Bool) -> some View {
         InputDemo(isOn) { DSSwitch(isOn: $0, accessibilityLabel: "Notifications") }
-    }
-}
-
-/// The library's custom drawings of a component, in the colours of the current style.
-private struct CustomDrawings<Content: View>: View {
-    let component: String
-    let renderers: [String]
-    @ViewBuilder let content: Content
-    @Environment(\.dsTheme) private var theme
-
-    var body: some View {
-        SpecimenSection("Custom drawings") {
-            ForEach(renderers, id: \.self) { renderer in
-                Specimen(renderer) {
-                    HStack(spacing: theme.space.lg) { content }
-                        .environment(\.dsTheme, theme.overriding(component, ["renderer": renderer]))
-                }
-            }
-        }
     }
 }
 
@@ -164,8 +145,8 @@ struct ChipsSpecimens: View {
             Specimen("disabled") { single("Near water").disabled(true) }
         }
         SpecimenSection("Settings a style can pick") {
-            InputSettingOptions(component: "chips", setting: "fill", options: ["outline", "tonal", "surface"]) { single("Near water") }
-            InputSettingOptions(component: "chips", setting: "selectedFill", options: ["solid", "tonal", "outline"]) { single("Near water") }
+            InputSettingOptions(component: "chips", setting: "fill", options: ["outline", "tonal", "surface", "ghost"]) { single("Near water") }
+            InputSettingOptions(component: "chips", setting: "selectedFill", options: ["solid", "tonal", "outline", "neutral"]) { single("Near water") }
         }
     }
 
@@ -188,12 +169,13 @@ struct SliderSpecimens: View {
                 Specimen("disabled") { slider(kind).disabled(true) }
             }
         }
-        SpecimenSection("Settings a style can pick, default drawing") {
+        SpecimenSection("Settings a style can pick") {
             InputSettingOptions(component: "slider", setting: "track", options: ["slim", "regular", "chunky"]) { slider(.continuous) }
             InputSettingOptions(component: "slider", setting: "thumb", options: ["round", "square", "bar"]) { slider(.continuous) }
             InputSettingOptions(component: "slider", setting: "color", options: ["accent", "primary"]) { slider(.continuous) }
+            InputSettingOptions(component: "slider", setting: "thumbSize", options: ["regular", "small"]) { slider(.continuous) }
+            InputSettingOptions(component: "slider", setting: "trackColor", options: ["strong", "border", "sunken"]) { slider(.continuous) }
         }
-        CustomDrawings(component: "slider", renderers: ["ledger.slider"]) { slider(.continuous) }
     }
 
     private func slider(_ kind: DSSlider.Kind) -> some View {

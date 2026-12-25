@@ -51,6 +51,27 @@ class DSStyle internal constructor(
         }
     }
 
+    /** This style with some component settings changed, by component id and key. For galleries and tests, not for app code. */
+    fun withSettings(changes: Map<String, Map<String, String>>): DSStyle =
+        DSStyle(
+            id = id,
+            name = name,
+            blurb = blurb,
+            themes = themes,
+            type = type,
+            shape = shape,
+            space = space,
+            size = size,
+            stroke = stroke,
+            iconStrokeWidth = iconStrokeWidth,
+            elevation = elevation,
+            motion = motion,
+            state = state,
+            catalog = catalog,
+            icons = icons,
+            components = components + changes.mapValues { (component, settings) -> components[component].orEmpty() + settings },
+        )
+
     /** The custom drawing this style names for the component. Not inherited: a renderer draws one configuration. */
     fun renderer(componentId: String): String? = components[componentId]?.get(RENDERER)
 

@@ -152,7 +152,7 @@
         "radius": { "type": "radius", "default": "lg" },
         "elevation": { "type": "elevation", "default": "mid" },
         "stroke": { "type": "stroke", "default": "none" },
-        "color": { "options": ["accent", "primary"], "default": "accent" }
+        "color": { "options": ["accent", "primary", "surface"], "default": "accent", "note": "`surface` fills `surfaceRaised` with content in `text` and a `hairline` edge in `border`" }
       } },
     { "id": "link", "title": "Link", "group": "actions", "wave": 1,
       "summary": "Text that goes somewhere when pressed.",
@@ -211,7 +211,7 @@
       "states": ["empty", "filled", "focused", "disabled"],
       "content": ["value", "placeholder"],
       "style": {
-        "field": { "options": ["filled", "outlined", "underlined"], "default": "filled" },
+        "field": { "options": ["filled", "outlined", "underlined", "inverse"], "default": "filled", "note": "`inverse` fills `surfaceInverse` with text and glyphs in `textInverse`" },
         "radius": { "type": "radius", "default": "full" },
         "stroke": { "type": "stroke", "default": "none" },
         "height": { "type": "size", "default": "controlMd" }
@@ -235,7 +235,8 @@
         "radius": { "type": "radius", "default": "full" },
         "stroke": { "type": "stroke", "default": "none" },
         "onColor": { "options": ["accent", "primary", "success"], "default": "accent" },
-        "thumb": { "options": ["inset", "flush"], "default": "inset" }
+        "thumb": { "options": ["inset", "flush"], "default": "inset" },
+        "thumbColor": { "options": ["content", "inverse"], "default": "content", "note": "`content` is the on colour's content colour when on and `bg` when off; `inverse` is `surfaceInverse` in both" }
       } },
     { "id": "checkbox", "title": "Checkbox", "group": "inputs", "wave": 1,
       "summary": "Picks any number of options from a set.",
@@ -281,7 +282,9 @@
         "radius": { "type": "radius", "default": "full" },
         "thumb": { "options": ["round", "square", "bar"], "default": "round" },
         "stroke": { "type": "stroke", "default": "none" },
-        "color": { "options": ["accent", "primary"], "default": "accent" }
+        "color": { "options": ["accent", "primary"], "default": "accent" },
+        "thumbSize": { "options": ["regular", "small"], "default": "regular", "note": "`small` is 14 units across; the touch area stays `touch`" },
+        "trackColor": { "options": ["strong", "border", "sunken"], "default": "strong", "note": "What the unfilled track draws in: `borderStrong`, `border` or `surfaceSunken`" }
       } },
     { "id": "stepper", "title": "Stepper", "group": "inputs", "wave": 2,
       "summary": "A number with minus and plus buttons.",
@@ -329,8 +332,8 @@
       "style": {
         "radius": { "type": "radius", "default": "full" },
         "stroke": { "type": "stroke", "default": "thin" },
-        "fill": { "options": ["outline", "tonal", "surface"], "default": "outline" },
-        "selectedFill": { "options": ["solid", "tonal", "outline"], "default": "solid" },
+        "fill": { "options": ["outline", "tonal", "surface", "ghost"], "default": "outline", "note": "`ghost` draws no fill and no edge, with the label in `textMuted`" },
+        "selectedFill": { "options": ["solid", "tonal", "outline", "neutral"], "default": "solid", "note": "`neutral` fills `surfaceSunken` with the label in `text`" },
         "height": { "type": "size", "default": "controlSm" },
         "text": { "type": "text", "default": "label" },
         "gap": { "type": "space", "default": "sm" }
@@ -364,7 +367,9 @@
         "padY": { "type": "space", "default": "md" },
         "titleText": { "type": "text", "default": "body" },
         "subtitleText": { "type": "text", "default": "caption" },
-        "selected": { "options": ["tonal", "bar", "outline"], "default": "tonal" }
+        "selected": { "options": ["tonal", "bar", "outline", "text"], "default": "tonal", "note": "`text` draws no fill and turns the title `accentText`" },
+        "selectedRadius": { "type": "radius", "default": "none", "note": "Corners of the selected and pressed fill of a row on the page or in a plain List Group; rows in a card or inset group keep the group's corners" },
+        "iconContainer": { "options": ["none", "tonal", "outline"], "default": "none", "note": "A `controlMd` circle behind the leading icon: filled `surfaceSunken`, or a `hairline` ring in `border`" }
       } },
     { "id": "listGroup", "title": "List Group", "group": "lists", "wave": 1,
       "summary": "A set of rows shown as one block, with an optional header and footer.",
@@ -674,7 +679,8 @@
         "largeTitleText": { "type": "text", "default": "display" },
         "fill": { "options": ["bg", "surface", "transparent"], "default": "bg" },
         "rule": { "type": "stroke", "default": "none", "note": "Drawn on the bottom edge once scrolled" },
-        "ruleAlways": { "options": ["false", "true"], "default": "false" }
+        "ruleAlways": { "options": ["false", "true"], "default": "false" },
+        "actionFill": { "options": ["ghost", "tonal"], "default": "ghost", "note": "`tonal` puts each icon button of the bar in a circle filled `surfaceSunken`" }
       } },
     { "id": "tabBar", "title": "Tab Bar", "group": "navigation", "wave": 1,
       "summary": "The bar at the bottom that switches between the main places of an app.",
@@ -688,7 +694,8 @@
         "stroke": { "type": "stroke", "default": "hairline" },
         "elevation": { "type": "elevation", "default": "none" },
         "text": { "type": "text", "default": "labelSmall" },
-        "selectedColor": { "options": ["accent", "text", "primary"], "default": "accent" }
+        "selectedColor": { "options": ["accent", "text", "primary"], "default": "accent" },
+        "fill": { "options": ["surface", "bg"], "default": "surface", "note": "What the bar itself is filled with" }
       } },
     { "id": "tabs", "title": "Tabs", "group": "navigation", "wave": 1,
       "summary": "Switches between views inside one screen.",

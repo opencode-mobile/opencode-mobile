@@ -39,6 +39,7 @@ fun DSSearchField(
             height = style.size("height"),
             padX = if (field == "underlined") DSTheme.space.none else DSTheme.space.md,
         )
+    val glyph = look.ink(DSTheme.colors).glyph
     val press = rememberInputPress(enabled)
     FieldText(
         value = value,
@@ -57,9 +58,9 @@ fun DSSearchField(
             horizontalArrangement = Arrangement.spacedBy(DSTheme.space.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            DSGlyphMark(DSGlyph.search, DSTheme.size.iconMd, color = DSTheme.colors.textMuted)
+            DSGlyphMark(DSGlyph.search, DSTheme.size.iconMd, color = glyph)
             text(Modifier.weight(1f))
-            FieldClearButton(value.isNotEmpty() && press.takesInput, clearLabel) { onValueChange("") }
+            FieldClearButton(value.isNotEmpty() && press.takesInput, clearLabel, glyph) { onValueChange("") }
         }
     }
 }

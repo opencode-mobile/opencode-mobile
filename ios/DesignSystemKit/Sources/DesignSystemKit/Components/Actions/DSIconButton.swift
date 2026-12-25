@@ -11,6 +11,8 @@ public struct DSIconButton: View {
     private let size: Size
     private let isLoading: Bool
     private let action: () -> Void
+    /// Set by a Top Bar whose `actionFill` is `tonal`: the button is a filled circle of the middle control size.
+    var isBarCircle = false
     @Environment(\.dsTheme) private var theme
 
     public init(
@@ -31,7 +33,7 @@ public struct DSIconButton: View {
 
     public var body: some View {
         let style = theme.component("iconButton")
-        let side = style.size(size == .regular ? "size" : "sizeCompact")
+        let side = isBarCircle ? theme.size.controlMd : style.size(size == .regular ? "size" : "sizeCompact")
         Button(action: action) {
             ZStack {
                 if isLoading { DSSpinner(size: .small) } else { DSIcon(glyph, size: size == .regular ? .medium : .small) }
@@ -49,6 +51,10 @@ public struct DSIconButton: View {
         case .primary: theme.fill(.solid, tone: style.tone("primaryColor"), stroke: stroke)
         case .secondary: theme.fill(style.fill("secondaryFill"), stroke: stroke)
         case .tertiary: theme.fill(.ghost)
+        }
+        if isBarCircle {
+            // A primary action keeps its colour, or it would no longer stand out.
+            return DSBox(emphasis == .primary ? fill : theme.fill(.sunken), radius: theme.shape.full)
         }
         return DSBox(fill, radius: style.radius("radius"), elevation: style.elevation("elevation"))
     }

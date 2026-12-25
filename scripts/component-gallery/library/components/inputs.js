@@ -1,7 +1,7 @@
 // Inputs and selection. Recipe: ../README.md
 // Every control wraps a native input where HTML has one, so typing, arrow keys and checked state need no script.
 (() => {
-  const { define, defineRenderer, resolveFill, esc } = window.DSLibrary;
+  const { define, resolveFill, esc } = window.DSLibrary;
 
   /* ---------- Private helpers ---------- */
   let serial = 0;
@@ -13,10 +13,12 @@
   /** Colours of a control's "on" look as --ds-on-*, so CSS can switch to them when the native input is checked. */
   function onVars(ctx, tone, fill = "solid", stroke = "none") {
     const f = resolveFill(ctx.style, fill, tone, stroke);
-    return `--ds-on-bg:${f.bg};--ds-on-fg:${f.fg};--ds-on-line:${f.line};--ds-on-stroke:var(--ds-stroke-${f.stroke});--ds-on-ink:var(--ds-color-${tone === "accent" ? "accentText" : tone})`;
+    return `--ds-on-bg:${f.bg};--ds-on-fg:${f.fg};--ds-on-line:${f.line};--ds-on-stroke:var(--ds-stroke-${f.stroke});--ds-on-ink:var(--ds-color-${{ accent: "accentText", neutral: "text" }[tone] ?? tone})`;
   }
-  /** Custom drawings give their own geometry in units. One unit is one px, dp or pt. */
-  const UNIT = "--ds-unit:1px";
+
+  /** Chips' settings as a look and as --ds-on-*. Select's chip shape uses them too. `ghost` and `neutral` have no edge, but keep its room, so choosing a chip moves nothing. */
+  const chipLook = (ctx, options) => { const s = ctx.settings("chips"); return ctx.look({ class: `ds-chip ${s.fill === "ghost" ? "ds-chip-ghost" : ""} ${options.class ?? ""}`.trim(), fill: s.fill, stroke: s.stroke, radius: s.radius, press: true, text: options.text }); };
+  const chipOnVars = (ctx) => { const s = ctx.settings("chips"); return s.selectedFill === "neutral" ? `${onVars(ctx, "neutral", "sunken", s.stroke)};--ds-on-line:transparent` : onVars(ctx, "accent", s.selectedFill, s.stroke); };
 
   /* ---------- Fields: Text Input, Text Area, Search Field, Select ---------- */
   const SAMPLES = {
@@ -83,6 +85,7 @@
     wide: true,
     sample: { value: "harbour", placeholder: "Search places", accessibilityLabel: "Search" },
     compare: [{ state: "empty" }, { state: "filled" }],
+    settings: [{ key: "field", props: { state: "empty" } }, { key: "field", note: "filled", props: { state: "filled" }, values: ["inverse"] }, { key: "field", note: "focused", props: { state: "focused" }, values: ["inverse"] }],
     render: (p, ctx) => `<div ${withVars(ctx.attrs("searchField", p, { class: "ds-field" }), fieldVars("searchField"))} role="search">${ctx.icon("search")}<input class="ds-field-control" data-ds-text="body" type="search" enterkeyhint="search" value="${p.state === "empty" ? "" : esc(p.value)}" placeholder="${esc(p.placeholder)}" aria-label="${esc(p.accessibilityLabel)}" autocomplete="off"${flags({ disabled: p.state === "disabled" })}>${clearButton(ctx)}</div>`,
     attach: attachField,
   });
@@ -98,7 +101,7 @@
       const mark = { chevron: ctx.icon("chevronDown", "small"), caret: '<i class="ds-select-caret"></i>', arrows: `${ctx.icon("chevronUp", "small")}${ctx.icon("chevronDown", "small")}` }[s.indicator];
       const text = chip ? chips.text : s.text;
       const trigger = chip
-        ? withVars(ctx.look({ class: "ds-select-trigger ds-chip", fill: chips.fill, stroke: chips.stroke, radius: chips.radius, press: true }), onVars(ctx, "accent", chips.selectedFill, chips.stroke))
+        ? withVars(chipLook(ctx, { class: "ds-select-trigger" }), chipOnVars(ctx))
         : withVars(ctx.look({ class: "ds-select-trigger ds-field", press: true }), inputVars("select"));
       const items = p.options.map((o, i) => `<div role="option" id="${id}-${i}" aria-selected="${o === value}" data-value="${esc(o)}"><span>${esc(o)}</span>${ctx.icon("check", "small")}</div>`).join("");
       return `<div ${ctx.attrs("select", p)} data-filled="${!!value}"><button type="button" role="combobox" ${trigger} data-set-field="${s.field}" aria-haspopup="listbox" aria-expanded="${open}" aria-controls="${id}" aria-label="${esc(p.accessibilityLabel)}"${p.state === "error" ? ' aria-invalid="true"' : ""}${flags({ disabled: p.state === "disabled" })}><span class="ds-select-value" data-ds-text="${text}">${esc(value || p.placeholder)}</span><span class="ds-select-indicator" aria-hidden="true">${mark}</span></button><div ${ctx.look({ class: "ds-select-menu", fill: "raised", stroke: menu.stroke, radius: menu.radius, elevation: menu.elevation, text: menu.text })} role="listbox" id="${id}" aria-label="${esc(p.accessibilityLabel)}"${flags({ hidden: !open })}>${items}</div></div>`;
@@ -182,6 +185,7 @@
     sample: { accessibilityLabel: "Notifications" },
     extra: [{ title: "on", items: [{ label: "pressed", props: { state: "pressed", on: true } }, { label: "focused", props: { state: "focused", on: true } }, { label: "disabled", props: { state: "disabled", on: true } }] }],
     compare: [{ state: "off" }, { state: "on" }, { state: "pressed", on: true }, { state: "disabled", on: true }],
+    settings: [{ key: "thumbColor", note: "on", props: { on: true } }, { key: "thumbColor", note: "off", props: { on: false } }],
     // `on` sets the value for the states that do not name one.
     render(p, ctx) {
       const s = ctx.settings("switch"), on = p.on ?? p.state === "on";
@@ -189,10 +193,6 @@
       return `<span ${withVars(ctx.attrs("switch", p, { class: "ds-hold" }), onVars(ctx, s.onColor))}><input class="ds-native" type="checkbox" role="switch" aria-label="${esc(p.accessibilityLabel)}"${flags({ checked: on, disabled: p.state === "disabled" })}>${drawing}</span>`;
     },
   });
-
-  defineRenderer("slab.switch", ({ props, ctx }) => `<span ${part(ctx, "ds-switch-slab", props.state, { fill: "surface", stroke: "thick", elevation: "low", text: "labelSmall" })} aria-hidden="true"><i>Off</i><i>On</i></span>`);
-  defineRenderer("pebble.switch", ({ ctx }) => `<span class="ds-switch-pebble ds-ring" style="${UNIT}"><i>${ctx.icon("check", "small")}</i></span>`);
-  defineRenderer("ledger.switch", () => `<span class="ds-switch-ledger ds-ring" style="${UNIT}"><i></i></span>`);
 
   define({
     id: "checkbox",
@@ -238,17 +238,18 @@
     wide: true,
     sample: { items: [{ label: "Quiet", leadingIcon: "moon" }, { label: "Near water" }, { label: "Garden", leadingIcon: "sun" }, { label: "Workshop" }, { label: "Late" }], accessibilityLabel: "Filters" },
     compare: [{ selection: "multiple", layout: "wrap" }],
+    settings: [{ key: "fill" }, { key: "selectedFill" }],
     // `items` are { label, leadingIcon }, `selected` their indexes. The state belongs to the first chip.
     render(p, ctx) {
       const s = ctx.settings("chips"), name = uid("chips");
       const usual = { single: p.state === "selected" ? [0] : [1], multiple: p.state === "selected" ? [0, 1, 2] : [1, 2], none: [] }[p.selection], selected = p.selected ?? usual;
       const chip = (c, i) => {
-        const look = ctx.look({ class: "ds-chip", fill: s.fill, stroke: s.stroke, radius: s.radius, text: s.text, press: true }) + (i === 0 && p.state === "pressed" ? ' data-state="pressed"' : "");
+        const look = chipLook(ctx, { text: s.text }) + (i === 0 && p.state === "pressed" ? ' data-state="pressed"' : "");
         const inside = `${c.leadingIcon ? ctx.icon(c.leadingIcon, "small") : ""}<span>${esc(c.label)}</span>`, off = p.state === "disabled";
         if (p.selection === "none") return `<button type="button" ${look}${flags({ disabled: off })}>${inside}</button>`;
         return `<label ${look}><input class="ds-native" type="${p.selection === "single" ? "radio" : "checkbox"}" name="${name}"${flags({ checked: selected.includes(i), disabled: off })}>${inside}</label>`;
       };
-      return `<div ${withVars(ctx.attrs("chips", p), onVars(ctx, "accent", s.selectedFill, s.stroke))} role="${p.selection === "single" ? "radiogroup" : "group"}" aria-label="${esc(p.accessibilityLabel)}">${p.items.map(chip).join("")}</div>`;
+      return `<div ${withVars(ctx.attrs("chips", p), chipOnVars(ctx))} role="${p.selection === "single" ? "radiogroup" : "group"}" aria-label="${esc(p.accessibilityLabel)}">${p.items.map(chip).join("")}</div>`;
     },
   });
 
@@ -258,13 +259,15 @@
     wide: true,
     sample: { value: 60, range: [0, 100], steps: 5, accessibilityLabel: "Volume" },
     compare: [{}, { kind: "stepped" }],
+    settings: [{ key: "thumbSize" }, { key: "trackColor" }],
+    extra: [{ title: "thumbSize: small, every thumb", items: ["round", "square", "bar"].map((thumb) => ({ label: thumb, props: { kind: "stepped" }, settings: { thumbSize: "small", thumb } })) }],
     // `steps` counts the positions of the stepped kind, both ends included.
     render(p, ctx) {
       const s = ctx.settings("slider"), [min, max] = p.range, stepped = p.kind === "stepped";
       const step = stepped ? (max - min) / (p.steps - 1) : (max - min) / 100;
       const value = min + Math.round((p.value - min) / step) * step, at = (value - min) / (max - min);
-      const ticks = (n) => Array.from({ length: n }, (_, i) => `<i class="ds-slider-tick" style="--ds-at:${+(i / (n - 1)).toFixed(4)}"${i === 0 || i === n - 1 || i === (n - 1) / 2 ? " data-major" : ""}></i>`).join("");
-      const drawing = ctx.draw("slider", { ...p, ticks }, () => `<span class="ds-slider-default"${s.stroke === "none" ? "" : " data-lined"}><span class="ds-slider-track"><span class="ds-slider-fill"></span></span>${stepped ? ticks(p.steps) : ""}<span class="ds-slider-thumb ds-slider-ring"></span></span>`);
+      const ticks = (n) => Array.from({ length: n }, (_, i) => `<i class="ds-slider-tick" style="--ds-at:${+(i / (n - 1)).toFixed(4)}"></i>`).join("");
+      const drawing = ctx.draw("slider", p, () => `<span class="ds-slider-default"${s.stroke === "none" ? "" : " data-lined"}><span class="ds-slider-track"><span class="ds-slider-fill"></span></span>${stepped ? ticks(p.steps) : ""}<span class="ds-slider-thumb ds-slider-ring"></span></span>`);
       return `<div ${withVars(ctx.attrs("slider", p), `${onVars(ctx, s.color)};--ds-at:${+at.toFixed(4)}`)}><input class="ds-slider-native" type="range" min="${min}" max="${max}" step="${step}" value="${value}" aria-label="${esc(p.accessibilityLabel)}"${flags({ disabled: p.state === "disabled" })}>${drawing}</div>`;
     },
     attach(el) {
@@ -272,9 +275,6 @@
       input.addEventListener("input", () => el.style.setProperty("--ds-at", (input.value - input.min) / (input.max - input.min)));
     },
   });
-
-  // A ruler: ticks under a rule, and a needle.
-  defineRenderer("ledger.slider", ({ props }) => `<span class="ds-slider-ledger" style="${UNIT}"><span class="ds-slider-rule"></span>${props.ticks(props.kind === "stepped" ? props.steps : 11)}<span class="ds-slider-fill"></span><span class="ds-slider-needle ds-slider-ring"></span></span>`);
 
   define({
     id: "stepper",

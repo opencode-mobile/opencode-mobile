@@ -76,6 +76,8 @@ async function capture(page) {
   const height = await page.evaluate(async () => {
     await document.fonts.ready;
     await Promise.allSettled([...document.images].map((i) => i.decode()));
+    // Observers that size one part after another report on the next frame. Measure once they are done.
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
     // Hold loops on one frame, so slices match at the seams and captures repeat.
     for (const a of document.getAnimations()) { if (a.effect?.getComputedTiming().endTime === Infinity) { a.pause(); a.currentTime = 400; } else a.finish(); }
     const { scrollHeight } = document.documentElement;

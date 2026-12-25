@@ -14,13 +14,13 @@ after every spec change and never edit the copy.
 | `Theme/` | `DSTheme`, `.dsTheme(...)`, `DSComponentStyle` (the settings resolver) |
 | `Drawing/` | Fills, boxes, shadows, press, focus, disabled, text styles |
 | `Icons/` | `DSGlyph` and the path parser |
-| `Renderers/` | The renderer registry and the custom drawings, one file each |
+| `Renderers/` | The renderer registry, and one file per custom drawing. No shipped style names one today |
 | `Components/<Group>/` | One file per component: `Primitives`, `Actions`, `Inputs`, `Lists`, `Data`, `Feedback`, `Navigation`, `Overlays`, `Layout` |
 
 ## Using it
 
 ```swift
-ContentView().dsTheme(style: DSLibrary.shared.style("slab")!, themeID: "riso", dark: nil) // nil follows the system
+ContentView().dsTheme(style: DSLibrary.shared.style("hex")!, themeID: "indigo", dark: nil) // nil follows the system
 DSButton("Save", emphasis: .secondary, leadingIcon: .check) { save() }
 ```
 
@@ -136,18 +136,19 @@ To add a drawing, write a view that takes that configuration in `Renderers/`, th
 `BuiltInRenderers.swift`:
 
 ```swift
-register("slab.switch", for: DSSwitchConfiguration.self) { SlabSwitch(configuration: $0) }
+register("mystyle.switch", for: DSSwitchConfiguration.self) { MyStyleSwitch(configuration: $0) }
 ```
 
 Labels, traits and gestures stay on the component, outside `DSRendered`. An unknown key, or one
-registered for another configuration type, draws the default. `DSSpinner` is the example to copy.
+registered for another configuration type, draws the default. `DSSpinner`, `DSSwitch` and `DSSlider` opt in;
+`RendererTests` registers its own drawings to keep this working. An app can call `DSRenderers.register` too.
 
 ## Build, test, capture
 
 ```sh
 scripts/ios.sh test --app playground   # the library's tests, no simulator
 scripts/ios.sh build --app playground
-scripts/design-system/capture-ios.sh --out <dir> --styles opencode,slab --modes light,dark button button@1 compare:button
+scripts/design-system/capture-ios.sh --out <dir> --styles opencode,hex --modes light,dark button button@1 compare:button
 ```
 
 `button@1` starts one screenful down. The sample screens of `shared/design-system/screens.md` are

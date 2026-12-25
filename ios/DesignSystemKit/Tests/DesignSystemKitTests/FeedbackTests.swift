@@ -47,8 +47,8 @@ struct FeedbackTests {
             }
             var pictures: [Data] = []
             for word in words {
-                // Pebble has round corners, soft shadows and an accent that differs from its primary colour.
-                let theme = DSTheme(style: DSLibrary.shared.style("pebble")!).overriding(id, [key: word])
+                // Hex has round corners, soft shadows and an accent that differs from its primary colour.
+                let theme = DSTheme(style: DSLibrary.shared.style("hex")!).overriding(id, [key: word])
                 let picture = try picture(specimen(id), theme)
                 #expect(!pictures.contains { !picturesDiffer($0, picture) }, "\(id).\(key): \(word)")
                 pictures.append(picture)

@@ -1,4 +1,4 @@
-import SwiftUI
+import Foundation
 import Testing
 @testable import DesignSystemKit
 
@@ -14,31 +14,5 @@ struct SliderScaleTests {
         #expect(DSSliderScale.fraction(of: 25, in: 10 ... 20) == 1)
         #expect(DSSliderScale.fraction(of: 15, in: 10 ... 20) == 0.5)
         #expect(DSSliderScale.fraction(of: 10, in: 10 ... 10) == 0)
-    }
-}
-
-@MainActor
-struct InputRendererTests {
-    /// Every renderer a shipped style names for an input has a drawing.
-    @Test func shippedInputRenderersAreRegistered() throws {
-        let fill = DSTheme(style: DSLibrary.shared.defaultStyle).fill(.solid)
-        let toggle = DSSwitchConfiguration(isOn: true, isPressed: false, isFocused: false, onFill: fill, radius: 0, stroke: 0, thumb: .inset)
-        let slider = DSSliderConfiguration(
-            fraction: 0.5, steps: nil, isDragging: false, isFocused: false, fill: fill,
-            track: 4, radius: 0, thumb: .bar, thumbWidth: 4, stroke: 0
-        )
-        var count = 0
-        for style in DSLibrary.shared.styles {
-            let theme = DSTheme(style: style)
-            if let key = theme.component("switch").renderer {
-                #expect(DSRenderers.view(key, toggle) != nil, "\(key)")
-                count += 1
-            }
-            if let key = theme.component("slider").renderer {
-                #expect(DSRenderers.view(key, slider) != nil, "\(key)")
-                count += 1
-            }
-        }
-        #expect(count == 4)
     }
 }

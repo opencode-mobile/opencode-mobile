@@ -33,6 +33,7 @@ import dev.opencode.designsystem.components.navigation.DSTopBarSize
 import dev.opencode.designsystem.components.primitives.DSText
 import dev.opencode.designsystem.draw.DSInteractionState
 import dev.opencode.designsystem.playground.Section
+import dev.opencode.designsystem.playground.SettingSection
 import dev.opencode.designsystem.playground.Specimen
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSTheme
@@ -108,6 +109,14 @@ private fun TopBarSpecimens() {
             }
         }
     }
+    SettingSection("topBar", "actionFill") {
+        DSTopBar(
+            "Weekend trip",
+            leading = DSTopBarLeading.back,
+            leadingLabel = "Back",
+            actions = barActions + DSBarAction(DSGlyph.plus, "Add", DSIconButtonEmphasis.primary) {},
+        )
+    }
 }
 
 private val places =
@@ -136,6 +145,7 @@ private fun TabBarSpecimens() {
         DSInteractionState.entries.forEach { state -> Specimen(state.name) { DSForcedItem(1, state) { SampleTabBar() } } }
         Specimen("selected") { SampleTabBar(start = 1) }
     }
+    SettingSection("tabBar", "fill") { SampleTabBar() }
 }
 
 private val views = listOf("Overview", "Route", "Packing", "Budget", "Photos", "Notes").map { DSTabsItem(it) }

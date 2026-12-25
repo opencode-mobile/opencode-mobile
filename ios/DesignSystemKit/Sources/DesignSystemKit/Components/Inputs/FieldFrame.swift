@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The settings every field shares: Text Input, Text Area, Search Field and Select.
 struct DSFieldLook {
-    enum Field: String, CaseIterable { case outlined, filled, underlined }
+    enum Field: String, CaseIterable { case outlined, filled, underlined, inverse }
 
     let field: Field
     let radius: CGFloat
@@ -92,6 +92,7 @@ private struct DSFieldFrame: ViewModifier {
         case .outlined: theme.fill(.surface)
         case .filled: theme.fill(.sunken)
         case .underlined: theme.fill(.ghost)
+        case .inverse: theme.fill(.inverse)
         }
     }
 
@@ -106,7 +107,11 @@ private struct DSFieldFrame: ViewModifier {
         if status.isActive { return look.focusStroke }
         if status.isError { return max(look.stroke, theme.stroke.thin) }
         if status.isReadOnly { return theme.stroke.thin }
-        return look.field == .filled ? look.stroke : max(look.stroke, theme.stroke.thin)
+        return switch look.field {
+        case .filled: look.stroke
+        case .inverse: 0
+        case .outlined, .underlined: max(look.stroke, theme.stroke.thin)
+        }
     }
 }
 
@@ -129,12 +134,14 @@ private struct DSFieldLine: Shape {
 struct DSFieldClearButton: View {
     @Binding var text: String
     let label: String
+    /// `textMuted` when nil.
+    var color: Color?
     let onClear: () -> Void
     @Environment(\.dsTheme) private var theme
 
     var body: some View {
         var fill = theme.fill(.ghost)
-        let _ = fill.content = theme.colors.textMuted
+        let _ = fill.content = color ?? theme.colors.textMuted
         Button {
             text = ""
             onClear()
@@ -151,5 +158,5 @@ struct DSFieldClearButton: View {
 }
 
 extension DSTheme {
-    func placeholder(_ text: String) -> Text { Text(text).foregroundStyle(colors.textSubtle) }
+    func placeholder(_ text: String, color: Color? = nil) -> Text { Text(text).foregroundStyle(color ?? colors.textSubtle) }
 }

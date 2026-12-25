@@ -97,7 +97,7 @@ private fun DefaultSpinner(
 
 /** Runs from 0 to 1 once per motion cycle, for ever. */
 @Composable
-internal fun rememberTurn(): State<Float> =
+private fun rememberTurn(): State<Float> =
     rememberInfiniteTransition(label = "turn").animateFloat(
         initialValue = 0f,
         targetValue = 1f,

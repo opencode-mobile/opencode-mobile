@@ -30,16 +30,26 @@ public struct DSBarAction {
 /// A bar action as a compact Icon Button.
 struct DSBarActionButton: View {
     let action: DSBarAction
+    let isCircle: Bool
     @Environment(\.dsTheme) private var theme
     @Environment(\.layoutDirection) private var layoutDirection
     @DSIconScale private var iconScale
 
-    init(_ action: DSBarAction) { self.action = action }
+    init(_ action: DSBarAction, isCircle: Bool = false) {
+        self.action = action
+        self.isCircle = isCircle
+    }
 
     var body: some View {
-        DSIconButton(action.glyph, accessibilityLabel: action.label, emphasis: action.emphasis, size: .compact, action: action.action)
+        button
             .overlay { if action.hasBadge { DSBadge().offset(badgeOffset).allowsHitTesting(false) } }
             .disabled(!action.isEnabled)
+    }
+
+    private var button: DSIconButton {
+        var button = DSIconButton(action.glyph, accessibilityLabel: action.label, emphasis: action.emphasis, size: .compact, action: action.action)
+        button.isBarCircle = isCircle
+        return button
     }
 }
 

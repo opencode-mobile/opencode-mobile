@@ -32,7 +32,10 @@
         const room = content.scrollHeight - content.clientHeight > (bar.querySelector(".ds-topBar-large")?.offsetHeight ?? 0);
         bar.dataset.state = content.scrollTop > 0 && (room || bar.dataset.state === "scrolled") ? "scrolled" : "resting";
       });
-      if (bottom) new ResizeObserver(() => el.style.setProperty("--ds-scaffold-bar", `${bottom.offsetHeight}px`)).observe(bottom);
+      if (!bottom) return;
+      const measure = () => el.style.setProperty("--ds-scaffold-bar", `${bottom.offsetHeight}px`);
+      measure(); // The observer first reports a frame later, after the page was already laid out with a guess.
+      new ResizeObserver(measure).observe(bottom);
     },
   });
 

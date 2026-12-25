@@ -23,9 +23,11 @@ use today, which the rest of this folder describes.
   from them. App code calls `DSButton(emphasis: primary)` and never passes a
   colour or a radius, so changing the style changes every screen.
 
-Five styles ship: OpenCode (today's app look), Hex (the Hex Code look), Slab,
-Pebble and Ledger. The last three are invented to prove how far a style can
-move from the first.
+Five styles ship: OpenCode (today's app look), Hex (the Hex Code look), and
+Linear, Spotify and Wise, which are modelled on the look of those three apps
+to show how far a style can move from the first. They carry values only
+(colours, type sizes, shape, spacing). No logo, image, icon or font comes from
+those apps, and the project is not affiliated with them.
 
 ## Working on it
 

@@ -5,15 +5,20 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import dev.opencode.designsystem.components.feedback.DSSpinner
 import dev.opencode.designsystem.components.feedback.DSSpinnerSize
+import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSGlyphMark
+import dev.opencode.designsystem.draw.DSPress
 import dev.opencode.designsystem.draw.DSPressable
 import dev.opencode.designsystem.draw.DSTone
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.rememberDSPress
+import dev.opencode.designsystem.spec.DSElevation
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSTheme
 
@@ -43,23 +48,45 @@ fun DSIconButton(
         }
     val compact = size == DSIconButtonSize.compact
 
-    DSPressable(
+    IconButtonFrame(
+        accessibilityLabel = accessibilityLabel,
         onClick = onClick,
         fill = fill,
         shape = style.shape("radius"),
-        modifier = modifier.semantics { contentDescription = accessibilityLabel },
+        side = style.size(if (compact) "sizeCompact" else "size"),
         elevation = style.elevation("elevation"),
         press = rememberDSPress(enabled = enabled, busy = loading),
+        modifier = modifier,
     ) {
-        Box(
-            modifier = Modifier.size(style.size(if (compact) "sizeCompact" else "size")),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (loading) {
-                DSSpinner(size = if (compact) DSSpinnerSize.small else DSSpinnerSize.medium)
-            } else {
-                DSGlyphMark(glyph, if (compact) DSTheme.size.iconSm else DSTheme.size.iconMd)
-            }
+        if (loading) {
+            DSSpinner(size = if (compact) DSSpinnerSize.small else DSSpinnerSize.medium)
+        } else {
+            DSGlyphMark(glyph, if (compact) DSTheme.size.iconSm else DSTheme.size.iconMd)
         }
+    }
+}
+
+/** The pressable [side] square of an icon button. A Top Bar draws its own [fill] and [shape] in it. */
+@Composable
+internal fun IconButtonFrame(
+    accessibilityLabel: String,
+    onClick: () -> Unit,
+    fill: DSFill,
+    shape: Shape,
+    side: Dp,
+    elevation: DSElevation,
+    press: DSPress,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    DSPressable(
+        onClick = onClick,
+        fill = fill,
+        shape = shape,
+        modifier = modifier.semantics { contentDescription = accessibilityLabel },
+        elevation = elevation,
+        press = press,
+    ) {
+        Box(Modifier.size(side), contentAlignment = Alignment.Center) { content() }
     }
 }

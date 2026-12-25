@@ -48,6 +48,7 @@ colour roles. A key the catalogue lacks throws in debug builds.
 | `DSGlyphMark(glyph, size, modifier, color)` | An icon inside a component |
 | `DSTypeRole.lineHeight()` | One line of a role at the user's text size, to centre an icon on it |
 | `DSComponentStyle.trackThickness()`, `.trackFill()` | The `track` and `trackColor` settings of Meter, Progress Bar and Slider |
+| `rowInset()` | The sides of a List Item and of what lines up with it, so a selected or pressed fill never touches the text |
 | `Modifier.outset(start, end, vertical, top)` | Reaches over the parent's padding, as a negative margin would |
 | `Modifier.dsPressable`, `.dsContainer`, `.dsShadow`, `.dsFocusRing`, `.dsInsetFocusRing`, `.dsDisabled`, `.dsTouchTarget`, `.dsPressMotion` | The parts of the two containers, for a control whose pressable area and fill are different nodes |
 
@@ -121,6 +122,11 @@ fun DSTag(
 }
 ```
 
+To show a setting whatever the current style picks, use
+`SettingSection("chips", "fill") { … }`: one specimen per option. To test what a
+setting changes, put the choice in a small function on `DSComponentStyle`, such
+as `chipFill`, and read it in `SettingLooksTest`.
+
 For a pressed or focused specimen, wrap the component in
 `DSForcedState(DSInteractionState.pressed) { … }`.
 
@@ -137,12 +143,14 @@ Register the custom drawing in the group's `<Group>Renderers.kt`, under the key
 the style file names:
 
 ```kotlin
-DSRenderers.register<DSSwitchConfig>("slab.switch") { config, modifier -> SlabSwitch(config, modifier) }
+DSRenderers.register<DSSwitchConfig>("acme.switch") { config, modifier -> AcmeSwitch(config, modifier) }
 ```
 
 A key with no registration, or one registered for another configuration type,
 draws the default. Input and semantics stay in the component, outside
-`DSRendered`. `DSSpinner` and `SlabSpinner` are the working example.
+`DSRendered`. Spinner, Switch and Slider take a custom drawing. No shipped style
+names one today, so nothing is registered; `DSRenderersTest` covers the
+mechanism with a renderer of its own.
 
 ## Build and look
 
@@ -155,12 +163,13 @@ From `android/`:
 From the repository root, after building:
 
 ```sh
-scripts/design-system/capture-android.sh --out build/ds --styles opencode,slab --modes light,dark button compare
+scripts/design-system/capture-android.sh --out build/ds --styles opencode,hex --modes light,dark button compare
 ```
 
 `--tall 2400`, or `button@2400` for one page, makes the screen that many dp high
 so a long page fits in one picture. The script sets the emulator to left to
-right first; `--rtl` captures right to left and sets it back.
+right first; `--rtl` captures right to left and sets it back. It takes the shared
+emulator itself and never touches a connected phone.
 
 The playground opens anywhere with string extras: `page`, `style`, `theme`,
 and `mode`. Pages are a catalogue id,

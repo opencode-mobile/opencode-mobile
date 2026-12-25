@@ -7,7 +7,8 @@
 .ds-screenScaffold-topBar:has(> .ds-topBar[data-set-fill="surface"]) { background: var(--ds-color-surface); }
 /* Whichever is taller, the home indicator or the keyboard, pushes the bottom bar up. */
 .ds-screenScaffold-bottomBar { flex: none; padding-block-end: max(var(--ds-safe-bottom, env(safe-area-inset-bottom, 0px)), env(keyboard-inset-height, 0px)); }
-.ds-screenScaffold-bottomBar:has(> :is(.ds-tabBar, .ds-toolbar[data-set-fill="surface"])) { background: var(--ds-color-surface); }
+.ds-screenScaffold-bottomBar:has(> :is(.ds-tabBar, .ds-toolbar)[data-set-fill="surface"]) { background: var(--ds-color-surface); }
+.ds-screenScaffold-bottomBar:has(> :is(.ds-tabBar, .ds-toolbar)[data-set-fill="bg"]) { background: var(--ds-color-bg); }
 /* A floating tab bar lies over the content, which scrolls on under it. */
 .ds-screenScaffold-bottomBar:has(> .ds-tabBar[data-set-container="floating"]) { --gap: var(--ds-space-md); position: absolute; z-index: 1; inset-inline: 0; inset-block-end: 0; padding: 0 var(--ds-screenScaffold-padX) max(var(--gap), var(--ds-safe-bottom, env(safe-area-inset-bottom, 0px))); background: none; }
 .ds-screenScaffold:has(> .ds-screenScaffold-bottomBar > .ds-tabBar[data-set-container="floating"]) { --covered: var(--ds-scaffold-bar, calc(var(--ds-size-row) + var(--ds-space-xxl))); }

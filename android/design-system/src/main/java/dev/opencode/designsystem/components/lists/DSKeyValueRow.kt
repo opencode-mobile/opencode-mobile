@@ -27,8 +27,7 @@ fun DSKeyValueRow(
     val keyColor = if (style.option("keyColor") == "text") DSTheme.colors.text else DSTheme.colors.textMuted
     val padding =
         if (LocalDSInListGroup.current) {
-            val row = DSTheme.component("listItem")
-            Modifier.padding(horizontal = row.space("padX"), vertical = row.space("padY"))
+            Modifier.padding(horizontal = rowInset().content, vertical = DSTheme.component("listItem").space("padY"))
         } else {
             Modifier
         }

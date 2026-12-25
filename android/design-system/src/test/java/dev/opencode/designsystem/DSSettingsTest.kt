@@ -2,15 +2,12 @@ package dev.opencode.designsystem
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import dev.opencode.designsystem.components.feedback.DSSpinnerConfig
-import dev.opencode.designsystem.draw.DSRenderers
 import dev.opencode.designsystem.draw.DSTone
 import dev.opencode.designsystem.draw.fill
 import dev.opencode.designsystem.spec.DSSettingSource
 import dev.opencode.designsystem.spec.DSSolidBorder
 import dev.opencode.designsystem.theme.DSComponentStyle
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -128,14 +125,5 @@ class DSSettingsTest {
         assertEquals(colors.onAccentSoft, colors.fill("tonal", DSTone.accent, 0.dp, style.stroke, DSSolidBorder.fill).content)
         assertEquals(0.dp, colors.fill("ghost", DSTone.neutral, thick, style.stroke, DSSolidBorder.fill).borderWidth)
         assertTrue(colors.fill("underline", DSTone.neutral, thick, style.stroke, DSSolidBorder.fill).underline)
-    }
-
-    @Test
-    fun `an unknown renderer key falls back to the default drawing`() {
-        val spinner = DSSpinnerConfig(20.dp, Color.Black, "ring", 2.dp)
-        assertNotNull(DSRenderers.find("slab.spinner", spinner))
-        assertNull(DSRenderers.find("future.spinner", spinner))
-        assertNull(DSRenderers.find(null, spinner))
-        assertNull(DSRenderers.find("slab.spinner", "another component's configuration"))
     }
 }

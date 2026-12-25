@@ -1,0 +1,68 @@
+import SwiftUI
+import Testing
+@testable import DesignSystemKit
+
+/// Every word of these settings gives a different picture. Lists and feedback have tests of their own for
+/// all their settings.
+@MainActor
+struct SettingDrawingTests {
+    @Test(arguments: [
+        ("topBar", "actionFill"), ("tabBar", "fill"), ("fab", "color"), ("searchField", "field"), ("switch", "thumbColor"),
+        ("slider", "thumbSize"), ("slider", "trackColor"), ("chips", "fill"), ("chips", "selectedFill"),
+    ])
+    func everyWordDrawsDifferently(id: String, key: String) throws {
+        // Its page, surface and sunken colours differ, and so do accent and primary.
+        let theme = try DSTheme(style: testStyle([:]))
+        let words = try #require(DSLibrary.shared.catalog.component(id)?.settings[key]?.options)
+        var pictures: [Data] = []
+        for word in words {
+            let picture = try picture(id, theme.overriding(id, [key: word]))
+            #expect(!pictures.contains { !picturesDiffer($0, picture) }, "\(id).\(key): \(word)")
+            pictures.append(picture)
+        }
+        #expect(words.count > 1)
+    }
+
+    @Test func aSmallThumbKeepsTheTouchArea() throws {
+        let theme = try DSTheme(style: testStyle([:]))
+        func height(_ size: String) throws -> Int {
+            try #require(render("slider", theme.overriding("slider", ["thumbSize": size]))).height
+        }
+        #expect(try height("small") == height("regular"))
+    }
+
+    @Test func selectChipsUseTheChipFills() throws {
+        let theme = try DSTheme(style: testStyle([:])).overriding("chips", ["fill": "ghost", "selectedFill": "neutral", "stroke": "thick"])
+        let style = theme.component("chips")
+        let plain = theme.chipBox(style, isSelected: false).fill
+        #expect(plain.background == nil && plain.border == nil && plain.content == theme.colors.textMuted)
+        let selected = theme.chipBox(style, isSelected: true).fill
+        #expect(selected.background == theme.colors.surfaceSunken && selected.border == nil && selected.content == theme.colors.text)
+    }
+
+    private func picture(_ id: String, _ theme: DSTheme) throws -> Data {
+        try #require(render(id, theme)?.dataProvider?.data) as Data
+    }
+
+    private func render(_ id: String, _ theme: DSTheme) -> CGImage? {
+        ImageRenderer(content: specimen(id).frame(width: 320).padding(40).background(theme.colors.bg).environment(\.dsTheme, theme)).cgImage
+    }
+
+    @ViewBuilder private func specimen(_ id: String) -> some View {
+        switch id {
+        case "topBar": DSTopBar("Trip", leading: .back, leadingLabel: "Back", actions: [DSBarAction(.more, label: "More") {}])
+        case "tabBar":
+            DSTabBar([DSTabBarItem(id: 0, glyph: .home, label: "Home"), DSTabBarItem(id: 1, glyph: .user, label: "Profile")], selection: .constant(0))
+        case "fab": DSFloatingActionButton(.plus, labelContent: "New note") {}
+        case "searchField": DSSearchField(text: .constant(""), placeholder: "Search", clearLabel: "Clear")
+        case "switch":
+            HStack {
+                DSSwitch(isOn: .constant(true), accessibilityLabel: "Alerts")
+                DSSwitch(isOn: .constant(false), accessibilityLabel: "Sounds")
+            }
+        case "slider": DSSlider(value: .constant(0.5), accessibilityLabel: "Volume")
+        default:
+            DSChips([DSInputOption("Quiet"), DSInputOption("Garden")], selection: .constant("Quiet"), layout: .wrap, accessibilityLabel: "Filters")
+        }
+    }
+}

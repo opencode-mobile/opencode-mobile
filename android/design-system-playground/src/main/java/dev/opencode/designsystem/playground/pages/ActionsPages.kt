@@ -30,6 +30,7 @@ import dev.opencode.designsystem.components.actions.DSSplitButtonEmphasis
 import dev.opencode.designsystem.draw.DSForcedState
 import dev.opencode.designsystem.draw.DSInteractionState
 import dev.opencode.designsystem.playground.Section
+import dev.opencode.designsystem.playground.SettingSection
 import dev.opencode.designsystem.playground.Specimen
 import dev.opencode.designsystem.playground.SpecimenRow
 import dev.opencode.designsystem.spec.DSGlyph
@@ -153,6 +154,7 @@ private fun FloatingActionButtonSpecimens() {
             }
         }
     }
+    SettingSection("fab", "color") { DSFloatingActionButton(DSGlyph.plus, "New note", {}) }
 }
 
 @Composable

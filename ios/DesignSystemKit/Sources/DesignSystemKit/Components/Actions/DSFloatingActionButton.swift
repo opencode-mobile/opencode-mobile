@@ -32,7 +32,7 @@ public struct DSFloatingActionButton: View {
         let space = theme.space
         let isSmall = size == .small
         let side = isSmall ? theme.size.controlMd : theme.size.controlLg + space.sm
-        let fill = theme.fill(.solid, tone: style.tone("color"), stroke: style.stroke("stroke"))
+        let fill = fill(style)
         Button(action: action) {
             HStack(spacing: space.sm) {
                 DSIcon(glyph, size: isSmall ? .medium : .large)
@@ -45,5 +45,11 @@ public struct DSFloatingActionButton: View {
         }
         .buttonStyle(.dsPressable(DSBox(fill, radius: style.radius("radius"), elevation: style.elevation("elevation"))))
         .accessibilityLabel(labelContent)
+    }
+
+    private func fill(_ style: DSComponentStyle) -> DSFillStyle {
+        // A light button over light content needs an edge, whatever the stroke setting says.
+        if style.option("color") == "surface" { return theme.fill(.raised, stroke: theme.stroke.hairline) }
+        return theme.fill(.solid, tone: style.tone("color"), stroke: style.stroke("stroke"))
     }
 }

@@ -23,6 +23,7 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
+import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.DSPress
@@ -132,6 +133,19 @@ private fun Chip(
     }
 }
 
+@Composable
+internal fun DSComponentStyle.chipFill(selected: Boolean): DSFill {
+    val stroke = stroke("stroke")
+    val word = option(if (selected) "selectedFill" else "fill")
+    return when {
+        // The spec's `sunken` without its border.
+        selected && word == "neutral" -> dsFill("sunken")
+        selected -> dsFill(word, DSTone.accent, stroke)
+        word == "ghost" -> dsFill("ghost").copy(content = DSTheme.colors.textMuted)
+        else -> dsFill(word, stroke = stroke)
+    }
+}
+
 /** One chip's shape, from the settings of `chips`. Select's `chip` shape uses it too. */
 @Composable
 internal fun ChipFrame(
@@ -145,7 +159,7 @@ internal fun ChipFrame(
 ) {
     val style = DSTheme.component("chips")
     val stroke = style.stroke("stroke")
-    val usual = if (filled) dsFill(style.option("selectedFill"), DSTone.accent, stroke) else dsFill(style.option("fill"), stroke = stroke)
+    val usual = style.chipFill(filled)
     val fill =
         if (isError) usual.copy(border = DSTheme.colors.danger, borderWidth = maxOf(stroke, DSTheme.stroke.thin)) else usual
     DSPressable(

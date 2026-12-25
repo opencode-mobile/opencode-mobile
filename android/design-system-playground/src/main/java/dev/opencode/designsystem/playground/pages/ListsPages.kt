@@ -1,5 +1,6 @@
 package dev.opencode.designsystem.playground.pages
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -33,6 +34,7 @@ import dev.opencode.designsystem.components.primitives.DSAvatarSize
 import dev.opencode.designsystem.draw.DSForcedState
 import dev.opencode.designsystem.draw.DSInteractionState
 import dev.opencode.designsystem.playground.Section
+import dev.opencode.designsystem.playground.SettingSection
 import dev.opencode.designsystem.playground.Specimen
 import dev.opencode.designsystem.spec.DSGlyph
 
@@ -101,6 +103,37 @@ private fun ListItemSpecimens() {
                 trailingContent = { DSBadge(kind = DSBadgeKind.count, count = 3) },
                 onClick = {},
             )
+        }
+    }
+    SettingSection("listItem", "selected") { ReminderRow(selected = true) }
+    SettingSection(
+        component = "listItem",
+        key = "selectedRadius",
+        hint = "Selected, then pressed.",
+        values = listOf("none", "md", "xl"),
+        with = mapOf("selected" to "tonal"),
+    ) {
+        Column {
+            ReminderRow(selected = true)
+            DSForcedState(DSInteractionState.pressed) { ReminderRow() }
+        }
+    }
+    SettingSection("listItem", "iconContainer", hint = "At rest, then selected.") {
+        Column {
+            ReminderRow()
+            ReminderRow(selected = true)
+        }
+    }
+    SettingSection(
+        component = "listItem",
+        key = "padX",
+        hint = "Selected and pressed fills keep clear of the text.",
+        values = listOf("none", "lg"),
+        with = mapOf("selected" to "tonal"),
+    ) {
+        Column {
+            ReminderRow(selected = true)
+            DSForcedState(DSInteractionState.pressed) { ReminderRow() }
         }
     }
 }
@@ -260,6 +293,12 @@ private fun AccordionSpecimens() {
         Specimen("focused") { DSForcedState(DSInteractionState.focused) { DSAccordion(questions.take(1)) } }
         Specimen("disabled") {
             DSAccordion(listOf(DSAccordionItem("What should I pack?", "A warm layer.", enabled = false)))
+        }
+    }
+    SettingSection("accordion", "container", hint = "In a plain one the headers line up with list rows.") {
+        Column {
+            DSListItem("A list row", onClick = {})
+            DSAccordion(questions.take(2), initiallyExpanded = setOf(questions[0].id))
         }
     }
 }

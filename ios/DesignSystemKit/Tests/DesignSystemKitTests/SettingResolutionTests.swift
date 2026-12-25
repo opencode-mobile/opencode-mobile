@@ -82,14 +82,3 @@ struct SettingResolutionTests {
         }
     }
 }
-
-@MainActor
-struct RendererTests {
-    @Test func findsARendererByKeyAndConfiguration() {
-        let configuration = DSSpinnerConfiguration(kind: .ring, size: 20, color: .black, stroke: 2, period: 1)
-        #expect(DSRenderers.view("slab.spinner", configuration) != nil)
-        #expect(DSRenderers.view("slab.spinner", "another component") == nil)
-        #expect(DSRenderers.view("unknown", configuration) == nil)
-        #expect(DSRenderers.view(nil, configuration) == nil)
-    }
-}

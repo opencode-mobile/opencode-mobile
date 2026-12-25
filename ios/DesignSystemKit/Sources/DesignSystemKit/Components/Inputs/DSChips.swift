@@ -90,8 +90,12 @@ public enum DSChipsLayout: String, CaseIterable, Sendable { case scroll, wrap }
 extension DSTheme {
     func chipBox(_ style: DSComponentStyle, isSelected: Bool) -> DSBox {
         let stroke = style.stroke("stroke")
-        let fill = isSelected ? fill(style.fill("selectedFill"), tone: .accent, stroke: stroke) : fill(style.fill("fill"), stroke: stroke)
-        return DSBox(fill, radius: style.radius("radius"))
+        let look: DSFillStyle = if isSelected {
+            style.option("selectedFill") == "neutral" ? fill(.sunken) : fill(style.fill("selectedFill"), tone: .accent, stroke: stroke)
+        } else {
+            style.option("fill") == "ghost" ? .plain(colors.textMuted) : fill(style.fill("fill"), stroke: stroke)
+        }
+        return DSBox(look, radius: style.radius("radius"))
     }
 }
 

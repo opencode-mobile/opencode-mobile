@@ -9,7 +9,7 @@
   /* ---------- List Item ---------- */
   const leadingSlot = {
     none: () => "",
-    icon: (p, ctx) => ctx.icon(p.leadingContent ?? "star"),
+    icon: (p, ctx) => { const glyph = ctx.icon(p.leadingContent ?? "star"); return ctx.settings("listItem").iconContainer === "none" ? glyph : `<span class="ds-listItem-disc">${glyph}</span>`; },
     avatar: (p, ctx) => ctx.render("avatar", { size: "medium", content: "initials", initials: p.leadingContent ?? "AB" }),
     control: (p, ctx) => p.leadingContent ?? ctx.render("checkbox", { label: "", accessibilityLabel: p.title, state: p.state === "disabled" ? "disabled" : p.state === "selected" ? "checked" : "unchecked" }),
   };
@@ -35,6 +35,14 @@
       { lines: "two", leading: "avatar", trailing: "badge", title: "Book club", subtitle: "Chapter nine is up" },
       { leading: "icon", leadingContent: "moon", trailing: "control", title: "Quiet hours" },
       { leading: "icon", leadingContent: "calendar", trailing: "value", title: "Repeat", state: "selected" },
+    ],
+    settings: [
+      { key: "selected", props: { state: "selected", leading: "icon", trailing: "value", lines: "two", subtitle: "Along the river" } },
+      { key: "selectedRadius", props: { state: "selected", leading: "icon" }, values: ["none", "sm", "lg", "full"] },
+      { key: "selectedRadius", note: "pressed", props: { state: "pressed", leading: "icon" }, values: ["lg"] },
+      { key: "iconContainer", props: { leading: "icon", trailing: "chevron", lines: "two", subtitle: "Along the river" } },
+      { key: "iconContainer", note: "selected", props: { leading: "icon", state: "selected" }, values: ["tonal", "outline"] },
+      { key: "padX", props: { leading: "icon", trailing: "chevron", state: "selected" }, values: ["none", "xs", "lg"] },
     ],
     // `leadingContent` is a glyph id, initials or, for a control, HTML. `trailingContent` is a value, a count or, for a control, HTML.
     // A row that holds a control is not a button itself: pressing it presses the control.
@@ -73,6 +81,7 @@
     wide: true,
     extra: [{ title: "rows of values", items: [{ label: "Key Value Row", props: { header: "Booking", footer: "", rows: [{ key: "Leaves", value: "Friday 9:40" }, { key: "Seats", value: "21 and 22" }, { key: "Price", value: "48.00" }] } }] }],
     compare: [{}],
+    settings: [{ key: "container", props: { footer: "" } }],
     // `rows` holds List Item props, Key Value Row props (they have a `key`) or HTML.
     render(p, ctx) {
       const s = ctx.settings("listGroup"), apart = s.separator === "gap";

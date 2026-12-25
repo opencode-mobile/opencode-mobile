@@ -15,6 +15,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -29,15 +30,21 @@ import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsFocusRing
 import dev.opencode.designsystem.draw.dsPressMotion
 import dev.opencode.designsystem.draw.dsTouchTarget
+import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.dsShape
 
-/** What a switch renderer draws. [onFill] is the look of the on side; [radius], [stroke] and [thumb] are the settings. */
+/**
+ * What a switch renderer draws. [onFill] is the look of the on side, [onThumb] and [offThumb] the thumb's colour on each
+ * side; [radius], [stroke] and [thumb] are the settings.
+ */
 @Immutable
 internal class DSSwitchConfig(
     val on: Boolean,
     val press: DSPress,
     val onFill: DSFill,
+    val onThumb: Color,
+    val offThumb: Color,
     val radius: Dp,
     val stroke: Dp,
     val thumb: String,
@@ -55,11 +62,14 @@ fun DSSwitch(
     val style = DSTheme.component("switch")
     val press = rememberInputPress(enabled)
     val stroke = style.stroke("stroke")
+    val onFill = dsFill("solid", DSTone.of(style.option("onColor")), stroke)
     val config =
         DSSwitchConfig(
             on = on,
             press = press,
-            onFill = dsFill("solid", DSTone.of(style.option("onColor")), stroke),
+            onFill = onFill,
+            onThumb = style.thumbColor(true, onFill),
+            offThumb = style.thumbColor(false, onFill),
             radius = style.radius("radius"),
             stroke = stroke,
             thumb = style.option("thumb"),
@@ -81,9 +91,20 @@ fun DSSwitch(
     }
 }
 
+@Composable
+internal fun DSComponentStyle.thumbColor(
+    on: Boolean,
+    onFill: DSFill,
+): Color =
+    when {
+        option("thumbColor") == "inverse" -> DSTheme.colors.surfaceInverse
+        on -> onFill.content
+        else -> DSTheme.colors.bg
+    }
+
 /** 0 when off, 1 when on, and between while the thumb slides. */
 @Composable
-internal fun switchProgress(on: Boolean): State<Float> =
+private fun switchProgress(on: Boolean): State<Float> =
     animateFloatAsState(if (on) 1f else 0f, DSTheme.motion.standardSpec(), label = "switch")
 
 @Composable
@@ -98,7 +119,7 @@ private fun DefaultSwitch(
     val progress = switchProgress(config.on)
     val motion = DSTheme.motion
     val track by animateColorAsState(if (config.on) config.onFill.background else colors.textSubtle, motion.standardSpec(), label = "track")
-    val thumb by animateColorAsState(if (config.on) config.onFill.content else colors.bg, motion.standardSpec(), label = "thumb")
+    val thumb by animateColorAsState(if (config.on) config.onThumb else config.offThumb, motion.standardSpec(), label = "thumb")
     val fill =
         DSFill(
             background = track,

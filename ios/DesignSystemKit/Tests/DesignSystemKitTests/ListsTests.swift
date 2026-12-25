@@ -46,7 +46,7 @@ struct ListsTests {
     /// The fill of a selected row must not stick out of the group's round corners.
     @Test(arguments: ["divider", "gap"])
     func aSelectedRowKeepsInsideTheCorners(separator: String) throws {
-        let theme = DSTheme(style: try #require(DSLibrary.shared.style("pebble"))).overriding(
+        let theme = try DSTheme(style: testStyle(["shape": ["lg": 24]])).overriding(
             "listGroup", ["container": "card", "separator": separator, "radius": "lg", "stroke": "none", "elevation": "none"]
         )
         let group = DSListGroup {
@@ -56,6 +56,36 @@ struct ListsTests {
         let image = try #require(render(group, theme))
         #expect(try pixel(image, x: 42, y: 42) == pixel(image, x: 4, y: 4), "the corner shows the page")
         #expect(try pixel(image, x: 200, y: 42) != pixel(image, x: 4, y: 4), "the edge shows the row")
+    }
+
+    /// Without padding, the selected fill reaches out past the page's text edge and the text stays on it.
+    @Test func aRowWithoutPaddingKeepsItsFillOffTheText() throws {
+        let theme = try DSTheme(style: testStyle([:])).overriding("listItem", ["padX": "none", "selected": "tonal"])
+        let row = DSListItem("Tickets", isSelected: true, action: {})
+        let room = Int(theme.space.sm)
+        let free = try #require(render(row, theme))
+        #expect(try pixel(free, x: 40 - room + 1, y: 44) != pixel(free, x: 4, y: 4), "the fill reaches out")
+        #expect(try pixel(free, x: 40 - room - 2, y: 44) == pixel(free, x: 4, y: 4), "and ends there")
+
+        // A plain group is the same; in a card the fill stops at the card's edge and the text moves in.
+        let plain = try #require(render(DSListGroup { row }, theme.overriding("listGroup", ["container": "plain"])))
+        #expect(try pixel(plain, x: 40 - room + 1, y: 44) != pixel(plain, x: 4, y: 4))
+        let card = theme.overriding("listGroup", ["container": "card", "elevation": "none"])
+        #expect(try pixel(#require(render(DSListGroup { row }, card)), x: 38, y: 60) == pixel(free, x: 4, y: 4))
+        #expect(DSRowInsets(card, hasEdges: true).content == theme.space.sm)
+        #expect(DSRowInsets(card, hasEdges: true).outset == 0)
+    }
+
+    @Test func aPlainAccordionStartsWhereAListItemDoes() throws {
+        let base = DSTheme(style: DSLibrary.shared.defaultStyle)
+        func changes(_ container: String) throws -> Bool {
+            let theme = base.overriding("accordion", ["container": container])
+            return try picturesDiffer(
+                picture("accordion", theme.overriding("listItem", ["padX": "none"])), picture("accordion", theme.overriding("listItem", ["padX": "xxl"]))
+            )
+        }
+        #expect(try changes("plain"))
+        #expect(try !changes("card"))
     }
 
     @Test func aKeyValueRowInAGroupHasTheItemPadding() throws {
@@ -119,7 +149,7 @@ struct ListsTests {
             // One row at its smallest height, one with a subtitle.
             VStack {
                 DSListItem("Morning walk", isSelected: true, action: {})
-                DSListItem("Morning walk", subtitle: "Along the river", lines: .two, action: {})
+                DSListItem("Morning walk", subtitle: "Along the river", lines: .two, leading: .icon, action: {}) { DSIcon(.star) }
             }
         case "listGroup":
             DSListGroup(header: "Weekend trip", footer: "Shared") {

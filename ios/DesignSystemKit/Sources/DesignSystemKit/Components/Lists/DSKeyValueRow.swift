@@ -9,6 +9,7 @@ public struct DSKeyValueRow: View {
     private let layout: Layout
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsGroupCorner) private var groupCorner
+    @Environment(\.dsGroupHasEdges) private var groupHasEdges
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     public init(_ key: String, value: String, layout: Layout = .inline) {
@@ -21,8 +22,9 @@ public struct DSKeyValueRow: View {
         let style = theme.component("keyValueRow")
         let item = theme.component("listItem")
         let isGroupRow = groupCorner != nil
+        let insets = DSRowInsets(theme, hasEdges: groupHasEdges)
         content(style)
-            .padding(.horizontal, isGroupRow ? item.space("padX") : 0)
+            .padding(.horizontal, isGroupRow ? insets.content - insets.outset : 0)
             .padding(.vertical, isGroupRow ? item.space("padY") : 0)
             .dsDimsWhenDisabled()
             .accessibilityElement(children: .ignore)

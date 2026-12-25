@@ -21,12 +21,16 @@ import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.actions.DSIconButton
 import dev.opencode.designsystem.components.actions.DSIconButtonEmphasis
 import dev.opencode.designsystem.components.actions.DSIconButtonSize
+import dev.opencode.designsystem.components.actions.IconButtonFrame
 import dev.opencode.designsystem.components.data.DSBadge
 import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSForcedState
+import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSInteractionState
+import dev.opencode.designsystem.draw.DSTone
 import dev.opencode.designsystem.draw.dsContainer
 import dev.opencode.designsystem.draw.dsDisabled
+import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsInsetFocusRing
 import dev.opencode.designsystem.draw.dsPressMotion
 import dev.opencode.designsystem.draw.dsTouchTarget
@@ -34,6 +38,7 @@ import dev.opencode.designsystem.draw.rememberDSPress
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.LocalDSContentColor
+import dev.opencode.designsystem.theme.dsShape
 
 /**
  * One icon action in a Top Bar, Toolbar or Floating Dock. [label] is what a screen reader says; let it name what a
@@ -50,22 +55,47 @@ class DSBarAction(
     val onClick: () -> Unit,
 )
 
+/** With [circled], as in a Top Bar with tonal actions, the button is a filled circle whatever its emphasis. */
 @Composable
-internal fun BarActionButton(action: DSBarAction) {
+internal fun BarActionButton(
+    action: DSBarAction,
+    circled: Boolean = false,
+) {
     action.anchor {
         Box(contentAlignment = Alignment.Center) {
-            DSIconButton(
-                glyph = action.glyph,
-                accessibilityLabel = action.label,
-                onClick = action.onClick,
-                emphasis = action.emphasis,
-                size = DSIconButtonSize.compact,
-                enabled = action.enabled,
-            )
+            if (!circled) {
+                DSIconButton(
+                    glyph = action.glyph,
+                    accessibilityLabel = action.label,
+                    onClick = action.onClick,
+                    emphasis = action.emphasis,
+                    size = DSIconButtonSize.compact,
+                    enabled = action.enabled,
+                )
+            } else {
+                IconButtonFrame(
+                    accessibilityLabel = action.label,
+                    onClick = action.onClick,
+                    fill = circleFill(action.emphasis),
+                    shape = dsShape(DSTheme.shape.full),
+                    side = DSTheme.size.controlMd,
+                    elevation = DSTheme.elevation.none,
+                    press = rememberDSPress(enabled = action.enabled),
+                ) { DSGlyphMark(action.glyph, DSTheme.size.iconSm) }
+            }
             if (action.badge) DSBadge(Modifier.onGlyphCorner(DSTheme.size.iconSm))
         }
     }
 }
+
+/** A `primary` action keeps its own colour in the circle; the others are tonal. */
+@Composable
+internal fun circleFill(emphasis: DSIconButtonEmphasis): DSFill =
+    if (emphasis == DSIconButtonEmphasis.primary) {
+        dsFill("solid", DSTone.of(DSTheme.component("iconButton").option("primaryColor")))
+    } else {
+        dsFill("sunken")
+    }
 
 /**
  * Puts a badge over the upper end corner of the glyph of [glyphSize] in the middle of the parent Box: a dot on the corner

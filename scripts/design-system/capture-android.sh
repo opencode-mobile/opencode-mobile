@@ -72,6 +72,12 @@ if [[ "${on_device}" -eq 0 ]]; then
     --out "$(cd "${out}" && pwd)" --styles "${styles}" --modes "${modes}" --tall "${tall}" "${pages[@]}"
 fi
 
+# with-device.sh names the shared emulator here, and every adb call below obeys it. Without it adb could pick a phone.
+if [[ "${ANDROID_SERIAL:-}" != emulator-* ]]; then
+  echo "capture-android: not on the shared emulator (ANDROID_SERIAL is \"${ANDROID_SERIAL:-}\")" >&2
+  exit 1
+fi
+
 on() { adb shell "$@" </dev/null; }
 
 # A device that has just booted can refuse the first install or launch.

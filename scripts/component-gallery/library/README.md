@@ -44,7 +44,12 @@ Optional `define` fields:
 
 - `stateAxis`: the variant shown across each state row. Default: the first
   variant. `null` shows one specimen per state.
-- `extra`: more specimen rows, `[{ title, items: [{ label, props }] }]`.
+- `extra`: more specimen rows, `[{ title, items: [{ label, props, settings }] }]`.
+  `settings` draws that item with other values than the style's.
+- `settings`: a specimen row per style setting, `[{ key, props, values, note }]`,
+  with one item for each of `values`. Default: every option in the catalogue.
+  Add one for each setting a style may change, so its page shows them all.
+  `note` tells two rows for the same setting apart.
 - `wide`: `true` or `(props) => boolean`. The specimen takes the full width.
 - `attach(element)`: runs after each paint for every element of this
   component, for behaviour HTML cannot do. Prefer native elements.
@@ -60,6 +65,7 @@ Optional `define` fields:
 | `render(id, props?)` | Another component |
 | `stack(items, { axis, gap })` | A column or a wrapping `row` |
 | `draw(id, props, fallback)` | The style's custom drawing, or `fallback()` |
+| `withSettings(id, values)` | A `ctx` for the same style with some of one component's settings changed. Wrap what it draws in its own `scope` |
 | `colors`, `style`, `theme`, `mode` | Raw values, for pages that document them |
 
 `fill` takes the spec's fill words plus `raised` (`surfaceRaised`). `tone` is
@@ -86,11 +92,21 @@ Optional `define` fields:
   name, for example `leadingContent`.
 
 Custom drawing goes in the group file of the component it draws. The component
-calls `ctx.draw`; the renderer returns HTML:
+calls `ctx.draw` (Spinner, Switch and Slider do); the renderer returns HTML.
+A key nobody registered falls back to the default drawing. No style names a
+renderer today, so `check.mjs` tests both cases with one of its own:
 
 ```js
-defineRenderer("slab.spinner", ({ props, settings, ctx }) => `<span class="ds-spinner-slab">…</span>`);
+defineRenderer("acme.spinner", ({ props, settings, ctx }) => `<span class="ds-spinner-acme">…</span>`);
 ```
+
+## Rows and their fill
+
+A selected or pressed fill clears its content by at least `sm`. When
+`listItem.padX` is smaller, the row grows outward by `--bleed` and its content
+stays on the page's edge. In a card or inset List Group there is no room
+outside, so the content moves in. A plain Accordion header does the same.
+Anything that holds rows and clips needs `sm` of padding at its sides.
 
 ## Screens
 
@@ -110,13 +126,20 @@ Slots the screens rely on, all HTML:
   Only the content scrolls. The phone frame sets `--ds-safe-top` and
   `--ds-safe-bottom`.
 
+## Check
+
+`npm run gallery:check` renders every component in every variant, state, style
+and mode, and fails on an error, a raw value in CSS, or a setting with two
+values that nothing draws differently: the HTML must change, or a CSS rule for
+`data-set-<setting>="<value>"` or `--ds-<id>-<setting>` must exist.
+
 ## Run
 
 ```sh
 npm run gallery                # http://127.0.0.1:4600/library/ (PORT changes it)
 npm run gallery:build          # static files; writes assets/design-system.js
 npm run gallery:check
-node scripts/design-system/capture-web.mjs --out <dir> --styles opencode,slab button compare screen:home screens-compare:home
+node scripts/design-system/capture-web.mjs --out <dir> --styles opencode,linear button compare screen:home screens-compare:home
 ```
 
 Pages the capture script takes: a catalogue id, `foundations`, `components`,
@@ -133,7 +156,7 @@ every style, side by side).
 | `--text <percent>` | Text size: `130`, `160` or `200` |
 | `--styles`, `--modes` | Comma-separated. Default: all |
 
-Every view is a link: `library/#page=button&style=slab&theme=riso&mode=dark`.
+Every view is a link: `library/#page=button&style=wise&theme=green&mode=dark`.
 Compare screens are `#page=screens-compare&screen=home`. `only=<id>` narrows
 Compare to one component; `bare=1` hides the controls; `view`, `full=1`,
 `dir=rtl` and `text=160` do what the capture options above do.

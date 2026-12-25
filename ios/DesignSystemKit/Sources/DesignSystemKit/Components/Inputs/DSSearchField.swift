@@ -26,14 +26,18 @@ public struct DSSearchField: View {
         self.onSubmit = onSubmit
     }
 
+    /// How strong the placeholder is on an inverse field, which has no colour role for it.
+    private static let inversePlaceholder = 0.6
+
     public var body: some View {
         let look = DSFieldLook(search: theme)
+        let inverse = look.field == .inverse ? theme.colors.textInverse : nil
         HStack(spacing: theme.space.sm) {
-            DSIcon(.search, tone: .muted).allowsHitTesting(false)
-            TextField(text: $text, prompt: theme.placeholder(placeholder)) { EmptyView() }
+            DSIcon(.search, tone: inverse == nil ? .muted : .inverse).allowsHitTesting(false)
+            TextField(text: $text, prompt: theme.placeholder(placeholder, color: inverse?.opacity(Self.inversePlaceholder))) { EmptyView() }
                 .textFieldStyle(.plain)
                 .dsTextStyle(look.text)
-                .tint(theme.colors.accentText)
+                .tint(inverse ?? theme.colors.accentText)
                 .focused($isFocused)
                 .submitLabel(.search)
                 .autocorrectionDisabled()
@@ -41,7 +45,7 @@ public struct DSSearchField: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .dsInputAccessibility(label: label, placeholder: placeholder)
                 .accessibilityAddTraits(.isSearchField)
-            DSFieldClearButton(text: $text, label: clearLabel) { isFocused = true }
+            DSFieldClearButton(text: $text, label: clearLabel, color: inverse) { isFocused = true }
         }
         .dsFieldFrame(look, DSFieldStatus(isActive: isFocused || previewState == .focused))
         .dsFieldTap { isFocused = true }

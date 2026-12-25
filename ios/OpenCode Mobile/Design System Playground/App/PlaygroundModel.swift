@@ -3,7 +3,7 @@ import Observation
 import SwiftUI
 
 /// What the playground shows and in which style. Launch arguments set the start:
-/// `-dsStyle slab -dsTheme riso -dsMode dark -dsPage button`.
+/// `-dsStyle hex -dsTheme indigo -dsMode dark -dsPage button`.
 @Observable
 final class PlaygroundModel {
     enum Mode: String, CaseIterable {

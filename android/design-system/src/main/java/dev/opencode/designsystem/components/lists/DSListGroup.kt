@@ -76,7 +76,12 @@ fun DSListGroup(
             Column(listed, verticalArrangement = Arrangement.spacedBy(DSTheme.space.xs)) {
                 list.forEachIndexed { index, row ->
                     key(row.key ?: index) {
-                        GroupRow(index, block.corners(first = true, last = true), row) { content -> BlockBox(block, content = content) }
+                        GroupRow(
+                            index,
+                            block.corners(first = true, last = true),
+                            row,
+                            block != null,
+                        ) { content -> BlockBox(block, content = content) }
                     }
                 }
             }
@@ -86,7 +91,7 @@ fun DSListGroup(
                     list.forEachIndexed { index, row ->
                         key(row.key ?: index) {
                             if (separator == "divider" && index > 0) DSDivider()
-                            GroupRow(index, block.corners(index == 0, index == list.lastIndex), row) { content -> content() }
+                            GroupRow(index, block.corners(index == 0, index == list.lastIndex), row, block != null) { content -> content() }
                         }
                     }
                 }
@@ -148,6 +153,7 @@ private fun GroupRow(
     index: Int,
     shape: RoundedCornerShape,
     row: DSListGroupScope.Row,
+    inBlock: Boolean,
     box: @Composable (content: @Composable () -> Unit) -> Unit,
 ) {
     // A focused row goes on top, or the next row would cover its focus ring.
@@ -159,7 +165,7 @@ private fun GroupRow(
             .onFocusChanged { focused = it.hasFocus }
             .semantics { collectionItemInfo = CollectionItemInfo(rowIndex = index, rowSpan = 1, columnIndex = 0, columnSpan = 1) },
     ) {
-        CompositionLocalProvider(LocalDSRowShape provides shape, LocalDSInListGroup provides true) {
+        CompositionLocalProvider(LocalDSRowShape provides shape, LocalDSInListGroup provides true, LocalDSInBlock provides inBlock) {
             box(row.content)
         }
     }

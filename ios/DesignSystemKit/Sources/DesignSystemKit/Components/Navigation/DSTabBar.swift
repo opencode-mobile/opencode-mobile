@@ -43,7 +43,7 @@ public struct DSTabBar<ID: Hashable>: View {
         case .floating:
             row(style, spacing: theme.space.xxs)
                 .padding(theme.space.xs + stroke)
-                .dsBox(DSBox(theme.fill(.surface, stroke: stroke), radius: style.radius("radius"), elevation: style.elevation("elevation")))
+                .dsBox(DSBox(fill(style, stroke: stroke), radius: style.radius("radius"), elevation: style.elevation("elevation")))
                 .padding(.horizontal, placement.margin)
                 .padding(.bottom, placement.bottomGap)
         case .docked:
@@ -55,10 +55,16 @@ public struct DSTabBar<ID: Hashable>: View {
                 }
                 // One shape down to the edge of the screen, or its shadow would show under the items.
                 .background {
-                    Color.clear.dsBox(DSBox(theme.fill(.surface), radius: theme.shape.none, elevation: style.elevation("elevation")))
+                    Color.clear.dsBox(DSBox(fill(style), radius: theme.shape.none, elevation: style.elevation("elevation")))
                         .ignoresSafeArea(edges: .bottom)
                 }
         }
+    }
+
+    private func fill(_ style: DSComponentStyle, stroke: CGFloat = 0) -> DSFillStyle {
+        var fill = theme.fill(.surface, stroke: stroke)
+        fill.background = style.color("fill")
+        return fill
     }
 
     private func row(_ style: DSComponentStyle, spacing: CGFloat) -> some View {

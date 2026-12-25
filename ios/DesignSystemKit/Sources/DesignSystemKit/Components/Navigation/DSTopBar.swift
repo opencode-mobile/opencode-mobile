@@ -6,6 +6,7 @@ public struct DSTopBar: View {
     public enum Leading: String, CaseIterable, Sendable { case none, back, close, menu }
     private enum TitleAlign: String, CaseIterable { case start, center }
     private enum Fill: String, CaseIterable { case bg, surface, transparent }
+    private enum ActionFill: String, CaseIterable { case ghost, tonal }
 
     private let title: String
     private let subtitle: String?
@@ -107,9 +108,12 @@ public struct DSTopBar: View {
         .foregroundStyle(theme.colors.text)
     }
 
-    /// Moves a plain icon button out so its glyph, not its empty frame, lines up with the page edge.
+    private var hasCircles: Bool { theme.component("topBar").option("actionFill", as: ActionFill.self) == .tonal }
+
+    /// Moves a plain icon button out so its glyph, not its empty frame, lines up with the page edge. The
+    /// edge of a circle is visible and stays on it.
     private var hang: CGFloat {
-        (theme.size.iconSm - theme.component("iconButton").size("sizeCompact")) / 2
+        hasCircles ? 0 : (theme.size.iconSm - theme.component("iconButton").size("sizeCompact")) / 2
     }
 
     @ViewBuilder private var leadingSide: some View {
@@ -117,16 +121,16 @@ public struct DSTopBar: View {
             if let leadingContent {
                 leadingContent.padding(.trailing, theme.space.sm)
             } else if let glyph = leading.glyph {
-                DSIconButton(glyph, accessibilityLabel: leadingLabel, emphasis: .tertiary, size: .compact, action: onLeading)
+                DSBarActionButton(DSBarAction(glyph, label: leadingLabel, action: onLeading), isCircle: hasCircles)
                     .padding(.leading, hang)
-                    .padding(.trailing, theme.space.xs)
+                    .padding(.trailing, hasCircles ? theme.space.sm : theme.space.xs)
             }
         }
     }
 
     @ViewBuilder private var trailingSide: some View {
         HStack(spacing: theme.space.xs) {
-            ForEach(actions.indices, id: \.self) { DSBarActionButton(actions[$0]) }
+            ForEach(actions.indices, id: \.self) { DSBarActionButton(actions[$0], isCircle: hasCircles) }
             actionsContent
         }
         .padding(.leading, actions.isEmpty && actionsContent == nil ? 0 : theme.space.sm)

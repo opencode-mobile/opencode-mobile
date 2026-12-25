@@ -176,6 +176,8 @@ private struct SplitButtonSpecimens: View {
 }
 
 private struct FloatingActionButtonSpecimens: View {
+    @Environment(\.dsTheme) private var theme
+
     var body: some View {
         ForEach(DSFloatingActionButton.Label.allCases, id: \.self) { label in
             SpecimenSection("Size, \(label.rawValue)") {
@@ -193,6 +195,13 @@ private struct FloatingActionButtonSpecimens: View {
                     Specimen("pressed") { button(.regular, label).dsPreviewState(.pressed) }
                     Specimen("focused") { button(.regular, label).dsPreviewState(.focused) }
                     Specimen("disabled") { button(.regular, label).disabled(true) }
+                }
+            }
+        }
+        SpecimenSection("Every color a style can pick") {
+            SpecimenFlow {
+                ForEach(["accent", "primary", "surface"], id: \.self) { color in
+                    Specimen(color) { button(.regular, .icon).environment(\.dsTheme, theme.overriding("fab", ["color": color])) }
                 }
             }
         }

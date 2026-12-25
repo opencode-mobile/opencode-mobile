@@ -12,12 +12,22 @@ struct StyleDecodingTests {
         #expect(try library.styles.map(\.id) == JSONDecoder().decode(Manifest.self, from: Data(contentsOf: url)).styles)
         #expect(library.defaultStyle.id == "opencode")
         #expect(library.catalog.components.count > 50)
-        let slab = try #require(library.style("slab"))
-        #expect(slab.themes.map(\.id) == ["signal", "riso"])
-        #expect(slab.elevation.low == DSElevation(x: 3, y: 3, blur: 0, opacity: 1))
-        #expect(slab.typography.display.case == .upper)
-        #expect(slab.state.press == .sink)
-        #expect(slab.components["switch"]?["renderer"] == "slab.switch")
+    }
+
+    @Test func readsTheFieldsOfAStyleFile() throws {
+        let style = try testStyle([
+            "elevation": ["low": ["x": 3, "y": 3, "blur": 0, "opacity": 1]],
+            "typography": ["display": ["case": "upper"]],
+            "state": ["press": "sink"],
+            "components": ["switch": ["renderer": "test.switch", "newer": 4]],
+        ])
+        #expect(style.id == "hex")
+        #expect(style.themes.count > 1)
+        #expect(style.elevation.low == DSElevation(x: 3, y: 3, blur: 0, opacity: 1))
+        #expect(style.typography.display.case == .upper)
+        #expect(style.state.press == .sink)
+        #expect(style.components["switch"]?["renderer"] == "test.switch")
+        #expect(style.components["switch"]?["newer"] == nil, "a value that is not a word is skipped")
     }
 
     @Test func glyphEnumMatchesTheIconFile() throws {

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
@@ -29,6 +30,7 @@ import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.LayoutDirection
 import dev.opencode.designsystem.draw.DSContainer
+import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.DSPressable
@@ -39,8 +41,10 @@ import dev.opencode.designsystem.draw.dsNaturalWidth
 import dev.opencode.designsystem.draw.outset
 import dev.opencode.designsystem.draw.rememberDSPress
 import dev.opencode.designsystem.spec.DSGlyph
+import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.LocalDSContentColor
+import dev.opencode.designsystem.theme.dsShape
 
 enum class DSListItemLines { one, two, three }
 
@@ -76,13 +80,14 @@ fun DSListItem(
     val style = DSTheme.component("listItem")
     val mark = style.option("selected").takeIf { selected }
     val fill = if (mark == "tonal") dsFill("tonal", DSTone.accent) else dsFill("ghost")
-    val shape = LocalDSRowShape.current
-    val flush = LocalDSFlushRows.current && !LocalDSInListGroup.current
-    val placed = if (flush) modifier.outset(start = style.space("padX"), end = style.space("padX")) else modifier
+    val shape = if (LocalDSInListGroup.current) LocalDSRowShape.current else style.shape("selectedRadius")
+    val inset = rowInset()
+    val placed = modifier.outset(start = inset.outset, end = inset.outset)
     // The control dims itself, so the row dims only what is around it.
     val holdsControl = leading == DSListItemLeading.control || trailing == DSListItemTrailing.control
     val dimmed = Modifier.dsDisabled(!enabled && holdsControl)
     val quiet = if (mark == "tonal") fill.content else DSTheme.colors.textMuted
+    val iconFill = style.iconFill(mark)
     val state =
         Modifier.semantics {
             if (selected) this.selected = true
@@ -97,19 +102,19 @@ fun DSListItem(
                     .selectedMark(mark, shape)
                     .fillMaxWidth()
                     .heightIn(min = maxOf(style.size("minHeight"), DSTheme.size.touch))
-                    .padding(horizontal = style.space("padX"), vertical = style.space("padY")),
+                    .padding(horizontal = inset.padding, vertical = style.space("padY")),
             horizontalArrangement = Arrangement.spacedBy(DSTheme.space.md),
             verticalAlignment = if (lines == DSListItemLines.three) Alignment.Top else Alignment.CenterVertically,
         ) {
             Side(quiet, if (leading == DSListItemLeading.control) Modifier.controlSide(checked) else dimmed) {
                 when (leading) {
                     DSListItemLeading.none -> null
-                    DSListItemLeading.icon -> leadingIcon?.let { { DSGlyphMark(it, DSTheme.size.iconMd) } } ?: leadingContent
+                    DSListItemLeading.icon -> leadingIcon?.let { { LeadingIcon(it, iconFill) } } ?: leadingContent
                     DSListItemLeading.avatar, DSListItemLeading.control -> leadingContent
                 }
             }
             Column(Modifier.weight(1f).then(dimmed)) {
-                DSLabel(title, style.text("titleText"), maxLines = 1)
+                DSLabel(title, style.text("titleText"), color = titleColor(mark, fill), maxLines = 1)
                 if (subtitle != null && lines != DSListItemLines.one) {
                     DSLabel(
                         text = subtitle,
@@ -156,6 +161,38 @@ fun DSListItem(
     }
 }
 
+/** The title's colour in a row with this selected [mark] (null when it is not selected) on [fill]. */
+@Composable
+internal fun titleColor(
+    mark: String?,
+    fill: DSFill,
+): Color = if (mark == "text") DSTheme.colors.accentText else fill.content
+
+/** The circle behind the leading icon and the icon's colour on it, or null when the icon stands by itself. */
+@Composable
+internal fun DSComponentStyle.iconFill(mark: String?): DSFill? {
+    val content = if (mark == "tonal") DSTheme.colors.onAccentSoft else DSTheme.colors.text
+    return when (option("iconContainer")) {
+        "tonal" -> dsFill("sunken").copy(content = content)
+        "outline" -> dsFill("ghost").copy(content = content, border = DSTheme.colors.border, borderWidth = DSTheme.stroke.hairline)
+        else -> null
+    }
+}
+
+@Composable
+private fun LeadingIcon(
+    glyph: DSGlyph,
+    circle: DSFill?,
+) {
+    if (circle == null) {
+        DSGlyphMark(glyph, DSTheme.size.iconMd)
+    } else {
+        DSContainer(circle, dsShape(DSTheme.shape.full), Modifier.size(DSTheme.size.controlMd), contentAlignment = Alignment.Center) {
+            DSGlyphMark(glyph, DSTheme.size.iconMd)
+        }
+    }
+}
+
 /** The leading or trailing content in the row's quiet colour, at most half of the row wide. Nothing when there is none. */
 @Composable
 private fun Side(
@@ -173,7 +210,7 @@ private fun Side(
 private fun Modifier.controlSide(checked: Boolean?): Modifier =
     if (checked == null) this else focusProperties { canFocus = false }.clearAndSetSemantics {}
 
-/** `bar` is a block along the start edge, `outline` a border. `tonal` is the row's fill. */
+/** `bar` is a block along the start edge, `outline` a border. `tonal` is the row's fill and `text` the title's colour. */
 @Composable
 private fun Modifier.selectedMark(
     mark: String?,

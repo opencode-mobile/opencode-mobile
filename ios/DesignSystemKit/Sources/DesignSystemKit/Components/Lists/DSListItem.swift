@@ -2,6 +2,7 @@ import SwiftUI
 
 public enum DSListItemLines: String, CaseIterable, Sendable { case one, two, three }
 public enum DSListItemLeading: String, CaseIterable, Sendable { case none, icon, avatar, control }
+private enum DSListItemIconContainer: String, CaseIterable { case none, tonal, outline }
 public enum DSListItemTrailing: String, CaseIterable, Sendable { case none, chevron, value, control, badge }
 
 /// One row with a title and optional leading and trailing content.
@@ -27,6 +28,7 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
     @Environment(\.dsTheme) private var theme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.dsGroupCorner) private var groupCorner
+    @Environment(\.dsGroupHasEdges) private var groupHasEdges
     @Environment(\.dsSheetMargin) private var sheetMargin
 
     public init(
@@ -53,9 +55,10 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
 
     public var body: some View {
         let style = theme.component("listItem")
+        // Straight in a sheet, a row's text lines up with the sheet's title.
+        let sheetOutset = groupCorner == nil ? min(sheetMargin, style.space("padX")) : 0
         shaped(style)
-            // Straight in a sheet, a row's text lines up with the sheet's title.
-            .padding(.horizontal, groupCorner == nil ? -min(sheetMargin, style.space("padX")) : 0)
+            .padding(.horizontal, -(sheetOutset + insets.outset))
     }
 
     @ViewBuilder private func shaped(_ style: DSComponentStyle) -> some View {
@@ -79,6 +82,7 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
         }
     }
 
+    private var insets: DSRowInsets { DSRowInsets(theme, hasEdges: groupHasEdges) }
     private var holdsControl: Bool { leading == .control || trailing == .control }
     private var shownSubtitle: String? { lines == .one ? nil : subtitle }
 
@@ -86,15 +90,20 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
         let selection = isSelected ? style.option("selected", as: DSRowChrome.Selection.self) : nil
         return DSRowChrome(
             fill: selection == .tonal ? theme.fill(.tonal, tone: .accent) : theme.fill(.ghost),
-            selection: selection
+            selection: selection,
+            radius: style.radius("selectedRadius")
         )
     }
 
     private func row(_ style: DSComponentStyle, _ chrome: DSRowChrome) -> some View {
         let quiet = chrome.selection == .tonal ? chrome.fill.content : theme.colors.textMuted
         return HStack(alignment: lines == .three ? .top : .center, spacing: theme.space.md) {
-            if leading != .none { slot(leadingContent, quiet, namesControl: leading == .control) }
-            text(style, quiet)
+            switch leading {
+            case .none: EmptyView()
+            case .icon: icon(style.option("iconContainer", as: DSListItemIconContainer.self), chrome, quiet)
+            case .avatar, .control: slot(leadingContent, quiet, namesControl: leading == .control)
+            }
+            text(style, chrome, quiet)
             switch trailing {
             case .none: EmptyView()
             case .chevron: slot(DSIcon(.chevronRight, size: .small), quiet)
@@ -102,16 +111,33 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
             case .control, .badge: slot(trailingContent, quiet, namesControl: trailing == .control)
             }
         }
-        .padding(.horizontal, style.space("padX"))
+        .padding(.horizontal, insets.content)
         .padding(.vertical, style.space("padY"))
         .frame(maxWidth: .infinity, minHeight: max(style.size("minHeight"), theme.size.touch), alignment: .leading)
     }
 
-    private func text(_ style: DSComponentStyle, _ quiet: Color) -> some View {
+    @ViewBuilder private func icon(_ container: DSListItemIconContainer, _ chrome: DSRowChrome, _ quiet: Color) -> some View {
+        switch container {
+        case .none: slot(leadingContent, quiet)
+        case .tonal, .outline:
+            slot(leadingContent, chrome.fill.content)
+                .dsIconFrame(theme.size.controlMd)
+                .background {
+                    if container == .tonal {
+                        Circle().fill(theme.colors.surfaceSunken)
+                    } else {
+                        Circle().strokeBorder(theme.colors.border, lineWidth: theme.stroke.hairline)
+                    }
+                }
+        }
+    }
+
+    private func text(_ style: DSComponentStyle, _ chrome: DSRowChrome, _ quiet: Color) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(title)
                 .dsTextStyle(style.text("titleText"))
                 .lineLimit(titleLimit)
+                .foregroundStyle(chrome.selection == .text ? theme.colors.accentText : chrome.fill.content)
             if let shownSubtitle {
                 Text(shownSubtitle)
                     .dsTextStyle(style.text("subtitleText"))
@@ -151,10 +177,12 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
 
 /// What a row draws around its content.
 struct DSRowChrome {
-    enum Selection: String, CaseIterable { case tonal, bar, outline }
+    enum Selection: String, CaseIterable { case tonal, bar, outline, text }
 
     let fill: DSFillStyle
     let selection: Selection?
+    /// The corners of a row outside a group.
+    let radius: CGFloat
 }
 
 /// The shared box and press drawing, cut to the row's own corners. A group does not clip its rows, so
@@ -163,13 +191,23 @@ private struct DSRowChromeModifier: ViewModifier {
     let chrome: DSRowChrome
     let isPressed: Bool
     @Environment(\.dsTheme) private var theme
+    @Environment(\.dsGroupCorner) private var groupCorner
 
     func body(content: Content) -> some View {
-        content
-            .overlay { marker.allowsHitTesting(false) }
-            .modifier(DSBoxModifier(box: DSBox(chrome.fill, radius: 0), isPressed: isPressed))
-            .mask { DSRowCornerReader { shape($0) } }
+        if groupCorner == nil {
+            // The box has the corners itself, so they cut only the fill and never the content.
+            content
+                .overlay { marker.mask { corners }.allowsHitTesting(false) }
+                .modifier(DSBoxModifier(box: DSBox(chrome.fill, radius: chrome.radius), isPressed: isPressed))
+        } else {
+            content
+                .overlay { marker.allowsHitTesting(false) }
+                .modifier(DSBoxModifier(box: DSBox(chrome.fill, radius: 0), isPressed: isPressed))
+                .mask { corners }
+        }
     }
+
+    private var corners: some View { DSRowCornerReader(freeRadius: chrome.radius) { shape($0) } }
 
     @ViewBuilder private var marker: some View {
         switch chrome.selection {
@@ -179,8 +217,8 @@ private struct DSRowChromeModifier: ViewModifier {
                 .frame(width: theme.stroke.thick * 2)
                 .frame(maxWidth: .infinity, alignment: .leading)
         case .outline:
-            DSRowCornerReader { shape($0).strokeBorder(theme.colors.accentText, lineWidth: theme.stroke.thick) }
-        case .tonal, nil: EmptyView()
+            DSRowCornerReader(freeRadius: chrome.radius) { shape($0).strokeBorder(theme.colors.accentText, lineWidth: theme.stroke.thick) }
+        case .tonal, .text, nil: EmptyView()
         }
     }
 
@@ -211,7 +249,7 @@ private struct DSRowButtonBody<Label: View>: View {
         label
             .modifier(DSRowChromeModifier(chrome: chrome, isPressed: pressed))
             .overlay {
-                DSRowCornerReader { corners in
+                DSRowCornerReader(freeRadius: chrome.radius) { corners in
                     Color.clear.dsFocusRing(radius: max(corners.topLeading, corners.bottomLeading), isFocused: isFocused)
                 }
                 .allowsHitTesting(false)

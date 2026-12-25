@@ -30,10 +30,12 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import dev.opencode.designsystem.components.data.DSBadge
 import dev.opencode.designsystem.components.data.DSBadgeKind
 import dev.opencode.designsystem.components.layout.FLOATING_BAR
 import dev.opencode.designsystem.draw.DSContainer
+import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.dsFill
@@ -79,7 +81,7 @@ fun DSTabBar(
                 .padding(if (style.option("indicator") == "pill") space.xs else space.none)
         }
     DSContainer(
-        fill = dsFill("surface", stroke = if (floating) stroke else DSTheme.stroke.none),
+        fill = style.barFill(if (floating) stroke else DSTheme.stroke.none),
         shape = if (floating) style.shape("radius") else dsShape(DSTheme.shape.none),
         modifier =
             if (floating) {
@@ -102,6 +104,13 @@ fun DSTabBar(
             }
         }
     }
+}
+
+/** What the bar itself is filled with. [stroke] is its border; a docked bar draws a rule instead. */
+@Composable
+internal fun DSComponentStyle.barFill(stroke: Dp): DSFill {
+    val surface = dsFill("surface", stroke = stroke)
+    return if (option("fill") == "bg") surface.copy(background = DSTheme.colors.bg) else surface
 }
 
 @Composable

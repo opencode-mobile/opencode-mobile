@@ -65,14 +65,14 @@ public struct DSListGroup: View {
         if separator == .gap {
             VStack(spacing: theme.space.xs) {
                 ForEach(rows.indices, id: \.self) { index in
-                    row(index, corner: corner).coordinateSpace(.dsRowBlock).modifier(DSGroupBox(box: box))
+                    row(index, corner: corner, hasEdges: box != nil).coordinateSpace(.dsRowBlock).modifier(DSGroupBox(box: box))
                 }
             }
         } else {
             VStack(spacing: 0) {
                 ForEach(rows.indices, id: \.self) { index in
                     if separator == .divider, index > 0 { DSDivider() }
-                    row(index, corner: corner)
+                    row(index, corner: corner, hasEdges: box != nil)
                 }
             }
             .coordinateSpace(.dsRowBlock)
@@ -92,8 +92,10 @@ public struct DSListGroup: View {
         }
     }
 
-    private func row(_ index: Int, corner: CGFloat) -> some View {
-        rows[index].content.frame(maxWidth: .infinity, alignment: .leading).environment(\.dsGroupCorner, corner)
+    private func row(_ index: Int, corner: CGFloat, hasEdges: Bool) -> some View {
+        rows[index].content.frame(maxWidth: .infinity, alignment: .leading)
+            .environment(\.dsGroupCorner, corner)
+            .environment(\.dsGroupHasEdges, hasEdges)
     }
 }
 
@@ -109,6 +111,23 @@ private struct DSGroupBox: ViewModifier {
 extension EnvironmentValues {
     /// The corner radius of the List Group this view is a row of. Nil outside a group.
     @Entry var dsGroupCorner: CGFloat?
+    /// Whether the group this view is a row of draws a card or an inset block around its rows.
+    @Entry var dsGroupHasEdges = false
+}
+
+/// Where a row's content starts, from List Item's `padX`. With no padding the content keeps to the page's
+/// text edge, and the row's fill needs room of its own so it never touches the text or the icon.
+struct DSRowInsets {
+    /// From the edge of the fill to the content.
+    let content: CGFloat
+    /// How far the fill reaches out past the row. Inside a card it would leave the card, so the content moves in.
+    let outset: CGFloat
+
+    init(_ theme: DSTheme, hasEdges: Bool) {
+        let padding = theme.component("listItem").space("padX")
+        content = padding > 0 ? padding : theme.space.sm
+        outset = padding > 0 || hasEdges ? 0 : theme.space.sm
+    }
 }
 
 private extension CoordinateSpaceProtocol where Self == NamedCoordinateSpace {
@@ -119,12 +138,19 @@ private extension CoordinateSpaceProtocol where Self == NamedCoordinateSpace {
 /// Gives a row's corners to `content`: the first row of a block rounds its top ones and the last row
 /// its bottom ones. A row finds its place by comparing its bounds with the block's.
 struct DSRowCornerReader<Content: View>: View {
+    /// The radius of every corner outside a group.
+    let freeRadius: CGFloat
     @ViewBuilder let content: (RectangleCornerRadii) -> Content
-    @Environment(\.dsGroupCorner) private var radius
+    @Environment(\.dsGroupCorner) private var groupCorner
 
     var body: some View {
         GeometryReader { row in
-            content(.dsRow(radius ?? 0, height: row.size.height, block: row.bounds(of: .dsRowBlock)))
+            if let groupCorner {
+                content(.dsRow(groupCorner, height: row.size.height, block: row.bounds(of: .dsRowBlock)))
+            } else {
+                let radius = min(freeRadius, row.size.height / 2)
+                content(RectangleCornerRadii(topLeading: radius, bottomLeading: radius, bottomTrailing: radius, topTrailing: radius))
+            }
         }
     }
 }

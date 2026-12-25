@@ -21,16 +21,24 @@ public struct DSSwitch: View {
             .accessibilityRepresentation { Toggle(isOn: $isOn) { Text(label) } }
     }
 
+    private enum ThumbColor: String, CaseIterable { case content, inverse }
+
     private func configuration(_ style: DSComponentStyle, _ phase: DSControlPhase) -> DSSwitchConfiguration {
         let stroke = style.stroke("stroke")
+        let onFill = theme.fill(.solid, tone: style.tone("onColor"), stroke: stroke)
+        let thumbColor = switch style.option("thumbColor", as: ThumbColor.self) {
+        case .content: isOn ? onFill.content : theme.colors.bg
+        case .inverse: theme.colors.surfaceInverse
+        }
         return DSSwitchConfiguration(
             isOn: isOn,
             isPressed: phase.isPressed,
             isFocused: phase.isFocused,
-            onFill: theme.fill(.solid, tone: style.tone("onColor"), stroke: stroke),
+            onFill: onFill,
             radius: style.radius("radius"),
             stroke: stroke,
-            thumb: style.option("thumb", as: DSSwitchConfiguration.Thumb.self)
+            thumb: style.option("thumb", as: DSSwitchConfiguration.Thumb.self),
+            thumbColor: thumbColor
         )
     }
 }
@@ -47,6 +55,8 @@ public struct DSSwitchConfiguration: Sendable {
     public let radius: CGFloat
     public let stroke: CGFloat
     public let thumb: Thumb
+    /// The thumb's colour in the current state.
+    public let thumbColor: Color
 }
 
 private struct DefaultSwitch: View {
@@ -61,7 +71,7 @@ private struct DefaultSwitch: View {
         let height = theme.size.controlSm * Self.heightRatio
         let gap = configuration.stroke + (configuration.thumb == .inset ? theme.space.xxs * 1.5 : 0)
         dsShape(max(0, configuration.radius - gap))
-            .fill(configuration.isOn ? configuration.onFill.content : theme.colors.bg)
+            .fill(configuration.thumbColor)
             .frame(width: height - 2 * gap, height: height - 2 * gap)
             .padding(gap)
             .frame(width: height * Self.widthRatio, alignment: configuration.isOn ? .trailing : .leading)

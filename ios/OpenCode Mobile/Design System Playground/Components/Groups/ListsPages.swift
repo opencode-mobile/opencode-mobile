@@ -77,11 +77,13 @@ private struct SampleAccordion: View {
 private struct SettingSpecimens<Content: View>: View {
     let component: String
     let setting: String
+    /// The steps to show of a setting that takes any step of a scale.
+    var steps: [String] = []
     @ViewBuilder let content: Content
     @Environment(\.dsTheme) private var theme
 
     var body: some View {
-        let words = theme.component(component).settings.first { $0.key == setting }?.setting.options ?? []
+        let words = theme.component(component).settings.first { $0.key == setting }?.setting.options ?? steps
         SpecimenSection("Every \(setting) a style can pick") {
             ForEach(words, id: \.self) { word in
                 Specimen(word) { content.environment(\.dsTheme, theme.overriding(component, [setting: word])) }
@@ -136,6 +138,16 @@ private struct ListItemSpecimens: View {
             Specimen("disabled") { reminders().disabled(true) }
         }
         SettingSpecimens(component: "listItem", setting: "selected") { reminders(isSelected: true) }
+        SettingSpecimens(component: "listItem", setting: "selectedRadius", steps: ["none", "md", "full"]) { reminders(isSelected: true) }
+        SettingSpecimens(component: "listItem", setting: "iconContainer") {
+            reminders()
+            reminders(isSelected: true)
+        }
+        SettingSpecimens(component: "listItem", setting: "padX", steps: ["none", "lg"]) {
+            reminders(isSelected: true)
+            reminders().dsPreviewState(.pressed)
+            DSListGroup { reminders(isSelected: true) }
+        }
     }
 
     private func reminders(isSelected: Bool = false) -> some View {

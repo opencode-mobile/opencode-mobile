@@ -1,7 +1,9 @@
 /* Lists and rows. Variables and data attributes only. */
 
 /* List Item. Heights are minimums, so larger text grows the row. */
-.ds-listItem { display: flex; align-items: center; gap: var(--ds-space-md); width: 100%; min-height: max(var(--ds-listItem-minHeight), var(--ds-size-touch)); padding: var(--ds-listItem-padY) var(--ds-listItem-padX); text-align: start; }
+/* A fill clears its content by at least a small step. With less padX than that, the row grows outward by --bleed and its content stays put. */
+.ds-listItem, .ds-accordion, .ds-listGroup { --bleed: max(0px, calc(var(--ds-space-sm) - var(--ds-listItem-padX))); }
+.ds-listItem { display: flex; align-items: center; gap: var(--ds-space-md); width: calc(100% + 2 * var(--bleed)); min-height: max(var(--ds-listItem-minHeight), var(--ds-size-touch)); margin-inline: calc(var(--bleed) * -1); padding: var(--ds-listItem-padY) calc(var(--ds-listItem-padX) + var(--bleed)); border-radius: var(--ds-listItem-selectedRadius); text-align: start; }
 .ds-listItem:focus-visible { z-index: 1; }
 .ds-listItem-text { display: grid; flex: 1; min-width: 0; }
 .ds-listItem-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -12,11 +14,15 @@
 .ds-listItem-leading, .ds-listItem-trailing { display: flex; align-items: center; flex: none; max-width: 50%; }
 .ds-listItem-leading { color: var(--ds-color-textMuted); }
 .ds-listItem-trailing { color: var(--ds-color-textMuted); }
+.ds-listItem-disc { display: grid; place-items: center; inline-size: var(--ds-size-controlMd); block-size: var(--ds-size-controlMd); border-radius: var(--ds-radius-full); color: var(--ds-color-text); }
+.ds-listItem[data-set-icon-container="tonal"] .ds-listItem-disc { background: var(--ds-color-surfaceSunken); }
+.ds-listItem[data-set-icon-container="outline"] .ds-listItem-disc { border: var(--ds-stroke-hairline) solid var(--ds-color-border); }
 /* The row is the touch target, so a checkbox in it takes only its own width. */
 .ds-listItem-leading > .ds-choice { min-width: 0; min-height: 0; }
 /* Selected */
 .ds-listItem[data-set-selected="tonal"][data-state="selected"] { background-color: var(--ds-color-accentSoft); color: var(--ds-color-onAccentSoft); }
-.ds-listItem[data-set-selected="tonal"][data-state="selected"] :is(.ds-listItem-leading, .ds-listItem-trailing, .ds-listItem-subtitle) { color: inherit; }
+.ds-listItem[data-set-selected="tonal"][data-state="selected"] :is(.ds-listItem-leading, .ds-listItem-disc, .ds-listItem-trailing, .ds-listItem-subtitle) { color: inherit; }
+.ds-listItem[data-set-selected="text"][data-state="selected"] .ds-listItem-title { color: var(--ds-color-accentText); }
 .ds-listItem:is([data-set-selected="bar"], [data-set-selected="outline"])[data-state="selected"]::after { content: ""; position: absolute; pointer-events: none; }
 .ds-listItem[data-set-selected="bar"][data-state="selected"]::after { inset-block: 0; inset-inline-start: 0; width: calc(var(--ds-stroke-thick) * 2); background: var(--ds-color-accentText); }
 .ds-listItem[data-set-selected="outline"][data-state="selected"]::after { inset: 0; border: var(--ds-stroke-thick) solid var(--ds-color-accentText); border-radius: inherit; }
@@ -26,11 +32,14 @@
 .ds-listGroup-rows, .ds-listGroup-row { min-width: 0; }
 .ds-listGroup-footer { padding-inline: var(--ds-sectionHeader-padX); color: var(--ds-color-textMuted); }
 .ds-listGroup-row > .ds-keyValueRow { padding: var(--ds-listItem-padY) var(--ds-listItem-padX); }
+/* A block has an edge of its own, so its rows move their content in instead of growing past it. */
+.ds-listGroup:not([data-set-container="plain"]) .ds-listItem { width: 100%; margin-inline: 0; border-radius: 0; }
+.ds-listGroup:not([data-set-container="plain"]) .ds-listGroup-row > .ds-keyValueRow { padding-inline: calc(var(--ds-listItem-padX) + var(--bleed)); }
 .ds-listGroup:not([data-set-container="plain"]) { --corner: max(0px, calc(var(--ds-listGroup-radius) - var(--ds-listGroup-stroke))); }
 .ds-listGroup[data-set-separator="gap"] > .ds-listGroup-rows { display: grid; gap: var(--ds-space-xs); }
-.ds-listGroup[data-set-separator="gap"] .ds-listItem { border-radius: var(--corner, 0); }
-.ds-listGroup:not([data-set-separator="gap"]) .ds-listGroup-row:first-child > .ds-listItem { border-start-start-radius: var(--corner, 0); border-start-end-radius: var(--corner, 0); }
-.ds-listGroup:not([data-set-separator="gap"]) .ds-listGroup-row:last-child > .ds-listItem { border-end-start-radius: var(--corner, 0); border-end-end-radius: var(--corner, 0); }
+.ds-listGroup[data-set-separator="gap"]:not([data-set-container="plain"]) .ds-listItem { border-radius: var(--corner); }
+.ds-listGroup:not([data-set-separator="gap"], [data-set-container="plain"]) .ds-listGroup-row:first-child > .ds-listItem { border-start-start-radius: var(--corner); border-start-end-radius: var(--corner); }
+.ds-listGroup:not([data-set-separator="gap"], [data-set-container="plain"]) .ds-listGroup-row:last-child > .ds-listItem { border-end-start-radius: var(--corner); border-end-end-radius: var(--corner); }
 /* An inset block holds its rows off its own edge. */
 .ds-listGroup[data-set-container="inset"]:not([data-set-separator="gap"]) > .ds-listGroup-rows { padding: var(--ds-space-xs); }
 
@@ -54,11 +63,13 @@
 .ds-keyValueRow[data-set-key-color="text"] > dt { color: var(--ds-color-text); }
 
 /* Accordion */
-.ds-accordion { display: grid; interpolate-size: allow-keywords; --pad: var(--ds-space-sm); }
+.ds-accordion { display: grid; interpolate-size: allow-keywords; --pad: var(--ds-listItem-padX); }
 .ds-accordion[data-set-container="card"] { gap: var(--ds-space-sm); --pad: var(--ds-space-lg); }
 .ds-accordion[data-set-container="plain"] > .ds-accordion-item { border-block-end: var(--ds-accordion-stroke) solid var(--ds-color-border); }
 .ds-accordion[data-set-container="plain"] > .ds-accordion-item:first-child { border-block-start: var(--ds-accordion-stroke) solid var(--ds-color-border); }
 .ds-accordion-header { display: flex; align-items: center; justify-content: space-between; gap: var(--ds-space-md); min-height: max(var(--ds-size-row), var(--ds-size-touch)); padding: var(--ds-space-sm) var(--pad); border-radius: var(--ds-accordion-radius); list-style: none; }
+/* Its fill keeps off the text the way a List Item's does. */
+.ds-accordion[data-set-container="plain"] .ds-accordion-header { margin-inline: calc(var(--bleed) * -1); padding-inline: calc(var(--pad) + var(--bleed)); }
 .ds-accordion-header::-webkit-details-marker { display: none; }
 .ds-accordion[data-set-container="card"] .ds-accordion-header { border-radius: max(0px, calc(var(--ds-accordion-radius) - var(--ds-accordion-stroke))); }
 /* Scaling the header alone would leave a ring of card around it, so the whole card gives. */

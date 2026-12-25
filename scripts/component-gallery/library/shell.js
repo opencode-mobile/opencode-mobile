@@ -1,7 +1,7 @@
 // The library's pages: style controls, navigation, foundations, component pages, compare and screens.
 // The whole page is one style scope, so its own chrome restyles too. Selection lives in the URL hash.
 (() => {
-  const { catalog, icons, manifest, styles, components, screens, renderers, createContext, resolveSettings, rendererKey, esc, SCALES } = window.DSLibrary;
+  const { catalog, icons, manifest, styles, components, screens, renderers, createContext, resolveSettings, settingRows, rendererKey, esc, SCALES } = window.DSLibrary;
   const root = document.getElementById("library"), systemDark = matchMedia("(prefers-color-scheme: dark)");
   const entry = (id) => catalog.components.find((c) => c.id === id);
   const MODES = ["light", "dark", "system"];
@@ -43,13 +43,14 @@
     const axis = def.stateAxis === undefined ? axes[0]?.[0] : def.stateAxis;
     const across = axis ? c.variants[axis].map((v) => ({ label: v, props: { [axis]: v } })) : [{ label: "", props: {} }];
     const states = c.states.length > 1 || !axes.length ? c.states : [];
-    return [...rows, ...(def.extra ?? []), ...states.map((s) => ({ title: `state: ${s}`, items: across.map((a) => ({ label: a.label || s, props: { ...a.props, state: s } })) }))];
+    return [...rows, ...(def.extra ?? []), ...settingRows(id), ...states.map((s) => ({ title: `state: ${s}`, items: across.map((a) => ({ label: a.label || s, props: { ...a.props, state: s } })) }))];
   }
-  /** One specimen with its caption. Inverse tones get the inverse surface they are meant for. */
-  function specimen(ctx, id, { label, props }) {
+  /** One specimen with its caption, drawn with other `settings` than the style's when it has them. Inverse tones get the inverse surface they are meant for. */
+  function specimen(ctx, id, { label, props, settings }) {
     const def = components.get(id), full = { ...def.sample, ...props };
+    const own = settings && ctx.withSettings(id, settings);
     const wide = typeof def.wide === "function" ? def.wide(full) : def.wide;
-    return `<figure class="lib-specimen" ${wide ? "data-wide" : ""}><div class="lib-specimen-body" ${full.tone === "inverse" ? "data-inverse" : ""}>${ctx.render(id, props)}</div>${label ? `<figcaption data-ds-text="caption">${esc(label)}</figcaption>` : ""}</figure>`;
+    return `<figure class="lib-specimen" ${wide ? "data-wide" : ""}><div class="lib-specimen-body" ${full.tone === "inverse" ? "data-inverse" : ""}>${own ? own.scope(own.render(id, props)) : ctx.render(id, props)}</div>${label ? `<figcaption data-ds-text="caption">${esc(label)}</figcaption>` : ""}</figure>`;
   }
   const specimenRow = (ctx, id, items) => `<div class="lib-specimens">${items.map((i) => specimen(ctx, id, i)).join("")}</div>`;
 
@@ -151,6 +152,7 @@
     const withSide = !state.bare && (state.page === "components" || entry(state.page));
     const side = root.querySelector(".lib-side")?.scrollTop ?? 0, control = document.activeElement?.dataset?.control, value = document.activeElement?.dataset?.value;
     root.dir = state.dir;
+    document.documentElement.style.background = ctx.colors.bg; // The canvas past the page's end, in place of white.
     document.documentElement.style.fontSize = `${state.text}%`; // Type is in rem, so this is the user's text size.
     root.innerHTML = ctx.scope(`${state.bare ? "" : controls(ctx)}<div class="lib-body">${withSide ? sidebar() : ""}<main ${state.page.startsWith("screen:") && state.bare ? `class="lib-bare-screen"${state.full && !screens.get(state.page.slice(7)).fixed ? " data-full" : ""}` : ""}>${page(ctx)}</main></div>`, `lib ${state.bare ? "lib-bare" : ""}`);
     if (root.querySelector(".lib-side")) root.querySelector(".lib-side").scrollTop = side;

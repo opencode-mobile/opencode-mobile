@@ -160,7 +160,10 @@ private struct SearchFieldSpecimens: View {
             Specimen("disabled") { field("harbour").disabled(true) }
         }
         SpecimenSection("Every field a style can pick") {
-            InputSettingOptions(component: "searchField", setting: "field", options: ["filled", "outlined", "underlined"]) { field("harbour") }
+            InputSettingOptions(component: "searchField", setting: "field", options: ["filled", "outlined", "underlined", "inverse"]) {
+                field("harbour")
+                field("")
+            }
         }
     }
 

@@ -25,6 +25,8 @@ private struct NavigationOverview: View {
 }
 
 private struct TopBarSpecimens: View {
+    @Environment(\.dsTheme) private var theme
+
     static let actions = [DSBarAction(.search, label: "Search") {}, DSBarAction(.more, label: "More") {}]
 
     var body: some View {
@@ -54,6 +56,16 @@ private struct TopBarSpecimens: View {
                 DSTopBar("Trip", leadingContent: { DSIcon(.pin, size: .large) }, actionsContent: {
                     DSButton("Save", size: .compact) {}
                 })
+            }
+        }
+        SpecimenSection("Every actionFill a style can pick") {
+            ForEach(["ghost", "tonal"], id: \.self) { fill in
+                Specimen(fill) {
+                    DSTopBar("Weekend trip", leading: .back, leadingLabel: "Back", actions: [
+                        DSBarAction(.bell, label: "Alerts, new", hasBadge: true) {}, DSBarAction(.plus, label: "Add", emphasis: .primary) {},
+                    ])
+                    .environment(\.dsTheme, theme.overriding("topBar", ["actionFill": fill]))
+                }
             }
         }
         SpecimenSection("Scroll it") {
@@ -130,6 +142,13 @@ private struct TabBarSpecimens: View {
             ForEach(["docked", "floating"], id: \.self) { container in
                 Specimen(container) {
                     LiveTabBar().environment(\.dsTheme, theme.overriding("tabBar", ["container": container]))
+                }
+            }
+        }
+        SpecimenSection("Every fill a style can pick") {
+            ForEach(["surface", "bg"], id: \.self) { fill in
+                Specimen(fill) {
+                    LiveTabBar().environment(\.dsTheme, theme.overriding("tabBar", ["fill": fill]))
                 }
             }
         }

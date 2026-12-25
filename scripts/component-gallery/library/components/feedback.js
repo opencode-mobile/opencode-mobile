@@ -1,6 +1,6 @@
 // Feedback and status. Recipe: ../README.md
 (() => {
-  const { define, defineRenderer, components, esc } = window.DSLibrary;
+  const { define, components, esc } = window.DSLibrary;
 
   /* ---------- Parts shared by the feedback, navigation and overlay groups ---------- */
   let ids = 0;
@@ -42,9 +42,6 @@
       return `<span ${ctx.attrs("spinner", p)} role="progressbar" aria-label="${esc(p.accessibilityLabel)}">${ctx.draw("spinner", p, () => `<span class="ds-spinner-default">${"<i></i>".repeat(parts)}</span>`)}</span>`;
     },
   });
-
-  // Four square blocks on a 2x2 grid, lit one after another.
-  defineRenderer("slab.spinner", () => `<span class="ds-spinner-slab">${"<i></i>".repeat(4)}</span>`);
 
   /** `value` is a fraction from 0 to 1. A complete task is always full. */
   const percent = (p) => (p.state === "complete" ? 100 : Math.round(Math.min(1, Math.max(0, Number(p.value) || 0)) * 100));

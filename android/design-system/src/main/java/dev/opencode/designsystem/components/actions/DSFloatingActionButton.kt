@@ -9,6 +9,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.DSPressable
@@ -17,6 +18,7 @@ import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsNaturalWidth
 import dev.opencode.designsystem.draw.rememberDSPress
 import dev.opencode.designsystem.spec.DSGlyph
+import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
 
 enum class DSFloatingActionButtonSize { regular, small }
@@ -50,7 +52,7 @@ fun DSFloatingActionButton(
         }
     DSPressable(
         onClick = onClick,
-        fill = dsFill("solid", DSTone.of(style.option("color")), style.stroke("stroke")),
+        fill = style.fabFill(),
         shape = style.shape("radius"),
         modifier = if (extended) modifier else modifier.semantics { contentDescription = labelContent },
         elevation = style.elevation("elevation"),
@@ -70,3 +72,11 @@ fun DSFloatingActionButton(
         }
     }
 }
+
+@Composable
+internal fun DSComponentStyle.fabFill(): DSFill =
+    when (val color = option("color")) {
+        // A light button needs its edge, whatever `stroke` says.
+        "surface" -> dsFill("raised", stroke = DSTheme.stroke.hairline)
+        else -> dsFill("solid", DSTone.of(color), stroke("stroke"))
+    }

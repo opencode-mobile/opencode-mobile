@@ -75,9 +75,20 @@ public struct DSSlider: View {
         set((start - thumb / 2) / (width - thumb))
     }
 
+    private enum ThumbSize: String, CaseIterable { case regular, small }
+    private enum TrackColor: String, CaseIterable { case strong, border, sunken }
+
+    private static let smallThumb: CGFloat = 14
+
     private func configuration(_ style: DSComponentStyle) -> DSSliderConfiguration {
         let thumb = style.option("thumb", as: DSSliderConfiguration.Thumb.self)
         let stroke = style.stroke("stroke")
+        let thumbLength = style.option("thumbSize", as: ThumbSize.self) == .small ? Self.smallThumb : theme.size.iconLg
+        let trackColor = switch style.option("trackColor", as: TrackColor.self) {
+        case .strong: theme.colors.borderStrong
+        case .border: theme.colors.border
+        case .sunken: theme.colors.surfaceSunken
+        }
         return DSSliderConfiguration(
             fraction: fraction,
             steps: kind == .stepped ? steps : nil,
@@ -85,9 +96,11 @@ public struct DSSlider: View {
             isFocused: isFocused,
             fill: theme.fill(.solid, tone: style.tone("color")),
             track: style.track("track"),
+            trackColor: trackColor,
             radius: style.radius("radius"),
             thumb: thumb,
-            thumbWidth: thumb == .bar ? DSTrack.slim.thickness + 2 * stroke : theme.size.iconLg,
+            thumbWidth: thumb == .bar ? DSTrack.slim.thickness + 2 * stroke : thumbLength,
+            thumbLength: thumbLength,
             stroke: stroke
         )
     }
@@ -120,9 +133,13 @@ public struct DSSliderConfiguration: Sendable {
     public let isFocused: Bool
     public let fill: DSFillStyle
     public let track: CGFloat
+    /// The colour of the unfilled track.
+    public let trackColor: Color
     public let radius: CGFloat
     public let thumb: Thumb
     public let thumbWidth: CGFloat
+    /// The size of the thumb across the track. A round or square one is as wide.
+    public let thumbLength: CGFloat
     public let stroke: CGFloat
 }
 
@@ -162,7 +179,7 @@ private struct DefaultSlider: View {
         let isLined = configuration.stroke > 0
         let shape = dsShape(configuration.radius)
         return ZStack(alignment: .leading) {
-            Rectangle().fill(isLined ? theme.colors.surfaceSunken : theme.colors.borderStrong)
+            Rectangle().fill(configuration.trackColor)
             if let fill = configuration.fill.background { Rectangle().fill(fill).frame(width: max(0, end)) }
         }
         .frame(height: configuration.track)
@@ -186,7 +203,7 @@ private struct DefaultSlider: View {
                 // Without a border, a gap in the page colour separates the thumb from its track.
                 if configuration.stroke == 0 { dsShape(radius == 0 ? 0 : radius + gap).fill(theme.colors.bg).padding(-gap) }
             }
-            .frame(height: theme.size.iconLg)
+            .frame(height: configuration.thumbLength)
             .dsFocusRing(radius: radius, isFocused: configuration.isFocused)
             .scaleEffect(configuration.isDragging ? Self.draggedScale : 1)
     }

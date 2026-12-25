@@ -83,16 +83,18 @@ public struct DSAccordion: View {
             let box = DSBox(theme.fill(.surface, stroke: stroke), radius: style.radius("radius"))
             VStack(spacing: theme.space.sm) {
                 ForEach(items) { item in
-                    section(item, style, padding: theme.space.lg, radius: max(0, box.radius - stroke))
+                    section(item, style, insets: (theme.space.lg, 0), radius: max(0, box.radius - stroke))
                         .padding(stroke)
                         .dsBox(box)
                 }
             }
         case .plain:
+            // The text starts where a List Item's does.
+            let insets = DSRowInsets(theme, hasEdges: false)
             VStack(spacing: 0) {
                 line(stroke)
                 ForEach(items) { item in
-                    section(item, style, padding: theme.space.sm, radius: style.radius("radius"))
+                    section(item, style, insets: (insets.content, insets.outset), radius: style.radius("radius"))
                     line(stroke)
                 }
             }
@@ -112,7 +114,10 @@ public struct DSAccordion: View {
         Rectangle().fill(theme.colors.border).frame(height: width).accessibilityHidden(true)
     }
 
-    private func section(_ item: DSAccordionItem, _ style: DSComponentStyle, padding: CGFloat, radius: CGFloat) -> some View {
+    /// `insets` are the room between the header's fill and its text, and how far the fill reaches past the item.
+    private func section(
+        _ item: DSAccordionItem, _ style: DSComponentStyle, insets: (content: CGFloat, outset: CGFloat), radius: CGFloat
+    ) -> some View {
         let isExpanded = expanded.contains(item.id)
         return VStack(spacing: 0) {
             DSAccordionHeader(
@@ -120,10 +125,11 @@ public struct DSAccordion: View {
                 isExpanded: isExpanded,
                 stateLabel: isExpanded ? expandedLabel : collapsedLabel,
                 indicator: style.option("indicator", as: DSAccordionHeader.Indicator.self),
-                padding: padding,
+                padding: insets.content,
                 radius: radius
             ) { toggle(item.id) }
                 .disabled(item.isDisabled)
+                .padding(.horizontal, -insets.outset)
             // The clipped stack grows and shrinks, so the content is uncovered instead of sliding over the next item.
             VStack(spacing: 0) {
                 if isExpanded {
@@ -133,7 +139,7 @@ public struct DSAccordion: View {
                         .environment(\.dsContentColor, theme.colors.textMuted)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.top, theme.space.xs)
-                        .padding(.horizontal, padding)
+                        .padding(.horizontal, insets.content - insets.outset)
                         .padding(.bottom, theme.space.lg)
                         .transition(.opacity)
                 }

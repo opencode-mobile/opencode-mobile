@@ -1,5 +1,7 @@
 package dev.opencode.designsystem.playground.pages
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -38,9 +40,11 @@ import dev.opencode.designsystem.components.overlays.DSInlineOverlays
 import dev.opencode.designsystem.draw.DSForcedState
 import dev.opencode.designsystem.draw.DSInteractionState
 import dev.opencode.designsystem.playground.Section
+import dev.opencode.designsystem.playground.SettingSection
 import dev.opencode.designsystem.playground.Specimen
 import dev.opencode.designsystem.playground.SpecimenRow
 import dev.opencode.designsystem.spec.DSGlyph
+import dev.opencode.designsystem.theme.DSTheme
 
 val InputsPages: PageMap =
     mapOf(
@@ -175,6 +179,12 @@ private fun SearchFieldSpecimens() {
         WideSpecimen("focused") { DSForcedState(DSInteractionState.focused) { SampleSearch("harbour") } }
         WideSpecimen("disabled") { SampleSearch("harbour", enabled = false) }
     }
+    SettingSection("searchField", "field") {
+        Column(verticalArrangement = Arrangement.spacedBy(DSTheme.space.sm)) {
+            SampleSearch()
+            SampleSearch("harbour")
+        }
+    }
 }
 
 @Composable
@@ -231,6 +241,12 @@ private fun SwitchSpecimens() {
                 }
                 Specimen("disabled") { SampleSwitch(on, enabled = false) }
             }
+        }
+    }
+    SettingSection("switch", "thumbColor") {
+        SpecimenRow {
+            SampleSwitch(false)
+            SampleSwitch(true)
         }
     }
 }
@@ -373,6 +389,12 @@ private fun SliderSpecimens() {
             WideSpecimen("disabled") { SampleSlider(kind, enabled = false) }
         }
     }
+    listOf("round", "square", "bar").forEach { thumb ->
+        SettingSection("slider", "thumbSize", hint = "With a $thumb thumb.", with = mapOf("thumb" to thumb)) {
+            SampleSlider(DSSliderKind.continuous)
+        }
+    }
+    SettingSection("slider", "trackColor") { SampleSlider(DSSliderKind.continuous) }
 }
 
 @Composable
@@ -471,4 +493,6 @@ private fun ChipsSpecimens() {
         WideSpecimen("focused") { DSForcedState(DSInteractionState.focused) { SampleChips() } }
         WideSpecimen("disabled") { SampleChips(enabled = false) }
     }
+    SettingSection("chips", "fill") { SampleChips() }
+    SettingSection("chips", "selectedFill") { SampleChips() }
 }

@@ -44,6 +44,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
@@ -55,6 +56,7 @@ import dev.opencode.designsystem.draw.dsFocusRing
 import dev.opencode.designsystem.draw.dsNaturalWidth
 import dev.opencode.designsystem.draw.tone
 import dev.opencode.designsystem.draw.trackThickness
+import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.dsShape
 import kotlin.math.roundToInt
@@ -70,12 +72,15 @@ internal class DSSliderConfig(
     val steps: Int,
     val press: DSPress,
     val color: Color,
+    /** What the part of the track after the value draws in. */
+    val trackColor: Color,
     val track: Dp,
     val radius: Dp,
     val stroke: Dp,
     val thumb: String,
     /** The space the thumb's centre keeps from each end is half of this. */
     val thumbWidth: Dp,
+    val thumbHeight: Dp,
 )
 
 /** Picks a value from a [range] by dragging. The `stepped` kind has [steps] positions, both ends included. */
@@ -95,6 +100,7 @@ fun DSSlider(
     val press = rememberInputPress(enabled)
     val stroke = style.stroke("stroke")
     val thumb = style.option("thumb")
+    val thumbSize = style.sliderThumbSize()
     val positions = if (kind == DSSliderKind.stepped) steps.coerceAtLeast(2) else 0
     val scale = SliderScale(range, positions)
     val config =
@@ -103,16 +109,13 @@ fun DSSlider(
             steps = positions,
             press = press,
             color = DSTheme.colors.tone(DSTone.of(style.option("color"))).solid,
+            trackColor = style.sliderTrackColor(),
             track = style.trackThickness(),
             radius = style.radius("radius"),
             stroke = stroke,
             thumb = thumb,
-            thumbWidth =
-                when {
-                    style.renderer == LEDGER_SLIDER -> DSTheme.stroke.thick
-                    thumb == "bar" -> TRACK_SLIM + stroke * 2
-                    else -> DSTheme.size.iconLg
-                },
+            thumbWidth = thumbSize.width,
+            thumbHeight = thumbSize.height,
         )
     val touch = DSTheme.size.touch
     val change by rememberUpdatedState { fraction: Float ->
@@ -156,6 +159,21 @@ fun DSSlider(
     ) {
         DSRendered(style, config) { slider, drawn -> DefaultSlider(slider, drawn) }
     }
+}
+
+@Composable
+internal fun DSComponentStyle.sliderTrackColor(): Color =
+    when (option("trackColor")) {
+        "border" -> DSTheme.colors.border
+        "sunken" -> DSTheme.colors.surfaceSunken
+        else -> DSTheme.colors.borderStrong
+    }
+
+/** The thumb's box. A bar is as wide as a slim track is thick, plus its lines, in both sizes. */
+@Composable
+internal fun DSComponentStyle.sliderThumbSize(): DpSize {
+    val side = if (option("thumbSize") == "small") THUMB_SMALL else DSTheme.size.iconLg
+    return DpSize(if (option("thumb") == "bar") TRACK_SLIM + stroke("stroke") * 2 else side, side)
 }
 
 /** Turns values into fractions of the way along the track and back, on the steps when there are any. */
@@ -254,7 +272,7 @@ private fun DefaultSlider(
     val lined = config.stroke > 0.dp
     val tickWidth = DSTheme.stroke.thick
     val gap = DSTheme.space.xxs
-    val thumbHeight = DSTheme.size.iconLg
+    val thumbHeight = config.thumbHeight
     val corner =
         when (config.thumb) {
             "square" -> DSTheme.shape.xs
@@ -264,7 +282,7 @@ private fun DefaultSlider(
     Box(modifier, contentAlignment = Alignment.CenterStart) {
         Spacer(
             Modifier.matchParentSize().drawBehind {
-                sliderTrack(config, if (lined) colors.surfaceSunken else colors.borderStrong, colors.borderStrong)
+                sliderTrack(config, colors.borderStrong)
                 repeat(config.steps) { step ->
                     val x = centerAt(step / (config.steps - 1f), config.thumbWidth)
                     val tick = Size(tickWidth.toPx(), TRACK_SLIM.toPx() * 3)
@@ -301,7 +319,6 @@ private fun DefaultSlider(
 /** The track with the part up to the value in the slider's colour. */
 private fun DrawScope.sliderTrack(
     config: DSSliderConfig,
-    background: Color,
     line: Color,
 ) {
     val height = config.track.toPx()
@@ -311,7 +328,7 @@ private fun DrawScope.sliderTrack(
     val center = centerAt(config.fraction, config.thumbWidth)
     val rtl = layoutDirection == LayoutDirection.Rtl
     clipPath(shape) {
-        drawRect(background, Offset(0f, top), Size(size.width, height))
+        drawRect(config.trackColor, Offset(0f, top), Size(size.width, height))
         drawRect(config.color, Offset(if (rtl) center else 0f, top), Size(if (rtl) size.width - center else center, height))
     }
     val stroke = config.stroke.toPx()
@@ -334,7 +351,7 @@ private fun DrawScope.roundLine(
 )
 
 /** Where the thumb's centre is for [fraction], from the left in both layout directions. */
-internal fun DrawScope.centerAt(
+private fun DrawScope.centerAt(
     fraction: Float,
     thumbWidth: Dp,
 ): Float {
@@ -344,7 +361,7 @@ internal fun DrawScope.centerAt(
 }
 
 /** Sizes the thumb and puts it at [fraction] of the way along the full width. */
-internal fun Modifier.sliderThumb(
+private fun Modifier.sliderThumb(
     fraction: Float,
     width: Dp,
     height: Dp,
@@ -355,9 +372,6 @@ internal fun Modifier.sliderThumb(
         layout(full, thumb.height) { thumb.placeRelative(((full - thumb.width) * fraction).roundToInt(), 0) }
     }
 
-/** The renderer key of [LedgerSlider], whose needle needs less room at the ends than a thumb. */
-internal const val LEDGER_SLIDER = "ledger.slider"
-
 private const val DRAG_SCALE = 1.2f
 private const val DEFAULT_STEPS = 5
 
@@ -366,3 +380,6 @@ private const val KEY_STEPS = 100
 
 /** A slim track's thickness, which the bar thumb and the ticks are drawn from. */
 private val TRACK_SLIM = 4.dp
+
+/** The spec's `small` thumb. */
+private val THUMB_SMALL = 14.dp
