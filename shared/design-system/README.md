@@ -1,0 +1,154 @@
+# Design system library spec
+
+The source every renderer reads. Android (`android/design-system`), iOS
+(`ios/DesignSystemKit`) and the web gallery load these files and draw from
+them. When a renderer and this folder disagree, this folder is right and the
+renderer has a bug.
+
+| File | Holds |
+| --- | --- |
+| `catalog.json` | Every component: its variants, states, content, and the style settings it reads with their defaults |
+| `icons.json` | The glyph set as stroke paths on a 24 unit grid, generated from Lucide by `scripts/design-system/icons.mjs` |
+| `styles/manifest.json` | The styles that ship, in display order, and the default |
+| `styles/<id>.json` | One style: colour themes, typography, shape, spacing, size, stroke, elevation, motion, press and focus behaviour, per-component settings |
+
+`node scripts/design-system/tool.mjs sync` copies them into the Android and iOS
+library bundles. `node scripts/design-system/tool.mjs check` validates every
+style against the catalogue and fails when a platform copy is stale.
+
+## Three layers
+
+1. **Core.** What a component is: `catalog.json`. A Button has `primary`,
+   `secondary`, `tertiary` and `danger` emphasis and a `loading` state. The
+   core never names a colour, a font or a number.
+2. **Style.** How it looks: one `styles/<id>.json`. Swappable at runtime.
+3. **Theme.** A colour set inside a style, each with `light` and `dark`.
+   A style has one or more.
+
+App code calls the component with catalogue names only, for example
+`DSButton(emphasis = primary)`. It never passes colours, radii, fonts or
+paddings, and no component accepts them.
+
+## Style file
+
+Lengths are density-independent units: dp on Android, pt on iOS, px on the
+web. Text sizes follow the user's text size setting (sp, Dynamic Type scaling,
+rem). Colours are `#RRGGBB` or `#RRGGBBAA`.
+
+| Field | Meaning |
+| --- | --- |
+| `themes[].light` / `.dark` | One value for every colour role in `settingTypes.color` |
+| `typography.<role>` | `family` (`sans`, `serif`, `mono`, `rounded`), `size`, `weight` (100 to 900), `lineHeight` (absolute), `tracking` (em), `case` (`none`, `upper`) |
+| `shape` | Corner radius per step, `none` to `full`. `full` is a pill unless the style sets it lower |
+| `spacing` | Gaps and paddings per step. `screen` is the page edge |
+| `size` | Control heights, the smallest touch target, the row height, icon sizes |
+| `stroke` | Border widths per step |
+| `icon.strokeWidth` | Line weight of every glyph, on the 24 unit grid |
+| `elevation.<level>` | A shadow: `x`, `y`, `blur`, `opacity`. Colour is the theme's `shadow`. `blur: 0` is a hard copy of the shape, offset |
+| `motion` | `quick`, `standard`, `slow` in ms, `easing` as a cubic bezier, `pressScale` |
+| `state` | `press`, `pressedOverlay`, `disabledOpacity`, `focusWidth`, `focusOffset` |
+| `components.<id>` | Overrides of that component's settings, and an optional `renderer` |
+
+Font families map to the platform: `sans` is the system font, `serif` and
+`mono` the system serif and monospace, `rounded` the system rounded face
+where one exists (iOS, web `ui-rounded`) and `sans` elsewhere. Text with
+`case: upper` is upper-cased by the component when it draws, with the current
+locale. Callers always pass normal text.
+
+## Component settings
+
+Each component lists its settings under `style` in the catalogue. A setting
+has a `type` (its value is a step of that token scale) or `options` (its value
+is one of those words), and a `default`.
+
+A renderer resolves a setting in this order and uses the first hit:
+
+1. `style.components[<id>][<key>]`
+2. `style.components[<parent>][<key>]`, when the catalogue entry has `extends`
+3. the catalogue default for `<id>`
+4. the catalogue default for `<parent>`
+
+A component with `extends` reads its parent's settings as well as its own.
+
+### Words that mean the same everywhere
+
+Fills:
+
+| Word | Background | Content | Border |
+| --- | --- | --- | --- |
+| `solid` | the emphasis colour (`primary`, `accent`, `danger`, a status colour) | its `on…` colour | the component's `stroke` in `border`, when not `none` |
+| `tonal` | the soft colour (`accentSoft`, `successSoft`, …; `surfaceSunken` for neutral) | `onAccentSoft` for accent, the status colour for a status, `text` for neutral | the component's `stroke` in `border`, when not `none` |
+| `outline` | none | `text`, or the tone's colour | the component's `stroke`, at least `thin`, in `borderStrong` or the tone's colour |
+| `surface` | `surface` | `text` | the component's `stroke` in `border` |
+| `ghost` | none | `text` | none |
+| `underline` | none | `text`, underlined | none |
+| `sunken` | `surfaceSunken` | `text` | the component's `stroke` in `border` |
+| `inverse` | `surfaceInverse` | `textInverse` | the component's `stroke` in `border` |
+
+Tracks (`slim`, `regular`, `chunky`) are 4, 8 and 14 units thick.
+
+Press (`state.press`), applied by every pressable component:
+
+| Value | While pressed |
+| --- | --- |
+| `overlay` | The theme's `overlay` colour at `pressedOverlay` opacity is drawn over the fill |
+| `scale` | As `overlay`, and the control scales to `motion.pressScale` |
+| `sink` | The control moves by its elevation's `x` and `y` and its shadow is not drawn. With no elevation it behaves as `overlay` at 0.12 |
+
+Disabled components draw at `disabledOpacity` and take no input. The focus
+ring is `focusWidth` thick in the `focus` colour, `focusOffset` outside the
+component's own shape, and shows for keyboard focus only.
+
+## Custom drawing
+
+Settings cover most differences. When a style needs a component drawn in a
+way no setting describes, it names a renderer:
+
+```json
+"spinner": { "renderer": "slab.spinner" }
+```
+
+Each platform keeps a registry from renderer key to drawing code. The
+component passes the renderer its configuration (variant, state, content,
+resolved settings) and the renderer draws it. A key the platform does not
+know falls back to the default drawing, so a style file never breaks a
+renderer that has not caught up. Behaviour, accessibility and the public
+interface stay with the component; a renderer only draws.
+
+## Waves
+
+`wave` in the catalogue orders the work. Wave 1 and 2 components are built on
+every renderer. A wave 3 component has its contract here and shows as
+"Planned" in the playgrounds until someone builds it.
+
+## Rules for renderers
+
+- Public names match the catalogue: `DS` + the title without spaces
+  (`DSListItem`), variant and state names as written here.
+- No raw colour, size, radius, font or duration in a component. Read the
+  style. A number that has no token (an icon's internal geometry, a 1:1
+  ratio) is fine.
+- Layout uses start and end, never left and right, so right-to-left works.
+- Every interactive component meets the `touch` size, has an accessibility
+  label and role, and supports the system text size.
+- Changing style, theme or light and dark at runtime redraws everything with
+  no restart.
+
+## Adding a style
+
+1. Copy an existing `styles/<id>.json`, change `id`, `name` and `blurb`.
+2. Fill every colour role for `light` and `dark` in each theme.
+3. Set the token scales, then override component settings where the defaults
+   do not give the look.
+4. Add the id to `styles/manifest.json`.
+5. Run `node scripts/design-system/tool.mjs sync` and `check`.
+
+No native or web code changes unless the style names a new renderer.
+
+## Adding a component
+
+1. Add its entry to `catalog.json`: group, wave, summary, variants, states,
+   content and settings with defaults.
+2. Build it on Android, iOS and the web, reading only those settings.
+3. Add its playground page on all three.
+4. Set its settings in each style where the default is wrong for that look.

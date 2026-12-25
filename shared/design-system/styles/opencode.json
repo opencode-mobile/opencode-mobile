@@ -1,0 +1,70 @@
+{
+  "id": "opencode",
+  "name": "OpenCode",
+  "blurb": "Quiet neutral chrome, small radii, hairlines, no shadows. Colour only on taps.",
+  "themes": [
+    {
+      "id": "porcelain",
+      "name": "Porcelain",
+      "light": {
+        "bg": "#F8F8F8", "bgSubtle": "#F0F0F0",
+        "surface": "#FFFFFF", "surfaceRaised": "#FFFFFF", "surfaceSunken": "#EFEFEF", "surfaceInverse": "#171717",
+        "text": "#171717", "textMuted": "#6F6F6F", "textSubtle": "#8F8F8F", "textDisabled": "#C7C7C7", "textInverse": "#FFFFFF",
+        "border": "#E5E5E5", "borderStrong": "#C7C7C7",
+        "primary": "#171717", "onPrimary": "#FFFFFF",
+        "accent": "#1456F7", "onAccent": "#FFFFFF", "accentSoft": "#E8EEFF", "onAccentSoft": "#1456F7",
+        "success": "#089B00", "onSuccess": "#FFFFFF", "successSoft": "#E3F5EA",
+        "warning": "#C78B05", "onWarning": "#FFFFFF", "warningSoft": "#FBF3DC",
+        "danger": "#CB321C", "onDanger": "#FFFFFF", "dangerSoft": "#FCECEC",
+        "info": "#5A5A8A", "onInfo": "#FFFFFF", "infoSoft": "#EEEEF6",
+        "focus": "#1456F7", "scrim": "#00000066", "shadow": "#000000", "overlay": "#000000"
+      },
+      "dark": {
+        "bg": "#121212", "bgSubtle": "#181818",
+        "surface": "#1C1C1C", "surfaceRaised": "#242424", "surfaceSunken": "#0C0C0C", "surfaceInverse": "#EDEDED",
+        "text": "#EDEDED", "textMuted": "#A0A0A0", "textSubtle": "#707070", "textDisabled": "#505050", "textInverse": "#121212",
+        "border": "#282828", "borderStrong": "#3A3A3A",
+        "primary": "#EDEDED", "onPrimary": "#121212",
+        "accent": "#8BA8FF", "onAccent": "#0B1430", "accentSoft": "#161C2E", "onAccentSoft": "#C0D4FB",
+        "success": "#4EC97A", "onSuccess": "#06200F", "successSoft": "#12261A",
+        "warning": "#E0B04A", "onWarning": "#241A02", "warningSoft": "#2A2210",
+        "danger": "#E85A5A", "onDanger": "#2A0808", "dangerSoft": "#2A1414",
+        "info": "#B4A6E0", "onInfo": "#16102C", "infoSoft": "#1E1A2C",
+        "focus": "#8BA8FF", "scrim": "#00000099", "shadow": "#000000", "overlay": "#FFFFFF"
+      }
+    }
+  ],
+  "typography": {
+    "display":    { "family": "sans", "size": 28, "weight": 500, "lineHeight": 34, "tracking": -0.006, "case": "none" },
+    "title":      { "family": "sans", "size": 20, "weight": 500, "lineHeight": 28, "tracking": -0.008, "case": "none" },
+    "heading":    { "family": "sans", "size": 16, "weight": 500, "lineHeight": 22, "tracking": 0, "case": "none" },
+    "body":       { "family": "sans", "size": 16, "weight": 400, "lineHeight": 24, "tracking": 0, "case": "none" },
+    "bodyStrong": { "family": "sans", "size": 16, "weight": 500, "lineHeight": 24, "tracking": 0, "case": "none" },
+    "label":      { "family": "sans", "size": 14, "weight": 500, "lineHeight": 18, "tracking": 0, "case": "none" },
+    "labelSmall": { "family": "sans", "size": 12, "weight": 500, "lineHeight": 16, "tracking": 0, "case": "none" },
+    "caption":    { "family": "sans", "size": 13, "weight": 400, "lineHeight": 18, "tracking": 0, "case": "none" },
+    "overline":   { "family": "sans", "size": 13, "weight": 500, "lineHeight": 18, "tracking": 0, "case": "none" },
+    "code":       { "family": "mono", "size": 14, "weight": 400, "lineHeight": 20, "tracking": 0, "case": "none" }
+  },
+  "shape": { "none": 0, "xs": 4, "sm": 8, "md": 12, "lg": 18, "xl": 24, "full": 999 },
+  "spacing": { "none": 0, "xxs": 2, "xs": 4, "sm": 8, "md": 12, "lg": 16, "xl": 24, "xxl": 32, "screen": 16 },
+  "size": { "controlSm": 32, "controlMd": 40, "controlLg": 48, "touch": 44, "row": 52, "iconSm": 16, "iconMd": 20, "iconLg": 24 },
+  "icon": { "strokeWidth": 1.5 },
+  "stroke": { "none": 0, "hairline": 1, "thin": 1, "thick": 2 },
+  "elevation": {
+    "none": { "x": 0, "y": 0, "blur": 0, "opacity": 0 },
+    "low":  { "x": 0, "y": 1, "blur": 3, "opacity": 0.08 },
+    "mid":  { "x": 0, "y": 6, "blur": 16, "opacity": 0.12 },
+    "high": { "x": 0, "y": 12, "blur": 32, "opacity": 0.18 }
+  },
+  "motion": { "quick": 120, "standard": 200, "slow": 320, "easing": [0.2, 0, 0, 1], "pressScale": 1 },
+  "state": { "press": "overlay", "pressedOverlay": 0.08, "disabledOpacity": 0.4, "focusWidth": 2, "focusOffset": 2 },
+  "components": {
+    "card": { "elevation": "none" },
+    "dialog": { "stroke": "hairline", "elevation": "mid" },
+    "bottomSheet": { "radius": "lg", "elevation": "none", "stroke": "hairline" },
+    "snackbar": { "radius": "sm" },
+    "tag": { "radius": "xs" },
+    "fab": { "color": "primary", "elevation": "low" }
+  }
+}
