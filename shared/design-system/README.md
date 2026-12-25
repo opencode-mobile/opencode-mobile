@@ -114,6 +114,29 @@ component's own shape, and shows for keyboard focus only.
 - The Spinner's accent tone draws in `accentText`.
 - A placeholder draws in `textSubtle`.
 
+Where the catalogue has no setting, every renderer uses the same reading. The
+web renderer in `scripts/component-gallery/library/components/` was built
+first and is the reference for anything not listed here.
+
+| Component | Reading |
+| --- | --- |
+| Avatar | Sizes are `controlSm`, `controlMd`, `controlLg` |
+| Skeleton | A 12% wash of `text`. Circles use `full`, blocks cap their radius at `lg` |
+| Link | Visited draws in `textMuted`. An inline link keeps the sentence's font and size and takes only the weight from `text` |
+| Floating Action Button | Regular is `controlLg` plus `sm`, small is `controlMd` |
+| Button Group | `attached` ignores `gap` |
+| Action Tile | Selected is an `accentSoft` fill, an `accentText` border and a check mark |
+| List Group | `separator: gap` makes each row its own shape. `container: inset` is a sunken block with inner padding and no shadow. `plain` ignores radius, stroke and elevation |
+| Key Value Row | Inside a List Group it uses List Item's padding |
+| Section Header | Its rule uses Divider's stroke and colour |
+| Selectable Card, Stat Tile | The card's `elevation` always applies. With `selected: check`, `selectedStroke` is the ring around the check mark |
+| Stat Tile | Up draws in `success`, down in `danger` |
+| Accordion | `container: card` makes each item its own card |
+| Step List | Done markers fill with `surfaceInverse`. Markers use the `full` radius |
+| Meter, Progress Bar | A track with no stroke fills with `border` |
+| Page Indicator | The pages that are not current draw in `textDisabled` |
+| Feature Item | `tonal` is the neutral soft fill |
+
 ## Custom drawing
 
 Settings cover most differences. When a style needs a component drawn in a

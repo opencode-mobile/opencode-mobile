@@ -136,6 +136,7 @@
       } },
     { "id": "splitButton", "title": "Split Button", "group": "actions", "wave": 2,
       "summary": "A main action with a second part that opens more choices.",
+      "extends": "button",
       "variants": { "emphasis": ["primary", "secondary"] },
       "states": ["enabled", "pressed", "disabled"],
       "content": ["label", "menuGlyph"],
