@@ -1,0 +1,72 @@
+package dev.opencode.designsystem.components.actions
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import dev.opencode.designsystem.draw.DSGlyphMark
+import dev.opencode.designsystem.draw.DSLabel
+import dev.opencode.designsystem.draw.DSPressable
+import dev.opencode.designsystem.draw.DSTone
+import dev.opencode.designsystem.draw.dsFill
+import dev.opencode.designsystem.draw.dsNaturalWidth
+import dev.opencode.designsystem.draw.rememberDSPress
+import dev.opencode.designsystem.spec.DSGlyph
+import dev.opencode.designsystem.theme.DSTheme
+
+enum class DSFloatingActionButtonSize { regular, small }
+
+enum class DSFloatingActionButtonLabel { icon, extended }
+
+/**
+ * The main action of a screen, floating above its content. [labelContent] shows when [label] is `extended`; otherwise
+ * it is what a screen reader says.
+ */
+@Composable
+fun DSFloatingActionButton(
+    glyph: DSGlyph,
+    labelContent: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    size: DSFloatingActionButtonSize = DSFloatingActionButtonSize.regular,
+    label: DSFloatingActionButtonLabel = DSFloatingActionButtonLabel.icon,
+    enabled: Boolean = true,
+) {
+    val style = DSTheme.component("fab")
+    val space = DSTheme.space
+    val small = size == DSFloatingActionButtonSize.small
+    val extended = label == DSFloatingActionButtonLabel.extended
+    val side = if (small) DSTheme.size.controlMd else DSTheme.size.controlLg + space.sm
+    val padding =
+        when {
+            !extended -> Modifier
+            small -> Modifier.padding(start = space.md, end = space.lg, top = space.xs, bottom = space.xs)
+            else -> Modifier.padding(start = space.lg, end = space.xl, top = space.xs, bottom = space.xs)
+        }
+    DSPressable(
+        onClick = onClick,
+        fill = dsFill("solid", DSTone.of(style.option("color")), style.stroke("stroke")),
+        shape = style.shape("radius"),
+        modifier = if (extended) modifier else modifier.semantics { contentDescription = labelContent },
+        elevation = style.elevation("elevation"),
+        press = rememberDSPress(enabled),
+    ) {
+        Row(
+            modifier =
+                Modifier
+                    .dsNaturalWidth()
+                    .defaultMinSize(side, side)
+                    .then(padding),
+            horizontalArrangement = Arrangement.spacedBy(space.sm, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            DSGlyphMark(glyph, if (small) DSTheme.size.iconMd else DSTheme.size.iconLg)
+            if (extended) DSLabel(labelContent, DSTheme.type.label, Modifier.weight(1f, fill = false), maxLines = 1)
+        }
+    }
+}
