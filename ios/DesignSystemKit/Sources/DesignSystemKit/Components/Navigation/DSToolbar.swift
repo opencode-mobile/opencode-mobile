@@ -1,0 +1,66 @@
+import SwiftUI
+
+/// A bar of actions for the current screen or selection.
+public struct DSToolbar: View {
+    public enum Placement: String, CaseIterable, Sendable { case bottom, inline }
+    private enum Fill: String, CaseIterable { case bg, surface }
+
+    private let placement: Placement
+    private let label: String?
+    private let actions: [DSBarAction]
+    private let content: AnyView?
+    @Environment(\.dsTheme) private var theme
+
+    public init(_ actions: [DSBarAction], placement: Placement = .bottom, accessibilityLabel: String? = nil) {
+        self.actions = actions
+        self.placement = placement
+        label = accessibilityLabel
+        content = nil
+    }
+
+    /// For actions that are more than icons, such as a group of buttons.
+    public init(placement: Placement = .bottom, accessibilityLabel: String? = nil, @ViewBuilder actions: () -> some View) {
+        self.actions = []
+        self.placement = placement
+        label = accessibilityLabel
+        content = AnyView(actions())
+    }
+
+    public var body: some View {
+        let style = theme.component("toolbar")
+        let stroke = style.stroke("stroke")
+        let elevation = style.elevation("elevation")
+        let isInline = placement == .inline
+        let background = style.option("fill", as: Fill.self) == .bg ? theme.colors.bg : theme.colors.surface
+        let row = HStack(spacing: content == nil ? theme.space.xs : theme.space.sm) {
+            ForEach(actions.indices, id: \.self) { index in
+                DSBarActionButton(actions[index]).frame(maxWidth: isInline ? nil : .infinity)
+            }
+            content
+        }
+        .padding(.vertical, theme.space.xs)
+        .padding(.horizontal, isInline ? theme.space.xs : theme.space.sm)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(label ?? "")
+
+        if isInline {
+            row.padding(stroke)
+                .frame(minHeight: theme.size.controlLg)
+                .dsBox(DSBox(fill(background, stroke), radius: theme.component("surface").radius("radius"), elevation: elevation))
+        } else {
+            row.padding(.top, stroke)
+                .frame(maxWidth: .infinity, minHeight: theme.size.controlLg)
+                .overlay(alignment: .top) {
+                    Rectangle().fill(theme.colors.border).frame(height: stroke).accessibilityHidden(true)
+                }
+                .dsBox(DSBox(fill(background, 0), radius: theme.shape.none, elevation: elevation))
+                .background(background, ignoresSafeAreaEdges: .bottom)
+        }
+    }
+
+    private func fill(_ background: Color, _ stroke: CGFloat) -> DSFillStyle {
+        var fill = theme.fill(.surface, stroke: stroke)
+        fill.background = background
+        return fill
+    }
+}
