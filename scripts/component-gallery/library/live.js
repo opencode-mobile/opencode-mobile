@@ -25,6 +25,12 @@
       part.replaceWith(next);
       attach(next);
       if (focused) next.focus({ preventScroll: true });
+      const press = part.dataset.touched;
+      if (press) { // The press goes on showing on the new part until it ends on the old one.
+        next.dataset.touched = press;
+        const watch = new MutationObserver(() => { watch.disconnect(); if (next.dataset.touched === press) next.removeAttribute("data-touched"); });
+        watch.observe(part, { attributeFilter: ["data-touched"] });
+      }
       return next;
     };
 

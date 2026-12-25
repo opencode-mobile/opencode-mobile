@@ -188,15 +188,21 @@
   root.addEventListener("click", (e) => { const b = e.target.closest("button[data-control]"); if (b) set(b.dataset.control, b.dataset.value); });
   root.addEventListener("change", (e) => { if (e.target.matches("select[data-control]")) set(e.target.dataset.control, e.target.value); });
   addEventListener("hashchange", () => { const before = state.page; state = readHash(); paint(); if (state.page !== before) scrollTo(0, 0); });
-  // Pressed under a finger: the innermost thing that shows a press, at least long enough to see a quick tap. A scroll takes it off at once.
-  const SEEN = 120;
+  // A press shows on the innermost thing that has a pressed look, for at least SEEN ms so a quick tap is seen. The tap itself does not wait.
+  // A scroll takes it off at once. The value tells presses apart, so an earlier one does not end a later one.
+  const SEEN = 200;
+  let presses = 0;
   document.addEventListener("pointerdown", (e) => {
-    const el = e.pointerType !== "mouse" && (e.target.closest(".ds-hold, .ds-slider") ?? e.target.closest(".ds-press"));
+    const el = e.button === 0 && (e.target.closest(".ds-hold, .ds-slider") ?? e.target.closest(".ds-press"));
     if (!el) return;
-    const start = performance.now(), off = new AbortController();
-    const end = (wait) => { off.abort(); setTimeout(() => el.removeAttribute("data-touched"), wait); };
-    el.setAttribute("data-touched", "");
-    document.addEventListener("pointerup", () => end(Math.max(0, SEEN - (performance.now() - start))), { signal: off.signal });
+    const press = String(++presses), off = new AbortController();
+    const shown = new Promise(requestAnimationFrame).then(() => performance.now());
+    const end = (least) => {
+      off.abort();
+      shown.then((start) => setTimeout(() => { if (el.dataset.touched === press) el.removeAttribute("data-touched"); }, Math.max(0, start + least - performance.now())));
+    };
+    el.dataset.touched = press;
+    document.addEventListener("pointerup", () => end(SEEN), { signal: off.signal });
     document.addEventListener("pointercancel", () => end(0), { signal: off.signal });
   });
   systemDark.addEventListener("change", () => { if (state.mode === "system") paint(); });

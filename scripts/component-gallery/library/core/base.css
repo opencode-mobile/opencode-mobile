@@ -21,13 +21,16 @@
 .ds-root .ds-box { background-color: var(--ds-box-bg); color: var(--ds-box-fg); border: var(--ds-box-stroke) solid var(--ds-box-line); border-radius: var(--ds-box-radius); box-shadow: var(--ds-box-shadow); }
 .ds-underline { text-decoration: underline; text-decoration-thickness: var(--ds-stroke-thin); text-underline-offset: var(--ds-space-xs); }
 
-/* Press. data-state="pressed" holds the look for specimens. The page sets data-touched under a finger, since browsers are slow or unwilling to show :active there. A press inside a nested control does not press its container. */
+/* Press. data-state="pressed" holds the look for specimens. The page sets data-touched on every press, since :active is too short for a quick tap and unreliable under a finger. A press inside a nested control does not press its container. */
 .ds-press { position: relative; cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; transition: translate var(--ds-motion-quick) var(--ds-motion-easing), scale var(--ds-motion-quick) var(--ds-motion-easing), box-shadow var(--ds-motion-quick) var(--ds-motion-easing); }
 .ds-press::before { content: ""; position: absolute; inset: min(0px, calc((100% - var(--ds-size-touch)) / 2)); }
-.ds-press:is([data-state="pressed"], [data-touched], :active:not(:has(.ds-press:active))) { background-image: linear-gradient(var(--ds-press-overlay), var(--ds-press-overlay)); }
-.ds-press[data-ds-press="flat"]:is([data-state="pressed"], [data-touched], :active:not(:has(.ds-press:active))) { background-image: linear-gradient(var(--ds-press-overlay-flat), var(--ds-press-overlay-flat)); }
-.ds-press[data-ds-press="scale"]:is([data-state="pressed"], [data-touched], :active:not(:has(.ds-press:active))) { scale: var(--ds-press-scale); }
-.ds-root .ds-press[data-ds-press="sink"]:is([data-state="pressed"], [data-touched], :active:not(:has(.ds-press:active))) { background-image: none; translate: var(--ds-box-x) var(--ds-box-y); box-shadow: none; }
+.ds-press:is([data-state="pressed"], [data-touched], :active:not(:has(.ds-press:active, [data-touched]))) { background-image: linear-gradient(var(--ds-press-overlay), var(--ds-press-overlay)); }
+.ds-press[data-ds-press="flat"]:is([data-state="pressed"], [data-touched], :active:not(:has(.ds-press:active, [data-touched]))) { background-image: linear-gradient(var(--ds-press-overlay-flat), var(--ds-press-overlay-flat)); }
+.ds-press[data-ds-press="scale"]:is([data-state="pressed"], [data-touched], :active:not(:has(.ds-press:active, [data-touched]))) { scale: var(--ds-press-scale); }
+.ds-root .ds-press[data-ds-press="sink"]:is([data-state="pressed"], [data-touched], :active:not(:has(.ds-press:active, [data-touched]))) { background-image: none; translate: var(--ds-box-x) var(--ds-box-y); box-shadow: none; }
+/* Full strength from the first frame: only the way back is animated. A part inside a control keeps its other movements. */
+.ds-press[data-touched], .ds-root .ds-slider[data-touched] .ds-slider-thumb, .ds-root .ds-accordion-item:has(> [data-touched]) { transition: none; }
+.ds-root .ds-hold[data-touched] > .ds-hold-part { transition-property: inset-inline-start, background-color, border-color; }
 
 /* Focus and disabled */
 .ds-root :focus { outline: none; }
