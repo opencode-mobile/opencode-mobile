@@ -1,1 +1,33 @@
 /* Layout. Variables and data attributes only. */
+
+/* Screen Scaffold */
+.ds-screenScaffold { --ds-fade-color: var(--ds-color-bg); display: flex; flex-direction: column; position: relative; min-inline-size: 0; block-size: 100%; overflow: hidden; background: var(--ds-fade-color); color: var(--ds-color-text); }
+.ds-screenScaffold[data-set-fill="bgSubtle"] { --ds-fade-color: var(--ds-color-bgSubtle); }
+.ds-screenScaffold-topBar { flex: none; padding-block-start: env(safe-area-inset-top, 0px); }
+/* Whichever is taller, the home indicator or the keyboard, pushes the bottom bar up. */
+.ds-screenScaffold-bottomBar { flex: none; padding-block-end: max(env(safe-area-inset-bottom, 0px), env(keyboard-inset-height, 0px)); }
+.ds-screenScaffold-middle { display: flex; flex: 1; position: relative; min-block-size: 0; }
+.ds-screenScaffold-content { flex: 1; min-inline-size: 0; overflow-y: auto; padding: var(--ds-space-md) var(--ds-screenScaffold-padX) var(--ds-space-xl); }
+.ds-screenScaffold-content:has(+ .ds-screenScaffold-floating) { padding-block-end: calc(var(--ds-size-controlLg) + var(--ds-space-xxl)); }
+.ds-screenScaffold-content:focus-visible { outline-offset: calc(var(--ds-focus-width) * -1); }
+.ds-screenScaffold-floating { position: absolute; inset-block-end: var(--ds-space-lg); inset-inline-end: var(--ds-screenScaffold-padX); }
+.ds-screenScaffold-sampleBar { display: flex; align-items: center; justify-content: space-between; gap: var(--ds-space-md); padding: var(--ds-space-md) var(--ds-space-screen); }
+.lib-specimen-body > .ds-screenScaffold { inline-size: min(100%, calc(var(--ds-size-touch) * 8)); block-size: auto; aspect-ratio: 9 / 17; border: var(--ds-stroke-thick) solid var(--ds-color-borderStrong); border-radius: var(--ds-radius-xl); }
+
+/* Readable Column. Widths are in characters, so they follow the text size. */
+.ds-readableColumn { inline-size: 100%; max-inline-size: 65ch; margin-inline: auto; }
+.ds-readableColumn[data-width="narrow"] { max-inline-size: 45ch; }
+.ds-readableColumn[data-width="wide"] { max-inline-size: 90ch; }
+
+/* Flow Layout and Grid */
+.ds-flowLayout { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-flowLayout-gap); }
+.ds-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ds-grid-gap); }
+.ds-grid[data-columns="three"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ds-grid[data-columns="adaptive"] { grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--ds-size-row) * 2.5)), 1fr)); }
+
+/* Bottom Fade */
+.ds-bottomFade { position: absolute; inset-inline: 0; inset-block-end: 0; block-size: var(--ds-bottomFade-height); background: linear-gradient(to top, var(--ds-fade-color, var(--ds-color-bg)), transparent); pointer-events: none; }
+.ds-bottomFade-sample { position: relative; }
+.ds-bottomFade-sample > [role="region"] { block-size: calc(var(--ds-size-row) * 4); overflow-y: auto; }
+/* On its own there is nothing to fade, so the specimen puts a plain block behind it. */
+.lib-specimen-body:has(> .ds-bottomFade) { position: relative; block-size: calc(var(--ds-size-row) * 2); background: var(--ds-color-surfaceInverse); }

@@ -37,4 +37,72 @@
     compare: [{}],
     render: (p, ctx) => `<div ${ctx.attrs("divider", p)} role="separator" aria-orientation="${p.axis}"></div>`,
   });
+
+  // An invented picture, 4 by 3, so the samples need no file and no network.
+  const PICTURE = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300"><path fill="#9cc4d9" d="M0 0h400v300H0z"/><circle cx="290" cy="80" r="34" fill="#f8dc8c"/><path fill="#6b9a9a" d="M0 190 120 80l100 100 60-50 120 100v70H0z"/><path fill="#3f6b62" d="M0 240q100-60 200-10t200-20v90H0z"/></svg>')}`;
+
+  define({
+    id: "image",
+    sample: { source: PICTURE, accessibilityLabel: "Hills under a low sun", state: "loaded" },
+    stateAxis: null,
+    compare: [{ ratio: "wide" }, { state: "loading" }, { state: "failed" }],
+    extra: [{ title: "ratio, contain", items: ["square", "wide", "tall", "free"].map((ratio) => ({ label: ratio, props: { ratio, fit: "contain" } })) }],
+    // `placeholder` is a glyph. A loaded image that is still arriving, or fails, changes state in attach().
+    render(p, ctx) {
+      const s = ctx.settings("image"), failed = p.state === "failed";
+      const mark = `<span class="ds-image-mark">${ctx.icon(failed ? "warning" : (p.placeholder ?? "image"), "large")}</span>`;
+      const picture = p.state === "loaded" ? `<img src="${esc(p.source)}" alt="" draggable="false">` : "";
+      return `<div ${ctx.attrs("image", p, { fill: "sunken", stroke: s.stroke, radius: s.radius })} role="img" aria-label="${esc(p.accessibilityLabel)}"${p.state === "loading" ? ' aria-busy="true"' : ""}>${mark}${picture}</div>`;
+    },
+    attach(el) {
+      const img = el.querySelector("img");
+      if (!img) return;
+      const show = (state) => { el.dataset.state = state; el.toggleAttribute("aria-busy", state === "loading"); };
+      img.addEventListener("load", () => show("loaded"));
+      img.addEventListener("error", () => show("failed"));
+      if (!img.complete) show("loading"); else if (!img.naturalWidth) show("failed");
+    },
+  });
+
+  define({
+    id: "avatar",
+    sample: { initials: "MO", glyph: "user", source: PICTURE, accessibilityLabel: "Sample person" },
+    stateAxis: null,
+    compare: [{ size: "small" }, { size: "medium" }, { size: "large" }, { size: "large", content: "icon" }, { size: "large", content: "image" }],
+    extra: ["icon", "image"].map((content) => ({ title: `size, ${content}`, items: ["small", "medium", "large"].map((size) => ({ label: size, props: { size, content } })) })),
+    // A picture sits over the initials, so they show while it loads and when it fails.
+    render(p, ctx) {
+      const s = ctx.settings("avatar");
+      const inside = p.content === "icon" ? ctx.icon(p.glyph, p.size) : `<span ${ctx.look({ text: s.text })}>${esc(p.initials)}</span>`;
+      const picture = p.content === "image" ? `<img src="${esc(p.source)}" alt="" draggable="false">` : "";
+      return `<span ${ctx.attrs("avatar", p, { fill: s.fill, stroke: s.stroke, radius: s.radius })} role="img" aria-label="${esc(p.accessibilityLabel)}">${inside}${picture}</span>`;
+    },
+    attach(el) {
+      const img = el.querySelector("img");
+      if (!img) return;
+      img.addEventListener("error", () => img.remove());
+      if (img.complete && !img.naturalWidth) img.remove();
+    },
+  });
+
+  define({
+    id: "skeleton",
+    stateAxis: null,
+    compare: [{ shape: "circle" }, { shape: "line" }, { shape: "block" }],
+    // Decorative: the region that loads says so with aria-busy.
+    render: (p, ctx) => `<span ${ctx.attrs("skeleton", p)} aria-hidden="true"></span>`,
+  });
+
+  define({
+    id: "focusRing",
+    sample: { on: "button" },
+    stateAxis: null,
+    compare: [{ on: "button" }, { on: "iconButton" }, { on: "surface" }],
+    extra: [
+      { title: "follows the shape of", items: [{ on: "button" }, { on: "iconButton" }, { on: "link" }, { on: "surface" }].map((props) => ({ label: props.on, props })) },
+      { title: "live: press Tab", items: [{ on: "button", with: { label: "First" } }, { on: "button", with: { label: "Second", emphasis: "secondary" } }, { on: "iconButton" }].map((props) => ({ label: "", props: { ...props, live: true } })) },
+    ],
+    // core/base.css draws the ring on whatever has focus. This shows it: `on` is a component id, `live` leaves it to the keyboard.
+    render: (p, ctx) => `<span ${ctx.attrs("focusRing", {})}>${ctx.render(p.on, { ...(p.on === "surface" ? { pressable: true, content: "Pressable surface" } : {}), ...p.with, ...(p.live ? {} : { state: p.state }) })}</span>`,
+  });
 })();

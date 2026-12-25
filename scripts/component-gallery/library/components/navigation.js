@@ -1,4 +1,129 @@
 // Navigation. Recipe: ../README.md
 (() => {
-  const { define, esc } = window.DSLibrary;
+  const { define, esc, parts } = window.DSLibrary;
+  const { uid, optional, frame, rove } = parts;
+
+  const iconButton = (ctx, a, emphasis = "tertiary") => ctx.render("iconButton", { emphasis: a.emphasis ?? emphasis, size: "compact", glyph: a.glyph, accessibilityLabel: a.label, state: a.disabled ? "disabled" : "enabled" });
+  /** Which item is current, and what the specimen's state does: it shows on the second item. */
+  const itemState = (p, i) => ({ current: (p.selected ?? (p.state === "selected" ? 1 : 0)) === i, state: i === 1 && ["pressed", "disabled"].includes(p.state) ? p.state : "enabled" });
+  /** The container itself is never pressed or disabled; its items are. */
+  const container = (p) => ({ ...p, state: "enabled" });
+  const itemAttrs = (state) => ` data-state="${state}"${state === "disabled" ? ' aria-disabled="true"' : ""}`;
+
+  /* ---------- Top Bar ---------- */
+  const LEADING = { back: ["arrowLeft", "Back"], close: ["close", "Close"], menu: ["menu", "Menu"] };
+  define({
+    id: "topBar",
+    sample: { title: "Weekend trip", actions: [{ glyph: "search", label: "Search" }, { glyph: "more", label: "More" }] },
+    wide: (p) => !p.live,
+    extra: [
+      { title: "subtitle", items: [{ label: "with a back button", props: { subtitle: "Three stops", leading: "back" } }, { label: "a long title", props: { title: "A very long title that cannot fit on one line of a phone", leading: "close" } }] },
+      { title: "scroll it", items: [{ label: "regular", props: { live: true, leading: "back" } }, { label: "large", props: { live: true, size: "large", subtitle: "Three stops" } }] },
+    ],
+    compare: [{ leading: "back", state: "scrolled" }, { size: "large", leading: "menu", subtitle: "Three stops" }],
+    // `leadingContent` is an HTML slot that replaces the button of the `leading` variant.
+    render(p, ctx) {
+      const s = ctx.settings("topBar"), large = p.size === "large", lead = LEADING[p.leading];
+      const leading = p.leadingContent ?? (lead ? iconButton(ctx, { glyph: lead[0], label: lead[1] }) : "");
+      const title = (role, name) => `<div class="ds-topBar-title ${name}"><span ${ctx.look({ text: role })} role="heading" aria-level="1">${esc(p.title)}</span>${p.subtitle ? `<span ${ctx.look({ class: "ds-topBar-subtitle", text: "caption" })}>${esc(p.subtitle)}</span>` : ""}</div>`;
+      const row = `<div class="ds-topBar-row"><div class="ds-topBar-side">${leading}</div>${title(s.titleText, "ds-topBar-small")}<div class="ds-topBar-side" data-end>${(p.actions ?? []).map((a) => iconButton(ctx, a)).join("")}</div></div>`;
+      const bar = `<header ${ctx.attrs("topBar", p)}>${row}${large ? title(s.largeTitleText, "ds-topBar-large") : ""}</header>`;
+      if (!p.live) return bar;
+      const lines = ["Pack the small tent.", "Buy two train tickets.", "Ask about the ferry.", "Charge the lamp.", "Print the map.", "Find the good flask.", "Water the plants.", "Leave a spare key.", "Check the tide times.", "Book a table for four."];
+      return `<div class="ds-frame" data-crop="top"><div class="ds-frame-screen ds-topBar-live">${bar}<div class="ds-topBar-scroller" tabindex="0" role="region" aria-label="Scrolling content"><div class="ds-frame-rows">${[...lines, ...lines].map((text) => ctx.render("text", { role: "body", text })).join("")}</div></div></div></div>`;
+    },
+    attach(el) {
+      const scroller = el.parentElement.querySelector(":scope > .ds-topBar-scroller");
+      scroller?.addEventListener("scroll", () => { el.dataset.state = scroller.scrollTop > 0 ? "scrolled" : "resting"; });
+    },
+  });
+
+  /* ---------- Tab Bar ---------- */
+  const PLACES = [{ glyph: "home", label: "Home" }, { glyph: "inbox", label: "Inbox", badge: 3 }, { glyph: "calendar", label: "Plans" }, { glyph: "user", label: "Profile" }];
+  define({
+    id: "tabBar",
+    sample: { items: PLACES },
+    stateAxis: null,
+    wide: true,
+    compare: [{}, { labels: "selected", selected: 2 }, { labels: "none" }],
+    // items: [{ glyph, label, badge }]. `selected` is an index.
+    render(p, ctx) {
+      const s = ctx.settings("tabBar"), floating = s.container === "floating";
+      const badge = (count) => optional(ctx, "badge", { kind: "count", count }, () => `<span ${ctx.look({ class: "ds-tabBar-count", fill: "solid", tone: "danger", radius: "full", text: "labelSmall" })}>${esc(count)}</span>`);
+      const items = p.items.map((item, i) => {
+        const { current, state } = itemState(p, i);
+        return `<button type="button" ${ctx.look({ class: "ds-tabBar-item", press: true })}${itemAttrs(state)}${current ? ' aria-current="page"' : ""} aria-label="${esc(item.label)}${item.badge ? `, ${esc(item.badge)} new` : ""}"><span class="ds-tabBar-icon">${ctx.icon(item.glyph)}${item.badge ? `<span class="ds-tabBar-badge">${badge(item.badge)}</span>` : ""}</span><span ${ctx.look({ class: "ds-tabBar-label", text: s.text })}>${esc(item.label)}</span></button>`;
+      });
+      return `<nav ${ctx.attrs("tabBar", container(p), { fill: "surface", stroke: s.stroke, radius: floating ? s.radius : "none", elevation: s.elevation })} aria-label="Main">${items.join("")}</nav>`;
+    },
+    attach(el) {
+      const items = el.querySelectorAll(".ds-tabBar-item");
+      items.forEach((item) => item.addEventListener("click", () => items.forEach((x) => (x === item ? x.setAttribute("aria-current", "page") : x.removeAttribute("aria-current")))));
+    },
+  });
+
+  /* ---------- Tabs ---------- */
+  const VIEWS = ["Overview", "Route", "Packing", "Budget", "Photos", "Notes"].map((label) => ({ label }));
+  define({
+    id: "tabs",
+    sample: { accessibilityLabel: "Trip" },
+    stateAxis: "width",
+    wide: true,
+    extra: [{ title: "with panels", items: [{ label: "", props: { width: "fill", items: [{ label: "Route", panel: "Harbour, lighthouse, mill." }, { label: "Packing", panel: "Tent, lamp, two flasks." }, { label: "Budget", panel: "Forty for food, twenty for the ferry." }] } }] }],
+    compare: [{ width: "fill" }, { width: "scroll", selected: 1 }],
+    // items: [{ label, panel }]. `panel` is optional text shown while its tab is selected.
+    render(p, ctx) {
+      const s = ctx.settings("tabs"), items = p.items ?? (p.width === "fill" ? VIEWS.slice(0, 3) : VIEWS), id = uid();
+      const tabs = items.map((item, i) => {
+        const { current, state } = itemState(p, i);
+        return `<button type="button" role="tab" id="${id}-tab-${i}" ${ctx.look({ class: "ds-tabs-item", text: s.text, press: true })}${itemAttrs(state)} aria-selected="${current}" tabindex="${current ? 0 : -1}"${item.panel ? ` aria-controls="${id}-panel-${i}"` : ""}><span>${esc(item.label)}</span></button>`;
+      });
+      const panels = items.map((item, i) => (item.panel ? `<div role="tabpanel" id="${id}-panel-${i}" aria-labelledby="${id}-tab-${i}" tabindex="0"${itemState(p, i).current ? "" : " hidden"}>${ctx.render("text", { role: "body", text: item.panel })}</div>` : ""));
+      return `<div ${ctx.attrs("tabs", container(p))}><div class="ds-tabs-list" role="tablist" aria-label="${esc(p.accessibilityLabel)}">${tabs.join("")}</div>${panels.join("")}</div>`;
+    },
+    attach(el) {
+      const tabs = [...el.querySelectorAll('[role="tab"]')];
+      const select = (tab) => {
+        for (const x of tabs) {
+          x.setAttribute("aria-selected", x === tab);
+          const panel = x.hasAttribute("aria-controls") && document.getElementById(x.getAttribute("aria-controls"));
+          if (panel) panel.hidden = x !== tab;
+        }
+        tab.scrollIntoView({ block: "nearest", inline: "nearest" });
+      };
+      tabs.forEach((tab) => tab.addEventListener("click", () => select(tab)));
+      rove(el.querySelector(".ds-tabs-list"), '[role="tab"]', { start: (x) => x.getAttribute("aria-selected") === "true", onMove: select });
+    },
+  });
+
+  /* ---------- Bars of actions ---------- */
+  const EDIT = [{ glyph: "share", label: "Share" }, { glyph: "edit", label: "Edit" }, { glyph: "copy", label: "Copy" }, { glyph: "bookmark", label: "Save", disabled: true }, { glyph: "trash", label: "Delete" }];
+  const actionBar = { attach: (el) => rove(el, "button") };
+  define({
+    ...actionBar,
+    id: "toolbar",
+    sample: { actions: EDIT, accessibilityLabel: "Page actions" },
+    stateAxis: "placement",
+    wide: (p) => p.placement !== "inline",
+    compare: [{}, { placement: "inline", actions: EDIT.slice(0, 4) }],
+    // actions: [{ glyph, label, emphasis, disabled }]. Inline has the corners of a Surface.
+    render(p, ctx) {
+      const s = ctx.settings("toolbar"), inline = p.placement === "inline";
+      const look = { class: s.fill === "bg" ? "ds-toolbar-bg" : "", fill: "surface", stroke: s.stroke, radius: inline ? ctx.settings("surface").radius : "none", elevation: s.elevation };
+      return `<div ${ctx.attrs("toolbar", p, look)} role="toolbar" aria-label="${esc(p.accessibilityLabel)}">${p.actions.map((a) => iconButton(ctx, a)).join("")}</div>`;
+    },
+  });
+
+  define({
+    ...actionBar,
+    id: "floatingDock",
+    sample: { actions: [{ glyph: "list", label: "List" }, { glyph: "search", label: "Search" }, { glyph: "plus", label: "Add", emphasis: "primary" }, { glyph: "bell", label: "Alerts" }], accessibilityLabel: "Quick actions" },
+    extra: [{ title: "over a screen", items: [{ label: "", props: { framed: true } }] }],
+    compare: [{}],
+    render(p, ctx) {
+      const s = ctx.settings("floatingDock");
+      const dock = `<div ${ctx.attrs("floatingDock", p, { fill: s.fill, stroke: s.stroke, radius: s.radius, elevation: s.elevation })} role="toolbar" aria-label="${esc(p.accessibilityLabel)}">${p.actions.map((a) => iconButton(ctx, a)).join("")}</div>`;
+      return p.framed ? frame(ctx, `<div class="ds-floatingDock-place">${dock}</div>`, { crop: "bottom" }) : dock;
+    },
+  });
 })();

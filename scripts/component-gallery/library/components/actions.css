@@ -14,3 +14,62 @@
 
 /* A spinner inside a button takes the button's content colour. */
 :is(.ds-button, .ds-iconButton) > .ds-spinner[data-tone] { color: inherit; }
+
+/* Button Group */
+.ds-buttonGroup { display: inline-flex; flex-wrap: wrap; gap: var(--ds-buttonGroup-gap); max-inline-size: 100%; }
+.ds-buttonGroup[data-axis="stack"] { flex-flow: column nowrap; align-items: stretch; }
+.ds-buttonGroup[data-distribution="fill"] { display: flex; inline-size: 100%; }
+.ds-buttonGroup[data-axis="row"][data-distribution="fill"] { flex-wrap: nowrap; }
+.ds-buttonGroup[data-axis="row"][data-distribution="fill"] > .ds-button { flex: 1 1 0; min-inline-size: 0; }
+/* Attached: one shape. Neighbours share a border and only the outer corners stay round. */
+.ds-buttonGroup[data-set-join="attached"] { flex-wrap: nowrap; gap: 0; }
+.ds-buttonGroup[data-set-join="attached"] > .ds-button:is(:focus-visible, [data-state="focused"]) { z-index: 1; }
+.ds-buttonGroup[data-set-join="attached"][data-axis="row"] > .ds-button:not(:first-child) { margin-inline-start: calc(var(--ds-button-stroke) * -1); border-start-start-radius: 0; border-end-start-radius: 0; }
+.ds-buttonGroup[data-set-join="attached"][data-axis="row"] > .ds-button:not(:last-child) { border-start-end-radius: 0; border-end-end-radius: 0; }
+.ds-buttonGroup[data-set-join="attached"][data-axis="stack"] > .ds-button:not(:first-child) { margin-block-start: calc(var(--ds-button-stroke) * -1); border-start-start-radius: 0; border-start-end-radius: 0; }
+.ds-buttonGroup[data-set-join="attached"][data-axis="stack"] > .ds-button:not(:last-child) { border-end-start-radius: 0; border-end-end-radius: 0; }
+
+/* Split Button. The whole shape presses; the half under the finger tints once more. */
+.ds-splitButton { --line: var(--ds-box-line); display: inline-flex; align-items: stretch; max-inline-size: 100%; min-block-size: var(--ds-button-height); }
+.ds-splitButton-plain { --line: color-mix(in srgb, var(--ds-box-fg) 35%, transparent); }
+.ds-splitButton > button { position: relative; border-radius: inherit; text-transform: inherit; }
+/* The touch target reaches past the shape when the control is shorter than it. */
+.ds-splitButton > button::before { content: ""; position: absolute; inset-inline: 0; inset-block: min(0px, calc((100% - var(--ds-size-touch)) / 2)); }
+.ds-splitButton > button:active { background-image: linear-gradient(var(--ds-press-overlay), var(--ds-press-overlay)); }
+.ds-splitButton > button:focus-visible { z-index: 1; }
+.ds-splitButton-main { min-inline-size: 0; padding: var(--ds-space-xs) var(--ds-button-padX); }
+.ds-splitButton > .ds-splitButton-main { border-start-end-radius: 0; border-end-end-radius: 0; }
+.ds-splitButton-menu { display: grid; place-items: center; flex: none; min-inline-size: var(--ds-size-touch); }
+.ds-splitButton > .ds-splitButton-menu { border-start-start-radius: 0; border-end-start-radius: 0; border-inline-start: var(--ds-splitButton-separator) solid var(--line); }
+.ds-splitButton-menu > .ds-glyph { transition: rotate var(--ds-motion-quick) var(--ds-motion-easing); }
+.ds-splitButton-menu[aria-expanded="true"] > .ds-glyph { rotate: 180deg; }
+
+/* Floating Action Button */
+.ds-fab { display: inline-flex; align-items: center; justify-content: center; gap: var(--ds-space-sm); flex: none; max-inline-size: 100%; min-block-size: calc(var(--ds-size-controlLg) + var(--ds-space-sm)); min-inline-size: calc(var(--ds-size-controlLg) + var(--ds-space-sm)); }
+.ds-fab[data-size="small"] { min-block-size: var(--ds-size-controlMd); min-inline-size: var(--ds-size-controlMd); }
+.ds-fab[data-label="extended"] { padding-block: var(--ds-space-xs); padding-inline: var(--ds-space-lg) var(--ds-space-xl); }
+.ds-fab[data-size="small"][data-label="extended"] { padding-inline: var(--ds-space-md) var(--ds-space-lg); }
+
+/* Link. Colours carry .ds-root so a page's own rule for `a` does not win. */
+.ds-root .ds-link { color: var(--ds-color-accentText); border-radius: var(--ds-radius-xs); text-decoration: none; text-underline-offset: var(--ds-space-xs); text-decoration-thickness: var(--ds-stroke-thin); }
+.ds-root .ds-link[data-set-color="text"] { color: var(--ds-color-text); }
+.ds-root .ds-link[data-state="visited"] { color: var(--ds-color-textMuted); }
+.ds-link[data-set-underline="always"], .ds-link[data-set-underline="pressed"]:is(:active, [data-state="pressed"]) { text-decoration-line: underline; }
+.ds-link[data-placement="standalone"] { display: inline-flex; align-items: center; gap: var(--ds-space-xs); }
+/* In a sentence the hit area is the text itself, so it never covers the line above. */
+.ds-link[data-placement="inline"] { font-weight: var(--ds-link-weight); user-select: auto; }
+.ds-link[data-placement="inline"]::before { content: none; }
+.ds-link[data-placement="inline"] > .ds-glyph { display: inline-block; margin-inline-start: var(--ds-space-xs); vertical-align: middle; }
+
+/* Action Tile. It fills its grid cell. */
+.ds-actionTile { display: flex; gap: var(--ds-space-md); inline-size: 100%; min-block-size: var(--ds-size-touch); padding: var(--ds-space-md); text-align: start; }
+.ds-actionTile[data-layout="stacked"] { flex-direction: column; justify-content: space-between; min-block-size: calc(var(--ds-size-row) * 2); }
+.ds-actionTile[data-layout="inline"] { align-items: center; }
+.ds-actionTile-words { display: grid; gap: var(--ds-space-xxs); min-inline-size: 0; overflow-wrap: anywhere; }
+.ds-actionTile[data-layout="inline"] > .ds-actionTile-words { flex: 1; }
+.ds-actionTile-caption { color: var(--ds-color-textMuted); }
+.ds-actionTile[data-state="selected"] .ds-actionTile-caption { color: inherit; }
+.ds-root .ds-actionTile[data-state="selected"] { border-color: var(--ds-color-accentText); }
+.ds-actionTile[data-layout="stacked"] > .ds-actionTile-check { position: absolute; inset-block-start: var(--ds-space-md); inset-inline-end: var(--ds-space-md); }
+.lib-specimen-body > .ds-actionTile { inline-size: calc(var(--ds-size-row) * 2.7); max-inline-size: 100%; }
+.lib-specimen-body > .ds-actionTile[data-layout="inline"] { inline-size: calc(var(--ds-size-row) * 4); }

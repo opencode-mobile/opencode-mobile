@@ -31,9 +31,91 @@
     render(p, ctx) {
       const s = ctx.settings("iconButton"), size = p.size === "compact" ? "small" : "medium";
       const fill = { primary: "solid", secondary: s.secondaryFill, tertiary: "ghost" }[p.emphasis];
-      const look = { fill, stroke: s.stroke, radius: s.radius, elevation: p.emphasis === "tertiary" ? "none" : s.elevation, press: true };
+      const tone = p.emphasis === "primary" ? s.primaryColor : "neutral";
+      const look = { fill, tone, stroke: s.stroke, radius: s.radius, elevation: p.emphasis === "tertiary" ? "none" : s.elevation, press: true };
       const inside = p.state === "loading" ? ctx.render("spinner", { size }) : ctx.icon(p.glyph, size);
       return `<button type="button" ${ctx.attrs("iconButton", p, look)} aria-label="${esc(p.accessibilityLabel)}"${off(p)}${busy(p)}>${inside}</button>`;
+    },
+  });
+
+  define({
+    id: "buttonGroup",
+    // `buttons` is a list of Button props.
+    sample: { buttons: [{ label: "Save" }, { label: "Discard", emphasis: "secondary" }], accessibilityLabel: "Sample actions" },
+    wide: (p) => p.distribution === "fill",
+    stateAxis: null,
+    compare: [{}, { axis: "stack", distribution: "fill" }],
+    extra: [
+      { title: "three buttons", items: [{ label: "", props: { buttons: ["Day", "Week", "Month"].map((label) => ({ label, emphasis: "secondary", size: "compact" })) } }] },
+      { title: "stack, fill", items: [{ label: "", props: { axis: "stack", distribution: "fill" } }] },
+    ],
+    render: (p, ctx) => `<div ${ctx.attrs("buttonGroup", p)} role="group" aria-label="${esc(p.accessibilityLabel)}">${p.buttons.map((b) => ctx.render("button", p.distribution === "fill" ? { ...b, width: "fill" } : b)).join("")}</div>`,
+  });
+
+  define({
+    id: "splitButton",
+    sample: { label: "Merge", menuGlyph: "chevronDown", menuLabel: "More ways to merge" },
+    compare: [{ emphasis: "primary" }, { emphasis: "secondary" }],
+    // One shape that holds two buttons. It reads Button's settings, so the two match side by side.
+    render(p, ctx) {
+      const s = ctx.settings("button");
+      const [fill, tone] = p.emphasis === "primary" ? [s.primaryFill, s.primaryColor] : [s.secondaryFill, "neutral"];
+      const look = { fill, tone, stroke: s.stroke, radius: s.radius, elevation: s.elevation, text: s.text, press: true, class: fill === "solid" && ctx.style.state.solidBorder === "fill" ? "ds-splitButton-plain" : "" };
+      return `<div ${ctx.attrs("splitButton", p, look)} role="group" aria-label="${esc(p.label)}"><button type="button" class="ds-splitButton-main"${off(p)}>${esc(p.label)}</button><button type="button" class="ds-splitButton-menu" aria-label="${esc(p.menuLabel)}" aria-haspopup="menu" aria-expanded="false"${off(p)}>${ctx.icon(p.menuGlyph)}</button></div>`;
+    },
+    // The menu itself belongs to the caller. This keeps the open state, which turns the glyph.
+    attach(el) {
+      const menu = el.querySelector(".ds-splitButton-menu");
+      const open = (on) => menu.setAttribute("aria-expanded", String(on));
+      menu.addEventListener("click", () => open(menu.getAttribute("aria-expanded") !== "true"));
+      menu.addEventListener("keydown", (e) => { if (e.key === "Escape") open(false); });
+      menu.addEventListener("blur", () => open(false));
+    },
+  });
+
+  define({
+    id: "fab",
+    sample: { glyph: "plus", labelContent: "New note" },
+    stateAxis: "label",
+    compare: [{ label: "icon" }, { size: "small" }, { label: "extended" }],
+    extra: [{ title: "small, extended", items: [{ label: "", props: { size: "small", label: "extended" } }] }],
+    // `label` is the variant, so the text is `labelContent`. It is the accessible name when only the icon shows.
+    render(p, ctx) {
+      const s = ctx.settings("fab"), extended = p.label === "extended";
+      const look = { fill: "solid", tone: s.color, stroke: s.stroke, radius: s.radius, elevation: s.elevation, text: "label", press: true };
+      return `<button type="button" ${ctx.attrs("fab", p, look)}${extended ? "" : ` aria-label="${esc(p.labelContent)}"`}${off(p)}>${ctx.icon(p.glyph, p.size === "small" ? "medium" : "large")}${extended ? `<span>${esc(p.labelContent)}</span>` : ""}</button>`;
+    },
+  });
+
+  define({
+    id: "link",
+    sample: { label: "Read the guide" },
+    compare: [{ placement: "standalone" }, { placement: "standalone", trailingIcon: "arrowRight" }, { before: "Packing light? ", label: "Read the guide", after: " before you leave." }],
+    extra: [
+      { title: "in a sentence", items: [{ label: "", props: { before: "Trains fill up early in summer. ", label: "Check the timetable", after: " a day ahead and keep a seat by the window." } }] },
+      { title: "trailingIcon", items: [{ label: "", props: { placement: "standalone", trailingIcon: "externalLink" } }] },
+    ],
+    // Inline keeps the size of the sentence and takes only the weight of its text role. `before` and `after` are that sentence, for specimens.
+    render(p, ctx) {
+      const s = ctx.settings("link"), inline = p.placement === "inline", disabled = p.state === "disabled";
+      const look = { text: inline ? undefined : s.text, press: true };
+      const weight = inline ? ` style="--ds-link-weight:${ctx.style.typography[s.text].weight}"` : "";
+      const link = `<a ${ctx.attrs("link", p, look)}${weight}${disabled ? ' role="link"' : ` href="${esc(p.href ?? "#")}"`}><span>${esc(p.label)}</span>${p.trailingIcon ? ctx.icon(p.trailingIcon, "small") : ""}</a>`;
+      return p.before || p.after ? `<span class="ds-link-sentence">${esc(p.before)}${link}${esc(p.after)}</span>` : link;
+    },
+    // A link without an address goes nowhere. "#" would reset the page.
+    attach: (el) => el.addEventListener("click", (e) => { if (el.getAttribute("href") === "#") e.preventDefault(); }),
+  });
+
+  define({
+    id: "actionTile",
+    sample: { glyph: "camera", label: "Scan a page", caption: "Uses the camera" },
+    compare: [{}, { state: "selected", glyph: "bookmark", label: "Saved", caption: "12 places" }, { layout: "inline", glyph: "folder", label: "Open folder", caption: "Recent files" }],
+    render(p, ctx) {
+      const s = ctx.settings("actionTile"), selected = p.state === "selected";
+      const look = { fill: selected ? "tonal" : s.fill, tone: selected ? "accent" : "neutral", stroke: s.stroke, radius: s.radius, elevation: s.elevation, press: true };
+      const words = `<span class="ds-actionTile-words"><span ${ctx.look({ text: "label" })}>${esc(p.label)}</span>${p.caption ? `<span ${ctx.look({ class: "ds-actionTile-caption", text: "caption" })}>${esc(p.caption)}</span>` : ""}</span>`;
+      return `<button type="button" ${ctx.attrs("actionTile", p, look)}${selected ? ' aria-pressed="true"' : ""}${off(p)}>${ctx.icon(p.glyph, "large")}${words}${selected ? `<span class="ds-actionTile-check">${ctx.icon("check", "small")}</span>` : ""}</button>`;
     },
   });
 })();

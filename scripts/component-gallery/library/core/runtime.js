@@ -9,14 +9,16 @@
     sans: "system-ui, sans-serif",
     serif: "ui-serif, Georgia, serif",
     mono: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
-    rounded: "ui-rounded, system-ui, sans-serif",
+    // Chrome has no ui-rounded. Arial Rounded comes before Hiragino because it has the bold weight rounded roles use.
+    rounded: 'ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", "Hiragino Maru Gothic ProN", system-ui, sans-serif',
   };
   const TRACKS = { slim: 4, regular: 8, chunky: 14 };
   const FLAT_SINK_OVERLAY = 0.12;
 
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const kebab = (s) => s.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase());
-  const css = (vars) => Object.entries(vars).map(([k, v]) => `${k}:${v}`).join(";");
+  // Values go inside a double-quoted style attribute, so font names use single quotes.
+  const css = (vars) => Object.entries(vars).map(([k, v]) => `${k}:${String(v).replaceAll('"', "'")}`).join(";");
   const color = (role) => `var(--ds-color-${role})`;
   /** A #RRGGBB or #RRGGBBAA colour with its alpha multiplied by `opacity`. */
   const fade = (hex, opacity) => {
@@ -74,8 +76,10 @@
     for (const step of ["quick", "standard", "slow"]) v[`--ds-motion-${step}`] = `${style.motion[step]}ms`;
     v["--ds-motion-easing"] = `cubic-bezier(${style.motion.easing.join(", ")})`;
     v["--ds-press-scale"] = style.motion.pressScale;
-    v["--ds-press-overlay"] = fade(colors.overlay, style.state.pressedOverlay);
-    v["--ds-press-overlay-flat"] = fade(colors.overlay, FLAT_SINK_OVERLAY);
+    // currentColor resolves on the pressed element, so the tint is always its own content colour.
+    const tint = (opacity) => `color-mix(in srgb, currentColor ${+(opacity * 100).toFixed(2)}%, transparent)`;
+    v["--ds-press-overlay"] = tint(style.state.pressedOverlay);
+    v["--ds-press-overlay-flat"] = tint(FLAT_SINK_OVERLAY);
     v["--ds-disabled-opacity"] = style.state.disabledOpacity;
     v["--ds-focus-width"] = `${style.state.focusWidth}px`;
     v["--ds-focus-offset"] = `${style.state.focusOffset}px`;
@@ -97,7 +101,8 @@
     const own = tone === "neutral" ? null : color(tone === "accent" ? "accentText" : tone);
     const box = (bg, fg) => ({ bg, fg, line: color("border"), stroke, underline: false });
     switch (word) {
-      case "solid": { const t = tone === "neutral" ? "primary" : tone; return box(color(t), on(t)); }
+      case "solid": { const t = tone === "neutral" ? "primary" : tone; // A transparent border shows the fill under it, press tint included.
+        return { ...box(color(t), on(t)), line: style.state.solidBorder === "border" ? color("borderStrong") : none }; }
       case "tonal":
         if (tone === "accent") return box(color("accentSoft"), color("onAccentSoft"));
         return STATUS.includes(tone) ? box(color(tone + "Soft"), color(tone)) : box(color("surfaceSunken"), color("text"));
@@ -138,7 +143,7 @@
           "--ds-box-x": `var(--ds-elevation-${elevation}-x)`, "--ds-box-y": `var(--ds-elevation-${elevation}-y)`,
         });
       }
-      if (press) { classes.push("ds-press"); data["data-ds-press"] = style.state.press === "sink" && elevation === "none" ? "flat" : style.state.press; }
+      if (press) { classes.push("ds-press"); data["data-ds-press"] = style.state.press === "sink" && !style.elevation[elevation].opacity ? "flat" : style.state.press; }
       if (text) data["data-ds-text"] = text;
       return [`class="${classes.filter(Boolean).join(" ")}"`, ...Object.entries(data).map(([k, v]) => `${k}="${v}"`), fill ? `style="${css(vars)}"` : ""].filter(Boolean).join(" ");
     }

@@ -25,3 +25,116 @@
 @keyframes ds-fade { 0%, 60%, 100% { opacity: 0.25; } 30% { opacity: 1; } }
 @keyframes ds-stretch { 0%, 60%, 100% { scale: 1 0.4; } 30% { scale: 1 1; } }
 @keyframes ds-step { 0% { opacity: 1; } 25%, 100% { opacity: 0.25; } }
+
+/* Phone-sized specimen. The track lets it shrink to its column but never grow past a phone. */
+.ds-frame { display: grid; grid-template-columns: minmax(0, calc(var(--ds-size-touch) * 8)); }
+.ds-frame-screen { position: relative; overflow: hidden; aspect-ratio: 9 / 16; background: var(--ds-color-bg); border: var(--ds-stroke-thin) solid var(--ds-color-borderStrong); border-radius: var(--ds-radius-xl); }
+.ds-frame:is([data-crop="top"], [data-crop="bottom"]) > .ds-frame-screen { aspect-ratio: 1; }
+.ds-frame[data-crop="strip"] > .ds-frame-screen { aspect-ratio: 2; border-radius: 0; border-block-style: dashed; }
+.ds-frame[data-crop="top"] > .ds-frame-screen { border-end-start-radius: 0; border-end-end-radius: 0; border-block-end-style: dashed; }
+.ds-frame[data-crop="bottom"] > .ds-frame-screen { border-start-start-radius: 0; border-start-end-radius: 0; border-block-start-style: dashed; }
+.ds-frame-page { position: absolute; inset: 0; overflow: hidden; }
+.ds-frame-rows { display: grid; gap: var(--ds-space-lg); padding: var(--ds-space-lg) var(--ds-space-screen); }
+
+/* Progress Bar */
+.ds-progressBar { position: relative; overflow: hidden; inline-size: 100%; block-size: var(--ds-progressBar-track); }
+.ds-progressBar > i { display: block; block-size: 100%; background: var(--ds-color-accent); border-inline-end: var(--ds-progressBar-stroke) solid var(--ds-color-border); border-radius: var(--ds-progressBar-radius); transition: inline-size var(--ds-motion-standard) var(--ds-motion-easing); }
+.ds-progressBar > i[data-end] { border-inline-end: 0; }
+.ds-progressBar[data-tone="accent"][data-set-color="primary"] > i { background: var(--ds-color-primary); }
+.ds-progressBar[data-tone="success"] > i { background: var(--ds-color-success); }
+.ds-progressBar[data-tone="warning"] > i { background: var(--ds-color-warning); }
+.ds-progressBar[data-tone="danger"] > i { background: var(--ds-color-danger); }
+.ds-progressBar[data-kind="indeterminate"]:not([data-state="complete"]) > i { position: absolute; inset-block: 0; inline-size: 40%; border-inline-start: var(--ds-progressBar-stroke) solid var(--ds-color-border); animation: ds-travel calc(var(--ds-motion-slow) * 5) var(--ds-motion-easing) infinite; animation-delay: calc(var(--ds-motion-slow) * -1); }
+@keyframes ds-travel { 0% { inset-inline-start: -40%; } 100% { inset-inline-start: 100%; } }
+
+/* Progress Ring. Its line is drawn in accentText, which stays readable on a background. */
+.ds-progressRing { --dial: var(--ds-size-controlLg); display: inline-grid; justify-items: center; gap: var(--ds-space-sm); color: var(--ds-color-text); }
+.ds-progressRing[data-size="small"] { --dial: var(--ds-size-iconLg); }
+.ds-progressRing[data-size="large"] { --dial: calc(var(--ds-size-controlLg) * 2); }
+.ds-progressRing-dial { display: grid; place-items: center; inline-size: var(--dial); block-size: var(--dial); }
+.ds-progressRing-dial > * { grid-area: 1 / 1; }
+.ds-progressRing-dial > svg:first-child { inline-size: 100%; block-size: 100%; rotate: -90deg; }
+.ds-progressRing circle { cx: 50%; cy: 50%; r: calc(50% - var(--ds-progressRing-stroke) / 2); fill: none; stroke: var(--ds-color-surfaceSunken); stroke-width: var(--ds-progressRing-stroke); }
+.ds-progressRing circle + circle { stroke: var(--ds-color-accentText); transition: stroke-dasharray var(--ds-motion-standard) var(--ds-motion-easing); }
+.ds-progressRing[data-set-cap="round"] circle + circle { stroke-linecap: round; }
+.ds-progressRing-dial > .ds-glyph { color: var(--ds-color-accentText); }
+.ds-progressRing[data-size="small"] .ds-glyph { scale: 0.75; }
+.ds-progressRing-label { color: var(--ds-color-textMuted); }
+
+/* Inline Notice and Banner. --tone is the message's own colour, for its icon and bar. */
+:is(.ds-inlineNotice, .ds-banner) { --tone: var(--ds-color-text); }
+:is(.ds-inlineNotice, .ds-banner)[data-tone="info"] { --tone: var(--ds-color-info); }
+:is(.ds-inlineNotice, .ds-banner)[data-tone="success"] { --tone: var(--ds-color-success); }
+:is(.ds-inlineNotice, .ds-banner)[data-tone="warning"] { --tone: var(--ds-color-warning); }
+:is(.ds-inlineNotice, .ds-banner)[data-tone="danger"] { --tone: var(--ds-color-danger); }
+.ds-banner[data-set-fill="solid"] { --tone: currentColor; }
+.ds-tone { display: inline-flex; flex: none; color: var(--tone); }
+:is(.ds-inlineNotice, .ds-banner, .ds-snackbar)[hidden] { display: none; }
+.ds-dismiss { flex: none; display: inline-flex; margin-block: calc(var(--ds-space-sm) * -1); margin-inline-end: calc(var(--ds-space-sm) * -1); }
+.ds-root .ds-dismiss > .ds-iconButton { color: inherit; }
+
+.ds-inlineNotice { position: relative; display: flex; align-items: flex-start; gap: var(--ds-space-md); padding: var(--ds-space-md) var(--ds-space-lg); }
+.ds-inlineNotice[data-set-accent="bar"] { overflow: hidden; padding-inline-start: calc(var(--ds-space-lg) + var(--ds-stroke-thick) * 2); }
+.ds-inlineNotice[data-set-accent="bar"]::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: 0; inline-size: calc(var(--ds-stroke-thick) * 2); background: var(--tone); }
+/* The icon sits on the first line of the title. */
+.ds-inlineNotice > .ds-tone { align-items: center; block-size: 1lh; }
+.ds-inlineNotice-text { flex: 1; display: grid; gap: var(--ds-space-xxs); min-width: 0; overflow-wrap: anywhere; }
+.ds-inlineNotice-body { color: var(--ds-color-text); }
+.ds-inlineNotice-link { margin-block-start: var(--ds-space-xs); justify-self: start; }
+.ds-notice-link { color: var(--ds-color-accentText); }
+
+.ds-banner { display: flex; align-items: center; gap: var(--ds-space-md); min-height: var(--ds-size-touch); padding: var(--ds-space-sm) var(--ds-space-screen); }
+.ds-root .ds-banner { border-width: 0; border-block-end-width: var(--ds-banner-stroke); }
+.ds-banner-message { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.ds-banner > .ds-button { flex: none; }
+/* A see-through action on a solid banner takes the banner's content colour. */
+.ds-root .ds-banner[data-set-fill="solid"] > .ds-button[data-set-secondary-fill="outline"] { color: inherit; border-color: currentColor; }
+
+/* Snackbar */
+.ds-snackbar { display: flex; align-items: center; gap: var(--ds-space-md); inline-size: fit-content; max-inline-size: 100%; min-block-size: var(--ds-size-controlLg); padding: var(--ds-space-sm) var(--ds-space-lg); transition: translate var(--ds-motion-standard) var(--ds-motion-easing), opacity var(--ds-motion-standard) var(--ds-motion-easing); }
+.ds-snackbar[data-state="entering"] { translate: 0 60%; opacity: 0.6; }
+.ds-snackbar[data-state="leaving"] { translate: 0 30%; opacity: 0.3; }
+.ds-snackbar-chip { flex: none; display: grid; place-items: center; inline-size: var(--ds-size-iconLg); block-size: var(--ds-size-iconLg); }
+.ds-snackbar-chip > .ds-glyph { scale: 0.85; }
+.ds-snackbar-message { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.ds-snackbar-action { flex: none; margin-inline-end: calc(var(--ds-space-sm) * -1); }
+.ds-root .ds-snackbar-action > .ds-button { color: inherit; padding-inline: var(--ds-space-sm); }
+.ds-snackbar[data-set-fill="surface"] .ds-snackbar-action > .ds-button { color: var(--ds-color-accentText); }
+.ds-snackbar-dock { position: absolute; inset-block-end: var(--ds-space-lg); inset-inline: var(--ds-space-screen); display: grid; justify-items: center; }
+.ds-snackbar-float { position: fixed; inset: auto 0 0; justify-items: center; inline-size: 100%; margin: 0; padding: var(--ds-space-xl) var(--ds-space-screen); border: 0; overflow: visible; background: none; color: inherit; pointer-events: none; transition: display var(--ds-motion-standard) allow-discrete, overlay var(--ds-motion-standard) allow-discrete; }
+.ds-snackbar-float:popover-open { display: grid; }
+.ds-snackbar-float > .ds-snackbar { pointer-events: auto; }
+.ds-snackbar-float:not(:popover-open) > .ds-snackbar { translate: 0 60%; opacity: 0; }
+@starting-style { .ds-snackbar-float:popover-open > .ds-snackbar { translate: 0 60%; opacity: 0; } }
+
+/* Empty State */
+.ds-emptyState { display: grid; gap: var(--ds-space-sm); padding: var(--ds-space-xl) var(--ds-space-screen); overflow-wrap: anywhere; }
+.ds-emptyState[data-set-align="center"] { justify-items: center; text-align: center; }
+.ds-emptyState[data-set-align="start"] { justify-items: start; text-align: start; }
+.ds-emptyState-glyph { margin-block-end: var(--ds-space-xs); color: var(--ds-color-textMuted); }
+.ds-emptyState[data-kind="error"] .ds-emptyState-glyph { color: var(--ds-color-danger); }
+.ds-emptyState-box { display: grid; place-items: center; inline-size: calc(var(--ds-size-iconLg) * 2.5); block-size: calc(var(--ds-size-iconLg) * 2.5); }
+.ds-emptyState-body { max-inline-size: 36ch; color: var(--ds-color-textMuted); }
+.ds-emptyState-action { margin-block-start: var(--ds-space-md); }
+
+/* A see-through button lines its label up with the text above it. */
+.ds-emptyState[data-set-align="start"] .ds-button[data-emphasis="tertiary"] { margin-inline-start: calc(var(--ds-button-padX) * -1); }
+
+/* Status Label */
+.ds-statusLabel { --tone: var(--ds-color-textMuted); display: inline-flex; align-items: center; gap: var(--ds-space-sm); }
+.ds-statusLabel[data-tone="success"] { --tone: var(--ds-color-success); }
+.ds-statusLabel[data-tone="warning"] { --tone: var(--ds-color-warning); }
+.ds-statusLabel[data-tone="danger"] { --tone: var(--ds-color-danger); }
+.ds-statusLabel[data-tone="working"] { --tone: var(--ds-color-accentText); }
+.ds-statusLabel > i { flex: none; inline-size: var(--ds-space-sm); block-size: var(--ds-space-sm); border-radius: var(--ds-radius-full); background: var(--tone); }
+.ds-statusLabel[data-set-marker="pill"] { gap: var(--ds-space-xs); padding: var(--ds-space-xs) var(--ds-space-sm); }
+.ds-statusLabel[data-set-marker="pill"] > i { background: currentColor; }
+.ds-statusLabel[data-set-marker="none"] { color: var(--tone); }
+.ds-statusLabel[data-tone="working"]:is([data-set-marker="none"], [data-set-marker="dot"], [data-set-marker="pill"]) > :first-child { animation: ds-pulse calc(var(--ds-motion-slow) * 5) infinite; }
+@keyframes ds-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ds-progressBar > i, .ds-progressRing circle + circle, .ds-snackbar, .ds-snackbar-float { transition: none; }
+  .ds-progressBar[data-kind="indeterminate"]:not([data-state="complete"]) > i { inset-inline-start: 30%; animation: none; }
+  .ds-statusLabel > :first-child { animation: none !important; }
+}

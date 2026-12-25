@@ -142,7 +142,7 @@
     "progressRing": { "cap": "butt", "stroke": "thick" },
     "inlineNotice": { "fill": "tonal", "stroke": "thin", "accent": "bar" },
     "banner": { "fill": "solid", "stroke": "thick" },
-    "snackbar": { "fill": "inverse", "stroke": "thin", "elevation": "mid" },
+    "snackbar": { "fill": "surface", "stroke": "thick", "elevation": "mid" },
     "emptyState": { "align": "start", "iconContainer": "outline", "titleText": "title" },
     "statusStack": { "gap": "md" },
     "statusLabel": { "marker": "pill", "text": "labelSmall" },

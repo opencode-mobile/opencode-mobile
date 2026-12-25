@@ -1,1 +1,64 @@
 /* Overlays. Variables and data attributes only. */
+
+/* The layer an overlay lies on: a still one inside a frame or screen, or a native dialog over the window. */
+.ds-overlay-still { position: absolute; inset: 0; overflow: hidden; }
+.ds-overlay { position: fixed; inset: 0; inline-size: 100%; block-size: 100%; max-inline-size: none; max-block-size: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: none; color: inherit; transition: display var(--ds-motion-standard) allow-discrete, overlay var(--ds-motion-standard) allow-discrete; }
+.ds-overlay::backdrop { background: none; }
+.ds-scrim { position: absolute; inset: 0; background: var(--ds-color-scrim); transition: opacity var(--ds-motion-standard) var(--ds-motion-easing); }
+.ds-overlay:not([open]) > .ds-scrim { opacity: 0; }
+@starting-style { .ds-overlay[open] > .ds-scrim { opacity: 0; } }
+:root:has(.ds-overlay[open]) { overflow: hidden; }
+
+/* Bottom Sheet */
+.ds-bottomSheet-panel { position: absolute; inset-block-end: 0; inset-inline: 0; display: flex; flex-direction: column; max-inline-size: calc(var(--ds-size-touch) * 12); max-block-size: calc(100% - var(--ds-space-xl)); margin-inline: auto; transition: translate var(--ds-motion-slow) var(--ds-motion-easing); }
+.ds-root .ds-bottomSheet-panel { border-block-end-width: 0; border-end-start-radius: 0; border-end-end-radius: 0; }
+.ds-bottomSheet[data-detent="half"] .ds-bottomSheet-panel { block-size: 50%; }
+.ds-bottomSheet[data-detent="full"] .ds-bottomSheet-panel { block-size: calc(100% - var(--ds-space-xl)); }
+.ds-bottomSheet-head { flex: none; display: grid; gap: var(--ds-space-md); padding: var(--ds-space-lg) var(--ds-space-screen) var(--ds-space-md); cursor: grab; touch-action: none; user-select: none; }
+.ds-bottomSheet[data-set-grabber="bar"] .ds-bottomSheet-head { padding-block-start: var(--ds-space-sm); }
+.ds-bottomSheet-grabber { justify-self: center; inline-size: var(--ds-size-controlSm); block-size: var(--ds-space-xs); border-radius: var(--ds-radius-full); background: var(--ds-color-borderStrong); }
+.ds-bottomSheet-body { flex: 1 1 auto; min-block-size: 0; overflow-y: auto; padding: var(--ds-space-xs) var(--ds-space-screen) var(--ds-space-lg); }
+.ds-bottomSheet-actions { flex: none; display: grid; gap: var(--ds-space-sm); padding: var(--ds-space-sm) var(--ds-space-screen) var(--ds-space-xl); }
+.ds-bottomSheet[data-state="dragging"] .ds-bottomSheet-head { cursor: grabbing; }
+.ds-bottomSheet[data-state="dragging"] .ds-bottomSheet-grabber { background: var(--ds-color-textMuted); }
+.ds-bottomSheet[data-state="dragging"] .ds-bottomSheet-panel { transition: none; }
+.ds-overlay-still.ds-bottomSheet[data-state="dragging"] .ds-bottomSheet-panel { translate: 0 var(--ds-size-controlLg); }
+.ds-overlay:not([open]) > .ds-bottomSheet-panel { translate: 0 100%; }
+@starting-style { .ds-overlay[open] > .ds-bottomSheet-panel { translate: 0 100%; } }
+
+/* Dialog */
+.ds-dialog-panel { position: absolute; inset: 0; display: flex; flex-direction: column; gap: var(--ds-space-sm); inline-size: calc(100% - var(--ds-space-screen) * 2); max-inline-size: calc(var(--ds-size-touch) * 8); block-size: fit-content; max-block-size: calc(100% - var(--ds-space-screen) * 2); margin: auto; padding: var(--ds-space-xl); overflow-wrap: anywhere; transition: opacity var(--ds-motion-standard) var(--ds-motion-easing), translate var(--ds-motion-standard) var(--ds-motion-easing); }
+.ds-dialog-body { min-block-size: 0; overflow-y: auto; color: var(--ds-color-textMuted); }
+.ds-dialog[data-set-align="center"] .ds-dialog-panel { text-align: center; }
+.ds-dialog-actions { flex: none; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--ds-space-md); margin-block-start: var(--ds-space-md); }
+.ds-dialog[data-set-align="center"] .ds-dialog-actions > .ds-button { flex: 1 1 0; }
+.ds-root .ds-dialog[data-set-actions="stack"] .ds-dialog-actions { display: grid; justify-content: stretch; }
+.ds-overlay:not([open]) > .ds-dialog-panel { opacity: 0; translate: 0 var(--ds-space-md); }
+@starting-style { .ds-overlay[open] > .ds-dialog-panel { opacity: 0; translate: 0 var(--ds-space-md); } }
+
+/* Menu. The panel keeps its shadow and corners; the items scroll inside it. */
+.ds-menu-panel { inline-size: max-content; min-inline-size: calc(var(--ds-size-touch) * 4.5); max-inline-size: calc(100% - var(--ds-space-screen) * 2); }
+.ds-menu-items { max-block-size: 60vh; overflow: hidden auto; border-radius: calc(var(--ds-menu-radius) - var(--ds-menu-stroke)); padding-block: min(var(--ds-space-xs), var(--ds-menu-radius)); }
+.ds-menu-panel[popover] { position: fixed; inset: auto; margin: var(--ds-space-xs) 0; padding: 0; overflow: visible; transition: opacity var(--ds-motion-quick) var(--ds-motion-easing), display var(--ds-motion-quick) allow-discrete, overlay var(--ds-motion-quick) allow-discrete; }
+.ds-menu-panel[popover]:not(:popover-open) { opacity: 0; }
+@starting-style { .ds-menu-panel[popover]:popover-open { opacity: 0; } }
+.ds-menu-still { position: absolute; inset: 0; }
+.ds-menu-still > .ds-menu-panel { position: absolute; inset-block-start: calc(var(--ds-size-controlLg) + var(--ds-space-lg)); inset-inline-end: var(--ds-space-screen); }
+.ds-menu-item { display: flex; align-items: center; gap: var(--ds-space-md); inline-size: 100%; min-block-size: var(--ds-menu-itemHeight); padding: var(--ds-space-xs) var(--ds-space-lg); text-align: start; }
+.ds-menu-item > span:not(.ds-menu-check) { flex: 1; min-inline-size: 0; overflow-wrap: anywhere; }
+.ds-menu-item[data-danger] { color: var(--ds-color-danger); }
+.ds-menu-check { flex: none; color: var(--ds-color-accentText); }
+[aria-checked="false"] > .ds-menu-check { visibility: hidden; }
+.ds-menu-divider { padding-block: min(var(--ds-space-xs), var(--ds-menu-radius)); }
+.ds-root .ds-menu-item:focus-visible { outline-offset: calc(var(--ds-focus-width) * -1); }
+
+/* Tooltip */
+.ds-tooltip { display: inline-grid; justify-items: center; }
+.ds-tooltip-tip { inline-size: max-content; max-inline-size: calc(var(--ds-size-touch) * 5); padding: var(--ds-space-xs) var(--ds-space-sm); text-align: center; overflow-wrap: anywhere; }
+.ds-tooltip-tip[popover] { position: fixed; inset: auto; margin: var(--ds-space-xs) 0; overflow: visible; pointer-events: none; transition: opacity var(--ds-motion-quick) var(--ds-motion-easing), display var(--ds-motion-quick) allow-discrete, overlay var(--ds-motion-quick) allow-discrete; }
+.ds-tooltip-tip[popover]:not(:popover-open) { opacity: 0; }
+@starting-style { .ds-tooltip-tip[popover]:popover-open { opacity: 0; } }
+.ds-tooltip[data-state="shown"] { gap: var(--ds-space-xs); }
+.ds-tooltip-stage { display: grid; place-items: center; block-size: 100%; }
+
+@media (prefers-reduced-motion: reduce) { .ds-overlay, .ds-scrim, .ds-bottomSheet-panel, .ds-dialog-panel, .ds-menu-panel[popover], .ds-tooltip-tip[popover] { transition: none; } }

@@ -18,8 +18,48 @@
 .ds-divider[data-set-line="dashed"] { --line: var(--ds-divider-stroke) dashed var(--ds-divider-color); }
 .ds-divider[data-set-line="dotted"] { --line: var(--ds-divider-stroke) dotted var(--ds-divider-color); }
 .ds-divider[data-axis="horizontal"] { border-block-start: var(--line); }
-.ds-divider[data-axis="vertical"] { align-self: stretch; min-block-size: var(--ds-size-controlSm); border-inline-start: var(--line); }
-.ds-divider[data-axis="horizontal"]:is([data-inset="start"], [data-inset="both"]) { margin-inline-start: var(--ds-space-lg); }
-.ds-divider[data-axis="horizontal"][data-inset="both"] { margin-inline-end: var(--ds-space-lg); }
-.ds-divider[data-axis="vertical"]:is([data-inset="start"], [data-inset="both"]) { margin-block-start: var(--ds-space-sm); }
-.ds-divider[data-axis="vertical"][data-inset="both"] { margin-block-end: var(--ds-space-sm); }
+.ds-divider[data-axis="vertical"] { align-self: stretch; min-block-size: calc(var(--ds-size-controlLg) + var(--ds-divider-inset)); border-inline-start: var(--line); }
+.ds-divider[data-axis="horizontal"]:is([data-inset="start"], [data-inset="both"]) { margin-inline-start: var(--ds-divider-inset); }
+.ds-divider[data-axis="horizontal"][data-inset="both"] { margin-inline-end: var(--ds-divider-inset); }
+.ds-divider[data-axis="vertical"]:is([data-inset="start"], [data-inset="both"]) { margin-block-start: var(--ds-divider-inset); }
+.ds-divider[data-axis="vertical"][data-inset="both"] { margin-block-end: var(--ds-divider-inset); }
+
+/* Image. The mark and the picture share one grid cell. */
+.ds-image { display: grid; place-items: center; position: relative; overflow: hidden; inline-size: 100%; }
+.ds-image > * { grid-area: 1 / 1; }
+.ds-image[data-ratio="square"] { aspect-ratio: 1; }
+.ds-image[data-ratio="wide"] { aspect-ratio: 16 / 9; }
+.ds-image[data-ratio="tall"] { aspect-ratio: 3 / 4; }
+.ds-image[data-ratio="free"]:not([data-state="loaded"]) { min-block-size: calc(var(--ds-size-row) * 2); }
+.ds-image > img { display: block; inline-size: 100%; block-size: 100%; }
+.ds-image:not([data-ratio="free"]) > img { position: absolute; inset: 0; }
+.ds-image[data-fit="cover"] > img { object-fit: cover; }
+.ds-image[data-fit="contain"] > img { object-fit: contain; }
+.ds-image:not([data-state="loaded"]) > img, .ds-image[data-state="loaded"] > .ds-image-mark { visibility: hidden; }
+.ds-image-mark { color: var(--ds-color-textMuted); }
+.ds-image[data-state="loading"] > .ds-image-mark { animation: ds-skeleton-pulse calc(var(--ds-motion-slow) * 5) ease-in-out infinite; }
+.ds-image[data-state="failed"] > .ds-image-mark { color: var(--ds-color-danger); }
+
+/* Avatar */
+.ds-avatar { display: inline-grid; place-items: center; position: relative; flex: none; overflow: hidden; inline-size: var(--ds-size-controlMd); block-size: var(--ds-size-controlMd); white-space: nowrap; }
+.ds-avatar[data-size="small"] { inline-size: var(--ds-size-controlSm); block-size: var(--ds-size-controlSm); }
+.ds-avatar[data-size="large"] { inline-size: var(--ds-size-controlLg); block-size: var(--ds-size-controlLg); }
+.ds-avatar > img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; }
+
+/* Skeleton. The colour is a thin wash of the text colour, so it shows on every background. */
+.ds-skeleton { --wash: color-mix(in srgb, var(--ds-color-text) 12%, transparent); display: block; flex: none; inline-size: 100%; background-color: var(--wash); border-radius: var(--ds-skeleton-radius); }
+.ds-skeleton[data-shape="line"] { block-size: var(--ds-space-lg); }
+/* A pill step would turn a block into a lozenge, so it stops at the large corner. */
+.ds-skeleton[data-shape="block"] { block-size: calc(var(--ds-size-row) * 2); border-radius: min(var(--ds-skeleton-radius), var(--ds-radius-lg)); }
+.ds-skeleton[data-shape="circle"] { inline-size: var(--ds-size-controlLg); block-size: var(--ds-size-controlLg); border-radius: var(--ds-radius-full); }
+.ds-skeleton[data-set-animation="shimmer"] { background-image: linear-gradient(100deg, transparent 30%, var(--wash) 50%, transparent 70%); background-size: 300% 100%; animation: ds-skeleton-shimmer calc(var(--ds-motion-slow) * 5) linear infinite; }
+.ds-skeleton[data-set-animation="pulse"] { animation: ds-skeleton-pulse calc(var(--ds-motion-slow) * 5) ease-in-out infinite; }
+@keyframes ds-skeleton-shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@keyframes ds-skeleton-pulse { 50% { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) { .ds-skeleton[data-set-animation], .ds-image > .ds-image-mark { animation: none; } }
+
+/* Both fill their parent. On a specimen the parent hugs, so give them a width there. */
+.lib-specimen-body > :is(.ds-image, .ds-skeleton:not([data-shape="circle"])) { inline-size: calc(var(--ds-size-row) * 2.5); max-inline-size: 100%; }
+
+/* Focus Ring. Room for the ring, so it never touches its neighbours. */
+.ds-focusRing { display: inline-block; padding: calc(var(--ds-focus-width) + var(--ds-focus-offset)); }

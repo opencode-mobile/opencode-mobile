@@ -1,1 +1,107 @@
 /* Lists and rows. Variables and data attributes only. */
+
+/* List Item. Heights are minimums, so larger text grows the row. */
+.ds-listItem { display: flex; align-items: center; gap: var(--ds-space-md); width: 100%; min-height: max(var(--ds-listItem-minHeight), var(--ds-size-touch)); padding: var(--ds-listItem-padY) var(--ds-listItem-padX); text-align: start; }
+.ds-listItem:focus-visible { z-index: 1; }
+.ds-listItem-text { display: grid; flex: 1; min-width: 0; }
+.ds-listItem-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ds-listItem-subtitle { color: var(--ds-color-textMuted); }
+.ds-listItem-clamp { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1; }
+.ds-listItem[data-lines="three"] .ds-listItem-clamp { -webkit-line-clamp: 2; line-clamp: 2; }
+.ds-listItem[data-lines="three"] { align-items: flex-start; }
+.ds-listItem-leading, .ds-listItem-trailing { display: flex; align-items: center; flex: none; max-width: 50%; }
+.ds-listItem-leading { color: var(--ds-color-textMuted); }
+.ds-listItem-trailing { color: var(--ds-color-textMuted); }
+/* Selected */
+.ds-listItem[data-set-selected="tonal"][data-state="selected"] { background-color: var(--ds-color-accentSoft); color: var(--ds-color-onAccentSoft); }
+.ds-listItem[data-set-selected="tonal"][data-state="selected"] :is(.ds-listItem-leading, .ds-listItem-trailing, .ds-listItem-subtitle) { color: inherit; }
+.ds-listItem:is([data-set-selected="bar"], [data-set-selected="outline"])[data-state="selected"]::after { content: ""; position: absolute; pointer-events: none; }
+.ds-listItem[data-set-selected="bar"][data-state="selected"]::after { inset-block: 0; inset-inline-start: 0; width: calc(var(--ds-space-xs) + var(--ds-stroke-thick)); background: var(--ds-color-accentText); }
+.ds-listItem[data-set-selected="outline"][data-state="selected"]::after { inset: 0; border: var(--ds-stroke-thick) solid var(--ds-color-accentText); border-radius: inherit; }
+
+/* List Group. Rows round their own corners instead of being clipped, so a focus ring stays whole. */
+.ds-listGroup { display: grid; gap: var(--ds-space-sm); min-width: 0; }
+.ds-listGroup-rows, .ds-listGroup-row { min-width: 0; }
+.ds-listGroup-footer { padding-inline: var(--ds-sectionHeader-padX); color: var(--ds-color-textMuted); }
+.ds-listGroup-row > .ds-keyValueRow { padding: var(--ds-listItem-padY) var(--ds-listItem-padX); }
+.ds-listGroup:not([data-set-container="plain"]) { --corner: max(0px, calc(var(--ds-listGroup-radius) - var(--ds-listGroup-stroke))); }
+.ds-listGroup[data-set-separator="gap"] > .ds-listGroup-rows { display: grid; gap: var(--ds-space-xs); }
+.ds-listGroup[data-set-separator="gap"] .ds-listItem { border-radius: var(--corner, 0); }
+.ds-listGroup:not([data-set-separator="gap"]) .ds-listGroup-row:first-child > .ds-listItem { border-start-start-radius: var(--corner, 0); border-start-end-radius: var(--corner, 0); }
+.ds-listGroup:not([data-set-separator="gap"]) .ds-listGroup-row:last-child > .ds-listItem { border-end-start-radius: var(--corner, 0); border-end-end-radius: var(--corner, 0); }
+/* An inset block holds its rows off its own edge. */
+.ds-listGroup[data-set-container="inset"]:not([data-set-separator="gap"]) > .ds-listGroup-rows { padding: var(--ds-space-xs); }
+
+/* Section Header */
+.ds-sectionHeader { --rule: var(--ds-divider-stroke) solid var(--ds-divider-color); display: flex; align-items: center; justify-content: space-between; gap: var(--ds-space-md); padding: var(--ds-space-xs) var(--ds-sectionHeader-padX); }
+.ds-sectionHeader-title { min-width: 0; overflow-wrap: anywhere; }
+.ds-sectionHeader[data-set-color="textMuted"] > .ds-sectionHeader-title { color: var(--ds-color-textMuted); }
+.ds-sectionHeader[data-set-color="text"] > .ds-sectionHeader-title { color: var(--ds-color-text); }
+.ds-sectionHeader[data-set-color="accent"] > .ds-sectionHeader-title { color: var(--ds-color-accentText); }
+.ds-sectionHeader[data-set-rule="below"] { padding-block-end: var(--ds-space-sm); border-block-end: var(--rule); }
+.ds-sectionHeader[data-set-rule="above"] { padding-block-start: var(--ds-space-sm); border-block-start: var(--rule); }
+
+/* Key Value Row */
+.ds-keyValueRow { display: flex; align-items: baseline; justify-content: space-between; gap: var(--ds-space-xxs) var(--ds-space-lg); margin: 0; }
+.ds-keyValueRow > dt { flex: none; max-width: 50%; overflow-wrap: anywhere; }
+.ds-keyValueRow > dd { min-width: 0; margin: 0; text-align: end; overflow-wrap: anywhere; }
+.ds-keyValueRow[data-layout="stacked"] { flex-direction: column; align-items: stretch; justify-content: flex-start; }
+.ds-keyValueRow[data-layout="stacked"] > dt { max-width: none; }
+.ds-keyValueRow[data-layout="stacked"] > dd { text-align: start; }
+.ds-keyValueRow[data-set-key-color="textMuted"] > dt { color: var(--ds-color-textMuted); }
+.ds-keyValueRow[data-set-key-color="text"] > dt { color: var(--ds-color-text); }
+
+/* Accordion */
+.ds-accordion { display: grid; interpolate-size: allow-keywords; --pad: var(--ds-space-sm); }
+.ds-accordion[data-set-container="card"] { gap: var(--ds-space-sm); --pad: var(--ds-space-lg); }
+.ds-accordion[data-set-container="plain"] > .ds-accordion-item { border-block-end: var(--ds-accordion-stroke) solid var(--ds-color-border); }
+.ds-accordion[data-set-container="plain"] > .ds-accordion-item:first-child { border-block-start: var(--ds-accordion-stroke) solid var(--ds-color-border); }
+.ds-accordion-header { display: flex; align-items: center; justify-content: space-between; gap: var(--ds-space-md); min-height: max(var(--ds-size-row), var(--ds-size-touch)); padding: var(--ds-space-sm) var(--pad); border-radius: var(--ds-accordion-radius); list-style: none; }
+.ds-accordion-header::-webkit-details-marker { display: none; }
+.ds-accordion[data-set-container="card"] .ds-accordion-header { border-radius: max(0px, calc(var(--ds-accordion-radius) - var(--ds-accordion-stroke))); }
+.ds-accordion-indicator { display: grid; flex: none; color: var(--ds-color-textMuted); }
+.ds-accordion-indicator > * { grid-area: 1 / 1; transition: rotate var(--ds-motion-standard) var(--ds-motion-easing); }
+.ds-accordion[data-set-indicator="chevron"] [open] > .ds-accordion-header .ds-glyph { rotate: 180deg; }
+.ds-accordion[data-set-indicator="plus"] :not([open]) > .ds-accordion-header .ds-glyph:last-child { visibility: hidden; }
+.ds-accordion[data-set-indicator="plus"] [open] > .ds-accordion-header .ds-glyph:first-child { visibility: hidden; }
+.ds-accordion-content { padding: var(--ds-space-xs) var(--pad) var(--ds-space-lg); color: var(--ds-color-textMuted); }
+.ds-accordion-item::details-content { block-size: 0; overflow: clip; transition: block-size var(--ds-motion-standard) var(--ds-motion-easing), content-visibility var(--ds-motion-standard) allow-discrete; }
+.ds-accordion-item[open]::details-content { block-size: auto; }
+
+/* Feature Item */
+.ds-featureItem { display: flex; align-items: flex-start; gap: var(--ds-space-lg); }
+.ds-featureItem[data-layout="stacked"] { flex-direction: column; gap: var(--ds-space-md); }
+.ds-featureItem-icon { display: grid; place-items: center; flex: none; }
+.ds-featureItem-icon.ds-box { width: var(--ds-size-controlLg); height: var(--ds-size-controlLg); }
+.ds-featureItem-text { display: grid; gap: var(--ds-space-xxs); min-width: 0; }
+.ds-featureItem-body { color: var(--ds-color-textMuted); }
+.ds-featureItem[data-set-icon-container="none"] > .ds-featureItem-icon { color: var(--ds-color-accentText); }
+
+/* Step List */
+.ds-stepList { --marker: calc(var(--ds-size-iconMd) + var(--ds-space-sm)); --link-color: var(--ds-color-borderStrong); --link-style: solid; display: flex; margin: 0; padding: 0; list-style: none; }
+.ds-stepList[data-set-marker="dot"] { --marker: var(--ds-space-md); }
+.ds-stepList[data-set-connector="dashed"] { --link-style: dashed; }
+.ds-stepList[data-set-connector="none"] { --link-style: none; }
+.ds-stepList[data-axis="vertical"] { flex-direction: column; }
+.ds-stepList-step { display: flex; min-width: 0; gap: var(--ds-space-md); }
+.ds-stepList-step[data-step="done"] { --link-color: var(--ds-color-surfaceInverse); }
+.ds-root .ds-stepList-step[data-step="done"] .ds-stepList-marker { border-color: var(--ds-color-surfaceInverse); }
+.ds-stepList-rail { display: flex; flex: none; align-items: center; gap: var(--ds-space-xs); }
+.ds-stepList-marker { display: grid; place-items: center; flex: none; min-width: var(--marker); min-height: var(--marker); }
+.ds-stepList-marker > i { width: var(--ds-space-sm); height: var(--ds-space-sm); border-radius: var(--ds-radius-full); }
+.ds-stepList-step[data-step="current"] .ds-stepList-marker > i { background: currentColor; }
+.ds-stepList-step[data-step="upcoming"] :is(.ds-stepList-text, .ds-stepList-marker) { color: var(--ds-color-textMuted); }
+.ds-stepList-step[data-step="failed"] .ds-stepList-text > :first-child { color: var(--ds-color-danger); }
+.ds-stepList-text { display: grid; align-content: start; min-width: 0; overflow-wrap: anywhere; }
+.ds-stepList-body { color: var(--ds-color-textMuted); }
+.ds-stepList[data-axis="vertical"] .ds-stepList-rail { flex-direction: column; }
+.ds-stepList[data-axis="vertical"] .ds-stepList-text { padding-block-end: var(--ds-space-lg); }
+.ds-stepList[data-axis="vertical"] .ds-stepList-step:last-child .ds-stepList-text { padding-block-end: 0; }
+.ds-stepList[data-axis="vertical"] .ds-stepList-step:not(:last-child) .ds-stepList-rail::after { content: ""; flex: 1; border-inline-start: var(--ds-stepList-stroke) var(--link-style) var(--link-color); }
+/* A dot is shorter than its title's first line, so centre it on that line. */
+.ds-stepList[data-axis="vertical"][data-set-marker="dot"] .ds-stepList-rail { padding-block-start: var(--ds-space-xs); }
+.ds-stepList[data-axis="horizontal"] { gap: var(--ds-space-xs); }
+.ds-stepList[data-axis="horizontal"] .ds-stepList-step { flex: 1; flex-direction: column; gap: var(--ds-space-sm); }
+.ds-stepList[data-axis="horizontal"] .ds-stepList-step:not(:last-child) .ds-stepList-rail::after { content: ""; flex: 1; border-block-start: var(--ds-stepList-stroke) var(--link-style) var(--link-color); }
+
+@media (prefers-reduced-motion: reduce) { .ds-accordion-indicator > *, .ds-accordion-item::details-content { transition: none; } }

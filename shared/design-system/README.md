@@ -136,6 +136,15 @@ first and is the reference for anything not listed here.
 | Meter, Progress Bar | A track with no stroke fills with `border` |
 | Page Indicator | The pages that are not current draw in `textDisabled` |
 | Feature Item | `tonal` is the neutral soft fill |
+| Tabs, Tab Bar | Selected `pill` fills with `accentSoft` for `accent` and `surfaceSunken` for `text` and `primary`. Selected `block` fills with `accent`, `surfaceInverse` and `primary`. The Tabs pill uses the `full` radius |
+| Progress Bar, Progress Ring | The value is a fraction from 0 to 1. The ring draws in `accentText`; its small size shows no label |
+| Snackbar | A tone shows as a small solid icon chip, since status colours are hard to read on the inverse fill |
+| Inline Notice | `accent: none` shows no icon and no bar |
+| Status Label | `working` is the accent tone with a pulse |
+| Dialog | An action row aligns to the end, or fills the width when the dialog is centred. A stack puts the main action first |
+| Top Bar | The large size collapses to the regular title once scrolled |
+| Floating Dock | Its buttons draw no shadow of their own |
+| Toolbar, Empty State | The inline toolbar and the empty state's icon box use Surface's radius |
 
 ## Custom drawing
 
