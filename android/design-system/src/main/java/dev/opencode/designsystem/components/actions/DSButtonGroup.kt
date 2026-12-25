@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.zIndex
 import dev.opencode.designsystem.spec.DSGlyph
@@ -157,9 +158,11 @@ private fun ButtonRow(
         val total = (widths.sum() + gaps).coerceIn(constraints.minWidth, constraints.maxWidth)
         layout(total, constraints.constrainHeight(placeables.maxOf { it.height })) {
             var x = 0
-            placeables.forEach {
-                it.placeRelative(x, 0)
-                x += it.width + gap.roundToPx()
+            placeables.forEachIndexed { index, button ->
+                // The button further right lies on top, so that no shadow falls on a neighbour. Below 1, for the focused one.
+                val order = if (layoutDirection == LayoutDirection.Rtl) placeables.size - index else index
+                button.placeRelative(x, 0, zIndex = order / (placeables.size + 1f))
+                x += button.width + gap.roundToPx()
             }
         }
     }
