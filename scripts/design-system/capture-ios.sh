@@ -26,7 +26,10 @@ capture() {
   local out="$1" styles="$2" modes="$3" container ready token file page style mode
   shift 3
   xcrun simctl install "${SIMULATOR_UDID}" "${app}"
-  xcrun simctl status_bar "${SIMULATOR_UDID}" override --time 9:41 --batteryState charged --batteryLevel 100
+  # As in store screenshots. A battery that counts as charging is green.
+  trap 'xcrun simctl status_bar "${SIMULATOR_UDID}" clear >/dev/null 2>&1 || true' EXIT
+  xcrun simctl status_bar "${SIMULATOR_UDID}" override --time 9:41 --batteryState discharging --batteryLevel 100 \
+    --cellularMode active --cellularBars 4 --dataNetwork wifi --wifiMode active --wifiBars 3
   container="$(xcrun simctl get_app_container "${SIMULATOR_UDID}" "${bundle_id}" data)"
   ready="${container}/Documents/capture-ready"
   for page in "$@"; do

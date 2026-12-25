@@ -62,8 +62,8 @@
 @starting-style { .ds-tooltip-tip[popover]:popover-open { opacity: 0; } }
 .ds-tooltip[data-state="shown"] { gap: var(--ds-space-xs); }
 /* On a bar the hint floats, so it does not push the other buttons away. */
-.ds-topBar-side > .ds-tooltip[data-state="shown"] { position: relative; }
-.ds-topBar-side > .ds-tooltip[data-state="shown"] > .ds-tooltip-tip { position: absolute; z-index: 1; inset-block-start: calc(100% + var(--ds-space-xs)); }
+.ds-topBar-side .ds-tooltip[data-state="shown"] { position: relative; }
+.ds-topBar-side .ds-tooltip[data-state="shown"] > .ds-tooltip-tip { position: absolute; z-index: 1; inset-block-start: calc(100% + var(--ds-space-xs)); }
 .ds-tooltip-stage { display: grid; place-items: center; block-size: 100%; }
 
 @media (prefers-reduced-motion: reduce) { .ds-overlay, .ds-scrim, .ds-bottomSheet-panel, .ds-dialog-panel, .ds-menu-panel[popover], .ds-tooltip-tip[popover] { transition: none; } }

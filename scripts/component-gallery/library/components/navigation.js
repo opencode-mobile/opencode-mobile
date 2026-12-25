@@ -3,9 +3,17 @@
   const { define, esc, parts } = window.DSLibrary;
   const { uid, optional, frame, rove } = parts;
 
-  const iconButton = (ctx, a, emphasis = "tertiary") => ctx.render("iconButton", { emphasis: a.emphasis ?? emphasis, size: "compact", glyph: a.glyph, accessibilityLabel: a.label, state: a.disabled ? "disabled" : "enabled" });
+  const iconButton = (ctx, a, emphasis = "tertiary") => ctx.render("iconButton", { emphasis: a.emphasis ?? emphasis, size: "compact", glyph: a.glyph, accessibilityLabel: a.label, state: a.state ?? (a.disabled ? "disabled" : "enabled") });
   /** A bar action: a button, with a dot when it has `badge`, or ready HTML. */
   const barAction = (ctx, a) => (typeof a === "string" ? a : a.badge ? `<span class="ds-topBar-badged">${iconButton(ctx, a)}<span class="ds-topBar-badge">${ctx.render("badge", { kind: "dot" })}</span></span>` : iconButton(ctx, a));
+  /** The actions of a bar. Joined, every icon button that is not `primary` shares one capsule, where the first of them stood; a single one stays a circle. */
+  const barActions = (ctx, actions, joined) => {
+    const shares = (a) => (typeof a === "string" ? a.includes("ds-iconButton") && !a.includes('data-emphasis="primary"') : a.emphasis !== "primary");
+    const shared = joined ? actions.filter(shares) : [];
+    if (shared.length < 2) return actions.map((a) => barAction(ctx, a)).join("");
+    const capsule = `<div class="ds-topBar-group">${shared.map((a) => barAction(ctx, a)).join("")}</div>`;
+    return actions.map((a) => (a === shared[0] ? capsule : shared.includes(a) ? "" : barAction(ctx, a))).join("");
+  };
   /** Which item is current, and what the specimen's state does: it shows on the second item. */
   const itemState = (p, i) => ({ current: (p.selected ?? (p.state === "selected" ? 1 : 0)) === i, state: i === 1 && ["pressed", "disabled"].includes(p.state) ? p.state : "enabled" });
   /** The container itself is never pressed or disabled; its items are. */
@@ -23,14 +31,25 @@
       { title: "scroll it", items: [{ label: "regular", props: { live: true, leading: "back" } }, { label: "large", props: { live: true, size: "large", subtitle: "Three stops" } }] },
     ],
     compare: [{ leading: "back", state: "scrolled" }, { size: "large", leading: "menu", subtitle: "Three stops" }],
-    settings: [{ key: "actionFill", props: { leading: "back", actions: [{ glyph: "bell", label: "Alerts", badge: true }, { glyph: "plus", label: "Add", emphasis: "primary" }] } }],
-    // actions: [{ glyph, label, badge, emphasis }] or HTML. `leadingContent` is an HTML slot that replaces the button of the `leading` variant.
+    settings: [
+      { key: "actionFill", props: { leading: "back", actions: [{ glyph: "bell", label: "Alerts", badge: true }, { glyph: "plus", label: "Add", emphasis: "primary" }] } },
+      { key: "actionSize", values: ["controlSm", "controlMd", "touch"], props: { leading: "back" }, with: { actionFill: "tonal", actionGroup: "separate" } },
+      { key: "actionSize", note: "joined", values: ["controlSm", "controlMd", "touch"], props: { leading: "back" }, with: { actionFill: "tonal", actionGroup: "joined" } },
+      { key: "actionGlyph", props: { leading: "back" }, with: { actionFill: "tonal" } },
+      { key: "actionGlyph", note: "ghost", props: { leading: "back" }, with: { actionFill: "ghost" } },
+      { key: "actionGroup", props: { leading: "back" }, with: { actionFill: "tonal" } },
+      { key: "actionGroup", note: "with a primary action", props: { leading: "back", actions: [{ glyph: "bell", label: "Alerts", badge: true }, { glyph: "more", label: "More" }, { glyph: "plus", label: "Add", emphasis: "primary" }] }, with: { actionFill: "tonal" } },
+      { key: "actionGroup", note: "one action", values: ["joined"], props: { leading: "back", actions: [{ glyph: "more", label: "More" }] }, with: { actionFill: "tonal" } },
+      ...["pressed", "focused"].map((state) => ({ key: "actionGroup", note: state, values: ["joined"], props: { leading: "back", actions: [{ glyph: "plus", label: "Add", state }, { glyph: "more", label: "More" }] }, with: { actionFill: "tonal" } })),
+      { key: "backGlyph", props: { leading: "back" } },
+    ],
+    // actions: [{ glyph, label, badge, emphasis, state }] or HTML. `leadingContent` is an HTML slot that replaces the button of the `leading` variant.
     render(p, ctx) {
       const s = ctx.settings("topBar"), large = p.size === "large", lead = LEADING[p.leading];
-      const leading = p.leadingContent ?? (lead ? iconButton(ctx, { glyph: lead[0], label: lead[1] }) : "");
+      const leading = p.leadingContent ?? (lead ? iconButton(ctx, { glyph: p.leading === "back" && s.backGlyph === "chevron" ? "chevronLeft" : lead[0], label: lead[1] }) : "");
       // Without a title the bar holds only its buttons; the page has a heading of its own.
       const title = (role, name) => (!p.title ? `<div class="ds-topBar-title ${name}"></div>` : `<div class="ds-topBar-title ${name}"><span ${ctx.look({ text: role })} role="heading" aria-level="1">${esc(p.title)}</span>${p.subtitle ? `<span ${ctx.look({ class: "ds-topBar-subtitle", text: "caption" })}>${esc(p.subtitle)}</span>` : ""}</div>`);
-      const row = `<div class="ds-topBar-row"><div class="ds-topBar-side">${leading}</div>${title(s.titleText, "ds-topBar-small")}<div class="ds-topBar-side" data-end>${(p.actions ?? []).map((a) => barAction(ctx, a)).join("")}</div></div>`;
+      const row = `<div class="ds-topBar-row"><div class="ds-topBar-side">${leading}</div>${title(s.titleText, "ds-topBar-small")}<div class="ds-topBar-side" data-end>${barActions(ctx, p.actions ?? [], s.actionFill === "tonal" && s.actionGroup === "joined")}</div></div>`;
       const bar = `<header ${ctx.attrs("topBar", p)}>${row}${large ? title(s.largeTitleText, "ds-topBar-large") : ""}</header>`;
       if (!p.live) return bar;
       const lines = ["Pack the small tent.", "Buy two train tickets.", "Ask about the ferry.", "Charge the lamp.", "Print the map.", "Find the good flask.", "Water the plants.", "Leave a spare key.", "Check the tide times.", "Book a table for four."];

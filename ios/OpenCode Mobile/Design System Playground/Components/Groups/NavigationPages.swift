@@ -69,9 +69,52 @@ private struct TopBarSpecimens: View {
                 }
             }
         }
+        SettingSection("actionSize, with circles", ["controlSm", "controlMd", "touch"]) { bar(["actionSize": $0]) }
+        SettingSection("actionGlyph, with circles", ["auto", "iconMd", "iconLg"]) { bar(["actionGlyph": $0]) }
+        SettingSection("actionGlyph, without circles", ["auto", "iconMd", "iconLg"]) { bar(["actionFill": "ghost", "actionGlyph": $0]) }
+        SettingSection("actionGroup, with circles", ["separate", "joined"]) { bar(["actionGroup": $0]) }
+        SpecimenSection("Joined actions") {
+            Specimen("pressed") { bar(["actionGroup": "joined"], leading: .none).dsPreviewState(.pressed) }
+            Specimen("focused") { bar(["actionGroup": "joined"], leading: .none).dsPreviewState(.focused) }
+            Specimen("one action") { bar(["actionGroup": "joined"], actions: [DSBarAction(.more, label: "More") {}]) }
+            Specimen("with a badge and a primary action") {
+                bar(["actionGroup": "joined"], actions: [
+                    DSBarAction(.bell, label: "Alerts, new", hasBadge: true) {}, DSBarAction(.more, label: "More") {},
+                    DSBarAction(.plus, label: "Add", emphasis: .primary) {},
+                ])
+            }
+        }
+        SettingSection("backGlyph", ["arrow", "chevron"]) { bar(["backGlyph": $0]) }
         SpecimenSection("Scroll it") {
             Specimen("regular") { ScrollingTopBar(size: .regular) }
             Specimen("large") { ScrollingTopBar(size: .large) }
+        }
+    }
+
+    /// The settings of the buttons show best on circles.
+    private func bar(
+        _ settings: [String: String], leading: DSTopBar.Leading = .back, actions: [DSBarAction] = Self.actions
+    ) -> some View {
+        DSTopBar("Weekend trip", leading: leading, leadingLabel: "Back", actions: actions)
+            .environment(\.dsTheme, theme.overriding("topBar", ["actionFill": "tonal"].merging(settings) { $1 }))
+    }
+}
+
+/// One specimen for each word of a setting.
+private struct SettingSection<Content: View>: View {
+    let setting: String
+    let words: [String]
+    @ViewBuilder let content: (String) -> Content
+
+    init(_ setting: String, _ words: [String], @ViewBuilder content: @escaping (String) -> Content) {
+        self.setting = setting
+        self.words = words
+        self.content = content
+    }
+
+    var body: some View {
+        SpecimenSection("Every \(setting)") {
+            ForEach(words, id: \.self) { word in Specimen(word) { content(word) } }
         }
     }
 }

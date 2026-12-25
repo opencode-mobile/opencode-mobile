@@ -116,6 +116,8 @@
 
   /* ---------- Screens ---------- */
   // `full` grows a screen to its whole length, for captures. A screen with an overlay stays one phone high.
+  // The phone's own status bar, part of this gallery's frame and not of the library. It lies on the scaffold, under any overlay.
+  const STATUS_BAR = '<div class="lib-status" aria-hidden="true"><span>9:41</span><svg viewBox="0 0 72 13"><path d="M0 8.5h3V12H0zM5 6h3v6H5zM10 3.5h3V12h-3zM15 1h3v11h-3z"/><path d="M32.5 12l-2.2-2.7a3.4 3.4 0 0 1 4.4 0zM28.7 7.4a6 6 0 0 1 7.6 0l1.3-1.6a8 8 0 0 0-10.2 0zM26.1 4.2a10.1 10.1 0 0 1 12.8 0l1.3-1.6a12.2 12.2 0 0 0-15.4 0z"/><rect x="46.5" y=".5" width="22" height="12" rx="3.5" class="lib-status-case"/><rect x="48.5" y="2.5" width="18" height="8" rx="1.8"/><path d="M70 4.5v4a2.2 2.2 0 0 0 0-4z"/></svg></div>';
   const phone = (ctx, s) => `<div class="lib-phone"${state.full && !s.fixed ? " data-full" : ""}>${s.render(ctx, state.view)}</div>`;
   const options = (list, chosen) => list.map(([value, label]) => `<option value="${esc(value)}" ${value === chosen ? "selected" : ""}>${esc(label)}</option>`).join("");
   const viewPicker = (s) => (s.views && !state.bare ? `<label class="lib-pick">Overlay <select data-control="view">${options(s.views.map((v) => [v, entry(v).title]), state.view || s.views[0])}</select></label>` : "");
@@ -158,6 +160,7 @@
     document.documentElement.style.background = ctx.colors.bg; // The canvas past the page's end, in place of white.
     document.documentElement.style.fontSize = `${state.text}%`; // Type is in rem, so this is the user's text size.
     root.innerHTML = ctx.scope(`${state.bare ? "" : controls(ctx)}<div class="lib-body">${withSide ? sidebar() : ""}<main ${state.page.startsWith("screen:") && state.bare ? `class="lib-bare-screen"${state.full && !screens.get(state.page.slice(7)).fixed ? " data-full" : ""}` : ""}>${page(ctx)}</main></div>`, `lib ${state.bare ? "lib-bare" : ""}`);
+    root.querySelectorAll(".screen > .ds-screenScaffold").forEach((el) => el.insertAdjacentHTML("afterend", STATUS_BAR));
     if (root.querySelector(".lib-side")) root.querySelector(".lib-side").scrollTop = side;
     // Repainting replaces the control the user is on, so give focus back.
     if (control) root.querySelector(`[data-control="${control}"]${value ? `[data-value="${value}"]` : ""}`)?.focus();

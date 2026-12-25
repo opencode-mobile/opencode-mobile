@@ -23,9 +23,16 @@
 /* In circles it is the circle that lines up with the edge. */
 .ds-topBar[data-set-action-fill="tonal"] .ds-topBar-side { --glyph: var(--ds-size-iconMd); --hang: 0px; gap: var(--ds-space-sm); }
 .ds-topBar[data-set-action-fill="tonal"] .ds-topBar-side:not([data-end]):has(> .ds-iconButton) { margin-inline-end: var(--ds-space-sm); }
-.ds-root .ds-topBar[data-set-action-fill="tonal"] .ds-iconButton { width: var(--ds-size-controlMd); height: var(--ds-size-controlMd); border-radius: var(--ds-radius-full); }
+.ds-root .ds-topBar[data-set-action-fill="tonal"] .ds-iconButton { width: var(--ds-topBar-actionSize); height: var(--ds-topBar-actionSize); border-radius: var(--ds-radius-full); }
 .ds-root .ds-topBar[data-set-action-fill="tonal"] .ds-iconButton:not([data-emphasis="primary"]) { background-color: var(--ds-color-surfaceSunken); color: var(--ds-color-text); }
-.ds-topBar[data-set-action-fill="tonal"] .ds-iconButton > .ds-glyph { width: var(--glyph); height: var(--glyph); }
+.ds-topBar[data-set-action-glyph="iconMd"] .ds-topBar-side { --glyph: var(--ds-size-iconMd); }
+.ds-topBar[data-set-action-glyph="iconLg"] .ds-topBar-side { --glyph: var(--ds-size-iconLg); }
+.ds-topBar:is([data-set-action-fill="tonal"], [data-set-action-glyph="iconMd"], [data-set-action-glyph="iconLg"]) .ds-iconButton > .ds-glyph { width: var(--glyph); height: var(--glyph); }
+/* One capsule for the joined actions. Each is a round cell in it and the cells touch, so a press or focus stays inside its own cell. */
+.ds-topBar-group { display: flex; background: var(--ds-color-surfaceSunken); border-radius: var(--ds-radius-full); }
+.ds-topBar-side[data-end]:has(> .ds-topBar-group) { margin-inline-start: var(--ds-space-sm); }
+.ds-root .ds-topBar[data-set-action-group="joined"] .ds-topBar-group .ds-iconButton { background-color: transparent; }
+.ds-root .ds-topBar-group .ds-iconButton:is(:focus-visible, [data-state="focused"]) { outline-offset: calc(var(--ds-focus-width) * -1); }
 /* The dot sits on the corner of the glyph, not of the button around it. */
 .ds-topBar-badged { position: relative; display: inline-flex; }
 .ds-topBar-badge { position: absolute; display: inline-flex; inset-block-start: calc(50% - var(--glyph) / 2 - var(--ds-space-xxs)); inset-inline-start: calc(50% + var(--glyph) / 2 - var(--ds-space-xs)); translate: 0 -25%; pointer-events: none; }

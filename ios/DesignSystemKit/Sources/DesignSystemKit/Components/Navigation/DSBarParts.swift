@@ -35,17 +35,26 @@ public struct DSBarAction {
     }
 }
 
+/// How a bar draws its icon buttons.
+struct DSBarButtonLook {
+    /// The diameter of the circle behind the glyph. Nil for a plain compact button.
+    var circle: CGFloat?
+    var glyph = DSIcon.Size.small
+    /// The button is a cell of a capsule, which has the fill. Its circle shows only its state.
+    var isInCapsule = false
+}
+
 /// A bar action as a compact Icon Button.
 struct DSBarActionButton: View {
     let action: DSBarAction
-    let isCircle: Bool
+    let look: DSBarButtonLook
     @Environment(\.dsTheme) private var theme
     @Environment(\.layoutDirection) private var layoutDirection
     @DSIconScale private var iconScale
 
-    init(_ action: DSBarAction, isCircle: Bool = false) {
+    init(_ action: DSBarAction, look: DSBarButtonLook = DSBarButtonLook()) {
         self.action = action
-        self.isCircle = isCircle
+        self.look = look
     }
 
     var body: some View {
@@ -56,7 +65,7 @@ struct DSBarActionButton: View {
 
     private var button: DSIconButton {
         var button = DSIconButton(action.glyph, accessibilityLabel: action.label, emphasis: action.emphasis, size: .compact, action: action.action)
-        button.isBarCircle = isCircle
+        button.barLook = look
         return button
     }
 }
@@ -64,7 +73,7 @@ struct DSBarActionButton: View {
 extension DSBarActionButton {
     /// From the middle of the button to the top trailing corner of its glyph.
     private var badgeOffset: CGSize {
-        let corner = (isCircle ? theme.size.iconMd : theme.size.iconSm) * iconScale / 2
+        let corner = look.glyph.length(theme) * iconScale / 2
         let dot = theme.space.sm + theme.component("badge").stroke("stroke") * 2
         let x = corner - theme.space.xs + dot / 2
         return CGSize(width: layoutDirection == .rightToLeft ? -x : x, height: dot / 4 - corner - theme.space.xxs)

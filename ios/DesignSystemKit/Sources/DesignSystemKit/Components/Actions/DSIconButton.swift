@@ -11,8 +11,8 @@ public struct DSIconButton: View {
     private let size: Size
     private let isLoading: Bool
     private let action: () -> Void
-    /// Set by a Top Bar whose `actionFill` is `tonal`: the button is a filled circle of the middle control size.
-    var isBarCircle = false
+    /// Set by a bar, which has settings of its own for its buttons.
+    var barLook: DSBarButtonLook?
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsEndsRow) private var endsRow
 
@@ -34,19 +34,26 @@ public struct DSIconButton: View {
 
     public var body: some View {
         let style = theme.component("iconButton")
-        let side = isBarCircle ? theme.size.controlMd : style.size(size == .regular ? "size" : "sizeCompact")
-        let isLarge = size == .regular || isBarCircle
-        Button(action: action) {
+        let side = barLook?.circle ?? style.size(size == .regular ? "size" : "sizeCompact")
+        let glyphSize = barLook?.glyph ?? (size == .regular ? .medium : .small)
+        let button = Button(action: action) {
             ZStack {
-                if isLoading { DSSpinner(size: isLarge ? .medium : .small) } else { DSIcon(glyph, size: isLarge ? .medium : .small) }
+                if isLoading { DSSpinner(size: glyphSize == .small ? .small : .medium) } else { DSIcon(glyph, size: glyphSize) }
             }
             .dsIconFrame(side)
         }
-        .buttonStyle(.dsPressable(box(style)))
+        Group {
+            // The cells of a capsule touch, so a focus ring stays inside its own.
+            if barLook?.isInCapsule == true {
+                button.buttonStyle(DSInsetPressableStyle(box: box(style)))
+            } else {
+                button.buttonStyle(.dsPressable(box(style)))
+            }
+        }
         .dsBusy(isLoading)
         .accessibilityLabel(label)
         // At the end of a row the glyph, not its empty frame, lines up with the row's edge.
-        .padding(.trailing, endsRow && emphasis == .tertiary ? ((isLarge ? theme.size.iconMd : theme.size.iconSm) - side) / 2 : 0)
+        .padding(.trailing, endsRow && emphasis == .tertiary ? (glyphSize.length(theme) - side) / 2 : 0)
     }
 
     private func box(_ style: DSComponentStyle) -> DSBox {
@@ -56,9 +63,10 @@ public struct DSIconButton: View {
         case .secondary: theme.fill(style.fill("secondaryFill"), stroke: stroke)
         case .tertiary: theme.fill(.ghost)
         }
-        if isBarCircle {
-            // A primary action keeps its colour, or it would no longer stand out.
-            return DSBox(emphasis == .primary ? fill : theme.fill(.sunken), radius: theme.shape.full)
+        if let barLook, barLook.circle != nil {
+            // A primary action keeps its colour, or it would no longer stand out. In a capsule the capsule has the fill.
+            let circle = emphasis == .primary ? fill : theme.fill(barLook.isInCapsule ? .ghost : .sunken)
+            return DSBox(circle, radius: theme.shape.full)
         }
         return DSBox(fill, radius: style.radius("radius"), elevation: style.elevation("elevation"))
     }

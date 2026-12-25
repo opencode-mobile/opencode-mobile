@@ -21,21 +21,13 @@ public struct DSIcon: View {
     }
 
     public var body: some View {
-        DSGlyphView(glyph: glyph, size: length * scale)
+        DSGlyphView(glyph: glyph, size: size.length(theme) * scale)
             .foregroundStyle(color)
             .dsDimsWhenDisabled()
             .accessibilityElement()
             .accessibilityLabel(label ?? "")
             .accessibilityAddTraits(.isImage)
             .accessibilityHidden(label == nil)
-    }
-
-    private var length: CGFloat {
-        switch size {
-        case .small: theme.size.iconSm
-        case .medium: theme.size.iconMd
-        case .large: theme.size.iconLg
-        }
     }
 
     private var color: Color {
@@ -45,6 +37,16 @@ public struct DSIcon: View {
         case .accent: theme.colors.accentText
         case .danger: theme.colors.danger
         case .inverse: theme.colors.textInverse
+        }
+    }
+}
+
+extension DSIcon.Size {
+    func length(_ theme: DSTheme) -> CGFloat {
+        switch self {
+        case .small: theme.size.iconSm
+        case .medium: theme.size.iconMd
+        case .large: theme.size.iconLg
         }
     }
 }

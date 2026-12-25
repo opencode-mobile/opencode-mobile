@@ -7,7 +7,7 @@ import Testing
 @MainActor
 struct SettingDrawingTests {
     @Test(arguments: [
-        ("topBar", "actionFill"), ("tabBar", "fill"), ("fab", "color"), ("searchField", "field"), ("switch", "thumbColor"),
+        ("topBar", "actionFill"), ("topBar", "actionGlyph"), ("topBar", "backGlyph"), ("tabBar", "fill"), ("fab", "color"), ("searchField", "field"), ("switch", "thumbColor"),
         ("slider", "thumbSize"), ("slider", "trackColor"), ("chips", "fill"), ("chips", "selectedFill"),
     ])
     func everyWordDrawsDifferently(id: String, key: String) throws {

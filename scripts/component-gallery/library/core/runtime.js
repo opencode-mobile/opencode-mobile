@@ -59,10 +59,10 @@
   }
   const rendererKey = (style, id) => lineage(id).map((c) => style.components[c.id]?.renderer).find(Boolean);
 
-  /** Specimen rows for a component's `settings`: an item for each value, whatever the style picks. `note` tells two rows of one setting apart. */
-  const settingRows = (id) => (components.get(id).settings ?? []).map(({ key, note, values, props = {} }) => ({
+  /** Specimen rows for a component's `settings`: an item for each value, whatever the style picks. `with` sets others it depends on. `note` tells two rows of one setting apart. */
+  const settingRows = (id) => (components.get(id).settings ?? []).map(({ key, note, values, props = {}, with: others }) => ({
     title: `setting: ${key}${note ? `, ${note}` : ""}`,
-    items: (values ?? byId.get(id).style[key].options).map((value) => ({ label: value, props, settings: { [key]: value } })),
+    items: (values ?? byId.get(id).style[key].options).map((value) => ({ label: value, props, settings: { ...others, [key]: value } })),
   }));
 
   /* ---------- CSS variables ---------- */

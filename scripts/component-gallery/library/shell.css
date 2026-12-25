@@ -74,7 +74,14 @@ body { margin: 0; }
 .lib-phones { display: flex; flex-wrap: wrap; gap: var(--ds-space-xl); }
 .lib-phones figure { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ds-space-sm); min-width: 0; max-width: 100%; }
 .lib-phones figcaption { display: flex; justify-content: space-between; gap: var(--ds-space-md); }
-.lib-phone { --ds-safe-top: 20px; --ds-safe-bottom: 12px; box-sizing: content-box; width: 402px; max-width: calc(100% - 16px); height: 874px; overflow: hidden; background: var(--ds-color-bg); border: 8px solid #000; outline: 1px solid #8886; border-radius: 44px; }
+/* The phone's status bar over a sample screen, in the fill of what is below it: the Top Bar, or the page. */
+.lib-phone, .lib-bare-screen { --ds-safe-top: 54px; }
+.lib-status { position: absolute; inset: 0 0 auto; display: flex; align-items: center; justify-content: space-between; height: var(--ds-safe-top); padding-inline: 40px 30px; background: var(--ds-color-bg); color: var(--ds-color-text); font: 600 16px/1 system-ui, sans-serif; pointer-events: none; }
+.ds-screenScaffold[data-set-fill="bgSubtle"]:not(:has(> .ds-screenScaffold-topBar > .ds-topBar[data-set-fill="bg"])) + .lib-status { background: var(--ds-color-bgSubtle); }
+.ds-screenScaffold:has(> .ds-screenScaffold-topBar > .ds-topBar[data-set-fill="surface"]) + .lib-status { background: var(--ds-color-surface); }
+.lib-status > svg { width: 72px; height: 13px; fill: currentColor; }
+.lib-status-case { fill: none; stroke: currentColor; opacity: .45; }
+.lib-phone { --ds-safe-bottom: 12px; box-sizing: content-box; width: 402px; max-width: calc(100% - 16px); height: 874px; overflow: hidden; background: var(--ds-color-bg); border: 8px solid #000; outline: 1px solid #8886; border-radius: 44px; }
 .lib-picks { display: flex; flex-wrap: wrap; gap: var(--ds-space-lg); align-items: baseline; margin-bottom: var(--ds-space-lg); }
 .lib-picks > .lib-pick { margin: 0; }
 .lib-phone-row { display: flex; overflow-x: auto; }

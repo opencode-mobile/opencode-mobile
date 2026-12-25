@@ -53,7 +53,9 @@ export function checkLibrary() {
       for (const [key, spec] of Object.entries(c.style)) {
         const attribute = `data-set-${key.replace(/[A-Z]/g, (x) => "-" + x.toLowerCase())}`;
         // Left out of the comparison: the attribute that only names the setting, and ids counted up per render.
-        const draw = (value) => { const ctx = createContext({ overrides: { [id]: { [key]: value } } }); return looks.map((p) => ctx.render(id, p)).join("").replace(new RegExp(` ${attribute}="\\w+"`, "g"), "").replace(/ds-\w+-\d+/g, ""); };
+        // A setting that only works with another one is drawn with it, as on its specimens.
+        const others = (def.settings ?? []).find((s) => s.key === key)?.with;
+        const draw = (value) => { const ctx = createContext({ overrides: { [id]: { ...others, [key]: value } } }); return looks.map((p) => ctx.render(id, p)).join("").replace(new RegExp(` ${attribute}="\\w+"`, "g"), "").replace(/ds-\w+-\d+/g, ""); };
         const usual = draw(spec.default), classes = new Set(usual.match(/\bds-[\w-]+/g)), byVariable = (sheets + usual).includes(`var(--ds-${id}-${key})`);
         const ruled = (value) => selectors.some((s) => s.includes(`${attribute}="${value}"`) && s.match(/(?<=\.)ds-[\w-]+/g)?.some((name) => classes.has(name)));
         // One value may be the plain look that needs no rule. A second one without a rule cannot differ from it.

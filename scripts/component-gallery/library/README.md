@@ -48,8 +48,8 @@ Optional `define` fields:
   `settings` draws that item with other values than the style's.
   Use `make: (ctx) => props` instead of `props` when they hold a rendered
   component.
-- `settings`: a specimen row per style setting, `[{ key, props, values, note }]`,
-  with one item for each of `values`. Default: every option in the catalogue.
+- `settings`: a specimen row per style setting, `[{ key, props, values, with, note }]`,
+  with one item for each of `values`. `with` holds other settings it depends on. Default: every option in the catalogue.
   Add one for each setting a style may change, so its page shows them all.
   `note` tells two rows for the same setting apart.
 - `wide`: `true` or `(props) => boolean`. The specimen takes the full width.
@@ -136,6 +136,11 @@ Slots the screens rely on, all HTML:
 - Screen Scaffold has slots for the bars, the content and one floating item.
   Only the content scrolls. The phone frame sets `--ds-safe-top` and
   `--ds-safe-bottom`.
+
+The status bar over each screen (9:41, signal, Wi-Fi, battery) belongs to the
+gallery's phone frame, not to the library: `shell.js` adds it after painting and
+`shell.css` draws it, 54 units tall in the Top Bar's fill, or the page's without
+one. Components only leave `--ds-safe-top` free. Component pages have none.
 
 ## Check
 

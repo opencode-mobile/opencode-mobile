@@ -7,6 +7,9 @@ public struct DSTopBar: View {
     private enum TitleAlign: String, CaseIterable { case start, center }
     private enum Fill: String, CaseIterable { case bg, surface, transparent }
     private enum ActionFill: String, CaseIterable { case ghost, tonal }
+    private enum ActionGlyph: String, CaseIterable { case auto, iconMd, iconLg }
+    private enum ActionGroup: String, CaseIterable { case separate, joined }
+    private enum BackGlyph: String, CaseIterable { case arrow, chevron }
 
     private let title: String?
     private let subtitle: String?
@@ -20,6 +23,7 @@ public struct DSTopBar: View {
     private let actionsContent: AnyView?
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsScreenIsScrolled) private var screenIsScrolled
+    @Environment(\.dsPreviewState) private var previewState
 
     /// - Parameters:
     ///   - title: Without one the bar holds only its buttons, for a page with a heading of its own.
@@ -111,18 +115,28 @@ public struct DSTopBar: View {
 
     private var hasCircles: Bool { theme.component("topBar").option("actionFill", as: ActionFill.self) == .tonal }
 
+    private var look: DSBarButtonLook {
+        let style = theme.component("topBar")
+        let glyph: DSIcon.Size = switch style.option("actionGlyph", as: ActionGlyph.self) {
+        case .auto: hasCircles ? .medium : .small
+        case .iconMd: .medium
+        case .iconLg: .large
+        }
+        return DSBarButtonLook(circle: hasCircles ? style.size("actionSize") : nil, glyph: glyph)
+    }
+
     /// Moves a plain icon button out so its glyph, not its empty frame, lines up with the page edge. The
     /// edge of a circle is visible and stays on it.
     private var hang: CGFloat {
-        hasCircles ? 0 : (theme.size.iconSm - theme.component("iconButton").size("sizeCompact")) / 2
+        hasCircles ? 0 : (look.glyph.length(theme) - theme.component("iconButton").size("sizeCompact")) / 2
     }
 
     @ViewBuilder private var leadingSide: some View {
         HStack(spacing: 0) {
             if let leadingContent {
                 leadingContent.padding(.trailing, theme.space.sm)
-            } else if let glyph = leading.glyph {
-                DSBarActionButton(DSBarAction(glyph, label: leadingLabel, action: onLeading), isCircle: hasCircles)
+            } else if let glyph = leadingGlyph {
+                DSBarActionButton(DSBarAction(glyph, label: leadingLabel, action: onLeading), look: look)
                     .padding(.leading, hang)
                     .padding(.trailing, hasCircles ? theme.space.sm : theme.space.xs)
             }
@@ -131,22 +145,46 @@ public struct DSTopBar: View {
 
     @ViewBuilder private var trailingSide: some View {
         HStack(spacing: hasCircles ? theme.space.sm : theme.space.xs) {
-            ForEach(actions.indices, id: \.self) { DSBarActionButton(actions[$0], isCircle: hasCircles) }
+            let joined = joinedActions
+            ForEach(actions.indices, id: \.self) { index in
+                if index == joined.first {
+                    capsule(joined)
+                } else if !joined.contains(index) {
+                    DSBarActionButton(actions[index], look: look)
+                }
+            }
             actionsContent
         }
         .padding(.leading, actions.isEmpty && actionsContent == nil ? 0 : theme.space.sm)
         .padding(.trailing, actionsContent == nil && actions.last?.emphasis == .tertiary ? hang : 0)
     }
-}
 
-private extension DSTopBar.Leading {
-    var glyph: DSGlyph? {
-        switch self {
+    private var leadingGlyph: DSGlyph? {
+        switch leading {
         case .none: nil
-        case .back: .arrowLeft
+        case .back: theme.component("topBar").option("backGlyph", as: BackGlyph.self) == .chevron ? .chevronLeft : .arrowLeft
         case .close: .close
         case .menu: .menu
         }
+    }
+
+    /// The places of the actions that share a capsule. A primary action stands out on its own, and one
+    /// action alone is a plain circle.
+    private var joinedActions: [Int] {
+        guard hasCircles, theme.component("topBar").option("actionGroup", as: ActionGroup.self) == .joined else { return [] }
+        let quiet = actions.indices.filter { actions[$0].emphasis != .primary }
+        return quiet.count > 1 ? quiet : []
+    }
+
+    private func capsule(_ places: [Int]) -> some View {
+        var look = look
+        look.isInCapsule = true
+        return HStack(spacing: 0) {
+            ForEach(Array(places.enumerated()), id: \.element) { index, place in
+                DSBarActionButton(actions[place], look: look).dsPreviewState(previewState, onItem: index)
+            }
+        }
+        .dsBox(DSBox(theme.fill(.sunken), radius: theme.shape.full))
     }
 }
 
