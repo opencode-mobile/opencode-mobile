@@ -72,7 +72,8 @@ public struct DSLink: View {
         words.foregroundColor = color
         if isEnabled { words.link = Self.address }
         let link = Text(words).fontWeight(style.text("text").fontWeight).underline(isUnderlined)
-        let icon = trailingIcon.map { Text(" \(iconImage($0, color: color))") } ?? Text(verbatim: "")
+        // A no-break space, so the icon stays with the last word.
+        let icon = trailingIcon.map { Text("\u{A0}\(iconImage($0, color: color))") } ?? Text(verbatim: "")
         return Text("\(Text(verbatim: before))\(link)\(icon)\(Text(verbatim: after))")
             .dsTextStyle(theme.type[sentenceRole])
             .tint(color)

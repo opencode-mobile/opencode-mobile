@@ -191,8 +191,9 @@ private struct ImageSpecimens: View {
             SpecimenFlow {
                 Specimen("loaded") { picture() }
                 Specimen("loading") { picture(.loading) }
-                Specimen("failed") { picture(SamplePicture.missing) }
+                Specimen("failed") { picture(.failed) }
                 Specimen("loading, placeholder") { picture(.loading, placeholder: .camera) }
+                Specimen("address with no picture") { picture(SamplePicture.missing) }
             }
         }
         ForEach(DSImage.Fit.allCases, id: \.self) { fit in

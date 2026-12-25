@@ -124,6 +124,8 @@ private struct SamplePhone: ViewModifier {
 }
 
 private struct ReadableColumnSpecimens: View {
+    @Environment(\.dsTheme) private var theme
+
     private static let text = """
     The path follows the shore for an hour, then climbs through pines to a flat rock where the whole bay opens up. \
     Stop there. The light is best just before six, and the last bus waits at the bottom of the hill until half past seven.
@@ -132,16 +134,15 @@ private struct ReadableColumnSpecimens: View {
     var body: some View {
         SpecimenSection("Width, scroll sideways on a phone") {
             ScrollView(.horizontal) {
-                VStack(alignment: .leading) {
+                VStack(alignment: .center, spacing: theme.space.md) {
                     ForEach(DSReadableColumnWidth.allCases, id: \.self) { width in
-                        Specimen(width.rawValue) {
-                            DSReadableColumn(width: width) { DSText(Self.text) }.background { Outline() }
-                        }
+                        DSReadableColumn(width: width) { DSText("\(width.rawValue): \(Self.text)") }.background { Outline() }
                     }
                 }
                 // Wider than the widest column.
                 .frame(width: 1000)
             }
+            .defaultScrollAnchor(.center)
         }
         SpecimenSection("In this page") {
             DSReadableColumn { DSText(Self.text) }

@@ -71,6 +71,8 @@ public struct DSActionTile: View {
             if let caption { DSText(caption, role: .caption, tone: isSelected ? .default : .muted) }
         }
         .multilineTextAlignment(.leading)
+        // Never cut short by a rounded height at large text sizes.
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     private var box: DSBox {
