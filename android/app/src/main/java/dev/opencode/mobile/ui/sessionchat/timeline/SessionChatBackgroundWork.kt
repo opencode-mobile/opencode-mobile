@@ -40,7 +40,10 @@ enum class SessionChatSubagentStatus {
 
 /** One subagent the open session started, as the background work panel lists it. */
 data class SessionChatSubagent(
-    /** The id of the subagent's latest tool part (a resumed subagent keeps one row). */
+    /**
+     * The id of the subagent's latest tool part (a resumed subagent keeps one row), or its
+     * session id when the loaded transcript has no call for it.
+     */
     val id: String,
     /** The subagent's own session, once the server has named it. */
     val childSessionId: String?,
@@ -85,6 +88,15 @@ data class SessionChatSubagent(
         return RelativeTimeFormatting.format(finished, nowMs)
     }
 }
+
+/** A session below the open one that counts as a running subagent, whatever the transcript shows. */
+data class SessionChatRunningSubagent(
+    val sessionId: String,
+    val parentId: String?,
+    val title: String?,
+    val agentName: String?,
+    val startedAtMs: Long?,
+)
 
 /** What a background work panel row says, in product words. */
 data class SessionChatSubagentRowText(
@@ -158,6 +170,10 @@ object SessionChatBackgroundWork {
      * through `input.sessionID`) adds a tool part for the same child, and only its latest part
      * counts, so the child's live state is never applied to an earlier, finished call.
      * [localFinishedAtMs] holds finishes the app saw live; server times win over them.
+     *
+     * [running] holds the sessions that count as running by their own run or a background job
+     * (#1353). It turns a Done row Running, and a session the transcript has no call for gets
+     * its own row, unless its request already shows on the subagent above it.
      */
     fun subagents(
         messages: List<Message>,
@@ -165,13 +181,14 @@ object SessionChatBackgroundWork {
         busySessionIds: Set<String>,
         requestSessionIds: List<String>,
         localFinishedAtMs: Map<String, Long> = emptyMap(),
+        running: List<SessionChatRunningSubagent> = emptyList(),
     ): List<SessionChatSubagent> {
         val tools =
             messages
                 .flatMap { it.parts }
                 .filterIsInstance<MessagePart.Tool>()
                 .filter { it.id != null && SessionChatChildSessionLinker.isSubagentTool(it.toolName) }
-        if (tools.isEmpty()) return emptyList()
+        if (tools.isEmpty() && running.isEmpty()) return emptyList()
         val latestIndexByChild = mutableMapOf<String, Int>()
         tools.forEachIndexed { index, tool -> childSessionId(tool)?.let { latestIndexByChild[it] = index } }
         val latestTools =
@@ -181,40 +198,74 @@ object SessionChatBackgroundWork {
             }
         val sessionsById = sessions.associateBy { it.id }
         val childIds = latestIndexByChild.keys
-        val waitingChildIds =
-            requestSessionIds.mapNotNullTo(mutableSetOf()) { owningChild(it, childIds, sessionsById) }
-        return latestTools
-            .map { tool ->
-                val partId = tool.id.orEmpty()
-                val childId = childSessionId(tool)
-                val session = childId?.let(sessionsById::get)
-                val status =
-                    when {
-                        tool.status == ToolStatus.Error ->
-                            if (tool.isInterrupted) SessionChatSubagentStatus.Stopped else SessionChatSubagentStatus.Failed
-                        childId != null && childId in waitingChildIds -> SessionChatSubagentStatus.WaitingForInput
-                        tool.status == ToolStatus.Running ||
-                            tool.status == ToolStatus.Pending ||
-                            (childId != null && childId in busySessionIds) -> SessionChatSubagentStatus.Running
-                        else -> SessionChatSubagentStatus.Done
-                    }
-                val isActive =
-                    status == SessionChatSubagentStatus.Running || status == SessionChatSubagentStatus.WaitingForInput
-                val summary = childToolSummary(tool)
-                SessionChatSubagent(
-                    id = partId,
-                    childSessionId = childId,
-                    agentName = agentName(tool, session),
-                    title = tool.subagentDescription ?: session?.title?.takeIf { it.isNotEmpty() },
-                    status = status,
-                    startedAtMs = tool.timeStartEpochMs,
-                    finishedAtMs = if (isActive) null else finishTime(tool, session, localFinishedAtMs[partId]),
-                    agentTag = agentTag(knownAgentName(tool, session)),
-                    currentStep = summary?.currentStep.takeIf { isActive },
-                    toolCount = summary?.count,
-                    result = if (isActive) null else result(tool, status),
-                )
-            }.sortedBy { rank(it.status) }
+        val runningIds = running.mapTo(mutableSetOf()) { it.sessionId }
+        val parents = running.associate { it.sessionId to it.parentId } + sessionsById.mapValues { it.value.parentId }
+        val waitingIds = mutableSetOf<String>()
+        val representedIds = mutableSetOf<String>()
+        for (requestSessionId in requestSessionIds) {
+            val path = parentPath(requestSessionId, parents)
+            val owner = path.firstOrNull { it in childIds } ?: path.lastOrNull { it in runningIds } ?: continue
+            waitingIds += owner
+            representedIds += path.takeWhile { it != owner }
+        }
+        val treeRows =
+            running
+                .filter { it.sessionId !in childIds && it.sessionId !in representedIds }
+                .map { treeRow(it, isWaiting = it.sessionId in waitingIds) }
+        val rows =
+            latestTools
+                .map { tool ->
+                    val partId = tool.id.orEmpty()
+                    val childId = childSessionId(tool)
+                    val session = childId?.let(sessionsById::get)
+                    val status =
+                        when {
+                            tool.status == ToolStatus.Error ->
+                                if (tool.isInterrupted) SessionChatSubagentStatus.Stopped else SessionChatSubagentStatus.Failed
+                            childId != null && childId in waitingIds -> SessionChatSubagentStatus.WaitingForInput
+                            tool.status == ToolStatus.Running ||
+                                tool.status == ToolStatus.Pending ||
+                                (childId != null && (childId in busySessionIds || childId in runningIds)) ->
+                                SessionChatSubagentStatus.Running
+                            else -> SessionChatSubagentStatus.Done
+                        }
+                    val isActive =
+                        status == SessionChatSubagentStatus.Running || status == SessionChatSubagentStatus.WaitingForInput
+                    val summary = childToolSummary(tool)
+                    SessionChatSubagent(
+                        id = partId,
+                        childSessionId = childId,
+                        agentName = agentName(tool, session),
+                        title = tool.subagentDescription ?: session?.title?.takeIf { it.isNotEmpty() },
+                        status = status,
+                        startedAtMs = tool.timeStartEpochMs,
+                        finishedAtMs = if (isActive) null else finishTime(tool, session, localFinishedAtMs[partId]),
+                        agentTag = agentTag(knownAgentName(tool, session)),
+                        currentStep = summary?.currentStep.takeIf { isActive },
+                        toolCount = summary?.count,
+                        result = if (isActive) null else result(tool, status),
+                    )
+                }
+        return (rows + treeRows).sortedBy { rank(it.status) }
+    }
+
+    private fun treeRow(
+        subagent: SessionChatRunningSubagent,
+        isWaiting: Boolean,
+    ): SessionChatSubagent {
+        val agentName =
+            subagent.agentName?.takeIf { it.isNotBlank() }
+                ?: subagent.title?.let { InboxRequestAttribution.agentName(fromTitle = it) }
+        return SessionChatSubagent(
+            id = subagent.sessionId,
+            childSessionId = subagent.sessionId,
+            agentName = agentName ?: "General",
+            title = subagent.title,
+            status = if (isWaiting) SessionChatSubagentStatus.WaitingForInput else SessionChatSubagentStatus.Running,
+            startedAtMs = subagent.startedAtMs,
+            finishedAtMs = null,
+            agentTag = agentTag(agentName),
+        )
     }
 
     /**
@@ -531,14 +582,17 @@ object SessionChatBackgroundWork {
         sessionId: String,
         childIds: Set<String>,
         sessionsById: Map<String, Session>,
-    ): String? {
+    ): String? = parentPath(sessionId, sessionsById.mapValues { it.value.parentId }).firstOrNull { it in childIds }
+
+    /** [sessionId] and the sessions above it, as far as [parents] knows them. */
+    private fun parentPath(
+        sessionId: String,
+        parents: Map<String, String?>,
+    ): List<String> {
+        val path = linkedSetOf<String>()
         var current: String? = sessionId
-        val seen = mutableSetOf<String>()
-        while (current != null && seen.add(current)) {
-            if (current in childIds) return current
-            current = sessionsById[current]?.parentId
-        }
-        return null
+        while (current != null && path.add(current)) current = parents[current]
+        return path.toList()
     }
 
     /**

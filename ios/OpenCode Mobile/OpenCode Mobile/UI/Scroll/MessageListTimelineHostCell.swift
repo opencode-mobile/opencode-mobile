@@ -1,21 +1,5 @@
 import UIKit
 
-/// Timeline list that can take row resizes in one step. When a row on screen changes height,
-/// UICollectionView springs the rows and its offset correction from inside its own layout pass.
-/// While a session opens that slid the list to its end instead of showing it there.
-final class MessageListTimelineCollectionView: UICollectionView {
-    /// True while row resizes must not animate (the open settle).
-    var snapsRowResizes: () -> Bool = { false }
-
-    override func layoutSubviews() {
-        guard snapsRowResizes() else {
-            super.layoutSubviews()
-            return
-        }
-        UIView.performWithoutAnimation { super.layoutSubviews() }
-    }
-}
-
 /// Host cell that suppresses UIKit's default animated self-resize (WWDC22) and
 /// seeds preferred height from the last known measurement.
 final class MessageListTimelineHostCell: UICollectionViewCell {

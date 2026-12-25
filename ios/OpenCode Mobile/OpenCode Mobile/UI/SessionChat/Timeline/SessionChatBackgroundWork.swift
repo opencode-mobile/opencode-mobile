@@ -14,7 +14,8 @@ nonisolated enum SessionChatSubagentStatus: Equatable, Sendable {
 
 /// One subagent the open session started, as the background work panel lists it.
 nonisolated struct SessionChatSubagent: Equatable, Identifiable, Sendable {
-    /// The id of the subagent's latest tool part (a resumed subagent keeps one row).
+    /// The id of the subagent's latest tool part (a resumed subagent keeps one row), or its
+    /// session id when the loaded transcript has no call for it.
     let id: String
     /// The subagent's own session, once the server has named it.
     let childSessionID: String?
@@ -82,6 +83,15 @@ nonisolated struct SessionChatSubagent: Equatable, Identifiable, Sendable {
         guard !isActive, let finished = ToolStartTime.normalizeEpochMs(finishedAtMs) else { return nil }
         return RelativeTimeFormatting.format(epochMs: finished, nowEpochMs: nowMs)
     }
+}
+
+/// A session below the open one that counts as a running subagent, whatever the transcript shows.
+nonisolated struct SessionChatRunningSubagent: Equatable, Sendable {
+    let sessionID: String
+    let parentID: String?
+    let title: String?
+    let agentName: String?
+    let startedAtMs: Int64?
 }
 
 /// What a background work panel row says, in product words.
@@ -159,12 +169,17 @@ nonisolated enum SessionChatBackgroundWork {
     /// through `input.sessionID`) adds a tool part for the same child, and only its latest part
     /// counts, so the child's live state is never applied to an earlier, finished call.
     /// `localFinishedAtMs` holds finishes the app saw live; server times win over them.
+    ///
+    /// `running` holds the sessions that count as running by their own run or a background job
+    /// (#1353). It turns a Done row Running, and a session the transcript has no call for gets
+    /// its own row, unless its request already shows on the subagent above it.
     static func subagents(
         messages: [Message],
         sessions: [Session],
         busySessionIDs: Set<String>,
         requestSessionIDs: [String],
-        localFinishedAtMs: [String: Int64] = [:]
+        localFinishedAtMs: [String: Int64] = [:],
+        running: [SessionChatRunningSubagent] = []
     ) -> [SessionChatSubagent] {
         let tools = messages.flatMap { message in
             message.parts.compactMap { part -> ToolPart? in
@@ -175,7 +190,7 @@ nonisolated enum SessionChatBackgroundWork {
                 return tool
             }
         }
-        guard !tools.isEmpty else { return [] }
+        guard !tools.isEmpty || !running.isEmpty else { return [] }
         let latestIndexByChild = Dictionary(
             tools.enumerated().compactMap { index, tool in childSessionID(tool).map { ($0, index) } },
             uniquingKeysWith: { _, later in later }
@@ -186,9 +201,20 @@ nonisolated enum SessionChatBackgroundWork {
         }.map(\.element)
         let sessionsByID = Dictionary(sessions.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let childIDs = Set(latestIndexByChild.keys)
-        let waitingChildIDs = Set(requestSessionIDs.compactMap {
-            owningChild(of: $0, childIDs: childIDs, sessionsByID: sessionsByID)
-        })
+        let runningIDs = Set(running.map(\.sessionID))
+        let parents = Dictionary(running.map { ($0.sessionID, $0.parentID) }, uniquingKeysWith: { first, _ in first })
+            .merging(sessionsByID.mapValues(\.parentID)) { _, session in session }
+        var waitingIDs: Set<String> = []
+        var representedIDs: Set<String> = []
+        for requestSessionID in requestSessionIDs {
+            let path = parentPath(of: requestSessionID, parents: parents)
+            guard let owner = path.first(where: childIDs.contains) ?? path.last(where: runningIDs.contains) else { continue }
+            waitingIDs.insert(owner)
+            representedIDs.formUnion(path.prefix { $0 != owner })
+        }
+        let treeRows = running
+            .filter { !childIDs.contains($0.sessionID) && !representedIDs.contains($0.sessionID) }
+            .map { treeRow($0, isWaiting: waitingIDs.contains($0.sessionID)) }
         let rows = latestTools.map { tool -> SessionChatSubagent in
             let partID = tool.id ?? ""
             let childID = childSessionID(tool)
@@ -196,10 +222,10 @@ nonisolated enum SessionChatBackgroundWork {
             let status: SessionChatSubagentStatus =
                 if tool.status == .error {
                     tool.isInterrupted ? .stopped : .failed
-                } else if let childID, waitingChildIDs.contains(childID) {
+                } else if let childID, waitingIDs.contains(childID) {
                     .waitingForInput
                 } else if tool.status == .running || tool.status == .pending
-                    || childID.map(busySessionIDs.contains) == true {
+                    || childID.map({ busySessionIDs.contains($0) || runningIDs.contains($0) }) == true {
                     .running
                 } else {
                     .done
@@ -220,13 +246,28 @@ nonisolated enum SessionChatBackgroundWork {
                 result: isActive ? nil : result(tool, status: status)
             )
         }
-        return rows.enumerated()
+        return (rows + treeRows).enumerated()
             .sorted { lhs, rhs in
                 let left = rank(lhs.element.status)
                 let right = rank(rhs.element.status)
                 return left == right ? lhs.offset < rhs.offset : left < right
             }
             .map(\.element)
+    }
+
+    private static func treeRow(_ subagent: SessionChatRunningSubagent, isWaiting: Bool) -> SessionChatSubagent {
+        let agentName = nonEmpty(subagent.agentName)
+            ?? subagent.title.flatMap { InboxRequestAttribution.agentName(fromTitle: $0) }
+        return SessionChatSubagent(
+            id: subagent.sessionID,
+            childSessionID: subagent.sessionID,
+            agentName: agentName ?? "General",
+            title: subagent.title,
+            status: isWaiting ? .waitingForInput : .running,
+            startedAtMs: subagent.startedAtMs,
+            finishedAtMs: nil,
+            agentTag: agentTag(agentName)
+        )
     }
 
     /// Server end time first. A background call settles at spawn while its child keeps
@@ -552,13 +593,18 @@ nonisolated enum SessionChatBackgroundWork {
         childIDs: Set<String>,
         sessionsByID: [String: Session]
     ) -> String? {
+        parentPath(of: sessionID, parents: sessionsByID.mapValues(\.parentID)).first(where: childIDs.contains)
+    }
+
+    /// `sessionID` and the sessions above it, as far as `parents` knows them.
+    private static func parentPath(of sessionID: String, parents: [String: String?]) -> [String] {
+        var path: [String] = []
         var current: String? = sessionID
-        var seen: Set<String> = []
-        while let id = current, seen.insert(id).inserted {
-            if childIDs.contains(id) { return id }
-            current = sessionsByID[id]?.parentID
+        while let id = current, !path.contains(id) {
+            path.append(id)
+            current = parents[id] ?? nil
         }
-        return nil
+        return path
     }
 
     /// Tool input names the agent on both protocols; the session `agent` field
