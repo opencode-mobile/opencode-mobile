@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
@@ -99,7 +100,8 @@ fun DSAccordion(
                         Section(item, open, toggle, inner, DSTheme.space.lg, Modifier.padding(stroke))
                     }
                 } else {
-                    Section(item, open, toggle, radius, DSTheme.space.sm)
+                    // Above the lines, which would cut through the header's focus ring.
+                    Section(item, open, toggle, radius, DSTheme.space.sm, Modifier.zIndex(1f))
                     Line(stroke)
                 }
             }

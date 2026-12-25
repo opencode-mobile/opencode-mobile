@@ -43,6 +43,7 @@ import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.LocalDSContentColor
 import dev.opencode.designsystem.theme.dsShape
 import java.text.NumberFormat
+import kotlin.math.roundToInt
 
 enum class DSStepListAxis { vertical, horizontal }
 
@@ -228,11 +229,21 @@ private fun Connector(
                 start = if (vertical) Offset(width / 2, 0f) else Offset(0f, width / 2),
                 end = if (vertical) Offset(width / 2, size.height) else Offset(size.width, width / 2),
                 strokeWidth = width,
-                pathEffect =
-                    if (kind == "dashed") PathEffect.dashPathEffect(floatArrayOf(width * DASH, width * GAP)) else null,
+                pathEffect = if (kind == "dashed") dashes(maxOf(size.width, size.height), width) else null,
             )
         },
     )
+}
+
+/** Dashes that start and end the line whole: the gaps stretch to fit. */
+private fun dashes(
+    length: Float,
+    width: Float,
+): PathEffect? {
+    val dash = width * DASH
+    val count = ((length + width * GAP) / (dash + width * GAP)).roundToInt()
+    if (count < 2) return null
+    return PathEffect.dashPathEffect(floatArrayOf(dash, (length - count * dash) / (count - 1)))
 }
 
 // In line widths.

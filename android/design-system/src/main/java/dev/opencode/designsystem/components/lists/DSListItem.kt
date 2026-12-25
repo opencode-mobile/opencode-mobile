@@ -98,7 +98,7 @@ fun DSListItem(
             horizontalArrangement = Arrangement.spacedBy(DSTheme.space.md),
             verticalAlignment = if (lines == DSListItemLines.three) Alignment.Top else Alignment.CenterVertically,
         ) {
-            Side(quiet, if (leading == DSListItemLeading.control) controlSide(checked) else dimmed) {
+            Side(quiet, if (leading == DSListItemLeading.control) Modifier.controlSide(checked) else dimmed) {
                 when (leading) {
                     DSListItemLeading.none -> null
                     DSListItemLeading.icon -> leadingIcon?.let { { DSGlyphMark(it, DSTheme.size.iconMd) } } ?: leadingContent
@@ -116,7 +116,7 @@ fun DSListItem(
                     )
                 }
             }
-            Side(quiet, if (trailing == DSListItemTrailing.control) controlSide(checked) else dimmed) {
+            Side(quiet, if (trailing == DSListItemTrailing.control) Modifier.controlSide(checked) else dimmed) {
                 when (trailing) {
                     DSListItemTrailing.none -> null
                     DSListItemTrailing.chevron -> {
@@ -167,8 +167,8 @@ private fun Side(
 }
 
 /** With a [checked] row the row itself is the control, so the one inside is neither focused nor read. */
-private fun controlSide(checked: Boolean?): Modifier =
-    if (checked == null) Modifier else Modifier.focusProperties { canFocus = false }.clearAndSetSemantics {}
+private fun Modifier.controlSide(checked: Boolean?): Modifier =
+    if (checked == null) this else focusProperties { canFocus = false }.clearAndSetSemantics {}
 
 /** `bar` is a block along the start edge, `outline` a border. `tonal` is the row's fill. */
 @Composable

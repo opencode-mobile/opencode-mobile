@@ -13,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import dev.opencode.designsystem.components.lists.DSAccordion
 import dev.opencode.designsystem.components.lists.DSAccordionGroup
 import dev.opencode.designsystem.components.lists.DSAccordionItem
@@ -152,7 +153,7 @@ private fun SwitchRow(
         leading = DSListItemLeading.icon,
         leadingIcon = icon,
         trailing = DSListItemTrailing.control,
-        trailingContent = { SampleSwitch(on) },
+        trailingContent = { SampleSwitch(on, enabled) },
         checked = on,
         enabled = enabled,
         onClick = { on = !on },
@@ -330,11 +331,15 @@ private fun SampleBadge(count: String) {
 }
 
 @Composable
-private fun SampleSwitch(on: Boolean) {
+private fun SampleSwitch(
+    on: Boolean,
+    enabled: Boolean,
+) {
     val shape = DSTheme.component("switch").shape("radius")
     val colors = DSTheme.colors
     Box(
         Modifier
+            .alpha(if (enabled) 1f else DSTheme.state.disabledOpacity)
             .size(DSTheme.size.controlLg, DSTheme.size.iconLg)
             .background(if (on) colors.primary else colors.surfaceSunken, shape)
             .border(DSTheme.stroke.thin, if (on) colors.primary else colors.borderStrong, shape)
