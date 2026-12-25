@@ -55,8 +55,7 @@
 .ds-meter-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--ds-space-md); }
 .ds-meter-value { color: var(--ds-color-textMuted); font-variant-numeric: tabular-nums; }
 .ds-meter-track { display: block; flex: 1; height: var(--ds-meter-track); overflow: hidden; }
-/* The sunken colour is too close to the background to show what is left. */
-.ds-root .ds-meter-track { background-color: var(--ds-color-border); }
+.ds-root .ds-meter[data-set-track-color="border"] .ds-meter-track { background-color: var(--ds-color-border); }
 .ds-meter-segments { display: flex; gap: var(--ds-space-xs); }
 .ds-meter-fill { display: block; width: var(--value); height: 100%; background: var(--fill); border-inline-end: var(--ds-meter-stroke) solid var(--ds-color-border); border-radius: var(--ds-meter-radius); transition: width var(--ds-motion-standard) var(--ds-motion-easing); }
 .ds-meter-segments .ds-meter-fill { border: 0; }

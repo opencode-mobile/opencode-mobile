@@ -15,7 +15,7 @@ round the grid clockwise, one step per quarter turn, with no easing.
 
 A square two-cell toggle with a `thick` border in `borderStrong`: two equal
 cells side by side. The active cell is filled solid, `accent` when on and
-`primary` when off, and holds a short mono label, "ON" or "OFF", that is
+`surfaceInverse` when off, and holds a short mono label, "ON" or "OFF", that is
 hidden from accessibility. The `low` hard shadow sits under it, and pressing
 sinks it. It must not read as a pill switch.
 

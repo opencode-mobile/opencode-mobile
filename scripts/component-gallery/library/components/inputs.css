@@ -93,8 +93,8 @@
 :checked + .ds-switch-slab i:last-child { background: var(--ds-on-bg); color: var(--ds-on-fg); }
 
 /* pebble.switch: a soft pill whose thumb stretches while held */
-.ds-switch-pebble { --inset: calc(var(--ds-unit) * 4); --thumb: calc(var(--ds-unit) * 26); position: relative; display: block; width: calc(var(--ds-unit) * 56); height: calc(var(--ds-unit) * 34); border-radius: var(--ds-radius-full); background: var(--ds-color-surfaceSunken); transition: background-color var(--ds-motion-standard) var(--ds-motion-easing); }
-.ds-switch-pebble i { position: absolute; inset-block-start: var(--inset); inset-inline-start: var(--inset); display: grid; place-items: center; width: var(--thumb); height: calc(var(--ds-unit) * 26); border-radius: var(--ds-radius-full); background: var(--ds-color-surface); box-shadow: var(--ds-elevation-low); color: var(--ds-on-bg); }
+.ds-switch-pebble { --inset: calc(var(--ds-unit) * 4); --thumb: calc(var(--ds-unit) * 26); position: relative; display: block; width: calc(var(--ds-unit) * 56); height: calc(var(--ds-unit) * 34); border-radius: var(--ds-radius-full); background: var(--ds-color-borderStrong); transition: background-color var(--ds-motion-standard) var(--ds-motion-easing); }
+.ds-switch-pebble i { position: absolute; inset-block-start: var(--inset); inset-inline-start: var(--inset); display: grid; place-items: center; width: var(--thumb); height: calc(var(--ds-unit) * 26); border-radius: var(--ds-radius-full); background: var(--ds-color-surface); box-shadow: var(--ds-elevation-low); color: var(--ds-color-accentText); }
 .ds-switch-pebble .ds-glyph { opacity: 0; }
 .ds-switch:is(:active, [data-state="pressed"]) .ds-switch-pebble { --thumb: calc(var(--ds-unit) * 32); }
 :checked + .ds-switch-pebble { background: var(--ds-on-bg); }

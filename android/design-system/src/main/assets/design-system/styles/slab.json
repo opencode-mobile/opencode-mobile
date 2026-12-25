@@ -131,7 +131,7 @@
     "selectableCard": { "selected": "fill", "selectedStroke": "thick" },
     "tag": { "fill": "solid", "stroke": "thin" },
     "badge": { "stroke": "thin" },
-    "statTile": { "valueText": "display", "labelText": "overline" },
+    "statTile": { "valueText": "title", "labelText": "overline" },
     "charts": { "stroke": "thick" },
     "meter": { "track": "chunky", "stroke": "thin", "radius": "none", "trackColor": "sunken" },
     "carousel": { "gap": "lg" },

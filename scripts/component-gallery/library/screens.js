@@ -73,7 +73,7 @@
     content: column(ctx, [
       picture(ctx),
       group(ctx, [text(ctx, "title", "Morning walk"), ctx.render("statusLabel", { tone: "success", label: "Open now" }), tags(ctx, [["Easy", "success"], ["Dog friendly", "info"]])]),
-      stats(ctx, [["4.2 km", "Distance"], ["42 min", "Time", "down", "3 min faster"]]),
+      stats(ctx, [["4.2 km", "Distance"], ["42 min", "Time", "up", "3 min faster"]]),
       ctx.render("meter", { kind: "segments", label: "Shade", value: 0.6 }),
       section(ctx, "Stops", [ctx.render("stepList", { axis: "vertical", steps: [{ title: "Old bridge", state: "done" }, { title: "Market square", state: "current" }, { title: "Boathouse", state: "upcoming" }] })]),
       section(ctx, "Details", [rows(ctx, [{ key: "Surface", value: "Paved" }, { key: "Climb", value: "38 m" }, { key: "Best light", value: "Before nine" }])]),

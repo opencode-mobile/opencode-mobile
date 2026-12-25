@@ -17,7 +17,6 @@
 .ds-spinner-slab { display: grid; grid-template: 1fr 1fr / 1fr 1fr; gap: 12%; width: 100%; height: 100%; }
 .ds-spinner-slab i { background: currentColor; animation-name: ds-step; animation-timing-function: step-end; }
 /* Clockwise: the third and fourth blocks swap turns. */
-.ds-spinner .ds-spinner-slab i { --turn: calc(var(--ds-motion-slow) * 4); }
 .ds-spinner .ds-spinner-slab i:nth-child(2) { animation-delay: calc(var(--turn) / -4 * 3); }
 .ds-spinner .ds-spinner-slab i:nth-child(3) { animation-delay: calc(var(--turn) / -4); }
 .ds-spinner .ds-spinner-slab i:nth-child(4) { animation-delay: calc(var(--turn) / -2); }
@@ -38,8 +37,7 @@
 
 /* Progress Bar */
 .ds-progressBar { position: relative; overflow: hidden; inline-size: 100%; block-size: var(--ds-progressBar-track); }
-/* The part still to go draws in the border colour: sunken is too close to the background in some styles. */
-.ds-root .ds-progressBar { background-color: var(--ds-color-border); }
+.ds-root .ds-progressBar[data-set-track-color="border"] { background-color: var(--ds-color-border); }
 .ds-progressBar > i { display: block; block-size: 100%; background: var(--ds-color-accent); border-inline-end: var(--ds-progressBar-stroke) solid var(--ds-color-border); border-radius: var(--ds-progressBar-radius); transition: inline-size var(--ds-motion-standard) var(--ds-motion-easing); }
 .ds-progressBar > i[data-end] { border-inline-end: 0; }
 .ds-progressBar[data-tone="accent"][data-set-color="primary"] > i { background: var(--ds-color-primary); }
@@ -57,7 +55,8 @@
 .ds-progressRing-dial > * { grid-area: 1 / 1; }
 .ds-progressRing-dial > svg:first-child { inline-size: 100%; block-size: 100%; rotate: -90deg; }
 .ds-progressRing circle { cx: 50%; cy: 50%; r: calc(50% - var(--ds-progressRing-stroke) / 2); fill: none; stroke: var(--ds-color-border); stroke-width: var(--ds-progressRing-stroke); }
-.ds-progressRing circle + circle { stroke: var(--ds-color-accentText); transition: stroke-dasharray var(--ds-motion-standard) var(--ds-motion-easing); }
+.ds-progressRing[data-set-track-color="sunken"] circle { stroke: var(--ds-color-surfaceSunken); }
+.ds-progressRing[data-set-track-color] circle + circle { stroke: var(--ds-color-accentText); transition: stroke-dasharray var(--ds-motion-standard) var(--ds-motion-easing); }
 .ds-progressRing[data-set-cap="round"] circle + circle { stroke-linecap: round; }
 .ds-progressRing-dial > .ds-glyph { color: var(--ds-color-accentText); }
 .ds-progressRing[data-size="small"] .ds-glyph { scale: 0.75; }
