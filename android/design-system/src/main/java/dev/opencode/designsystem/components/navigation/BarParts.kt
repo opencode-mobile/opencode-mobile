@@ -1,0 +1,167 @@
+package dev.opencode.designsystem.components.navigation
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import dev.opencode.designsystem.components.actions.DSIconButton
+import dev.opencode.designsystem.components.actions.DSIconButtonEmphasis
+import dev.opencode.designsystem.components.actions.DSIconButtonSize
+import dev.opencode.designsystem.draw.DSFill
+import dev.opencode.designsystem.draw.DSForcedState
+import dev.opencode.designsystem.draw.DSInteractionState
+import dev.opencode.designsystem.draw.DSPress
+import dev.opencode.designsystem.draw.dsContainer
+import dev.opencode.designsystem.draw.dsDisabled
+import dev.opencode.designsystem.draw.dsPressMotion
+import dev.opencode.designsystem.draw.dsTouchTarget
+import dev.opencode.designsystem.draw.rememberDSPress
+import dev.opencode.designsystem.spec.DSGlyph
+import dev.opencode.designsystem.theme.DSTheme
+import dev.opencode.designsystem.theme.LocalDSContentColor
+
+/** One icon action in a Top Bar, Toolbar or Floating Dock. [label] is what a screen reader says. */
+class DSBarAction(
+    val glyph: DSGlyph,
+    val label: String,
+    val emphasis: DSIconButtonEmphasis = DSIconButtonEmphasis.tertiary,
+    val enabled: Boolean = true,
+    val onClick: () -> Unit,
+)
+
+@Composable
+internal fun BarActionButton(action: DSBarAction) {
+    DSIconButton(
+        glyph = action.glyph,
+        accessibilityLabel = action.label,
+        onClick = action.onClick,
+        emphasis = action.emphasis,
+        size = DSIconButtonSize.compact,
+        enabled = action.enabled,
+    )
+}
+
+/** The room a compact icon button reserves for touch beyond what it draws. Bars take it out of their own gaps. */
+@Composable
+internal fun compactButtonSlack(): Dp = (DSTheme.size.touch - DSTheme.component("iconButton").size("sizeCompact")).coerceAtLeast(0.dp)
+
+/** What a selected tab draws with: [on] by itself, [onSoft] on [soft], [onSolid] on [solid]. */
+internal class SelectedColors(
+    val on: Color,
+    val soft: Color,
+    val onSoft: Color,
+    val solid: Color,
+    val onSolid: Color,
+)
+
+@Composable
+internal fun selectedColors(option: String): SelectedColors {
+    val colors = DSTheme.colors
+    return with(colors) {
+        when (option) {
+            "accent" -> SelectedColors(accentText, accentSoft, onAccentSoft, accent, onAccent)
+            "primary" -> SelectedColors(primary, surfaceSunken, primary, primary, onPrimary)
+            else -> SelectedColors(text, surfaceSunken, text, surfaceInverse, textInverse)
+        }
+    }
+}
+
+internal class ForcedItem(
+    val index: Int,
+    val state: DSInteractionState,
+)
+
+internal val LocalForcedItem = compositionLocalOf<ForcedItem?> { null }
+
+/** Holds only the item at [index] of the bar or menu inside in [state]. For galleries and captures, not for app code. */
+@Composable
+fun DSForcedItem(
+    index: Int,
+    state: DSInteractionState,
+    content: @Composable () -> Unit,
+) {
+    CompositionLocalProvider(LocalForcedItem provides ForcedItem(index, state), content = content)
+}
+
+/**
+ * An item that touches its neighbours, such as a tab or a menu row. Like `DSPressable`, but its focus ring is drawn
+ * inside its [shape], where neighbours and scrolling parents cannot cover it.
+ */
+@Composable
+internal fun EdgePressable(
+    index: Int,
+    onClick: () -> Unit,
+    background: Color,
+    contentColor: Color,
+    shape: Shape,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    role: Role? = Role.Button,
+    contentAlignment: Alignment = Alignment.Center,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    val forced = LocalForcedItem.current?.takeIf { it.index == index }
+    val item: @Composable () -> Unit = {
+        val press = rememberDSPress(enabled = enabled)
+        val none = DSTheme.elevation.none
+        Box(
+            modifier =
+                modifier
+                    .dsTouchTarget()
+                    .clickable(press.interactions, indication = null, enabled = enabled, role = role, onClick = onClick)
+                    .dsPressMotion(press, none)
+                    .dsDisabled(!enabled)
+                    .dsContainer(DSFill(background, contentColor), shape, none, press)
+                    .insetFocusRing(press, shape),
+            contentAlignment = contentAlignment,
+        ) {
+            CompositionLocalProvider(LocalDSContentColor provides contentColor) { content() }
+        }
+    }
+    if (forced == null) item() else DSForcedState(forced.state, item)
+}
+
+@Composable
+private fun Modifier.insetFocusRing(
+    press: DSPress,
+    shape: Shape,
+): Modifier {
+    if (!press.focused) return this
+    val width = DSTheme.state.focusWidth
+    val color = DSTheme.colors.focus
+    return drawWithContent {
+        drawContent()
+        val line = width.toPx()
+        val ring = Size(size.width - line, size.height - line)
+        translate(line / 2, line / 2) {
+            drawOutline(shape.createOutline(ring, layoutDirection, this@drawWithContent), color, style = Stroke(line))
+        }
+    }
+}
+
+/** A line along the top or bottom edge, over the bar's fill. The bar adds [width] of padding there. */
+internal fun Modifier.edgeRule(
+    width: Dp,
+    top: Boolean,
+    color: () -> Color,
+): Modifier =
+    drawWithContent {
+        drawContent()
+        val line = width.toPx()
+        if (line > 0f) drawRect(color(), Offset(0f, if (top) 0f else size.height - line), Size(size.width, line))
+    }

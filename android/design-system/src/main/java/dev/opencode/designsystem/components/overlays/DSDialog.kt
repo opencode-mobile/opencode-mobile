@@ -1,0 +1,141 @@
+package dev.opencode.designsystem.components.overlays
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import dev.opencode.designsystem.components.actions.DSButtonEmphasis
+import dev.opencode.designsystem.components.actions.DSButtonSize
+import dev.opencode.designsystem.components.actions.DSButtonWidth
+import dev.opencode.designsystem.draw.DSContainer
+import dev.opencode.designsystem.draw.DSLabel
+import dev.opencode.designsystem.draw.dsFill
+import dev.opencode.designsystem.theme.DSTheme
+
+enum class DSDialogKind { alert, confirm, destructive }
+
+/**
+ * A question or message the user has to answer. Put the main one of [actions] last; a style that stacks them shows it
+ * first. Back calls [onDismiss], and so does a tap outside a `confirm`; the other kinds need an answer.
+ */
+@Composable
+fun DSDialog(
+    open: Boolean,
+    onDismiss: () -> Unit,
+    title: String,
+    body: String,
+    actions: List<DSOverlayAction>,
+    kind: DSDialogKind = DSDialogKind.alert,
+) {
+    val inline = LocalInlineOverlay.current != null
+    OverlayWindow(open, onDismiss) { motion ->
+        Scrim(motion) { if (kind == DSDialogKind.confirm) onDismiss() }
+        val rise = DSTheme.space.md
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    // On the whole screen, so fading does not cut the panel's shadow.
+                    .graphicsLayer {
+                        alpha = motion.opacity
+                        translationY = (1f - motion.fraction) * rise.toPx()
+                    }.then(if (inline) Modifier else Modifier.safeDrawingPadding())
+                    .padding(DSTheme.space.screen),
+            contentAlignment = Alignment.Center,
+        ) { DialogPanel(title, body, actions, kind) }
+    }
+}
+
+@Composable
+private fun DialogPanel(
+    title: String,
+    body: String,
+    actions: List<DSOverlayAction>,
+    kind: DSDialogKind,
+) {
+    val style = DSTheme.component("dialog")
+    val centered = style.option("align") == "center"
+    val align = if (centered) TextAlign.Center else TextAlign.Start
+    DSContainer(
+        fill = dsFill("raised", stroke = style.stroke("stroke")),
+        shape = style.shape("radius"),
+        modifier =
+            Modifier
+                .widthIn(max = DSTheme.size.touch * MAX_WIDTH_TOUCHES)
+                .fillMaxWidth()
+                .semantics { paneTitle = title }
+                .outsideTap {},
+        elevation = style.elevation("elevation"),
+    ) {
+        Column(Modifier.padding(DSTheme.space.xl), verticalArrangement = Arrangement.spacedBy(DSTheme.space.sm)) {
+            DSLabel(title, style.text("titleText"), Modifier.fillMaxWidth().semantics { heading() }, align = align)
+            DSLabel(
+                text = body,
+                type = DSTheme.type.body,
+                modifier = Modifier.weight(1f, fill = false).fillMaxWidth().verticalScroll(rememberScrollState()),
+                color = DSTheme.colors.textMuted,
+                align = align,
+            )
+            DialogActions(actions, style.option("actions") == "stack", centered, kind)
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun DialogActions(
+    actions: List<DSOverlayAction>,
+    stacked: Boolean,
+    centered: Boolean,
+    kind: DSDialogKind,
+) {
+    val gap = DSTheme.space.md
+    // With a keyboard, Enter must not delete by accident: a destructive dialog starts on its way out.
+    val safe = if (kind == DSDialogKind.destructive) actions.firstOrNull { it.emphasis != DSButtonEmphasis.danger } else null
+    val focus = remember { FocusRequester() }
+    val keyboard = LocalInputModeManager.current.inputMode == InputMode.Keyboard
+    val inline = LocalInlineOverlay.current != null
+    LaunchedEffect(Unit) { if (safe != null && keyboard && !inline) focus.requestFocus() }
+
+    fun Modifier.start(action: DSOverlayAction) = if (action === safe) focusRequester(focus) else this
+    if (stacked) {
+        Column(Modifier.padding(top = gap), verticalArrangement = Arrangement.spacedBy(gap)) {
+            actions.asReversed().forEach { OverlayActionButton(it, Modifier.start(it)) }
+        }
+    } else {
+        FlowRow(Modifier.padding(top = gap).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap, Alignment.End)) {
+            actions.forEach {
+                OverlayActionButton(
+                    action = it,
+                    modifier = Modifier.start(it).then(if (centered) Modifier.weight(1f) else Modifier),
+                    size = DSButtonSize.compact,
+                    width = if (centered) DSButtonWidth.fill else DSButtonWidth.hug,
+                )
+            }
+        }
+    }
+}
+
+private const val MAX_WIDTH_TOUCHES = 8
