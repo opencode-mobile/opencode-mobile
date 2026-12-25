@@ -82,6 +82,41 @@ The `route` screen dimmed by the scrim, with these shown open. Each renderer may
 - Snackbar, tone `success`, message "Route saved", action "Undo".
 - Tooltip on the share button: "Share route".
 
+## Interaction
+
+The screens are live in every playground, so a style can also be judged by how
+it reacts to touch. The lists above describe the first state, which is what
+captures show. From there:
+
+1. **Controls keep their own state.** Switch, Checkbox, Radio Group, Segmented
+   Control, Slider, Stepper, Select, Accordion, Tabs, a Tab Bar's selected item
+   and Chips with single selection all change when used. Text Input, Text Area
+   and Search Field can be typed in, and the Search Field's clear button works.
+   Nothing else on the screen changes with them.
+2. **Everything else that looks tappable is tappable.** Buttons, Icon Buttons,
+   Top Bar actions, a Floating Action Button, Links, Section Header actions,
+   Chips without selection, and every List Item (unless its only job is to hold
+   a control, where the row toggles that control) show their pressed state and
+   then the tap notice below. Text, Tags, Stat Tiles, Meters, Key Value Rows,
+   Images and plain Cards are not tappable.
+3. **The tap notice** is a Snackbar, tone `neutral`, with no action, whose
+   message is the label of what was tapped (its accessibility label when it
+   has no visible one): "Start walk", "See all", "Harbour and back". A new
+   notice replaces the one showing. It sits above a Tab Bar, Toolbar or
+   Floating Action Button, never over them.
+4. A `back` button leaves the screen as the playground's own navigation does.
+
+These screens do more than the tap notice:
+
+| Screen | What happens |
+| --- | --- |
+| `signIn` | "Sign in" shows its `loading` state for 1.5 seconds, then a Snackbar, tone `success`, "Signed in" |
+| `home` | "Save" on the first Card becomes "Saved" with a leading `check`, and back again |
+| `route` | The `share` action opens the Bottom Sheet "Share route" from `overlays`, and its rows and "Done" close it. The `more` action opens the Menu from `overlays`; "Delete" opens the Dialog, and its "Delete" closes it and shows a Snackbar "Route deleted" with the action "Undo". "Save for later" shows a Snackbar, tone `success`, "Route saved", action "Undo". The Code Snippet's copy button shows "Copied" |
+| `settings` | "Units" changes its value between "Kilometres" and "Miles". "Delete account" opens a Dialog, kind `destructive`, title "Delete your account?", body "This cannot be undone.", actions "Cancel" and "Delete" |
+| `overlays` | As today: one overlay at a time through the screen's control |
+| `refSpotify` | Tapping a track makes it the selected one. The play button changes to `pause` and back |
+
 ## Reference screens
 
 Three more screens test how close a style comes to the app it is modelled on.
