@@ -51,6 +51,7 @@ public struct DSTextInput: View {
         HStack(spacing: theme.space.sm) {
             if adornment == .leadingIcon { icon(leadingIcon) }
             control
+                .dsNaturalLineHeight()
                 .dsTextStyle(look.text)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .dsInputAccessibility(label: label, placeholder: placeholder, isError: isError)

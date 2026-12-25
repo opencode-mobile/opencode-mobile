@@ -23,6 +23,7 @@ public struct DSStepper: View {
         HStack(spacing: 0) {
             button(.minus, by: -1, height: height, radius: max(0, radius - line)).environment(\.dsPreviewState, previewState)
             Text(value, format: .number)
+                .dsNaturalLineHeight()
                 .dsTextStyle(theme.type.bodyStrong)
                 .monospacedDigit()
                 .lineLimit(1)

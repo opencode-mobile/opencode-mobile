@@ -28,6 +28,7 @@ public struct DSSearchField: View {
             DSIcon(.search, tone: .muted).allowsHitTesting(false)
             TextField(text: $text, prompt: theme.placeholder(placeholder)) { EmptyView() }
                 .textFieldStyle(.plain)
+                .dsNaturalLineHeight()
                 .dsTextStyle(look.text)
                 .tint(theme.colors.accentText)
                 .focused($isFocused)

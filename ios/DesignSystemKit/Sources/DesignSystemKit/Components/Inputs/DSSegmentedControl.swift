@@ -145,9 +145,11 @@ private struct DSSegment<Value: Hashable>: View {
             .overlay(alignment: .leading) {
                 if look.isAttached, !position.isFirst {
                     // In the gap before the cell.
-                    Rectangle().fill(theme.colors.borderStrong)
-                        .frame(width: look.line)
-                        .alignmentGuide(.leading) { $0[.trailing] }
+                    HStack(spacing: 0) {
+                        Rectangle().fill(theme.colors.borderStrong).frame(width: look.line)
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.leading, -look.line)
                 }
             }
             .dsFocusRing(radius: box.radius, isFocused: phase.isFocused)

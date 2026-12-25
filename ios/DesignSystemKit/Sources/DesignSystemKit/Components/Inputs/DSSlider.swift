@@ -17,7 +17,6 @@ public struct DSSlider: View {
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.layoutDirection) private var layoutDirection
 
-    /// How many arrow key presses cross a continuous slider.
     private static let continuousMoves = 20
 
     /// `steps` counts the positions of the stepped kind, both ends included.
@@ -49,17 +48,16 @@ public struct DSSlider: View {
                 move(by: press.key == forward || press.key == .upArrow ? 1 : -1)
                 return .handled
             }
-            .accessibilityElement()
-            .accessibilityLabel(label)
-            .accessibilityValue(value.formatted(.number.precision(.fractionLength(0 ... 2))))
-            .accessibilityAdjustableAction { direction in
-                switch direction {
-                case .increment: move(by: 1)
-                case .decrement: move(by: -1)
-                @unknown default: break
+            .accessibilityRepresentation {
+                // An empty range has no step, and the system slider stops the app without one.
+                if range.lowerBound < range.upperBound {
+                    Slider(value: $value, in: range, step: (range.upperBound - range.lowerBound) / moves) { Text(label) }
                 }
             }
     }
+
+    /// How many arrow key presses or VoiceOver swipes cross the range.
+    private var moves: Double { Double(kind == .stepped ? steps - 1 : Self.continuousMoves) }
 
     private var fraction: Double { DSSliderScale.fraction(of: value, in: range) }
 
@@ -68,7 +66,7 @@ public struct DSSlider: View {
     }
 
     private func move(by direction: Double) {
-        set(fraction + direction / Double(kind == .stepped ? steps - 1 : Self.continuousMoves))
+        set(fraction + direction / moves)
     }
 
     private func move(to x: CGFloat, thumb: CGFloat) {

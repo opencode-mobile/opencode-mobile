@@ -41,13 +41,7 @@ public struct DSTextArea: View {
     public var body: some View {
         let look = DSFieldLook(input: theme.component("textArea"))
         VStack(alignment: .trailing, spacing: theme.space.xs) {
-            editor
-                .textFieldStyle(.plain)
-                .dsTextStyle(look.text)
-                .tint(theme.colors.accentText)
-                .focused($isFocused)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .dsInputAccessibility(label: label, placeholder: placeholder, isError: isError)
+            editor.dsTextStyle(look.text)
             if let count = counter ?? limit.map({ "\(text.count) / \($0)" }) {
                 DSText(count, role: .caption, tone: .muted).monospacedDigit()
             }
@@ -62,11 +56,25 @@ public struct DSTextArea: View {
         }
     }
 
+    /// A text field reserves lines of the font's own height, so hidden lines in the style's line height
+    /// give the room instead.
     @ViewBuilder private var editor: some View {
         let field = TextField(text: $text, prompt: theme.placeholder(placeholder), axis: .vertical) { EmptyView() }
+            .textFieldStyle(.plain)
+            .tint(theme.colors.accentText)
+            .focused($isFocused)
+            .dsInputAccessibility(label: label, placeholder: placeholder, isError: isError)
+        let room = Text(verbatim: Array(repeating: " ", count: Self.lines).joined(separator: "\n"))
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .hidden()
+            .accessibilityHidden(true)
         switch growth {
-        case .fixed: field.lineLimit(Self.lines, reservesSpace: true)
-        case .auto: field.lineLimit(Self.lines...)
+        case .fixed: room.overlay(alignment: .topLeading) { field }
+        case .auto:
+            ZStack(alignment: .topLeading) {
+                room
+                field.fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 }

@@ -49,6 +49,12 @@ extension View {
         modifier(DSFieldFrame(look: look, status: status))
     }
 
+    /// The font's own line height, for one line centred beside an icon or a box. In a taller line the
+    /// letters sit above the middle, and a text field puts its text and placeholder in different places.
+    @ViewBuilder func dsNaturalLineHeight() -> some View {
+        if #available(iOS 26, macOS 26, *) { lineHeight(nil) } else { self }
+    }
+
     /// A tap anywhere in the field that no control takes, such as on its padding.
     func dsFieldTap(_ action: @escaping () -> Void) -> some View { modifier(DSFieldTap(action: action)) }
 }
@@ -58,12 +64,9 @@ private struct DSFieldTap: ViewModifier {
     @Environment(\.dsTheme) private var theme
 
     func body(content: Content) -> some View {
-        content.background {
-            Color.clear
-                .contentShape(DSTouchTarget(minimum: theme.size.touch))
-                .onTapGesture(perform: action)
-                .accessibilityHidden(true)
-        }
+        content
+            .contentShape(DSTouchTarget(minimum: theme.size.touch))
+            .onTapGesture(perform: action)
     }
 }
 

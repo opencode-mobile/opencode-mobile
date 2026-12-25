@@ -120,6 +120,7 @@ private struct DSSelectTrigger: View {
         let look = DSFieldLook(input: theme.component("select"))
         return HStack(spacing: theme.space.sm) {
             Text(text)
+                .dsNaturalLineHeight()
                 .dsTextStyle(look.text)
                 .foregroundStyle(isFilled ? theme.colors.text : theme.colors.textSubtle)
                 .lineLimit(1)
