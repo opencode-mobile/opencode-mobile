@@ -103,7 +103,7 @@ private fun OldTownCard() =
         Column(verticalArrangement = Arrangement.spacedBy(DSTheme.space.md)) {
             Tags("Steady" to DSTagTone.warning, "6.8 km" to DSTagTone.neutral)
             DSFlowLayout {
-                listOf("AL", "MK", "JO").forEach { DSAvatar(it) }
+                CloseRow { listOf("AL", "MK", "JO").forEach { DSAvatar(it) } }
                 DSText("3 friends walked this", role = DSTextRole.caption, tone = DSTextTone.muted)
             }
         }

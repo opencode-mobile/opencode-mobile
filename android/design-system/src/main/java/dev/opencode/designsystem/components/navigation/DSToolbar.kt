@@ -15,7 +15,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.theme.DSTheme
@@ -32,14 +31,12 @@ fun DSToolbar(
     accessibilityLabel: String? = null,
 ) {
     val space = DSTheme.space
-    val slack = compactButtonSlack()
     val inline = placement == DSToolbarPlacement.inline
-    val padX = if (inline) (space.xs - slack / 2).coerceAtLeast(0.dp) else space.sm
-    ToolbarBar(modifier, inline, accessibilityLabel, padX, (space.xs - slack / 2).coerceAtLeast(0.dp)) {
+    ToolbarBar(modifier, inline, accessibilityLabel, if (inline) space.xs else space.sm, space.xs) {
         Row(
             modifier = if (inline) Modifier else Modifier.fillMaxWidth(),
             horizontalArrangement =
-                if (inline) Arrangement.spacedBy((space.xs - slack).coerceAtLeast(0.dp)) else Arrangement.SpaceAround,
+                if (inline) Arrangement.spacedBy(space.xs) else Arrangement.SpaceAround,
             verticalAlignment = Alignment.CenterVertically,
         ) { actions.forEach { BarActionButton(it) } }
     }

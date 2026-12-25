@@ -147,7 +147,7 @@ first and is the reference for anything not listed here.
 | Text Area | `height` sets the vertical padding, so the first line sits where a one-line field puts it |
 | Radio Group | A radio is always a circle, whatever the style's radii, so it never reads as a checkbox |
 | Chips, Segmented Control | Selected chips use the accent tone. A `solid` segment uses `primary` |
-| Switch | Off is a `textSubtle` track with a `bg` thumb |
+| Switch | Off is a `textSubtle` track with a `bg` thumb. With `thumbColor: inverse` the thumb is `surfaceInverse` on and off, so the style's on colour and `textSubtle` must both differ from `surfaceInverse`; the check fails a style where either is under 1.5:1 |
 | Slider | `steps` counts positions, both ends included. A `square` thumb uses the `xs` radius |
 | Select | The `chip` shape reads Chips' settings. Its menu reads Menu's settings |
 | Tabs, Tab Bar | Selected `pill` fills with `accentSoft` for `accent` and `surfaceSunken` for `text` and `primary`. Selected `block` fills with `accent`, `surfaceInverse` and `primary`. The Tabs pill uses the `full` radius |

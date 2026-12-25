@@ -3,6 +3,7 @@ package dev.opencode.designsystem.components.actions
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
@@ -17,6 +18,7 @@ import dev.opencode.designsystem.draw.DSPress
 import dev.opencode.designsystem.draw.DSPressable
 import dev.opencode.designsystem.draw.DSTone
 import dev.opencode.designsystem.draw.dsFill
+import dev.opencode.designsystem.draw.outset
 import dev.opencode.designsystem.draw.rememberDSPress
 import dev.opencode.designsystem.spec.DSElevation
 import dev.opencode.designsystem.spec.DSGlyph
@@ -47,24 +49,30 @@ fun DSIconButton(
             DSIconButtonEmphasis.tertiary -> dsFill("ghost")
         }
     val compact = size == DSIconButtonSize.compact
+    val side = style.size(if (compact) "sizeCompact" else "size")
+    val glyphSize = if (compact) DSTheme.size.iconSm else DSTheme.size.iconMd
+    val hangs = LocalDSRowEnd.current && emphasis == DSIconButtonEmphasis.tertiary
 
     IconButtonFrame(
         accessibilityLabel = accessibilityLabel,
         onClick = onClick,
         fill = fill,
         shape = style.shape("radius"),
-        side = style.size(if (compact) "sizeCompact" else "size"),
+        side = side,
         elevation = style.elevation("elevation"),
         press = rememberDSPress(enabled = enabled, busy = loading),
-        modifier = modifier,
+        modifier = if (hangs) modifier.outset(end = (side - glyphSize) / 2) else modifier,
     ) {
         if (loading) {
             DSSpinner(size = if (compact) DSSpinnerSize.small else DSSpinnerSize.medium)
         } else {
-            DSGlyphMark(glyph, if (compact) DSTheme.size.iconSm else DSTheme.size.iconMd)
+            DSGlyphMark(glyph, glyphSize)
         }
     }
 }
+
+/** True at the end of a List Item, where a plain icon button puts its glyph, not its circle, on the row's edge. */
+internal val LocalDSRowEnd = staticCompositionLocalOf { false }
 
 /** The pressable [side] square of an icon button. A Top Bar draws its own [fill] and [shape] in it. */
 @Composable

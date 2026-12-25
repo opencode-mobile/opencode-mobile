@@ -34,11 +34,15 @@ class SampleScreenPlace(
     val framed: Boolean = false,
 )
 
-/** A screen of `shared/design-system/screens.md`, composed only of library components. Opens as `screen:<id>`. */
+/**
+ * A screen of `shared/design-system/screens.md`, composed only of library components. Opens as `screen:<id>`.
+ * A [reference] screen follows a real app's layout, to test how close a style comes to it.
+ */
 class SampleScreen(
     val id: String,
     val title: String,
     val summary: String,
+    val reference: Boolean = false,
     val content: @Composable (SampleScreenPlace) -> Unit,
 )
 
@@ -51,6 +55,15 @@ val SampleScreens: List<SampleScreen> =
         SampleScreen("stats", "Stats", "Numbers, progress and an empty part") { StatsScreen() },
         SampleScreen("settings", "Settings", "Every kind of control on one page") { SettingsScreen(it.onBack) },
         SampleScreen("overlays", "Overlays", "The route screen with one overlay open") { OverlaysScreen(it) },
+        SampleScreen("refLinear", "Project page", "Made for Linear, dark: dense rows under pill tabs", reference = true) {
+            RefLinearScreen(it.onBack)
+        },
+        SampleScreen("refSpotify", "Playlist", "Made for Spotify, dark: a cover, round actions, chips and tracks", reference = true) {
+            RefSpotifyScreen()
+        },
+        SampleScreen("refWise", "Cards", "Made for Wise, light: one card, three actions and a floating bar", reference = true) {
+            RefWiseScreen()
+        },
     )
 
 fun sampleScreen(id: String): SampleScreen? = SampleScreens.firstOrNull { it.id == id }
@@ -58,8 +71,14 @@ fun sampleScreen(id: String): SampleScreen? = SampleScreens.firstOrNull { it.id 
 @Composable
 fun ScreensList(open: (PlaygroundPage) -> Unit) {
     PageColumn {
+        val (reference, samples) = SampleScreens.partition { it.reference }
         DSListGroup(footer = "Go back with the system's back gesture.") {
-            SampleScreens.forEach { screen ->
+            samples.forEach { screen ->
+                row(screen.id) { LinkRow(screen.title, screen.summary) { open(PlaygroundPage.Screen(screen.id)) } }
+            }
+        }
+        DSListGroup(header = "Reference screens") {
+            reference.forEach { screen ->
                 row(screen.id) { LinkRow(screen.title, screen.summary) { open(PlaygroundPage.Screen(screen.id)) } }
             }
         }

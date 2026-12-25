@@ -142,7 +142,7 @@ private fun Half(
             modifier
                 .zIndex(if (press.focused) 1f else 0f)
                 .fillMaxHeight()
-                .defaultMinSize(minWidth = DSTheme.size.touch, minHeight = DSTheme.size.touch)
+                .defaultMinSize(minWidth = DSTheme.size.touch)
                 .clickable(press.interactions, indication = null, enabled = press.enabled, role = Role.Button, onClick = onClick)
                 .dsFocusRing(press.focused, shape)
                 .drawBehind {

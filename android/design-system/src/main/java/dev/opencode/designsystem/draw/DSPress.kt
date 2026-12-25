@@ -26,12 +26,9 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.InputMode
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.constrainHeight
-import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import dev.opencode.designsystem.spec.DSElevation
@@ -86,8 +83,8 @@ internal fun rememberDSPress(
 }
 
 /**
- * Everything a pressable does except its fill: touch size, input, `state.press` movement, focus ring and disabled
- * opacity. Follow it with [dsContainer] and the same [press], [shape] and [elevation]; `DSPressable` does both. A [joined]
+ * Everything a pressable does except its fill: input, `state.press` movement, focus ring and disabled opacity. A control
+ * smaller than the `touch` size keeps its own size in the layout: Compose already takes touches around it. Follow it with [dsContainer] and the same [press], [shape] and [elevation]; `DSPressable` does both. A [joined]
  * control touches its neighbours, so it follows [dsContainer] with [dsInsetFocusRing] instead.
  */
 @Composable
@@ -99,30 +96,15 @@ internal fun Modifier.dsPressable(
     role: Role? = Role.Button,
     joined: Boolean = false,
 ): Modifier =
-    dsTouchTarget()
-        .clickable(
-            interactionSource = press.interactions,
-            indication = null,
-            enabled = press.enabled && !press.busy,
-            role = role,
-            onClick = onClick,
-        ).dsPressMotion(press, elevation)
+    clickable(
+        interactionSource = press.interactions,
+        indication = null,
+        enabled = press.enabled && !press.busy,
+        role = role,
+        onClick = onClick,
+    ).dsPressMotion(press, elevation)
         .dsDisabled(!press.enabled)
         .then(if (joined) Modifier else Modifier.dsFocusRing(press.focused, shape))
-
-/** Reserves at least the `touch` size and centres the control in it. */
-@Composable
-internal fun Modifier.dsTouchTarget(): Modifier {
-    val touch = DSTheme.size.touch
-    return layout { measurable, constraints ->
-        val control = measurable.measure(constraints)
-        val width = constraints.constrainWidth(maxOf(control.width, touch.roundToPx()))
-        val height = constraints.constrainHeight(maxOf(control.height, touch.roundToPx()))
-        layout(width, height) {
-            control.place((width - control.width) / 2, (height - control.height) / 2)
-        }
-    }
-}
 
 /** `scale` shrinks the control; `sink` moves it onto its shadow. */
 @Composable

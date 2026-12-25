@@ -83,7 +83,7 @@ fun DSTextInput(
             when (adornment) {
                 DSTextInputAdornment.trailingIcon -> DSGlyphMark(trailingIcon ?: kind.glyph, DSTheme.size.iconMd, color = muted)
                 DSTextInputAdornment.clear ->
-                    FieldClearButton(value.isNotEmpty() && press.takesInput && !readOnly, clearLabel) { onValueChange("") }
+                    FieldClearButton(value.isNotEmpty() && !readOnly, clearLabel, press.takesInput) { onValueChange("") }
                 else -> Unit
             }
         }

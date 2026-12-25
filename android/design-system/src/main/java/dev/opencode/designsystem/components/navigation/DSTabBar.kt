@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.Dp
 import dev.opencode.designsystem.components.data.DSBadge
 import dev.opencode.designsystem.components.data.DSBadgeKind
 import dev.opencode.designsystem.components.layout.FLOATING_BAR
+import dev.opencode.designsystem.components.layout.LocalDSBesideBar
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSGlyphMark
@@ -56,7 +57,8 @@ class DSTabBarItem(
 
 /**
  * Switches between the main places of an app. A docked bar's fill reaches under the system navigation bar. A floating one
- * keeps clear of it and of the screen's edges, and a Screen Scaffold lets the content scroll on under it.
+ * keeps clear of it and of the screen's edges, and a Screen Scaffold lets the content scroll on under it. The scaffold's
+ * `besideBar` button stands beside a floating bar, or on a docked one, whose items then keep clear of it.
  */
 @Composable
 fun DSTabBar(
@@ -71,6 +73,8 @@ fun DSTabBar(
     val stroke = style.stroke("stroke")
     val border = DSTheme.colors.border
     val space = DSTheme.space
+    val beside = LocalDSBesideBar.current
+    val pill = style.option("indicator") == "pill"
     val inner =
         if (floating) {
             Modifier.padding(space.xs)
@@ -78,7 +82,19 @@ fun DSTabBar(
             Modifier
                 .windowInsetsPadding(WindowInsets.navigationBars)
                 .padding(top = stroke)
-                .padding(if (style.option("indicator") == "pill") space.xs else space.none)
+                .padding(
+                    start = if (pill) space.xs else space.none,
+                    end =
+                        if (beside > space.none) {
+                            beside
+                        } else if (pill) {
+                            space.xs
+                        } else {
+                            space.none
+                        },
+                    top = if (pill || beside > space.none) space.xs else space.none,
+                    bottom = if (pill || beside > space.none) space.xs else space.none,
+                )
         }
     DSContainer(
         fill = style.barFill(if (floating) stroke else DSTheme.stroke.none),
@@ -88,7 +104,7 @@ fun DSTabBar(
                 modifier
                     .layoutId(FLOATING_BAR)
                     .windowInsetsPadding(WindowInsets.navigationBars)
-                    .padding(start = space.screen, end = space.screen, bottom = space.md)
+                    .padding(start = space.screen, end = maxOf(space.screen, beside), bottom = space.md)
                     .fillMaxWidth()
             } else {
                 modifier.fillMaxWidth().edgeRule(stroke, top = true) { border }

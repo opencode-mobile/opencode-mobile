@@ -10,7 +10,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.actions.DSIconButtonEmphasis
 import dev.opencode.designsystem.components.data.DSBadge
 import dev.opencode.designsystem.draw.DSContainer
@@ -30,7 +29,6 @@ fun DSFloatingDock(
 ) {
     val style = DSTheme.component("floatingDock")
     val inverse = style.option("fill") == "inverse"
-    val slack = compactButtonSlack()
     val gap = DSTheme.space.sm
     DSContainer(
         fill = dsFill(style.option("fill"), stroke = style.stroke("stroke")),
@@ -39,8 +37,8 @@ fun DSFloatingDock(
         elevation = style.elevation("elevation"),
     ) {
         Row(
-            modifier = Modifier.padding((gap - slack / 2).coerceAtLeast(0.dp)),
-            horizontalArrangement = Arrangement.spacedBy((gap - slack).coerceAtLeast(0.dp)),
+            modifier = Modifier.padding(gap),
+            horizontalArrangement = Arrangement.spacedBy(gap),
             verticalAlignment = Alignment.CenterVertically,
         ) { actions.forEach { DockButton(it, inverse) } }
     }

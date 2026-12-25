@@ -154,6 +154,15 @@ private fun FloatingActionButtonSpecimens() {
             }
         }
     }
+    Section("Extended, no glyph") {
+        DSFloatingActionButton(
+            glyph = null,
+            labelContent = "New note",
+            onClick = {},
+            size = DSFloatingActionButtonSize.small,
+            label = DSFloatingActionButtonLabel.extended,
+        )
+    }
     SettingSection("fab", "color") { DSFloatingActionButton(DSGlyph.plus, "New note", {}) }
 }
 

@@ -25,12 +25,14 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.dsShape
@@ -52,6 +54,7 @@ fun DSTabs(
     modifier: Modifier = Modifier,
     width: DSTabsWidth = DSTabsWidth.scroll,
     accessibilityLabel: String? = null,
+    scrollInset: Dp = 0.dp,
 ) {
     val style = DSTheme.component("tabs")
     val indicator = style.option("indicator")
@@ -65,6 +68,7 @@ fun DSTabs(
     val shape = dsShape(if (pill) DSTheme.shape.full else DSTheme.shape.none)
 
     val scroll = rememberScrollState()
+    val room = with(LocalDensity.current) { scrollInset.roundToPx() } * 2
     val spans = remember(items) { mutableStateMapOf<Int, IntRange>() }
     val motion = DSTheme.motion
     if (!fill) {
@@ -84,9 +88,9 @@ fun DSTabs(
                 .fillMaxWidth()
                 // Under the tabs, so the selected one's underline or block covers it.
                 .bottomRule(rule, ruleColor)
-                .then(if (fill) Modifier else Modifier.horizontalScroll(scroll))
+                .then(if (fill) Modifier else Modifier.horizontalScroll(scroll).padding(horizontal = scrollInset))
                 .height(IntrinsicSize.Min)
-                .padding(vertical = if (pill) space.xxs else space.none)
+                .padding(vertical = if (pill) space.xs else space.none)
                 .selectableGroup()
                 .semantics { accessibilityLabel?.let { contentDescription = it } },
         horizontalArrangement = Arrangement.spacedBy(if (pill) space.xs else space.none),
@@ -116,7 +120,8 @@ fun DSTabs(
                         .then(if (pill) Modifier else Modifier.fillMaxHeight())
                         .onPlaced {
                             val start = it.positionInParent().x.toInt()
-                            spans[index] = start..start + it.size.width
+                            // With the room on both sides, so the first and last tab scroll to the very ends.
+                            spans[index] = start..start + it.size.width + room
                         }.semantics { this.selected = current }
                         .then(if (current && indicator == "underline") Modifier.edgeRule(mark, top = false) { colors.on } else Modifier),
                 enabled = item.enabled,

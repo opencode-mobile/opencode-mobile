@@ -60,7 +60,7 @@ fun DSSearchField(
         ) {
             DSGlyphMark(DSGlyph.search, DSTheme.size.iconMd, color = glyph)
             text(Modifier.weight(1f))
-            FieldClearButton(value.isNotEmpty() && press.takesInput, clearLabel, glyph) { onValueChange("") }
+            FieldClearButton(value.isNotEmpty(), clearLabel, press.takesInput, glyph) { onValueChange("") }
         }
     }
 }

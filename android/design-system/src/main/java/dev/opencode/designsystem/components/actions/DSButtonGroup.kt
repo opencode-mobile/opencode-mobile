@@ -99,7 +99,7 @@ private fun GroupButton(
         trailingIcon = item.trailingIcon,
         enabled = item.enabled,
         loading = item.loading,
-        fillsTouch = attached,
+        joined = attached,
         tight = true,
     )
 }

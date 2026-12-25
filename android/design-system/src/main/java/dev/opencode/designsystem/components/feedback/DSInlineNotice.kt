@@ -102,8 +102,7 @@ fun DSInlineNotice(
                 DSLabel(title, type.bodyStrong)
                 body?.let { DSLabel(it, type.caption, color = DSTheme.colors.text) }
                 if (action == DSInlineNoticeAction.link) {
-                    val line = DSTheme.component("link").text("text").lineHeight()
-                    DSLink(actionLabel, onAction, Modifier.padding(top = space.xs).overlapTouch(line))
+                    DSLink(actionLabel, onAction, Modifier.padding(top = space.xs))
                 }
             }
             if (action == DSInlineNoticeAction.dismiss) DismissButton(actionLabel, onAction)

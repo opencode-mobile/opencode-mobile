@@ -17,7 +17,6 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.actions.DSIconButton
 import dev.opencode.designsystem.components.actions.DSIconButtonEmphasis
 import dev.opencode.designsystem.components.actions.DSIconButtonSize
@@ -33,7 +32,6 @@ import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsInsetFocusRing
 import dev.opencode.designsystem.draw.dsPressMotion
-import dev.opencode.designsystem.draw.dsTouchTarget
 import dev.opencode.designsystem.draw.rememberDSPress
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSTheme
@@ -81,9 +79,9 @@ internal fun BarActionButton(
                     side = DSTheme.size.controlMd,
                     elevation = DSTheme.elevation.none,
                     press = rememberDSPress(enabled = action.enabled),
-                ) { DSGlyphMark(action.glyph, DSTheme.size.iconSm) }
+                ) { DSGlyphMark(action.glyph, DSTheme.size.iconMd) }
             }
-            if (action.badge) DSBadge(Modifier.onGlyphCorner(DSTheme.size.iconSm))
+            if (action.badge) DSBadge(Modifier.onGlyphCorner(if (circled) DSTheme.size.iconMd else DSTheme.size.iconSm))
         }
     }
 }
@@ -114,10 +112,6 @@ internal fun Modifier.onGlyphCorner(
         layout(0, 0) { badge.placeRelative(start.roundToPx(), bottom.roundToPx() - badge.height) }
     }
 }
-
-/** The room a compact icon button reserves for touch beyond what it draws. Bars take it out of their own gaps. */
-@Composable
-internal fun compactButtonSlack(): Dp = (DSTheme.size.touch - DSTheme.component("iconButton").size("sizeCompact")).coerceAtLeast(0.dp)
 
 /** What a selected tab draws with: [on] by itself, [onSoft] on [soft], [onSolid] on [solid]. */
 internal class SelectedColors(
@@ -181,7 +175,6 @@ internal fun EdgePressable(
         Box(
             modifier =
                 modifier
-                    .dsTouchTarget()
                     .clickable(press.interactions, indication = null, enabled = enabled, role = role, onClick = onClick)
                     .dsPressMotion(press, none)
                     .dsDisabled(!enabled)

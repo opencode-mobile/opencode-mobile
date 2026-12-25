@@ -14,8 +14,6 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.constrainWidth
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.offset
 import dev.opencode.designsystem.components.feedback.DSSpinner
 import dev.opencode.designsystem.components.feedback.DSSpinnerSize
@@ -65,9 +63,8 @@ fun DSButton(
 }
 
 /**
- * [DSButton] in a given [shape], for a Button Group that joins its buttons. [fillsTouch] makes the drawn button itself
- * as large as the touch size, so that no reserved space parts it from its neighbours. [tight] gives up side padding
- * before it shortens the label.
+ * [DSButton] in a given [shape], for a Button Group that joins its buttons. A [joined] button touches its
+ * neighbours. [tight] gives up side padding before it shortens the label.
  */
 @Composable
 internal fun ButtonBody(
@@ -82,7 +79,7 @@ internal fun ButtonBody(
     trailingIcon: DSGlyph?,
     enabled: Boolean,
     loading: Boolean,
-    fillsTouch: Boolean = false,
+    joined: Boolean = false,
     tight: Boolean = false,
 ) {
     val style = DSTheme.component("button")
@@ -97,7 +94,6 @@ internal fun ButtonBody(
     val compact = size == DSButtonSize.compact
     val iconSize = if (compact) DSTheme.size.iconSm else DSTheme.size.iconMd
     val height = style.size(if (compact) "heightCompact" else "height")
-    val least = if (fillsTouch) DSTheme.size.touch else 0.dp
     val fillWidth = if (width == DSButtonWidth.fill) Modifier.fillMaxWidth() else Modifier
 
     DSPressable(
@@ -107,13 +103,13 @@ internal fun ButtonBody(
         modifier = modifier.then(fillWidth),
         elevation = style.elevation("elevation"),
         press = rememberDSPress(enabled = enabled, busy = loading),
-        joined = fillsTouch,
+        joined = joined,
     ) {
         Row(
             modifier =
                 Modifier
                     .dsNaturalWidth()
-                    .defaultMinSize(minWidth = least, minHeight = max(height, least))
+                    .defaultMinSize(minHeight = height)
                     .sidePadding(style.space("padX"), least = if (tight) DSTheme.space.sm else style.space("padX"))
                     .padding(vertical = DSTheme.space.xs)
                     .alpha(if (loading) 0f else 1f),

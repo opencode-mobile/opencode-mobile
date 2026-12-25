@@ -7,8 +7,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import dev.opencode.designsystem.components.actions.DSIconButton
+import dev.opencode.designsystem.components.actions.DSIconButtonEmphasis
+import dev.opencode.designsystem.components.actions.DSIconButtonSize
 import dev.opencode.designsystem.components.data.DSBadge
 import dev.opencode.designsystem.components.data.DSBadgeKind
+import dev.opencode.designsystem.components.data.DSTag
+import dev.opencode.designsystem.components.data.DSTagTone
 import dev.opencode.designsystem.components.inputs.DSCheckbox
 import dev.opencode.designsystem.components.inputs.DSSwitch
 import dev.opencode.designsystem.components.lists.DSAccordion
@@ -31,6 +36,7 @@ import dev.opencode.designsystem.components.lists.DSStepListAxis
 import dev.opencode.designsystem.components.lists.DSStepState
 import dev.opencode.designsystem.components.primitives.DSAvatar
 import dev.opencode.designsystem.components.primitives.DSAvatarSize
+import dev.opencode.designsystem.components.primitives.DSImage
 import dev.opencode.designsystem.draw.DSForcedState
 import dev.opencode.designsystem.draw.DSInteractionState
 import dev.opencode.designsystem.playground.Section
@@ -101,6 +107,37 @@ private fun ListItemSpecimens() {
                 leadingContent = { DSAvatar("BC", size = DSAvatarSize.medium) },
                 trailing = DSListItemTrailing.badge,
                 trailingContent = { DSBadge(kind = DSBadgeKind.count, count = 3) },
+                onClick = {},
+            )
+        }
+    }
+    Section("Own leading and trailing content") {
+        Specimen("a picture and an icon button") {
+            DSListItem(
+                title = "Harbour at dawn",
+                subtitle = "Twelve photos",
+                lines = DSListItemLines.two,
+                leading = DSListItemLeading.avatar,
+                leadingContent = { DSImage(SamplePicture, "Hills under a low sun") },
+                trailing = DSListItemTrailing.control,
+                trailingContent = {
+                    DSIconButton(
+                        glyph = DSGlyph.more,
+                        accessibilityLabel = "More",
+                        onClick = {},
+                        emphasis = DSIconButtonEmphasis.tertiary,
+                        size = DSIconButtonSize.compact,
+                    )
+                },
+            )
+        }
+        Specimen("a tag") {
+            DSListItem(
+                title = "Cabin",
+                leading = DSListItemLeading.icon,
+                leadingIcon = DSGlyph.home,
+                trailing = DSListItemTrailing.badge,
+                trailingContent = { DSTag(DSGlyph.check, "Booked", tone = DSTagTone.success) },
                 onClick = {},
             )
         }

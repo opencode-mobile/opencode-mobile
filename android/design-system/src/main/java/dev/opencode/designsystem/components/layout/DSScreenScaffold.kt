@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -40,6 +41,9 @@ internal val LocalDSScreenColor = staticCompositionLocalOf<Color?> { null }
 /** The scaffold's page margin, for [dsFullBleed]. */
 internal val LocalDSScreenMargin = staticCompositionLocalOf { 0.dp }
 
+/** How far from the screen's end edge a Tab Bar ends to leave room for the scaffold's `besideBar` button; 0 without one. */
+internal val LocalDSBesideBar = staticCompositionLocalOf { 0.dp }
+
 /** The layout id of a bottom bar that floats over the content instead of ending it. */
 internal const val FLOATING_BAR = "floating bar"
 
@@ -57,6 +61,8 @@ fun Modifier.dsFullBleed(first: Boolean = false): Modifier {
  * A screen's frame. The bars run edge to edge and keep clear of the system bars themselves, as `DSTopBar`, `DSTabBar`
  * and `DSToolbar` do; the content gets the page margin. The keyboard and cutouts are kept clear, which needs an
  * edge-to-edge window. The [floating] slot lies over the lower end corner of the content, or as wide as its content asks.
+ * [besideBar] takes one round button, a regular Floating Action Button with only its icon, beside the Tab Bar in
+ * [bottomBar].
  *
  * The content scrolls. Set [scrolls] to false for content that scrolls by itself, such as a lazy list; it then gets the
  * space between the bars, with side margins only. Pass a [scroll] state to tell the Top Bar when the page has scrolled.
@@ -66,6 +72,7 @@ fun DSScreenScaffold(
     modifier: Modifier = Modifier,
     topBar: (@Composable () -> Unit)? = null,
     bottomBar: (@Composable () -> Unit)? = null,
+    besideBar: (@Composable () -> Unit)? = null,
     floating: (@Composable () -> Unit)? = null,
     scrolls: Boolean = true,
     scroll: ScrollState = rememberScrollState(),
@@ -91,7 +98,7 @@ fun DSScreenScaffold(
                 Modifier.verticalScroll(scroll).then(inside).padding(
                     start = padX,
                     end = padX,
-                    top = space.md,
+                    top = if (topBar == null) space.xl else space.md,
                     // The last item can scroll clear of a floating control.
                     bottom = if (floating == null) space.xl else DSTheme.size.controlLg + space.xxl,
                 )
@@ -104,13 +111,29 @@ fun DSScreenScaffold(
         floating?.let { Box(clear.padding(start = padX, end = padX, bottom = space.lg)) { it() } }
     }
 
+    // Below it the same room as below the bar, so the middles of the two line up.
+    val barFloats = DSTheme.component("tabBar").option("container") == "floating"
+    val button: @Composable () -> Unit = {
+        besideBar?.let {
+            Box(
+                Modifier
+                    .windowInsetsPadding(WindowInsets.navigationBars)
+                    .padding(end = padX, bottom = if (barFloats) space.md else space.none),
+            ) { it() }
+        }
+    }
+    val bar: @Composable () -> Unit = {
+        val room = if (besideBar == null) space.none else DSTheme.size.controlLg + space.sm * 2 + padX
+        CompositionLocalProvider(LocalDSBesideBar provides room) { bottomBar?.invoke() }
+    }
+
     CompositionLocalProvider(
         LocalDSScreenColor provides color,
         LocalDSScreenMargin provides padX,
         LocalDSContentColor provides DSTheme.colors.text,
     ) {
         Layout(
-            contents = listOf(page, topBar ?: {}, bottomBar ?: {}, control),
+            contents = listOf(page, topBar ?: {}, bar, button, control),
             modifier =
                 modifier
                     .fillMaxSize()
@@ -118,12 +141,13 @@ fun DSScreenScaffold(
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
                     // Lifts a bottom bar and a floating control over the keyboard, and ends the content there.
                     .imePadding(),
-        ) { (pages, tops, bottoms, controls), constraints ->
+        ) { (pages, tops, bottoms, buttons, controls), constraints ->
             val width = constraints.maxWidth
             val height = constraints.maxHeight
             val loose = Constraints(minWidth = width, maxWidth = width, maxHeight = height)
             val head = tops.map { it.measure(loose) }
             val foot = bottoms.map { it.measure(loose) }
+            val beside = buttons.map { it.measure(loose.copy(minWidth = 0)) }
             val headHeight = head.maxOfOrNull { it.height } ?: 0
             val footHeight = foot.maxOfOrNull { it.height } ?: 0
             val floats = bottoms.any { it.layoutId == FLOATING_BAR }
@@ -134,6 +158,7 @@ fun DSScreenScaffold(
             layout(width, height) {
                 body.forEach { it.place(0, headHeight) }
                 foot.forEach { it.place(0, height - it.height) }
+                beside.forEach { it.placeRelative(width - it.width, height - (footHeight + it.height) / 2) }
                 over.forEach { it.placeRelative(width - it.width, height - footHeight - it.height) }
                 head.forEach { it.place(0, 0) }
             }

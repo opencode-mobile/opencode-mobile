@@ -41,7 +41,7 @@ colour roles. A key the catalogue lacks throws in debug builds.
 | --- | --- |
 | `dsFill(word, tone, stroke): DSFill` | A fill word from the spec, in a `DSTone` |
 | `DSContainer(fill, shape, modifier, elevation) { }` | A filled shape. Draws its shadow and border and sets the content colour |
-| `DSPressable(onClick, fill, shape, modifier, elevation, press, role) { }` | The same, pressable: touch size, press behaviour, focus ring, disabled look |
+| `DSPressable(onClick, fill, shape, modifier, elevation, press, role) { }` | The same, pressable: press behaviour, focus ring, disabled look |
 | `rememberDSPress(enabled, busy)` | The `press` of a control that can be disabled, or `busy` (no input, not dimmed) |
 | `DSLabel(text, type, modifier, color, underline, maxLines, align)` | All text. Applies the role's font and upper case |
 | `Modifier.dsNaturalWidth()` | First on a row whose label has `weight(1f, fill = false)`, so it also works in a horizontally scrolling parent |
@@ -50,7 +50,11 @@ colour roles. A key the catalogue lacks throws in debug builds.
 | `DSComponentStyle.trackThickness()`, `.trackFill()` | The `track` and `trackColor` settings of Meter, Progress Bar and Slider |
 | `rowInset()` | The sides of a List Item and of what lines up with it, so a selected or pressed fill never touches the text |
 | `Modifier.outset(start, end, vertical, top)` | Reaches over the parent's padding, as a negative margin would |
-| `Modifier.dsPressable`, `.dsContainer`, `.dsShadow`, `.dsFocusRing`, `.dsInsetFocusRing`, `.dsDisabled`, `.dsTouchTarget`, `.dsPressMotion` | The parts of the two containers, for a control whose pressable area and fill are different nodes |
+| `Modifier.dsPressable`, `.dsContainer`, `.dsShadow`, `.dsFocusRing`, `.dsInsetFocusRing`, `.dsDisabled`, `.dsPressMotion` | The parts of the two containers, for a control whose pressable area and fill are different nodes |
+
+A control smaller than the `touch` size takes only its own size in the layout,
+as on the web. Compose accepts touches in the 48 dp around it, and the nearest
+control wins where two of those areas meet, so do not add room for touch.
 
 A control that touches its neighbours, such as a segment or a joined button,
 puts its focus ring inside its shape: pass `joined = true` to `DSPressable`, or
@@ -178,6 +182,8 @@ and `mode`. Pages are a catalogue id,
 `bottomSheet`, `dialog`, `menu`, `snackbar` or `tooltip`.
 
 The sample screens of `shared/design-system/screens.md` are in the playground's
-`screens` folder, one file each, listed in `Screens.kt`. They use library
+`screens` folder, one file each, listed in `Screens.kt`. The three reference
+screens (`refLinear`, `refSpotify`, `refWise`) follow a real app's layout and
+are in their own group there. They all use library
 components only: when a screen needs something a component cannot do, change the
 component.

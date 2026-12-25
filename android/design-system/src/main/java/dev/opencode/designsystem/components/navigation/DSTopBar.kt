@@ -7,6 +7,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -48,11 +49,12 @@ enum class DSTopBarLeading { none, back, close, menu }
  * title folds into the row. The fill reaches under the status bar.
  *
  * [leadingContent] replaces the button of [leading]. Always pass a [leadingLabel] with that button: it is what a screen
- * reader says for it.
+ * reader says for it. [actionsContent] replaces [actions], for something other than icon buttons. Without a [title] the
+ * bar holds only its buttons; give the page a heading of its own.
  */
 @Composable
 fun DSTopBar(
-    title: String,
+    title: String?,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     size: DSTopBarSize = DSTopBarSize.regular,
@@ -61,12 +63,13 @@ fun DSTopBar(
     leadingLabel: String? = null,
     leadingContent: (@Composable () -> Unit)? = null,
     actions: List<DSBarAction> = emptyList(),
+    actionsContent: (@Composable () -> Unit)? = null,
     scrolled: Boolean = false,
 ) {
     val style = DSTheme.component("topBar")
     val centered = style.option("titleAlign") == "center"
     val rule = style.stroke("rule")
-    val large = size == DSTopBarSize.large
+    val large = size == DSTopBarSize.large && title != null
     val colors = DSTheme.colors
     val background =
         when (style.option("fill")) {
@@ -115,7 +118,7 @@ fun DSTopBar(
                                 Modifier.padding(start = DSTheme.space.screen, end = DSTheme.space.xs),
                             ) { leadingContent() }
                         glyph != null ->
-                            Box(Modifier.padding(start = hang, end = if (circled) circleGap() else DSTheme.space.xs)) {
+                            Box(Modifier.padding(start = hang, end = if (circled) DSTheme.space.sm else DSTheme.space.xs)) {
                                 BarActionButton(DSBarAction(glyph, leadingLabel.orEmpty(), onClick = onLeading), circled)
                             }
                         else -> Box(Modifier.padding(start = DSTheme.space.screen))
@@ -133,10 +136,15 @@ fun DSTopBar(
                     )
                 },
                 actions = {
-                    if (actions.isEmpty()) {
+                    if (actionsContent != null) {
+                        Box(Modifier.padding(start = DSTheme.space.sm, end = DSTheme.space.screen)) { actionsContent() }
+                    } else if (actions.isEmpty()) {
                         Box(Modifier.padding(end = DSTheme.space.screen))
                     } else {
-                        Row(Modifier.padding(start = DSTheme.space.xs, end = buttonHang(circled))) {
+                        Row(
+                            modifier = Modifier.padding(start = DSTheme.space.sm, end = buttonHang(circled)),
+                            horizontalArrangement = Arrangement.spacedBy(if (circled) DSTheme.space.sm else DSTheme.space.xs),
+                        ) {
                             actions.forEach { BarActionButton(it, circled) }
                         }
                     }
@@ -159,7 +167,7 @@ fun DSTopBar(
                             Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = DSTheme.space.screen)
-                                .padding(top = DSTheme.space.xs, bottom = DSTheme.space.sm),
+                                .padding(top = DSTheme.space.xs, bottom = DSTheme.space.md),
                     )
                 }
             }
@@ -170,22 +178,14 @@ fun DSTopBar(
 /** The outer padding that lines what an icon button shows, its glyph or its circle, up with the page edge. */
 @Composable
 private fun buttonHang(circled: Boolean): Dp {
-    val size = DSTheme.size
-    val drawn = if (circled) size.controlMd else DSTheme.component("iconButton").size("sizeCompact")
-    val seen = if (circled) size.controlMd else size.iconSm
-    return (DSTheme.space.screen - (maxOf(drawn, size.touch) - seen) / 2).coerceAtLeast(0.dp)
-}
-
-/** What is missing to `sm` between the back circle and the title: the button's touch area already reserves some. */
-@Composable
-private fun circleGap(): Dp {
-    val size = DSTheme.size
-    return (DSTheme.space.sm - (maxOf(size.touch, size.controlMd) - size.controlMd) / 2).coerceAtLeast(0.dp)
+    if (circled) return DSTheme.space.screen
+    val aroundGlyph = (DSTheme.component("iconButton").size("sizeCompact") - DSTheme.size.iconSm) / 2
+    return (DSTheme.space.screen - aroundGlyph).coerceAtLeast(0.dp)
 }
 
 @Composable
 private fun BarTitle(
-    title: String,
+    title: String?,
     subtitle: String?,
     type: DSTypeRole,
     centered: Boolean,
@@ -194,7 +194,7 @@ private fun BarTitle(
 ) {
     val align = if (centered) TextAlign.Center else TextAlign.Start
     Column(modifier, horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start) {
-        DSLabel(title, type, Modifier.semantics { heading() }, maxLines = maxLines, align = align)
+        title?.let { DSLabel(it, type, Modifier.semantics { heading() }, maxLines = maxLines, align = align) }
         subtitle?.let { DSLabel(it, DSTheme.type.caption, color = DSTheme.colors.textMuted, maxLines = maxLines, align = align) }
     }
 }

@@ -4,6 +4,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -34,6 +35,9 @@ enum class DSImageState { loading, loaded, failed }
 /** True in a Card's media area, where the card already draws the outline and the corners. */
 internal val LocalDSBareImage = staticCompositionLocalOf { false }
 
+/** True at the start of a List Item, where a picture is `controlLg` wide and its corners stop at `sm`. */
+internal val LocalDSThumbnail = staticCompositionLocalOf { false }
+
 /**
  * A picture with a [placeholder] while it loads or fails. It takes its parent's width; `free` keeps the picture's own
  * ratio. The caller loads the picture and says how that went in [state]. Without an [accessibilityLabel] it is decoration.
@@ -50,6 +54,8 @@ fun DSImage(
 ) {
     val style = DSTheme.component("image")
     val bare = LocalDSBareImage.current
+    val thumbnail = LocalDSThumbnail.current
+    val radius = style.radius("radius")
     val picture = source?.takeIf { state == DSImageState.loaded }
     val ownRatio = picture?.intrinsicSize?.takeIf { it.isSpecified && it.width > 0f && it.height > 0f }?.let { it.width / it.height }
     val shaped =
@@ -66,7 +72,15 @@ fun DSImage(
         }
     DSContainer(
         fill = dsFill("sunken", stroke = if (bare) DSTheme.stroke.none else style.stroke("stroke")),
-        shape = if (bare) dsShape(DSTheme.shape.none) else style.shape("radius"),
+        shape =
+            dsShape(
+                when {
+                    bare -> DSTheme.shape.none
+                    // A large image radius would make a picture this small a circle.
+                    thumbnail -> minOf(radius, DSTheme.shape.sm)
+                    else -> radius
+                },
+            ),
         modifier =
             modifier
                 .clearAndSetSemantics {
@@ -75,7 +89,7 @@ fun DSImage(
                         role = Role.Image
                         if (state == DSImageState.loading) progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate
                     }
-                }.fillMaxWidth()
+                }.then(if (thumbnail) Modifier.width(DSTheme.size.controlLg) else Modifier.fillMaxWidth())
                 .then(shaped),
         contentAlignment = Alignment.Center,
         clipContent = true,

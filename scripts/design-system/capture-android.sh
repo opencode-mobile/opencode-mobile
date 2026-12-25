@@ -4,7 +4,8 @@
 # Usage: scripts/design-system/capture-android.sh --out <dir> [--styles a,b] [--modes light,dark] [--tall <dp>] [--rtl] <page>...
 #
 # A page is a catalogue id (button), foundations, components, screens, compare, compare:<catalogue id>,
-# screen:<id>, screen:overlays:<overlay> or compare:screen:<id>. Styles default to all in styles/manifest.json, modes
+# screen:<id>, screen:overlays:<overlay> or compare:screen:<id>. The screens are home, route, stats, settings, signIn,
+# overlays, and the reference screens refLinear, refSpotify and refWise. Styles default to all in styles/manifest.json, modes
 # to light. Files are named <dir>/android-<page>-<style>-<mode>.png, with ":" in a page written as "-". Compare pages
 # are taken on a wide screen so every style fits, the chosen one first; one style is enough for them.
 #
@@ -21,7 +22,7 @@ apk="${root}/android/design-system-playground/build/outputs/apk/debug/design-sys
 app="dev.opencode.designsystem.playground"
 
 usage() {
-  sed -n '4,13s/^# \{0,1\}//p' "${BASH_SOURCE[0]}" >&2
+  sed -n '4,14s/^# \{0,1\}//p' "${BASH_SOURCE[0]}" >&2
   exit 2
 }
 

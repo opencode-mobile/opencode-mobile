@@ -90,15 +90,12 @@ fun DSChips(
                 modifier = group.scrollWithRoom(DSTheme.state.focusWidth + DSTheme.state.focusOffset, scrollInset),
                 horizontalArrangement = Arrangement.spacedBy(gap),
             ) { chips() }
-        DSChipsLayout.wrap -> {
-            // The touch size around each chip already keeps the lines apart.
-            val reserved = (DSTheme.size.touch - style.size("height")).coerceAtLeast(0.dp)
+        DSChipsLayout.wrap ->
             FlowRow(
                 modifier = group,
                 horizontalArrangement = Arrangement.spacedBy(gap),
-                verticalArrangement = Arrangement.spacedBy((gap - reserved).coerceAtLeast(0.dp)),
+                verticalArrangement = Arrangement.spacedBy(gap),
             ) { chips() }
-        }
     }
 }
 

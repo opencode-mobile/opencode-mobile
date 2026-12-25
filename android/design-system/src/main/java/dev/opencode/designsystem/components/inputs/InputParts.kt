@@ -35,6 +35,9 @@ internal class FormFieldInfo(
 
 internal val LocalFormField = staticCompositionLocalOf<FormFieldInfo?> { null }
 
+/** True inside a List Item, whose row is the touch target, so a choice in it takes only its own size. */
+internal val LocalChoiceInRow = staticCompositionLocalOf { false }
+
 /** The press state of an input. A disabled Form Field stops its input too, but has already dimmed it. */
 @Composable
 internal fun rememberInputPress(enabled: Boolean): DSPress {
@@ -52,8 +55,7 @@ internal fun Modifier.inputLabel(accessibilityLabel: String?): Modifier {
 }
 
 /**
- * `dsPressable` for a part inside another control: it reserves no touch size of its own, though Compose still
- * widens its touch area, and its focus ring lies inside it, clear of its neighbours.
+ * `dsPressable` for a part inside another control: its focus ring lies inside it, clear of its neighbours.
  */
 @Composable
 internal fun Modifier.innerPressable(
@@ -90,7 +92,7 @@ internal fun ChoiceRow(
     modifier: Modifier = Modifier,
     mark: @Composable RowScope.() -> Unit,
 ) {
-    val touch = DSTheme.size.touch
+    val touch = if (LocalChoiceInRow.current) DSTheme.space.none else DSTheme.size.touch
     Row(
         modifier = modifier.dsDisabled(!press.enabled).defaultMinSize(minWidth = touch, minHeight = touch),
         horizontalArrangement = Arrangement.spacedBy(DSTheme.space.sm),

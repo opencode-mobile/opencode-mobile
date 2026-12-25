@@ -44,7 +44,7 @@ import dev.opencode.designsystem.draw.DSPress
 import dev.opencode.designsystem.draw.dsContainer
 import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.draw.dsFill
-import dev.opencode.designsystem.draw.dsTouchTarget
+import dev.opencode.designsystem.draw.dsFocusRing
 import dev.opencode.designsystem.draw.overlayOpacity
 import dev.opencode.designsystem.draw.rememberDSPress
 import dev.opencode.designsystem.spec.DSColors
@@ -65,6 +65,7 @@ internal class FieldLook(
     val padX: Dp,
 ) {
     val underlined = field == "underlined"
+    val inverse = field == "inverse"
 
     /** An underline runs the whole width, so it has no corners. */
     val radius = if (underlined) radius * 0 else radius
@@ -98,7 +99,7 @@ internal class FieldInk(
 )
 
 internal fun FieldLook.ink(colors: DSColors): FieldInk =
-    if (field == "inverse") {
+    if (inverse) {
         val ink = colors.textInverse
         FieldInk(ink, ink.copy(alpha = ink.alpha * INVERSE_PLACEHOLDER), ink, ink, ink.copy(alpha = ink.alpha * INVERSE_SELECTION))
     } else {
@@ -200,7 +201,6 @@ internal fun FieldText(
             modifier =
                 modifier
                     .fillMaxWidth()
-                    .dsTouchTarget()
                     .dsDisabled(!press.enabled)
                     .semantics { if (wrong) error(message) },
             enabled = press.takesInput,
@@ -219,7 +219,9 @@ internal fun FieldText(
                     modifier =
                         Modifier
                             .fillMaxWidth()
-                            .fieldFrame(look, focused, wrong, readOnly)
+                            // `focus` can match the inverse fill, so that field shows the ring outside itself instead of a line.
+                            .dsFocusRing(focused && look.inverse, look.shape)
+                            .fieldFrame(look, focused && !look.inverse, wrong, readOnly)
                             .defaultMinSize(minHeight = look.height),
                     contentAlignment = Alignment.CenterStart,
                     propagateMinConstraints = true,
@@ -240,11 +242,15 @@ internal fun FieldText(
     }
 }
 
-/** Empties a field. It keeps its place while [visible] is false, so the text does not jump. */
+/**
+ * Empties a field. It keeps its place while [visible] is false, so the text does not jump. With [enabled] false it is
+ * drawn but takes no taps; the field dims it.
+ */
 @Composable
 internal fun FieldClearButton(
     visible: Boolean,
     label: String?,
+    enabled: Boolean,
     color: Color = DSTheme.colors.textMuted,
     onClear: () -> Unit,
 ) {
@@ -254,17 +260,18 @@ internal fun FieldClearButton(
         return
     }
     // A field held in the focused state does not hold its button in it too.
-    ForcedStateFor(false) { ClearMark(label, color, onClear, slot) }
+    ForcedStateFor(false) { ClearMark(label, enabled, color, onClear, slot) }
 }
 
 @Composable
 private fun ClearMark(
     label: String?,
+    enabled: Boolean,
     color: Color,
     onClear: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val press = rememberDSPress()
+    val press = rememberDSPress(busy = !enabled)
     val shape = dsShape(DSTheme.shape.full)
     Box(
         modifier =

@@ -24,7 +24,6 @@ import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.dsContainer
 import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.draw.dsFill
-import dev.opencode.designsystem.draw.dsTouchTarget
 import dev.opencode.designsystem.draw.rememberDSPress
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSTheme
@@ -52,7 +51,6 @@ fun DSStepper(
         modifier =
             modifier
                 .inputLabel(accessibilityLabel)
-                .dsTouchTarget()
                 .dsDisabled(!press.enabled)
                 .dsContainer(fill, style.shape("radius"))
                 .defaultMinSize(minHeight = height)

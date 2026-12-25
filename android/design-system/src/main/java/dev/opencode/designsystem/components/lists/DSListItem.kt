@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
@@ -29,6 +30,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.LayoutDirection
+import dev.opencode.designsystem.components.actions.LocalDSRowEnd
+import dev.opencode.designsystem.components.inputs.LocalChoiceInRow
+import dev.opencode.designsystem.components.primitives.LocalDSThumbnail
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSGlyphMark
@@ -54,7 +58,8 @@ enum class DSListItemTrailing { none, chevron, value, control, badge }
 
 /**
  * One row. [leadingIcon] fills the `icon` side and [trailingValue] the `value` side; an avatar, a badge or a control
- * goes in [leadingContent] or [trailingContent].
+ * goes in [leadingContent] or [trailingContent]. Those also take an Image, an Icon or a Tag in place of what the variant
+ * draws; a leading picture becomes a small thumbnail.
  *
  * A row for an on/off control passes [checked] and changes it in [onClick]. The whole row then is the switch (or, with
  * a leading control, the checkbox) for input and screen readers, and the control inside only shows the value. A control
@@ -80,13 +85,17 @@ fun DSListItem(
     val style = DSTheme.component("listItem")
     val mark = style.option("selected").takeIf { selected }
     val fill = if (mark == "tonal") dsFill("tonal", DSTone.accent) else dsFill("ghost")
-    val shape = if (LocalDSInListGroup.current) LocalDSRowShape.current else style.shape("selectedRadius")
+    val shape = if (LocalDSInBlock.current) LocalDSRowShape.current else style.shape("selectedRadius")
     val inset = rowInset()
     val placed = modifier.outset(start = inset.outset, end = inset.outset)
     // The control dims itself, so the row dims only what is around it.
     val holdsControl = leading == DSListItemLeading.control || trailing == DSListItemTrailing.control
     val dimmed = Modifier.dsDisabled(!enabled && holdsControl)
     val quiet = if (mark == "tonal") fill.content else DSTheme.colors.textMuted
+    // Content of the row's own, such as an Icon, is not quiet unless its tone says so.
+    val own = if (mark == "tonal") fill.content else DSTheme.colors.text
+    val ownLeading = leadingContent != null && (leading != DSListItemLeading.icon || leadingIcon == null)
+    val ownTrailing = trailingContent != null && trailing != DSListItemTrailing.value
     val iconFill = style.iconFill(mark)
     val state =
         Modifier.semantics {
@@ -106,7 +115,17 @@ fun DSListItem(
             horizontalArrangement = Arrangement.spacedBy(DSTheme.space.md),
             verticalAlignment = if (lines == DSListItemLines.three) Alignment.Top else Alignment.CenterVertically,
         ) {
-            Side(quiet, if (leading == DSListItemLeading.control) Modifier.controlSide(checked) else dimmed) {
+            Side(
+                LocalDSThumbnail,
+                if (ownLeading) own else quiet,
+                if (leading ==
+                    DSListItemLeading.control
+                ) {
+                    Modifier.controlSide(checked)
+                } else {
+                    dimmed
+                },
+            ) {
                 when (leading) {
                     DSListItemLeading.none -> null
                     DSListItemLeading.icon -> leadingIcon?.let { { LeadingIcon(it, iconFill) } } ?: leadingContent
@@ -124,7 +143,17 @@ fun DSListItem(
                     )
                 }
             }
-            Side(quiet, if (trailing == DSListItemTrailing.control) Modifier.controlSide(checked) else dimmed) {
+            Side(
+                LocalDSRowEnd,
+                if (ownTrailing) own else quiet,
+                if (trailing ==
+                    DSListItemTrailing.control
+                ) {
+                    Modifier.controlSide(checked)
+                } else {
+                    dimmed
+                },
+            ) {
                 when (trailing) {
                     DSListItemTrailing.none -> null
                     DSListItemTrailing.chevron -> {
@@ -193,15 +222,19 @@ private fun LeadingIcon(
     }
 }
 
-/** The leading or trailing content in the row's quiet colour, at most half of the row wide. Nothing when there is none. */
+/**
+ * The leading or trailing content in the row's quiet colour, at most half of the row wide. Nothing when there is none.
+ * [place] tells what is inside which side it is on.
+ */
 @Composable
 private fun Side(
+    place: ProvidableCompositionLocal<Boolean>,
     color: Color,
     modifier: Modifier,
     content: @Composable () -> (@Composable () -> Unit)?,
 ) {
     val drawn = content() ?: return
-    CompositionLocalProvider(LocalDSContentColor provides color) {
+    CompositionLocalProvider(LocalDSContentColor provides color, LocalChoiceInRow provides true, place provides true) {
         Box(Modifier.atMostHalfWidth().then(modifier)) { drawn() }
     }
 }
@@ -218,7 +251,7 @@ private fun Modifier.selectedMark(
 ): Modifier {
     val color = DSTheme.colors.accentText
     val thick = DSTheme.stroke.thick
-    val bar = DSTheme.space.xs + thick
+    val bar = thick * 2
     return when (mark) {
         "bar" ->
             drawWithCache {

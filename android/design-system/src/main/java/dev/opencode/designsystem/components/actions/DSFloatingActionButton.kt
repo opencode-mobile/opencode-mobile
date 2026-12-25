@@ -27,11 +27,11 @@ enum class DSFloatingActionButtonLabel { icon, extended }
 
 /**
  * The main action of a screen, floating above its content. [labelContent] shows when [label] is `extended`; otherwise
- * it is what a screen reader says.
+ * it is what a screen reader says. An `extended` button can leave out its [glyph].
  */
 @Composable
 fun DSFloatingActionButton(
-    glyph: DSGlyph,
+    glyph: DSGlyph?,
     labelContent: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -47,6 +47,7 @@ fun DSFloatingActionButton(
     val padding =
         when {
             !extended -> Modifier
+            glyph == null -> Modifier.padding(horizontal = space.lg, vertical = space.xs)
             small -> Modifier.padding(start = space.md, end = space.lg, top = space.xs, bottom = space.xs)
             else -> Modifier.padding(start = space.lg, end = space.xl, top = space.xs, bottom = space.xs)
         }
@@ -67,7 +68,7 @@ fun DSFloatingActionButton(
             horizontalArrangement = Arrangement.spacedBy(space.sm, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            DSGlyphMark(glyph, if (small) DSTheme.size.iconMd else DSTheme.size.iconLg)
+            if (glyph != null) DSGlyphMark(glyph, if (small) DSTheme.size.iconMd else DSTheme.size.iconLg)
             if (extended) DSLabel(labelContent, DSTheme.type.label, Modifier.weight(1f, fill = false), maxLines = 1)
         }
     }

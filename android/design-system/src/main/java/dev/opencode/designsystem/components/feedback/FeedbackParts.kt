@@ -15,13 +15,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSGlyphMark
@@ -91,17 +89,6 @@ internal fun MessageButton(
         ) {
             DSLabel(label, style.text("text"), underline = fill.underline, maxLines = 1)
         }
-    }
-}
-
-/** Takes only [height] in the layout when the content is no taller than its touch target, which then overlaps. */
-@Composable
-internal fun Modifier.overlapTouch(height: Dp): Modifier {
-    val touch = DSTheme.size.touch
-    return layout { measurable, constraints ->
-        val placeable = measurable.measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity))
-        val taken = if (placeable.height > touch.roundToPx()) placeable.height else minOf(height.roundToPx(), placeable.height)
-        layout(placeable.width, taken) { placeable.placeRelative(0, (taken - placeable.height) / 2) }
     }
 }
 

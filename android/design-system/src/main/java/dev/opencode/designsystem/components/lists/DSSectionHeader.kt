@@ -33,9 +33,6 @@ fun DSSectionHeader(
     val rule = style.option("rule")
     val colors = DSTheme.colors
     val linked = action == DSSectionHeaderAction.link && actionContent != null
-    // The link's touch size already leaves room above and below its text.
-    val edge = if (linked) DSTheme.space.none else DSTheme.space.xs
-    val ruled = if (linked) DSTheme.space.none else DSTheme.space.sm
     Column(modifier.fillMaxWidth()) {
         if (rule == "above") Rule()
         Row(
@@ -45,8 +42,8 @@ fun DSSectionHeader(
                     .fillMaxWidth()
                     .padding(horizontal = style.space("padX"))
                     .padding(
-                        top = if (rule == "above") ruled else edge,
-                        bottom = if (rule == "below") ruled else edge,
+                        top = if (rule == "above") DSTheme.space.sm else DSTheme.space.xs,
+                        bottom = if (rule == "below") DSTheme.space.sm else DSTheme.space.xs,
                     ),
             horizontalArrangement = Arrangement.spacedBy(DSTheme.space.md),
             verticalAlignment = Alignment.CenterVertically,

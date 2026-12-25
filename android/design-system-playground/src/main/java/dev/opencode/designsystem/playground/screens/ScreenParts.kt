@@ -4,6 +4,8 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
@@ -13,7 +15,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import dev.opencode.designsystem.components.data.DSTag
 import dev.opencode.designsystem.components.data.DSTagTone
-import dev.opencode.designsystem.components.layout.DSFlowLayout
 import dev.opencode.designsystem.components.lists.DSSectionHeader
 import dev.opencode.designsystem.components.lists.DSSectionHeaderAction
 import dev.opencode.designsystem.components.navigation.DSTabBar
@@ -45,8 +46,16 @@ internal fun Part(
     content()
 }
 
+/** Small things in a line, closer together than a Flow Layout puts them. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun Tags(vararg tags: Pair<String, DSTagTone>) = DSFlowLayout { tags.forEach { (label, tone) -> DSTag(label, tone = tone) } }
+internal fun CloseRow(content: @Composable () -> Unit) {
+    val gap = Arrangement.spacedBy(DSTheme.space.xs)
+    FlowRow(horizontalArrangement = gap, verticalArrangement = gap) { content() }
+}
+
+@Composable
+internal fun Tags(vararg tags: Pair<String, DSTagTone>) = CloseRow { tags.forEach { (label, tone) -> DSTag(label, tone = tone) } }
 
 @Composable
 internal fun Picture() = DSImage(SamplePicture, "Hills under a low sun", ratio = DSImageRatio.wide)

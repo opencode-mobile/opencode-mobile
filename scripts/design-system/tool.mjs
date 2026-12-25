@@ -55,6 +55,8 @@ const CONTRAST_PAIRS = [
 ];
 const CONTRAST_FAIL = 3;
 const CONTRAST_WARN = 4.5;
+/** An `inverse` switch thumb must differ at least this much from each track it sits on. */
+const THUMB_FAIL = 1.5;
 
 /** `#RRGGBB` or `#RRGGBBAA` as red, green, blue (0 to 255) and alpha (0 to 1). */
 function parseColor(hex) {
@@ -167,6 +169,19 @@ function check() {
         const setting = settings[key];
         if (!setting) at(`${component}.${key} is not a setting of that component`);
         else if (!(setting.type ? types[setting.type] : setting.options).includes(value)) at(`${component}.${key} cannot be ${value}`);
+      }
+    }
+    // An `inverse` switch thumb is `surfaceInverse` on and off, so it has to stand out from both tracks.
+    if (style.components?.switch?.thumbColor === "inverse") {
+      const on = style.components.switch.onColor ?? settingsOf("switch").onColor.default;
+      for (const theme of style.themes ?? []) {
+        for (const mode of ["light", "dark"]) {
+          for (const track of [on, "textSubtle"]) {
+            if (!["surfaceInverse", track, "bg"].every((role) => COLOR.test(theme[mode]?.[role] ?? ""))) continue;
+            const ratio = contrast(theme[mode], "surfaceInverse", track);
+            if (ratio < THUMB_FAIL) at(`theme ${theme.id} ${mode} switch thumb (surfaceInverse) on its ${track} track is ${(Math.floor(ratio * 100) / 100).toFixed(2)}:1, under ${THUMB_FAIL}:1; use another onColor or thumbColor`);
+          }
+        }
       }
     }
   }

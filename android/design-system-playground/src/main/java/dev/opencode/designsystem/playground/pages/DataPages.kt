@@ -141,6 +141,13 @@ private fun TagSpecimens() {
             DSTag("New", tone = DSTagTone.accent, leadingIcon = DSGlyph.star)
         }
     }
+    Section("Icon only") {
+        SpecimenRow {
+            DSTag(DSGlyph.check, "On track", tone = DSTagTone.success)
+            DSTag(DSGlyph.clock, "At risk", tone = DSTagTone.warning)
+            DSTag(DSGlyph.close, "Off track", tone = DSTagTone.danger)
+        }
+    }
 }
 
 @Composable

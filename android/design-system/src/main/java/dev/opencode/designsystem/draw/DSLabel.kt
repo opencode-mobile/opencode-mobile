@@ -12,9 +12,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.constrainHeight
 import dev.opencode.designsystem.spec.DSTypeRole
 import dev.opencode.designsystem.theme.LocalDSContentColor
 import java.util.Locale
+import kotlin.math.roundToInt
 
 /** Text inside a component: the role's font and case, by default in the container's content colour. */
 @Composable
@@ -29,7 +31,7 @@ internal fun DSLabel(
 ) {
     BasicText(
         text = type.cased(text),
-        modifier = modifier,
+        modifier = modifier.tightLines(type.text),
         style =
             type.text.merge(
                 TextStyle(
@@ -42,6 +44,24 @@ internal fun DSLabel(
         overflow = TextOverflow.Ellipsis,
     )
 }
+
+/**
+ * Makes text exactly as high as its lines. Where a role's line height is less than the font's own, Compose adds room above
+ * the first line and below the last so that nothing can be cut off, which would push the neighbours away.
+ */
+private fun Modifier.tightLines(type: TextStyle): Modifier {
+    if (type.lineHeight.value >= type.fontSize.value * FONT_LINE) return this
+    return layout { measurable, constraints ->
+        val placeable = measurable.measure(constraints)
+        val line = type.lineHeight.toPx()
+        val lines = (placeable.height / line).toInt().coerceAtLeast(1)
+        val height = constraints.constrainHeight((lines * line).roundToInt())
+        layout(placeable.width, height) { placeable.place(0, (height - placeable.height) / 2) }
+    }
+}
+
+/** A line of the system font by itself, as a share of the font size, rounded up. */
+private const val FONT_LINE = 1.18f
 
 /**
  * For a row whose label has a weight so it can shorten: in a scrolling parent, which offers endless width, the row

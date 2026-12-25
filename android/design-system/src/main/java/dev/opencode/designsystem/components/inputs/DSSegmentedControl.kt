@@ -35,7 +35,6 @@ import dev.opencode.designsystem.draw.DSTone
 import dev.opencode.designsystem.draw.dsContainer
 import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.draw.dsFill
-import dev.opencode.designsystem.draw.dsTouchTarget
 import dev.opencode.designsystem.draw.rememberDSPress
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.spec.DSTypeRole
@@ -102,7 +101,6 @@ fun DSSegmentedControl(
             modifier
                 .inputLabel(accessibilityLabel)
                 .then(if (fill) Modifier.fillMaxWidth() else Modifier)
-                .dsTouchTarget()
                 .dsDisabled(!press.enabled)
                 .dsContainer(trackFill, style.shape("radius"))
                 .defaultMinSize(minHeight = style.size("height"))

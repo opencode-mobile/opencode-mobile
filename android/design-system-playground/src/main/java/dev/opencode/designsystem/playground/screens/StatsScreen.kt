@@ -98,7 +98,7 @@ private fun Goals() {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             DSProgressRing(0.4f, "40%")
-            Column {
+            Column(verticalArrangement = Arrangement.spacedBy(DSTheme.space.xxs)) {
                 DSText("Weekly streak", role = DSTextRole.heading, isHeading = true)
                 DSText("2 of 5 days", role = DSTextRole.caption, tone = DSTextTone.muted)
             }
