@@ -114,6 +114,8 @@ public struct DSBottomSheet<Content: View>: View {
         .padding(.bottom, theme.space.md)
         .fixedSize(horizontal: false, vertical: true)
         .contentShape(Rectangle())
+        // Dragging the head is for a finger, so the keyboard does not stop there.
+        .accessibilityRespondsToUserInteraction(false)
         .gesture(dragging, including: phase == .still ? .subviews : .all)
         .onChange(of: isTouched) {
             guard !isTouched, !isClosing else { return }

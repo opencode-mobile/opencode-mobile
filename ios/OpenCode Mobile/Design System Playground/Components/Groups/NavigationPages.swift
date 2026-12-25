@@ -38,7 +38,8 @@ enum NavigationPages {
             ExtraItem("success", isWide: true) { bar("Ready", status: .success) },
             ExtraItem("warning", isWide: true) { bar("Needs input", status: .warning) },
             ExtraItem("danger", isWide: true) { bar("Failed", status: .danger) },
-            ExtraItem("working", isWide: true) { bar("Working", status: .working) }
+            ExtraItem("working", isWide: true) { bar("Working", status: .working) },
+            ExtraItem("a long title", isWide: true) { bar("Needs an answer before the walk can start", status: .warning) }
         ),
         ExtraBlock(
             "scroll it",

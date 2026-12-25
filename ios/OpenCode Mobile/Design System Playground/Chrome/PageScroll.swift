@@ -2,8 +2,8 @@ import DesignSystemKit
 import PlaygroundCore
 import SwiftUI
 
-/// Where a page is scrolled to and where its parts are. After a change of style the part that was at the top
-/// is at the top again.
+/// Where a page is scrolled to and where its parts are. After a change of style or width the part that was at
+/// the top is at the top again.
 @Observable
 final class PageScroller {
     var position = ScrollPosition()
@@ -12,14 +12,23 @@ final class PageScroller {
     @ObservationIgnored private var tops: [String: CGFloat] = [:]
     @ObservationIgnored private var before: (offset: CGFloat, tops: [String: CGFloat])?
     @ObservationIgnored private var release: Task<Void, Never>?
+    @ObservationIgnored private var windowWidth: CGFloat?
+    @ObservationIgnored private var pageWidth: CGFloat?
 
     func scroll(to part: String) {
         if let top = tops[part] { position.scrollTo(y: top) }
     }
 
-    func moved(to offset: CGFloat) { self.offset = offset }
+    /// With a new width this and `placed` come after the layout, in any order. The first one keeps the old places.
+    func moved(to offset: CGFloat, width: CGFloat) {
+        if let windowWidth, windowWidth != width { keepPlace() }
+        windowWidth = width
+        self.offset = offset
+    }
 
-    func placed(_ part: String, at top: CGFloat) {
+    func placed(_ part: String, at top: CGFloat, width: CGFloat) {
+        if let pageWidth, pageWidth != width { keepPlace() }
+        pageWidth = width
         tops[part] = top
         guard let before else { return }
         position.scrollTo(y: ScrollKeeper.offset(before.offset, from: before.tops, to: tops))
@@ -27,8 +36,8 @@ final class PageScroller {
 
     func removed(_ part: String) { tops[part] = nil }
 
-    /// Call when the style changes, before the page is laid out again.
-    func styleChanged() {
+    /// Call before the page is laid out in another way.
+    func keepPlace() {
         if before == nil { before = (offset, tops) }
         release?.cancel()
         release = Task {
@@ -47,12 +56,9 @@ struct PageScroll<Content: View>: View {
     var margin: KeyPath<DSScale<DSSpaceStep, CGFloat>, CGFloat>?
     @State var scroller = PageScroller()
     @ViewBuilder let content: Content
-    @Environment(PlaygroundModel.self) private var model
     @Environment(\.dsTheme) private var theme
-    @State private var height: CGFloat = 0
 
     var body: some View {
-        @Bindable var scroller = scroller
         ScrollView {
             VStack(alignment: .leading, spacing: theme.space.xl) { content }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -60,21 +66,40 @@ struct PageScroll<Content: View>: View {
                 .padding(.vertical, theme.space.lg)
                 .modifier(PageMargin(margin: margin))
         }
-        .scrollPosition($scroller.position)
-        .scrollDismissesKeyboard(.interactively)
+        .modifier(KeepsPlace(scroller: scroller, style: theme.style.id, savedAs: savedAs))
         .environment(scroller)
-        .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, offset in
-            scroller.moved(to: offset)
-            if let savedAs { model.offsets[savedAs] = offset }
-        }
-        .onChange(of: theme.style.id) { scroller.styleChanged() }
-        .onAppear {
-            if model.startScreenful == 0, let savedAs, let offset = model.offsets[savedAs] { scroller.position.scrollTo(y: offset) }
-        }
-        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
-        .onChange(of: height) {
-            if model.startScreenful > 0 { scroller.position.scrollTo(y: height * CGFloat(model.startScreenful)) }
-        }
+    }
+}
+
+/// Makes a scroll view one that `scroller` moves.
+struct KeepsPlace: ViewModifier {
+    @Bindable var scroller: PageScroller
+    /// The style the page shows.
+    let style: String
+    var savedAs: String?
+    @Environment(PlaygroundModel.self) private var model
+    @State private var height: CGFloat = 0
+
+    private nonisolated struct Place: Equatable { let offset, width: CGFloat }
+
+    func body(content: Content) -> some View {
+        content
+            .scrollPosition($scroller.position)
+            .scrollDismissesKeyboard(.interactively)
+            .onScrollGeometryChange(for: Place.self) {
+                Place(offset: $0.contentOffset.y + $0.contentInsets.top, width: $0.containerSize.width)
+            } action: { _, place in
+                scroller.moved(to: place.offset, width: place.width)
+                if let savedAs { model.offsets[savedAs] = place.offset }
+            }
+            .onChange(of: style) { scroller.keepPlace() }
+            .onAppear {
+                if model.startScreenful == 0, let savedAs, let offset = model.offsets[savedAs] { scroller.position.scrollTo(y: offset) }
+            }
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
+            .onChange(of: height) {
+                if model.startScreenful > 0 { scroller.position.scrollTo(y: height * CGFloat(model.startScreenful)) }
+            }
     }
 }
 
@@ -96,13 +121,17 @@ private struct PagePart: ViewModifier {
     let name: String
     @Environment(PageScroller.self) private var scroller: PageScroller?
 
+    private nonisolated struct Place: Equatable { let top, width: CGFloat }
+
     func body(content: Content) -> some View {
         content
-            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .pageContent).minY } action: { scroller?.placed(name, at: $0) }
+            .onGeometryChange(for: Place.self) {
+                Place(top: $0.frame(in: .pageContent).minY, width: $0.bounds(of: .pageContent)?.width ?? 0)
+            } action: { scroller?.placed(name, at: $0.top, width: $0.width) }
             .onDisappear { scroller?.removed(name) }
     }
 }
 
-private extension CoordinateSpaceProtocol where Self == NamedCoordinateSpace {
+extension CoordinateSpaceProtocol where Self == NamedCoordinateSpace {
     static var pageContent: NamedCoordinateSpace { .named("pageContent") }
 }

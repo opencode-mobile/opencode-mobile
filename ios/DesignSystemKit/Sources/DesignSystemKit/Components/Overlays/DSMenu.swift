@@ -2,6 +2,9 @@ import SwiftUI
 
 /// A short list of actions that opens from a button. This is the open list; it hugs its items.
 /// Screens open one from a button with `dsMenu(isPresented:)`.
+///
+/// With Full Keyboard Access the system moves between the items with the arrow keys. A `focused` on them would
+/// take them out of its reach.
 public struct DSMenu: View {
     public struct Item {
         public enum Variant: String, CaseIterable, Sendable { case plain, icon, checked, danger }
@@ -35,11 +38,8 @@ public struct DSMenu: View {
     private let onDismiss: () -> Void
     /// As wide as its place, for a Select, and not as its items.
     var fillsWidth = false
-    /// Section and place of the item with keyboard focus.
-    @FocusState private var focused: IndexPath?
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsPreviewState) private var previewState
-    @Environment(\.dsOverlayPhase) private var phase
 
     /// Sections are divided by a line.
     public init(_ sections: [[Item]], onDismiss: @escaping () -> Void = {}) {
@@ -59,7 +59,6 @@ public struct DSMenu: View {
                         if section > 0 { DSDivider().padding(.vertical, inset) }
                         ForEach(sections[section].indices, id: \.self) { place in
                             row(sections[section][place], style)
-                                .focused($focused, equals: IndexPath(indexes: [section, place]))
                                 .dsPreviewState(previewState, onItem: section == 0 ? place : 0)
                         }
                     }
@@ -71,9 +70,6 @@ public struct DSMenu: View {
         }
         .padding(stroke)
         .dsBox(DSBox(theme.fill(.raised, stroke: stroke), radius: radius, elevation: style.elevation("elevation"), clipsContent: true))
-        .onKeyPress(.upArrow) { move(-1) }
-        .onKeyPress(.downArrow) { move(1) }
-        .onAppear { if phase != .still { focused = places.first { item($0).isOn } ?? places.first } }
         .accessibilityElement(children: .contain)
     }
 
@@ -101,23 +97,6 @@ public struct DSMenu: View {
         .disabled(!item.isEnabled)
         .accessibilityLabel(item.label)
         .accessibilityAddTraits(item.isOn ? .isSelected : [])
-    }
-
-    // MARK: Arrow keys
-
-    private var places: [IndexPath] {
-        sections.indices
-            .flatMap { section in sections[section].indices.map { IndexPath(indexes: [section, $0]) } }
-            .filter { item($0).isEnabled }
-    }
-
-    private func item(_ place: IndexPath) -> Item { sections[place[0]][place[1]] }
-
-    private func move(_ step: Int) -> KeyPress.Result {
-        let places = places
-        guard let focused, let index = places.firstIndex(of: focused) else { return .ignored }
-        self.focused = places[(index + step + places.count) % places.count]
-        return .handled
     }
 }
 

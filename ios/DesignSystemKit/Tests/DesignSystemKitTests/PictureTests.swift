@@ -47,4 +47,23 @@ struct PictureTests {
         #expect(DSSamplePicture.allCases.filter(\.isMirrored) == [.two, .four, .six])
         #expect(Set(DSSamplePicture.allCases.map(\.colors.sky)).count == 6)
     }
+
+    @Test func everyPartOfAPictureStaysOnItsGrid() {
+        let grid = CGRect(origin: .zero, size: DSSamplePicture.size).insetBy(dx: -0.01, dy: -0.01)
+        for picture in DSSamplePicture.allCases {
+            #expect(picture.parts.count == 3)
+            for part in picture.parts { #expect(grid.contains(part.path.boundingRect), "\(picture)") }
+        }
+    }
+
+    /// The moon is open to the upper right, and the windows are lit on top of the blocks.
+    @Test func theLightHasItsShape() throws {
+        let moon = try #require(DSSamplePicture.three.parts.first)
+        #expect(moon.color == \.light)
+        #expect(moon.path.contains(CGPoint(x: 212, y: 110)))
+        #expect(!moon.path.contains(CGPoint(x: 275, y: 70)))
+        let windows = try #require(DSSamplePicture.five.parts.last)
+        #expect(windows.color == \.light)
+        #expect(windows.path.contains(CGPoint(x: 79, y: 189)))
+    }
 }

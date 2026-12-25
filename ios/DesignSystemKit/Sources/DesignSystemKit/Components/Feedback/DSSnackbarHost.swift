@@ -99,7 +99,6 @@ private struct DSSnackbarVisitView: View {
     @Environment(\.dsTheme) private var theme
     @Environment(\.accessibilityVoiceOverEnabled) private var hasVoiceOver
     @State private var isHovered = false
-    @FocusState private var isFocused: Bool
     @AccessibilityFocusState private var isRead: Bool
 
     /// To read a short message. No style changes how fast people read.
@@ -113,7 +112,6 @@ private struct DSSnackbarVisitView: View {
             actionLabel: visit.actionLabel ?? ""
         ) { leave(true) }
             .onHover { isHovered = $0 }
-            .focused($isFocused)
             .accessibilityFocused($isRead)
             .accessibilityAction(.escape) { leave(false) }
             .onAppear { AccessibilityNotification.Announcement(visit.message).post() }
@@ -125,6 +123,6 @@ private struct DSSnackbarVisitView: View {
     }
 
     private var isHeld: Bool {
-        isHovered || isFocused || isRead || (hasVoiceOver && visit.actionLabel != nil)
+        isHovered || isRead || (hasVoiceOver && visit.actionLabel != nil)
     }
 }

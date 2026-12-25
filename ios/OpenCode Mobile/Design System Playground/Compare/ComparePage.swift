@@ -6,6 +6,7 @@ import SwiftUI
 struct ComparePage: View {
     @Environment(PlaygroundModel.self) private var model
     @Environment(\.dsTheme) private var theme
+    @Environment(\.verticalSizeClass) private var height
 
     /// From here on there is room for columns.
     private static let wide: CGFloat = 700
@@ -14,32 +15,25 @@ struct ComparePage: View {
         GeometryReader { area in
             let isWide = area.size.width >= Self.wide
             VStack(spacing: 0) {
-                pickers(isWide: isWide)
-                DSDivider()
-                if isWide { CompareColumns() } else { single }
+                // On a phone on its side the line at the top has the one Select of the wide layout.
+                if !(isWide && height == .compact) {
+                    pickers(isWide: isWide)
+                    DSDivider()
+                }
+                CompareColumns(isWide: isWide, isLow: height == .compact, room: area.size.width)
             }
+            .onChange(of: isWide, initial: true) { model.compare.isWide = isWide }
         }
-    }
-
-    /// A and B are one page seen in two styles, so what is done in one shows in the other.
-    private var single: some View {
-        let style = model.library.style(model.compare.shown) ?? model.style
-        return PageScroll(margin: \.lg) { ComparedSpecimens(subject: model.compare.subject) }
-            .id(model.compare.subject ?? "overview")
-            .modifier(CompareBackground())
-            .modifier(ComparedStyle(style: style))
     }
 
     private func pickers(isWide: Bool) -> some View {
         @Bindable var model = model
         return VStack(alignment: .leading, spacing: theme.space.sm) {
             WrapLayout(spacing: theme.space.sm) {
-                select("Compare", subjects, model.compare.subject ?? Self.overview) {
-                    model.compare.subject = $0 == Self.overview ? nil : $0
-                }
+                CompareSubject()
                 if !isWide {
-                    select("Style A", styles, model.compare.a) { model.compare.selectA($0) }
-                    select("Style B", styles, model.compare.b) { model.compare.selectB($0) }
+                    style("A", model.compare.a) { model.compare.selectA($0) }
+                    style("B", model.compare.b) { model.compare.selectB($0) }
                 }
             }
             if !isWide {
@@ -53,68 +47,127 @@ struct ComparePage: View {
         .dsScreenInset()
     }
 
-    private func select(_ label: String, _ options: [DSInputOption<String>], _ value: String, choose: @escaping (String) -> Void) -> some View {
-        DSSelect(
-            options, selection: Binding { value } set: { if let id = $0 { choose(id) } }, placeholder: label, shape: .chip, accessibilityLabel: label
-        )
+    private func style(_ letter: String, _ value: String, choose: @escaping (String) -> Void) -> some View {
+        HStack(spacing: theme.space.xs) {
+            DSText(letter, role: .label, tone: .muted).accessibilityHidden(true)
+            CompareSelect(label: "Style \(letter)", options: model.library.styles.map { DSInputOption($0.id, label: $0.name) }, value: value, choose: choose)
+        }
     }
 
+    private func name(_ id: String) -> String { model.library.style(id)?.name ?? id }
+}
+
+/// Picks what is compared: the overview or one component.
+struct CompareSubject: View {
+    @Environment(PlaygroundModel.self) private var model
+
     private static let overview = "overview"
+
+    var body: some View {
+        CompareSelect(label: "Compare", options: subjects, value: model.compare.subject ?? Self.overview) {
+            model.compare.subject = $0 == Self.overview ? nil : $0
+        }
+        .fixedSize()
+    }
 
     private var subjects: [DSInputOption<String>] {
         [DSInputOption(Self.overview, label: "Overview")] + model.library.catalog.components
             .filter { PageRegistry.pages[$0.id] != nil }
             .map { DSInputOption($0.id, label: $0.title) }
     }
-
-    private var styles: [DSInputOption<String>] { model.library.styles.map { DSInputOption($0.id, label: $0.name) } }
-
-    private func name(_ id: String) -> String { model.library.style(id)?.name ?? id }
 }
 
-/// Every style in a column of its own. The names stay at the top while the columns scroll.
-private struct CompareColumns: View {
-    @Environment(PlaygroundModel.self) private var model
-    @State private var height: CGFloat = 0
+private struct CompareSelect: View {
+    let label: String
+    let options: [DSInputOption<String>]
+    let value: String
+    let choose: (String) -> Void
 
-    private static let width: CGFloat = 300
+    var body: some View {
+        DSSelect(
+            options, selection: Binding { value } set: { if let id = $0 { choose(id) } }, placeholder: label, shape: .chip, accessibilityLabel: label
+        )
+    }
+}
+
+/// Every style in a column of its own, or only the shown one on a narrow page. Both layouts are the same views, so a
+/// column that is in both stays as it is.
+private struct CompareColumns: View {
+    let isWide: Bool
+    let isLow: Bool
+    let room: CGFloat
+    @Environment(PlaygroundModel.self) private var model
+
+    private var columns: [DSStyle] { model.library.styles.filter { isWide || $0.id == model.compare.shown } }
+    private var width: CGFloat { isWide ? 300 : room }
 
     var body: some View {
         ScrollView(.horizontal) {
             VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 0) {
-                    ForEach(model.library.styles) { style in
-                        CompareName().frame(width: Self.width).modifier(CompareBackground()).modifier(ComparedStyle(style: style))
-                    }
-                }
-                ScrollView {
-                    HStack(alignment: .top, spacing: 0) {
-                        ForEach(model.library.styles) { style in
-                            CompareColumn(subject: model.compare.subject)
-                                .frame(width: Self.width)
-                                .frame(minHeight: height, maxHeight: .infinity, alignment: .top)
-                                .modifier(CompareBackground())
-                                .modifier(ComparedStyle(style: style))
+                // The names stay at the top while the columns scroll.
+                if isWide {
+                    HStack(spacing: 0) {
+                        ForEach(columns) { style in
+                            CompareName(isLow: isLow).frame(width: width).modifier(CompareBackground()).modifier(ComparedStyle(style: style))
                         }
                     }
                 }
-                .id(model.compare.subject ?? "overview")
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
+                CompareScroll(columns: columns, width: width).id(model.compare.subject ?? "overview")
             }
+        }
+        .scrollDisabled(!isWide)
+        .background {
+            if !isWide, let style = columns.first { Color.clear.modifier(CompareBackground()).modifier(ComparedStyle(style: style)) }
         }
     }
 }
 
+/// The columns scroll up and down together.
+private struct CompareScroll: View {
+    let columns: [DSStyle]
+    let width: CGFloat
+    @State private var scroller = PageScroller()
+    @State private var height: CGFloat = 0
+    @Environment(PlaygroundModel.self) private var model
+
+    var body: some View {
+        ScrollView {
+            HStack(alignment: .top, spacing: 0) {
+                // By copy and not by style: a narrow page keeps its one copy from A to B.
+                ForEach(columns.map { (style: $0, copy: model.compare.copy(of: $0.id)) }, id: \.copy) { style, _ in
+                    CompareColumn(subject: model.compare.subject)
+                        .frame(width: width)
+                        .frame(minHeight: height, maxHeight: .infinity, alignment: .top)
+                        .modifier(CompareBackground())
+                        .modifier(ComparedStyle(style: style))
+                        // The place on the page is that of the shown style.
+                        .environment(style.id == model.compare.shown ? scroller : nil)
+                }
+            }
+        }
+        .modifier(KeepsPlace(scroller: scroller, style: model.compare.shown))
+        // The scroll view around does not move on a narrow page. This one does.
+        .environment(\.isScrollEnabled, true)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
+    }
+}
+
 private struct CompareName: View {
+    /// The window has little height, so the theme goes beside the style.
+    let isLow: Bool
     @Environment(\.dsTheme) private var theme
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        let layout = isLow
+            ? AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: theme.space.sm))
+            : AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
+        layout {
             DSText(theme.style.name, role: .heading)
             DSText(theme.colorTheme.name, role: .caption, tone: .muted)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(theme.space.lg)
+        .padding(.horizontal, theme.space.lg)
+        .padding(.vertical, isLow ? theme.space.xs : theme.space.lg)
         .overlay(alignment: .bottom) { DSDivider() }
     }
 }
@@ -128,6 +181,7 @@ private struct CompareColumn: View {
             // As tall as on a page. Offered the column's height, a flexible specimen would shift the others.
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
+            .coordinateSpace(.pageContent)
             .padding(theme.space.lg)
     }
 }

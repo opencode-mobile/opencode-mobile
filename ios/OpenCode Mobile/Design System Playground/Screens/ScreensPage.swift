@@ -92,6 +92,10 @@ struct ScreenPage: View {
     let id: String
     @Environment(PlaygroundModel.self) private var model
     @Environment(\.dsTheme) private var theme
+    @Environment(\.verticalSizeClass) private var height
+
+    /// A phone on its side: the controls take one line.
+    private var isLow: Bool { height == .compact }
 
     var body: some View {
         let screen = SampleScreen(rawValue: id)
@@ -101,11 +105,13 @@ struct ScreenPage: View {
                 DSDivider()
             }
             if let screen {
-                screen.view(start: model.isCapturing ? SampleOverlay.picked(in: model) : nil)
+                let view = screen.view(start: model.isCapturing ? SampleOverlay.picked(in: model) : nil)
                     // At its end with `@1`.
                     .defaultScrollAnchor(model.startScreenful == 0 ? .topLeading : .bottomLeading)
                     // What a person does on the screen lasts as long as this. A change of style does not touch it.
                     .id(model.screenIdentity)
+                // The controls above stay in use while the screen has something open.
+                if model.isCapturing { view } else { view.dsOverlayHost() }
             } else {
                 DSText("There is no screen \"\(id)\".", tone: .danger).frame(maxHeight: .infinity)
             }
@@ -119,12 +125,12 @@ struct ScreenPage: View {
                 DSIconButton(.arrowLeft, accessibilityLabel: "Back to the playground", emphasis: .tertiary, size: .compact) {
                     model.open(page: nil)
                 }
-                Spacer(minLength: 0)
+                if isLow { StyleChips() } else { Spacer(minLength: 0) }
                 ThemeControls()
                 DSButton("Reset", emphasis: .tertiary, size: .compact, leadingIcon: .refresh) { model.reset() }.fixedSize()
             }
             .padding(.horizontal, theme.space.sm)
-            StyleChips().dsScreenBleed().dsScreenInset()
+            if !isLow { StyleChips().dsScreenBleed().dsScreenInset() }
             if screen == .overlays {
                 DSChips(
                     SampleOverlay.allCases.map { DSInputOption($0, label: $0.title) },

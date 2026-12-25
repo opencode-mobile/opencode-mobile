@@ -24,10 +24,8 @@ public struct DSTabs<ID: Hashable>: View {
     private let items: [Item]
     @Binding private var selection: ID
     private let width: Width
-    @FocusState private var focused: ID?
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsPreviewState) private var previewState
-    @Environment(\.layoutDirection) private var layoutDirection
     @Environment(\.dsBleed) private var bleed
 
     public init(_ items: [Item], selection: Binding<ID>, width: Width = .scroll) {
@@ -56,8 +54,6 @@ public struct DSTabs<ID: Hashable>: View {
         .background(alignment: .bottom) {
             Rectangle().fill(theme.colors.border).frame(height: style.stroke("rule")).accessibilityHidden(true)
         }
-        .onKeyPress(.leftArrow) { move(layoutDirection == .leftToRight ? -1 : 1) }
-        .onKeyPress(.rightArrow) { move(layoutDirection == .leftToRight ? 1 : -1) }
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isTabBar)
     }
@@ -93,18 +89,7 @@ public struct DSTabs<ID: Hashable>: View {
         }
         .buttonStyle(DSInsetPressableStyle(box: DSBox(fill, radius: indicator == .pill ? theme.shape.full : theme.shape.none)))
         .disabled(!item.isEnabled)
-        .focused($focused, equals: item.id)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
-    }
-
-    /// Arrow keys select the next tab that can be selected, and go around at the ends.
-    private func move(_ step: Int) -> KeyPress.Result {
-        let enabled = items.filter(\.isEnabled)
-        guard let index = enabled.firstIndex(where: { $0.id == focused ?? selection }) else { return .ignored }
-        let next = enabled[(index + step + enabled.count) % enabled.count].id
-        selection = next
-        focused = next
-        return .handled
     }
 }
 

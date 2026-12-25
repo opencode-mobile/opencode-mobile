@@ -39,7 +39,6 @@ public struct DSButtonGroup: View {
     private let axis: Axis
     private let distribution: Distribution
     private let size: DSButton.Size
-    @FocusState private var focusedIndex: Int?
     @Environment(\.dsTheme) private var theme
 
     public init(
@@ -76,9 +75,6 @@ public struct DSButtonGroup: View {
         ForEach(buttons.indices, id: \.self) { index in
             button(buttons[index], squareEdges: isAttached ? squareEdges(index) : [], stretches: stretches)
                 .disabled(!buttons[index].isEnabled)
-                .focused($focusedIndex, equals: index)
-                // The next button would cover the end of the focus ring.
-                .zIndex(focusedIndex == index ? 1 : 0)
         }
     }
 

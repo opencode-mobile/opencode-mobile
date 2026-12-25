@@ -68,20 +68,25 @@ struct DSOverlayLayer<Panel: View>: View {
                 .accessibilityAddTraits(.isButton)
                 .accessibilitySortPriority(-1)
                 .accessibilityHidden(dismissLabel == nil)
+                // Only for VoiceOver. With Full Keyboard Access it would be the one stop and keep Tab off the panel.
+                .accessibilityRespondsToUserInteraction(false)
         } else {
             color.accessibilityHidden(true)
         }
     }
 }
 
-/// Shows an overlay over the whole window. The system's full screen cover gives the modal behaviour;
-/// it is clear and does not animate, so all that shows is the overlay itself.
+/// Shows an overlay over the whole window, or inside the `dsOverlayHost` around. Over the window the system's
+/// full screen cover gives the modal behaviour; it is clear and does not animate, so all that shows is the
+/// overlay itself.
 struct DSOverlayPresenter<Overlay: View>: ViewModifier {
     @Binding var isPresented: Bool
     let speed: DSMotion.Speed
     @ViewBuilder let overlay: () -> Overlay
     @State private var isMounted = false
+    @Namespace private var id
     @Environment(\.dsTheme) private var theme
+    @Environment(\.dsHasOverlayHost) private var hasHost
 
     func body(content: Content) -> some View {
         host(content)
@@ -90,14 +95,20 @@ struct DSOverlayPresenter<Overlay: View>: ViewModifier {
     }
 
     @ViewBuilder private func host(_ content: Content) -> some View {
-        let stage = DSOverlayStage(isPresented: $isPresented, speed: speed, unmount: { mount(false) }, overlay: overlay)
+        let stage = DSOverlayStage(isPresented: $isPresented, speed: speed, isModal: !hasHost, unmount: { mount(false) }, overlay: overlay)
             .environment(\.dsTheme, theme)
             .dsTheme(style: theme.style, themeID: theme.colorTheme.id, dark: theme.isDark)
-        #if os(iOS)
-            content.fullScreenCover(isPresented: $isMounted) { stage.presentationBackground(.clear) }
-        #else
-            content.overlay { if isMounted { stage } }
-        #endif
+        if hasHost {
+            content.transformPreference(DSHostedOverlays.self) { overlays in
+                if isMounted { overlays.append(DSHostedOverlay(id: id, view: AnyView(stage))) }
+            }
+        } else {
+            #if os(iOS)
+                content.fullScreenCover(isPresented: $isMounted) { stage.presentationBackground(.clear) }
+            #else
+                content.overlay { if isMounted { stage } }
+            #endif
+        }
     }
 
     private func mount(_ mounted: Bool) {
@@ -111,6 +122,8 @@ struct DSOverlayPresenter<Overlay: View>: ViewModifier {
 private struct DSOverlayStage<Overlay: View>: View {
     @Binding var isPresented: Bool
     let speed: DSMotion.Speed
+    /// Hides everything outside the overlay from VoiceOver. A host hides only its own content.
+    let isModal: Bool
     let unmount: () -> Void
     @ViewBuilder let overlay: () -> Overlay
     @State private var isShown = false
@@ -121,7 +134,7 @@ private struct DSOverlayStage<Overlay: View>: View {
             .environment(\.dsOverlayPhase, isShown ? .shown : .hidden)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .accessibilityElement(children: .contain)
-            .accessibilityAddTraits(.isModal)
+            .accessibilityAddTraits(isModal ? .isModal : [])
             .onChange(of: isPresented, initial: true) { animate() }
     }
 
@@ -133,6 +146,44 @@ private struct DSOverlayStage<Overlay: View>: View {
             if !isPresented { unmount() }
         }
     }
+}
+
+// MARK: Host
+
+public extension View {
+    /// Sheets, dialogs and menus opened inside stay in this view's area and block only this view, so what is
+    /// around it can still be used. Without a host they cover the window, which is right for an app; this is
+    /// for showing a whole screen as a part of another, as the playground does.
+    func dsOverlayHost() -> some View { modifier(DSOverlayHost()) }
+}
+
+private struct DSOverlayHost: ViewModifier {
+    @State private var isCovered = false
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.dsHasOverlayHost, true)
+            .dsBusy(isCovered)
+            .accessibilityHidden(isCovered)
+            .overlayPreferenceValue(DSHostedOverlays.self) { overlays in
+                ZStack { ForEach(overlays) { $0.view } }
+                    .onChange(of: overlays.isEmpty, initial: true) { isCovered = !overlays.isEmpty }
+            }
+    }
+}
+
+private struct DSHostedOverlay: Identifiable {
+    let id: Namespace.ID
+    let view: AnyView
+}
+
+private struct DSHostedOverlays: PreferenceKey {
+    static var defaultValue: [DSHostedOverlay] { [] }
+    static func reduce(value: inout [DSHostedOverlay], nextValue: () -> [DSHostedOverlay]) { value += nextValue() }
+}
+
+private extension EnvironmentValues {
+    @Entry var dsHasOverlayHost = false
 }
 
 /// Gives its one child the size it wants, up to `maxWidth` and the offered space. A scroll view inside

@@ -30,6 +30,7 @@ public struct DSTopBar: View {
     /// - Parameters:
     ///   - title: Without one the bar holds only its buttons, for a page with a heading of its own.
     ///   - status: The state of what the page is about: its dot before the title, and the title in its colour.
+    ///     Such a title may take a second line, and the bar grows with it.
     ///   - leadingLabel: What VoiceOver reads for the button of the `leading` variant.
     ///   - isScrolled: Whether content has moved under the bar. The large title collapses then. In a Screen
     ///     Scaffold that scrolls, the bar knows by itself.
@@ -112,10 +113,13 @@ public struct DSTopBar: View {
 
     private func titles(_ text: DSTextStyle, align: TitleAlign, isLarge: Bool) -> some View {
         VStack(alignment: align == .center ? .center : .leading, spacing: 0) {
-            if let title { DSTopBarTitle(title: title, text: text, status: status) }
-            if let subtitle, title != nil { DSText(subtitle, role: .caption, tone: .muted) }
+            if let title {
+                DSTopBarTitle(title: title, text: text, status: status)
+                    // A state is worth reading whole.
+                    .lineLimit(isLarge ? nil : status == nil ? 1 : 2)
+            }
+            if let subtitle, title != nil { DSText(subtitle, role: .caption, tone: .muted).lineLimit(isLarge ? nil : 1) }
         }
-        .lineLimit(isLarge ? nil : 1)
         .multilineTextAlignment(align == .center ? .center : .leading)
         .foregroundStyle(theme.colors.text)
     }

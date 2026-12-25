@@ -28,6 +28,34 @@ struct CompareChoiceTests {
         choice.showsB = true
         #expect(choice.shown == "hex")
     }
+
+    /// A and B are one copy of the specimens, whatever styles they are.
+    @Test func aNarrowPageKeepsItsCopy() {
+        var choice = CompareChoice(current: "opencode", styles: styles)
+        let copy = choice.copy(of: "opencode")
+        choice.showsB = true
+        #expect(choice.copy(of: "hex") == copy)
+        choice.selectB("wise")
+        #expect(choice.copy(of: "wise") == copy)
+        choice.selectA("linear")
+        choice.showsB = false
+        #expect(choice.copy(of: "linear") == copy)
+        #expect(Set(styles.map(choice.copy)).count == styles.count)
+    }
+
+    /// Columns open with that copy in the shown style's column, and each keeps its own from there on.
+    @Test func columnsKeepTheirCopies() {
+        var choice = CompareChoice(current: "opencode", styles: styles)
+        choice.showsB = true
+        choice.isWide = true
+        let copies = styles.map(choice.copy)
+        choice.selectA("wise")
+        choice.showsB = false
+        #expect(styles.map(choice.copy) == copies)
+        // Narrow again, the page shows the column of its style.
+        choice.isWide = false
+        #expect(choice.copy(of: choice.shown) == copies[4])
+    }
 }
 
 struct ComponentSearchTests {
