@@ -114,6 +114,7 @@ component's own shape, and shows for keyboard focus only.
   Bar), the content parameter is named `<name>Content`.
 - The Spinner's accent tone draws in `accentText`.
 - A placeholder draws in `textSubtle`.
+- The library holds no translated text. A component takes any text it speaks or shows (a copy button's label, a badge's meaning) from the caller.
 - A `renderer` is not inherited through `extends`.
 - An `outline` fill casts no shadow.
 - A shadow's `x` offset does not flip in right-to-left layouts. The light stays where it is.
@@ -149,7 +150,7 @@ first and is the reference for anything not listed here.
 | Slider | `steps` counts positions, both ends included. A `square` thumb uses the `xs` radius |
 | Select | The `chip` shape reads Chips' settings. Its menu reads Menu's settings |
 | Tabs, Tab Bar | Selected `pill` fills with `accentSoft` for `accent` and `surfaceSunken` for `text` and `primary`. Selected `block` fills with `accent`, `surfaceInverse` and `primary`. The Tabs pill uses the `full` radius |
-| Progress Bar, Progress Ring | The value is a fraction from 0 to 1. The ring draws in `accentText`; its small size shows no label |
+| Meter, Progress Bar, Progress Ring | The value is a fraction from 0 to 1. The ring draws in `accentText`; its small size shows no label |
 | Snackbar | A tone shows as a small solid icon chip, since status colours are hard to read on the inverse fill |
 | Inline Notice | `accent: none` shows no icon and no bar |
 | Status Label | `working` is the accent tone with a pulse |
