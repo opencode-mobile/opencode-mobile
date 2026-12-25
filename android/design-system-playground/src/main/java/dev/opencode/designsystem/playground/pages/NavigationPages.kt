@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -78,12 +79,13 @@ private fun TopBarSpecimens() {
     Section("Scroll it") {
         DSTopBarSize.entries.forEach { size ->
             val scroll = rememberScrollState()
+            val scrolled by remember { derivedStateOf { scroll.value > 0 } }
             ChromeFrame(
                 height = 300.dp,
                 page = {},
             ) {
                 Column {
-                    DSTopBar("Places", size = size, leading = DSTopBarLeading.back, scrolled = scroll.value > 0)
+                    DSTopBar("Places", size = size, leading = DSTopBarLeading.back, scrolled = scrolled)
                     Column(Modifier.weight(1f).verticalScroll(scroll)) { repeat(3) { SampleRows() } }
                 }
             }
