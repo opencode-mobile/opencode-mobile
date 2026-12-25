@@ -282,6 +282,8 @@ private struct TooltipSpecimens: View {
             DSButton(isShown ? "Hide the hint" : "Show the hint", emphasis: .secondary) { isShown.toggle() }
                 .dsTooltip("This hint stays until you tap again", edge: .below, isPresented: $isShown)
         }
+        // Over the section that follows.
+        .zIndex(1)
         SpecimenSection("Long text") {
             DSTooltip("A hint that needs more than one line stops growing here and wraps")
         }

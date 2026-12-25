@@ -17,7 +17,7 @@ enum NavigationPages {
 
 private struct NavigationOverview: View {
     var body: some View {
-        DSTopBar("Weekend trip", leading: .back, isScrolled: true, actions: TopBarSpecimens.actions)
+        DSTopBar("Weekend trip", leading: .back, isScrolled: true, actions: [DSBarAction(.more, label: "More") {}])
         LiveTabs(width: .fill)
         LiveTabBar()
         DSFloatingDock(FloatingDockSpecimens.actions)
@@ -271,6 +271,11 @@ struct SpecimenScreen: View {
     ]
 
     var body: some View {
+        // The rows run on past the end of a short frame without making the screen taller.
+        Color.clear.overlay(alignment: .topLeading) { page }
+    }
+
+    private var page: some View {
         VStack(alignment: .leading, spacing: 0) {
             DSTopBar("Places", actions: [DSBarAction(.more, label: "More") {}])
             VStack(alignment: .leading, spacing: theme.space.lg) {
@@ -284,6 +289,5 @@ struct SpecimenScreen: View {
             .fixedSize(horizontal: false, vertical: true)
             .padding(theme.space.screen)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }

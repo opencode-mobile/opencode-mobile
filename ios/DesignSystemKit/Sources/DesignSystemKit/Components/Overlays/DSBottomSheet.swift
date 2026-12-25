@@ -13,6 +13,9 @@ public struct DSBottomSheet<Content: View>: View {
     private let content: Content
     /// How far the finger has moved the sheet down, nil when it is not dragged.
     @State private var drag: CGFloat?
+    /// Goes back to false when the system cancels the drag too, which `onEnded` does not report.
+    @GestureState private var isTouched = false
+    @State private var isClosing = false
     @State private var panelHeight: CGFloat = 0
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsPreviewState) private var previewState
@@ -107,6 +110,10 @@ public struct DSBottomSheet<Content: View>: View {
         .fixedSize(horizontal: false, vertical: true)
         .contentShape(Rectangle())
         .gesture(dragging, including: phase == .still ? .subviews : .all)
+        .onChange(of: isTouched) {
+            guard !isTouched, !isClosing else { return }
+            withAnimation(theme.motion.animation(.standard)) { drag = nil }
+        }
     }
 
     private var scroller: some View {
@@ -143,13 +150,12 @@ public struct DSBottomSheet<Content: View>: View {
     /// Past a quarter of its height, or thrown that far, the sheet closes.
     private var dragging: some Gesture {
         DragGesture(coordinateSpace: .global)
+            .updating($isTouched) { _, isTouched, _ in isTouched = true }
             .onChanged { drag = max(0, $0.translation.height) }
             .onEnded { value in
-                if max(value.translation.height, value.predictedEndTranslation.height) > panelHeight / 4 {
-                    onDismiss()
-                } else {
-                    withAnimation(theme.motion.animation(.standard)) { drag = nil }
-                }
+                guard max(value.translation.height, value.predictedEndTranslation.height) > panelHeight / 4 else { return }
+                isClosing = true
+                onDismiss()
             }
     }
 }

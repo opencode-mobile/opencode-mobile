@@ -32,7 +32,7 @@ public struct DSToolbar: View {
         let elevation = style.elevation("elevation")
         let isInline = placement == .inline
         let background = style.option("fill", as: Fill.self) == .bg ? theme.colors.bg : theme.colors.surface
-        let row = HStack(spacing: theme.space.xs) {
+        let row = HStack(spacing: content == nil ? theme.space.xs : theme.space.sm) {
             ForEach(actions.indices, id: \.self) { index in
                 DSBarActionButton(actions[index]).frame(maxWidth: isInline ? nil : .infinity)
             }
