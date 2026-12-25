@@ -4,6 +4,7 @@ import SwiftUI
 /// Follows the layout of the Cards page in the Wise app.
 struct CardsScreen: View {
     @State private var place = "Home"
+    @State private var notices = ScreenNotices()
     @Environment(\.dsTheme) private var theme
 
     var body: some View {
@@ -25,12 +26,14 @@ struct CardsScreen: View {
                 ScreenGroup {
                     DSSectionHeader("Manage card")
                     DSListGroup {
-                        DSListItem("Manage payment methods", leading: .icon, trailing: .chevron, action: {}, leadingContent: { DSIcon(.settings) })
+                        DSListItem("Manage payment methods", leading: .icon, trailing: .chevron, action: {
+                            notices.tap("Manage payment methods")
+                        }, leadingContent: { DSIcon(.settings) })
                     }
                 }
             }
         } topBar: {
-            DSTopBar("Cards", size: .large, actionsContent: { DSFloatingActionButton("Order a card", size: .small) {} })
+            DSTopBar("Cards", size: .large, actionsContent: { DSFloatingActionButton("Order a card", size: .small) { notices.tap("Order a card") } })
         } bottomBar: {
             DSTabBar([
                 DSTabBarItem(id: "Home", glyph: .home, label: "Home"),
@@ -38,6 +41,8 @@ struct CardsScreen: View {
                 DSTabBarItem(id: "Recipients", glyph: .user, label: "Recipients"),
                 DSTabBarItem(id: "Payments", glyph: .send, label: "Payments"),
             ], selection: $place)
+        } floating: {
+            DSSnackbarHost(notices.host)
         }
     }
 
@@ -57,7 +62,7 @@ struct CardsScreen: View {
 
     private func action(_ glyph: DSGlyph, _ label: String) -> some View {
         VStack(spacing: theme.space.sm) {
-            DSIconButton(glyph, accessibilityLabel: label, emphasis: .primary) {}
+            DSIconButton(glyph, accessibilityLabel: label, emphasis: .primary) { notices.tap(label) }
             // The button says the same words.
             DSText(label, role: .labelSmall, tone: .accent).multilineTextAlignment(.center).accessibilityHidden(true)
         }

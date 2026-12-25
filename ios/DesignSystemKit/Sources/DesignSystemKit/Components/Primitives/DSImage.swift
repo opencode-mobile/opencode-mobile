@@ -62,7 +62,9 @@ public struct DSImage: View {
 
     @ViewBuilder private func inside(_ phase: DSImagePhase) -> some View {
         switch phase {
-        case let .loaded(image): image.resizable().aspectRatio(contentMode: fit == .cover && aspect != nil ? .fill : .fit)
+        case let .loaded(image):
+            // Clipping hides what `cover` cuts off but leaves it touchable, over whatever is beside the picture.
+            image.resizable().aspectRatio(contentMode: fit == .cover && aspect != nil ? .fill : .fit).allowsHitTesting(false)
         case .loading: DSPulse { DSIcon(placeholder, size: .large, tone: .muted) }
         case .failed: DSIcon(.warning, size: .large, tone: .danger)
         }

@@ -125,7 +125,9 @@ private struct CardHitStyle: ButtonStyle {
     @Binding var isFocused: Bool
 
     func makeBody(configuration: Configuration) -> some View {
-        CardHitBody(isPressed: $isPressed, isFocused: $isFocused, label: configuration.label, pressedNow: configuration.isPressed)
+        DSPressPhase(isPressed: configuration.isPressed) {
+            CardHitBody(isPressed: $isPressed, isFocused: $isFocused, label: configuration.label, pressedNow: $0)
+        }
     }
 }
 

@@ -44,7 +44,7 @@ struct DSControlStyle<Drawing: View>: ButtonStyle {
     @ViewBuilder let draw: @MainActor (DSControlPhase) -> Drawing
 
     func makeBody(configuration: Configuration) -> some View {
-        DSControlBody(isPressed: configuration.isPressed, draw: draw)
+        DSPressPhase(isPressed: configuration.isPressed) { DSControlBody(isPressed: $0, draw: draw) }
     }
 }
 
@@ -52,16 +52,14 @@ private struct DSControlBody<Drawing: View>: View {
     let isPressed: Bool
     let draw: @MainActor (DSControlPhase) -> Drawing
     @Environment(\.dsTheme) private var theme
-    @Environment(\.dsPreviewState) private var previewState
     @Environment(\.isFocused) private var isFocused
 
     var body: some View {
-        let pressed = isPressed || previewState == .pressed
-        draw(DSControlPhase(isPressed: pressed, isFocused: isFocused))
+        draw(DSControlPhase(isPressed: isPressed, isFocused: isFocused))
             .dsDimsWhenDisabled()
             .contentShape(DSTouchTarget(minimum: theme.size.touch))
             .focusEffectDisabled()
-            .dsAnimates(.quick, value: pressed)
+            .dsAnimates(.quick, value: isPressed)
     }
 }
 

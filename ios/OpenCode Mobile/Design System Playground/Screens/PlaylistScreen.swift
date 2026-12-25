@@ -3,6 +3,9 @@ import SwiftUI
 
 /// Follows the layout of a playlist page in the Spotify app.
 struct PlaylistScreen: View {
+    @State private var playing = "Platform Nine"
+    @State private var isPlaying = false
+    @State private var notices = ScreenNotices()
     @Environment(\.dsTheme) private var theme
 
     private static let tools = [
@@ -26,41 +29,51 @@ struct PlaylistScreen: View {
                     }
                 }
                 actions
-                DSChips(Self.tools, accessibilityLabel: "Playlist tools") { _ in }
+                DSChips(Self.tools, accessibilityLabel: "Playlist tools") { notices.tap($0) }
                     .dsScreenBleed()
                 DSListGroup {
-                    track("Platform Nine", "THE LAST BUS", isSelected: true)
+                    track("Platform Nine", "THE LAST BUS")
                     track("Window", "Paper Harbour")
                     track("Night Ferry", "Low Tide Club")
                     track("Two Stops Early", "Fern and Fox")
                 }
             }
+        } floating: {
+            DSSnackbarHost(notices.host)
         }
     }
 
     private var actions: some View {
         ScreenSplit {
             HStack(spacing: 0) {
-                DSIconButton(.download, accessibilityLabel: "Download", emphasis: .tertiary) {}
-                DSIconButton(.user, accessibilityLabel: "Invite", emphasis: .tertiary) {}
-                DSIconButton(.more, accessibilityLabel: "More", emphasis: .tertiary) {}
+                button(.download, "Download")
+                button(.user, "Invite")
+                button(.more, "More")
             }
             // The first glyph, not its empty frame, is on the page's edge.
             .padding(.leading, (theme.size.iconMd - theme.component("iconButton").size("size")) / 2)
         } end: {
             HStack(spacing: theme.space.sm) {
-                DSIconButton(.refresh, accessibilityLabel: "Shuffle", emphasis: .tertiary) {}
-                DSIconButton(.play, accessibilityLabel: "Play", emphasis: .primary) {}
+                button(.refresh, "Shuffle")
+                DSIconButton(isPlaying ? .pause : .play, accessibilityLabel: isPlaying ? "Pause" : "Play", emphasis: .primary) { isPlaying.toggle() }
             }
         }
     }
 
-    private func track(_ title: String, _ artist: String, isSelected: Bool = false) -> some View {
-        DSListItem(title, subtitle: artist, lines: .two, leading: .avatar, trailing: .control, isSelected: isSelected, leadingContent: {
-            SamplePicture.square("Cover")
-        }, trailingContent: {
-            // The row names its control after itself.
-            DSIconButton(.more, accessibilityLabel: "More", emphasis: .tertiary, size: .compact) {}.accessibilityHint("Shows more actions")
-        })
+    private func button(_ glyph: DSGlyph, _ label: String) -> some View {
+        DSIconButton(glyph, accessibilityLabel: label, emphasis: .tertiary) { notices.tap(label) }
+    }
+
+    private func track(_ title: String, _ artist: String) -> some View {
+        DSListItem(
+            title, subtitle: artist, lines: .two, leading: .avatar, trailing: .control, controlIsSeparate: true,
+            isSelected: title == playing, action: { playing = title },
+            leadingContent: { SamplePicture.square("Cover") },
+            trailingContent: {
+                DSIconButton(.more, accessibilityLabel: "More for \(title)", emphasis: .tertiary, size: .compact) {
+                    notices.tap("More for \(title)")
+                }
+            }
+        )
     }
 }

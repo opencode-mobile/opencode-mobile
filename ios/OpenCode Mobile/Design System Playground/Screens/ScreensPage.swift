@@ -48,7 +48,7 @@ enum SampleScreen: String, CaseIterable, Identifiable {
         }
     }
 
-    /// `isInPlace` keeps overlays inside the view, for screens side by side.
+    /// `isInPlace` draws the overlay inside the view and not over the window, so what is around it stays in reach.
     @ViewBuilder func view(overlay: SampleOverlay = .bottomSheet, isInPlace: Bool = false) -> some View {
         switch self {
         case .signIn: SignInScreen()
@@ -56,7 +56,7 @@ enum SampleScreen: String, CaseIterable, Identifiable {
         case .route: RouteScreen()
         case .stats: StatsScreen()
         case .settings: SettingsScreen()
-        case .overlays: OverlaysScreen(start: overlay, isInPlace: isInPlace)
+        case .overlays: if isInPlace { OverlaysScreen(overlay: overlay) } else { RouteScreen(start: overlay) }
         case .refLinear: ProjectScreen()
         case .refSpotify: PlaylistScreen()
         case .refWise: CardsScreen()
@@ -91,6 +91,8 @@ struct ScreenPage: View {
 
     var body: some View {
         let parts = id.split(separator: ":").map(String.init)
+        let screen = parts.first.flatMap(SampleScreen.init)
+        let overlay = parts.last.flatMap(SampleOverlay.init) ?? .bottomSheet
         VStack(spacing: 0) {
             if !model.isCapturing {
                 HStack(spacing: theme.space.sm) {
@@ -101,10 +103,19 @@ struct ScreenPage: View {
                 }
                 .padding(.horizontal, theme.space.sm)
                 .padding(.vertical, theme.space.xs)
+                if screen == .overlays {
+                    DSChips(
+                        SampleOverlay.allCases.map { DSInputOption($0, label: $0.title) },
+                        selection: Binding { overlay } set: { if let next = $0 { model.page = .screen("overlays:\(next)") } },
+                        accessibilityLabel: "Overlay"
+                    )
+                    .padding(.horizontal, theme.space.sm)
+                    .padding(.bottom, theme.space.xs)
+                }
                 DSDivider()
             }
-            if let screen = parts.first.flatMap(SampleScreen.init) {
-                screen.view(overlay: parts.last.flatMap(SampleOverlay.init) ?? .bottomSheet)
+            if let screen {
+                screen.view(overlay: overlay, isInPlace: !model.isCapturing)
                     .defaultScrollAnchor(model.startAnchor)
             } else {
                 DSText("There is no screen \"\(id)\".", tone: .danger)

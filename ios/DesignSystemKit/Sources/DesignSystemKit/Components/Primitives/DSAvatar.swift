@@ -52,7 +52,7 @@ public struct DSAvatar: View {
         case .image:
             DSImageLoader(source: source ?? .loading) { phase in
                 if case let .loaded(image) = phase {
-                    image.resizable().scaledToFill()
+                    image.resizable().scaledToFill().allowsHitTesting(false)
                 } else {
                     initialsText(style)
                 }

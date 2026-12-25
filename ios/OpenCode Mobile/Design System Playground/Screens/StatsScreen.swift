@@ -3,12 +3,15 @@ import SwiftUI
 
 struct StatsScreen: View {
     @State private var period = "Week"
+    @State private var notices = ScreenNotices()
     @Environment(\.dsTheme) private var theme
 
     var body: some View {
         DSScreenScaffold {
             ScreenColumn {
-                DSBanner("You are 2 walks from your monthly goal.", tone: .info, action: .button, actionLabel: "View goal")
+                DSBanner("You are 2 walks from your monthly goal.", tone: .info, action: .button, actionLabel: "View goal") {
+                    notices.tap("View goal")
+                }
                     .dsScreenBleed(top: true)
                 DSSegmentedControl(
                     ["Week", "Month", "Year"].map { DSInputOption($0, label: $0) },
@@ -31,12 +34,14 @@ struct StatsScreen: View {
                 }
                 DSEmptyState(
                     title: "No shared walks yet", body: "Invite a friend to see their walks here.", glyph: .inbox, actionLabel: "Invite"
-                )
+                ) { notices.tap("Invite") }
             }
         } topBar: {
             DSTopBar("Stats")
         } bottomBar: {
             TrailTabBar(selection: "stats")
+        } floating: {
+            DSSnackbarHost(notices.host)
         }
     }
 
@@ -59,6 +64,6 @@ struct StatsScreen: View {
     }
 
     private func walk(_ title: String, _ day: String, _ distance: String) -> some View {
-        DSListItem(title, subtitle: day, lines: .two, trailing: .value, trailingContent: { Text(distance) })
+        DSListItem(title, subtitle: day, lines: .two, trailing: .value, action: { notices.tap(title) }, trailingContent: { Text(distance) })
     }
 }

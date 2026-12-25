@@ -4,6 +4,8 @@ import SwiftUI
 struct HomeScreen: View {
     @State private var search = ""
     @State private var filter: String? = "All"
+    @State private var isSaved = false
+    @State private var notices = ScreenNotices()
     @Environment(\.dsTheme) private var theme
 
     private static let filters = ["All", "Nearby", "Under 1 hour", "Dog friendly", "Step free"]
@@ -15,7 +17,7 @@ struct HomeScreen: View {
                 DSChips(Self.filters.map { DSInputOption($0, label: $0) }, selection: $filter, accessibilityLabel: "Filters")
                     .dsScreenBleed()
                 ScreenGroup {
-                    DSSectionHeader("This week", action: .link, actionContent: "See all") {}
+                    DSSectionHeader("This week", action: .link, actionContent: "See all") { notices.tap("See all") }
                     VStack(spacing: theme.space.lg) {
                         morningWalk
                         oldTown
@@ -31,11 +33,14 @@ struct HomeScreen: View {
                 }
             }
         } topBar: {
-            DSTopBar("Routes", size: .large, actions: [DSBarAction(.bell, label: "Alerts, new", hasBadge: true) {}])
+            DSTopBar("Routes", size: .large, actions: [DSBarAction(.bell, label: "Alerts, new", hasBadge: true) { notices.tap("Alerts, new") }])
         } bottomBar: {
             TrailTabBar(selection: "routes")
         } floating: {
-            DSFloatingActionButton(.plus, labelContent: "New route", label: .extended) {}
+            VStack(alignment: .trailing, spacing: theme.space.md) {
+                DSSnackbarHost(notices.host)
+                DSFloatingActionButton(.plus, labelContent: "New route", label: .extended) { notices.tap("New route") }
+            }
         }
     }
 
@@ -48,8 +53,8 @@ struct HomeScreen: View {
         ) {
             TagRow([("Easy", .success), ("4.2 km", .neutral), ("New", .accent)])
         } actions: {
-            DSButton("Save", emphasis: .secondary, size: .compact) {}
-            DSButton("Start", size: .compact) {}
+            DSButton(isSaved ? "Saved" : "Save", emphasis: .secondary, size: .compact, leadingIcon: isSaved ? .check : nil) { isSaved.toggle() }
+            DSButton("Start", size: .compact) { notices.tap("Start") }
         }
     }
 
@@ -68,6 +73,8 @@ struct HomeScreen: View {
     }
 
     private func walk(_ title: String, _ subtitle: String) -> some View {
-        DSListItem(title, subtitle: subtitle, lines: .two, leading: .icon, trailing: .chevron, action: {}, leadingContent: { DSIcon(.pin) })
+        DSListItem(title, subtitle: subtitle, lines: .two, leading: .icon, trailing: .chevron, action: { notices.tap(title) }, leadingContent: {
+            DSIcon(.pin)
+        })
     }
 }

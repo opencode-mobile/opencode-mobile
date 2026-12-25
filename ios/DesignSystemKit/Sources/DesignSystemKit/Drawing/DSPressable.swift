@@ -6,7 +6,7 @@ public struct DSPressableStyle: ButtonStyle {
     let box: DSBox
 
     public func makeBody(configuration: Configuration) -> some View {
-        DSPressableBody(box: box, label: configuration.label, isPressed: configuration.isPressed)
+        DSPressPhase(isPressed: configuration.isPressed) { DSPressableBody(box: box, label: configuration.label, isPressed: $0) }
     }
 }
 
@@ -14,23 +14,21 @@ public extension ButtonStyle where Self == DSPressableStyle {
     static func dsPressable(_ box: DSBox) -> DSPressableStyle { DSPressableStyle(box: box) }
 }
 
-private struct DSPressableBody<Label: View>: View {
+struct DSPressableBody<Label: View>: View {
     let box: DSBox
     let label: Label
     let isPressed: Bool
     @Environment(\.dsTheme) private var theme
-    @Environment(\.dsPreviewState) private var previewState
     @Environment(\.isFocused) private var isFocused
 
     var body: some View {
-        let pressed = isPressed || previewState == .pressed
         label
-            .modifier(DSBoxModifier(box: box, isPressed: pressed))
+            .modifier(DSBoxModifier(box: box, isPressed: isPressed))
             .dsFocusRing(radius: box.radius, squareEdges: box.squareEdges, isFocused: isFocused)
             .dsDimsWhenDisabled()
             .contentShape(DSTouchTarget(minimum: theme.size.touch))
             .focusEffectDisabled()
-            .animation(theme.motion.animation(.quick), value: pressed)
+            .animation(theme.motion.animation(.quick), value: isPressed)
     }
 }
 

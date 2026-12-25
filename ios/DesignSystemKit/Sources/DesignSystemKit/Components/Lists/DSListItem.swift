@@ -12,7 +12,8 @@ public enum DSListItemTrailing: String, CaseIterable, Sendable { case none, chev
 /// their own, so an Image, a coloured Icon or a Tag goes there. A leading picture becomes a thumbnail.
 /// A row with an action is a button. A row that holds a control is not: its action
 /// runs for a press beside the control and should do what the control does, and VoiceOver reads the
-/// row's text as the control's label.
+/// row's text as the control's label. With `controlIsSeparate` the row and the control do different
+/// things, such as a track and its More button: each is a button of its own, and the control keeps its label.
 public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
     public typealias Lines = DSListItemLines
     public typealias Leading = DSListItemLeading
@@ -23,6 +24,7 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
     private let lines: Lines
     private let leading: Leading
     private let trailing: Trailing
+    private let controlIsSeparate: Bool
     private let isSelected: Bool
     private let action: (() -> Void)?
     private let leadingContent: LeadingContent
@@ -39,6 +41,7 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
         lines: Lines = .one,
         leading: Leading = .none,
         trailing: Trailing = .none,
+        controlIsSeparate: Bool = false,
         isSelected: Bool = false,
         action: (() -> Void)? = nil,
         @ViewBuilder leadingContent: () -> LeadingContent = { EmptyView() },
@@ -49,6 +52,7 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
         self.lines = lines
         self.leading = leading
         self.trailing = trailing
+        self.controlIsSeparate = controlIsSeparate
         self.isSelected = isSelected
         self.action = action
         self.leadingContent = leadingContent()
@@ -102,9 +106,11 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
         return HStack(alignment: lines == .three ? .top : .center, spacing: theme.space.md) {
             switch leading {
             case .none: EmptyView()
-            case .icon: icon(style.option("iconContainer", as: DSListItemIconContainer.self), chrome, quiet)
-            case .avatar: slot(leadingContent, chrome.fill.content).environment(\.dsLeadsRow, true)
-            case .control: slot(leadingContent, quiet, namesControl: true).environment(\.dsLeadsRow, true)
+            // Beside a control, a press on the picture belongs to the area behind the row.
+            case .icon:
+                icon(style.option("iconContainer", as: DSListItemIconContainer.self), chrome, quiet).allowsHitTesting(!holdsControl)
+            case .avatar: slot(leadingContent, chrome.fill.content).environment(\.dsLeadsRow, true).allowsHitTesting(!holdsControl)
+            case .control: slot(leadingContent, quiet, namesControl: !controlIsSeparate).environment(\.dsLeadsRow, true)
             }
             text(style, chrome, quiet)
             switch trailing {
@@ -112,7 +118,7 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
             case .chevron: slot(DSIcon(.chevronRight, size: .small), quiet)
             case .value: slot(trailingContent.dsTextStyle(style.text("subtitleText")).lineLimit(titleLimit), quiet)
             case .badge: slot(trailingContent, quiet)
-            case .control: slot(trailingContent, quiet, namesControl: true).environment(\.dsEndsRow, true)
+            case .control: slot(trailingContent, quiet, namesControl: !controlIsSeparate).environment(\.dsEndsRow, true)
             }
         }
         .padding(.horizontal, insets.content)
@@ -151,9 +157,9 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
         }
         .multilineTextAlignment(.leading)
         .frame(maxWidth: .infinity, alignment: .leading)
-        // A press here belongs to the area behind the row, and the control already says these words.
+        // A press here belongs to the area behind the row, and the control or that area already says these words.
         .allowsHitTesting(!holdsControl)
-        .accessibilityHidden(holdsControl)
+        .accessibilityHidden(holdsControl && (!controlIsSeparate || action != nil))
     }
 
     /// At the accessibility text sizes one line would hide most of the words.
@@ -162,17 +168,21 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
     @ViewBuilder private func slot(_ content: some View, _ color: Color, namesControl: Bool = false) -> some View {
         let tinted = content.foregroundStyle(color).environment(\.dsContentColor, color)
         if namesControl {
-            tinted.accessibilityLabel([title, shownSubtitle].compactMap(\.self).joined(separator: ", "))
+            tinted.accessibilityLabel(spokenText)
         } else {
             tinted
         }
     }
 
+    private var spokenText: String { [title, shownSubtitle].compactMap(\.self).joined(separator: ", ") }
+
     @ViewBuilder private func pressArea(_ chrome: DSRowChrome) -> some View {
         if let action {
             Button(action: action) { Color.clear }
                 .buttonStyle(DSRowButtonStyle(chrome: chrome))
-                .accessibilityHidden(true)
+                .accessibilityLabel(spokenText)
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
+                .accessibilityHidden(!controlIsSeparate)
         } else {
             Color.clear.modifier(DSRowChromeModifier(chrome: chrome, isPressed: false))
         }
@@ -236,7 +246,7 @@ private struct DSRowButtonStyle: ButtonStyle {
     let chrome: DSRowChrome
 
     func makeBody(configuration: Configuration) -> some View {
-        DSRowButtonBody(chrome: chrome, label: configuration.label, isPressed: configuration.isPressed)
+        DSPressPhase(isPressed: configuration.isPressed) { DSRowButtonBody(chrome: chrome, label: configuration.label, isPressed: $0) }
     }
 }
 
@@ -245,13 +255,11 @@ private struct DSRowButtonBody<Label: View>: View {
     let label: Label
     let isPressed: Bool
     @Environment(\.dsTheme) private var theme
-    @Environment(\.dsPreviewState) private var previewState
     @Environment(\.isFocused) private var isFocused
 
     var body: some View {
-        let pressed = isPressed || previewState == .pressed
         label
-            .modifier(DSRowChromeModifier(chrome: chrome, isPressed: pressed))
+            .modifier(DSRowChromeModifier(chrome: chrome, isPressed: isPressed))
             .overlay {
                 DSRowCornerReader(freeRadius: chrome.radius) { corners in
                     Color.clear.dsFocusRing(radius: max(corners.topLeading, corners.bottomLeading), isFocused: isFocused)
@@ -261,6 +269,6 @@ private struct DSRowButtonBody<Label: View>: View {
             .dsDimsWhenDisabled()
             .contentShape(Rectangle())
             .focusEffectDisabled()
-            .animation(theme.motion.animation(.quick), value: pressed)
+            .animation(theme.motion.animation(.quick), value: isPressed)
     }
 }

@@ -104,9 +104,9 @@ public struct DSScreenScaffold<Content: View, TopBar: View, BottomBar: View, Bes
 
     private var topSpace: CGFloat { TopBar.self == EmptyView.self ? theme.space.xl : theme.space.md }
 
-    /// The last item can scroll clear of a floating control.
+    /// The last item can scroll clear of a floating control. A Snackbar goes away by itself.
     private var bottomSpace: CGFloat {
-        Floating.self == EmptyView.self ? theme.space.xl : theme.size.controlLg + theme.space.xxl
+        Floating.self == EmptyView.self || Floating.self == DSSnackbarHost.self ? theme.space.xl : theme.size.controlLg + theme.space.xxl
     }
 }
 

@@ -100,17 +100,17 @@ private struct DSLinkButtonStyle: ButtonStyle {
     let color: Color
     let underline: DSLink.Underline
     let radius: CGFloat
-    @Environment(\.dsPreviewState) private var previewState
 
     func makeBody(configuration: Configuration) -> some View {
-        let isPressed = configuration.isPressed || previewState == .pressed
-        let fill = DSFillStyle(
-            background: nil,
-            content: color,
-            border: nil,
-            borderWidth: 0,
-            isUnderlined: underline == .always || underline == .pressed && isPressed
-        )
-        return DSPressableStyle(box: DSBox(fill, radius: radius)).makeBody(configuration: configuration)
+        DSPressPhase(isPressed: configuration.isPressed) { isPressed in
+            let fill = DSFillStyle(
+                background: nil,
+                content: color,
+                border: nil,
+                borderWidth: 0,
+                isUnderlined: underline == .always || underline == .pressed && isPressed
+            )
+            DSPressableBody(box: DSBox(fill, radius: radius), label: configuration.label, isPressed: isPressed)
+        }
     }
 }

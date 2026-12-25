@@ -132,14 +132,17 @@ private struct ListItemSpecimens: View {
         }
         SpecimenSection("Own leading and trailing content") {
             Specimen("Image, trailing icon button") {
-                DSListItem("Harbour at dawn", subtitle: "Twelve photos", lines: .two, leading: .avatar, trailing: .control, leadingContent: {
+                DSListItem(
+                    "Harbour at dawn", subtitle: "Twelve photos", lines: .two, leading: .avatar, trailing: .control,
+                    controlIsSeparate: true, action: {}
+                ) {
                     SamplePicture.square("Harbour")
-                }, trailingContent: {
+                } trailingContent: {
                     DSIconButton(.more, accessibilityLabel: "More", emphasis: .tertiary, size: .compact) {}
-                })
+                }
             }
             Specimen("trailing Tag") {
-                DSListItem("Cabin", leading: .icon, trailing: .badge, leadingContent: { DSIcon(.home) }, trailingContent: {
+                DSListItem("Cabin", leading: .icon, trailing: .badge, action: {}, leadingContent: { DSIcon(.home) }, trailingContent: {
                     DSTag(icon: .check, tone: .success, accessibilityLabel: "Booked")
                 })
             }

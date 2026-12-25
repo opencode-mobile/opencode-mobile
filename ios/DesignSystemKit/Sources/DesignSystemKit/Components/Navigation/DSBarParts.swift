@@ -122,7 +122,7 @@ struct DSInsetPressableStyle: ButtonStyle {
     let box: DSBox
 
     func makeBody(configuration: Configuration) -> some View {
-        DSInsetPressableBody(box: box, label: configuration.label, isPressed: configuration.isPressed)
+        DSPressPhase(isPressed: configuration.isPressed) { DSInsetPressableBody(box: box, label: configuration.label, isPressed: $0) }
     }
 }
 
@@ -135,9 +135,8 @@ private struct DSInsetPressableBody<Label: View>: View {
     @Environment(\.isFocused) private var isFocused
 
     var body: some View {
-        let pressed = isPressed || previewState == .pressed
         label
-            .modifier(DSBoxModifier(box: box, isPressed: pressed))
+            .modifier(DSBoxModifier(box: box, isPressed: isPressed))
             .overlay {
                 if isFocused || previewState == .focused {
                     dsShape(box.radius)
@@ -149,7 +148,7 @@ private struct DSInsetPressableBody<Label: View>: View {
             .dsDimsWhenDisabled()
             .contentShape(DSTouchTarget(minimum: theme.size.touch))
             .focusEffectDisabled()
-            .animation(theme.motion.animation(.quick), value: pressed)
+            .animation(theme.motion.animation(.quick), value: isPressed)
     }
 }
 

@@ -91,8 +91,10 @@ private struct DSHalfStyle: ButtonStyle {
     let squareEdges: Edge.Set
 
     func makeBody(configuration: Configuration) -> some View {
-        DSHalfBody(label: configuration.label, isPressed: configuration.isPressed, radius: radius, squareEdges: squareEdges)
-            .onChange(of: configuration.isPressed) { isPressed = $1 }
+        DSPressPhase(isPressed: configuration.isPressed, showsPreview: false) { pressedNow in
+            DSHalfBody(label: configuration.label, isPressed: pressedNow, radius: radius, squareEdges: squareEdges)
+                .onChange(of: pressedNow) { isPressed = pressedNow }
+        }
     }
 }
 

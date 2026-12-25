@@ -1,23 +1,13 @@
 import DesignSystemKit
 import SwiftUI
 
-struct RouteScreen: View {
-    var body: some View {
-        RoutePage(actions: [DSBarAction(.share, label: "Share") {}, DSBarAction(.more, label: "More") {}])
-    }
-}
-
-/// The route screen with its bar actions, and what floats over it, left open.
-struct RoutePage<Floating: View>: View {
+/// The page of the route and overlays screens, without what its buttons open.
+struct RoutePage: View {
     let actions: [DSBarAction]
-    let onSave: () -> Void
-    @ViewBuilder let floating: Floating
-
-    init(actions: [DSBarAction], onSave: @escaping () -> Void = {}, @ViewBuilder floating: () -> Floating = { EmptyView() }) {
-        self.actions = actions
-        self.onSave = onSave
-        self.floating = floating()
-    }
+    let notices: ScreenNotices
+    /// Where the notices show: the page's own place, or nil when what covers the page shows them.
+    var host: DSSnackbarHostState?
+    @Environment(PlaygroundModel.self) private var model
 
     var body: some View {
         DSScreenScaffold {
@@ -49,16 +39,16 @@ struct RoutePage<Floating: View>: View {
                 DSCodeSnippet("trail://route/morning-walk", kind: .block, copyLabel: "Copy", copiedLabel: "Copied")
             }
         } topBar: {
-            DSTopBar("Morning walk", leading: .back, leadingLabel: "Back", actions: actions)
+            DSTopBar("Morning walk", leading: .back, leadingLabel: "Back", actions: actions) { model.page = nil }
         } bottomBar: {
             DSToolbar(accessibilityLabel: "Route actions") {
                 DSButtonGroup([
-                    DSButtonGroupItem("Save for later", emphasis: .secondary, action: onSave),
-                    DSButtonGroupItem("Start walk", leadingIcon: .play) {},
+                    DSButtonGroupItem("Save for later", emphasis: .secondary, action: { notices.routeSaved() }),
+                    DSButtonGroupItem("Start walk", leadingIcon: .play) { notices.tap("Start walk") },
                 ], distribution: .fill)
             }
         } floating: {
-            floating
+            DSSnackbarHost(host ?? DSSnackbarHostState())
         }
     }
 

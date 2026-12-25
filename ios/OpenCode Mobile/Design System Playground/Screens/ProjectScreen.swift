@@ -5,6 +5,8 @@ import SwiftUI
 struct ProjectScreen: View {
     @State private var tab = "Projects"
     @State private var place = "Projects"
+    @State private var notices = ScreenNotices()
+    @Environment(PlaygroundModel.self) private var model
     @Environment(\.dsTheme) private var theme
 
     private enum Mark { case onTrack, atRisk, offTrack }
@@ -41,7 +43,10 @@ struct ProjectScreen: View {
                 section("Idea", [Project(glyph: .chart, tone: .muted, title: "Yearly summary for guides and their groups")])
             }
         } topBar: {
-            DSTopBar(leading: .back, leadingLabel: "Back", actions: [DSBarAction(.plus, label: "Add") {}, DSBarAction(.more, label: "More") {}])
+            DSTopBar(leading: .back, leadingLabel: "Back", actions: [
+                DSBarAction(.plus, label: "Add") { notices.tap("Add") },
+                DSBarAction(.more, label: "More") { notices.tap("More") },
+            ]) { model.page = nil }
         } bottomBar: {
             DSTabBar([
                 DSTabBarItem(id: "Inbox", glyph: .inbox, label: "Inbox"),
@@ -50,7 +55,9 @@ struct ProjectScreen: View {
                 DSTabBarItem(id: "Projects", glyph: .send, label: "Projects"),
             ], selection: $place, labels: .none)
         } besideTabBar: {
-            DSFloatingActionButton(.edit, labelContent: "New issue") {}
+            DSFloatingActionButton(.edit, labelContent: "New issue") { notices.tap("New issue") }
+        } floating: {
+            DSSnackbarHost(notices.host)
         }
     }
 
@@ -60,7 +67,7 @@ struct ProjectScreen: View {
             DSSectionHeader(title)
             DSListGroup {
                 ForEach(projects) { project in
-                    DSListItem(project.title, leading: .avatar, trailing: .badge, action: {}, leadingContent: {
+                    DSListItem(project.title, leading: .avatar, trailing: .badge, action: { notices.tap(project.title) }, leadingContent: {
                         DSIcon(project.glyph, tone: project.tone)
                     }, trailingContent: {
                         tag(project.mark)

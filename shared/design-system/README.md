@@ -95,6 +95,10 @@ setting whose options are `accent` and `text` follows the same rule.
 
 Tracks (`slim`, `regular`, `chunky`) are 4, 8 and 14 units thick.
 
+A pressed state always shows at full strength for at least 200 ms, so a quick
+tap is seen even inside a scrolling page, where a platform may hold the touch
+back to tell a tap from a scroll. The action itself is not delayed.
+
 Press (`state.press`), applied by every pressable component:
 
 | Value | While pressed |
