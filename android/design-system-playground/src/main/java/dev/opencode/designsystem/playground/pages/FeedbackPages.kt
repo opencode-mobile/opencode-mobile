@@ -221,7 +221,11 @@ private fun SnackbarSpecimens() {
     }
     Section("State") {
         DSSnackbarState.entries.forEach { state ->
-            Specimen(state.name, Modifier.padding(bottom = DSTheme.space.md)) { DSSnackbar("Moved to the archive", state = state) }
+            Specimen(state.name) {
+                // Room for how far down the bar is drawn at the ends of its movement.
+                val room = if (state == DSSnackbarState.shown) DSTheme.space.none else DSTheme.size.controlMd
+                DSSnackbar("Moved to the archive", Modifier.padding(bottom = room), state = state)
+            }
         }
     }
     Section("Over a screen", "It goes away by itself. A second message waits for the first.") { LiveSnackbars() }

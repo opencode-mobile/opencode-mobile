@@ -10,7 +10,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.semantics
 import dev.opencode.designsystem.draw.DSContainer
@@ -19,6 +21,7 @@ import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.DSTone
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsNaturalWidth
+import dev.opencode.designsystem.spec.DSElevation
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.dsShape
@@ -76,6 +79,7 @@ internal fun SnackbarBar(
     val messageTone = DSTone.of(tone.name)
     val word = style.option("fill")
     val fill = dsFill(word, stroke = style.stroke("stroke"))
+    val elevation = style.elevation("elevation")
     val drop = animateFloatAsState(pose.drop, DSTheme.motion.standardSpec(), label = "drop")
     val opacity = animateFloatAsState(pose.opacity, DSTheme.motion.standardSpec(), label = "opacity")
 
@@ -85,13 +89,9 @@ internal fun SnackbarBar(
         modifier =
             modifier
                 .semantics { announce(messageTone) }
-                .graphicsLayer {
-                    translationY = size.height * drop.value
-                    alpha = opacity.value
-                    // An offscreen layer would cut the shadow off at the bar's bounds.
-                    compositingStrategy = CompositingStrategy.ModulateAlpha
-                },
-        elevation = style.elevation("elevation"),
+                .graphicsLayer { translationY = size.height * drop.value }
+                .fadedAsOne(elevation) { opacity.value },
+        elevation = elevation,
     ) {
         Row(
             modifier =
@@ -119,3 +119,24 @@ internal fun SnackbarBar(
         }
     }
 }
+
+/**
+ * Fades the bar as one picture, so its shadow does not show through its fill. A plain alpha layer would cut that shadow
+ * off at the bar's bounds.
+ */
+private fun Modifier.fadedAsOne(
+    elevation: DSElevation,
+    opacity: () -> Float,
+): Modifier =
+    drawWithContent {
+        val alpha = opacity()
+        if (alpha >= 1f) {
+            drawContent()
+        } else {
+            val reach = (maxOf(elevation.x, elevation.y) + elevation.blur * 2).toPx()
+            val canvas = drawContext.canvas
+            canvas.saveLayer(Rect(-reach, -reach, size.width + reach, size.height + reach), Paint().apply { this.alpha = alpha })
+            drawContent()
+            canvas.restore()
+        }
+    }
