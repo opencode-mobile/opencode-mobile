@@ -71,6 +71,10 @@ jobs:
             scripts/lib/**
             shared/theme-presets/**
             shared/syntax-presets/**
+            shared/design-system/**
+            scripts/design-system/**
+            android/design-system/src/main/assets/design-system/**
+            ios/DesignSystemKit/Sources/DesignSystemKit/Resources/design-system/**
             icons/**
             release-notes/**
             scripts/release-notes.mjs
@@ -156,3 +160,6 @@ jobs:
 
       - name: Icon outputs match manifest
         run: npm run icons:check
+
+      - name: Design system styles are valid and platform copies match
+        run: npm run design-system:check
