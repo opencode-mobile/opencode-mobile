@@ -9,6 +9,7 @@ renderer has a bug.
 | --- | --- |
 | `catalog.json` | Every component: its variants, states, content, and the style settings it reads with their defaults |
 | `icons.json` | The glyph set as stroke paths on a 24 unit grid, generated from Lucide by `scripts/design-system/icons.mjs` |
+| `screens.md` | The sample screens every playground builds, with their exact content |
 | `styles/manifest.json` | The styles that ship, in display order, and the default |
 | `styles/<id>.json` | One style: colour themes, typography, shape, spacing, size, stroke, elevation, motion, press and focus behaviour, per-component settings |
 
