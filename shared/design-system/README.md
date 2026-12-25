@@ -201,6 +201,22 @@ every renderer. A wave 3 component has its contract here and shows as
 - Changing style, theme or light and dark at runtime redraws everything with
   no restart.
 
+## Shipped styles
+
+| Style | Basis | Notes |
+| --- | --- | --- |
+| OpenCode | OpenCode Mobile's own tokens | Five themes |
+| Hex | Hex Code's own tokens | Two themes |
+| Linear | The look of the Linear mobile app: colours from linear.app's stylesheet, sizes and shapes measured from its store screenshots | Dark is the app's look. Light uses the site's light colours and is partly our estimate |
+| Spotify | The look of the Spotify mobile app: colours, radii and type sizes from the web player's stylesheet, layout from its store screenshots | The app is dark only. The light half is our own |
+| Wise | The look of the Wise mobile app: colours, type and radii from Wise's published Neptune tokens and components, layout from its store screenshots | Two themes, each light and dark |
+
+Linear, Spotify and Wise are here to show how far a style can move. They
+carry values only: colours, sizes, weights, radii and spacing. No logo, icon,
+image or font file comes from those apps, their typefaces are approximated
+with the platform fonts, and this project is not affiliated with or endorsed
+by them.
+
 ## Adding a style
 
 1. Copy an existing `styles/<id>.json`, change `id`, `name` and `blurb`.
