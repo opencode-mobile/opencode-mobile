@@ -1,0 +1,90 @@
+package dev.opencode.designsystem
+
+import dev.opencode.designsystem.components.feedback.DSBannerAction
+import dev.opencode.designsystem.components.feedback.DSBannerTone
+import dev.opencode.designsystem.components.feedback.DSEmptyStateKind
+import dev.opencode.designsystem.components.feedback.DSInlineNoticeAction
+import dev.opencode.designsystem.components.feedback.DSInlineNoticeTone
+import dev.opencode.designsystem.components.feedback.DSProgressBarKind
+import dev.opencode.designsystem.components.feedback.DSProgressBarTone
+import dev.opencode.designsystem.components.feedback.DSProgressRingSize
+import dev.opencode.designsystem.components.feedback.DSSnackbarAction
+import dev.opencode.designsystem.components.feedback.DSSnackbarHostState
+import dev.opencode.designsystem.components.feedback.DSSnackbarState
+import dev.opencode.designsystem.components.feedback.DSSnackbarTone
+import dev.opencode.designsystem.components.feedback.DSStatusLabelTone
+import dev.opencode.designsystem.components.feedback.progressFraction
+import kotlinx.coroutines.async
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import kotlin.enums.EnumEntries
+
+class FeedbackVariantsTest {
+    private val library = bundledLibrary()
+
+    @Test
+    fun `variant enums match the catalogue`() {
+        assertVariant("progressBar", "kind", DSProgressBarKind.entries)
+        assertVariant("progressBar", "tone", DSProgressBarTone.entries)
+        assertVariant("progressRing", "size", DSProgressRingSize.entries)
+        assertVariant("inlineNotice", "tone", DSInlineNoticeTone.entries)
+        assertVariant("inlineNotice", "action", DSInlineNoticeAction.entries)
+        assertVariant("banner", "tone", DSBannerTone.entries)
+        assertVariant("banner", "action", DSBannerAction.entries)
+        assertVariant("snackbar", "tone", DSSnackbarTone.entries)
+        assertVariant("snackbar", "action", DSSnackbarAction.entries)
+        assertVariant("emptyState", "kind", DSEmptyStateKind.entries)
+        assertVariant("statusLabel", "tone", DSStatusLabelTone.entries)
+        assertEquals(library.catalog.component("snackbar")?.states, DSSnackbarState.entries.map { it.name })
+    }
+
+    @Test
+    fun `progress stays between empty and full`() {
+        assertEquals(0f, progressFraction(-1f, complete = false))
+        assertEquals(1f, progressFraction(3f, complete = false))
+        assertEquals(0f, progressFraction(Float.NaN, complete = false))
+        assertEquals(1f, progressFraction(0.2f, complete = true))
+    }
+
+    @Test
+    fun `snackbars take turns and report their button`() =
+        runTest {
+            val host = DSSnackbarHostState()
+            val first = async { host.show("First", actionLabel = "Undo") }
+            val second = async { host.show("Second") }
+            runCurrent()
+
+            val visit = requireNotNull(host.current)
+            assertEquals("First", visit.message)
+            visit.leave(acted = true)
+            visit.leave(acted = false)
+            visit.finish()
+            assertTrue(first.await())
+            runCurrent()
+
+            val next = requireNotNull(host.current)
+            assertEquals("Second", next.message)
+            next.leave(acted = false)
+            next.finish()
+            assertFalse(second.await())
+            assertNull(host.current)
+        }
+
+    private fun assertVariant(
+        component: String,
+        variant: String,
+        entries: EnumEntries<*>,
+    ) = assertEquals(
+        "$component.$variant",
+        library.catalog
+            .component(component)
+            ?.variants
+            ?.get(variant),
+        entries.map { it.name },
+    )
+}
