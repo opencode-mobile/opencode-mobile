@@ -1,0 +1,66 @@
+import SwiftUI
+
+/// A picture with a placeholder while it loads or fails. It takes its parent's width; `free` keeps the
+/// picture's own ratio. Hidden from VoiceOver unless it has a label.
+public struct DSImage: View {
+    public enum Fit: String, CaseIterable, Sendable { case cover, contain }
+    public enum Ratio: String, CaseIterable, Sendable { case square, wide, tall, free }
+
+    private let source: DSImageSource
+    private let fit: Fit
+    private let ratio: Ratio
+    private let placeholder: DSGlyph
+    private let label: String?
+    @Environment(\.dsTheme) private var theme
+
+    public init(
+        _ source: DSImageSource,
+        fit: Fit = .cover,
+        ratio: Ratio = .square,
+        placeholder: DSGlyph = .image,
+        accessibilityLabel: String? = nil
+    ) {
+        self.source = source
+        self.fit = fit
+        self.ratio = ratio
+        self.placeholder = placeholder
+        label = accessibilityLabel
+    }
+
+    public var body: some View {
+        let style = theme.component("image")
+        DSImageLoader(source: source) { framed($0) }
+            .dsBox(DSBox(theme.fill(.sunken, stroke: style.stroke("stroke")), radius: style.radius("radius"), clipsContent: true))
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(label ?? "")
+            .accessibilityAddTraits(.isImage)
+            .accessibilityHidden(label == nil)
+    }
+
+    @ViewBuilder private func framed(_ phase: DSImagePhase) -> some View {
+        if let aspect {
+            Color.clear.aspectRatio(aspect, contentMode: .fit).overlay { inside(phase) }
+        } else if case .loaded = phase {
+            inside(phase).frame(maxWidth: .infinity)
+        } else {
+            inside(phase).frame(maxWidth: .infinity, minHeight: theme.size.row * 2)
+        }
+    }
+
+    @ViewBuilder private func inside(_ phase: DSImagePhase) -> some View {
+        switch phase {
+        case let .loaded(image): image.resizable().aspectRatio(contentMode: fit == .cover && aspect != nil ? .fill : .fit)
+        case .loading: DSPulse { DSIcon(placeholder, size: .large, tone: .muted) }
+        case .failed: DSIcon(.warning, size: .large, tone: .danger)
+        }
+    }
+
+    private var aspect: CGFloat? {
+        switch ratio {
+        case .square: 1
+        case .wide: 16 / 9
+        case .tall: 3 / 4
+        case .free: nil
+        }
+    }
+}

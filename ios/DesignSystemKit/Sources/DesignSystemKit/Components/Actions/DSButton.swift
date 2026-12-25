@@ -14,6 +14,9 @@ public struct DSButton: View {
     private let trailingIcon: DSGlyph?
     private let isLoading: Bool
     private let action: () -> Void
+    /// Set by a Button Group: the corners that meet a neighbour, and whether to take the row's height.
+    var squareEdges: Edge.Set = []
+    var fillsHeight = false
     @Environment(\.dsTheme) private var theme
 
     public init(
@@ -50,7 +53,11 @@ public struct DSButton: View {
             .overlay { if isLoading { DSSpinner(size: .small) } }
             .padding(.horizontal, style.space("padX"))
             .padding(.vertical, theme.space.xs)
-            .frame(maxWidth: width == .fill ? .infinity : nil, minHeight: style.size(size == .regular ? "height" : "heightCompact"))
+            .frame(
+                maxWidth: width == .fill ? .infinity : nil,
+                minHeight: style.size(size == .regular ? "height" : "heightCompact"),
+                maxHeight: fillsHeight ? .infinity : nil
+            )
         }
         .buttonStyle(.dsPressable(box(style)))
         .dsBusy(isLoading)
@@ -65,6 +72,8 @@ public struct DSButton: View {
         case .tertiary: theme.fill(style.fill("tertiaryFill"))
         case .danger: theme.fill(style.fill("dangerFill"), tone: .danger, stroke: stroke)
         }
-        return DSBox(fill, radius: style.radius("radius"), elevation: style.elevation("elevation"))
+        var box = DSBox(fill, radius: style.radius("radius"), elevation: style.elevation("elevation"))
+        box.squareEdges = squareEdges
+        return box
     }
 }

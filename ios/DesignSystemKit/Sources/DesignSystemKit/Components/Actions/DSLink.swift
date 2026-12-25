@@ -1,0 +1,115 @@
+import SwiftUI
+
+/// Text that goes somewhere when pressed. A `standalone` link is a control of its own. An `inline` one is
+/// part of the sentence `before` + label + `after`, which wraps as one text in `sentenceRole`; the link
+/// keeps the sentence's font and size.
+public struct DSLink: View {
+    public enum Placement: String, CaseIterable, Sendable { case inline, standalone }
+    fileprivate enum Underline: String, CaseIterable { case none, always, pressed }
+
+    private let label: String
+    private let placement: Placement
+    private let before: String
+    private let after: String
+    private let sentenceRole: DSTextRole
+    private let trailingIcon: DSGlyph?
+    private let isVisited: Bool
+    private let action: () -> Void
+    @Environment(\.dsTheme) private var theme
+    @Environment(\.dsPreviewState) private var previewState
+    @Environment(\.isEnabled) private var isEnabled
+
+    /// Never opened: it only makes the words a link, and `openURL` calls the action instead.
+    private static let address = URL(string: "ds-link:open")
+
+    public init(
+        _ label: String,
+        placement: Placement = .standalone,
+        before: String = "",
+        after: String = "",
+        sentenceRole: DSTextRole = .body,
+        trailingIcon: DSGlyph? = nil,
+        isVisited: Bool = false,
+        action: @escaping () -> Void
+    ) {
+        self.label = label
+        self.placement = placement
+        self.before = before
+        self.after = after
+        self.sentenceRole = sentenceRole
+        self.trailingIcon = trailingIcon
+        self.isVisited = isVisited
+        self.action = action
+    }
+
+    public var body: some View {
+        let style = theme.component("link")
+        if placement == .inline, !(before.isEmpty && after.isEmpty) { sentence(style) } else { control(style) }
+    }
+
+    private func control(_ style: DSComponentStyle) -> some View {
+        Button(action: action) {
+            HStack(spacing: theme.space.xs) {
+                if placement == .inline {
+                    Text(label).fontWeight(style.text("text").fontWeight).dsTextStyle(theme.type[sentenceRole])
+                } else {
+                    Text(label).dsTextStyle(style.text("text")).multilineTextAlignment(.leading)
+                }
+                if let trailingIcon { DSIcon(trailingIcon, size: .small) }
+            }
+        }
+        .buttonStyle(DSLinkButtonStyle(color: color(style), underline: underline(style), radius: theme.shape.xs))
+        .accessibilityLabel(label)
+        .accessibilityRemoveTraits(.isButton)
+        .accessibilityAddTraits(.isLink)
+    }
+
+    /// One text, so the link wraps with its sentence. The system handles its input and VoiceOver.
+    private func sentence(_ style: DSComponentStyle) -> some View {
+        let color = color(style).opacity(isEnabled ? 1 : theme.state.disabledOpacity)
+        let isUnderlined = underline(style) == .always || underline(style) == .pressed && previewState == .pressed
+        var words = AttributedString(label)
+        words.foregroundColor = color
+        if isEnabled { words.link = Self.address }
+        let link = Text(words).fontWeight(style.text("text").fontWeight).underline(isUnderlined)
+        let icon = trailingIcon.map { Text(" \(iconImage($0, color: color))") } ?? Text(verbatim: "")
+        return Text("\(Text(verbatim: before))\(link)\(icon)\(Text(verbatim: after))")
+            .dsTextStyle(theme.type[sentenceRole])
+            .tint(color)
+            .environment(\.openURL, OpenURLAction { _ in
+                action()
+                return .handled
+            })
+    }
+
+    private func iconImage(_ glyph: DSGlyph, color: Color) -> Image {
+        let side = theme.size.iconSm
+        let scale = side / DSGlyphDrawing.grid
+        let path = theme.library.glyphs[glyph]?.path.applying(CGAffineTransform(scaleX: scale, y: scale)) ?? Path()
+        let stroke = StrokeStyle(lineWidth: theme.iconStrokeWidth * scale, lineCap: .round, lineJoin: .round)
+        return Image(size: CGSize(width: side, height: side)) { $0.stroke(path, with: .color(color), style: stroke) }
+    }
+
+    private func color(_ style: DSComponentStyle) -> Color { isVisited ? theme.colors.textMuted : style.color("color") }
+    private func underline(_ style: DSComponentStyle) -> Underline { style.option("underline", as: Underline.self) }
+}
+
+/// The shared press look without a fill, plus the underline that may depend on the press.
+private struct DSLinkButtonStyle: ButtonStyle {
+    let color: Color
+    let underline: DSLink.Underline
+    let radius: CGFloat
+    @Environment(\.dsPreviewState) private var previewState
+
+    func makeBody(configuration: Configuration) -> some View {
+        let isPressed = configuration.isPressed || previewState == .pressed
+        let fill = DSFillStyle(
+            background: nil,
+            content: color,
+            border: nil,
+            borderWidth: 0,
+            isUnderlined: underline == .always || underline == .pressed && isPressed
+        )
+        return DSPressableStyle(box: DSBox(fill, radius: radius)).makeBody(configuration: configuration)
+    }
+}

@@ -122,7 +122,7 @@ public struct DSTextStyle: Decodable, Sendable, Equatable {
         }
     }
 
-    private var fontWeight: Font.Weight {
+    var fontWeight: Font.Weight {
         switch weight {
         case ..<150: .ultraLight
         case ..<250: .thin

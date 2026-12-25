@@ -13,6 +13,8 @@ public struct DSBox: Sendable {
     public let elevation: DSElevation
     /// Cuts the content to the shape, for rows and pictures that touch the edge.
     public let clipsContent: Bool
+    /// Edges whose corners are square, where the box joins its neighbour.
+    public var squareEdges: Edge.Set = []
 
     public init(_ fill: DSFillStyle, radius: CGFloat, elevation: DSElevation = .none, clipsContent: Bool = false) {
         self.fill = fill
@@ -58,7 +60,7 @@ struct DSBoxModifier: ViewModifier {
     private static let flatSinkOverlay = 0.12
 
     func body(content: Content) -> some View {
-        let shape = dsShape(box.radius)
+        let shape = DSBoxShape(radius: box.radius, squareEdges: box.squareEdges)
         let press = theme.state.press
         let sinks = isPressed && press == .sink && !box.elevation.isNone
         content
@@ -93,7 +95,7 @@ struct DSBoxModifier: ViewModifier {
 
 /// Clips to a shape, or to nothing, without changing the view's identity.
 private struct DSOptionalClip: Shape {
-    let shape: RoundedRectangle?
+    let shape: DSBoxShape?
 
     func path(in rect: CGRect) -> Path {
         // Far enough out for a child's shadow or focus ring.

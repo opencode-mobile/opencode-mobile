@@ -1,0 +1,82 @@
+import SwiftUI
+
+/// A person or thing as initials, an icon or a picture. The initials also show while the picture loads
+/// or when it fails. Hidden from VoiceOver unless it has a label, for use next to the name.
+public struct DSAvatar: View {
+    public enum Size: String, CaseIterable, Sendable { case small, medium, large }
+    public enum Content: String, CaseIterable, Sendable { case initials, icon, image }
+
+    private let initials: String
+    private let size: Size
+    private let content: Content
+    private let glyph: DSGlyph
+    private let source: DSImageSource?
+    private let label: String?
+    @Environment(\.dsTheme) private var theme
+    /// Grows with the text size, so the initials fit.
+    @ScaledMetric private var textScale: CGFloat = 1
+
+    public init(
+        _ initials: String,
+        size: Size = .small,
+        content: Content = .initials,
+        glyph: DSGlyph = .user,
+        source: DSImageSource? = nil,
+        accessibilityLabel: String? = nil
+    ) {
+        self.initials = initials
+        self.size = size
+        self.content = content
+        self.glyph = glyph
+        self.source = source
+        label = accessibilityLabel
+    }
+
+    public var body: some View {
+        let style = theme.component("avatar")
+        let fill = theme.fill(style.fill("fill"), stroke: style.stroke("stroke"))
+        let side = self.side * max(1, textScale)
+        inside(style)
+            .frame(width: side, height: side)
+            .dsBox(DSBox(fill, radius: style.radius("radius"), clipsContent: true))
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(label ?? "")
+            .accessibilityAddTraits(.isImage)
+            .accessibilityHidden(label == nil)
+    }
+
+    @ViewBuilder private func inside(_ style: DSComponentStyle) -> some View {
+        switch content {
+        case .initials: initialsText(style)
+        case .icon: DSIcon(glyph, size: iconSize)
+        case .image:
+            DSImageLoader(source: source ?? .loading) { phase in
+                if case let .loaded(image) = phase {
+                    image.resizable().scaledToFill()
+                } else {
+                    initialsText(style)
+                }
+            }
+        }
+    }
+
+    private func initialsText(_ style: DSComponentStyle) -> some View {
+        Text(initials).dsTextStyle(style.text("text")).lineLimit(1).minimumScaleFactor(0.5)
+    }
+
+    private var side: CGFloat {
+        switch size {
+        case .small: theme.size.controlSm
+        case .medium: theme.size.controlMd
+        case .large: theme.size.controlLg
+        }
+    }
+
+    private var iconSize: DSIcon.Size {
+        switch size {
+        case .small: .small
+        case .medium: .medium
+        case .large: .large
+        }
+    }
+}
