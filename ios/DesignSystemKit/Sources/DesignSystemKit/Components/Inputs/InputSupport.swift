@@ -1,0 +1,184 @@
+import SwiftUI
+
+/// One choice in a Radio Group, Segmented Control, Chips or Select.
+public struct DSInputOption<Value: Hashable>: Identifiable {
+    public let value: Value
+    public let label: String
+    public let icon: DSGlyph?
+    public var id: Value { value }
+
+    public init(_ value: Value, label: String, icon: DSGlyph? = nil) {
+        self.value = value
+        self.label = label
+        self.icon = icon
+    }
+}
+
+public extension DSInputOption where Value == String {
+    /// An option whose label is its value.
+    init(_ label: String, icon: DSGlyph? = nil) { self.init(label, label: label, icon: icon) }
+}
+
+/// What a Form Field tells the control inside it.
+struct DSFormContext {
+    let label: String
+    let note: String?
+    let isError: Bool
+    let isRequired: Bool
+}
+
+extension EnvironmentValues {
+    @Entry var dsFormContext: DSFormContext?
+}
+
+/// Press and focus of a control that draws itself, such as a switch.
+struct DSControlPhase {
+    let isPressed: Bool
+    let isFocused: Bool
+}
+
+/// A button style for controls whose drawing depends on more than one box. It adds the disabled
+/// opacity and the touch target; the drawing shows press and focus on the part they belong to.
+struct DSControlStyle<Drawing: View>: ButtonStyle {
+    @ViewBuilder let draw: @MainActor (DSControlPhase) -> Drawing
+
+    func makeBody(configuration: Configuration) -> some View {
+        DSControlBody(isPressed: configuration.isPressed, draw: draw)
+    }
+}
+
+private struct DSControlBody<Drawing: View>: View {
+    let isPressed: Bool
+    let draw: @MainActor (DSControlPhase) -> Drawing
+    @Environment(\.dsTheme) private var theme
+    @Environment(\.dsPreviewState) private var previewState
+    @Environment(\.isFocused) private var isFocused
+
+    var body: some View {
+        let pressed = isPressed || previewState == .pressed
+        draw(DSControlPhase(isPressed: pressed, isFocused: isFocused))
+            .dsDimsWhenDisabled()
+            .contentShape(DSTouchTarget(minimum: theme.size.touch))
+            .focusEffectDisabled()
+            .dsAnimates(.quick, value: pressed)
+    }
+}
+
+/// The drawn part of a checkbox or radio button with its label beside it.
+struct DSChoiceRow<Indicator: View>: View {
+    let label: String
+    @ViewBuilder let indicator: Indicator
+    @Environment(\.dsTheme) private var theme
+
+    var body: some View {
+        HStack(spacing: theme.space.sm) {
+            indicator
+            if !label.isEmpty {
+                Text(label).dsNaturalLineHeight().dsTextStyle(theme.type.body).multilineTextAlignment(.leading)
+            }
+        }
+        .frame(minWidth: theme.size.touch, minHeight: theme.size.touch, alignment: .leading)
+    }
+}
+
+extension View {
+    /// Animates changes of `value` with the style's timing, or not at all with Reduce Motion.
+    func dsAnimates(_ speed: DSMotion.Speed, value: some Equatable) -> some View {
+        modifier(DSAnimates(speed: speed, value: value))
+    }
+
+    /// Label and hint of a text control: its own label, else the Form Field's, else the placeholder.
+    func dsInputAccessibility(label: String?, placeholder: String = "", isError: Bool = false) -> some View {
+        modifier(DSInputAccessibility(label: label, placeholder: placeholder, isError: isError))
+    }
+}
+
+private struct DSAnimates<Value: Equatable>: ViewModifier {
+    let speed: DSMotion.Speed
+    let value: Value
+    @Environment(\.dsTheme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
+
+    func body(content: Content) -> some View {
+        content.animation(reducesMotion ? nil : theme.motion.animation(speed), value: value)
+    }
+}
+
+private struct DSInputAccessibility: ViewModifier {
+    let label: String?
+    let placeholder: String
+    let isError: Bool
+    @Environment(\.dsFormContext) private var form
+
+    func body(content: Content) -> some View {
+        content
+            .accessibilityLabel(label ?? form?.label ?? placeholder)
+            .accessibilityHint([
+                form?.isRequired == true ? "Required" : nil,
+                isError || form?.isError == true ? "Error" : nil,
+                form?.note,
+            ].compactMap(\.self).joined(separator: ". "))
+    }
+}
+
+/// Lays views out in rows and wraps where the width ends.
+struct DSInputFlow: Layout {
+    let spacing: CGFloat
+    let lineSpacing: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
+        let frames = frames(subviews, width: proposal.width ?? .infinity)
+        return CGSize(width: frames.map(\.maxX).max() ?? 0, height: frames.map(\.maxY).max() ?? 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
+        for (subview, frame) in zip(subviews, frames(subviews, width: proposal.width ?? bounds.width)) {
+            subview.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY), proposal: ProposedViewSize(frame.size))
+        }
+    }
+
+    private func frames(_ subviews: Subviews, width: CGFloat) -> [CGRect] {
+        var origin = CGPoint.zero
+        var rowHeight: CGFloat = 0
+        return subviews.map { subview in
+            var size = subview.sizeThatFits(.unspecified)
+            if size.width > width { size = subview.sizeThatFits(ProposedViewSize(width: width, height: nil)) }
+            if origin.x > 0, origin.x + size.width > width {
+                origin = CGPoint(x: 0, y: origin.y + rowHeight + lineSpacing)
+                rowHeight = 0
+            }
+            defer { origin.x += size.width + spacing }
+            rowHeight = max(rowHeight, size.height)
+            return CGRect(origin: origin, size: size)
+        }
+    }
+}
+
+/// Columns as wide as the widest of them, or sharing the whole width.
+struct DSEqualColumns: Layout {
+    let spacing: CGFloat
+    let fillsWidth: Bool
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
+        guard !subviews.isEmpty else { return .zero }
+        let gaps = spacing * CGFloat(subviews.count - 1)
+        let widest = subviews.map { $0.sizeThatFits(.unspecified).width }.max() ?? 0
+        let ideal = widest * CGFloat(subviews.count) + gaps
+        let width = proposal.width.map { fillsWidth ? $0 : min($0, ideal) } ?? ideal
+        guard width.isFinite else { return CGSize(width: ideal, height: height(subviews, column: widest)) }
+        return CGSize(width: width, height: height(subviews, column: (width - gaps) / CGFloat(subviews.count)))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
+        guard !subviews.isEmpty else { return }
+        let column = (bounds.width - spacing * CGFloat(subviews.count - 1)) / CGFloat(subviews.count)
+        for (index, subview) in subviews.enumerated() {
+            let x = bounds.minX + CGFloat(index) * (column + spacing)
+            subview.place(at: CGPoint(x: x, y: bounds.minY), proposal: ProposedViewSize(width: column, height: bounds.height))
+        }
+    }
+
+    private func height(_ subviews: Subviews, column: CGFloat) -> CGFloat {
+        subviews.map { $0.sizeThatFits(ProposedViewSize(width: max(0, column), height: nil)).height }.max() ?? 0
+    }
+}

@@ -1,0 +1,127 @@
+import SwiftUI
+#if canImport(UIKit)
+    import UIKit
+#endif
+
+/// One line of text the user types.
+public struct DSTextInput: View {
+    public enum Kind: String, CaseIterable, Sendable { case plain, secure, number, email }
+    public enum Adornment: String, CaseIterable, Sendable { case none, leadingIcon, trailingIcon, clear }
+
+    @Binding private var text: String
+    private let placeholder: String
+    private let kind: Kind
+    private let adornment: Adornment
+    private let leadingIcon: DSGlyph?
+    private let trailingIcon: DSGlyph?
+    private let isError: Bool
+    private let isReadOnly: Bool
+    private let label: String?
+    @FocusState private var isFocused: Bool
+    @Environment(\.dsTheme) private var theme
+    @Environment(\.dsPreviewState) private var previewState
+    @Environment(\.dsFormContext) private var form
+
+    /// Without an icon of its own, an icon adornment shows the one that fits `kind`. The label falls back
+    /// to the Form Field's, then to the placeholder.
+    public init(
+        text: Binding<String>,
+        placeholder: String = "",
+        kind: Kind = .plain,
+        adornment: Adornment = .none,
+        leadingIcon: DSGlyph? = nil,
+        trailingIcon: DSGlyph? = nil,
+        isError: Bool = false,
+        isReadOnly: Bool = false,
+        accessibilityLabel: String? = nil
+    ) {
+        _text = text
+        self.placeholder = placeholder
+        self.kind = kind
+        self.adornment = adornment
+        self.leadingIcon = leadingIcon
+        self.trailingIcon = trailingIcon
+        self.isError = isError
+        self.isReadOnly = isReadOnly
+        label = accessibilityLabel
+    }
+
+    public var body: some View {
+        let look = DSFieldLook(input: theme.component("textInput"))
+        HStack(spacing: theme.space.sm) {
+            if adornment == .leadingIcon { icon(leadingIcon) }
+            control
+                .dsNaturalLineHeight()
+                .dsTextStyle(look.text)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .dsInputAccessibility(label: label, placeholder: placeholder, isError: isError)
+            if adornment == .trailingIcon { icon(trailingIcon) }
+            if adornment == .clear, !isReadOnly { DSFieldClearButton(text: $text) { isFocused = true } }
+        }
+        .dsFieldFrame(look, DSFieldStatus(
+            isActive: isFocused || previewState == .focused,
+            isError: isError || form?.isError == true,
+            isReadOnly: isReadOnly
+        ))
+        .dsFieldTap { isFocused = true }
+        .dsDimsWhenDisabled()
+    }
+
+    @ViewBuilder private var control: some View {
+        if isReadOnly {
+            Text(text.isEmpty ? placeholder : shownText)
+                .foregroundStyle(text.isEmpty ? theme.colors.textSubtle : theme.colors.text)
+                .lineLimit(1)
+        } else {
+            editor
+                .textFieldStyle(.plain)
+                .tint(theme.colors.accentText)
+                .focused($isFocused)
+                .modifier(DSKeyboard(kind: kind))
+        }
+    }
+
+    @ViewBuilder private var editor: some View {
+        if kind == .secure {
+            SecureField(text: $text, prompt: theme.placeholder(placeholder)) { EmptyView() }
+        } else {
+            TextField(text: $text, prompt: theme.placeholder(placeholder)) { EmptyView() }
+        }
+    }
+
+    private var shownText: String { kind == .secure ? String(repeating: "\u{2022}", count: text.count) : text }
+
+    private func icon(_ glyph: DSGlyph?) -> some View {
+        DSIcon(glyph ?? kind.glyph, tone: .muted).allowsHitTesting(false)
+    }
+}
+
+private extension DSTextInput.Kind {
+    var glyph: DSGlyph {
+        switch self {
+        case .plain: .edit
+        case .secure: .lock
+        case .number: .card
+        case .email: .mail
+        }
+    }
+}
+
+private struct DSKeyboard: ViewModifier {
+    let kind: DSTextInput.Kind
+
+    func body(content: Content) -> some View {
+        #if os(iOS)
+            switch kind {
+            case .plain: content
+            case .secure: content.textInputAutocapitalization(.never).autocorrectionDisabled()
+            case .number: content.keyboardType(.decimalPad)
+            case .email:
+                content.keyboardType(.emailAddress).textContentType(.emailAddress)
+                    .textInputAutocapitalization(.never).autocorrectionDisabled()
+            }
+        #else
+            content
+        #endif
+    }
+}

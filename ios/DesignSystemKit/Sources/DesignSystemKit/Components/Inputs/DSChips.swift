@@ -1,0 +1,111 @@
+import SwiftUI
+
+/// Small pills for filters and choices, one or many selected.
+public struct DSChips<Value: Hashable>: View {
+    public typealias Selection = DSChipsSelection
+    public typealias Layout = DSChipsLayout
+
+    private let items: [DSInputOption<Value>]
+    private let selection: Selection
+    private let selected: Set<Value>
+    private let layout: Layout
+    private let label: String
+    private let onTap: (Value) -> Void
+    @Environment(\.dsTheme) private var theme
+    @Environment(\.dsPreviewState) private var previewState
+
+    /// Exactly one chip selected, or none yet.
+    public init(_ items: [DSInputOption<Value>], selection: Binding<Value?>, layout: Layout = .scroll, accessibilityLabel: String) {
+        self.init(items, .single, selection.wrappedValue.map { [$0] } ?? [], layout, accessibilityLabel) { selection.wrappedValue = $0 }
+    }
+
+    /// Any number of chips selected.
+    public init(_ items: [DSInputOption<Value>], selection: Binding<Set<Value>>, layout: Layout = .scroll, accessibilityLabel: String) {
+        self.init(items, .multiple, selection.wrappedValue, layout, accessibilityLabel) {
+            selection.wrappedValue.formSymmetricDifference([$0])
+        }
+    }
+
+    /// Chips that start an action.
+    public init(_ items: [DSInputOption<Value>], layout: Layout = .scroll, accessibilityLabel: String, action: @escaping (Value) -> Void) {
+        self.init(items, .none, [], layout, accessibilityLabel, action)
+    }
+
+    private init(
+        _ items: [DSInputOption<Value>], _ selection: Selection, _ selected: Set<Value>,
+        _ layout: Layout, _ label: String, _ onTap: @escaping (Value) -> Void
+    ) {
+        self.items = items
+        self.selection = selection
+        self.selected = selected
+        self.layout = layout
+        self.label = label
+        self.onTap = onTap
+    }
+
+    public var body: some View {
+        let style = theme.component("chips")
+        let gap = style.space("gap")
+        Group {
+            switch layout {
+            case .wrap: DSInputFlow(spacing: gap, lineSpacing: gap) { chips(style) }
+            case .scroll:
+                // Room for the focus ring and the touch area, which the scroll view would cut off.
+                let room = max(theme.state.focusWidth + theme.state.focusOffset, (theme.size.touch - style.size("height")) / 2)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: gap) { chips(style) }.padding(room)
+                }
+                .padding(-room)
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(label)
+    }
+
+    private func chips(_ style: DSComponentStyle) -> some View {
+        ForEach(items) { item in
+            let isSelected = selected.contains(item.value)
+            Button { onTap(item.value) } label: {
+                HStack(spacing: theme.space.xs) {
+                    if let icon = item.icon { DSIcon(icon, size: .small) }
+                    Text(item.label).dsTextStyle(style.text("text")).lineLimit(1)
+                }
+                .dsChipPadding(style)
+            }
+            .buttonStyle(.dsPressable(theme.chipBox(style, isSelected: isSelected)))
+            // A state shown in the playground belongs to the first chip.
+            .environment(\.dsPreviewState, item.value == items.first?.value ? previewState : nil)
+            .accessibilityLabel(item.label)
+            .accessibilityAddTraits(isSelected ? .isSelected : [])
+            .accessibilityAddTraits(selection == .multiple ? .isToggle : [])
+        }
+    }
+}
+
+public enum DSChipsSelection: String, CaseIterable, Sendable { case single, multiple, none }
+public enum DSChipsLayout: String, CaseIterable, Sendable { case scroll, wrap }
+
+/// Select's `chip` shape uses these too.
+extension DSTheme {
+    func chipBox(_ style: DSComponentStyle, isSelected: Bool) -> DSBox {
+        let stroke = style.stroke("stroke")
+        let fill = isSelected ? fill(style.fill("selectedFill"), tone: .accent, stroke: stroke) : fill(style.fill("fill"), stroke: stroke)
+        return DSBox(fill, radius: style.radius("radius"))
+    }
+}
+
+extension View {
+    func dsChipPadding(_ style: DSComponentStyle) -> some View { modifier(DSChipPadding(height: style.size("height"))) }
+}
+
+private struct DSChipPadding: ViewModifier {
+    let height: CGFloat
+    @Environment(\.dsTheme) private var theme
+
+    func body(content: Content) -> some View {
+        content
+            .padding(.horizontal, theme.space.md)
+            .padding(.vertical, theme.space.xxs)
+            .frame(minHeight: height)
+    }
+}
