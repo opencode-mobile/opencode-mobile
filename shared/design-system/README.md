@@ -139,6 +139,13 @@ first and is the reference for anything not listed here.
 | Meter, Progress Bar | A track with no stroke fills with `border` |
 | Page Indicator | The pages that are not current draw in `textDisabled` |
 | Feature Item | `tonal` is the neutral soft fill |
+| Text Input, Search Field | `outlined` is `surface` with a `borderStrong` line of at least `thin`. `filled` is `surfaceSunken`. `underlined` is a bottom line only and ignores `radius`. On focus the line becomes `focusStroke` in `focus`, in place of the outer ring. Read-only is a dashed line with no fill. Search Field uses `thick`, `md` and `body` for focus stroke, padding and text |
+| Text Area | `height` sets the vertical padding, so the first line sits where a one-line field puts it |
+| Radio Group | A radio is always a circle, whatever the style's radii, so it never reads as a checkbox |
+| Chips, Segmented Control | Selected chips use the accent tone. A `solid` segment uses `primary` |
+| Switch | Off is a `textSubtle` track with a `bg` thumb |
+| Slider | `steps` counts positions, both ends included. A `square` thumb uses the `xs` radius |
+| Select | The `chip` shape reads Chips' settings. Its menu reads Menu's settings |
 | Tabs, Tab Bar | Selected `pill` fills with `accentSoft` for `accent` and `surfaceSunken` for `text` and `primary`. Selected `block` fills with `accent`, `surfaceInverse` and `primary`. The Tabs pill uses the `full` radius |
 | Progress Bar, Progress Ring | The value is a fraction from 0 to 1. The ring draws in `accentText`; its small size shows no label |
 | Snackbar | A tone shows as a small solid icon chip, since status colours are hard to read on the inverse fill |

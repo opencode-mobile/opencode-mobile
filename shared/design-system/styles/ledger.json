@@ -108,7 +108,7 @@
     "formField": { "labelText": "overline", "helperText": "caption", "gap": "xxs" },
     "switch": { "radius": "xs", "stroke": "thin", "onColor": "primary", "thumb": "inset", "renderer": "ledger.switch" },
     "checkbox": { "radius": "none", "stroke": "thin", "onColor": "primary", "mark": "check" },
-    "radioGroup": { "radius": "full", "stroke": "thin", "onColor": "primary", "mark": "dot" },
+    "radioGroup": { "stroke": "thin", "onColor": "primary", "mark": "dot" },
     "segmentedControl": { "radius": "none", "indicator": "underline", "track": "none", "stroke": "none", "height": "controlMd", "text": "label" },
     "slider": { "track": "slim", "radius": "none", "thumb": "bar", "stroke": "none", "color": "primary", "renderer": "ledger.slider" },
     "stepper": { "radius": "none", "stroke": "thin", "fill": "outline" },

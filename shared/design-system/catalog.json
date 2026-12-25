@@ -254,7 +254,6 @@
       "states": ["unselected", "selected", "pressed", "focused", "disabled"],
       "content": ["options"],
       "style": {
-        "radius": { "type": "radius", "default": "full" },
         "stroke": { "type": "stroke", "default": "thick" },
         "onColor": { "options": ["accent", "primary"], "default": "accent" },
         "mark": { "options": ["dot", "fill"], "default": "dot" }
