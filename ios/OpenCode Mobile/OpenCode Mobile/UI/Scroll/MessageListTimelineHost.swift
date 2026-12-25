@@ -1243,6 +1243,7 @@ where Item.ID == String {
         }
 
         let collectionView = MessageListTimelineCollectionView(frame: view.bounds, collectionViewLayout: layout)
+        collectionView.snapsRowResizes = { [weak self] in self?.isSettlingInitialLoad == true }
         collectionView.onDidLayout = { [weak self] in self?.holdEndAfterWidthChange() }
         collectionView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         collectionView.backgroundColor = .clear
