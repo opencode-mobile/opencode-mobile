@@ -120,6 +120,7 @@
         "radius": { "type": "radius", "default": "full" },
         "size": { "type": "size", "default": "controlMd" },
         "sizeCompact": { "type": "size", "default": "controlSm" },
+        "primaryColor": { "options": ["primary", "accent"], "default": "primary" },
         "secondaryFill": { "options": ["outline", "tonal", "surface"], "default": "tonal" },
         "stroke": { "type": "stroke", "default": "thin" },
         "elevation": { "type": "elevation", "default": "none" }

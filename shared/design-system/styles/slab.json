@@ -97,7 +97,7 @@
     "skeleton": { "animation": "pulse", "radius": "none" },
     "focusRing": { "color": "focus" },
     "button": { "primaryColor": "accent", "secondaryFill": "surface", "tertiaryFill": "underline", "stroke": "thick", "elevation": "low", "padX": "xl" },
-    "iconButton": { "secondaryFill": "surface", "stroke": "thick", "elevation": "low", "size": "controlLg", "sizeCompact": "controlMd" },
+    "iconButton": { "primaryColor": "accent", "secondaryFill": "surface", "stroke": "thick", "elevation": "low", "size": "controlLg", "sizeCompact": "controlMd" },
     "buttonGroup": { "join": "attached", "gap": "none" },
     "splitButton": { "separator": "thick" },
     "fab": { "stroke": "thick", "elevation": "mid", "color": "accent" },

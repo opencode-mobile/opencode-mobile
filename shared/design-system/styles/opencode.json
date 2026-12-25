@@ -21,7 +21,7 @@
       },
       "dark": {
         "bg": "#121212", "bgSubtle": "#181818",
-        "surface": "#1C1C1C", "surfaceRaised": "#242424", "surfaceSunken": "#0C0C0C", "surfaceInverse": "#EDEDED",
+        "surface": "#1C1C1C", "surfaceRaised": "#242424", "surfaceSunken": "#2A2A2A", "surfaceInverse": "#EDEDED",
         "text": "#EDEDED", "textMuted": "#A0A0A0", "textSubtle": "#707070", "textDisabled": "#505050", "textInverse": "#121212",
         "border": "#282828", "borderStrong": "#3A3A3A",
         "primary": "#EDEDED", "onPrimary": "#121212",
@@ -51,7 +51,7 @@
       },
       "dark": {
         "bg": "#12100C", "bgSubtle": "#181510",
-        "surface": "#1C1914", "surfaceRaised": "#26221B", "surfaceSunken": "#0C0A07", "surfaceInverse": "#F2E8D8",
+        "surface": "#1C1914", "surfaceRaised": "#26221B", "surfaceSunken": "#2C2720", "surfaceInverse": "#F2E8D8",
         "text": "#F2E8D8", "textMuted": "#B8A890", "textSubtle": "#8A7A68", "textDisabled": "#5A4E42", "textInverse": "#12100C",
         "border": "#2C261E", "borderStrong": "#403931",
         "primary": "#F2E8D8", "onPrimary": "#12100C",
@@ -111,7 +111,7 @@
       },
       "dark": {
         "bg": "#141214", "bgSubtle": "#1A181A",
-        "surface": "#1E1C1E", "surfaceRaised": "#282528", "surfaceSunken": "#0D0B0D", "surfaceInverse": "#F4EEF2",
+        "surface": "#1E1C1E", "surfaceRaised": "#282528", "surfaceSunken": "#2E2B2E", "surfaceInverse": "#F4EEF2",
         "text": "#F4EEF2", "textMuted": "#C4B8C0", "textSubtle": "#8A8088", "textDisabled": "#5A5458", "textInverse": "#141214",
         "border": "#2C282C", "borderStrong": "#403C40",
         "primary": "#FF4EC4", "onPrimary": "#141214",
@@ -141,7 +141,7 @@
       },
       "dark": {
         "bg": "#101210", "bgSubtle": "#151815",
-        "surface": "#181C18", "surfaceRaised": "#222722", "surfaceSunken": "#0A0C0A", "surfaceInverse": "#E8EDE8",
+        "surface": "#181C18", "surfaceRaised": "#222722", "surfaceSunken": "#272D27", "surfaceInverse": "#E8EDE8",
         "text": "#E8EDE8", "textMuted": "#A8B4A8", "textSubtle": "#7A847A", "textDisabled": "#4A5248", "textInverse": "#101210",
         "border": "#282C28", "borderStrong": "#3B3F3B",
         "primary": "#39FF14", "onPrimary": "#101210",
