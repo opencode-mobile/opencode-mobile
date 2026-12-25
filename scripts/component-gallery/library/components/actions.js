@@ -79,13 +79,13 @@
     stateAxis: "label",
     compare: [{ label: "icon" }, { size: "small" }, { label: "extended" }],
     settings: [{ key: "color", props: { label: "extended" } }, { key: "color", note: "pressed", values: ["surface"], props: { state: "pressed" } }],
-    extra: [{ title: "small, extended", items: [{ label: "", props: { size: "small", label: "extended" } }] }],
-    // `label` is the variant, so the text is `labelContent`. It is the accessible name when only the icon shows.
+    extra: [{ title: "small, extended", items: [{ label: "", props: { size: "small", label: "extended" } }, { label: "no glyph", props: { size: "small", label: "extended", glyph: "" } }] }],
+    // An extended button may leave out its glyph. `label` is the variant, so the text is `labelContent`. It is the accessible name when only the icon shows.
     render(p, ctx) {
       const s = ctx.settings("fab"), extended = p.label === "extended";
       const fill = s.color === "surface" ? { fill: "raised", stroke: "hairline" } : { fill: "solid", tone: s.color, stroke: s.stroke };
       const look = { ...fill, radius: s.radius, elevation: s.elevation, text: "label", press: true };
-      return `<button type="button" ${ctx.attrs("fab", p, look)}${extended ? "" : ` aria-label="${esc(p.labelContent)}"`}${off(p)}>${ctx.icon(p.glyph, p.size === "small" ? "medium" : "large")}${extended ? `<span>${esc(p.labelContent)}</span>` : ""}</button>`;
+      return `<button type="button" ${ctx.attrs("fab", p, look)}${extended ? "" : ` aria-label="${esc(p.labelContent)}"`}${off(p)}>${p.glyph || !extended ? ctx.icon(p.glyph, p.size === "small" ? "medium" : "large") : ""}${extended ? `<span>${esc(p.labelContent)}</span>` : ""}</button>`;
     },
   });
 

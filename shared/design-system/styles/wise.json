@@ -66,7 +66,7 @@
   ],
   "typography": {
     "display":    { "family": "sans", "size": 40, "weight": 900, "lineHeight": 40, "tracking": -0.035, "case": "upper" },
-    "title":      { "family": "sans", "size": 26, "weight": 600, "lineHeight": 32, "tracking": -0.02, "case": "none" },
+    "title":      { "family": "sans", "size": 30, "weight": 600, "lineHeight": 36, "tracking": -0.02, "case": "none" },
     "heading":    { "family": "sans", "size": 18, "weight": 600, "lineHeight": 24, "tracking": -0.014, "case": "none" },
     "body":       { "family": "sans", "size": 16, "weight": 400, "lineHeight": 24, "tracking": -0.011, "case": "none" },
     "bodyStrong": { "family": "sans", "size": 16, "weight": 600, "lineHeight": 24, "tracking": -0.011, "case": "none" },
@@ -96,7 +96,7 @@
     "avatar": { "radius": "full", "fill": "tonal", "stroke": "none", "text": "labelSmall" },
     "skeleton": { "radius": "sm", "animation": "shimmer" },
     "button": { "radius": "full", "height": "controlLg", "heightCompact": "controlSm", "padX": "lg", "text": "label", "primaryFill": "solid", "primaryColor": "primary", "secondaryFill": "tonal", "tertiaryFill": "underline", "dangerFill": "tonal", "stroke": "none", "elevation": "none" },
-    "iconButton": { "radius": "full", "size": "controlLg", "sizeCompact": "controlMd", "primaryColor": "primary", "secondaryFill": "tonal", "stroke": "none", "elevation": "none" },
+    "iconButton": { "radius": "full", "size": "controlLg", "sizeCompact": "controlMd", "primaryColor": "accent", "secondaryFill": "tonal", "stroke": "none", "elevation": "none" },
     "buttonGroup": { "join": "separate", "gap": "sm" },
     "splitButton": { "separator": "hairline" },
     "fab": { "radius": "full", "color": "accent", "elevation": "mid", "stroke": "none" },

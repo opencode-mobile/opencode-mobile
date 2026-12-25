@@ -146,4 +146,74 @@
     views: Object.keys(OVERLAYS),
     render: (ctx, view) => (OVERLAYS[view] ?? OVERLAYS.bottomSheet)(ctx),
   });
+
+  /* ---------- Reference screens ---------- */
+  // Each follows the layout of a real app's screen, to test how close a style gets. The text is ours.
+  const center = (html) => `<div class="screen-center">${html}</div>`;
+  const split = (a, b) => `<div class="screen-split">${a}${b}</div>`;
+  const inset = (part, html) => `<div class="screen-inset" style="--part:${part}">${html}</div>`;
+
+  defineScreen({
+    id: "refLinear",
+    group: "reference",
+    title: "Project page",
+    summary: "Made for Linear, dark. Dense plain rows under pill tabs.",
+    render(ctx) {
+      const icon = (glyph, tone) => ctx.render("icon", { glyph, tone, size: "medium" });
+      const MARKS = { on: ["success", "check", "On track"], risk: ["warning", "clock", "At risk"], off: ["danger", "chevronDown", "Off track"] };
+      const project = ([glyph, tone, title, mark]) => { const [markTone, leadingIcon, accessibilityLabel] = MARKS[mark]; return { title, leadingSlot: icon(glyph, tone), trailingSlot: ctx.render("tag", { tone: markTone, leadingIcon, label: "", accessibilityLabel }) }; };
+      const projects = (title, list) => group(ctx, [ctx.render("sectionHeader", { title }), rows(ctx, list.map(project))], "none"); // Dense: the header sits right on its rows.
+      return screen(ctx, {
+        topBar: ctx.render("topBar", { leading: "back", title: "", actions: [{ glyph: "plus", label: "Add" }, { glyph: "more", label: "More" }] }),
+        bottomBar: ctx.render("tabBar", { labels: "none", selected: 3, items: [{ glyph: "inbox", label: "Inbox" }, { glyph: "search", label: "Search" }, { glyph: "bolt", label: "Pulse" }, { glyph: "send", label: "Projects" }] }) + ctx.render("fab", { label: "icon", glyph: "edit", labelContent: "New issue" }),
+        content: column(ctx, [
+          group(ctx, [text(ctx, "caption", "P-18", "subtle"), row(ctx, [ctx.render("icon", { glyph: "globe", size: "large", tone: "accent" }), text(ctx, "title", "Open the harbour routes")])]),
+          bleed(ctx.render("tabs", { width: "scroll", selected: 2, accessibilityLabel: "Project", items: ["Overview", "Activity", "Projects", "Top Priority"].map((label) => ({ label })) })),
+          projects("In Progress", [["bolt", "accent", "Low-battery route saving", "on"], ["phone", "default", "Offline maps - Coast pilot", "on"], ["pin", "accent", "Live Walk Sharing with Friends", "on"], ["card", "default", "Regional ticket prices", "off"], ["send", "accent", "Island launch", "on"], ["calendar", "danger", "Planned Group Walks", "risk"]]),
+          projects("Discovery", [["globe", "accent", "Clearer turn-by-turn view", "on"]]),
+          projects("Idea", [["chart", "muted", "Yearly summary for guides and their groups", "on"]]),
+        ]),
+      });
+    },
+  });
+
+  defineScreen({
+    id: "refSpotify",
+    group: "reference",
+    title: "Playlist",
+    summary: "Made for Spotify, dark. A cover, round actions, chips and tracks.",
+    render(ctx) {
+      const button = (glyph, accessibilityLabel, emphasis = "tertiary", size = "regular") => ctx.render("iconButton", { glyph, accessibilityLabel, emphasis, size });
+      const track = ([title, subtitle], i) => ({ title, subtitle, lines: "two", state: i === 0 ? "selected" : "enabled", leadingSlot: ctx.render("image", { ratio: "square", accessibilityLabel: "Cover" }), trailing: "control", trailingContent: button("more", `More for ${title}`, "tertiary", "compact") });
+      return screen(ctx, {
+        content: column(ctx, [
+          inset("73%", ctx.render("image", { ratio: "square", accessibilityLabel: "Playlist cover" })),
+          group(ctx, [text(ctx, "title", "Slow Trains"), row(ctx, [ctx.render("avatar", { size: "small", initials: "RO", accessibilityLabel: "Robin" }), text(ctx, "bodyStrong", "Robin")]), row(ctx, [ctx.render("icon", { glyph: "globe", tone: "muted" }), text(ctx, "body", "1h 52m", "muted")])]),
+          split(row(ctx, [button("download", "Download"), button("user", "Invite"), button("more", "More")], "none"), row(ctx, [button("refresh", "Shuffle"), button("play", "Play", "primary")])),
+          bleed(ctx.render("chips", { selection: "none", layout: "scroll", accessibilityLabel: "Playlist tools", items: [["Add", "plus"], ["Mix", "sliders"], ["Edit", "list"], ["Sort", "filter"], ["Name", "edit"]].map(([label, leadingIcon]) => ({ label, leadingIcon })) })),
+          rows(ctx, [["Platform Nine", "THE LAST BUS"], ["Window", "Paper Harbour"], ["Night Ferry", "Low Tide Club"], ["Two Stops Early", "Fern and Fox"]].map(track)),
+        ]),
+      });
+    },
+  });
+
+  defineScreen({
+    id: "refWise",
+    group: "reference",
+    title: "Cards",
+    summary: "Made for Wise, light. One card, three actions and a floating bar.",
+    render(ctx) {
+      const action = ([glyph, label]) => center(group(ctx, [center(ctx.render("iconButton", { emphasis: "primary", glyph, accessibilityLabel: label })), text(ctx, "labelSmall", label, "accent")]));
+      return screen(ctx, {
+        topBar: ctx.render("topBar", { size: "large", title: "Cards", actions: [ctx.render("fab", { size: "small", label: "extended", glyph: "", labelContent: "Order a card" })] }),
+        bottomBar: ctx.render("tabBar", { selected: 0, items: [["home", "Home"], ["card", "Card"], ["user", "Recipients"], ["send", "Payments"]].map(([glyph, label]) => ({ glyph, label })) }),
+        content: ctx.stack([
+          inset("85%", ctx.render("surface", { level: "inverse", content: split(ctx.render("icon", { glyph: "card", size: "large", tone: "inverse" }), text(ctx, "heading", "Trail", "inverse")) })),
+          center(row(ctx, [text(ctx, "bodyStrong", "Physical card"), text(ctx, "bodyStrong", "•••• 2718")], "lg")),
+          inset("90%", ctx.render("grid", { columns: "three", items: [["grid", "Show PIN"], ["card", "Card details"], ["lock", "Freeze card"]].map(action) })),
+          section(ctx, "Manage card", [rows(ctx, [{ title: "Manage payment methods", leading: "icon", leadingContent: "settings", trailing: "chevron" }])]),
+        ], { gap: "xxl" }),
+      });
+    },
+  });
 })();

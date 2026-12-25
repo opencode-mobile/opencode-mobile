@@ -46,6 +46,8 @@ Optional `define` fields:
   variant. `null` shows one specimen per state.
 - `extra`: more specimen rows, `[{ title, items: [{ label, props, settings }] }]`.
   `settings` draws that item with other values than the style's.
+  Use `make: (ctx) => props` instead of `props` when they hold a rendered
+  component.
 - `settings`: a specimen row per style setting, `[{ key, props, values, note }]`,
   with one item for each of `values`. Default: every option in the catalogue.
   Add one for each setting a style may change, so its page shows them all.
@@ -110,8 +112,9 @@ Anything that holds rows and clips needs `sm` of padding at its sides.
 
 ## Screens
 
-`screens.js` builds the six screens of `shared/design-system/screens.md` with
-`defineScreen({ id, title, summary, render(ctx, view) })`. A screen is made of
+`screens.js` builds the screens of `shared/design-system/screens.md` with
+`defineScreen({ id, title, summary, group, render(ctx, view) })`. `group:
+"reference"` puts one under Reference screens. A screen is made of
 `ctx.render(...)` calls only. When a component cannot express what a screen
 needs, extend the component. `fixed: true` keeps a screen one phone high, for
 screens with an overlay. `overlays` shows one overlay at a time, picked by
@@ -121,6 +124,14 @@ Slots the screens rely on, all HTML:
 
 - Card `content` sits under the body. The title is optional.
 - Top Bar `actions` takes `{ glyph, label, badge }` or ready HTML.
+- Top Bar without a `title` holds only its buttons.
+- List Item `leadingSlot` and `trailingSlot` replace what its variants draw, for
+  example with an Image or a Tag. They only show something; a button goes in
+  `trailingContent` with `trailing: "control"`.
+- Tag with an empty `label` is an icon-only mark and needs an
+  `accessibilityLabel`. An extended Floating Action Button may have no `glyph`.
+- Screen Scaffold `bottomBar` may hold an icon-only Floating Action Button after
+  the Tab Bar.
 - Toolbar `content` replaces its buttons, for example with a Button Group.
 - Screen Scaffold has slots for the bars, the content and one floating item.
   Only the content scrolls. The phone frame sets `--ds-safe-top` and

@@ -49,6 +49,7 @@
 .ds-fab[data-size="small"] { min-block-size: var(--ds-size-controlMd); min-inline-size: var(--ds-size-controlMd); }
 .ds-fab[data-label="extended"] { padding-block: var(--ds-space-xs); padding-inline: var(--ds-space-lg) var(--ds-space-xl); }
 .ds-fab[data-size="small"][data-label="extended"] { padding-inline: var(--ds-space-md) var(--ds-space-lg); }
+.ds-fab[data-label="extended"]:not(:has(> .ds-glyph)) { padding-inline: var(--ds-space-lg); }
 
 /* Link. Colours carry .ds-root so a page's own rule for `a` does not win. */
 .ds-root .ds-link { color: var(--ds-color-accentText); border-radius: var(--ds-radius-xs); text-decoration: none; text-underline-offset: var(--ds-space-xs); text-decoration-thickness: var(--ds-stroke-thin); }

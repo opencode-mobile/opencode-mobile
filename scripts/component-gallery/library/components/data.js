@@ -31,11 +31,12 @@
   define({
     id: "tag",
     sample: { label: "Draft" },
-    extra: [{ title: "leading icon", items: [{ label: "success", props: { tone: "success", label: "Paid", leadingIcon: "check" } }, { label: "danger", props: { tone: "danger", label: "Late", leadingIcon: "clock" } }] }],
+    extra: [{ title: "leading icon", items: [{ label: "success", props: { tone: "success", label: "Paid", leadingIcon: "check" } }, { label: "danger", props: { tone: "danger", label: "Late", leadingIcon: "clock" } }] }, { title: "icon only", items: ["success", "warning", "danger"].map((tone, i) => ({ label: tone, props: { tone, label: "", leadingIcon: ["check", "clock", "close"][i], accessibilityLabel: ["On track", "At risk", "Off track"][i] } })) }],
     compare: [{}, { tone: "accent", label: "New" }, { tone: "success", label: "Paid", leadingIcon: "check" }, { tone: "danger", label: "Late" }],
+    // With an empty `label` the tag is a round or square mark, named by `accessibilityLabel`.
     render(p, ctx) {
-      const s = ctx.settings("tag");
-      return `<span ${ctx.attrs("tag", p, { fill: s.fill, tone: p.tone, stroke: s.stroke, radius: s.radius, text: s.text })}>${p.leadingIcon ? ctx.icon(p.leadingIcon, "small") : ""}<span>${esc(p.label)}</span></span>`;
+      const s = ctx.settings("tag"), bare = !p.label;
+      return `<span ${ctx.attrs("tag", p, { fill: s.fill, tone: p.tone, stroke: s.stroke, radius: s.radius, text: s.text })}${bare ? ` data-bare role="img" aria-label="${esc(p.accessibilityLabel)}"` : ""}>${p.leadingIcon ? ctx.icon(p.leadingIcon, "small") : ""}${bare ? "" : `<span>${esc(p.label)}</span>`}</span>`;
     },
   });
 

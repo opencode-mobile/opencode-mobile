@@ -85,7 +85,7 @@
     "select": { "indicator": "chevron" },
     "picker": { "selection": "check", "radius": "xs" },
     "dateTimePicker": { "radius": "full", "selection": "fill" },
-    "chips": { "radius": "full", "stroke": "none", "fill": "tonal", "selectedFill": "solid", "height": "controlSm", "text": "caption", "gap": "sm" },
+    "chips": { "radius": "full", "stroke": "none", "fill": "tonal", "selectedFill": "solid", "height": "controlSm", "text": "label", "gap": "sm" },
     "codeInput": { "field": "filled", "radius": "xs", "gap": "sm" },
     "listItem": { "minHeight": "row", "padX": "none", "padY": "sm", "titleText": "body", "subtitleText": "caption", "selected": "text", "selectedRadius": "xs" },
     "listGroup": { "container": "plain", "separator": "none", "radius": "none", "stroke": "none", "elevation": "none" },

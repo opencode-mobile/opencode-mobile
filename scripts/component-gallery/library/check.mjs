@@ -36,7 +36,7 @@ export function checkLibrary() {
       const c = catalog.components.find((x) => x.id === id);
       const variants = Object.entries(c.variants).reduce((all, [k, values]) => all.flatMap((p) => values.map((v) => ({ ...p, [k]: v }))), [{}]);
       for (const p of variants) for (const state of c.states.length ? c.states : [undefined]) attempt(`${id} ${JSON.stringify({ ...p, state })} in ${at}`, () => ctx.render(id, state ? { ...p, state } : p));
-      for (const props of [...(def.compare ?? []), ...(def.extra ?? []).flatMap((r) => r.items.filter((i) => !i.settings).map((i) => i.props))]) attempt(`${id} ${JSON.stringify(props)} in ${at}`, () => ctx.render(id, props));
+      for (const props of [...(def.compare ?? []), ...(def.extra ?? []).flatMap((r) => r.items.filter((i) => !i.settings).map((i) => i.make?.(ctx) ?? i.props))]) attempt(`${id} ${JSON.stringify(props)} in ${at}`, () => ctx.render(id, props));
       for (const { props, settings } of [...(def.extra ?? []), ...settingRows(id)].flatMap((r) => r.items).filter((i) => i.settings)) attempt(`${id} ${JSON.stringify({ ...props, settings })} in ${at}`, () => ctx.withSettings(id, settings).render(id, props));
     }
     for (const [id, screen] of screens) for (const view of screen.views ?? [undefined]) attempt(`screen ${id} ${view ?? ""} in ${at}`, () => screen.render(ctx, view));

@@ -18,6 +18,8 @@
 
 /* Tag */
 .ds-tag { display: inline-flex; inline-size: fit-content; vertical-align: middle; align-items: center; gap: var(--ds-space-xs); max-width: 100%; padding: var(--ds-space-xxs) var(--ds-space-sm); }
+/* As tall as a tag with text, and as wide. */
+.ds-tag[data-bare] { justify-content: center; padding-inline: 0; block-size: calc(1lh + 2 * var(--ds-space-xxs)); aspect-ratio: 1; }
 /* The icon is one line high, so a tag is the same height with and without it. */
 .ds-tag > .ds-glyph { width: 1lh; height: 1lh; }
 .ds-tag > span { min-width: 0; overflow-wrap: anywhere; }

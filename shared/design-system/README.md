@@ -163,6 +163,8 @@ first and is the reference for anything not listed here.
 | List Item | With `padX: none` on the page or in a plain group, the selected and pressed fill, the focus ring and the selection bar reach `sm` past the content on each side while the content stays on the page's text edge. Inside a card or inset group the content moves in by `sm` instead, and Key Value Rows in that group follow. A plain Accordion header follows the same rule. The clearance applies whenever `padX` is smaller than `sm`. `selectedRadius` rounds rows on the page and in a plain group; rows in a card or inset group keep the group's corners |
 | Top Bar | With `actionFill: tonal` a `primary` action keeps its own colour and takes the same circle size, and a `secondary` action becomes a `surfaceSunken` circle like the rest; circles sit on the page margin; the gap between the back circle and the title is `sm` |
 | Search Field | `inverse` has no border at rest. When active it shows the Focus Ring outside the field instead of a focus line, because `focus` can match the inverse fill. Selected text is highlighted with `textInverse` at 30% |
+| List Item | `leadingSlot` and `trailingSlot` take an Image, an Icon or a Tag. A leading picture is `controlLg` wide with corners capped at `sm` |
+| Tag, Floating Action Button, Top Bar, Screen Scaffold | A Tag can be icon only, with an accessibility label. An extended Floating Action Button can leave out its glyph. A Top Bar can have no title. A Screen Scaffold takes one round button beside its Tab Bar, floating or docked |
 | Select | Its `chip` shape reads Chips' settings, so it takes the `ghost` and `neutral` fills too |
 | Toolbar, Empty State | The inline toolbar and the empty state's icon box use Surface's radius |
 

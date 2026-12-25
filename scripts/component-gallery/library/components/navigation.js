@@ -28,7 +28,8 @@
     render(p, ctx) {
       const s = ctx.settings("topBar"), large = p.size === "large", lead = LEADING[p.leading];
       const leading = p.leadingContent ?? (lead ? iconButton(ctx, { glyph: lead[0], label: lead[1] }) : "");
-      const title = (role, name) => `<div class="ds-topBar-title ${name}"><span ${ctx.look({ text: role })} role="heading" aria-level="1">${esc(p.title)}</span>${p.subtitle ? `<span ${ctx.look({ class: "ds-topBar-subtitle", text: "caption" })}>${esc(p.subtitle)}</span>` : ""}</div>`;
+      // Without a title the bar holds only its buttons; the page has a heading of its own.
+      const title = (role, name) => (!p.title ? `<div class="ds-topBar-title ${name}"></div>` : `<div class="ds-topBar-title ${name}"><span ${ctx.look({ text: role })} role="heading" aria-level="1">${esc(p.title)}</span>${p.subtitle ? `<span ${ctx.look({ class: "ds-topBar-subtitle", text: "caption" })}>${esc(p.subtitle)}</span>` : ""}</div>`);
       const row = `<div class="ds-topBar-row"><div class="ds-topBar-side">${leading}</div>${title(s.titleText, "ds-topBar-small")}<div class="ds-topBar-side" data-end>${(p.actions ?? []).map((a) => barAction(ctx, a)).join("")}</div></div>`;
       const bar = `<header ${ctx.attrs("topBar", p)}>${row}${large ? title(s.largeTitleText, "ds-topBar-large") : ""}</header>`;
       if (!p.live) return bar;

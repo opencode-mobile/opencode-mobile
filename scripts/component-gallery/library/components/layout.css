@@ -12,6 +12,13 @@
 /* A floating tab bar lies over the content, which scrolls on under it. */
 .ds-screenScaffold-bottomBar:has(> .ds-tabBar[data-set-container="floating"]) { --gap: var(--ds-space-md); position: absolute; z-index: 1; inset-inline: 0; inset-block-end: 0; padding: 0 var(--ds-screenScaffold-padX) max(var(--gap), var(--ds-safe-bottom, env(safe-area-inset-bottom, 0px))); background: none; }
 .ds-screenScaffold:has(> .ds-screenScaffold-bottomBar > .ds-tabBar[data-set-container="floating"]) { --covered: var(--ds-scaffold-bar, calc(var(--ds-size-row) + var(--ds-space-xxl))); }
+/* A button beside the tab bar, such as a round Floating Action Button. */
+.ds-screenScaffold-bottomBar:has(> .ds-tabBar + *) { display: flex; align-items: center; gap: var(--ds-space-sm); }
+.ds-screenScaffold-bottomBar > .ds-tabBar:not(:last-child) { flex: 1; min-inline-size: 0; }
+/* A docked bar runs on under the button, edge to edge, and keeps its items clear of it. */
+.ds-screenScaffold-bottomBar:has(> .ds-tabBar[data-set-container="docked"] + *) { --beside: calc(var(--ds-size-controlLg) + 2 * var(--ds-space-sm) + var(--ds-screenScaffold-padX)); }
+.ds-screenScaffold-bottomBar > .ds-tabBar[data-set-container="docked"]:not(:last-child) { padding-block: var(--ds-space-xs); padding-inline-end: var(--beside); }
+.ds-screenScaffold-bottomBar > .ds-tabBar[data-set-container="docked"] + .ds-fab { inline-size: calc(var(--ds-size-controlLg) + var(--ds-space-sm)); margin-inline: calc(var(--beside) * -1) var(--ds-screenScaffold-padX); position: relative; }
 .ds-screenScaffold-middle { display: flex; flex: 1; position: relative; min-block-size: 0; }
 .ds-screenScaffold-content { flex: 1; min-inline-size: 0; overflow-y: auto; padding: var(--ds-space-md) var(--ds-screenScaffold-padX) calc(var(--ds-space-xl) + var(--covered, 0px)); }
 .ds-screenScaffold-middle:first-child > .ds-screenScaffold-content { padding-block-start: calc(var(--ds-space-xl) + var(--ds-safe-top, env(safe-area-inset-top, 0px))); }

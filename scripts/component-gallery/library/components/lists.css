@@ -17,6 +17,10 @@
 .ds-listItem-disc { display: grid; place-items: center; inline-size: var(--ds-size-controlMd); block-size: var(--ds-size-controlMd); border-radius: var(--ds-radius-full); color: var(--ds-color-text); }
 .ds-listItem[data-set-icon-container="tonal"] .ds-listItem-disc { background: var(--ds-color-surfaceSunken); }
 .ds-listItem[data-set-icon-container="outline"] .ds-listItem-disc { border: var(--ds-stroke-hairline) solid var(--ds-color-border); }
+/* A picture in the leading slot is a thumbnail. A plain icon button lines its glyph up with the row's edge. */
+/* Its corners stop at `sm`, or a large image radius would make it a circle. */
+.ds-root .ds-listItem-leading > .ds-image { inline-size: var(--ds-size-controlLg); border-radius: min(var(--ds-image-radius), var(--ds-radius-sm)); }
+.ds-listItem-trailing > .ds-iconButton[data-emphasis="tertiary"] { margin-inline-end: calc((var(--ds-size-iconSm) - var(--ds-iconButton-sizeCompact)) / 2); }
 /* The row is the touch target, so a checkbox in it takes only its own width. */
 .ds-listItem-leading > .ds-choice { min-width: 0; min-height: 0; }
 /* Selected */

@@ -29,6 +29,9 @@
       { label: "icon and chevron", props: { lines: "two", leading: "icon", leadingContent: "bell", trailing: "chevron", title: "Reminders", subtitle: "Two set for today" } },
       { label: "avatar and badge", props: { lines: "two", leading: "avatar", trailing: "badge", title: "Book club", subtitle: "Chapter nine is up" } },
       { label: "icon and control", props: { leading: "icon", leadingContent: "moon", trailing: "control", title: "Quiet hours" } },
+    ] }, { title: "own leading and trailing content", items: [
+      { label: "leadingSlot: Image, trailing icon button", make: (ctx) => ({ lines: "two", title: "Harbour at dawn", subtitle: "Twelve photos", leadingSlot: ctx.render("image", { ratio: "square" }), trailing: "control", trailingContent: ctx.render("iconButton", { emphasis: "tertiary", size: "compact", glyph: "more", accessibilityLabel: "More" }) }) },
+      { label: "trailingSlot: Tag", make: (ctx) => ({ leading: "icon", leadingContent: "home", title: "Cabin", trailingSlot: ctx.render("tag", { tone: "success", label: "", leadingIcon: "check", accessibilityLabel: "Booked" }) }) },
     ] }],
     compare: [
       { leading: "icon", leadingContent: "bell", trailing: "chevron", title: "Reminders" },
@@ -45,6 +48,7 @@
       { key: "padX", props: { leading: "icon", trailing: "chevron", state: "selected" }, values: ["none", "xs", "lg"] },
     ],
     // `leadingContent` is a glyph id, initials or, for a control, HTML. `trailingContent` is a value, a count or, for a control, HTML.
+    // `leadingSlot` and `trailingSlot` are HTML that only shows something, such as an Image, an Icon or a Tag, in place of what the variant draws.
     // A row that holds a control is not a button itself: pressing it presses the control.
     render(p, ctx) {
       const s = ctx.settings("listItem"), holdsControl = p.leading === "control" || p.trailing === "control";
@@ -52,9 +56,9 @@
       const slot = (side, html) => (html ? `<span class="ds-listItem-${side}">${html}</span>` : "");
       const subtitle = p.lines !== "one" && p.subtitle ? `<span class="ds-listItem-subtitle"><span ${ctx.look({ class: "ds-listItem-clamp", text: s.subtitleText })}>${esc(p.subtitle)}</span></span>` : "";
       return `<${tag}${holdsControl ? "" : ' type="button"'} ${ctx.attrs("listItem", p, { press: true })}${off ? " disabled" : ""}${p.state === "selected" && !holdsControl ? ' aria-current="true"' : ""}>`
-        + slot("leading", leadingSlot[p.leading](p, ctx))
+        + slot("leading", p.leadingSlot ?? leadingSlot[p.leading](p, ctx))
         + `<span class="ds-listItem-text"><span ${ctx.look({ class: "ds-listItem-title", text: s.titleText })}>${esc(p.title)}</span>${subtitle}</span>`
-        + slot("trailing", trailingSlot[p.trailing](p, ctx)) + `</${tag}>`;
+        + slot("trailing", p.trailingSlot ?? trailingSlot[p.trailing](p, ctx)) + `</${tag}>`;
     },
     attach(element) {
       if (element.tagName !== "DIV") return;

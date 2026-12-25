@@ -3,4 +3,12 @@
 /* Edge to edge inside the scaffold's page padding. Scrolling chips keep that padding inside their own box. */
 .screen-bleed { margin-inline: calc(var(--ds-screenScaffold-padX) * -1); }
 .screen-bleed > .ds-chips { margin-inline: 0; padding-inline: var(--ds-screenScaffold-padX); }
+.screen-bleed > .ds-tabs > .ds-tabs-list { padding-inline: var(--ds-screenScaffold-padX); }
 .screen-bleed:first-child > .ds-banner { margin-block-start: calc(var(--ds-space-md) * -1); }
+/* Layout glue for the reference screens: a centred part, two ends of one line, a picture narrower than the page. */
+.screen-center { display: grid; justify-items: center; text-align: center; }
+.screen-split { display: flex; align-items: center; justify-content: space-between; gap: var(--ds-space-md); }
+.screen-inset { inline-size: var(--part); margin-inline: auto; }
+.screen-inset > .ds-surface { aspect-ratio: 1.586; }
+/* Plain icon buttons at the start of a line put their glyph on the page's edge. */
+.screen-split > .ds-stack:first-child:has(> .ds-iconButton) { margin-inline-start: calc((var(--ds-size-iconMd) - var(--ds-iconButton-size)) / 2); }

@@ -46,7 +46,7 @@
     return [...rows, ...(def.extra ?? []), ...settingRows(id), ...states.map((s) => ({ title: `state: ${s}`, items: across.map((a) => ({ label: a.label || s, props: { ...a.props, state: s } })) }))];
   }
   /** One specimen with its caption, drawn with other `settings` than the style's when it has them. Inverse tones get the inverse surface they are meant for. */
-  function specimen(ctx, id, { label, props, settings }) {
+  function specimen(ctx, id, { label, make, props = make?.(ctx), settings }) {
     const def = components.get(id), full = { ...def.sample, ...props };
     const own = settings && ctx.withSettings(id, settings);
     const wide = typeof def.wide === "function" ? def.wide(full) : def.wide;
@@ -122,11 +122,14 @@
   /** One screen in every style. The selected style keeps its theme; the others show their first. */
   function screensCompare(ctx) {
     const s = screens.get(state.screen);
-    const picker = state.bare ? "" : `<div class="lib-picks"><label class="lib-pick">Screen <select data-control="screen">${options([...screens.values()].map((x) => [x.id, x.title]), s.id)}</select></label>${viewPicker(s)}</div>`;
+    const picker = state.bare ? "" : `<div class="lib-picks"><label class="lib-pick">Screen <select data-control="screen">${SCREEN_GROUPS.map(([id, title]) => `<optgroup label="${title}">${options(grouped(id).map((x) => [x.id, x.title]), s.id)}</optgroup>`).join("")}</select></label>${viewPicker(s)}</div>`;
     return head(`Compare: ${s.title}`, `${s.summary} The same code in every style.`, "Screens") + picker
       + `<div class="lib-phone-row">${styles.map((x) => { const c = x.id === ctx.style.id ? ctx : createContext({ style: x.id, mode: ctx.mode }); return c.scope(`<h2 data-ds-text="title">${esc(x.name)}</h2>${phone(c, s)}`, "lib-phone-column"); }).join("")}</div>`;
   }
-  const screensPage = (ctx) => head("Screens", "Sample screens composed only from library components.") + `<div class="lib-phones">${[...screens.values()].map((s) => `<figure>${phone(ctx, s)}<figcaption>${link(`screen:${s.id}`, esc(s.title))} <a href="${esc(hash({ page: "screens-compare", screen: s.id, view: "" }))}">Compare styles</a></figcaption></figure>`).join("")}</div>`;
+  const SCREEN_GROUPS = [["", "Sample screens", "One invented app, for judging a style on whole pages."], ["reference", "Reference screens", "Each follows the layout of a real app's screen, with sample text of our own."]];
+  const grouped = (group) => [...screens.values()].filter((s) => (s.group ?? "") === group);
+  const screensPage = (ctx) => head("Screens", "Composed only from library components.") + SCREEN_GROUPS.map(([id, title, hint]) => block(title, phones(ctx, grouped(id)), hint)).join("");
+  const phones = (ctx, list) => `<div class="lib-phones">${list.map((s) => `<figure>${phone(ctx, s)}<figcaption>${link(`screen:${s.id}`, esc(s.title))} <a href="${esc(hash({ page: "screens-compare", screen: s.id, view: "" }))}">Compare styles</a></figcaption></figure>`).join("")}</div>`;
   const screenPage = (ctx, s) => (state.bare ? s.render(ctx, state.view) : head(s.title, s.summary, "Screen") + `<div class="lib-picks">${viewPicker(s)}<a href="${esc(hash({ page: "screens-compare", screen: s.id }))}">Compare styles</a></div>` + phone(ctx, s));
 
   /* ---------- Frame ---------- */
