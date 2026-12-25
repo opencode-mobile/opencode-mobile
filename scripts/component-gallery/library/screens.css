@@ -1,0 +1,2 @@
+/* Sample screens. Variables only. A screen fills the phone frame, or the whole page in a capture. */
+.screen { min-height: 100%; padding: var(--ds-space-xxl) var(--ds-space-screen); }

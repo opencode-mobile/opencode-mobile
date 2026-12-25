@@ -1,0 +1,16 @@
+/* Actions. Variables and data attributes only. */
+
+/* Button. Heights are minimums, so larger text grows the control. */
+.ds-button { display: inline-grid; place-items: center; max-width: 100%; min-height: var(--ds-button-height); padding: var(--ds-space-xs) var(--ds-button-padX); text-align: center; }
+.ds-button[data-size="compact"] { min-height: var(--ds-button-heightCompact); }
+.ds-button[data-width="fill"] { display: grid; width: 100%; }
+.ds-button > * { grid-area: 1 / 1; }
+.ds-button-content { display: inline-flex; align-items: center; justify-content: center; gap: var(--ds-space-sm); min-width: 0; }
+.ds-button[data-state="loading"] .ds-button-content { visibility: hidden; }
+
+/* Icon Button */
+.ds-iconButton { display: inline-grid; place-items: center; flex: none; width: var(--ds-iconButton-size); height: var(--ds-iconButton-size); }
+.ds-iconButton[data-size="compact"] { width: var(--ds-iconButton-sizeCompact); height: var(--ds-iconButton-sizeCompact); }
+
+/* A spinner inside a button takes the button's content colour. */
+:is(.ds-button, .ds-iconButton) > .ds-spinner[data-tone] { color: inherit; }

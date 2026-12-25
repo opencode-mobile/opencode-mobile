@@ -1,0 +1,27 @@
+/* Feedback and status. Variables and data attributes only. */
+
+/* Spinner */
+.ds-spinner { display: inline-block; flex: none; width: var(--ds-size-iconMd); height: var(--ds-size-iconMd); --turn: calc(var(--ds-motion-slow) * 3); }
+.ds-spinner[data-size="small"] { width: var(--ds-size-iconSm); height: var(--ds-size-iconSm); }
+.ds-spinner[data-size="large"] { width: var(--ds-size-iconLg); height: var(--ds-size-iconLg); }
+.ds-spinner[data-tone="default"] { color: var(--ds-color-text); }
+.ds-spinner[data-tone="accent"] { color: var(--ds-color-accentText); }
+.ds-spinner[data-tone="inverse"] { color: var(--ds-color-textInverse); }
+.ds-spinner-default { display: flex; align-items: center; justify-content: space-between; width: 100%; height: 100%; }
+.ds-spinner i { display: block; animation: var(--turn) infinite; }
+.ds-spinner i:nth-child(2) { animation-delay: calc(var(--turn) / 6); }
+.ds-spinner i:nth-child(3) { animation-delay: calc(var(--turn) / 3); }
+[data-set-kind="ring"] > .ds-spinner-default i { width: 100%; height: 100%; border: var(--ds-spinner-stroke) solid currentColor; border-block-start-color: transparent; border-radius: 50%; animation-name: ds-spin; animation-timing-function: linear; }
+[data-set-kind="dots"] > .ds-spinner-default i { width: 26%; height: 26%; border-radius: 50%; background: currentColor; animation-name: ds-fade; }
+[data-set-kind="bars"] > .ds-spinner-default i { width: 22%; height: 100%; background: currentColor; animation-name: ds-stretch; }
+.ds-spinner-slab { display: grid; grid-template: 1fr 1fr / 1fr 1fr; gap: 12%; width: 100%; height: 100%; }
+.ds-spinner-slab i { background: currentColor; animation-name: ds-step; animation-timing-function: step-end; }
+/* Clockwise: the third and fourth blocks swap turns. */
+.ds-spinner .ds-spinner-slab i { --turn: calc(var(--ds-motion-slow) * 4); }
+.ds-spinner .ds-spinner-slab i:nth-child(2) { animation-delay: calc(var(--turn) / -4 * 3); }
+.ds-spinner .ds-spinner-slab i:nth-child(3) { animation-delay: calc(var(--turn) / -4); }
+.ds-spinner .ds-spinner-slab i:nth-child(4) { animation-delay: calc(var(--turn) / -2); }
+@keyframes ds-spin { to { rotate: 360deg; } }
+@keyframes ds-fade { 0%, 60%, 100% { opacity: 0.25; } 30% { opacity: 1; } }
+@keyframes ds-stretch { 0%, 60%, 100% { scale: 1 0.4; } 30% { scale: 1 1; } }
+@keyframes ds-step { 0% { opacity: 1; } 25%, 100% { opacity: 0.25; } }

@@ -1,0 +1,47 @@
+/* What every component shares. Reads variables from the nearest .ds-root and from look() in runtime.js. */
+.ds-root { color-scheme: light; background: var(--ds-color-bg); color: var(--ds-color-text); font: var(--ds-text-body-font); letter-spacing: var(--ds-text-body-tracking); -webkit-font-smoothing: antialiased; }
+.ds-root[data-mode="dark"] { color-scheme: dark; }
+.ds-root, .ds-root *, .ds-root *::before, .ds-root *::after { box-sizing: border-box; }
+.ds-root :where(button, input, textarea, select) { margin: 0; font: inherit; letter-spacing: inherit; color: inherit; }
+.ds-root :where(button) { appearance: none; padding: 0; border: 0; background: none; text-align: inherit; cursor: pointer; }
+
+/* Typography */
+[data-ds-text="display"] { font: var(--ds-text-display-font); letter-spacing: var(--ds-text-display-tracking); text-transform: var(--ds-text-display-case); }
+[data-ds-text="title"] { font: var(--ds-text-title-font); letter-spacing: var(--ds-text-title-tracking); text-transform: var(--ds-text-title-case); }
+[data-ds-text="heading"] { font: var(--ds-text-heading-font); letter-spacing: var(--ds-text-heading-tracking); text-transform: var(--ds-text-heading-case); }
+[data-ds-text="body"] { font: var(--ds-text-body-font); letter-spacing: var(--ds-text-body-tracking); text-transform: var(--ds-text-body-case); }
+[data-ds-text="bodyStrong"] { font: var(--ds-text-bodyStrong-font); letter-spacing: var(--ds-text-bodyStrong-tracking); text-transform: var(--ds-text-bodyStrong-case); }
+[data-ds-text="label"] { font: var(--ds-text-label-font); letter-spacing: var(--ds-text-label-tracking); text-transform: var(--ds-text-label-case); }
+[data-ds-text="labelSmall"] { font: var(--ds-text-labelSmall-font); letter-spacing: var(--ds-text-labelSmall-tracking); text-transform: var(--ds-text-labelSmall-case); }
+[data-ds-text="caption"] { font: var(--ds-text-caption-font); letter-spacing: var(--ds-text-caption-tracking); text-transform: var(--ds-text-caption-case); }
+[data-ds-text="overline"] { font: var(--ds-text-overline-font); letter-spacing: var(--ds-text-overline-tracking); text-transform: var(--ds-text-overline-case); }
+[data-ds-text="code"] { font: var(--ds-text-code-font); letter-spacing: var(--ds-text-code-tracking); text-transform: var(--ds-text-code-case); }
+
+/* A filled, bordered, raised shape */
+.ds-root .ds-box { background-color: var(--ds-box-bg); color: var(--ds-box-fg); border: var(--ds-box-stroke) solid var(--ds-box-line); border-radius: var(--ds-box-radius); box-shadow: var(--ds-box-shadow); }
+.ds-underline { text-decoration: underline; text-decoration-thickness: var(--ds-stroke-thin); text-underline-offset: var(--ds-space-xs); }
+
+/* Press. data-state="pressed" holds the look for specimens. A press inside a nested control does not press its container. */
+.ds-press { position: relative; cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; transition: translate var(--ds-motion-quick) var(--ds-motion-easing), scale var(--ds-motion-quick) var(--ds-motion-easing), box-shadow var(--ds-motion-quick) var(--ds-motion-easing); }
+.ds-press::before { content: ""; position: absolute; inset: min(0px, calc((100% - var(--ds-size-touch)) / 2)); }
+.ds-press:is([data-state="pressed"], :active:not(:has(.ds-press:active))) { background-image: linear-gradient(var(--ds-press-overlay), var(--ds-press-overlay)); }
+.ds-press[data-ds-press="flat"]:is([data-state="pressed"], :active:not(:has(.ds-press:active))) { background-image: linear-gradient(var(--ds-press-overlay-flat), var(--ds-press-overlay-flat)); }
+.ds-press[data-ds-press="scale"]:is([data-state="pressed"], :active:not(:has(.ds-press:active))) { scale: var(--ds-press-scale); }
+.ds-root .ds-press[data-ds-press="sink"]:is([data-state="pressed"], :active:not(:has(.ds-press:active))) { background-image: none; translate: var(--ds-box-x) var(--ds-box-y); box-shadow: none; }
+
+/* Focus and disabled */
+.ds-root :focus { outline: none; }
+.ds-root :is(:focus-visible, [data-state="focused"]) { outline: var(--ds-focus-width) solid var(--ds-focusRing-color); outline-offset: var(--ds-focus-offset); }
+.ds-root [aria-disabled="true"] { opacity: var(--ds-disabled-opacity); pointer-events: none; }
+.ds-root [aria-disabled="true"] [aria-disabled="true"] { opacity: 1; }
+
+/* Glyphs */
+.ds-glyph { display: block; flex: none; width: var(--ds-size-iconMd); height: var(--ds-size-iconMd); fill: none; stroke: currentColor; stroke-width: var(--ds-icon-stroke); stroke-linecap: round; stroke-linejoin: round; }
+.ds-glyph[data-size="small"] { width: var(--ds-size-iconSm); height: var(--ds-size-iconSm); }
+.ds-glyph[data-size="large"] { width: var(--ds-size-iconLg); height: var(--ds-size-iconLg); }
+[dir="rtl"] .ds-mirror { scale: -1 1; }
+
+.ds-stack { display: flex; flex-direction: column; gap: var(--ds-stack-gap); min-width: 0; }
+.ds-stack[data-axis="row"] { flex-flow: row wrap; align-items: center; }
+
+@media (prefers-reduced-motion: reduce) { .ds-press { transition: none; } }

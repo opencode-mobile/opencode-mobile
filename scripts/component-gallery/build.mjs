@@ -6,6 +6,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 import { relations } from "./relations.mjs";
+import { SPEC_PATH, specScript } from "./library/spec.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "../..");
@@ -135,6 +136,7 @@ if (existsSync(divDir)) {
 
 const duo = JSON.parse(read("docs/devices/iphone-duo/geometry.json"));
 cpSync(join(root, "icons/file-types/svg"), join(here, "assets/file-types"), { recursive: true });
+writeFileSync(join(here, SPEC_PATH), specScript(root));
 const fileIconMaps = JSON.parse(read("icons/file-types/maps.json"));
 const builtFrom = relations(root, pages);
 const data = { builtFrom, divergences, themes, icons, docs, entries: pages, nativeEntries, fileIconMaps, duo: { displays: duo.displays, poses: duo.poses } };

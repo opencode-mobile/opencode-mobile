@@ -1,0 +1,25 @@
+/* Primitives. Variables and data attributes only. */
+
+/* Text and Icon */
+.ds-text { display: block; min-width: 0; overflow-wrap: anywhere; }
+.ds-icon { display: inline-flex; }
+:is(.ds-text, .ds-icon)[data-tone="default"] { color: var(--ds-color-text); }
+:is(.ds-text, .ds-icon)[data-tone="muted"] { color: var(--ds-color-textMuted); }
+:is(.ds-text, .ds-icon)[data-tone="subtle"] { color: var(--ds-color-textSubtle); }
+:is(.ds-text, .ds-icon)[data-tone="accent"] { color: var(--ds-color-accentText); }
+:is(.ds-text, .ds-icon)[data-tone="danger"] { color: var(--ds-color-danger); }
+:is(.ds-text, .ds-icon)[data-tone="inverse"] { color: var(--ds-color-textInverse); }
+
+/* Surface */
+.ds-surface { padding: var(--ds-space-lg); }
+
+/* Divider */
+.ds-divider { --line: var(--ds-divider-stroke) solid var(--ds-divider-color); }
+.ds-divider[data-set-line="dashed"] { --line: var(--ds-divider-stroke) dashed var(--ds-divider-color); }
+.ds-divider[data-set-line="dotted"] { --line: var(--ds-divider-stroke) dotted var(--ds-divider-color); }
+.ds-divider[data-axis="horizontal"] { border-block-start: var(--line); }
+.ds-divider[data-axis="vertical"] { align-self: stretch; min-block-size: var(--ds-size-controlSm); border-inline-start: var(--line); }
+.ds-divider[data-axis="horizontal"]:is([data-inset="start"], [data-inset="both"]) { margin-inline-start: var(--ds-space-lg); }
+.ds-divider[data-axis="horizontal"][data-inset="both"] { margin-inline-end: var(--ds-space-lg); }
+.ds-divider[data-axis="vertical"]:is([data-inset="start"], [data-inset="both"]) { margin-block-start: var(--ds-space-sm); }
+.ds-divider[data-axis="vertical"][data-inset="both"] { margin-block-end: var(--ds-space-sm); }
