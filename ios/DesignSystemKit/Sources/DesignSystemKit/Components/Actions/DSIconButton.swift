@@ -46,7 +46,7 @@ public struct DSIconButton: View {
     private func box(_ style: DSComponentStyle) -> DSBox {
         let stroke = style.stroke("stroke")
         let fill = switch emphasis {
-        case .primary: theme.fill(.solid, tone: .primary, stroke: stroke)
+        case .primary: theme.fill(.solid, tone: style.tone("primaryColor"), stroke: stroke)
         case .secondary: theme.fill(style.fill("secondaryFill"), stroke: stroke)
         case .tertiary: theme.fill(.ghost)
         }

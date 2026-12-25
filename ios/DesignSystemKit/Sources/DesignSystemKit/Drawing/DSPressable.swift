@@ -26,7 +26,7 @@ private struct DSPressableBody<Label: View>: View {
         let pressed = isPressed || previewState == .pressed
         label
             .modifier(DSBoxModifier(box: box, isPressed: pressed))
-            .dsFocusRing(radius: box.radius, isFocused: isFocused)
+            .dsFocusRing(radius: box.radius, squareEdges: box.squareEdges, isFocused: isFocused)
             .dsDimsWhenDisabled()
             .contentShape(DSTouchTarget(minimum: theme.size.touch))
             .focusEffectDisabled()
@@ -60,8 +60,8 @@ public extension View {
 
     /// The keyboard focus ring around a shape of `radius`. Buttons get it from `dsPressable`; a text
     /// field passes its own `@FocusState`.
-    func dsFocusRing(radius: CGFloat, isFocused: Bool) -> some View {
-        modifier(DSFocusRingModifier(radius: radius, isFocused: isFocused))
+    func dsFocusRing(radius: CGFloat, squareEdges: Edge.Set = [], isFocused: Bool) -> some View {
+        modifier(DSFocusRingModifier(radius: radius, squareEdges: squareEdges, isFocused: isFocused))
     }
 
     /// The style's disabled opacity while `isEnabled` is false. Nested components dim only once.
@@ -73,6 +73,7 @@ public extension View {
 
 private struct DSFocusRingModifier: ViewModifier {
     let radius: CGFloat
+    let squareEdges: Edge.Set
     let isFocused: Bool
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsPreviewState) private var previewState
@@ -81,8 +82,8 @@ private struct DSFocusRingModifier: ViewModifier {
         content.overlay {
             if isFocused || previewState == .focused {
                 let outset = theme.state.focusOffset + theme.state.focusWidth
-                dsShape(radius == 0 ? 0 : radius + outset)
-                    .strokeBorder(theme.colors.focus, lineWidth: theme.state.focusWidth)
+                DSBoxShape(radius: radius == 0 ? 0 : radius + outset, squareEdges: squareEdges)
+                    .strokeBorder(theme.component("focusRing").color("color"), lineWidth: theme.state.focusWidth)
                     .padding(-outset)
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)

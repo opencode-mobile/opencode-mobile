@@ -29,6 +29,8 @@ struct DSGlyphView: View {
                 .applying(CGAffineTransform(scaleX: scale, y: scale))
                 .stroke(style: StrokeStyle(lineWidth: theme.iconStrokeWidth * scale, lineCap: .round, lineJoin: .round))
                 .frame(width: size, height: size)
+                // SwiftUI mirrors every shape in right-to-left layouts; only marked glyphs may flip.
+                .environment(\.layoutDirection, .leftToRight)
                 .flipsForRightToLeftLayoutDirection(drawing.mirrors)
                 .accessibilityHidden(true)
         }
