@@ -1,0 +1,80 @@
+import CoreGraphics
+import SwiftUI
+import Testing
+@testable import DesignSystemKit
+
+@MainActor
+struct FeedbackTests {
+    @Test func progressStaysBetweenEmptyAndFull() {
+        #expect(dsProgressFraction(-1, isComplete: false) == 0)
+        #expect(dsProgressFraction(0.4, isComplete: false) == 0.4)
+        #expect(dsProgressFraction(7, isComplete: false) == 1)
+        #expect(dsProgressFraction(.nan, isComplete: false) == 0)
+        #expect(dsProgressFraction(0.2, isComplete: true) == 1)
+    }
+
+    @Test func snackbarsQueueAndReportTheirButton() async throws {
+        let state = DSSnackbarHostState()
+        let first = Task { await state.show("Moved", actionLabel: "Undo") }
+        while state.queue.count < 1 { await Task.yield() }
+        let second = Task { await state.show("Copied") }
+        while state.queue.count < 2 { await Task.yield() }
+        #expect(state.queue.map(\.message) == ["Moved", "Copied"])
+
+        let id = try #require(state.queue.first?.id)
+        state.finish(id, acted: true)
+        state.finish(id, acted: false)
+        #expect(await first.value)
+        #expect(state.queue.map(\.message) == ["Copied"])
+
+        second.cancel()
+        #expect(await second.value == false)
+        #expect(state.queue.isEmpty)
+    }
+
+    /// Every word a style can pick changes the picture.
+    @Test(arguments: ["progressBar", "progressRing", "inlineNotice", "banner", "snackbar", "emptyState", "statusLabel"])
+    func everySettingChangesTheDrawing(id: String) throws {
+        let component = try #require(DSLibrary.shared.catalog.component(id))
+        for (key, setting) in component.settings {
+            let words: [String]
+            switch setting.type {
+            case "stroke": words = ["none", "thick"]
+            case "radius": words = ["none", "lg"]
+            case "elevation": words = ["none", "high"]
+            case "text": words = ["title", "code"]
+            default: words = setting.options ?? []
+            }
+            var pictures = Set<Data>()
+            for word in words {
+                // Pebble has round corners, soft shadows and an accent that differs from its primary colour.
+                let theme = DSTheme(style: DSLibrary.shared.style("pebble")!).overriding(id, [key: word])
+                try pictures.insert(picture(specimen(id), theme))
+            }
+            #expect(words.count > 1 && pictures.count == words.count, "\(id).\(key)")
+        }
+    }
+
+    @ViewBuilder private func specimen(_ id: String) -> some View {
+        switch id {
+        case "progressBar": DSProgressBar(value: 0.5, accessibilityLabel: "Upload")
+        case "progressRing": DSProgressRing(value: 0.5, label: "Synced", size: .large)
+        case "inlineNotice": DSInlineNotice(title: "Upload failed", body: "Try again.", tone: .danger)
+        case "banner": DSBanner("Back online.", tone: .success)
+        case "snackbar": DSSnackbar("Moved to the archive")
+        case "emptyState": DSEmptyState(title: "Nothing here yet", body: "Trips you save show up here.")
+        default: DSStatusLabel("Connected", tone: .success)
+        }
+    }
+
+    private func picture(_ view: some View, _ theme: DSTheme) throws -> Data {
+        let renderer = ImageRenderer(content: view
+            .frame(width: 320)
+            .padding(40)
+            .background(theme.colors.bg)
+            .environment(\.dsTheme, theme))
+        renderer.scale = 2
+        let image = try #require(renderer.cgImage)
+        return try #require(image.dataProvider?.data) as Data
+    }
+}
