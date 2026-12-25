@@ -103,22 +103,23 @@
       const trigger = chip
         ? withVars(chipLook(ctx, { class: "ds-select-trigger" }), chipOnVars(ctx))
         : withVars(ctx.look({ class: "ds-select-trigger ds-field", press: true }), inputVars("select"));
-      const items = p.options.map((o, i) => `<div role="option" id="${id}-${i}" aria-selected="${o === value}" data-value="${esc(o)}"><span>${esc(o)}</span>${ctx.icon("check", "small")}</div>`).join("");
-      return `<div ${ctx.attrs("select", p)} data-filled="${!!value}"><button type="button" role="combobox" ${trigger} data-set-field="${s.field}" aria-haspopup="listbox" aria-expanded="${open}" aria-controls="${id}" aria-label="${esc(p.accessibilityLabel)}"${p.state === "error" ? ' aria-invalid="true"' : ""}${flags({ disabled: p.state === "disabled" })}><span class="ds-select-value" data-ds-text="${text}">${esc(value || p.placeholder)}</span><span class="ds-select-indicator" aria-hidden="true">${mark}</span></button><div ${ctx.look({ class: "ds-select-menu", fill: "raised", stroke: menu.stroke, radius: menu.radius, elevation: menu.elevation, text: menu.text })} role="listbox" id="${id}" aria-label="${esc(p.accessibilityLabel)}"${flags({ hidden: !open })}>${items}</div></div>`;
+      const items = p.options.map((o, i) => `<div role="option" id="${id}-${i}" aria-selected="${o === value}" data-value="${esc(o)}" ${ctx.look({ class: "ds-menu-item", text: menu.text, press: true })}><span>${esc(o)}</span><span class="ds-menu-check">${ctx.icon("check")}</span></div>`).join("");
+      return `<div ${ctx.attrs("select", p)} data-filled="${!!value}"><button type="button" role="combobox" ${trigger} data-set-field="${s.field}" aria-haspopup="listbox" aria-expanded="${open}" aria-controls="${id}" aria-label="${esc(p.accessibilityLabel)}"${p.state === "error" ? ' aria-invalid="true"' : ""}${flags({ disabled: p.state === "disabled" })}><span class="ds-select-value" data-ds-text="${text}">${esc(value || p.placeholder)}</span><span class="ds-select-indicator" aria-hidden="true">${mark}</span></button><div ${ctx.look({ class: "ds-select-menu ds-menu-panel", fill: "raised", stroke: menu.stroke, radius: menu.radius, elevation: menu.elevation })} role="listbox" id="${id}" aria-label="${esc(p.accessibilityLabel)}"${flags({ hidden: !open })}><div class="ds-menu-items" role="presentation">${items}</div></div></div>`;
     },
     attach(el) {
-      const button = el.querySelector("[role=combobox]"), list = el.querySelector("[role=listbox]"), options = [...list.children];
+      const button = el.querySelector("[role=combobox]"), list = el.querySelector("[role=listbox]"), options = [...list.querySelectorAll("[role=option]")];
       let active = -1;
-      const activate = (i) => {
+      // Only the keyboard shows which option is active, as in Menu.
+      const activate = (i, keys) => {
         active = Math.max(0, Math.min(options.length - 1, i));
-        options.forEach((o, n) => o.toggleAttribute("data-active", n === active));
+        options.forEach((o, n) => o.toggleAttribute("data-active", !!keys && n === active));
         button.setAttribute("aria-activedescendant", options[active].id);
         options[active].scrollIntoView({ block: "nearest" });
       };
-      const toggle = (open) => {
+      const toggle = (open, keys) => {
         list.hidden = !open;
         button.setAttribute("aria-expanded", open);
-        if (open) activate(Math.max(0, options.findIndex((o) => o.ariaSelected === "true")));
+        if (open) activate(Math.max(0, options.findIndex((o) => o.ariaSelected === "true")), keys);
         else button.removeAttribute("aria-activedescendant");
       };
       const pick = (option) => {
@@ -127,16 +128,16 @@
         el.dataset.filled = "true";
         toggle(false);
       };
-      button.addEventListener("click", () => toggle(list.hidden));
+      button.addEventListener("click", (e) => toggle(list.hidden, e.detail === 0));
       button.addEventListener("blur", () => toggle(false));
       button.addEventListener("keydown", (e) => {
         const step = { ArrowDown: active + 1, ArrowUp: active - 1, Home: 0, End: options.length - 1 }[e.key];
-        if (step !== undefined) { e.preventDefault(); if (list.hidden) toggle(true); else activate(step); }
+        if (step !== undefined) { e.preventDefault(); if (list.hidden) toggle(true, true); else activate(step, true); }
         else if (e.key === "Escape" && !list.hidden) { e.preventDefault(); toggle(false); }
         else if ((e.key === "Enter" || e.key === " ") && !list.hidden) { e.preventDefault(); pick(options[active]); }
         else if (e.key.length === 1 && e.key !== " ") {
           const found = options.findIndex((o) => o.dataset.value.toLowerCase().startsWith(e.key.toLowerCase()));
-          if (found >= 0) { if (list.hidden) toggle(true); activate(found); }
+          if (found >= 0) { if (list.hidden) toggle(true, true); activate(found, true); }
         }
       });
       list.addEventListener("pointerdown", (e) => e.preventDefault()); // keeps focus on the button

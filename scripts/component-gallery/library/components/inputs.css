@@ -65,14 +65,14 @@
 .ds-select[data-set-indicator="arrows"] .ds-glyph { margin-block: calc(var(--ds-size-iconSm) * -0.18); }
 .ds-select-caret { width: calc(var(--ds-size-iconSm) * 0.7); height: calc(var(--ds-size-iconSm) * 0.42); background: currentColor; clip-path: polygon(0 0, 100% 0, 50% 100%); }
 .ds-root .ds-chip.ds-select-trigger[aria-invalid="true"] { border: max(var(--ds-box-stroke), var(--ds-stroke-thin)) solid var(--ds-color-danger); }
-.ds-select-menu { position: absolute; z-index: 5; inset-inline-start: 0; margin-block-start: var(--ds-space-xs); min-width: 100%; width: max-content; max-width: 100%; padding: var(--ds-space-xs); }
-.ds-select[data-shape="chip"] .ds-select-menu { min-width: max(100%, calc(var(--ds-size-touch) * 4)); max-width: none; }
+/* The open list is Menu's panel and rows. A field's list is as wide as the field; a chip's keeps Menu's own width. */
+.ds-select > .ds-select-menu { position: absolute; z-index: 5; inset-inline-start: 0; margin-block-start: var(--ds-space-xs); max-inline-size: calc(100vw - var(--ds-space-screen) * 2); }
+.ds-select[data-shape="field"] > .ds-select-menu { inline-size: 100%; min-inline-size: 0; max-inline-size: none; }
 .ds-select-menu[hidden] { display: none; }
 /* A select drawn open keeps its menu in the page flow, so it covers nothing below it. */
-.ds-select[data-state="open"] .ds-select-menu { position: relative; }
-.ds-select-menu > [role="option"] { display: flex; align-items: center; justify-content: space-between; gap: var(--ds-space-md); min-height: var(--ds-menu-itemHeight); padding-inline: var(--ds-space-md); border-radius: max(0px, calc(var(--ds-menu-radius) - var(--ds-space-xs))); cursor: pointer; }
-.ds-select-menu > [data-active] { background: var(--ds-color-surfaceSunken); }
-.ds-select-menu > [aria-selected="false"] .ds-glyph { visibility: hidden; }
+.ds-select[data-state="open"] > .ds-select-menu { position: relative; }
+.ds-select-menu [role="option"] { cursor: pointer; }
+.ds-select-menu [data-active] { outline: var(--ds-focus-width) solid var(--ds-focusRing-color); outline-offset: calc(var(--ds-focus-width) * -1); }
 
 /* Form Field */
 .ds-formField { display: flex; flex-direction: column; gap: var(--ds-formField-gap); min-width: 0; }

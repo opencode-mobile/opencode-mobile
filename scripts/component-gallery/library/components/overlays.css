@@ -50,7 +50,7 @@
 .ds-menu-item > span:not(.ds-menu-check) { flex: 1; min-inline-size: 0; overflow-wrap: anywhere; }
 .ds-menu-item[data-danger] { color: var(--ds-color-danger); }
 .ds-menu-check { flex: none; color: var(--ds-color-accentText); }
-[aria-checked="false"] > .ds-menu-check { visibility: hidden; }
+:is([aria-checked="false"], [aria-selected="false"]) > .ds-menu-check { visibility: hidden; }
 .ds-menu-divider { padding-block: min(var(--ds-space-xs), var(--ds-menu-radius)); }
 .ds-root .ds-menu-item:focus-visible { outline-offset: calc(var(--ds-focus-width) * -1); }
 
