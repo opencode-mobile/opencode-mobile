@@ -18,7 +18,7 @@ internal fun DSTypeRole.lineHeight(): Dp = with(LocalDensity.current) { text.lin
 @Composable
 internal fun localNumber(value: Int): String = NumberFormat.getIntegerInstance(LocalConfiguration.current.locales[0]).format(value)
 
-/** [percent] as the current locale writes a percentage. */
+/** [fraction], 0 to 1, as the current locale writes a percentage. */
 @Composable
-internal fun localPercent(percent: Int): String =
-    NumberFormat.getPercentInstance(LocalConfiguration.current.locales[0]).format(percent / 100.0)
+internal fun localPercent(fraction: Float): String =
+    NumberFormat.getPercentInstance(LocalConfiguration.current.locales[0]).format(fraction)
