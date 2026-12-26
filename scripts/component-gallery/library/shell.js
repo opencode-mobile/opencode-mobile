@@ -262,8 +262,11 @@
   function fit() {
     const lib = root.firstElementChild, row = lib.querySelector(".lib-tools > .lib-controls");
     if (state.bare) return;
-    lib.classList.remove("lib-tight");
+    lib.classList.remove("lib-tight", "lib-wrapped");
     lib.classList.toggle("lib-tight", !!row && (innerWidth < BESIDE || row.scrollWidth > row.clientWidth + 1));
+    // The controls did not fit beside the areas and went on a line of their own.
+    const tools = lib.querySelector(".lib-tools"), areas = lib.querySelector(".lib-bar");
+    lib.classList.toggle("lib-wrapped", !lib.classList.contains("lib-tight") && !!tools && !!areas && tools.offsetTop >= areas.offsetTop + areas.offsetHeight - 1);
     if (!lib.classList.contains("lib-tight")) panelOpen = false;
     openPanel(panelOpen);
     const bar = stuck(), room = innerHeight - bar, tight = innerWidth < BESIDE;
