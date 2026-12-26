@@ -839,6 +839,10 @@ private struct OpenCodeBottomSheetSheetBody<PinnedTop: View, SheetContent: View,
         .frame(maxWidth: .infinity, alignment: .top)
         .frame(height: cardHeight, alignment: .top)
         .modifier(BottomSheetCardChrome(usesFloatingCard: usesFloatingCard, displayCornerRadius: displayCornerRadius))
+        // The card moves as one: without a group each view inside animates its own
+        // position, and the title ran ahead of the rest. Inside the height animation,
+        // so the card's position follows the same spring as its height.
+        .geometryGroup()
         .animation(presentation.revealed ? settleAnimation : nil, value: compactHeight)
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { cardMeasure.height = $0 }
         // Below the low stop the card slides down rather than squashing.
