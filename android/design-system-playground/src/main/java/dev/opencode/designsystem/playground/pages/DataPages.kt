@@ -115,6 +115,7 @@ private val stays = listOf("Hill hut" to 1, "Harbour room" to 3, "Old town loft"
 private fun SampleCarousel(
     kind: DSCarouselKind,
     width: DSCarouselWidth,
+    button: Boolean = false,
 ) = DSCarousel(
     pages =
         stays.map { (name, picture) ->
@@ -123,6 +124,7 @@ private fun SampleCarousel(
                     val ratio = if (kind == DSCarouselKind.paged) DSImageRatio.wide else DSImageRatio.square
                     DSImage(DSSamplePicture.all[picture - 1], name, ratio = ratio)
                     DSText(name, role = DSTextRole.bodyStrong)
+                    if (button) DSButton("See ${name.lowercase()}", {}, emphasis = DSButtonEmphasis.secondary)
                 }
             }
         },
@@ -133,11 +135,16 @@ private fun SampleCarousel(
 )
 
 @Composable
-private fun CarouselWidths() =
+private fun CarouselWidths() {
+    Block("a button in each item") {
+        WideSpecimen("paged") { SampleCarousel(DSCarouselKind.paged, DSCarouselWidth.Share(1f), button = true) }
+        WideSpecimen("peek, 88%") { SampleCarousel(DSCarouselKind.peek, DSCarouselWidth.Share(0.88f), button = true) }
+    }
     Block("itemWidth, peek") {
         WideSpecimen("120 units") { SampleCarousel(DSCarouselKind.peek, DSCarouselWidth.Fixed(120.dp)) }
         WideSpecimen("88%") { SampleCarousel(DSCarouselKind.peek, DSCarouselWidth.Share(0.88f)) }
     }
+}
 
 private const val CARD_BODY = "Sleeps four, with a stove and a small boat."
 

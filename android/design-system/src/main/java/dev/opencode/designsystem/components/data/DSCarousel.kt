@@ -21,8 +21,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.requireLayoutCoordinates
+import androidx.compose.ui.platform.InspectorInfo
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.relocation.BringIntoViewModifierNode
+import androidx.compose.ui.relocation.bringIntoView
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
@@ -50,7 +59,8 @@ sealed interface DSCarouselWidth {
 /**
  * [pages] a person swipes through sideways, which come to rest with an item's start on the page's text edge. `paged` shows
  * one across the whole width, with a Page Indicator below. `peek` gives them [itemWidth] and tells [onFirstChange] which one is
- * first, counted from 0; at the end of the row that is the last.
+ * first, counted from 0; at the end of the row that is the last. When something in an item gets focus, the whole item comes into
+ * view.
  *
  * To run from edge to edge, give it `dsFullBleed()` and the page margin as [scrollInset]. [positionLabel] says the position in
  * words for a page counted from 1, such as "Page 2 of 5".
@@ -126,8 +136,29 @@ private fun CarouselRow(
                     restingPlace(scroll.value, scroll.maxValue, step.intValue, pages.size, velocity) - scroll.value.toFloat()
             }
         }
+    val motion = DSTheme.motion
+    val density = LocalDensity.current
+    val show: suspend (Int) -> Unit =
+        remember(scroll, step, pages.size, gap, inset, motion, density) {
+            { index ->
+                val place =
+                    with(density) {
+                        placeShowing(
+                            index = index,
+                            scrolled = scroll.value,
+                            most = scroll.maxValue,
+                            step = step.intValue,
+                            count = pages.size,
+                            width = step.intValue - gap.roundToPx(),
+                            edge = inset.roundToPx(),
+                            view = view.intValue,
+                        )
+                    }
+                if (place != scroll.value) scroll.animateScrollTo(place, motion.standardSpec())
+            }
+        }
     Layout(
-        content = { pages.forEach { page -> Box { page() } } },
+        content = { pages.forEachIndexed { index, page -> Box(ItemInViewElement(index, show)) { page() } } },
         modifier =
             modifier
                 .layout { measurable, constraints ->
@@ -181,6 +212,67 @@ internal fun restingPlace(
         velocity > 0f -> places.filter { it >= scrolled }.minOrNull() ?: most
         velocity < 0f -> places.filter { it <= scrolled }.maxOrNull() ?: 0
         else -> places.minBy { abs(it - scrolled) }
+    }
+}
+
+/**
+ * Where a row [scrolled] this far goes to show the whole item at [index]: nowhere when it already does, else to the nearest
+ * resting place that does. An item is [width] wide, the first starts [edge] from the side, and [view] of the row can be seen.
+ */
+internal fun placeShowing(
+    index: Int,
+    scrolled: Int,
+    most: Int,
+    step: Int,
+    count: Int,
+    width: Int,
+    edge: Int,
+    view: Int,
+): Int {
+    fun shows(place: Int): Boolean {
+        val start = edge + index * step - place
+        return start >= 0 && start + width <= view
+    }
+    if (shows(scrolled)) return scrolled
+    val places = (0 until count).map { (it * step).coerceAtMost(most) } + most
+    return places.filter(::shows).minByOrNull { abs(it - scrolled) } ?: (index * step).coerceAtMost(most)
+}
+
+/** When something inside, such as a button that got focus, asks to be scrolled into view, [show] brings the item at [index] first. */
+private data class ItemInViewElement(
+    val index: Int,
+    val show: suspend (Int) -> Unit,
+) : ModifierNodeElement<ItemInViewNode>() {
+    override fun create() = ItemInViewNode(index, show)
+
+    override fun update(node: ItemInViewNode) {
+        node.index = index
+        node.show = show
+    }
+
+    override fun InspectorInfo.inspectableProperties() {
+        name = "itemInView"
+    }
+}
+
+private class ItemInViewNode(
+    var index: Int,
+    var show: suspend (Int) -> Unit,
+) : Modifier.Node(),
+    BringIntoViewModifierNode {
+    override suspend fun bringIntoView(
+        childCoordinates: LayoutCoordinates,
+        boundsProvider: () -> Rect?,
+    ) {
+        show(index)
+        // The page around the row still has to scroll up or down to it.
+        bringIntoView {
+            if (isAttached && childCoordinates.isAttached) {
+                boundsProvider()?.let { it.translate(requireLayoutCoordinates().localPositionOf(childCoordinates, Offset.Zero)) }
+            } else {
+                null
+            }
+        }
     }
 }
 

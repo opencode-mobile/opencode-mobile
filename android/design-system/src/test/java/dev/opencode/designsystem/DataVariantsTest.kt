@@ -12,6 +12,7 @@ import dev.opencode.designsystem.components.data.DSStatTileTrend
 import dev.opencode.designsystem.components.data.DSTagTone
 import dev.opencode.designsystem.components.data.firstItem
 import dev.opencode.designsystem.components.data.litSegments
+import dev.opencode.designsystem.components.data.placeShowing
 import dev.opencode.designsystem.components.data.restingPlace
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -58,6 +59,23 @@ class DataVariantsTest {
         assertEquals(listOf(0, 100, 150), listOf(40, 110, 140).map { rest(it) })
         assertEquals(listOf(100, 150), listOf(20, 101).map { rest(it, velocity = 900f) })
         assertEquals(listOf(0, 100), listOf(80, 149).map { rest(it, velocity = -900f) })
+    }
+
+    @Test
+    fun `a carousel goes to the nearest place that shows the whole item`() {
+        // Four items 90 wide and 100 apart, the first 10 from the side.
+        fun place(
+            index: Int,
+            scrolled: Int,
+            view: Int = 130,
+        ) = placeShowing(index, scrolled, most = 420 - view, step = 100, count = 4, width = 90, edge = 10, view = view)
+        // On, back, and to the end of the row.
+        assertEquals(listOf(100, 200, 290), listOf(1 to 0, 2 to 100, 3 to 200).map { (index, at) -> place(index, at) })
+        assertEquals(listOf(200, 0), listOf(2 to 290, 0 to 100).map { (index, at) -> place(index, at) })
+        // Not at all for an item that shows whole, and only as far as needed where several do.
+        assertEquals(listOf(0, 0, 100), listOf(0, 1, 2).map { place(it, scrolled = 0, view = 210) })
+        // The least wrong place for an item wider than the view.
+        assertEquals(100, place(1, scrolled = 0, view = 80))
     }
 
     private fun assertVariant(
