@@ -507,6 +507,8 @@ class ComposerDictationRegion(
                 phase = ComposerDictationPhase.Review,
                 recordings = recordings,
                 languageLabel = languageLabel,
+                // A review warning stays while the review is edited; a new take starts without one.
+                warning = warning,
             )
         }
 

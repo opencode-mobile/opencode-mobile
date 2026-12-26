@@ -126,6 +126,11 @@ class ComposerDictationRegionTest {
         assertEquals(DictationReviewWarning.Incomplete, dictation?.warning)
         assertEquals(listOf("Test Android", "and iOS"), texts)
         assertTrue(sent.isEmpty())
+        // Editing the review keeps the warning: only a new take clears it.
+        region.select(requireNotNull(dictation).recordings.first().id)
+        region.deleteSelected()
+        assertEquals(listOf("and iOS"), texts)
+        assertEquals(DictationReviewWarning.Incomplete, dictation?.warning)
     }
 
     @Test

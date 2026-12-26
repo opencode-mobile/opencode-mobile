@@ -146,7 +146,8 @@ class EngineComposerDictationSession(
                     finish.await()
                     meter.cancel()
                     // Stop the mic now, even when a model load or a pause transcription is still running.
-                    // coroutineScope joins the pause worker before we read its final cut below.
+                    // The engine keeps the take's samples after it ends, so a pause transcription in flight still reads
+                    // them, and coroutineScope joins that worker before we read its final cut below.
                     val samples = checkNotNull(engine.endTake()) { "Missing dictation audio" }
                     check(loaded.await()) { "Dictation model unavailable" }
                     samples

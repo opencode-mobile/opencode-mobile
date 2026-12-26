@@ -424,16 +424,21 @@ final class ComposerDictation {
                 current.warning = .changed
                 log("dictation send cancelled host=\(host) reason=changed")
             } else if canSend(), onSend != nil {
+                logTakeSuccess(take, recordings: current.recordings.count)
                 return sendRecordings(current.recordings)
             } else {
                 log("dictation send cancelled host=\(host) reason=blocked")
             }
         }
         state.dictation = current
-        log(
-            "dictation take success host=\(host) take=\(take.id) replaced=\(take.replacesId == nil ? 0 : 1) recordings=\(current.recordings.count)"
-        )
+        logTakeSuccess(take, recordings: current.recordings.count)
         notifyChange()
+    }
+
+    private func logTakeSuccess(_ take: DictationTake, recordings: Int) {
+        log(
+            "dictation take success host=\(host) take=\(take.id) replaced=\(take.replacesId == nil ? 0 : 1) recordings=\(recordings)"
+        )
     }
 
     /// Back to Review without the take, or closed when nothing was recorded.

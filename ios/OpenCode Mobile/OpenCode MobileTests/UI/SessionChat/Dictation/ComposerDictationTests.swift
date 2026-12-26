@@ -125,6 +125,11 @@ struct ComposerDictationTests {
         #expect(region.state.dictation?.warning == .incomplete)
         #expect(texts(region) == ["Test Android", "and iOS"])
         #expect(sent.isEmpty)
+        // Editing the review keeps the warning: only a new take clears it.
+        region.select(try #require(region.state.dictation?.recordings.first?.id))
+        region.deleteSelected()
+        #expect(texts(region) == ["and iOS"])
+        #expect(region.state.dictation?.warning == .incomplete)
     }
 
     @Test func emptyOrInterruptedTakeCannotSendPriorRecordings() throws {
