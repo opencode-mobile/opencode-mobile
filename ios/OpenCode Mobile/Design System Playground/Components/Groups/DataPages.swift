@@ -52,11 +52,16 @@ enum DataPages {
         ]) { DSMeter("Storage", value: 0.62, kind: $0.variant("kind"), tone: $0.variant("tone")) },
         "carousel": .wide(extra: [
             ExtraBlock(
+                "a button in each item",
+                ExtraItem("paged", isWide: true) { CarouselSample(kind: .paged, itemWidth: .share(1), hasButton: true) },
+                ExtraItem("peek, 88%", isWide: true) { CarouselSample(kind: .peek, itemWidth: .share(0.88), hasButton: true) }
+            ),
+            ExtraBlock(
                 "itemWidth, peek",
                 ExtraItem("120 units", isWide: true) { CarouselSample(kind: .peek, itemWidth: .units(120)) },
                 ExtraItem("88%", isWide: true) { CarouselSample(kind: .peek, itemWidth: .share(0.88)) }
             ),
-        ]) { CarouselSample(kind: $0.variant("kind"), itemWidth: .units(200)) },
+        ]) { CarouselSample(kind: $0.variant("kind"), itemWidth: .units(160)) },
         "pageIndicator": SpecimenPage(extra: [ExtraBlock("position", position(1), position(3), position(5))]) { _ in dots(2) },
         "codeSnippet": SpecimenPage(isWide: { $0["kind"] == "block" }, extra: [
             ExtraBlock("several lines", ExtraItem("block", isWide: true) {
@@ -107,21 +112,23 @@ enum DataPages {
 private struct CarouselSample: View {
     let kind: DSCarouselKind
     let itemWidth: DSCarouselItemWidth
+    var hasButton = false
     @SpecimenValue private var current = 0
     @Environment(\.dsTheme) private var theme
 
     private static let places: [(name: String, picture: DSSamplePicture)] = [
-        ("Harbour", .one), ("Old mill", .two), ("Lighthouse", .three), ("Market", .five),
+        ("Hill hut", .one), ("Harbour room", .three), ("Old town loft", .five), ("Lake house", .two),
     ]
 
     var body: some View {
         DSCarousel(
-            kind: kind, itemWidth: itemWidth, count: Self.places.count, current: $current, accessibilityLabel: "Places",
+            kind: kind, itemWidth: itemWidth, count: Self.places.count, current: $current, accessibilityLabel: "Places to stay",
             positionLabel: { "Page \($0 + 1) of \(Self.places.count)" }
         ) { index in
             VStack(alignment: .leading, spacing: theme.space.sm) {
-                DSImage(.sample(Self.places[index].picture), ratio: .wide, accessibilityLabel: Self.places[index].name)
-                DSText(Self.places[index].name, role: .label)
+                DSImage(.sample(Self.places[index].picture), ratio: kind == .paged ? .wide : .square, accessibilityLabel: Self.places[index].name)
+                DSText(Self.places[index].name, role: .bodyStrong)
+                if hasButton { DSButton("See \(Self.places[index].name.lowercased())", emphasis: .secondary) {} }
             }
         }
     }
