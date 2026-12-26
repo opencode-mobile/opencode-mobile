@@ -66,6 +66,17 @@ enum NavigationPages {
             }
         ),
         ExtraBlock(
+            "collapsed",
+            ExtraItem("large, scrolled, no room for the title", isWide: true) {
+                DSTopBar("Neighbourhood walks", size: .large, isScrolled: true, leadingContent: {
+                    DSButton("Invite", emphasis: .secondary, size: .compact, leadingIcon: .gift) {}
+                }, actionsContent: {
+                    DSButton("Add", size: .compact, leadingIcon: .plus) {}
+                    DSButton("Upload", emphasis: .secondary, size: .compact) {}
+                })
+            }
+        ),
+        ExtraBlock(
             "scroll it",
             ExtraItem("regular", isWide: true) { ScrollingTopBar(size: .regular, leading: .back) },
             ExtraItem("large", isWide: true) { ScrollingTopBar(size: .large, subtitle: "Three stops") }

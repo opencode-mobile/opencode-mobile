@@ -73,7 +73,7 @@ public struct DSTopBar: View {
         VStack(spacing: 0) {
             DSTopBarRow(isCentered: align == .center, wrapGap: actionsContent == nil ? nil : theme.space.xs) {
                 leadingSide
-                titles(style.text("titleText"), align: align, isLarge: false)
+                smallTitles(style.text("titleText"), align: align)
                     .opacity(showsLargeTitle ? 0 : 1)
                     .accessibilityHidden(showsLargeTitle)
                 trailingSide
@@ -111,6 +111,30 @@ public struct DSTopBar: View {
         case .transparent: .clear
         }
     }
+
+    /// The titles in the row. A collapsed large title shows only where enough of it can be read. It has been seen in
+    /// full above, so three letters of it would only be noise.
+    @ViewBuilder private func smallTitles(_ text: DSTextStyle, align: TitleAlign) -> some View {
+        let titles = titles(text, align: align, isLarge: false)
+        if size == .large, status == nil, let title {
+            ViewThatFits(in: .horizontal) {
+                DSReadableTitle {
+                    titles
+                    ForEach([title, title.prefix(Self.readableLength) + "…"], id: \.self) {
+                        Text($0).dsTextStyle(text).lineLimit(1).hidden().accessibilityHidden(true)
+                    }
+                }
+                // The bar keeps its height, and VoiceOver still reads them.
+                titles.hidden().overlay {
+                    if isScrolled { Color.clear.accessibilityRepresentation { titles } }
+                }
+            }
+        } else {
+            titles
+        }
+    }
+
+    private static let readableLength = 12
 
     private func titles(_ text: DSTextStyle, align: TitleAlign, isLarge: Bool) -> some View {
         VStack(alignment: align == .center ? .center : .leading, spacing: 0) {
@@ -226,6 +250,21 @@ private struct DSTopBarTitle: View {
         } else {
             words
         }
+    }
+}
+
+/// The titles, then the title written whole and cut short. Asks for the width of the shorter of those two.
+private struct DSReadableTitle: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
+        let needed = subviews.dropFirst().map { $0.sizeThatFits(.unspecified).width }.min() ?? 0
+        let width = proposal.width ?? needed
+        let size = subviews[0].sizeThatFits(ProposedViewSize(width: width, height: proposal.height))
+        // Never less than was asked for, or it would not fit in its own width.
+        return CGSize(width: proposal.width == nil ? needed : max(size.width, min(needed, width)), height: size.height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
+        for subview in subviews { subview.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size)) }
     }
 }
 

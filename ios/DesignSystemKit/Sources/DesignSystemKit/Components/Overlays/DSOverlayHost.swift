@@ -5,12 +5,17 @@ public extension View {
     /// go above it and can still be used. Without a host overlays cover the window, which is right for an app;
     /// this is for showing a whole screen as a part of another, as the playground does.
     ///
-    /// The view and the controls get the theme and the system's settings. Give them your own environment objects inside.
-    func dsOverlayHost(@ViewBuilder controls: () -> some View) -> some View { DSOverlayHost(controls: controls(), content: self) }
+    /// `front` goes over whatever is open, in this view's area, such as a Snackbar that must stay in sight.
+    ///
+    /// The view, the controls and the front get the theme and the system's settings. Give them your own environment objects inside.
+    func dsOverlayHost(
+        @ViewBuilder controls: () -> some View, @ViewBuilder front: () -> some View = { EmptyView() }
+    ) -> some View { DSOverlayHost(controls: controls(), front: front(), content: self) }
 }
 
-private struct DSOverlayHost<Controls: View, Content: View>: View {
+private struct DSOverlayHost<Controls: View, Front: View, Content: View>: View {
     let controls: Controls
+    let front: Front
     let content: Content
 
     var body: some View {
@@ -21,13 +26,14 @@ private struct DSOverlayHost<Controls: View, Content: View>: View {
                     VStack(spacing: 0) { controls }
                         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { focus.controlsEnd = $0 }
                     DSOverlayHostLayers(content: content) { focus.overlaysChanged(isCovered: $0) }
+                        .overlay { front }
                 }
             }
             .ignoresSafeArea()
         #else
             VStack(spacing: 0) {
                 controls
-                DSOverlayHostLayers(content: content) { _ in }
+                DSOverlayHostLayers(content: content) { _ in }.overlay { front }
             }
         #endif
     }
@@ -103,7 +109,7 @@ extension EnvironmentValues {
     }
 
     private final class DSFocusAreaController: UIHostingController<AnyView> {
-        /// What had focus when the first overlay opened.
+        /// What had focus when the first overlay opened, or the control above the page that opened the next one.
         private weak var opener: (any UIFocusItem)?
         /// Where focus goes when UIKit asks this area.
         private weak var target: (any UIFocusItem)?
@@ -120,7 +126,7 @@ extension EnvironmentValues {
         /// keyboard nothing has focus, and nothing happens.
         func overlaysChanged(isCovered: Bool) {
             guard let system = UIFocusSystem.focusSystem(for: self) else { return }
-            if isCovered, !self.isCovered { opener = system.focusedItem }
+            if isCovered, let focused = system.focusedItem, !self.isCovered || isControl(focused) { opener = focused }
             self.isCovered = isCovered
             guard let opener else { return }
             target = isCovered ? nil : opener
@@ -142,6 +148,11 @@ extension EnvironmentValues {
                 system.updateFocusIfNeeded()
                 target = nil
             }
+        }
+
+        /// By its middle: the place for a finger can reach under the last row of controls.
+        private func isControl(_ item: any UIFocusItem) -> Bool {
+            items(in: view).contains { $0.item === item && $0.place.midY < controlsEnd }
         }
 
         /// The first control under the ones above the page. While the page is covered it is the overlay's.

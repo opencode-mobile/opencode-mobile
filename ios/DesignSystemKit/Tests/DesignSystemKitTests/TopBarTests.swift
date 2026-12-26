@@ -46,6 +46,57 @@ struct TopBarTests {
         #expect(try !picturesDiffer(picture([save], words), picture([save], lined)), "a primary action has no line")
     }
 
+    // MARK: A collapsed large title
+
+    private static let long = "Neighbourhood walks by the water"
+
+    private func collapsed(
+        _ title: String?, room: CGFloat, subtitle: String? = nil, status: DSStatusLabel.Tone? = nil, size: DSTopBar.Size = .large
+    ) throws -> CGImage {
+        // Between the sides: the page margins, and a circle with its gap at each end.
+        let width = room + 2 * (theme.space.screen + theme.size.touch + theme.space.sm)
+        let theme = theme.overriding("topBar", ["actionSize": "touch", "titleAlign": "start"])
+        let bar = DSTopBar(title, subtitle: subtitle, status: status, size: size, leading: .back, isScrolled: true, actions: [more])
+        return try #require(ImageRenderer(
+            content: bar.frame(width: width).background(theme.colors.bg).environment(\.dsTheme, theme)
+        ).cgImage)
+    }
+
+    private func showsTitle(
+        _ title: String, room: CGFloat, subtitle: String? = nil, status: DSStatusLabel.Tone? = nil, size: DSTopBar.Size = .large
+    ) throws -> Bool {
+        let bar = try collapsed(title, room: room, subtitle: subtitle, status: status, size: size), empty = try collapsed(nil, room: room, size: size)
+        guard bar.height == empty.height else { return true }
+        return try picturesDiffer(#require(bar.dataProvider?.data) as Data, #require(empty.dataProvider?.data) as Data)
+    }
+
+    private func width(_ words: String) throws -> CGFloat {
+        let text = Text(words).dsTextStyle(theme.component("topBar").text("titleText")).fixedSize().environment(\.dsTheme, theme)
+        return try CGFloat(#require(ImageRenderer(content: text).cgImage).width)
+    }
+
+    @Test func aCollapsedTitleShowsWhenTwelveCharactersFit() throws {
+        let needed = try width(Self.long.prefix(12) + "…")
+        #expect(try showsTitle(Self.long, room: needed + 2))
+        #expect(try !showsTitle(Self.long, room: needed - 3))
+        #expect(try !showsTitle(Self.long, room: needed - 3, subtitle: "Three stops"), "nor its subtitle")
+    }
+
+    @Test func aShortCollapsedTitleShowsOnlyWhole() throws {
+        let needed = try width("Recipients")
+        #expect(try showsTitle("Recipients", room: needed + 2))
+        #expect(try !showsTitle("Recipients", room: needed - 3))
+    }
+
+    @Test func otherTitlesAlwaysShow() throws {
+        #expect(try showsTitle(Self.long, room: 60, status: .success))
+        #expect(try showsTitle(Self.long, room: 60, size: .regular))
+    }
+
+    @Test func aHiddenTitleKeepsTheHeight() throws {
+        #expect(try collapsed(Self.long, room: 60, subtitle: "Three stops").height == collapsed(Self.long, room: 400, subtitle: "Three stops").height)
+    }
+
     /// The extent of everything the bar draws on its page colour.
     private func fill(_ actions: [DSBarAction], _ words: [String: String]) throws -> CGSize {
         let image = try #require(render(actions, words))

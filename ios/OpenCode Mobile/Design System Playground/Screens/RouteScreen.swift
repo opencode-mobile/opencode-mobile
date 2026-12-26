@@ -6,8 +6,6 @@ import SwiftUI
 struct RoutePage: View {
     let actions: [DSBarAction]
     let notices: ScreenNotices
-    /// Where the notices show: the page's own place, or nil when what covers the page shows them.
-    var host: DSSnackbarHostState?
     @Environment(PlaygroundModel.self) private var model
 
     var body: some View {
@@ -49,7 +47,7 @@ struct RoutePage: View {
                 ], distribution: .fill)
             }
         } floating: {
-            DSSnackbarHost(host ?? DSSnackbarHostState())
+            DSSnackbarHost(notices.host)
         }
     }
 

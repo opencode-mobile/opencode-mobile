@@ -64,16 +64,16 @@ enum SampleScreen: String, CaseIterable, Identifiable {
         }
     }
 
-    /// Captures show the overlay as an app opens it, over the window. `start` is that overlay; without one it is
-    /// drawn inside the page, which leaves the playground's controls in reach.
-    @ViewBuilder func view(start: SampleOverlay?) -> some View {
+    /// Captures show the overlay as an app opens it, over the window. `start` is that overlay. Without one the
+    /// playground's controls choose it, and `front` shows notices over it.
+    @ViewBuilder func view(start: SampleOverlay?, front: ScreenNotices) -> some View {
         switch self {
         case .signIn: SignInScreen()
         case .home: HomeScreen()
         case .route: RouteScreen()
         case .stats: StatsScreen()
         case .settings: SettingsScreen()
-        case .overlays: if let start { RouteScreen(start: start) } else { OverlaysScreen() }
+        case .overlays: if let start { RouteScreen(start: start) } else { OverlaysScreen(front: front) }
         case .refLinear: ProjectScreen()
         case .refSpotify: PlaylistScreen()
         case .refWise: CardsScreen()
@@ -113,6 +113,9 @@ struct ScreenPage: View {
     @Environment(\.dsTheme) private var theme
     @Environment(\.verticalSizeClass) private var height
 
+    /// The notices of what is open on the overlays screen.
+    @State private var front = ScreenNotices()
+
     /// A phone on its side: the controls take one line.
     private var isLow: Bool { height == .compact }
 
@@ -120,13 +123,19 @@ struct ScreenPage: View {
         let screen = SampleScreen(rawValue: id)
         Group {
             if let screen {
-                let view = screen.view(start: model.isCapturing ? SampleOverlay.picked(in: model) : nil)
+                let view = screen.view(start: model.isCapturing ? SampleOverlay.picked(in: model) : nil, front: front)
                     // At its end with `@1`.
                     .defaultScrollAnchor(model.startScreenful == 0 ? .topLeading : .bottomLeading)
                     // What a person does on the screen lasts as long as this. A change of style does not touch it.
                     .id(model.screenIdentity)
                 // The controls above stay in use while the screen has something open.
-                if model.isCapturing { view } else { view.environment(model).dsOverlayHost { bar(screen).environment(model) } }
+                if model.isCapturing {
+                    view
+                } else {
+                    view.environment(model)
+                        .dsOverlayHost { bar(screen).environment(model) } front: { frontNotices }
+                        .onChange(of: model.screenIdentity) { front = ScreenNotices() }
+                }
             } else {
                 VStack(spacing: 0) {
                     bar(nil)
@@ -135,6 +144,13 @@ struct ScreenPage: View {
             }
         }
         .background { theme.colors.bg.ignoresSafeArea() }
+    }
+
+    /// Clear of the panel and the page's bars: high over a sheet, low under a dialog.
+    private var frontNotices: some View {
+        DSSnackbarHost(front.host)
+            .padding(.vertical, theme.size.row * 2)
+            .frame(maxHeight: .infinity, alignment: SampleOverlay.picked(in: model) == .bottomSheet ? .top : .bottom)
     }
 
     @ViewBuilder private func bar(_ screen: SampleScreen?) -> some View {
