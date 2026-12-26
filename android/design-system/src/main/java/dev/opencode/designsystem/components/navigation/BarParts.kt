@@ -21,13 +21,15 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import dev.opencode.designsystem.components.actions.BarLabels
+import dev.opencode.designsystem.components.actions.BarSpot
 import dev.opencode.designsystem.components.actions.DSButton
 import dev.opencode.designsystem.components.actions.DSButtonEmphasis
 import dev.opencode.designsystem.components.actions.DSButtonSize
 import dev.opencode.designsystem.components.actions.DSIconButtonEmphasis
 import dev.opencode.designsystem.components.actions.DSIconButtonSize
 import dev.opencode.designsystem.components.actions.IconButtonFrame
-import dev.opencode.designsystem.components.actions.LocalDSBarButtonHeight
+import dev.opencode.designsystem.components.actions.LocalDSBarSpot
 import dev.opencode.designsystem.components.actions.SizedIconButton
 import dev.opencode.designsystem.components.data.DSBadge
 import dev.opencode.designsystem.draw.DSContainer
@@ -137,7 +139,7 @@ internal fun BarActions(
         val drawn: @Composable () -> Unit = {
             when (val item = actions[index]) {
                 is DSBarAction -> BarActionButton(item, look, inCapsule)
-                is DSBarButton -> LabelledBarButton(item)
+                is DSBarButton -> LabelledBarButton(item, order = index + 1)
             }
         }
         if (forced?.index == index) DSForcedState(forced.state, drawn) else drawn()
@@ -171,7 +173,10 @@ internal fun BarActions(
 }
 
 @Composable
-private fun LabelledBarButton(item: DSBarButton) =
+private fun LabelledBarButton(
+    item: DSBarButton,
+    order: Int,
+) = CompositionLocalProvider(LocalDSBarSpot provides LocalDSBarSpot.current?.copy(order = order)) {
     DSButton(
         label = item.label,
         onClick = item.onClick,
@@ -181,13 +186,18 @@ private fun LabelledBarButton(item: DSBarButton) =
         trailingIcon = item.trailingIcon,
         enabled = item.enabled,
     )
+}
 
-/** Makes the labelled buttons inside as tall as the circles of [look]. */
+/** Makes the labelled buttons inside as tall as the circles of [look]. Their [labels] can give way to a glyph. */
 @Composable
 internal fun BesideCircles(
     look: BarButtonLook,
+    labels: BarLabels,
     content: @Composable () -> Unit,
-) = CompositionLocalProvider(LocalDSBarButtonHeight provides look.side.takeIf { look.circled }, content = content)
+) = CompositionLocalProvider(
+    LocalDSBarSpot provides BarSpot(labels, order = 0, height = look.side.takeIf { look.circled }, glyphSize = look.glyphSize),
+    content = content,
+)
 
 /**
  * One icon button of a bar. With a circled [look], as in a Top Bar with tonal actions, it is a filled circle whatever its

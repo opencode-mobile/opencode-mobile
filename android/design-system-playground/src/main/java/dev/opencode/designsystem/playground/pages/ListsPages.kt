@@ -174,6 +174,20 @@ private fun ListItemsTogether() {
                 titleIconLabel = "Checked",
             )
         }
+        WideSpecimen("a longer Button, below the text when there is no room") {
+            DSListItem(
+                title = "Harbour choir",
+                subtitle = "Sings on Thursdays",
+                lines = DSListItemLines.two,
+                leading = DSListItemLeading.avatar,
+                leadingContent = { DSAvatar("HC", size = DSAvatarSize.large) },
+                trailing = DSListItemTrailing.control,
+                trailingContent = {
+                    DSButton("Ask for the programme", {}, emphasis = DSButtonEmphasis.secondary, size = DSButtonSize.compact)
+                },
+                onClick = {},
+            )
+        }
         WideSpecimen("titleIcon, a long title") {
             DSListItem(
                 title = "Everything the harbour choir sang between spring and autumn",

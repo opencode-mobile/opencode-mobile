@@ -99,7 +99,7 @@ fun DSTabs(
                 .padding(vertical = if (pill) space.xs else space.none)
                 .selectableGroup()
                 .semantics { accessibilityLabel?.let { contentDescription = it } },
-        horizontalArrangement = Arrangement.spacedBy(if (pill) space.xs else space.none),
+        horizontalArrangement = Arrangement.spacedBy(if (pill) style.space("gap") else space.none),
     ) {
         items.forEachIndexed { index, item ->
             val current = index == selected
@@ -138,7 +138,7 @@ fun DSTabs(
                         Modifier
                             .defaultMinSize(minHeight = if (pill) DSTheme.size.controlMd else DSTheme.size.touch)
                             .height(IntrinsicSize.Min)
-                            .padding(horizontal = if (fill) space.xs else space.lg),
+                            .padding(horizontal = if (fill) space.xs else style.space("padX")),
                     horizontalArrangement = Arrangement.spacedBy(space.sm, Alignment.CenterHorizontally),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {

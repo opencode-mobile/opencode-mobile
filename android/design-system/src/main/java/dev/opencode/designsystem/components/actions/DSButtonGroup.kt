@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSTheme
@@ -130,6 +131,8 @@ private fun ButtonRow(
     modifier: Modifier,
     content: @Composable () -> Unit,
 ) {
+    // How far a button can give up its side padding, which its least width still counts in full.
+    val give = (DSTheme.component("button").space("padX") - DSTheme.space.sm).coerceAtLeast(0.dp) * 2
     Layout(content, modifier) { measurables, constraints ->
         if (measurables.isEmpty()) return@Layout layout(constraints.minWidth, constraints.minHeight) {}
         val gaps = gap.roundToPx() * (measurables.size - 1)
@@ -142,7 +145,7 @@ private fun ButtonRow(
                 fill -> natural.map { natural.max() }
                 natural.sum() > room -> natural.shrunkTo(room)
                 else -> natural
-            }
+            }.withRoomForWords(measurables.map { it.minIntrinsicWidth(Constraints.Infinity) - give.roundToPx() })
         val height = measurables.zip(widths).maxOf { (button, width) -> button.minIntrinsicHeight(width) }
         val placeables =
             measurables.zip(widths).map { (button, width) ->
@@ -157,6 +160,23 @@ private fun ButtonRow(
                 button.placeRelative(x, 0, zIndex = order.toFloat())
                 x += button.width + gap.roundToPx()
             }
+        }
+    }
+}
+
+/** Widens the buttons whose longest word needs more, up to [least], and takes that from the others. As it was when there is no room for all. */
+internal fun List<Int>.withRoomForWords(least: List<Int>): List<Int> {
+    var missing = zip(least).sumOf { (width, word) -> (word - width).coerceAtLeast(0) }
+    var spare = zip(least).sumOf { (width, word) -> (width - word).coerceAtLeast(0) }
+    if (missing == 0 || missing > spare) return this
+    return zip(least).map { (width, word) ->
+        if (width <= word) {
+            word
+        } else {
+            val taken = (missing.toLong() * (width - word) / spare).toInt()
+            missing -= taken
+            spare -= width - word
+            width - taken
         }
     }
 }

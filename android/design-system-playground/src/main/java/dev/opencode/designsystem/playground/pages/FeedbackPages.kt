@@ -23,6 +23,7 @@ import dev.opencode.designsystem.components.feedback.DSEmptyState
 import dev.opencode.designsystem.components.feedback.DSEmptyStateKind
 import dev.opencode.designsystem.components.feedback.DSInlineNotice
 import dev.opencode.designsystem.components.feedback.DSInlineNoticeAction
+import dev.opencode.designsystem.components.feedback.DSInlineNoticeEmphasis
 import dev.opencode.designsystem.components.feedback.DSInlineNoticeTone
 import dev.opencode.designsystem.components.feedback.DSProgressBar
 import dev.opencode.designsystem.components.feedback.DSProgressRing
@@ -62,7 +63,8 @@ val FeedbackPages: PageMap =
             },
         "progressRing" to
             ComponentSample { DSProgressRing(0.64f, "Synced", size = it.variant("size"), complete = it.state == "complete") },
-        "inlineNotice" to ComponentSample(wide, extra = { Notices() }) { SampleNotice(it.variant("tone"), it.variant("action")) },
+        "inlineNotice" to
+            ComponentSample(wide, extra = { Notices() }) { SampleNotice(it.variant("tone"), it.variant("action"), it.variant("emphasis")) },
         "banner" to ComponentSample(wide) { SampleBanner(it.variant("tone"), it.variant("action")) },
         "snackbar" to
             ComponentSample(state = "shown", extra = { OverAScreen() }) {
@@ -106,10 +108,12 @@ private fun BarValues() =
 private fun SampleNotice(
     tone: DSInlineNoticeTone,
     action: DSInlineNoticeAction,
+    emphasis: DSInlineNoticeEmphasis = DSInlineNoticeEmphasis.soft,
 ) = Dismissable { dismiss ->
     DSInlineNotice(
         title = "Backup finished",
         body = "Twelve photos were added to the album.",
+        emphasis = emphasis,
         tone = tone,
         action = action,
         actionLabel = if (action == DSInlineNoticeAction.dismiss) "Dismiss" else "Show album",
@@ -119,6 +123,33 @@ private fun SampleNotice(
 
 @Composable
 private fun Notices() {
+    Block("emphasis: solid") {
+        WideSpecimen("with a button") {
+            Dismissable { dismiss ->
+                DSInlineNotice(
+                    title = "Upload failed",
+                    body = "Check the connection and try again.",
+                    tone = DSInlineNoticeTone.danger,
+                    emphasis = DSInlineNoticeEmphasis.solid,
+                    action = DSInlineNoticeAction.button,
+                    actionLabel = "Try again",
+                    dismissible = true,
+                    dismissLabel = "Dismiss",
+                    onDismiss = dismiss,
+                )
+            }
+        }
+        WideSpecimen("with a link") {
+            DSInlineNotice(
+                title = "Backup finished",
+                body = "Twelve photos were added to the album.",
+                tone = DSInlineNoticeTone.neutral,
+                emphasis = DSInlineNoticeEmphasis.solid,
+                action = DSInlineNoticeAction.link,
+                actionLabel = "Show album",
+            )
+        }
+    }
     Block("dismissible") {
         WideSpecimen("with a link") {
             Dismissable { dismiss ->

@@ -1,7 +1,10 @@
 package dev.opencode.designsystem.components.layout
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.BringIntoViewSpec
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -87,6 +90,7 @@ fun Modifier.dsFullBleed(first: Boolean = false): Modifier {
  * The content scrolls. Set [scrolls] to false for content that scrolls by itself, such as a lazy list; it then gets the
  * space between the bars, with side margins only. Pass a [scroll] state to tell the Top Bar when the page has scrolled.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun DSScreenScaffold(
     modifier: Modifier = Modifier,
@@ -133,7 +137,15 @@ fun DSScreenScaffold(
             } else {
                 inside.padding(horizontal = padX)
             }
-        Column(Modifier.fillMaxSize().then(margins), content = content)
+        // Only for the page's own scrolling. A row inside that scrolls sideways has nothing lying over it.
+        val own = LocalBringIntoViewSpec.current
+        val focusRoom = with(LocalDensity.current) { (space.sm).roundToPx() }
+        val aboveBars = remember(own, focusRoom) { AboveBars(own) { covered.intValue.let { if (it == 0) 0 else it + focusRoom } } }
+        CompositionLocalProvider(LocalBringIntoViewSpec provides aboveBars) {
+            Column(Modifier.fillMaxSize().then(margins)) {
+                CompositionLocalProvider(LocalBringIntoViewSpec provides own) { content() }
+            }
+        }
     }
     val control: @Composable () -> Unit = {
         floating?.let { Box(clear.padding(start = padX, end = padX, bottom = space.lg)) { it() } }
@@ -230,6 +242,19 @@ fun DSScreenScaffold(
             }
         }
     }
+}
+
+/** Scrolls what gets focus clear of the [covered] pixels at the bottom, where a floating bar or a strip lies over the page. */
+@OptIn(ExperimentalFoundationApi::class)
+internal class AboveBars(
+    private val own: BringIntoViewSpec,
+    private val covered: () -> Int,
+) : BringIntoViewSpec {
+    override fun calculateScrollDistance(
+        offset: Float,
+        size: Float,
+        containerSize: Float,
+    ): Float = own.calculateScrollDistance(offset, size, (containerSize - covered()).coerceAtLeast(0f))
 }
 
 /** Whether this reaches the top of its window from side to side. */

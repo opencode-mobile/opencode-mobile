@@ -6,6 +6,8 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.actions.DSIconButtonEmphasis
 import dev.opencode.designsystem.components.actions.fabFill
+import dev.opencode.designsystem.components.actions.secondaryButtonFill
+import dev.opencode.designsystem.components.feedback.noticeFill
 import dev.opencode.designsystem.components.inputs.FieldLook
 import dev.opencode.designsystem.components.inputs.background
 import dev.opencode.designsystem.components.inputs.chipFill
@@ -25,6 +27,7 @@ import dev.opencode.designsystem.components.navigation.barButtonLook
 import dev.opencode.designsystem.components.navigation.barFill
 import dev.opencode.designsystem.components.navigation.circleFill
 import dev.opencode.designsystem.draw.DSFill
+import dev.opencode.designsystem.draw.DSTone
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSComponentStyle
@@ -101,6 +104,23 @@ class SettingLooksTest {
         val fill = look("fab", "color" to "surface", "stroke" to "none") { it.fabFill() }
         assertEquals(DSFill(colors.surfaceRaised, colors.text, colors.border, strokes.hairline), fill)
         assertEquals(colors.primary, look("fab", "color" to "primary") { it.fabFill() }.background)
+    }
+
+    @Test
+    fun `a soft secondary button is tonal inside a message`() {
+        assertEquals(DSFill(colors.accentSoft, colors.onAccentSoft, colors.border), look("button") { dsFill("soft", DSTone.neutral) })
+        val words = listOf(false, true).map { inside -> look("button", "secondaryFill" to "soft") { it.secondaryButtonFill(inside) } }
+        assertEquals(listOf("soft", "tonal"), words)
+        assertEquals("outline", look("button", "secondaryFill" to "outline") { it.secondaryButtonFill(true) })
+    }
+
+    @Test
+    fun `a solid notice is the tone's own colour whatever the fill setting`() {
+        val danger = look("inlineNotice", "fill" to "surface", "stroke" to "thin") { it.noticeFill(DSTone.danger, solid = true) }
+        assertEquals(listOf(colors.danger, colors.onDanger), listOf(danger.background, danger.content))
+        assertEquals(0.dp, danger.borderWidth)
+        val neutral = look("inlineNotice") { it.noticeFill(DSTone.neutral, solid = true) }
+        assertEquals(listOf(colors.surfaceInverse, colors.textInverse), listOf(neutral.background, neutral.content))
     }
 
     @Test

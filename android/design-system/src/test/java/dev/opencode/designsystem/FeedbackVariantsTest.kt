@@ -4,6 +4,7 @@ import dev.opencode.designsystem.components.feedback.DSBannerAction
 import dev.opencode.designsystem.components.feedback.DSBannerTone
 import dev.opencode.designsystem.components.feedback.DSEmptyStateKind
 import dev.opencode.designsystem.components.feedback.DSInlineNoticeAction
+import dev.opencode.designsystem.components.feedback.DSInlineNoticeEmphasis
 import dev.opencode.designsystem.components.feedback.DSInlineNoticeTone
 import dev.opencode.designsystem.components.feedback.DSProgressBarKind
 import dev.opencode.designsystem.components.feedback.DSProgressBarTone
@@ -34,6 +35,7 @@ class FeedbackVariantsTest {
         assertVariant("progressRing", "size", DSProgressRingSize.entries)
         assertVariant("inlineNotice", "tone", DSInlineNoticeTone.entries)
         assertVariant("inlineNotice", "action", DSInlineNoticeAction.entries)
+        assertVariant("inlineNotice", "emphasis", DSInlineNoticeEmphasis.entries)
         assertVariant("banner", "tone", DSBannerTone.entries)
         assertVariant("banner", "action", DSBannerAction.entries)
         assertVariant("snackbar", "tone", DSSnackbarTone.entries)

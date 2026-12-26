@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
@@ -188,6 +189,9 @@ internal fun DSStateStyle.overlayOpacity(elevation: DSElevation): Float =
         else -> 0f
     }
 
+@Composable
+internal fun focusRingColor(): Color = LocalDSOnSolid.current ?: DSTheme.component("focusRing").color("color")
+
 /** The keyboard focus ring, outside [shape] and following its corners. */
 @Composable
 internal fun Modifier.dsFocusRing(
@@ -196,7 +200,7 @@ internal fun Modifier.dsFocusRing(
 ): Modifier {
     if (!focused) return this
     val state = DSTheme.state
-    val color = DSTheme.component("focusRing").color("color")
+    val color = focusRingColor()
     return drawWithContent {
         drawContent()
         val width = state.focusWidth.toPx()
@@ -215,7 +219,7 @@ internal fun Modifier.dsInsetFocusRing(
 ): Modifier {
     if (!focused) return this
     val width = DSTheme.state.focusWidth
-    val color = DSTheme.component("focusRing").color("color")
+    val color = focusRingColor()
     return drawWithContent {
         drawContent()
         val line = width.toPx()

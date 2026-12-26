@@ -21,6 +21,7 @@ import dev.opencode.designsystem.components.data.DSCarouselWidth
 import dev.opencode.designsystem.components.data.DSPageIndicator
 import dev.opencode.designsystem.components.feedback.DSInlineNotice
 import dev.opencode.designsystem.components.feedback.DSInlineNoticeAction
+import dev.opencode.designsystem.components.feedback.DSInlineNoticeEmphasis
 import dev.opencode.designsystem.components.feedback.DSInlineNoticeTone
 import dev.opencode.designsystem.components.lists.DSListGroup
 import dev.opencode.designsystem.components.lists.DSListItem
@@ -31,6 +32,7 @@ import dev.opencode.designsystem.components.navigation.DSTopBar
 import dev.opencode.designsystem.components.primitives.DSAvatar
 import dev.opencode.designsystem.components.primitives.DSAvatarSize
 import dev.opencode.designsystem.components.primitives.DSIcon
+import dev.opencode.designsystem.components.primitives.DSIconSize
 import dev.opencode.designsystem.components.primitives.DSText
 import dev.opencode.designsystem.components.primitives.DSTextRole
 import dev.opencode.designsystem.components.primitives.DSTextTone
@@ -68,34 +70,37 @@ internal fun RefWiseHomeScreen() {
                 title = "Your Trail account is paused.",
                 body = "One detail about you is still open.",
                 tone = DSInlineNoticeTone.danger,
+                emphasis = DSInlineNoticeEmphasis.solid,
                 action = DSInlineNoticeAction.button,
                 actionLabel = "Finish setting up",
                 onAction = tapNotice("Finish setting up"),
             )
-            Balance()
+            var hidden by sample("hidden") { false }
+            Balance(hidden) { hidden = !hidden }
             ScrollLine {
                 SmallButton("Send", DSButtonEmphasis.primary)
                 SmallButton("Add money")
                 SmallButton("Request")
                 SmallButton("Upload", leadingIcon = DSGlyph.focus)
             }
-            Accounts()
+            Accounts(hidden)
             CardOffer()
         }
     }
 }
 
 @Composable
-private fun Balance() =
-    Column(verticalArrangement = Arrangement.spacedBy(DSTheme.space.xs)) {
-        DSText("Total balance", tone = DSTextTone.muted)
-        Line {
-            var hidden by sample("hidden") { false }
-            DSText(if (hidden) HIDDEN else "128.40 EUR", role = DSTextRole.title)
-            RoundButton(if (hidden) DSGlyph.eye else DSGlyph.eyeOff, if (hidden) "Show balance" else "Hide balance") { hidden = !hidden }
-            RoundButton(DSGlyph.chart, "Insights", tapNotice("Insights"))
-        }
+private fun Balance(
+    hidden: Boolean,
+    onHide: () -> Unit,
+) = Column(verticalArrangement = Arrangement.spacedBy(DSTheme.space.xs)) {
+    DSText("Total balance", tone = DSTextTone.muted)
+    Line {
+        DSText(if (hidden) HIDDEN else "128.40 EUR", role = DSTextRole.title)
+        RoundButton(if (hidden) DSGlyph.eye else DSGlyph.eyeOff, if (hidden) "Show balance" else "Hide balance", onHide)
+        RoundButton(DSGlyph.chart, "Insights", tapNotice("Insights"))
     }
+}
 
 @Composable
 private fun RoundButton(
@@ -105,13 +110,13 @@ private fun RoundButton(
 ) = DSIconButton(glyph, label, onClick, emphasis = DSIconButtonEmphasis.secondary, size = DSIconButtonSize.compact)
 
 @Composable
-private fun ColumnScope.Accounts() {
+private fun ColumnScope.Accounts(hidden: Boolean) {
     var first by sample("account") { 0 }
     PageCarousel(
         label = "Accounts",
         width = DSCarouselWidth.Share(CARD_SHARE),
         onFirstChange = { first = it },
-        pages = accounts.map { (name, amount) -> { Account(name, amount) } },
+        pages = accounts.map { (name, amount) -> { Account(name, if (hidden) HIDDEN else amount) } },
     )
     DSPageIndicator(
         count = accounts.size,
@@ -136,7 +141,7 @@ private fun Account(
                 DSListItem(
                     title = amount,
                     leading = DSListItemLeading.icon,
-                    leadingContent = { DSIcon(DSGlyph.globe) },
+                    leadingContent = { DSIcon(DSGlyph.globe, size = DSIconSize.small) },
                     trailing = DSListItemTrailing.chevron,
                     onClick = tapNotice(amount),
                 )

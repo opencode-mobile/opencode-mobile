@@ -14,14 +14,12 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.semantics.dismiss
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import dev.opencode.designsystem.components.actions.DSButton
-import dev.opencode.designsystem.components.actions.DSButtonEmphasis
-import dev.opencode.designsystem.components.actions.DSButtonSize
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.DSTone
 import dev.opencode.designsystem.draw.dsFill
+import dev.opencode.designsystem.draw.outset
 import dev.opencode.designsystem.draw.tone
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSTheme
@@ -91,7 +89,12 @@ fun DSBanner(
             when (action) {
                 DSBannerAction.none -> Unit
                 DSBannerAction.button -> BannerButton(actionLabel, onAction, onSolid = solid)
-                DSBannerAction.dismiss -> DismissButton(actionLabel, onAction)
+                DSBannerAction.dismiss ->
+                    DismissButton(
+                        actionLabel,
+                        onAction,
+                        Modifier.outset(vertical = DSTheme.space.sm, end = DSTheme.space.sm),
+                    )
             }
         }
     }
@@ -110,6 +113,6 @@ private fun BannerButton(
         val outline = dsFill("outline", stroke = style.stroke("stroke")).copy(content = content, border = content)
         MessageButton(label, onClick, outline, style.space("padX"))
     } else {
-        DSButton(label, onClick, emphasis = DSButtonEmphasis.secondary, size = DSButtonSize.compact)
+        MessageAction(label, onClick)
     }
 }

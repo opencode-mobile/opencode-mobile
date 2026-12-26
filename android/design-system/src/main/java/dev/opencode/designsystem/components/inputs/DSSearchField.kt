@@ -32,11 +32,12 @@ fun DSSearchField(
     tone: DSSearchFieldTone = DSSearchFieldTone.default,
 ) {
     val style = DSTheme.component("searchField")
-    val field = if (tone == DSSearchFieldTone.quiet) "filled" else style.option("field")
+    val quiet = tone == DSSearchFieldTone.quiet
+    val field = if (quiet) "filled" else style.option("field")
     val look =
         FieldLook(
             field = field,
-            radius = style.radius("radius"),
+            radius = style.radius(if (quiet) "quietRadius" else "radius"),
             stroke = style.stroke("stroke"),
             focusStroke = DSTheme.stroke.thick,
             height = style.size("height"),

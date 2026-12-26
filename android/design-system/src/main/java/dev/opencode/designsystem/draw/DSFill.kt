@@ -3,6 +3,7 @@ package dev.opencode.designsystem.draw
 import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -52,6 +53,9 @@ internal fun DSColors.tone(tone: DSTone): DSToneColors =
         DSTone.info -> DSToneColors(info, onInfo, infoSoft, info, info)
     }
 
+/** The content colour of a solid message. A link and a focus ring inside draw in it, since their own colour can match the fill. */
+internal val LocalDSOnSolid = staticCompositionLocalOf<Color?> { null }
+
 /** How to draw a fill: resolved by [dsFill], drawn by `DSContainer`. */
 @Immutable
 internal data class DSFill(
@@ -67,7 +71,7 @@ internal data class DSFill(
 }
 
 /**
- * The spec's fill words (`solid`, `tonal`, `outline`, `surface`, `raised`, `ghost`, `underline`, `sunken`, `inverse`) for [tone].
+ * The spec's fill words (`solid`, `tonal`, `soft`, `outline`, `surface`, `raised`, `ghost`, `underline`, `sunken`, `inverse`) for [tone].
  * [stroke] is the component's `stroke` setting.
  */
 @Composable
@@ -91,6 +95,7 @@ internal fun DSColors.fill(
             DSFill(colors.solid, colors.onSolid, edge, stroke)
         }
         "tonal" -> DSFill(colors.soft, colors.onSoft, border, stroke)
+        "soft" -> DSFill(accentSoft, onAccentSoft, border, stroke)
         "outline" ->
             DSFill(
                 background = Color.Transparent,

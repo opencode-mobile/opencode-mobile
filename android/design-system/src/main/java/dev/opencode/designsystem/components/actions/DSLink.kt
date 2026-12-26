@@ -43,8 +43,10 @@ import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.DSPressable
+import dev.opencode.designsystem.draw.LocalDSOnSolid
 import dev.opencode.designsystem.draw.cased
 import dev.opencode.designsystem.draw.dsNaturalWidth
+import dev.opencode.designsystem.draw.focusRingColor
 import dev.opencode.designsystem.draw.overlayOpacity
 import dev.opencode.designsystem.draw.rememberDSPress
 import dev.opencode.designsystem.spec.DSGlyph
@@ -78,8 +80,10 @@ fun DSLink(
 ) {
     val style = DSTheme.component("link")
     val quiet = emphasis == DSLinkEmphasis.quiet
+    val onSolid = LocalDSOnSolid.current
     val color =
         when {
+            onSolid != null -> onSolid
             visited || quiet -> DSTheme.colors.textMuted
             style.option("color") == "text" -> DSTheme.colors.text
             else -> DSTheme.colors.accentText
@@ -202,7 +206,7 @@ private fun InlineLink(
     var hasFocus by remember { mutableStateOf(false) }
     val keyboard = LocalInputModeManager.current.inputMode == InputMode.Keyboard
     val focused = press.focused || enabled && hasFocus && keyboard
-    val ring = DSTheme.component("focusRing").color("color")
+    val ring = focusRingColor()
     val corner = DSTheme.shape.xs
     BasicText(
         text = text,

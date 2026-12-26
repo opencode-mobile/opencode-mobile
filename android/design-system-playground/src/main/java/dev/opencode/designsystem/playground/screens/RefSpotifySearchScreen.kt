@@ -58,7 +58,7 @@ internal fun RefSpotifySearchScreen(onBack: () -> Unit) =
                 val covers = listOf("Harbour Hours" to 3, "Low Tide Club Radio" to 5, "Slow Trains" to 2)
                 PageCarousel(
                     label = "Featuring Low Tide Club",
-                    width = DSCarouselWidth.Fixed(150.dp),
+                    width = DSCarouselWidth.Fixed(122.dp),
                     pages = covers.map { (name, source) -> covered(source, name) { DSText(name, role = DSTextRole.label) } },
                 )
             }

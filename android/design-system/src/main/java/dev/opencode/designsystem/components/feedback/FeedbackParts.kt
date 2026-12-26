@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.State
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -20,14 +21,18 @@ import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import dev.opencode.designsystem.components.actions.DSButton
+import dev.opencode.designsystem.components.actions.DSButtonEmphasis
+import dev.opencode.designsystem.components.actions.DSButtonSize
+import dev.opencode.designsystem.components.actions.LocalDSInMessage
 import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.DSPressable
 import dev.opencode.designsystem.draw.DSTone
 import dev.opencode.designsystem.draw.dsFill
-import dev.opencode.designsystem.draw.outset
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.LocalDSContentColor
@@ -49,24 +54,34 @@ internal fun SemanticsPropertyReceiver.announce(tone: DSTone) {
     liveRegion = if (tone == DSTone.danger) LiveRegionMode.Assertive else LiveRegionMode.Polite
 }
 
-/** A compact, see-through close button in the message's own content colour, which `DSIconButton` cannot take. */
+/** A compact close button drawn with [fill], by default see-through in the message's own content colour. */
 @Composable
 internal fun DismissButton(
     accessibilityLabel: String,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    fill: DSFill = dsFill("ghost").copy(content = LocalDSContentColor.current),
 ) {
     val style = DSTheme.component("iconButton")
-    val inset = DSTheme.space.sm
     DSPressable(
         onClick = onClick,
-        fill = dsFill("ghost").copy(content = LocalDSContentColor.current),
+        fill = fill,
         shape = style.shape("radius"),
-        modifier = Modifier.outset(vertical = inset, end = inset).semantics { contentDescription = accessibilityLabel },
+        modifier = modifier.semantics { contentDescription = accessibilityLabel },
     ) {
         Box(Modifier.size(style.size("sizeCompact")), contentAlignment = Alignment.Center) {
             DSGlyphMark(DSGlyph.close, DSTheme.size.iconSm)
         }
     }
+}
+
+/** The secondary button of an Inline Notice or a Banner. */
+@Composable
+internal fun MessageAction(
+    label: String,
+    onClick: () -> Unit,
+) = CompositionLocalProvider(LocalDSInMessage provides true) {
+    DSButton(label, onClick, emphasis = DSButtonEmphasis.secondary, size = DSButtonSize.compact)
 }
 
 /** A compact text button drawn with [fill], for a message whose colours `DSButton` does not know. */
@@ -87,7 +102,7 @@ internal fun MessageButton(
                     .padding(horizontal = padX, vertical = DSTheme.space.xs),
             contentAlignment = Alignment.Center,
         ) {
-            DSLabel(label, style.text("text"), underline = fill.underline, maxLines = 1)
+            DSLabel(label, style.text("text"), underline = fill.underline, align = TextAlign.Center)
         }
     }
 }

@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -73,7 +74,7 @@ internal fun RefSpotifyHomeScreen() =
                     )
                 PageCarousel(
                     label = "Fresh this Friday",
-                    width = DSCarouselWidth.Fixed(180.dp),
+                    width = DSCarouselWidth.Fixed(164.dp),
                     pages =
                         covers.map { (words, source) ->
                             covered(source, "Cover") { DSText(words, role = DSTextRole.caption, tone = DSTextTone.muted) }
@@ -100,13 +101,19 @@ private fun Tile(
 private fun YearInSound() =
     DSSurface(Modifier.fillMaxWidth(), level = DSSurfaceLevel.sunken, corner = DSSurfaceCorner.lg) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(vertical = DSTheme.space.xxl, horizontal = DSTheme.space.lg),
-            verticalArrangement = Arrangement.spacedBy(DSTheme.space.sm),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = INVITATION)
+                    .padding(vertical = DSTheme.space.xxl, horizontal = DSTheme.space.lg),
+            verticalArrangement = Arrangement.spacedBy(DSTheme.space.sm, Alignment.CenterVertically),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             val middle = DSTextAlign.center
-            DSText("Your year in sound", role = DSTextRole.title, tone = DSTextTone.accent, align = middle, isHeading = true)
+            DSText("Your year in sound", role = DSTextRole.display, tone = DSTextTone.accent, align = middle, isHeading = true)
             DSText("See which songs you and your friends share.", tone = DSTextTone.accent, align = middle)
-            Box(Modifier.padding(top = DSTheme.space.sm)) { SmallButton("Let's go", DSButtonEmphasis.primary) }
+            Box(Modifier.padding(top = DSTheme.space.lg)) { SmallButton("Let's go", DSButtonEmphasis.primary) }
         }
     }
+
+private val INVITATION = 220.dp

@@ -87,7 +87,10 @@ The library holds no text. A word that is shown or spoken, such as "Clear" or
 - `strip` holds a bar just above the Tab Bar, such as a mini player. The page can
   scroll clear of it.
 - A `DSTopBar`'s `actions` are `DSBarAction` icon buttons and `DSBarButton`
-  labels. Labels that do not fit go on a line of their own.
+  labels. When they do not fit beside the title, those with a glyph drop their
+  label, the primary one last. Then the actions go on a line of their own.
+- What gets keyboard focus scrolls clear of the floating bars and the strip. For
+  a control inside a `DSListItem` the whole row does.
 - `DSCarousel` runs from edge to edge with `dsFullBleed()` and
   `scrollInset = DSTheme.space.screen`.
 - `wash` takes a colour that fades out from the top of the screen, such as a

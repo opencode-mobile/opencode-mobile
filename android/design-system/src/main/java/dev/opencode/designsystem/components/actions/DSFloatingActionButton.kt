@@ -10,6 +10,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
@@ -82,7 +83,7 @@ fun DSFloatingActionButton(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (glyph != null) DSGlyphMark(glyph, if (small || fills) DSTheme.size.iconMd else DSTheme.size.iconLg)
-            if (extended) DSLabel(labelContent, DSTheme.type.label, Modifier.weight(1f, fill = false), maxLines = 1)
+            if (extended) DSLabel(labelContent, DSTheme.type.label, Modifier.weight(1f, fill = false), align = TextAlign.Center)
         }
     }
 }

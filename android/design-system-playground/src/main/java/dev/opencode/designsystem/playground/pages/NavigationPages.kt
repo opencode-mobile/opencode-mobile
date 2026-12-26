@@ -2,6 +2,7 @@ package dev.opencode.designsystem.playground.pages
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -136,6 +137,18 @@ private fun TopBars() {
                 actions = listOf(DSBarButton("Add", DSButtonEmphasis.primary, DSGlyph.plus) {}, DSBarAction(DSGlyph.more, "More") {}),
             )
         }
+        WideSpecimen("a long title") {
+            DSTopBar(
+                title = "Walks along the northern coast",
+                leading = DSTopBarLeading.back,
+                leadingLabel = "Back",
+                actions =
+                    listOf(
+                        DSBarButton("Add", DSButtonEmphasis.primary, DSGlyph.plus) {},
+                        DSBarButton("Share", leadingIcon = DSGlyph.share) {},
+                    ),
+            )
+        }
         WideSpecimen("large") {
             DSTopBar(
                 title = "People",
@@ -152,6 +165,15 @@ private fun TopBars() {
                 actions = listOf(DSBarButton("Add", DSButtonEmphasis.primary, DSGlyph.plus) {}, DSBarButton("Upload") {}),
                 scrolled = true,
             )
+        }
+    }
+    Block("labelled Buttons, too little room") {
+        val narrow = Modifier.width(DSTheme.size.row * 5)
+        val actions =
+            listOf(DSBarButton("Add", DSButtonEmphasis.primary, DSGlyph.plus) {}, DSBarButton("Upload", leadingIcon = DSGlyph.focus) {})
+        WideSpecimen("the last one drops its label") { DSTopBar(null, narrow, leadingContent = { InviteButton() }, actions = actions) }
+        WideSpecimen("the primary one keeps its label longest") {
+            DSTopBar(null, Modifier.width(DSTheme.size.row * 4), leadingContent = { InviteButton() }, actions = actions)
         }
     }
     Block("scroll it") { DSTopBarSize.entries.forEach { size -> WideSpecimen(size.name) { ScrollingTopBar(size) } } }

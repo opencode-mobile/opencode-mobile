@@ -103,6 +103,8 @@ fun DSAvatar(
 /** Puts the middle of what is inside on a circle's edge at 45 degrees, towards the top end corner. */
 private fun Modifier.onAvatarEdge(): Modifier =
     layout { measurable, constraints ->
+        // Asked how wide it would like to be: it takes no room of its own.
+        if (!constraints.hasBoundedWidth || !constraints.hasBoundedHeight) return@layout layout(0, 0) {}
         val badge = measurable.measure(Constraints())
         val side = constraints.maxWidth
         layout(side, constraints.maxHeight) {

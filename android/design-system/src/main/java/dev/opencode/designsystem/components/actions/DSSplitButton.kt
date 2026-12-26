@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.zIndex
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSGlyphMark
@@ -97,7 +98,7 @@ fun DSSplitButton(
                     text = label,
                     type = style.text("text"),
                     modifier = Modifier.padding(horizontal = style.space("padX"), vertical = DSTheme.space.xs),
-                    maxLines = 1,
+                    align = TextAlign.Center,
                 )
             }
             // On a borderless fill the border colour is the fill itself, which would not show.

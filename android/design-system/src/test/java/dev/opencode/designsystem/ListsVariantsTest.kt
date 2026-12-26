@@ -9,6 +9,7 @@ import dev.opencode.designsystem.components.lists.DSListItemTrailing
 import dev.opencode.designsystem.components.lists.DSSectionHeaderAction
 import dev.opencode.designsystem.components.lists.DSStepListAxis
 import dev.opencode.designsystem.components.lists.DSStepState
+import dev.opencode.designsystem.components.lists.goesBelow
 import dev.opencode.designsystem.components.lists.toggled
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -43,6 +44,11 @@ class ListsVariantsTest {
     fun `a multiple accordion opens and closes each section alone`() {
         assertEquals(setOf("a", "b"), setOf("a").toggled("b", DSAccordionGroup.multiple))
         assertEquals(setOf("b"), setOf("a", "b").toggled("a", DSAccordionGroup.multiple))
+    }
+
+    @Test
+    fun `a row's button goes below when it would leave the text less than its least width`() {
+        assertEquals(listOf(false, true), listOf(192, 193).map { goesBelow(width = 300, button = it, gap = 12, least = 96) })
     }
 
     private fun assertVariant(
