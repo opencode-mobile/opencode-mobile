@@ -1671,6 +1671,11 @@
     <string name="dictation_record_more">और रिकॉर्ड करें</string>
     <string name="dictation_rerecord">फिर रिकॉर्ड करें</string>
     <string name="dictation_insert_all">सब डालें</string>
+    <string name="dictation_send_all">सब भेजें</string>
+    <string name="dictation_review_instead">पहले जाँचें</string>
+    <string name="dictation_will_send">मैसेज तैयार होते ही भेज दिया जाएगा</string>
+    <string name="dictation_changed">टेक्स्ट बदल गया है। भेजने से पहले इसे जाँच लें।</string>
+    <string name="dictation_incomplete">ट्रांसक्रिप्शन बीच में ही रुक गया। कुछ भी नहीं भेजा गया।</string>
     <string name="dictation_discard">डिक्टेशन हटाएँ</string>
     <string name="dictation_clear_selection">चयन हटाएँ</string>
     <string name="dictation_delete_recording">रिकॉर्डिंग हटाएँ</string>

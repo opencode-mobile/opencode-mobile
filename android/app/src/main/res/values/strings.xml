@@ -1931,6 +1931,16 @@
     <string name="dictation_rerecord">Re-record</string>
     <!-- Button: insert every recording, shown while one recording is selected. -->
     <string name="dictation_insert_all">Insert all</string>
+    <!-- Button: send the text of all dictated recordings together as one chat message. -->
+    <string name="dictation_send_all">Send all</string>
+    <!-- Button: cancel automatic sending and review the text when transcription finishes. -->
+    <string name="dictation_review_instead">Review instead</string>
+    <!-- Status: the chat message will be sent automatically when transcription finishes. -->
+    <string name="dictation_will_send">Will send when ready</string>
+    <!-- Warning: the speech recognizer corrected words already on screen as it finalized the transcript. -->
+    <string name="dictation_changed">Transcript changed. Review before sending.</string>
+    <!-- Warning: transcription ended early. The partial text remains available for review. -->
+    <string name="dictation_incomplete">Transcription stopped early. Nothing was sent.</string>
     <string name="dictation_discard">Discard dictation</string>
     <string name="dictation_clear_selection">Clear selection</string>
     <string name="dictation_delete_recording">Delete recording</string>

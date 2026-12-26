@@ -1855,6 +1855,11 @@
     <string name="dictation_record_more">Записать ещё</string>
     <string name="dictation_rerecord">Перезаписать</string>
     <string name="dictation_insert_all">Вставить все</string>
+    <string name="dictation_send_all">Отправить всё</string>
+    <string name="dictation_review_instead">Сначала проверить</string>
+    <string name="dictation_will_send">Сообщение отправится, как только текст будет готов</string>
+    <string name="dictation_changed">Текст изменился. Проверьте его перед отправкой.</string>
+    <string name="dictation_incomplete">Расшифровка прервалась. Ничего не отправлено.</string>
     <string name="dictation_discard">Удалить диктовку</string>
     <string name="dictation_clear_selection">Снять выделение</string>
     <string name="dictation_delete_recording">Удалить запись</string>

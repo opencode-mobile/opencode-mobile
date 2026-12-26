@@ -1671,6 +1671,11 @@
     <string name="dictation_record_more">Yana yozish</string>
     <string name="dictation_rerecord">Qayta yozish</string>
     <string name="dictation_insert_all">Hammasini kiritish</string>
+    <string name="dictation_send_all">Hammasini yuborish</string>
+    <string name="dictation_review_instead">Avval ko‘rib chiqish</string>
+    <string name="dictation_will_send">Tayyor bo‘lganda yuboriladi</string>
+    <string name="dictation_changed">Matn o‘zgardi. Yuborishdan oldin ko‘rib chiqing.</string>
+    <string name="dictation_incomplete">Matnga aylantirish yakuniga yetmay to‘xtadi. Hech narsa yuborilmadi.</string>
     <string name="dictation_discard">Ovozli kiritishni o‘chirish</string>
     <string name="dictation_clear_selection">Tanlovni tozalash</string>
     <string name="dictation_delete_recording">Yozuvni o‘chirish</string>

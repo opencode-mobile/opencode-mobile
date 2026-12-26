@@ -1671,6 +1671,11 @@
     <string name="dictation_record_more">ተጨማሪ ይቅረጹ</string>
     <string name="dictation_rerecord">እንደገና ይቅረጹ</string>
     <string name="dictation_insert_all">ሁሉንም ያስገቡ</string>
+    <string name="dictation_send_all">ሁሉንም ይላኩ</string>
+    <string name="dictation_review_instead">መጀመሪያ ይከልሱ</string>
+    <string name="dictation_will_send">መልዕክቱ ዝግጁ ሲሆን ወዲያውኑ ይላካል</string>
+    <string name="dictation_changed">ጽሑፉ ተቀይሯል። ከመላክዎ በፊት ይከልሱት።</string>
+    <string name="dictation_incomplete">ድምፁን ወደ ጽሑፍ የመቀየር ሂደት ሳይጠናቀቅ ቆሟል። ምንም አልተላከም።</string>
     <string name="dictation_discard">ዲክቴሽኑን ይጣሉ</string>
     <string name="dictation_clear_selection">ምርጫውን ያጽዱ</string>
     <string name="dictation_delete_recording">ቅጂውን ይሰርዙ</string>

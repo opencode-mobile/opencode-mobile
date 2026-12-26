@@ -1579,6 +1579,11 @@
     <string name="dictation_record_more">Ghi thêm</string>
     <string name="dictation_rerecord">Ghi lại</string>
     <string name="dictation_insert_all">Chèn tất cả</string>
+    <string name="dictation_send_all">Gửi tất cả</string>
+    <string name="dictation_review_instead">Xem lại trước</string>
+    <string name="dictation_will_send">Sẽ gửi khi chép lời xong</string>
+    <string name="dictation_changed">Bản chép lời đã thay đổi. Hãy xem lại trước khi gửi.</string>
+    <string name="dictation_incomplete">Quá trình chép lời đã dừng giữa chừng. Chưa gửi nội dung nào.</string>
     <string name="dictation_discard">Bỏ tất cả bản ghi</string>
     <string name="dictation_clear_selection">Bỏ chọn</string>
     <string name="dictation_delete_recording">Xóa bản ghi</string>

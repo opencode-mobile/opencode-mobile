@@ -1855,6 +1855,11 @@
     <string name="dictation_record_more">Posnemi še</string>
     <string name="dictation_rerecord">Posnemi znova</string>
     <string name="dictation_insert_all">Vstavi vse</string>
+    <string name="dictation_send_all">Pošlji vse</string>
+    <string name="dictation_review_instead">Najprej preglej</string>
+    <string name="dictation_will_send">Sporočilo bo poslano, ko bo pripravljeno</string>
+    <string name="dictation_changed">Prepis se je spremenil. Pred pošiljanjem ga preglejte.</string>
+    <string name="dictation_incomplete">Prepisovanje se je predčasno ustavilo. Nič ni bilo poslano.</string>
     <string name="dictation_discard">Zavrzi narekovanje</string>
     <string name="dictation_clear_selection">Počisti izbor</string>
     <string name="dictation_delete_recording">Izbriši posnetek</string>

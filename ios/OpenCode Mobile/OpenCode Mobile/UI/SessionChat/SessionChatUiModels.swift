@@ -382,6 +382,8 @@ enum ComposerDictationPhase: Equatable {
 /// One stretch of listening that becomes a recording when it finishes.
 struct DictationTake: Equatable {
     let id: Int
+    /// nil means review. An empty preview still requests the whole final transcript.
+    var sendPreview: String?
     /// Re-record: the recording this take replaces in place.
     var replacesId: Int?
     var committed: String = ""
@@ -430,6 +432,7 @@ enum DictationSessionDemand: Equatable {
 
 struct ComposerDictationUiState: Equatable {
     var phase: ComposerDictationPhase
+    var warning: DictationReviewWarning?
     var recordings: [DictationRecording] = []
     /// The recording tapped in Review.
     var selectedId: Int?

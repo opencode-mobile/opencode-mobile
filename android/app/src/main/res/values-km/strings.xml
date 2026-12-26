@@ -1579,6 +1579,11 @@
     <string name="dictation_record_more">ថតបន្ថែម</string>
     <string name="dictation_rerecord">ថតឡើងវិញ</string>
     <string name="dictation_insert_all">បញ្ចូលទាំងអស់</string>
+    <string name="dictation_send_all">ផ្ញើទាំងអស់</string>
+    <string name="dictation_review_instead">ពិនិត្យមុនពេលផ្ញើ</string>
+    <string name="dictation_will_send">សារនឹងត្រូវបានផ្ញើដោយស្វ័យប្រវត្តិពេលបម្លែងជាអក្សររួច</string>
+    <string name="dictation_changed">អត្ថបទបានផ្លាស់ប្ដូរ។ សូមពិនិត្យមើលមុនពេលផ្ញើ។</string>
+    <string name="dictation_incomplete">ការបម្លែងជាអក្សរបានឈប់មុនពេលបញ្ចប់។ គ្មានអ្វីត្រូវបានផ្ញើទេ។</string>
     <string name="dictation_discard">បោះចោលការសរសេរតាមសំឡេង</string>
     <string name="dictation_clear_selection">ដកការជ្រើសរើស</string>
     <string name="dictation_delete_recording">លុបការថត</string>

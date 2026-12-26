@@ -1671,6 +1671,11 @@
     <string name="dictation_record_more">ضبط بیشتر</string>
     <string name="dictation_rerecord">ضبط دوباره</string>
     <string name="dictation_insert_all">درج همه</string>
+    <string name="dictation_send_all">ارسال همه</string>
+    <string name="dictation_review_instead">ابتدا بازبینی کنید</string>
+    <string name="dictation_will_send">پیام به‌محض آماده شدن ارسال می‌شود</string>
+    <string name="dictation_changed">متن تغییر کرده است. پیش از ارسال آن را بازبینی کنید.</string>
+    <string name="dictation_incomplete">تبدیل گفتار به متن نیمه‌کاره ماند. چیزی ارسال نشد.</string>
     <string name="dictation_discard">دور انداختن دیکته</string>
     <string name="dictation_clear_selection">لغو انتخاب</string>
     <string name="dictation_delete_recording">حذف ضبط</string>

@@ -1579,6 +1579,11 @@
     <string name="dictation_record_more">སྒྲ་བཟུང་ཁ་སྐོང་།</string>
     <string name="dictation_rerecord">ལོག་སྒྲ་བཟུང་།</string>
     <string name="dictation_insert_all">ཆ་མཉམ་བཙུགས།</string>
+    <string name="dictation_send_all">ཆ་མཉམ་གཏང་།</string>
+    <string name="dictation_review_instead">གཏང་ནིའི་ཚབ་ལུ་བསྐྱར་ཞིབ་འབད།</string>
+    <string name="dictation_will_send">ཡིག་འབྲུར་བསྒྱུར་ཚརཝ་ད་རང་བཞིན་གྱིས་གཏང་འོང་།</string>
+    <string name="dictation_changed">ཡིག་འབྲུར་བསྒྱུར་མི་ཚིག་ཡིག་འགྱུར་སོང་ཡི། མ་གཏང་པའི་ཧེ་མ་བསྐྱར་ཞིབ་འབད།</string>
+    <string name="dictation_incomplete">ཡིག་འབྲུར་བསྒྱུར་ནི་འདི་མ་ཚར་བར་བཀག་སོང་ཡི། ག་ནི་ཡང་མ་བཏང་།</string>
     <string name="dictation_discard">ཁ་ནང་ཡིག་འབྲི་བཀོག།</string>
     <string name="dictation_clear_selection">གདམ་ཁ་བསུབ།</string>
     <string name="dictation_delete_recording">སྒྲ་བཟུང་བཏོན་གཏང་།</string>

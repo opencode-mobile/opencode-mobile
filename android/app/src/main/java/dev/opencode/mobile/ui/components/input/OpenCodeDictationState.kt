@@ -44,9 +44,14 @@ data class DictationTake(
     val startedAtEpochMs: Long,
     /** When Done was tapped; the clock stops there while the take is transcribed. */
     val endedAtEpochMs: Long? = null,
+    /** Null means review. An empty preview still requests the whole final transcript. */
+    val sendPreview: String? = null,
 ) {
-    val hasText: Boolean get() = (committed + volatile).isNotBlank()
+    val heard: String get() = (committed + volatile).trim()
+    val hasText: Boolean get() = heard.isNotEmpty()
 }
+
+enum class DictationReviewWarning { Changed, Incomplete }
 
 sealed interface ComposerDictationPhase {
     data object Recording : ComposerDictationPhase
@@ -81,7 +86,14 @@ data class ComposerDictationUiState(
      * review's primary button goes back to the models instead.
      */
     val tryOutLabel: String? = null,
+    /** Only chat offers Send. A blocked composer still offers Done and Insert. */
+    val sendEnabled: Boolean? = null,
+    val warning: DictationReviewWarning? = null,
+    val draft: String = "",
 ) {
+    val sendAll: Boolean
+        get() = recordings.size > 1 || (recordings.isNotEmpty() && take != null && take.replacesId == null)
+
     val unavailableReason: OpenCodeDictationUnavailableReason?
         get() = (phase as? ComposerDictationPhase.Unavailable)?.reason
 

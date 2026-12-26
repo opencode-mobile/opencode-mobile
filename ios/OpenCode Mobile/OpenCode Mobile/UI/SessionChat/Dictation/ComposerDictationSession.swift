@@ -19,6 +19,10 @@ enum DictationSupport: Equatable {
     }
 }
 
+/// `finish()` could not confirm the whole take: the final result timed out or failed. The host keeps what was
+/// heard for review and shows its own generic message.
+struct DictationIncompleteError: Error {}
+
 /// One take of listening. Partials and level are optional extras: a batch engine reports level
 /// only, so the card must look right with no live text. `finish()` is what ends a take.
 protocol ComposerDictationSession: AnyObject {
@@ -31,7 +35,8 @@ protocol ComposerDictationSession: AnyObject {
         onError: @escaping @MainActor (String?) -> Void
     )
     /// Stops listening and delivers the take's final text, possibly empty. Throws
-    /// `CancellationError` when `stop()` ends the take first.
+    /// `CancellationError` when `stop()` ends the take first, and `DictationIncompleteError` when the
+    /// final text could not be confirmed.
     func finish() async throws -> String
     /// Drops the take without a result.
     func stop()

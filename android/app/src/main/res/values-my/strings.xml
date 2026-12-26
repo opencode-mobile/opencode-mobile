@@ -1579,6 +1579,11 @@
     <string name="dictation_record_more">ထပ်အသံသွင်းရန်</string>
     <string name="dictation_rerecord">ပြန်အသံသွင်းရန်</string>
     <string name="dictation_insert_all">အားလုံးထည့်ရန်</string>
+    <string name="dictation_send_all">အားလုံးပို့ပါ</string>
+    <string name="dictation_review_instead">အရင်ပြန်စစ်ရန်</string>
+    <string name="dictation_will_send">အဆင်သင့်ဖြစ်လျှင် ပို့ပါမည်</string>
+    <string name="dictation_changed">စာသား ပြောင်းသွားသည်။ မပို့မီ ပြန်စစ်ပါ။</string>
+    <string name="dictation_incomplete">စာသားပြောင်းခြင်း မပြီးမီ ရပ်သွားသည်။ ဘာမှ မပို့ခဲ့ပါ။</string>
     <string name="dictation_discard">အသံဖြင့်ရိုက်ခြင်းကို ပယ်ရန်</string>
     <string name="dictation_clear_selection">ရွေးချယ်မှု ဖယ်ရန်</string>
     <string name="dictation_delete_recording">အသံသွင်းချက် ဖျက်ရန်</string>

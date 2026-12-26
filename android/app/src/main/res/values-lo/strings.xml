@@ -1579,6 +1579,11 @@
     <string name="dictation_record_more">ບັນທຶກເພີ່ມ</string>
     <string name="dictation_rerecord">ບັນທຶກໃໝ່</string>
     <string name="dictation_insert_all">ແຊກທັງໝົດ</string>
+    <string name="dictation_send_all">ສົ່ງທັງໝົດ</string>
+    <string name="dictation_review_instead">ກວດເບິ່ງກ່ອນສົ່ງ</string>
+    <string name="dictation_will_send">ຈະສົ່ງອັດຕະໂນມັດເມື່ອຖອດຂໍ້ຄວາມແລ້ວ</string>
+    <string name="dictation_changed">ຂໍ້ຄວາມທີ່ຖອດໄດ້ປ່ຽນໄປ. ກວດເບິ່ງກ່ອນສົ່ງ.</string>
+    <string name="dictation_incomplete">ການຖອດຂໍ້ຄວາມຢຸດກ່ອນຈະສຳເລັດ. ບໍ່ໄດ້ສົ່ງຫຍັງເລີຍ.</string>
     <string name="dictation_discard">ຖິ້ມການເວົ້າເປັນຂໍ້ຄວາມ</string>
     <string name="dictation_clear_selection">ຍົກເລີກການເລືອກ</string>
     <string name="dictation_delete_recording">ລຶບການບັນທຶກ</string>

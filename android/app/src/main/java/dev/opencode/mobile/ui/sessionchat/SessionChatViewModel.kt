@@ -343,6 +343,25 @@ class SessionChatViewModel
                 logArea = DiagnosticLogArea.Chat,
                 onChange = { publishUiState() },
                 onCommit = { text -> spliceDictationTranscript(text) },
+                canSend = { uiState.value.dictationSendEnabled },
+                onSend = { text ->
+                    spliceDictationTranscript(text)
+                    val ui = uiState.value
+                    val objective =
+                        if (ui.goalCommandAvailable && !ui.sideQuestions.composerMode) {
+                            SessionGoalDraft.objective(composer.state.value.composer.text)
+                        } else {
+                            null
+                        }
+                    // The transcript is in the draft now: when the composer cannot send it, it stays there to edit.
+                    when {
+                        !ui.dictationSendEnabled ->
+                            DiagnosticLog.info(DiagnosticLogArea.Chat, "dictation send skipped reason=composer-blocked")
+                        objective != null && !SessionGoalDraft.canSend(objective) ->
+                            DiagnosticLog.info(DiagnosticLogArea.Chat, "dictation send skipped reason=goal-draft")
+                        else -> sendPrompt()
+                    }
+                },
             )
 
         /** The dictation card's actions and the recognizer's reports. */
@@ -2680,6 +2699,17 @@ internal fun orderedPermissionRequests(
     val requestsBySession = requests.groupBy { it.sessionId }
     return sessionOrder.flatMap { requestsBySession[it].orEmpty() }
 }
+
+/** Dictation supplies the content when the composer starts empty. */
+internal val SessionChatUiState.dictationSendEnabled: Boolean
+    get() {
+        if (newSessionDraft == null && OptimisticSessionCreate.isPlaceholder(sessionId)) return false
+        if (!composerEnabled || pendingSend != null) return false
+        if (sideQuestions.composerMode) return true
+        return !isSending && !composer.hasPendingUploads && composer.selectedModel != null &&
+            composer.isModelSelectionReady &&
+            (sideQuestions.supported || SideQuestion.questionInDraft(composer.text) == null)
+    }
 
 internal object EmptyProjectFilesRepository : dev.opencode.mobile.domain.filesystem.ProjectFilesRepository {
     override suspend fun listEntries(

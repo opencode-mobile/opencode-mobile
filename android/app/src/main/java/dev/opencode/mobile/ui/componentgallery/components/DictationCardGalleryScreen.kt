@@ -173,6 +173,7 @@ internal fun dictationCardGalleryState(
                         volatile = " when tests pass",
                         startedAtEpochMs = 0,
                         endedAtEpochMs = 12_000,
+                        sendPreview = "Push the branch when tests pass",
                     ),
             )
         DictationCardGallerySample.ReviewOne -> ComposerDictationUiState(ComposerDictationPhase.Review, galleryRecordings(1))
@@ -186,7 +187,7 @@ internal fun dictationCardGalleryState(
         DictationCardGallerySample.ModelDownloadQueued -> unavailable(OpenCodeDictationUnavailableReason.ModelDownloadQueued)
         DictationCardGallerySample.ModelDownloadFailed -> unavailable(OpenCodeDictationUnavailableReason.ModelDownloadFailed)
         DictationCardGallerySample.RecognizerError -> unavailable(OpenCodeDictationUnavailableReason.RecognizerError)
-    }
+    }.copy(sendEnabled = true)
 }
 
 /** The composer's floating surface, so the card is seen where it lives. */
@@ -212,7 +213,8 @@ private fun DictationGalleryDemo() {
                 nowMs = { System.currentTimeMillis() },
                 logArea = DiagnosticLogArea.Chat,
                 onChange = {},
-                onCommit = { inserted = it },
+                onCommit = { inserted = "Inserted: $it" },
+                onSend = { inserted = "Sent in demo: $it" },
             )
         }
     val session = remember(scope) { GalleryDictationSession(scope) }
@@ -234,12 +236,14 @@ private fun DictationGalleryDemo() {
                 OpenCodeChoiceBadge(label = "Dictate", selected = false, onClick = { region.startTake("English") })
             } else {
                 OpenCodeDictationCard(
-                    state = dictation,
+                    state = dictation.copy(sendEnabled = true),
                     elapsedSeconds = elapsed,
                     actions =
                         OpenCodeDictationCardActions(
                             onCancelRecording = region::cancelRecording,
                             onDone = region::done,
+                            onSend = region::send,
+                            onReviewInstead = region::reviewInstead,
                             onDiscard = region::discard,
                             onClearSelection = region::clearSelection,
                             onRecordMore = { region.startTake("English") },
@@ -255,7 +259,7 @@ private fun DictationGalleryDemo() {
         }
         if (inserted.isNotEmpty()) {
             Text(
-                text = "Inserted: $inserted",
+                text = inserted,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

@@ -1855,6 +1855,11 @@
     <string name="dictation_record_more">Nagraj więcej</string>
     <string name="dictation_rerecord">Nagraj ponownie</string>
     <string name="dictation_insert_all">Wstaw wszystko</string>
+    <string name="dictation_send_all">Wyślij wszystko</string>
+    <string name="dictation_review_instead">Najpierw sprawdź</string>
+    <string name="dictation_will_send">Wiadomość zostanie wysłana, gdy będzie gotowa</string>
+    <string name="dictation_changed">Treść transkrypcji się zmieniła. Sprawdź ją przed wysłaniem.</string>
+    <string name="dictation_incomplete">Transkrypcja zakończyła się przedwcześnie. Nic nie wysłano.</string>
     <string name="dictation_discard">Odrzuć dyktowanie</string>
     <string name="dictation_clear_selection">Usuń zaznaczenie</string>
     <string name="dictation_delete_recording">Usuń nagranie</string>

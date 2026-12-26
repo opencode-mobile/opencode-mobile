@@ -1579,6 +1579,11 @@
     <string name="dictation_record_more">追加で録音</string>
     <string name="dictation_rerecord">録り直す</string>
     <string name="dictation_insert_all">すべて挿入</string>
+    <string name="dictation_send_all">すべて送信</string>
+    <string name="dictation_review_instead">送信前に確認</string>
+    <string name="dictation_will_send">文字起こしが終わると自動で送信されます</string>
+    <string name="dictation_changed">文字起こしの内容が変わりました。送信前に確認してください。</string>
+    <string name="dictation_incomplete">文字起こしが途中で止まりました。何も送信されていません。</string>
     <string name="dictation_discard">音声入力を破棄</string>
     <string name="dictation_clear_selection">選択を解除</string>
     <string name="dictation_delete_recording">録音を削除</string>

@@ -39,6 +39,13 @@ struct DictationCardGalleryView: View {
         }
 
         func state(level: Double, startedAt: Date) -> OpenCodeDictationCardState {
+            var card = sampleState(level: level, startedAt: startedAt)
+            card.sendEnabled = true
+            card.sending = self == .transcribing
+            return card
+        }
+
+        private func sampleState(level: Double, startedAt: Date) -> OpenCodeDictationCardState {
             let take = OpenCodeDictationCardTake(
                 committed: "Then open a pull request ",
                 volatile: "with a short summary",
@@ -186,10 +193,10 @@ struct DictationCardGalleryView: View {
                 .fixedSize(horizontal: false, vertical: true)
             }
             if let card = demo.state.dictation {
-                OpenCodeDictationCard(state: card.cardState, onAction: { demo.perform($0, level: level) })
+                OpenCodeDictationCard(state: card.cardState(sendEnabled: true), onAction: { demo.perform($0, level: level) })
                     .openCodeTextScale(.sessionChat)
             } else {
-                Text(verbatim: demo.inserted.isEmpty ? "No dictation." : "Inserted: \(demo.inserted)")
+                Text(verbatim: demo.inserted.isEmpty ? "No dictation." : demo.inserted)
                     .font(OpenCodeTypography.bodySecondary)
                     .foregroundStyle(OpenCodeColors.textWeak)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -216,7 +223,8 @@ private final class DictationCardGalleryDemo {
     init() {
         region.onChange = { [weak self] in self?.sync() }
         region.onLevelChange = { [weak self] _ in self?.sync() }
-        region.onInsert = { [weak self] text in self?.inserted = text }
+        region.onInsert = { [weak self] text in self?.inserted = "Inserted: \(text)" }
+        region.onSend = { [weak self] text in self?.inserted = "Sent in demo: \(text)" }
     }
 
     func begin(level: Double) {
@@ -228,7 +236,7 @@ private final class DictationCardGalleryDemo {
     func perform(_ action: OpenCodeDictationCardAction, level: Double) {
         region.perform(action)
         switch action {
-        case .done:
+        case .done, .send:
             guard case let .finish(takeID) = state.dictation?.sessionDemand else { return }
             let text = state.dictation?.take?.heard ?? ""
             Task { @MainActor [weak self] in

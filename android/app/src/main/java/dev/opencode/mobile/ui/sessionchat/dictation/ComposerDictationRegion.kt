@@ -9,6 +9,7 @@ import dev.opencode.mobile.ui.components.ComposerDictationUiState
 import dev.opencode.mobile.ui.components.DictationNotice
 import dev.opencode.mobile.ui.components.DictationNoticeKind
 import dev.opencode.mobile.ui.components.DictationRecording
+import dev.opencode.mobile.ui.components.DictationReviewWarning
 import dev.opencode.mobile.ui.components.DictationTake
 import dev.opencode.mobile.ui.components.OpenCodeDictationUnavailableReason
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -67,6 +68,10 @@ interface ComposerDictationControls : ComposerDictationTakeSink {
 
     fun done()
 
+    fun send()
+
+    fun reviewInstead()
+
     fun cancelRecording()
 
     /** Closes an unavailable card; back to the review when there are recordings. */
@@ -103,6 +108,8 @@ class ComposerDictationRegion(
     private val onCommit: (text: String) -> Unit,
     /** False blocks new takes, such as while a Feedback report is sending. */
     private val canStart: () -> Boolean = { true },
+    private val onSend: ((String) -> Unit)? = null,
+    private val canSend: () -> Boolean = { true },
 ) : ComposerDictationControls {
     private val _state = MutableStateFlow(ComposerDictationRegionState())
     val state: StateFlow<ComposerDictationRegionState> = _state.asStateFlow()
@@ -182,7 +189,10 @@ class ComposerDictationRegion(
         committed: String,
         volatile: String,
     ) {
-        val (current, take) = recordingTake(takeId) ?: return
+        val current = dictation ?: return
+        val take = current.take?.takeIf { it.id == takeId } ?: return
+        // A recognizer can clear volatile text just before timing out. Keep the last usable preview.
+        if (current.phase == ComposerDictationPhase.Transcribing && committed.isBlank() && volatile.isBlank()) return
         publish(current.copy(take = take.copy(committed = committed, volatile = volatile)))
     }
 
@@ -194,7 +204,42 @@ class ComposerDictationRegion(
         publish(current.copy(take = take.copy(level = level.coerceIn(0f, 1f))))
     }
 
-    override fun done() {
+    override fun done() = finish(send = false)
+
+    override fun send() {
+        val current = dictation
+        if (current == null || onSend == null || !canSend()) return log("dictation send skipped reason=blocked")
+        when (current.phase) {
+            ComposerDictationPhase.Recording -> {
+                log("dictation send start phase=recording")
+                finish(send = true)
+            }
+            ComposerDictationPhase.Review -> {
+                log("dictation send start phase=review")
+                sendRecordings(current.recordings)
+            }
+            else -> log("dictation send skipped reason=busy")
+        }
+    }
+
+    private fun sendRecordings(recordings: List<DictationRecording>) {
+        val send = onSend
+        if (send == null || recordings.isEmpty()) return log("dictation send skipped reason=empty")
+        pendingUndo = null
+        publish(null, notice = null)
+        log("dictation send success recordings=${recordings.size}")
+        send(recordings.joinToString(" ") { it.text.trim() })
+    }
+
+    override fun reviewInstead() {
+        val current = dictation
+        val take = current?.take
+        if (current == null || take?.sendPreview == null) return log("dictation send skipped reason=not-pending")
+        log("dictation send cancelled reason=review")
+        publish(current.copy(take = take.copy(sendPreview = null)))
+    }
+
+    private fun finish(send: Boolean) {
         val current = dictation ?: return
         val take = current.take
         if (current.phase != ComposerDictationPhase.Recording || take == null) return log("dictation done skipped reason=no-take")
@@ -202,7 +247,7 @@ class ComposerDictationRegion(
         publish(
             current.copy(
                 phase = ComposerDictationPhase.Transcribing,
-                take = take.copy(level = 0f, endedAtEpochMs = nowMs()),
+                take = take.copy(level = 0f, endedAtEpochMs = nowMs(), sendPreview = if (send) take.heard else null),
             ),
         )
     }
@@ -217,6 +262,10 @@ class ComposerDictationRegion(
         val trimmed = text.trim()
         log("dictation take finished take=$takeId empty=${if (trimmed.isEmpty()) 1 else 0}")
         if (trimmed.isEmpty()) {
+            if (onSend != null && take.hasText) {
+                return takeFailed(takeId, OpenCodeDictationUnavailableReason.RecognizerError, null)
+            }
+            if (take.sendPreview != null) log("dictation send cancelled reason=no-speech")
             val notice =
                 newNotice(
                     DictationNoticeKind.NoSpeech,
@@ -228,7 +277,18 @@ class ComposerDictationRegion(
         }
         // Words: the cleared recordings stay cleared; the Clear notice's Undo still puts them back first.
         clearedFor = null
-        publish(current.toReview(current.withRecording(take, trimmed, durationSeconds)))
+        val recordings = current.withRecording(take, trimmed, durationSeconds)
+        val review = current.toReview(recordings)
+        val preview = take.sendPreview ?: return publish(review)
+        if (!dictationPreviewIsKept(preview, trimmed)) {
+            log("dictation send cancelled reason=changed")
+            return publish(review?.copy(warning = DictationReviewWarning.Changed))
+        }
+        if (!canSend() || onSend == null) {
+            log("dictation send cancelled reason=blocked")
+            return publish(review)
+        }
+        sendRecordings(recordings)
     }
 
     /**
@@ -242,7 +302,9 @@ class ComposerDictationRegion(
     ) {
         val current = dictation ?: return
         val take = current.take?.takeIf { it.id == takeId } ?: return
-        val heard = (take.committed + take.volatile).trim()
+        val heard = take.heard
+        val warning = if (onSend != null) DictationReviewWarning.Incomplete else null
+        if (take.sendPreview != null) log("dictation send cancelled reason=incomplete")
         log("dictation take failed take=$takeId reason=${reason.name} heard=${if (heard.isEmpty()) 0 else 1}")
         val afterClear = clearedFor?.first == take.id
         val recordings = if (heard.isEmpty()) current.recordings.withClearedBack(take) else current.recordings
@@ -251,14 +313,14 @@ class ComposerDictationRegion(
         if (heard.isEmpty()) {
             pendingUndo = null
             val kept = take.replacesId?.takeIf { id -> recordings.any { it.id == id } }
-            publish(current.toReview(recordings)?.copy(selectedId = kept), notice = null)
+            publish(current.toReview(recordings)?.copy(selectedId = kept, warning = warning), notice = null)
             return
         }
         // Words after Clear: as when the take finishes, the Clear notice's Undo still puts the cleared ones back.
         if (!afterClear) pendingUndo = null
         val durationSeconds = ((take.endedAtEpochMs ?: nowMs()) - take.startedAtEpochMs).coerceAtLeast(0L) / 1000.0
         val notice = if (afterClear) _state.value.notice else null
-        publish(current.toReview(current.withRecording(take, heard, durationSeconds)), notice)
+        publish(current.toReview(current.withRecording(take, heard, durationSeconds))?.copy(warning = warning), notice)
     }
 
     /**
@@ -445,6 +507,8 @@ class ComposerDictationRegion(
                 phase = ComposerDictationPhase.Review,
                 recordings = recordings,
                 languageLabel = languageLabel,
+                // A review warning stays while the review is edited; a new take starts without one.
+                warning = warning,
             )
         }
 
@@ -460,6 +524,54 @@ class ComposerDictationRegion(
         DiagnosticLog.info(logArea, message)
     }
 }
+
+/**
+ * Whether a take's [finalText] still says what the card showed as [preview] when Send was tapped. Words added after
+ * the preview are expected. A changed word is not: "can" to "cannot", "iOS" to "Android". Case and punctuation do
+ * not count, and text written without spaces between words may simply go on.
+ */
+internal fun dictationPreviewIsKept(
+    preview: String,
+    finalText: String,
+): Boolean {
+    val shown = comparableDictationText(preview)
+    val result = comparableDictationText(finalText)
+    if (shown.isEmpty()) return true
+    if (result.size < shown.size || result.subList(0, shown.size) != shown) return false
+    if (result.size == shown.size) return true
+    val next = result[shown.size]
+    return next == ' '.code || !spacesWords(next) || !spacesWords(shown.last())
+}
+
+/** Lowercase letters and digits as code points, with one space between words. */
+private fun comparableDictationText(text: String): List<Int> {
+    val codePoints = mutableListOf<Int>()
+    var gap = false
+    text.lowercase().codePoints().forEach { codePoint ->
+        val mark =
+            when (Character.getType(codePoint).toByte()) {
+                Character.NON_SPACING_MARK, Character.COMBINING_SPACING_MARK, Character.ENCLOSING_MARK -> true
+                else -> false
+            }
+        if (Character.isLetterOrDigit(codePoint) || mark) {
+            if (gap && codePoints.isNotEmpty()) codePoints += ' '.code
+            gap = false
+            codePoints += codePoint
+        } else if (Character.isWhitespace(codePoint) || Character.isSpaceChar(codePoint)) {
+            gap = true
+        }
+    }
+    return codePoints
+}
+
+/** False for Chinese, Japanese, Thai, Lao, Khmer and Burmese, which run words together. */
+private fun spacesWords(codePoint: Int): Boolean =
+    codePoint !in 0x0E00..0x0EFF &&
+        codePoint !in 0x1000..0x109F &&
+        codePoint !in 0x1780..0x17FF &&
+        codePoint !in 0x2E80..0x9FFF &&
+        codePoint !in 0xF900..0xFAFF &&
+        codePoint !in 0x20000..0x3FFFF
 
 /**
  * Inserts dictated [text] at [cursor], with a space before it unless the draft before the

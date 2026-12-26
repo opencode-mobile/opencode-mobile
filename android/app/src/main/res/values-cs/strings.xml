@@ -1855,6 +1855,11 @@
     <string name="dictation_record_more">Nahrát další</string>
     <string name="dictation_rerecord">Nahrát znovu</string>
     <string name="dictation_insert_all">Vložit vše</string>
+    <string name="dictation_send_all">Odeslat vše</string>
+    <string name="dictation_review_instead">Nejdřív zkontrolovat</string>
+    <string name="dictation_will_send">Zpráva se odešle po dokončení přepisu</string>
+    <string name="dictation_changed">Přepis se změnil. Před odesláním ho zkontrolujte.</string>
+    <string name="dictation_incomplete">Přepisování skončilo předčasně. Nic se neodeslalo.</string>
     <string name="dictation_discard">Zahodit diktování</string>
     <string name="dictation_clear_selection">Zrušit výběr</string>
     <string name="dictation_delete_recording">Odstranit nahrávku</string>

@@ -1763,6 +1763,11 @@
     <string name="dictation_record_more">Сними још</string>
     <string name="dictation_rerecord">Пресними</string>
     <string name="dictation_insert_all">Уметни све</string>
+    <string name="dictation_send_all">Пошаљи све</string>
+    <string name="dictation_review_instead">Прво прегледај</string>
+    <string name="dictation_will_send">Порука ће бити послата чим текст буде спреман</string>
+    <string name="dictation_changed">Текст се променио. Прегледајте га пре слања.</string>
+    <string name="dictation_incomplete">Транскрибовање је прекинуто. Ништа није послато.</string>
     <string name="dictation_discard">Одбаци диктат</string>
     <string name="dictation_clear_selection">Поништи избор</string>
     <string name="dictation_delete_recording">Избриши снимак</string>

@@ -1671,6 +1671,11 @@
     <string name="dictation_record_more">მეტის ჩაწერა</string>
     <string name="dictation_rerecord">თავიდან ჩაწერა</string>
     <string name="dictation_insert_all">ყველას ჩასმა</string>
+    <string name="dictation_send_all">ყველას გაგზავნა</string>
+    <string name="dictation_review_instead">ჯერ გადახედვა</string>
+    <string name="dictation_will_send">შეტყობინება მომზადებისთანავე გაიგზავნება</string>
+    <string name="dictation_changed">ტექსტი შეიცვალა. გაგზავნამდე გადახედეთ.</string>
+    <string name="dictation_incomplete">ხმის ტექსტად გარდაქმნა ნაადრევად შეწყდა. არაფერი გაგზავნილა.</string>
     <string name="dictation_discard">კარნახის წაშლა</string>
     <string name="dictation_clear_selection">მონიშვნის მოხსნა</string>
     <string name="dictation_delete_recording">ჩანაწერის წაშლა</string>

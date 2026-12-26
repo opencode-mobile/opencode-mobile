@@ -1855,6 +1855,11 @@
     <string name="dictation_record_more">Įrašyti daugiau</string>
     <string name="dictation_rerecord">Įrašyti iš naujo</string>
     <string name="dictation_insert_all">Įterpti viską</string>
+    <string name="dictation_send_all">Siųsti viską</string>
+    <string name="dictation_review_instead">Pirma peržiūrėti</string>
+    <string name="dictation_will_send">Žinutė bus išsiųsta baigus transkribuoti</string>
+    <string name="dictation_changed">Transkribuotas tekstas pasikeitė. Prieš siųsdami jį peržiūrėkite.</string>
+    <string name="dictation_incomplete">Transkribavimas nutrūko. Nieko neišsiųsta.</string>
     <string name="dictation_discard">Atmesti diktavimą</string>
     <string name="dictation_clear_selection">Išvalyti pasirinkimą</string>
     <string name="dictation_delete_recording">Ištrinti įrašą</string>

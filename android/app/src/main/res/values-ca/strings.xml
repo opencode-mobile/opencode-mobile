@@ -1763,6 +1763,11 @@
     <string name="dictation_record_more">Grava més</string>
     <string name="dictation_rerecord">Regrava</string>
     <string name="dictation_insert_all">Insereix-ho tot</string>
+    <string name="dictation_send_all">Envia-ho tot</string>
+    <string name="dictation_review_instead">Revisa-ho primer</string>
+    <string name="dictation_will_send">El missatge s’enviarà quan estigui a punt</string>
+    <string name="dictation_changed">La transcripció ha canviat. Revisa-la abans d’enviar-la.</string>
+    <string name="dictation_incomplete">La transcripció s’ha aturat abans d’acabar. No s’ha enviat res.</string>
     <string name="dictation_discard">Descarta el dictat</string>
     <string name="dictation_clear_selection">Desselecciona</string>
     <string name="dictation_delete_recording">Suprimeix la gravació</string>

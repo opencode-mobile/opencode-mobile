@@ -1671,6 +1671,11 @@
     <string name="dictation_record_more">Optag mere</string>
     <string name="dictation_rerecord">Optag igen</string>
     <string name="dictation_insert_all">Indsæt alle</string>
+    <string name="dictation_send_all">Send alt</string>
+    <string name="dictation_review_instead">Gennemgå først</string>
+    <string name="dictation_will_send">Beskeden sendes, når den er klar</string>
+    <string name="dictation_changed">Teksten er ændret. Gennemgå den, før du sender.</string>
+    <string name="dictation_incomplete">Transskriptionen stoppede før tid. Intet blev sendt.</string>
     <string name="dictation_discard">Kassér diktering</string>
     <string name="dictation_clear_selection">Ryd markering</string>
     <string name="dictation_delete_recording">Slet optagelse</string>

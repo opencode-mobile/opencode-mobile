@@ -6317,6 +6317,26 @@ struct SessionChatViewModelTests {
         region.takeFinished(takeID: takeID, text: "big")
     }
 
+    @Test func dictationSendUsesTheComposerAndFinalTranscript() async throws {
+        let repository = FakeMessageRepository()
+        let viewModel = makeViewModel(messageRepository: repository)
+        defer { viewModel.stopObserving() }
+        await viewModel.loadMessages()
+        let ready = await waitUntil { viewModel.dictationSendEnabled }
+        try #require(ready)
+        viewModel.updateComposerText("Hello there", cursor: 5)
+        let region = viewModel.dictationRegion
+        region.begin(languageLabel: "English", onDevice: true)
+        let id = try #require(region.state.dictation?.take?.id)
+        viewModel.dictation(.send)
+        #expect(!repository.sendPromptAsyncCalled)
+        region.takeFinished(takeID: id, text: "big wide")
+        let sent = await waitUntil { repository.sendPromptAsyncCalled }
+        #expect(sent)
+        #expect(repository.sentOptions?.text == "Hello big wide there")
+        #expect(viewModel.uiState.dictation == nil)
+    }
+
     @Test func dictationInsert_splicesRecordingsAtCaretWithASeparatingSpace() {
         let viewModel = makeViewModel()
         defer { viewModel.stopObserving() }

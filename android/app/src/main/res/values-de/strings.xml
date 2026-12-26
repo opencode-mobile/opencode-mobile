@@ -1671,6 +1671,11 @@
     <string name="dictation_record_more">Mehr aufnehmen</string>
     <string name="dictation_rerecord">Neu aufnehmen</string>
     <string name="dictation_insert_all">Alle einfügen</string>
+    <string name="dictation_send_all">Alles senden</string>
+    <string name="dictation_review_instead">Erst prüfen</string>
+    <string name="dictation_will_send">Wird gesendet, sobald der Text fertig ist</string>
+    <string name="dictation_changed">Das Transkript hat sich geändert. Prüfe es vor dem Senden.</string>
+    <string name="dictation_incomplete">Die Transkription wurde vorzeitig beendet. Es wurde nichts gesendet.</string>
     <string name="dictation_discard">Diktat verwerfen</string>
     <string name="dictation_clear_selection">Auswahl aufheben</string>
     <string name="dictation_delete_recording">Aufnahme löschen</string>

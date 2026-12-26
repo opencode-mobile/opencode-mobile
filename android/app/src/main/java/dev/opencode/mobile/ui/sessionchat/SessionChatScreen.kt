@@ -1600,7 +1600,12 @@ private fun SessionChatScreenBody(
                             openModelPicker()
                         }
                         val dictationCard =
-                            uiState.dictation?.let { ComposerDictationCardModel(it, dictationElapsedSeconds) }
+                            uiState.dictation?.let {
+                                ComposerDictationCardModel(
+                                    it.copy(sendEnabled = uiState.dictationSendEnabled, draft = uiState.composer.text),
+                                    dictationElapsedSeconds,
+                                )
+                            }
                         OpenCodeSessionComposer(
                             state = composerState,
                             modifier = Modifier.sessionChatPanelPulse(uiState.inboxPanelPulse),
@@ -1709,6 +1714,8 @@ private fun SessionChatScreenBody(
                                     OpenCodeSessionComposerAction.BeginDictation -> requestDictationOrStart()
                                     OpenCodeSessionComposerAction.DictationCancelRecording -> viewModel.dictation.cancelRecording()
                                     OpenCodeSessionComposerAction.DictationDone -> viewModel.dictation.done()
+                                    OpenCodeSessionComposerAction.DictationSend -> viewModel.dictation.send()
+                                    OpenCodeSessionComposerAction.DictationReviewInstead -> viewModel.dictation.reviewInstead()
                                     OpenCodeSessionComposerAction.DictationDiscard -> viewModel.dictation.discard()
                                     OpenCodeSessionComposerAction.DictationClearSelection -> viewModel.dictation.clearSelection()
                                     OpenCodeSessionComposerAction.DictationRecordMore,

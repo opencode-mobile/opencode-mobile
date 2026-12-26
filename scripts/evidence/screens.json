@@ -73,5 +73,41 @@
       { "scroll": "Done" }
     ],
     "ready": "Start with the failing checkout test"
+  },
+  "dictation-pending": {
+    "about": "Waiting for final transcription after Send, in the Component Gallery",
+    "steps": [
+      { "tap": "More options" },
+      { "tap": "Settings" },
+      { "scroll": "About" },
+      { "tap": "About" },
+      { "tap": "Developer Tools" },
+      { "tap": "Component Gallery" },
+      { "scroll": "Tree Row" },
+      { "scroll": "Message List" },
+      { "scroll": "Dictation Card" },
+      { "tap": "Dictation Card" },
+      { "tap": "Transcribing" },
+      { "scroll": "Review instead" }
+    ],
+    "ready": "Will send when ready"
+  },
+  "dictation-review": {
+    "about": "Reviewing several recordings before sending, in the Component Gallery",
+    "steps": [
+      { "tap": "More options" },
+      { "tap": "Settings" },
+      { "scroll": "About" },
+      { "tap": "About" },
+      { "tap": "Developer Tools" },
+      { "tap": "Component Gallery" },
+      { "scroll": "Tree Row" },
+      { "scroll": "Message List" },
+      { "scroll": "Dictation Card" },
+      { "tap": "Dictation Card" },
+      { "tap": "Review, 4" },
+      { "scroll": "Send all" }
+    ],
+    "ready": "Insert"
   }
 }

@@ -1671,6 +1671,11 @@
     <string name="dictation_record_more">Kayıt ekle</string>
     <string name="dictation_rerecord">Yeniden kaydet</string>
     <string name="dictation_insert_all">Tümünü ekle</string>
+    <string name="dictation_send_all">Tümünü gönder</string>
+    <string name="dictation_review_instead">Önce gözden geçir</string>
+    <string name="dictation_will_send">Hazır olunca gönderilecek</string>
+    <string name="dictation_changed">Metin değişti. Göndermeden önce gözden geçir.</string>
+    <string name="dictation_incomplete">Yazıya dökme işlemi yarıda kaldı. Hiçbir şey gönderilmedi.</string>
     <string name="dictation_discard">Dikteyi at</string>
     <string name="dictation_clear_selection">Seçimi temizle</string>
     <string name="dictation_delete_recording">Kaydı sil</string>

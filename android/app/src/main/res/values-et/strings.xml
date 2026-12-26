@@ -1671,6 +1671,11 @@
     <string name="dictation_record_more">Lindista veel</string>
     <string name="dictation_rerecord">Lindista uuesti</string>
     <string name="dictation_insert_all">Lisa kõik</string>
+    <string name="dictation_send_all">Saada kõik</string>
+    <string name="dictation_review_instead">Vaata enne üle</string>
+    <string name="dictation_will_send">Sõnum saadetakse, kui tekst on valmis</string>
+    <string name="dictation_changed">Tekst muutus. Vaata see enne saatmist üle.</string>
+    <string name="dictation_incomplete">Transkribeerimine jäi pooleli. Midagi ei saadetud.</string>
     <string name="dictation_discard">Loobu dikteerimisest</string>
     <string name="dictation_clear_selection">Tühista valik</string>
     <string name="dictation_delete_recording">Kustuta salvestis</string>

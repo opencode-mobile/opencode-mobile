@@ -1671,6 +1671,11 @@
     <string name="dictation_record_more">مزید ریکارڈ کریں</string>
     <string name="dictation_rerecord">دوبارہ ریکارڈ کریں</string>
     <string name="dictation_insert_all">سب داخل کریں</string>
+    <string name="dictation_send_all">سارا متن بھیجیں</string>
+    <string name="dictation_review_instead">پہلے جائزہ لیں</string>
+    <string name="dictation_will_send">پیغام تیار ہوتے ہی بھیج دیا جائے گا</string>
+    <string name="dictation_changed">متن بدل گیا ہے۔ بھیجنے سے پہلے اس کا جائزہ لیں۔</string>
+    <string name="dictation_incomplete">آواز کو متن میں بدلنے کا عمل مکمل ہونے سے پہلے رک گیا۔ کچھ بھی نہیں بھیجا گیا۔</string>
     <string name="dictation_discard">ڈکٹیشن رد کریں</string>
     <string name="dictation_clear_selection">انتخاب ختم کریں</string>
     <string name="dictation_delete_recording">ریکارڈنگ حذف کریں</string>

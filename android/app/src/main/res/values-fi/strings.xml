@@ -1671,6 +1671,11 @@
     <string name="dictation_record_more">Nauhoita lisää</string>
     <string name="dictation_rerecord">Nauhoita uudelleen</string>
     <string name="dictation_insert_all">Lisää kaikki</string>
+    <string name="dictation_send_all">Lähetä kaikki</string>
+    <string name="dictation_review_instead">Tarkista ensin</string>
+    <string name="dictation_will_send">Viesti lähetetään, kun teksti on valmis</string>
+    <string name="dictation_changed">Teksti muuttui. Tarkista se ennen lähettämistä.</string>
+    <string name="dictation_incomplete">Litterointi jäi kesken. Mitään ei lähetetty.</string>
     <string name="dictation_discard">Hylkää sanelu</string>
     <string name="dictation_clear_selection">Poista valinta</string>
     <string name="dictation_delete_recording">Poista nauhoitus</string>
