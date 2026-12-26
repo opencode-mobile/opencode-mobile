@@ -5,6 +5,7 @@ import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
+import { webCoverage } from "./coverage.mjs";
 import { specScript } from "./spec.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -316,4 +317,35 @@ test("the Badges of a Navigation Rail take the style's tone", () => {
   const tone = (style) => ctx(style).render("navigationRail", { items: [{ glyph: "home", label: "Home", badge: 2 }] }).match(/ds-badge[^>]*data-tone="(\w+)"/)?.[1];
   assert.equal(tone("linear"), "accent");
   assert.equal(tone("wise"), "danger");
+});
+
+/** What the web calls something else than the catalogue, and why. An exception that is no longer needed fails too. */
+const NAMED_DIFFERENTLY = {
+  "emptyState.action": "The web takes the words alone, as `actionLabel`, and picks the Button's emphasis from the kind.",
+};
+
+test("the web reads every variant option, content field and setting of the catalogue, and no option beyond it", () => {
+  const { missing, unknown, unbuilt } = plain(webCoverage()), named = [...missing.options, ...missing.content, ...missing.settings];
+  assert.deepEqual(named.filter((name) => !NAMED_DIFFERENTLY[name]), [], "In the catalogue, not read by the web renderer");
+  assert.deepEqual(Object.keys(NAMED_DIFFERENTLY).filter((name) => !named.includes(name)), [], "Known exceptions that are no longer needed");
+  assert.deepEqual(unknown, [], "Read by the web renderer, not in the catalogue");
+  assert.deepEqual(unbuilt, [], "In the catalogue, not built on the web");
+});
+
+test("the coverage check names what is missing on either side", () => {
+  const { missing, unknown } = plain(webCoverage((catalog) => {
+    const entry = (id) => catalog.components.find((c) => c.id === id);
+    entry("card").variants.mood = ["calm", "loud"];
+    entry("divider").variants.axis.push("diagonal", "curved");
+    entry("listItem").content.push("ribbon");
+    entry("dialog").content.push("picture");
+    entry("table").style.shine = { options: ["dull", "bright"], default: "dull" };
+    entry("treeRow").style.shadow = { type: "radius", default: "md" };
+    entry("surface").variants.level = ["base", "raised", "sunken"];
+    entry("dialog").variants.kind = entry("dialog").variants.kind.filter((kind) => kind !== "destructive");
+  }));
+  assert.deepEqual(missing.options.sort(), ["card.mood: calm, loud", "divider.axis: diagonal, curved"]);
+  assert.deepEqual(missing.content.filter((name) => !NAMED_DIFFERENTLY[name]).sort(), ["dialog.picture", "listItem.ribbon"]);
+  assert.deepEqual(missing.settings.sort(), ["table.shine", "treeRow.shadow"]);
+  assert.ok(unknown.includes("surface.level: inverse") && unknown.includes("dialog.kind: destructive"), unknown.join());
 });

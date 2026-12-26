@@ -69,6 +69,8 @@
 .ds-flowLayout { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-flowLayout-gap); }
 .ds-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ds-grid-gap); }
 .ds-grid[data-columns="three"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ds-grid[data-fit="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ds-grid[data-fit="1"] { grid-template-columns: minmax(0, 1fr); }
 .ds-grid[data-columns="adaptive"] { grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--ds-size-row) * 2.5)), 1fr)); }
 
 /* Split Row. The groups count at their full width, so the end one goes below as soon as the two do not fit. */

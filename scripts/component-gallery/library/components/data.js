@@ -86,7 +86,7 @@
       const s = ctx.settings("statTile"), up = p.trend === "up";
       const delta = p.trend === "none" || !p.delta ? "" : `<span role="img" aria-label="${up ? "Up" : "Down"} ${esc(p.delta)}" ${ctx.look({ class: "ds-statTile-delta", text: "labelSmall" })}>${ctx.icon(up ? "chevronUp" : "chevronDown", "small")}${esc(p.delta)}</span>`;
       return `<div ${ctx.attrs("statTile", p, { fill: "surface", stroke: s.stroke, radius: s.radius, elevation: s.elevation })}><span ${ctx.look({ class: "ds-statTile-label", text: s.labelText })}>${esc(p.label)}</span>`
-        + `<span class="ds-statTile-line"><span ${ctx.look({ text: s.valueText })}>${esc(p.value)}</span>${delta}</span></div>`;
+        + `<span class="ds-statTile-line"><span ${ctx.look({ class: "ds-statTile-value", text: s.valueText })}>${esc(p.value)}</span>${delta}</span></div>`;
     },
   });
 
@@ -295,14 +295,22 @@
       const fit = () => {
         const slot = labels[0].parentElement.offsetWidth, pitch = labels[1] ? Math.abs(labels[1].parentElement.offsetLeft - labels[0].parentElement.offsetLeft) : slot, from = Math.max(0, labels.findIndex((x) => x.parentElement.matches("[data-chosen]"))) || labels.length - 1;
         if (!slot) return;
-        const widest = Math.max(...labels.map((x) => x.scrollWidth)), row = labels[0].closest(".ds-charts-columns"), step = Math.max(1, Math.ceil((widest + parseFloat(getComputedStyle(el).getPropertyValue("--ds-space-xs"))) / pitch));
-        labels.forEach((x, i) => {
-          const middle = x.parentElement.offsetLeft + slot / 2, half = x.scrollWidth / 2;
+        const widest = Math.max(...labels.map((x) => x.scrollWidth)), row = labels[0].closest(".ds-charts-columns"), apart = parseFloat(getComputedStyle(el).getPropertyValue("--ds-space-xs")), step = Math.max(1, Math.ceil((widest + apart) / pitch));
+        const shown = labels.map((x, i) => {
+          const middle = x.parentElement.offsetLeft + slot / 2, half = x.scrollWidth / 2, moved = Math.max(0, half - middle) - Math.max(0, middle + half - row.offsetWidth);
           x.toggleAttribute("data-out", (i - from) % step !== 0);
-          x.style.translate = `${Math.max(0, half - middle) - Math.max(0, middle + half - row.offsetWidth)}px`; // The outer ones stay inside.
-        });
+          x.style.translate = `${moved}px`; // The outer ones stay inside.
+          return { x, i, middle: middle + moved, half };
+        }).filter(({ i }) => (i - from) % step === 0);
+        // Moved in, an outer one may touch the next. The chosen one stays, else the inner one.
+        for (const [outer, inner] of [[shown[0], shown[1]], [shown.at(-1), shown.at(-2)]]) if (inner && Math.abs(outer.middle - inner.middle) < outer.half + inner.half + apart / 2) (outer.i === from ? inner : outer).x.toggleAttribute("data-out", true);
         const value = el.querySelector(".ds-charts-value");
-        if (value) { const middle = value.closest(".ds-charts-column").offsetLeft + slot / 2, half = value.offsetWidth / 2; value.style.marginInlineStart = `${(getComputedStyle(el).direction === "rtl" ? -1 : 1) * (Math.max(0, half - middle) - Math.max(0, middle + half - row.offsetWidth)) * 2}px`; }
+        if (!value) return;
+        const middle = value.closest(".ds-charts-column").offsetLeft + slot / 2, half = value.offsetWidth / 2, moved = Math.max(0, half - middle) - Math.max(0, middle + half - row.offsetWidth);
+        value.style.marginInlineStart = `${(getComputedStyle(el).direction === "rtl" ? -1 : 1) * moved * 2}px`;
+        // Above every bar it reaches over, so that it lies on none.
+        const under = [...el.querySelectorAll(".ds-charts-bar")].filter((bar) => Math.abs(bar.closest(".ds-charts-column").offsetLeft + slot / 2 - middle - moved) < half + bar.offsetWidth / 2);
+        value.style.insetBlockEnd = `${Math.max(...under.map((bar) => bar.offsetHeight))}px`;
       };
       fit();
       new ResizeObserver(fit).observe(el);

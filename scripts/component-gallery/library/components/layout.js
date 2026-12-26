@@ -97,6 +97,19 @@
     compare: [{ columns: "two" }, { columns: "three" }],
     // `items` is a list of HTML strings.
     render: (p, ctx) => `<div ${ctx.attrs("grid", p)}>${(p.items ?? ["1", "2", "3", "4", "5", "6"].map((n) => cell(ctx, n))).join("")}</div>`,
+    // A column goes when an item has a word, or a number, that is wider than it.
+    attach(el) {
+      const most = { two: 2, three: 3 }[el.dataset.columns];
+      let width;
+      const fit = () => {
+        if (!most || el.clientWidth === width) return;
+        width = el.clientWidth;
+        el.removeAttribute("data-fit");
+        for (let n = most - 1; width && n > 0 && [...el.children].some((x) => x.scrollWidth > x.clientWidth + 1); n--) el.dataset.fit = n;
+      };
+      fit();
+      new ResizeObserver(fit).observe(el);
+    },
   });
 
   /* Icon Buttons at an edge of the row, for the specimens. */

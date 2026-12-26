@@ -58,7 +58,7 @@ Screen Scaffold with Top Bar (leading `back`, title "Morning walk", actions Icon
 
 Screen Scaffold with Top Bar (title "Stats") and the same Tab Bar as `home`, Stats selected.
 
-1. Edge to Edge, `plain`, `flush` `top`: Banner, tone `info`, message "You are 2 walks from your monthly goal.", action button "View goal".
+1. Edge to Edge, `plain`, `flush` `top`: Banner, tone `info`, message "You are 3 walks from your monthly goal.", action button "View goal".
 2. Segmented Control, width `fill`: "Week" selected, "Month", "Year".
 3. Grid of four Stat Tiles: "18.4 km" / "Distance", trend `up`, delta "+12%"; "5" / "Walks"; "3 h 40 min" / "Moving time"; "212 m" / "Climb", trend `down`, delta "-8%".
 4. Card "Distance by day": Charts, kind `bar`, `showValue`, summary "18.4 km in five walks, most of it on Monday": "Mon" 5.1, "Tue" 2.9, "Wed" 0, "Thu" 3.6, "Fri" 2.6, "Sat" 4.2 chosen, "Sun" without a value; each in words as "5.1 km".
@@ -73,7 +73,22 @@ Screen Scaffold with Top Bar (title "Stats") and the same Tab Bar as `home`, Sta
 
 The overlay `streak` is a Popover on "About the streak", edge `below`, align `end`, with the same label: Text bodyStrong "Weekly streak", Text caption muted "Walk on five days of a week to keep it going. A day counts from one kilometre.", Link standalone "Change the goal", `sm` apart.
 
-The charts have the label of their Card. They show the week, whichever period is selected.
+The charts have the label of their Card.
+
+**Items 3 to 7 follow the period.** Above is the week, the first state. Under
+"Month" and "Year" the tiles, the titles, the summaries and the points are the
+ones below; everything else in those items, and all other items, stay as they
+are. Today is Saturday 14 June 2025, so later weeks and months are points
+without a value. The weeks of June are named by their days, "1", "2–8", "9–15",
+"16–22", "23–29" and "30"; the months are "Jan" to "Dec".
+
+| Item | Month | Year |
+| --- | --- | --- |
+| 3 | "42 km" / "Distance", trend `down`, delta "-20%"; "9" / "Walks"; "8 h 25 min" / "Moving time"; "538 m" / "Climb", trend `down`, delta "-12%" | "209.5 km" / "Distance"; "47" / "Walks"; "41 h 50 min" / "Moving time"; "2744 m" / "Climb"; no trends |
+| 4 | "Distance by week", summary "42 km in nine walks, most of it this week": 7.2, 16.4, 18.4 chosen, then three without a value | "Distance by month", summary "209.5 km in 47 walks, most of it in May": 21.5, 24.8, 30.6, 38.2, 52.4, 42 chosen, then six without a value |
+| 5 | "Climb by month", summary "538 m this month, 12% less than last month": 318, 262, 290, 355, 402, 548, 611, 538; labels "7 months ago" to "2 months ago", "Last month" and "This month" | "Climb by year", summary "2744 m so far this year, 4120 m in all of last year": 2860, 3240, 3610, 4120, 2744; labels "4 years ago" to "2 years ago", "Last year" and "This year" |
+| 6 | "Speed by week", high text "5.9", low text "3.2", summary "Between 3.2 and 5.9 km/h": 3.6 to 5.2, 3.4 to 5.7, 3.2 to 5.9 chosen, then three without a value | "Speed by month", high text "6.1", low text "3.1", summary "Between 3.1 and 6.1 km/h": 3.4 to 5.3, 3.5 to 5.4, 3.3 to 5.6, 3.3 to 5.8, 3.1 to 6.1, 3.2 to 5.9 chosen, then six without a value |
+| 7 | "What you walked on", summary "Nearly half of it on paths": 19.6, 12.3, 6.9, 3.2 | "What you walked on", summary "Two fifths of it on paths": 88.4, 55.6, 44.2, 21.3 |
 
 ## `guide`: Guide
 
@@ -257,7 +272,7 @@ These screens do more than the tap notice; one that is not listed does not:
 | --- | --- |
 | `signIn` | "Sign in" shows its `loading` state for 1.5 seconds, then a Snackbar, tone `success`, "Signed in" |
 | `home` | "Save" on the first Card becomes "Saved" with a leading `check`, and back again. "New route" opens the Modal `newRoute`; its "Create route" closes it and shows a Snackbar, tone `success`, "Route created". The rows under "Saved" have the Context Menu `saved` |
-| `stats` | "About the streak" opens the Popover `streak`; its link closes it and shows the tap notice |
+| `stats` | "Week", "Month" and "Year" change the tiles and the charts, and keyboard focus stays on the control. "About the streak" opens the Popover `streak`; its link closes it and shows the tap notice |
 | `walks` | A tap on a header sorts by it, ascending first and then the other way. The table keeps its place across |
 | `plan` | A new day or time changes "Start", and a new order "From" and "To". "Save plan" shows a Snackbar, tone `success`, "Plan saved" |
 | `offline` | Pulling down, or "Refresh", works for 1.5 seconds and then changes the last line to "Checked just now". "Update", swiped or in the menu, shows a Snackbar "Updating Harbour towns" with the name of the row. "Remove" takes the row off the list, shows a Snackbar "Harbour towns removed" with the action "Undo", and moves focus to the next row. "Share" and "Open" show the tap notice. A swipe all the way does "Update" or "Remove" |

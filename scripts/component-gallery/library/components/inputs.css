@@ -267,8 +267,19 @@
 .ds-dateTimePicker[data-set-color="primary"] { --on: var(--ds-color-primary); --on-text: var(--ds-color-onPrimary); --on-line: var(--ds-color-primary); }
 .ds-dateTimePicker[data-set-color="accent"] { --on: var(--ds-color-accent); --on-text: var(--ds-color-onAccent); --on-line: var(--ds-color-accentText); }
 .ds-date-head { display: flex; align-items: center; gap: var(--ds-space-sm); margin-block-end: var(--ds-space-xs); }
-.ds-date-title { flex: 1; min-inline-size: 0; overflow-wrap: break-word; }
+.ds-date-choose { display: flex; align-items: center; gap: var(--ds-space-xs); min-inline-size: 0; min-block-size: var(--ds-size-touch); margin-inline-end: auto; text-align: start; border-radius: var(--ds-radius-xs); }
+.ds-date-title { display: block; min-inline-size: 0; overflow-wrap: break-word; }
 .ds-date-title::first-letter { text-transform: uppercase; }
+.ds-date-chevron { display: grid; flex: none; color: var(--ds-color-textMuted); transition: rotate var(--ds-motion-standard) var(--ds-motion-easing); }
+.ds-date-choose[aria-expanded="true"] .ds-date-chevron { rotate: 180deg; }
+.ds-dateTimePicker[data-choosing] [data-by] { visibility: hidden; }
+.ds-date-said { position: absolute; clip-path: inset(50%); inline-size: var(--ds-stroke-thin); block-size: var(--ds-stroke-thin); overflow: hidden; white-space: nowrap; }
+.ds-date-body { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; }
+.ds-date-body > * { grid-area: 1 / 1; }
+.ds-dateTimePicker[data-choosing] .ds-date-grid { visibility: hidden; }
+.ds-date-wheels { display: flex; gap: var(--ds-space-xs); }
+.ds-date-wheels > div { flex: 1; min-inline-size: 0; }
+@media (prefers-reduced-motion: reduce) { .ds-root .ds-date-chevron { transition: none; } }
 .ds-date-grid { font-variant-numeric: tabular-nums; }
 .ds-date-grid > [role="row"] { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
 .ds-date-names { color: var(--ds-color-textMuted); text-align: center; padding-block: var(--ds-space-xs); }
@@ -295,4 +306,4 @@
 .ds-date-time { display: flex; gap: var(--ds-space-xs); }
 .ds-date-time > div { flex: 1; min-inline-size: 0; }
 /* The wheels read hour, then minute, in every language. */
-.ds-date-time .ds-picker-turn { padding-inline: var(--ds-space-xs); }
+:is(.ds-date-time, .ds-date-wheels) .ds-picker-turn { padding-inline: var(--ds-space-xs); }

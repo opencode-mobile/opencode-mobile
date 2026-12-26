@@ -186,7 +186,11 @@ one. Components only leave `--ds-safe-top` free. Component pages have none.
 and mode, and fails on an error, a raw value in CSS, or a setting with two
 values that nothing draws differently: the HTML must change, or a CSS rule for
 `data-set-<setting>="<value>"` or `--ds-<id>-<setting>` must exist.
-`npm run gallery:test` runs the unit tests.
+`npm run gallery:test` runs the unit tests. One of them, in `coverage.mjs`, draws
+everything and watches what the drawing reads, and names each variant option,
+content field and setting of the catalogue that nothing reads, and each variant
+option read or used that the catalogue does not have. A name the web spells
+another way goes in `NAMED_DIFFERENTLY` in `library.test.mjs`, with the reason.
 
 ## Run
 

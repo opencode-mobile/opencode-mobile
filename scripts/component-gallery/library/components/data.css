@@ -48,6 +48,7 @@
 .ds-statTile { display: inline-grid; align-content: start; gap: var(--ds-space-xs); max-width: 100%; padding: var(--ds-statTile-pad); }
 .ds-statTile-label { color: var(--ds-color-textMuted); }
 .ds-statTile-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--ds-space-xs) var(--ds-space-sm); font-variant-numeric: tabular-nums; }
+.ds-statTile-value { overflow-wrap: normal; }
 .ds-statTile-delta { display: inline-flex; align-items: center; }
 .ds-statTile[data-trend="up"] .ds-statTile-delta { color: var(--ds-color-success); }
 .ds-statTile[data-trend="down"] .ds-statTile-delta { color: var(--ds-color-danger); }

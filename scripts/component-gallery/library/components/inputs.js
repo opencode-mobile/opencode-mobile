@@ -486,7 +486,7 @@
   const dayOf = (iso) => new Date(`${iso}T00:00:00Z`), isoOf = (date) => date.toISOString().slice(0, 10), shift = (iso, days) => { const d = dayOf(iso); d.setUTCDate(d.getUTCDate() + days); return isoOf(d); };
   /** The same day `by` months on, or the last one of a shorter month. */
   const shiftMonth = (iso, by) => { const d = dayOf(iso), day = d.getUTCDate(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() + by); const last = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate(); d.setUTCDate(Math.min(day, last)); return isoOf(d); };
-  const written = (locale, options, iso) => new Intl.DateTimeFormat(locale, { ...options, timeZone: "UTC" }).format(dayOf(iso));
+  const written = (locale, options, iso) => new Intl.DateTimeFormat(locale, { calendar: "gregory", ...options, timeZone: "UTC" }).format(dayOf(iso)); // The month is a Gregorian one, also where the locale has another calendar.
   /** The first day of the week, from 1 for Monday to 7 for Sunday. */
   const firstDay = (locale) => { const l = new Intl.Locale(locale); return (l.getWeekInfo?.() ?? l.weekInfo ?? { firstDay: 1 }).firstDay; };
   const half = (locale) => /^h1[12]$/.test(new Intl.DateTimeFormat(locale, { hour: "numeric" }).resolvedOptions().hourCycle);
@@ -507,6 +507,9 @@
   /** Where keyboard focus starts: on the chosen day, or today, or the first day that can be chosen in the month. */
   const focusDay = (st) => { const inside = (d) => d && d.slice(0, 7) === st.month.slice(0, 7) && allowed(st, d); if (inside(st.focus)) return st.focus; if (inside(st.value)) return st.value; if (inside(st.today)) return st.today; for (let d = `${st.month.slice(0, 7)}-01`; d.slice(0, 7) === st.month.slice(0, 7); d = shift(d, 1)) if (allowed(st, d)) return d; return `${st.month.slice(0, 7)}-01`; };
   const HOURS = { morning: "AM", evening: "PM" };
+  /** The years to choose from: those between `min` and `max`, or without them a hundred back and fifty on, and always the one of the value. */
+  const yearsOf = (p) => { const of = (iso) => +iso.slice(0, 4), now = of(p.today ?? p.value), value = of(p.value ?? p.today), first = Math.min(value, p.min ? of(p.min) : now - 100), last = Math.max(value, p.max ? of(p.max) : now + 50); return Array.from({ length: last - first + 1 }, (_, i) => first + i); };
+  const yearFirst = (locale) => { const parts = new Intl.DateTimeFormat(locale, { calendar: "gregory", month: "long", year: "numeric" }).formatToParts().map((x) => x.type); return parts.indexOf("year") < parts.indexOf("month"); };
   define({
     id: "dateTimePicker",
     wide: true,
@@ -521,20 +524,27 @@
     // `value` and `end` are days, `time` a time, `min` and `max` the days between which one can be chosen. `say` holds the words for the
     // buttons and wheels. A choice sends `ds-change` with { value, end, time }.
     render(p, ctx) {
-      const s = ctx.settings("dateTimePicker"), say = { previous: "Previous month", next: "Next month", hours: "Hours", minutes: "Minutes", half: "Morning or afternoon", ...p.say }, off = p.state === "disabled";
+      const s = ctx.settings("dateTimePicker"), say = { previous: "Previous month", next: "Next month", month: "Month", year: "Year", hours: "Hours", minutes: "Minutes", half: "Morning or afternoon", ...p.say }, off = p.state === "disabled";
       const end = p.kind === "range" ? p.end ?? shift(p.value, 5) : undefined, st = { kind: p.kind, value: p.value, end, month: p.value ?? p.today, min: p.min, max: p.max, today: p.today, locale: p.locale, off };
       st.focus = focusDay(st);
       const look = ctx.look({ class: "ds-date-day", press: true }), arrow = (glyph, accessibilityLabel, by) => `<span data-by="${by}">${ctx.render("iconButton", { emphasis: "tertiary", size: "compact", glyph, accessibilityLabel, state: off ? "disabled" : "enabled" })}</span>`;
-      const calendar = p.kind === "time" ? "" : `<div class="ds-date-calendar"><div class="ds-date-head"><span class="ds-date-title" data-ds-text="${s.titleText}" aria-live="polite">${esc(monthTitle(st))}</span>${arrow("chevronLeft", say.previous, -1)}${arrow("chevronRight", say.next, 1)}</div>`
-        + `<div class="ds-date-grid" role="grid" aria-label="${esc(p.accessibilityLabel)}"${p.kind === "range" ? ' aria-multiselectable="true"' : ""} data-ds-text="body">${monthRows(st, look)}</div></div>`;
       const [hour, minute] = p.time.split(":").map(Number), twelve = half(p.locale), two = (n) => String(n).padStart(2, "0");
       const wheel = (part, accessibilityLabel, labels, value) => `<div data-part="${part}">${ctx.render("picker", { kind: "wheel", accessibilityLabel, value, options: labels.map((label) => ({ label })), state: off ? "disabled" : "enabled" })}</div>`;
+      const years = yearsOf(p), choices = [
+        wheel("month", say.month, Array.from({ length: 12 }, (_, i) => written(p.locale, { month: "long" }, `2025-${two(i + 1)}-01`)), +st.month.slice(5, 7) - 1),
+        wheel("year", say.year, years.map((year) => written(p.locale, { year: "numeric" }, `${String(year).padStart(4, "0")}-01-01`)), years.indexOf(+st.month.slice(0, 4))),
+      ];
+      const title = `<button type="button" ${ctx.look({ class: "ds-date-choose", text: s.titleText, press: true })} aria-expanded="false"${flags({ disabled: off })}><span class="ds-date-title">${esc(monthTitle(st))}</span><span class="ds-date-chevron">${ctx.icon("chevronDown", "small")}</span></button>`;
+      const calendar = p.kind === "time" ? "" : `<div class="ds-date-calendar"><div class="ds-date-head">${title}<span class="ds-date-said" aria-live="polite"></span>${arrow("chevronLeft", say.previous, -1)}${arrow("chevronRight", say.next, 1)}</div>`
+        + `<div class="ds-date-body"><div class="ds-date-grid" role="grid" aria-label="${esc(p.accessibilityLabel)}"${p.kind === "range" ? ' aria-multiselectable="true"' : ""} data-ds-text="body">${monthRows(st, look)}</div>`
+        + `<template><div class="ds-date-wheels">${(yearFirst(p.locale) ? choices.reverse() : choices).join("")}</div></template></div></div>`;
       const steps = Array.from({ length: Math.floor(60 / p.minuteStep) }, (_, i) => two(i * p.minuteStep));
       const time = ["time", "dateTime"].includes(p.kind) ? `<div class="ds-date-time" dir="ltr">${wheel("hour", say.hours, Array.from({ length: twelve ? 12 : 24 }, (_, i) => (twelve ? String(i || 12) : two(i))), twelve ? hour % 12 : hour)}${wheel("minute", say.minutes, steps, Math.min(steps.length - 1, Math.round(minute / p.minuteStep)))}${twelve ? wheel("half", say.half, [HOURS.morning, HOURS.evening], hour < 12 ? 0 : 1) : ""}</div>` : "";
-      return `<div ${ctx.attrs("dateTimePicker", p)} data-now="${esc(JSON.stringify({ ...st, step: p.minuteStep, look }))}">${calendar}${time}</div>`;
+      return `<div ${ctx.attrs("dateTimePicker", p)} data-now="${esc(JSON.stringify({ ...st, step: p.minuteStep, look, firstYear: yearsOf(p)[0] }))}">${calendar}${time}</div>`;
     },
     attach(el) {
-      const st = JSON.parse(el.dataset.now), grid = el.querySelector(".ds-date-grid"), title = el.querySelector(".ds-date-title");
+      const st = JSON.parse(el.dataset.now), grid = el.querySelector(".ds-date-grid"), title = el.querySelector(".ds-date-title"), said = el.querySelector(".ds-date-said"), opener = el.querySelector(".ds-date-choose");
+      let wheels;
       const time = () => {
         const at = (part) => el.querySelector(`[data-part="${part}"] > .ds-picker`)?.turn?.read() ?? 0, late = el.querySelector('[data-part="half"]') ? at("half") * 12 : 0;
         return el.querySelector(".ds-date-time") ? `${String(at("hour") + late).padStart(2, "0")}:${String(at("minute") * st.step).padStart(2, "0")}` : undefined;
@@ -545,7 +555,7 @@
       const paint = (refocus) => {
         st.focus = focusDay(st);
         grid.innerHTML = monthRows(st, st.look);
-        if (title.textContent !== monthTitle(st)) title.textContent = monthTitle(st);
+        if (title.textContent !== monthTitle(st)) { title.textContent = monthTitle(st); if (!wheels) said.textContent = monthTitle(st); }
         const first = `${st.month.slice(0, 7)}-01`, edge = { "-1": st.min && shift(first, -1) < st.min, 1: st.max && shiftMonth(first, 1) > st.max };
         for (const by of [-1, 1]) { const b = el.querySelector(`[data-by="${by}"] > button`); if (!st.off) { b.toggleAttribute("disabled", !!edge[by]); if (edge[by]) b.ariaDisabled = "true"; else b.removeAttribute("aria-disabled"); } }
         if (refocus) grid.querySelector('[tabindex="0"]')?.focus();
@@ -559,6 +569,37 @@
         paint(true);
         changed();
       };
+      const month = () => +st.month.slice(5, 7) - 1, year = () => +st.month.slice(0, 4), turn = (part, i) => wheels.querySelector(`[data-part="${part}"] > .ds-picker`).turn.write(i);
+      /** The month's name shows two wheels in place of the days, to go to any month at once. They change what is shown and not the value. */
+      const choosing = (on) => {
+        if (on === !!wheels || st.off) return;
+        opener.ariaExpanded = String(on);
+        grid.inert = on;
+        el.toggleAttribute("data-choosing", on);
+        if (!on) { wheels.remove(); wheels = undefined; return; }
+        wheels = el.querySelector(".ds-date-body > template").content.firstElementChild.cloneNode(true);
+        grid.after(wheels);
+        wheels.querySelectorAll(".ds-picker").forEach((x) => window.DSLibrary.components.get("picker").attach(x));
+        const show = () => { turn("month", month()); turn("year", year() - st.firstYear); };
+        show();
+        wheels.addEventListener("ds-pick", (e) => {
+          e.stopPropagation();
+          const [y, m] = e.target.parentElement.dataset.part === "year" ? [st.firstYear + e.detail, month()] : [year(), e.detail];
+          const first = `${String(y).padStart(4, "0")}-${String(m + 1).padStart(2, "0")}-01`, held = st.min && first.slice(0, 7) < st.min.slice(0, 7) ? st.min : st.max && first > st.max ? st.max : first;
+          st.month = held;
+          st.focus = undefined;
+          paint(false);
+          if (held !== first) show(); // Nothing to choose there, so the wheels turn back to the nearest month that has something.
+        });
+      };
+      opener.addEventListener("click", () => choosing(!wheels));
+      el.querySelector(".ds-date-calendar").addEventListener("keydown", (e) => {
+        if (!wheels || !(e.key === "Escape" || (e.key === "Enter" && wheels.contains(e.target)))) return;
+        e.preventDefault();
+        e.stopPropagation();
+        choosing(false);
+        if (e.key === "Enter") grid.querySelector('[tabindex="0"]')?.focus(); else opener.focus();
+      });
       paint(false);
       el.querySelectorAll("[data-by]").forEach((x) => x.addEventListener("click", () => { st.month = shiftMonth(`${st.month.slice(0, 7)}-01`, +x.dataset.by); st.focus = undefined; paint(false); }));
       grid.addEventListener("click", (e) => { const day = e.target.closest("[data-day]"); if (day) choose(day.dataset.day); });
@@ -571,8 +612,8 @@
         e.preventDefault();
         go(to());
       });
-      el.calendar = { read: () => ({ value: st.value, end: st.end, month: st.month }), write: (was) => { Object.assign(st, { end: undefined }, was); st.focus = undefined; paint(false); } };
+      el.calendar = { read: () => ({ value: st.value, end: st.end, month: st.month, choosing: !!wheels }), write: ({ choosing: open, ...was }) => { choosing(false); Object.assign(st, { end: undefined }, was); st.focus = undefined; paint(false); said.textContent = ""; choosing(!!open); } };
     },
-    keep: { read: (el) => el.calendar?.read(), write: (el, was) => { if (was) el.calendar?.write(was); } },
+    keep: { first: true, read: (el) => el.calendar?.read(), write: (el, was) => { if (was) el.calendar?.write(was); } },
   });
 })();

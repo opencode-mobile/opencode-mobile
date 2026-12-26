@@ -156,14 +156,59 @@
 
   /* ---------- Stats ---------- */
   const ABOUT_STREAK = "About the streak";
-  const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-  /** Today is Saturday, so Sunday has no value yet and Wednesday was a day without a walk. */
-  const CHARTS = [
-    ["Distance by day", { kind: "bar", chosen: 5, showValue: true, summary: "18.4 km in five walks, most of it on Monday", points: [5.1, 2.9, 0, 3.6, 2.6, 4.2, null].map((value, i) => ({ label: WEEKDAYS[i], value, text: value === null ? "" : `${value} km` })) }],
-    ["Climb by week", { kind: "sparkline", summary: "212 m this week, 8% less than last week", points: [148, 176, 160, 205, 190, 221, 230, 212].map((value, i, all) => ({ label: ["This week", "Last week"][all.length - 1 - i] ?? `${all.length - 1 - i} weeks ago`, value, text: `${value} m` })) }],
-    ["Speed by day", { kind: "band", chosen: 5, highText: "5.9", lowText: "3.2", summary: "Between 3.2 and 5.9 km/h", points: [[3.8, 5.2], [4.1, 5.6], null, [3.2, 4.9], [3.9, 5.1], [4.3, 5.9], null].map((x, i) => ({ label: WEEKDAYS[i], ...(x ? { low: x[0], high: x[1], text: `${x[0]} to ${x[1]} km/h` } : {}) })) }],
-    ["What you walked on", { kind: "proportion", summary: "Half of it on paths", points: [["Path", 9.2], ["Street", 5.1], ["Forest", 2.8], ["Beach", 1.3]].map(([label, value]) => ({ label, value, text: `${value} km` })) }],
-  ];
+  const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  /** Points in time order, up to today: `ago` names them from the last one back. */
+  const since = (values, ago) => values.map((value, i, all) => ({ label: ago(all.length - 1 - i), value, text: `${value} m` }));
+  const ago = (unit) => (n) => [`This ${unit}`, `Last ${unit}`][n] ?? `${n} ${unit}s ago`;
+  const distance = (labels, values) => labels.map((label, i) => ({ label, value: values[i] ?? null, text: values[i] === undefined ? "" : `${values[i]} km` }));
+  const speed = (labels, ranges) => labels.map((label, i) => ({ label, ...(ranges[i] ? { low: ranges[i][0], high: ranges[i][1], text: `${ranges[i][0]} to ${ranges[i][1]} km/h` } : {}) }));
+  const surfaces = (...values) => ["Path", "Street", "Forest", "Beach"].map((label, i) => ({ label, value: values[i], text: `${values[i]} km` }));
+  /**
+   * Today is Saturday 14 June 2025, so later days, weeks and months have no value yet; Wednesday was a day without a walk.
+   * The weeks of June begin on a Monday; the first of June was a Sunday. The numbers of a period add up to its tiles.
+   */
+  const JUNE = ["1", "2–8", "9–15", "16–22", "23–29", "30"];
+  const PERIODS = {
+    Week: {
+      tiles: [["18.4 km", "Distance", "up", "+12%"], ["5", "Walks"], ["3 h 40 min", "Moving time"], ["212 m", "Climb", "down", "-8%"]],
+      charts: [
+        ["Distance by day", { kind: "bar", chosen: 5, showValue: true, summary: "18.4 km in five walks, most of it on Monday", points: distance(WEEKDAYS, [5.1, 2.9, 0, 3.6, 2.6, 4.2]) }],
+        ["Climb by week", { kind: "sparkline", summary: "212 m this week, 8% less than last week", points: since([148, 176, 160, 205, 190, 221, 230, 212], ago("week")) }],
+        ["Speed by day", { kind: "band", chosen: 5, highText: "5.9", lowText: "3.2", summary: "Between 3.2 and 5.9 km/h", points: speed(WEEKDAYS, [[3.8, 5.2], [4.1, 5.6], null, [3.2, 4.9], [3.9, 5.1], [4.3, 5.9]]) }],
+        ["What you walked on", { kind: "proportion", summary: "Half of it on paths", points: surfaces(9.2, 5.1, 2.8, 1.3) }],
+      ],
+    },
+    Month: {
+      tiles: [["42 km", "Distance", "down", "-20%"], ["9", "Walks"], ["8 h 25 min", "Moving time"], ["538 m", "Climb", "down", "-12%"]],
+      charts: [
+        ["Distance by week", { kind: "bar", chosen: 2, showValue: true, summary: "42 km in nine walks, most of it this week", points: distance(JUNE, [7.2, 16.4, 18.4]) }],
+        ["Climb by month", { kind: "sparkline", summary: "538 m this month, 12% less than last month", points: since([318, 262, 290, 355, 402, 548, 611, 538], ago("month")) }],
+        ["Speed by week", { kind: "band", chosen: 2, highText: "5.9", lowText: "3.2", summary: "Between 3.2 and 5.9 km/h", points: speed(JUNE, [[3.6, 5.2], [3.4, 5.7], [3.2, 5.9]]) }],
+        ["What you walked on", { kind: "proportion", summary: "Nearly half of it on paths", points: surfaces(19.6, 12.3, 6.9, 3.2) }],
+      ],
+    },
+    Year: {
+      tiles: [["209.5 km", "Distance"], ["47", "Walks"], ["41 h 50 min", "Moving time"], ["2744 m", "Climb"]],
+      charts: [
+        ["Distance by month", { kind: "bar", chosen: 5, showValue: true, summary: "209.5 km in 47 walks, most of it in May", points: distance(MONTHS, [21.5, 24.8, 30.6, 38.2, 52.4, 42]) }],
+        ["Climb by year", { kind: "sparkline", summary: "2744 m so far this year, 4120 m in all of last year", points: since([2860, 3240, 3610, 4120, 2744], ago("year")) }],
+        ["Speed by month", { kind: "band", chosen: 5, highText: "6.1", lowText: "3.1", summary: "Between 3.1 and 6.1 km/h", points: speed(MONTHS, [[3.4, 5.3], [3.5, 5.4], [3.3, 5.6], [3.3, 5.8], [3.1, 6.1], [3.2, 5.9]]) }],
+        ["What you walked on", { kind: "proportion", summary: "Two fifths of it on paths", points: surfaces(88.4, 55.6, 44.2, 21.3) }],
+      ],
+    },
+  };
+  /** The parts of the screen that follow the Segmented Control, in order. */
+  const periodParts = (ctx, state) => {
+    const { tiles, charts } = PERIODS[state.period ?? "Week"];
+    return [stats(ctx, tiles), ...charts.map(([title, chart]) => ctx.render("card", { emphasis: "plain", title, body: "", content: ctx.render("charts", { ...chart, accessibilityLabel: title }) }))];
+  };
+  const periodControl = (ctx, state, periods) => ctx.render("segmentedControl", { width: "fill", selected: Math.max(0, periods.indexOf(state.period)), segments: periods.map((label) => ({ label })), accessibilityLabel: "Period" });
+  /** Remember the period a tap on the Segmented Control chose, then draw what follows it. */
+  const followPeriod = (periods, draw) => (screen) => screen.el.addEventListener("change", (e) => {
+    if (!e.target.closest(".ds-segmentedControl")) return;
+    screen.state.period = periods[[...screen.el.querySelectorAll(".ds-segmentedControl input")].indexOf(e.target)];
+    draw(screen);
+  });
   const streakPopover = (ctx) => ctx.render("popover", { state: "open", framed: false, edge: "below", align: "end", label: ABOUT_STREAK, content: group(ctx, [text(ctx, "bodyStrong", "Weekly streak"), text(ctx, "caption", "Walk on five days of a week to keep it going. A day counts from one kilometre.", "muted"), ctx.render("link", { placement: "standalone", label: "Change the goal" })]) });
   defineScreen({
     id: "stats",
@@ -171,16 +216,19 @@
     overlays: { streak: { draw: streakPopover, light: true, by: ABOUT_STREAK } },
     title: "Stats",
     summary: "Numbers, small charts, progress and an empty part.",
-    render(ctx) {
+    resume: followPeriod(Object.keys(PERIODS), ({ el, ctx, state, swap }) => {
+      const old = [el.querySelector(".ds-grid"), ...[...el.querySelectorAll(".ds-charts")].map((chart) => chart.closest(".ds-card"))];
+      periodParts(ctx, state).forEach((part, i) => swap(old[i], part));
+    }),
+    render(ctx, view, state = {}) {
       const walk = (title, subtitle, trailingContent) => ({ title, subtitle, lines: "two", trailing: "value", trailingContent });
       return screen(ctx, {
         topBar: ctx.render("topBar", { title: "Stats", actions: [] }),
         bottomBar: tabs(ctx, 2),
         content: column(ctx, [
-          wide(ctx, ctx.render("banner", { tone: "info", message: "You are 2 walks from your monthly goal.", action: "button", actionLabel: "View goal" }), { flush: "top" }),
-          ctx.render("segmentedControl", { width: "fill", selected: 0, segments: ["Week", "Month", "Year"].map((label) => ({ label })), accessibilityLabel: "Period" }),
-          stats(ctx, [["18.4 km", "Distance", "up", "+12%"], ["5", "Walks"], ["3 h 40 min", "Moving time"], ["212 m", "Climb", "down", "-8%"]]),
-          ...CHARTS.map(([title, chart]) => ctx.render("card", { emphasis: "plain", title, body: "", content: ctx.render("charts", { ...chart, accessibilityLabel: title }) })),
+          wide(ctx, ctx.render("banner", { tone: "info", message: "You are 3 walks from your monthly goal.", action: "button", actionLabel: "View goal" }), { flush: "top" }),
+          periodControl(ctx, state, Object.keys(PERIODS)),
+          ...periodParts(ctx, state),
           ctx.render("card", { emphasis: "plain", title: "Monthly goal", body: "", content: group(ctx, [ctx.render("progressBar", { value: 0.75, accessibilityLabel: "Monthly goal" }), text(ctx, "caption", "9 of 12 walks", "muted")]) }),
           ctx.render("card", { emphasis: "plain", title: "", body: "", content: split(ctx, [row(ctx, [ctx.render("progressRing", { size: "medium", value: 0.4, label: "40%" }), group(ctx, [text(ctx, "heading", "Weekly streak"), text(ctx, "caption", "2 of 5 days", "muted")], "xxs")], "lg")], [ctx.render("iconButton", { emphasis: "tertiary", size: "compact", glyph: "info", accessibilityLabel: ABOUT_STREAK })]) }),
           section(ctx, "Recent", [rows(ctx, [walk("Morning walk", "Today", "4.2 km"), walk("Hill path", "Monday", "5.1 km"), walk("Canal at dusk", "Last week", "3.6 km")])]),
@@ -841,18 +889,14 @@
     group: "reference",
     title: "Interest",
     summary: "Made for Wise, light. An amount over a chart of six months.",
-    resume: ({ el, ctx, state, swap }) => el.addEventListener("change", (e) => {
-      if (!e.target.closest(".ds-segmentedControl")) return;
-      state.period = Object.keys(INTEREST)[[...el.querySelectorAll(".ds-segmentedControl input")].indexOf(e.target)];
-      swap(el.querySelector(".ds-charts"), interest(ctx, state));
-    }),
+    resume: followPeriod(Object.keys(INTEREST), ({ el, ctx, state, swap }) => swap(el.querySelector(".ds-charts"), interest(ctx, state))),
     render: (ctx, view, state = {}) => screen(ctx, {
       topBar: ctx.render("topBar", { title: "", leading: "back", actions: [{ glyph: "info", label: "About interest" }] }),
       placement: "spread",
       content: column(ctx, [
         group(ctx, [text(ctx, "body", "Interest in June", "muted"), text(ctx, "display", "3.42 EUR"), text(ctx, "body", "0.30 EUR more than in May", "muted")], "xs"),
         interest(ctx, state),
-        ctx.render("segmentedControl", { width: "fill", selected: Math.max(0, Object.keys(INTEREST).indexOf(state.period)), segments: Object.keys(INTEREST).map((label) => ({ label })), accessibilityLabel: "Period" }),
+        periodControl(ctx, state, Object.keys(INTEREST)),
         rows(ctx, [["Rate today", "2.14%"], ["Paid out", "Every month"]].map(([key, value]) => ({ key, value }))),
       ]),
       foot: ctx.render("button", { width: "fill", label: "Add money" }),

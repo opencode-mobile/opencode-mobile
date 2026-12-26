@@ -41,7 +41,9 @@
       x.dispatchEvent(new Event("input", { bubbles: true })); // A slider moves its thumb, a text area counts, the list filters.
     });
     all(root, "details").forEach((x, i) => { if (was.open[i] !== undefined) x.open = was.open[i]; });
-    for (const [id, values] of was.parts) all(root, `[data-ds="${id}"]`).forEach((el, i) => { if (i < values.length) components.get(id).keep.write(el, values[i]); });
+    // One that opens parts of its own goes first, because those are counted too.
+    const parts = was.parts.toSorted(([a], [b]) => !!components.get(b).keep.first - !!components.get(a).keep.first);
+    for (const [id, values] of parts) all(root, `[data-ds="${id}"]`).forEach((el, i) => { if (i < values.length) components.get(id).keep.write(el, values[i]); });
     if (was.focus >= 0) {
       const el = all(root, FOCUSABLE)[was.focus];
       el?.focus({ preventScroll: true });
