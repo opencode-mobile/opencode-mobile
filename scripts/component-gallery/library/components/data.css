@@ -68,7 +68,9 @@
 .ds-meter-fill[data-fill="danger"] { --fill: var(--ds-color-danger); }
 
 /* Media Tile. The press tint lies on the picture only, and the ring goes round all of it. */
-.ds-mediaTile { --corner: min(var(--ds-mediaTile-pictureRadius), var(--ds-radius-lg)); display: flex; flex-direction: column; gap: var(--ds-mediaTile-gap); inline-size: 100%; min-inline-size: 0; background-size: 0 0; border-radius: var(--corner); text-align: start; }
+.ds-mediaTile { --corner: var(--ds-mediaTile-pictureRadius); display: flex; flex-direction: column; gap: var(--ds-mediaTile-gap); inline-size: 100%; min-inline-size: 0; background-size: 0 0; border-radius: var(--corner); text-align: start; }
+/* A full radius would make a circle of any tile. */
+.ds-mediaTile[data-full] { --corner: var(--ds-radius-lg); }
 .ds-mediaTile[data-shape="circle"] { --corner: var(--ds-radius-full); }
 /* A rounder ring would cut through the words at the bottom. */
 .ds-mediaTile:has(> .ds-mediaTile-words) { border-radius: min(var(--corner), var(--ds-radius-sm)); }

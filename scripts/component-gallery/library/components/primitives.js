@@ -63,9 +63,10 @@
     // `placeholder` is a glyph. A loaded image that is still arriving, or fails, changes state in attach().
     render(p, ctx) {
       const s = ctx.settings("image"), failed = p.state === "failed";
-      const mark = `<span class="ds-image-mark">${ctx.icon(failed ? "warning" : (p.placeholder ?? "image"), "large")}</span>`;
+      const mark = (glyph, name = "") => `<span class="ds-image-mark${name}">${ctx.icon(glyph, "large")}</span>`;
+      const marks = (failed ? "" : mark(p.placeholder ?? "image")) + (p.state === "loading" ? "" : mark("warning", " ds-image-failed")); // A picture may still fail to arrive.
       const picture = p.state === "loaded" ? `<img src="${esc(pictureUrl(p.source))}" alt="" draggable="false">` : "";
-      return `<div ${ctx.attrs("image", p, { fill: "sunken", stroke: s.stroke, radius: s.radius })} role="img" aria-label="${esc(p.accessibilityLabel)}"${p.state === "loading" ? ' aria-busy="true"' : ""}>${mark}${picture}</div>`;
+      return `<div ${ctx.attrs("image", p, { fill: "sunken", stroke: s.stroke, radius: s.radius })} role="img" aria-label="${esc(p.accessibilityLabel)}"${p.state === "loading" ? ' aria-busy="true"' : ""}>${marks}${picture}</div>`;
     },
     attach(el) {
       const img = el.querySelector("img");

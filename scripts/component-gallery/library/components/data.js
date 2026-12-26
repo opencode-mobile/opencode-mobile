@@ -171,7 +171,7 @@
       const picture = `<span class="ds-mediaTile-picture" aria-hidden="true">${ctx.render("image", { source: p.source, ratio: p.shape === "wide" ? "wide" : "square", accessibilityLabel: "" })}</span>`;
       const line = (part, role, words) => (words ? `<span ${ctx.look({ class: `ds-mediaTile-${part}`, text: role })}>${esc(words)}</span>` : "");
       const words = line("title", s.titleText, p.title) + line("caption", s.captionText, p.caption);
-      return `<button type="button" ${ctx.attrs("mediaTile", p, { press: true })} aria-label="${esc(name)}"${p.state === "disabled" ? " disabled" : ""}>${picture}${words ? `<span class="ds-mediaTile-words">${words}</span>` : ""}</button>`;
+      return `<button type="button" ${ctx.attrs("mediaTile", p, { press: true })}${s.pictureRadius === "full" ? " data-full" : ""} aria-label="${esc(name)}"${p.state === "disabled" ? " disabled" : ""}>${picture}${words ? `<span class="ds-mediaTile-words">${words}</span>` : ""}</button>`;
     },
     attach: (el) => el.toggleAttribute("data-whole", parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 > CUT_UP_TO),
   });

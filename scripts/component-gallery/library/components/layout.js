@@ -83,7 +83,7 @@
   });
 
   /* Icon Buttons at an edge of the row, for the specimens. */
-  const plain = (ctx, list) => list.map(([glyph, accessibilityLabel]) => ctx.render("iconButton", { emphasis: "tertiary", glyph, accessibilityLabel }));
+  const plain = (ctx, list, size = "regular") => list.map(([glyph, accessibilityLabel]) => ctx.render("iconButton", { emphasis: "tertiary", size, glyph, accessibilityLabel }));
   define({
     id: "splitRow",
     wide: true,
@@ -91,6 +91,7 @@
     settings: [{ key: "gap", values: ["xs", "sm", "lg"] }, { key: "lineGap", values: ["none", "sm", "lg"], props: { long: true } }],
     extra: [
       { title: "Buttons", items: [{ label: "", make: (ctx) => ({ start: [ctx.render("button", { size: "compact", emphasis: "danger", label: "Decline" })], end: [ctx.render("button", { size: "compact", emphasis: "secondary", label: "Later" }), ctx.render("button", { size: "compact", label: "Accept" })] }) }] },
+      { title: "glyphEdge, compact", items: [{ label: "", make: (ctx) => ({ glyphEdge: "both", startGap: "none", endGap: "none", start: plain(ctx, [["download", "Download"], ["share", "Share"]], "compact"), end: plain(ctx, [["bookmark", "Save"], ["more", "More"]], "compact") }) }] },
       { title: "too long for one line", items: [{ label: "", props: { long: true } }] },
     ],
     // `start` and `end` are lists of HTML strings. `long` is a sample whose groups do not fit side by side.

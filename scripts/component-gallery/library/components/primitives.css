@@ -42,7 +42,8 @@
 .ds-image:not([data-state="loaded"]) > img, .ds-image[data-state="loaded"] > .ds-image-mark { visibility: hidden; }
 .ds-image-mark { color: var(--ds-color-textMuted); }
 .ds-image[data-state="loading"] > .ds-image-mark { animation: ds-skeleton-pulse calc(var(--ds-motion-slow) * 5) ease-in-out infinite; }
-.ds-image[data-state="failed"] > .ds-image-mark { color: var(--ds-color-danger); }
+.ds-image-failed { color: var(--ds-color-danger); }
+.ds-image:not([data-state="failed"]) > .ds-image-failed, .ds-image[data-state="failed"] > .ds-image-mark:not(.ds-image-failed) { display: none; }
 
 /* Avatar */
 .ds-avatar { display: inline-grid; place-items: center; position: relative; flex: none; overflow: hidden; inline-size: var(--ds-size-controlMd); block-size: var(--ds-size-controlMd); white-space: nowrap; }
