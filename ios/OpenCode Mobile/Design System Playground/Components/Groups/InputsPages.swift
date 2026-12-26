@@ -7,11 +7,7 @@ enum InputsPages {
     static let pages: [String: SpecimenPage] = [
         "textInput": .wide { TextInputSample(props: $0) },
         "textArea": textArea,
-        "searchField": .wide { props in
-            InputDemo(props.state == "empty" ? "" : "harbour") {
-                DSSearchField(text: $0, placeholder: "Search places", clearLabel: "Clear", tone: props.variant("tone"))
-            }
-        },
+        "searchField": searchField,
         "formField": formField,
         "select": SpecimenPage(isWide: { $0["shape"] == "field" }) { props in
             let isEmpty = props.state == "empty" || props.state == "error"
@@ -32,6 +28,31 @@ enum InputsPages {
     Check the weather the night before.
     Leave by eight and stop for bread on the way.
     """
+
+    private static let searchField = SpecimenPage.wide(extra: [
+        ExtraBlock(
+            "icon: none",
+            ExtraItem("empty", isWide: true) { search("", icon: .none) },
+            ExtraItem("quiet, with a value", isWide: true) { search(tone: .quiet, icon: .none) }
+        ),
+        ExtraBlock(
+            "clear",
+            ExtraItem("plain", isWide: true) { search().specimenSettings("searchField", ["clear": "plain"]) },
+            ExtraItem("filled", isWide: true) { search().specimenSettings("searchField", ["clear": "filled"]) },
+            ExtraItem("filled, quiet", isWide: true) { search(tone: .quiet).specimenSettings("searchField", ["clear": "filled"]) },
+            ExtraItem("filled, inverse", isWide: true) { search().specimenSettings("searchField", ["clear": "filled", "field": "inverse"]) }
+        ),
+        ExtraBlock(
+            "quietHeight",
+            ExtraItem("controlSm", isWide: true) { search(tone: .quiet).specimenSettings("searchField", ["quietHeight": "controlSm"]) },
+            ExtraItem("controlMd", isWide: true) { search(tone: .quiet).specimenSettings("searchField", ["quietHeight": "controlMd"]) },
+            ExtraItem("controlLg", isWide: true) { search(tone: .quiet).specimenSettings("searchField", ["quietHeight": "controlLg"]) }
+        ),
+    ]) { search($0.state == "empty" ? "" : "harbour", tone: $0.variant("tone"), icon: $0.variant("icon")) }
+
+    private static func search(_ value: String = "harbour", tone: DSSearchField.Tone = .default, icon: DSSearchField.Icon = .search) -> some View {
+        InputDemo(value) { DSSearchField(text: $0, placeholder: "Search places", clearLabel: "Clear", tone: tone, icon: icon) }
+    }
 
     private static let textArea = SpecimenPage.wide(extra: [
         ExtraBlock("growth: auto, long text", ExtraItem("grows with the content", isWide: true) {

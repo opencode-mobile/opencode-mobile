@@ -7,7 +7,7 @@ import Testing
 @MainActor
 struct SettingDrawingTests {
     @Test(arguments: [
-        ("topBar", "actionFill"), ("topBar", "actionGlyph"), ("topBar", "backGlyph"), ("tabBar", "fill"), ("fab", "color"), ("searchField", "field"), ("switch", "thumbColor"),
+        ("topBar", "actionFill"), ("topBar", "actionGlyph"), ("topBar", "backGlyph"), ("tabBar", "fill"), ("fab", "color"), ("searchField", "field"), ("searchField", "clear"), ("switch", "thumbColor"),
         ("slider", "thumbSize"), ("slider", "trackColor"), ("chips", "fill"), ("chips", "selectedFill"),
     ])
     func everyWordDrawsDifferently(id: String, key: String) throws {
@@ -54,7 +54,7 @@ struct SettingDrawingTests {
         case "tabBar":
             DSTabBar([DSTabBarItem(id: 0, glyph: .home, label: "Home"), DSTabBarItem(id: 1, glyph: .user, label: "Profile")], selection: .constant(0))
         case "fab": DSFloatingActionButton(.plus, labelContent: "New note") {}
-        case "searchField": DSSearchField(text: .constant(""), placeholder: "Search", clearLabel: "Clear")
+        case "searchField": DSSearchField(text: .constant("harbour"), placeholder: "Search", clearLabel: "Clear")
         case "switch":
             HStack {
                 DSSwitch(isOn: .constant(true), accessibilityLabel: "Alerts")

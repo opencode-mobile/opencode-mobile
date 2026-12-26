@@ -9,7 +9,6 @@ struct MusicSearchScreen: View {
     @State private var isPlaying = false
     @State private var notices = ScreenNotices()
     @Environment(PlaygroundModel.self) private var model
-    @Environment(\.dsTheme) private var theme
 
     private static let kinds = ["Artists", "Playlists", "Genres & Moods", "Songs", "Albums"]
 
@@ -17,12 +16,6 @@ struct MusicSearchScreen: View {
         MusicScaffold(place: "Search", isPlaying: $isPlaying, notices: notices) {
             ScreenBlocks {
                 ScreenColumn {
-                    HStack(spacing: theme.space.sm) {
-                        DSIconButton(.arrowLeft, accessibilityLabel: "Back", emphasis: .tertiary) { model.open(page: nil) }
-                            // The glyph, not its empty frame, is on the page's edge.
-                            .padding(.leading, (theme.size.iconMd - theme.component("iconButton").size("size")) / 2)
-                        DSSearchField(text: $query, placeholder: "Search", clearLabel: "Clear", tone: .quiet)
-                    }
                     DSChips(Self.kinds.map { DSInputOption($0, label: $0) }, accessibilityLabel: "Kinds of result") { notices.tap($0) }
                         .dsScreenBleed()
                     DSListGroup { artist("Low Tide Club") { face("L", .six) } }
@@ -54,6 +47,11 @@ struct MusicSearchScreen: View {
                     .dsScreenBleed()
                 }
             }
+        } topBar: {
+            DSTopBar(
+                search: DSSearchField(text: $query, placeholder: "Search", clearLabel: "Clear", tone: .quiet, icon: .none),
+                leading: .back, leadingLabel: "Back", onLeading: { model.open(page: nil) }
+            )
         }
     }
 
@@ -147,14 +145,26 @@ private struct CoverRow<Words: View>: View {
 }
 
 /// The bars both screens share, with what is playing above the lower one.
-private struct MusicScaffold<Content: View>: View {
+private struct MusicScaffold<Content: View, TopBar: View>: View {
     let place: String
     @Binding var isPlaying: Bool
     let notices: ScreenNotices
-    @ViewBuilder let content: Content
+    let content: Content
+    let topBar: TopBar
+
+    init(
+        place: String, isPlaying: Binding<Bool>, notices: ScreenNotices,
+        @ViewBuilder content: () -> Content, @ViewBuilder topBar: () -> TopBar = { EmptyView() }
+    ) {
+        self.place = place
+        _isPlaying = isPlaying
+        self.notices = notices
+        self.content = content()
+        self.topBar = topBar()
+    }
 
     var body: some View {
-        DSScreenScaffold { content } bottomBar: {
+        DSScreenScaffold { content } topBar: { topBar } bottomBar: {
             DSTabBar([
                 DSTabBarItem(id: "Home", glyph: .home, label: "Home"),
                 DSTabBarItem(id: "Search", glyph: .search, label: "Search"),

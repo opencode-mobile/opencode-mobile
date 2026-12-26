@@ -14,6 +14,7 @@ public struct DSTopBar: View {
     private let title: String?
     private let subtitle: String?
     private let status: DSStatusLabel.Tone?
+    private let search: DSSearchField?
     private let size: Size
     private let leading: Leading
     private let leadingLabel: String
@@ -26,11 +27,13 @@ public struct DSTopBar: View {
     @Environment(\.dsScreenIsScrolled) private var screenIsScrolled
     @Environment(\.dsScreenHasWash) private var screenHasWash
     @Environment(\.dsPreviewState) private var previewState
+    @Environment(\.dynamicTypeSize) private var textSize
 
     /// - Parameters:
     ///   - title: Without one the bar holds only its buttons, for a page with a heading of its own.
     ///   - status: The state of what the page is about: its dot before the title, and the title in its colour.
     ///     Such a title may take a second line, and the bar grows with it.
+    ///   - search: Stands in the row in place of the title, the subtitle and the status, at both sizes.
     ///   - leadingLabel: What VoiceOver reads for the button of the `leading` variant.
     ///   - isScrolled: Whether content has moved under the bar. The large title collapses then. In a Screen
     ///     Scaffold that scrolls, the bar knows by itself.
@@ -39,12 +42,13 @@ public struct DSTopBar: View {
     ///   - actionsContent: Follows `actions`, for compact Buttons with a label.
     ///
     /// When the bar's buttons do not fit on one line, those with a glyph drop their label, from the end and a primary
-    /// one last. A regular title counts with at least its start. If that is not enough, the actions wrap to a line of
-    /// their own while a label is left.
+    /// one last. A regular title counts with at least its start, and a `search` with a width to type in. If that is not
+    /// enough, the actions wrap to a line of their own while a label is left.
     public init<LeadingContent: View, ActionsContent: View>(
         _ title: String? = nil,
         subtitle: String? = nil,
         status: DSStatusLabel.Tone? = nil,
+        search: DSSearchField? = nil,
         size: Size = .regular,
         leading: Leading = .none,
         leadingLabel: String = "",
@@ -57,6 +61,7 @@ public struct DSTopBar: View {
         self.title = title
         self.subtitle = subtitle
         self.status = status
+        self.search = search
         self.size = size
         self.leading = leading
         self.leadingLabel = leadingLabel
@@ -72,15 +77,25 @@ public struct DSTopBar: View {
         let align = style.option("titleAlign", as: TitleAlign.self)
         let rule = style.stroke("rule")
         let showsRule = isScrolled || style.option("ruleAlways") == "true"
-        let showsLargeTitle = size == .large && !isScrolled && title != nil
+        let showsLargeTitle = size == .large && !isScrolled && title != nil && search == nil
         VStack(spacing: 0) {
             DSTopBarRow(look: rowLook(isCentered: align == .center)) {
-                leadingSide
-                smallTitles(style.text("titleText"), align: align)
-                    .opacity(showsLargeTitle ? 0 : 1)
-                    .accessibilityHidden(showsLargeTitle)
-                trailingSide
-                if size == .regular, let title { readableStart(of: title, style.text("titleText")) }
+                // A short field lies lower than the buttons, which would be read first by their place.
+                leadingSide.accessibilitySortPriority(search == nil ? 0 : 3)
+                if let search {
+                    // Its text grows as far as in any other place.
+                    search.environment(\.dynamicTypeSize, textSize).accessibilitySortPriority(2)
+                } else {
+                    smallTitles(style.text("titleText"), align: align)
+                        .opacity(showsLargeTitle ? 0 : 1)
+                        .accessibilityHidden(showsLargeTitle)
+                }
+                trailingSide.accessibilitySortPriority(search == nil ? 0 : 1)
+                if search != nil {
+                    Color.clear.frame(width: Self.searchWidth, height: 0)
+                        .accessibilityHidden(true)
+                        .layoutValue(key: DSTopBarSide.self, value: .measure)
+                } else if size == .regular, let title { readableStart(of: title, style.text("titleText")) }
             }
             .frame(minHeight: theme.size.controlLg)
             // Larger icons would leave the title no room.
@@ -139,6 +154,8 @@ public struct DSTopBar: View {
     }
 
     private static let readableLength = 12
+    /// What a Search Field needs before a Button keeps its label.
+    private static let searchWidth: CGFloat = 160
 
     /// As wide as the title needs to be read: all of it, or its start. It only measures.
     private func readableStart(of title: String, _ text: DSTextStyle) -> some View {
@@ -189,7 +206,7 @@ public struct DSTopBar: View {
         return DSTopBarRow.Look(
             isCentered: isCentered,
             gap: hasCircles || actionsContent != nil ? theme.space.sm : theme.space.xs,
-            leadingGap: leadingContent != nil || hasCircles ? theme.space.sm : theme.space.xs,
+            leadingGap: leadingContent != nil || hasCircles || search != nil ? theme.space.sm : theme.space.xs,
             trailingGap: theme.space.sm,
             lineGap: hasLabels ? theme.space.xs : nil
         )

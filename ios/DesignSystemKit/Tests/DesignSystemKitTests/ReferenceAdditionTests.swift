@@ -34,7 +34,7 @@ struct ReferenceAdditionTests {
         for style in DSLibrary.shared.styles {
             let theme = DSTheme(style: style), usual = DSFieldLook(search: theme), quiet = DSFieldLook(search: theme, isQuiet: true)
             #expect(quiet.field == .filled)
-            #expect(quiet.height == usual.height)
+            #expect(quiet.height == theme.component("searchField").size("quietHeight"))
             #expect(quiet.stroke == usual.stroke)
         }
     }

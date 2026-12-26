@@ -92,11 +92,31 @@ enum NavigationPages {
             }
         ),
         ExtraBlock(
+            "search",
+            ExtraItem("search", isWide: true) {
+                InputDemo("") { DSTopBar(search: search($0), leading: .back, leadingLabel: "Back") }
+            },
+            ExtraItem("search, quiet, no icon, with a value", isWide: true) {
+                InputDemo("harbour") { DSTopBar(search: search($0, tone: .quiet, icon: .none), leading: .back, leadingLabel: "Back") }
+            },
+            ExtraItem("search with an action", isWide: true) {
+                InputDemo("") {
+                    DSTopBar(search: search($0), leading: .back, leadingLabel: "Back", actionsContent: {
+                        DSButton("Filter", emphasis: .secondary, size: .compact, leadingIcon: .filter) {}
+                    })
+                }
+            }
+        ),
+        ExtraBlock(
             "scroll it",
             ExtraItem("regular", isWide: true) { ScrollingTopBar(size: .regular, leading: .back) },
             ExtraItem("large", isWide: true) { ScrollingTopBar(size: .large, subtitle: "Three stops") }
         ),
     ]) { bar("Weekend trip", size: $0.variant("size"), leading: $0.variant("leading"), isScrolled: $0.state == "scrolled") }
+
+    private static func search(_ text: Binding<String>, tone: DSSearchField.Tone = .default, icon: DSSearchField.Icon = .search) -> DSSearchField {
+        DSSearchField(text: text, placeholder: "Search places", clearLabel: "Clear", tone: tone, icon: icon)
+    }
 
     fileprivate static func bar(
         _ title: String, subtitle: String? = nil, status: DSStatusLabel.Tone? = nil, size: DSTopBar.Size = .regular,

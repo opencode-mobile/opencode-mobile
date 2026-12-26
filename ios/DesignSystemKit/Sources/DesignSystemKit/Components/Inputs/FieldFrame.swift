@@ -18,22 +18,25 @@ struct DSFieldLook {
     }
 
     /// Search Field has no settings for focus stroke, padding and text; the spec names them.
-    /// A quiet one is `filled` in every style and has corners of its own.
+    /// A quiet one is `filled` in every style and has corners and a height of its own.
     init(search theme: DSTheme, isQuiet: Bool = false) {
         let style = theme.component("searchField")
         let field = isQuiet ? .filled : style.option("field", as: Field.self)
         let isUnderlined = field == .underlined
         self.init(
             style, field: field, focusStroke: theme.stroke.thick, padX: isUnderlined ? 0 : theme.space.md, text: theme.type.body,
-            radius: isQuiet ? "quietRadius" : "radius"
+            radius: isQuiet ? "quietRadius" : "radius", height: isQuiet ? "quietHeight" : "height"
         )
     }
 
-    private init(_ style: DSComponentStyle, field: Field, focusStroke: CGFloat, padX: CGFloat, text: DSTextStyle, radius key: String = "radius") {
+    private init(
+        _ style: DSComponentStyle, field: Field, focusStroke: CGFloat, padX: CGFloat, text: DSTextStyle,
+        radius radiusKey: String = "radius", height heightKey: String = "height"
+    ) {
         self.field = field
-        radius = field == .underlined ? 0 : style.radius(key)
+        radius = field == .underlined ? 0 : style.radius(radiusKey)
         stroke = style.stroke("stroke")
-        height = style.size("height")
+        height = style.size(heightKey)
         self.focusStroke = focusStroke
         self.padX = padX
         self.text = text
@@ -142,24 +145,42 @@ struct DSFieldClearButton: View {
     let label: String
     /// `textMuted` when nil.
     var color: Color?
+    /// Draws a disc with the cross cut out of it, its edge this far from the end of the space the button is given.
+    var discInset: CGFloat?
     let onClear: () -> Void
     @Environment(\.dsTheme) private var theme
+    @DSIconScale private var scale
 
     var body: some View {
+        Group {
+            // Only its place: VoiceOver still finds a button that is hidden.
+            if text.isEmpty { Color.clear.dsIconFrame(theme.size.iconLg).allowsHitTesting(false) } else { button }
+        }
+        .padding(.trailing, discInset.map { $0 - (theme.size.iconLg - theme.size.iconSm) / 2 * scale } ?? 0)
+    }
+
+    @ViewBuilder private var button: some View {
         var fill = theme.fill(.ghost)
         let _ = fill.content = color ?? theme.colors.textMuted
         Button {
             text = ""
             onClear()
         } label: {
-            DSIcon(.close, size: .small).dsIconFrame(theme.size.iconLg)
+            glyph.dsIconFrame(theme.size.iconLg)
         }
         .buttonStyle(.dsPressable(DSBox(fill, radius: theme.shape.full)))
         .environment(\.dsPreviewState, nil)
-        .opacity(text.isEmpty ? 0 : 1)
-        .allowsHitTesting(!text.isEmpty)
-        .accessibilityHidden(text.isEmpty)
         .accessibilityLabel(label)
+    }
+
+    @ViewBuilder private var glyph: some View {
+        let cross = DSIcon(.close, size: .small)
+        if discInset == nil {
+            cross
+        } else {
+            // What the field is filled with shows through the cross.
+            Circle().dsIconFrame(theme.size.iconSm).overlay { cross.blendMode(.destinationOut) }.compositingGroup()
+        }
     }
 }
 
