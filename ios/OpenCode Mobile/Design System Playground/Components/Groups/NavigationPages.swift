@@ -20,6 +20,15 @@ enum NavigationPages {
             TabsSample(width: props.variant("width"), isSecondDisabled: props.state == "disabled", selection: props.state == "selected" ? "Route" : "Overview")
         },
         "miniPlayer": miniPlayer,
+        "breadcrumbs": .wide(extra: [
+            ExtraBlock(
+                "items",
+                ExtraItem("two", isWide: true) { crumbs(["Trips", "Old harbour"]) },
+                ExtraItem("a long current place", isWide: true) {
+                    crumbs(["Trips", "Everything we saw on the way from the harbour to the lighthouse"])
+                }
+            ),
+        ]) { crumbs(["Trips", "Northern coast", "Harbour towns", "Old harbour"], isCollapsed: $0.state == "collapsed") },
         "pageHeader": pageHeader,
         "toolbar": SpecimenPage(isWide: { $0["placement"] != "inline" }) { props in
             DSToolbar([
@@ -29,6 +38,13 @@ enum NavigationPages {
         },
         "floatingDock": SpecimenPage(extra: [ExtraBlock("over a screen", ExtraItem(isWide: true) { DockFrame() })]) { _ in dock },
     ]
+
+    private static func crumbs(_ places: [String], isCollapsed: Bool = false) -> some View {
+        DSBreadcrumbs(
+            places.map { DSBreadcrumb($0) }, isCollapsed: isCollapsed, accessibilityLabel: "Where you are",
+            moreLabel: "Show the places between", dismissLabel: "Close"
+        )
+    }
 
     private static let pageHeader = SpecimenPage.wide(extra: [
         ExtraBlock("title only", ExtraItem(isWide: true) { DSPageHeader("Harbour and back") }),

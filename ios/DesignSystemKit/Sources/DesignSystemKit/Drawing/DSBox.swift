@@ -101,7 +101,7 @@ extension DSTheme {
 }
 
 /// Clips to a shape, or to nothing, without changing the view's identity.
-private struct DSOptionalClip: Shape {
+struct DSOptionalClip: Shape {
     let shape: DSBoxShape?
 
     func path(in rect: CGRect) -> Path {

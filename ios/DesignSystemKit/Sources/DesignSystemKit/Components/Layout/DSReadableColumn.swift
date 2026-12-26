@@ -46,8 +46,9 @@ private struct DSReadableLayout: Layout {
         return CGSize(width: room ?? column, height: content.height)
     }
 
-    func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
-        let size = ProposedViewSize(width: column(bounds.width, subviews), height: bounds.height)
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
+        // Not the height of the bounds: text that is given a height no larger than it needs may cut a line.
+        let size = ProposedViewSize(width: column(bounds.width, subviews), height: proposal.height)
         subviews[0].place(at: bounds.origin, proposal: .unspecified)
         subviews[1].place(at: CGPoint(x: bounds.midX, y: bounds.minY), anchor: .top, proposal: size)
     }

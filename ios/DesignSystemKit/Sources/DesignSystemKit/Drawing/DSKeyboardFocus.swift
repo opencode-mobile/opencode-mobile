@@ -1,0 +1,115 @@
+import SwiftUI
+
+extension View {
+    /// Whether keyboard focus is on this view or on something in it. With Full Keyboard Access SwiftUI does not tell a
+    /// button that it has focus, but UIKit does, so this compares places on the screen.
+    func dsKeyboardFocus(_ action: @escaping (_ isFocused: Bool) -> Void) -> some View { modifier(DSKeyboardFocusReader(action: action)) }
+
+    /// Runs `action` for a key while `isOn`. A shortcut works wherever focus is, and also with Full Keyboard Access.
+    func dsKeys(_ keys: [DSKey], isOn: Bool = true) -> some View {
+        background {
+            if isOn {
+                ForEach(keys.indices, id: \.self) { index in
+                    Button("", action: keys[index].action)
+                        .keyboardShortcut(keys[index].key, modifiers: keys[index].modifiers)
+                        .frame(width: 0, height: 0)
+                        .opacity(0)
+                        .accessibilityHidden(true)
+                }
+            }
+        }
+    }
+}
+
+struct DSKey {
+    let key: KeyEquivalent
+    var modifiers: EventModifiers = []
+    let action: () -> Void
+
+    init(_ key: KeyEquivalent, modifiers: EventModifiers = [], action: @escaping () -> Void) {
+        self.key = key
+        self.modifiers = modifiers
+        self.action = action
+    }
+}
+
+private struct DSKeyboardFocusReader: ViewModifier {
+    let action: (Bool) -> Void
+    @State private var frame = CGRect.zero
+    @State private var isFocused = false
+    #if os(iOS)
+        @State private var anchor = DSFocusAnchor.Box()
+    #endif
+    @Environment(\.dsIsCovered) private var isCovered
+
+    func body(content: Content) -> some View {
+        #if os(iOS)
+            content
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame = $0 }
+                .onReceive(NotificationCenter.default.publisher(for: UIFocusSystem.didUpdateNotification)) { note in
+                    let update = note.userInfo?[UIFocusSystem.focusUpdateContextUserInfoKey] as? UIFocusUpdateContext
+                    // An overlay has its own controls over this place.
+                    let place = isCovered ? nil : update?.nextFocusedItem.flatMap { anchor.isBeside($0) ? Self.place(of: $0) : nil }
+                    // Something much wider, such as the row this lies under, has its middle here too.
+                    let isInside = place.map { frame.contains(CGPoint(x: $0.midX, y: $0.midY)) && $0.width < frame.width * 1.5 } ?? false
+                    guard isInside != isFocused else { return }
+                    isFocused = isInside
+                    action(isInside)
+                }
+                .background { DSFocusAnchor(box: anchor).accessibilityHidden(true) }
+        #else
+            content
+        #endif
+    }
+
+    #if os(iOS)
+        /// In the window's coordinates, which SwiftUI calls global.
+        private static func place(of item: any UIFocusItem) -> CGRect? {
+            guard let container = item.parentFocusEnvironment?.focusItemContainer else { return nil }
+            var environment = item.parentFocusEnvironment
+            while let next = environment, !(next is UIView), !(next is UIViewController) { environment = next.parentFocusEnvironment }
+            let window = (environment as? UIView)?.window ?? (environment as? UIViewController)?.view.window
+            return window.map { container.coordinateSpace.convert(item.frame, to: $0) }
+        }
+    #endif
+}
+
+extension EnvironmentValues {
+    /// Whether an overlay in the same host lies over this view.
+    @Entry var dsIsCovered = false
+}
+
+#if os(iOS)
+    /// Knows which screen a view is on, of those presented over each other.
+    private struct DSFocusAnchor: UIViewRepresentable {
+        final class Box {
+            weak var view: UIView?
+
+            func isBeside(_ item: any UIFocusItem) -> Bool { Self.screen(of: item) === view.flatMap(Self.screen) }
+
+            private static func screen(of environment: any UIFocusEnvironment) -> UIViewController? {
+                var found: UIViewController?
+                var next: (any UIFocusEnvironment)? = environment
+                while let environment = next {
+                    if let controller = environment as? UIViewController {
+                        found = controller
+                        if controller.presentingViewController != nil, controller.parent == nil { break }
+                    }
+                    next = environment.parentFocusEnvironment
+                }
+                return found
+            }
+        }
+
+        let box: Box
+
+        func makeUIView(context _: Context) -> UIView {
+            let view = UIView()
+            view.isUserInteractionEnabled = false
+            box.view = view
+            return view
+        }
+
+        func updateUIView(_ view: UIView, context _: Context) { box.view = view }
+    }
+#endif

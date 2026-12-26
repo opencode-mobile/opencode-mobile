@@ -54,6 +54,7 @@ private struct DSOverlayHostLayers<Content: View>: View {
     var body: some View {
         content
             .environment(\.dsHasOverlayHost, true)
+            .environment(\.dsIsCovered, isCovered)
             .dsBusy(isCovered)
             .accessibilityHidden(isCovered)
             .overlayPreferenceValue(DSHostedOverlays.self) { overlays in
@@ -114,7 +115,13 @@ extension EnvironmentValues {
         }
     }
 
-    private final class DSFocusAreaController: UIHostingController<AnyView> {
+    final class DSFocusAreaController: UIHostingController<AnyView> {
+        /// Whether a place in the window is on the controls above the page that `view` is on.
+        static func isOnControls(_ place: CGPoint, above view: UIView) -> Bool {
+            let area = sequence(first: view as UIResponder, next: \.next).first { $0 is DSFocusAreaController } as? DSFocusAreaController
+            return area.map { place.y < $0.controlsEnd } ?? false
+        }
+
         /// What had focus when the first overlay opened, or the control above the page that opened the next one.
         private weak var opener: (any UIFocusItem)?
         /// Where focus goes when UIKit asks this area.
@@ -156,16 +163,31 @@ extension EnvironmentValues {
             }
         }
 
+        private static func editedField(in view: UIView) -> UIView? {
+            if view is any UITextInput, view.isFirstResponder { return view }
+            return view.subviews.lazy.compactMap(editedField).first
+        }
+
         /// By its middle: the place for a finger can reach under the last row of controls.
         private func isControl(_ item: any UIFocusItem) -> Bool {
             items(in: view).contains { $0.item === item && $0.place.midY < controlsEnd }
         }
 
-        /// The first control under the ones above the page. While the page is covered it is the overlay's.
+        /// The field the overlay has put the cursor in, or else the first control under the ones above the page. While the
+        /// page is covered it is the overlay's.
         private var firstOverlayItem: (item: any UIFocusItem, place: CGRect)? {
-            items(in: view)
-                .filter { $0.place.minY >= controlsEnd }
-                .min { ($0.place.minY, $0.place.minX) < ($1.place.minY, $1.place.minX) }
+            // One that slides in stands still under the window first.
+            let end = view.window?.bounds.maxY ?? 0
+            let items = items(in: view).filter { $0.place.minY >= controlsEnd && $0.place.maxY <= end }
+            if let field = Self.editedField(in: view) {
+                let middle = field.convert(CGPoint(x: field.bounds.midX, y: field.bounds.midY), to: nil)
+                if let item = items.last(where: { $0.place.contains(middle) && $0.place.height <= field.bounds.height * 2 }) { return item }
+            }
+            // What fills the area, such as the picture of an Image Viewer, comes after its buttons.
+            func isLarge(_ place: CGRect) -> Bool { place.height > (end - controlsEnd) / 2 }
+            return items.min {
+                isLarge($0.place) != isLarge($1.place) ? isLarge($1.place) : ($0.place.minY, $0.place.minX) < ($1.place.minY, $1.place.minX)
+            }
         }
 
         private func items(in environment: any UIFocusEnvironment) -> [(item: any UIFocusItem, place: CGRect)] {

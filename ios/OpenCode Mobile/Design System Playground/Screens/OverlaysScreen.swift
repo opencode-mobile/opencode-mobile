@@ -79,14 +79,6 @@ struct OverlaysScreen: View {
     }
 }
 
-private extension Binding where Value == SampleOverlay? {
-    func shows(_ overlay: SampleOverlay) -> Binding<Bool> {
-        Binding<Bool> { wrappedValue == overlay } set: { isOpen in
-            if isOpen { wrappedValue = overlay } else if wrappedValue == overlay { wrappedValue = nil }
-        }
-    }
-}
-
 extension SampleOverlay {
     static func picked(in model: PlaygroundModel) -> SampleOverlay { model.overlay.flatMap(SampleOverlay.init) ?? .bottomSheet }
 }

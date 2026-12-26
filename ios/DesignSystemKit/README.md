@@ -97,15 +97,23 @@ A key the component does not have stops a debug build.
 - `theme.motion.animation(.quick)` for animations, `DSPhase(period:)` for loops.
 - `.dsPreviewState(.pressed)` and `.focused` show a state in the playground.
 
-**Known platform limit.** With Full Keyboard Access, SwiftUI does not tell a button that it has keyboard focus.
+**Known platform limits.** With Full Keyboard Access, SwiftUI does not tell a button that it has keyboard focus.
 The user sees the system's own focus highlight instead of the style's focus ring. The system scrolls the focused
-element clear of the bars, but not the whole Card around a button.
+element clear of the bars, but not the whole Card around a button. It also goes by place on the screen, so the leading
+actions of a row in `DSSwipeActions` come before the row, and it keeps Up and Down on a wheel of `DSPicker` for itself:
+Page Up, Page Down, Home, End and letters turn it.
 - `theme.overriding("<id>", ["<setting>": "<word>"])` with `.environment(\.dsTheme, ...)` shows an option the
   current style does not use.
 
 - `.dsIconFrame(_:)` is a square that grows with the icon in it; `@DSIconScale` is that scale as a number.
 - `style.trackFill(_:)` and `style.trackColor` draw the unfilled part of a meter or progress bar.
-- `DSAnchoredLayout` places a view next to a rectangle, as Menu and Tooltip do.
+- `DSAnchoredLayout` places a view next to a rectangle, as Menu and Tooltip do. `DSAnchoredRoomLayout` also makes it
+  shorter when neither side has room, as Popover does.
+- `.dsKeyboardFocus { ... }` tells whether keyboard focus is on a view, by its place, and `.dsKeys(_:)` runs an action
+  for a key. Both work with Full Keyboard Access. Do not use `.focused` on a button: it hides the button from it.
+- Do not use `accessibilitySortPriority` inside a row: it counts for the whole page, not for the row. Put the views in
+  the order they are read, and use `zIndex` for what lies on top.
+- `.dsSwipeStaysOpen()` keeps rows of `DSSwipeActions` open that are shown as samples.
 
 Give controls a minimum height, not a fixed one, so large text fits.
 
@@ -137,8 +145,11 @@ DSScreenScaffold {
 - `wash` is a colour that fades out from the top of the screen.
 - `DSTopBar` takes labelled compact Buttons in `leadingContent` and `actionsContent`; icon buttons go in `actions`.
 - Every view in a `DSListGroup`, and every element of a `ForEach` in it, is one row.
-- `.dsMenu`, `.dsBottomSheet`, `.dsDialog` and `.dsTooltip` show an overlay from any view. Tooltips are drawn by
-  the nearest scaffold or `dsTheme`, over everything in it.
+- `.dsMenu`, `.dsBottomSheet`, `.dsDialog`, `.dsModal`, `.dsPopover`, `.dsContextMenu`, `.dsImageViewer` and
+  `.dsTooltip` show an overlay from any view. Tooltips are drawn by the nearest scaffold or `dsTheme`, over
+  everything in it.
+- `DSPullToRefresh` goes round the content inside the scaffold, and `DSSwipeActions` round each `DSListItem` of a
+  `DSListGroup`. Both keep the gesture's equivalents for the keyboard and VoiceOver to themselves.
 
 ### Custom renderers
 

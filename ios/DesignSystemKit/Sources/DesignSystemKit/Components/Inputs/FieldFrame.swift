@@ -9,8 +9,13 @@ struct DSFieldLook {
     let stroke: CGFloat
     let focusStroke: CGFloat
     let height: CGFloat
-    let padX: CGFloat
+    var padX: CGFloat
     let text: DSTextStyle
+
+    /// For one cell of a Code Input, which has no padding of its own.
+    init(cell style: DSComponentStyle) {
+        self.init(style, field: style.option("field", as: Field.self), focusStroke: style.stroke("focusStroke"), padX: 0, text: style.text("text"))
+    }
 
     /// For `textInput` and the components that extend it.
     init(input style: DSComponentStyle) {

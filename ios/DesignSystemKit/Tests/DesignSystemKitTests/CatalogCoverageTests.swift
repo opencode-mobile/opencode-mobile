@@ -44,6 +44,7 @@ struct CatalogCoverageTests {
         "fab.size": values(DSFloatingActionButton.Size.self), "fab.label": values(DSFloatingActionButton.Label.self),
         "fab.width": values(DSFloatingActionButton.Width.self),
         "link.placement": values(DSLink.Placement.self), "link.emphasis": values(DSLink.Emphasis.self),
+        "swipeActions.edge": values(DSSwipeActionsEdge.self), "swipeActions.tone": values(DSSwipeActionsTone.self),
         "actionTile.layout": values(DSActionTile.Layout.self),
         "textInput.kind": values(DSTextInput.Kind.self), "textInput.adornment": values(DSTextInput.Adornment.self),
         "textArea.growth": values(DSTextArea.Growth.self),
@@ -52,6 +53,8 @@ struct CatalogCoverageTests {
         "radioGroup.axis": values(DSRadioGroupAxis.self),
         "segmentedControl.width": values(DSSegmentedControlWidth.self), "segmentedControl.content": values(DSSegmentedControlContent.self),
         "slider.kind": values(DSSlider.Kind.self),
+        "codeInput.length": values(DSCodeInput.Length.self), "codeInput.kind": values(DSCodeInput.Kind.self),
+        "picker.kind": values(DSPickerKind.self),
         "select.shape": values(DSSelectShape.self),
         "chips.selection": values(DSChipsSelection.self), "chips.layout": values(DSChipsLayout.self),
         "listItem.lines": values(DSListItemLines.self), "listItem.leading": values(DSListItemLeading.self),
@@ -83,6 +86,8 @@ struct CatalogCoverageTests {
         "tabBar.labels": values(DSTabBarLabels.self), "tabs.width": values(DSTabsWidth.self),
         "toolbar.placement": values(DSToolbar.Placement.self),
         "bottomSheet.detent": values(DSBottomSheetDetent.self), "dialog.kind": values(DSDialog.Kind.self),
+        "modal.leading": values(DSModalLeading.self),
+        "popover.edge": values(DSPopoverEdge.self), "popover.align": values(DSPopoverAlign.self),
         "menu.item": values(DSMenu.Item.Variant.self), "tooltip.edge": values(DSTooltip.Edge.self),
         "screenScaffold.placement": values(DSScreenScaffoldPlacement.self),
         "edgeToEdge.kind": values(DSEdgeToEdgeKind.self), "edgeToEdge.flush": values(DSEdgeToEdgeFlush.self),
@@ -118,11 +123,12 @@ struct CatalogCoverageTests {
         // An option brings its label and its icon.
         "chips.leadingIcon": "items",
         "carousel.pages": "page", "inlineNotice.dismissible": "isDismissible", "dialog.body": "message", "menu.items": "sections",
+        "contextMenu.items": "sections",
     ]
 
     /// Files that read the settings of a component handed to them.
     private static let sharedReaders = [
-        "textInput": ["FieldFrame"], "meter": ["DSComponentStyle"], "progressBar": ["DSComponentStyle"], "progressRing": ["DSComponentStyle"],
+        "textInput": ["FieldFrame"], "codeInput": ["FieldFrame"], "meter": ["DSComponentStyle"], "progressBar": ["DSComponentStyle"], "progressRing": ["DSComponentStyle"],
     ]
 }
 

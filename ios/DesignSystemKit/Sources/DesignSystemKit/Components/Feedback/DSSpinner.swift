@@ -63,6 +63,7 @@ public struct DSSpinnerConfiguration: Sendable {
 public struct DSPhase<Content: View>: View {
     let period: Double
     @ViewBuilder let content: (Double) -> Content
+    @Environment(\.dsHoldsStill) private var holdsStill
 
     public init(period: Double, @ViewBuilder content: @escaping (Double) -> Content) {
         self.period = period
@@ -70,10 +71,19 @@ public struct DSPhase<Content: View>: View {
     }
 
     public var body: some View {
-        TimelineView(.animation) { timeline in
-            content(timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: period) / period)
+        if holdsStill {
+            content(0)
+        } else {
+            TimelineView(.animation) { timeline in
+                content(timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: period) / period)
+            }
         }
     }
+}
+
+extension EnvironmentValues {
+    /// Loops inside stand at their start, such as a Spinner before the work begins.
+    @Entry var dsHoldsStill = false
 }
 
 private struct DefaultSpinner: View {

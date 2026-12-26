@@ -128,6 +128,38 @@ struct MoneyHomeScreen: View {
     }
 }
 
+/// Follows the layout of the currency list in the Wise app.
+struct CurrencyScreen: View {
+    @State private var search = ""
+    @State private var currency: String?
+    @State private var notices = ScreenNotices()
+    @Environment(PlaygroundModel.self) private var model
+
+    var body: some View {
+        DSScreenScaffold {
+            ScreenColumn {
+                DSSearchField(text: $search, placeholder: "Search", clearLabel: "Clear")
+                DSPicker(sections: [
+                    DSPickerSection("Your currencies", options: [
+                        option("€", "EUR"), option("£", "GBP"), option("$", "USD"), option("kr", "SEK"),
+                    ]),
+                    DSPickerSection("All currencies", options: [
+                        option("Fr", "CHF"), option("Kč", "CZK"), option("¥", "JPY"), option("zł", "PLN"),
+                    ]),
+                ], selection: $currency, accessibilityLabel: "Currency")
+            }
+        } topBar: {
+            DSTopBar("Choose a currency", size: .large, leading: .back, leadingLabel: "Back", onLeading: { model.open(page: nil) })
+        } floating: {
+            DSSnackbarHost(notices.host)
+        }
+    }
+
+    private func option(_ sign: String, _ code: String) -> DSPickerOption<String> {
+        DSPickerOption(code, label: code) { DSAvatar(sign, size: .large) }
+    }
+}
+
 /// A small button that says what it is.
 private struct MoneyButton: View {
     let label: String

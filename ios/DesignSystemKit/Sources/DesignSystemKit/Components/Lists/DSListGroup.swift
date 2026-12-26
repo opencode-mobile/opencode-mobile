@@ -96,6 +96,15 @@ public struct DSListGroup: View {
         rows[index].content.frame(maxWidth: .infinity, alignment: .leading)
             .environment(\.dsGroupCorner, corner)
             .environment(\.dsGroupHasEdges, hasEdges)
+            .environment(\.dsRowGround, ground)
+    }
+
+    private var ground: Color? {
+        switch theme.component("listGroup").option("container", as: Container.self) {
+        case .card: theme.colors.surface
+        case .inset: theme.colors.surfaceSunken
+        case .plain: nil
+        }
     }
 }
 

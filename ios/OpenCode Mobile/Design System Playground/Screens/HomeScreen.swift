@@ -5,6 +5,9 @@ struct HomeScreen: View {
     @State private var search = ""
     @State private var filter: String? = "All"
     @State private var isSaved = false
+    @State private var isPlanning = false
+    /// The saved walk whose menu is open.
+    @State private var held: String?
     @State private var notices = ScreenNotices()
     @Environment(\.dsTheme) private var theme
 
@@ -40,9 +43,14 @@ struct HomeScreen: View {
         } floating: {
             VStack(alignment: .trailing, spacing: theme.space.md) {
                 DSSnackbarHost(notices.host)
-                DSFloatingActionButton(.plus, labelContent: "New route", label: .extended) { notices.tap("New route") }
+                DSFloatingActionButton(.plus, labelContent: "New route", label: .extended) { isPlanning = true }
             }
         }
+        .dsModal(isPresented: $isPlanning, title: "New route", leadingLabel: "Close", actions: [
+            DSOverlayAction("Create route") { notices.show("Route created", tone: .success) },
+        ]) { NewRouteForm() }
+        .startsWith("newRoute") { isPlanning = true }
+        .startsWith("saved", at: "Harbour and back") { held = "Harbour and back" }
     }
 
     private var morningWalk: some View {
@@ -75,5 +83,41 @@ struct HomeScreen: View {
         DSListItem(title, subtitle: subtitle, lines: .two, leading: .icon, trailing: .chevron, action: { notices.tap(title) }, leadingContent: {
             DSIcon(.pin)
         })
+        .dsContextMenu([
+            [("Start walk", DSGlyph.play), ("Share", .share)].map { label, glyph in .icon(label, glyph) { notices.tap(label) } },
+            [.danger("Remove", glyph: .trash) { notices.tap("Remove") }],
+        ], isPresented: $held.shows(title), accessibilityHint: "Has more actions", dismissLabel: "Close")
+        .id(title)
+    }
+}
+
+/// What the Modal of a new route asks.
+private struct NewRouteForm: View {
+    @State private var name = ""
+    @State private var friends = [DSInputToken("Alma"), DSInputToken("Mika")]
+    @State private var pace: String? = "Steady"
+    @State private var length: String? = "1 hour"
+
+    var body: some View {
+        ScreenColumn {
+            DSFormField("Name") { DSTextInput(text: $name, placeholder: "Sunday loop") }
+            DSFormField("Friends", requirement: .optional, requirementLabel: "Optional") {
+                DSInputChips(tokens: $friends, placeholder: "Add a friend", removeLabel: { "Remove \($0)" })
+            }
+            ScreenGroup {
+                DSSectionHeader("Pace")
+                DSPicker(options: [
+                    DSPickerOption("Easy", detail: "Plenty of stops"), DSPickerOption("Steady", detail: "About four kilometres an hour"),
+                    DSPickerOption("Brisk", detail: "Few stops"),
+                ], selection: $pace, accessibilityLabel: "Pace")
+            }
+            ScreenGroup {
+                DSSectionHeader("Length")
+                DSPicker(
+                    options: ["30 min", "45 min", "1 hour", "1 h 30 min", "2 hours", "3 hours", "Half a day"].map { DSPickerOption($0) },
+                    selection: $length, kind: .wheel, accessibilityLabel: "Length"
+                )
+            }
+        }
     }
 }

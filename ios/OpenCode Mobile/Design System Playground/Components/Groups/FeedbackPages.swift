@@ -79,11 +79,26 @@ enum FeedbackPages {
         },
         "snackbar": snackbar,
         "emptyState": .wide { EmptyStateSample(kind: $0.variant("kind")) },
+        "statusStack": .wide(settings: [
+            ExtraBlock("statusStack", setting: "collapsed", ["list", "pile"], isWide: true) { StackSample() },
+        ]) { StackSample(isExpanded: $0.state == "expanded") },
+        "pullToRefresh": .wide(settings: [
+            ExtraBlock("pullToRefresh", setting: "placement", ["push", "over"], isWide: true) { PullSample().dsPreviewState(.refreshing) },
+            ExtraBlock("pullToRefresh", setting: "indicator", ["spinner", "arrow"], isWide: true) { PullSample().dsPreviewState(.pulling) },
+            ExtraBlock("pullToRefresh", setting: "color", ["text", "accent"], isWide: true) { PullSample().dsPreviewState(.refreshing) },
+            ExtraBlock("elevation", disc("none"), disc("low"), disc("high")),
+        ]) { _ in PullSample() },
         "statusLabel": SpecimenPage { props in
             let label = ["neutral": "Paused", "success": "Connected", "warning": "Slow connection", "danger": "Offline"][props["tone"]] ?? "Connecting"
             DSStatusLabel(label, tone: props.variant("tone"))
         },
     ]
+
+    private static func disc(_ elevation: String) -> ExtraItem {
+        ExtraItem(elevation, isWide: true) {
+            PullSample().dsPreviewState(.refreshing).specimenSettings("pullToRefresh", ["placement": "over", "elevation": elevation])
+        }
+    }
 
     private static func bar(_ value: Double) -> ExtraItem {
         ExtraItem(value.formatted(.percent), isWide: true) { DSProgressBar(value: value, accessibilityLabel: "Upload") }
@@ -160,6 +175,62 @@ private struct EmptyStateSample: View {
             )
         case .noResults:
             DSEmptyState(kind: .noResults, title: "No matches", body: "Try a shorter word or remove a filter.", actionLabel: "Clear search")
+        }
+    }
+}
+
+/// Notices that go away one by one, and a button to get them back.
+private struct StackSample: View {
+    @SpecimenValue private var isExpanded: Bool
+    @SpecimenValue private var dismissed: Set<String> = []
+
+    init(isExpanded: Bool = false) { _isExpanded = SpecimenValue(wrappedValue: isExpanded) }
+
+    private static let notices: [(tone: DSMessageTone, title: String, body: String)] = [
+        (.info, "Maps update on Wi-Fi only", "You can change this in Settings."),
+        (.danger, "Upload failed", "Check the connection and try again."),
+        (.warning, "Storage is almost full", "Remove old files to keep saving."),
+        (.neutral, "Quiet hours are on", "Alerts start again at eight."),
+    ]
+
+    var body: some View {
+        let left = Self.notices.filter { !dismissed.contains($0.title) }
+        if left.isEmpty {
+            DSButton("Show again", emphasis: .secondary) { dismissed = [] }
+        } else {
+            DSStatusStack(
+                notices: left.map { notice in
+                    DSStatusStackNotice(id: notice.title, DSInlineNotice(
+                        title: notice.title, body: notice.body, tone: notice.tone, isDismissible: true, dismissLabel: "Dismiss",
+                        onDismiss: { dismissed.insert(notice.title) }
+                    ))
+                },
+                visible: 2, isExpanded: $isExpanded, accessibilityLabel: "Notices", moreLabel: { "\($0) more" }, lessLabel: "Show less"
+            )
+        }
+    }
+}
+
+/// A small page that can be pulled down.
+private struct PullSample: View {
+    @Environment(\.dsTheme) private var theme
+
+    private static let places = ["Harbour walk", "Lighthouse", "Market hall", "Old mill", "Rose garden", "Ferry pier", "Boathouse", "Hill path"]
+
+    var body: some View {
+        SpecimenFrame(height: 280) {
+            VStack(spacing: 0) {
+                DSTopBar("Places")
+                ScrollView {
+                    DSPullToRefresh(refreshLabel: "Refresh", refreshingLabel: "Refreshing") {
+                        // The frame may go away meanwhile, and then nobody waits for the end.
+                        try? await Task.sleep(for: .seconds(1.5))
+                    } content: {
+                        VStack(alignment: .leading, spacing: theme.space.lg) { ForEach(Self.places, id: \.self) { DSText($0) } }
+                            .padding(theme.space.screen)
+                    }
+                }
+            }
         }
     }
 }

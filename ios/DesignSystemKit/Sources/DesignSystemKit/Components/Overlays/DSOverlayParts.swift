@@ -61,6 +61,10 @@ struct DSOverlayLayer<Panel: View>: View {
     let onEscape: () -> Void
     /// What VoiceOver reads for the area outside. Without it that area is silent, and the escape gesture closes.
     var dismissLabel: String?
+    /// Whether a drag outside, which would scroll the page, closes it as a tap does.
+    var closesOnDrag = false
+    /// With reduced motion the panel is there at once, and does not fade.
+    var isInstantWhenReduced = false
     @ViewBuilder let panel: Panel
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsOverlayPhase) private var phase
@@ -70,7 +74,7 @@ struct DSOverlayLayer<Panel: View>: View {
         ZStack(alignment: alignment) {
             if phase != .hidden {
                 scrimLayer.transition(.opacity)
-                panel.transition(reduceMotion ? .opacity : transition)
+                panel.transition(!reduceMotion ? transition : isInstantWhenReduced ? .identity : .opacity)
             }
             if phase != .still {
                 Button("", action: onEscape)
@@ -88,6 +92,7 @@ struct DSOverlayLayer<Panel: View>: View {
         let color = scrim.ignoresSafeArea().contentShape(Rectangle())
         if let onTapOutside {
             color.onTapGesture(perform: onTapOutside)
+                .gesture(DragGesture().onChanged { _ in onTapOutside() }, including: closesOnDrag ? .all : .subviews)
                 .accessibilityElement()
                 .accessibilityLabel(dismissLabel ?? "")
                 .accessibilityAddTraits(.isButton)
@@ -107,6 +112,8 @@ struct DSOverlayLayer<Panel: View>: View {
 struct DSOverlayPresenter<Overlay: View>: ViewModifier {
     @Binding var isPresented: Bool
     let speed: DSMotion.Speed
+    /// With reduced motion it opens and closes at once.
+    var isInstantWhenReduced = false
     @ViewBuilder let overlay: () -> Overlay
     @State private var isMounted = false
     @Namespace private var id
@@ -120,7 +127,10 @@ struct DSOverlayPresenter<Overlay: View>: ViewModifier {
     }
 
     @ViewBuilder private func host(_ content: Content) -> some View {
-        let stage = DSOverlayStage(isPresented: $isPresented, speed: speed, isModal: !hasHost, unmount: { mount(false) }, overlay: overlay)
+        let stage = DSOverlayStage(
+            isPresented: $isPresented, speed: speed, isInstantWhenReduced: isInstantWhenReduced, isModal: !hasHost,
+            unmount: { mount(false) }, overlay: overlay
+        )
             .environment(\.dsTheme, theme)
             .dsTheme(style: theme.style, themeID: theme.colorTheme.id, dark: theme.isDark)
         if hasHost {
@@ -147,12 +157,14 @@ struct DSOverlayPresenter<Overlay: View>: ViewModifier {
 private struct DSOverlayStage<Overlay: View>: View {
     @Binding var isPresented: Bool
     let speed: DSMotion.Speed
+    let isInstantWhenReduced: Bool
     /// Hides everything outside the overlay from VoiceOver. A host hides only its own content.
     let isModal: Bool
     let unmount: () -> Void
     @ViewBuilder let overlay: () -> Overlay
     @State private var isShown = false
     @Environment(\.dsTheme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         overlay()
@@ -164,7 +176,7 @@ private struct DSOverlayStage<Overlay: View>: View {
     }
 
     private func animate() {
-        withAnimation(theme.motion.animation(speed), completionCriteria: .logicallyComplete) {
+        withAnimation(isInstantWhenReduced && reduceMotion ? nil : theme.motion.animation(speed), completionCriteria: .logicallyComplete) {
             isShown = isPresented
         } completion: {
             // It may have been opened again while it was leaving.
@@ -178,6 +190,7 @@ private struct DSOverlayStage<Overlay: View>: View {
 struct DSHug: Layout {
     var minWidth: CGFloat = 0
     var maxWidth: CGFloat = .infinity
+    var maxHeight: CGFloat = .infinity
     var fillsWidth = false
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
@@ -187,7 +200,7 @@ struct DSHug: Layout {
             ? room
             : min(max(minWidth, child.sizeThatFits(.unspecified).width.rounded(.up)), room)
         let height = child.sizeThatFits(ProposedViewSize(width: width, height: nil)).height
-        return CGSize(width: width, height: min(height, proposal.height ?? height))
+        return CGSize(width: width, height: min(height, proposal.height ?? height, maxHeight))
     }
 
     func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
@@ -197,7 +210,7 @@ struct DSHug: Layout {
 
 /// Where a menu or tooltip goes next to the element it belongs to.
 struct DSAnchoredPlacement {
-    enum Alignment { case start, center }
+    enum Alignment { case start, center, end }
 
     let edge: VerticalEdge
     let alignment: Alignment
@@ -217,14 +230,30 @@ struct DSAnchoredPlacement {
         case .top: fitsAbove || !fitsBelow ? above : below
         case .bottom: fitsBelow || !fitsAbove ? below : above
         }
-        let x = switch alignment {
-        case .center: anchor.midX - size.width / 2
-        case .start: isRightToLeft ? anchor.maxX - size.width : anchor.minX
-        }
-        return CGPoint(
-            x: max(area.minX + margin, min(x, area.maxX - margin - size.width)),
-            y: max(area.minY, min(y, area.maxY - size.height))
+        return CGPoint(x: left(of: size.width, anchor: anchor, in: area), y: max(area.minY, min(y, area.maxY - size.height)))
+    }
+
+    /// Where an overlay goes that is made shorter when it has no room: on its own edge when it fits there, else on the
+    /// other one, else on the side with more room, as tall as that is.
+    func frame(of size: CGSize, anchor: CGRect, in area: CGRect) -> CGRect {
+        let above = max(0, anchor.minY - area.minY - gap * 2), below = max(0, area.maxY - anchor.maxY - gap * 2)
+        let own = edge == .top ? above : below, other = edge == .top ? below : above
+        let isOnOwnEdge = size.height <= own || size.height > other && own >= other
+        let height = min(size.height, isOnOwnEdge ? own : other)
+        let isAbove = (edge == .top) == isOnOwnEdge
+        return CGRect(
+            x: left(of: size.width, anchor: anchor, in: area), y: isAbove ? anchor.minY - gap - height : anchor.maxY + gap,
+            width: size.width, height: height
         )
+    }
+
+    private func left(of width: CGFloat, anchor: CGRect, in area: CGRect) -> CGFloat {
+        let x = switch alignment {
+        case .center: anchor.midX - width / 2
+        case .start: isRightToLeft ? anchor.maxX - width : anchor.minX
+        case .end: isRightToLeft ? anchor.minX : anchor.maxX - width
+        }
+        return max(area.minX + margin, min(x, area.maxX - margin - width))
     }
 }
 
@@ -250,5 +279,25 @@ struct DSAnchoredLayout: Layout {
         // Layouts count from the leading edge, the anchor from the left.
         if placement.isRightToLeft { origin.x = bounds.width - origin.x - size.width }
         child.place(at: CGPoint(x: bounds.minX + origin.x, y: bounds.minY + origin.y), proposal: ProposedViewSize(size))
+    }
+}
+
+/// As `DSAnchoredLayout`, for a child that scrolls when neither side of the anchor has room for all of it.
+struct DSAnchoredRoomLayout: Layout {
+    let placement: DSAnchoredPlacement
+    /// In the area's coordinates, counted from the left.
+    let anchor: CGRect
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews _: Subviews, cache _: inout ()) -> CGSize {
+        proposal.replacingUnspecifiedDimensions()
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
+        guard let child = subviews.first else { return }
+        let width = max(0, bounds.width - placement.margin * 2)
+        let size = child.sizeThatFits(ProposedViewSize(width: width, height: nil))
+        var frame = placement.frame(of: size, anchor: anchor, in: CGRect(origin: .zero, size: bounds.size))
+        if placement.isRightToLeft { frame.origin.x = bounds.width - frame.maxX }
+        child.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY), proposal: ProposedViewSize(frame.size))
     }
 }

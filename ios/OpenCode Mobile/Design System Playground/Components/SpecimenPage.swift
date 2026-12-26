@@ -133,9 +133,14 @@ private struct PlannedSpecimens: View {
 private struct SpecimenState: ViewModifier {
     let state: String
 
+    private static let shown: [String: DSPreviewState] = [
+        "pressed": .pressed, "dragging": .pressed, "focused": .focused, "committed": .committed, "pulling": .pulling, "armed": .armed,
+        "refreshing": .refreshing,
+    ]
+
     func body(content: Content) -> some View {
         content
-            .dsPreviewState(["pressed": .pressed, "dragging": .pressed, "focused": .focused][state])
+            .dsPreviewState(Self.shown[state])
             .disabled(state == "disabled")
     }
 }

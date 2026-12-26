@@ -69,10 +69,79 @@ struct IssuesScreen: View {
     }
 }
 
-/// The bars both screens share. The title is also the selected place of the Tab Bar.
+/// Follows the layout of the Inbox in the Linear app, with one row swiped open.
+struct InboxScreen: View {
+    private struct Update {
+        let title, detail, age, initials: String
+        var picture: DSSamplePicture?
+    }
+
+    private static let updates = [
+        Update(title: "Quieter alerts on group walks", detail: "Trail bot finished: alerts now wait for a stop", age: "1h", initials: "TR"),
+        Update(title: "Filter routes by surface and climb", detail: "Robin mentioned you in a comment", age: "3h", initials: "RO", picture: .five),
+        Update(title: "Make the start page easier to scan", detail: "New project update by Robin", age: "1d", initials: "RO", picture: .five),
+        Update(title: "Guide pictures on the route page", detail: "Marked as completed by Alma", age: "2d", initials: "AL", picture: .two),
+        Update(title: "Map opens with a jump", detail: "Trail bot needs input: keep the old zoom?", age: "4d", initials: "TR"),
+        Update(title: "Autumn launch plans", detail: "Mika replied: What do you think?", age: "1w", initials: "MK", picture: .four),
+        Update(title: "Saved filters", detail: "Jo requested your review", age: "1w", initials: "JO", picture: .six),
+    ]
+
+    @State private var opened: String? = Self.updates[1].title
+    @State private var isWriting = false
+    @State private var notices = ScreenNotices()
+
+    var body: some View {
+        IssueScaffold(title: "Inbox", notices: notices, onNew: { isWriting = true }) {
+            DSEdgeToEdge(kind: .scroll) {
+                DSTabs(["Priority", "Other"].map { DSTabsItem(id: $0, label: $0) }, selection: notices.staying(on: "Priority"))
+            }
+            DSListGroup { ForEach(Self.updates, id: \.title) { row($0) } }
+        }
+        .dsModal(isPresented: $isWriting, title: "Trail app", leadingLabel: "Close", barAction: DSBarAction(.send, label: "Create issue", emphasis: .primary) {
+            isWriting = false
+            notices.show("Issue created", tone: .success)
+        }) { NewIssueForm(notices: notices) }
+        .startsWith("newIssue") { isWriting = true }
+    }
+
+    private func row(_ update: Update) -> some View {
+        DSSwipeActions(leading: [
+            DSSwipeAction(.inbox, label: "Unread", tone: .accent) { notices.show("\(update.title) is unread") },
+        ], fullSwipe: true, revealed: Binding { opened == update.title ? .leading : nil } set: { edge in
+            if edge != nil { opened = update.title } else if opened == update.title { opened = nil }
+        }) {
+            DSListItem(update.title, subtitle: update.detail, lines: .two, leading: .avatar, trailing: .value, action: { notices.tap(update.title) }, leadingContent: {
+                DSAvatar(update.initials, size: .large, content: update.picture == nil ? .initials : .image, source: update.picture.map { .sample($0) })
+            }, trailingContent: { Text(update.age) })
+        }
+    }
+}
+
+/// What the Modal of a new issue asks.
+private struct NewIssueForm: View {
+    let notices: ScreenNotices
+    @State private var title = ""
+    @State private var text = ""
+
+    private static let properties: [(String, DSGlyph)] = [("Todo", .circle), ("Priority", .priority), ("Assignee", .user), ("Project", .send)]
+
+    var body: some View {
+        ScreenColumn {
+            DSTextInput(text: $title, placeholder: "Issue title", accessibilityLabel: "Issue title")
+            DSTextArea(text: $text, placeholder: "Describe it", accessibilityLabel: "Description")
+            DSEdgeToEdge(kind: .scroll) {
+                DSChips(Self.properties.map { DSInputOption($0.0, icon: $0.1) }, accessibilityLabel: "Properties") { notices.tap($0) }
+            }
+        }
+    }
+}
+
+/// The bars the screens share. The title is also the selected place of the Tab Bar.
 private struct IssueScaffold<Content: View>: View {
     let title: String
     let notices: ScreenNotices
+    /// Nil only says what was tapped.
+    var onNew: (() -> Void)?
     @ViewBuilder let content: Content
 
     var body: some View {
@@ -80,7 +149,7 @@ private struct IssueScaffold<Content: View>: View {
             ScreenColumn { content }
         } topBar: {
             DSTopBar(title, actions: [
-                DSBarAction(.compose, label: "New issue") { notices.tap("New issue") },
+                DSBarAction(.compose, label: "New issue") { if let onNew { onNew() } else { notices.tap("New issue") } },
                 DSBarAction(.more, label: "More") { notices.tap("More") },
             ])
         } bottomBar: {

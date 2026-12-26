@@ -88,16 +88,48 @@ private struct DSTightText: TextRenderer {
     }
 }
 
+#if canImport(UIKit)
+    extension DSTextStyle {
+        /// For a UIKit text field, scaled as `dsTextStyle` scales.
+        func uiFont(for textSize: UIContentSizeCategory) -> UIFont {
+            let reference: UIFont.TextStyle = switch size {
+            case 28...: .largeTitle
+            case 20...: .title2
+            case ..<13: .caption1
+            default: .body
+            }
+            let scaled = UIFontMetrics(forTextStyle: reference).scaledValue(for: size, compatibleWith: UITraitCollection(preferredContentSizeCategory: textSize))
+            let base = UIFont.systemFont(ofSize: scaled, weight: UIFont.Weight(rawValue: uiWeight))
+            return base.fontDescriptor.withDesign(family.systemDesign).map { UIFont(descriptor: $0, size: scaled) } ?? base
+        }
+
+        private var uiWeight: CGFloat {
+            let weight: UIFont.Weight = switch fontWeight {
+            case .ultraLight: .ultraLight
+            case .thin: .thin
+            case .light: .light
+            case .medium: .medium
+            case .semibold: .semibold
+            case .bold: .bold
+            case .heavy: .heavy
+            case .black: .black
+            default: .regular
+            }
+            return weight.rawValue
+        }
+    }
+#endif
+
 /// How far a font reaches above and below its baseline, per point of size.
 private struct DSFontMetrics {
     let ascent: CGFloat
     let descent: CGFloat
 }
 
-private extension DSTextStyle.Family {
-    var metrics: DSFontMetrics { Self.allMetrics[self] ?? DSFontMetrics(ascent: 0.95, descent: 0.25) }
+extension DSTextStyle.Family {
+    fileprivate var metrics: DSFontMetrics { Self.allMetrics[self] ?? DSFontMetrics(ascent: 0.95, descent: 0.25) }
 
-    static let allMetrics: [Self: DSFontMetrics] = {
+    private static let allMetrics: [Self: DSFontMetrics] = {
         let size: CGFloat = 100
         return Dictionary(uniqueKeysWithValues: allCases.map { family in
             #if canImport(UIKit)

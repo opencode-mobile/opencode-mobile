@@ -2,7 +2,8 @@ import DesignSystemKit
 import PlaygroundCore
 import SwiftUI
 
-/// Pages of the `inputs` group, by catalogue id. The choice controls are in `InputsChoicePages.swift`.
+/// Pages of the `inputs` group, by catalogue id. The choice controls are in `InputsChoicePages.swift`,
+/// and those that take names, codes and a choice in place in `InputsEntryPages.swift`.
 enum InputsPages {
     static let pages: [String: SpecimenPage] = [
         "textInput": .wide { TextInputSample(props: $0) },
@@ -19,7 +20,7 @@ enum InputsPages {
             }
             .dsSelectShowsOpen(props.state == "open")
         },
-    ].merging(choices) { first, _ in first }
+    ].merging(choices) { first, _ in first }.merging(entries) { first, _ in first }
 
     private static let rooms = ["Kitchen", "Balcony", "Studio"].map { DSInputOption($0, label: $0) }
     private static let note = "Pack the small tent, two lamps and the blue rope."

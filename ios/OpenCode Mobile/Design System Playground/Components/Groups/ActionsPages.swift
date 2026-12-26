@@ -4,6 +4,20 @@ import SwiftUI
 
 /// Pages of the `actions` group, by catalogue id.
 enum ActionsPages {
+    private static let share = DSSwipeAction(.share, label: "Share") {}
+    private static let delete = DSSwipeAction(.trash, label: "Delete", tone: .danger) {}
+
+    private static let swipeActions = SpecimenPage(usualState: "revealed", isWide: { _ in true }, extra: [
+        ExtraBlock("two actions", ExtraItem(isWide: true) { SwipeSample(trailing: [share, delete], start: .trailing) }),
+        ExtraBlock("try it", ExtraItem("both edges", isWide: true) {
+            SwipeSample(leading: [DSSwipeAction(.bookmark, label: "Keep", tone: .accent) {}], trailing: [share, delete])
+        }),
+    ], settings: [
+        ExtraBlock("swipeActions", setting: "fill", ["solid", "tonal"], isWide: true) { SwipeSample(tone: .accent) },
+        ExtraBlock("swipeActions", setting: "label", ["below", "beside", "hidden"], isWide: true) { SwipeSample() },
+        ExtraBlock("swipeActions", setting: "radius", ["none", "md", "xl"], isWide: true) { SwipeSample(edge: .leading, tone: .accent) },
+    ]) { SwipeSample(edge: $0.variant("edge"), tone: $0.variant("tone"), isOpen: $0.state == "revealed") }
+
     static let pages: [String: SpecimenPage] = [
         "button": button,
         "iconButton": iconButton,
@@ -28,6 +42,7 @@ enum ActionsPages {
             ) {}
         },
         "link": link,
+        "swipeActions": swipeActions,
         "actionTile": SpecimenPage(extra: [
             ExtraBlock(
                 "source, inline",
@@ -142,4 +157,36 @@ private struct SampleSplitButton: View {
     @SpecimenValue private var isOpen = false
 
     var body: some View { DSSplitButton("Merge", emphasis: emphasis, menuAccessibilityLabel: "More ways to merge", isMenuOpen: $isOpen) {} }
+}
+
+private struct SwipeSample: View {
+    let leading: [DSSwipeAction]
+    let trailing: [DSSwipeAction]
+    @SpecimenValue private var revealed: DSSwipeActionsEdge?
+
+    init(leading: [DSSwipeAction] = [], trailing: [DSSwipeAction], start: DSSwipeActionsEdge? = nil) {
+        self.leading = leading
+        self.trailing = trailing
+        _revealed = SpecimenValue(wrappedValue: start)
+    }
+
+    /// One action.
+    init(edge: DSSwipeActionsEdge = .trailing, tone: DSSwipeActionsTone = .neutral, isOpen: Bool = true) {
+        let glyph: DSGlyph = switch tone {
+        case .neutral: .more
+        case .accent: .bookmark
+        case .success: .check
+        case .warning: .clock
+        case .danger: .trash
+        }
+        let one = [DSSwipeAction(glyph, label: "Keep", tone: tone) {}]
+        self.init(leading: edge == .leading ? one : [], trailing: edge == .trailing ? one : [], start: isOpen ? edge : nil)
+    }
+
+    var body: some View {
+        DSSwipeActions(leading: leading, trailing: trailing, fullSwipe: true, revealed: $revealed) {
+            DSListItem("Harbour walk", subtitle: "Two hours, mostly flat", lines: .two, leading: .icon, leadingContent: { DSIcon(.pin) })
+        }
+        .dsSwipeStaysOpen()
+    }
 }

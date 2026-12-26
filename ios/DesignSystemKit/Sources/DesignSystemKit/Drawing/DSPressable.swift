@@ -72,8 +72,9 @@ extension View {
     }
 }
 
-/// A state the playground shows without anyone touching the control.
-public enum DSPreviewState: Sendable { case pressed, focused }
+/// A state the playground shows without anyone touching the control. `committed` is for Swipe Actions, `pulling`, `armed`
+/// and `refreshing` are for Pull to Refresh.
+public enum DSPreviewState: Sendable { case pressed, focused, committed, pulling, armed, refreshing }
 
 extension EnvironmentValues {
     @Entry var dsPreviewState: DSPreviewState?
@@ -83,7 +84,7 @@ extension EnvironmentValues {
 }
 
 public extension View {
-    /// Shows components inside as pressed or focused. For the playground and captures only.
+    /// Shows components inside in a state nobody put them in. For the playground and captures only.
     func dsPreviewState(_ state: DSPreviewState?) -> some View { environment(\.dsPreviewState, state) }
 
     /// The keyboard focus ring around a shape of `radius`. Buttons get it from `dsPressable`; a text

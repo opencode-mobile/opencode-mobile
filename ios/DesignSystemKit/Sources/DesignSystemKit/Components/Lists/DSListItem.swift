@@ -73,6 +73,7 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
         let sheetOutset = groupCorner == nil ? min(sheetMargin, style.space("padX")) : 0
         shaped(style)
             .padding(.horizontal, -(sheetOutset + insets.outset))
+            .preference(key: DSRowReach.self, value: sheetOutset + insets.outset)
     }
 
     @ViewBuilder private func shaped(_ style: DSComponentStyle) -> some View {
@@ -211,6 +212,12 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
             Color.clear.modifier(DSRowChromeModifier(chrome: chrome, isPressed: false))
         }
     }
+}
+
+/// How far a row's fill reaches past the row on both sides, for what draws round the whole of it.
+struct DSRowReach: PreferenceKey {
+    static var defaultValue: CGFloat { 0 }
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
 }
 
 /// What a row draws around its content.

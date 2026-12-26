@@ -38,6 +38,8 @@ public struct DSMenu: View {
     private let onDismiss: () -> Void
     /// As wide as its place, for a Select, and not as its items.
     var fillsWidth = false
+    /// Whose settings it draws with: its own, or those of a component that extends it.
+    var component = "menu"
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsPreviewState) private var previewState
 
@@ -48,7 +50,7 @@ public struct DSMenu: View {
     }
 
     public var body: some View {
-        let style = theme.component("menu")
+        let style = theme.component(component)
         let stroke = style.stroke("stroke")
         let radius = style.radius("radius")
         let inset = min(theme.space.xs, radius)

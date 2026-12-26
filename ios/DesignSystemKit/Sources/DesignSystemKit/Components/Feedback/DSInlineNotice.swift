@@ -12,7 +12,7 @@ public struct DSInlineNotice: View {
 
     private let title: String?
     private let message: String?
-    private let tone: Tone
+    let tone: Tone
     private let emphasis: Emphasis
     private let glyph: DSGlyph
     private let media: DSImageSource?
@@ -22,6 +22,8 @@ public struct DSInlineNotice: View {
     private let dismissLabel: String
     let onAction: () -> Void
     let onDismiss: () -> Void
+    /// Set by a Status Stack, which announces its notices itself and moves VoiceOver to the close button of the next one.
+    var stackFocus: AccessibilityFocusState<Bool>.Binding?
     @DSIconScale private var iconScale
     @Environment(\.dsTheme) private var theme
 
@@ -91,6 +93,7 @@ public struct DSInlineNotice: View {
                     label: dismissLabel, color: hasCircle && !isSolid ? theme.colors.text : fill.content,
                     circle: !hasCircle ? nil : isSolid ? fill.content.opacity(Self.circleOnSolid) : theme.fill(.tonal).background, action: onDismiss
                 )
+                .modifier(DSStackFocus(focus: stackFocus))
                 .layoutValue(key: DSNoticePart.self, value: .close)
             }
         }
@@ -104,8 +107,10 @@ public struct DSInlineNotice: View {
         // The usual ring can match a solid fill.
         .environment(\.dsTheme, isSolid ? theme.overriding("focusRing", ["color": contentRole.rawValue]) : theme)
         .accessibilityElement(children: .contain)
-        .dsAnnounces([title, message].compactMap(\.self).joined(separator: ". "), when: tone == .danger)
+        .dsAnnounces(spokenText, when: tone == .danger && stackFocus == nil)
     }
+
+    var spokenText: String { [title, message].compactMap(\.self).joined(separator: ". ") }
 
     /// How strong the circle of the close button is on a solid notice.
     private static let circleOnSolid = 0.12
@@ -189,6 +194,14 @@ public struct DSInlineNotice: View {
                 DSIcon(glyph).environment(\.dsContentColor, color)
             }
             .accessibilityHidden(true)
+    }
+}
+
+private struct DSStackFocus: ViewModifier {
+    let focus: AccessibilityFocusState<Bool>.Binding?
+
+    func body(content: Content) -> some View {
+        if let focus { content.accessibilityFocused(focus) } else { content }
     }
 }
 

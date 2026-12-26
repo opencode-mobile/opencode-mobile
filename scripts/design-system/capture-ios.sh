@@ -5,16 +5,18 @@
 # Usage: scripts/design-system/capture-ios.sh --out <dir> [--styles a,b] [--modes light,dark] <page>...
 #
 # A page is a catalogue id, foundations, components, screens, compare, compare:<id>, compare:overview:b or
-# screen:<id>, where a screen is signIn, home, route, stats, settings, overlays, refLinear, refSpotify,
-# refWise, refHex, refSpotifySearch, refSpotifyHome, refLinearReviews, refLinearIssues, refWiseRecipients or
-# refWiseHome, or screen:overlays:<bottomSheet|dialog|menu|snackbar|tooltip>, or screen:refHex:bottomSheet.
-# Add @N to start N screenfuls down a long page (button@1). A screen starts at
+# screen:<id>, where a screen is signIn, home, route, stats, settings, overlays, offline, photos, verify,
+# refLinear, refSpotify, refWise, refHex, refSpotifySearch, refSpotifyHome, refLinearReviews, refLinearIssues,
+# refWiseRecipients, refWiseHome, refLinearInbox or refWiseCurrency. With an overlay open at the start:
+# screen:overlays:<bottomSheet|dialog|menu|snackbar|tooltip>, screen:refHex:bottomSheet, screen:home:newRoute,
+# screen:home:saved, screen:stats:streak, screen:offline:map, screen:photos:viewer or
+# screen:refLinearInbox:newIssue. Add @N to start N screenfuls down a long page (button@1). A screen starts at
 # its end with @1. In file names ":" becomes "-".
 # Default styles: all in the manifest. Default modes: light.
 set -euo pipefail
 
 usage() {
-  sed -n 's/^# \{0,1\}//; 5,13p' "${BASH_SOURCE[0]}" >&2
+  sed -n 's/^# \{0,1\}//; 5,15p' "${BASH_SOURCE[0]}" >&2
   exit 2
 }
 

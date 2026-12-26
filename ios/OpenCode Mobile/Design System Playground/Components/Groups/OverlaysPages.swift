@@ -49,7 +49,7 @@ enum OverlaysPages {
             let edge: DSTooltip.Edge = props.variant("edge")
             if props.state == "shown" { TooltipFrame(edge: edge) } else { Star().dsTooltip("Mark as favourite", edge: edge) }
         },
-    ]
+    ].merging(panels) { first, _ in first }
 
     private static func discard(_ label: String = "Discard") -> some View {
         OverlayFrame(height: 400) {
@@ -66,7 +66,7 @@ enum OverlaysPages {
 }
 
 /// An open overlay over a screen.
-private struct OverlayFrame<Overlay: View>: View {
+struct OverlayFrame<Overlay: View>: View {
     var height: CGFloat = 480
     @ViewBuilder let overlay: Overlay
 

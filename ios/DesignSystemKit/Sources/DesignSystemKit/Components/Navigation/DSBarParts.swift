@@ -141,7 +141,7 @@ private struct DSInsetPressableBody<Label: View>: View {
             .modifier(DSBoxModifier(box: box, isPressed: isPressed))
             .overlay {
                 if isFocused || previewState == .focused {
-                    dsShape(box.radius)
+                    DSBoxShape(radius: box.radius, squareEdges: box.squareEdges)
                         .strokeBorder(theme.colors.focus, lineWidth: theme.state.focusWidth)
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)

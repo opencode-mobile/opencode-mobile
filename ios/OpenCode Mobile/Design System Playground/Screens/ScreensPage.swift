@@ -4,9 +4,10 @@ import SwiftUI
 
 /// The sample screens of `shared/design-system/screens.md`, opened with `-dsPage screen:<id>`.
 enum SampleScreen: String, CaseIterable, Identifiable {
-    case signIn, home, route, stats, settings, overlays
+    case signIn, home, route, stats, settings, overlays, offline, photos, verify
     case refLinear, refSpotify, refWise, refHex
     case refSpotifySearch, refSpotifyHome, refLinearReviews, refLinearIssues, refWiseRecipients, refWiseHome
+    case refLinearInbox, refWiseCurrency
 
     enum Group: String, CaseIterable {
         case samples = "Sample screens"
@@ -17,7 +18,7 @@ enum SampleScreen: String, CaseIterable, Identifiable {
 
     var group: Group {
         switch self {
-        case .signIn, .home, .route, .stats, .settings, .overlays: .samples
+        case .signIn, .home, .route, .stats, .settings, .overlays, .offline, .photos, .verify: .samples
         default: .reference
         }
     }
@@ -30,6 +31,9 @@ enum SampleScreen: String, CaseIterable, Identifiable {
         case .stats: "Stats"
         case .settings: "Settings"
         case .overlays: "Overlays"
+        case .offline: "Offline maps"
+        case .photos: "Photos"
+        case .verify: "Enter a code"
         case .refLinear: "Project page"
         case .refSpotify: "Playlist"
         case .refWise: "Cards"
@@ -40,6 +44,8 @@ enum SampleScreen: String, CaseIterable, Identifiable {
         case .refLinearIssues: "My issues"
         case .refWiseRecipients: "Recipients"
         case .refWiseHome: "Money home"
+        case .refLinearInbox: "Inbox"
+        case .refWiseCurrency: "Choose a currency"
         }
     }
 
@@ -51,6 +57,9 @@ enum SampleScreen: String, CaseIterable, Identifiable {
         case .stats: "Numbers, progress and an empty part."
         case .settings: "Every kind of control on one page."
         case .overlays: "The route screen with one overlay open."
+        case .offline: "A path back up, notices in order of urgency, and rows to swipe, hold and pull."
+        case .photos: "A grid of pictures that open one by one."
+        case .verify: "One field for a code sent by email."
         case .refLinear: "Made for Linear, dark. Dense plain rows under pill tabs."
         case .refSpotify: "Made for Spotify, dark. A cover, round actions, chips and tracks."
         case .refWise: "Made for Wise, light. One card, three actions and a floating bar."
@@ -61,6 +70,8 @@ enum SampleScreen: String, CaseIterable, Identifiable {
         case .refLinearIssues: "Made for Linear, dark. Two short groups under a tab with a filter."
         case .refWiseRecipients: "Made for Wise, dark. Labelled buttons in the bar, people, and a notice at the foot."
         case .refWiseHome: "Made for Wise, dark. A warning, a balance, account cards and an offer."
+        case .refLinearInbox: "Made for Linear, dark. Updates in two lines, one of them swiped open."
+        case .refWiseCurrency: "Made for Wise, light. A large title, a search field and one choice from a long list."
         }
     }
 
@@ -84,6 +95,11 @@ enum SampleScreen: String, CaseIterable, Identifiable {
         case .refLinearIssues: IssuesScreen()
         case .refWiseRecipients: RecipientsScreen()
         case .refWiseHome: MoneyHomeScreen()
+        case .offline: OfflineScreen()
+        case .photos: PhotosScreen()
+        case .verify: VerifyScreen()
+        case .refLinearInbox: InboxScreen()
+        case .refWiseCurrency: CurrencyScreen()
         }
     }
 }
