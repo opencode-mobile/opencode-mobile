@@ -1687,6 +1687,7 @@
     <string name="dictation_delete_recording">Opname verwijderen</string>
     <string name="dictation_cancel_recording">Opname annuleren</string>
     <string name="dictation_done">Klaar</string>
+    <string name="dictation_review">Nalezen</string>
     <plurals name="dictation_recording_count">
         <item quantity="one">%d opname</item>
         <item quantity="other">%d opnamen</item>

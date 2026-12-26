@@ -16,6 +16,14 @@ nonisolated struct SessionAncestryMap: Sendable, Equatable {
         sessions[session.id] = session
     }
 
+    /// Adds remembered links from a sub-session to its root. A parent already known wins; the
+    /// root itself stays unknown until it is listed or fetched.
+    mutating func recordRoots(_ roots: [String: String]) {
+        for (id, root) in roots where id != root && parents[id] == nil {
+            parents.updateValue(root, forKey: id)
+        }
+    }
+
     /// Root of `sessionID` by known parents, at most `SessionAncestry.maxDepth` steps up. A
     /// `loadedRoots` id ends the walk at once. Nil while a parent on the way is unknown, and
     /// for an archived session.
@@ -91,6 +99,12 @@ nonisolated final class SessionAncestry: @unchecked Sendable {
                 failedAtMs.removeValue(forKey: session.id)
             }
         }
+    }
+
+    /// See ``SessionAncestryMap/recordRoots(_:)``.
+    func recordRoots(_ roots: [String: String]) {
+        guard !roots.isEmpty else { return }
+        lock.withLock { map.recordRoots(roots) }
     }
 
     func snapshot() -> SessionAncestryMap {

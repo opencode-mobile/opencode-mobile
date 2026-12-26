@@ -63,6 +63,10 @@ struct OpenCodeDictationCardTests {
         state.phase = .transcribing
         #expect(state.primaryTitle == "dictation.done")
 
+        // Beside Send it names where it leads.
+        state.sendEnabled = false
+        #expect(state.primaryTitle == "dictation.review")
+
         state.phase = .review
         state.take = nil
         #expect(state.primaryTitle == "dictation.insert")
@@ -127,6 +131,44 @@ struct OpenCodeDictationCardTests {
             live: OpenCodeDictationTranscript.Live(replacesID: nil, committed: "", volatile: "", listening: true)
         )
         #expect(appended.map(\.text) == ["Recording 1", "Listening…"])
+    }
+
+    /// The transcript exactly as drawn.
+    private func joined(
+        before: String = "", after: String = "", recordings: [OpenCodeDictationCardRecording] = [],
+        heard: String? = nil, listening: Bool = true
+    ) -> String {
+        OpenCodeDictationTranscriptPiece.joined(OpenCodeDictationTranscriptPiece.pieces(
+            recordings: recordings,
+            live: heard.map { .init(replacesID: nil, committed: $0, volatile: "", listening: listening) },
+            draftBefore: before,
+            draftAfter: after
+        ))
+    }
+
+    @Test func transcript_continuesTheDraftAtTheCursor() {
+        #expect(joined(before: "I had never", heard: "seen it") == "I had never seen it Listening…")
+        #expect(joined(before: "Fix the", after: " please", heard: "bug", listening: false) == "Fix the bug please")
+        #expect(joined(before: "Hi\n", recordings: recordings(1)) == "Hi\nRecording 1")
+        // The preview reads as the text that Insert makes.
+        #expect(joined(before: "Hello", after: " there", heard: "big", listening: false)
+            == DictationInsertion.splice("big", into: "Hello there", at: 5).text)
+    }
+
+    @Test func transcript_putsListeningOnItsOwnLineUntilSomethingIsHeard() {
+        #expect(joined(before: "I had never", heard: "") == "I had never\nListening…")
+        #expect(joined(before: "Hi\n", heard: "") == "Hi\nListening…")
+        #expect(joined(heard: "") == "Listening…")
+        #expect(joined(before: "Fix the", after: " please", heard: "") == "Fix the Listening… please")
+    }
+
+    @Test func transcriptRanges_skipTheDraft() {
+        let pieces = OpenCodeDictationTranscriptPiece.pieces(
+            recordings: recordings(1), live: nil, draftBefore: "Hé", draftAfter: " end"
+        )
+        let ranges = OpenCodeDictationTranscriptPiece.recordingRanges(pieces)
+        #expect(ranges.map(\.id) == [1])
+        #expect(ranges.map(\.range) == [3 ..< 14])
     }
 
     @Test func transcriptRanges_countUTF16WithOneSpaceBetweenPieces() {

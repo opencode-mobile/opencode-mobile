@@ -1873,6 +1873,7 @@
     <string name="dictation_delete_recording">Usuń nagranie</string>
     <string name="dictation_cancel_recording">Anuluj nagrywanie</string>
     <string name="dictation_done">Gotowe</string>
+    <string name="dictation_review">Sprawdź</string>
     <plurals name="dictation_recording_count">
         <item quantity="one">%d nagranie</item>
         <item quantity="few">%d nagrania</item>

@@ -1687,6 +1687,7 @@
     <string name="dictation_delete_recording">रेकर्डिङ मेट्नुहोस्</string>
     <string name="dictation_cancel_recording">रेकर्डिङ रद्द गर्नुहोस्</string>
     <string name="dictation_done">भयो</string>
+    <string name="dictation_review">जाँच्नुहोस्</string>
     <plurals name="dictation_recording_count">
         <item quantity="one">%d रेकर्डिङ</item>
         <item quantity="other">%d रेकर्डिङ</item>

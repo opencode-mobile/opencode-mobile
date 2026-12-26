@@ -646,6 +646,66 @@ struct ProjectListHomeViewModelTests {
         profileStore.releaseApply()
     }
 
+    @Test func aSwitchPaintsSessionsRunningAgainAsRunningNotTheirLastDone() async {
+        let store = InMemorySessionCacheStore()
+        func cache(_ profileID: String) -> DefaultSessionCache {
+            DefaultSessionCache(
+                store: store,
+                connectionIdProvider: { profileID },
+                debounceMilliseconds: 0,
+                activityDebounceMilliseconds: 0
+            )
+        }
+        // All three finished a run nobody opened. "own" runs again; "parent" waits on a busy sub-agent.
+        let sessions = ["own", "parent", "done"].map { id in
+            var session = Session(id: id, title: id, slug: nil, projectID: nil, directory: "/repo", parentID: nil, updatedAtEpochMs: 1)
+            session.idleAtEpochMs = 100
+            return session
+        }
+        let now = Int64(Date().timeIntervalSince1970 * 1000)
+        let otherCache = cache("profile-other")
+        await otherCache.rememberSessions(worktree: "/repo", sessions: sessions)
+        await otherCache.rememberActivity(directory: "/repo", entries: ["own", "child"].map {
+            SessionActivityCacheEntry(sessionId: $0, activity: .running, observedAtMs: now)
+        })
+        otherCache.rememberBusyRoots(worktree: "/repo", roots: ["child": "parent"])
+        var remembered: [String: String]?
+        let deadline = ContinuousClock.now + TestWait.backstop
+        while remembered == nil, ContinuousClock.now < deadline {
+            remembered = await otherCache.seedBusyRoots(worktree: "/repo", connectionID: nil)
+            if remembered == nil { try? await Task.sleep(for: .milliseconds(10)) }
+        }
+        #expect(remembered == ["child": "parent"])
+
+        var active = ConnectionProfile(baseURL: "http://127.0.0.1:4096/", username: "opencode", password: "")
+        active.id = "profile-active"
+        var other = ConnectionProfile(baseURL: "http://192.168.1.2:4096/", username: "opencode", password: "")
+        other.id = "profile-other"
+        other.serverProtocol = .v2
+        let profileStore = FakeConnectionProfileStore(
+            initial: ["/repo"],
+            activeProfile: active,
+            profiles: [active, other]
+        )
+        let viewModel = makeViewModel(
+            projectRepository: FakeProjectRepository(),
+            connectionProfileStore: profileStore,
+            sessionCache: cache("profile-active"),
+            initialProfile: active
+        )
+        await viewModel.refresh()
+        await viewModel.refreshServersChrome()
+
+        // The cached paint, before the server binds.
+        profileStore.holdApply()
+        viewModel.switchProfile(id: other.id)
+        #expect(await eventually { homeSession(viewModel, id: "own") != nil })
+        #expect(homeSession(viewModel, id: "own")?.sessionListStatus() == .running)
+        #expect(homeSession(viewModel, id: "parent")?.sessionListStatus() == .running)
+        #expect(homeSession(viewModel, id: "done")?.sessionListStatus() == .done)
+        profileStore.releaseApply()
+    }
+
     @Test func aSwitchAppliesTheServerOnlyAfterASlowCachedPaint() async {
         var active = ConnectionProfile(baseURL: "http://127.0.0.1:4096/", username: "opencode", password: "")
         active.id = "profile-active"

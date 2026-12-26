@@ -111,6 +111,51 @@ struct OpenCodeDictationFollowTests {
     }
 }
 
+/// Highlights and taps find a recording by its characters, also when the draft around it has line breaks.
+@MainActor
+struct OpenCodeDictationTranscriptLayoutTests {
+    @Test func paragraphStarts_countBlankLinesAndWindowsLineEnds() {
+        #expect(OpenCodeDictationTranscriptLayout.paragraphStarts("") == [0])
+        #expect(OpenCodeDictationTranscriptLayout.paragraphStarts("a b") == [0])
+        #expect(OpenCodeDictationTranscriptLayout.paragraphStarts("a\n\n👋\r\nb\n") == [0, 2, 3, 7, 9])
+    }
+
+    @Test(arguments: ["Hi there ", "Before you start:\n", "One\n\nTwo\n", "\nHé 👋\n"])
+    func recordingRects_coverTheRecordingAfterADraft(draft: String) async throws {
+        let recording = "Run it"
+        let start = draft.utf16.count
+        let text = draft + recording + " end"
+        var rects: [Int: [CGRect]] = [:]
+        let view = Text(verbatim: text)
+            .fixedSize()
+            .overlayPreferenceValue(Text.LayoutKey.self) { layouts in
+                GeometryReader { geometry in
+                    let found = OpenCodeDictationTranscriptLayout.rects(
+                        layouts, geometry: geometry, text: text,
+                        ranges: [(id: 1, range: start ..< start + recording.utf16.count)]
+                    )
+                    Color.clear.onAppear { rects = found }
+                }
+            }
+        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = UIHostingController(rootView: view)
+        window.isHidden = false
+        defer {
+            window.isHidden = true
+            window.rootViewController = nil
+        }
+        for _ in 0 ..< 100 where rects.isEmpty { try await Task.sleep(for: .milliseconds(20)) }
+
+        let font = UIFont.preferredFont(forTextStyle: .body)
+        func width(_ text: String) -> CGFloat { (text as NSString).size(withAttributes: [.font: font]).width }
+        let box = try #require(rects[1]?.first)
+        #expect(rects[1]?.count == 1)
+        #expect(abs(box.minX - (draft.hasSuffix("\n") ? 0 : width(draft))) < 2)
+        #expect(abs(box.width - width(recording)) < 2)
+    }
+}
+
 @MainActor
 @Observable
 private final class TranscriptModel {
@@ -126,8 +171,7 @@ private struct TranscriptHostView: View {
             recordings: model.recordings,
             live: model.live,
             interactive: model.live == nil,
-            maxHeight: model.live == nil ? 286 : 215,
-            minHeight: model.live == nil ? 0 : 64
+            maxHeight: model.live == nil ? 286 : 215
         )
         .openCodeTheme()
     }

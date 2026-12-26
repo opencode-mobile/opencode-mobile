@@ -1687,6 +1687,7 @@
     <string name="dictation_delete_recording">ቅጂውን ይሰርዙ</string>
     <string name="dictation_cancel_recording">ቀረጻውን ያቋርጡ</string>
     <string name="dictation_done">ተከናውኗል</string>
+    <string name="dictation_review">ይከልሱ</string>
     <plurals name="dictation_recording_count">
         <item quantity="one">%d ቅጂ</item>
         <item quantity="other">%d ቅጂዎች</item>

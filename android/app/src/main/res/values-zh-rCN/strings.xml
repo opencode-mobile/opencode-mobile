@@ -1594,6 +1594,7 @@
     <string name="dictation_delete_recording">删除录音</string>
     <string name="dictation_cancel_recording">取消录音</string>
     <string name="dictation_done">完成</string>
+    <string name="dictation_review">检查</string>
     <plurals name="dictation_recording_count">
         <item quantity="other">%d 段录音</item>
     </plurals>

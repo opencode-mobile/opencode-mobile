@@ -1594,6 +1594,7 @@
     <string name="dictation_delete_recording">Hapus rekaman</string>
     <string name="dictation_cancel_recording">Batalkan rekaman</string>
     <string name="dictation_done">Selesai</string>
+    <string name="dictation_review">Tinjau</string>
     <plurals name="dictation_recording_count">
         <item quantity="other">%d rekaman</item>
     </plurals>

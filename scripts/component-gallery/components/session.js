@@ -231,6 +231,9 @@
       recordingQuiet: { recordings: earlier, take: { ...take, level: ios ? 0.08 : 0 } },
       recordingLoud: { recordings: earlier, take: { ...take, level: 1 } },
       recordingNoText: { recordings: [], take: { committed: "", volatile: "", level: ios ? 0.45 : 0.3 } },
+      draftNoText: { recordings: [], before: "I had never", take: { committed: "", volatile: "", level: ios ? 0.45 : 0.3 } },
+      draftRecording: { recordings: [], before: "I had never", take: { committed: "seen this crash before the last update.", volatile: "", level: ios ? 0.45 : 0.3 } },
+      draftReview: { recordings: recordings(2, ctx), before: "Before you start:\n", after: " Thanks!" },
       rerecording: { recordings: recordings(3, ctx), take: { ...(ios ? take : { committed: "Push only after review.", volatile: "" }), replaces: 2, level: ios ? 0.45 : 0.5 } },
       transcribing: { recordings: recordings(1, ctx), transcribing: true, take: { ...(ios ? take : { committed: "Push the branch", volatile: " when tests pass" }), level: 0 } },
       reviewOne: { recordings: recordings(1, ctx) },
@@ -255,14 +258,19 @@
     const parts = review ? list.map((r) => `<mark class="${!selected ? "" : r.id === selected ? "on" : "off"}">${esc(r.text)}</mark>`)
       : take.replaces ? list.map((r) => r.id === take.replaces ? live : `<span class="old">${esc(r.text)}</span>`)
       : [...list.map((r) => `<span class="old">${esc(r.text)}</span>`), live];
+    // The prompt's own text, dimmed around the dictation. With nothing heard, "Listening…" takes its own line.
+    const old = (text) => text ? `<span class="old">${esc(text)}</span>` : "";
+    const waits = take && !take.replaces && !(take.committed + take.volatile).trim() && !st.after && !st.transcribing;
+    const last = waits && (parts.length > 1 || st.before) ? "\n" + parts.pop() : "";
+    const text = old(st.before) + (st.before && !/\s$/.test(st.before) && parts.length ? " " : "") + parts.join(" ") + last + old(st.after);
     const tip = take && !take.committed ? `<div class="sd-tip">Text appears when you pause</div>` : "";
-    const primary = !review ? "Done" : st.tag ? "Back to models" : selected && list.length > 1 ? "Insert all" : "Insert";
+    const primary = !review ? (st.tag ? "Done" : "Review") : st.tag ? "Back to models" : selected && list.length > 1 ? "Insert all" : "Insert";
     const send = list.length + (take && !take.replaces ? 1 : 0) > 1 ? "Send all" : "Send";
     const actions = st.transcribing
       ? `<span class="t-secondary">Will send when ready</span>${pillBtn("Review instead", false, "low")}`
       : bigRound(selected ? "arrow_back" : "close") + (review ? bigRound("mic") : "") +
         (st.tag ? pillBtn(primary) : pillBtn(primary, false, "low") + pillBtn(send));
-    return `${st.tag ? `<div class="sd-tag">${esc(st.tag)}</div>` : ""}${head}<div class="sd-body ${review ? "review" : ""}"><div class="sd-text ${review ? "review" : ""}">${parts.join(" ")}</div>${tip}</div>
+    return `${st.tag ? `<div class="sd-tag">${esc(st.tag)}</div>` : ""}${head}<div class="sd-body ${review ? "review" : ""}"><div class="sd-text ${review ? "review" : ""}">${text}</div>${tip}</div>
       <div class="sd-actions">${actions}</div>`;
   };
   // Android's gallery shows the card on the composer surface it lives in; the iOS card brings its own small inset.
@@ -473,7 +481,7 @@
     skeleton: "## Intent\nLoading placeholder shaped like session rows.\n## Public API\n`rowCount` (default 6), `accent`, `caption`.\n## Behavior\nRows fade down the list by 0.12 per row to a 0.2 floor. One shared 1.4 s shimmer runs across rows and stays static under Reduce Motion.",
   };
 
-  const SAMPLES = [["Recording, quiet", "recordingQuiet"], ["Recording, loud", "recordingLoud"], ["Recording, no text yet", "recordingNoText"], ["Re-recording", "rerecording"], ["Transcribing", "transcribing"], ["Review, 1", "reviewOne"], ["Review, 4", "reviewFour"], ["Review, many", "reviewMany"], ["Selected", "selected"], ["Permission denied", "permissionDenied"], ["Model not installed", "modelNotInstalled"], ["Downloading", "modelDownloading"], ["Download starting", "modelDownloadStarting"], ["Queued (Android)", "modelDownloadQueued"], ["Download failed", "modelDownloadFailed"], ["Recognizer error", "recognizerError"]];
+  const SAMPLES = [["Recording, quiet", "recordingQuiet"], ["Recording, loud", "recordingLoud"], ["Recording, no text yet", "recordingNoText"], ["Draft, no text yet", "draftNoText"], ["Draft, recording", "draftRecording"], ["Draft, review", "draftReview"], ["Re-recording", "rerecording"], ["Transcribing", "transcribing"], ["Review, 1", "reviewOne"], ["Review, 4", "reviewFour"], ["Review, many", "reviewMany"], ["Selected", "selected"], ["Permission denied", "permissionDenied"], ["Model not installed", "modelNotInstalled"], ["Downloading", "modelDownloading"], ["Download starting", "modelDownloadStarting"], ["Queued (Android)", "modelDownloadQueued"], ["Download failed", "modelDownloadFailed"], ["Recognizer error", "recognizerError"]];
   const composerStyleBase = { backdrop: true };
   Kit.define([
     { id: "session-composer", doc: "session-chat-composer", align: "stretch", dock: true,

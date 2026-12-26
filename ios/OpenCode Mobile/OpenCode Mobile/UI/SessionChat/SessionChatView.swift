@@ -2098,7 +2098,8 @@ struct SessionChatView: View {
             focusRequestToken: composerFocusRequest,
             dictation: kind == .prompt ? ui.dictation.map {
                 var card = $0.cardState(sendEnabled: viewModel.dictationSendEnabled)
-                card.draft = ui.composer.text
+                card.draftBefore = String(ui.composer.text.prefix(max(0, ui.composer.cursor)))
+                card.draftAfter = String(ui.composer.text.dropFirst(max(0, ui.composer.cursor)))
                 return card
             } : nil,
             takeover: kind == .prompt ? dictationSetupCard : nil,

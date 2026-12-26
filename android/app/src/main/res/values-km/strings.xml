@@ -1594,6 +1594,7 @@
     <string name="dictation_delete_recording">លុបការថត</string>
     <string name="dictation_cancel_recording">បោះបង់ការថត</string>
     <string name="dictation_done">រួចរាល់</string>
+    <string name="dictation_review">ពិនិត្យ</string>
     <plurals name="dictation_recording_count">
         <item quantity="other">ការថត %d</item>
     </plurals>

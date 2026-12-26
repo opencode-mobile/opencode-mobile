@@ -1780,6 +1780,7 @@
     <string name="dictation_delete_recording">Dzēst ierakstu</string>
     <string name="dictation_cancel_recording">Atcelt ierakstīšanu</string>
     <string name="dictation_done">Gatavs</string>
+    <string name="dictation_review">Pārskatīt</string>
     <plurals name="dictation_recording_count">
         <item quantity="zero">%d ierakstu</item>
         <item quantity="one">%d ieraksts</item>

@@ -1687,6 +1687,7 @@
     <string name="dictation_delete_recording">Aufnahme löschen</string>
     <string name="dictation_cancel_recording">Aufnahme abbrechen</string>
     <string name="dictation_done">Fertig</string>
+    <string name="dictation_review">Prüfen</string>
     <plurals name="dictation_recording_count">
         <item quantity="one">%d Aufnahme</item>
         <item quantity="other">%d Aufnahmen</item>

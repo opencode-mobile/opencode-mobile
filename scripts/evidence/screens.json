@@ -70,7 +70,7 @@
       { "scroll": "Dictation Card" },
       { "tap": "Dictation Card" },
       { "tap": "Recording, long" },
-      { "scroll": "Done" }
+      { "scroll": "Send" }
     ],
     "ready": "Start with the failing checkout test"
   },

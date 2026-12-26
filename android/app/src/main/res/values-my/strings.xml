@@ -1594,6 +1594,7 @@
     <string name="dictation_delete_recording">အသံသွင်းချက် ဖျက်ရန်</string>
     <string name="dictation_cancel_recording">အသံသွင်းခြင်း မလုပ်တော့</string>
     <string name="dictation_done">ပြီးပြီ</string>
+    <string name="dictation_review">ပြန်စစ်ရန်</string>
     <plurals name="dictation_recording_count">
         <item quantity="other">အသံသွင်းချက် %d ခု</item>
     </plurals>

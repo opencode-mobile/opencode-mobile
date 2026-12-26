@@ -272,6 +272,23 @@ object SessionCacheCodec {
             DiagnosticLog.warning(DiagnosticLogArea.Session, "list scope decode failed", error)
         }.getOrNull()
 
+    fun encodeBusyRoots(
+        roots: Map<String, String>,
+        json: Json,
+    ): String = json.encodeToString(CachedBusyRootsPayload(schemaVersion = SCHEMA_VERSION, roots = roots))
+
+    fun decodeBusyRoots(
+        raw: String,
+        json: Json,
+    ): Map<String, String>? =
+        runCatching {
+            val payload = json.decodeFromString<CachedBusyRootsPayload>(raw)
+            if (payload.schemaVersion != SCHEMA_VERSION) return null
+            payload.roots
+        }.onFailure { error ->
+            DiagnosticLog.warning(DiagnosticLogArea.Session, "busy roots decode failed", error)
+        }.getOrNull()
+
     fun encodeWorktreeLayout(
         layout: WorktreeLayout,
         json: Json,
@@ -302,6 +319,13 @@ internal data class CachedListScopePayload(
     val schemaVersion: Int,
     /** Null: the directory is listed on its own (no git project). */
     val projectId: String? = null,
+)
+
+@Serializable
+internal data class CachedBusyRootsPayload(
+    val schemaVersion: Int,
+    /** Busy sub-session id to its root's id. */
+    val roots: Map<String, String> = emptyMap(),
 )
 
 @Serializable
