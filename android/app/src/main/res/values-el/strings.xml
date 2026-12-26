@@ -1687,6 +1687,7 @@
     <string name="dictation_delete_recording">Διαγραφή εγγραφής</string>
     <string name="dictation_cancel_recording">Ακύρωση εγγραφής</string>
     <string name="dictation_done">Τέλος</string>
+    <string name="dictation_review">Έλεγχος</string>
     <plurals name="dictation_recording_count">
         <item quantity="one">%d εγγραφή</item>
         <item quantity="other">%d εγγραφές</item>

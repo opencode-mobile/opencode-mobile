@@ -1594,6 +1594,7 @@
     <string name="dictation_delete_recording">録音を削除</string>
     <string name="dictation_cancel_recording">録音をキャンセル</string>
     <string name="dictation_done">完了</string>
+    <string name="dictation_review">確認</string>
     <plurals name="dictation_recording_count">
         <item quantity="other">%d件の録音</item>
     </plurals>

@@ -1687,6 +1687,7 @@
     <string name="dictation_delete_recording">Strika upptøku</string>
     <string name="dictation_cancel_recording">Avlýs upptøku</string>
     <string name="dictation_done">Liðugt</string>
+    <string name="dictation_review">Les ígjøgnum</string>
     <plurals name="dictation_recording_count">
         <item quantity="one">%d upptøka</item>
         <item quantity="other">%d upptøkur</item>

@@ -1687,6 +1687,7 @@
     <string name="dictation_delete_recording">حذف ضبط</string>
     <string name="dictation_cancel_recording">لغو ضبط</string>
     <string name="dictation_done">تمام</string>
+    <string name="dictation_review">بازبینی</string>
     <plurals name="dictation_recording_count">
         <item quantity="one">%d ضبط</item>
         <item quantity="other">%d ضبط</item>

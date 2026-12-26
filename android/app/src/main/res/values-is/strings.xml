@@ -1687,6 +1687,7 @@
     <string name="dictation_delete_recording">Eyða upptöku</string>
     <string name="dictation_cancel_recording">Hætta við upptöku</string>
     <string name="dictation_done">Lokið</string>
+    <string name="dictation_review">Lesa yfir</string>
     <plurals name="dictation_recording_count">
         <item quantity="one">%d upptaka</item>
         <item quantity="other">%d upptökur</item>

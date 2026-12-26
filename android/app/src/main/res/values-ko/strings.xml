@@ -1594,6 +1594,7 @@
     <string name="dictation_delete_recording">녹음 삭제</string>
     <string name="dictation_cancel_recording">녹음 취소</string>
     <string name="dictation_done">완료</string>
+    <string name="dictation_review">확인하기</string>
     <plurals name="dictation_recording_count">
         <item quantity="other">녹음 %d개</item>
     </plurals>

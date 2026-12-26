@@ -1873,6 +1873,7 @@
     <string name="dictation_delete_recording">Ištrinti įrašą</string>
     <string name="dictation_cancel_recording">Atšaukti įrašymą</string>
     <string name="dictation_done">Atlikta</string>
+    <string name="dictation_review">Peržiūrėti</string>
     <plurals name="dictation_recording_count">
         <item quantity="one">%d įrašas</item>
         <item quantity="few">%d įrašai</item>

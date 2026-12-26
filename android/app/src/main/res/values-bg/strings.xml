@@ -1687,6 +1687,7 @@
     <string name="dictation_delete_recording">Изтриване на записа</string>
     <string name="dictation_cancel_recording">Отказ от записа</string>
     <string name="dictation_done">Готово</string>
+    <string name="dictation_review">Прегледай</string>
     <plurals name="dictation_recording_count">
         <item quantity="one">%d запис</item>
         <item quantity="other">%d записа</item>

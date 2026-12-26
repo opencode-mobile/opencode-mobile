@@ -1956,6 +1956,8 @@
     <string name="dictation_cancel_recording">Cancel recording</string>
     <!-- Button: stop recording and transcribe what was said. -->
     <string name="dictation_done">Done</string>
+    <!-- Button beside Send: stop recording and open the transcript to review before inserting or sending. A verb. -->
+    <string name="dictation_review">Review</string>
     <!-- Dictation review header: how many recordings the dictation holds. %d is the count. -->
     <plurals name="dictation_recording_count">
         <item quantity="one">%d recording</item>

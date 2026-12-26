@@ -1687,6 +1687,7 @@
     <string name="dictation_delete_recording">Yozuvni o‘chirish</string>
     <string name="dictation_cancel_recording">Yozuvni bekor qilish</string>
     <string name="dictation_done">Tayyor</string>
+    <string name="dictation_review">Ko‘rib chiqish</string>
     <plurals name="dictation_recording_count">
         <item quantity="one">%d ta yozuv</item>
         <item quantity="other">%d ta yozuv</item>

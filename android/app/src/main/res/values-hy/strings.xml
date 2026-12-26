@@ -1687,6 +1687,7 @@
     <string name="dictation_delete_recording">Ջնջել ձայնագրությունը</string>
     <string name="dictation_cancel_recording">Չեղարկել ձայնագրումը</string>
     <string name="dictation_done">Պատրաստ է</string>
+    <string name="dictation_review">Ստուգել</string>
     <plurals name="dictation_recording_count">
         <item quantity="one">%d ձայնագրություն</item>
         <item quantity="other">%d ձայնագրություն</item>

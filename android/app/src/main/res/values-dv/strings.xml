@@ -1687,6 +1687,7 @@
     <string name="dictation_delete_recording">ރެކޯޑިންގް ފުހެލާ</string>
     <string name="dictation_cancel_recording">ރެކޯޑިންގް ކެންސަލްކުރޭ</string>
     <string name="dictation_done">ނިމުނީ</string>
+    <string name="dictation_review">އަލުން ބަލާ</string>
     <plurals name="dictation_recording_count">
         <item quantity="one">%d ރެކޯޑިންގް</item>
         <item quantity="other">%d ރެކޯޑިންގް</item>

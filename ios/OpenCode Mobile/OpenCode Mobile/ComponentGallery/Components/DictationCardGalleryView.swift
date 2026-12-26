@@ -7,6 +7,9 @@ struct DictationCardGalleryView: View {
         case recordingLoud = "Recording, loud"
         case recordingLong = "Recording, long"
         case recordingNoText = "Recording, no text yet"
+        case draftNoText = "Draft, no text yet"
+        case draftRecording = "Draft, recording"
+        case draftReview = "Draft, review"
         case rerecording = "Re-recording"
         case transcribing = "Transcribing"
         case reviewOne = "Review, 1"
@@ -25,7 +28,8 @@ struct DictationCardGalleryView: View {
         /// The level slider drives the recording field, or the download's progress.
         var usesLevel: Bool {
             switch self {
-            case .interactive, .recordingQuiet, .recordingLoud, .recordingLong, .recordingNoText, .rerecording, .modelDownloading: true
+            case .interactive, .recordingQuiet, .recordingLoud, .recordingLong, .recordingNoText, .draftNoText, .draftRecording, .rerecording,
+                 .modelDownloading: true
             default: false
             }
         }
@@ -65,6 +69,28 @@ struct DictationCardGalleryView: View {
                 return OpenCodeDictationCardState(
                     phase: .recording,
                     take: OpenCodeDictationCardTake(level: level, startedAt: startedAt)
+                )
+            case .draftNoText:
+                return OpenCodeDictationCardState(
+                    phase: .recording,
+                    draftBefore: "I had never",
+                    take: OpenCodeDictationCardTake(level: level, startedAt: startedAt)
+                )
+            case .draftRecording:
+                return OpenCodeDictationCardState(
+                    phase: .recording,
+                    draftBefore: "I had never",
+                    take: OpenCodeDictationCardTake(
+                        committed: "seen this crash before the last update.", level: level, startedAt: startedAt
+                    )
+                )
+            case .draftReview:
+                // The cursor was inside the draft, so its end follows the recordings.
+                return OpenCodeDictationCardState(
+                    phase: .review,
+                    draftBefore: "Before you start:\n",
+                    draftAfter: " Thanks!",
+                    recordings: Array(Self.recordings.prefix(2))
                 )
             case .rerecording:
                 var replacing = take

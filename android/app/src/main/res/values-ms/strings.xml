@@ -1594,6 +1594,7 @@
     <string name="dictation_delete_recording">Padam rakaman</string>
     <string name="dictation_cancel_recording">Batal rakaman</string>
     <string name="dictation_done">Selesai</string>
+    <string name="dictation_review">Semak</string>
     <plurals name="dictation_recording_count">
         <item quantity="other">%d rakaman</item>
     </plurals>

@@ -1687,6 +1687,7 @@
     <string name="dictation_delete_recording">Slett opptak</string>
     <string name="dictation_cancel_recording">Avbryt opptak</string>
     <string name="dictation_done">Ferdig</string>
+    <string name="dictation_review">Les gjennom</string>
     <plurals name="dictation_recording_count">
         <item quantity="one">%d opptak</item>
         <item quantity="other">%d opptak</item>

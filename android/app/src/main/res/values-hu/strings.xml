@@ -1687,6 +1687,7 @@
     <string name="dictation_delete_recording">Felvétel törlése</string>
     <string name="dictation_cancel_recording">Felvétel megszakítása</string>
     <string name="dictation_done">Kész</string>
+    <string name="dictation_review">Átnézés</string>
     <plurals name="dictation_recording_count">
         <item quantity="one">%d felvétel</item>
         <item quantity="other">%d felvétel</item>

@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
@@ -94,14 +95,71 @@ internal data class DictationSpan(
     val end: Int,
 )
 
-/** Recordings joined with single spaces, and each one's character range. */
-internal fun dictationSpans(recordings: List<DictationRecording>): List<DictationSpan> {
-    var cursor = 0
+/** Recordings joined with single spaces, and each one's character range from [start]. */
+internal fun dictationSpans(
+    recordings: List<DictationRecording>,
+    start: Int = 0,
+): List<DictationSpan> {
+    var cursor = start
     return recordings.map { recording ->
         val span = DictationSpan(recording.id, cursor, cursor + recording.text.length)
         cursor = span.end + 1
         span
     }
+}
+
+/** The draft before the cursor, spaced from the dictation the way `spliceDictationText` inserts it. */
+internal fun dictationDraftLead(draftBefore: String): String =
+    if (draftBefore.isEmpty() || draftBefore.last().isWhitespace()) draftBefore else "$draftBefore "
+
+/** The recording transcript's plain text, and where the take being recorded ends in it. */
+internal data class DictationRecordingText(
+    val text: AnnotatedString,
+    val liveEnd: Int,
+)
+
+/** The draft and earlier recordings dimmed, the live take in place, then [listening] unless null. */
+internal fun dictationRecordingText(
+    recordings: List<DictationRecording>,
+    take: DictationTake,
+    draftBefore: String,
+    draftAfter: String,
+    listening: String?,
+    strong: Color,
+    base: Color,
+    weak: Color,
+): DictationRecordingText {
+    var liveEnd = 0
+    val text =
+        buildAnnotatedString {
+            val replaced = recordings.any { it.id == take.replacesId }
+            val items = if (replaced) recordings.map { if (it.id == take.replacesId) null else it } else recordings + null
+            // "I had never Listening…" would read as one sentence, so with nothing heard it takes its own line.
+            val ownLine = listening != null && !take.hasText && items.last() == null && draftAfter.isEmpty()
+            withStyle(SpanStyle(color = weak)) { append(dictationDraftLead(draftBefore)) }
+            items.forEachIndexed { index, recording ->
+                if (recording != null) {
+                    if (index > 0) append(" ")
+                    withStyle(SpanStyle(color = weak)) { append(recording.text) }
+                } else {
+                    val soFar = toAnnotatedString().text
+                    if (ownLine && soFar.isNotEmpty()) {
+                        if (!soFar.endsWith("\n")) append("\n")
+                    } else if (index > 0) {
+                        append(" ")
+                    }
+                    withStyle(SpanStyle(color = strong)) { append(take.committed.trim()) }
+                    withStyle(SpanStyle(color = base)) { append(take.volatile.trimEnd()) }
+                    if (listening != null) {
+                        if (take.hasText) append(" ")
+                        withStyle(SpanStyle(color = weak, fontWeight = FontWeight.Normal)) { append(listening) }
+                    }
+                    liveEnd = length
+                }
+            }
+            withStyle(SpanStyle(color = weak)) { append(draftAfter) }
+        }
+    return DictationRecordingText(text, liveEnd)
 }
 
 /**
@@ -153,8 +211,8 @@ internal class DictationFollow(
 private val DictationFollowSlop = 8.dp
 
 /**
- * Recording: earlier recordings dimmed, the live take in place (a re-record replaces its
- * recording) followed by "Listening…". Follows the newest words unless the user scrolls back.
+ * Recording: the draft and earlier recordings dimmed, the live take in place (a re-record
+ * replaces its recording) followed by "Listening…". Follows the newest words unless the user scrolls back.
  */
 @Composable
 internal fun DictationRecordingTranscript(
@@ -162,30 +220,24 @@ internal fun DictationRecordingTranscript(
     take: DictationTake,
     transcribing: Boolean,
     modifier: Modifier = Modifier,
+    draftBefore: String = "",
+    draftAfter: String = "",
 ) {
     val strong = openCodeColor("text-strong")
     val weak = openCodeColor("text-weak")
     val listening = stringResource(R.string.dictation_listening_placeholder)
-    var liveEndIndex = 0
-    val text =
-        buildAnnotatedString {
-            val replaced = recordings.any { it.id == take.replacesId }
-            val items = if (replaced) recordings.map { if (it.id == take.replacesId) null else it } else recordings + null
-            items.forEachIndexed { index, recording ->
-                if (index > 0) append(" ")
-                if (recording != null) {
-                    withStyle(SpanStyle(color = weak)) { append(recording.text) }
-                } else {
-                    withStyle(SpanStyle(color = strong)) { append(take.committed.trim()) }
-                    withStyle(SpanStyle(color = openCodeColor("text-base"))) { append(take.volatile.trimEnd()) }
-                    if (!transcribing) {
-                        if (take.hasText) append(" ")
-                        withStyle(SpanStyle(color = weak, fontWeight = FontWeight.Normal)) { append(listening) }
-                    }
-                    liveEndIndex = length
-                }
-            }
-        }
+    val base = openCodeColor("text-base")
+    val content =
+        dictationRecordingText(
+            recordings = recordings,
+            take = take,
+            draftBefore = draftBefore,
+            draftAfter = draftAfter,
+            listening = listening.takeUnless { transcribing },
+            strong = strong,
+            base = base,
+            weak = weak,
+        )
     val scrollState = rememberScrollState()
     var liveEnd by remember { mutableStateOf<Float?>(null) }
     val slop = with(LocalDensity.current) { DictationFollowSlop.toPx() }
@@ -207,10 +259,10 @@ internal fun DictationRecordingTranscript(
             .verticalScroll(scrollState),
     ) {
         Text(
-            text = text,
+            text = content.text,
             style = dictationTranscriptStyle(),
             onTextLayout = { result ->
-                val end = liveEndIndex.coerceAtMost(result.layoutInput.text.length)
+                val end = content.liveEnd.coerceAtMost(result.layoutInput.text.length)
                 liveEnd = result.getLineBottom(result.getLineForOffset(end))
             },
             modifier = Modifier.fillMaxWidth(),
@@ -219,8 +271,8 @@ internal fun DictationRecordingTranscript(
 }
 
 /**
- * Review: recordings flow as inline text. Tapping one selects it; the others dim while one is
- * selected. Each recording is its own accessibility button, "2 of 4: …", with its selected
+ * Review: recordings flow as inline text inside the dimmed draft. Tapping one selects it; the
+ * others dim while one is selected. Each recording is its own accessibility button, "2 of 4: …", with its selected
  * state. Keeps the selected or newly added recording in view.
  */
 @Composable
@@ -229,15 +281,18 @@ internal fun DictationReviewTranscript(
     selectedId: Long?,
     onSelect: (Long) -> Unit,
     modifier: Modifier = Modifier,
+    draftBefore: String = "",
+    draftAfter: String = "",
 ) {
     val strong = openCodeColor("text-strong")
     val weak = openCodeColor("text-weak")
     val highlight = strong.copy(alpha = 0.09f)
     val selectedText = MaterialTheme.colorScheme.surface
-    val spans = remember(recordings) { dictationSpans(recordings) }
+    val spans = remember(recordings, draftBefore) { dictationSpans(recordings, start = dictationDraftLead(draftBefore).length) }
     val text =
-        remember(recordings, selectedId, strong, weak, highlight, selectedText) {
+        remember(recordings, draftBefore, draftAfter, selectedId, strong, weak, highlight, selectedText) {
             buildAnnotatedString {
+                withStyle(SpanStyle(color = weak)) { append(dictationDraftLead(draftBefore)) }
                 recordings.forEachIndexed { index, recording ->
                     if (index > 0) append(" ")
                     val style =
@@ -248,6 +303,7 @@ internal fun DictationReviewTranscript(
                         }
                     withStyle(style) { append(recording.text) }
                 }
+                withStyle(SpanStyle(color = weak)) { append(draftAfter) }
             }
         }
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
@@ -301,6 +357,12 @@ internal fun DictationReviewTranscript(
         )
         val result = layout
         if (result != null) {
+            val end = result.layoutInput.text.length
+            val drafts = listOf(draftBefore to 0, draftAfter to (end - draftAfter.length).coerceAtLeast(0))
+            drafts.filter { it.first.isNotBlank() }.forEach { (draft, start) ->
+                val span = DictationSpan(recordingId = -1, start = start, end = start + draft.length)
+                DictationSpanAccessibilityNode(bounds = spanFirstLineBounds(result, span), label = draft)
+            }
             recordings.forEachIndexed { index, recording ->
                 val span = spans.getOrNull(index) ?: return@forEachIndexed
                 DictationSpanAccessibilityNode(
@@ -314,13 +376,13 @@ internal fun DictationReviewTranscript(
     }
 }
 
-/** An invisible node over one recording's text, so a screen reader can treat it as a button. */
+/** An invisible node over part of the text for screen readers: a button with [onClick], else plain text. */
 @Composable
 private fun DictationSpanAccessibilityNode(
     bounds: Rect,
     label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
+    selected: Boolean = false,
+    onClick: (() -> Unit)? = null,
 ) {
     val density = LocalDensity.current
     Box(
@@ -328,12 +390,14 @@ private fun DictationSpanAccessibilityNode(
             .offset { IntOffset(bounds.left.roundToInt(), bounds.top.roundToInt()) }
             .size(with(density) { bounds.width.toDp() }, with(density) { bounds.height.toDp() })
             .semantics {
-                role = Role.Button
                 contentDescription = label
-                this.selected = selected
-                onClick {
-                    onClick()
-                    true
+                if (onClick != null) {
+                    role = Role.Button
+                    this.selected = selected
+                    onClick {
+                        onClick()
+                        true
+                    }
                 }
             },
     )

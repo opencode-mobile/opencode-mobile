@@ -2,7 +2,8 @@ import SwiftUI
 
 /// The dictation's text as one flowing paragraph. Each recording is a run inside it; in Review
 /// a tap on a run selects that recording, and the selected run is drawn inverted. Highlights
-/// and taps come from the text's own line layout, so the recordings flow as one paragraph.
+/// and taps come from the text's own line layout, so the recordings flow as one paragraph. The
+/// prompt's own text is dimmed around them, as it will read once they are inserted.
 struct OpenCodeDictationTranscript: View {
     /// The take being recorded, shown in place of the recording it re-records, or at the end.
     struct Live: Equatable {
@@ -14,12 +15,13 @@ struct OpenCodeDictationTranscript: View {
     }
 
     let recordings: [OpenCodeDictationCardRecording]
+    var draftBefore = ""
+    var draftAfter = ""
     var selectedID: Int?
     var live: Live?
     /// Review: recordings are buttons.
     var interactive: Bool
     var maxHeight: CGFloat
-    var minHeight: CGFloat = 0
     var onSelect: (Int) -> Void = { _ in }
 
     @Environment(\.openCodeTextScale) private var textScale
@@ -47,6 +49,8 @@ struct OpenCodeDictationTranscript: View {
             .scrollIndicators(.hidden)
             .scrollBounceBehavior(.basedOnSize)
             .frame(height: viewportHeight(contentHeight))
+            // Highlights reach past the text; the text itself lines up with the header.
+            .padding(.horizontal, -Self.runPadding.width)
             // An edge fades while there is more text past it, instead of showing a clipped sliver of a line.
             .mask {
                 if contentHeight > maxHeight {
@@ -88,7 +92,7 @@ struct OpenCodeDictationTranscript: View {
     // MARK: - Following
 
     private func viewportHeight(_ contentHeight: CGFloat) -> CGFloat {
-        min(max(contentHeight, minHeight), maxHeight)
+        min(contentHeight, maxHeight)
     }
 
     /// Runs on every scroll frame, so it writes view state only when a fade turns on or off.
@@ -148,15 +152,18 @@ struct OpenCodeDictationTranscript: View {
     // MARK: - Text
 
     private var pieces: [OpenCodeDictationTranscriptPiece] {
-        OpenCodeDictationTranscriptPiece.pieces(recordings: recordings, live: live)
+        OpenCodeDictationTranscriptPiece.pieces(
+            recordings: recordings, live: live, draftBefore: draftBefore, draftAfter: draftAfter
+        )
     }
 
     private var transcriptText: some View {
         let pieces = pieces
         let ranges = OpenCodeDictationTranscriptPiece.recordingRanges(pieces)
+        let drawn = OpenCodeDictationTranscriptPiece.joined(pieces)
         return pieces.enumerated().reduce(Text(verbatim: "")) { text, entry in
             let (index, piece) = entry
-            let separator = index == 0 ? Text(verbatim: "") : Text(verbatim: " ")
+            let separator = Text(verbatim: index == 0 ? "" : piece.separator)
             return text + separator + styled(piece)
         }
         .font(OpenCodeTypography.Style.title.font(scale: textScale).weight(.semibold))
@@ -164,12 +171,12 @@ struct OpenCodeDictationTranscript: View {
         .fixedSize(horizontal: false, vertical: true)
         .backgroundPreferenceValue(Text.LayoutKey.self) { layouts in
             GeometryReader { geometry in
-                highlights(OpenCodeDictationTranscriptLayout.rects(layouts, geometry: geometry, ranges: ranges))
+                highlights(OpenCodeDictationTranscriptLayout.rects(layouts, geometry: geometry, text: drawn, ranges: ranges))
             }
         }
         .overlayPreferenceValue(Text.LayoutKey.self) { layouts in
             GeometryReader { geometry in
-                let rects = OpenCodeDictationTranscriptLayout.rects(layouts, geometry: geometry, ranges: ranges)
+                let rects = OpenCodeDictationTranscriptLayout.rects(layouts, geometry: geometry, text: drawn, ranges: ranges)
                 ZStack(alignment: .topLeading) {
                     Color.clear.preference(key: RunBoundsKey.self, value: Self.bounds(rects))
                     Color.clear
@@ -185,6 +192,8 @@ struct OpenCodeDictationTranscript: View {
 
     private func styled(_ piece: OpenCodeDictationTranscriptPiece) -> Text {
         switch piece.kind {
+        case let .draft(text):
+            return Text(verbatim: text).foregroundStyle(OpenCodeColors.textWeak)
         case let .recording(id, text):
             return Text(verbatim: text).foregroundStyle(recordingColor(id))
         case let .live(committed, volatile, listening):
@@ -195,7 +204,7 @@ struct OpenCodeDictationTranscript: View {
             if listening {
                 let gap = committed.isEmpty && volatile.isEmpty ? "" : " "
                 text = text + Text(verbatim: gap)
-                    + Text(verbatim: Self.listeningLabel).fontWeight(.regular).foregroundStyle(OpenCodeColors.textWeaker)
+                    + Text(verbatim: Self.listeningLabel).fontWeight(.regular).foregroundStyle(OpenCodeColors.textWeak)
             }
             return text
         }
@@ -237,6 +246,8 @@ struct OpenCodeDictationTranscript: View {
         VStack {
             ForEach(Array(pieces.enumerated()), id: \.offset) { _, piece in
                 switch piece.kind {
+                case let .draft(text):
+                    Text(verbatim: text)
                 case let .recording(id, text):
                     let position = (recordings.firstIndex { $0.id == id } ?? 0) + 1
                     let label = OpenCodeDictationCardCopy.recordingDescription(
@@ -333,19 +344,22 @@ struct OpenCodeDictationFollow: Equatable {
     }
 }
 
-/// One run of the transcript: a recording, or the take being recorded.
+/// One run of the transcript: the prompt's own text, a recording, or the take being recorded.
 struct OpenCodeDictationTranscriptPiece: Equatable {
     enum Kind: Equatable {
+        case draft(String)
         case recording(id: Int, text: String)
         case live(committed: String, volatile: String, listening: Bool)
     }
 
     let kind: Kind
+    /// Goes between this piece and the one before it.
+    var separator = " "
 
     /// The run exactly as drawn, so its length matches the layout's.
     var text: String {
         switch kind {
-        case let .recording(_, text):
+        case let .draft(text), let .recording(_, text):
             return text
         case let .live(committed, volatile, listening):
             let heard = committed + volatile
@@ -358,10 +372,13 @@ struct OpenCodeDictationTranscriptPiece: Equatable {
     /// The live take's highlight key; it is never a button.
     static let liveRangeID = -1
 
-    /// Recordings in order, with the take in place of the one it replaces, or at the end.
+    /// Recordings in order, with the take in place of the one it replaces, or at the end, inside
+    /// the draft. The draft is joined the way `DictationInsertion` splices the text in.
     static func pieces(
         recordings: [OpenCodeDictationCardRecording],
-        live: OpenCodeDictationTranscript.Live?
+        live: OpenCodeDictationTranscript.Live?,
+        draftBefore: String = "",
+        draftAfter: String = ""
     ) -> [OpenCodeDictationTranscriptPiece] {
         var pieces = recordings.map { OpenCodeDictationTranscriptPiece(kind: .recording(id: $0.id, text: $0.text)) }
         if let live {
@@ -374,18 +391,36 @@ struct OpenCodeDictationTranscriptPiece: Equatable {
                 pieces.append(piece)
             }
         }
+        if !draftBefore.isEmpty {
+            if !pieces.isEmpty { pieces[0].separator = draftBefore.last?.isWhitespace == true ? "" : " " }
+            pieces.insert(OpenCodeDictationTranscriptPiece(kind: .draft(draftBefore)), at: 0)
+        }
+        if !draftAfter.isEmpty {
+            pieces.append(OpenCodeDictationTranscriptPiece(kind: .draft(draftAfter), separator: ""))
+        }
+        // "I had never Listening…" would read as one sentence, so with nothing heard it takes its own line.
+        if pieces.count > 1, case let .live(committed, volatile, true) = pieces.last?.kind,
+           (committed + volatile).allSatisfy(\.isWhitespace), pieces[pieces.count - 2].text.last?.isNewline != true {
+            pieces[pieces.count - 1].separator = "\n"
+        }
         return pieces
     }
 
-    /// Each piece's UTF-16 range in the joined text (one space between pieces), which is how
+    /// The whole transcript exactly as drawn.
+    static func joined(_ pieces: [OpenCodeDictationTranscriptPiece]) -> String {
+        pieces.enumerated().map { ($0 == 0 ? "" : $1.separator) + $1.text }.joined()
+    }
+
+    /// Each recording's UTF-16 range in the joined text, which is how
     /// the text layout counts characters. The live take uses `liveRangeID`.
     static func recordingRanges(_ pieces: [OpenCodeDictationTranscriptPiece]) -> [(id: Int, range: Range<Int>)] {
         var offset = 0
         var ranges: [(id: Int, range: Range<Int>)] = []
         for (index, piece) in pieces.enumerated() {
-            if index > 0 { offset += 1 }
+            if index > 0 { offset += piece.separator.utf16.count }
             let length = piece.text.utf16.count
             switch piece.kind {
+            case .draft: break
             case let .recording(id, _): ranges.append((id, offset ..< offset + length))
             case .live: ranges.append((liveRangeID, offset ..< offset + length))
             }
@@ -397,23 +432,39 @@ struct OpenCodeDictationTranscriptPiece: Equatable {
 
 /// Where each recording's run lies, line by line, in the laid-out transcript.
 enum OpenCodeDictationTranscriptLayout {
+    /// `text` is the transcript exactly as drawn; `ranges` count its UTF-16 units.
     static func rects(
         _ layouts: [Text.LayoutKey.AnchoredLayout],
         geometry: GeometryProxy,
+        text: String,
         ranges: [(id: Int, range: Range<Int>)]
     ) -> [Int: [CGRect]] {
+        let paragraphs = paragraphStarts(text)
         var result: [Int: [CGRect]] = [:]
         for anchored in layouts {
             let origin = geometry[anchored.origin]
+            // Character indices start over in every paragraph, and an empty one has none.
+            var paragraph = -1
             var first: Text.Layout.CharacterIndex?
+            var last: Text.Layout.CharacterIndex?
             for line in anchored.layout {
+                let indices = line.flatMap { run in run.compactMap(\.characterIndices.first) }
+                guard let lineStart = indices.min(), let lineEnd = indices.max() else {
+                    paragraph += 1
+                    (first, last) = (nil, nil)
+                    continue
+                }
+                if last.map({ lineStart <= $0 }) ?? true {
+                    paragraph += 1
+                    first = lineStart
+                }
+                last = lineEnd
+                guard let first, paragraphs.indices.contains(paragraph) else { continue }
                 var lineRects: [Int: CGRect] = [:]
                 for run in line {
                     for slice in run {
                         guard let index = slice.characterIndices.first else { continue }
-                        let start = first ?? index
-                        first = start
-                        let offset = start.distance(to: index)
+                        let offset = paragraphs[paragraph] + first.distance(to: index)
                         guard let id = ranges.first(where: { $0.range.contains(offset) })?.id else { continue }
                         let box = slice.typographicBounds.rect.offsetBy(dx: origin.x, dy: origin.y)
                         lineRects[id] = lineRects[id].map { $0.union(box) } ?? box
@@ -425,6 +476,19 @@ enum OpenCodeDictationTranscriptLayout {
             }
         }
         return result
+    }
+
+    /// The UTF-16 offset at which each paragraph of `text` starts.
+    static func paragraphStarts(_ text: String) -> [Int] {
+        let text = text as NSString
+        var starts = [0]
+        var next = 0
+        while next < text.length {
+            var contentsEnd = 0
+            text.getParagraphStart(nil, end: &next, contentsEnd: &contentsEnd, for: NSRange(location: next, length: 0))
+            if contentsEnd < next { starts.append(next) }
+        }
+        return starts
     }
 
     /// The recording under `point`; the live take is never one.

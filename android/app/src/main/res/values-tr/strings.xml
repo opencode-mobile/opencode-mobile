@@ -1687,6 +1687,7 @@
     <string name="dictation_delete_recording">Kaydı sil</string>
     <string name="dictation_cancel_recording">Kaydı iptal et</string>
     <string name="dictation_done">Bitti</string>
+    <string name="dictation_review">Gözden geçir</string>
     <plurals name="dictation_recording_count">
         <item quantity="one">%d kayıt</item>
         <item quantity="other">%d kayıt</item>
