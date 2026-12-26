@@ -6,11 +6,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -53,6 +56,26 @@ internal fun DSGlyphMark(
                     if (filled) drawPath(spec.solidPath, color)
                     drawPath(spec.path, color, style = stroke)
                 }
+            }
+        },
+    )
+}
+
+/** A disc of [color] as wide as the [glyph], which is cut out of it so that what is behind shows through. */
+@Composable
+internal fun DSGlyphDisc(
+    glyph: DSGlyph,
+    size: Dp,
+    color: Color,
+) {
+    val spec = DSTheme.style.icons.getValue(glyph.name)
+    val stroke = Stroke(DSTheme.iconStrokeWidth, cap = StrokeCap.Round, join = StrokeJoin.Round)
+    Spacer(
+        // The cut must reach only the disc, so the two are drawn apart from the rest.
+        Modifier.size(size).graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawBehind {
+            drawCircle(color)
+            scale(this.size.minDimension / GRID, pivot = Offset.Zero) {
+                drawPath(spec.path, Color.Black, style = stroke, blendMode = BlendMode.Clear)
             }
         },
     )

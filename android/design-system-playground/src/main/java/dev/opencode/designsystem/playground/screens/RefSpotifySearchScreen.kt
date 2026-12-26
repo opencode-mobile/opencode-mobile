@@ -1,5 +1,6 @@
 package dev.opencode.designsystem.playground.screens
 
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -16,6 +17,7 @@ import dev.opencode.designsystem.components.inputs.DSChip
 import dev.opencode.designsystem.components.inputs.DSChips
 import dev.opencode.designsystem.components.inputs.DSChipsSelection
 import dev.opencode.designsystem.components.inputs.DSSearchField
+import dev.opencode.designsystem.components.inputs.DSSearchFieldIcon
 import dev.opencode.designsystem.components.inputs.DSSearchFieldTone
 import dev.opencode.designsystem.components.layout.dsFullBleed
 import dev.opencode.designsystem.components.lists.DSListGroup
@@ -23,6 +25,8 @@ import dev.opencode.designsystem.components.lists.DSListItem
 import dev.opencode.designsystem.components.lists.DSListItemLeading
 import dev.opencode.designsystem.components.lists.DSListItemLines
 import dev.opencode.designsystem.components.lists.DSListItemTrailing
+import dev.opencode.designsystem.components.navigation.DSTopBar
+import dev.opencode.designsystem.components.navigation.DSTopBarLeading
 import dev.opencode.designsystem.components.primitives.DSAvatar
 import dev.opencode.designsystem.components.primitives.DSAvatarContent
 import dev.opencode.designsystem.components.primitives.DSAvatarSize
@@ -35,22 +39,35 @@ import dev.opencode.designsystem.theme.DSTheme
 
 /** Search results, made for Spotify in dark. */
 @Composable
-internal fun RefSpotifySearchScreen(onBack: () -> Unit) =
-    SampleScaffold(bottomBar = { MusicTabBar(selected = 1) }, strip = { MiniPlayer() }) {
-        Groups {
-            ScreenColumn {
-                Line(Modifier.glyphOnEdge()) {
-                    DSIconButton(DSGlyph.arrowLeft, "Back", onBack, emphasis = DSIconButtonEmphasis.tertiary)
-                    var query by sample("query") { "l" }
+internal fun RefSpotifySearchScreen(onBack: () -> Unit) {
+    val scroll = rememberScrollState()
+    SampleScaffold(
+        topBar = {
+            var query by sample("query") { "l" }
+            DSTopBar(
+                title = null,
+                leading = DSTopBarLeading.back,
+                onLeading = onBack,
+                leadingLabel = "Back",
+                scrolled = scroll.isScrolled(),
+                search = {
                     DSSearchField(
                         value = query,
                         onValueChange = { query = it },
                         clearLabel = "Clear",
-                        modifier = Modifier.weight(1f),
                         placeholder = "Search",
                         tone = DSSearchFieldTone.quiet,
+                        icon = DSSearchFieldIcon.none,
                     )
-                }
+                },
+            )
+        },
+        bottomBar = { MusicTabBar(selected = 1) },
+        strip = { MiniPlayer() },
+        scroll = scroll,
+    ) {
+        Groups {
+            ScreenColumn {
                 KindsOfResult()
                 DSListGroup { row { Artist("Low Tide Club", picture = 6, followed = true) } }
             }
@@ -72,6 +89,7 @@ internal fun RefSpotifySearchScreen(onBack: () -> Unit) =
             }
         }
     }
+}
 
 @Composable
 private fun KindsOfResult() {

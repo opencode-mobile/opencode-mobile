@@ -69,7 +69,8 @@ enum class DSTopBarLeading { none, back, close, menu }
  * reader says for it; it can be an Avatar or a compact Button. [actions] are icon buttons and Buttons with a label. When they
  * do not fit on one line, Buttons with a glyph drop their label, and then the last go on a line of their own. [actionsContent] replaces [actions], for something other than icon buttons. Without a [title] the
  * bar holds only its buttons; give the page a heading of its own. [status] is the state of what the page is about: its dot
- * stands before the title, which takes its colour and, in the row, a second line before it is cut short.
+ * stands before the title, which takes its colour and, in the row, a second line before it is cut short. [search] is a
+ * `DSSearchField` that fills the row in place of the title, the subtitle and the [status], at either [size].
  */
 @Composable
 fun DSTopBar(
@@ -85,11 +86,12 @@ fun DSTopBar(
     actions: List<DSBarItem> = emptyList(),
     actionsContent: (@Composable () -> Unit)? = null,
     scrolled: Boolean = false,
+    search: (@Composable () -> Unit)? = null,
 ) {
     val style = DSTheme.component("topBar")
     val centered = style.option("titleAlign") == "center"
     val rule = style.stroke("rule")
-    val large = size == DSTopBarSize.large && title != null
+    val large = size == DSTopBarSize.large && title != null && search == null
     val colors = DSTheme.colors
     val background =
         when {
@@ -117,6 +119,8 @@ fun DSTopBar(
             DSTopBarLeading.close -> DSGlyph.close
             DSTopBarLeading.menu -> DSGlyph.menu
         }
+    // A title may stand closer to a glyph without a circle, since the button has room around it. A Search Field may not.
+    val closeGlyph = leadingContent == null && glyph != null && !circled && search == null
 
     DSContainer(
         DSFill(background, colors.text),
@@ -136,8 +140,16 @@ fun DSTopBar(
                 minHeight = DSTheme.size.controlLg,
                 labels = labels,
                 // A large title has a place of its own below the row.
-                titleRoom = if (title == null || large) null else readableTitle(title, style.text("titleText"), status != null),
-                gap = if (leadingContent == null && glyph != null && !circled) DSTheme.space.xs else DSTheme.space.sm,
+                titleRoom =
+                    when {
+                        search != null ->
+
+                            fun MeasureScope.(): Int = SEARCHABLE.roundToPx()
+                        title == null || large -> null
+                        else -> readableTitle(title, style.text("titleText"), status != null)
+                    },
+                titleFills = search != null,
+                gap = if (closeGlyph) DSTheme.space.xs else DSTheme.space.sm,
                 leading = {
                     val hang = buttonHang(buttons)
                     when {
@@ -146,13 +158,17 @@ fun DSTopBar(
                                 Modifier.padding(start = DSTheme.space.screen, end = DSTheme.space.sm),
                             ) { BesideCircles(buttons, labels, leadingContent) }
                         glyph != null ->
-                            Box(Modifier.padding(start = hang, end = if (circled) DSTheme.space.sm else DSTheme.space.xs)) {
+                            Box(Modifier.padding(start = hang, end = if (closeGlyph) DSTheme.space.xs else DSTheme.space.sm)) {
                                 BarActionButton(DSBarAction(glyph, leadingLabel.orEmpty(), onClick = onLeading), buttons)
                             }
                         else -> Box(Modifier.padding(start = DSTheme.space.screen))
                     }
                 },
                 title = {
+                    if (search != null) {
+                        search()
+                        return@TopBarRow
+                    }
                     val hidden = if (large && !scrolled) Modifier.clearAndSetSemantics {} else Modifier
                     BarTitle(
                         title = title,
@@ -287,6 +303,12 @@ internal fun actionsWrap(
 
 private const val READABLE = 12
 
+/** The pixels by which buttons can turn out wider than they said. Without them a label would stay and its button wrap. */
+private const val ROUNDING = 3
+
+/** The width a Search Field in the row needs before any Button beside it keeps its label. */
+private val SEARCHABLE = 160.dp
+
 @Composable
 private fun BarTitle(
     title: String?,
@@ -323,7 +345,7 @@ private fun BarTitle(
  * Sides at their natural width and the title between them: at the start, or in the middle of the bar where it fits. When the
  * sides leave less than [titleRoom], or are too wide by themselves, [labels] give way first, and then the actions get a line
  * below as long as one still has its label. [gap] is the room each side keeps
- * towards the title, which counts once without one.
+ * towards the title, which counts once without one. With [titleFills] the title takes all the room there is.
  */
 @Composable
 private fun TopBarRow(
@@ -331,18 +353,20 @@ private fun TopBarRow(
     minHeight: Dp,
     labels: BarLabels,
     titleRoom: (MeasureScope.() -> Int)?,
+    titleFills: Boolean,
     gap: Dp,
     leading: @Composable () -> Unit,
     title: @Composable () -> Unit,
     actions: @Composable () -> Unit,
 ) {
     val lineGap = DSTheme.space.xs
+    val pageEdge = DSTheme.space.screen
     Layout(contents = listOf(leading, title, actions)) { (leadingPart, titlePart, actionsPart), constraints ->
         val loose = Constraints(maxWidth = constraints.maxWidth)
         val slack = gap.roundToPx()
         val needed = if (labels.isEmpty) null else titleRoom?.invoke(this)
         if (constraints.hasBoundedWidth && !labels.isEmpty) {
-            val line = listOf(leadingPart, actionsPart).sumOf { it.first().maxIntrinsicWidth(Constraints.Infinity) }
+            val line = listOf(leadingPart, actionsPart).sumOf { it.first().maxIntrinsicWidth(Constraints.Infinity) } + ROUNDING
             // Beside a title both sides keep their room towards it.
             labels.fit(if (needed == null) line - slack else line + needed, constraints.maxWidth)
         }
@@ -351,9 +375,22 @@ private fun TopBarRow(
         val wraps =
             constraints.hasBoundedWidth &&
                 actionsWrap(start.width + end.width - slack, needed?.plus(slack) ?: 0, constraints.maxWidth, labels.anyLeft)
-        val sides = if (wraps) start.width else start.width + end.width
+        val sides = if (wraps) start.width + pageEdge.roundToPx() else start.width + end.width
         val room = if (constraints.hasBoundedWidth) (constraints.maxWidth - sides).coerceAtLeast(0) else Constraints.Infinity
-        val middle = titlePart.first().measure(Constraints(maxWidth = room))
+        val middle =
+            titlePart.first().measure(
+                Constraints(
+                    minWidth =
+                        if (titleFills &&
+                            constraints.hasBoundedWidth
+                        ) {
+                            room
+                        } else {
+                            0
+                        },
+                    maxWidth = room,
+                ),
+            )
         val width = if (constraints.hasBoundedWidth) constraints.maxWidth else sides + middle.width
         val height = maxOf(minHeight.roundToPx(), start.height, middle.height, if (wraps) 0 else end.height)
         layout(width, if (wraps) height + lineGap.roundToPx() + end.height else height) {

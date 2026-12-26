@@ -38,6 +38,7 @@ import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.Dp
+import dev.opencode.designsystem.draw.DSGlyphDisc
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.DSPress
@@ -244,23 +245,25 @@ internal fun FieldText(
 
 /**
  * Empties a field. It keeps its place while [visible] is false, so the text does not jump. With [enabled] false it is
- * drawn but takes no taps; the field dims it.
+ * drawn but takes no taps; the field dims it. With [disc] it is a filled circle with the cross cut out.
  */
 @Composable
 internal fun FieldClearButton(
     visible: Boolean,
     label: String?,
     enabled: Boolean,
+    modifier: Modifier = Modifier,
     color: Color = DSTheme.colors.textMuted,
+    disc: Boolean = false,
     onClear: () -> Unit,
 ) {
-    val slot = Modifier.size(DSTheme.size.iconLg)
+    val slot = modifier.size(DSTheme.size.iconLg)
     if (!visible) {
         Box(slot.alpha(0f))
         return
     }
     // A field held in the focused state does not hold its button in it too.
-    ForcedStateFor(false) { ClearMark(label, enabled, color, onClear, slot) }
+    ForcedStateFor(false) { ClearMark(label, enabled, color, disc, onClear, modifier) }
 }
 
 @Composable
@@ -268,20 +271,23 @@ private fun ClearMark(
     label: String?,
     enabled: Boolean,
     color: Color,
+    disc: Boolean,
     onClear: () -> Unit,
-    modifier: Modifier = Modifier,
+    modifier: Modifier,
 ) {
     val press = rememberDSPress(busy = !enabled)
     val shape = dsShape(DSTheme.shape.full)
     Box(
         modifier =
-            Modifier
+            modifier
                 .semantics { label?.let { contentDescription = it } }
                 .innerPressable(press, onClear, shape)
                 .dsContainer(dsFill("ghost").copy(content = color), shape, press = press)
-                .then(modifier),
+                .size(DSTheme.size.iconLg),
         contentAlignment = Alignment.Center,
-    ) { DSGlyphMark(DSGlyph.close, DSTheme.size.iconSm, color = color) }
+    ) {
+        if (disc) DSGlyphDisc(DSGlyph.close, DSTheme.size.iconSm, color) else DSGlyphMark(DSGlyph.close, DSTheme.size.iconSm, color = color)
+    }
 }
 
 /** Upper case one character at a time, so the cursor's place stays the same. */

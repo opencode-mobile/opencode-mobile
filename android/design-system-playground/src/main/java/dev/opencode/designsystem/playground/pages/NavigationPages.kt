@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -21,8 +22,12 @@ import dev.opencode.designsystem.components.actions.DSButtonSize
 import dev.opencode.designsystem.components.actions.DSIconButtonEmphasis
 import dev.opencode.designsystem.components.data.DSBadge
 import dev.opencode.designsystem.components.feedback.DSStatusLabelTone
+import dev.opencode.designsystem.components.inputs.DSSearchField
+import dev.opencode.designsystem.components.inputs.DSSearchFieldIcon
+import dev.opencode.designsystem.components.inputs.DSSearchFieldTone
 import dev.opencode.designsystem.components.navigation.DSBarAction
 import dev.opencode.designsystem.components.navigation.DSBarButton
+import dev.opencode.designsystem.components.navigation.DSBarItem
 import dev.opencode.designsystem.components.navigation.DSFloatingDock
 import dev.opencode.designsystem.components.navigation.DSForcedItem
 import dev.opencode.designsystem.components.navigation.DSTabBar
@@ -92,6 +97,23 @@ private fun SecondItem(
     content: @Composable () -> Unit,
 ) {
     if (state == "pressed") DSForcedItem(1, DSInteractionState.pressed, content) else content()
+}
+
+@Composable
+private fun SearchTopBar(
+    initial: String,
+    tone: DSSearchFieldTone = DSSearchFieldTone.default,
+    icon: DSSearchFieldIcon = DSSearchFieldIcon.search,
+    actions: List<DSBarItem> = emptyList(),
+) {
+    var value by rememberSaveable { mutableStateOf(initial) }
+    DSTopBar(
+        title = null,
+        leading = DSTopBarLeading.back,
+        leadingLabel = "Back",
+        actions = actions,
+        search = { DSSearchField(value, { value = it }, "Clear", placeholder = "Search places", tone = tone, icon = icon) },
+    )
 }
 
 @Composable
@@ -175,6 +197,11 @@ private fun TopBars() {
         WideSpecimen("the primary one keeps its label longest") {
             DSTopBar(null, Modifier.width(DSTheme.size.row * 4), leadingContent = { InviteButton() }, actions = actions)
         }
+    }
+    Block("search") {
+        WideSpecimen("search") { SearchTopBar("") }
+        WideSpecimen("search, quiet, no icon, with a value") { SearchTopBar("harbour", DSSearchFieldTone.quiet, DSSearchFieldIcon.none) }
+        WideSpecimen("search with an action") { SearchTopBar("", actions = listOf(DSBarButton("Filter", leadingIcon = DSGlyph.filter) {})) }
     }
     Block("scroll it") { DSTopBarSize.entries.forEach { size -> WideSpecimen(size.name) { ScrollingTopBar(size) } } }
 }

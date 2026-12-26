@@ -4,6 +4,7 @@ import dev.opencode.designsystem.components.inputs.DSChipsLayout
 import dev.opencode.designsystem.components.inputs.DSChipsSelection
 import dev.opencode.designsystem.components.inputs.DSFormFieldRequirement
 import dev.opencode.designsystem.components.inputs.DSRadioGroupAxis
+import dev.opencode.designsystem.components.inputs.DSSearchFieldIcon
 import dev.opencode.designsystem.components.inputs.DSSearchFieldTone
 import dev.opencode.designsystem.components.inputs.DSSegmentedControlContent
 import dev.opencode.designsystem.components.inputs.DSSegmentedControlWidth
@@ -23,6 +24,7 @@ class InputsVariantsTest {
     fun `variant enums match the catalogue`() {
         assertVariant("textInput", "kind", DSTextInputKind.entries)
         assertVariant("searchField", "tone", DSSearchFieldTone.entries)
+        assertVariant("searchField", "icon", DSSearchFieldIcon.entries)
         assertVariant("textInput", "adornment", DSTextInputAdornment.entries)
         assertVariant("textArea", "growth", DSTextAreaGrowth.entries)
         assertVariant("formField", "requirement", DSFormFieldRequirement.entries)

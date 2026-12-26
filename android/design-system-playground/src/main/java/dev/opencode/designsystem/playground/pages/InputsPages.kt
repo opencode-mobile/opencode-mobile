@@ -20,6 +20,7 @@ import dev.opencode.designsystem.components.inputs.DSFormFieldRequirement
 import dev.opencode.designsystem.components.inputs.DSRadioGroup
 import dev.opencode.designsystem.components.inputs.DSRadioGroupAxis
 import dev.opencode.designsystem.components.inputs.DSSearchField
+import dev.opencode.designsystem.components.inputs.DSSearchFieldIcon
 import dev.opencode.designsystem.components.inputs.DSSearchFieldTone
 import dev.opencode.designsystem.components.inputs.DSSegment
 import dev.opencode.designsystem.components.inputs.DSSegmentedControl
@@ -72,8 +73,8 @@ val InputsPages: PageMap =
                 SampleArea(if (it.state == "empty") "" else NOTE, it.variant("growth"), it.enabled, it.state == "error")
             },
         "searchField" to
-            ComponentSample(wide, settings = { SearchFieldSettings() }) {
-                SampleSearch(if (it.state == "empty") "" else "harbour", it.enabled, it.variant("tone"))
+            ComponentSample(wide, extra = { NoSearchIcon() }, settings = { SearchFieldSettings() }) {
+                SampleSearch(if (it.state == "empty") "" else "harbour", it.enabled, it.variant("tone"), it.variant("icon"))
             },
         "formField" to
             ComponentSample(wide, extra = { OtherInputs() }) {
@@ -147,13 +148,30 @@ private fun LongTextArea() =
     }
 
 @Composable
-private fun SearchFieldSettings() =
+private fun NoSearchIcon() =
+    Block("icon: none") {
+        WideSpecimen("empty") { SampleSearch(icon = DSSearchFieldIcon.none) }
+        WideSpecimen("quiet, with a value") { SampleSearch("harbour", tone = DSSearchFieldTone.quiet, icon = DSSearchFieldIcon.none) }
+    }
+
+@Composable
+private fun SearchFieldSettings() {
     SettingSection("searchField", "field") {
         Column(verticalArrangement = Arrangement.spacedBy(DSTheme.space.sm)) {
             SampleSearch()
             SampleSearch("harbour")
         }
     }
+    SettingSection("searchField", "clear") {
+        Column(verticalArrangement = Arrangement.spacedBy(DSTheme.space.sm)) {
+            SampleSearch("harbour")
+            SampleSearch("harbour", tone = DSSearchFieldTone.quiet)
+        }
+    }
+    SettingSection("searchField", "quietHeight", values = listOf("controlSm", "controlMd", "controlLg")) {
+        SampleSearch("harbour", tone = DSSearchFieldTone.quiet)
+    }
+}
 
 @Composable
 private fun SampleFormField(
@@ -317,9 +335,10 @@ private fun SampleSearch(
     initial: String = "",
     enabled: Boolean = true,
     tone: DSSearchFieldTone = DSSearchFieldTone.default,
+    icon: DSSearchFieldIcon = DSSearchFieldIcon.search,
 ) {
     var value by rememberSaveable { mutableStateOf(initial) }
-    DSSearchField(value, { value = it }, "Clear", placeholder = "Search places", enabled = enabled, tone = tone)
+    DSSearchField(value, { value = it }, "Clear", placeholder = "Search places", enabled = enabled, tone = tone, icon = icon)
 }
 
 @Composable

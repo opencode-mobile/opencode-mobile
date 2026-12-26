@@ -8,11 +8,14 @@ import dev.opencode.designsystem.components.actions.DSIconButtonEmphasis
 import dev.opencode.designsystem.components.actions.fabFill
 import dev.opencode.designsystem.components.actions.secondaryButtonFill
 import dev.opencode.designsystem.components.feedback.noticeFill
+import dev.opencode.designsystem.components.inputs.DSSearchFieldTone
 import dev.opencode.designsystem.components.inputs.FieldLook
 import dev.opencode.designsystem.components.inputs.background
 import dev.opencode.designsystem.components.inputs.chipFill
+import dev.opencode.designsystem.components.inputs.discColor
 import dev.opencode.designsystem.components.inputs.ink
 import dev.opencode.designsystem.components.inputs.restingLine
+import dev.opencode.designsystem.components.inputs.searchLook
 import dev.opencode.designsystem.components.inputs.sliderThumbSize
 import dev.opencode.designsystem.components.inputs.sliderTrackColor
 import dev.opencode.designsystem.components.inputs.thumbColor
@@ -146,6 +149,29 @@ class SettingLooksTest {
         val outline = look("listItem", "iconContainer" to "outline") { it.iconFill("bar") }
         assertEquals(DSFill(Color.Transparent, colors.text, colors.border, strokes.hairline), outline)
         assertEquals(colors.onAccentSoft, look("listItem", "iconContainer" to "tonal") { it.iconFill("tonal") }?.content)
+    }
+
+    @Test
+    fun `a quiet search field has a height and corners of its own`() {
+        val settings =
+            arrayOf(
+                "field" to "inverse",
+                "radius" to "xs",
+                "height" to "controlLg",
+                "quietRadius" to "full",
+                "quietHeight" to "controlSm",
+            )
+        val looks = DSSearchFieldTone.entries.map { tone -> look("searchField", *settings) { it.searchLook(tone) } }
+        val sizes = look("searchField") { listOf(DSTheme.size.controlLg, DSTheme.size.controlSm) }
+        assertEquals(sizes, looks.map { it.height })
+        assertEquals(listOf("inverse", "filled"), looks.map { it.field })
+    }
+
+    @Test
+    fun `the disc of a filled clear button is muted, and part of the text colour on an inverse field`() {
+        val (inverse, quiet) = DSSearchFieldTone.entries.map { tone -> look("searchField", "field" to "inverse") { it.searchLook(tone) } }
+        assertEquals(colors.textMuted, quiet.discColor(colors))
+        assertEquals(colors.textInverse.copy(alpha = 0.7f), inverse.discColor(colors))
     }
 
     @Test

@@ -89,6 +89,7 @@ The library holds no text. A word that is shown or spoken, such as "Clear" or
 - A `DSTopBar`'s `actions` are `DSBarAction` icon buttons and `DSBarButton`
   labels. When they do not fit beside the title, those with a glyph drop their
   label, the primary one last. Then the actions go on a line of their own.
+- `search` puts a `DSSearchField` in the row of a `DSTopBar`, in place of the title.
 - What gets keyboard focus scrolls clear of the floating bars and the strip. For
   a control inside a `DSListItem` the whole row does.
 - `DSCarousel` runs from edge to edge with `dsFullBleed()` and
