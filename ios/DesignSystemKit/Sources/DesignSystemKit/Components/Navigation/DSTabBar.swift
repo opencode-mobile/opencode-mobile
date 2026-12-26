@@ -1,13 +1,22 @@
 import SwiftUI
 
-/// One place of a Tab Bar. `badge` is a count of new things there.
+/// What marks something new in a place of a Tab Bar: a count, which can be written as a plain number, or a dot
+/// with the words VoiceOver reads for it.
+public enum DSTabBarBadge: ExpressibleByIntegerLiteral, Sendable {
+    case count(Int)
+    case dot(accessibilityLabel: String)
+
+    public init(integerLiteral value: Int) { self = .count(value) }
+}
+
+/// One place of a Tab Bar.
 public struct DSTabBarItem<ID: Hashable>: Identifiable {
     public let id: ID
     let glyph: DSGlyph
     let label: String
-    let badge: Int?
+    let badge: DSTabBarBadge?
 
-    public init(id: ID, glyph: DSGlyph, label: String, badge: Int? = nil) {
+    public init(id: ID, glyph: DSGlyph, label: String, badge: DSTabBarBadge? = nil) {
         self.id = id
         self.glyph = glyph
         self.label = label
@@ -109,7 +118,7 @@ private struct DSTabBarButton<ID: Hashable>: View {
             VStack(spacing: theme.space.xxs) {
                 DSIcon(item.glyph, fill: isSelected ? style.option("selectedGlyph", as: DSIcon.Fill.self) : .outline)
                     .overlay(alignment: .bottomLeading) {
-                        if let badge = item.badge { count(badge) }
+                        if let badge = item.badge { mark(badge) }
                     }
                 if labels == .always || labels == .selected && isSelected {
                     Text(item.label).dsTextStyle(style.text("text")).lineLimit(1)
@@ -125,18 +134,31 @@ private struct DSTabBarButton<ID: Hashable>: View {
         }
         .buttonStyle(DSInsetPressableStyle(box: DSBox(fill(indicator, colors), radius: isRound ? radius : theme.shape.none)))
         .accessibilityLabel(item.label)
-        .accessibilityValue(item.badge?.formatted() ?? "")
+        .accessibilityValue(spokenBadge)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityShowsLargeContentViewer { Text(item.label) }
     }
 
     /// Hangs off the icon's top trailing corner without covering the middle of the glyph.
-    private func count(_ badge: Int) -> some View {
-        DSBadge(kind: .count, count: badge)
-            .fixedSize()
-            .padding(.leading, theme.size.iconMd * iconScale * 0.75)
-            .padding(.bottom, theme.size.iconMd * iconScale * 0.4)
-            .accessibilityHidden(true)
+    private func mark(_ badge: DSTabBarBadge) -> some View {
+        Group {
+            switch badge {
+            case let .count(count): DSBadge(kind: .count, count: count)
+            case .dot: DSBadge()
+            }
+        }
+        .fixedSize()
+        .padding(.leading, theme.size.iconMd * iconScale * 0.75)
+        .padding(.bottom, theme.size.iconMd * iconScale * 0.4)
+        .accessibilityHidden(true)
+    }
+
+    private var spokenBadge: String {
+        switch item.badge {
+        case let .count(count): count.formatted()
+        case let .dot(label): label
+        case nil: ""
+        }
     }
 
     private func fill(_ indicator: DSTabBarIndicator, _ colors: DSSelectionColors) -> DSFillStyle {

@@ -4,11 +4,14 @@ import SwiftUI
 public struct DSTabsItem<ID: Hashable>: Identifiable {
     public let id: ID
     let label: String
+    let trailingIcon: DSGlyph?
     let isEnabled: Bool
 
-    public init(id: ID, label: String, isEnabled: Bool = true) {
+    /// `trailingIcon` belongs to the tab and is not a button of its own.
+    public init(id: ID, label: String, trailingIcon: DSGlyph? = nil, isEnabled: Bool = true) {
         self.id = id
         self.label = label
+        self.trailingIcon = trailingIcon
         self.isEnabled = isEnabled
     }
 }
@@ -78,11 +81,16 @@ public struct DSTabs<ID: Hashable>: View {
         case .block: colors.block
         }
         return Button { selection = item.id } label: {
-            Text(item.label)
-                .dsTextStyle(style.text("text"))
-                .lineLimit(1)
+            HStack(spacing: indicator == .pill ? theme.space.sm * 2 : theme.space.sm) {
+                Text(item.label).dsTextStyle(style.text("text")).lineLimit(1)
+                if let icon = item.trailingIcon { DSIcon(icon, size: .small).anchorPreference(key: DSTabsMark.self, value: .bounds) { $0 } }
+            }
                 .padding(.horizontal, width == .fill ? theme.space.xs : theme.space.lg)
                 .frame(maxWidth: width == .fill ? .infinity : nil, minHeight: indicator == .pill ? theme.size.controlMd : theme.size.touch)
+                // Between label and icon, as tall as the pill.
+                .overlayPreferenceValue(DSTabsMark.self) { icon in
+                    if indicator == .pill, let icon { DSTabsMarkLine(icon: icon) }
+                }
                 .overlay(alignment: .bottom) {
                     if isSelected, indicator == .underline { Rectangle().fill(colors.line).frame(height: theme.stroke.thick) }
                 }
@@ -90,6 +98,29 @@ public struct DSTabs<ID: Hashable>: View {
         .buttonStyle(DSInsetPressableStyle(box: DSBox(fill, radius: indicator == .pill ? theme.shape.full : theme.shape.none)))
         .disabled(!item.isEnabled)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}
+
+private struct DSTabsMark: PreferenceKey {
+    static var defaultValue: Anchor<CGRect>? { nil }
+    static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) { value = value ?? nextValue() }
+}
+
+private struct DSTabsMarkLine: View {
+    let icon: Anchor<CGRect>
+    @Environment(\.dsTheme) private var theme
+    @Environment(\.layoutDirection) private var direction
+
+    var body: some View {
+        GeometryReader { area in
+            let place = area[icon]
+            Rectangle()
+                .fill(theme.colors.borderStrong)
+                .frame(width: theme.stroke.hairline, height: area.size.height)
+                .offset(x: (direction == .rightToLeft ? area.size.width - place.maxX : place.minX) - theme.space.sm)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 

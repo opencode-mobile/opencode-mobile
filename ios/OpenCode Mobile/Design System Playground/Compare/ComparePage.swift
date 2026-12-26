@@ -133,13 +133,14 @@ private struct CompareScroll: View {
     var body: some View {
         ScrollView {
             HStack(alignment: .top, spacing: 0) {
-                // By copy and not by style: a narrow page keeps its one copy from A to B.
-                ForEach(columns.map { (style: $0, copy: model.compare.copy(of: $0.id)) }, id: \.copy) { style, _ in
+                // By views and not by style: a narrow page draws A and B with the same ones.
+                ForEach(columns.map { (style: $0, views: model.compare.views(of: $0.id)) }, id: \.views) { style, _ in
                     CompareColumn(subject: model.compare.subject)
                         .frame(width: width)
                         .frame(minHeight: height, maxHeight: .infinity, alignment: .top)
                         .modifier(CompareBackground())
                         .modifier(ComparedStyle(style: style))
+                        .environment(\.specimenStore, model.compare.store(of: style.id))
                         // The place on the page is that of the shown style.
                         .environment(style.id == model.compare.shown ? scroller : nil)
                 }

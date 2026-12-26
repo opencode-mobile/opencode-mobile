@@ -76,7 +76,7 @@ private struct SheetSample: View {
 
 private struct SheetTrigger: View {
     let detent: DSBottomSheetDetent
-    @State private var isOpen = false
+    @SpecimenValue private var isOpen = false
 
     var body: some View {
         DSButton("Open sheet", emphasis: .secondary) { isOpen = true }
@@ -121,7 +121,7 @@ private struct DialogSample {
 
 private struct DialogTrigger: View {
     let sample: DialogSample
-    @State private var isOpen = false
+    @SpecimenValue private var isOpen = false
 
     var body: some View {
         DSButton(sample.trigger, emphasis: .secondary) { isOpen = true }
@@ -175,8 +175,8 @@ private struct MenuFrame<Content: View>: View {
 
 private struct MenuTrigger: View {
     let variant: DSMenu.Item.Variant
-    @State private var isOpen = false
-    @State private var order = "Nearest first"
+    @SpecimenValue private var isOpen = false
+    @SpecimenValue private var order = "Nearest first"
 
     var body: some View {
         DSButton(variant == .checked ? "Sort" : "Actions", emphasis: .secondary) { isOpen = true }

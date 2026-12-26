@@ -6,8 +6,13 @@ import SwiftUI
 enum NavigationPages {
     static let pages: [String: SpecimenPage] = [
         "topBar": topBar,
-        "tabBar": .wide { TabBarSample(labels: $0.variant("labels"), selection: $0.state == "selected" ? "inbox" : "home") },
-        "tabs": .wide(ownStates: ["disabled"], extra: [ExtraBlock("with panels", ExtraItem(isWide: true) { PanelTabs() })]) { props in
+        "tabBar": .wide(extra: [ExtraBlock("badge", ExtraItem("a count and a dot", isWide: true) { TabBarSample(labels: .always, hasDot: true, selection: "home") })]) {
+            TabBarSample(labels: $0.variant("labels"), selection: $0.state == "selected" ? "inbox" : "home")
+        },
+        "tabs": .wide(ownStates: ["disabled"], extra: [
+            ExtraBlock("trailingIcon", ExtraItem(isWide: true) { FilterTabs() }),
+            ExtraBlock("with panels", ExtraItem(isWide: true) { PanelTabs() }),
+        ]) { props in
             TabsSample(width: props.variant("width"), isSecondDisabled: props.state == "disabled", selection: props.state == "selected" ? "Route" : "Overview")
         },
         "toolbar": SpecimenPage(isWide: { $0["placement"] != "inline" }) { props in
@@ -40,6 +45,25 @@ enum NavigationPages {
             ExtraItem("danger", isWide: true) { bar("Failed", status: .danger) },
             ExtraItem("working", isWide: true) { bar("Working", status: .working) },
             ExtraItem("a long title", isWide: true) { bar("Needs an answer before the walk can start", status: .warning) }
+        ),
+        ExtraBlock(
+            "labelled Buttons",
+            ExtraItem("both ends", isWide: true) {
+                DSTopBar(actions: [DSBarAction(.more, label: "More") {}], leadingContent: {
+                    DSButton("Invite", emphasis: .secondary, size: .compact, leadingIcon: .gift) {}
+                }, actionsContent: { DSButton("Add", size: .compact, leadingIcon: .plus) {} })
+            },
+            ExtraItem("large", isWide: true) {
+                DSTopBar("People", size: .large, leadingContent: {
+                    DSAvatar("MO", size: .medium, accessibilityLabel: "Sample person", badge: DSBadge())
+                }, actionsContent: { DSButton("Invite", size: .compact) {} })
+            },
+            ExtraItem("more than fits", isWide: true) {
+                DSTopBar("Trip", leadingContent: { DSButton("Invite friends", emphasis: .secondary, size: .compact) {} }, actionsContent: {
+                    DSButton("Add a place", size: .compact, leadingIcon: .plus) {}
+                    DSButton("Upload a map", emphasis: .secondary, size: .compact) {}
+                })
+            }
         ),
         ExtraBlock(
             "scroll it",
@@ -89,13 +113,14 @@ private struct ScrollingTopBar: View {
 
 private struct TabBarSample: View {
     let labels: DSTabBar<String>.Labels
-    @State var selection: String
+    var hasDot = false
+    @SpecimenValue var selection: String
 
     var body: some View {
         DSTabBar([
             DSTabBarItem(id: "home", glyph: .home, label: "Home"),
             DSTabBarItem(id: "inbox", glyph: .inbox, label: "Inbox", badge: 3),
-            DSTabBarItem(id: "plans", glyph: .calendar, label: "Plans"),
+            DSTabBarItem(id: "plans", glyph: .calendar, label: "Plans", badge: hasDot ? .dot(accessibilityLabel: "New") : nil),
             DSTabBarItem(id: "profile", glyph: .user, label: "Profile"),
         ], selection: $selection, labels: labels)
     }
@@ -104,7 +129,7 @@ private struct TabBarSample: View {
 private struct TabsSample: View {
     let width: DSTabsWidth
     let isSecondDisabled: Bool
-    @State var selection: String
+    @SpecimenValue var selection: String
 
     var body: some View {
         let views = ["Overview", "Route", "Packing", "Budget", "Photos", "Notes"].prefix(width == .fill ? 3 : 6)
@@ -112,8 +137,19 @@ private struct TabsSample: View {
     }
 }
 
+private struct FilterTabs: View {
+    @SpecimenValue private var view = "Assigned"
+
+    var body: some View {
+        DSTabs([
+            DSTabsItem(id: "Assigned", label: "Assigned", trailingIcon: .filter), DSTabsItem(id: "Created", label: "Created"),
+            DSTabsItem(id: "Followed", label: "Followed"),
+        ], selection: $view)
+    }
+}
+
 private struct PanelTabs: View {
-    @State private var view = "Route"
+    @SpecimenValue private var view = "Route"
     @Environment(\.dsTheme) private var theme
 
     private static let panels = [

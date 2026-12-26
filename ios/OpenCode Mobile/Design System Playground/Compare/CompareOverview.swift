@@ -3,14 +3,14 @@ import SwiftUI
 
 /// The ten parts every playground's Compare starts with, in the order of `shared/design-system/playground.md`.
 struct CompareOverview: View {
-    @State private var email = "robin@example.com"
-    @State private var search = ""
-    @State private var isOn = true
-    @State private var isChecked = true
-    @State private var radio: String? = "Radio"
-    @State private var filter: String? = "All"
-    @State private var range = "Week"
-    @State private var isNotified = true
+    @SpecimenValue private var email = "robin@example.com"
+    @SpecimenValue private var search = ""
+    @SpecimenValue private var isOn = true
+    @SpecimenValue private var isChecked = true
+    @SpecimenValue private var radio: String? = "Radio"
+    @SpecimenValue private var filter: String? = "All"
+    @SpecimenValue private var range = "Week"
+    @SpecimenValue private var isNotified = true
     @Environment(\.dsTheme) private var theme
 
     var body: some View {

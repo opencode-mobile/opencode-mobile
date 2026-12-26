@@ -15,6 +15,7 @@ public struct DSFlowLayout<Items: View>: View {
 /// The layout behind `DSFlowLayout`, for components with a gap of their own.
 struct DSFlow: Layout {
     let gap: CGFloat
+    var alignsToEnd = false
 
     struct Line: Equatable {
         var items: Range<Int>
@@ -50,7 +51,7 @@ struct DSFlow: Layout {
         let sizes = sizes(subviews, width: bounds.width)
         var y = bounds.minY
         for line in Self.lines(sizes, width: bounds.width, gap: gap) {
-            var x = bounds.minX
+            var x = alignsToEnd ? bounds.maxX - line.size.width : bounds.minX
             for index in line.items {
                 let point = CGPoint(x: x, y: y + (line.size.height - sizes[index].height) / 2)
                 subviews[index].place(at: point, proposal: ProposedViewSize(sizes[index]))

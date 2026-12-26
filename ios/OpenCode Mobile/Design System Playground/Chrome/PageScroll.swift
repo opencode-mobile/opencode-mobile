@@ -113,8 +113,8 @@ private struct PageMargin: ViewModifier {
 }
 
 extension View {
-    /// Tells the page around where this part of it is.
-    func pagePart(_ name: String) -> some View { modifier(PagePart(name: name)) }
+    /// Tells the page around where this part of it is, and the specimens in it which part they are.
+    func pagePart(_ name: String) -> some View { modifier(PagePart(name: name)).environment(\.specimenPart, name) }
 }
 
 private struct PagePart: ViewModifier {

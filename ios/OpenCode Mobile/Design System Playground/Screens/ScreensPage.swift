@@ -6,6 +6,7 @@ import SwiftUI
 enum SampleScreen: String, CaseIterable, Identifiable {
     case signIn, home, route, stats, settings, overlays
     case refLinear, refSpotify, refWise, refHex
+    case refSpotifySearch, refSpotifyHome, refLinearReviews, refLinearIssues, refWiseRecipients, refWiseHome
 
     enum Group: String, CaseIterable {
         case samples = "Sample screens"
@@ -17,7 +18,7 @@ enum SampleScreen: String, CaseIterable, Identifiable {
     var group: Group {
         switch self {
         case .signIn, .home, .route, .stats, .settings, .overlays: .samples
-        case .refLinear, .refSpotify, .refWise, .refHex: .reference
+        default: .reference
         }
     }
 
@@ -33,6 +34,12 @@ enum SampleScreen: String, CaseIterable, Identifiable {
         case .refSpotify: "Playlist"
         case .refWise: "Cards"
         case .refHex: "Talk"
+        case .refSpotifySearch: "Search results"
+        case .refSpotifyHome: "Music home"
+        case .refLinearReviews: "Reviews"
+        case .refLinearIssues: "My issues"
+        case .refWiseRecipients: "Recipients"
+        case .refWiseHome: "Money home"
         }
     }
 
@@ -48,6 +55,12 @@ enum SampleScreen: String, CaseIterable, Identifiable {
         case .refSpotify: "Made for Spotify, dark. A cover, round actions, chips and tracks."
         case .refWise: "Made for Wise, light. One card, three actions and a floating bar."
         case .refHex: "Made for Hex, light. One large sentence between two quiet bars."
+        case .refSpotifySearch: "Made for Spotify, dark. A quiet search field, artists to follow and rows that scroll sideways."
+        case .refSpotifyHome: "Made for Spotify, dark. Picture tiles, one large invitation and a mini player."
+        case .refLinearReviews: "Made for Linear, dark. Three groups of one-line rows with their age."
+        case .refLinearIssues: "Made for Linear, dark. Two short groups under a tab with a filter."
+        case .refWiseRecipients: "Made for Wise, dark. Labelled buttons in the bar, people, and a notice at the foot."
+        case .refWiseHome: "Made for Wise, dark. A warning, a balance, account cards and an offer."
         }
     }
 
@@ -65,6 +78,12 @@ enum SampleScreen: String, CaseIterable, Identifiable {
         case .refSpotify: PlaylistScreen()
         case .refWise: CardsScreen()
         case .refHex: TalkScreen()
+        case .refSpotifySearch: MusicSearchScreen()
+        case .refSpotifyHome: MusicHomeScreen()
+        case .refLinearReviews: ReviewsScreen()
+        case .refLinearIssues: IssuesScreen()
+        case .refWiseRecipients: RecipientsScreen()
+        case .refWiseHome: MoneyHomeScreen()
         }
     }
 }
@@ -99,11 +118,7 @@ struct ScreenPage: View {
 
     var body: some View {
         let screen = SampleScreen(rawValue: id)
-        VStack(spacing: 0) {
-            if !model.isCapturing {
-                controls(screen)
-                DSDivider()
-            }
+        Group {
             if let screen {
                 let view = screen.view(start: model.isCapturing ? SampleOverlay.picked(in: model) : nil)
                     // At its end with `@1`.
@@ -111,12 +126,20 @@ struct ScreenPage: View {
                     // What a person does on the screen lasts as long as this. A change of style does not touch it.
                     .id(model.screenIdentity)
                 // The controls above stay in use while the screen has something open.
-                if model.isCapturing { view } else { view.dsOverlayHost() }
+                if model.isCapturing { view } else { view.environment(model).dsOverlayHost { bar(screen).environment(model) } }
             } else {
-                DSText("There is no screen \"\(id)\".", tone: .danger).frame(maxHeight: .infinity)
+                VStack(spacing: 0) {
+                    bar(nil)
+                    DSText("There is no screen \"\(id)\".", tone: .danger).frame(maxHeight: .infinity)
+                }
             }
         }
         .background { theme.colors.bg.ignoresSafeArea() }
+    }
+
+    @ViewBuilder private func bar(_ screen: SampleScreen?) -> some View {
+        controls(screen)
+        DSDivider()
     }
 
     private func controls(_ screen: SampleScreen?) -> some View {

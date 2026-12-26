@@ -17,6 +17,7 @@ public struct DSButton: View {
     /// Set by a Button Group: the corners that meet a neighbour, and whether to take the row's height.
     var squareEdges: Edge.Set = []
     var fillsHeight = false
+    @Environment(\.dsBarButtonHeight) private var barHeight
     @Environment(\.dsTheme) private var theme
 
     public init(
@@ -56,7 +57,7 @@ public struct DSButton: View {
             .padding(.vertical, theme.space.xs)
             .frame(
                 maxWidth: width == .fill ? .infinity : nil,
-                minHeight: style.size(size == .regular ? "height" : "heightCompact"),
+                minHeight: size == .compact ? barHeight ?? style.size("heightCompact") : style.size("height"),
                 maxHeight: fillsHeight ? .infinity : nil
             )
         }

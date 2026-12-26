@@ -1,0 +1,161 @@
+import DesignSystemKit
+import SwiftUI
+
+/// Follows the layout of the Recipients tab in the Wise app.
+struct RecipientsScreen: View {
+    @State private var isNoticeShown = true
+    @State private var notices = ScreenNotices()
+    @Environment(\.dsTheme) private var theme
+
+    private static let people = [
+        ("Mara Pryce", "Card ending in 4410", "MP"), ("Robin Oakes", "robin@example.com", "RO"), ("Tomas Faris", "Card ending in 2087", "TF"),
+        ("Olive Marsh", "Harbour Bank · 5521", "OM"), ("Hugo Varga", "Northern Savings · 3306", "HV"),
+    ]
+
+    var body: some View {
+        MoneyScaffold(place: "Recipients", notices: notices) {
+            VStack(alignment: .leading, spacing: 0) {
+                ScreenColumn {
+                    MoneyButton("Search", icon: .search, notices: notices).frame(maxWidth: .infinity, alignment: .trailing)
+                    ScreenGroup {
+                        DSSectionHeader("All accounts")
+                        DSListGroup {
+                            ForEach(Self.people, id: \.0) { name, account, initials in
+                                DSListItem(name, subtitle: account, lines: .two, leading: .avatar, trailing: .chevron, action: { notices.tap(name) }, leadingContent: {
+                                    DSAvatar(initials, size: .large)
+                                })
+                            }
+                        }
+                    }
+                }
+                if isNoticeShown {
+                    Spacer(minLength: theme.space.lg)
+                    DSInlineNotice(
+                        body: "Find the friends who already walk with Trail.", tone: .neutral, media: .sample(.five), action: .link,
+                        actionLabel: "Open your contacts", isDismissible: true, dismissLabel: "Dismiss", onDismiss: { isNoticeShown = false }
+                    ) { notices.tap("Open your contacts") }
+                }
+            }
+            .dsScreenFill()
+        } topBar: {
+            DSTopBar("Recipients", size: .large, leadingContent: { MoneyButton("Invite", icon: .gift, notices: notices) }, actionsContent: {
+                MoneyButton("Add", emphasis: .primary, icon: .plus, notices: notices)
+                MoneyButton("Upload", icon: .focus, notices: notices)
+            })
+        }
+    }
+}
+
+/// Follows the layout of the Home tab in the Wise app.
+struct MoneyHomeScreen: View {
+    @State private var isBalanceHidden = false
+    @State private var isOfferShown = true
+    @State private var account = 0
+    @State private var notices = ScreenNotices()
+    @Environment(\.dsTheme) private var theme
+
+    private static let accounts = [("Main account", "€128.40"), ("Savings", "€0.00")]
+
+    var body: some View {
+        MoneyScaffold(place: "Home", notices: notices) {
+            ScreenColumn {
+                DSInlineNotice(
+                    title: "Your Trail account is paused.", body: "One detail about you is still open.", tone: .danger, action: .button,
+                    actionLabel: "Finish setting up"
+                ) { notices.tap("Finish setting up") }
+                balance
+                ScreenLine {
+                    MoneyButton("Send", emphasis: .primary, notices: notices)
+                    MoneyButton("Add money", notices: notices)
+                    MoneyButton("Request", notices: notices)
+                    MoneyButton("Upload", icon: .focus, notices: notices)
+                }
+                DSCarousel(kind: .peek, itemWidth: .share(0.88), count: Self.accounts.count, current: $account, accessibilityLabel: "Accounts") {
+                    card(Self.accounts[$0].0, Self.accounts[$0].1)
+                }
+                .dsScreenBleed()
+                DSPageIndicator(count: Self.accounts.count, current: account + 1, accessibilityLabel: "Account \(account + 1) of \(Self.accounts.count)")
+                    .frame(maxWidth: .infinity)
+                if isOfferShown {
+                    DSInlineNotice(
+                        title: "Order a Trail card", body: "Pay with the money you keep here.", glyph: .card, isDismissible: true,
+                        dismissLabel: "Dismiss", onDismiss: { isOfferShown = false }
+                    )
+                }
+            }
+        } topBar: {
+            DSTopBar(leadingContent: {
+                DSAvatar("RO", size: .medium, accessibilityLabel: "Robin Oakes", badge: DSBadge())
+            }, actionsContent: {
+                MoneyButton("Invite friends", emphasis: .primary, notices: notices)
+                DSButton("Do more", emphasis: .secondary, size: .compact, trailingIcon: .plus) { notices.tap("Do more") }
+            })
+        }
+    }
+
+    private var balance: some View {
+        VStack(alignment: .leading, spacing: theme.space.xs) {
+            DSText("Total balance", tone: .muted)
+            HStack(spacing: theme.space.sm) {
+                DSText(isBalanceHidden ? "••••" : "128.40 EUR", role: .title)
+                    .accessibilityLabel(isBalanceHidden ? "Balance hidden" : "128.40 EUR")
+                DSIconButton(
+                    isBalanceHidden ? .eye : .eyeOff, accessibilityLabel: isBalanceHidden ? "Show balance" : "Hide balance", emphasis: .secondary,
+                    size: .compact
+                ) { isBalanceHidden.toggle() }
+                DSIconButton(.chart, accessibilityLabel: "Insights", emphasis: .secondary, size: .compact) { notices.tap("Insights") }
+            }
+        }
+    }
+
+    private func card(_ name: String, _ amount: String) -> some View {
+        DSCard(content: {
+            ScreenGroup {
+                DSListGroup {
+                    DSListItem(name, trailing: .chevron, action: { notices.tap(name) })
+                    // As content of its own, so it has no ring round it in this style.
+                    DSListItem(amount, leading: .avatar, trailing: .chevron, action: { notices.tap(amount) }, leadingContent: { DSIcon(.globe) })
+                }
+                MoneyButton("Account details", icon: .bank, notices: notices)
+            }
+            .padding(.top, theme.space.xxl)
+        })
+    }
+}
+
+/// A small button that says what it is.
+private struct MoneyButton: View {
+    let label: String
+    var emphasis = DSButton.Emphasis.secondary
+    var icon: DSGlyph?
+    let notices: ScreenNotices
+
+    init(_ label: String, emphasis: DSButton.Emphasis = .secondary, icon: DSGlyph? = nil, notices: ScreenNotices) {
+        self.label = label
+        self.emphasis = emphasis
+        self.icon = icon
+        self.notices = notices
+    }
+
+    var body: some View { DSButton(label, emphasis: emphasis, size: .compact, leadingIcon: icon) { notices.tap(label) } }
+}
+
+private struct MoneyScaffold<Content: View, TopBar: View>: View {
+    let place: String
+    let notices: ScreenNotices
+    @ViewBuilder let content: Content
+    @ViewBuilder let topBar: TopBar
+
+    var body: some View {
+        DSScreenScaffold { content } topBar: { topBar } bottomBar: {
+            DSTabBar([
+                DSTabBarItem(id: "Home", glyph: .home, label: "Home"),
+                DSTabBarItem(id: "Cards", glyph: .card, label: "Cards"),
+                DSTabBarItem(id: "Recipients", glyph: .users, label: "Recipients"),
+                DSTabBarItem(id: "Payments", glyph: .transfer, label: "Payments"),
+            ], selection: notices.staying(on: place))
+        } floating: {
+            DSSnackbarHost(notices.host)
+        }
+    }
+}

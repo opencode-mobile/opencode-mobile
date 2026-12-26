@@ -6,14 +6,15 @@
 #
 # A page is a catalogue id, foundations, components, screens, compare, compare:<id>, compare:overview:b or
 # screen:<id>, where a screen is signIn, home, route, stats, settings, overlays, refLinear, refSpotify,
-# refWise or refHex, or screen:overlays:<bottomSheet|dialog|menu|snackbar|tooltip>, or screen:refHex:bottomSheet.
+# refWise, refHex, refSpotifySearch, refSpotifyHome, refLinearReviews, refLinearIssues, refWiseRecipients or
+# refWiseHome, or screen:overlays:<bottomSheet|dialog|menu|snackbar|tooltip>, or screen:refHex:bottomSheet.
 # Add @N to start N screenfuls down a long page (button@1). A screen starts at
 # its end with @1. In file names ":" becomes "-".
 # Default styles: all in the manifest. Default modes: light.
 set -euo pipefail
 
 usage() {
-  sed -n 's/^# \{0,1\}//; 5,12p' "${BASH_SOURCE[0]}" >&2
+  sed -n 's/^# \{0,1\}//; 5,13p' "${BASH_SOURCE[0]}" >&2
   exit 2
 }
 

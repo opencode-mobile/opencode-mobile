@@ -1,0 +1,162 @@
+import SwiftUI
+
+public extension View {
+    /// Sheets, dialogs and menus opened inside stay in this view's area and block only this view. The `controls`
+    /// go above it and can still be used. Without a host overlays cover the window, which is right for an app;
+    /// this is for showing a whole screen as a part of another, as the playground does.
+    ///
+    /// The view and the controls get the theme and the system's settings. Give them your own environment objects inside.
+    func dsOverlayHost(@ViewBuilder controls: () -> some View) -> some View { DSOverlayHost(controls: controls(), content: self) }
+}
+
+private struct DSOverlayHost<Controls: View, Content: View>: View {
+    let controls: Controls
+    let content: Content
+
+    var body: some View {
+        #if os(iOS)
+            // The area keeps its own safe area and moves for the keyboard by itself.
+            DSFocusArea { focus in
+                VStack(spacing: 0) {
+                    VStack(spacing: 0) { controls }
+                        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { focus.controlsEnd = $0 }
+                    DSOverlayHostLayers(content: content) { focus.overlaysChanged(isCovered: $0) }
+                }
+            }
+            .ignoresSafeArea()
+        #else
+            VStack(spacing: 0) {
+                controls
+                DSOverlayHostLayers(content: content) { _ in }
+            }
+        #endif
+    }
+}
+
+private struct DSOverlayHostLayers<Content: View>: View {
+    let content: Content
+    /// Runs when an overlay opens or is gone, with whether any is left.
+    let onChange: (_ isCovered: Bool) -> Void
+    @State private var isCovered = false
+
+    var body: some View {
+        content
+            .environment(\.dsHasOverlayHost, true)
+            .dsBusy(isCovered)
+            .accessibilityHidden(isCovered)
+            .overlayPreferenceValue(DSHostedOverlays.self) { overlays in
+                ZStack { ForEach(overlays) { $0.view } }
+                    .onChange(of: overlays.map(\.id)) {
+                        // Before the page is disabled, while the button that opened the overlay still has focus.
+                        onChange(!overlays.isEmpty)
+                        isCovered = !overlays.isEmpty
+                    }
+            }
+    }
+}
+
+struct DSHostedOverlay: Identifiable {
+    let id: Namespace.ID
+    let view: AnyView
+}
+
+struct DSHostedOverlays: PreferenceKey {
+    static var defaultValue: [DSHostedOverlay] { [] }
+    static func reduce(value: inout [DSHostedOverlay], nextValue: () -> [DSHostedOverlay]) { value += nextValue() }
+}
+
+extension EnvironmentValues {
+    @Entry var dsHasOverlayHost = false
+}
+
+#if os(iOS)
+    /// A part of the window that can move keyboard focus between its own controls.
+    ///
+    /// UIKit only takes such a request from a view that contains what has focus, and SwiftUI has no call for buttons
+    /// that Full Keyboard Access can still reach. So the page and its overlays get a hosting controller to ask from.
+    private struct DSFocusArea<Content: View>: UIViewControllerRepresentable {
+        @ViewBuilder let content: (DSFocusAreaController) -> Content
+
+        func makeUIViewController(context: Context) -> DSFocusAreaController {
+            let controller = DSFocusAreaController(rootView: AnyView(EmptyView()))
+            controller.view.backgroundColor = .clear
+            update(controller, context)
+            return controller
+        }
+
+        func updateUIViewController(_ controller: DSFocusAreaController, context: Context) { update(controller, context) }
+
+        private func update(_ controller: DSFocusAreaController, _ context: Context) {
+            withTransaction(context.transaction) {
+                // One by one: with a copy of the whole environment, VoiceOver finds nothing in the area.
+                let outer = context.environment
+                controller.rootView = AnyView(content(controller)
+                    .environment(\.dsTheme, outer.dsTheme)
+                    .environment(\.colorScheme, outer.colorScheme)
+                    .environment(\.dynamicTypeSize, outer.dynamicTypeSize)
+                    .environment(\.layoutDirection, outer.layoutDirection)
+                    .environment(\.locale, outer.locale)
+                    .environment(\.openURL, outer.openURL)
+                    .disabled(!outer.isEnabled))
+            }
+        }
+    }
+
+    private final class DSFocusAreaController: UIHostingController<AnyView> {
+        /// What had focus when the first overlay opened.
+        private weak var opener: (any UIFocusItem)?
+        /// Where focus goes when UIKit asks this area.
+        private weak var target: (any UIFocusItem)?
+        private var isCovered = false
+        /// How far down the window the controls above the page reach.
+        var controlsEnd: CGFloat = 0
+        private var move: Task<Void, Never>?
+
+        override var preferredFocusEnvironments: [any UIFocusEnvironment] {
+            target.map { [$0] } ?? super.preferredFocusEnvironments
+        }
+
+        /// Focus goes into an overlay that opens, and back to the opener when the last one is gone. Without a
+        /// keyboard nothing has focus, and nothing happens.
+        func overlaysChanged(isCovered: Bool) {
+            guard let system = UIFocusSystem.focusSystem(for: self) else { return }
+            if isCovered, !self.isCovered { opener = system.focusedItem }
+            self.isCovered = isCovered
+            guard let opener else { return }
+            target = isCovered ? nil : opener
+            move?.cancel()
+            move = Task {
+                // What was covered can take focus a few frames later, and what has opened once it stands still.
+                var last: CGRect?
+                for _ in 0 ..< 30 {
+                    do { try await Task.sleep(for: .milliseconds(50)) } catch { return }
+                    if isCovered {
+                        let first = firstOverlayItem
+                        if let first, first.place == last { target = first.item }
+                        last = first?.place
+                    }
+                    if isCovered ? target != nil : opener.canBecomeFocused { break }
+                }
+                guard target != nil else { return }
+                system.requestFocusUpdate(to: self)
+                system.updateFocusIfNeeded()
+                target = nil
+            }
+        }
+
+        /// The first control under the ones above the page. While the page is covered it is the overlay's.
+        private var firstOverlayItem: (item: any UIFocusItem, place: CGRect)? {
+            items(in: view)
+                .filter { $0.place.minY >= controlsEnd }
+                .min { ($0.place.minY, $0.place.minX) < ($1.place.minY, $1.place.minX) }
+        }
+
+        private func items(in environment: any UIFocusEnvironment) -> [(item: any UIFocusItem, place: CGRect)] {
+            guard let container = environment.focusItemContainer, let window = view.window else { return [] }
+            let area = window.convert(window.bounds, to: container.coordinateSpace)
+            return container.focusItems(in: area).flatMap { item in
+                (item.canBecomeFocused ? [(item, container.coordinateSpace.convert(item.frame, to: window))] : []) + items(in: item)
+            }
+        }
+    }
+#endif

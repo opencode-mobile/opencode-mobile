@@ -12,17 +12,20 @@ public struct DSAvatar: View {
     private let glyph: DSGlyph
     private let source: DSImageSource?
     private let label: String?
+    private let badge: DSBadge?
     @Environment(\.dsTheme) private var theme
     /// Grows with the text size, so the initials fit.
     @ScaledMetric private var textScale: CGFloat = 1
 
+    /// `badge` marks something new on the edge of the avatar. It says so to VoiceOver when it has a label.
     public init(
         _ initials: String,
         size: Size = .small,
         content: Content = .initials,
         glyph: DSGlyph = .user,
         source: DSImageSource? = nil,
-        accessibilityLabel: String? = nil
+        accessibilityLabel: String? = nil,
+        badge: DSBadge? = nil
     ) {
         self.initials = initials
         self.size = size
@@ -30,6 +33,7 @@ public struct DSAvatar: View {
         self.glyph = glyph
         self.source = source
         label = accessibilityLabel
+        self.badge = badge
     }
 
     public var body: some View {
@@ -43,6 +47,11 @@ public struct DSAvatar: View {
             .accessibilityLabel(label ?? "")
             .accessibilityAddTraits(.isImage)
             .accessibilityHidden(label == nil)
+            .overlay(alignment: .topTrailing) {
+                // Its centre is on the circle's edge, half way to the corner. In no room at all it is centred on that point.
+                let inset = side / 2 * (1 - 0.5.squareRoot())
+                badge?.fixedSize().frame(width: 0, height: 0).padding(.top, inset).padding(.trailing, inset)
+            }
     }
 
     @ViewBuilder private func inside(_ style: DSComponentStyle) -> some View {

@@ -11,21 +11,27 @@ public struct DSImage: View {
     private let ratio: Ratio
     private let placeholder: DSGlyph
     private let label: String?
+    /// Set by a component that has corners of its own for its picture.
+    var corners: CGFloat?
+    private let cornerCap: DSRadiusStep?
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsIsCardMedia) private var isCardMedia
     @Environment(\.dsLeadsRow) private var leadsRow
 
+    /// `cornerCap` keeps a small picture from looking round: its corners are the style's, up to that step.
     public init(
         _ source: DSImageSource,
         fit: Fit = .cover,
         ratio: Ratio = .square,
         placeholder: DSGlyph = .image,
+        cornerCap: DSRadiusStep? = nil,
         accessibilityLabel: String? = nil
     ) {
         self.source = source
         self.fit = fit
         self.ratio = ratio
         self.placeholder = placeholder
+        self.cornerCap = cornerCap
         label = accessibilityLabel
     }
 
@@ -39,6 +45,8 @@ public struct DSImage: View {
                 clipsContent: true
             ))
             .frame(width: leadsRow ? theme.size.controlLg : nil)
+            // VoiceOver outlines what shows, not what `cover` cuts off.
+            .contentShape(.accessibility, Rectangle())
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(label ?? "")
             .accessibilityAddTraits(.isImage)
@@ -47,7 +55,9 @@ public struct DSImage: View {
 
     /// A large radius would make a circle of a row's small picture.
     private func radius(_ style: DSComponentStyle) -> CGFloat {
-        leadsRow ? min(style.radius("radius"), theme.shape.sm) : style.radius("radius")
+        if let corners { return corners }
+        let cap = cornerCap ?? (leadsRow ? .sm : nil)
+        return cap.map { min(style.radius("radius"), theme.shape[$0]) } ?? style.radius("radius")
     }
 
     @ViewBuilder private func framed(_ phase: DSImagePhase) -> some View {

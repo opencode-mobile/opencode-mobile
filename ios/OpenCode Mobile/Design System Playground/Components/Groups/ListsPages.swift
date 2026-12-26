@@ -62,6 +62,24 @@ enum ListsPages {
             DSListItem("Cabin", leading: .icon, trailing: .badge, action: {}) { DSIcon(.home) } trailingContent: {
                 DSTag(icon: .check, tone: .success, accessibilityLabel: "Booked")
             }
+        },
+        ExtraItem("titleIcon, trailing compact Button", isWide: true) {
+            DSListItem(
+                "Harbour choir", titleIcon: .verified, titleIconLabel: "Checked", subtitle: "Sings on Thursdays", lines: .two,
+                leading: .avatar, trailing: .control, controlIsSeparate: true, action: {}
+            ) { DSAvatar("HC", size: .large) } trailingContent: { DSButton("Join", emphasis: .secondary, size: .compact) {} }
+        },
+        ExtraItem("titleIcon, a long title", isWide: true) {
+            DSListItem(
+                "Everything the harbour choir sang between spring and autumn", titleIcon: .star, titleIconLabel: "Favourite",
+                trailing: .chevron, action: {}
+            )
+        },
+        ExtraItem("leadingSlot: two Icons", isWide: true) {
+            DSListItem("Book the ferry", leading: .avatar, trailing: .value, action: {}) {
+                DSIcon(.priority, tone: .muted)
+                DSIcon(.circle)
+            } trailingContent: { Text("2d") }
         }
     )
 
@@ -79,7 +97,7 @@ private struct MoreButton: View {
 private struct SwitchRow: View {
     let title: String
     let glyph: DSGlyph
-    @State private var isOn = true
+    @SpecimenValue private var isOn = true
 
     var body: some View {
         DSListItem(title, leading: .icon, trailing: .control, action: { isOn.toggle() }) { DSIcon(glyph) } trailingContent: {
@@ -90,8 +108,8 @@ private struct SwitchRow: View {
 
 private struct ListItemSample: View {
     let props: SpecimenProps
-    @State private var isOn = true
-    @State private var isChecked = false
+    @SpecimenValue private var isOn = true
+    @SpecimenValue private var isChecked = false
 
     var body: some View {
         let leading: DSListItemLeading = props.variant("leading"), trailing: DSListItemTrailing = props.variant("trailing")

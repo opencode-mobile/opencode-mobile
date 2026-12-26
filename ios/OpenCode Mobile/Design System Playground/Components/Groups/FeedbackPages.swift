@@ -13,7 +13,35 @@ enum FeedbackPages {
             )
         },
         "progressRing": SpecimenPage { DSProgressRing(value: 0.64, label: "Synced", size: $0.variant("size"), isComplete: $0.state == "complete") },
-        "inlineNotice": .wide { props in
+        "inlineNotice": .wide(extra: [
+            ExtraBlock(
+                "dismissible",
+                ExtraItem("with a link", isWide: true) {
+                    Dismissable { dismiss in
+                        DSInlineNotice(
+                            title: "Backup finished", body: "Twelve photos were added to the album.", action: .link, actionLabel: "Show album",
+                            isDismissible: true, dismissLabel: "Dismiss", onDismiss: dismiss
+                        )
+                    }
+                },
+                ExtraItem("with a button", isWide: true) {
+                    Dismissable { dismiss in
+                        DSInlineNotice(
+                            title: "Storage is almost full", body: "Remove old files to keep saving.", tone: .warning, action: .button,
+                            actionLabel: "Clean up", isDismissible: true, dismissLabel: "Dismiss", onDismiss: dismiss
+                        )
+                    }
+                }
+            ),
+            ExtraBlock("media", ExtraItem(isWide: true) {
+                Dismissable { dismiss in
+                    DSInlineNotice(
+                        body: "See which friends are already here.", tone: .neutral, media: .sample(.five), action: .link,
+                        actionLabel: "Look them up", isDismissible: true, dismissLabel: "Dismiss", onDismiss: dismiss
+                    )
+                }
+            }),
+        ]) { props in
             let action: DSInlineNotice.Action = props.variant("action")
             Dismissable { dismiss in
                 DSInlineNotice(
@@ -60,7 +88,7 @@ enum FeedbackPages {
 /// A message that goes away when it is dismissed, and a button to get it back.
 private struct Dismissable<Content: View>: View {
     @ViewBuilder let content: (@escaping () -> Void) -> Content
-    @State private var isShown = true
+    @SpecimenValue private var isShown = true
 
     var body: some View {
         if isShown { content { isShown = false } } else { DSButton("Show again", emphasis: .secondary) { isShown = true } }

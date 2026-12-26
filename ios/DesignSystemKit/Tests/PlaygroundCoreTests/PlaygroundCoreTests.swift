@@ -4,6 +4,7 @@ import Foundation
 import Testing
 @testable import PlaygroundCore
 
+@MainActor
 struct CompareChoiceTests {
     private let styles = ["opencode", "hex", "linear", "spotify", "wise"]
 
@@ -29,32 +30,58 @@ struct CompareChoiceTests {
         #expect(choice.shown == "hex")
     }
 
+    private func text(_ choice: CompareChoice, _ style: String) -> String { choice.store(of: style).value(at: "email", initial: "") }
+
     /// A and B are one copy of the specimens, whatever styles they are.
-    @Test func aNarrowPageKeepsItsCopy() {
+    @Test func aNarrowPageKeepsWhatWasDone() {
         var choice = CompareChoice(current: "opencode", styles: styles)
-        let copy = choice.copy(of: "opencode")
+        let views = choice.views(of: "opencode")
+        choice.store(of: "opencode").set("typed", at: "email")
         choice.showsB = true
-        #expect(choice.copy(of: "hex") == copy)
+        #expect(text(choice, "hex") == "typed")
         choice.selectB("wise")
-        #expect(choice.copy(of: "wise") == copy)
         choice.selectA("linear")
         choice.showsB = false
-        #expect(choice.copy(of: "linear") == copy)
-        #expect(Set(styles.map(choice.copy)).count == styles.count)
+        #expect(text(choice, "linear") == "typed")
+        #expect(choice.views(of: "linear") == views)
+        #expect(Set(styles.map(choice.views)).count == styles.count)
     }
 
-    /// Columns open with that copy in the shown style's column, and each keeps its own from there on.
-    @Test func columnsKeepTheirCopies() {
+    /// The narrow page works on a copy, which only the style shown last gets.
+    @Test func goingNarrowLeavesTheOtherColumnsAsTheyWere() {
         var choice = CompareChoice(current: "opencode", styles: styles)
+        choice.isWide = true
+        choice.store(of: "opencode").set("one", at: "email")
+        choice.store(of: "hex").set("two", at: "email")
+        choice.store(of: "wise").set("three", at: "email")
+        choice.isWide = false
+        #expect(text(choice, "opencode") == "one")
+        choice.showsB = true
+        #expect(text(choice, "hex") == "one")
+        choice.store(of: "hex").set("narrow", at: "email")
+        choice.showsB = false
         choice.showsB = true
         choice.isWide = true
-        let copies = styles.map(choice.copy)
-        choice.selectA("wise")
-        choice.showsB = false
-        #expect(styles.map(choice.copy) == copies)
-        // Narrow again, the page shows the column of its style.
+        #expect(styles.map { text(choice, $0) } == ["one", "narrow", "", "", "three"])
+    }
+
+    @Test func aNarrowPageWhereNothingWasDoneChangesNoColumn() {
+        var choice = CompareChoice(current: "opencode", styles: styles)
+        choice.isWide = true
+        choice.store(of: "opencode").set("one", at: "email")
+        choice.store(of: "hex").set("two", at: "email")
         choice.isWide = false
-        #expect(choice.copy(of: choice.shown) == copies[4])
+        choice.showsB = true
+        #expect(text(choice, "hex") == "one")
+        choice.isWide = true
+        #expect(text(choice, "hex") == "two")
+    }
+
+    @Test func anotherSubjectStartsAgain() {
+        var choice = CompareChoice(current: "opencode", styles: styles)
+        choice.store(of: "opencode").set("typed", at: "email")
+        choice.subject = "button"
+        #expect(text(choice, "opencode").isEmpty)
     }
 }
 

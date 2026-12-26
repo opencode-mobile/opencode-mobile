@@ -3,11 +3,11 @@ import SwiftUI
 
 /// Holds the value of a specimen, so every control on a page works.
 struct InputDemo<Value, Content: View>: View {
-    @State private var value: Value
+    @SpecimenValue private var value: Value
     private let content: (Binding<Value>) -> Content
 
-    init(_ value: Value, @ViewBuilder content: @escaping (Binding<Value>) -> Content) {
-        _value = State(initialValue: value)
+    init(_ value: Value, line: UInt = #line, @ViewBuilder content: @escaping (Binding<Value>) -> Content) {
+        _value = SpecimenValue(wrappedValue: value, line: line)
         self.content = content
     }
 

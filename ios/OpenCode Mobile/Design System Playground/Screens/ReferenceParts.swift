@@ -28,6 +28,29 @@ private struct ShareLayout: Layout {
     }
 }
 
+/// Any parts in one line that scrolls to the screen's edges as a whole.
+struct ScreenLine<Content: View>: View {
+    @ViewBuilder let content: Content
+    @Environment(\.dsTheme) private var theme
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: theme.space.sm) { content }.dsScreenInset()
+        }
+        .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+        .scrollClipDisabled()
+        .dsScreenBleed()
+    }
+}
+
+/// Parts of a page that each start with a header.
+struct ScreenBlocks<Content: View>: View {
+    @ViewBuilder let content: Content
+    @Environment(\.dsTheme) private var theme
+
+    var body: some View { VStack(alignment: .leading, spacing: theme.space.xl) { content } }
+}
+
 /// One line with something at each end.
 struct ScreenSplit<Start: View, End: View>: View {
     @ViewBuilder let start: Start

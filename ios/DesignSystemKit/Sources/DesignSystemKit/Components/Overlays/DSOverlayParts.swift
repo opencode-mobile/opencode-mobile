@@ -148,44 +148,6 @@ private struct DSOverlayStage<Overlay: View>: View {
     }
 }
 
-// MARK: Host
-
-public extension View {
-    /// Sheets, dialogs and menus opened inside stay in this view's area and block only this view, so what is
-    /// around it can still be used. Without a host they cover the window, which is right for an app; this is
-    /// for showing a whole screen as a part of another, as the playground does.
-    func dsOverlayHost() -> some View { modifier(DSOverlayHost()) }
-}
-
-private struct DSOverlayHost: ViewModifier {
-    @State private var isCovered = false
-
-    func body(content: Content) -> some View {
-        content
-            .environment(\.dsHasOverlayHost, true)
-            .dsBusy(isCovered)
-            .accessibilityHidden(isCovered)
-            .overlayPreferenceValue(DSHostedOverlays.self) { overlays in
-                ZStack { ForEach(overlays) { $0.view } }
-                    .onChange(of: overlays.isEmpty, initial: true) { isCovered = !overlays.isEmpty }
-            }
-    }
-}
-
-private struct DSHostedOverlay: Identifiable {
-    let id: Namespace.ID
-    let view: AnyView
-}
-
-private struct DSHostedOverlays: PreferenceKey {
-    static var defaultValue: [DSHostedOverlay] { [] }
-    static func reduce(value: inout [DSHostedOverlay], nextValue: () -> [DSHostedOverlay]) { value += nextValue() }
-}
-
-private extension EnvironmentValues {
-    @Entry var dsHasOverlayHost = false
-}
-
 /// Gives its one child the size it wants, up to `maxWidth` and the offered space. A scroll view inside
 /// is as tall as its content until that no longer fits.
 struct DSHug: Layout {

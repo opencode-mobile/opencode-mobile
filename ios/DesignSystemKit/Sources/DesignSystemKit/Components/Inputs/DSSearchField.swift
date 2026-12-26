@@ -2,9 +2,13 @@ import SwiftUI
 
 /// A text input for searching, with a search icon and a clear button.
 public struct DSSearchField: View {
+    /// `quiet` is a filled field in every style, for a page where search is not the main thing.
+    public enum Tone: String, CaseIterable, Sendable { case `default`, quiet }
+
     @Binding private var text: String
     private let placeholder: String
     private let clearLabel: String
+    private let tone: Tone
     private let label: String?
     private let onSubmit: () -> Void
     @FocusState private var isFocused: Bool
@@ -16,12 +20,14 @@ public struct DSSearchField: View {
         text: Binding<String>,
         placeholder: String,
         clearLabel: String,
+        tone: Tone = .default,
         accessibilityLabel: String? = nil,
         onSubmit: @escaping () -> Void = {}
     ) {
         _text = text
         self.placeholder = placeholder
         self.clearLabel = clearLabel
+        self.tone = tone
         label = accessibilityLabel
         self.onSubmit = onSubmit
     }
@@ -30,7 +36,7 @@ public struct DSSearchField: View {
     private static let inversePlaceholder = 0.7
 
     public var body: some View {
-        let look = DSFieldLook(search: theme)
+        let look = DSFieldLook(search: theme, isQuiet: tone == .quiet)
         let inverse = look.field == .inverse ? theme.colors.textInverse : nil
         HStack(spacing: theme.space.sm) {
             DSIcon(.search, tone: inverse == nil ? .muted : .inverse).allowsHitTesting(false)

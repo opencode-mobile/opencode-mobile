@@ -51,6 +51,16 @@ enum PrimitivesPages {
     private static let avatar = SpecimenPage(extra: [
         ExtraBlock("size, icon", face(.small, .icon), face(.medium, .icon), face(.large, .icon)),
         ExtraBlock("size, image", face(.small, .image), face(.medium, .image), face(.large, .image)),
+        ExtraBlock(
+            "badge",
+            ExtraItem("dot") { DSAvatar("MO", accessibilityLabel: "Sample person", badge: DSBadge()) },
+            ExtraItem("count") { DSAvatar("MO", size: .large, accessibilityLabel: "Sample person", badge: DSBadge(kind: .count, count: 3)) },
+            ExtraItem("picture") {
+                DSAvatar(
+                    "MO", size: .large, content: .image, source: .sample(.one), accessibilityLabel: "Sample person", badge: DSBadge(tone: .accent)
+                )
+            }
+        ),
     ]) { person($0.variant("size"), $0.variant("content")) }
 
     private static func face(_ size: DSAvatar.Size, _ content: DSAvatar.Content) -> ExtraItem {

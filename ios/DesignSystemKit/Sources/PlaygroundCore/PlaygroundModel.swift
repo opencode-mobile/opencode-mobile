@@ -95,6 +95,7 @@ public final class PlaygroundModel {
 
     public func open(_ area: Area) {
         self.area = area
+        compare.startAgain()
         open(page: nil)
     }
 

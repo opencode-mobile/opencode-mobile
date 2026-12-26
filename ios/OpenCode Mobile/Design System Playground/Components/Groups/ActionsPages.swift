@@ -28,7 +28,22 @@ enum ActionsPages {
             ) {}
         },
         "link": link,
-        "actionTile": SpecimenPage { props in
+        "actionTile": SpecimenPage(extra: [
+            ExtraBlock(
+                "source, inline",
+                ExtraItem { DSActionTile(source: .sample(.one), label: "Morning walk", layout: .inline) {}.specimenWidth(rows: 4) },
+                ExtraItem("a long label") {
+                    DSActionTile(source: .sample(.six), label: "Every ferry timetable for the islands this summer", layout: .inline) {}
+                        .specimenWidth(rows: 4)
+                },
+                ExtraItem("selected") {
+                    DSActionTile(source: .sample(.four), label: "Evening walk", layout: .inline, isSelected: true) {}.specimenWidth(rows: 4)
+                }
+            ),
+            ExtraBlock("glyphFill: solid", ExtraItem {
+                DSActionTile(.heart, glyphFill: .solid, label: "Favourites", layout: .inline) {}.specimenWidth(rows: 4)
+            }),
+        ]) { props in
             DSActionTile(
                 .camera, label: "Scan a page", caption: "Uses the camera", layout: props.variant("layout"), isSelected: props.state == "selected"
             ) {}
@@ -85,7 +100,7 @@ enum ActionsPages {
 /// Keeps the open state that a screen would use to show its menu.
 private struct SampleSplitButton: View {
     let emphasis: DSSplitButton.Emphasis
-    @State private var isOpen = false
+    @SpecimenValue private var isOpen = false
 
     var body: some View { DSSplitButton("Merge", emphasis: emphasis, menuAccessibilityLabel: "More ways to merge", isMenuOpen: $isOpen) {} }
 }

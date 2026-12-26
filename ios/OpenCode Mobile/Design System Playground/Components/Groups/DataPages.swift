@@ -50,6 +50,13 @@ enum DataPages {
                 ExtraItem("no value", isWide: true) { DSMeter("2 of 4 · Pack the tent", value: 0.5, kind: .segments, segments: 4, valueText: "") }
             ),
         ]) { DSMeter("Storage", value: 0.62, kind: $0.variant("kind"), tone: $0.variant("tone")) },
+        "carousel": .wide(extra: [
+            ExtraBlock(
+                "itemWidth, peek",
+                ExtraItem("120 units", isWide: true) { CarouselSample(kind: .peek, itemWidth: .units(120)) },
+                ExtraItem("88%", isWide: true) { CarouselSample(kind: .peek, itemWidth: .share(0.88)) }
+            ),
+        ]) { CarouselSample(kind: $0.variant("kind"), itemWidth: .units(200)) },
         "pageIndicator": SpecimenPage(extra: [ExtraBlock("position", position(1), position(3), position(5))]) { _ in dots(2) },
         "codeSnippet": SpecimenPage(isWide: { $0["kind"] == "block" }, extra: [
             ExtraBlock("several lines", ExtraItem("block", isWide: true) {
@@ -97,8 +104,31 @@ enum DataPages {
     }
 }
 
+private struct CarouselSample: View {
+    let kind: DSCarouselKind
+    let itemWidth: DSCarouselItemWidth
+    @SpecimenValue private var current = 0
+    @Environment(\.dsTheme) private var theme
+
+    private static let places: [(name: String, picture: DSSamplePicture)] = [
+        ("Harbour", .one), ("Old mill", .two), ("Lighthouse", .three), ("Market", .five),
+    ]
+
+    var body: some View {
+        DSCarousel(
+            kind: kind, itemWidth: itemWidth, count: Self.places.count, current: $current, accessibilityLabel: "Places",
+            positionLabel: { "Page \($0 + 1) of \(Self.places.count)" }
+        ) { index in
+            VStack(alignment: .leading, spacing: theme.space.sm) {
+                DSImage(.sample(Self.places[index].picture), ratio: .wide, accessibilityLabel: Self.places[index].name)
+                DSText(Self.places[index].name, role: .label)
+            }
+        }
+    }
+}
+
 private struct StayPicker: View {
-    @State private var choice = "Cabin"
+    @SpecimenValue private var choice = "Cabin"
     @Environment(\.dsTheme) private var theme
 
     var body: some View {

@@ -8,7 +8,9 @@ enum InputsPages {
         "textInput": .wide { TextInputSample(props: $0) },
         "textArea": textArea,
         "searchField": .wide { props in
-            InputDemo(props.state == "empty" ? "" : "harbour") { DSSearchField(text: $0, placeholder: "Search places", clearLabel: "Clear") }
+            InputDemo(props.state == "empty" ? "" : "harbour") {
+                DSSearchField(text: $0, placeholder: "Search places", clearLabel: "Clear", tone: props.variant("tone"))
+            }
         },
         "formField": formField,
         "select": SpecimenPage(isWide: { $0["shape"] == "field" }) { props in

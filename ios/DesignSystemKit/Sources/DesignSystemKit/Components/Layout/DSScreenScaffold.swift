@@ -8,17 +8,21 @@ import SwiftUI
 /// scrolls by itself, such as a lazy list; it then gets the space between the bars, with side margins only.
 /// `besideTabBar` holds one round button, an icon-only Floating Action Button, beside the Tab Bar in `bottomBar`.
 /// `wash` is a colour that fades from the top of the screen into the page and scrolls with the content.
-/// `floating` holds a Floating Action Button, or a Snackbar Host, which takes the whole width.
-public struct DSScreenScaffold<Content: View, TopBar: View, BottomBar: View, BesideTabBar: View, Floating: View>: View {
+/// `floating` holds a Floating Action Button, or a Snackbar Host, which takes the whole width. `strip` holds
+/// something as wide as the content that stays just above the bottom bar, such as a mini player.
+public struct DSScreenScaffold<Content: View, TopBar: View, BottomBar: View, BesideTabBar: View, Strip: View, Floating: View>: View {
     private let scrolls: Bool
     private let wash: Color?
     private let content: Content
     private let topBar: TopBar
     private let bottomBar: BottomBar
     private let besideTabBar: BesideTabBar
+    private let strip: Strip
     private let floating: Floating
     @State private var isScrolled = false
     @State private var safeBottom: CGFloat = 0
+    /// The height between the bars.
+    @State private var room: CGFloat = 0
     /// How far the wash has moved up with the content.
     @State private var washShift: CGFloat = 0
     @Environment(\.dsTheme) private var theme
@@ -35,6 +39,7 @@ public struct DSScreenScaffold<Content: View, TopBar: View, BottomBar: View, Bes
         @ViewBuilder topBar: () -> TopBar = { EmptyView() },
         @ViewBuilder bottomBar: () -> BottomBar = { EmptyView() },
         @ViewBuilder besideTabBar: () -> BesideTabBar = { EmptyView() },
+        @ViewBuilder strip: () -> Strip = { EmptyView() },
         @ViewBuilder floating: () -> Floating = { EmptyView() }
     ) {
         self.scrolls = scrolls
@@ -43,6 +48,7 @@ public struct DSScreenScaffold<Content: View, TopBar: View, BottomBar: View, Bes
         self.topBar = topBar()
         self.bottomBar = bottomBar()
         self.besideTabBar = besideTabBar()
+        self.strip = strip()
         self.floating = floating()
     }
 
@@ -60,7 +66,13 @@ public struct DSScreenScaffold<Content: View, TopBar: View, BottomBar: View, Bes
                         .padding(.horizontal, padX)
                         .padding(.bottom, theme.space.lg)
                 }
-                .safeAreaInset(edge: .bottom, spacing: 0) { bottom(padX: padX) }
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    // A part of the room the page keeps free, so its last part scrolls clear of any height.
+                    VStack(spacing: Strip.self == EmptyView.self ? 0 : theme.space.sm) {
+                        strip.padding(.horizontal, padX)
+                        bottom(padX: padX)
+                    }
+                }
         }
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { safeBottom = $0 }
         .background {
@@ -107,6 +119,7 @@ public struct DSScreenScaffold<Content: View, TopBar: View, BottomBar: View, Bes
             .padding(.horizontal, padX)
             .environment(\.dsScreenMargin, padX)
             .environment(\.dsBleed, 0)
+            .environment(\.dsScreenRoom, scrolls ? max(0, room - topSpace - bottomSpace) : nil)
         if scrolls {
             ScrollView {
                 column.padding(.top, topSpace).padding(.bottom, bottomSpace)
@@ -117,6 +130,7 @@ public struct DSScreenScaffold<Content: View, TopBar: View, BottomBar: View, Bes
                     }
             }
             .coordinateSpace(.dsScreenScroll)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { room = $0 }
             .scrollDismissesKeyboard(.interactively)
         } else {
             column
@@ -141,6 +155,18 @@ public extension View {
     /// Puts the page margin back inside something that runs from edge to edge, such as a list that scrolls
     /// by itself in a scaffold whose `scrolls` is false.
     func dsScreenInset() -> some View { modifier(DSScreenInset()) }
+}
+
+public extension View {
+    /// At least as tall as the room between the bars of a scaffold that scrolls, so a `Spacer` in it moves the last
+    /// part to the bottom edge when there is room.
+    func dsScreenFill() -> some View { modifier(DSScreenFill()) }
+}
+
+private struct DSScreenFill: ViewModifier {
+    @Environment(\.dsScreenRoom) private var room
+
+    func body(content: Content) -> some View { content.frame(minHeight: room, alignment: .top) }
 }
 
 private struct DSScreenInset: ViewModifier {
@@ -185,6 +211,8 @@ extension EnvironmentValues {
     @Entry var dsScreenHasWash = false
     /// The page margin of the scaffold around. Nil outside its content.
     @Entry var dsScreenMargin: CGFloat?
+    /// The height the content has without scrolling. Nil where it does not scroll.
+    @Entry var dsScreenRoom: CGFloat?
     /// How far this view reaches past the page margin. Scrolling content keeps that much inside.
     @Entry var dsBleed: CGFloat = 0
     @Entry var dsBarPlacement = DSBarPlacement()

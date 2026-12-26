@@ -14,12 +14,15 @@ public enum DSListItemTrailing: String, CaseIterable, Sendable { case none, chev
 /// runs for a press beside the control and should do what the control does, and VoiceOver reads the
 /// row's text as the control's label. With `controlIsSeparate` the row and the control do different
 /// things, such as a track and its More button: each is a button of its own, and the control keeps its label.
+/// Two Icons in the `avatar` place stand beside each other.
 public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
     public typealias Lines = DSListItemLines
     public typealias Leading = DSListItemLeading
     public typealias Trailing = DSListItemTrailing
 
     private let title: String
+    private let titleIcon: DSGlyph?
+    private let titleIconLabel: String?
     private let subtitle: String?
     private let lines: Lines
     private let leading: Leading
@@ -35,8 +38,11 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
     @Environment(\.dsGroupHasEdges) private var groupHasEdges
     @Environment(\.dsSheetMargin) private var sheetMargin
 
+    /// `titleIcon` marks the title, such as a checked account; its label is read after the title.
     public init(
         _ title: String,
+        titleIcon: DSGlyph? = nil,
+        titleIconLabel: String? = nil,
         subtitle: String? = nil,
         lines: Lines = .one,
         leading: Leading = .none,
@@ -48,6 +54,8 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
         @ViewBuilder trailingContent: () -> TrailingContent = { EmptyView() }
     ) {
         self.title = title
+        self.titleIcon = titleIcon
+        self.titleIconLabel = titleIconLabel
         self.subtitle = subtitle
         self.lines = lines
         self.leading = leading
@@ -144,10 +152,14 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
 
     private func text(_ style: DSComponentStyle, _ chrome: DSRowChrome, _ quiet: Color) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(title)
-                .dsTextStyle(style.text("titleText"))
-                .lineLimit(titleLimit)
-                .foregroundStyle(chrome.selection == .text ? theme.colors.accentText : chrome.fill.content)
+            HStack(spacing: theme.space.xs) {
+                Text(title)
+                    .dsTextStyle(style.text("titleText"))
+                    .lineLimit(titleLimit)
+                    .foregroundStyle(chrome.selection == .text ? theme.colors.accentText : chrome.fill.content)
+                // The title is cut short before it.
+                if let titleIcon { DSIcon(titleIcon, size: .small, tone: .accent, fill: .solid, accessibilityLabel: titleIconLabel).fixedSize() }
+            }
             if let shownSubtitle {
                 Text(shownSubtitle)
                     .dsTextStyle(style.text("subtitleText"))
@@ -166,7 +178,7 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
     private var titleLimit: Int? { dynamicTypeSize.isAccessibilitySize ? nil : 1 }
 
     @ViewBuilder private func slot(_ content: some View, _ color: Color, namesControl: Bool = false) -> some View {
-        let tinted = content.foregroundStyle(color).environment(\.dsContentColor, color)
+        let tinted = HStack(spacing: theme.space.sm) { content }.foregroundStyle(color).environment(\.dsContentColor, color)
         if namesControl {
             tinted.accessibilityLabel(spokenText)
         } else {
@@ -174,7 +186,7 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
         }
     }
 
-    private var spokenText: String { [title, shownSubtitle].compactMap(\.self).joined(separator: ", ") }
+    private var spokenText: String { [title, titleIcon == nil ? nil : titleIconLabel, shownSubtitle].compactMap(\.self).joined(separator: ", ") }
 
     @ViewBuilder private func pressArea(_ chrome: DSRowChrome) -> some View {
         if let action {

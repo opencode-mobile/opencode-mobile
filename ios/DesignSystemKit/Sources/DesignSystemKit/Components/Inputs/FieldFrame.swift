@@ -14,18 +14,20 @@ struct DSFieldLook {
 
     /// For `textInput` and the components that extend it.
     init(input style: DSComponentStyle) {
-        self.init(style, focusStroke: style.stroke("focusStroke"), padX: style.space("padX"), text: style.text("text"))
+        self.init(style, field: style.option("field", as: Field.self), focusStroke: style.stroke("focusStroke"), padX: style.space("padX"), text: style.text("text"))
     }
 
     /// Search Field has no settings for focus stroke, padding and text; the spec names them.
-    init(search theme: DSTheme) {
+    /// A quiet one is `filled` in every style.
+    init(search theme: DSTheme, isQuiet: Bool = false) {
         let style = theme.component("searchField")
-        let isUnderlined = style.option("field", as: Field.self) == .underlined
-        self.init(style, focusStroke: theme.stroke.thick, padX: isUnderlined ? 0 : theme.space.md, text: theme.type.body)
+        let field = isQuiet ? .filled : style.option("field", as: Field.self)
+        let isUnderlined = field == .underlined
+        self.init(style, field: field, focusStroke: theme.stroke.thick, padX: isUnderlined ? 0 : theme.space.md, text: theme.type.body)
     }
 
-    private init(_ style: DSComponentStyle, focusStroke: CGFloat, padX: CGFloat, text: DSTextStyle) {
-        field = style.option("field", as: Field.self)
+    private init(_ style: DSComponentStyle, field: Field, focusStroke: CGFloat, padX: CGFloat, text: DSTextStyle) {
+        self.field = field
         radius = field == .underlined ? 0 : style.radius("radius")
         stroke = style.stroke("stroke")
         height = style.size("height")
