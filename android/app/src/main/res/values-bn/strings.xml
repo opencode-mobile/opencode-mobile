@@ -1687,6 +1687,7 @@
     <string name="dictation_delete_recording">রেকর্ডিং মুছে দিন</string>
     <string name="dictation_cancel_recording">রেকর্ডিং বাতিল করুন</string>
     <string name="dictation_done">সম্পন্ন</string>
+    <string name="dictation_review">দেখে নিন</string>
     <plurals name="dictation_recording_count">
         <item quantity="one">%dটি রেকর্ডিং</item>
         <item quantity="other">%dটি রেকর্ডিং</item>

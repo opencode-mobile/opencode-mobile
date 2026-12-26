@@ -1687,6 +1687,7 @@
     <string name="dictation_delete_recording">Qeydi sil</string>
     <string name="dictation_cancel_recording">Yazmanı ləğv et</string>
     <string name="dictation_done">Hazır</string>
+    <string name="dictation_review">Yoxla</string>
     <plurals name="dictation_recording_count">
         <item quantity="one">%d qeyd</item>
         <item quantity="other">%d qeyd</item>

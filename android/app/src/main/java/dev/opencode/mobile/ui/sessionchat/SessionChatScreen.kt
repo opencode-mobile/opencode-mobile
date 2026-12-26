@@ -1619,8 +1619,14 @@ private fun SessionChatScreenBody(
                         }
                         val dictationCard =
                             uiState.dictation?.let {
+                                val draft = uiState.composer.text
+                                val cursor = uiState.composer.cursor.coerceIn(0, draft.length)
                                 ComposerDictationCardModel(
-                                    it.copy(sendEnabled = uiState.dictationSendEnabled, draft = uiState.composer.text),
+                                    it.copy(
+                                        sendEnabled = uiState.dictationSendEnabled,
+                                        draftBefore = draft.substring(0, cursor),
+                                        draftAfter = draft.substring(cursor),
+                                    ),
                                     dictationElapsedSeconds,
                                 )
                             }

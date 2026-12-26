@@ -1594,6 +1594,7 @@
     <string name="dictation_delete_recording">སྒྲ་བཟུང་བཏོན་གཏང་།</string>
     <string name="dictation_cancel_recording">སྒྲ་བཟུང་ཆ་མེད་བཏང་།</string>
     <string name="dictation_done">ཚར།</string>
+    <string name="dictation_review">བསྐྱར་ཞིབ་འབད།</string>
     <plurals name="dictation_recording_count">
         <item quantity="other">སྒྲ་བཟུང་ %d</item>
     </plurals>

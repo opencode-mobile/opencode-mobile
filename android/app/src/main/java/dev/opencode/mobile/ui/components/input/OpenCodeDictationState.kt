@@ -89,7 +89,9 @@ data class ComposerDictationUiState(
     /** Only chat offers Send. A blocked composer still offers Done and Insert. */
     val sendEnabled: Boolean? = null,
     val warning: DictationReviewWarning? = null,
-    val draft: String = "",
+    /** The prompt's text around the cursor, where the dictation goes in. */
+    val draftBefore: String = "",
+    val draftAfter: String = "",
 ) {
     val sendAll: Boolean
         get() = recordings.size > 1 || (recordings.isNotEmpty() && take != null && take.replacesId == null)

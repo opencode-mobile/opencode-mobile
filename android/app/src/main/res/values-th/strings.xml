@@ -1594,6 +1594,7 @@
     <string name="dictation_delete_recording">ลบการบันทึก</string>
     <string name="dictation_cancel_recording">ยกเลิกการบันทึก</string>
     <string name="dictation_done">เสร็จสิ้น</string>
+    <string name="dictation_review">ตรวจทาน</string>
     <plurals name="dictation_recording_count">
         <item quantity="other">การบันทึก %d รายการ</item>
     </plurals>

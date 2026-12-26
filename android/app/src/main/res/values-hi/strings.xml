@@ -1687,6 +1687,7 @@
     <string name="dictation_delete_recording">रिकॉर्डिंग हटाएँ</string>
     <string name="dictation_cancel_recording">रिकॉर्डिंग रद्द करें</string>
     <string name="dictation_done">हो गया</string>
+    <string name="dictation_review">जाँचें</string>
     <plurals name="dictation_recording_count">
         <item quantity="one">%d रिकॉर्डिंग</item>
         <item quantity="other">%d रिकॉर्डिंग</item>

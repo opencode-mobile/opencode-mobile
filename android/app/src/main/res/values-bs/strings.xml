@@ -1780,6 +1780,7 @@
     <string name="dictation_delete_recording">Izbriši snimak</string>
     <string name="dictation_cancel_recording">Otkaži snimanje</string>
     <string name="dictation_done">Gotovo</string>
+    <string name="dictation_review">Pregledaj</string>
     <plurals name="dictation_recording_count">
         <item quantity="one">%d snimak</item>
         <item quantity="few">%d snimka</item>

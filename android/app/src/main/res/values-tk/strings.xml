@@ -1687,6 +1687,7 @@
     <string name="dictation_delete_recording">Ýazgyny poz</string>
     <string name="dictation_cancel_recording">Ýazgyny ýatyr</string>
     <string name="dictation_done">Boldy</string>
+    <string name="dictation_review">Gözden geçiriň</string>
     <plurals name="dictation_recording_count">
         <item quantity="one">%d ýazgy</item>
         <item quantity="other">%d ýazgy</item>

@@ -1687,6 +1687,7 @@
     <string name="dictation_delete_recording">පටිගත කිරීම මකන්න</string>
     <string name="dictation_cancel_recording">පටිගත කිරීම අවලංගු කරන්න</string>
     <string name="dictation_done">අවසන්</string>
+    <string name="dictation_review">පරීක්ෂා කරන්න</string>
     <plurals name="dictation_recording_count">
         <item quantity="one">පටිගත කිරීම %d</item>
         <item quantity="other">පටිගත කිරීම් %d</item>

@@ -1873,6 +1873,7 @@
     <string name="dictation_delete_recording">Odstrániť nahrávku</string>
     <string name="dictation_cancel_recording">Zrušiť nahrávanie</string>
     <string name="dictation_done">Hotovo</string>
+    <string name="dictation_review">Skontrolovať</string>
     <plurals name="dictation_recording_count">
         <item quantity="one">%d nahrávka</item>
         <item quantity="few">%d nahrávky</item>

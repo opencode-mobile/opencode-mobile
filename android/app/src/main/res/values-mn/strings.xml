@@ -1687,6 +1687,7 @@
     <string name="dictation_delete_recording">Бичлэгийг устгах</string>
     <string name="dictation_cancel_recording">Бичлэгийг цуцлах</string>
     <string name="dictation_done">Болсон</string>
+    <string name="dictation_review">Хянах</string>
     <plurals name="dictation_recording_count">
         <item quantity="one">%d бичлэг</item>
         <item quantity="other">%d бичлэг</item>

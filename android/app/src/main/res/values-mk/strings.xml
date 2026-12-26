@@ -1687,6 +1687,7 @@
     <string name="dictation_delete_recording">Избриши снимка</string>
     <string name="dictation_cancel_recording">Откажи снимање</string>
     <string name="dictation_done">Готово</string>
+    <string name="dictation_review">Прегледајте</string>
     <plurals name="dictation_recording_count">
         <item quantity="one">%d снимка</item>
         <item quantity="other">%d снимки</item>

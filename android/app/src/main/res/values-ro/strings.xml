@@ -1780,6 +1780,7 @@
     <string name="dictation_delete_recording">Șterge înregistrarea</string>
     <string name="dictation_cancel_recording">Anulează înregistrarea</string>
     <string name="dictation_done">Gata</string>
+    <string name="dictation_review">Verifică</string>
     <plurals name="dictation_recording_count">
         <item quantity="one">%d înregistrare</item>
         <item quantity="few">%d înregistrări</item>

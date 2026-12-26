@@ -1687,6 +1687,7 @@
     <string name="dictation_delete_recording">Poista nauhoitus</string>
     <string name="dictation_cancel_recording">Peruuta nauhoitus</string>
     <string name="dictation_done">Valmis</string>
+    <string name="dictation_review">Tarkista</string>
     <plurals name="dictation_recording_count">
         <item quantity="one">%d nauhoitus</item>
         <item quantity="other">%d nauhoitusta</item>

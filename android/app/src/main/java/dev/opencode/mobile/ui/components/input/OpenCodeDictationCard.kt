@@ -60,7 +60,7 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 private const val DICTATION_SWAP_MS = 360
-private val DictationLiveDotSize = 9.dp
+private val DictationLiveDotSize = 8.dp
 private val DictationTranscriptMinHeight = 94.dp
 private val DictationReviewHeaderHeight = 56.dp
 
@@ -136,16 +136,6 @@ fun OpenCodeDictationCard(
                         modifier = Modifier.padding(bottom = 8.dp),
                     )
                 }
-                if (state.draft.isNotEmpty()) {
-                    Text(
-                        text = state.draft,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = openCodeColor("text-weak"),
-                        modifier = Modifier.padding(bottom = 8.dp),
-                    )
-                }
                 DictationBody(state = state, onSelect = actions.onSelect)
             }
         }
@@ -203,7 +193,8 @@ private fun DictationHeader(
                     DictationHint(selected = held.state.selectedId != null)
                     DictationReviewHeader(state = held.state, onClear = actions.onClear, onDelete = actions.onDelete)
                 }
-            DictationHeaderKind.Recording -> DictationRecordingHeader(state = held.state, elapsedSeconds = held.elapsedSeconds)
+            DictationHeaderKind.Recording ->
+                DictationRecordingHeader(state = held.state, elapsedSeconds = held.elapsedSeconds, animationsOn = animationsOn)
         }
     }
 }
@@ -218,8 +209,10 @@ private class DictationHeaderContent(
 private fun DictationRecordingHeader(
     state: ComposerDictationUiState,
     elapsedSeconds: Long,
+    animationsOn: Boolean,
 ) {
     val ink = openCodeColor("text-strong")
+    val quiet = openCodeColor("text-base")
     val transcribing = state.phase == ComposerDictationPhase.Transcribing
     val replacesId = state.take?.replacesId
     val replacing = state.recordings.indexOfFirst { it.id == replacesId }.takeIf { replacesId != null && it >= 0 }
@@ -235,11 +228,11 @@ private fun DictationRecordingHeader(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Box(Modifier.size(DictationLiveDotSize).background(ink))
+            OpenCodePulsingDot(color = ink, size = DictationLiveDotSize, animated = animationsOn && !transcribing)
             Text(
                 text = label.uppercase(LocalConfiguration.current.locales[0]),
                 style = dictationStatusStyle(),
-                color = ink,
+                color = quiet,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 // The phase is announced when it changes; the clock is not read every second.
@@ -252,12 +245,12 @@ private fun DictationRecordingHeader(
             Text(
                 text = formatDictationClock(elapsedSeconds),
                 style = dictationClockStyle(),
-                color = ink,
+                color = quiet,
                 maxLines = 1,
             )
         }
         Spacer(Modifier.height(10.dp))
-        Box(Modifier.fillMaxWidth().height(2.dp).background(ink))
+        Box(Modifier.fillMaxWidth().height(1.dp).background(openCodeColor("text-weak")))
         Spacer(Modifier.height(8.dp))
         DictationDotField(level = state.take?.level ?: 0f, transcribing = transcribing, color = ink)
     }
@@ -310,12 +303,12 @@ private fun DictationReviewHeader(
             }
             Text(
                 text = formatDictationClock(totalSeconds),
-                style = dictationClockStyle().copy(fontSize = 13.sp, fontWeight = FontWeight.Medium),
+                style = dictationClockStyle(),
                 color = muted,
                 maxLines = 1,
             )
         }
-        Box(Modifier.fillMaxWidth().height(1.dp).background(ink))
+        Box(Modifier.fillMaxWidth().height(1.dp).background(openCodeColor("text-weak")))
     }
 }
 
@@ -327,18 +320,29 @@ private fun DictationBody(
     val take = state.take
     Column(Modifier.fillMaxWidth().heightIn(min = DictationTranscriptMinHeight)) {
         if (state.phase == ComposerDictationPhase.Review || take == null) {
-            DictationReviewTranscript(recordings = state.recordings, selectedId = state.selectedId, onSelect = onSelect)
+            DictationReviewTranscript(
+                recordings = state.recordings,
+                selectedId = state.selectedId,
+                onSelect = onSelect,
+                draftBefore = state.draftBefore,
+                draftAfter = state.draftAfter,
+            )
         } else {
             val transcribing = state.phase == ComposerDictationPhase.Transcribing
-            DictationRecordingTranscript(recordings = state.recordings, take = take, transcribing = transcribing)
-            Spacer(Modifier.weight(1f, fill = false))
+            DictationRecordingTranscript(
+                recordings = state.recordings,
+                take = take,
+                transcribing = transcribing,
+                draftBefore = state.draftBefore,
+                draftAfter = state.draftAfter,
+            )
             if (!take.hasText) {
                 // Hidden but kept while transcribing, so the card does not jump.
                 Text(
                     text = stringResource(R.string.dictation_pause_hint),
                     style = MaterialTheme.typography.bodySmall,
                     color = openCodeColor("text-weak").copy(alpha = if (transcribing) 0f else 1f),
-                    modifier = Modifier.padding(start = 4.dp, top = 8.dp),
+                    modifier = Modifier.padding(top = 4.dp),
                 )
             }
         }
@@ -347,7 +351,8 @@ private fun DictationBody(
 
 /**
  * One row, always: round buttons on the leading side and the pill filling the rest. Recording:
- * Cancel and Done. Review: Discard (or Clear selection), Record more (or Re-record) and Insert.
+ * Cancel and Done (Review beside Send). Review: Discard (or Clear selection), Record more (or
+ * Re-record) and Insert.
  */
 @Composable
 fun OpenCodeDictationActionRow(
@@ -423,7 +428,13 @@ fun OpenCodeDictationActionRow(
                         enabled = true,
                         onClick = actions.onInsert,
                     )
-                else -> DictationPill(R.string.dictation_done, enabled = !transcribing, onClick = actions.onDone)
+                else ->
+                    DictationPill(
+                        // Beside Send, the button says where it leads instead.
+                        if (state.sendEnabled == null) R.string.dictation_done else R.string.dictation_review,
+                        enabled = !transcribing,
+                        onClick = actions.onDone,
+                    )
             }
         OpenCodeButton(
             variant = OpenCodeButtonVariant.PillText(stringResource(pill.title)),
@@ -473,7 +484,7 @@ private fun DictationRoundButton(
 private fun DictationHint(selected: Boolean) {
     val muted = openCodeColor("text-base")
     Row(
-        modifier = Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 3.dp, bottom = 4.dp),
+        modifier = Modifier.fillMaxWidth().padding(top = 3.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(7.dp),
     ) {
@@ -544,11 +555,11 @@ internal fun formatDictationClock(seconds: Long): String {
 }
 
 @Composable
-private fun dictationStatusStyle(): TextStyle = CodeTextStyle.copy(fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+private fun dictationStatusStyle(): TextStyle = CodeTextStyle.copy(fontSize = 12.sp, fontWeight = FontWeight.Medium, letterSpacing = 1.5.sp)
 
 @Composable
 private fun dictationClockStyle(): TextStyle =
-    CodeTextStyle.copy(fontSize = 16.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.5).sp, fontFeatureSettings = "tnum")
+    CodeTextStyle.copy(fontSize = 13.sp, fontWeight = FontWeight.Medium, letterSpacing = (-0.5).sp, fontFeatureSettings = "tnum")
 
 @Composable
 private fun DictationUnavailableBody(

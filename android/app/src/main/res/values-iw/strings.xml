@@ -1780,6 +1780,7 @@
     <string name="dictation_delete_recording">מחק הקלטה</string>
     <string name="dictation_cancel_recording">בטל הקלטה</string>
     <string name="dictation_done">סיום</string>
+    <string name="dictation_review">בדוק</string>
     <plurals name="dictation_recording_count">
         <item quantity="one">הקלטה אחת</item>
         <item quantity="two">שתי הקלטות</item>

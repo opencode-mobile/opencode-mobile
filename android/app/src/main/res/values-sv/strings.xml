@@ -1687,6 +1687,7 @@
     <string name="dictation_delete_recording">Radera inspelning</string>
     <string name="dictation_cancel_recording">Avbryt inspelning</string>
     <string name="dictation_done">Klar</string>
+    <string name="dictation_review">Granska</string>
     <plurals name="dictation_recording_count">
         <item quantity="one">%d inspelning</item>
         <item quantity="other">%d inspelningar</item>

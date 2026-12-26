@@ -1780,6 +1780,7 @@
     <string name="dictation_delete_recording">Eliminar grabación</string>
     <string name="dictation_cancel_recording">Cancelar grabación</string>
     <string name="dictation_done">Listo</string>
+    <string name="dictation_review">Revisar</string>
     <plurals name="dictation_recording_count">
         <item quantity="one">%d grabación</item>
         <item quantity="many">%d de grabaciones</item>

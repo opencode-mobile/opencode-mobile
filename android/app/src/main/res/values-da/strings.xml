@@ -1687,6 +1687,7 @@
     <string name="dictation_delete_recording">Slet optagelse</string>
     <string name="dictation_cancel_recording">Annuller optagelse</string>
     <string name="dictation_done">Færdig</string>
+    <string name="dictation_review">Gennemgå</string>
     <plurals name="dictation_recording_count">
         <item quantity="one">%d optagelse</item>
         <item quantity="other">%d optagelser</item>

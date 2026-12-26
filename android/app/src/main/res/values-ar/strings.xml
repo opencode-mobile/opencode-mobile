@@ -2059,6 +2059,7 @@
     <string name="dictation_delete_recording">حذف التسجيل</string>
     <string name="dictation_cancel_recording">إلغاء التسجيل</string>
     <string name="dictation_done">تم</string>
+    <string name="dictation_review">مراجعة</string>
     <plurals name="dictation_recording_count">
         <item quantity="zero">%d تسجيل</item>
         <item quantity="one">تسجيل واحد</item>

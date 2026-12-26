@@ -1687,6 +1687,7 @@
     <string name="dictation_delete_recording">Нобуд кардани сабт</string>
     <string name="dictation_cancel_recording">Бекор кардани сабт</string>
     <string name="dictation_done">Тайёр</string>
+    <string name="dictation_review">Санҷидан</string>
     <plurals name="dictation_recording_count">
         <item quantity="one">%d сабт</item>
         <item quantity="other">%d сабт</item>

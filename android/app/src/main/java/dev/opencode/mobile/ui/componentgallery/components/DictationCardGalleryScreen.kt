@@ -53,6 +53,9 @@ internal enum class DictationCardGallerySample(
     RecordingLoud("Recording, loud"),
     RecordingLong("Recording, long"),
     RecordingNoText("Recording, no text yet"),
+    DraftNoText("Draft, no text yet"),
+    DraftRecording("Draft, recording"),
+    DraftReview("Draft, review"),
     Rerecording("Re-recording"),
     Transcribing("Transcribing"),
     ReviewOne("Review, 1"),
@@ -156,6 +159,32 @@ internal fun dictationCardGalleryState(
             ComposerDictationUiState(ComposerDictationPhase.Recording, take = take.copy(committed = GalleryLongText, volatile = "", level = level))
         DictationCardGallerySample.RecordingNoText ->
             ComposerDictationUiState(ComposerDictationPhase.Recording, take = DictationTake(id = 99, level = 0.3f, startedAtEpochMs = 0))
+        DictationCardGallerySample.DraftNoText ->
+            ComposerDictationUiState(
+                ComposerDictationPhase.Recording,
+                take = DictationTake(id = 99, level = 0.3f, startedAtEpochMs = 0),
+                draftBefore = "I had never",
+            )
+        DictationCardGallerySample.DraftRecording ->
+            ComposerDictationUiState(
+                ComposerDictationPhase.Recording,
+                take =
+                    DictationTake(
+                        id = 99,
+                        committed = "seen this crash before the last update.",
+                        level = 0.3f,
+                        startedAtEpochMs = 0,
+                    ),
+                draftBefore = "I had never",
+            )
+        DictationCardGallerySample.DraftReview ->
+            // The cursor was inside the draft, so its end follows the recordings.
+            ComposerDictationUiState(
+                ComposerDictationPhase.Review,
+                recordings = galleryRecordings(2),
+                draftBefore = "Before you start:\n",
+                draftAfter = " Thanks!",
+            )
         DictationCardGallerySample.Rerecording ->
             ComposerDictationUiState(
                 ComposerDictationPhase.Recording,

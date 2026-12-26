@@ -1873,6 +1873,7 @@
     <string name="dictation_delete_recording">Удалить запись</string>
     <string name="dictation_cancel_recording">Отменить запись</string>
     <string name="dictation_done">Готово</string>
+    <string name="dictation_review">Проверить</string>
     <plurals name="dictation_recording_count">
         <item quantity="one">%d запись</item>
         <item quantity="few">%d записи</item>

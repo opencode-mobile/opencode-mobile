@@ -1687,6 +1687,7 @@
     <string name="dictation_delete_recording">Fshi regjistrimin</string>
     <string name="dictation_cancel_recording">Anulo regjistrimin</string>
     <string name="dictation_done">U krye</string>
+    <string name="dictation_review">Kontrollo</string>
     <plurals name="dictation_recording_count">
         <item quantity="one">%d regjistrim</item>
         <item quantity="other">%d regjistrime</item>

@@ -1687,6 +1687,7 @@
     <string name="dictation_delete_recording">ჩანაწერის წაშლა</string>
     <string name="dictation_cancel_recording">ჩაწერის გაუქმება</string>
     <string name="dictation_done">მზადაა</string>
+    <string name="dictation_review">გადახედვა</string>
     <plurals name="dictation_recording_count">
         <item quantity="one">%d ჩანაწერი</item>
         <item quantity="other">%d ჩანაწერი</item>

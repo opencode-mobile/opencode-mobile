@@ -130,30 +130,30 @@ html[data-platform=android] .sb-action-i .i { --s: 20px; }
 .sd-card.sd-off { padding: 0; display: flex; flex-direction: column; gap: 16px; }
 .sd-shell { position: relative; width: 100%; padding: 12px; border-radius: 26px; color: var(--text-strong); }
 .sd-shell::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--surface-raised-base) 88%, var(--text-strong)); }
-.sd-tag { padding: 0 4px 8px; font-size: calc(13px * var(--ts, 1)); line-height: calc(18px * var(--ts, 1)); color: var(--text-weak); }
+.sd-tag { padding: 0 0 8px; font-size: calc(13px * var(--ts, 1)); line-height: calc(18px * var(--ts, 1)); color: var(--text-weak); }
 html[data-platform=android] .sd-tag { padding: 0 0 10px; font-weight: 500; }
-.sd-rec { display: flex; align-items: center; gap: 8px; padding-bottom: 10px; font: 700 calc(13px * var(--ts, 1))/calc(18px * var(--ts, 1)) var(--mono); }
-.sd-rec i { width: 9px; height: 9px; flex: none; background: var(--text-strong); }
+.sd-rec { display: flex; align-items: center; gap: 8px; padding-bottom: 10px; color: var(--text-base); font: 500 calc(13px * var(--ts, 1))/calc(18px * var(--ts, 1)) var(--mono); }
+.sd-rec i { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--text-strong); }
 .sd-rec span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-transform: uppercase; letter-spacing: 1.2px; }
-.sd-rec b { font-weight: 700; font-variant-numeric: tabular-nums; }
+.sd-rec b { font-weight: 500; font-variant-numeric: tabular-nums; }
 html[data-platform=android] .sd-rec { min-height: 36px; }
 html[data-platform=android] .sd-rec span { font-size: calc(12px * var(--ts, 1)); letter-spacing: 1.5px; }
-html[data-platform=android] .sd-rec b { font-size: calc(16px * var(--ts, 1)); font-weight: 600; letter-spacing: -.5px; }
-.sd-rule { height: 2px; background: var(--text-strong); }
+html[data-platform=android] .sd-rec b { letter-spacing: -.5px; }
+.sd-rule { height: 1px; background: var(--text-weak); }
 .sd-field { display: block; width: 100%; height: 100px; margin-top: 8px; fill: var(--text-strong); }
 .sd-hint { display: flex; align-items: center; gap: 7px; padding-bottom: 10px; font-size: calc(13px * var(--ts, 1)); line-height: calc(18px * var(--ts, 1)); color: var(--text-weak); }
 .sd-hint .i { color: var(--icon-weak-base); }
-html[data-platform=android] .sd-hint { padding: 3px 4px 4px; color: var(--text-base); }
+html[data-platform=android] .sd-hint { padding: 3px 0 4px; color: var(--text-base); }
 html[data-platform=android] .sd-hint .i { color: var(--text-base); }
-.sd-rev { display: flex; align-items: center; gap: 10px; min-height: 48px; padding-bottom: 4px; border-bottom: 1px solid var(--text-strong); color: var(--text-base); }
+.sd-rev { display: flex; align-items: center; gap: 10px; min-height: 48px; padding-bottom: 4px; border-bottom: 1px solid var(--text-weak); color: var(--text-base); }
 html[data-platform=android] .sd-rev { min-height: 57px; padding-bottom: 0; }
 .sd-mark { width: 32px; height: 19px; flex: none; fill: var(--text-strong); opacity: .86; }
 .sd-rev > span:not(.i) { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: calc(14px * var(--ts, 1)); font-weight: 500; line-height: calc(20px * var(--ts, 1)); }
 .sd-rev > b { font: 500 calc(13px * var(--ts, 1))/calc(18px * var(--ts, 1)) var(--mono); font-variant-numeric: tabular-nums; }
 .sd-body { margin-top: 14px; }
 html[data-platform=android] .sd-body { min-height: 94px; }
-.sd-text { max-height: 215px; overflow: hidden; font-size: calc(20px * var(--ts, 1)); font-weight: 600; line-height: calc(28px * var(--ts, 1)); overflow-wrap: anywhere; }
-html[data-platform=ios] .sd-text:not(.review) { min-height: 64px; }
+.sd-text { max-height: 215px; overflow: hidden; font-size: calc(20px * var(--ts, 1)); font-weight: 600; line-height: calc(28px * var(--ts, 1)); overflow-wrap: anywhere; white-space: pre-line; }
+html[data-platform=ios] .sd-body:not(.review) { min-height: 88px; }
 html[data-platform=android] .sd-text { font-weight: 700; letter-spacing: -.4px; }
 .sd-text.review { max-height: 286px; }
 .sd-text.over { overflow-y: auto; scrollbar-width: none; }
@@ -162,8 +162,7 @@ html[data-platform=ios] .sd-text.over { mask-image: linear-gradient(to bottom, t
 html[data-platform=android] .sd-text.over { mask-image: linear-gradient(to bottom, transparent, #000 18px); }
 .sd-text .old { color: var(--text-weak); }
 .sd-text .vol { color: var(--text-base); }
-.sd-text .wait { font-weight: 400; color: var(--text-weaker); }
-html[data-platform=android] .sd-text .wait { color: var(--text-weak); }
+.sd-text .wait { font-weight: 400; color: var(--text-weak); }
 .sd-text mark { padding: 1px 0; color: var(--text-strong); background: color-mix(in srgb, var(--text-strong) 9%, transparent); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 html[data-platform=ios] .sd-text mark { border-radius: 4px; padding: 1px 2px; margin: 0 -2px; }
 .sd-text mark.on { color: var(--surface-base); background: var(--text-strong); }

@@ -1687,6 +1687,7 @@
     <string name="dictation_delete_recording">ریکارڈنگ حذف کریں</string>
     <string name="dictation_cancel_recording">ریکارڈنگ منسوخ کریں</string>
     <string name="dictation_done">ہو گیا</string>
+    <string name="dictation_review">جائزہ لیں</string>
     <plurals name="dictation_recording_count">
         <item quantity="one">%d ریکارڈنگ</item>
         <item quantity="other">%d ریکارڈنگز</item>
