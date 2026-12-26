@@ -13,9 +13,12 @@ after every spec change and never edit the copy.
 | `Model/` | Token names, `DSStyle`, `DSCatalog`, `DSLibrary` |
 | `Theme/` | `DSTheme`, `.dsTheme(...)`, `DSComponentStyle` (the settings resolver) |
 | `Drawing/` | Fills, boxes, shadows, press, focus, disabled, text styles |
-| `Icons/` | `DSGlyph` and the path parser |
+| `Icons/` | `DSGlyph`, one case per icon, added by hand after `icons.mjs`, and the path parser |
 | `Renderers/` | The renderer registry, and one file per custom drawing. No shipped style names one today |
 | `Components/<Group>/` | One file per component: `Primitives`, `Actions`, `Inputs`, `Lists`, `Data`, `Feedback`, `Navigation`, `Overlays`, `Layout` |
+
+`Sources/PlaygroundCore` is a second target: what the playground app decides without drawing, so the
+package's tests cover it.
 
 ## Using it
 
@@ -30,7 +33,10 @@ DSButton("Save", emphasis: .secondary, leadingIcon: .check) { save() }
 2. Name variant enums and cases as in `catalog.json`. No parameter takes a colour, radius, font or padding.
 3. Read the settings with `theme.component("<catalogue id>")`.
 4. Add its page to the playground: `ios/OpenCode Mobile/Design System Playground/Components/Groups/<Group>Pages.swift`,
-   one entry in `pages` with the catalogue id as key. The settings table and Compare come for free.
+   one entry in `pages` with the catalogue id as key. The specimens of each variant and state, the settings
+   table and Compare come from the catalogue; `extra` holds the web's extra examples.
+5. Add its variant enums to the group's test that compares them with the catalogue, or write one: see
+   `variantsMatchTheCatalogue` in `DataComponentTests`.
 
 ```swift
 import SwiftUI
@@ -120,6 +126,11 @@ DSScreenScaffold {
 - The scaffold scrolls its content, collapses a large Top Bar and gives the content the page margin.
   `.dsScreenBleed()` takes a view out to the edges; `.dsScreenInset()` puts the margin back inside it.
 - `scrolls: false` is for content that scrolls by itself.
+- `besideTabBar` holds one round button beside the Tab Bar, and `strip` a bar just above it, such as a mini
+  player. The page can scroll clear of both.
+- `wash` is a colour that fades out from the top of the screen.
+- `DSTopBar` takes labelled compact Buttons in `leadingContent` and `actionsContent`; icon buttons go in `actions`.
+- `DSCarousel` runs from edge to edge inside `.dsScreenBleed()`.
 - Every view in a `DSListGroup`, and every element of a `ForEach` in it, is one row.
 - `.dsMenu`, `.dsBottomSheet`, `.dsDialog` and `.dsTooltip` show an overlay from any view. Tooltips are drawn by
   the nearest scaffold or `dsTheme`, over everything in it.
@@ -152,7 +163,9 @@ scripts/design-system/capture-ios.sh --out <dir> --styles opencode,hex --modes l
 ```
 
 `button@1` starts one screenful down. The sample screens of `shared/design-system/screens.md` are
-`screen:<id>`, with one file each in the playground's `Screens/`; `screen:home@1` starts at the end.
+`screen:<id>`, listed in the `SampleScreen` enum in the playground's `Screens/ScreensPage.swift`;
+`screen:home@1` starts at the end. A screen keeps what a person does in `@State`, which a change of style leaves
+alone and "Reset" clears. Taps with nowhere to go show the tap notice through `ScreenNotices`.
 `screen:overlays:<overlay>` opens `bottomSheet`, `dialog`, `menu`, `snackbar` or `tooltip`.
 `compare:<id>` shows a component in two styles, or in all of them on a wide window. The playground also takes `-dsStyle`, `-dsTheme`, `-dsMode` and
 `-dsPage` as launch arguments.

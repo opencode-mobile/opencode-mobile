@@ -127,11 +127,12 @@ against `bg`, as "4.6 : 1".
 - Nothing reaches past the window's edge at 390 units wide and 200% text, page
   titles use the `title` role under 900 units so they do not break inside a
   word, and the bar that stays in view takes at most a quarter of the height.
-- Only the web has "Compare styles" for a whole sample screen. The apps leave it
-  out: switching the style on the screen itself shows the same. It shows the
-  screen in every style side by side on a window at least 900 units wide. On a
-  narrower one it has Compare's A and B, with the phone frame as wide as the
-  window allows.
+- Only the web has "Compare styles" on a sample screen. In the apps, switching
+  the style on the screen itself shows the same; Android's Screens page also
+  lists every screen side by side in all styles. On the web it shows the screen
+  in every style side by side on a window at least 900 units wide. On a narrower
+  one it has Compare's A and B, with the phone frame as wide as the window
+  allows.
 - Opening a page moves focus to its heading, and a jump Chip moves it to the
   heading of its section, so the next Tab goes on from there. The phones on the
   Screens page are pictures: nothing in them takes focus. An overlay keeps focus

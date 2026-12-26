@@ -10,7 +10,7 @@ Everything is under `src/main/java/dev/opencode/designsystem/`.
 
 | Package | Holds |
 | --- | --- |
-| `spec` | The model of the JSON files. `DSLibrary.load(context)` returns the catalogue and styles; `DSGlyph` has one entry per icon |
+| `spec` | The model of the JSON files. `DSLibrary.load(context)` returns the catalogue and styles; `DSGlyph` has one entry per icon, added by hand after `icons.mjs` |
 | `theme` | `DSTheme(style, themeId, dark) { }`, the `DSTheme.<scale>` accessors, and `DSComponentStyle`, one component's resolved settings |
 | `draw` | Helpers every component draws with: fills, shadows, press, focus, text, glyphs, custom renderers |
 | `components/<group>` | One file per component, in its catalogue group's folder, and the group's `<Group>Renderers.kt` |
@@ -107,7 +107,7 @@ parent instead, for a gallery.
 1. `components/<group>/DS<Title>.kt`: the variant enums, with the catalogue's
    names (`DSTagTone.neutral`), and the composable. No parameter takes a colour,
    radius, font or padding, and no number appears that a token has.
-2. `DSLibraryTest`: one `assertVariant` line per variant enum.
+2. The `*VariantsTest` of its group: one `assertVariant` line per variant enum.
 3. Playground, `pages/<Group>Pages.kt`: add
    `"<catalogue id>" to ComponentSample { DSTag("Draft", tone = it.variant("tone")) }`.
    The page and Compare draw it once for every value of each variant and once
@@ -202,12 +202,14 @@ playground's own bar. Pages are a catalogue id,
 `bottomSheet`, `dialog`, `menu`, `snackbar` or `tooltip`.
 
 The sample screens of `shared/design-system/screens.md` are in the playground's
-`screens` folder, one file each, listed in `Screens.kt`. The ten reference
-screens, whose ids start with `ref`, follow a real app's layout and are in their
-own group there. They all use library components only: when a screen needs
-something a component cannot do, change the component.
+`screens` folder, listed in `Screens.kt`; what several share is in the
+`…Parts.kt` files. The reference screens, whose ids start with `ref`, follow a
+real app's layout and are in their own group there. They all use library
+components only: when a screen needs something a component cannot do, change the
+component.
 
 What a person does on a sample screen survives a change of style, so its state
 is `var query by sample("query") { "" }` instead of `remember`, named once per
-screen. "Reset" clears it. A screen that opens an overlay calls `Covers(…)`, so
-the playground's bar stays within reach over it.
+screen. "Reset" clears it. A tap that has nowhere to go shows the tap notice,
+from `TapNotices.kt`. A screen that opens an overlay calls `Covers(…)`, so the
+playground's bar stays within reach over it.

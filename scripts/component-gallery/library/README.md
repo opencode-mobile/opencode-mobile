@@ -7,7 +7,7 @@ the current app components and is separate.
 | File | Holds |
 | --- | --- |
 | `core/runtime.js` | `window.DSLibrary`: registry, setting resolution, CSS variables, `ctx` helpers |
-| `core/logic.js` | Decisions that need no page: contrast, component search, the A and B styles of Compare |
+| `core/logic.js` | Decisions that need no page: contrast, component search, the A and B styles of Compare and what each keeps |
 | `core/base.css` | Typography, fill, press, focus, disabled and glyph rules every component shares |
 | `components/<group>.js`, `.css` | The components of one catalogue group, and any custom renderers for them |
 | `screens.js`, `screens.css` | Sample screens, registered with `defineScreen` |
@@ -25,7 +25,8 @@ and the registry.
 
 1. Call `define` in `components/<group>.js`.
 2. Add its layout CSS to `components/<group>.css`.
-3. Run `npm run gallery:check`, capture it, and look at every style.
+3. Add `extra` rows for what no variant or state shows.
+4. Run `npm run gallery:check`, capture it, and look at every style.
 
 ```js
 define({
@@ -118,17 +119,19 @@ Anything that holds rows and clips needs `sm` of padding at its sides.
 ## Screens
 
 `screens.js` builds the screens of `shared/design-system/screens.md` with
-`defineScreen({ id, title, summary, group, render(ctx, view) })`. `group:
+`defineScreen({ id, title, summary, group, render(ctx, view, state) })`. `group:
 "reference"` puts one under Reference screens. A screen is made of
-`ctx.render(...)` calls only. When a component cannot express what a screen
-needs, extend the component. `fixed: true` keeps a screen one phone high, for
-screens with an overlay. `overlays` shows one overlay at a time, picked by
-`view`: `bottomSheet` (default), `dialog`, `menu`, `snackbar` or `tooltip`.
+`ctx.render(...)` calls; `screens.css` only places them. When a component cannot
+express what a screen needs, extend the component. `fixed: true` keeps a screen
+one phone high, for screens with an overlay. `overlays` shows one overlay at a
+time, picked by `view`: `bottomSheet` (default), `dialog`, `menu`, `snackbar` or
+`tooltip`.
 
 The screens are live. A tap on a control changes that control; a tap on anything
 else, a Tab Bar item or a tab included, shows the tap notice, a Snackbar with its
 name and " · demo". `on` in `defineScreen` maps such a name to something else to
-do, with the helpers of `live.js`; `overlays` names the overlays it may open.
+do, with the helpers of `live.js`; `overlays` names the overlays it may open, and
+`resume` runs each time the screen is drawn, for what has to go on or listen.
 Several screens on one page each keep their own state.
 
 ## State over a repaint
@@ -149,7 +152,8 @@ in CSS, and a component whose items wrap calls `parts.meet(element)` in `attach`
 Slots the screens rely on, all HTML:
 
 - Card `content` sits under the body. The title is optional.
-- Top Bar `actions` takes `{ glyph, label, badge }` or ready HTML.
+- Top Bar `actions` takes `{ glyph, label, badge }` or ready HTML, such as a
+  compact Button. `leadingContent` is ready HTML too.
 - Top Bar without a `title` holds only its buttons.
 - List Item `leadingSlot` and `trailingSlot` replace what its variants draw, for
   example with an Image or a Tag. They only show something; a button goes in
@@ -160,7 +164,8 @@ Slots the screens rely on, all HTML:
 - Screen Scaffold `bottomBar` may hold an icon-only Floating Action Button after
   the Tab Bar.
 - Toolbar `content` replaces its buttons, for example with a Button Group.
-- Screen Scaffold has slots for the bars, the content and one floating item.
+- Screen Scaffold has slots for the bars, the content and one floating item or
+  strip.
   Only the content scrolls. The phone frame sets `--ds-safe-top` and
   `--ds-safe-bottom`.
 

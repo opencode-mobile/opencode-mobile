@@ -6,7 +6,7 @@ use today, which the rest of this folder describes.
 
 | Part | Where |
 | --- | --- |
-| The contract: catalogue, styles, icons, sample screens, custom renderers | [`shared/design-system/`](../../shared/design-system/README.md) |
+| The contract: catalogue, styles, icons, sample screens, playground rules, custom renderers | [`shared/design-system/`](../../shared/design-system/README.md) |
 | Android library and playground app | `android/design-system`, `android/design-system-playground` |
 | iOS package and playground app | `ios/DesignSystemKit`, `ios/OpenCode Mobile/Design System Playground` |
 | Web renderer, inside the component gallery | `scripts/component-gallery/library` (`npm run gallery`, then `/library/`) |
@@ -23,15 +23,21 @@ use today, which the rest of this folder describes.
   from them. App code calls `DSButton(emphasis: primary)` and never passes a
   colour or a radius, so changing the style changes every screen.
 
-Five styles ship: OpenCode (today's app look), Hex (the Hex Code look), and
+The styles that ship are OpenCode (today's app look), Hex (the Hex Code look), and
 Linear, Spotify and Wise, which are modelled on the look of those three apps
 to show how far a style can move from the first. They carry values only
 (colours, type sizes, shape, spacing). No logo, image, icon or font comes from
 those apps, and the project is not affiliated with them.
 
+The playgrounds also show sample screens that react to taps. Some of them, the
+reference screens, follow the layout of a real app's screen with invented text,
+to test how close a style comes to that app.
+
 ## Working on it
 
 The skills `design-system-style`, `design-system-library` and
-`design-system-playground` cover adding a look, adding a component, and
-running or capturing the playgrounds. `npm run design-system:check` validates
-every style and fails when a platform's copy of the spec is stale.
+`design-system-playground` cover adding a look, adding a component or an icon,
+and running or capturing the playgrounds and adding a sample screen.
+`npm run design-system:check` validates every style, its contrast included, and
+fails when a platform's copy of the spec is stale. `npm run gallery:check` and
+`npm run gallery:test` check the web renderer.

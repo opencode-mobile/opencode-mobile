@@ -15,9 +15,10 @@ renderer has a bug.
 | `styles/manifest.json` | The styles that ship, in display order, and the default |
 | `styles/<id>.json` | One style: colour themes, typography, shape, spacing, size, stroke, elevation, motion, press and focus behaviour, per-component settings |
 
-`node scripts/design-system/tool.mjs sync` copies them into the Android and iOS
-library bundles. `node scripts/design-system/tool.mjs check` validates every
-style against the catalogue and fails when a platform copy is stale.
+`node scripts/design-system/tool.mjs sync` copies the JSON files into the Android
+and iOS library bundles. `node scripts/design-system/tool.mjs check` validates
+every style against the catalogue, checks its contrast and fails when a platform
+copy is stale.
 
 ## Three layers
 
@@ -286,10 +287,10 @@ every renderer. A wave 3 component has its contract here and shows as
 | Style | Basis | Notes |
 | --- | --- | --- |
 | OpenCode | OpenCode Mobile's own tokens | Five themes |
-| Hex | Hex Code's own tokens | Two themes |
-| Linear | The look of the Linear mobile app: colours from linear.app's stylesheet, sizes and shapes measured from its store screenshots | Dark is the app's look. Light uses the site's light colours and is partly our estimate |
-| Spotify | The look of the Spotify mobile app: colours, radii and type sizes from the web player's stylesheet, layout from its store screenshots | The app is dark only. The light half is our own |
-| Wise | The look of the Wise mobile app: colours, type and radii from Wise's published Neptune tokens and components, layout from its store screenshots | Two themes, each light and dark |
+| Hex | Hex Code's own tokens, tuned against its screens | Two themes |
+| Linear | The look of the Linear mobile app: colours from linear.app's stylesheet, sizes, shapes and the dark page colour measured from screenshots of the app | Dark is the app's look. Light uses the site's light colours and is partly our estimate |
+| Spotify | The look of the Spotify mobile app: colours, radii and type sizes from the web player's stylesheet, layout and some sizes from screenshots of the app | The app is dark only. The light half is our own |
+| Wise | The look of the Wise mobile app: colours, type and radii from Wise's published Neptune tokens and components, layout and the dark page and surface colours from screenshots of the app | Two themes, each light and dark |
 
 Linear, Spotify and Wise are here to show how far a style can move. They
 carry values only: colours, sizes, weights, radii and spacing. No logo, icon,
@@ -305,13 +306,18 @@ by them.
    do not give the look.
 4. Add the id to `styles/manifest.json`.
 5. Run `node scripts/design-system/tool.mjs sync` and `check`.
+6. Add it to "Shipped styles" above.
 
 No native or web code changes unless the style names a new renderer.
 
 ## Adding a component
 
 1. Add its entry to `catalog.json`: group, wave, summary, variants, states,
-   content and settings with defaults.
-2. Build it on Android, iOS and the web, reading only those settings.
-3. Add its playground page on all three.
-4. Set its settings in each style where the default is wrong for that look.
+   content and settings with defaults. A new glyph goes through
+   `scripts/design-system/icons.mjs`.
+2. Add a reading above for anything the catalogue leaves open.
+3. Build it on Android, iOS and the web, reading only those settings.
+4. Add its playground page on all three, with the same extra examples
+   (`playground.md`, "Components").
+5. Set its settings in each style where the default is wrong for that look.
+6. Run `node scripts/design-system/tool.mjs sync` and `check`.

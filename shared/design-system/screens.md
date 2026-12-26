@@ -3,7 +3,8 @@
 The playgrounds show these screens so a style can be judged on whole pages,
 not single components. Every renderer builds the same screens with the same
 text, from library components only, top to bottom as listed. The app is
-invented: Trail, for planning walks. Nothing here is real data.
+invented: Trail, for planning walks. The reference screens at the end have
+invented content of their own. Nothing here is real data.
 
 Ids are used in links and captures as `screen:<id>`.
 
@@ -109,7 +110,6 @@ captures show. From there:
    notice replaces the one showing. It sits above a Tab Bar, Toolbar or
    Floating Action Button, never over them.
 4. A `back` button, in a Top Bar or on its own, leaves the screen as the playground's own navigation does.
-
 5. A tap notice shows for 2.5 seconds; a Snackbar with an action shows for 5.
    Only the action takes taps: a tap on the rest of either goes to what is under it.
    "Undo" shows the tap notice "Undo · demo" and restores nothing.
@@ -126,7 +126,7 @@ captures show. From there:
    Escape or the system's back, as everywhere. "Reset", or picking an overlay in
    the screen's control, opens it again.
 
-These screens do more than the tap notice:
+These screens do more than the tap notice; one that is not listed does not:
 
 | Screen | What happens |
 | --- | --- |
@@ -134,7 +134,7 @@ These screens do more than the tap notice:
 | `home` | "Save" on the first Card becomes "Saved" with a leading `check`, and back again |
 | `route` | The `share` action opens the Bottom Sheet "Share route" from `overlays`, and its rows and "Done" close it. The `more` action opens the Menu from `overlays`; "Delete" opens the Dialog, and its "Delete" closes it and shows a Snackbar "Route deleted" with the action "Undo". "Save for later" shows a Snackbar, tone `success`, "Route saved", action "Undo". The Code Snippet's copy button shows "Copied" |
 | `settings` | "Units" changes its value between "Kilometres" and "Miles". "Delete account" opens a Dialog, kind `destructive`, title "Delete your account?", body "This cannot be undone.", actions "Cancel" and "Delete"; "Delete" closes it and shows the tap notice |
-| `overlays` | As today: one overlay at a time through the screen's control. Buttons inside the open overlay only show the tap notice; the control decides what is open |
+| `overlays` | One overlay at a time through the screen's control. Buttons inside the open overlay only show the tap notice; the control decides what is open |
 | `refHex` | "Review" opens the Bottom Sheet "Permission requested". "Deny", "Always" and "Allow once" only close it, as does a tap outside. "Say what to do instead" closes it and shows the tap notice |
 | `refSpotify` | Tapping a track makes it the selected one. The play button changes to `pause` and back |
 | `refSpotifySearch` | "Follow" becomes "Following" and back, and so does "Following". The mini player's play button changes to `pause` and back |
@@ -144,10 +144,11 @@ These screens do more than the tap notice:
 
 ## Reference screens
 
-Ten more screens test how close a style comes to the app it is modelled on.
-Each follows the layout of one real app's screen, with text of our own and no
-logo, photo or artwork from the app. Judge each in the style and mode it names;
-it still has to render in every style. Galleries show them in their own group.
+These screens test how close a style comes to the app it is modelled on. Each
+follows the layout of one real app's screen, with invented content and no logo,
+photo or artwork from the app. Nobody's name, number or messages are copied from
+a screenshot. Judge each in the style and mode it names; it still has to render
+in every style. Galleries show them in their own group.
 
 ### `refLinear`: Project page
 
