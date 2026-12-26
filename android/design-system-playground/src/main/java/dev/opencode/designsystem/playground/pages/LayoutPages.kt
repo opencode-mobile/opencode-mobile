@@ -1,5 +1,6 @@
 package dev.opencode.designsystem.playground.pages
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,6 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.actions.DSButton
@@ -25,11 +27,19 @@ import dev.opencode.designsystem.components.actions.DSButtonSize
 import dev.opencode.designsystem.components.actions.DSFloatingActionButton
 import dev.opencode.designsystem.components.actions.DSIconButton
 import dev.opencode.designsystem.components.actions.DSIconButtonEmphasis
+import dev.opencode.designsystem.components.actions.DSIconButtonSize
+import dev.opencode.designsystem.components.feedback.DSBanner
+import dev.opencode.designsystem.components.inputs.DSChip
+import dev.opencode.designsystem.components.inputs.DSChips
 import dev.opencode.designsystem.components.layout.DSBottomFade
+import dev.opencode.designsystem.components.layout.DSEdgeToEdge
+import dev.opencode.designsystem.components.layout.DSEdgeToEdgeFlush
+import dev.opencode.designsystem.components.layout.DSEdgeToEdgeKind
 import dev.opencode.designsystem.components.layout.DSFlowLayout
 import dev.opencode.designsystem.components.layout.DSGrid
 import dev.opencode.designsystem.components.layout.DSReadableColumn
 import dev.opencode.designsystem.components.layout.DSScreenScaffold
+import dev.opencode.designsystem.components.layout.DSScreenScaffoldPlacement
 import dev.opencode.designsystem.components.layout.DSSplitRow
 import dev.opencode.designsystem.components.layout.DSSplitRowAlign
 import dev.opencode.designsystem.components.layout.DSSplitRowGap
@@ -58,7 +68,7 @@ private val wide: (SpecimenProps) -> Boolean = { true }
 
 val LayoutPages: PageMap =
     mapOf(
-        "screenScaffold" to ComponentSample(wide, extra = { WashedScaffold() }) { SampleScaffold() },
+        "screenScaffold" to ComponentSample(wide, extra = { WashedScaffold() }) { SampleScaffold(it.variant("placement")) },
         "readableColumn" to
             ComponentSample(wide) {
                 DSReadableColumn(width = it.variant("width")) {
@@ -81,6 +91,7 @@ val LayoutPages: PageMap =
             ComponentSample(wide, extra = { SplitRows() }, settings = { SplitRowSettings() }) {
                 SampleSplitRow(it.variant("align"), it.variant("startGap"), it.variant("endGap"), it.variant("glyphEdge"))
             },
+        "edgeToEdge" to ComponentSample(wide) { SampleEdges(it.variant("kind"), it.variant("flush")) },
         "bottomFade" to
             ComponentSample(wide) {
                 Box(Modifier.height(DSTheme.size.row * 4)) {
@@ -130,7 +141,8 @@ private fun SampleSplitRow(
 private fun PlainButton(
     glyph: DSGlyph,
     label: String,
-) = DSIconButton(glyph, label, {}, emphasis = DSIconButtonEmphasis.tertiary)
+    size: DSIconButtonSize = DSIconButtonSize.regular,
+) = DSIconButton(glyph, label, {}, emphasis = DSIconButtonEmphasis.tertiary, size = size)
 
 @Composable
 private fun SplitRows() {
@@ -144,6 +156,22 @@ private fun SplitRows() {
             },
         )
     }
+    Block("glyphEdge, compact") {
+        val compact = DSIconButtonSize.compact
+        DSSplitRow(
+            start = {
+                PlainButton(DSGlyph.download, "Download", compact)
+                PlainButton(DSGlyph.share, "Share", compact)
+            },
+            end = {
+                PlainButton(DSGlyph.bookmark, "Save", compact)
+                PlainButton(DSGlyph.more, "More", compact)
+            },
+            startGap = DSSplitRowGap.none,
+            endGap = DSSplitRowGap.none,
+            glyphEdge = DSSplitRowGlyphEdge.both,
+        )
+    }
     Block("too long for one line") { SampleSplitRow(long = true) }
 }
 
@@ -153,40 +181,88 @@ private fun SplitRowSettings() {
     SettingSection("splitRow", "lineGap", values = listOf("none", "sm", "lg")) { SampleSplitRow(long = true) }
 }
 
+/** The top of a page in a frame, whose sides are the page's margin. */
 @Composable
-private fun WashedScaffold() = Block("wash") { SampleScaffold(wash = DSSamplePicture.all[1].sky) }
+private fun SampleEdges(
+    kind: DSEdgeToEdgeKind,
+    flush: DSEdgeToEdgeFlush,
+) {
+    val part = @Composable {
+        DSEdgeToEdge(kind = kind, flush = flush) {
+            if (kind == DSEdgeToEdgeKind.scroll) {
+                val chips =
+                    listOf(
+                        DSChip("Quiet", DSGlyph.moon),
+                        DSChip("Near water"),
+                        DSChip("Garden", DSGlyph.sun),
+                        DSChip("Workshop"),
+                        DSChip("Late"),
+                    )
+                DSChips(chips, selected = setOf(1), accessibilityLabel = "Sample")
+            } else {
+                DSBanner("The path by the river is closed.")
+            }
+        }
+    }
+    val margin = DSTheme.component("screenScaffold").space("padX")
+    Column(
+        modifier =
+            Modifier
+                .border(DSTheme.stroke.thin, DSTheme.colors.borderStrong)
+                .clipToBounds()
+                .padding(horizontal = margin, vertical = DSTheme.space.md),
+        verticalArrangement = Arrangement.spacedBy(DSTheme.space.lg),
+    ) {
+        if (flush == DSEdgeToEdgeFlush.none) Cell(notes[0])
+        part()
+        Cell(notes[if (flush == DSEdgeToEdgeFlush.none) 1 else 0])
+    }
+}
 
 @Composable
-private fun SampleScaffold(wash: Color? = null) =
-    ChromeFrame(height = SCREEN_HEIGHT, page = {}) {
-        val scroll = rememberScrollState()
-        val scrolled by remember { derivedStateOf { scroll.value > 0 } }
-        DSScreenScaffold(
-            topBar = { DSTopBar("Packing list", actions = listOf(DSBarAction(DSGlyph.search, "Search") {}), scrolled = scrolled) },
-            bottomBar = {
-                DSToolbar { DSButtonGroup(listOf(DSButtonGroupItem("Share list", {})), distribution = DSButtonGroupDistribution.fill) }
+private fun WashedScaffold() = Block("wash") { SampleScaffold(DSScreenScaffoldPlacement.top, DSSamplePicture.all[1].sky) }
+
+@Composable
+private fun SampleScaffold(
+    placement: DSScreenScaffoldPlacement,
+    wash: Color? = null,
+) = ChromeFrame(height = SCREEN_HEIGHT, page = {}) {
+    val scroll = rememberScrollState()
+    val scrolled by remember { derivedStateOf { scroll.value > 0 } }
+    DSScreenScaffold(
+        topBar = { DSTopBar("Packing list", actions = listOf(DSBarAction(DSGlyph.search, "Search") {}), scrolled = scrolled) },
+        bottomBar = {
+            DSToolbar { DSButtonGroup(listOf(DSButtonGroupItem("Share list", {})), distribution = DSButtonGroupDistribution.fill) }
+        },
+        floating =
+            if (placement == DSScreenScaffoldPlacement.top) {
+                { DSFloatingActionButton(DSGlyph.plus, "Add item", {}) }
+            } else {
+                null
             },
-            floating = { DSFloatingActionButton(DSGlyph.plus, "Add item", {}) },
-            wash = wash,
-            scroll = scroll,
-        ) { Notes() }
-    }
+        wash = wash,
+        placement = placement,
+        foot = if (placement == DSScreenScaffoldPlacement.spread) ({ Cell(notes.last()) }) else null,
+        scroll = scroll,
+    ) { if (placement == DSScreenScaffoldPlacement.top) Notes() else Cell(notes.first()) }
+}
 
 private val SCREEN_HEIGHT = 640.dp
 
+private val notes =
+    listOf(
+        "Pack the small tent",
+        "Book the early train",
+        "Charge the camera",
+        "Fill two bottles",
+        "Check the tide table",
+        "Bring a paper map",
+        "Call the campsite",
+        "Leave the key next door",
+    )
+
 @Composable
 private fun Notes() {
-    val notes =
-        listOf(
-            "Pack the small tent",
-            "Book the early train",
-            "Charge the camera",
-            "Fill two bottles",
-            "Check the tide table",
-            "Bring a paper map",
-            "Call the campsite",
-            "Leave the key next door",
-        )
     Column(verticalArrangement = Arrangement.spacedBy(DSTheme.space.sm)) { notes.forEach { Cell(it) } }
 }
 

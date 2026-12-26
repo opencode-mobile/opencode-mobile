@@ -13,12 +13,15 @@ import dev.opencode.designsystem.components.actions.DSIconButtonSize
 import dev.opencode.designsystem.components.actions.DSLinkEmphasis
 import dev.opencode.designsystem.components.actions.DSLinkPlacement
 import dev.opencode.designsystem.components.actions.DSSplitButtonEmphasis
+import dev.opencode.designsystem.components.layout.ContentPlaces
 import dev.opencode.designsystem.components.layout.DSGridColumns
 import dev.opencode.designsystem.components.layout.DSReadableColumnWidth
+import dev.opencode.designsystem.components.layout.DSScreenScaffoldPlacement
 import dev.opencode.designsystem.components.layout.DSSplitRowAlign
 import dev.opencode.designsystem.components.layout.DSSplitRowGap
 import dev.opencode.designsystem.components.layout.DSSplitRowGlyphEdge
 import dev.opencode.designsystem.components.layout.SplitSpot
+import dev.opencode.designsystem.components.layout.places
 import dev.opencode.designsystem.components.layout.splitLines
 import dev.opencode.designsystem.components.primitives.DSAvatarContent
 import dev.opencode.designsystem.components.primitives.DSAvatarSize
@@ -26,6 +29,7 @@ import dev.opencode.designsystem.components.primitives.DSImageFit
 import dev.opencode.designsystem.components.primitives.DSImageRatio
 import dev.opencode.designsystem.components.primitives.DSImageState
 import dev.opencode.designsystem.components.primitives.DSSkeletonShape
+import dev.opencode.designsystem.components.primitives.avatarPlaces
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import kotlin.enums.EnumEntries
@@ -94,6 +98,33 @@ class BaseVariantsTest {
         assertEquals(1, splitLines(listOf(100), emptyList(), 100, startGap = 0, endGap = 0, between = 15).size)
         assertEquals(listOf(listOf(SplitSpot(0, 20, 80))), splitLines(emptyList(), listOf(80), 100, startGap = 0, endGap = 0, between = 15))
         assertEquals(0, splitLines(emptyList(), emptyList(), 100, startGap = 0, endGap = 0, between = 15).size)
+    }
+
+    @Test
+    fun `an avatar group draws four at most and counts the rest`() {
+        assertEquals(listOf(0 to 0, 1 to 0, 4 to 0, 3 to 2, 3 to 9, 3 to 99), listOf(0, 1, 4, 5, 12, 200).map { avatarPlaces(it) })
+    }
+
+    @Test
+    fun `short content stands where the placement says`() {
+        fun places(
+            placement: DSScreenScaffoldPlacement,
+            foot: Int = 0,
+        ) = placement.places(room = 500, content = 200, foot = foot, gap = 16)
+        assertEquals(ContentPlaces(0, 200, 500), places(DSScreenScaffoldPlacement.top))
+        assertEquals(ContentPlaces(0, 216, 500), places(DSScreenScaffoldPlacement.top, foot = 84))
+        assertEquals(ContentPlaces(150, 350, 500), places(DSScreenScaffoldPlacement.center))
+        assertEquals(ContentPlaces(100, 316, 500), places(DSScreenScaffoldPlacement.center, foot = 84))
+        assertEquals(ContentPlaces(0, 416, 500), places(DSScreenScaffoldPlacement.spread, foot = 84))
+    }
+
+    @Test
+    fun `content taller than the page starts at its top with the foot a gap below`() {
+        DSScreenScaffoldPlacement.entries.forEach {
+            assertEquals(it.name, ContentPlaces(0, 516, 600), it.places(room = 550, content = 500, foot = 84, gap = 16))
+            // Nothing in the foot, nothing between.
+            assertEquals(it.name, 600, it.places(room = 550, content = 600, foot = 0, gap = 16).height)
+        }
     }
 
     @Test

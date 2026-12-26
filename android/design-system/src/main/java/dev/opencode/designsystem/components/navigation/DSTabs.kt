@@ -34,7 +34,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
+import dev.opencode.designsystem.components.layout.LocalDSEdgeInset
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.spec.DSGlyph
@@ -60,8 +60,8 @@ fun DSTabs(
     modifier: Modifier = Modifier,
     width: DSTabsWidth = DSTabsWidth.scroll,
     accessibilityLabel: String? = null,
-    scrollInset: Dp = 0.dp,
 ) {
+    val scrollInset = LocalDSEdgeInset.current
     val style = DSTheme.component("tabs")
     val indicator = style.option("indicator")
     val pill = indicator == "pill"

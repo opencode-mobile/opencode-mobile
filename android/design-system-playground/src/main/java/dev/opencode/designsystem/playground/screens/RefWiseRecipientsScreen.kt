@@ -1,9 +1,7 @@
 package dev.opencode.designsystem.playground.screens
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -14,6 +12,7 @@ import dev.opencode.designsystem.components.actions.DSButtonEmphasis
 import dev.opencode.designsystem.components.feedback.DSInlineNotice
 import dev.opencode.designsystem.components.feedback.DSInlineNoticeAction
 import dev.opencode.designsystem.components.feedback.DSInlineNoticeTone
+import dev.opencode.designsystem.components.layout.DSScreenScaffoldPlacement
 import dev.opencode.designsystem.components.lists.DSListGroup
 import dev.opencode.designsystem.components.lists.DSListItem
 import dev.opencode.designsystem.components.lists.DSListItemLeading
@@ -25,7 +24,6 @@ import dev.opencode.designsystem.components.navigation.DSTopBarSize
 import dev.opencode.designsystem.components.primitives.DSAvatar
 import dev.opencode.designsystem.components.primitives.DSAvatarSize
 import dev.opencode.designsystem.spec.DSGlyph
-import dev.opencode.designsystem.theme.DSTheme
 
 private class Person(
     val name: String,
@@ -62,30 +60,32 @@ internal fun RefWiseRecipientsScreen() {
         },
         bottomBar = { MoneyPlaces(selected = 2) },
         scroll = scroll,
+        placement = DSScreenScaffoldPlacement.spread,
+        foot = { ContactsOffer() },
     ) {
         ScreenColumn {
             Box(Modifier.fillMaxWidth(), Alignment.TopEnd) { SmallButton("Search", leadingIcon = DSGlyph.search) }
             Part("All accounts") { DSListGroup { people.forEach { row(it.name) { PersonRow(it) } } } }
         }
-        var offered by sample("offered") { true }
-        if (offered) {
-            // The page is at least as high as the screen, so the notice stands at its foot.
-            Spacer(Modifier.height(DSTheme.space.lg))
-            Spacer(Modifier.weight(1f))
-            DSInlineNotice(
-                title = null,
-                body = "Find the friends who already walk with Trail.",
-                tone = DSInlineNoticeTone.neutral,
-                action = DSInlineNoticeAction.link,
-                actionLabel = "Open your contacts",
-                onAction = tapNotice("Open your contacts"),
-                dismissible = true,
-                dismissLabel = "Dismiss",
-                onDismiss = { offered = false },
-                media = picture(5),
-            )
-        }
     }
+}
+
+@Composable
+private fun ContactsOffer() {
+    var offered by sample("offered") { true }
+    if (!offered) return
+    DSInlineNotice(
+        title = null,
+        body = "Find the friends who already walk with Trail.",
+        tone = DSInlineNoticeTone.neutral,
+        action = DSInlineNoticeAction.link,
+        actionLabel = "Open your contacts",
+        onAction = tapNotice("Open your contacts"),
+        dismissible = true,
+        dismissLabel = "Dismiss",
+        onDismiss = { offered = false },
+        media = picture(5),
+    )
 }
 
 @Composable

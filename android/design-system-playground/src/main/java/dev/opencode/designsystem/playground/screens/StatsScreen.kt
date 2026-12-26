@@ -8,7 +8,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import dev.opencode.designsystem.components.data.DSCard
 import dev.opencode.designsystem.components.data.DSStatTile
 import dev.opencode.designsystem.components.data.DSStatTileTrend
@@ -20,8 +19,9 @@ import dev.opencode.designsystem.components.feedback.DSProgressRing
 import dev.opencode.designsystem.components.inputs.DSSegment
 import dev.opencode.designsystem.components.inputs.DSSegmentedControl
 import dev.opencode.designsystem.components.inputs.DSSegmentedControlWidth
+import dev.opencode.designsystem.components.layout.DSEdgeToEdge
+import dev.opencode.designsystem.components.layout.DSEdgeToEdgeFlush
 import dev.opencode.designsystem.components.layout.DSGrid
-import dev.opencode.designsystem.components.layout.dsFullBleed
 import dev.opencode.designsystem.components.lists.DSListGroup
 import dev.opencode.designsystem.components.lists.DSListItem
 import dev.opencode.designsystem.components.lists.DSListItemLines
@@ -43,13 +43,14 @@ internal fun StatsScreen() {
         scroll = scroll,
     ) {
         ScreenColumn {
-            DSBanner(
-                message = "You are 2 walks from your monthly goal.",
-                modifier = Modifier.dsFullBleed(first = true),
-                action = DSBannerAction.button,
-                actionLabel = "View goal",
-                onAction = tapNotice("View goal"),
-            )
+            DSEdgeToEdge(flush = DSEdgeToEdgeFlush.top) {
+                DSBanner(
+                    message = "You are 2 walks from your monthly goal.",
+                    action = DSBannerAction.button,
+                    actionLabel = "View goal",
+                    onAction = tapNotice("View goal"),
+                )
+            }
             DSSegmentedControl(
                 segments = listOf("Week", "Month", "Year").map { DSSegment(it) },
                 selected = period,

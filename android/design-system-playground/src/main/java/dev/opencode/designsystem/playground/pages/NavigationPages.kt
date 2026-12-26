@@ -21,6 +21,7 @@ import dev.opencode.designsystem.components.actions.DSButtonEmphasis
 import dev.opencode.designsystem.components.actions.DSButtonSize
 import dev.opencode.designsystem.components.actions.DSIconButtonEmphasis
 import dev.opencode.designsystem.components.data.DSBadge
+import dev.opencode.designsystem.components.feedback.DSStatusLabel
 import dev.opencode.designsystem.components.feedback.DSStatusLabelTone
 import dev.opencode.designsystem.components.inputs.DSSearchField
 import dev.opencode.designsystem.components.inputs.DSSearchFieldIcon
@@ -32,6 +33,9 @@ import dev.opencode.designsystem.components.navigation.DSFloatingDock
 import dev.opencode.designsystem.components.navigation.DSForcedItem
 import dev.opencode.designsystem.components.navigation.DSMiniPlayer
 import dev.opencode.designsystem.components.navigation.DSMiniPlayerAction
+import dev.opencode.designsystem.components.navigation.DSPageHeader
+import dev.opencode.designsystem.components.navigation.DSPageHeaderIcon
+import dev.opencode.designsystem.components.navigation.DSPageHeaderSize
 import dev.opencode.designsystem.components.navigation.DSTabBar
 import dev.opencode.designsystem.components.navigation.DSTabBarItem
 import dev.opencode.designsystem.components.navigation.DSTabBarLabels
@@ -72,6 +76,10 @@ val NavigationPages: PageMap =
                     scrolled = it.state == "scrolled",
                 )
             },
+        "pageHeader" to
+            ComponentSample(wide, extra = { PageHeaders() }, settings = { PageHeaderSettings() }) {
+                SampleHeader(size = it.variant("size"), icon = it.variant("icon"))
+            },
         "tabBar" to
             ComponentSample(wide, holdsStates = true, extra = { DottedTabBar() }, settings = { TabBarSettings() }) {
                 SecondItem(it.state) { SampleTabBar(it.variant("labels"), if (it.state == "selected") 1 else 0) }
@@ -95,6 +103,30 @@ val NavigationPages: PageMap =
         "floatingDock" to
             ComponentSample(extra = { DockOverAScreen() }) { DSFloatingDock(dockActions, accessibilityLabel = "Quick actions") },
     )
+
+@Composable
+private fun SampleHeader(
+    title: String = "Harbour and back",
+    size: DSPageHeaderSize = DSPageHeaderSize.regular,
+    icon: DSPageHeaderIcon = DSPageHeaderIcon.above,
+) = DSPageHeader(title, eyebrow = "R-12", glyph = DSGlyph.pin, subtitle = "Three stops along the river.", size = size, icon = icon)
+
+@Composable
+private fun PageHeaders() {
+    Block("title only") { DSPageHeader("Harbour and back") }
+    Block("long title") {
+        DSPageHeaderIcon.entries.forEach { icon ->
+            WideSpecimen(icon.name) { SampleHeader("The long way round the lighthouse and home by the canal", icon = icon) }
+        }
+    }
+    Block("content") { DSPageHeader("Harbour and back") { DSStatusLabel("Open now", tone = DSStatusLabelTone.success) } }
+}
+
+@Composable
+private fun PageHeaderSettings() {
+    listOf("eyebrowColor", "iconSize").forEach { key -> SettingSection("pageHeader", key) { SampleHeader() } }
+    SettingSection("pageHeader", "gap", values = listOf("xs", "sm", "md")) { SampleHeader() }
+}
 
 private val playerActions =
     listOf(

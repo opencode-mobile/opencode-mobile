@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableIntState
@@ -37,6 +38,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.opencode.designsystem.components.layout.LocalDSEdgeInset
 import dev.opencode.designsystem.theme.DSTheme
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -62,7 +64,7 @@ sealed interface DSCarouselWidth {
  * first, counted from 0; at the end of the row that is the last. When something in an item gets focus, the whole item comes into
  * view.
  *
- * To run from edge to edge, give it `dsFullBleed()` and the page margin as [scrollInset]. [positionLabel] says the position in
+ * It runs from edge to edge in a `DSEdgeToEdge` of the kind `scroll`. [positionLabel] says the position in
  * words for a page counted from 1, such as "Page 2 of 5".
  */
 @Composable
@@ -74,7 +76,6 @@ fun DSCarousel(
     onFirstChange: (Int) -> Unit = {},
     accessibilityLabel: String? = null,
     positionLabel: ((Int) -> String)? = null,
-    scrollInset: Dp = 0.dp,
 ) {
     val gap = DSTheme.component("carousel").space("gap")
     val width = if (kind == DSCarouselKind.paged) DSCarouselWidth.Share(1f) else itemWidth
@@ -102,7 +103,7 @@ fun DSCarousel(
     }
     Column(modifier, Arrangement.spacedBy(DSTheme.space.md), Alignment.CenterHorizontally) {
         val label = accessibilityLabel?.let { Modifier.semantics { contentDescription = it } } ?: Modifier
-        CarouselRow(pages, label, width, gap, scrollInset, scroll, step, onePerSwipe = kind == DSCarouselKind.paged)
+        CarouselRow(pages, label, width, gap, LocalDSEdgeInset.current, scroll, step, onePerSwipe = kind == DSCarouselKind.paged)
         if (kind == DSCarouselKind.paged) {
             DSPageIndicator(pages.size, first + 1, accessibilityLabel = positionLabel?.invoke(first + 1))
         }
@@ -158,7 +159,11 @@ private fun CarouselRow(
             }
         }
     Layout(
-        content = { pages.forEachIndexed { index, page -> Box(ItemInViewElement(index, show)) { page() } } },
+        content = {
+            CompositionLocalProvider(LocalDSEdgeInset provides 0.dp) {
+                pages.forEachIndexed { index, page -> Box(ItemInViewElement(index, show)) { page() } }
+            }
+        },
         modifier =
             modifier
                 .layout { measurable, constraints ->

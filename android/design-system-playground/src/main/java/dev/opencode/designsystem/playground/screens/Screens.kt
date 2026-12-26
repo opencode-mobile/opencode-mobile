@@ -17,8 +17,8 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import dev.opencode.designsystem.components.layout.DSEdgeToEdge
 import dev.opencode.designsystem.components.layout.DSScreenScaffold
-import dev.opencode.designsystem.components.layout.dsFullBleed
 import dev.opencode.designsystem.components.lists.DSListGroup
 import dev.opencode.designsystem.components.primitives.DSText
 import dev.opencode.designsystem.components.primitives.DSTextRole
@@ -149,28 +149,29 @@ fun ScreenCompare(
     val current = DSTheme.style
     val currentTheme = DSTheme.colorTheme.id
     val dark = DSTheme.isDark
-    Row(
-        Modifier
-            .dsFullBleed()
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .horizontalScroll(rememberScrollState()),
-    ) {
-        (listOf(current) + (library.styles - current)).forEach { style ->
-            DSTheme(style, currentTheme.takeIf { style == current }, dark) {
-                Column(
-                    modifier =
-                        Modifier
-                            .width(COLUMN)
-                            .fillMaxHeight()
-                            .background(DSTheme.colors.bg)
-                            .padding(COLUMN_MARGIN),
-                    verticalArrangement = Arrangement.spacedBy(DSTheme.space.md),
-                ) {
-                    DSText(style.name, role = DSTextRole.overline, tone = DSTextTone.accent)
-                    ChromeFrame(height = SCREEN_HEIGHT, page = {}) {
-                        CompositionLocalProvider(LocalSampleState provides remember { SampleState() }) {
-                            screen.content(SampleScreenPlace(framed = true))
+    DSEdgeToEdge(Modifier.fillMaxSize()) {
+        Row(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .horizontalScroll(rememberScrollState()),
+        ) {
+            (listOf(current) + (library.styles - current)).forEach { style ->
+                DSTheme(style, currentTheme.takeIf { style == current }, dark) {
+                    Column(
+                        modifier =
+                            Modifier
+                                .width(COLUMN)
+                                .fillMaxHeight()
+                                .background(DSTheme.colors.bg)
+                                .padding(COLUMN_MARGIN),
+                        verticalArrangement = Arrangement.spacedBy(DSTheme.space.md),
+                    ) {
+                        DSText(style.name, role = DSTextRole.overline, tone = DSTextTone.accent)
+                        ChromeFrame(height = SCREEN_HEIGHT, page = {}) {
+                            CompositionLocalProvider(LocalSampleState provides remember { SampleState() }) {
+                                screen.content(SampleScreenPlace(framed = true))
+                            }
                         }
                     }
                 }

@@ -47,17 +47,14 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
-import dev.opencode.designsystem.draw.outset
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.LocalDSContentColor
 
 /** The background of the scaffold around, which a Bottom Fade fades to. Null outside a scaffold. */
 internal val LocalDSScreenColor = staticCompositionLocalOf<Color?> { null }
-
-/** The scaffold's page margin, for [dsFullBleed]. */
-internal val LocalDSScreenMargin = staticCompositionLocalOf { 0.dp }
 
 /** The page margin around the scaffold's strip, which a Mini Player trades for its own `inset`. Null outside the strip. */
 internal val LocalDSStripMargin = staticCompositionLocalOf<Dp?> { null }
@@ -71,15 +68,7 @@ internal val LocalDSWashed = staticCompositionLocalOf { false }
 /** The layout id of a bottom bar that floats over the content instead of ending it. */
 internal const val FLOATING_BAR = "floating bar"
 
-/**
- * Lets an item right inside a Screen Scaffold's content run from edge to edge, over the page margin. The first item of a
- * page can take the room above it too, with [first], and meet the Top Bar.
- */
-@Composable
-fun Modifier.dsFullBleed(first: Boolean = false): Modifier {
-    val margin = LocalDSScreenMargin.current
-    return outset(start = margin, end = margin, top = if (first) DSTheme.space.md else DSTheme.space.none)
-}
+enum class DSScreenScaffoldPlacement { top, center, spread }
 
 /**
  * A screen's frame. The bars run edge to edge and keep clear of the system bars themselves, as `DSTopBar`, `DSTabBar`
@@ -90,6 +79,9 @@ fun Modifier.dsFullBleed(first: Boolean = false): Modifier {
  * [strip] is a bar just above the bottom bar, as wide as the content or as a `DSMiniPlayer` says; the page can scroll clear of it.
  * [wash] is a colour that fades out from the top edge of the screen, behind the Top Bar and the content, and scrolls with it.
  * Where it is behind the status bar, it decides whether the icons there are black or white.
+ *
+ * [placement] says where content stands that is shorter than the page. [foot] is the last part of the content: `spread` puts it
+ * against the bottom edge. Both are for content that scrolls.
  *
  * The content scrolls. Set [scrolls] to false for content that scrolls by itself, such as a lazy list; it then gets the
  * space between the bars, with side margins only. Pass a [scroll] state to tell the Top Bar when the page has scrolled.
@@ -105,6 +97,8 @@ fun DSScreenScaffold(
     strip: (@Composable () -> Unit)? = null,
     message: (@Composable () -> Unit)? = null,
     wash: Color? = null,
+    placement: DSScreenScaffoldPlacement = DSScreenScaffoldPlacement.top,
+    foot: (@Composable () -> Unit)? = null,
     scrolls: Boolean = true,
     scroll: ScrollState = rememberScrollState(),
     content: @Composable ColumnScope.() -> Unit,
@@ -146,8 +140,15 @@ fun DSScreenScaffold(
         val focusRoom = with(LocalDensity.current) { (space.sm).roundToPx() }
         val aboveBars = remember(own, focusRoom) { AboveBars(own) { covered.intValue.let { if (it == 0) 0 else it + focusRoom } } }
         CompositionLocalProvider(LocalBringIntoViewSpec provides aboveBars) {
-            Column(Modifier.fillMaxSize().then(margins)) {
+            val inner: @Composable ColumnScope.() -> Unit = {
                 CompositionLocalProvider(LocalBringIntoViewSpec provides own) { content() }
+            }
+            val room = Modifier.fillMaxSize().then(margins)
+            if (!scrolls || (placement == DSScreenScaffoldPlacement.top && foot == null)) {
+                Column(room, content = inner)
+            } else {
+                val last = @Composable { CompositionLocalProvider(LocalBringIntoViewSpec provides own) { foot?.invoke() } }
+                PlacedContent(placement, last, room, inner)
             }
         }
     }
@@ -194,7 +195,6 @@ fun DSScreenScaffold(
 
     CompositionLocalProvider(
         LocalDSScreenColor provides color,
-        LocalDSScreenMargin provides padX,
         LocalDSWashed provides (wash != null),
         LocalDSContentColor provides DSTheme.colors.text,
     ) {
@@ -250,6 +250,54 @@ fun DSScreenScaffold(
             }
         }
     }
+}
+
+/** [content] and then [foot], where [placement] puts them in the least height it is given. A [foot] that draws nothing takes no gap. */
+@Composable
+private fun PlacedContent(
+    placement: DSScreenScaffoldPlacement,
+    foot: @Composable () -> Unit,
+    modifier: Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val gap = DSTheme.space.lg
+    Layout(
+        contents =
+            listOf({
+                Column(content = content)
+            }, { Box(propagateMinConstraints = true) { foot() } }),
+        modifier,
+    ) { parts, constraints ->
+        val loose = constraints.copy(minHeight = 0)
+        val (body, last) = parts.map { it.first().measure(loose) }
+        val places = placement.places(constraints.minHeight, body.height, last.height, gap.roundToPx())
+        layout(constraints.constrainWidth(maxOf(body.width, last.width)), places.height) {
+            body.placeRelative(0, places.content)
+            last.placeRelative(0, places.foot)
+        }
+    }
+}
+
+/** The tops of a page's content and foot, and the [height] of the two together with the room around them. */
+internal data class ContentPlaces(
+    val content: Int,
+    val foot: Int,
+    val height: Int,
+)
+
+/** Where content [content] high and a foot [foot] high stand in a page with this much [room]. What is taller starts at the top. */
+internal fun DSScreenScaffoldPlacement.places(
+    room: Int,
+    content: Int,
+    foot: Int,
+    gap: Int,
+): ContentPlaces {
+    val between = if (foot > 0) gap else 0
+    val all = content + between + foot
+    val height = maxOf(room, all)
+    val top = if (this == DSScreenScaffoldPlacement.center) (height - all) / 2 else 0
+    val last = if (this == DSScreenScaffoldPlacement.spread) height - foot else top + content + between
+    return ContentPlaces(top, last, height)
 }
 
 /** Scrolls what gets focus clear of the [covered] pixels at the bottom, where a floating bar or a strip lies over the page. */

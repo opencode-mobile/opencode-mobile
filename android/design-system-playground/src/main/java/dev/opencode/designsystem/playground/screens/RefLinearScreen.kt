@@ -3,17 +3,19 @@ package dev.opencode.designsystem.playground.screens
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import dev.opencode.designsystem.components.actions.DSFloatingActionButton
 import dev.opencode.designsystem.components.data.DSTag
 import dev.opencode.designsystem.components.data.DSTagTone
-import dev.opencode.designsystem.components.layout.dsFullBleed
+import dev.opencode.designsystem.components.layout.DSEdgeToEdge
+import dev.opencode.designsystem.components.layout.DSEdgeToEdgeKind
 import dev.opencode.designsystem.components.lists.DSListGroup
 import dev.opencode.designsystem.components.lists.DSListItem
 import dev.opencode.designsystem.components.lists.DSListItemLeading
 import dev.opencode.designsystem.components.lists.DSListItemTrailing
 import dev.opencode.designsystem.components.lists.DSSectionHeader
 import dev.opencode.designsystem.components.navigation.DSBarAction
+import dev.opencode.designsystem.components.navigation.DSPageHeader
+import dev.opencode.designsystem.components.navigation.DSPageHeaderIcon
 import dev.opencode.designsystem.components.navigation.DSTabBar
 import dev.opencode.designsystem.components.navigation.DSTabBarItem
 import dev.opencode.designsystem.components.navigation.DSTabBarLabels
@@ -23,13 +25,8 @@ import dev.opencode.designsystem.components.navigation.DSTopBar
 import dev.opencode.designsystem.components.navigation.DSTopBarLeading
 import dev.opencode.designsystem.components.primitives.DSIcon
 import dev.opencode.designsystem.components.primitives.DSIconFill
-import dev.opencode.designsystem.components.primitives.DSIconSize
 import dev.opencode.designsystem.components.primitives.DSIconTone
-import dev.opencode.designsystem.components.primitives.DSText
-import dev.opencode.designsystem.components.primitives.DSTextRole
-import dev.opencode.designsystem.components.primitives.DSTextTone
 import dev.opencode.designsystem.spec.DSGlyph
-import dev.opencode.designsystem.theme.DSTheme
 
 private enum class Mark(
     val tone: DSTagTone,
@@ -88,21 +85,15 @@ internal fun RefLinearScreen(onBack: () -> Unit) {
         scroll = scroll,
     ) {
         ScreenColumn {
-            Together {
-                DSText("P-18", role = DSTextRole.caption, tone = DSTextTone.subtle)
-                Line {
-                    DSIcon(DSGlyph.globe, size = DSIconSize.large, tone = DSIconTone.accent)
-                    DSText("Open the harbour routes", role = DSTextRole.title, isHeading = true)
-                }
+            DSPageHeader("Open the harbour routes", eyebrow = "P-18", glyph = DSGlyph.globe, icon = DSPageHeaderIcon.beside)
+            DSEdgeToEdge(kind = DSEdgeToEdgeKind.scroll) {
+                DSTabs(
+                    items = tabs.map { DSTabsItem(it) },
+                    selected = OPEN_TAB,
+                    onSelect = tabNotices(tabs, OPEN_TAB),
+                    accessibilityLabel = "Project",
+                )
             }
-            DSTabs(
-                items = tabs.map { DSTabsItem(it) },
-                selected = OPEN_TAB,
-                onSelect = tabNotices(tabs, OPEN_TAB),
-                modifier = Modifier.dsFullBleed(),
-                accessibilityLabel = "Project",
-                scrollInset = DSTheme.space.screen,
-            )
             Projects("In Progress", inProgress)
             Projects("Discovery", discovery)
             Projects("Idea", idea)

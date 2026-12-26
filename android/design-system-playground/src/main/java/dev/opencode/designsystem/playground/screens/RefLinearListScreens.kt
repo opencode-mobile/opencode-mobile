@@ -1,8 +1,7 @@
 package dev.opencode.designsystem.playground.screens
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import dev.opencode.designsystem.components.layout.dsFullBleed
+import dev.opencode.designsystem.components.layout.DSEdgeToEdge
 import dev.opencode.designsystem.components.navigation.DSTabsItem
 import dev.opencode.designsystem.components.primitives.DSDivider
 import dev.opencode.designsystem.components.primitives.DSIconTone
@@ -71,7 +70,7 @@ internal fun RefLinearIssuesScreen() {
     val tabs = listOf(DSTabsItem("Assigned", trailingIcon = DSGlyph.filter), DSTabsItem("Created"), DSTabsItem("Subscribed"))
     PlanScreen("My issues", place = 2, tabs = tabs) {
         PlanPart("Todo", todo)
-        DSDivider(Modifier.dsFullBleed())
+        DSEdgeToEdge { DSDivider() }
         PlanPart("Backlog", backlog)
     }
 }

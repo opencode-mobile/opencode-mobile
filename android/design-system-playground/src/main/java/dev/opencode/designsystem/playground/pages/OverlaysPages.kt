@@ -34,6 +34,7 @@ import dev.opencode.designsystem.components.primitives.DSTextTone
 import dev.opencode.designsystem.draw.DSInteractionState
 import dev.opencode.designsystem.playground.Block
 import dev.opencode.designsystem.playground.ComponentSample
+import dev.opencode.designsystem.playground.SettingSection
 import dev.opencode.designsystem.playground.Specimen
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSTheme
@@ -41,7 +42,7 @@ import dev.opencode.designsystem.theme.DSTheme
 val OverlaysPages: PageMap =
     mapOf(
         "bottomSheet" to
-            ComponentSample {
+            ComponentSample(extra = { Block("leadingAction") { Framed { LedSheet() } } }) {
                 val detent = it.variant<DSBottomSheetDetent>("detent")
                 if (it.state == "closed") {
                     Trigger("Open sheet") { open, close -> SampleSheet(detent, open, close) }
@@ -50,7 +51,7 @@ val OverlaysPages: PageMap =
                 }
             },
         "dialog" to
-            ComponentSample {
+            ComponentSample(extra = { LedDialogs() }, settings = { DialogSettings() }) {
                 val kind = it.variant<DSDialogKind>("kind")
                 if (it.state == "closed") {
                     Trigger(dialogTriggers.getValue(kind)) { open, close -> SampleDialog(kind, open, close) }
@@ -79,6 +80,41 @@ val OverlaysPages: PageMap =
                 }
             },
     )
+
+@Composable
+private fun Framed(overlay: @Composable () -> Unit) = ChromeFrame(height = 460.dp) { DSInlineOverlays { overlay() } }
+
+@Composable
+private fun LedSheet() =
+    DSBottomSheet(
+        open = true,
+        onDismiss = {},
+        title = "Sort places",
+        leadingAction = DSOverlayAction("Reset", DSButtonEmphasis.danger) {},
+        actions = listOf(DSOverlayAction("Cancel", DSButtonEmphasis.secondary) {}, DSOverlayAction("Apply") {}),
+    ) { SortChoices() }
+
+@Composable
+private fun LedDialog(leading: String = "Discard") =
+    DSDialog(
+        open = true,
+        onDismiss = {},
+        title = "Leave without saving?",
+        body = "The changes to this trip are not saved yet.",
+        leadingAction = DSOverlayAction(leading, DSButtonEmphasis.danger) {},
+        actions = listOf(DSOverlayAction("Stay", DSButtonEmphasis.secondary) {}, DSOverlayAction("Save") {}),
+        kind = DSDialogKind.confirm,
+    )
+
+@Composable
+private fun LedDialogs() =
+    Block("leadingAction") {
+        Framed { LedDialog() }
+        Specimen("too long for one line") { Framed { LedDialog("Throw the changes away") } }
+    }
+
+@Composable
+private fun DialogSettings() = SettingSection("dialog", "actions") { Framed { LedDialog() } }
 
 private val dialogTriggers =
     mapOf(DSDialogKind.alert to "Show alert", DSDialogKind.confirm to "Ask to confirm", DSDialogKind.destructive to "Delete trip")
@@ -136,19 +172,24 @@ private fun SampleSheet(
         detent = detent,
         actions = listOf(DSOverlayAction("Done", onClick = close)),
     ) {
-        val choices =
-            listOf(
-                "Nearest first" to "By walking time",
-                "Newest first" to "By the day you saved it",
-                "By name" to "A to Z",
-            )
-        Column(verticalArrangement = Arrangement.spacedBy(DSTheme.space.md)) {
-            choices.forEachIndexed { index, (title, detail) ->
-                if (index > 0) DSDivider()
-                Column(verticalArrangement = Arrangement.spacedBy(DSTheme.space.xxs)) {
-                    DSText(title)
-                    DSText(detail, role = DSTextRole.caption, tone = DSTextTone.muted)
-                }
+        SortChoices()
+    }
+}
+
+@Composable
+private fun SortChoices() {
+    val choices =
+        listOf(
+            "Nearest first" to "By walking time",
+            "Newest first" to "By the day you saved it",
+            "By name" to "A to Z",
+        )
+    Column(verticalArrangement = Arrangement.spacedBy(DSTheme.space.md)) {
+        choices.forEachIndexed { index, (title, detail) ->
+            if (index > 0) DSDivider()
+            Column(verticalArrangement = Arrangement.spacedBy(DSTheme.space.xxs)) {
+                DSText(title)
+                DSText(detail, role = DSTextRole.caption, tone = DSTextTone.muted)
             }
         }
     }

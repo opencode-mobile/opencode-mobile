@@ -6,7 +6,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import dev.opencode.designsystem.components.actions.DSButton
 import dev.opencode.designsystem.components.actions.DSButtonEmphasis
 import dev.opencode.designsystem.components.actions.DSButtonSize
@@ -19,8 +18,9 @@ import dev.opencode.designsystem.components.data.DSTagTone
 import dev.opencode.designsystem.components.inputs.DSChip
 import dev.opencode.designsystem.components.inputs.DSChips
 import dev.opencode.designsystem.components.inputs.DSSearchField
+import dev.opencode.designsystem.components.layout.DSEdgeToEdge
+import dev.opencode.designsystem.components.layout.DSEdgeToEdgeKind
 import dev.opencode.designsystem.components.layout.DSFlowLayout
-import dev.opencode.designsystem.components.layout.dsFullBleed
 import dev.opencode.designsystem.components.lists.DSListGroup
 import dev.opencode.designsystem.components.lists.DSListItem
 import dev.opencode.designsystem.components.lists.DSListItemLeading
@@ -29,7 +29,8 @@ import dev.opencode.designsystem.components.lists.DSListItemTrailing
 import dev.opencode.designsystem.components.navigation.DSBarAction
 import dev.opencode.designsystem.components.navigation.DSTopBar
 import dev.opencode.designsystem.components.navigation.DSTopBarSize
-import dev.opencode.designsystem.components.primitives.DSAvatar
+import dev.opencode.designsystem.components.primitives.DSAvatarGroup
+import dev.opencode.designsystem.components.primitives.DSAvatarGroupItem
 import dev.opencode.designsystem.components.primitives.DSText
 import dev.opencode.designsystem.components.primitives.DSTextRole
 import dev.opencode.designsystem.components.primitives.DSTextTone
@@ -58,14 +59,14 @@ internal fun HomeScreen() {
     ) {
         ScreenColumn {
             DSSearchField(query, { query = it }, "Clear", placeholder = "Search routes")
-            DSChips(
-                items = listOf("All", "Nearby", "Under 1 hour", "Dog friendly", "Step free").map { DSChip(it) },
-                modifier = Modifier.dsFullBleed(),
-                selected = filter,
-                onSelectedChange = { filter = it },
-                accessibilityLabel = "Filter",
-                scrollInset = DSTheme.space.screen,
-            )
+            DSEdgeToEdge(kind = DSEdgeToEdgeKind.scroll) {
+                DSChips(
+                    items = listOf("All", "Nearby", "Under 1 hour", "Dog friendly", "Step free").map { DSChip(it) },
+                    selected = filter,
+                    onSelectedChange = { filter = it },
+                    accessibilityLabel = "Filter",
+                )
+            }
             Part("This week", action = "See all") {
                 ScreenColumn {
                     MorningWalkCard()
@@ -109,7 +110,7 @@ private fun OldTownCard() =
         Column(verticalArrangement = Arrangement.spacedBy(DSTheme.space.md)) {
             Tags("Steady" to DSTagTone.warning, "6.8 km" to DSTagTone.neutral)
             DSFlowLayout {
-                CloseRow { listOf("AL", "MK", "JO").forEach { DSAvatar(it) } }
+                DSAvatarGroup(listOf(DSAvatarGroupItem("Alma", "AL"), DSAvatarGroupItem("Mika", "MK"), DSAvatarGroupItem("Jo", "JO")))
                 DSText("3 friends walked this", role = DSTextRole.caption, tone = DSTextTone.muted)
             }
         }

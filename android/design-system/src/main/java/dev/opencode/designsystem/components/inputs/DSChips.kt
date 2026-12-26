@@ -1,24 +1,38 @@
 package dev.opencode.designsystem.components.inputs
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.AlignmentLine
+import androidx.compose.ui.layout.HorizontalAlignmentLine
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import dev.opencode.designsystem.components.layout.LocalDSEdgeInset
 import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
@@ -44,8 +58,9 @@ data class DSChip(
 
 /**
  * Small pills for filters and choices. A press gives [onSelectedChange] the new set of indexes; with
- * [DSChipsSelection.none] chips are plain buttons and only [onPress] runs. [scrollInset] is the room before the first and
- * after the last chip of a row that scrolls from edge to edge.
+ * [DSChipsSelection.none] chips are plain buttons and only [onPress] runs. [leading] is one thing before the first chip that
+ * scrolls or wraps with them, such as a small Avatar, and is not one of the choices. In a `DSEdgeToEdge` a scrolling row runs from
+ * edge to edge; [scrollInset] is for one that does so outside a page, the room before its first and after its last item.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -59,12 +74,13 @@ fun DSChips(
     layout: DSChipsLayout = DSChipsLayout.scroll,
     enabled: Boolean = true,
     accessibilityLabel: String? = null,
-    scrollInset: Dp = 0.dp,
+    leading: (@Composable () -> Unit)? = null,
+    scrollInset: Dp = LocalDSEdgeInset.current,
 ) {
     val style = DSTheme.component("chips")
     val gap = style.space("gap")
     val group =
-        modifier
+        Modifier
             .inputLabel(accessibilityLabel)
             .then(if (selection == DSChipsSelection.single) Modifier.selectableGroup() else Modifier)
     val chips: @Composable () -> Unit = {
@@ -81,18 +97,79 @@ fun DSChips(
             }
         }
     }
-    when (layout) {
-        DSChipsLayout.scroll ->
-            Row(
-                modifier = group.scrollWithRoom(DSTheme.state.focusWidth + DSTheme.state.focusOffset, scrollInset),
-                horizontalArrangement = Arrangement.spacedBy(gap),
-            ) { chips() }
-        DSChipsLayout.wrap ->
-            FlowRow(
-                modifier = group,
-                horizontalArrangement = Arrangement.spacedBy(gap),
-                verticalArrangement = Arrangement.spacedBy(gap),
-            ) { chips() }
+    val first = leading?.let { @Composable { CompositionLocalProvider(LocalDSEdgeInset provides 0.dp, content = it) } }
+    val scrolling = Modifier.scrollWithRoom(DSTheme.state.focusWidth + DSTheme.state.focusOffset, scrollInset)
+    val apart = Arrangement.spacedBy(gap)
+    when {
+        layout == DSChipsLayout.wrap && first != null -> WrapAfter(first, style.space("leadingGap"), gap, modifier, group, chips)
+        layout == DSChipsLayout.wrap -> FlowRow(modifier.then(group), apart, apart) { chips() }
+        first != null ->
+            Row(modifier.semantics { isTraversalGroup = true }.then(scrolling), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.padding(end = style.space("leadingGap")).readFirst()) { first() }
+                Row(group, apart) { chips() }
+            }
+        else -> Row(modifier.then(group).then(scrolling), apart) { chips() }
+    }
+}
+
+/** Before its neighbours in the same traversal group. */
+private fun Modifier.readFirst() =
+    semantics {
+        isTraversalGroup = true
+        traversalIndex = -1f
+    }
+
+/** The top of the place [WrapAfter] keeps free on the first line. */
+private val LeadingTop = HorizontalAlignmentLine(::minOf)
+
+/**
+ * [leading] and then [chips], wrapping as one, though only the chips are inside [group]. The chips leave a place free on their first
+ * line, and [leading] is put there.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun WrapAfter(
+    leading: @Composable () -> Unit,
+    leadingGap: Dp,
+    gap: Dp,
+    modifier: Modifier,
+    group: Modifier,
+    chips: @Composable () -> Unit,
+) {
+    // Written while measuring the leading part, before the chips that read it are measured.
+    val taken = remember { mutableStateOf(IntSize.Zero) }
+    val place =
+        Modifier.layout { measurable, _ ->
+            val nothing = measurable.measure(Constraints.fixed(0, 0))
+            val width = taken.value.width + (leadingGap - gap).roundToPx()
+            layout(width.coerceAtLeast(0), taken.value.height, mapOf(LeadingTop to 0)) { nothing.place(0, 0) }
+        }
+    Layout(
+        contents =
+            listOf(
+                { Box(Modifier.readFirst()) { leading() } },
+                {
+                    FlowRow(
+                        modifier = group,
+                        horizontalArrangement = Arrangement.spacedBy(gap),
+                        verticalArrangement = Arrangement.spacedBy(gap),
+                        itemVerticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Spacer(place)
+                        chips()
+                    }
+                },
+            ),
+        modifier = modifier.semantics { isTraversalGroup = true },
+    ) { (firsts, rows), constraints ->
+        val first = firsts.first().measure(constraints.copy(minWidth = 0, minHeight = 0))
+        taken.value = IntSize(first.width, first.height)
+        val row = rows.first().measure(constraints)
+        val top = row[LeadingTop].let { if (it == AlignmentLine.Unspecified) 0 else it }
+        layout(row.width, row.height) {
+            first.placeRelative(0, top)
+            row.placeRelative(0, 0)
+        }
     }
 }
 

@@ -26,7 +26,8 @@ import dev.opencode.designsystem.components.feedback.DSInlineNotice
 import dev.opencode.designsystem.components.feedback.DSInlineNoticeAction
 import dev.opencode.designsystem.components.feedback.DSInlineNoticeEmphasis
 import dev.opencode.designsystem.components.feedback.DSInlineNoticeTone
-import dev.opencode.designsystem.components.layout.dsFullBleed
+import dev.opencode.designsystem.components.layout.DSEdgeToEdge
+import dev.opencode.designsystem.components.layout.DSEdgeToEdgeKind
 import dev.opencode.designsystem.components.lists.DSListGroup
 import dev.opencode.designsystem.components.lists.DSListItem
 import dev.opencode.designsystem.components.lists.DSListItemLeading
@@ -103,19 +104,19 @@ private fun Balance(
 
 @Composable
 private fun MoneyActions() =
-    DSButtonGroup(
-        buttons =
-            listOf(
-                DSButtonGroupItem("Send", tapNotice("Send")),
-                DSButtonGroupItem("Add money", tapNotice("Add money"), DSButtonEmphasis.secondary),
-                DSButtonGroupItem("Request", tapNotice("Request"), DSButtonEmphasis.secondary),
-                DSButtonGroupItem("Upload", tapNotice("Upload"), DSButtonEmphasis.secondary, leadingIcon = DSGlyph.focus),
-            ),
-        modifier = Modifier.dsFullBleed(),
-        layout = DSButtonGroupLayout.scroll,
-        accessibilityLabel = "Money",
-        scrollInset = DSTheme.space.screen,
-    )
+    DSEdgeToEdge(kind = DSEdgeToEdgeKind.scroll) {
+        DSButtonGroup(
+            buttons =
+                listOf(
+                    DSButtonGroupItem("Send", tapNotice("Send")),
+                    DSButtonGroupItem("Add money", tapNotice("Add money"), DSButtonEmphasis.secondary),
+                    DSButtonGroupItem("Request", tapNotice("Request"), DSButtonEmphasis.secondary),
+                    DSButtonGroupItem("Upload", tapNotice("Upload"), DSButtonEmphasis.secondary, leadingIcon = DSGlyph.focus),
+                ),
+            layout = DSButtonGroupLayout.scroll,
+            accessibilityLabel = "Money",
+        )
+    }
 
 @Composable
 private fun RoundButton(

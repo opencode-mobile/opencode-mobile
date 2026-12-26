@@ -14,6 +14,7 @@ import dev.opencode.designsystem.components.feedback.DSSnackbarHost
 import dev.opencode.designsystem.components.feedback.DSSnackbarHostState
 import dev.opencode.designsystem.components.feedback.DSSnackbarTone
 import dev.opencode.designsystem.components.layout.DSScreenScaffold
+import dev.opencode.designsystem.components.layout.DSScreenScaffoldPlacement
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -77,7 +78,8 @@ internal fun SampleScaffold(
     notices: TapNotices = rememberTapNotices(),
     noticesOver: Boolean = false,
     wash: Color? = null,
-    scrolls: Boolean = true,
+    placement: DSScreenScaffoldPlacement = DSScreenScaffoldPlacement.top,
+    foot: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) = CompositionLocalProvider(LocalTapNotices provides notices) {
     DSScreenScaffold(
@@ -88,7 +90,8 @@ internal fun SampleScaffold(
         strip = strip,
         message = { if (!noticesOver) DSSnackbarHost(notices.host) },
         wash = wash,
-        scrolls = scrolls,
+        placement = placement,
+        foot = foot,
         scroll = scroll,
         content = content,
     )

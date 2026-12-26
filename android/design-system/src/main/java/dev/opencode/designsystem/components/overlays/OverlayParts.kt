@@ -30,12 +30,16 @@ import dev.opencode.designsystem.components.actions.DSButton
 import dev.opencode.designsystem.components.actions.DSButtonEmphasis
 import dev.opencode.designsystem.components.actions.DSButtonSize
 import dev.opencode.designsystem.components.actions.DSButtonWidth
+import dev.opencode.designsystem.components.layout.DSSplitRow
 import dev.opencode.designsystem.theme.DSTheme
 
-/** A button in a Bottom Sheet or Dialog. [onClick] closes the overlay itself when it should close. */
+/**
+ * A button in a Bottom Sheet or Dialog. [onClick] closes the overlay itself when it should close. Without an [emphasis] it is
+ * `primary`, or `secondary` as the leading action.
+ */
 class DSOverlayAction(
     val label: String,
-    val emphasis: DSButtonEmphasis = DSButtonEmphasis.primary,
+    val emphasis: DSButtonEmphasis? = null,
     val onClick: () -> Unit,
 )
 
@@ -45,8 +49,26 @@ internal fun OverlayActionButton(
     modifier: Modifier = Modifier,
     size: DSButtonSize = DSButtonSize.regular,
     width: DSButtonWidth = DSButtonWidth.fill,
+    usual: DSButtonEmphasis = DSButtonEmphasis.primary,
 ) {
-    DSButton(action.label, action.onClick, modifier, emphasis = action.emphasis, size = size, width = width)
+    DSButton(action.label, action.onClick, modifier, emphasis = action.emphasis ?: usual, size = size, width = width)
+}
+
+/** The [leading] action at the start of a row and the [actions] at its end, or on lines of their own below. */
+@Composable
+internal fun SplitActions(
+    leading: DSOverlayAction,
+    actions: List<DSOverlayAction>,
+    modifier: Modifier = Modifier,
+    each: (DSOverlayAction) -> Modifier = { Modifier },
+) {
+    val compact = DSButtonSize.compact
+    val hug = DSButtonWidth.hug
+    DSSplitRow(
+        start = { OverlayActionButton(leading, each(leading), compact, hug, usual = DSButtonEmphasis.secondary) },
+        end = { actions.forEach { OverlayActionButton(it, each(it), compact, hug) } },
+        modifier = modifier,
+    )
 }
 
 internal class InlineOverlay(

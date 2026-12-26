@@ -29,13 +29,12 @@ import dev.opencode.designsystem.components.lists.DSStep
 import dev.opencode.designsystem.components.lists.DSStepList
 import dev.opencode.designsystem.components.lists.DSStepState
 import dev.opencode.designsystem.components.navigation.DSBarAction
+import dev.opencode.designsystem.components.navigation.DSPageHeader
 import dev.opencode.designsystem.components.navigation.DSToolbar
 import dev.opencode.designsystem.components.navigation.DSTopBar
 import dev.opencode.designsystem.components.navigation.DSTopBarLeading
 import dev.opencode.designsystem.components.overlays.DSTooltip
 import dev.opencode.designsystem.components.overlays.DSTooltipEdge
-import dev.opencode.designsystem.components.primitives.DSText
-import dev.opencode.designsystem.components.primitives.DSTextRole
 import dev.opencode.designsystem.playground.pages.stepWords
 import dev.opencode.designsystem.spec.DSGlyph
 
@@ -96,8 +95,7 @@ internal fun RouteScreen(
     ) {
         ScreenColumn {
             Picture()
-            Together {
-                DSText("Morning walk", role = DSTextRole.title, isHeading = true)
+            DSPageHeader("Morning walk") {
                 DSStatusLabel("Open now", tone = DSStatusLabelTone.success)
                 Tags("Easy" to DSTagTone.success, "Dog friendly" to DSTagTone.info)
             }

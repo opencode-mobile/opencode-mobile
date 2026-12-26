@@ -4,9 +4,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import dev.opencode.designsystem.components.actions.DSFloatingActionButton
-import dev.opencode.designsystem.components.layout.dsFullBleed
+import dev.opencode.designsystem.components.layout.DSEdgeToEdge
+import dev.opencode.designsystem.components.layout.DSEdgeToEdgeKind
 import dev.opencode.designsystem.components.lists.DSListGroup
 import dev.opencode.designsystem.components.lists.DSListItem
 import dev.opencode.designsystem.components.lists.DSListItemLeading
@@ -22,7 +22,6 @@ import dev.opencode.designsystem.components.navigation.DSTopBar
 import dev.opencode.designsystem.components.primitives.DSIcon
 import dev.opencode.designsystem.components.primitives.DSIconTone
 import dev.opencode.designsystem.spec.DSGlyph
-import dev.opencode.designsystem.theme.DSTheme
 
 // What the two list pages of a planning app share.
 
@@ -59,14 +58,14 @@ internal fun PlanScreen(
         scroll = scroll,
     ) {
         ScreenColumn {
-            DSTabs(
-                items = tabs,
-                selected = 0,
-                onSelect = tabNotices(tabs.map { it.label }, selected = 0),
-                modifier = Modifier.dsFullBleed(),
-                accessibilityLabel = title,
-                scrollInset = DSTheme.space.screen,
-            )
+            DSEdgeToEdge(kind = DSEdgeToEdgeKind.scroll) {
+                DSTabs(
+                    items = tabs,
+                    selected = 0,
+                    onSelect = tabNotices(tabs.map { it.label }, selected = 0),
+                    accessibilityLabel = title,
+                )
+            }
             content()
         }
     }

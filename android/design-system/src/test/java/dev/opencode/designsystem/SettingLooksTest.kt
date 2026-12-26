@@ -35,6 +35,9 @@ import dev.opencode.designsystem.components.navigation.backGlyph
 import dev.opencode.designsystem.components.navigation.barButtonLook
 import dev.opencode.designsystem.components.navigation.barFill
 import dev.opencode.designsystem.components.navigation.circleFill
+import dev.opencode.designsystem.components.navigation.eyebrowColor
+import dev.opencode.designsystem.components.navigation.headerIconSize
+import dev.opencode.designsystem.components.primitives.DSIconSize
 import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSTone
 import dev.opencode.designsystem.draw.dsFill
@@ -266,6 +269,14 @@ class SettingLooksTest {
         val lines = listOf("one", "two").map { word -> look("mediaTile", "titleLines" to word) { it.titleLines(whole = false) } }
         assertEquals(listOf(1, 2), lines)
         assertEquals(Int.MAX_VALUE, look("mediaTile", "titleLines" to "one") { it.titleLines(whole = true) })
+    }
+
+    @Test
+    fun `a page header's eyebrow and icon follow their settings`() {
+        val expected = mapOf("textSubtle" to colors.textSubtle, "textMuted" to colors.textMuted, "accent" to colors.accentText)
+        assertEquals(expected, expected.mapValues { (word, _) -> look("pageHeader", "eyebrowColor" to word) { it.eyebrowColor() } })
+        val sizes = listOf("iconMd", "iconLg").map { word -> look("pageHeader", "iconSize" to word) { it.headerIconSize() } }
+        assertEquals(listOf(DSIconSize.medium, DSIconSize.large), sizes)
     }
 
     @Test

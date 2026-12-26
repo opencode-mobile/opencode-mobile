@@ -38,6 +38,9 @@ import dev.opencode.designsystem.components.inputs.DSTextInput
 import dev.opencode.designsystem.components.inputs.DSTextInputAdornment
 import dev.opencode.designsystem.components.inputs.DSTextInputKind
 import dev.opencode.designsystem.components.overlays.DSInlineOverlays
+import dev.opencode.designsystem.components.primitives.DSAvatar
+import dev.opencode.designsystem.components.primitives.DSAvatarContent
+import dev.opencode.designsystem.components.primitives.DSSamplePicture
 import dev.opencode.designsystem.draw.DSForcedState
 import dev.opencode.designsystem.draw.DSInteractionState
 import dev.opencode.designsystem.playground.Block
@@ -117,7 +120,7 @@ val InputsPages: PageMap =
                 if (it.state == "open") DSInlineOverlays { select() } else select()
             },
         "chips" to
-            ComponentSample(wide, settings = { ChipsSettings() }) {
+            ComponentSample(wide, extra = { LedChips() }, settings = { ChipsSettings() }) {
                 val selection = it.variant<DSChipsSelection>("selection")
                 val others = if (selection == DSChipsSelection.multiple) setOf(1, 2) else setOf(1)
                 SampleChips(
@@ -275,7 +278,17 @@ private fun SliderSettings() {
 private fun ChipsSettings() {
     SettingSection("chips", "fill") { SampleChips() }
     SettingSection("chips", "selectedFill") { SampleChips() }
+    SettingSection("chips", "leadingGap", values = listOf("xs", "md", "xl")) { SampleChips(leading = { SamplePerson() }) }
 }
+
+@Composable
+private fun LedChips() =
+    Block("leading") {
+        DSChipsLayout.entries.forEach { layout -> WideSpecimen(layout.name) { SampleChips(layout = layout, leading = { SamplePerson() }) } }
+    }
+
+@Composable
+private fun SamplePerson() = DSAvatar("RO", content = DSAvatarContent.image, source = DSSamplePicture.all[4], accessibilityLabel = "Robin")
 
 @Composable
 private fun SampleInput(
@@ -439,6 +452,7 @@ private fun SampleChips(
     selection: DSChipsSelection = DSChipsSelection.single,
     layout: DSChipsLayout = DSChipsLayout.scroll,
     enabled: Boolean = true,
+    leading: (@Composable () -> Unit)? = null,
 ) {
     var selected by rememberSaveable { mutableStateOf(initial) }
     DSChips(
@@ -449,5 +463,6 @@ private fun SampleChips(
         layout = layout,
         enabled = enabled,
         accessibilityLabel = "Filters",
+        leading = leading,
     )
 }

@@ -56,7 +56,8 @@ enum class DSBottomSheetDetent { content, half, full }
 
 /**
  * A panel that slides up over the screen while [open]. Back, a tap beside it and pulling its head down call
- * [onDismiss]. The [content] scrolls when it is taller than the [detent] allows.
+ * [onDismiss]. The [content] scrolls when it is taller than the [detent] allows. A [leadingAction] stands apart from the
+ * [actions], at the start of one row with them.
  */
 @Composable
 fun DSBottomSheet(
@@ -65,11 +66,12 @@ fun DSBottomSheet(
     title: String,
     detent: DSBottomSheetDetent = DSBottomSheetDetent.content,
     actions: List<DSOverlayAction> = emptyList(),
+    leadingAction: DSOverlayAction? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     OverlayWindow(open, onDismiss, OverlaySpeed.Slow) { motion ->
         Scrim(motion, onDismiss)
-        SheetPanel(open, onDismiss, title, detent, actions, motion, content)
+        SheetPanel(open, onDismiss, title, detent, actions, leadingAction, motion, content)
     }
 }
 
@@ -80,6 +82,7 @@ private fun BoxScope.SheetPanel(
     title: String,
     detent: DSBottomSheetDetent,
     actions: List<DSOverlayAction>,
+    leadingAction: DSOverlayAction?,
     motion: OverlayMotion,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -164,11 +167,11 @@ private fun BoxScope.SheetPanel(
                         .padding(horizontal = space.screen)
                         .padding(top = space.xs, bottom = space.lg),
                 ) { CompositionLocalProvider(LocalDSFlushRows provides true) { content() } }
-                if (actions.isNotEmpty()) {
-                    Column(
-                        modifier = Modifier.padding(horizontal = space.screen).padding(top = space.sm, bottom = space.xl),
-                        verticalArrangement = Arrangement.spacedBy(space.sm),
-                    ) { actions.forEach { OverlayActionButton(it) } }
+                val foot = Modifier.padding(horizontal = space.screen).padding(top = space.sm, bottom = space.xl)
+                if (leadingAction != null) {
+                    SplitActions(leadingAction, actions, foot)
+                } else if (actions.isNotEmpty()) {
+                    Column(foot, Arrangement.spacedBy(space.sm)) { actions.forEach { OverlayActionButton(it) } }
                 }
             }
         }

@@ -38,7 +38,7 @@ import dev.opencode.designsystem.components.inputs.DSSegmentedControl
 import dev.opencode.designsystem.components.inputs.DSSegmentedControlWidth
 import dev.opencode.designsystem.components.inputs.DSSelect
 import dev.opencode.designsystem.components.inputs.DSSelectShape
-import dev.opencode.designsystem.components.layout.dsFullBleed
+import dev.opencode.designsystem.components.layout.DSEdgeToEdge
 import dev.opencode.designsystem.components.primitives.DSDivider
 import dev.opencode.designsystem.components.primitives.DSText
 import dev.opencode.designsystem.components.primitives.DSTextRole
@@ -80,18 +80,20 @@ internal fun ComparePage(
     val pages = remember(picked) { ComparedPages { movableContentOf<DSComponentSpec?> { Compared(it) } } }
     val scroll = rememberScrollState()
     val keeper = rememberScrollKeeper(scroll, "${choice.shown} ${look.key}")
-    BoxWithConstraints(Modifier.dsFullBleed().fillMaxSize()) {
-        if (maxWidth >= WIDE) {
-            val columns = pages.all(styles, choice.shown)
-            CompareColumns(look, scroll, what) { style ->
-                CompositionLocalProvider(LocalScrollKeeper provides keeper.takeIf { style.id == choice.shown }) {
-                    columns.getValue(style.id).Drawn(component)
+    DSEdgeToEdge(Modifier.fillMaxSize()) {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            if (maxWidth >= WIDE) {
+                val columns = pages.all(styles, choice.shown)
+                CompareColumns(look, scroll, what) { style ->
+                    CompositionLocalProvider(LocalScrollKeeper provides keeper.takeIf { style.id == choice.shown }) {
+                        columns.getValue(style.id).Drawn(component)
+                    }
                 }
-            }
-        } else {
-            val page = pages.one(choice.shown)
-            CompareTwo(choice, { saved = it }, look, scroll, what) {
-                CompositionLocalProvider(LocalScrollKeeper provides keeper) { page.Drawn(component) }
+            } else {
+                val page = pages.one(choice.shown)
+                CompareTwo(choice, { saved = it }, look, scroll, what) {
+                    CompositionLocalProvider(LocalScrollKeeper provides keeper) { page.Drawn(component) }
+                }
             }
         }
     }

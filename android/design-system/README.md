@@ -79,10 +79,15 @@ The library holds no text. A word that is shown or spoken, such as "Clear" or
   (through `derivedStateOf`).
 - A style may float the Tab Bar. The content then scrolls under it, with room
   after the last item.
-- `Modifier.dsFullBleed()` runs an item over the page margin; `first = true`
-  also joins a Banner to the Top Bar. A scrolling `DSChips` takes
-  `scrollInset = DSTheme.space.screen` with it, and so does a `DSButtonGroup` with
-  `layout = DSButtonGroupLayout.scroll`.
+- `DSEdgeToEdge { }` runs a part over the page margin to both edges of the screen;
+  `flush = DSEdgeToEdgeFlush.top` also joins a Banner to the Top Bar. Put Chips,
+  Tabs, a Carousel or a Button Group that scrolls in one with
+  `kind = DSEdgeToEdgeKind.scroll`: the first item then starts on the text edge.
+- `placement` centres content shorter than the page, or puts its `foot` at the
+  bottom edge.
+- `DSPageHeader` names what the page is about, at the top of the content.
+- A `DSBottomSheet`'s or `DSDialog`'s `leadingAction` stands apart from the other
+  actions, at the start of their row.
 - `floating` holds a Floating Action Button, and `message` a `DSSnackbarHost`,
   which stands above the bars and that button.
 - `strip` holds a bar just above the Tab Bar, such as a `DSMiniPlayer`, which sets
@@ -95,8 +100,6 @@ The library holds no text. A word that is shown or spoken, such as "Clear" or
 - `search` puts a `DSSearchField` in the row of a `DSTopBar`, in place of the title.
 - What gets keyboard focus scrolls clear of the floating bars and the strip. For
   a control inside a `DSListItem` the whole row does.
-- `DSCarousel` runs from edge to edge with `dsFullBleed()` and
-  `scrollInset = DSTheme.space.screen`.
 - `wash` takes a colour that fades out from the top of the screen, such as a
   `DSSamplePicture`'s `sky`. The Top Bar over it has no fill until the page
   scrolls.
@@ -114,7 +117,10 @@ parent instead, for a gallery.
 1. `components/<group>/DS<Title>.kt`: the variant enums, with the catalogue's
    names (`DSTagTone.neutral`), and the composable. No parameter takes a colour,
    radius, font or padding, and no number appears that a token has.
-2. The `*VariantsTest` of its group: one `assertVariant` line per variant enum.
+2. `CatalogCoverageTest` fails until the component has every variant option,
+   content field and setting the catalogue lists, and names what is missing. Name
+   the enum `DS<Title><Variant>`; list a name that has to differ there, with why.
+   Test its logic in the `*VariantsTest` of its group.
 3. Playground, `pages/<Group>Pages.kt`: add
    `"<catalogue id>" to ComponentSample { DSTag("Draft", tone = it.variant("tone")) }`.
    The page and Compare draw it once for every value of each variant and once

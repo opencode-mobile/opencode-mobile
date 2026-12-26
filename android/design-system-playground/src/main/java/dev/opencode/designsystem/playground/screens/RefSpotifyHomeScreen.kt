@@ -19,7 +19,8 @@ import dev.opencode.designsystem.components.data.DSCarouselWidth
 import dev.opencode.designsystem.components.data.DSMediaTile
 import dev.opencode.designsystem.components.inputs.DSChip
 import dev.opencode.designsystem.components.inputs.DSChips
-import dev.opencode.designsystem.components.inputs.DSChipsLayout
+import dev.opencode.designsystem.components.layout.DSEdgeToEdge
+import dev.opencode.designsystem.components.layout.DSEdgeToEdgeKind
 import dev.opencode.designsystem.components.layout.DSGrid
 import dev.opencode.designsystem.components.primitives.DSAvatar
 import dev.opencode.designsystem.components.primitives.DSAvatarContent
@@ -52,15 +53,16 @@ internal fun RefSpotifyHomeScreen() =
     SampleScaffold(bottomBar = { MusicTabBar(selected = 0) }, strip = { MusicPlayer() }) {
         Groups {
             ScreenColumn {
-                ScrollLine {
-                    DSAvatar("RO", content = DSAvatarContent.image, source = picture(5), accessibilityLabel = "Robin")
-                    var shown by sample("shown") { 0 }
+                var shown by sample("shown") { 0 }
+                DSEdgeToEdge(kind = DSEdgeToEdgeKind.scroll) {
                     DSChips(
                         items = listOf("All", "Music", "Podcasts", "Audiobooks").map { DSChip(it) },
                         selected = setOf(shown),
                         onSelectedChange = { shown = it.first() },
-                        layout = DSChipsLayout.wrap,
                         accessibilityLabel = "Show",
+                        leading = {
+                            DSAvatar("RO", content = DSAvatarContent.image, source = picture(5), accessibilityLabel = "Robin")
+                        },
                     )
                 }
                 DSGrid { tiles.forEach { (label, source) -> Tile(label, source) } }

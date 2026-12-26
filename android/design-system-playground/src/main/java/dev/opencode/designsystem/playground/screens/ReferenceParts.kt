@@ -1,13 +1,10 @@
 package dev.opencode.designsystem.playground.screens
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -18,7 +15,8 @@ import dev.opencode.designsystem.components.actions.DSButtonSize
 import dev.opencode.designsystem.components.data.DSCarousel
 import dev.opencode.designsystem.components.data.DSCarouselKind
 import dev.opencode.designsystem.components.data.DSCarouselWidth
-import dev.opencode.designsystem.components.layout.dsFullBleed
+import dev.opencode.designsystem.components.layout.DSEdgeToEdge
+import dev.opencode.designsystem.components.layout.DSEdgeToEdgeKind
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSTheme
 
@@ -39,16 +37,6 @@ internal fun Centered(
     content: @Composable () -> Unit,
 ) = Box(Modifier.fillMaxWidth(), Alignment.TopCenter) { Box(Modifier.fillMaxWidth(share)) { content() } }
 
-/** Any parts in one line that scrolls as a whole, from edge to edge. Chips in it are in their `wrap` layout, or they would scroll too. */
-@Composable
-internal fun ScrollLine(content: @Composable RowScope.() -> Unit) =
-    Row(
-        modifier = Modifier.dsFullBleed().horizontalScroll(rememberScrollState()).padding(horizontal = DSTheme.space.screen),
-        horizontalArrangement = Arrangement.spacedBy(DSTheme.space.sm),
-        verticalAlignment = Alignment.CenterVertically,
-        content = content,
-    )
-
 /** The Carousel of a page: from edge to edge, with the next item showing. */
 @Composable
 internal fun PageCarousel(
@@ -56,15 +44,15 @@ internal fun PageCarousel(
     width: DSCarouselWidth,
     onFirstChange: (Int) -> Unit = {},
     pages: List<@Composable () -> Unit>,
-) = DSCarousel(
-    pages = pages,
-    modifier = Modifier.dsFullBleed(),
-    kind = DSCarouselKind.peek,
-    itemWidth = width,
-    onFirstChange = onFirstChange,
-    accessibilityLabel = label,
-    scrollInset = DSTheme.space.screen,
-)
+) = DSEdgeToEdge(kind = DSEdgeToEdgeKind.scroll) {
+    DSCarousel(
+        pages = pages,
+        kind = DSCarouselKind.peek,
+        itemWidth = width,
+        onFirstChange = onFirstChange,
+        accessibilityLabel = label,
+    )
+}
 
 /** A small button of a money app. */
 @Composable

@@ -36,7 +36,7 @@ import dev.opencode.designsystem.components.actions.DSButtonSize
 import dev.opencode.designsystem.components.inputs.DSChip
 import dev.opencode.designsystem.components.inputs.DSChips
 import dev.opencode.designsystem.components.inputs.DSSearchField
-import dev.opencode.designsystem.components.layout.dsFullBleed
+import dev.opencode.designsystem.components.layout.DSEdgeToEdge
 import dev.opencode.designsystem.components.lists.DSListGroup
 import dev.opencode.designsystem.components.lists.DSListItem
 import dev.opencode.designsystem.components.lists.DSListItemLines
@@ -171,28 +171,29 @@ private fun Jumps(
             }
         }
     }
-    Row(
-        modifier =
-            Modifier
-                .graphicsLayer { translationY = (scroll.value - above - (tops[JUMPS] ?: 0)).coerceAtLeast(0).toFloat() }
-                .dsFullBleed()
-                .background(DSTheme.colors.bg)
-                .padding(vertical = DSTheme.space.sm)
-                .padding(end = DSTheme.space.screen),
-        horizontalArrangement = Arrangement.spacedBy(DSTheme.space.sm),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        DSChips(
-            items = SECTIONS.map { DSChip(it) },
-            modifier = Modifier.weight(1f),
-            selected = setOf(current),
-            onSelectedChange = { picked ->
-                scope.launch { scroll.animateScrollTo(target(SECTIONS[picked.first()]), motion.standardSpec()) }
-            },
-            accessibilityLabel = "Jump to",
-            scrollInset = DSTheme.space.screen,
-        )
-        DSButton("Compare", onCompare, emphasis = DSButtonEmphasis.secondary, size = DSButtonSize.compact)
+    val moved = Modifier.graphicsLayer { translationY = (scroll.value - above - (tops[JUMPS] ?: 0)).coerceAtLeast(0).toFloat() }
+    DSEdgeToEdge(moved) {
+        Row(
+            modifier =
+                Modifier
+                    .background(DSTheme.colors.bg)
+                    .padding(vertical = DSTheme.space.sm)
+                    .padding(end = DSTheme.space.screen),
+            horizontalArrangement = Arrangement.spacedBy(DSTheme.space.sm),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            DSChips(
+                items = SECTIONS.map { DSChip(it) },
+                modifier = Modifier.weight(1f),
+                selected = setOf(current),
+                onSelectedChange = { picked ->
+                    scope.launch { scroll.animateScrollTo(target(SECTIONS[picked.first()]), motion.standardSpec()) }
+                },
+                accessibilityLabel = "Jump to",
+                scrollInset = DSTheme.space.screen,
+            )
+            DSButton("Compare", onCompare, emphasis = DSButtonEmphasis.secondary, size = DSButtonSize.compact)
+        }
     }
 }
 

@@ -38,7 +38,7 @@ enum class DSDialogKind { alert, confirm, destructive }
 
 /**
  * A question or message the user has to answer. Put the main one of [actions] last; a style that stacks them shows it
- * first. Back calls [onDismiss], and so does a tap outside a `confirm`; the other kinds need an answer.
+ * first. A [leadingAction] stands apart from them, at the start of their row or last in the stack. Back calls [onDismiss], and so does a tap outside a `confirm`; the other kinds need an answer.
  */
 @Composable
 fun DSDialog(
@@ -48,6 +48,7 @@ fun DSDialog(
     body: String,
     actions: List<DSOverlayAction>,
     kind: DSDialogKind = DSDialogKind.alert,
+    leadingAction: DSOverlayAction? = null,
 ) {
     val inline = LocalInlineOverlay.current != null
     OverlayWindow(open, onDismiss) { motion ->
@@ -64,7 +65,7 @@ fun DSDialog(
                     }.then(if (inline) Modifier else Modifier.safeDrawingPadding())
                     .padding(DSTheme.space.screen),
             contentAlignment = Alignment.Center,
-        ) { DialogPanel(title, body, actions, kind) }
+        ) { DialogPanel(title, body, actions, leadingAction, kind) }
     }
 }
 
@@ -73,6 +74,7 @@ private fun DialogPanel(
     title: String,
     body: String,
     actions: List<DSOverlayAction>,
+    leadingAction: DSOverlayAction?,
     kind: DSDialogKind,
 ) {
     val style = DSTheme.component("dialog")
@@ -98,7 +100,7 @@ private fun DialogPanel(
                 color = DSTheme.colors.textMuted,
                 align = align,
             )
-            DialogActions(actions, style.option("actions") == "stack", centered, kind)
+            DialogActions(actions, leadingAction, style.option("actions") == "stack", centered, kind)
         }
     }
 }
@@ -107,6 +109,7 @@ private fun DialogPanel(
 @Composable
 private fun DialogActions(
     actions: List<DSOverlayAction>,
+    leading: DSOverlayAction?,
     stacked: Boolean,
     centered: Boolean,
     kind: DSDialogKind,
@@ -123,7 +126,10 @@ private fun DialogActions(
     if (stacked) {
         Column(Modifier.padding(top = gap), verticalArrangement = Arrangement.spacedBy(gap)) {
             actions.asReversed().forEach { OverlayActionButton(it, Modifier.start(it)) }
+            leading?.let { OverlayActionButton(it, usual = DSButtonEmphasis.secondary) }
         }
+    } else if (leading != null) {
+        SplitActions(leading, actions, Modifier.padding(top = gap)) { Modifier.start(it) }
     } else {
         FlowRow(
             modifier = Modifier.padding(top = gap).fillMaxWidth(),

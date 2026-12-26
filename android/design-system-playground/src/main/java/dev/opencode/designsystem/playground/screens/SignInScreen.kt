@@ -21,12 +21,8 @@ import dev.opencode.designsystem.components.inputs.DSTextInputAdornment
 import dev.opencode.designsystem.components.inputs.DSTextInputKind
 import dev.opencode.designsystem.components.layout.DSReadableColumn
 import dev.opencode.designsystem.components.layout.DSReadableColumnWidth
-import dev.opencode.designsystem.components.primitives.DSIcon
-import dev.opencode.designsystem.components.primitives.DSIconSize
-import dev.opencode.designsystem.components.primitives.DSIconTone
-import dev.opencode.designsystem.components.primitives.DSText
-import dev.opencode.designsystem.components.primitives.DSTextRole
-import dev.opencode.designsystem.components.primitives.DSTextTone
+import dev.opencode.designsystem.components.navigation.DSPageHeader
+import dev.opencode.designsystem.components.navigation.DSPageHeaderSize
 import dev.opencode.designsystem.spec.DSGlyph
 import kotlinx.coroutines.delay
 
@@ -47,11 +43,7 @@ internal fun SignInScreen() {
     SampleScaffold(notices = notices) {
         DSReadableColumn(width = DSReadableColumnWidth.narrow) {
             ScreenColumn {
-                Together {
-                    DSIcon(DSGlyph.pin, size = DSIconSize.large, tone = DSIconTone.accent)
-                    DSText("Trail", role = DSTextRole.display, isHeading = true)
-                    DSText("Plan a walk, bring a friend.", tone = DSTextTone.muted)
-                }
+                DSPageHeader("Trail", glyph = DSGlyph.pin, subtitle = "Plan a walk, bring a friend.", size = DSPageHeaderSize.large)
                 DSInlineNotice("That password is not right", body = "Try again or reset it.", tone = DSInlineNoticeTone.danger)
                 DSFormField("Email") {
                     DSTextInput(

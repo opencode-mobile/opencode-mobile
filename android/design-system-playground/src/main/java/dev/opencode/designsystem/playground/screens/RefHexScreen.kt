@@ -1,26 +1,16 @@
 package dev.opencode.designsystem.playground.screens
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import dev.opencode.designsystem.components.actions.DSActionTile
 import dev.opencode.designsystem.components.actions.DSActionTileLayout
-import dev.opencode.designsystem.components.actions.DSButton
 import dev.opencode.designsystem.components.actions.DSButtonEmphasis
-import dev.opencode.designsystem.components.actions.DSButtonGroup
-import dev.opencode.designsystem.components.actions.DSButtonGroupItem
-import dev.opencode.designsystem.components.actions.DSButtonSize
 import dev.opencode.designsystem.components.actions.DSFloatingActionButton
 import dev.opencode.designsystem.components.actions.DSFloatingActionButtonLabel
 import dev.opencode.designsystem.components.actions.DSFloatingActionButtonWidth
@@ -37,12 +27,14 @@ import dev.opencode.designsystem.components.feedback.DSInlineNoticeAction
 import dev.opencode.designsystem.components.feedback.DSInlineNoticeTone
 import dev.opencode.designsystem.components.feedback.DSStatusLabel
 import dev.opencode.designsystem.components.feedback.DSStatusLabelTone
+import dev.opencode.designsystem.components.layout.DSScreenScaffoldPlacement
 import dev.opencode.designsystem.components.layout.DSSplitRow
 import dev.opencode.designsystem.components.layout.DSSplitRowGap
 import dev.opencode.designsystem.components.navigation.DSBarAction
 import dev.opencode.designsystem.components.navigation.DSToolbar
 import dev.opencode.designsystem.components.navigation.DSTopBar
 import dev.opencode.designsystem.components.overlays.DSBottomSheet
+import dev.opencode.designsystem.components.overlays.DSOverlayAction
 import dev.opencode.designsystem.components.primitives.DSIcon
 import dev.opencode.designsystem.components.primitives.DSIconFill
 import dev.opencode.designsystem.components.primitives.DSIconSize
@@ -77,19 +69,9 @@ internal fun RefHexScreen(place: SampleScreenPlace) {
         bottomBar = { TalkBar() },
         scroll = scroll,
         notices = notices,
-        scrolls = false,
+        placement = DSScreenScaffoldPlacement.center,
     ) {
-        // In the middle of the room between the bars, and from its top when there is too little.
-        BoxWithConstraints(Modifier.fillMaxSize()) {
-            Column(
-                Modifier
-                    .verticalScroll(scroll)
-                    .fillMaxWidth()
-                    .heightIn(min = maxHeight)
-                    .padding(vertical = DSTheme.space.md),
-                Arrangement.spacedBy(DSTheme.space.xl, Alignment.CenterVertically),
-            ) { Waiting { asking = true } }
-        }
+        Column(verticalArrangement = Arrangement.spacedBy(DSTheme.space.xl)) { Waiting { asking = true } }
     }
     Covers("asking".takeIf { asking })
     ScreenPanels(place) {
@@ -155,26 +137,18 @@ private fun PermissionSheet(
     open: Boolean,
     onClose: () -> Unit,
     onSay: (String) -> Unit,
-) = DSBottomSheet(open, onClose, "Permission requested") {
+) = DSBottomSheet(
+    open = open,
+    onDismiss = onClose,
+    title = "Permission requested",
+    leadingAction = DSOverlayAction("Deny", DSButtonEmphasis.danger, onClose),
+    actions = listOf(DSOverlayAction("Always", DSButtonEmphasis.secondary, onClose), DSOverlayAction("Allow once", onClick = onClose)),
+) {
     Together {
         DSText("Run a command", tone = DSTextTone.muted)
         DSCodeSnippet(COMMAND, "Copy", "Copied", kind = DSCodeSnippetKind.block)
         DSText("Always allows bun * in this project, from now on.", role = DSTextRole.caption, tone = DSTextTone.subtle)
         val instead = "Say what to do instead"
         DSActionTile(DSGlyph.mic, instead, { onSay(instead) }, Modifier.fillMaxWidth(), layout = DSActionTileLayout.inline)
-        DSSplitRow(
-            modifier = Modifier.padding(top = DSTheme.space.sm),
-            start = { DSButton("Deny", onClose, emphasis = DSButtonEmphasis.danger, size = DSButtonSize.compact) },
-            end = {
-                DSButtonGroup(
-                    buttons =
-                        listOf(
-                            DSButtonGroupItem("Always", onClose, DSButtonEmphasis.secondary),
-                            DSButtonGroupItem("Allow once", onClose),
-                        ),
-                    size = DSButtonSize.compact,
-                )
-            },
-        )
     }
 }

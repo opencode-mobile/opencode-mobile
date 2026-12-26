@@ -3,17 +3,17 @@ package dev.opencode.designsystem.playground.screens
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import dev.opencode.designsystem.components.actions.DSIconButton
 import dev.opencode.designsystem.components.actions.DSIconButtonEmphasis
 import dev.opencode.designsystem.components.actions.DSIconButtonSize
 import dev.opencode.designsystem.components.inputs.DSChip
 import dev.opencode.designsystem.components.inputs.DSChips
 import dev.opencode.designsystem.components.inputs.DSChipsSelection
+import dev.opencode.designsystem.components.layout.DSEdgeToEdge
+import dev.opencode.designsystem.components.layout.DSEdgeToEdgeKind
 import dev.opencode.designsystem.components.layout.DSSplitRow
 import dev.opencode.designsystem.components.layout.DSSplitRowGap
 import dev.opencode.designsystem.components.layout.DSSplitRowGlyphEdge
-import dev.opencode.designsystem.components.layout.dsFullBleed
 import dev.opencode.designsystem.components.lists.DSListGroup
 import dev.opencode.designsystem.components.lists.DSListItem
 import dev.opencode.designsystem.components.lists.DSListItemLeading
@@ -31,7 +31,6 @@ import dev.opencode.designsystem.components.primitives.DSText
 import dev.opencode.designsystem.components.primitives.DSTextRole
 import dev.opencode.designsystem.components.primitives.DSTextTone
 import dev.opencode.designsystem.spec.DSGlyph
-import dev.opencode.designsystem.theme.DSTheme
 
 private const val COVER_SHARE = 0.73f
 
@@ -83,14 +82,14 @@ internal fun RefSpotifyScreen() {
                 }
             }
             PlaylistActions()
-            DSChips(
-                items = tools,
-                modifier = Modifier.dsFullBleed(),
-                onPress = { notices.demo(tools[it].label) },
-                selection = DSChipsSelection.none,
-                accessibilityLabel = "Playlist tools",
-                scrollInset = DSTheme.space.screen,
-            )
+            DSEdgeToEdge(kind = DSEdgeToEdgeKind.scroll) {
+                DSChips(
+                    items = tools,
+                    onPress = { notices.demo(tools[it].label) },
+                    selection = DSChipsSelection.none,
+                    accessibilityLabel = "Playlist tools",
+                )
+            }
             DSListGroup {
                 tracks.forEachIndexed { index, song ->
                     row(song.title) { Track(song, selected = index == selected) { selected = index } }

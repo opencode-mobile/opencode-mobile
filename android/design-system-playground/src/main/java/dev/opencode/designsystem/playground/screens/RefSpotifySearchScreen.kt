@@ -4,7 +4,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.actions.DSButton
 import dev.opencode.designsystem.components.actions.DSButtonEmphasis
@@ -21,7 +20,8 @@ import dev.opencode.designsystem.components.inputs.DSChipsSelection
 import dev.opencode.designsystem.components.inputs.DSSearchField
 import dev.opencode.designsystem.components.inputs.DSSearchFieldIcon
 import dev.opencode.designsystem.components.inputs.DSSearchFieldTone
-import dev.opencode.designsystem.components.layout.dsFullBleed
+import dev.opencode.designsystem.components.layout.DSEdgeToEdge
+import dev.opencode.designsystem.components.layout.DSEdgeToEdgeKind
 import dev.opencode.designsystem.components.lists.DSListGroup
 import dev.opencode.designsystem.components.lists.DSListItem
 import dev.opencode.designsystem.components.lists.DSListItemLeading
@@ -34,7 +34,6 @@ import dev.opencode.designsystem.components.primitives.DSAvatarContent
 import dev.opencode.designsystem.components.primitives.DSAvatarSize
 import dev.opencode.designsystem.components.primitives.DSImage
 import dev.opencode.designsystem.spec.DSGlyph
-import dev.opencode.designsystem.theme.DSTheme
 
 /** Search results, made for Spotify in dark. */
 @Composable
@@ -105,14 +104,14 @@ internal fun RefSpotifySearchScreen(onBack: () -> Unit) {
 private fun KindsOfResult() {
     val notices = LocalTapNotices.current
     val kinds = listOf("Artists", "Playlists", "Genres & Moods", "Songs", "Albums")
-    DSChips(
-        items = kinds.map { DSChip(it) },
-        modifier = Modifier.dsFullBleed(),
-        onPress = { notices.demo(kinds[it]) },
-        selection = DSChipsSelection.none,
-        accessibilityLabel = "Kinds of result",
-        scrollInset = DSTheme.space.screen,
-    )
+    DSEdgeToEdge(kind = DSEdgeToEdgeKind.scroll) {
+        DSChips(
+            items = kinds.map { DSChip(it) },
+            onPress = { notices.demo(kinds[it]) },
+            selection = DSChipsSelection.none,
+            accessibilityLabel = "Kinds of result",
+        )
+    }
 }
 
 @Composable

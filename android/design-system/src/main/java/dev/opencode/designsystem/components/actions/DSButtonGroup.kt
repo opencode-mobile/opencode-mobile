@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import dev.opencode.designsystem.components.layout.LocalDSEdgeInset
 import dev.opencode.designsystem.draw.ClearOfEdges
 import dev.opencode.designsystem.draw.scrollWithRoom
 import dev.opencode.designsystem.spec.DSGlyph
@@ -54,8 +55,7 @@ class DSButtonGroupItem(
 
 /**
  * Buttons that belong together. A style may join them into one shape. A `row` with [layout] `scroll` keeps them on one line that
- * scrolls sideways, all drawn `compact`, and ignores [distribution] and [size]; [scrollInset] is the room before the first and after
- * the last button of one that runs from edge to edge.
+ * scrolls sideways, all drawn `compact`, and ignores [distribution] and [size]. In a `DSEdgeToEdge` it scrolls from edge to edge.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -67,7 +67,6 @@ fun DSButtonGroup(
     size: DSButtonSize = DSButtonSize.regular,
     layout: DSButtonGroupLayout = DSButtonGroupLayout.wrap,
     accessibilityLabel: String? = null,
-    scrollInset: Dp = 0.dp,
 ) {
     val style = DSTheme.component("buttonGroup")
     val attached = style.option("join") == "attached"
@@ -93,7 +92,7 @@ fun DSButtonGroup(
                 modifier = group.then(if (fill) Modifier.fillMaxWidth() else Modifier.width(IntrinsicSize.Max)),
                 verticalArrangement = Arrangement.spacedBy(gap),
             ) { content() }
-        scrolls -> ScrollingRow(gap, scrollInset, group, content)
+        scrolls -> ScrollingRow(gap, LocalDSEdgeInset.current, group, content)
         fill || attached -> ButtonRow(gap, fill, group, content)
         else ->
             FlowRow(

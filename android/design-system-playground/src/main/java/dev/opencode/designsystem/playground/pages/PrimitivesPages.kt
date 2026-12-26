@@ -17,6 +17,8 @@ import dev.opencode.designsystem.components.data.DSBadgeKind
 import dev.opencode.designsystem.components.data.DSBadgeTone
 import dev.opencode.designsystem.components.primitives.DSAvatar
 import dev.opencode.designsystem.components.primitives.DSAvatarContent
+import dev.opencode.designsystem.components.primitives.DSAvatarGroup
+import dev.opencode.designsystem.components.primitives.DSAvatarGroupItem
 import dev.opencode.designsystem.components.primitives.DSAvatarSize
 import dev.opencode.designsystem.components.primitives.DSDivider
 import dev.opencode.designsystem.components.primitives.DSDividerAxis
@@ -63,6 +65,7 @@ val PrimitivesPages: PageMap =
             },
         "avatar" to
             ComponentSample(extra = { AvatarSizes() }) { SampleAvatar(it.variant("size"), it.variant("content")) },
+        "avatarGroup" to ComponentSample(extra = { AvatarGroups() }) { DSAvatarGroup(trio, size = it.variant("size")) },
         "skeleton" to ComponentSample { SampleSkeleton(it.variant("shape")) },
         "focusRing" to ComponentSample(holdsStates = true, extra = { FocusRings() }) { DSFocusRing { DSButton("Continue", {}) } },
     )
@@ -143,6 +146,29 @@ private fun AvatarSizes() {
                     accessibilityLabel = "Sample person",
                     badge = { DSBadge(tone = DSBadgeTone.accent) },
                 )
+            }
+        }
+    }
+}
+
+private val trio = listOf(DSAvatarGroupItem("Mona", "MO"), DSAvatarGroupItem("Teo", "TK"), DSAvatarGroupItem("Liv", "LB"))
+
+@Composable
+private fun AvatarGroups() {
+    Block("pictures") {
+        val pictures =
+            listOf(
+                0,
+                4,
+                5,
+            ).map { DSAvatarGroupItem("Sample person", "", DSAvatarContent.image, source = DSSamplePicture.all[it]) }
+        DSAvatarGroup(pictures, accessibilityLabel = "Three sample people")
+    }
+    Block("how many") {
+        SpecimenRow {
+            listOf(1, 4, 5, 12).forEach { count ->
+                val initials = listOf("MO", "TK", "LB", "AR")
+                Specimen("$count") { DSAvatarGroup(List(count) { DSAvatarGroupItem("Person ${it + 1}", initials[it % initials.size]) }) }
             }
         }
     }
