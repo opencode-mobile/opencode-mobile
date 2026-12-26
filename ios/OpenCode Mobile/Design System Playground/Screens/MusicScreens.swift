@@ -29,7 +29,7 @@ struct MusicSearchScreen: View {
                 }
                 ScreenGroup {
                     DSSectionHeader("Featuring Low Tide Club")
-                    CoverRow(width: 150, label: "Featuring Low Tide Club", covers: [
+                    CoverRow(width: 122, label: "Featuring Low Tide Club", covers: [
                         (.three, "Harbour Hours"), (.five, "Low Tide Club Radio"), (.two, "Slow Trains"),
                     ]) { DSText($0, role: .label) }
                 }
@@ -106,18 +106,18 @@ struct MusicHomeScreen: View {
                 }
                 DSSurface(level: .sunken, corner: .lg) {
                     VStack(spacing: theme.space.sm) {
-                        DSText("Your year in sound", role: .title, tone: .accent)
+                        DSText("Your year in sound", role: .display, tone: .accent)
                         DSText("See which songs you and your friends share.", tone: .accent)
-                        DSButton("Let's go", size: .compact) { notices.tap("Let's go") }.padding(.top, theme.space.sm)
+                        DSButton("Let's go", size: .compact) { notices.tap("Let's go") }.padding(.top, theme.space.lg)
                     }
                     .multilineTextAlignment(.center)
                     .padding(.vertical, theme.space.xxl)
                     .padding(.horizontal, theme.space.lg)
-                    .frame(maxWidth: .infinity)
+                    .frame(maxWidth: .infinity, minHeight: 220)
                 }
                 ScreenGroup {
                     DSSectionHeader("Fresh this Friday")
-                    CoverRow(width: 180, label: "Fresh this Friday", covers: [
+                    CoverRow(width: 164, label: "Fresh this Friday", covers: [
                         (.three, "New songs from Fern and Fox and Lark"), (.four, "From artists you follow, plus picks for you"),
                         (.two, "The week's quiet releases"),
                     ]) { DSText($0, role: .caption, tone: .muted) }
@@ -169,39 +169,74 @@ private struct MusicScaffold<Content: View>: View {
     }
 }
 
+/// As tall as its picture and padding at every text size. What does not fit gives way: Add, then Devices, and the
+/// artist when two lines are too tall.
 private struct MiniPlayer: View {
     @Binding var isPlaying: Bool
     let notices: ScreenNotices
     @Environment(\.dsTheme) private var theme
 
+    private static let picture: CGFloat = 40
+    /// The least width of the labels.
+    private static let words: CGFloat = 96
+
+    private enum Control { case devices, add, play }
+
     var body: some View {
         DSSurface(level: .raised, corner: .sm) {
-            HStack(spacing: theme.space.sm) {
-                DSImage(.sample(.six), cornerCap: .sm, accessibilityLabel: "Cover").frame(width: 40)
-                VStack(alignment: .leading, spacing: 0) {
-                    DSText("Night Ferry", role: .label)
-                    DSText("Low Tide Club", role: .caption, tone: .muted)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                buttons
+            ViewThatFits(in: .horizontal) {
+                line([.devices, .add, .play])
+                line([.devices, .play])
+                line([.play])
             }
-            .padding(theme.space.sm)
+            .padding(.horizontal, theme.space.sm)
+            .frame(height: Self.picture + theme.space.sm * 2)
             .overlay(alignment: .bottom) {
                 DSProgressBar(value: 0.3, accessibilityLabel: "Played").padding(.horizontal, theme.space.sm).allowsHitTesting(false)
             }
         }
     }
 
-    /// The places for a finger lie side by side. They reach into the room above and below, so the picture sets the height.
-    private var buttons: some View {
-        let gap = max(0, theme.size.touch - theme.component("iconButton").size("size"))
-        return HStack(spacing: gap) {
-            DSIconButton(.devices, accessibilityLabel: "Devices", emphasis: .tertiary) { notices.tap("Devices") }
-            DSIconButton(.plusCircle, accessibilityLabel: "Add", emphasis: .tertiary) { notices.tap("Add") }
-            DSIconButton(
-                isPlaying ? .pause : .play, glyphFill: .solid, accessibilityLabel: isPlaying ? "Pause" : "Play", emphasis: .tertiary
-            ) { isPlaying.toggle() }
+    private func line(_ controls: [Control]) -> some View {
+        HStack(spacing: theme.space.sm) {
+            DSImage(.sample(.six), cornerCap: .sm, accessibilityLabel: "Cover").frame(width: Self.picture)
+            labels.frame(minWidth: Self.words, idealWidth: Self.words, maxWidth: .infinity, alignment: .leading)
+            buttons(controls)
         }
-        .padding(.vertical, -theme.space.sm)
+    }
+
+    private var labels: some View {
+        ViewThatFits(in: .vertical) {
+            VStack(alignment: .leading, spacing: 0) {
+                name
+                DSText("Low Tide Club", role: .caption, tone: .muted)
+            }
+            name
+        }
+        .lineLimit(1)
+        // Twice the usual size is all that a strip of this height holds.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Night Ferry, Low Tide Club")
+    }
+
+    private var name: some View { DSText("Night Ferry", role: .label) }
+
+    /// The places for a finger lie side by side and reach into the room above and below.
+    private func buttons(_ controls: [Control]) -> some View {
+        HStack(spacing: max(0, theme.size.touch - theme.component("iconButton").size("size"))) {
+            ForEach(controls, id: \.self) { control in
+                switch control {
+                case .devices: DSIconButton(.devices, accessibilityLabel: "Devices", emphasis: .tertiary) { notices.tap("Devices") }
+                case .add: DSIconButton(.plusCircle, accessibilityLabel: "Add", emphasis: .tertiary) { notices.tap("Add") }
+                case .play:
+                    DSIconButton(
+                        isPlaying ? .pause : .play, glyphFill: .solid, accessibilityLabel: isPlaying ? "Pause" : "Play", emphasis: .tertiary
+                    ) { isPlaying.toggle() }
+                }
+            }
+        }
+        // The strip does not grow, so its buttons do not either. The labels get the room.
+        .dynamicTypeSize(...DynamicTypeSize.large)
     }
 }

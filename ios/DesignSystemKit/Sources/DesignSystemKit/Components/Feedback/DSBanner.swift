@@ -49,6 +49,9 @@ public struct DSBanner: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if action == .dismiss {
                     DSMessageDismiss(label: actionLabel, color: fill.content, action: onAction)
+                        // The button's own room reaches into the message's padding, so the message keeps its height.
+                        .padding(.vertical, -theme.space.sm)
+                        .padding(.trailing, -theme.space.sm)
                 }
             }
             if action == .button {
@@ -76,7 +79,7 @@ public struct DSBanner: View {
         if let solidContent, fill.background == nil {
             DSMessageButton(label: actionLabel, fill: fill.recoloured(solidContent), padX: style.space("padX"), action: onAction)
         } else {
-            DSButton(actionLabel, emphasis: .secondary, size: .compact, action: onAction)
+            DSButton.onMessage(actionLabel, action: onAction)
         }
     }
 }

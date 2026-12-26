@@ -29,8 +29,16 @@ public enum DSMessageTone: String, CaseIterable, Sendable {
 struct DSMessageDismiss: View {
     let label: String
     let color: Color
+    /// Behind the glyph. Nil for none.
+    var circle: Color?
     let action: () -> Void
     @Environment(\.dsTheme) private var theme
+
+    private var fill: DSFillStyle {
+        var fill = theme.fill(.ghost).recoloured(color)
+        fill.background = circle
+        return fill
+    }
 
     var body: some View {
         let style = theme.component("iconButton")
@@ -38,11 +46,8 @@ struct DSMessageDismiss: View {
         Button(action: action) {
             DSIcon(.close, size: .small).dsIconFrame(side)
         }
-        .buttonStyle(.dsPressable(DSBox(theme.fill(.ghost).recoloured(color), radius: style.radius("radius"))))
+        .buttonStyle(.dsPressable(DSBox(fill, radius: style.radius("radius"))))
         .accessibilityLabel(label)
-        // The button's own room reaches into the message's padding, so the message keeps its height.
-        .padding(.vertical, -theme.space.sm)
-        .padding(.trailing, -theme.space.sm)
     }
 }
 
@@ -88,5 +93,14 @@ extension View {
             text.accessibilitySpeechAnnouncementPriority = .high
             AccessibilityNotification.Announcement(text).post()
         }
+    }
+}
+
+extension DSButton {
+    /// The action of a message that keeps the style's own button.
+    static func onMessage(_ label: String, action: @escaping () -> Void) -> DSButton {
+        var button = DSButton(label, emphasis: .secondary, size: .compact, action: action)
+        button.isOnMessage = true
+        return button
     }
 }

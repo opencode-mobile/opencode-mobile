@@ -36,8 +36,10 @@ public struct DSTopBar: View {
     ///     Scaffold that scrolls, the bar knows by itself.
     ///   - onLeading: Runs for the button of the `leading` variant.
     ///   - leadingContent: Takes the place of that button: a compact Button with a label, or an Avatar.
-    ///   - actionsContent: Follows `actions`, for compact Buttons with a label. They wrap to a line of their own
-    ///     when they do not fit.
+    ///   - actionsContent: Follows `actions`, for compact Buttons with a label.
+    ///
+    /// When the bar's buttons do not fit on one line, those with a glyph drop their label, from the end and a primary
+    /// one last. If that is not enough, the actions wrap to a line of their own.
     public init<LeadingContent: View, ActionsContent: View>(
         _ title: String? = nil,
         subtitle: String? = nil,
@@ -71,7 +73,7 @@ public struct DSTopBar: View {
         let showsRule = isScrolled || style.option("ruleAlways") == "true"
         let showsLargeTitle = size == .large && !isScrolled && title != nil
         VStack(spacing: 0) {
-            DSTopBarRow(isCentered: align == .center, wrapGap: actionsContent == nil ? nil : theme.space.xs) {
+            DSTopBarRow(look: rowLook(isCentered: align == .center)) {
                 leadingSide
                 smallTitles(style.text("titleText"), align: align)
                     .opacity(showsLargeTitle ? 0 : 1)
@@ -167,35 +169,45 @@ public struct DSTopBar: View {
         hasCircles ? 0 : (look.glyph.length(theme) - theme.component("iconButton").size("sizeCompact")) / 2
     }
 
-    @ViewBuilder private var leadingSide: some View {
-        HStack(spacing: 0) {
-            if let leadingContent {
-                leadingContent.environment(\.dsBarButtonHeight, look.circle).padding(.trailing, theme.space.sm)
-            } else if let glyph = leadingGlyph {
-                DSBarActionButton(DSBarAction(glyph, label: leadingLabel, action: onLeading), look: look)
-                    .padding(.leading, hang)
-                    .padding(.trailing, hasCircles ? theme.space.sm : theme.space.xs)
-            }
-        }
+    private func rowLook(isCentered: Bool) -> DSTopBarRow.Look {
+        let hasLabels = leadingContent != nil || actionsContent != nil
+        return DSTopBarRow.Look(
+            isCentered: isCentered,
+            gap: hasCircles || actionsContent != nil ? theme.space.sm : theme.space.xs,
+            leadingGap: leadingContent != nil || hasCircles ? theme.space.sm : theme.space.xs,
+            trailingGap: theme.space.sm,
+            lineGap: hasLabels ? theme.space.xs : nil
+        )
     }
 
-    @ViewBuilder private var trailingSide: some View {
-        let gap = hasCircles || actionsContent != nil ? theme.space.sm : theme.space.xs
-        let line = actionsContent == nil ? AnyLayout(HStackLayout(spacing: gap)) : AnyLayout(DSFlow(gap: gap, alignsToEnd: true))
-        line {
+    private var leadingSide: some View {
+        Group {
+            if let leadingContent {
+                leadingContent.environment(\.dsBarButtonHeight, look.circle)
+            } else if let glyph = leadingGlyph {
+                DSBarActionButton(DSBarAction(glyph, label: leadingLabel, action: onLeading), look: look).padding(.leading, hang)
+            }
+        }
+        .environment(\.dsBarGlyph, look.glyph)
+        .layoutValue(key: DSTopBarSide.self, value: .leading)
+    }
+
+    private var trailingSide: some View {
+        Group {
             let joined = joinedActions
             ForEach(actions.indices, id: \.self) { index in
                 if index == joined.first {
                     capsule(joined)
                 } else if !joined.contains(index) {
-                    DSBarActionButton(actions[index], look: look)
+                    let hangs = index == actions.count - 1 && actionsContent == nil && [.tertiary, .danger].contains(actions[index].emphasis)
+                    DSBarActionButton(actions[index], look: look).padding(.trailing, hangs ? hang : 0)
                 }
             }
             actionsContent.environment(\.dsBarButtonHeight, look.circle)
         }
-        .dsTouchGap(horizontal: gap)
-        .padding(.leading, actions.isEmpty && actionsContent == nil ? 0 : theme.space.sm)
-        .padding(.trailing, actionsContent == nil && [.tertiary, .danger].contains(actions.last?.emphasis) ? hang : 0)
+        .environment(\.dsBarGlyph, look.glyph)
+        .dsTouchGap(horizontal: hasCircles || actionsContent != nil ? theme.space.sm : theme.space.xs)
+        .layoutValue(key: DSTopBarSide.self, value: .trailing)
     }
 
     private var leadingGlyph: DSGlyph? {
@@ -268,55 +280,114 @@ private struct DSReadableTitle: Layout {
     }
 }
 
-/// Leading side, title and trailing side in a row. A centred title sits in the middle of the bar and
-/// gives way only when a side needs the room.
-private struct DSTopBarRow: Layout {
-    let isCentered: Bool
-    /// Between the row and the trailing side, which goes under it when both sides do not fit in one. Nil keeps one row.
-    let wrapGap: CGFloat?
+/// The parts of a bar's row, by the side they are on.
+private struct DSTopBarSide: LayoutValueKey {
+    enum Side { case leading, title, trailing }
+    static let defaultValue = Side.title
+}
 
-    private struct Sizes {
-        var leading, trailing: CGSize
-        /// The width left for the title.
-        var room: CGFloat
+/// The leading buttons, the title and the trailing buttons in a row. A centred title sits in the middle of the
+/// bar and gives way only when a side needs the room.
+private struct DSTopBarRow: Layout {
+    struct Look {
+        let isCentered: Bool
+        /// Between two buttons.
+        let gap: CGFloat
+        /// Between the title and each side.
+        let leadingGap, trailingGap: CGFloat
+        /// Between the row and the trailing buttons, which go under it when both sides do not fit in one. Nil keeps one row.
+        let lineGap: CGFloat?
+    }
+
+    let look: Look
+
+    private struct Plan {
+        /// The size of each part. The title has none yet.
+        var sizes: [CGSize]
+        var title: Int?
+        var leading, trailing: [Int]
+        /// Where the title starts, and the width left for it.
+        var titleStart, room: CGFloat
+        /// The trailing buttons by line. More than one row when `wraps`.
+        var lines: [DSFlow.Line]
         var wraps: Bool
     }
 
-    private func sizes(_ subviews: Subviews, width: CGFloat) -> Sizes {
-        let leading = subviews[0].sizeThatFits(.unspecified)
-        let trailing = subviews[2].sizeThatFits(.unspecified)
-        guard wrapGap != nil, leading.width + trailing.width > width + 0.01 else {
-            return Sizes(leading: leading, trailing: trailing, room: max(0, width - leading.width - trailing.width), wraps: false)
+    private func plan(_ subviews: Subviews, width: CGFloat) -> Plan {
+        func side(_ side: DSTopBarSide.Side) -> [Int] { subviews.indices.filter { subviews[$0][DSTopBarSide.self] == side } }
+        let leading = side(.leading), trailing = side(.trailing), title = side(.title).first
+        var sizes = subviews.indices.map { $0 == title ? .zero : subviews[$0].sizeThatFits(.unspecified) }
+        func line(_ places: [Int]) -> CGFloat { places.map { sizes[$0].width }.reduce(0, +) + look.gap * CGFloat(max(0, places.count - 1)) }
+        func fits() -> Bool { line(leading) + (leading.isEmpty || trailing.isEmpty ? 0 : look.trailingGap) + line(trailing) <= width + 0.01 }
+
+        if look.lineGap != nil {
+            let fromTheEnd: [Int] = (leading + trailing).reversed()
+            let givesWay: [Int] = [DSLabelDropOrder.first, .last].flatMap { order in
+                fromTheEnd.filter { subviews[$0][DSLabelDrop.self] == order }
+            }
+            for index in givesWay {
+                if fits() { break }
+                sizes[index] = subviews[index].sizeThatFits(ProposedViewSize(width: 0, height: nil))
+            }
         }
-        let under = subviews[2].sizeThatFits(ProposedViewSize(width: width, height: nil))
-        return Sizes(leading: leading, trailing: under, room: max(0, width - leading.width), wraps: true)
+        let wraps = look.lineGap != nil && !fits()
+        if wraps {
+            // Only a button wider than the bar has to wrap inside itself.
+            for index in trailing where sizes[index].width > width { sizes[index] = subviews[index].sizeThatFits(ProposedViewSize(width: width, height: nil)) }
+        }
+        let start = leading.isEmpty ? 0 : line(leading) + look.leadingGap
+        let end = wraps || trailing.isEmpty ? 0 : line(trailing) + look.trailingGap
+        return Plan(
+            sizes: sizes, title: title, leading: leading, trailing: trailing, titleStart: start, room: max(0, width - start - end),
+            lines: DSFlow.lines(trailing.map { sizes[$0] }, width: wraps ? width : .infinity, gap: look.gap), wraps: wraps
+        )
+    }
+
+    private func trailingHeight(_ plan: Plan) -> CGFloat {
+        plan.lines.map(\.size.height).reduce(0, +) + look.gap * CGFloat(max(0, plan.lines.count - 1))
     }
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
-        let width = proposal.width ?? subviews.map { $0.sizeThatFits(.unspecified).width }.reduce(0, +)
-        let sizes = sizes(subviews, width: width)
-        let title = subviews[1].sizeThatFits(ProposedViewSize(width: sizes.room, height: nil)).height
-        let row = max(sizes.leading.height, title)
-        return CGSize(width: width, height: sizes.wraps ? row + (wrapGap ?? 0) + sizes.trailing.height : max(row, sizes.trailing.height))
+        let width = proposal.width ?? {
+            let plan = plan(subviews, width: .infinity)
+            let end = plan.lines.first.map { $0.size.width + look.trailingGap } ?? 0
+            return plan.titleStart + (plan.title.map { subviews[$0].sizeThatFits(.unspecified).width } ?? 0) + end
+        }()
+        let plan = plan(subviews, width: width)
+        let title = plan.title.map { subviews[$0].sizeThatFits(ProposedViewSize(width: plan.room, height: nil)).height } ?? 0
+        let row = plan.leading.map { plan.sizes[$0].height }.reduce(title, max), trailing = trailingHeight(plan)
+        return CGSize(width: width, height: plan.wraps ? row + (look.lineGap ?? 0) + trailing : max(row, trailing))
     }
 
     func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
-        let sizes = sizes(subviews, width: bounds.width)
-        let leading = sizes.leading.width
-        let title = min(sizes.room, subviews[1].sizeThatFits(ProposedViewSize(width: sizes.room, height: nil)).width)
-        let centered = min(max((bounds.width - title) / 2, leading), leading + sizes.room - title)
-        let row = sizes.wraps ? bounds.height - sizes.trailing.height - (wrapGap ?? 0) : bounds.height
-        let middle = bounds.minY + row / 2
-        subviews[0].place(at: CGPoint(x: bounds.minX, y: middle), anchor: .leading, proposal: .unspecified)
-        subviews[1].place(
-            at: CGPoint(x: bounds.minX + (isCentered ? centered : leading), y: middle),
-            anchor: .leading,
-            proposal: ProposedViewSize(width: isCentered ? title : sizes.room, height: nil)
-        )
-        if sizes.wraps {
-            subviews[2].place(at: CGPoint(x: bounds.maxX, y: bounds.maxY), anchor: .bottomTrailing, proposal: ProposedViewSize(width: bounds.width, height: nil))
-        } else {
-            subviews[2].place(at: CGPoint(x: bounds.maxX, y: middle), anchor: .trailing, proposal: .unspecified)
+        let plan = plan(subviews, width: bounds.width), trailing = trailingHeight(plan)
+        let middle = bounds.minY + (plan.wraps ? bounds.height - trailing - (look.lineGap ?? 0) : bounds.height) / 2
+        func place(_ index: Int, x: CGFloat, middle: CGFloat) {
+            subviews[index].place(at: CGPoint(x: x, y: middle), anchor: .leading, proposal: ProposedViewSize(plan.sizes[index]))
+        }
+
+        var x = bounds.minX
+        for index in plan.leading {
+            place(index, x: x, middle: middle)
+            x += plan.sizes[index].width + look.gap
+        }
+        if let index = plan.title {
+            let title = min(plan.room, subviews[index].sizeThatFits(ProposedViewSize(width: plan.room, height: nil)).width)
+            let centered = min(max((bounds.width - title) / 2, plan.titleStart), plan.titleStart + plan.room - title)
+            subviews[index].place(
+                at: CGPoint(x: bounds.minX + (look.isCentered ? centered : plan.titleStart), y: middle),
+                anchor: .leading,
+                proposal: ProposedViewSize(width: look.isCentered ? title : plan.room, height: nil)
+            )
+        }
+        var y = plan.wraps ? bounds.maxY - trailing : middle - trailing / 2
+        for line in plan.lines {
+            var x = bounds.maxX - line.size.width
+            for item in line.items {
+                place(plan.trailing[item], x: x, middle: y + line.size.height / 2)
+                x += plan.sizes[plan.trailing[item]].width + look.gap
+            }
+            y += line.size.height + look.gap
         }
     }
 }
@@ -324,4 +395,6 @@ private struct DSTopBarRow: Layout {
 extension EnvironmentValues {
     /// The height of a compact Button in a Top Bar whose icon buttons have circles, so it stands level with them.
     @Entry var dsBarButtonHeight: CGFloat?
+    /// The size of a Top Bar's glyphs. In such a bar a Button with a glyph can drop its label.
+    @Entry var dsBarGlyph: DSIcon.Size?
 }

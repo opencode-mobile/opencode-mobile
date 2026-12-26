@@ -62,7 +62,7 @@ public struct DSTabs<ID: Hashable>: View {
     }
 
     private func row(_ style: DSComponentStyle, _ indicator: Indicator) -> some View {
-        HStack(spacing: indicator == .pill ? theme.space.xs : 0) {
+        HStack(spacing: indicator == .pill ? style.space("gap") : 0) {
             ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
                 button(item, style, indicator).dsPreviewState(previewState, onItem: index).id(item.id)
             }
@@ -85,7 +85,7 @@ public struct DSTabs<ID: Hashable>: View {
                 Text(item.label).dsTextStyle(style.text("text")).lineLimit(1)
                 if let icon = item.trailingIcon { DSIcon(icon, size: .small).anchorPreference(key: DSTabsMark.self, value: .bounds) { $0 } }
             }
-                .padding(.horizontal, width == .fill ? theme.space.xs : theme.space.lg)
+                .padding(.horizontal, width == .fill ? theme.space.xs : style.space("padX"))
                 .frame(maxWidth: width == .fill ? .infinity : nil, minHeight: indicator == .pill ? theme.size.controlMd : theme.size.touch)
                 // Between label and icon, as tall as the pill.
                 .overlayPreferenceValue(DSTabsMark.self) { icon in

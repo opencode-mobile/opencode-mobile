@@ -17,6 +17,8 @@ public struct DSLink: View {
     private let trailingIcon: DSGlyph?
     private let isVisited: Bool
     private let action: () -> Void
+    /// Set by a message whose fill has a content colour of its own.
+    var tint: Color?
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsPreviewState) private var previewState
     @Environment(\.isEnabled) private var isEnabled
@@ -96,7 +98,7 @@ public struct DSLink: View {
     }
 
     private func color(_ style: DSComponentStyle) -> Color {
-        isVisited || emphasis == .quiet ? theme.colors.textMuted : style.color("color")
+        tint ?? (isVisited || emphasis == .quiet ? theme.colors.textMuted : style.color("color"))
     }
 
     /// A quiet link is as heavy as its sentence.

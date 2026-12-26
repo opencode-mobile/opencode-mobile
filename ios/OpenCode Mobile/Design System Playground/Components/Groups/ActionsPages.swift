@@ -57,6 +57,9 @@ enum ActionsPages {
             ExtraItem("leadingIcon") { DSButton("Continue", leadingIcon: .plus) {} },
             ExtraItem("trailingIcon") { DSButton("Continue", emphasis: .secondary, trailingIcon: .arrowRight) {} }
         ),
+        ExtraBlock("secondaryFill: soft", ExtraItem {
+            DSButton("Continue", emphasis: .secondary, leadingIcon: .plus) {}.specimenSettings("button", ["secondaryFill": "soft"])
+        }),
     ]) { props in
         DSButton(
             "Continue", emphasis: props.variant("emphasis"), size: props.variant("size"), width: props.variant("width"),

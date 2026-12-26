@@ -18,17 +18,20 @@ struct DSFieldLook {
     }
 
     /// Search Field has no settings for focus stroke, padding and text; the spec names them.
-    /// A quiet one is `filled` in every style.
+    /// A quiet one is `filled` in every style and has corners of its own.
     init(search theme: DSTheme, isQuiet: Bool = false) {
         let style = theme.component("searchField")
         let field = isQuiet ? .filled : style.option("field", as: Field.self)
         let isUnderlined = field == .underlined
-        self.init(style, field: field, focusStroke: theme.stroke.thick, padX: isUnderlined ? 0 : theme.space.md, text: theme.type.body)
+        self.init(
+            style, field: field, focusStroke: theme.stroke.thick, padX: isUnderlined ? 0 : theme.space.md, text: theme.type.body,
+            radius: isQuiet ? "quietRadius" : "radius"
+        )
     }
 
-    private init(_ style: DSComponentStyle, field: Field, focusStroke: CGFloat, padX: CGFloat, text: DSTextStyle) {
+    private init(_ style: DSComponentStyle, field: Field, focusStroke: CGFloat, padX: CGFloat, text: DSTextStyle, radius key: String = "radius") {
         self.field = field
-        radius = field == .underlined ? 0 : style.radius("radius")
+        radius = field == .underlined ? 0 : style.radius(key)
         stroke = style.stroke("stroke")
         height = style.size("height")
         self.focusStroke = focusStroke

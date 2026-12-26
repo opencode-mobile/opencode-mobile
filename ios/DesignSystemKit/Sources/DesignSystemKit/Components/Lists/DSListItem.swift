@@ -117,7 +117,7 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
             // Beside a control, a press on the picture belongs to the area behind the row.
             case .icon:
                 icon(style.option("iconContainer", as: DSListItemIconContainer.self), chrome, quiet).allowsHitTesting(!holdsControl)
-            case .avatar: slot(leadingContent, chrome.fill.content).environment(\.dsLeadsRow, true).allowsHitTesting(!holdsControl)
+            case .avatar: slot(leadingContent, chrome.fill.content, gap: theme.space.xs).environment(\.dsLeadsRow, true).allowsHitTesting(!holdsControl)
             case .control: slot(leadingContent, quiet, namesControl: !controlIsSeparate).environment(\.dsLeadsRow, true)
             }
             text(style, chrome, quiet)
@@ -177,8 +177,8 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
     /// At the accessibility text sizes one line would hide most of the words.
     private var titleLimit: Int? { dynamicTypeSize.isAccessibilitySize ? nil : 1 }
 
-    @ViewBuilder private func slot(_ content: some View, _ color: Color, namesControl: Bool = false) -> some View {
-        let tinted = HStack(spacing: theme.space.sm) { content }.foregroundStyle(color).environment(\.dsContentColor, color)
+    @ViewBuilder private func slot(_ content: some View, _ color: Color, namesControl: Bool = false, gap: CGFloat? = nil) -> some View {
+        let tinted = HStack(spacing: gap ?? theme.space.sm) { content }.foregroundStyle(color).environment(\.dsContentColor, color)
         if namesControl {
             tinted.accessibilityLabel(spokenText)
         } else {

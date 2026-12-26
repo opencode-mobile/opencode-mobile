@@ -3,6 +3,8 @@ import SwiftUI
 /// The fill words of the spec ("Words that mean the same everywhere").
 public enum DSFill: String, Sendable, CaseIterable {
     case solid, tonal, outline, surface, raised, ghost, underline, sunken, inverse
+    /// The accent's soft colours, whatever the tone.
+    case soft
 }
 
 /// The colour a fill is made from.
@@ -30,6 +32,7 @@ public extension DSTheme {
             let border = state.solidBorder == .fill ? solid(tone) : colors.borderStrong
             return DSFillStyle(background: solid(tone), content: onSolid(tone), border: width > 0 ? border : nil, borderWidth: width)
         case .tonal: return bordered(soft(tone), onSoft(tone))
+        case .soft: return bordered(colors.accentSoft, colors.onAccentSoft)
         case .surface: return bordered(colors.surface, colors.text)
         case .raised: return bordered(colors.surfaceRaised, colors.text)
         case .sunken: return bordered(colors.surfaceSunken, colors.text)

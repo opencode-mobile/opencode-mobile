@@ -32,8 +32,8 @@ struct RecipientsScreen: View {
                     Spacer(minLength: theme.space.lg)
                     DSInlineNotice(
                         body: "Find the friends who already walk with Trail.", tone: .neutral, media: .sample(.five), action: .link,
-                        actionLabel: "Open your contacts", isDismissible: true, dismissLabel: "Dismiss", onDismiss: { isNoticeShown = false }
-                    ) { notices.tap("Open your contacts") }
+                        actionLabel: "Open your contacts", isDismissible: true, dismissLabel: "Dismiss"
+                    ) { notices.tap("Open your contacts") } onDismiss: { isNoticeShown = false }
                 }
             }
             .dsScreenFill()
@@ -54,13 +54,14 @@ struct MoneyHomeScreen: View {
     @State private var notices = ScreenNotices()
     @Environment(\.dsTheme) private var theme
 
+    private static let hidden = "••••"
     private static let accounts = [("Main account", "€128.40"), ("Savings", "€0.00")]
 
     var body: some View {
         MoneyScaffold(place: "Home", notices: notices) {
             ScreenColumn {
                 DSInlineNotice(
-                    title: "Your Trail account is paused.", body: "One detail about you is still open.", tone: .danger, action: .button,
+                    title: "Your Trail account is paused.", body: "One detail about you is still open.", tone: .danger, emphasis: .solid, action: .button,
                     actionLabel: "Finish setting up"
                 ) { notices.tap("Finish setting up") }
                 balance
@@ -97,7 +98,7 @@ struct MoneyHomeScreen: View {
         VStack(alignment: .leading, spacing: theme.space.xs) {
             DSText("Total balance", tone: .muted)
             HStack(spacing: theme.space.sm) {
-                DSText(isBalanceHidden ? "••••" : "128.40 EUR", role: .title)
+                DSText(isBalanceHidden ? Self.hidden : "128.40 EUR", role: .title)
                     .accessibilityLabel(isBalanceHidden ? "Balance hidden" : "128.40 EUR")
                 DSIconButton(
                     isBalanceHidden ? .eye : .eyeOff, accessibilityLabel: isBalanceHidden ? "Show balance" : "Hide balance", emphasis: .secondary,
@@ -114,7 +115,11 @@ struct MoneyHomeScreen: View {
                 DSListGroup {
                     DSListItem(name, trailing: .chevron, action: { notices.tap(name) })
                     // As content of its own, so it has no ring round it in this style.
-                    DSListItem(amount, leading: .avatar, trailing: .chevron, action: { notices.tap(amount) }, leadingContent: { DSIcon(.globe) })
+                    DSListItem(
+                        isBalanceHidden ? Self.hidden : amount, leading: .avatar, trailing: .chevron,
+                        action: { notices.tap(amount) }, leadingContent: { DSIcon(.globe) }
+                    )
+                    .accessibilityLabel(isBalanceHidden ? "Balance hidden" : amount)
                 }
                 MoneyButton("Account details", icon: .bank, notices: notices)
             }

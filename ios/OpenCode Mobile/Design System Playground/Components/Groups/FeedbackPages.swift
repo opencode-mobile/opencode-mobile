@@ -15,6 +15,23 @@ enum FeedbackPages {
         "progressRing": SpecimenPage { DSProgressRing(value: 0.64, label: "Synced", size: $0.variant("size"), isComplete: $0.state == "complete") },
         "inlineNotice": .wide(extra: [
             ExtraBlock(
+                "emphasis: solid",
+                ExtraItem("with a button", isWide: true) {
+                    Dismissable { dismiss in
+                        DSInlineNotice(
+                            title: "Upload failed", body: "Check the connection and try again.", tone: .danger, emphasis: .solid, action: .button,
+                            actionLabel: "Try again", isDismissible: true, dismissLabel: "Dismiss", onDismiss: dismiss
+                        )
+                    }
+                },
+                ExtraItem("with a link", isWide: true) {
+                    DSInlineNotice(
+                        title: "Backup finished", body: "Twelve photos were added to the album.", tone: .neutral, emphasis: .solid, action: .link,
+                        actionLabel: "Show album"
+                    )
+                }
+            ),
+            ExtraBlock(
                 "dismissible",
                 ExtraItem("with a link", isWide: true) {
                     Dismissable { dismiss in
@@ -45,8 +62,9 @@ enum FeedbackPages {
             let action: DSInlineNotice.Action = props.variant("action")
             Dismissable { dismiss in
                 DSInlineNotice(
-                    title: "Backup finished", body: "Twelve photos were added to the album.", tone: props.variant("tone"), action: action,
-                    actionLabel: action == .dismiss ? "Dismiss" : "Show album", onAction: { if action == .dismiss { dismiss() } }
+                    title: "Backup finished", body: "Twelve photos were added to the album.", tone: props.variant("tone"),
+                    emphasis: props.variant("emphasis"), action: action, actionLabel: action == .dismiss ? "Dismiss" : "Show album",
+                    onAction: { if action == .dismiss { dismiss() } }
                 )
             }
         },

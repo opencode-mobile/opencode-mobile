@@ -11,6 +11,9 @@ enum NavigationPages {
         },
         "tabs": .wide(ownStates: ["disabled"], extra: [
             ExtraBlock("trailingIcon", ExtraItem(isWide: true) { FilterTabs() }),
+            ExtraBlock("padX: md, gap: sm", ExtraItem(isWide: true) {
+                FilterTabs().specimenSettings("tabs", ["indicator": "pill", "padX": "md", "gap": "sm"])
+            }),
             ExtraBlock("with panels", ExtraItem(isWide: true) { PanelTabs() }),
         ]) { props in
             TabsSample(width: props.variant("width"), isSecondDisabled: props.state == "disabled", selection: props.state == "selected" ? "Route" : "Overview")
@@ -58,9 +61,15 @@ enum NavigationPages {
                     DSAvatar("MO", size: .medium, accessibilityLabel: "Sample person", badge: DSBadge())
                 }, actionsContent: { DSButton("Invite", size: .compact) {} })
             },
+            ExtraItem("labels give way", isWide: true) {
+                DSTopBar(leadingContent: { DSButton("Invite friends", emphasis: .secondary, size: .compact, leadingIcon: .gift) {} }, actionsContent: {
+                    DSButton("Add a place", size: .compact, leadingIcon: .plus) {}
+                    DSButton("Upload a map", emphasis: .secondary, size: .compact, leadingIcon: .focus) {}
+                })
+            },
             ExtraItem("more than fits", isWide: true) {
                 DSTopBar("Trip", leadingContent: { DSButton("Invite friends", emphasis: .secondary, size: .compact) {} }, actionsContent: {
-                    DSButton("Add a place", size: .compact, leadingIcon: .plus) {}
+                    DSButton("Add a place", size: .compact) {}
                     DSButton("Upload a map", emphasis: .secondary, size: .compact) {}
                 })
             }
