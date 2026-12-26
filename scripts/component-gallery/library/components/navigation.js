@@ -24,6 +24,21 @@
   const asked = (item) => item.dispatchEvent(new CustomEvent("ds-select", { bubbles: true, cancelable: true }));
 
   /* ---------- Top Bar ---------- */
+  /** How much of a collapsed large title must be readable for it to show at all. */
+  const READABLE = 12;
+  /** Whether the small title of `bar` shows whole, or cut short with enough of it left. */
+  const readable = (bar) => {
+    const title = bar.querySelector(".ds-topBar-small > [role=heading]");
+    if (!title || title.querySelector(".ds-topBar-status")) return true;
+    const probe = title.cloneNode(), letters = [...title.textContent];
+    probe.removeAttribute("role");
+    probe.style.cssText = "position:absolute;visibility:hidden;inline-size:max-content;overflow:visible";
+    title.after(probe);
+    const width = (words) => { probe.textContent = words; return probe.getBoundingClientRect().width; };
+    const needed = Math.min(width(letters.join("")), width(`${letters.slice(0, READABLE).join("")}…`));
+    probe.remove();
+    return needed <= title.getBoundingClientRect().width + 0.5;
+  };
   const LEADING = { back: ["arrowLeft", "Back"], close: ["close", "Close"], menu: ["menu", "Menu"] };
   define({
     id: "topBar",
@@ -35,6 +50,7 @@
       { title: "labelled Buttons", items: [
         { label: "both ends", make: (ctx) => ({ title: "", leadingContent: ctx.render("button", { size: "compact", emphasis: "secondary", leadingIcon: "gift", label: "Invite" }), actions: [ctx.render("button", { size: "compact", leadingIcon: "plus", label: "Add" }), { glyph: "more", label: "More" }] }) },
         { label: "large", make: (ctx) => ({ size: "large", title: "People", leadingContent: ctx.render("avatar", { initials: "MO", badge: { kind: "dot" } }), actions: [ctx.render("button", { size: "compact", label: "Invite" })] }) },
+        { label: "large, scrolled, no room for the title", make: (ctx) => ({ size: "large", state: "scrolled", title: "Neighbourhood walks", leadingContent: ctx.render("button", { size: "compact", emphasis: "secondary", leadingIcon: "gift", label: "Invite" }), actions: [ctx.render("button", { size: "compact", leadingIcon: "plus", label: "Add" }), ctx.render("button", { size: "compact", emphasis: "secondary", label: "Upload" })] }) },
       ] },
       { title: "scroll it", items: [{ label: "regular", props: { live: true, leading: "back" } }, { label: "large", props: { live: true, size: "large", subtitle: "Three stops" } }] },
     ],
@@ -69,6 +85,11 @@
     },
     attach(el) {
       meet(el);
+      if (el.dataset.size === "large") {
+        const measure = () => el.toggleAttribute("data-no-room", !readable(el));
+        measure();
+        new ResizeObserver(measure).observe(el.querySelector(".ds-topBar-small"));
+      }
       const scroller = el.parentElement.querySelector(":scope > .ds-topBar-scroller");
       scroller?.addEventListener("scroll", () => { el.dataset.state = scroller.scrollTop > 0 ? "scrolled" : "resting"; });
     },

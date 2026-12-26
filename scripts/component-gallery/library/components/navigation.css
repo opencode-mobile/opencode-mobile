@@ -38,6 +38,8 @@
 /* Buttons with a label keep their own look and stand level with the circles. What does not fit wraps. */
 .ds-topBar-row:has(> .ds-topBar-side > .ds-button) { display: flex; flex-wrap: wrap; gap: var(--ds-space-xs) 0; }
 .ds-topBar-row:has(> .ds-topBar-side > .ds-button) > .ds-topBar-title { flex: 1 1 0; }
+.ds-topBar-row:has(> .ds-topBar-side > .ds-button) > .ds-topBar-side:not(:empty) + .ds-topBar-title:not(:empty) { padding-inline-start: var(--ds-space-sm); }
+.ds-topBar-row:has(> [data-end] > .ds-button) > .ds-topBar-title:not(:empty) { padding-inline-end: var(--ds-space-sm); }
 .ds-topBar-side:has(> .ds-button) { flex-wrap: wrap; gap: var(--ds-space-sm); max-inline-size: 100%; }
 .ds-topBar-side[data-end]:has(> .ds-button) { justify-content: flex-end; margin-inline: auto 0; }
 .ds-topBar[data-set-action-fill="tonal"] .ds-topBar-side > .ds-button { min-height: var(--ds-topBar-actionSize); }
@@ -62,6 +64,8 @@
 .ds-topBar-large { padding-block: var(--ds-space-xs) var(--ds-space-md); overflow-wrap: anywhere; }
 .ds-topBar[data-size="large"][data-state="scrolled"] > .ds-topBar-large { display: none; }
 .ds-topBar[data-size="large"][data-state="resting"] .ds-topBar-small { visibility: hidden; }
+/* Too little of the title would show. It keeps its place and is still read out. */
+.ds-topBar[data-size="large"][data-state="scrolled"][data-no-room] .ds-topBar-small { opacity: 0; }
 .ds-topBar-live { display: flex; flex-direction: column; }
 .ds-topBar-live > .ds-topBar { flex: none; }
 .ds-topBar-scroller { flex: 1; min-block-size: 0; overflow-y: auto; }
