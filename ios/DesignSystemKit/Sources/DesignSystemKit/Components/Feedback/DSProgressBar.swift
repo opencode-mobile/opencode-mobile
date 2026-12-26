@@ -10,8 +10,16 @@ public struct DSProgressBar: View {
     private let tone: Tone
     private let isComplete: Bool
     private let label: String
+    /// Set by a component that has settings of its own for the bar on it. Nil keeps the style's.
+    var own = Own()
     @Environment(\.dsTheme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
+
+    struct Own {
+        var thickness: CGFloat?
+        var radius: CGFloat?
+        var tone: DSTone?
+    }
 
     /// `value` runs from 0 to 1. A complete task shows a full bar whatever its value or kind.
     public init(
@@ -31,7 +39,7 @@ public struct DSProgressBar: View {
     public var body: some View {
         let style = theme.component("progressBar")
         let stroke = style.stroke("stroke")
-        let radius = style.radius("radius")
+        let radius = own.radius ?? style.radius("radius")
         let fraction = dsProgressFraction(value, isComplete: isComplete)
         let isMoving = kind == .indeterminate && !isComplete
         let color = theme.solid(fillTone(style))
@@ -44,7 +52,7 @@ public struct DSProgressBar: View {
                     .animation(reducesMotion ? nil : theme.motion.animation(.standard), value: fraction)
             }
         }
-        .frame(height: max(0, style.track("track") - stroke * 2))
+        .frame(height: max(0, (own.thickness ?? style.track("track")) - stroke * 2))
         .padding(stroke)
         .dsBox(DSBox(style.trackFill(stroke), radius: radius, clipsContent: true))
         .accessibilityElement()
@@ -55,7 +63,7 @@ public struct DSProgressBar: View {
 
     private func fillTone(_ style: DSComponentStyle) -> DSTone {
         switch tone {
-        case .accent: style.tone("color")
+        case .accent: own.tone ?? style.tone("color")
         case .success: .success
         case .warning: .warning
         case .danger: .danger

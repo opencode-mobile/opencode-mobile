@@ -445,7 +445,7 @@ private struct DSTopBarRow: Layout {
 }
 
 extension EnvironmentValues {
-    /// The height of a compact Button in a Top Bar whose icon buttons have circles, so it stands level with them.
+    /// The height of the compact Buttons in a scrolling Button Group, or in a Top Bar whose icon buttons have circles.
     @Entry var dsBarButtonHeight: CGFloat?
     /// The size of a Top Bar's glyphs. In such a bar a Button with a glyph can drop its label.
     @Entry var dsBarGlyph: DSIcon.Size?

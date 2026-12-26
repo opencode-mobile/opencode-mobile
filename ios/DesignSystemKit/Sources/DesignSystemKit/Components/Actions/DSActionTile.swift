@@ -85,19 +85,7 @@ public struct DSActionTile: View {
         .padding(.trailing, theme.space.md)
         .frame(minHeight: theme.size.touch, maxHeight: fillsCell ? .infinity : nil)
         .background(alignment: .leading) {
-            DSImageLoader(source: source) { phase in
-                Color.clear.overlay {
-                    switch phase {
-                    case let .loaded(image): image.resizable().scaledToFill()
-                    case .loading: DSPulse { DSIcon(.image, tone: .muted) }
-                    case .failed: DSIcon(.warning, tone: .danger)
-                    }
-                }
-            }
-            .frame(width: theme.size.touch)
-            .background(theme.colors.surfaceSunken)
-            .clipped()
-            .accessibilityHidden(true)
+            DSBarePicture(source: source).frame(width: theme.size.touch).clipped()
         }
         .clipShape(dsShape(box.radius))
     }

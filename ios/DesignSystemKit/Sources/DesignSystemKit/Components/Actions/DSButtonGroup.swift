@@ -29,28 +29,38 @@ public struct DSButtonGroupItem {
     }
 }
 
-/// Two or three buttons that belong together. A style may join them into one shape.
+/// Buttons that belong together. A style may join them into one shape.
 public struct DSButtonGroup: View {
     public enum Axis: String, CaseIterable, Sendable { case row, stack }
     public enum Distribution: String, CaseIterable, Sendable { case hug, fill }
+    /// `scroll` keeps a row on one line of compact buttons that scrolls sideways, whatever their distribution and size.
+    /// Inside `dsScreenBleed()` the line runs to both edges of the screen.
+    public enum Layout: String, CaseIterable, Sendable { case wrap, scroll }
     private enum Join: String, CaseIterable { case separate, attached }
 
     private let buttons: [DSButtonGroupItem]
     private let axis: Axis
     private let distribution: Distribution
+    private let layout: Layout
     private let size: DSButton.Size
+    private let label: String?
     @Environment(\.dsTheme) private var theme
+    @Environment(\.dsBleed) private var bleed
 
     public init(
         _ buttons: [DSButtonGroupItem],
         axis: Axis = .row,
         distribution: Distribution = .hug,
-        size: DSButton.Size = .regular
+        layout: Layout = .wrap,
+        size: DSButton.Size = .regular,
+        accessibilityLabel: String? = nil
     ) {
         self.buttons = buttons
         self.axis = axis
         self.distribution = distribution
+        self.layout = layout
         self.size = size
+        label = accessibilityLabel
     }
 
     public var body: some View {
@@ -59,7 +69,9 @@ public struct DSButtonGroup: View {
         // Joined buttons share one border.
         let gap = isAttached ? -theme.component("button").stroke("stroke") : style.space("gap")
         Group {
-            if axis == .stack {
+            if scrolls {
+                line(gap: gap, height: style.size("scrollHeight"), isAttached: isAttached)
+            } else if axis == .stack {
                 DSButtonStack(gap: gap, fills: distribution == .fill) { content(isAttached: isAttached, stretches: true) }
             } else if isAttached || distribution == .fill {
                 DSButtonRow(gap: gap, fills: distribution == .fill) { content(isAttached: isAttached, stretches: true) }
@@ -67,8 +79,24 @@ public struct DSButtonGroup: View {
                 DSFlow(gap: gap) { content(isAttached: false, stretches: false) }
             }
         }
-        .dsTouchGap(horizontal: axis == .row ? gap : .infinity, vertical: axis == .stack || !isAttached ? gap : .infinity)
+        .dsTouchGap(horizontal: axis == .row ? gap : .infinity, vertical: !scrolls && (axis == .stack || !isAttached) ? gap : .infinity)
         .accessibilityElement(children: .contain)
+        .accessibilityLabel(label ?? "")
+    }
+
+    private var scrolls: Bool { layout == .scroll && axis == .row }
+
+    private func line(gap: CGFloat, height: CGFloat, isAttached: Bool) -> some View {
+        // Room for the focus ring and the touch area, which the scroll view would cut off.
+        let room = max(theme.state.focusWidth + theme.state.focusOffset, (theme.size.touch - height) / 2)
+        return ScrollView(.horizontal, showsIndicators: false) {
+            DSButtonRow(gap: gap, fills: false) { content(isAttached: isAttached, stretches: true) }
+                .environment(\.dsBarButtonHeight, height)
+                .padding(room)
+                .padding(.horizontal, bleed)
+        }
+        .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+        .padding(-room)
     }
 
     private func content(isAttached: Bool, stretches: Bool) -> some View {
@@ -82,7 +110,7 @@ public struct DSButtonGroup: View {
         var button = DSButton(
             item.label,
             emphasis: item.emphasis,
-            size: size,
+            size: scrolls ? .compact : size,
             width: stretches ? .fill : .hug,
             leadingIcon: item.leadingIcon,
             trailingIcon: item.trailingIcon,

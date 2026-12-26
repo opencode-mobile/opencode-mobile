@@ -36,7 +36,7 @@ extension InputsPages {
                 )
             }
         },
-        "slider": .wide(extra: [
+        "slider": .wide(settings: [
             ExtraBlock("thumbSize: small, every thumb", smallThumb("round"), smallThumb("square"), smallThumb("bar")),
         ]) { slider($0.variant("kind")) },
         "stepper": SpecimenPage { props in

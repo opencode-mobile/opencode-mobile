@@ -35,19 +35,14 @@ enum InputsPages {
             ExtraItem("empty", isWide: true) { search("", icon: .none) },
             ExtraItem("quiet, with a value", isWide: true) { search(tone: .quiet, icon: .none) }
         ),
+    ], settings: [
+        ExtraBlock("searchField", setting: "clear", ["plain", "filled"], isWide: true) { search() },
         ExtraBlock(
-            "clear",
-            ExtraItem("plain", isWide: true) { search().specimenSettings("searchField", ["clear": "plain"]) },
-            ExtraItem("filled", isWide: true) { search().specimenSettings("searchField", ["clear": "filled"]) },
-            ExtraItem("filled, quiet", isWide: true) { search(tone: .quiet).specimenSettings("searchField", ["clear": "filled"]) },
-            ExtraItem("filled, inverse", isWide: true) { search().specimenSettings("searchField", ["clear": "filled", "field": "inverse"]) }
+            "clear: filled",
+            ExtraItem("quiet", isWide: true) { search(tone: .quiet).specimenSettings("searchField", ["clear": "filled"]) },
+            ExtraItem("inverse", isWide: true) { search().specimenSettings("searchField", ["clear": "filled", "field": "inverse"]) }
         ),
-        ExtraBlock(
-            "quietHeight",
-            ExtraItem("controlSm", isWide: true) { search(tone: .quiet).specimenSettings("searchField", ["quietHeight": "controlSm"]) },
-            ExtraItem("controlMd", isWide: true) { search(tone: .quiet).specimenSettings("searchField", ["quietHeight": "controlMd"]) },
-            ExtraItem("controlLg", isWide: true) { search(tone: .quiet).specimenSettings("searchField", ["quietHeight": "controlLg"]) }
-        ),
+        ExtraBlock("searchField", setting: "quietHeight", ["controlSm", "controlMd", "controlLg"], isWide: true) { search(tone: .quiet) },
     ]) { search($0.state == "empty" ? "" : "harbour", tone: $0.variant("tone"), icon: $0.variant("icon")) }
 
     private static func search(_ value: String = "harbour", tone: DSSearchField.Tone = .default, icon: DSSearchField.Icon = .search) -> some View {

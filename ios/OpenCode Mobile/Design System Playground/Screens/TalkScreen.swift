@@ -18,16 +18,12 @@ struct TalkScreen: View {
                     DSText("Next: Then run the auth tests.", tone: .muted)
                 }
                 DSMeter("4 of 4 · Auth tests", value: 0.75, kind: .segments, segments: 4, valueText: "")
-                ScreenSplit {
-                    HStack(spacing: theme.space.md) {
-                        DSStatusLabel("1 running", tone: .success)
-                        DSLink("Details", emphasis: .quiet, trailingIcon: .chevronRight) { notices.tap("Details") }
-                    }
+                DSSplitRow(endGap: .tight) {
+                    DSStatusLabel("1 running", tone: .success)
+                    DSLink("Details", emphasis: .quiet, trailingIcon: .chevronRight) { notices.tap("Details") }
                 } end: {
-                    HStack(spacing: theme.space.xs) {
-                        DSIcon(.refresh, size: .small, tone: .muted)
-                        DSText("now", role: .code, tone: .subtle)
-                    }
+                    DSIcon(.refresh, size: .small, tone: .muted)
+                    DSText("now", role: .code, tone: .subtle)
                 }
                 DSInlineNotice(
                     title: "Approval needed", body: "bun run db:reset, bun test auth", tone: .warning, action: .link, actionLabel: "Review"
@@ -71,7 +67,7 @@ private struct PermissionRequest: View {
             DSCodeSnippet("bun run db:reset\nbun test auth", kind: .block, copyLabel: "Copy", copiedLabel: "Copied")
             DSText("Always allows bun * in this project, from now on.", role: .caption, tone: .subtle)
             DSActionTile(.mic, label: "Say what to do instead", layout: .inline) { onAnswer("Say what to do instead") }
-            ScreenSplit {
+            DSSplitRow {
                 DSButton("Deny", emphasis: .danger, size: .compact) { onAnswer(nil) }
             } end: {
                 DSButtonGroup([

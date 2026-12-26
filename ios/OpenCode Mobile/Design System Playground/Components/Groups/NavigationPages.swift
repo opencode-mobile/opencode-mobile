@@ -11,13 +11,15 @@ enum NavigationPages {
         },
         "tabs": .wide(ownStates: ["disabled"], extra: [
             ExtraBlock("trailingIcon", ExtraItem(isWide: true) { FilterTabs() }),
+            ExtraBlock("with panels", ExtraItem(isWide: true) { PanelTabs() }),
+        ], settings: [
             ExtraBlock("padX: md, gap: sm", ExtraItem(isWide: true) {
                 FilterTabs().specimenSettings("tabs", ["indicator": "pill", "padX": "md", "gap": "sm"])
             }),
-            ExtraBlock("with panels", ExtraItem(isWide: true) { PanelTabs() }),
         ]) { props in
             TabsSample(width: props.variant("width"), isSecondDisabled: props.state == "disabled", selection: props.state == "selected" ? "Route" : "Overview")
         },
+        "miniPlayer": miniPlayer,
         "toolbar": SpecimenPage(isWide: { $0["placement"] != "inline" }) { props in
             DSToolbar([
                 DSBarAction(.share, label: "Share") {}, DSBarAction(.edit, label: "Edit") {}, DSBarAction(.copy, label: "Copy") {},
@@ -26,6 +28,29 @@ enum NavigationPages {
         },
         "floatingDock": SpecimenPage(extra: [ExtraBlock("over a screen", ExtraItem(isWide: true) { DockFrame() })]) { _ in dock },
     ]
+
+    private static let miniPlayer = SpecimenPage.wide(extra: [
+        ExtraBlock(
+            "progress",
+            ExtraItem("0", isWide: true) { PlayerSample(progress: 0) },
+            ExtraItem("1", isWide: true) { PlayerSample(progress: 1) },
+            ExtraItem("none", isWide: true) { PlayerSample(progress: nil) }
+        ),
+        ExtraBlock(
+            "actions",
+            ExtraItem("one", isWide: true) { PlayerSample(others: []) },
+            ExtraItem("two", isWide: true) { PlayerSample(others: ["Add"]) }
+        ),
+        ExtraBlock("long words", ExtraItem(isWide: true) {
+            PlayerSample(title: "The long way round the lighthouse", subtitle: "Slow Radio from the Northern Islands")
+        }),
+    ], settings: [
+        ExtraBlock("miniPlayer", setting: "fill", ["raised", "surface", "sunken", "inverse"], isWide: true) { PlayerSample() },
+        ExtraBlock("miniPlayer", setting: "pictureSize", ["controlSm", "controlMd", "controlLg"], isWide: true) { PlayerSample() },
+        ExtraBlock("miniPlayer", setting: "progress", ["inset", "bottom", "top"], isWide: true) { PlayerSample() },
+        ExtraBlock("miniPlayer", setting: "progressTrack", ["bar", "line"], isWide: true) { PlayerSample() },
+        ExtraBlock("miniPlayer", setting: "progressColor", ["accent", "primary"], isWide: true) { PlayerSample() },
+    ]) { _ in PlayerSample() }
 
     fileprivate static var dock: DSFloatingDock {
         DSFloatingDock([
@@ -154,6 +179,22 @@ private struct ScrollingTopBar: View {
                 .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 1 } action: { isScrolled = $1 }
             }
         }
+    }
+}
+
+private struct PlayerSample: View {
+    var title = "Night Ferry"
+    var subtitle = "Low Tide Club"
+    var progress: Double? = 0.3
+    var others = ["Devices", "Add"]
+    @SpecimenValue private var isPlaying = false
+
+    var body: some View {
+        DSMiniPlayer(
+            title, subtitle: subtitle, source: .sample(.six), progress: progress,
+            actions: others.map { DSMiniPlayerAction($0 == "Add" ? .plusCircle : .devices, label: $0) {} }
+                + [DSMiniPlayerAction(isPlaying ? .pause : .play, glyphFill: .solid, label: isPlaying ? "Pause" : "Play") { isPlaying.toggle() }]
+        ) {}
     }
 }
 

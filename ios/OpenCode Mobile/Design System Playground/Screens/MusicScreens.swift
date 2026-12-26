@@ -11,6 +11,10 @@ struct MusicSearchScreen: View {
     @Environment(PlaygroundModel.self) private var model
 
     private static let kinds = ["Artists", "Playlists", "Genres & Moods", "Songs", "Albums"]
+    private static let featuring: [(DSSamplePicture, String)] = [
+        (.three, "Harbour Hours"), (.five, "Low Tide Club Radio"), (.two, "Slow Trains"),
+    ]
+    private static let videos: [(DSSamplePicture, String)] = [(.two, "Slow Trains, music video"), (.three, "Harbour Hours, music video")]
 
     var body: some View {
         MusicScaffold(place: "Search", isPlaying: $isPlaying, notices: notices) {
@@ -22,9 +26,10 @@ struct MusicSearchScreen: View {
                 }
                 ScreenGroup {
                     DSSectionHeader("Featuring Low Tide Club")
-                    CoverRow(width: 122, label: "Featuring Low Tide Club", covers: [
-                        (.three, "Harbour Hours"), (.five, "Low Tide Club Radio"), (.two, "Slow Trains"),
-                    ]) { DSText($0, role: .label) }
+                    TileRow(width: 122, label: "Featuring Low Tide Club", count: Self.featuring.count) { index in
+                        let (picture, title) = Self.featuring[index]
+                        return DSMediaTile(.sample(picture), title: title) { notices.tap(title) }
+                    }
                 }
                 DSListGroup {
                     artist("Lanterns") { DSAvatar("L", size: .large) }
@@ -41,10 +46,10 @@ struct MusicSearchScreen: View {
                 }
                 ScreenGroup {
                     DSSectionHeader("Music videos")
-                    DSCarousel(kind: .peek, itemWidth: .units(280), count: 2, accessibilityLabel: "Music videos") { index in
-                        DSImage(.sample(index == 0 ? .two : .three), ratio: .wide, accessibilityLabel: "Music video")
+                    TileRow(width: 280, label: "Music videos", count: Self.videos.count) { index in
+                        let (picture, name) = Self.videos[index]
+                        return DSMediaTile(.sample(picture), shape: .wide, accessibilityLabel: name) { notices.tap(name) }
                     }
-                    .dsScreenBleed()
                 }
             }
         } topBar: {
@@ -84,6 +89,10 @@ struct MusicHomeScreen: View {
         ("Night Ferry Radio", .six), ("Weekly Finds", .one), ("Slow Trains", .two), ("Low Tide Club", .three),
         ("Liked Songs", nil), ("Fern and Fox Mix", .four), ("Paper Harbour", .five), ("Two Stops Early Radio", .one),
     ]
+    private static let fresh: [(DSSamplePicture, String)] = [
+        (.three, "New songs from Fern and Fox and Lark"), (.four, "From artists you follow, plus picks for you"),
+        (.two, "The week's quiet releases"),
+    ]
 
     var body: some View {
         MusicScaffold(place: "Home", isPlaying: $isPlaying, notices: notices) {
@@ -115,32 +124,25 @@ struct MusicHomeScreen: View {
                 }
                 ScreenGroup {
                     DSSectionHeader("Fresh this Friday")
-                    CoverRow(width: 164, label: "Fresh this Friday", covers: [
-                        (.three, "New songs from Fern and Fox and Lark"), (.four, "From artists you follow, plus picks for you"),
-                        (.two, "The week's quiet releases"),
-                    ]) { DSText($0, role: .caption, tone: .muted) }
+                    TileRow(width: 164, label: "Fresh this Friday", count: Self.fresh.count) { index in
+                        let (picture, caption) = Self.fresh[index]
+                        return DSMediaTile(.sample(picture), caption: caption) { notices.tap(caption) }
+                    }
                 }
             }
         }
     }
 }
 
-/// Square pictures with words under them, in a row that scrolls to the screen's edges.
-private struct CoverRow<Words: View>: View {
+/// Tiles in a row that scrolls to the screen's edges.
+private struct TileRow: View {
     let width: CGFloat
     let label: String
-    let covers: [(picture: DSSamplePicture, words: String)]
-    @ViewBuilder let words: (String) -> Words
-    @Environment(\.dsTheme) private var theme
+    let count: Int
+    let tile: (Int) -> DSMediaTile
 
     var body: some View {
-        DSCarousel(kind: .peek, itemWidth: .units(width), count: covers.count, accessibilityLabel: label) { index in
-            VStack(alignment: .leading, spacing: theme.space.sm) {
-                DSImage(.sample(covers[index].picture))
-                words(covers[index].words)
-            }
-        }
-        .dsScreenBleed()
+        DSCarousel(kind: .peek, itemWidth: .units(width), count: count, accessibilityLabel: label, page: tile).dsScreenBleed()
     }
 }
 
@@ -172,81 +174,13 @@ private struct MusicScaffold<Content: View, TopBar: View>: View {
                 DSTabBarItem(id: "Create", glyph: .plus, label: "Create"),
             ], selection: notices.staying(on: place))
         } strip: {
-            MiniPlayer(isPlaying: $isPlaying, notices: notices)
+            DSMiniPlayer("Night Ferry", subtitle: "Low Tide Club", source: .sample(.six), progress: 0.3, actions: [
+                DSMiniPlayerAction(.devices, label: "Devices") { notices.tap("Devices") },
+                DSMiniPlayerAction(.plusCircle, label: "Add") { notices.tap("Add") },
+                DSMiniPlayerAction(isPlaying ? .pause : .play, glyphFill: .solid, label: isPlaying ? "Pause" : "Play") { isPlaying.toggle() },
+            ], accessibilityLabel: "Now playing, Night Ferry, Low Tide Club") { notices.tap("Now playing") }
         } floating: {
             DSSnackbarHost(notices.host)
         }
-    }
-}
-
-/// As tall as its picture and padding at every text size. What does not fit gives way: Add, then Devices, and the
-/// artist when two lines are too tall.
-private struct MiniPlayer: View {
-    @Binding var isPlaying: Bool
-    let notices: ScreenNotices
-    @Environment(\.dsTheme) private var theme
-
-    private static let picture: CGFloat = 40
-    /// The least width of the labels.
-    private static let words: CGFloat = 96
-
-    private enum Control { case devices, add, play }
-
-    var body: some View {
-        DSSurface(level: .raised, corner: .sm) {
-            ViewThatFits(in: .horizontal) {
-                line([.devices, .add, .play])
-                line([.devices, .play])
-                line([.play])
-            }
-            .padding(.horizontal, theme.space.sm)
-            .frame(height: Self.picture + theme.space.sm * 2)
-            .overlay(alignment: .bottom) {
-                DSProgressBar(value: 0.3, accessibilityLabel: "Played").padding(.horizontal, theme.space.sm).allowsHitTesting(false)
-            }
-        }
-    }
-
-    private func line(_ controls: [Control]) -> some View {
-        HStack(spacing: theme.space.sm) {
-            DSImage(.sample(.six), cornerCap: .sm, accessibilityLabel: "Cover").frame(width: Self.picture)
-            labels.frame(minWidth: Self.words, idealWidth: Self.words, maxWidth: .infinity, alignment: .leading)
-            buttons(controls)
-        }
-    }
-
-    private var labels: some View {
-        ViewThatFits(in: .vertical) {
-            VStack(alignment: .leading, spacing: 0) {
-                name
-                DSText("Low Tide Club", role: .caption, tone: .muted)
-            }
-            name
-        }
-        .lineLimit(1)
-        // Twice the usual size is all that a strip of this height holds.
-        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Night Ferry, Low Tide Club")
-    }
-
-    private var name: some View { DSText("Night Ferry", role: .label) }
-
-    /// The places for a finger lie side by side and reach into the room above and below.
-    private func buttons(_ controls: [Control]) -> some View {
-        HStack(spacing: max(0, theme.size.touch - theme.component("iconButton").size("size"))) {
-            ForEach(controls, id: \.self) { control in
-                switch control {
-                case .devices: DSIconButton(.devices, accessibilityLabel: "Devices", emphasis: .tertiary) { notices.tap("Devices") }
-                case .add: DSIconButton(.plusCircle, accessibilityLabel: "Add", emphasis: .tertiary) { notices.tap("Add") }
-                case .play:
-                    DSIconButton(
-                        isPlaying ? .pause : .play, glyphFill: .solid, accessibilityLabel: isPlaying ? "Pause" : "Play", emphasis: .tertiary
-                    ) { isPlaying.toggle() }
-                }
-            }
-        }
-        // The strip does not grow, so its buttons do not either. The labels get the room.
-        .dynamicTypeSize(...DynamicTypeSize.large)
     }
 }

@@ -1,0 +1,169 @@
+import Foundation
+import Testing
+@testable import DesignSystemKit
+
+/// What the catalogue lists for a built component is in the package: its variant options as enums, its content as
+/// parameters of an initializer and its settings where the component reads them. A failure names what is missing.
+struct CatalogCoverageTests {
+    /// The third wave is planned. Its components have no code yet.
+    private static let built = DSLibrary.shared.catalog.components.filter { $0.wave < 3 }
+
+    // MARK: Variants
+
+    @Test func everyVariantOptionIsAnEnumCase() {
+        var missing: [String] = [], extra: [String] = []
+        for component in Self.built {
+            for variant in component.variants {
+                let name = "\(component.id).\(variant.id)", values = Self.variants[name] ?? []
+                missing += variant.values.filter { !values.contains($0) }.map { "\(name): \($0)" }
+                extra += values.filter { !variant.values.contains($0) }.map { "\(name): \($0)" }
+            }
+        }
+        #expect(missing == [], "in the catalogue and not in the package")
+        #expect(extra == [], "in the package and not in the catalogue")
+    }
+
+    private static func values<Value: RawRepresentable & CaseIterable>(_: Value.Type) -> [String] where Value.RawValue == String {
+        Value.allCases.map(\.rawValue)
+    }
+
+    private static let variants: [String: [String]] = [
+        "text.role": values(DSTextRole.self), "text.tone": values(DSText.Tone.self),
+        "icon.size": values(DSIcon.Size.self), "icon.tone": values(DSIcon.Tone.self), "icon.fill": values(DSIcon.Fill.self),
+        "surface.level": values(DSSurfaceLevel.self), "surface.corner": values(DSSurfaceCorner.self),
+        "divider.axis": values(DSDivider.Axis.self), "divider.inset": values(DSDivider.Inset.self),
+        "image.fit": values(DSImage.Fit.self), "image.ratio": values(DSImage.Ratio.self),
+        "avatar.size": values(DSAvatar.Size.self), "avatar.content": values(DSAvatar.Content.self),
+        "skeleton.shape": values(DSSkeleton.Shape.self),
+        "button.emphasis": values(DSButton.Emphasis.self), "button.size": values(DSButton.Size.self), "button.width": values(DSButton.Width.self),
+        "iconButton.emphasis": values(DSIconButton.Emphasis.self), "iconButton.size": values(DSIconButton.Size.self),
+        "iconButton.label": values(DSIconButton.Label.self),
+        "buttonGroup.axis": values(DSButtonGroup.Axis.self), "buttonGroup.distribution": values(DSButtonGroup.Distribution.self),
+        "buttonGroup.layout": values(DSButtonGroup.Layout.self),
+        "splitButton.emphasis": values(DSSplitButton.Emphasis.self),
+        "fab.size": values(DSFloatingActionButton.Size.self), "fab.label": values(DSFloatingActionButton.Label.self),
+        "fab.width": values(DSFloatingActionButton.Width.self),
+        "link.placement": values(DSLink.Placement.self), "link.emphasis": values(DSLink.Emphasis.self),
+        "actionTile.layout": values(DSActionTile.Layout.self),
+        "textInput.kind": values(DSTextInput.Kind.self), "textInput.adornment": values(DSTextInput.Adornment.self),
+        "textArea.growth": values(DSTextArea.Growth.self),
+        "searchField.tone": values(DSSearchField.Tone.self), "searchField.icon": values(DSSearchField.Icon.self),
+        "formField.requirement": values(DSFormFieldRequirement.self),
+        "radioGroup.axis": values(DSRadioGroupAxis.self),
+        "segmentedControl.width": values(DSSegmentedControlWidth.self), "segmentedControl.content": values(DSSegmentedControlContent.self),
+        "slider.kind": values(DSSlider.Kind.self),
+        "select.shape": values(DSSelectShape.self),
+        "chips.selection": values(DSChipsSelection.self), "chips.layout": values(DSChipsLayout.self),
+        "listItem.lines": values(DSListItemLines.self), "listItem.leading": values(DSListItemLeading.self),
+        "listItem.trailing": values(DSListItemTrailing.self),
+        "sectionHeader.action": values(DSSectionHeader.Action.self),
+        "keyValueRow.layout": values(DSKeyValueRow.Layout.self),
+        "accordion.group": values(DSAccordion.Group.self),
+        "featureItem.layout": values(DSFeatureItem.Layout.self),
+        "stepList.axis": values(DSStepList.Axis.self),
+        "card.emphasis": values(DSCardEmphasis.self), "card.media": values(DSCardMedia.self),
+        "tag.tone": values(DSTag.Tone.self),
+        "badge.kind": values(DSBadge.Kind.self), "badge.tone": values(DSBadge.Tone.self),
+        "statTile.trend": values(DSStatTile.Trend.self),
+        "meter.kind": values(DSMeter.Kind.self), "meter.tone": values(DSMeter.Tone.self),
+        "mediaTile.shape": values(DSMediaTile.Shape.self), "mediaTile.align": values(DSMediaTile.Align.self),
+        "carousel.kind": values(DSCarouselKind.self),
+        "codeSnippet.kind": values(DSCodeSnippet.Kind.self),
+        "spinner.size": values(DSSpinner.Size.self), "spinner.tone": values(DSSpinner.Tone.self),
+        "progressBar.kind": values(DSProgressBar.Kind.self), "progressBar.tone": values(DSProgressBar.Tone.self),
+        "progressRing.size": values(DSProgressRing.Size.self),
+        "inlineNotice.tone": values(DSMessageTone.self), "inlineNotice.action": values(DSInlineNotice.Action.self),
+        "inlineNotice.emphasis": values(DSInlineNotice.Emphasis.self),
+        "banner.tone": values(DSMessageTone.self), "banner.action": values(DSBanner.Action.self),
+        "snackbar.tone": values(DSSnackbar.Tone.self), "snackbar.action": values(DSSnackbar.Action.self),
+        "emptyState.kind": values(DSEmptyState.Kind.self),
+        "statusLabel.tone": values(DSStatusLabel.Tone.self),
+        "topBar.size": values(DSTopBar.Size.self), "topBar.leading": values(DSTopBar.Leading.self),
+        "tabBar.labels": values(DSTabBarLabels.self), "tabs.width": values(DSTabsWidth.self),
+        "toolbar.placement": values(DSToolbar.Placement.self),
+        "bottomSheet.detent": values(DSBottomSheetDetent.self), "dialog.kind": values(DSDialog.Kind.self),
+        "menu.item": values(DSMenu.Item.Variant.self), "tooltip.edge": values(DSTooltip.Edge.self),
+        "readableColumn.width": values(DSReadableColumnWidth.self), "grid.columns": values(DSGridColumns.self),
+        "splitRow.align": values(DSSplitRowAlign.self), "splitRow.glyphEdge": values(DSSplitRowGlyphEdge.self),
+        "splitRow.startGap": values(DSSplitRowGap.self), "splitRow.endGap": values(DSSplitRowGap.self),
+    ]
+
+    // MARK: Content and settings
+
+    @Test func everyContentFieldIsAParameter() throws {
+        let sources = try Sources()
+        let missing = Self.built.flatMap { component in
+            let parameters = sources.parameters(of: component)
+            return component.content.map { "\(component.id).\($0)" }
+                .filter { !parameters.contains(Self.contentNames[$0] ?? String($0.split(separator: ".")[1])) }
+        }
+        #expect(missing == [], "no initializer takes it")
+    }
+
+    @Test func everySettingIsRead() throws {
+        let sources = try Sources()
+        let missing = Self.built.flatMap { component in
+            let code = sources.readers(of: component, also: Self.sharedReaders[component.id] ?? [])
+            return component.settingKeys.filter { !code.contains("\"\($0)\"") }.map { "\(component.id).\($0)" }
+        }
+        #expect(missing == [], "no code reads it")
+    }
+
+    /// Content with another name in Swift.
+    private static let contentNames = [
+        "textInput.value": "text", "textArea.value": "text", "searchField.value": "text", "select.value": "selection",
+        // An option brings its label and its icon.
+        "chips.leadingIcon": "items",
+        "carousel.pages": "page", "inlineNotice.dismissible": "isDismissible", "dialog.body": "message", "menu.items": "sections",
+    ]
+
+    /// Files that read the settings of a component handed to them.
+    private static let sharedReaders = [
+        "textInput": ["FieldFrame"], "meter": ["DSComponentStyle"], "progressBar": ["DSComponentStyle"], "progressRing": ["DSComponentStyle"],
+    ]
+}
+
+private extension DSCatalogComponent {
+    var typeName: String { title.filter { $0 != " " } }
+}
+
+/// The package's Swift files without their comments.
+private struct Sources {
+    private let files: [String: String]
+
+    init() throws {
+        let root = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../Sources/DesignSystemKit").standardized
+        let paths = try #require(FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil))
+        var files: [String: String] = [:]
+        for case let file as URL in paths where file.pathExtension == "swift" {
+            let lines = try String(contentsOf: file, encoding: .utf8).split(separator: "\n")
+            files[file.deletingPathExtension().lastPathComponent] = lines
+                .filter { !$0.drop { $0 == " " }.hasPrefix("//") }.joined(separator: "\n")
+        }
+        self.files = files
+    }
+
+    /// The names, outside and inside, of what the public initializers in the component's file take. An overlay is
+    /// shown by a function instead.
+    func parameters(of component: DSCatalogComponent) -> Set<String> {
+        let code = files["DS\(component.typeName)"] ?? ""
+        var names: Set<String> = []
+        for start in code.matches(of: /(?:public )?(?:init|func ds\w+)(?:<[^(]*>)?\(/) {
+            var depth = 1, end = start.range.upperBound
+            while depth > 0, end < code.endIndex {
+                if code[end] == "(" { depth += 1 } else if code[end] == ")" { depth -= 1 }
+                end = code.index(after: end)
+            }
+            for parameter in code[start.range.upperBound ..< end].matches(of: /(\w+)(?: (\w+))?:/) {
+                names.insert(String(parameter.1))
+                if let inner = parameter.2 { names.insert(String(inner)) }
+            }
+        }
+        return names
+    }
+
+    func readers(of component: DSCatalogComponent, also shared: [String]) -> String {
+        files.filter { $0.key == "DS\(component.typeName)" || shared.contains($0.key) || $0.value.contains("component(\"\(component.id)\")") }
+            .values.joined(separator: "\n")
+    }
+}

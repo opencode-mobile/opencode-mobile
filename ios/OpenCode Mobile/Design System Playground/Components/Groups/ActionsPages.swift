@@ -57,6 +57,7 @@ enum ActionsPages {
             ExtraItem("leadingIcon") { DSButton("Continue", leadingIcon: .plus) {} },
             ExtraItem("trailingIcon") { DSButton("Continue", emphasis: .secondary, trailingIcon: .arrowRight) {} }
         ),
+    ], settings: [
         ExtraBlock("secondaryFill: soft", ExtraItem {
             DSButton("Continue", emphasis: .secondary, leadingIcon: .plus) {}.specimenSettings("button", ["secondaryFill": "soft"])
         }),
@@ -67,26 +68,61 @@ enum ActionsPages {
         ) {}
     }
 
+    private static func labelled(
+        _ caption: String, _ emphasis: DSIconButton.Emphasis = .secondary, size: DSIconButton.Size = .regular, isLoading: Bool = false,
+        state: DSPreviewState? = nil
+    ) -> ExtraItem {
+        ExtraItem(caption) {
+            DSIconButton(.plus, accessibilityLabel: "Add", emphasis: emphasis, size: size, label: .below, isLoading: isLoading) {}
+                .dsPreviewState(state)
+        }
+    }
+
     private static let iconButton = SpecimenPage(extra: [
+        ExtraBlock(
+            "label: below",
+            labelled("primary", .primary), labelled("secondary"), labelled("tertiary", .tertiary), labelled("danger", .danger),
+            labelled("compact", size: .compact), labelled("pressed", state: .pressed), labelled("loading", .primary, isLoading: true),
+            labelled("focused", state: .focused)
+        ),
+        ExtraBlock("label: below, in a Grid", ExtraItem(isWide: true) {
+            DSGrid(columns: .three) {
+                DSIconButton(.camera, accessibilityLabel: "Scan", emphasis: .secondary, label: .below) {}
+                DSIconButton(.send, accessibilityLabel: "Send to a friend", emphasis: .secondary, label: .below) {}
+                DSIconButton(.bell, accessibilityLabel: "Notifications", emphasis: .secondary, label: .below) {}
+            }
+        }),
         ExtraBlock(
             "glyphFill: solid",
             ExtraItem("play") { DSIconButton(.play, glyphFill: .solid, accessibilityLabel: "Play", emphasis: .primary) {} },
             ExtraItem("bookmark") { DSIconButton(.bookmark, glyphFill: .solid, accessibilityLabel: "Bookmark", emphasis: .tertiary) {} }
         ),
+    ], settings: [
+        ExtraBlock("iconButton", setting: "labelTone", ["default", "muted", "accent"]) {
+            DSIconButton(.plus, accessibilityLabel: "Add", emphasis: .secondary, label: .below) {}
+        },
     ]) { props in
         DSIconButton(
-            .plus, accessibilityLabel: "Add", emphasis: props.variant("emphasis"), size: props.variant("size"), isLoading: props.state == "loading"
+            .plus, accessibilityLabel: "Add", emphasis: props.variant("emphasis"), size: props.variant("size"), label: props.variant("label"),
+            isLoading: props.state == "loading"
         ) {}
     }
 
     private static var pair: [DSButtonGroupItem] { [DSButtonGroupItem("Save") {}, DSButtonGroupItem("Discard", emphasis: .secondary) {}] }
 
-    private static let buttonGroup = SpecimenPage(isWide: { $0["distribution"] == "fill" }, extra: [
+    private static let buttonGroup = SpecimenPage(isWide: { $0["distribution"] == "fill" || $0["layout"] == "scroll" }, extra: [
         ExtraBlock("three buttons", ExtraItem {
             DSButtonGroup(["Day", "Week", "Month"].map { DSButtonGroupItem($0, emphasis: .secondary) {} }, size: .compact)
         }),
         ExtraBlock("stack, fill", ExtraItem(isWide: true) { DSButtonGroup(pair, axis: .stack, distribution: .fill) }),
-    ]) { DSButtonGroup(pair, axis: $0.variant("axis"), distribution: $0.variant("distribution")) }
+        ExtraBlock("scroll, more than fit", ExtraItem(isWide: true) {
+            DSButtonGroup(
+                [DSButtonGroupItem("Send") {}] + ["Add money", "Request", "Schedule"].map { DSButtonGroupItem($0, emphasis: .secondary) {} }
+                    + [DSButtonGroupItem("Upload", emphasis: .secondary, leadingIcon: .focus) {}],
+                layout: .scroll
+            )
+        }),
+    ]) { DSButtonGroup(pair, axis: $0.variant("axis"), distribution: $0.variant("distribution"), layout: $0.variant("layout")) }
 
     private static let link = SpecimenPage(extra: [
         ExtraBlock("in a sentence", ExtraItem {

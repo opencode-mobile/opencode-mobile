@@ -50,6 +50,7 @@ enum DataPages {
                 ExtraItem("no value", isWide: true) { DSMeter("2 of 4 · Pack the tent", value: 0.5, kind: .segments, segments: 4, valueText: "") }
             ),
         ]) { DSMeter("Storage", value: 0.62, kind: $0.variant("kind"), tone: $0.variant("tone")) },
+        "mediaTile": mediaTile,
         "carousel": .wide(extra: [
             ExtraBlock(
                 "a button in each item",
@@ -73,6 +74,33 @@ enum DataPages {
             }),
         ]) { snippet("npm run build", $0.variant("kind"), isCopied: $0.state == "copied") },
     ]
+
+    private static func tile(
+        _ title: String? = "Hill walks", _ caption: String? = "Six easy routes", source: DSImageSource = .sample(.one),
+        shape: DSMediaTile.Shape = .square, align: DSMediaTile.Align = .start, label: String? = nil
+    ) -> some View {
+        DSMediaTile(source, title: title, caption: caption, shape: shape, align: align, accessibilityLabel: label) {}.specimenWidth(rows: 2.5)
+    }
+
+    private static let mediaTile = SpecimenPage(extra: [
+        ExtraBlock(
+            "words",
+            ExtraItem("title") { tile("Hill walks", nil) },
+            ExtraItem("caption") { tile(nil, "Quiet routes for a rainy week, chosen for you") },
+            ExtraItem("none") { tile(nil, nil, label: "Hills under a low sun") }
+        ),
+        ExtraBlock("long words", ExtraItem {
+            tile(
+                "Every walk that ends at a harbour with a late ferry home", "From places you follow, plus a few picks for you and your friends",
+                source: .sample(.three)
+            )
+        }),
+        ExtraBlock("circle, center", ExtraItem { tile("Robin", "Guide", source: .sample(.four), shape: .circle, align: .center) }),
+        ExtraBlock("picture failed", ExtraItem { tile("Lost photo", nil, source: .failed) }),
+    ], settings: [
+        ExtraBlock("mediaTile", setting: "pictureRadius", ["none", "sm", "lg"]) { tile() },
+        ExtraBlock("mediaTile", setting: "titleLines", ["one", "two"]) { tile("Every walk that ends at a harbour") },
+    ]) { tile(shape: $0.variant("shape"), align: $0.variant("align")) }
 
     private static let cabin = (title: "Cabin by the lake", body: "Sleeps four, with a stove and a small boat.")
 

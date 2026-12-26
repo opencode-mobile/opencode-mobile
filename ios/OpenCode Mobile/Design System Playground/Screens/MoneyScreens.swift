@@ -65,12 +65,13 @@ struct MoneyHomeScreen: View {
                     actionLabel: "Finish setting up"
                 ) { notices.tap("Finish setting up") }
                 balance
-                ScreenLine {
-                    MoneyButton("Send", emphasis: .primary, notices: notices)
-                    MoneyButton("Add money", notices: notices)
-                    MoneyButton("Request", notices: notices)
-                    MoneyButton("Upload", icon: .focus, notices: notices)
-                }
+                DSButtonGroup([
+                    DSButtonGroupItem("Send") { notices.tap("Send") },
+                    DSButtonGroupItem("Add money", emphasis: .secondary) { notices.tap("Add money") },
+                    DSButtonGroupItem("Request", emphasis: .secondary) { notices.tap("Request") },
+                    DSButtonGroupItem("Upload", emphasis: .secondary, leadingIcon: .focus) { notices.tap("Upload") },
+                ], layout: .scroll, size: .compact, accessibilityLabel: "Money")
+                    .dsScreenBleed()
                 DSCarousel(kind: .peek, itemWidth: .share(0.88), count: Self.accounts.count, current: $account, accessibilityLabel: "Accounts") {
                     card(Self.accounts[$0].0, Self.accounts[$0].1)
                 }

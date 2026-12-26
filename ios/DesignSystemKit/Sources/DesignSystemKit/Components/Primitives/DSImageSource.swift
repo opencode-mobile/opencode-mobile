@@ -44,6 +44,27 @@ struct DSImageLoader<Content: View>: View {
     }
 }
 
+/// A small picture that is a part of a control: it covers the place it is given, without the frame of an Image.
+struct DSBarePicture: View {
+    let source: DSImageSource
+    @Environment(\.dsTheme) private var theme
+
+    var body: some View {
+        DSImageLoader(source: source) { phase in
+            Color.clear.overlay {
+                switch phase {
+                case let .loaded(image): image.resizable().scaledToFill()
+                case .loading: DSPulse { DSIcon(.image, tone: .muted) }
+                case .failed: DSIcon(.warning, tone: .danger)
+                }
+            }
+        }
+        .background(theme.colors.surfaceSunken)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
 /// Loads by itself and not with `AsyncImage`, which can stay in its loading phase after a failure.
 private struct DSRemoteImage<Content: View>: View {
     let url: URL

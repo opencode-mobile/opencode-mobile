@@ -21,7 +21,10 @@ struct ComponentPage: View {
                         DSText(component.summary, tone: .muted)
                         section(.variants) { VariantSpecimens(component: component, page: page) }
                         section(.states) { StateSpecimens(component: component, page: page) }
-                        section(.settings) { SettingsTable(id: id) }
+                        section(.settings) {
+                            SettingsTable(id: id)
+                            ExtraSpecimens(name: "setting", blocks: page.settings)
+                        }
                     }
                 }
             } else {

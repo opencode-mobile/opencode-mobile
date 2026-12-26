@@ -44,21 +44,15 @@ struct PlaylistScreen: View {
     }
 
     private var actions: some View {
-        ScreenSplit {
-            HStack(spacing: 0) {
-                button(.download, "Download")
-                button(.user, "Invite")
-                button(.more, "More")
-            }
-            // The first glyph, not its empty frame, is on the page's edge.
-            .padding(.leading, (theme.size.iconMd - theme.component("iconButton").size("size")) / 2)
+        DSSplitRow(startGap: .none, glyphEdge: .start) {
+            button(.download, "Download")
+            button(.user, "Invite")
+            button(.more, "More")
         } end: {
-            HStack(spacing: theme.space.sm) {
-                button(.refresh, "Shuffle")
-                DSIconButton(
-                    isPlaying ? .pause : .play, glyphFill: .solid, accessibilityLabel: isPlaying ? "Pause" : "Play", emphasis: .primary
-                ) { isPlaying.toggle() }
-            }
+            button(.refresh, "Shuffle")
+            DSIconButton(
+                isPlaying ? .pause : .play, glyphFill: .solid, accessibilityLabel: isPlaying ? "Pause" : "Play", emphasis: .primary
+            ) { isPlaying.toggle() }
         }
     }
 

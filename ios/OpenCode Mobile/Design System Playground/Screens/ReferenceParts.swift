@@ -50,18 +50,3 @@ struct ScreenBlocks<Content: View>: View {
 
     var body: some View { VStack(alignment: .leading, spacing: theme.space.xl) { content } }
 }
-
-/// One line with something at each end.
-struct ScreenSplit<Start: View, End: View>: View {
-    @ViewBuilder let start: Start
-    @ViewBuilder let end: End
-    @Environment(\.dsTheme) private var theme
-
-    var body: some View {
-        HStack(spacing: 0) {
-            start
-            Spacer(minLength: theme.space.md)
-            end
-        }
-    }
-}

@@ -11,24 +11,27 @@ struct SpecimenPage {
     /// States the drawing takes care of. The page sets the others from outside.
     let ownStates: Set<String>
     let extra: [ExtraBlock]
+    /// Examples of other values than the style's, under Settings.
+    let settings: [ExtraBlock]
     let draw: (SpecimenProps) -> AnyView
 
     init(
         usualState: String? = nil, isWide: @escaping (SpecimenProps) -> Bool = { _ in false }, ownStates: Set<String> = [],
-        extra: [ExtraBlock] = [], @ViewBuilder draw: @escaping (SpecimenProps) -> some View
+        extra: [ExtraBlock] = [], settings: [ExtraBlock] = [], @ViewBuilder draw: @escaping (SpecimenProps) -> some View
     ) {
         self.usualState = usualState
         self.isWide = isWide
         self.ownStates = ownStates
         self.extra = extra
+        self.settings = settings
         self.draw = { AnyView(draw($0)) }
     }
 
     /// For a component that always fills the width.
     static func wide(
-        ownStates: Set<String> = [], extra: [ExtraBlock] = [], @ViewBuilder draw: @escaping (SpecimenProps) -> some View
+        ownStates: Set<String> = [], extra: [ExtraBlock] = [], settings: [ExtraBlock] = [], @ViewBuilder draw: @escaping (SpecimenProps) -> some View
     ) -> SpecimenPage {
-        SpecimenPage(isWide: { _ in true }, ownStates: ownStates, extra: extra, draw: draw)
+        SpecimenPage(isWide: { _ in true }, ownStates: ownStates, extra: extra, settings: settings, draw: draw)
     }
 }
 
@@ -40,6 +43,12 @@ struct ExtraBlock {
     init(_ title: String, _ items: ExtraItem...) {
         self.title = title
         self.items = items
+    }
+
+    /// `draw` once with each of `values` for a style setting of a component.
+    init(_ component: String, setting: String, _ values: [String], isWide: Bool = false, @ViewBuilder draw: @escaping () -> some View) {
+        title = setting
+        items = values.map { value in ExtraItem(value, isWide: isWide) { draw().specimenSettings(component, [setting: value]) } }
     }
 }
 
@@ -67,12 +76,22 @@ struct VariantSpecimens: View {
                 PlannedSpecimens(name: "variants \(index)", items: blocks[index].items, page: page)
             }
         }
-        ForEach(page.extra.indices, id: \.self) { index in
-            SpecimenBlock(title: page.extra[index].title) {
-                let items = page.extra[index].items
+        ExtraSpecimens(name: "extra", blocks: page.extra)
+    }
+}
+
+/// Blocks of examples, whose parts are told apart by `name`.
+struct ExtraSpecimens: View {
+    let name: String
+    let blocks: [ExtraBlock]
+
+    var body: some View {
+        ForEach(blocks.indices, id: \.self) { index in
+            SpecimenBlock(title: blocks[index].title) {
+                let items = blocks[index].items
                 ForEach(items.indices, id: \.self) { place in
                     Specimen(items[place].caption, isWide: items[place].isWide) { items[place].content() }
-                        .pagePart("extra \(index) \(place)")
+                        .pagePart("\(name) \(index) \(place)")
                 }
             }
         }

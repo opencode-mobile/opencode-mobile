@@ -20,12 +20,60 @@ enum LayoutPages {
         "bottomFade": .wide(extra: [ExtraBlock("over scrolling content", ExtraItem(isWide: true) { FadedNotes() })]) { _ in
             DSBottomFade()
         },
+        "splitRow": .wide(extra: [
+            ExtraBlock("Buttons", ExtraItem(isWide: true) {
+                DSSplitRow {
+                    DSButton("Decline", emphasis: .danger, size: .compact) {}
+                } end: {
+                    DSButton("Later", emphasis: .secondary, size: .compact) {}
+                    DSButton("Accept", size: .compact) {}
+                }
+            }),
+            ExtraBlock("too long for one line", ExtraItem(isWide: true) { SplitSample(isLong: true) }),
+        ], settings: [
+            ExtraBlock("splitRow", setting: "gap", ["xs", "sm", "lg"], isWide: true) { SplitSample() },
+            ExtraBlock("splitRow", setting: "lineGap", ["none", "sm", "lg"], isWide: true) { SplitSample(isLong: true) },
+        ]) {
+            SplitSample(align: $0.variant("align"), startGap: $0.variant("startGap"), endGap: $0.variant("endGap"), glyphEdge: $0.variant("glyphEdge"))
+        },
     ]
 
     private static let shore = """
     The path follows the shore for an hour, then climbs through pines to a flat rock where the whole bay opens up. \
     Stop there. The light is best just before six, and the last bus waits at the bottom of the hill until half past seven.
     """
+}
+
+private struct SplitSample: View {
+    var align = DSSplitRowAlign.center
+    var startGap = DSSplitRowGap.regular
+    var endGap = DSSplitRowGap.regular
+    var glyphEdge = DSSplitRowGlyphEdge.none
+    var isLong = false
+
+    var body: some View {
+        // What a gap of `none` and `glyphEdge` are for.
+        let hasEdge = glyphEdge != .none
+        DSSplitRow(align: align, startGap: startGap, endGap: endGap, glyphEdge: glyphEdge) {
+            if hasEdge || startGap == .none {
+                button(.download, "Download")
+                button(.share, "Share")
+            } else {
+                DSAvatar("MW", size: .medium)
+                DSText(isLong ? "Everyone has arrived at the hut" : "Morning walk", role: .label)
+            }
+        } end: {
+            if hasEdge || endGap == .none {
+                button(.bookmark, "Save")
+                button(.more, "More")
+            } else {
+                DSIcon(.clock, size: .small, tone: .muted)
+                DSText(isLong ? "Updated a minute ago" : "now", role: .caption, tone: .muted)
+            }
+        }
+    }
+
+    private func button(_ glyph: DSGlyph, _ label: String) -> some View { DSIconButton(glyph, accessibilityLabel: label, emphasis: .tertiary) {} }
 }
 
 /// A labelled cell for the layouts to place.

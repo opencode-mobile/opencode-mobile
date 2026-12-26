@@ -9,7 +9,7 @@ import SwiftUI
 /// `besideTabBar` holds one round button, an icon-only Floating Action Button, beside the Tab Bar in `bottomBar`.
 /// `wash` is a colour that fades from the top of the screen into the page and scrolls with the content.
 /// `floating` holds a Floating Action Button, or a Snackbar Host, which takes the whole width. `strip` holds
-/// something as wide as the content that stays just above the bottom bar, such as a mini player.
+/// something as wide as the content that stays just above the bottom bar. A Mini Player has its own margins there.
 public struct DSScreenScaffold<Content: View, TopBar: View, BottomBar: View, BesideTabBar: View, Strip: View, Floating: View>: View {
     private let scrolls: Bool
     private let wash: Color?
@@ -69,7 +69,7 @@ public struct DSScreenScaffold<Content: View, TopBar: View, BottomBar: View, Bes
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     // A part of the room the page keeps free, so its last part scrolls clear of any height.
                     VStack(spacing: Strip.self == EmptyView.self ? 0 : theme.space.sm) {
-                        strip.padding(.horizontal, padX)
+                        DSStripLayout(margin: padX) { strip }
                         bottom(padX: padX)
                     }
                 }
@@ -161,6 +161,30 @@ public extension View {
     /// At least as tall as the room between the bars of a scaffold that scrolls, so a `Spacer` in it moves the last
     /// part to the bottom edge when there is room.
     func dsScreenFill() -> some View { modifier(DSScreenFill()) }
+}
+
+/// How far a strip stays from the sides of the screen, when that is not the page margin.
+struct DSStripMargin: LayoutValueKey {
+    static let defaultValue: CGFloat? = nil
+}
+
+private struct DSStripLayout: Layout {
+    let margin: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
+        let sizes = subviews.map { $0.sizeThatFits(room(for: $0, width: proposal.width)) }
+        return CGSize(width: proposal.width ?? sizes.map(\.width).max() ?? 0, height: sizes.map(\.height).max() ?? 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
+        for subview in subviews {
+            subview.place(at: CGPoint(x: bounds.midX, y: bounds.minY), anchor: .top, proposal: room(for: subview, width: bounds.width))
+        }
+    }
+
+    private func room(for subview: LayoutSubview, width: CGFloat?) -> ProposedViewSize {
+        ProposedViewSize(width: width.map { max(0, $0 - 2 * (subview[DSStripMargin.self] ?? margin)) }, height: nil)
+    }
 }
 
 private struct DSScreenFill: ViewModifier {

@@ -55,10 +55,9 @@ private struct DSShadow<S: Shape>: View {
 struct DSBoxModifier: ViewModifier {
     let box: DSBox
     let isPressed: Bool
+    /// False for a part of a control that shrinks as a whole.
+    var scales = true
     @Environment(\.dsTheme) private var theme
-
-    /// The spec's fallback for `sink` on a control without a shadow.
-    private static let flatSinkOverlay = 0.12
 
     func body(content: Content) -> some View {
         let shape = DSBoxShape(radius: box.radius, squareEdges: box.squareEdges)
@@ -86,13 +85,19 @@ struct DSBoxModifier: ViewModifier {
             }
             .dsShadow(sinks ? .none : box.elevation, shape)
             .offset(x: sinks ? box.elevation.x : 0, y: sinks ? box.elevation.y : 0)
-            .scaleEffect(isPressed && press == .scale ? theme.motion.pressScale : 1)
+            .scaleEffect(isPressed && scales ? theme.pressScale : 1)
     }
 
     private func overlayOpacity(sinks: Bool) -> Double {
-        guard isPressed, !sinks else { return 0 }
-        return theme.state.press == .sink ? Self.flatSinkOverlay : theme.state.pressedOverlay
+        isPressed && !sinks ? theme.flatPressOverlay : 0
     }
+}
+
+extension DSTheme {
+    /// How strong the press tint is on something that does not sink. The spec has its own value for `sink` without a shadow.
+    var flatPressOverlay: Double { state.press == .sink ? 0.12 : state.pressedOverlay }
+    /// The size of something pressed.
+    var pressScale: CGFloat { state.press == .scale ? motion.pressScale : 1 }
 }
 
 /// Clips to a shape, or to nothing, without changing the view's identity.

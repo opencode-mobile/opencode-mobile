@@ -50,7 +50,7 @@ struct CardsScreen: View {
         DSSurface(level: .inverse, corner: .md) {
             ZStack {
                 VStack(alignment: .leading, spacing: 0) {
-                    ScreenSplit {
+                    DSSplitRow {
                         DSIcon(.card, size: .large, tone: .inverse)
                     } end: {
                         DSText("Trail", role: .heading, tone: .inverse)
@@ -69,11 +69,6 @@ struct CardsScreen: View {
     }
 
     private func action(_ glyph: DSGlyph, _ label: String) -> some View {
-        VStack(spacing: theme.space.sm) {
-            DSIconButton(glyph, accessibilityLabel: label, emphasis: .primary) { notices.tap(label) }
-            // The button says the same words.
-            DSText(label, role: .labelSmall, tone: .accent).multilineTextAlignment(.center).accessibilityHidden(true)
-        }
-        .frame(maxWidth: .infinity)
+        DSIconButton(glyph, accessibilityLabel: label, emphasis: .primary, label: .below) { notices.tap(label) }
     }
 }
