@@ -700,6 +700,7 @@
     <string name="new_session_discard_draft">Garalamany taşla</string>
     <string name="new_session_run_in_caption">Sessiýany şunda işlediň</string>
     <string name="new_session_project">Taslama</string>
+    <string name="new_session_choose_project">Taslama saýlaň</string>
     <string name="new_session_worktree">Worktree</string>
     <string name="new_session_starts_from">Başlanýan ýeri</string>
     <string name="new_session_local">Ýerli</string>

@@ -725,6 +725,7 @@
     <string name="new_session_discard_draft">Descartar rascunho</string>
     <string name="new_session_run_in_caption">Executar sessão em</string>
     <string name="new_session_project">Projeto</string>
+    <string name="new_session_choose_project">Escolher projeto</string>
     <string name="new_session_worktree">Worktree</string>
     <string name="new_session_starts_from">Começa a partir de</string>
     <string name="new_session_local">Local</string>

@@ -700,6 +700,7 @@
     <string name="new_session_discard_draft">ޑްރާފްޓް ދޫކޮށްލާ</string>
     <string name="new_session_run_in_caption">ސެޝަން ދުއްވާނީ</string>
     <string name="new_session_project">ޕްރޮޖެކްޓް</string>
+    <string name="new_session_choose_project">ޕްރޮޖެކްޓެއް ހޮވާ</string>
     <string name="new_session_worktree">ވޯކްޓްރީ</string>
     <string name="new_session_starts_from">ފަށާނީ</string>
     <string name="new_session_local">ލޯކަލް</string>

@@ -700,6 +700,7 @@
     <string name="new_session_discard_draft">Հեռացնել սևագիրը</string>
     <string name="new_session_run_in_caption">Գործարկել նիստը՝</string>
     <string name="new_session_project">Նախագիծ</string>
+    <string name="new_session_choose_project">Ընտրել նախագիծ</string>
     <string name="new_session_worktree">Worktree</string>
     <string name="new_session_starts_from">Հիմքը</string>
     <string name="new_session_local">Տեղային</string>

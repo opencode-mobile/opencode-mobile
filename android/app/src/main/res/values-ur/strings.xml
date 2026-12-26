@@ -700,6 +700,7 @@
     <string name="new_session_discard_draft">ڈرافٹ رد کریں</string>
     <string name="new_session_run_in_caption">سیشن یہاں چلائیں</string>
     <string name="new_session_project">پروجیکٹ</string>
+    <string name="new_session_choose_project">پروجیکٹ منتخب کریں</string>
     <string name="new_session_worktree">ورک ٹری</string>
     <string name="new_session_starts_from">یہاں سے شروع</string>
     <string name="new_session_local">لوکل</string>

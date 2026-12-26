@@ -700,6 +700,7 @@
     <string name="new_session_discard_draft">ڈرافٹ رد کرو</string>
     <string name="new_session_run_in_caption">سیشن کتھے چلاؤ</string>
     <string name="new_session_project">پروجیکٹ</string>
+    <string name="new_session_choose_project">پروجیکٹ چُنو</string>
     <string name="new_session_worktree">Worktree</string>
     <string name="new_session_starts_from">کتھوں شروع</string>
     <string name="new_session_local">لوکل</string>

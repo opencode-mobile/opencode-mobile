@@ -700,6 +700,7 @@
     <string name="new_session_discard_draft">Партофтани пешнавис</string>
     <string name="new_session_run_in_caption">Сессияро иҷро кардан дар</string>
     <string name="new_session_project">Лоиҳа</string>
+    <string name="new_session_choose_project">Интихоби лоиҳа</string>
     <string name="new_session_worktree">Worktree</string>
     <string name="new_session_starts_from">Оғоз аз</string>
     <string name="new_session_local">Маҳаллӣ</string>

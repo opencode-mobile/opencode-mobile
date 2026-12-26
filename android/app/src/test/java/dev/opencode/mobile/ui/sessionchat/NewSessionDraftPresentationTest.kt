@@ -51,9 +51,10 @@ class NewSessionDraftPresentationTest {
         protocol: ServerProtocol = ServerProtocol.V2,
         sheet: NewSessionDraftSheet? = null,
         query: String = "",
+        projects: List<HomeProject> = listOf(repo, plain),
     ) = NewSessionDraftPresentation.ui(
         draft = draft,
-        projects = listOf(repo, plain),
+        projects = projects,
         worktreesEnabled = worktreesEnabled,
         serverCanCreate = serverCanCreate,
         protocol = protocol,
@@ -144,6 +145,23 @@ class NewSessionDraftPresentationTest {
 
         assertEquals(listOf("notes"), ui(sheet = NewSessionDraftSheet.Project, query = " NOT ").projectRows.map { it.name })
         assertEquals(emptyList<String>(), ui(sheet = NewSessionDraftSheet.Project, query = "zzz").projectRows.map { it.name })
+    }
+
+    @Test
+    fun projectSheet_offersSearchFromEightProjectsWhateverTheQuery() {
+        val eight = listOf(repo) + (1..7).map { plain.copy(key = "/p$it", displayName = "p$it") }
+
+        assertFalse(ui(sheet = NewSessionDraftSheet.Project, projects = eight.dropLast(1)).showsProjectSearch)
+        assertTrue(ui(sheet = NewSessionDraftSheet.Project, projects = eight).showsProjectSearch)
+        assertTrue(ui(sheet = NewSessionDraftSheet.Project, projects = eight, query = "zzz").showsProjectSearch)
+    }
+
+    @Test
+    fun projectLocation_dropsAFolderThatRepeatsTheName() {
+        assertEquals("/src", NewSessionDraftPresentation.projectLocation("app", "/src/app"))
+        assertEquals("/src/my-app", NewSessionDraftPresentation.projectLocation("app", "/src/my-app"))
+        assertEquals("/src/app", NewSessionDraftPresentation.projectLocation("Renamed", "/src/app"))
+        assertEquals("/app", NewSessionDraftPresentation.projectLocation("app", "/app"))
     }
 
     @Test

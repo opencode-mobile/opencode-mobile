@@ -725,6 +725,7 @@
     <string name="new_session_discard_draft">Atmest melnrakstu</string>
     <string name="new_session_run_in_caption">Palaist sesiju šeit</string>
     <string name="new_session_project">Projekts</string>
+    <string name="new_session_choose_project">Izvēlēties projektu</string>
     <string name="new_session_worktree">Worktree</string>
     <string name="new_session_starts_from">Sākas no</string>
     <string name="new_session_local">Lokāli</string>

@@ -804,6 +804,8 @@
     <string name="new_session_discard_draft">Discard draft</string>
     <string name="new_session_run_in_caption">Run session in</string>
     <string name="new_session_project">Project</string>
+    <!-- Title of the sheet that picks which project a new session runs in. -->
+    <string name="new_session_choose_project">Choose project</string>
     <string name="new_session_worktree">Worktree</string>
     <string name="new_session_starts_from">Starts from</string>
     <string name="new_session_local">Local</string>

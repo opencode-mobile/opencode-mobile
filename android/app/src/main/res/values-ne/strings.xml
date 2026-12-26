@@ -700,6 +700,7 @@
     <string name="new_session_discard_draft">मस्यौदा हटाउनुहोस्</string>
     <string name="new_session_run_in_caption">सत्र चलाउने ठाउँ</string>
     <string name="new_session_project">परियोजना</string>
+    <string name="new_session_choose_project">परियोजना छान्नुहोस्</string>
     <string name="new_session_worktree">वर्कट्री</string>
     <string name="new_session_starts_from">सुरु हुने स्थान</string>
     <string name="new_session_local">स्थानीय</string>

@@ -675,6 +675,7 @@
     <string name="new_session_discard_draft">초안 버리기</string>
     <string name="new_session_run_in_caption">세션 실행 위치</string>
     <string name="new_session_project">프로젝트</string>
+    <string name="new_session_choose_project">프로젝트 선택</string>
     <string name="new_session_worktree">worktree</string>
     <string name="new_session_starts_from">시작 기준</string>
     <string name="new_session_local">로컬</string>

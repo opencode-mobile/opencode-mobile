@@ -258,6 +258,8 @@ fun OpenCodeListItem(
      * selected when true. Null for ordinary rows. Visual only via the caller's trailing indicator.
      */
     choiceSelected: Boolean? = null,
+    /** Standard rows: colours the title of an action that sits next to choices, such as Add project…. */
+    titleTone: OpenCodeListItemStatusTone? = null,
 ) {
     require(subtitle == null || subtitleSegments == null) {
         "List Item accepts either a plain subtitle or semantic segments"
@@ -464,7 +466,7 @@ fun OpenCodeListItem(
                             val titleText = @Composable { titleModifier: Modifier ->
                                 Text(
                                     text = listItemTitleText(title, titleHighlight),
-                                    color = if (enabled) textStrong else textWeaker,
+                                    color = if (enabled) titleTone?.foreground() ?: textStrong else textWeaker,
                                     style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
                                     maxLines = textMaxLines,
                                     overflow = TextOverflow.Ellipsis,

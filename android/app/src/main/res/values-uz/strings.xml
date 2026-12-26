@@ -700,6 +700,7 @@
     <string name="new_session_discard_draft">Qoralamani bekor qilish</string>
     <string name="new_session_run_in_caption">Seansni ishga tushirish joyi</string>
     <string name="new_session_project">Loyiha</string>
+    <string name="new_session_choose_project">Loyihani tanlash</string>
     <string name="new_session_worktree">Worktree</string>
     <string name="new_session_starts_from">Boshlanish joyi</string>
     <string name="new_session_local">Mahalliy</string>

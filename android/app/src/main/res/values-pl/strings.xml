@@ -750,6 +750,7 @@
     <string name="new_session_discard_draft">Odrzuć szkic</string>
     <string name="new_session_run_in_caption">Uruchom sesję w</string>
     <string name="new_session_project">Projekt</string>
+    <string name="new_session_choose_project">Wybierz projekt</string>
     <string name="new_session_worktree">Worktree</string>
     <string name="new_session_starts_from">Zaczyna od</string>
     <string name="new_session_local">Lokalnie</string>

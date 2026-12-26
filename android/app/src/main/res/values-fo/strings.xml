@@ -700,6 +700,7 @@
     <string name="new_session_discard_draft">Kasta uppskotið</string>
     <string name="new_session_run_in_caption">Koyr setu í</string>
     <string name="new_session_project">Verkætlan</string>
+    <string name="new_session_choose_project">Vel verkætlan</string>
     <string name="new_session_worktree">Worktree</string>
     <string name="new_session_starts_from">Byrjar frá</string>
     <string name="new_session_local">Lokalt</string>

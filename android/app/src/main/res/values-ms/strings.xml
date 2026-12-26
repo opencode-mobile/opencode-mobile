@@ -675,6 +675,7 @@
     <string name="new_session_discard_draft">Buang draf</string>
     <string name="new_session_run_in_caption">Jalankan sesi dalam</string>
     <string name="new_session_project">Projek</string>
+    <string name="new_session_choose_project">Pilih projek</string>
     <string name="new_session_worktree">Worktree</string>
     <string name="new_session_starts_from">Bermula dari</string>
     <string name="new_session_local">Setempat</string>

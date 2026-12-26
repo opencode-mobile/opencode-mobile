@@ -700,6 +700,7 @@
     <string name="new_session_discard_draft">დრაფტის გაუქმება</string>
     <string name="new_session_run_in_caption">სესიის გაშვების ადგილი</string>
     <string name="new_session_project">პროექტი</string>
+    <string name="new_session_choose_project">პროექტის არჩევა</string>
     <string name="new_session_worktree">Worktree</string>
     <string name="new_session_starts_from">დაწყების წყარო</string>
     <string name="new_session_local">ლოკალური</string>

@@ -175,5 +175,10 @@
       { "tap": "Empty" }
     ],
     "ready": "Clear search"
+  },
+  "new-session-project": {
+    "about": "The Project sheet of a New session draft",
+    "steps": [{ "tap": "New session" }, { "tap": "Project" }],
+    "ready": "Choose project"
   }
 }

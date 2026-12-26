@@ -176,6 +176,8 @@ struct OpenCodeListItem<Trailing: View>: View {
     let title: OpenCodeText
     /// Part of the title to highlight, such as a search match. Indexes the resolved title.
     let titleHighlight: Range<String.Index>?
+    /// Standard rows: colours the title of an action that sits next to choices, such as Add project….
+    let titleTone: OpenCodeListItemStatusTone?
     /// Compact rows: semibold title, such as an unread finish. Standard titles are always semibold.
     let emphasized: Bool
     let subtitle: OpenCodeText?
@@ -216,6 +218,7 @@ struct OpenCodeListItem<Trailing: View>: View {
         variant: OpenCodeListItemVariant = .standard,
         title: OpenCodeText,
         titleHighlight: Range<String.Index>? = nil,
+        titleTone: OpenCodeListItemStatusTone? = nil,
         emphasized: Bool = false,
         subtitle: OpenCodeText? = nil,
         subtitleSegments: [OpenCodeListItemSubtitleSegment]? = nil,
@@ -242,6 +245,7 @@ struct OpenCodeListItem<Trailing: View>: View {
         self.variant = variant
         self.title = title
         self.titleHighlight = titleHighlight
+        self.titleTone = titleTone
         self.emphasized = emphasized
         self.subtitle = subtitle
         self.subtitleSegments = subtitleSegments
@@ -557,7 +561,7 @@ struct OpenCodeListItem<Trailing: View>: View {
                 HStack(spacing: 6) {
                     titleText
                         .font(OpenCodeTypography.Style.body.font(scale: textScale).weight(.semibold))
-                        .foregroundStyle(enabled ? OpenCodeColors.textStrong : OpenCodeColors.textWeaker)
+                        .foregroundStyle(titleTone.map(statusForeground) ?? (enabled ? OpenCodeColors.textStrong : OpenCodeColors.textWeaker))
                         .lineLimit(textLineLimit)
                         .fixedSize(horizontal: false, vertical: textLineLimit == nil)
                     if let titleTag {

@@ -700,6 +700,7 @@
     <string name="new_session_discard_draft">Отфрли го нацртот</string>
     <string name="new_session_run_in_caption">Извршете ја сесијата во</string>
     <string name="new_session_project">Проект</string>
+    <string name="new_session_choose_project">Избери проект</string>
     <string name="new_session_worktree">Worktree</string>
     <string name="new_session_starts_from">Започнува од</string>
     <string name="new_session_local">Локално</string>

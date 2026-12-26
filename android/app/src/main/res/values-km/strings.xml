@@ -675,6 +675,7 @@
     <string name="new_session_discard_draft">បោះបង់ព្រាង</string>
     <string name="new_session_run_in_caption">ដំណើរការសម័យនៅក្នុង</string>
     <string name="new_session_project">គម្រោង</string>
+    <string name="new_session_choose_project">ជ្រើសរើសគម្រោង</string>
     <string name="new_session_worktree">Worktree</string>
     <string name="new_session_starts_from">ចាប់ផ្តើមពី</string>
     <string name="new_session_local">ក្នុងម៉ាស៊ីន</string>

@@ -700,6 +700,7 @@
     <string name="new_session_discard_draft">খসড়া বাতিল করুন</string>
     <string name="new_session_run_in_caption">যেখানে সেশন চলবে</string>
     <string name="new_session_project">প্রকল্প</string>
+    <string name="new_session_choose_project">প্রকল্প বেছে নিন</string>
     <string name="new_session_worktree">Worktree</string>
     <string name="new_session_starts_from">যেখান থেকে শুরু</string>
     <string name="new_session_local">লোকাল</string>

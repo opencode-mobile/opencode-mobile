@@ -85,6 +85,8 @@ data class NewSessionDraftUiState(
     val sheet: NewSessionDraftSheet? = null,
     val projectQuery: String = "",
     val projectRows: List<NewSessionProjectRow> = emptyList(),
+    /** The Project sheet offers search: the list is too long to take in at once. */
+    val showsProjectSearch: Boolean = false,
     val worktreeSheetTitle: UiText = UiText.verbatim(""),
     /** Local, New worktree (when it can be made); the existing worktrees follow in [worktreeOptions]. */
     val placeOptions: List<NewSessionWorktreeOption> = emptyList(),
@@ -213,6 +215,7 @@ object NewSessionDraftPresentation {
             sheet = sheet,
             projectQuery = projectQuery,
             projectRows = if (sheet == NewSessionDraftSheet.Project) projectRows(projects, project.key, projectQuery) else emptyList(),
+            showsProjectSearch = projects.size >= PROJECT_SEARCH_MINIMUM,
             worktreeSheetTitle = UiText.resource(R.string.new_session_run_in_project, project.displayName),
             placeOptions =
                 if (sheet == NewSessionDraftSheet.Worktree) {
@@ -236,6 +239,18 @@ object NewSessionDraftPresentation {
             submitting = submitting,
         )
     }
+
+    /** Shorter lists show every project at once, so the Project sheet leaves search out. */
+    const val PROJECT_SEARCH_MINIMUM = 8
+
+    /**
+     * Where a project lives, for the line under its name: the parent folder when the last folder
+     * only repeats the name, else the whole path.
+     */
+    fun projectLocation(
+        name: String,
+        path: String,
+    ): String = path.removeSuffix("/$name").ifEmpty { path }
 
     /** Home's projects in Home order whose name contains [query] (any case). */
     fun projectRows(

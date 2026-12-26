@@ -750,6 +750,7 @@
     <string name="new_session_discard_draft">Zavrzi osnutek</string>
     <string name="new_session_run_in_caption">Zaženite sejo v</string>
     <string name="new_session_project">Projekt</string>
+    <string name="new_session_choose_project">Izberi projekt</string>
     <string name="new_session_worktree">Worktree</string>
     <string name="new_session_starts_from">Izhodišče</string>
     <string name="new_session_local">Lokalno</string>

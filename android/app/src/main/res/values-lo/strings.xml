@@ -675,6 +675,7 @@
     <string name="new_session_discard_draft">ຖິ້ມສະບັບຮ່າງ</string>
     <string name="new_session_run_in_caption">ແລ່ນເຊດຊັນໃນ</string>
     <string name="new_session_project">ໂຄງການ</string>
+    <string name="new_session_choose_project">ເລືອກໂຄງການ</string>
     <string name="new_session_worktree">Worktree</string>
     <string name="new_session_starts_from">ເລີ່ມຈາກ</string>
     <string name="new_session_local">ໃນເຄື່ອງ</string>

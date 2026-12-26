@@ -801,6 +801,7 @@
   "live_updates.status.live": "76a6d3575406",
   "live_updates.status.offline": "42736e16722a",
   "new_session.add_project": "4e27790b78eb",
+  "new_session.choose_project": "70534866977a",
   "new_session.created_on_send": "d9e8db8d248d",
   "new_session.current_checkout": "1adb7f11d2f8",
   "new_session.discard_draft": "a557fb50e93b",

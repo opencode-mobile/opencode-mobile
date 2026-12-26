@@ -700,6 +700,7 @@
     <string name="new_session_discard_draft">Forkast utkast</string>
     <string name="new_session_run_in_caption">Kjør sesjon i</string>
     <string name="new_session_project">Prosjekt</string>
+    <string name="new_session_choose_project">Velg prosjekt</string>
     <string name="new_session_worktree">Worktree</string>
     <string name="new_session_starts_from">Starter fra</string>
     <string name="new_session_local">Lokal</string>

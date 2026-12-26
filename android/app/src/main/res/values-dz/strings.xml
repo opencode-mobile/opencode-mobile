@@ -675,6 +675,7 @@
     <string name="new_session_discard_draft">ཟིན་བྲིས་བཀོག་གཏང་།</string>
     <string name="new_session_run_in_caption">ལཱ་ཡུན་གཡོག་ནི་ས།</string>
     <string name="new_session_project">ལས་གཞི</string>
+    <string name="new_session_choose_project">ལས་གཞི་སེལ་འཐུ་འབད།</string>
     <string name="new_session_worktree">Worktree</string>
     <string name="new_session_starts_from">འགོ་བཙུགས་ས།</string>
     <string name="new_session_local">ས་གནས།</string>

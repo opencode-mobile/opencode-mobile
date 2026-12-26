@@ -700,6 +700,7 @@
     <string name="new_session_discard_draft">Ноорог устгах</string>
     <string name="new_session_run_in_caption">Сессийг ажиллуулах газар</string>
     <string name="new_session_project">Төсөл</string>
+    <string name="new_session_choose_project">Төсөл сонгох</string>
     <string name="new_session_worktree">Worktree</string>
     <string name="new_session_starts_from">Эхлэх цэг</string>
     <string name="new_session_local">Локал</string>

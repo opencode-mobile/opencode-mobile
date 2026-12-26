@@ -725,6 +725,7 @@
     <string name="new_session_discard_draft">Одбаци нацрт</string>
     <string name="new_session_run_in_caption">Покрените сесију у</string>
     <string name="new_session_project">Пројекат</string>
+    <string name="new_session_choose_project">Изабери пројекат</string>
     <string name="new_session_worktree">Worktree</string>
     <string name="new_session_starts_from">Почиње од</string>
     <string name="new_session_local">Локално</string>
