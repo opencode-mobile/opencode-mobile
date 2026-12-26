@@ -42,6 +42,13 @@ border or shadow, or two styles that look alike are bugs.
    web, `screens/` and its list in `Screens.kt` on Android, `Screens/` and the
    `SampleScreen` enum on iOS. When a component cannot do what the screen needs,
    change the component (`design-system-library` skill).
+   - A part that takes more than a sentence to describe, several components
+     arranged with sizes or gaps of its own, is a missing component or option.
+     Add it to the catalogue with its settings. A part built by hand cannot be
+     tuned by a style, has no playground page, and each platform reads its
+     description differently.
+   - Leave a part as a composition only when one screen uses it and no style
+     would draw it differently.
 4. **Keep what a person does on it** when the style, theme or mode changes, and
    clear it on "Reset". The recipes are in each renderer's README.
 5. **Name its id** in the opening comments of `capture-android.sh` and
