@@ -31,6 +31,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -149,7 +150,12 @@ fun OpenCodeDictationCard(
             }
         }
         if (showsActions) {
-            OpenCodeDictationActionRow(state = state, actions = actions, modifier = Modifier.padding(top = 16.dp))
+            // Its own height changes only when the "will send" text wraps past the buttons.
+            OpenCodeDictationActionRow(
+                state = state,
+                actions = actions,
+                modifier = Modifier.padding(top = 16.dp).animateContentSize(resize),
+            )
         }
     }
 }
@@ -183,17 +189,30 @@ private fun DictationHeader(
         },
         label = "dictation-header",
     ) { shown ->
+        // A header on its way out keeps what it showed. With the new state it would read
+        // "Recording 00:00" as it fades, and announce that.
+        val held = remember { DictationHeaderContent(state, elapsedSeconds) }
+        if (shown == kind) {
+            held.state = state
+            held.elapsedSeconds = elapsedSeconds
+        }
         when (shown) {
             DictationHeaderKind.None -> Spacer(Modifier.fillMaxWidth())
             DictationHeaderKind.Review ->
                 Column {
-                    DictationHint(selected = state.selectedId != null)
-                    DictationReviewHeader(state = state, onClear = actions.onClear, onDelete = actions.onDelete)
+                    DictationHint(selected = held.state.selectedId != null)
+                    DictationReviewHeader(state = held.state, onClear = actions.onClear, onDelete = actions.onDelete)
                 }
-            DictationHeaderKind.Recording -> DictationRecordingHeader(state = state, elapsedSeconds = elapsedSeconds)
+            DictationHeaderKind.Recording -> DictationRecordingHeader(state = held.state, elapsedSeconds = held.elapsedSeconds)
         }
     }
 }
+
+/** What one header last showed while it was the current one. */
+private class DictationHeaderContent(
+    var state: ComposerDictationUiState,
+    var elapsedSeconds: Long,
+)
 
 @Composable
 private fun DictationRecordingHeader(

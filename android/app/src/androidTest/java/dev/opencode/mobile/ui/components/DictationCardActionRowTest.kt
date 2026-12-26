@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
@@ -22,7 +23,7 @@ import org.junit.Test
 
 /**
  * The card's hosts dock it to the bottom of the screen, so its action row must stay where it is
- * while the card changes height above it.
+ * while the card changes height above it, and a header that is fading out keeps what it showed.
  */
 class DictationCardActionRowTest {
     @get:Rule
@@ -51,9 +52,8 @@ class DictationCardActionRowTest {
     private val rowTop get() = bounds("dictationActionRow").top.value
     private val cardHeight get() = bounds("card").height.value
 
-    @Test
-    fun actionRowStaysPutWhileTheDockedCardChangesHeight() {
-        // The dot field animates for as long as it shows, so the test steps the clock itself.
+    private fun showDockedCard() {
+        // The dot field animates for as long as it shows, so the tests step the clock themselves.
         rule.mainClock.autoAdvance = false
         rule.setContent {
             OpenCodeTheme {
@@ -68,6 +68,11 @@ class DictationCardActionRowTest {
             }
         }
         repeat(5) { rule.mainClock.advanceTimeByFrame() }
+    }
+
+    @Test
+    fun actionRowStaysPutWhileTheDockedCardChangesHeight() {
+        showDockedCard()
         val docked = rowTop
 
         listOf(review, recordingMore, stopped, review).forEach { next ->
@@ -78,6 +83,22 @@ class DictationCardActionRowTest {
                 assertEquals("frame $frame of the change to ${next.phase}", docked, rowTop, 0.5f)
             }
             assertTrue("the card changed height on the way to ${next.phase}", cardHeight != heightBefore)
+        }
+    }
+
+    @Test
+    fun headerOnItsWayOutKeepsItsStatus() {
+        showDockedCard()
+        listOf(review, stopped).forEach { next ->
+            rule.runOnUiThread { state = transcribing }
+            repeat(60) { rule.mainClock.advanceTimeByFrame() }
+            rule.runOnUiThread { state = next }
+            rule.mainClock.advanceTimeByFrame()
+            // Still fading: it must not turn into "Recording" for the frames it has left.
+            rule.onNodeWithContentDescription("Transcribing").assertExists()
+            rule.onNodeWithContentDescription("Recording").assertDoesNotExist()
+            repeat(60) { rule.mainClock.advanceTimeByFrame() }
+            rule.onNodeWithContentDescription("Transcribing").assertDoesNotExist()
         }
     }
 }
