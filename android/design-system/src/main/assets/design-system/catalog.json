@@ -112,27 +112,32 @@
         "elevation": { "type": "elevation", "default": "none", "note": "Applies to primary, secondary and danger" }
       } },
     { "id": "iconButton", "title": "Icon Button", "group": "actions", "wave": 1,
-      "summary": "A button that shows only an icon.",
-      "variants": { "emphasis": ["primary", "secondary", "tertiary", "danger"], "size": ["regular", "compact"] },
+      "summary": "A button that shows an icon, with its label below when asked.",
+      "variants": { "emphasis": ["primary", "secondary", "tertiary", "danger"], "size": ["regular", "compact"], "label": ["hidden", "below"] },
       "states": ["enabled", "pressed", "focused", "disabled", "loading"],
       "content": ["glyph", "glyphFill", "accessibilityLabel"],
       "style": {
         "radius": { "type": "radius", "default": "full" },
         "size": { "type": "size", "default": "controlMd" },
         "sizeCompact": { "type": "size", "default": "controlSm" },
+        "sizeLabelled": { "type": "size", "default": "controlMd", "note": "The regular size of the shape with `label: below`. A style that sets `size` sets this too, to the same size unless the labelled button differs" },
+        "labelText": { "type": "text", "default": "labelSmall" },
+        "labelTone": { "options": ["default", "muted", "accent"], "default": "default" },
+        "labelGap": { "type": "space", "default": "sm", "note": "Between the shape and its label" },
         "primaryColor": { "options": ["primary", "accent"], "default": "primary" },
         "secondaryFill": { "options": ["outline", "tonal", "surface"], "default": "tonal" },
         "stroke": { "type": "stroke", "default": "thin" },
         "elevation": { "type": "elevation", "default": "none" }
       } },
     { "id": "buttonGroup", "title": "Button Group", "group": "actions", "wave": 2,
-      "summary": "Two or three buttons that belong together.",
-      "variants": { "axis": ["row", "stack"], "distribution": ["hug", "fill"] },
+      "summary": "Buttons that belong together.",
+      "variants": { "axis": ["row", "stack"], "distribution": ["hug", "fill"], "layout": ["wrap", "scroll"] },
       "states": ["enabled"],
       "content": ["buttons"],
       "style": {
         "gap": { "type": "space", "default": "sm" },
-        "join": { "options": ["separate", "attached"], "default": "separate" }
+        "join": { "options": ["separate", "attached"], "default": "separate" },
+        "scrollHeight": { "type": "size", "default": "controlMd", "note": "The height of the Buttons in `layout: scroll`, which are all drawn as `compact` ones" }
       } },
     { "id": "splitButton", "title": "Split Button", "group": "actions", "wave": 2,
       "summary": "A main action with a second part that opens more choices.",
@@ -539,6 +544,18 @@
         "color": { "options": ["accent", "primary"], "default": "accent", "note": "What the accent tone draws with" },
         "trackColor": { "options": ["border", "sunken"], "default": "border", "note": "What the unfilled track draws in: `border` or `surfaceSunken`" }
       } },
+    { "id": "mediaTile", "title": "Media Tile", "group": "data", "wave": 2,
+      "summary": "A picture over its title, pressed as one.",
+      "variants": { "shape": ["square", "wide", "circle"], "align": ["start", "center"] },
+      "states": ["enabled", "pressed", "focused", "disabled"],
+      "content": ["source", "title", "caption", "accessibilityLabel"],
+      "style": {
+        "pictureRadius": { "type": "radius", "default": "md", "note": "Of the `square` and `wide` shapes" },
+        "gap": { "type": "space", "default": "sm", "note": "Between the picture and the words" },
+        "titleText": { "type": "text", "default": "label" },
+        "captionText": { "type": "text", "default": "caption" },
+        "titleLines": { "options": ["one", "two"], "default": "two" }
+      } },
     { "id": "carousel", "title": "Carousel", "group": "data", "wave": 2,
       "summary": "Pages or cards the user swipes through sideways.",
       "variants": { "kind": ["paged", "peek"] },
@@ -746,6 +763,28 @@
         "separator": { "options": ["chevron", "slash", "dot"], "default": "chevron" },
         "text": { "type": "text", "default": "caption" }
       } },
+    { "id": "miniPlayer", "title": "Mini Player", "group": "navigation", "wave": 2,
+      "summary": "A strip above the bottom bar with what is playing and its main controls.",
+      "variants": {},
+      "states": ["enabled"],
+      "content": ["source", "title", "subtitle", "actions", "progress"],
+      "style": {
+        "fill": { "options": ["raised", "surface", "sunken", "inverse"], "default": "raised" },
+        "radius": { "type": "radius", "default": "sm" },
+        "stroke": { "type": "stroke", "default": "none" },
+        "elevation": { "type": "elevation", "default": "none" },
+        "inset": { "type": "space", "default": "screen", "note": "How far the strip stays from the sides of the screen" },
+        "padding": { "type": "space", "default": "sm" },
+        "gap": { "type": "space", "default": "sm", "note": "At both sides of the words" },
+        "pictureSize": { "type": "size", "default": "controlMd", "note": "Sets the strip's height: the picture and `padding` above and below it" },
+        "pictureRadius": { "type": "radius", "default": "sm" },
+        "titleText": { "type": "text", "default": "label" },
+        "subtitleText": { "type": "text", "default": "caption" },
+        "actionSize": { "type": "size", "default": "touch", "note": "The width and height of each action. They stand side by side with nothing between them" },
+        "progress": { "options": ["inset", "bottom", "top"], "default": "inset", "note": "`inset` lies on the bottom edge, `padding` in from both sides; `bottom` and `top` run along the whole edge" },
+        "progressTrack": { "options": ["bar", "line"], "default": "bar", "note": "`bar` is as thick as the style's Progress Bar, `line` is a `thick` stroke" },
+        "progressColor": { "options": ["accent", "primary"], "default": "accent" }
+      } },
     { "id": "toolbar", "title": "Toolbar", "group": "navigation", "wave": 2,
       "summary": "A bar of actions for the current screen or selection.",
       "variants": { "placement": ["bottom", "inline"] },
@@ -895,6 +934,17 @@
       "content": [],
       "style": {
         "height": { "type": "space", "default": "xxl" }
+      } },
+    { "id": "splitRow", "title": "Split Row", "group": "layout", "wave": 2,
+      "summary": "A line with one group at its start and one at its end.",
+      "variants": { "align": ["center", "top"], "startGap": ["regular", "tight", "none"], "endGap": ["regular", "tight", "none"], "glyphEdge": ["none", "start", "end", "both"] },
+      "states": ["enabled"],
+      "content": ["start", "end"],
+      "style": {
+        "gap": { "type": "space", "default": "sm", "note": "Between the items of a group whose gap is `regular`" },
+        "gapTight": { "type": "space", "default": "xs" },
+        "between": { "type": "space", "default": "md", "note": "The least room between the two groups on one line" },
+        "lineGap": { "type": "space", "default": "sm", "note": "Between two lines, when the groups do not fit on one" }
       } }
   ]
 }

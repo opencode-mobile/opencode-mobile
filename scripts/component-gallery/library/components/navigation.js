@@ -194,6 +194,45 @@
     },
   });
 
+  /* ---------- Mini Player ---------- */
+  /** The width its words need before an action may stay, except the last one. */
+  const PLAYER_WORDS = 96;
+  define({
+    id: "miniPlayer",
+    sample: { source: "sample:6", title: "Night Ferry", subtitle: "Low Tide Club", progress: 0.3, actions: [{ glyph: "devices", label: "Devices" }, { glyph: "plusCircle", label: "Add" }, { glyph: "play", glyphFill: "solid", label: "Play" }] },
+    wide: true,
+    compare: [{}, { progress: undefined }],
+    settings: [{ key: "fill" }, { key: "pictureSize", values: ["controlSm", "controlMd", "controlLg"] }, { key: "progress" }, { key: "progressTrack" }, { key: "progressColor" }],
+    extra: [
+      { title: "progress", items: [{ label: "0", props: { progress: 0 } }, { label: "1", props: { progress: 1 } }, { label: "none", props: { progress: undefined } }] },
+      { title: "actions", items: [{ label: "one", props: { actions: [{ glyph: "pause", glyphFill: "solid", label: "Pause" }] } }, { label: "two", props: { actions: [{ glyph: "plusCircle", label: "Add" }, { glyph: "pause", glyphFill: "solid", label: "Pause" }] } }] },
+      { title: "long words", items: [{ label: "", props: { title: "The long way round the lighthouse", subtitle: "Slow Radio from the Northern Islands" } }] },
+    ],
+    // actions: one to three { glyph, glyphFill, label }. The last is the main one. `progress` is a fraction from 0 to 1, left out for none.
+    render(p, ctx) {
+      const s = ctx.settings("miniPlayer"), actions = p.actions.map((a) => ctx.render("iconButton", { emphasis: "tertiary", glyph: a.glyph, glyphFill: a.glyphFill, accessibilityLabel: a.label }));
+      const line = (part, role, words) => (words ? `<span ${ctx.look({ class: `ds-miniPlayer-${part}`, text: role })}>${esc(words)}</span>` : "");
+      const bar = p.progress === undefined ? "" : `<div class="ds-miniPlayer-progress">${ctx.withSettings("progressBar", { color: s.progressColor }).render("progressBar", { value: p.progress, accessibilityLabel: p.title })}</div>`;
+      return `<div ${ctx.attrs("miniPlayer", p, { fill: s.fill, stroke: s.stroke, radius: s.radius, elevation: s.elevation })} role="group" aria-label="${esc(p.title)}"><img class="ds-miniPlayer-picture" src="${esc(window.DSLibrary.pictureUrl(p.source))}" alt="" draggable="false">`
+        + `<div class="ds-miniPlayer-words">${line("title", s.titleText, p.title)}${line("subtitle", s.subtitleText, p.subtitle)}</div><div class="ds-miniPlayer-actions">${actions.join("")}</div>${bar}</div>`;
+    },
+    // Gives the words their room: actions go from the end, except the last, and so does the subtitle when the two lines are taller than the strip.
+    attach(el) {
+      const words = el.querySelector(".ds-miniPlayer-words"), [title, subtitle] = words.children;
+      const fit = () => {
+        const actions = [...el.querySelectorAll(".ds-miniPlayer-actions > button")], main = actions.pop(), focused = actions.find((x) => x === document.activeElement);
+        for (const x of actions) x.hidden = false;
+        while (actions.length && words.clientWidth < PLAYER_WORDS) actions.pop().hidden = true;
+        if (focused?.hidden) main.focus();
+        else focused?.focus();
+        subtitle?.toggleAttribute("data-unseen", title.offsetHeight + subtitle.offsetHeight > el.clientHeight);
+      };
+      fit();
+      const watch = new ResizeObserver(fit);
+      for (const x of [el, title]) watch.observe(x);
+    },
+  });
+
   /* ---------- Bars of actions ---------- */
   const EDIT = [{ glyph: "share", label: "Share" }, { glyph: "edit", label: "Edit" }, { glyph: "copy", label: "Copy" }, { glyph: "bookmark", label: "Save", disabled: true }, { glyph: "trash", label: "Delete" }];
   const actionBar = { attach: (el) => { rove(el, "button"); meet(el); } };

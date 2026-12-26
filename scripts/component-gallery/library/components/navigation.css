@@ -143,3 +143,25 @@
 .ds-root .ds-floatingDock[data-set-fill="inverse"] > .ds-iconButton[data-emphasis="primary"] { background-color: var(--ds-color-surface); color: var(--ds-color-text); }
 
 @media (prefers-reduced-motion: reduce) { .ds-topBar { transition: none; } .ds-topBar-status > i { animation: none !important; } }
+
+/* Mini Player. The picture sets the height; the actions, and the words at a large text size, reach into the padding. */
+.ds-miniPlayer { display: flex; align-items: center; gap: var(--ds-miniPlayer-gap); --side: calc(var(--ds-miniPlayer-padding) - var(--ds-miniPlayer-stroke)); position: relative; block-size: calc(var(--ds-miniPlayer-pictureSize) + 2 * var(--ds-miniPlayer-padding)); padding-inline: var(--side); }
+.ds-miniPlayer-picture { flex: none; inline-size: var(--ds-miniPlayer-pictureSize); block-size: var(--ds-miniPlayer-pictureSize); border-radius: var(--ds-miniPlayer-pictureRadius); object-fit: cover; }
+.ds-miniPlayer-words { display: grid; grid-template-columns: minmax(0, 1fr); position: relative; flex: 1 1 0; min-inline-size: 0; }
+.ds-miniPlayer-words > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ds-miniPlayer-subtitle { color: var(--ds-color-textMuted); }
+.ds-miniPlayer[data-set-fill="inverse"] .ds-miniPlayer-subtitle { color: color-mix(in srgb, currentColor 70%, transparent); }
+/* The subtitle when there is no room for it: a screen reader still reads it. */
+.ds-miniPlayer-words > [data-unseen] { position: absolute; max-inline-size: 100%; clip-path: inset(50%); }
+.ds-miniPlayer-actions { display: flex; flex: none; }
+.ds-miniPlayer-actions > .ds-iconButton { --reach-start: 0px; --reach-end: 0px; inline-size: var(--ds-miniPlayer-actionSize); block-size: var(--ds-miniPlayer-actionSize); }
+.ds-root .ds-miniPlayer-actions > .ds-iconButton { color: inherit; }
+.ds-miniPlayer-actions > .ds-iconButton:first-child { --reach-start: 100vmax; }
+.ds-miniPlayer-actions > .ds-iconButton:last-child { --reach-end: 100vmax; }
+.ds-miniPlayer-actions > [hidden] { display: none; }
+.ds-miniPlayer-progress { position: absolute; inset-block-end: calc(var(--ds-miniPlayer-stroke) * -1); inset-inline: var(--side); pointer-events: none; }
+.ds-miniPlayer[data-set-progress-track="line"] .ds-progressBar { block-size: var(--ds-stroke-thick); }
+/* Along a whole edge, cut off by the strip's own corners. */
+.ds-miniPlayer:is([data-set-progress="bottom"], [data-set-progress="top"]) > .ds-miniPlayer-progress { inset: 0; display: grid; align-items: end; overflow: hidden; border-radius: max(0px, calc(var(--ds-miniPlayer-radius) - var(--ds-miniPlayer-stroke))); }
+.ds-miniPlayer[data-set-progress="top"] > .ds-miniPlayer-progress { align-items: start; }
+.ds-root .ds-miniPlayer:is([data-set-progress="bottom"], [data-set-progress="top"]) .ds-progressBar, .ds-miniPlayer:is([data-set-progress="bottom"], [data-set-progress="top"]) .ds-progressBar > i { border-radius: 0; }

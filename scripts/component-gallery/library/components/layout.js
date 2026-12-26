@@ -79,6 +79,27 @@
     render: (p, ctx) => `<div ${ctx.attrs("grid", p)}>${(p.items ?? ["1", "2", "3", "4", "5", "6"].map((n) => cell(ctx, n))).join("")}</div>`,
   });
 
+  /* Icon Buttons at an edge of the row, for the specimens. */
+  const plain = (ctx, list) => list.map(([glyph, accessibilityLabel]) => ctx.render("iconButton", { emphasis: "tertiary", glyph, accessibilityLabel }));
+  define({
+    id: "splitRow",
+    wide: true,
+    compare: [{}],
+    settings: [{ key: "gap", values: ["xs", "sm", "lg"] }, { key: "lineGap", values: ["none", "sm", "lg"], props: { long: true } }],
+    extra: [
+      { title: "Buttons", items: [{ label: "", make: (ctx) => ({ start: [ctx.render("button", { size: "compact", emphasis: "danger", label: "Decline" })], end: [ctx.render("button", { size: "compact", emphasis: "secondary", label: "Later" }), ctx.render("button", { size: "compact", label: "Accept" })] }) }] },
+      { title: "too long for one line", items: [{ label: "", props: { long: true } }] },
+    ],
+    // `start` and `end` are lists of HTML strings. `long` is a sample whose groups do not fit side by side.
+    render(p, ctx) {
+      const edge = p.glyphEdge !== "none"; // What a gap of `none` and `glyphEdge` are for.
+      const start = p.start ?? (edge || p.startGap === "none" ? plain(ctx, [["download", "Download"], ["share", "Share"]]) : [ctx.render("avatar", { initials: "MW", accessibilityLabel: "" }), text(ctx, "label", p.long ? "Everyone has arrived at the hut" : "Morning walk")]);
+      const end = p.end ?? (edge || p.endGap === "none" ? plain(ctx, [["bookmark", "Save"], ["more", "More"]]) : [ctx.render("icon", { glyph: "clock", size: "small", tone: "muted" }), text(ctx, "caption", p.long ? "Updated a minute ago" : "now", "muted")]);
+      return `<div ${ctx.attrs("splitRow", p)}><div class="ds-splitRow-start">${start.join("")}</div><div class="ds-splitRow-end">${end.join("")}</div></div>`;
+    },
+    attach: (el) => { for (const group of el.children) window.DSLibrary.parts.meet(group); },
+  });
+
   define({
     id: "bottomFade",
     wide: true,

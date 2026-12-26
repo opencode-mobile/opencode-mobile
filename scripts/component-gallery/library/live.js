@@ -23,7 +23,7 @@
   });
 
   /** The words on something, or its accessibility label when it shows none. */
-  const nameOf = (el) => (el.querySelector(".ds-listItem-title, .ds-tabBar-label") ?? el).textContent.trim() || el.getAttribute("aria-label");
+  const nameOf = (el) => (el.querySelector(".ds-listItem-title, .ds-tabBar-label, .ds-mediaTile-title") ?? el).textContent.trim() || el.getAttribute("aria-label");
 
   /**
    * `el` is one drawn screen, `on` maps the name of something tappable to what tapping it does, `attach` runs the components'
@@ -61,7 +61,7 @@
     /** One Snackbar at a time, above whatever is at the bottom of the screen. */
     const say = (message, { tone = "neutral", action } = {}) => {
       hush();
-      const inWay = [...el.querySelectorAll(".ds-screenScaffold-bottomBar, .ds-screenScaffold-floating > :is(.ds-fab, .screen-player), .ds-bottomSheet-panel")].filter((x) => !x.closest("[inert]")).map((x) => x.getBoundingClientRect().top); // An overlay on its way out is inert.
+      const inWay = [...el.querySelectorAll(".ds-screenScaffold-bottomBar, .ds-screenScaffold-floating > :is(.ds-fab, .ds-miniPlayer), .ds-bottomSheet-panel")].filter((x) => !x.closest("[inert]")).map((x) => x.getBoundingClientRect().top); // An overlay on its way out is inert.
       const bottom = el.getBoundingClientRect().bottom, gap = inWay.length ? (bottom - Math.min(...inWay)) / scale() : step("--ds-safe-bottom");
       const below = (bottom - innerHeight) / scale(); // A phone taller than the window ends out of sight.
       dock = html(`<div class="live-dock" style="--above:${Math.round(Math.max(gap, below))}px">${ctx.render("snackbar", { tone, message, ...(action ? { action: "button", actionLabel: action } : {}) })}</div>`);

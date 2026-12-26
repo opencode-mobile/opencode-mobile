@@ -204,7 +204,7 @@
   /* ---------- Reference screens ---------- */
   // Each follows the layout of a real app's screen, to test how close a style gets. The text is ours.
   const center = (html) => `<div class="screen-center">${html}</div>`;
-  const split = (a, b) => `<div class="screen-split">${a}${b}</div>`;
+  const split = (ctx, start, end, look = {}) => ctx.render("splitRow", { ...look, start, end });
   const inset = (part, html) => `<div class="screen-inset" style="--part:${part}">${html}</div>`;
 
   defineScreen({
@@ -245,7 +245,7 @@
         content: column(ctx, [
           inset("73%", ctx.render("image", { source: "sample:2", ratio: "square", accessibilityLabel: "Playlist cover" })),
           group(ctx, [text(ctx, "title", "Slow Trains"), row(ctx, [ctx.render("avatar", { size: "small", content: "image", source: "sample:5", initials: "RO", accessibilityLabel: "Robin" }), text(ctx, "bodyStrong", "Robin")]), row(ctx, [ctx.render("icon", { glyph: "globe", tone: "muted" }), text(ctx, "body", "1h 52m", "muted")])]),
-          split(row(ctx, [button("download", "Download"), button("user", "Invite"), button("more", "More")], "none"), row(ctx, [button("refresh", "Shuffle"), playButton(ctx, state)])),
+          split(ctx, [button("download", "Download"), button("user", "Invite"), button("more", "More")], [button("refresh", "Shuffle"), playButton(ctx, state)], { startGap: "none", glyphEdge: "start" }),
           bleed(ctx.render("chips", { selection: "none", layout: "scroll", accessibilityLabel: "Playlist tools", items: [["Add", "plus"], ["Mix", "sliders"], ["Edit", "list"], ["Sort", "filter"], ["Name", "edit"]].map(([label, leadingIcon]) => ({ label, leadingIcon })) })),
           rows(ctx, [["Platform Nine", "THE LAST BUS", "sample:3"], ["Window", "Paper Harbour", "sample:4"], ["Night Ferry", "Low Tide Club", "sample:6"], ["Two Stops Early", "Fern and Fox", "sample:1"]].map(track)),
         ]),
@@ -254,14 +254,14 @@
   });
 
   /** The face of an invented payment card: its mark and name, the chip, the holder. */
-  const payCard = (ctx) => `<div class="screen-payCard">${split(ctx.render("icon", { glyph: "card", size: "large", tone: "inverse" }), text(ctx, "heading", "Trail", "inverse"))}<div class="screen-chip">${ctx.render("surface", { level: "raised", corner: "xs", content: "" })}</div>${text(ctx, "label", "ROBIN OAKES", "inverse")}</div>`;
+  const payCard = (ctx) => `<div class="screen-payCard">${split(ctx, [ctx.render("icon", { glyph: "card", size: "large", tone: "inverse" })], [text(ctx, "heading", "Trail", "inverse")])}<div class="screen-chip">${ctx.render("surface", { level: "raised", corner: "xs", content: "" })}</div>${text(ctx, "label", "ROBIN OAKES", "inverse")}</div>`;
   defineScreen({
     id: "refWise",
     group: "reference",
     title: "Cards",
     summary: "Made for Wise, light. One card, three actions and a floating bar.",
     render(ctx) {
-      const action = ([glyph, label]) => center(group(ctx, [center(ctx.render("iconButton", { emphasis: "primary", glyph, accessibilityLabel: label })), text(ctx, "labelSmall", label, "accent")]));
+      const action = ([glyph, accessibilityLabel]) => ctx.render("iconButton", { emphasis: "primary", label: "below", glyph, accessibilityLabel });
       return screen(ctx, {
         topBar: ctx.render("topBar", { size: "large", title: "Cards", actions: [ctx.render("fab", { size: "small", label: "extended", glyph: "", labelContent: "Order a card" })] }),
         bottomBar: ctx.render("tabBar", { selected: 0, items: [["home", "Home"], ["card", "Card"], ["user", "Recipients"], ["send", "Payments"]].map(([glyph, label]) => ({ glyph, label })) }),
@@ -280,7 +280,7 @@
     ctx.render("codeSnippet", { kind: "block", code: "bun run db:reset\nbun test auth" }),
     text(ctx, "caption", "Always allows bun * in this project, from now on.", "subtle"),
     ctx.render("actionTile", { layout: "inline", glyph: "mic", label: "Say what to do instead", caption: "" }),
-    `<div class="screen-answers">${split(ctx.render("button", { size: "compact", emphasis: "danger", label: "Deny" }), ctx.render("buttonGroup", { accessibilityLabel: "Allow", buttons: [{ size: "compact", emphasis: "secondary", label: "Always" }, { size: "compact", label: "Allow once" }] }))}</div>`,
+    `<div class="screen-answers">${split(ctx, [ctx.render("button", { size: "compact", emphasis: "danger", label: "Deny" })], [ctx.render("buttonGroup", { accessibilityLabel: "Allow", buttons: [{ size: "compact", emphasis: "secondary", label: "Always" }, { size: "compact", label: "Allow once" }] })])}</div>`,
   ]) });
   defineScreen({
     id: "refHex",
@@ -297,7 +297,7 @@
         content: `<div class="screen-middle">${ctx.stack([
           column(ctx, [text(ctx, "caption", "Waiting for you · Login screen rewrite", "subtle"), text(ctx, "display", "The auth tests need a clean database. Waiting for your approval."), text(ctx, "body", "Next: Then run the auth tests.", "muted")]),
           ctx.render("meter", { kind: "segments", segments: 4, label: "4 of 4 · Auth tests", value: 0.75, valueText: "" }),
-          split(row(ctx, [ctx.render("statusLabel", { tone: "success", label: "1 running" }), ctx.render("link", { placement: "standalone", emphasis: "quiet", label: "Details", trailingIcon: "chevronRight" })], "md"), row(ctx, [ctx.render("icon", { glyph: "refresh", size: "small", tone: "muted" }), text(ctx, "code", "now", "subtle")], "xs")),
+          split(ctx, [ctx.render("statusLabel", { tone: "success", label: "1 running" }), ctx.render("link", { placement: "standalone", emphasis: "quiet", label: "Details", trailingIcon: "chevronRight" })], [ctx.render("icon", { glyph: "refresh", size: "small", tone: "muted" }), text(ctx, "code", "now", "subtle")], { endGap: "tight" }),
           ctx.render("inlineNotice", { tone: "warning", title: "Approval needed", body: "bun run db:reset, bun test auth", action: "link", actionLabel: "Review" }),
         ], { gap: "xl" })}</div>`,
       });
@@ -306,31 +306,13 @@
 
   /* Two screens of a music app, with a mini player over the Tab Bar. */
   const line = (items) => bleed(`<div class="screen-line">${items.join("")}</div>`);
-  const cover = (ctx, source, accessibilityLabel, ratio = "square") => ctx.render("image", { source, ratio, accessibilityLabel });
+  const cover = (ctx, source, accessibilityLabel) => ctx.render("image", { source, ratio: "square", accessibilityLabel });
+  const tile = (ctx, props) => ctx.render("mediaTile", { title: "", caption: "", ...props });
   const carousel = (ctx, itemWidth, accessibilityLabel, pages) => bleed(ctx.render("carousel", { kind: "peek", itemWidth, accessibilityLabel, pages }));
   const musicTabs = (ctx, selected) => ctx.render("tabBar", { selected, items: [["home", "Home"], ["search", "Search"], ["library", "Your Library"], ["plus", "Create"]].map(([glyph, label]) => ({ glyph, label })) });
-  const playerButton = (ctx, state) => ctx.render("iconButton", { emphasis: "tertiary", glyphFill: "solid", ...(state.playing ? { glyph: "pause", accessibilityLabel: "Pause" } : { glyph: "play", accessibilityLabel: "Play" }) });
-  const playPlayer = (screen, button) => { screen.state.playing = !screen.state.playing; screen.swap(button, playerButton(screen.ctx, screen.state)); };
-  const player = (ctx, state) => {
-    const button = (glyph, accessibilityLabel) => ctx.render("iconButton", { emphasis: "tertiary", glyph, accessibilityLabel });
-    return `<div class="screen-player">${ctx.render("surface", { level: "raised", corner: "sm", content: "" })}<div class="screen-player-line">${cover(ctx, "sample:6", "Cover")}${group(ctx, [text(ctx, "label", "Night Ferry"), text(ctx, "caption", "Low Tide Club", "muted")], "none")}<div class="screen-player-buttons">${button("devices", "Devices")}${button("plusCircle", "Add")}${playerButton(ctx, state)}</div></div>${ctx.render("progressBar", { value: 0.3, accessibilityLabel: "Night Ferry" })}</div>`;
-  };
-  const PLAYER_WORDS = 96;
-  /** Gives the player's labels their room: buttons go from the end, except the last, and the second label when the two are taller than the strip. */
-  const fitPlayer = ({ el }) => {
-    const strip = el.querySelector(".screen-player-line"), words = strip.querySelector(".ds-stack"), [name, artist] = words.children;
-    const fit = () => {
-      const buttons = [...strip.querySelectorAll(".screen-player-buttons > button")], play = buttons.pop(), focused = buttons.find((x) => x === document.activeElement);
-      for (const x of buttons) x.hidden = false;
-      while (buttons.length && words.clientWidth < PLAYER_WORDS) buttons.pop().hidden = true;
-      if (focused?.hidden) play.focus();
-      else focused?.focus();
-      artist.toggleAttribute("data-unseen", name.offsetHeight + artist.offsetHeight > strip.clientHeight);
-    };
-    fit();
-    const watch = new ResizeObserver(fit);
-    for (const x of [strip, name]) watch.observe(x);
-  };
+  const playerAction = (state) => ({ glyphFill: "solid", ...(state.playing ? { glyph: "pause", label: "Pause" } : { glyph: "play", label: "Play" }) });
+  const playPlayer = (screen, button) => { screen.state.playing = !screen.state.playing; const { label, ...action } = playerAction(screen.state); screen.swap(button, screen.ctx.render("iconButton", { emphasis: "tertiary", accessibilityLabel: label, ...action })); };
+  const player = (ctx, state) => ctx.render("miniPlayer", { source: "sample:6", title: "Night Ferry", subtitle: "Low Tide Club", progress: 0.3, actions: [{ glyph: "devices", label: "Devices" }, { glyph: "plusCircle", label: "Add" }, playerAction(state)] });
   /** Parts `lg` apart, the later ones in blocks `xl` apart. */
   const blocks = (ctx, items) => ctx.stack(items, { gap: "xl" });
 
@@ -345,7 +327,6 @@
     id: "refSpotifySearch",
     group: "reference",
     on: { Follow: follow, Following: follow, Play: playPlayer, Pause: playPlayer },
-    resume: fitPlayer,
     title: "Search results",
     summary: "Made for Spotify, dark. A quiet search field, artists to follow and rows that scroll sideways.",
     render(ctx, view, state = {}) {
@@ -360,13 +341,13 @@
             bleed(ctx.render("chips", { selection: "none", layout: "scroll", accessibilityLabel: "Kinds of result", items: ["Artists", "Playlists", "Genres & Moods", "Songs", "Albums"].map((label) => ({ label })) })),
             rows(ctx, [artist("Low Tide Club", picture("sample:6"))]),
           ]),
-          section(ctx, "Featuring Low Tide Club", [carousel(ctx, 122, "Featuring Low Tide Club", [["sample:3", "Harbour Hours"], ["sample:5", "Low Tide Club Radio"], ["sample:2", "Slow Trains"]].map(([source, name]) => group(ctx, [cover(ctx, source, name), text(ctx, "label", name)])))]),
+          section(ctx, "Featuring Low Tide Club", [carousel(ctx, 122, "Featuring Low Tide Club", [["sample:3", "Harbour Hours"], ["sample:5", "Low Tide Club Radio"], ["sample:2", "Slow Trains"]].map(([source, title]) => tile(ctx, { source, title })))]),
           rows(ctx, [
             artist("Lanterns", { initials: "L" }), artist("Lark", picture("sample:4")),
             { title: "Weekly Finds", subtitle: "Playlist · Made for you", pressable: true, lines: "two", leadingSlot: cover(ctx, "sample:1", "Cover"), trailing: "control", trailingContent: ctx.render("iconButton", { emphasis: "tertiary", size: "compact", glyph: "plusCircle", accessibilityLabel: "Add" }) },
             { title: "Long winter?", subtitle: "Genre", lines: "two", leadingSlot: cover(ctx, "sample:6", "Cover") },
           ]),
-          section(ctx, "Music videos", [carousel(ctx, 280, "Music videos", ["sample:2", "sample:3"].map((source) => cover(ctx, source, "Music video", "wide")))]),
+          section(ctx, "Music videos", [carousel(ctx, 280, "Music videos", [["sample:2", "Slow Trains, music video"], ["sample:3", "Harbour Hours, music video"]].map(([source, accessibilityLabel]) => tile(ctx, { source, shape: "wide", accessibilityLabel })))]),
         ]),
       });
     },
@@ -376,21 +357,20 @@
     id: "refSpotifyHome",
     group: "reference",
     on: { Play: playPlayer, Pause: playPlayer },
-    resume: fitPlayer,
     title: "Music home",
     summary: "Made for Spotify, dark. Picture tiles, one large invitation and a mini player.",
     render(ctx, view, state = {}) {
-      const tile = ([label, source]) => ctx.render("actionTile", { layout: "inline", label, caption: "", ...(source ? { source } : { glyph: "heart", glyphFill: "solid" }) });
+      const shortcut = ([label, source]) => ctx.render("actionTile", { layout: "inline", label, caption: "", ...(source ? { source } : { glyph: "heart", glyphFill: "solid" }) });
       return screen(ctx, {
         bottomBar: musicTabs(ctx, 0),
         floating: player(ctx, state),
         content: blocks(ctx, [
           column(ctx, [
             line([ctx.render("avatar", { size: "small", content: "image", source: "sample:5", initials: "RO", accessibilityLabel: "Robin" }), ctx.render("chips", { selection: "single", layout: "scroll", selected: [0], accessibilityLabel: "Show", items: ["All", "Music", "Podcasts", "Audiobooks"].map((label) => ({ label })) })]),
-            ctx.render("grid", { columns: "two", items: [["Night Ferry Radio", "sample:6"], ["Weekly Finds", "sample:1"], ["Slow Trains", "sample:2"], ["Low Tide Club", "sample:3"], ["Liked Songs"], ["Fern and Fox Mix", "sample:4"], ["Paper Harbour", "sample:5"], ["Two Stops Early Radio", "sample:1"]].map(tile) }),
+            ctx.render("grid", { columns: "two", items: [["Night Ferry Radio", "sample:6"], ["Weekly Finds", "sample:1"], ["Slow Trains", "sample:2"], ["Low Tide Club", "sample:3"], ["Liked Songs"], ["Fern and Fox Mix", "sample:4"], ["Paper Harbour", "sample:5"], ["Two Stops Early Radio", "sample:1"]].map(shortcut) }),
           ]),
           ctx.render("surface", { level: "sunken", corner: "lg", content: `<div class="screen-breath" style="--tall:220px">${group(ctx, [text(ctx, "display", "Your year in sound", "accent"), text(ctx, "body", "See which songs you and your friends share.", "accent"), ctx.render("button", { size: "compact", label: "Let's go" })])}</div>` }),
-          section(ctx, "Fresh this Friday", [carousel(ctx, 164, "Fresh this Friday", [["sample:3", "New songs from Fern and Fox and Lark"], ["sample:4", "From artists you follow, plus picks for you"], ["sample:2", "The week's quiet releases"]].map(([source, words]) => group(ctx, [cover(ctx, source, "Cover"), text(ctx, "caption", words, "muted")])))]),
+          section(ctx, "Fresh this Friday", [carousel(ctx, 164, "Fresh this Friday", [["sample:3", "New songs from Fern and Fox and Lark"], ["sample:4", "From artists you follow, plus picks for you"], ["sample:2", "The week's quiet releases"]].map(([source, caption]) => tile(ctx, { source, caption })))]),
         ]),
       });
     },
@@ -492,7 +472,7 @@
         content: column(ctx, [
           ctx.render("inlineNotice", { tone: "danger", emphasis: "solid", title: "Your Trail account is paused.", body: "One detail about you is still open.", action: "button", actionLabel: "Finish setting up" }),
           group(ctx, [text(ctx, "body", "Total balance", "muted"), row(ctx, [balance(ctx, state), balanceButton(ctx, state), ctx.render("iconButton", { emphasis: "secondary", size: "compact", glyph: "chart", accessibilityLabel: "Insights" })])], "xs"),
-          line([small(ctx, "Send", "primary"), small(ctx, "Add money"), small(ctx, "Request"), small(ctx, "Upload", "secondary", { leadingIcon: "focus" })]),
+          bleed(ctx.render("buttonGroup", { layout: "scroll", accessibilityLabel: "Money", buttons: [{ label: "Send" }, ...["Add money", "Request"].map((label) => ({ label, emphasis: "secondary" })), { label: "Upload", emphasis: "secondary", leadingIcon: "focus" }].map((b) => ({ size: "compact", ...b })) })),
           carousel(ctx, "88%", "Accounts", ACCOUNTS.map(account)),
           center(ctx.render("pageIndicator", { count: 2, current: 1 })),
           ctx.render("inlineNotice", { tone: "info", dismissible: true, glyph: "card", title: "Order a Trail card", body: "Pay with the money you keep here." }),

@@ -223,6 +223,7 @@
     "statTile": { "valueText": "title", "labelText": "caption" },
     "charts": { "radius": "xs", "stroke": "thick" },
     "meter": { "radius": "full", "track": "regular", "stroke": "none" },
+    "mediaTile": { "pictureRadius": "sm", "gap": "sm", "titleText": "label", "captionText": "caption", "titleLines": "two" },
     "carousel": { "gap": "md" },
     "pageIndicator": { "shape": "dot", "radius": "full", "color": "text" },
     "codeSnippet": { "radius": "sm", "stroke": "none", "fill": "surface" },
@@ -238,6 +239,7 @@
     "topBar": { "titleAlign": "start", "titleText": "title", "largeTitleText": "display", "fill": "bg", "rule": "hairline", "ruleAlways": "false" },
     "tabBar": { "indicator": "none", "container": "docked", "stroke": "hairline", "selectedColor": "text" },
     "tabs": { "indicator": "underline", "text": "label", "rule": "hairline", "selectedColor": "text" },
+    "miniPlayer": { "radius": "sm", "stroke": "hairline" },
     "navigationRail": { "indicator": "block", "stroke": "hairline" },
     "navigationDrawer": { "radius": "xl", "elevation": "none" },
     "breadcrumbs": { "separator": "chevron", "text": "caption" },
@@ -253,6 +255,7 @@
     "screenScaffold": { "fill": "bg" },
     "flowLayout": { "gap": "sm" },
     "grid": { "gap": "md" },
+    "splitRow": { "gap": "sm", "gapTight": "xs", "between": "md" },
     "bottomFade": { "height": "xxl" }
   }
 }

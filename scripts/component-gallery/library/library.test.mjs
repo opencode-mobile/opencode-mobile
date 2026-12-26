@@ -141,3 +141,31 @@ test("a quiet Search Field is filled in every style, and an Action Tile takes a 
   assert.match(tile("inline"), /ds-actionTile-picture/);
   assert.doesNotMatch(tile("stacked"), /ds-actionTile-picture/);
 });
+
+test("a labelled Icon Button is one button that shows its accessibility label", () => {
+  const button = (props) => ctx().render("iconButton", { accessibilityLabel: "Show PIN", ...props });
+  assert.match(button({ label: "below" }), /^<button[^>]*aria-label="Show PIN"[\s\S]*ds-iconButton-label[^>]*>Show PIN</);
+  assert.equal(button({ label: "below" }).match(/<button/g).length, 1);
+  assert.doesNotMatch(button({}), />Show PIN</);
+});
+
+test("a Media Tile is named by its words, and by its accessibility label without any", () => {
+  const tile = (props) => ctx().render("mediaTile", props);
+  assert.match(tile({ title: "Slow Trains", caption: "Playlist" }), /aria-label="Slow Trains, Playlist"/);
+  assert.match(tile({ title: "", caption: "Quiet releases" }), /aria-label="Quiet releases"/);
+  const bare = tile({ title: "", caption: "", accessibilityLabel: "Harbour at night" });
+  assert.match(bare, /aria-label="Harbour at night"/);
+  assert.doesNotMatch(bare, /ds-mediaTile-words/);
+});
+
+test("a Mini Player draws a bar for a progress of 0 and none without one", () => {
+  const strip = (props) => ctx().render("miniPlayer", props);
+  assert.match(strip({ progress: 0 }), /role="progressbar"[^>]*aria-valuenow="0"/);
+  assert.doesNotMatch(strip({ progress: undefined }), /progressbar/);
+});
+
+test("Buttons in a scrolling Button Group are compact and share no width; a stack ignores the layout", () => {
+  const group = (props) => ctx().render("buttonGroup", { layout: "scroll", distribution: "fill", ...props });
+  assert.match(group({}), /ds-button [^>]*data-size="compact" data-width="hug"/);
+  assert.match(group({ axis: "stack" }), /ds-button [^>]*data-size="regular" data-width="fill"/);
+});

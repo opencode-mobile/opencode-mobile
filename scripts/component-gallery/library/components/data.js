@@ -152,6 +152,30 @@
     },
   });
 
+  /* ---------- Media Tile ---------- */
+  /** Above this text size a tile's words are shown in full. */
+  const CUT_UP_TO = 1.3;
+  define({
+    id: "mediaTile",
+    sample: { source: "sample:1", title: "Hill walks", caption: "Six easy routes" },
+    settings: [{ key: "pictureRadius", values: ["none", "sm", "lg"] }, { key: "titleLines", props: { title: "Every walk that ends at a harbour" } }],
+    compare: [{}, { shape: "circle", align: "center", source: "sample:4", title: "Robin", caption: "" }],
+    extra: [
+      { title: "words", items: [{ label: "title", props: { caption: "" } }, { label: "caption", props: { title: "", caption: "Quiet routes for a rainy week, chosen for you" } }, { label: "none", props: { title: "", caption: "", accessibilityLabel: "Hills under a low sun" } }] },
+      { title: "long words", items: [{ label: "", props: { source: "sample:3", title: "Every walk that ends at a harbour with a late ferry home", caption: "From places you follow, plus a few picks for you and your friends" } }] },
+      { title: "circle, center", items: [{ label: "", props: { shape: "circle", align: "center", source: "sample:4", title: "Robin", caption: "Guide" } }] },
+      { title: "picture failed", items: [{ label: "", props: { source: "data:,", title: "Lost photo" } }] },
+    ],
+    render(p, ctx) {
+      const s = ctx.settings("mediaTile"), name = p.accessibilityLabel ?? [p.title, p.caption].filter(Boolean).join(", ");
+      const picture = `<span class="ds-mediaTile-picture" aria-hidden="true">${ctx.render("image", { source: p.source, ratio: p.shape === "wide" ? "wide" : "square", accessibilityLabel: "" })}</span>`;
+      const line = (part, role, words) => (words ? `<span ${ctx.look({ class: `ds-mediaTile-${part}`, text: role })}>${esc(words)}</span>` : "");
+      const words = line("title", s.titleText, p.title) + line("caption", s.captionText, p.caption);
+      return `<button type="button" ${ctx.attrs("mediaTile", p, { press: true })} aria-label="${esc(name)}"${p.state === "disabled" ? " disabled" : ""}>${picture}${words ? `<span class="ds-mediaTile-words">${words}</span>` : ""}</button>`;
+    },
+    attach: (el) => el.toggleAttribute("data-whole", parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 > CUT_UP_TO),
+  });
+
   /* ---------- Page Indicator ---------- */
   /** Moves a drawn Page Indicator to page `n`, counted from 1. */
   const showPage = (el, n) => {

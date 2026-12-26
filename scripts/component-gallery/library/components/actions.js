@@ -28,14 +28,20 @@
     id: "iconButton",
     sample: { glyph: "plus", accessibilityLabel: "Add" },
     compare: [{ emphasis: "primary" }, { emphasis: "secondary" }, { emphasis: "tertiary" }, { state: "loading" }],
-    extra: [{ title: "glyphFill: solid", items: ["play", "bookmark"].map((glyph, i) => ({ label: glyph, props: { glyph, glyphFill: "solid", emphasis: i ? "tertiary" : "primary", accessibilityLabel: glyph } })) }],
+    settings: [{ key: "labelTone", props: { label: "below", emphasis: "secondary" } }],
+    extra: [{ title: "label: below", items: ["primary", "secondary", "tertiary", "danger"].map((emphasis) => ({ label: emphasis, props: { label: "below", emphasis } })).concat({ label: "compact", props: { label: "below", size: "compact", emphasis: "secondary" } }, { label: "pressed", props: { label: "below", emphasis: "secondary", state: "pressed" } }, { label: "loading", props: { label: "below", state: "loading" } }, { label: "focused", props: { label: "below", emphasis: "secondary", state: "focused" } }) }, { title: "label: below, in a Grid", items: [{ label: "", props: { grid: ["Scan", "Send to a friend", "Notifications"] } }] }, { title: "glyphFill: solid", items: ["play", "bookmark"].map((glyph, i) => ({ label: glyph, props: { glyph, glyphFill: "solid", emphasis: i ? "tertiary" : "primary", accessibilityLabel: glyph } })) }],
+    wide: (p) => Boolean(p.grid),
+    // With `label: "below"` the accessibility label is drawn under the shape, and the button holds both. `grid` draws three of them in a Grid, for specimens.
     render(p, ctx) {
+      if (p.grid) return ctx.render("grid", { columns: "three", items: p.grid.map((accessibilityLabel, i) => ctx.render("iconButton", { label: "below", emphasis: "secondary", glyph: ["camera", "send", "bell"][i], accessibilityLabel })) });
       const s = ctx.settings("iconButton"), size = p.size === "compact" ? "small" : "medium";
       const fill = { primary: "solid", secondary: s.secondaryFill, tertiary: "ghost", danger: "ghost" }[p.emphasis];
       const tone = p.emphasis === "primary" ? s.primaryColor : "neutral";
       const look = { fill, tone, stroke: s.stroke, radius: s.radius, elevation: fill === "ghost" ? "none" : s.elevation, press: true };
       const inside = p.state === "loading" ? ctx.render("spinner", { size }) : ctx.icon(p.glyph, size, p.glyphFill);
-      return `<button type="button" ${ctx.attrs("iconButton", p, look)} aria-label="${esc(p.accessibilityLabel)}"${off(p)}${busy(p)}>${inside}</button>`;
+      const button = (attributes, html) => `<button type="button" ${attributes} aria-label="${esc(p.accessibilityLabel)}"${off(p)}${busy(p)}>${html}</button>`;
+      if (p.label !== "below") return button(ctx.attrs("iconButton", p, look), inside);
+      return button(ctx.attrs("iconButton", p, { press: true, elevation: look.elevation }), `<span ${ctx.look({ ...look, press: false, class: "ds-iconButton-shape" })}>${inside}</span><span ${ctx.look({ class: "ds-iconButton-label", text: s.labelText })}>${esc(p.accessibilityLabel)}</span>`);
     },
   });
 
@@ -43,13 +49,20 @@
     id: "buttonGroup",
     // `buttons` is a list of Button props.
     sample: { buttons: [{ label: "Save" }, { label: "Discard", emphasis: "secondary" }], accessibilityLabel: "Sample actions" },
-    wide: (p) => p.distribution === "fill",
+    wide: (p) => p.distribution === "fill" || p.layout === "scroll",
     compare: [{}, { axis: "stack", distribution: "fill" }],
     extra: [
+      { title: "scroll, more than fit", items: [{ label: "", props: { layout: "scroll", buttons: [{ label: "Send" }, ...["Add money", "Request", "Schedule"].map((label) => ({ label, emphasis: "secondary" })), { label: "Upload", emphasis: "secondary", leadingIcon: "focus" }] } }] },
       { title: "three buttons", items: [{ label: "", props: { buttons: ["Day", "Week", "Month"].map((label) => ({ label, emphasis: "secondary", size: "compact" })) } }] },
       { title: "stack, fill", items: [{ label: "", props: { axis: "stack", distribution: "fill" } }] },
     ],
-    render: (p, ctx) => `<div ${ctx.attrs("buttonGroup", p)} role="group" aria-label="${esc(p.accessibilityLabel)}">${p.buttons.map((b) => ctx.render("button", p.distribution === "fill" ? { ...b, width: "fill" } : b)).join("")}</div>`,
+    render(p, ctx) {
+      const scrolls = p.layout === "scroll" && p.axis === "row"; // It has no width to share, and one size for all.
+      const same = scrolls ? { size: "compact" } : p.distribution === "fill" ? { width: "fill" } : {};
+      return `<div ${ctx.attrs("buttonGroup", p)} role="group" aria-label="${esc(p.accessibilityLabel)}">${p.buttons.map((b) => ctx.render("button", { ...b, ...same })).join("")}</div>`;
+    },
+    // A Button at the edge that gets keyboard focus comes all the way in. A browser leaves one that shows in part where it is.
+    attach: (el) => { if (el.dataset.layout === "scroll") el.addEventListener("focusin", ({ target }) => { if (target.matches(":focus-visible")) target.scrollIntoView({ block: "nearest", inline: "nearest" }); }); },
   });
 
   define({

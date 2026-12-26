@@ -64,8 +64,8 @@
     "avatar": { "radius": "full", "fill": "tonal", "stroke": "none", "text": "labelSmall" },
     "skeleton": { "radius": "xs", "animation": "pulse" },
     "button": { "radius": "full", "height": "controlLg", "heightCompact": "controlSm", "padX": "lg", "text": "label", "primaryFill": "solid", "primaryColor": "accent", "secondaryFill": "tonal", "tertiaryFill": "ghost", "dangerFill": "tonal", "stroke": "hairline", "elevation": "none" },
-    "iconButton": { "radius": "full", "size": "touch", "sizeCompact": "controlSm", "primaryColor": "accent", "secondaryFill": "tonal", "stroke": "hairline", "elevation": "none" },
-    "buttonGroup": { "gap": "sm", "join": "separate" },
+    "iconButton": { "radius": "full", "size": "touch", "sizeCompact": "controlSm", "primaryColor": "accent", "secondaryFill": "tonal", "stroke": "hairline", "elevation": "none", "sizeLabelled": "touch" },
+    "buttonGroup": { "gap": "sm", "join": "separate", "scrollHeight": "controlSm" },
     "splitButton": { "separator": "hairline" },
     "fab": { "radius": "full", "elevation": "mid", "stroke": "none", "color": "surface" },
     "link": { "underline": "none", "color": "accent", "text": "label" },
@@ -102,6 +102,7 @@
     "statTile": { "valueText": "title", "labelText": "caption" },
     "charts": { "radius": "xs", "stroke": "thin" },
     "meter": { "radius": "full", "track": "slim", "stroke": "none", "color": "accent", "trackColor": "border" },
+    "mediaTile": { "pictureRadius": "lg", "gap": "sm", "titleText": "label", "captionText": "caption", "titleLines": "two" },
     "carousel": { "gap": "sm" },
     "pageIndicator": { "shape": "dot", "radius": "full", "color": "text" },
     "codeSnippet": { "radius": "md", "stroke": "hairline", "fill": "surface" },
@@ -117,6 +118,7 @@
     "topBar": { "titleAlign": "start", "titleText": "title", "largeTitleText": "title", "fill": "bg", "rule": "none", "ruleAlways": "false", "actionFill": "tonal", "actionSize": "touch", "actionGlyph": "iconMd", "actionGroup": "joined", "backGlyph": "chevron" },
     "tabBar": { "indicator": "pill", "container": "floating", "radius": "full", "stroke": "hairline", "elevation": "mid", "text": "labelSmall", "selectedColor": "text", "selectedGlyph": "solid", "fill": "surface" },
     "tabs": { "indicator": "pill", "text": "overline", "rule": "none", "padX": "md", "gap": "sm", "selectedColor": "text" },
+    "miniPlayer": { "radius": "sm", "stroke": "hairline" },
     "navigationRail": { "indicator": "pill", "stroke": "hairline" },
     "navigationDrawer": { "radius": "xl", "elevation": "high" },
     "breadcrumbs": { "separator": "chevron", "text": "caption" },
@@ -132,6 +134,7 @@
     "screenScaffold": { "padX": "screen", "fill": "bg" },
     "flowLayout": { "gap": "sm" },
     "grid": { "gap": "sm" },
+    "splitRow": { "gap": "sm", "gapTight": "xs", "between": "md" },
     "bottomFade": { "height": "xxl" }
   }
 }

@@ -13,8 +13,23 @@
 .ds-iconButton[data-size="compact"] { width: var(--ds-iconButton-sizeCompact); height: var(--ds-iconButton-sizeCompact); }
 .ds-root .ds-iconButton[data-emphasis="danger"] { color: var(--ds-color-danger); }
 
+/* With its label below, the button holds the shape and the label, and only the shape shows the press tint and the focus ring. */
+.ds-iconButton[data-label="below"] { --side: var(--ds-iconButton-sizeLabelled); display: inline-flex; flex-direction: column; align-items: center; gap: var(--ds-iconButton-labelGap); width: auto; height: auto; min-inline-size: 0; max-inline-size: 100%; background-size: 0 0; }
+.ds-iconButton[data-label="below"][data-size="compact"] { --side: var(--ds-iconButton-sizeCompact); width: auto; height: auto; }
+.ds-iconButton-shape { display: grid; place-items: center; flex: none; inline-size: var(--side); block-size: var(--side); }
+.ds-iconButton-label { max-inline-size: 100%; color: var(--ds-color-text); text-align: center; overflow-wrap: break-word; }
+.ds-iconButton[data-set-label-tone="muted"] > .ds-iconButton-label { color: var(--ds-color-textMuted); }
+.ds-iconButton[data-set-label-tone="accent"] > .ds-iconButton-label { color: var(--ds-color-accentText); }
+.ds-root .ds-iconButton[data-emphasis="danger"] > .ds-iconButton-shape { color: var(--ds-color-danger); }
+.ds-iconButton[data-label="below"]:is([data-state="pressed"], [data-touched], :active) > .ds-iconButton-shape { background-image: linear-gradient(var(--ds-press-overlay), var(--ds-press-overlay)); }
+.ds-iconButton[data-label="below"][data-ds-press="flat"]:is([data-state="pressed"], [data-touched], :active) > .ds-iconButton-shape { background-image: linear-gradient(var(--ds-press-overlay-flat), var(--ds-press-overlay-flat)); }
+.ds-root .ds-iconButton[data-ds-press="sink"]:is([data-state="pressed"], [data-touched], :active) > .ds-iconButton-shape { background-image: none; translate: var(--ds-box-x) var(--ds-box-y); box-shadow: none; }
+.ds-root .ds-iconButton[data-label="below"]:is(:focus-visible, [data-state="focused"]) { outline: none; }
+.ds-iconButton[data-label="below"]:is(:focus-visible, [data-state="focused"]) > .ds-iconButton-shape { outline: var(--ds-focus-width) solid var(--ds-focusRing-color); outline-offset: var(--ds-focus-offset); }
+.ds-grid > .ds-iconButton[data-label="below"] { place-self: start center; }
+
 /* A spinner inside a button takes the button's content colour. */
-:is(.ds-button, .ds-iconButton) > .ds-spinner[data-tone] { color: inherit; }
+:is(.ds-button, .ds-iconButton, .ds-iconButton-shape) > .ds-spinner[data-tone] { color: inherit; }
 
 /* Button Group */
 .ds-buttonGroup { display: inline-flex; flex-wrap: wrap; gap: var(--ds-buttonGroup-gap); max-inline-size: 100%; }
@@ -22,6 +37,9 @@
 .ds-buttonGroup[data-distribution="fill"] { display: flex; inline-size: 100%; }
 .ds-buttonGroup[data-axis="row"][data-distribution="fill"] { flex-wrap: nowrap; }
 .ds-buttonGroup[data-axis="row"][data-distribution="fill"] > .ds-button { flex: 1 1 0; min-inline-size: 0; }
+/* One line that scrolls. Its box has room for the focus ring and the touch area, and never widens the page. */
+.ds-buttonGroup[data-layout="scroll"][data-axis="row"] { --room: max(calc(var(--ds-focus-width) + var(--ds-focus-offset)), calc((var(--ds-size-touch) - var(--ds-buttonGroup-scrollHeight)) / 2)); display: flex; flex-wrap: nowrap; inline-size: auto; max-inline-size: none; margin: calc(var(--room) * -1); padding: var(--room); scroll-padding-inline: var(--room); overflow-x: auto; scrollbar-width: none; contain: inline-size; }
+.ds-buttonGroup[data-layout="scroll"][data-axis="row"] > .ds-button { flex: none; max-inline-size: none; min-block-size: var(--ds-buttonGroup-scrollHeight); white-space: nowrap; }
 /* Attached: one shape. Neighbours share a border and only the outer corners stay round. */
 .ds-buttonGroup[data-set-join="attached"] { flex-wrap: nowrap; gap: 0; }
 .ds-buttonGroup[data-set-join="attached"] > .ds-button:is(:focus-visible, [data-state="focused"]) { z-index: 1; }

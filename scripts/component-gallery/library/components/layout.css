@@ -34,6 +34,9 @@
 .ds-screenScaffold-floating { position: absolute; inset-block-end: calc(var(--ds-space-lg) + var(--covered, 0px)); inset-inline-end: var(--ds-screenScaffold-padX); }
 /* A message takes the width; a button stays in the corner. */
 .ds-screenScaffold-floating:has(> .ds-snackbar) { inset-inline: var(--ds-screenScaffold-padX); display: grid; justify-items: center; }
+/* A Mini Player is a strip over the bottom bar, and the page's end scrolls clear of it. */
+.ds-screenScaffold-floating:has(> .ds-miniPlayer) { inset-inline: var(--ds-miniPlayer-inset); inset-block-end: calc(var(--ds-space-sm) + var(--covered, 0px)); }
+.ds-screenScaffold-content:has(+ .ds-screenScaffold-floating > .ds-miniPlayer) { --over: calc(var(--covered, 0px) + var(--ds-scaffold-floating, 0px) + var(--ds-space-sm)); padding-block-end: calc(var(--over) + var(--ds-space-lg)); scroll-padding-block-end: calc(var(--over) + var(--ds-space-sm)); }
 .ds-screenScaffold-sampleBar { display: flex; align-items: center; justify-content: space-between; gap: var(--ds-space-md); padding: var(--ds-space-md) var(--ds-space-screen); }
 .lib-specimen-body > .ds-screenScaffold { inline-size: min(100%, calc(var(--ds-size-touch) * 8)); block-size: auto; aspect-ratio: 9 / 17; border: var(--ds-stroke-thick) solid var(--ds-color-borderStrong); border-radius: var(--ds-radius-xl); }
 
@@ -47,6 +50,17 @@
 .ds-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ds-grid-gap); }
 .ds-grid[data-columns="three"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .ds-grid[data-columns="adaptive"] { grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--ds-size-row) * 2.5)), 1fr)); }
+
+/* Split Row. The groups count at their full width, so the end one goes below as soon as the two do not fit. */
+.ds-splitRow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ds-splitRow-lineGap) var(--ds-splitRow-between); min-inline-size: 0; }
+.ds-splitRow[data-align="top"] { align-items: flex-start; }
+.ds-splitRow > * { --gap: var(--ds-splitRow-gap); display: flex; flex-wrap: wrap; align-items: inherit; gap: var(--ds-splitRow-lineGap) var(--gap); max-inline-size: 100%; min-inline-size: 0; }
+.ds-splitRow > .ds-splitRow-end { justify-content: flex-end; margin-inline-start: auto; }
+.ds-splitRow[data-start-gap="tight"] > .ds-splitRow-start, .ds-splitRow[data-end-gap="tight"] > .ds-splitRow-end { --gap: var(--ds-splitRow-gapTight); }
+.ds-splitRow[data-start-gap="none"] > .ds-splitRow-start, .ds-splitRow[data-end-gap="none"] > .ds-splitRow-end { --gap: 0px; }
+/* The glyph and not the button's shape stands on the row's edge. */
+.ds-splitRow:is([data-glyph-edge="start"], [data-glyph-edge="both"]) > .ds-splitRow-start > .ds-iconButton:first-child { margin-inline-start: calc((var(--ds-size-iconMd) - var(--ds-iconButton-size)) / 2); }
+.ds-splitRow:is([data-glyph-edge="end"], [data-glyph-edge="both"]) > .ds-splitRow-end > .ds-iconButton:last-child { margin-inline-end: calc((var(--ds-size-iconMd) - var(--ds-iconButton-size)) / 2); }
 
 /* Bottom Fade */
 .ds-bottomFade { position: absolute; inset-inline: 0; inset-block-end: 0; block-size: var(--ds-bottomFade-height); background: linear-gradient(to top, var(--ds-fade-color, var(--ds-color-bg)), transparent); pointer-events: none; }
