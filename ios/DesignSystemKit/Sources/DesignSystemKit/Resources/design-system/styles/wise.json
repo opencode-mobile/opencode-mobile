@@ -104,7 +104,7 @@
     "actionTile": { "radius": "lg", "stroke": "none", "fill": "surface", "elevation": "none" },
     "swipeActions": { "radius": "md" },
     "textInput": { "field": "outlined", "radius": "sm", "stroke": "thin", "focusStroke": "thick", "height": "controlLg", "padX": "lg", "text": "body" },
-    "searchField": { "field": "outlined", "radius": "full", "stroke": "thin", "height": "controlLg" },
+    "searchField": { "field": "outlined", "radius": "full", "stroke": "thin", "height": "controlLg", "quietHeight": "controlLg" },
     "formField": { "labelText": "caption", "helperText": "caption", "gap": "xs" },
     "switch": { "radius": "full", "stroke": "none", "onColor": "primary", "thumb": "inset" },
     "checkbox": { "radius": "xs", "stroke": "thin", "onColor": "accent", "mark": "check" },

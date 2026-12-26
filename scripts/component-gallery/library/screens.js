@@ -344,7 +344,7 @@
   defineScreen({
     id: "refSpotifySearch",
     group: "reference",
-    on: { Back: (screen) => screen.leave(), Follow: follow, Following: follow, Play: playPlayer, Pause: playPlayer },
+    on: { Follow: follow, Following: follow, Play: playPlayer, Pause: playPlayer },
     resume: fitPlayer,
     title: "Search results",
     summary: "Made for Spotify, dark. A quiet search field, artists to follow and rows that scroll sideways.",
@@ -352,11 +352,11 @@
       const artist = (title, avatar) => ({ title, titleIcon: "verified", titleIconLabel: "Verified", subtitle: "Artist", pressable: true, lines: "two", leadingSlot: ctx.render("avatar", { size: "large", accessibilityLabel: title, ...avatar }), trailing: "control", trailingContent: ctx.render("button", followButton(state, title)) });
       const picture = (source) => ({ content: "image", source });
       return screen(ctx, {
+        topBar: ctx.render("topBar", { leading: "back", title: "", actions: [], search: { tone: "quiet", icon: "none", state: "filled", value: "l", placeholder: "Search" } }),
         bottomBar: musicTabs(ctx, 1),
         floating: player(ctx, state),
         content: blocks(ctx, [
           column(ctx, [
-            `<div class="screen-fill">${ctx.render("iconButton", { emphasis: "tertiary", glyph: "arrowLeft", accessibilityLabel: "Back" })}${ctx.render("searchField", { tone: "quiet", state: "filled", value: "l", placeholder: "Search" })}</div>`,
             bleed(ctx.render("chips", { selection: "none", layout: "scroll", accessibilityLabel: "Kinds of result", items: ["Artists", "Playlists", "Genres & Moods", "Songs", "Albums"].map((label) => ({ label })) })),
             rows(ctx, [artist("Low Tide Club", picture("sample:6"))]),
           ]),

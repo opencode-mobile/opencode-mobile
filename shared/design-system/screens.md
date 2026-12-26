@@ -213,16 +213,15 @@ The overlay is a Bottom Sheet, detent `content`, title "Permission requested", n
 
 View in `spotify`, dark. Follows the layout of search results in the Spotify mobile app.
 
-Screen Scaffold, no top bar; Tab Bar (Home `home`, Search `search` selected, Your Library `library`, Create `plus`); in the floating slot the mini player described below. Parts are `lg` apart, a part that starts with a Section Header `xl` after the one before it.
+Screen Scaffold with Top Bar (leading `back`, `search`: tone `quiet`, icon `none`, value "l", placeholder "Search", no actions); Tab Bar (Home `home`, Search `search` selected, Your Library `library`, Create `plus`); in the floating slot the mini player described below. Parts are `lg` apart, a part that starts with a Section Header `xl` after the one before it.
 
-1. One line, `sm` apart: Icon Button tertiary `arrowLeft` "Back", its glyph on the page's edge, then a Search Field, tone `quiet`, value "l", filling the rest.
-2. Chips, selection `none`, scrolling to the screen's edges: "Artists", "Playlists", "Genres & Moods", "Songs", "Albums".
-3. Plain List Group, one List Item, two lines: "Low Tide Club" with `titleIcon` `verified` / "Artist", leading Avatar large, picture `sample:6`, trailing Button secondary compact "Following".
-4. Section Header "Featuring Low Tide Club".
-5. Carousel, `peek`, items 122 units wide, each an Image (ratio `square`) over a Text label, `sm` apart: `sample:3` "Harbour Hours"; `sample:5` "Low Tide Club Radio"; `sample:2` "Slow Trains".
-6. Plain List Group of List Items, two lines: "Lanterns" with `verified` / "Artist", leading Avatar large, initials "L", trailing Button secondary compact "Follow"; "Lark" with `verified` / "Artist", leading Avatar large, picture `sample:4`, trailing Button secondary compact "Follow"; "Weekly Finds" / "Playlist · Made for you", leading Image `sample:1`, trailing Icon Button tertiary compact `plusCircle` "Add"; "Long winter?" / "Genre", leading Image `sample:6`.
-7. Section Header "Music videos".
-8. Carousel, `peek`, items 280 units wide, Images ratio `wide`: `sample:2`, `sample:3`.
+1. Chips, selection `none`, scrolling to the screen's edges: "Artists", "Playlists", "Genres & Moods", "Songs", "Albums".
+2. Plain List Group, one List Item, two lines: "Low Tide Club" with `titleIcon` `verified` / "Artist", leading Avatar large, picture `sample:6`, trailing Button secondary compact "Following".
+3. Section Header "Featuring Low Tide Club".
+4. Carousel, `peek`, items 122 units wide, each an Image (ratio `square`) over a Text label, `sm` apart: `sample:3` "Harbour Hours"; `sample:5` "Low Tide Club Radio"; `sample:2` "Slow Trains".
+5. Plain List Group of List Items, two lines: "Lanterns" with `verified` / "Artist", leading Avatar large, initials "L", trailing Button secondary compact "Follow"; "Lark" with `verified` / "Artist", leading Avatar large, picture `sample:4`, trailing Button secondary compact "Follow"; "Weekly Finds" / "Playlist · Made for you", leading Image `sample:1`, trailing Icon Button tertiary compact `plusCircle` "Add"; "Long winter?" / "Genre", leading Image `sample:6`.
+6. Section Header "Music videos".
+7. Carousel, `peek`, items 280 units wide, Images ratio `wide`: `sample:2`, `sample:3`.
 
 A Section Header and the Carousel after it are `sm` apart. The accessibility label of `verified` is "Verified".
 

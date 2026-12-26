@@ -46,7 +46,7 @@
 /* A Button that dropped its label is as wide as it is tall. The label stays for a screen reader, and keeps its size so that a change of text size is noticed. */
 .ds-topBar .ds-button { --tall: var(--ds-button-heightCompact); }
 .ds-topBar[data-set-action-fill="tonal"] .ds-button { --tall: var(--ds-topBar-actionSize); }
-.ds-topBar .ds-button[data-no-label] { inline-size: var(--tall); padding-inline: 0; }
+.ds-topBar .ds-button[data-no-label] { inline-size: var(--tall); padding: 0; }
 .ds-topBar .ds-button[data-no-label] > .ds-button-content { position: relative; overflow: clip; }
 .ds-topBar .ds-button[data-no-label] .ds-button-content > span { position: absolute; white-space: nowrap; clip-path: inset(50%); }
 .ds-topBar .ds-button[data-no-label] .ds-glyph { inline-size: var(--glyph); block-size: var(--glyph); }
@@ -54,6 +54,13 @@
 /* While navigation.js measures: everything on one line, as wide as it wants to be. */
 .ds-topBar[data-measuring] .ds-topBar-side { flex: none; flex-wrap: nowrap; max-inline-size: none; }
 .ds-topBar[data-measuring] .ds-button { flex: none; max-inline-size: none; white-space: nowrap; }
+/* A Search Field in the title's place. */
+.ds-root .ds-topBar .ds-topBar-row > .ds-topBar-search { flex: 1 1 0; padding-inline: 0; text-align: start; }
+.ds-root .ds-topBar .ds-topBar-side:not(:empty) + .ds-topBar-search { padding-inline-start: var(--ds-space-sm); }
+.ds-root .ds-topBar .ds-topBar-search:has(+ .ds-topBar-side:not(:empty)) { padding-inline-end: var(--ds-space-sm); }
+.ds-root .ds-topBar .ds-topBar-row:has(> .ds-topBar-search) { grid-template-columns: auto minmax(0, 1fr) auto; }
+.ds-root .ds-topBar .ds-topBar-row:has(> .ds-topBar-search) > .ds-topBar-side:not([data-end]) { margin-inline-end: 0; }
+.ds-root .ds-topBar .ds-topBar-row:has(> .ds-topBar-search) > .ds-topBar-side[data-end] { margin-inline-start: 0; }
 .ds-topBar-badged { position: relative; display: inline-flex; }
 .ds-topBar-badge { position: absolute; display: inline-flex; inset-block-start: calc(50% - var(--glyph) / 2 - var(--ds-space-xxs)); inset-inline-start: calc(50% + var(--glyph) / 2 - var(--ds-space-xs)); translate: 0 -25%; pointer-events: none; }
 .ds-topBar-title { display: grid; min-width: 0; }

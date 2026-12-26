@@ -22,10 +22,6 @@
 .screen-split > .ds-stack:first-child:has(> .ds-iconButton) { margin-inline-start: calc((var(--ds-size-iconMd) - var(--ds-iconButton-size)) / 2); }
 /* A column centred between the bars, or from the top when it does not fit. */
 .screen-middle { display: grid; align-content: center; grid-template-columns: minmax(0, 1fr); min-block-size: 100%; }
-/* One part of a line takes the room that is left. */
-.screen-fill { display: flex; align-items: center; gap: var(--ds-space-sm); }
-.screen-fill > :last-child { flex: 1; min-inline-size: 0; }
-.screen-fill > .ds-iconButton:first-child { margin-inline-start: calc((var(--ds-size-iconMd) - var(--ds-iconButton-size)) / 2); }
 .screen-end { display: grid; justify-items: end; }
 .screen-breath { display: grid; justify-items: center; align-content: center; min-block-size: calc(var(--tall) - 2 * var(--ds-space-lg)); text-align: center; padding-block: calc(var(--ds-space-xxl) - var(--ds-space-lg)); }
 .screen-breath .ds-button { margin-block-start: var(--ds-space-lg); }

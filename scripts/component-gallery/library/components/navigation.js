@@ -26,6 +26,8 @@
   /* ---------- Top Bar ---------- */
   /** How much of a collapsed large title must be readable for it to show at all. */
   const READABLE = 12;
+  /** The width a Search Field in the bar needs before a Button may keep its label. */
+  const SEARCHABLE = 160;
   /** The least width of a small title: all of it, or its start and the ellipsis. */
   const readableWidth = (title) => {
     const probe = title.cloneNode(), letters = [...title.textContent];
@@ -42,14 +44,14 @@
     const title = bar.querySelector(".ds-topBar-small > [role=heading]");
     return !title || Boolean(title.querySelector(".ds-topBar-status")) || readableWidth(title) <= title.getBoundingClientRect().width + 0.5;
   };
-  /** Drops the labels of `bar`'s Buttons, from the end and `primary` last, until its buttons fit on one line, with a readable title between them at the regular size. */
+  /** Drops the labels of `bar`'s Buttons, from the end and `primary` last, until its buttons fit on one line, with a readable title between them at the regular size, or a usable Search Field. */
   const fitButtons = (bar) => {
     const row = bar.querySelector(".ds-topBar-row"), sides = [...row.querySelectorAll(":scope > .ds-topBar-side")], buttons = [...row.querySelectorAll(".ds-button")];
     const width = (side) => { const { marginInlineStart, marginInlineEnd } = getComputedStyle(side); return side.childElementCount ? side.offsetWidth + (Math.max(0, parseFloat(marginInlineStart) || 0) + Math.max(0, parseFloat(marginInlineEnd) || 0)) : 0; };
-    const step = parseFloat(getComputedStyle(bar).getPropertyValue("--ds-space-sm")), box = row.querySelector(".ds-topBar-title"), title = bar.dataset.size === "regular" && box.querySelector("[role=heading]");
+    const step = parseFloat(getComputedStyle(bar).getPropertyValue("--ds-space-sm")), box = row.querySelector(".ds-topBar-title"), title = bar.dataset.size === "regular" && box.querySelector("[role=heading]"), search = box.matches(".ds-topBar-search");
     const dot = title && title.querySelector(".ds-topBar-status > i") ? step * 2 : 0, { paddingInlineStart, paddingInlineEnd } = getComputedStyle(box);
-    const room = title ? Math.ceil(readableWidth(title) + dot + parseFloat(paddingInlineStart) + parseFloat(paddingInlineEnd)) : 0;
-    const fits = () => { const [a, b] = sides.map(width); return a + (title ? room : a && b ? step : 0) + b <= row.clientWidth; };
+    const room = title || search ? Math.ceil((search ? SEARCHABLE : readableWidth(title) + dot) + parseFloat(paddingInlineStart) + parseFloat(paddingInlineEnd)) : 0;
+    const fits = () => { const [a, b] = sides.map(width); return a + (room || (a && b ? step : 0)) + b <= row.clientWidth; };
     for (const x of buttons) x.removeAttribute("data-no-label");
     bar.toggleAttribute("data-measuring", true);
     const givesWay = buttons.filter((x) => x.querySelector(".ds-glyph")).reverse().sort((a, b) => (a.dataset.emphasis === "primary") - (b.dataset.emphasis === "primary"));
@@ -72,6 +74,11 @@
         { label: "large", make: (ctx) => ({ size: "large", title: "People", leadingContent: ctx.render("avatar", { initials: "MO", badge: { kind: "dot" } }), actions: [ctx.render("button", { size: "compact", label: "Invite" })] }) },
         { label: "large, scrolled, no room for the title", make: (ctx) => ({ size: "large", state: "scrolled", title: "Neighbourhood walks", leadingContent: ctx.render("button", { size: "compact", emphasis: "secondary", leadingIcon: "gift", label: "Invite" }), actions: [ctx.render("button", { size: "compact", leadingIcon: "plus", label: "Add" }), ctx.render("button", { size: "compact", emphasis: "secondary", label: "Upload" })] }) },
       ] },
+      { title: "search", items: [
+        { label: "search", props: { leading: "back", actions: [], search: { state: "empty" } } },
+        { label: "search, quiet, no icon, with a value", props: { leading: "back", actions: [], search: { tone: "quiet", icon: "none", state: "filled" } } },
+        { label: "search with an action", make: (ctx) => ({ leading: "back", search: { state: "empty" }, actions: [ctx.render("button", { size: "compact", emphasis: "secondary", leadingIcon: "filter", label: "Filter" })] }) },
+      ] },
       { title: "scroll it", items: [{ label: "regular", props: { live: true, leading: "back" } }, { label: "large", props: { live: true, size: "large", subtitle: "Three stops" } }] },
     ],
     compare: [{ leading: "back", state: "scrolled" }, { size: "large", leading: "menu", subtitle: "Three stops" }],
@@ -89,6 +96,7 @@
       { key: "backGlyph", props: { leading: "back" } },
     ],
     // actions: [{ glyph, label, badge, emphasis, state }] or HTML. `leadingContent` is an HTML slot that replaces the button of the `leading` variant.
+    // `search` is the props of a Search Field that stands in the title's place.
     // `status` is a tone of Status Label, shown as its dot before the title and in the title's colour.
     render(p, ctx) {
       const s = ctx.settings("topBar"), large = p.size === "large", lead = LEADING[p.leading];
@@ -97,8 +105,8 @@
       const dot = p.status && ctx.settings("statusLabel").marker !== "none" ? "<i></i>" : "";
       const words = p.status ? `<span class="ds-topBar-status" data-tone="${esc(p.status)}">${dot}<span>${esc(p.title)}</span></span>` : esc(p.title);
       const title = (role, name) => (!p.title ? `<div class="ds-topBar-title ${name}"></div>` : `<div class="ds-topBar-title ${name}"><span ${ctx.look({ text: role })} role="heading" aria-level="1">${words}</span>${p.subtitle ? `<span ${ctx.look({ class: "ds-topBar-subtitle", text: "caption" })}>${esc(p.subtitle)}</span>` : ""}</div>`);
-      const row = `<div class="ds-topBar-row"><div class="ds-topBar-side">${leading}</div>${title(s.titleText, "ds-topBar-small")}<div class="ds-topBar-side" data-end>${barActions(ctx, p.actions ?? [], s.actionFill === "tonal" && s.actionGroup === "joined")}</div></div>`;
-      const bar = `<header ${ctx.attrs("topBar", p)}>${row}${large ? title(s.largeTitleText, "ds-topBar-large") : ""}</header>`;
+      const row = `<div class="ds-topBar-row"><div class="ds-topBar-side">${leading}</div>${p.search ? `<div class="ds-topBar-title ds-topBar-search">${ctx.render("searchField", p.search)}</div>` : title(s.titleText, "ds-topBar-small")}<div class="ds-topBar-side" data-end>${barActions(ctx, p.actions ?? [], s.actionFill === "tonal" && s.actionGroup === "joined")}</div></div>`;
+      const bar = `<header ${ctx.attrs("topBar", p)}>${row}${large && !p.search ? title(s.largeTitleText, "ds-topBar-large") : ""}</header>`;
       if (!p.live) return bar;
       const lines = ["Pack the small tent.", "Buy two train tickets.", "Ask about the ferry.", "Charge the lamp.", "Print the map.", "Find the good flask.", "Water the plants.", "Leave a spare key.", "Check the tide times.", "Book a table for four."];
       return `<div class="ds-frame" data-crop="top"><div class="ds-frame-screen ds-topBar-live">${bar}<div class="ds-topBar-scroller" tabindex="0" role="region" aria-label="Scrolling content"><div class="ds-frame-rows">${[...lines, ...lines].map((text) => ctx.render("text", { role: "body", text })).join("")}</div></div></div></div>`;
@@ -111,7 +119,7 @@
         for (const x of [el, ...labels]) watch.observe(x);
       }
       meet(el);
-      if (el.dataset.size === "large") {
+      if (el.dataset.size === "large" && el.querySelector(".ds-topBar-small")) {
         const measure = () => el.toggleAttribute("data-no-room", !readable(el));
         measure();
         new ResizeObserver(measure).observe(el.querySelector(".ds-topBar-small"));

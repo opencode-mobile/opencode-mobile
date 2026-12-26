@@ -207,7 +207,7 @@
       "style": {} },
     { "id": "searchField", "title": "Search Field", "group": "inputs", "wave": 1,
       "summary": "A text input for searching, with a search icon and a clear button.",
-      "variants": { "tone": ["default", "quiet"] },
+      "variants": { "tone": ["default", "quiet"], "icon": ["search", "none"] },
       "states": ["empty", "filled", "focused", "disabled"],
       "content": ["value", "placeholder"],
       "style": {
@@ -215,7 +215,9 @@
         "radius": { "type": "radius", "default": "full" },
         "quietRadius": { "type": "radius", "default": "full", "note": "The radius of `tone: quiet`" },
         "stroke": { "type": "stroke", "default": "none" },
-        "height": { "type": "size", "default": "controlMd" }
+        "height": { "type": "size", "default": "controlMd" },
+        "quietHeight": { "type": "size", "default": "controlMd", "note": "The height of `tone: quiet`. A style that sets `height` sets this too, to the same size unless the quiet field differs" },
+        "clear": { "options": ["plain", "filled"], "default": "plain", "note": "`filled` draws the clear button as a disc in `textMuted` with the cross cut out" }
       } },
     { "id": "formField", "title": "Form Field", "group": "inputs", "wave": 1,
       "summary": "A label, helper text and error message around any input.",
@@ -673,7 +675,7 @@
       "summary": "The bar at the top of a screen with its title and actions.",
       "variants": { "size": ["regular", "large"], "leading": ["none", "back", "close", "menu"] },
       "states": ["resting", "scrolled"],
-      "content": ["title", "subtitle", "status", "leading", "actions"],
+      "content": ["title", "subtitle", "status", "search", "leading", "actions"],
       "style": {
         "titleAlign": { "options": ["start", "center"], "default": "start" },
         "titleText": { "type": "text", "default": "heading" },

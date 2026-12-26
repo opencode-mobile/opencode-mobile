@@ -40,6 +40,15 @@
 .ds-field-control::placeholder { color: var(--ds-color-textMuted); opacity: 1; }
 .ds-field-control::-webkit-search-cancel-button { display: none; }
 .ds-field-clear { display: grid; place-items: center; flex: none; width: var(--ds-size-iconLg); height: var(--ds-size-iconLg); border-radius: var(--ds-radius-full); color: var(--ds-color-textMuted); }
+/* A filled clear button: the disc is all of its shape, `sm` from the field's end. */
+.ds-field-disc { inline-size: var(--ds-size-iconSm); block-size: var(--ds-size-iconSm); }
+.ds-field-cross { fill: none; stroke-width: var(--ds-icon-stroke); stroke-linecap: round; stroke-linejoin: round; }
+.ds-searchField[data-set-clear="filled"] > .ds-field-clear { margin-inline-end: calc(var(--ds-space-sm) - var(--ds-field-pad, var(--ds-space-md)) - (var(--ds-size-iconLg) - var(--ds-size-iconSm)) / 2); }
+.ds-searchField[data-set-clear="filled"][data-set-field="underlined"] > .ds-field-clear { margin-inline-end: calc((var(--ds-size-iconSm) - var(--ds-size-iconLg)) / 2); }
+.ds-searchField[data-set-clear="filled"][data-set-field="inverse"] > .ds-field-clear { color: color-mix(in srgb, var(--ds-color-textInverse) 70%, transparent); }
+/* A field shorter than the touch size takes taps above and below itself. */
+.ds-searchField { isolation: isolate; }
+.ds-searchField::before { content: ""; position: absolute; z-index: -1; inset-inline: 0; inset-block: min(0px, calc((100% - var(--ds-size-touch)) / 2)); }
 .ds-field-control:placeholder-shown ~ .ds-field-clear { visibility: hidden; }
 .ds-field[data-state="readOnly"] { background-color: transparent; --line: var(--ds-color-textSubtle); --width: var(--ds-stroke-thin); }
 .ds-field[data-state="readOnly"]::after { border-style: dashed; }

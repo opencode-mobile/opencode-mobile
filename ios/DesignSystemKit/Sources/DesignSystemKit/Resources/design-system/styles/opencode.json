@@ -193,7 +193,7 @@
     "link": { "underline": "none", "color": "accent", "text": "bodyStrong" },
     "actionTile": { "radius": "md", "stroke": "none", "fill": "surface", "elevation": "none" },
     "textInput": { "field": "outlined", "radius": "sm", "stroke": "thin", "focusStroke": "thick", "padX": "md" },
-    "searchField": { "field": "outlined", "radius": "sm", "quietRadius": "sm", "stroke": "thin", "height": "controlLg" },
+    "searchField": { "field": "outlined", "radius": "sm", "quietRadius": "sm", "stroke": "thin", "height": "controlLg", "quietHeight": "controlLg" },
     "formField": { "labelText": "label", "helperText": "caption", "gap": "xs" },
     "switch": { "radius": "full", "stroke": "none", "onColor": "primary", "thumb": "inset" },
     "checkbox": { "radius": "xs", "stroke": "thick", "onColor": "accent", "mark": "check" },
