@@ -30,6 +30,9 @@ enum LayoutPages {
                     DSButton("Accept", size: .compact) {}
                 }
             }),
+            ExtraBlock("glyphEdge, compact", ExtraItem(isWide: true) {
+                SplitSample(startGap: .none, endGap: .none, glyphEdge: .both, size: .compact)
+            }),
             ExtraBlock("too long for one line", ExtraItem(isWide: true) { SplitSample(isLong: true) }),
         ], settings: [
             ExtraBlock("splitRow", setting: "gap", ["xs", "sm", "lg"], isWide: true) { SplitSample() },
@@ -50,6 +53,7 @@ private struct SplitSample: View {
     var startGap = DSSplitRowGap.regular
     var endGap = DSSplitRowGap.regular
     var glyphEdge = DSSplitRowGlyphEdge.none
+    var size = DSIconButton.Size.regular
     var isLong = false
 
     var body: some View {
@@ -74,7 +78,9 @@ private struct SplitSample: View {
         }
     }
 
-    private func button(_ glyph: DSGlyph, _ label: String) -> some View { DSIconButton(glyph, accessibilityLabel: label, emphasis: .tertiary) {} }
+    private func button(_ glyph: DSGlyph, _ label: String) -> some View {
+        DSIconButton(glyph, accessibilityLabel: label, emphasis: .tertiary, size: size) {}
+    }
 }
 
 /// A labelled cell for the layouts to place.

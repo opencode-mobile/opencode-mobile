@@ -46,9 +46,10 @@ public struct DSMediaTile: View {
         .accessibilityLabel(label ?? [title, caption].compactMap(\.self).joined(separator: ", "))
     }
 
-    /// A pill of a picture would cut into it, so no corner is rounder than `lg`.
+    /// `full` would make a circle of any tile, so it counts as `lg`.
     private func corner(_ style: DSComponentStyle) -> CGFloat {
-        shape == .circle ? theme.shape.full : min(style.radius("pictureRadius"), theme.shape.lg)
+        if shape == .circle { return theme.shape.full }
+        return style.option("pictureRadius") == "full" ? theme.shape.lg : style.radius("pictureRadius")
     }
 
     private func picture(_ style: DSComponentStyle) -> DSImage {

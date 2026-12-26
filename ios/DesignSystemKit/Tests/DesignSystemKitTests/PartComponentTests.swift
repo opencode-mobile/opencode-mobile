@@ -92,19 +92,22 @@ struct PartComponentTests {
     }
 
     /// The buttons at the edges move out by what is empty beside their glyph, and what is beside them follows.
-    @Test func aGlyphStandsOnTheEdge() throws {
-        let style = split.component("iconButton"), inset = (style.size("size") - split.size.iconMd) / 2
+    @Test(arguments: [DSIconButton.Size.regular, .compact], [LayoutDirection.leftToRight, .rightToLeft])
+    func aGlyphStandsOnTheEdge(size: DSIconButton.Size, direction: LayoutDirection) throws {
+        let style = split.component("iconButton"), side = style.size(size == .regular ? "size" : "sizeCompact")
+        let inset = (side - (size == .regular ? split.size.iconMd : split.size.iconSm)) / 2
         func place(_ edge: DSSplitRowGlyphEdge) throws -> CGFloat {
             let row = DSSplitRow(startGap: .none, endGap: .none, glyphEdge: edge) {
-                DSIconButton(.plus, accessibilityLabel: "Add", emphasis: .tertiary) {}
+                DSIconButton(.plus, accessibilityLabel: "Add", emphasis: .tertiary, size: size) {}
                 box(.red, 20)
-            } end: { DSIconButton(.more, accessibilityLabel: "More", emphasis: .tertiary) {} }
-            return try red(picture(row, width: 300, theme: split)).minX
+            } end: { DSIconButton(.more, accessibilityLabel: "More", emphasis: .tertiary, size: size) {} }
+            let box = try red(picture(row.environment(\.layoutDirection, direction), width: 300, theme: split))
+            return direction == .leftToRight ? box.minX : 300 - box.maxX
         }
-        #expect(try place(.none) == style.size("size"))
-        #expect(try place(.start) == style.size("size") - inset)
-        #expect(try place(.end) == style.size("size"))
-        #expect(try place(.both) == style.size("size") - inset)
+        #expect(try place(.none) == side)
+        #expect(try place(.start) == side - inset)
+        #expect(try place(.end) == side)
+        #expect(try place(.both) == side - inset)
     }
 
     // MARK: Media Tile
@@ -134,6 +137,8 @@ struct PartComponentTests {
         func rounded(_ radius: String) throws -> CGImage { try picture(tile(), width: 160, theme: theme.overriding("mediaTile", ["pictureRadius": radius])) }
         #expect(try !differ(rounded("full"), rounded("lg")))
         #expect(try differ(rounded("full"), picture(tile(nil, nil, .circle), width: 160)))
+        // Every other one is drawn as it is, also a rounder one.
+        #expect(try differ(rounded("xl"), rounded("lg")))
     }
 
     // MARK: Mini Player

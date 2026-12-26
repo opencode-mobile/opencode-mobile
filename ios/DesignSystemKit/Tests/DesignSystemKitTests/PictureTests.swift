@@ -43,6 +43,24 @@ struct PictureTests {
         guard case .url = DSImageSource("https://example.com/a.png") else { Issue.record("address"); return }
     }
 
+    @MainActor @Test(arguments: DSImage.Ratio.allCases)
+    func aPictureThatFailsShowsTheWarningInTheSameFrame(ratio: DSImage.Ratio) throws {
+        func image(_ source: DSImageSource, _ placeholder: DSGlyph = .image) throws -> CGImage {
+            try picture(DSImage(source, ratio: ratio, placeholder: placeholder), width: 160)
+        }
+        let loading = try image(.loading), failed = try image(.failed)
+        #expect(loading.width == failed.width && loading.height == failed.height)
+        #expect(try differ(loading, failed))
+        // The placeholder is for loading only.
+        #expect(try !differ(failed, image(.failed, .music)))
+        #expect(try differ(loading, image(.loading, .music)))
+    }
+
+    @Test func anAddressWithoutAPictureFails() async throws {
+        #expect(await DSImageFetch.image(at: URL(filePath: "/missing/picture.png")) == nil)
+        #expect(await DSImageFetch.image(at: URL(filePath: #filePath)) == nil)
+    }
+
     @Test func everySecondPictureIsMirrored() {
         #expect(DSSamplePicture.allCases.filter(\.isMirrored) == [.two, .four, .six])
         #expect(Set(DSSamplePicture.allCases.map(\.colors.sky)).count == 6)

@@ -2,8 +2,9 @@ import SwiftUI
 
 public extension View {
     /// Sheets, dialogs and menus opened inside stay in this view's area and block only this view. The `controls`
-    /// go above it and can still be used. Without a host overlays cover the window, which is right for an app;
-    /// this is for showing a whole screen as a part of another, as the playground does.
+    /// go above it and can still be tapped; the keyboard and VoiceOver stay inside what is open. Without a host
+    /// overlays cover the window, which is right for an app; this is for showing a whole screen as a part of another,
+    /// as the playground does.
     ///
     /// `front` goes over whatever is open, in this view's area, such as a Snackbar that must stay in sight.
     ///
@@ -17,6 +18,7 @@ private struct DSOverlayHost<Controls: View, Front: View, Content: View>: View {
     let controls: Controls
     let front: Front
     let content: Content
+    @State private var isCovered = false
 
     var body: some View {
         #if os(iOS)
@@ -24,8 +26,12 @@ private struct DSOverlayHost<Controls: View, Front: View, Content: View>: View {
             DSFocusArea { focus in
                 VStack(spacing: 0) {
                     VStack(spacing: 0) { controls }
+                        .accessibilityHidden(isCovered)
                         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { focus.controlsEnd = $0 }
-                    DSOverlayHostLayers(content: content) { focus.overlaysChanged(isCovered: $0) }
+                    DSOverlayHostLayers(content: content) {
+                        focus.overlaysChanged(isCovered: $0)
+                        isCovered = $0
+                    }
                         .overlay { front }
                 }
             }
