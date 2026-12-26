@@ -123,6 +123,37 @@ class DefaultSessionCacheTest {
         }
 
     @Test
+    fun activityAndBusyRootsAreReadByConnectionAndPurged() =
+        runTest {
+            val store = InMemorySessionCacheStore()
+
+            fun cache(connectionId: String) =
+                DefaultSessionCache(
+                    store = store,
+                    connectionIdProvider = { connectionId },
+                    scope = backgroundScope,
+                    json = json,
+                    clock = { 2_000L },
+                    activityDebounceMs = 0,
+                )
+            val entries = listOf(SessionActivityCacheEntry("child", SessionActivity.Running, 1_000L))
+            val target = cache("target")
+            target.rememberActivity("/repo", entries)
+            target.rememberBusyRoots("/repo", mapOf("child" to "root"))
+            runCurrent()
+
+            // Another server is bound; the switch reads this one by its id.
+            val bound = cache("other")
+            assertEquals(entries, bound.seedActivity("/repo", "target"))
+            assertEquals(mapOf("child" to "root"), bound.seedBusyRoots("/repo", "target"))
+            assertNull(bound.seedActivity("/repo"))
+            assertNull(bound.seedBusyRoots("/repo"))
+
+            target.purgeWorktree("http://localhost:4096/", "/repo")
+            assertNull(target.seedBusyRoots("/repo"))
+        }
+
+    @Test
     fun purgeDropsAWorktreeLayoutStillQueued() =
         runTest {
             val cache =

@@ -19,6 +19,8 @@ internal object HomeSessionRows {
         val summaries: List<SessionSummary>,
         /** Busy sessions whose root is not known yet; Home asks the ancestry to resolve them. */
         val unresolvedBusyIds: List<String>,
+        /** Root of each busy sub-session, remembered for the next cached paint. */
+        val busyRoots: Map<String, String> = emptyMap(),
     )
 
     /**
@@ -46,7 +48,12 @@ internal object HomeSessionRows {
                 .filter { it !in listedIds }
                 .mapNotNull(rootSession)
                 .filter { root -> !root.isArchived && root.belongsTo(directory, snapshot.projectId) }
-        val unresolved = activity.busySessionIds().filter { resolveRoot(it) == null }
+        val rootByBusyId = activity.busySessionIds().associateWith(resolveRoot)
+        val unresolved = rootByBusyId.filterValues { it == null }.keys.toList()
+        val busyRoots =
+            buildMap {
+                rootByBusyId.forEach { (id, root) -> if (root != null && root != id) put(id, root) }
+            }
         val showsStatus = activity.seeded || activity.fromCache
         val summaries =
             (listed + merged)
@@ -69,7 +76,7 @@ internal object HomeSessionRows {
                             },
                     )
                 }
-        return Result(summaries = summaries, unresolvedBusyIds = unresolved)
+        return Result(summaries = summaries, unresolvedBusyIds = unresolved, busyRoots = busyRoots)
     }
 
     private fun Session.belongsTo(

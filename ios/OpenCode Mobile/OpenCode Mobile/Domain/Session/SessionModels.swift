@@ -288,11 +288,13 @@ nonisolated struct SessionActivitySnapshot: Sendable, Equatable {
     func homeActivityRollup(rootOf: (String) -> String?) -> HomeActivityRollup {
         var best: [String: (id: String, rank: Int, fresh: Bool)] = [:]
         var unresolved: [String] = []
+        var rootByDescendant: [String: String] = [:]
         for (id, entry) in entries where entry.activity.isBusy && (seeded || entry.source == .cached) {
             guard let root = rootOf(id) else {
                 unresolved.append(id)
                 continue
             }
+            if id != root { rootByDescendant[id] = root }
             let rank = entry.activity.homeRank
             let fresh = entry.source != .cached
             guard let current = best[root] else {
@@ -314,7 +316,11 @@ nonisolated struct SessionActivitySnapshot: Sendable, Equatable {
                 best[root] = (id, rank, fresh)
             }
         }
-        return HomeActivityRollup(sourceByRoot: best.mapValues(\.id), unresolved: unresolved.sorted())
+        return HomeActivityRollup(
+            sourceByRoot: best.mapValues(\.id),
+            unresolved: unresolved.sorted(),
+            rootByDescendant: rootByDescendant
+        )
     }
 }
 
@@ -324,6 +330,8 @@ nonisolated struct HomeActivityRollup: Sendable, Equatable {
     var sourceByRoot: [String: String] = [:]
     /// Busy sessions whose root is not known yet, sorted.
     var unresolved: [String] = []
+    /// Root of each busy session that is not itself a root.
+    var rootByDescendant: [String: String] = [:]
 }
 
 nonisolated private extension SessionActivity {

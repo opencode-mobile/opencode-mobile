@@ -1275,6 +1275,8 @@ data class HomeSessionPagingState(
 internal data class HomeDirectoryRows(
     val snapshot: SessionListSnapshot,
     val summaries: List<SessionSummary>,
+    /** Root of each busy sub-session; null until the server's status arrived. */
+    val busyRoots: Map<String, String>? = null,
 )
 
 /** A Home snackbar; the screen resolves [text] when it shows it. */

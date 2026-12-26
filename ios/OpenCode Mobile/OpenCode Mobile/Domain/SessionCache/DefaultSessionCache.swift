@@ -83,6 +83,12 @@ nonisolated final class DefaultSessionCache: SessionCache, @unchecked Sendable {
     }
 
     @concurrent
+    private static func readBusyRoots(store: any SessionCacheStore, key: SessionCacheKey) async -> [String: String]? {
+        guard let record = await store.load(key: key) else { return nil }
+        return SessionCacheCodec.decodeBusyRoots(record.value.payloadJSON)
+    }
+
+    @concurrent
     private static func readWorktreeLayout(
         store: any SessionCacheStore,
         key: SessionCacheKey
@@ -108,6 +114,10 @@ nonisolated final class DefaultSessionCache: SessionCache, @unchecked Sendable {
 
     func seedActivity(directory: String) async -> [SessionActivityCacheEntry]? {
         guard let connectionId = connectionIdProvider() else { return nil }
+        return await seedActivity(directory: directory, connectionID: connectionId)
+    }
+
+    func seedActivity(directory: String, connectionID connectionId: String) async -> [SessionActivityCacheEntry]? {
         let key = SessionCacheKey(connectionId: connectionId, worktree: directory, kind: .sessionActivity)
         guard var entries = await Self.readActivity(store: store, key: key) else { return nil }
         let cutoff = clock() - SessionActivityPolicy.cachedActivityTtlMs
@@ -254,6 +264,20 @@ nonisolated final class DefaultSessionCache: SessionCache, @unchecked Sendable {
             queueHomeRecord(worktree: worktree, kind: .worktreeLayout, payload: payload)
         } catch {
             DiagnosticLog.warning(.session, "encode worktree layout failed \(DiagnosticLogCause.summarize(error))")
+        }
+    }
+
+    func seedBusyRoots(worktree: String, connectionID: String?) async -> [String: String]? {
+        guard let connectionId = connectionID ?? connectionIdProvider() else { return nil }
+        let key = SessionCacheKey(connectionId: connectionId, worktree: worktree, kind: .busyRoots)
+        return await Self.readBusyRoots(store: store, key: key)
+    }
+
+    func rememberBusyRoots(worktree: String, roots: [String: String]) {
+        do {
+            queueHomeRecord(worktree: worktree, kind: .busyRoots, payload: try SessionCacheCodec.encodeBusyRoots(roots))
+        } catch {
+            DiagnosticLog.warning(.session, "encode busy roots failed \(DiagnosticLogCause.summarize(error))")
         }
     }
 

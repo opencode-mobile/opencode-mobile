@@ -113,6 +113,13 @@ class DefaultSessionCache(
 
     override suspend fun seedActivity(directory: String): List<SessionActivityCacheEntry>? {
         val connectionId = connectionIdProvider() ?: return null
+        return seedActivity(directory, connectionId)
+    }
+
+    override suspend fun seedActivity(
+        directory: String,
+        connectionId: String,
+    ): List<SessionActivityCacheEntry>? {
         val key =
             SessionCacheKey(
                 connectionId = connectionId,
@@ -334,6 +341,25 @@ class DefaultSessionCache(
                 .onFailure { logSessionCacheIo("encode worktree layout", it) }
                 .getOrNull() ?: return
         queueHomeRecord(worktree, SessionCacheKind.WorktreeLayout, payload)
+    }
+
+    override suspend fun seedBusyRoots(
+        worktree: String,
+        connectionId: String?,
+    ): Map<String, String>? {
+        val payload = loadHomeRecord(worktree, connectionId, SessionCacheKind.BusyRoots) ?: return null
+        return SessionCacheCodec.decodeBusyRoots(payload, json)
+    }
+
+    override fun rememberBusyRoots(
+        worktree: String,
+        roots: Map<String, String>,
+    ) {
+        val payload =
+            runCatching { SessionCacheCodec.encodeBusyRoots(roots, json) }
+                .onFailure { logSessionCacheIo("encode busy roots", it) }
+                .getOrNull() ?: return
+        queueHomeRecord(worktree, SessionCacheKind.BusyRoots, payload)
     }
 
     override suspend fun seedTranscriptFreshness(
