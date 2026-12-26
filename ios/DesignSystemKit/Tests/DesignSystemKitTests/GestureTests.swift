@@ -84,4 +84,22 @@ struct GestureTests {
         #expect(DSPickerTurn.nearest(to: 0, by: 1, in: enabled) == 1)
         #expect(DSPickerTurn.nearest(to: 0, by: 1, in: [false, false]) == nil)
     }
+
+    @Test func aPageIsThreeOptionsOrOneWithoutArrows() {
+        let enabled = [true, true, false, true, true, false]
+        #expect(DSPickerTurn.page(from: 0, by: 1, in: enabled, keepsArrows: true) == 3)
+        #expect(DSPickerTurn.page(from: 3, by: 1, in: enabled, keepsArrows: true) == 4)
+        #expect(DSPickerTurn.page(from: 4, by: -1, in: enabled, keepsArrows: true) == 1)
+        // One at a time it passes over what cannot be chosen, and stays at the end.
+        #expect(DSPickerTurn.page(from: 1, by: 1, in: enabled, keepsArrows: false) == 3)
+        #expect(DSPickerTurn.page(from: 3, by: -1, in: enabled, keepsArrows: false) == 1)
+        #expect(DSPickerTurn.page(from: 4, by: 1, in: enabled, keepsArrows: false) == 4)
+    }
+
+    @Test func aLineMayEndBetweenWords() {
+        #expect("Plenty of stops".dsUnbrokenParts == ["Plenty", "of", "stops"])
+        #expect("EUR".dsUnbrokenParts == ["EUR"])
+        #expect("歩く道".dsUnbrokenParts.count > 1)
+        #expect("".dsUnbrokenParts.isEmpty)
+    }
 }

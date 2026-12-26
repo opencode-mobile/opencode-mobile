@@ -21,6 +21,18 @@ extension View {
     }
 }
 
+/// The system's Full Keyboard Access, which moves focus with the arrow keys and so keeps some of them from a control.
+@MainActor enum DSFullKeyboardAccess {
+    /// The system does not say, but only then can a plain button take focus. It needs a size for that.
+    static var isOn: Bool {
+        #if os(iOS)
+            UIButton(frame: CGRect(x: 0, y: 0, width: 44, height: 44)).canBecomeFocused
+        #else
+            false
+        #endif
+    }
+}
+
 struct DSKey {
     let key: KeyEquivalent
     var modifiers: EventModifiers = []

@@ -135,8 +135,8 @@ private struct DSPickerList<Value: Hashable>: View {
         var box = DSBox(fill, radius: radius)
         box.squareEdges = corners
         return Button { selection = option.value } label: {
-            HStack(spacing: theme.space.lg) {
-                option.leading?.accessibilityHidden(true)
+            DSPickerRowLayout(gap: theme.space.lg, lineGap: theme.space.sm) {
+                option.leading?.accessibilityHidden(true).layoutValue(key: DSPickerRowLayout.Part.self, value: .leading)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(option.label).dsTextStyle(style.text("titleText"))
                     if let detail = option.detail {
@@ -145,7 +145,15 @@ private struct DSPickerList<Value: Hashable>: View {
                 }
                 .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                if mark == .check { DSIcon(.check, tone: .accent).opacity(isSelected ? 1 : 0) }
+                if mark == .check { DSIcon(.check, tone: .accent).opacity(isSelected ? 1 : 0).layoutValue(key: DSPickerRowLayout.Part.self, value: .mark) }
+                if option.leading != nil {
+                    DSWidest {
+                        words(of: option.label, style.text("titleText"))
+                        if let detail = option.detail { words(of: detail, theme.type.caption) }
+                    }
+                    .hidden().accessibilityHidden(true)
+                    .layoutValue(key: DSPickerRowLayout.Part.self, value: .longestWord)
+                }
             }
             .padding(.vertical, style.space("padY"))
             .padding(.horizontal, isCard ? theme.space.lg : theme.space.sm)
@@ -162,6 +170,85 @@ private struct DSPickerList<Value: Hashable>: View {
         .disabled(!option.isEnabled)
         .accessibilityLabel([option.label, option.detail].compactMap(\.self).joined(separator: ", "))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    /// Only to measure them.
+    private func words(of text: String, _ look: DSTextStyle) -> some View {
+        ForEach(Array(text.dsUnbrokenParts.enumerated()), id: \.offset) { Text($1).dsTextStyle(look).lineLimit(1).fixedSize() }
+    }
+}
+
+/// The leading slot, the text and the mark of an option. The leading slot goes above the text when the longest word would
+/// have to break beside it.
+struct DSPickerRowLayout: Layout {
+    enum Part: LayoutValueKey {
+        case leading, text, mark, longestWord
+        static let defaultValue = Part.text
+    }
+
+    let gap: CGFloat
+    /// Between the leading slot and the text under it.
+    let lineGap: CGFloat
+
+    private struct Plan {
+        var leading, text, mark: (view: LayoutSubview, size: CGSize)?
+        var isStacked = false
+        var size = CGSize.zero
+    }
+
+    private func plan(_ subviews: Subviews, width: CGFloat?) -> Plan {
+        func part(_ part: Part) -> LayoutSubview? { subviews.first { $0[Part.self] == part } }
+        func whole(_ view: LayoutSubview?) -> (view: LayoutSubview, size: CGSize)? { view.map { ($0, $0.sizeThatFits(.unspecified)) } }
+        var plan = Plan(leading: whole(part(.leading)), mark: whole(part(.mark)))
+        let leading = plan.leading.map { $0.size.width + gap } ?? 0, mark = plan.mark.map { $0.size.width + gap } ?? 0
+        let text = part(.text), word = part(.longestWord)?.sizeThatFits(.unspecified).width ?? 0
+        let width = width.flatMap { $0.isFinite ? $0 : nil } ?? leading + (text?.sizeThatFits(.unspecified).width ?? 0) + mark
+        plan.isStacked = plan.leading != nil && word > width - leading - mark + 0.01
+        let room = max(0, width - mark - (plan.isStacked ? 0 : leading))
+        plan.text = text.map { ($0, CGSize(width: room, height: $0.sizeThatFits(ProposedViewSize(width: room, height: nil)).height)) }
+        let line = max(plan.text?.size.height ?? 0, plan.mark?.size.height ?? 0), top = plan.leading?.size.height ?? 0
+        plan.size = CGSize(width: width, height: plan.isStacked ? top + lineGap + line : max(top, line))
+        return plan
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize { plan(subviews, width: proposal.width).size }
+
+    func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
+        let plan = plan(subviews, width: bounds.width), top = plan.leading?.size.height ?? 0
+        let middle = plan.isStacked ? (bounds.minY + top + lineGap + bounds.maxY) / 2 : bounds.midY
+        func place(_ part: (view: LayoutSubview, size: CGSize)?, x: CGFloat, middle: CGFloat) {
+            part?.view.place(at: CGPoint(x: x, y: middle), anchor: .leading, proposal: ProposedViewSize(part?.size ?? .zero))
+        }
+        place(plan.leading, x: bounds.minX, middle: plan.isStacked ? bounds.minY + top / 2 : middle)
+        place(plan.text, x: bounds.minX + (plan.isStacked ? 0 : plan.leading.map { $0.size.width + gap } ?? 0), middle: middle)
+        place(plan.mark, x: bounds.maxX - (plan.mark?.size.width ?? 0), middle: middle)
+        for view in subviews where view[Part.self] == .longestWord { view.place(at: bounds.origin, proposal: .zero) }
+    }
+}
+
+/// As wide as the widest of its parts.
+private struct DSWidest: Layout {
+    func sizeThatFits(proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
+        CGSize(width: subviews.map { $0.sizeThatFits(.unspecified).width }.max() ?? 0, height: 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
+        for subview in subviews { subview.place(at: bounds.origin, proposal: .unspecified) }
+    }
+}
+
+extension String {
+    /// The parts between which a line may end, such as words, in any language.
+    var dsUnbrokenParts: [String] {
+        let text = self as CFString, all = CFRange(location: 0, length: CFStringGetLength(text))
+        guard let parts = CFStringTokenizerCreate(nil, text, all, kCFStringTokenizerUnitLineBreak, nil) else { return [self] }
+        var found: [String] = []
+        while !CFStringTokenizerAdvanceToNextToken(parts).isEmpty {
+            let range = CFStringTokenizerGetCurrentTokenRange(parts)
+            let part = (self as NSString).substring(with: NSRange(location: range.location, length: range.length)).trimmingCharacters(in: .whitespacesAndNewlines)
+            if !part.isEmpty { found.append(part) }
+        }
+        return found
     }
 }
 
@@ -286,8 +373,8 @@ private struct DSPickerWheel<Value: Hashable>: View {
         switch key {
         case .downArrow: choose(DSPickerTurn.next(from: chosen, by: 1, in: enabled))
         case .upArrow: choose(DSPickerTurn.next(from: chosen, by: -1, in: enabled))
-        case .pageDown: choose(DSPickerTurn.nearest(to: min(last, chosen + 3), by: -1, in: enabled) ?? chosen)
-        case .pageUp: choose(DSPickerTurn.nearest(to: max(0, chosen - 3), by: 1, in: enabled) ?? chosen)
+        case .pageDown: choose(DSPickerTurn.page(from: chosen, by: 1, in: enabled, keepsArrows: !DSFullKeyboardAccess.isOn))
+        case .pageUp: choose(DSPickerTurn.page(from: chosen, by: -1, in: enabled, keepsArrows: !DSFullKeyboardAccess.isOn))
         case .home: choose(DSPickerTurn.nearest(to: 0, by: 1, in: enabled) ?? chosen)
         case .end: choose(DSPickerTurn.nearest(to: last, by: -1, in: enabled) ?? chosen)
         default: break
@@ -311,6 +398,12 @@ private struct DSPickerWheel<Value: Hashable>: View {
 enum DSPickerTurn {
     static func next(from index: Int, by step: Int, in enabled: [Bool], otherwise: Int? = nil) -> Int {
         nearest(to: index + step, by: step, in: enabled) ?? otherwise ?? index
+    }
+
+    /// Three further, or one where the wheel does not get the arrow keys, so that every option can be reached.
+    static func page(from index: Int, by step: Int, in enabled: [Bool], keepsArrows: Bool) -> Int {
+        guard keepsArrows else { return next(from: index, by: step, in: enabled) }
+        return nearest(to: min(enabled.count - 1, max(0, index + 3 * step)), by: -step, in: enabled) ?? index
     }
 
     static func nearest(to index: Int, by step: Int, in enabled: [Bool]) -> Int? {

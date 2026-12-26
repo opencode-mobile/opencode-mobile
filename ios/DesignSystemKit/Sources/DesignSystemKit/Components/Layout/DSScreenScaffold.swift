@@ -75,7 +75,11 @@ public struct DSScreenScaffold<Content: View, Foot: View, TopBar: View, BottomBa
                         .environment(\.dsIsInFloatingSlot, true)
                         .padding(.horizontal, padX)
                         .padding(.bottom, theme.space.lg)
+                        .accessibilityElement(children: .contain)
+                        // After the content it lies over, and before the bars below.
+                        .accessibilitySortPriority(-1)
                 }
+                .accessibilityElement(children: .contain)
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     // A part of the room the page keeps free, so its last part scrolls clear of any height.
                     VStack(spacing: Strip.self == EmptyView.self ? 0 : theme.space.sm) {

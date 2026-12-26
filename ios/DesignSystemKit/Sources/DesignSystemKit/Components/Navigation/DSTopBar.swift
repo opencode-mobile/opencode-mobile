@@ -85,7 +85,7 @@ public struct DSTopBar: View {
                 if let search {
                     // Its text grows as far as in any other place.
                     search.environment(\.dynamicTypeSize, textSize).accessibilitySortPriority(2)
-                } else {
+                } else if title != nil {
                     smallTitles(style.text("titleText"), align: align)
                         .opacity(showsLargeTitle ? 0 : 1)
                         .accessibilityHidden(showsLargeTitle)
@@ -291,6 +291,8 @@ private struct DSTopBarTitle: View {
                 }
                 words.foregroundStyle(theme.marker(status))
             }
+            // One element, also where the bar says that its titles are not hidden, which would bring the dot out.
+            .accessibilityElement(children: .combine)
         } else {
             words
         }

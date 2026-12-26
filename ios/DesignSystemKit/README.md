@@ -101,7 +101,8 @@ A key the component does not have stops a debug build.
 The user sees the system's own focus highlight instead of the style's focus ring. The system scrolls the focused
 element clear of the bars, but not the whole Card around a button. It also goes by place on the screen, so the leading
 actions of a row in `DSSwipeActions` come before the row, and it keeps Up and Down on a wheel of `DSPicker` for itself:
-Page Up, Page Down, Home, End and letters turn it.
+Page Up and Page Down then go one option at a time, and Home, End and letters work as ever. `DSFullKeyboardAccess.isOn`
+tells whether it is on.
 - `theme.overriding("<id>", ["<setting>": "<word>"])` with `.environment(\.dsTheme, ...)` shows an option the
   current style does not use.
 
@@ -111,8 +112,10 @@ Page Up, Page Down, Home, End and letters turn it.
   shorter when neither side has room, as Popover does.
 - `.dsKeyboardFocus { ... }` tells whether keyboard focus is on a view, by its place, and `.dsKeys(_:)` runs an action
   for a key. Both work with Full Keyboard Access. Do not use `.focused` on a button: it hides the button from it.
-- Do not use `accessibilitySortPriority` inside a row: it counts for the whole page, not for the row. Put the views in
-  the order they are read, and use `zIndex` for what lies on top.
+- `accessibilitySortPriority` counts within the nearest `.accessibilityElement(children: .contain)` around it, and
+  beyond the component when it has none. Put the views in the order they are read where you can, and use `zIndex` for
+  what lies on top.
+- `.accessibilityHidden(false)` on a container brings out what is hidden inside it.
 - `.dsSwipeStaysOpen()` keeps rows of `DSSwipeActions` open that are shown as samples.
 
 Give controls a minimum height, not a fixed one, so large text fits.

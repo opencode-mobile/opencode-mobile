@@ -118,6 +118,23 @@ struct PanelAndEntryTests {
         #expect(try differ(code("1234", .secure), code("123", .secure)))
     }
 
+    // MARK: Picker
+
+    @Test func theLeadingSlotGoesAboveAWordThatDoesNotFitBesideIt() throws {
+        func height(_ label: String, width: CGFloat, detail: String? = nil) throws -> Int {
+            let option = DSPickerOption(label, label: label, detail: detail) { Color.red.frame(width: 60, height: 40) }
+            let picker = DSPicker(options: [option], selection: .constant(nil), accessibilityLabel: "Currency")
+            return try picture(picker, width: width, theme: theme).height
+        }
+        let beside = try height("EUR", width: 340)
+        #expect(try height("EUR", width: 200) == beside)
+        // More than the row's own least height: the slot has a line of its own.
+        #expect(try height("EUROPEAN", width: 200) > beside)
+        #expect(try height("EUR", width: 200, detail: "Everywhere") > height("EUR", width: 340, detail: "Everywhere"))
+        // Words that fit wrap beside it.
+        #expect(try height("EUR EUR", width: 200) < height("EUROPEAN", width: 200))
+    }
+
     // MARK: Status Stack
 
     private func stack(_ notices: [(String, DSMessageTone)], visible: Int = 1, isExpanded: Bool = false) -> DSStatusStack {

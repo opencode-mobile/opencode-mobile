@@ -81,7 +81,7 @@ public struct DSSwipeActions<Row: View>: View {
         let style = theme.component("swipeActions")
         let x = position, shown: Edge? = x == 0 ? nil : x > 0 ? .leading : .trailing
         let radius = style.radius("radius")
-        // The keyboard and VoiceOver go through them in this order. A sort priority would count for the whole page.
+        // The keyboard and VoiceOver go through them in this order.
         DSSwipeStack(shift: x) {
             row
                 .environment(\.dsSpokenActions, Set((leading + trailing).map(\.label)))

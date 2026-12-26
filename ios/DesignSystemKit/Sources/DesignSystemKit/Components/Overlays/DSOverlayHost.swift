@@ -141,6 +141,7 @@ extension EnvironmentValues {
             guard let system = UIFocusSystem.focusSystem(for: self) else { return }
             if isCovered, let focused = system.focusedItem, !self.isCovered || isControl(focused) { opener = focused }
             self.isCovered = isCovered
+            holdControls(isCovered)
             guard let opener else { return }
             target = isCovered ? nil : opener
             move?.cancel()
@@ -161,6 +162,12 @@ extension EnvironmentValues {
                 system.updateFocusIfNeeded()
                 target = nil
             }
+        }
+
+        /// A row of controls that scrolls would stay a stop for Tab with nothing in it.
+        private func holdControls(_ isHeld: Bool) {
+            func scrollViews(in view: UIView) -> [UIScrollView] { ((view as? UIScrollView).map { [$0] } ?? []) + view.subviews.flatMap(scrollViews) }
+            for scroll in scrollViews(in: view) where scroll.convert(scroll.bounds, to: nil).midY < controlsEnd { scroll.allowsKeyboardScrolling = !isHeld }
         }
 
         private static func editedField(in view: UIView) -> UIView? {
