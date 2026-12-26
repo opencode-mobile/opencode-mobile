@@ -105,6 +105,9 @@ struct OpenCodeTextInput: View {
 
     private var multiline: Bool { maxLines > 1 }
 
+    /// Search is rounder than a form field, so it reads as a filter rather than a value to fill in.
+    private var cornerRadius: CGFloat { kind == .search ? OpenCodeRadius.medium : OpenCodeRadius.small }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
@@ -132,9 +135,9 @@ struct OpenCodeTextInput: View {
             .padding(.horizontal, 12)
             .padding(.vertical, multiline ? 12 : 0)
             .frame(minHeight: 48, alignment: multiline ? .topLeading : .leading)
-            .background(OpenCodeColors.surfaceRaisedBase, in: RoundedRectangle(cornerRadius: 8))
+            .background(OpenCodeColors.surfaceRaisedBase, in: RoundedRectangle(cornerRadius: cornerRadius))
             .overlay {
-                RoundedRectangle(cornerRadius: 8)
+                RoundedRectangle(cornerRadius: cornerRadius)
                     .stroke(borderColor, lineWidth: isEditing || errorMessage != nil ? 2 : 1)
             }
             .disabled(!enabled)
@@ -188,10 +191,12 @@ struct OpenCodeTextInput: View {
                     .foregroundStyle(OpenCodeColors.backgroundBase)
                     .frame(width: 18, height: 18)
                     .background(OpenCodeColors.textWeaker, in: Circle())
-                    .frame(width: 24, height: 24)
+                    .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            // A full-size tap area that takes only the mark's 24 pt in the row.
+            .padding(-10)
             .disabled(!enabled)
             .accessibilityLabel(Text("session_search.clear"))
         }
@@ -215,6 +220,13 @@ struct OpenCodeTextInput: View {
                     onEscape: onEscape,
                     onTabOut: onTabOut,
                     inputRole: inputRole
+                )
+            } else if kind == .search {
+                // The system placeholder colour is too faint on the raised surface.
+                TextField(
+                    hint.resolved,
+                    text: $text,
+                    prompt: Text(openCode: hint).foregroundStyle(OpenCodeColors.textWeak)
                 )
             } else {
                 TextField(hint.resolved, text: $text)

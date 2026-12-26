@@ -72,7 +72,13 @@ internal val OpenCodeTextInputPaddingHorizontal = 12.dp
 internal val OpenCodeTextInputMultilinePaddingVertical = 12.dp
 private val OpenCodeSearchInputIconSize = 18.dp
 private val OpenCodeSearchInputIconSpacing = 8.dp
-private val OpenCodeSearchInputClearTarget = 32.dp
+private val OpenCodeSearchInputClearTarget = 48.dp
+
+/** Rounder than a form field, so search reads as a filter rather than a value to fill in. */
+private val OpenCodeSearchInputCornerRadius = OpenCodeRadius.medium
+
+/** Lets the clear button's full-size target reach past the field's usual end padding. */
+private val OpenCodeSearchInputPaddingEnd = 4.dp
 
 enum class OpenCodeTextInputKind {
     Text,
@@ -124,6 +130,7 @@ fun OpenCodeTextInput(
 ) {
     require(minLines in 1..maxLines) { "OpenCodeTextInput needs 1 <= minLines <= maxLines" }
     val multiline = maxLines > 1
+    val isSearch = kind == OpenCodeTextInputKind.Search
     require(!multiline || kind == OpenCodeTextInputKind.Text) { "Only Text inputs can be multi-line" }
     require(maxLength == null || multiline) { "maxLength needs a multi-line input" }
     require(!busy || kind == OpenCodeTextInputKind.Search) { "busy needs a Search input" }
@@ -162,7 +169,7 @@ fun OpenCodeTextInput(
     val interactionSource = remember { MutableInteractionSource() }
     val focused by interactionSource.collectIsFocusedAsState()
     val reportFocus = rememberOpenCodeTextInputFocusReport(OpenCodeFocusedTextInput.Field)
-    val fieldShape = RoundedCornerShape(OpenCodeTextInputCornerRadius)
+    val fieldShape = RoundedCornerShape(if (isSearch) OpenCodeSearchInputCornerRadius else OpenCodeTextInputCornerRadius)
     val borderColor =
         when {
             errorMessage != null -> openCodeColor("error")
@@ -171,7 +178,7 @@ fun OpenCodeTextInput(
         }
     val borderWidth = if (errorMessage != null || focused) 2.dp else 1.dp
     val textColor = openCodeColor("text-strong")
-    val hintColor = openCodeColor("text-weaker")
+    val hintColor = openCodeColor(if (isSearch) "text-weak" else "text-weaker")
     val surfaceRaised = openCodeColor("surface-raised-base")
 
     Column(
@@ -229,7 +236,7 @@ fun OpenCodeTextInput(
                                 else -> KeyboardCapitalization.None
                             },
                         autoCorrectEnabled = kind == OpenCodeTextInputKind.Text,
-                        imeAction = openCodeTextInputImeAction(submitAction, multiline),
+                        imeAction = openCodeTextInputImeAction(submitAction, multiline, isSearch),
                         keyboardType =
                             when (kind) {
                                 // Ascii avoids URI-variation IME quirks that can drop Paste when empty.
@@ -251,6 +258,10 @@ fun OpenCodeTextInput(
                             onSubmit?.invoke()
                         },
                         onGo = { onSubmit?.invoke() },
+                        onSearch = {
+                            leaveTextInput()
+                            onSubmit?.invoke()
+                        },
                     ),
                 interactionSource = interactionSource,
                 decorationBox = { innerTextField ->
@@ -262,8 +273,10 @@ fun OpenCodeTextInput(
                                 .background(surfaceRaised, fieldShape)
                                 .border(borderWidth, borderColor, fieldShape)
                                 .padding(
-                                    horizontal = OpenCodeTextInputPaddingHorizontal,
-                                    vertical = if (multiline) OpenCodeTextInputMultilinePaddingVertical else 0.dp,
+                                    start = OpenCodeTextInputPaddingHorizontal,
+                                    end = if (isSearch) OpenCodeSearchInputPaddingEnd else OpenCodeTextInputPaddingHorizontal,
+                                    top = if (multiline) OpenCodeTextInputMultilinePaddingVertical else 0.dp,
+                                    bottom = if (multiline) OpenCodeTextInputMultilinePaddingVertical else 0.dp,
                                 ),
                         contentAlignment = if (multiline) Alignment.TopStart else Alignment.CenterStart,
                     ) {
@@ -279,7 +292,7 @@ fun OpenCodeTextInput(
                             }
                             innerTextField()
                         }
-                        if (kind == OpenCodeTextInputKind.Search) {
+                        if (isSearch) {
                             OpenCodeSearchInputDecoration(
                                 busy = busy,
                                 showsClear = textFieldValue.text.isNotEmpty() && enabled,
@@ -337,7 +350,7 @@ private fun OpenCodeSearchInputDecoration(
                 CircularProgressIndicator(
                     modifier =
                         Modifier
-                            .padding(start = OpenCodeSearchInputIconSpacing)
+                            .padding(horizontal = OpenCodeSearchInputIconSpacing)
                             .size(OpenCodeSearchInputIconSize)
                             .testTag(OpenCodeTextInputTags.SEARCH_BUSY),
                     strokeWidth = 2.dp,
@@ -361,6 +374,7 @@ private fun OpenCodeSearchInputDecoration(
                         modifier = Modifier.size(OpenCodeSearchInputIconSize),
                     )
                 }
+            else -> Spacer(modifier = Modifier.width(OpenCodeSearchInputIconSpacing))
         }
     }
 }
@@ -370,13 +384,15 @@ object OpenCodeTextInputTags {
     const val SEARCH_BUSY = "openCodeTextInputSearchBusy"
 }
 
-/** The keyboard's Return key: a new line when multi-line, else [submitAction]. */
+/** The keyboard's Return key: a new line when multi-line, search for a search field, else [submitAction]. */
 internal fun openCodeTextInputImeAction(
     submitAction: OpenCodeTextInputSubmitAction,
     multiline: Boolean,
+    isSearch: Boolean = false,
 ): ImeAction =
     when {
         multiline -> ImeAction.Default
+        isSearch -> ImeAction.Search
         else ->
             when (submitAction) {
                 OpenCodeTextInputSubmitAction.Next -> ImeAction.Next

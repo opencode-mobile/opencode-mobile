@@ -33,7 +33,7 @@
     const hint = p.hint || HINTS[p.kind];
     const max = multi && p.maxLength !== "none" ? Number(p.maxLength) : 0;
     const auto = p.kind === "text" ? 'autocapitalize="sentences" autocorrect="on" spellcheck="true"' : 'autocapitalize="none" autocorrect="off" spellcheck="false"';
-    const enter = p.kind === "search" && ctx.platform === "ios" ? "search" : "done";
+    const enter = p.kind === "search" ? "search" : "done";
     const type = p.kind === "password" ? "password" : "text";
     const mode = p.kind === "url" ? ' inputmode="url"' : "";
     const lh = ctx.platform === "ios" ? 19.09 : 26;
