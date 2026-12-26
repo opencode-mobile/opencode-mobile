@@ -261,3 +261,38 @@
 .ds-root .ds-picker-band:has(+ :focus-visible) { outline: var(--ds-focus-width) solid var(--ds-focusRing-color); outline-offset: calc(var(--ds-focus-width) * -1); }
 
 @media (prefers-reduced-motion: reduce) { .ds-codeInput-cell[data-caret]::before { animation: none; } .ds-root :is(.ds-switch *, .ds-checkbox-box, .ds-radioGroup-ring) { transition: none; } }
+
+/* Date and Time Picker. A day is a target as wide as its column; its shape stands in the middle. */
+.ds-dateTimePicker { --on: var(--ds-color-accent); --on-text: var(--ds-color-onAccent); --on-line: var(--ds-color-accentText); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ds-space-lg); inline-size: 100%; max-inline-size: calc(var(--ds-size-touch) * 9); }
+.ds-dateTimePicker[data-set-color="primary"] { --on: var(--ds-color-primary); --on-text: var(--ds-color-onPrimary); --on-line: var(--ds-color-primary); }
+.ds-dateTimePicker[data-set-color="accent"] { --on: var(--ds-color-accent); --on-text: var(--ds-color-onAccent); --on-line: var(--ds-color-accentText); }
+.ds-date-head { display: flex; align-items: center; gap: var(--ds-space-sm); margin-block-end: var(--ds-space-xs); }
+.ds-date-title { flex: 1; min-inline-size: 0; overflow-wrap: break-word; }
+.ds-date-title::first-letter { text-transform: uppercase; }
+.ds-date-grid { font-variant-numeric: tabular-nums; }
+.ds-date-grid > [role="row"] { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.ds-date-names { color: var(--ds-color-textMuted); text-align: center; padding-block: var(--ds-space-xs); }
+.ds-date-day { display: grid; place-items: center; isolation: isolate; block-size: max(var(--ds-size-touch), 1lh + var(--ds-space-sm)); }
+.ds-date-grid > [role="row"] > span[role="gridcell"] { block-size: max(var(--ds-size-touch), 1lh + var(--ds-space-sm)); }
+.ds-date-day > span { display: grid; place-items: center; position: relative; box-sizing: border-box; inline-size: min(100%, max(var(--ds-size-controlMd), 1lh + var(--ds-space-xs))); block-size: max(var(--ds-size-controlMd), 1lh + var(--ds-space-xs)); max-block-size: 100%; border-radius: var(--ds-dateTimePicker-radius); }
+/* The press and the ring belong to the shape. */
+.ds-root .ds-date-day.ds-press:is([data-touched], :active) { background-image: none; }
+.ds-date-day:is([data-touched], :active) > span { background-image: linear-gradient(var(--ds-press-overlay), var(--ds-press-overlay)); }
+.ds-root .ds-date-day:focus-visible { outline: none; }
+.ds-date-day:focus-visible > span { outline: var(--ds-focus-width) solid var(--ds-focusRing-color); outline-offset: calc(var(--ds-focus-width) * -1); }
+.ds-date-day[data-chosen]:focus-visible > span { outline-offset: var(--ds-stroke-thin); }
+.ds-dateTimePicker[data-set-selection="fill"] .ds-date-day[data-chosen] > span { background-color: var(--on); color: var(--on-text); }
+.ds-dateTimePicker[data-set-selection="outline"] .ds-date-day[data-chosen] > span { border: var(--ds-stroke-thick) solid var(--on-line); }
+.ds-dateTimePicker[data-set-today="text"] .ds-date-day[aria-current]:not([data-chosen]) > span { color: var(--on-line); font-weight: 700; }
+.ds-dateTimePicker[data-set-today="outline"] .ds-date-day[aria-current]:not([data-chosen]) > span { border: var(--ds-stroke-thin) solid var(--ds-color-borderStrong); }
+.ds-dateTimePicker[data-set-today="dot"] .ds-date-day[aria-current] > span::after { content: ""; position: absolute; inset-block-end: var(--ds-space-xs); inline-size: var(--ds-space-xs); aspect-ratio: 1; border-radius: var(--ds-radius-full); background: currentColor; }
+.ds-date-day[data-range]::after { content: ""; position: absolute; z-index: -1; inset-inline: 0; inset-block: calc((100% - max(var(--ds-size-controlMd), 1lh + var(--ds-space-xs))) / 2); }
+.ds-date-day[data-range="start"]::after { inset-inline-start: 50%; }
+.ds-date-day[data-range="end"]::after { inset-inline-end: 50%; }
+.ds-dateTimePicker[data-set-range-fill="accentSoft"] .ds-date-day[data-range]::after { background: var(--ds-color-accentSoft); }
+.ds-dateTimePicker[data-set-range-fill="accentSoft"] .ds-date-day[data-range="in"] { color: var(--ds-color-onAccentSoft); }
+.ds-dateTimePicker[data-set-range-fill="sunken"] .ds-date-day[data-range]::after { background: var(--ds-color-surfaceSunken); }
+.ds-date-time { display: flex; gap: var(--ds-space-xs); }
+.ds-date-time > div { flex: 1; min-inline-size: 0; }
+/* The wheels read hour, then minute, in every language. */
+.ds-date-time .ds-picker-turn { padding-inline: var(--ds-space-xs); }

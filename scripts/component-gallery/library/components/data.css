@@ -113,3 +113,93 @@
 .ds-codeSnippet-copied { display: inline-flex; align-items: center; gap: var(--ds-space-xs); }
 .ds-codeSnippet:not([data-state="copied"]) .ds-codeSnippet-copied { display: none; }
 .ds-codeSnippet[data-state="copied"] .ds-codeSnippet-idle { display: none; }
+/* Lines with a tone reach both edges of the block, also of the part that is scrolled out of sight. */
+.ds-codeSnippet code:has(> .ds-codeSnippet-line) { display: block; inline-size: max-content; min-inline-size: 100%; }
+.ds-codeSnippet-line { display: block; margin-inline: calc(var(--ds-space-lg) * -1); padding-inline: var(--ds-space-lg); }
+.ds-codeSnippet-line[data-tone="muted"] { opacity: 0.7; }
+.ds-codeSnippet-line[data-tone="success"] { background: var(--ds-color-successSoft); color: var(--ds-color-success); }
+.ds-codeSnippet-line[data-tone="danger"] { background: var(--ds-color-dangerSoft); color: var(--ds-color-danger); }
+
+/* Rendered Markdown */
+.ds-renderedMarkdown { min-inline-size: 0; overflow-wrap: anywhere; user-select: text; }
+.ds-root .ds-renderedMarkdown > * { margin: 0; }
+.ds-root .ds-renderedMarkdown > * + * { margin-block-start: var(--ds-renderedMarkdown-gap); }
+/* What stands under a heading belongs to it. */
+.ds-root .ds-renderedMarkdown > .ds-markdown-heading + * { margin-block-start: min(var(--ds-space-sm), var(--ds-renderedMarkdown-gap)); }
+.ds-root .ds-renderedMarkdown > * + :is(.ds-markdown-heading, .ds-divider), .ds-root .ds-renderedMarkdown > .ds-divider + * { margin-block-start: var(--ds-renderedMarkdown-headingGap); }
+.ds-renderedMarkdown strong { font-weight: var(--strong); }
+.ds-markdown-heading strong { font-weight: inherit; }
+.ds-markdown-list { display: grid; grid-template-columns: minmax(var(--ds-renderedMarkdown-indent), max-content) minmax(0, 1fr); row-gap: var(--ds-renderedMarkdown-itemGap); padding: 0; list-style: none; }
+.ds-markdown-list > li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
+.ds-markdown-marker { padding-inline-end: var(--ds-space-xs); font-variant-numeric: tabular-nums; }
+/* A dot in the middle of the first line. */
+.ds-markdown-marker > i { display: grid; block-size: 1lh; align-content: center; }
+.ds-markdown-marker > i::before { content: ""; inline-size: calc(var(--ds-space-xxs) * 3); aspect-ratio: 1; border-radius: var(--ds-radius-full); background: currentColor; }
+.ds-renderedMarkdown[data-set-marker-color="textMuted"] .ds-markdown-marker { color: var(--ds-color-textMuted); }
+.ds-renderedMarkdown[data-set-marker-color="text"] .ds-markdown-marker { color: var(--ds-color-text); }
+.ds-renderedMarkdown[data-set-marker-color="accent"] .ds-markdown-marker { color: var(--ds-color-accentText); }
+.ds-renderedMarkdown[data-set-quote="bar"] > blockquote { padding-inline-start: var(--ds-space-md); border-inline-start: calc(var(--ds-stroke-thin) * 3) solid var(--ds-color-borderStrong); }
+.ds-renderedMarkdown[data-set-quote="block"] > blockquote { padding: var(--ds-space-md) var(--ds-space-lg); }
+.ds-root .ds-renderedMarkdown[data-set-quote-color="textMuted"] > blockquote { color: var(--ds-color-textMuted); }
+.ds-root .ds-renderedMarkdown[data-set-quote-color="text"] > blockquote { color: var(--ds-color-text); }
+.ds-markdown-code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: calc(100% * var(--code-size)); }
+.ds-renderedMarkdown[data-set-inline-code="tonal"] .ds-markdown-code { padding: var(--ds-space-xxs) var(--ds-space-xs); border-radius: var(--ds-radius-xs); background: var(--ds-color-surfaceSunken); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.ds-renderedMarkdown[data-set-inline-code="outline"] .ds-markdown-code { padding: 0 var(--ds-space-xs); border: var(--ds-stroke-hairline) solid var(--ds-color-border); border-radius: var(--ds-radius-xs); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.ds-markdown-image { display: inline-flex; align-items: flex-start; gap: var(--ds-space-xs); max-inline-size: 100%; color: var(--ds-color-textMuted); }
+.ds-markdown-image > .ds-glyph { block-size: 1lh; }
+
+/* Charts. A drawing is hidden from screen readers; its values stand beside it as a list. */
+.ds-charts { --main: var(--ds-color-accentText); --main-fill: var(--ds-color-accent); position: relative; min-inline-size: 0; }
+.ds-charts[data-set-color="accent"] { --main: var(--ds-color-accentText); --main-fill: var(--ds-color-accent); }
+.ds-charts[data-set-color="primary"] { --main: var(--ds-color-primary); --main-fill: var(--ds-color-primary); }
+.ds-charts[data-set-color="text"] { --main: var(--ds-color-text); --main-fill: var(--ds-color-text); }
+/* The lightest of the `tints`: a soft fill alone would not be seen next to the page. */
+.ds-charts[data-set-rest-color="soft"] { --rest: color-mix(in srgb, var(--main-fill) 27%, var(--ds-color-surface)); }
+.ds-charts[data-set-rest-color="primary"] { --rest: var(--ds-color-primary); }
+.ds-charts[data-set-rest-color="border"] { --rest: var(--ds-color-borderStrong); }
+.ds-charts-values { position: absolute; inset: 0; overflow: hidden; margin: 0; padding: 0; list-style: none; opacity: 0; pointer-events: none; }
+.ds-charts-none { display: grid; place-items: center; min-block-size: var(--tall); padding-block: var(--ds-space-sm); border-block-end: var(--ds-stroke-hairline) solid var(--ds-color-border); color: var(--ds-color-textMuted); text-align: center; }
+.ds-charts-plot { display: flex; gap: var(--ds-space-sm); color: var(--ds-color-textMuted); }
+/* The gap gives way before a bar gets thinner than it. */
+.ds-charts-columns { display: flex; flex: 1; gap: min(var(--ds-charts-gap), calc(50% / var(--count))); position: relative; min-inline-size: 0; }
+.ds-charts-column { display: grid; flex: 1 1 0; grid-template-columns: minmax(0, 1fr); gap: var(--ds-space-xs); min-inline-size: 0; }
+.ds-charts-slot { display: flex; align-items: flex-end; justify-content: center; position: relative; block-size: var(--tall); }
+.ds-charts[data-values] .ds-charts-slot { margin-block-start: calc(1lh + var(--ds-space-xs)); }
+.ds-charts-bar { --corner: var(--ds-charts-radius); inline-size: min(100%, var(--ds-size-controlLg)); min-block-size: var(--ds-space-xs); background: var(--rest); border-radius: var(--corner) var(--corner) 0 0; }
+.ds-charts[data-set-bar-ends="top"] .ds-charts-bar { border-end-start-radius: 0; border-end-end-radius: 0; }
+.ds-charts[data-set-bar-ends="both"] .ds-charts-bar { border-radius: var(--corner); }
+.ds-charts-bar[data-zero] { min-block-size: var(--ds-stroke-thick); background: var(--ds-color-borderStrong); border-radius: 0; }
+.ds-charts[data-all] .ds-charts-bar:not([data-zero]), .ds-charts-column[data-chosen] .ds-charts-bar:not([data-zero]) { background: var(--main-fill); }
+.ds-charts-label { justify-self: center; white-space: nowrap; }
+.ds-charts-label[data-out] { visibility: hidden; }
+.ds-charts-column[data-chosen] > .ds-charts-label { color: var(--ds-color-text); }
+.ds-charts-value { position: absolute; padding-block-end: var(--ds-space-xs); white-space: nowrap; color: var(--ds-color-text); }
+/* A band stands between its low and its high, with its middle marked. */
+.ds-charts-band { display: grid; align-content: center; position: absolute; inset-inline: 0; inline-size: min(100%, var(--ds-space-md)); min-block-size: var(--ds-space-xs); margin-inline: auto; background: var(--rest); border-radius: var(--ds-charts-radius); }
+.ds-charts-band::before { content: ""; border-block-start: var(--ds-charts-stroke) solid var(--main); }
+.ds-charts-column[data-chosen] .ds-charts-band { background: var(--main-fill); }
+.ds-charts-column[data-chosen] .ds-charts-band::before { border-color: var(--ds-color-bg); }
+.ds-charts[data-kind="band"] .ds-charts-columns::before { content: ""; position: absolute; inset-inline: 0; inset-block-start: 0; block-size: var(--tall); border-block: var(--ds-stroke-hairline) solid var(--ds-color-border); }
+.ds-charts-ends { display: flex; flex-direction: column; justify-content: space-between; block-size: var(--tall); font-variant-numeric: tabular-nums; }
+/* Sparkline. The drawing keeps clear of the edge by the size of its dot. */
+.ds-charts-line { block-size: var(--tall); padding: var(--ds-space-xs); }
+.ds-charts-ink { position: relative; block-size: 100%; color: var(--main); }
+.ds-charts-ink > svg { display: block; inline-size: 100%; block-size: 100%; overflow: visible; }
+[dir="rtl"] .ds-charts-ink > svg { scale: -1 1; }
+.ds-charts-ink path { fill: none; stroke: currentColor; stroke-width: var(--ds-charts-stroke); stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.ds-root .ds-charts-ink .ds-charts-area { fill: currentColor; stroke: none; opacity: 0.14; }
+.ds-charts-ink > i { position: absolute; inline-size: var(--ds-space-sm); aspect-ratio: 1; margin: calc(var(--ds-space-xs) * -1); border-radius: var(--ds-radius-full); background: currentColor; }
+/* Proportion, with its key. */
+.ds-charts-parts { display: flex; gap: var(--ds-space-xxs); block-size: var(--ds-charts-track); }
+.ds-charts-parts > i { flex-basis: 0; min-inline-size: var(--ds-space-xs); border-radius: var(--ds-charts-radius); }
+.ds-charts-key { display: flex; flex-wrap: wrap; gap: var(--ds-space-xs) var(--ds-space-lg); margin: var(--ds-space-sm) 0 0; padding: 0; list-style: none; }
+.ds-charts-key > li { display: flex; gap: var(--ds-space-xs); min-inline-size: 0; overflow-wrap: anywhere; }
+.ds-charts-key > li > i { flex: none; align-self: flex-start; inline-size: var(--ds-space-sm); block-size: var(--ds-space-sm); margin-block-start: calc((1lh - var(--ds-space-sm)) / 2); border-radius: min(var(--ds-charts-radius), var(--ds-space-xs)); }
+.ds-charts-key b { color: var(--ds-color-textMuted); font-weight: inherit; font-variant-numeric: tabular-nums; }
+.ds-charts[data-set-parts="mixed"] { --p0: var(--ds-color-accent); --p1: var(--ds-color-warning); --p2: var(--ds-color-info); --p3: var(--ds-color-success); --p4: var(--ds-color-textSubtle); }
+.ds-charts[data-set-parts="tints"] { --p0: var(--main-fill); --p1: color-mix(in srgb, var(--main-fill) 76%, var(--ds-color-surface)); --p2: color-mix(in srgb, var(--main-fill) 56%, var(--ds-color-surface)); --p3: color-mix(in srgb, var(--main-fill) 40%, var(--ds-color-surface)); --p4: color-mix(in srgb, var(--main-fill) 27%, var(--ds-color-surface)); }
+.ds-charts [data-part="0"] { background: var(--p0); }
+.ds-charts [data-part="1"] { background: var(--p1); }
+.ds-charts [data-part="2"] { background: var(--p2); }
+.ds-charts [data-part="3"] { background: var(--p3); }
+.ds-charts [data-part="4"] { background: var(--p4); }

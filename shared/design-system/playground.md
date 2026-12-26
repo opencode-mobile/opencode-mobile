@@ -33,7 +33,8 @@ against `bg`, as "4.6 : 1".
 - The list shows built components only, in their groups, under a Search Field
   ("Search components") that filters by title as it is typed in and shows
   "No components match" when nothing does. Planned components sit in one
-  group, "Planned", at the end, closed until opened.
+  group, "Planned", at the end, closed until opened. Without any, the group is
+  not there.
 - The search looks at built components only, by title, ignoring case and spaces
   at the ends. While something is typed, groups without a match and the
   "Planned" group are not shown.

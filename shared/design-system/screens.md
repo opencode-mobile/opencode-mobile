@@ -61,13 +61,57 @@ Screen Scaffold with Top Bar (title "Stats") and the same Tab Bar as `home`, Sta
 1. Edge to Edge, `plain`, `flush` `top`: Banner, tone `info`, message "You are 2 walks from your monthly goal.", action button "View goal".
 2. Segmented Control, width `fill`: "Week" selected, "Month", "Year".
 3. Grid of four Stat Tiles: "18.4 km" / "Distance", trend `up`, delta "+12%"; "5" / "Walks"; "3 h 40 min" / "Moving time"; "212 m" / "Climb", trend `down`, delta "-8%".
-4. Card: Text heading "Monthly goal", Progress Bar determinate value 0.75, Text caption "9 of 12 walks".
-5. Card: a Split Row. Start: one item, a row, `lg` apart, with Progress Ring medium value 0.4 label "40%", and Text heading "Weekly streak" over Text caption "2 of 5 days". End: Icon Button tertiary compact `info` "About the streak".
-6. Section Header "Recent".
-7. List Group of three List Items, two lines, trailing value: "Morning walk" / "Today" / "4.2 km"; "Hill path" / "Monday" / "5.1 km"; "Canal at dusk" / "Last week" / "3.6 km".
-8. Empty State, kind `empty`, icon `inbox`, title "No shared walks yet", body "Invite a friend to see their walks here.", action "Invite".
+4. Card "Distance by day": Charts, kind `bar`, `showValue`, summary "18.4 km in five walks, most of it on Monday": "Mon" 5.1, "Tue" 2.9, "Wed" 0, "Thu" 3.6, "Fri" 2.6, "Sat" 4.2 chosen, "Sun" without a value; each in words as "5.1 km".
+5. Card "Climb by week": Charts, kind `sparkline`, summary "212 m this week, 8% less than last week": 148, 176, 160, 205, 190, 221, 230, 212; labels "7 weeks ago" to "2 weeks ago", "Last week" and "This week"; in words "148 m".
+6. Card "Speed by day": Charts, kind `band`, high text "5.9", low text "3.2", summary "Between 3.2 and 5.9 km/h": "Mon" 3.8 to 5.2, "Tue" 4.1 to 5.6, "Wed" without a value, "Thu" 3.2 to 4.9, "Fri" 3.9 to 5.1, "Sat" 4.3 to 5.9 chosen, "Sun" without a value; in words "3.8 to 5.2 km/h".
+7. Card "What you walked on": Charts, kind `proportion`, summary "Half of it on paths": "Path" 9.2, "Street" 5.1, "Forest" 2.8, "Beach" 1.3; in words "9.2 km".
+8. Card: Text heading "Monthly goal", Progress Bar determinate value 0.75, Text caption "9 of 12 walks".
+9. Card: a Split Row. Start: one item, a row, `lg` apart, with Progress Ring medium value 0.4 label "40%", and Text heading "Weekly streak" over Text caption "2 of 5 days". End: Icon Button tertiary compact `info` "About the streak".
+10. Section Header "Recent".
+11. List Group of three List Items, two lines, trailing value: "Morning walk" / "Today" / "4.2 km"; "Hill path" / "Monday" / "5.1 km"; "Canal at dusk" / "Last week" / "3.6 km".
+12. Empty State, kind `empty`, icon `inbox`, title "No shared walks yet", body "Invite a friend to see their walks here.", action "Invite".
 
 The overlay `streak` is a Popover on "About the streak", edge `below`, align `end`, with the same label: Text bodyStrong "Weekly streak", Text caption muted "Walk on five days of a week to keep it going. A day counts from one kilometre.", Link standalone "Change the goal", `sm` apart.
+
+The charts have the label of their Card. They show the week, whichever period is selected.
+
+## `guide`: Guide
+
+Screen Scaffold with Top Bar (leading `back`, title "Guide", action Icon Button `share` "Share"). Its content is one Rendered Markdown, image label "Image", with the document `guide` of `samples/markdown.json`. It holds every block and inline there is.
+
+## `walks`: Walk log
+
+Screen Scaffold with Top Bar (leading `back`, title "Walk log", action Icon Button `filter` "Filter").
+
+1. Text caption muted "16 walks, 77.0 km".
+2. Table, accessibility label "Walks", every column sortable, sorted by Date, `descending`. Columns: "Walk", "Date", then as numbers "Distance", "Time", "Climb", "Speed". A row is the name, day, kilometres, minutes and metres below; the speed is worked out from them. Shown as "14 Jun", "4.2 km", "52 min" or "1 h 20 min", "38 m", "4.8 km/h". Sorting goes by the numbers and the day, not the words.
+
+| Walk | Day | km | min | m |
+| --- | --- | --- | --- | --- |
+| Morning walk | 2025-06-14 | 4.2 | 52 | 38 |
+| Bakery and back | 2025-06-13 | 2.6 | 31 | 12 |
+| River bend | 2025-06-12 | 3.6 | 43 | 25 |
+| Canal at dusk | 2025-06-10 | 2.9 | 36 | 9 |
+| Hill path | 2025-06-09 | 5.1 | 80 | 128 |
+| Old town loop | 2025-06-07 | 6.8 | 110 | 74 |
+| Harbour and back | 2025-06-05 | 2.9 | 35 | 8 |
+| Lake shore | 2025-06-03 | 4.4 | 55 | 21 |
+| Lighthouse road | 2025-06-01 | 7.2 | 120 | 96 |
+| Pine ridge | 2025-05-31 | 8.3 | 151 | 240 |
+| Market round | 2025-05-29 | 1.9 | 26 | 6 |
+| Two bridges | 2025-05-27 | 3.8 | 47 | 18 |
+| Orchard lane | 2025-05-25 | 5.6 | 71 | 63 |
+| Long way home | 2025-05-24 | 9.4 | 136 | 87 |
+| Mill pond | 2025-05-22 | 2.2 | 29 | 11 |
+| North beach | 2025-05-20 | 6.1 | 88 | 15 |
+
+## `plan`: Plan a walk
+
+Screen Scaffold with Top Bar (leading `back`, title "Plan a walk") and a bottom Toolbar, label "Plan", holding a Button Group, distribution `fill`, of one Button primary, "Save plan".
+
+1. List Group of Key Value Rows: "Start" / "Sat 14 June, 09:30"; "From" / the first stop; "To" / the last one.
+2. Section Header "When". Date and Time Picker, kind `dateTime`, label "Day of the walk", value 14 June 2025, 09:30, today 12 June 2025, from 12 June to 30 September 2025, minutes by 5, locale en-GB.
+3. Section Header "Stops". Reorderable List, label "Stops", of eight List Items, two lines: "Ferry steps" / "Meet by the ticket office"; "Harbour light" / "Ring the bell"; "Fish market" / "Closed on Mondays"; "Corner bakery" / "Coffee, 20 minutes"; "Old bridge" / "Best view of the river"; "Boathouse" / "Benches in the shade"; "Rose garden" / "Open until six"; "Tram stop" / "Line 4 goes back to town".
 
 ## `settings`: Settings
 
@@ -214,6 +258,8 @@ These screens do more than the tap notice; one that is not listed does not:
 | `signIn` | "Sign in" shows its `loading` state for 1.5 seconds, then a Snackbar, tone `success`, "Signed in" |
 | `home` | "Save" on the first Card becomes "Saved" with a leading `check`, and back again. "New route" opens the Modal `newRoute`; its "Create route" closes it and shows a Snackbar, tone `success`, "Route created". The rows under "Saved" have the Context Menu `saved` |
 | `stats` | "About the streak" opens the Popover `streak`; its link closes it and shows the tap notice |
+| `walks` | A tap on a header sorts by it, ascending first and then the other way. The table keeps its place across |
+| `plan` | A new day or time changes "Start", and a new order "From" and "To". "Save plan" shows a Snackbar, tone `success`, "Plan saved" |
 | `offline` | Pulling down, or "Refresh", works for 1.5 seconds and then changes the last line to "Checked just now". "Update", swiped or in the menu, shows a Snackbar "Updating Harbour towns" with the name of the row. "Remove" takes the row off the list, shows a Snackbar "Harbour towns removed" with the action "Undo", and moves focus to the next row. "Share" and "Open" show the tap notice. A swipe all the way does "Update" or "Remove" |
 | `photos` | A picture opens the Image Viewer at itself. "Share" closes it and shows the tap notice |
 | `verify` | Six digits show a Snackbar, tone `success`, "Signed in", as does "Continue" after them; with fewer, "Continue" moves focus to the field. The digits 000000 put the Form Field and the Code Input in `error`, "That code is not right. Try again.", with the digits still there; the next change clears it |
@@ -226,6 +272,8 @@ These screens do more than the tap notice; one that is not listed does not:
 | `refSpotify` | Tapping a track makes it the selected one. The play button changes to `pause` and back |
 | `refSpotifySearch` | "Follow" becomes "Following" and back, and so does "Following". The Mini Player's play button changes to `pause` and back; a tap on the strip itself shows the tap notice "Now playing · demo" |
 | `refSpotifyHome` | The Mini Player's play button changes to `pause` and back; a tap on the strip itself shows the tap notice "Now playing · demo" |
+| `refLinearHome` | A row with rows under it opens and closes; any other shows the tap notice |
+| `refWiseInterest` | "6 months" and "Year" change the chart |
 | `refWiseRecipients` | The notice's close button removes it |
 | `refWiseHome` | The Page Indicator follows the Carousel. The `info` notice's close button removes it. "Hide balance" changes every amount on the page, the total and those in the account cards, to "••••" and itself to `eye` "Show balance", and back |
 
@@ -391,3 +439,25 @@ Screen Scaffold with Top Bar (size `large`, leading `back`, title "Choose a curr
 
 1. Search Field, placeholder "Search".
 2. Picker, kind `list`, accessibility label "Currency", nothing chosen, each option with a leading Avatar large with the sign as its initials. Section "Your currencies": "€" "EUR"; "£" "GBP"; "$" "USD"; "kr" "SEK". Section "All currencies": "Fr" "CHF"; "Kč" "CZK"; "¥" "JPY"; "zł" "PLN".
+
+### `refLinearHome`: Teams
+
+View in `linear`, dark. Follows the layout of the sidebar page in the Linear mobile app: short lists of places, and teams that open to show their own.
+
+The Top Bar and the bottom bar of `refLinearReviews`, with the title "Teams" and Teams selected. Three parts, `lg` apart, each a Section Header with no gap to a tree of Tree Rows that has the same label:
+
+1. "Trail": `send` "Projects"; `grid` "Views"; `target` "Initiatives".
+2. "Favourites": `send` "Autumn launch"; `folder` "Watch", open, with `focus` "Pairing on its own" and `focus` "Pace on the wrist".
+3. "Your teams": `folder` "Trail app", tone `accent`, open; `folder` "Maps", tone `success`, closed; `folder` "Trail watch", tone `warning`, closed. Each holds `focus` "Issues", `refresh` "Cycles", `send` "Projects" and `grid` "Views"; "Trail app" also `folder` "Archive", closed, with `send` "Spring launch".
+
+### `refWiseInterest`: Interest
+
+View in `wise`, light. Follows the layout of a balance chart in the Wise mobile app's store pictures.
+
+Screen Scaffold with Top Bar (leading `back`, no title, action Icon Button `info` "About interest"); `placement` `spread`.
+
+1. `xs` apart: Text body muted "Interest in June"; Text display "3.42 EUR"; Text body muted "0.30 EUR more than in May".
+2. Charts, kind `bar`, height 160, label "Interest by month", summary "15.98 EUR in 6 months", the last one chosen: "Jan" 2.10, "Feb" 1.80, "Mar" 2.64, "Apr" 2.90, "May" 3.12, "Jun" 3.42; in words "2.10 EUR". For "Year" these come first: "Jul" 0.90, "Aug" 1.05, "Sep" 1.20, "Oct" 1.10, "Nov" 1.46, "Dec" 1.70, and the summary is "23.39 EUR in 12 months".
+3. Segmented Control, width `fill`, label "Period": "6 months" selected, "Year".
+4. List Group of Key Value Rows: "Rate today" / "2.14%"; "Paid out" / "Every month".
+5. The scaffold's `foot`: Button primary, width `fill`, "Add money".

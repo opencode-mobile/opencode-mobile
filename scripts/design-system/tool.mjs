@@ -2,9 +2,10 @@
 // Design system library spec: copy it into the platform bundles and validate it.
 //   node scripts/design-system/tool.mjs sync    copy shared/design-system into the Android and iOS libraries
 //   node scripts/design-system/tool.mjs check   validate every style against the catalogue, check colour contrast, fail on a stale copy
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import vm from "node:vm";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const source = join(root, "shared", "design-system");
@@ -14,13 +15,23 @@ const targets = [
 ];
 
 const read = (path) => JSON.parse(readFileSync(path, "utf8"));
+const SAMPLES = join("samples", "markdown.json");
+/** Every text in samples/markdown with the document it parses to, so a renderer needs no parser to show them. */
+function samples() {
+  const window = { DSLibrary: {} };
+  vm.runInNewContext(readFileSync(join(root, "scripts/component-gallery/library/core/markdown.js"), "utf8"), { window });
+  const files = readdirSync(join(source, "samples", "markdown")).filter((f) => f.endsWith(".md")).sort();
+  return `${JSON.stringify(Object.fromEntries(files.map((f) => { const markdown = readFileSync(join(source, "samples", "markdown", f), "utf8"); return [f.slice(0, -3), { markdown, document: window.DSLibrary.markdown(markdown) }]; })), null, 1)}\n`;
+}
+
 /** The files a renderer loads, relative to the spec folder. */
 function bundle() {
   const styles = readdirSync(join(source, "styles")).filter((f) => f.endsWith(".json")).sort();
-  return ["catalog.json", "icons.json", ...styles.map((f) => join("styles", f))];
+  return ["catalog.json", "icons.json", SAMPLES, ...styles.map((f) => join("styles", f))];
 }
 
 function sync() {
+  writeFileSync(join(source, SAMPLES), samples());
   for (const target of targets) {
     if (!existsSync(dirname(dirname(target)))) {
       console.log(`skip ${target} (library not there yet)`);
@@ -116,6 +127,7 @@ function check() {
     return { ...(c.extends ? settingsOf(c.extends) : {}), ...(c.style ?? {}) };
   };
 
+  if (!existsSync(join(source, SAMPLES)) || readFileSync(join(source, SAMPLES), "utf8") !== samples()) errors.push(`${SAMPLES} is stale. Run: node scripts/design-system/tool.mjs sync`);
   const manifest = read(join(source, "styles", "manifest.json"));
   if (!manifest.styles.includes(manifest.default)) errors.push(`manifest: default ${manifest.default} is not listed`);
   for (const id of manifest.styles) {

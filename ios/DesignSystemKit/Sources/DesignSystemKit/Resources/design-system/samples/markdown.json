@@ -1,0 +1,990 @@
+{
+ "code": {
+  "markdown": "Run `trail sync` first.\n\n```sh\ntrail export harbour-wall --format gpx --with-stops --to watch\n```\n\n```diff\n@@ stops @@\n-Fish market\n+Corner bakery\n Harbour light\n```\n",
+  "document": {
+   "blocks": [
+    {
+     "type": "paragraph",
+     "inlines": [
+      {
+       "type": "text",
+       "text": "Run "
+      },
+      {
+       "type": "code",
+       "code": "trail sync"
+      },
+      {
+       "type": "text",
+       "text": " first."
+      }
+     ]
+    },
+    {
+     "type": "codeBlock",
+     "language": "sh",
+     "code": "trail export harbour-wall --format gpx --with-stops --to watch"
+    },
+    {
+     "type": "diffBlock",
+     "language": "diff",
+     "lines": [
+      {
+       "kind": "Header",
+       "text": "@@ stops @@"
+      },
+      {
+       "kind": "Deleted",
+       "text": "-Fish market"
+      },
+      {
+       "kind": "Added",
+       "text": "+Corner bakery"
+      },
+      {
+       "kind": "Context",
+       "text": " Harbour light"
+      }
+     ]
+    }
+   ],
+   "direction": "ltr"
+  }
+ },
+ "default": {
+  "markdown": "## Pack light\n\nEverything for a day fits in **one small bag**. The *full list* is in [the guide](https://example.com/guide).\n\n- Water and something to eat\n- A map that works offline\n",
+  "document": {
+   "blocks": [
+    {
+     "type": "heading",
+     "level": 2,
+     "inlines": [
+      {
+       "type": "text",
+       "text": "Pack light"
+      }
+     ]
+    },
+    {
+     "type": "paragraph",
+     "inlines": [
+      {
+       "type": "text",
+       "text": "Everything for a day fits in "
+      },
+      {
+       "type": "strong",
+       "children": [
+        {
+         "type": "text",
+         "text": "one small bag"
+        }
+       ]
+      },
+      {
+       "type": "text",
+       "text": ". The "
+      },
+      {
+       "type": "emphasis",
+       "children": [
+        {
+         "type": "text",
+         "text": "full list"
+        }
+       ]
+      },
+      {
+       "type": "text",
+       "text": " is in "
+      },
+      {
+       "type": "link",
+       "destination": "https://example.com/guide",
+       "children": [
+        {
+         "type": "text",
+         "text": "the guide"
+        }
+       ]
+      },
+      {
+       "type": "text",
+       "text": "."
+      }
+     ]
+    },
+    {
+     "type": "bulletList",
+     "items": [
+      {
+       "inlines": [
+        {
+         "type": "text",
+         "text": "Water and something to eat"
+        }
+       ]
+      },
+      {
+       "inlines": [
+        {
+         "type": "text",
+         "text": "A map that works offline"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "direction": "ltr"
+  }
+ },
+ "guide": {
+  "markdown": "# Walking the harbour wall\n\nThe wall runs from the ferry steps to the light, **2.9 km** there and back. It is flat, *mostly* dry, and open\nall year.\nStart before nine and you will have it ***nearly* to yourself**.\n\n## Before you go\n\n- Shoes with a good grip\n- A windproof layer, **even in June**\n- The [tide table](https://example.com/tides) for the day\n- Your key code, which looks like `HW-2047`\n\n> The last stretch is under water for an hour either side of a spring tide.\n> If the red lamp is lit, turn back.\n\n### On the way\n\n1. Take the steps down beside the ferry office.\n2. Keep to the *inner* side as far as the second bench, where the path narrows and the handrail begins.\n3. At the light, ring the bell. It is expected.\n\n![The light at the end of the wall](https://example.com/light.jpg)\n\n## Times and distances\n\n| Part | Distance | Time | Surface |\n| --- | --- | --- | --- |\n| Ferry steps to the first bench | 0.6 km | 8 min | Paved |\n| First bench to the light | 0.9 km | 12 min | Stone, *uneven* |\n| Back along the market | 1.4 km | 15 min | Paved |\n\n---\n\n#### Load it on your watch\n\nSend the route from a terminal, or change the file yourself:\n\n```sh\ntrail export harbour-wall --format gpx --with-stops --to watch\ntrail sync\n```\n\n```diff\n stops:\n-  - Fish market\n+  - Corner bakery\n   - Harbour light\n```\n\nMore walks like this one are at https://example.com/walks.  \nAnything else, such as <b>raw HTML</b> or ~~struck out~~ text, is shown as it was typed.\n",
+  "document": {
+   "blocks": [
+    {
+     "type": "heading",
+     "level": 1,
+     "inlines": [
+      {
+       "type": "text",
+       "text": "Walking the harbour wall"
+      }
+     ]
+    },
+    {
+     "type": "paragraph",
+     "inlines": [
+      {
+       "type": "text",
+       "text": "The wall runs from the ferry steps to the light, "
+      },
+      {
+       "type": "strong",
+       "children": [
+        {
+         "type": "text",
+         "text": "2.9 km"
+        }
+       ]
+      },
+      {
+       "type": "text",
+       "text": " there and back. It is flat, "
+      },
+      {
+       "type": "emphasis",
+       "children": [
+        {
+         "type": "text",
+         "text": "mostly"
+        }
+       ]
+      },
+      {
+       "type": "text",
+       "text": " dry, and open"
+      },
+      {
+       "type": "softBreak"
+      },
+      {
+       "type": "text",
+       "text": "all year."
+      },
+      {
+       "type": "softBreak"
+      },
+      {
+       "type": "text",
+       "text": "Start before nine and you will have it "
+      },
+      {
+       "type": "strong",
+       "children": [
+        {
+         "type": "emphasis",
+         "children": [
+          {
+           "type": "text",
+           "text": "nearly"
+          }
+         ]
+        },
+        {
+         "type": "text",
+         "text": " to yourself"
+        }
+       ]
+      },
+      {
+       "type": "text",
+       "text": "."
+      }
+     ]
+    },
+    {
+     "type": "heading",
+     "level": 2,
+     "inlines": [
+      {
+       "type": "text",
+       "text": "Before you go"
+      }
+     ]
+    },
+    {
+     "type": "bulletList",
+     "items": [
+      {
+       "inlines": [
+        {
+         "type": "text",
+         "text": "Shoes with a good grip"
+        }
+       ]
+      },
+      {
+       "inlines": [
+        {
+         "type": "text",
+         "text": "A windproof layer, "
+        },
+        {
+         "type": "strong",
+         "children": [
+          {
+           "type": "text",
+           "text": "even in June"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "inlines": [
+        {
+         "type": "text",
+         "text": "The "
+        },
+        {
+         "type": "link",
+         "destination": "https://example.com/tides",
+         "children": [
+          {
+           "type": "text",
+           "text": "tide table"
+          }
+         ]
+        },
+        {
+         "type": "text",
+         "text": " for the day"
+        }
+       ]
+      },
+      {
+       "inlines": [
+        {
+         "type": "text",
+         "text": "Your key code, which looks like "
+        },
+        {
+         "type": "code",
+         "code": "HW-2047"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "blockquote",
+     "inlines": [
+      {
+       "type": "text",
+       "text": "The last stretch is under water for an hour either side of a spring tide."
+      },
+      {
+       "type": "softBreak"
+      },
+      {
+       "type": "text",
+       "text": "If the red lamp is lit, turn back."
+      }
+     ]
+    },
+    {
+     "type": "heading",
+     "level": 3,
+     "inlines": [
+      {
+       "type": "text",
+       "text": "On the way"
+      }
+     ]
+    },
+    {
+     "type": "orderedList",
+     "start": 1,
+     "items": [
+      {
+       "inlines": [
+        {
+         "type": "text",
+         "text": "Take the steps down beside the ferry office."
+        }
+       ]
+      },
+      {
+       "inlines": [
+        {
+         "type": "text",
+         "text": "Keep to the "
+        },
+        {
+         "type": "emphasis",
+         "children": [
+          {
+           "type": "text",
+           "text": "inner"
+          }
+         ]
+        },
+        {
+         "type": "text",
+         "text": " side as far as the second bench, where the path narrows and the handrail begins."
+        }
+       ]
+      },
+      {
+       "inlines": [
+        {
+         "type": "text",
+         "text": "At the light, ring the bell. It is expected."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "paragraph",
+     "inlines": [
+      {
+       "type": "imageAlt",
+       "alt": "The light at the end of the wall"
+      }
+     ]
+    },
+    {
+     "type": "heading",
+     "level": 2,
+     "inlines": [
+      {
+       "type": "text",
+       "text": "Times and distances"
+      }
+     ]
+    },
+    {
+     "type": "table",
+     "header": {
+      "cells": [
+       {
+        "inlines": [
+         {
+          "type": "text",
+          "text": "Part"
+         }
+        ]
+       },
+       {
+        "inlines": [
+         {
+          "type": "text",
+          "text": "Distance"
+         }
+        ]
+       },
+       {
+        "inlines": [
+         {
+          "type": "text",
+          "text": "Time"
+         }
+        ]
+       },
+       {
+        "inlines": [
+         {
+          "type": "text",
+          "text": "Surface"
+         }
+        ]
+       }
+      ]
+     },
+     "rows": [
+      {
+       "cells": [
+        {
+         "inlines": [
+          {
+           "type": "text",
+           "text": "Ferry steps to the first bench"
+          }
+         ]
+        },
+        {
+         "inlines": [
+          {
+           "type": "text",
+           "text": "0.6 km"
+          }
+         ]
+        },
+        {
+         "inlines": [
+          {
+           "type": "text",
+           "text": "8 min"
+          }
+         ]
+        },
+        {
+         "inlines": [
+          {
+           "type": "text",
+           "text": "Paved"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "cells": [
+        {
+         "inlines": [
+          {
+           "type": "text",
+           "text": "First bench to the light"
+          }
+         ]
+        },
+        {
+         "inlines": [
+          {
+           "type": "text",
+           "text": "0.9 km"
+          }
+         ]
+        },
+        {
+         "inlines": [
+          {
+           "type": "text",
+           "text": "12 min"
+          }
+         ]
+        },
+        {
+         "inlines": [
+          {
+           "type": "text",
+           "text": "Stone, "
+          },
+          {
+           "type": "emphasis",
+           "children": [
+            {
+             "type": "text",
+             "text": "uneven"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "cells": [
+        {
+         "inlines": [
+          {
+           "type": "text",
+           "text": "Back along the market"
+          }
+         ]
+        },
+        {
+         "inlines": [
+          {
+           "type": "text",
+           "text": "1.4 km"
+          }
+         ]
+        },
+        {
+         "inlines": [
+          {
+           "type": "text",
+           "text": "15 min"
+          }
+         ]
+        },
+        {
+         "inlines": [
+          {
+           "type": "text",
+           "text": "Paved"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "thematicBreak"
+    },
+    {
+     "type": "heading",
+     "level": 4,
+     "inlines": [
+      {
+       "type": "text",
+       "text": "Load it on your watch"
+      }
+     ]
+    },
+    {
+     "type": "paragraph",
+     "inlines": [
+      {
+       "type": "text",
+       "text": "Send the route from a terminal, or change the file yourself:"
+      }
+     ]
+    },
+    {
+     "type": "codeBlock",
+     "language": "sh",
+     "code": "trail export harbour-wall --format gpx --with-stops --to watch\ntrail sync"
+    },
+    {
+     "type": "diffBlock",
+     "language": "diff",
+     "lines": [
+      {
+       "kind": "Context",
+       "text": " stops:"
+      },
+      {
+       "kind": "Deleted",
+       "text": "-  - Fish market"
+      },
+      {
+       "kind": "Added",
+       "text": "+  - Corner bakery"
+      },
+      {
+       "kind": "Context",
+       "text": "   - Harbour light"
+      }
+     ]
+    },
+    {
+     "type": "paragraph",
+     "inlines": [
+      {
+       "type": "text",
+       "text": "More walks like this one are at "
+      },
+      {
+       "type": "link",
+       "destination": "https://example.com/walks",
+       "children": [
+        {
+         "type": "text",
+         "text": "https://example.com/walks"
+        }
+       ]
+      },
+      {
+       "type": "text",
+       "text": "."
+      },
+      {
+       "type": "hardBreak"
+      },
+      {
+       "type": "text",
+       "text": "Anything else, such as <b>raw HTML</b> or ~~struck out~~ text, is shown as it was typed."
+      }
+     ]
+    }
+   ],
+   "direction": "ltr"
+  }
+ },
+ "headings": {
+  "markdown": "# Level one\n## Level two\n### Level three\n#### Level four\nA paragraph under them, long enough to run on to a second line at the width of a phone.\n",
+  "document": {
+   "blocks": [
+    {
+     "type": "heading",
+     "level": 1,
+     "inlines": [
+      {
+       "type": "text",
+       "text": "Level one"
+      }
+     ]
+    },
+    {
+     "type": "heading",
+     "level": 2,
+     "inlines": [
+      {
+       "type": "text",
+       "text": "Level two"
+      }
+     ]
+    },
+    {
+     "type": "heading",
+     "level": 3,
+     "inlines": [
+      {
+       "type": "text",
+       "text": "Level three"
+      }
+     ]
+    },
+    {
+     "type": "heading",
+     "level": 4,
+     "inlines": [
+      {
+       "type": "text",
+       "text": "Level four"
+      }
+     ]
+    },
+    {
+     "type": "paragraph",
+     "inlines": [
+      {
+       "type": "text",
+       "text": "A paragraph under them, long enough to run on to a second line at the width of a phone."
+      }
+     ]
+    }
+   ],
+   "direction": "ltr"
+  }
+ },
+ "links": {
+  "markdown": "See [the **tide** table](https://example.com/tides) or https://example.com/walks.\n\n![The light at the end of the wall](https://example.com/light.jpg)\n\n---\n\nAfter the line.\n",
+  "document": {
+   "blocks": [
+    {
+     "type": "paragraph",
+     "inlines": [
+      {
+       "type": "text",
+       "text": "See "
+      },
+      {
+       "type": "link",
+       "destination": "https://example.com/tides",
+       "children": [
+        {
+         "type": "text",
+         "text": "the "
+        },
+        {
+         "type": "strong",
+         "children": [
+          {
+           "type": "text",
+           "text": "tide"
+          }
+         ]
+        },
+        {
+         "type": "text",
+         "text": " table"
+        }
+       ]
+      },
+      {
+       "type": "text",
+       "text": " or "
+      },
+      {
+       "type": "link",
+       "destination": "https://example.com/walks",
+       "children": [
+        {
+         "type": "text",
+         "text": "https://example.com/walks"
+        }
+       ]
+      },
+      {
+       "type": "text",
+       "text": "."
+      }
+     ]
+    },
+    {
+     "type": "paragraph",
+     "inlines": [
+      {
+       "type": "imageAlt",
+       "alt": "The light at the end of the wall"
+      }
+     ]
+    },
+    {
+     "type": "thematicBreak"
+    },
+    {
+     "type": "paragraph",
+     "inlines": [
+      {
+       "type": "text",
+       "text": "After the line."
+      }
+     ]
+    }
+   ],
+   "direction": "ltr"
+  }
+ },
+ "lists": {
+  "markdown": "- Water\n- A windproof layer, which matters more on the headland than anywhere else on this walk\n- Good shoes\n\n9. The ninth stop\n10. The tenth, where the path turns inland and leaves the water behind for the rest of the way\n11. The last one\n",
+  "document": {
+   "blocks": [
+    {
+     "type": "bulletList",
+     "items": [
+      {
+       "inlines": [
+        {
+         "type": "text",
+         "text": "Water"
+        }
+       ]
+      },
+      {
+       "inlines": [
+        {
+         "type": "text",
+         "text": "A windproof layer, which matters more on the headland than anywhere else on this walk"
+        }
+       ]
+      },
+      {
+       "inlines": [
+        {
+         "type": "text",
+         "text": "Good shoes"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "orderedList",
+     "start": 9,
+     "items": [
+      {
+       "inlines": [
+        {
+         "type": "text",
+         "text": "The ninth stop"
+        }
+       ]
+      },
+      {
+       "inlines": [
+        {
+         "type": "text",
+         "text": "The tenth, where the path turns inland and leaves the water behind for the rest of the way"
+        }
+       ]
+      },
+      {
+       "inlines": [
+        {
+         "type": "text",
+         "text": "The last one"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "direction": "ltr"
+  }
+ },
+ "plain": {
+  "markdown": "Struck ~~out~~, <b>HTML</b> and a note[^1] stay as they were typed.\n\n- [ ] So does the box of a task\n  - An inner item joins the outer list\n",
+  "document": {
+   "blocks": [
+    {
+     "type": "paragraph",
+     "inlines": [
+      {
+       "type": "text",
+       "text": "Struck ~~out~~, <b>HTML</b> and a note[^1] stay as they were typed."
+      }
+     ]
+    },
+    {
+     "type": "bulletList",
+     "items": [
+      {
+       "inlines": [
+        {
+         "type": "text",
+         "text": "[ ] So does the box of a task"
+        }
+       ]
+      },
+      {
+       "inlines": [
+        {
+         "type": "text",
+         "text": "An inner item joins the outer list"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "direction": "ltr"
+  }
+ },
+ "quote": {
+  "markdown": "> Turn back if the red lamp is lit.\n> The *last ferry* leaves at six.\n",
+  "document": {
+   "blocks": [
+    {
+     "type": "blockquote",
+     "inlines": [
+      {
+       "type": "text",
+       "text": "Turn back if the red lamp is lit."
+      },
+      {
+       "type": "softBreak"
+      },
+      {
+       "type": "text",
+       "text": "The "
+      },
+      {
+       "type": "emphasis",
+       "children": [
+        {
+         "type": "text",
+         "text": "last ferry"
+        }
+       ]
+      },
+      {
+       "type": "text",
+       "text": " leaves at six."
+      }
+     ]
+    }
+   ],
+   "direction": "ltr"
+  }
+ },
+ "table": {
+  "markdown": "| Part | Distance |\n| --- | --- |\n| To the **light** | 1.5 km |\n| Back | 1.4 km |\n",
+  "document": {
+   "blocks": [
+    {
+     "type": "table",
+     "header": {
+      "cells": [
+       {
+        "inlines": [
+         {
+          "type": "text",
+          "text": "Part"
+         }
+        ]
+       },
+       {
+        "inlines": [
+         {
+          "type": "text",
+          "text": "Distance"
+         }
+        ]
+       }
+      ]
+     },
+     "rows": [
+      {
+       "cells": [
+        {
+         "inlines": [
+          {
+           "type": "text",
+           "text": "To the "
+          },
+          {
+           "type": "strong",
+           "children": [
+            {
+             "type": "text",
+             "text": "light"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "inlines": [
+          {
+           "type": "text",
+           "text": "1.5 km"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "cells": [
+        {
+         "inlines": [
+          {
+           "type": "text",
+           "text": "Back"
+          }
+         ]
+        },
+        {
+         "inlines": [
+          {
+           "type": "text",
+           "text": "1.4 km"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "direction": "ltr"
+  }
+ }
+}

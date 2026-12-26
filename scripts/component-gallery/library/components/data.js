@@ -203,20 +203,21 @@
     id: "codeSnippet",
     sample: { code: "npm run build" },
     wide: (p) => p.kind === "block",
-    extra: [{ title: "several lines", items: [{ label: "block", props: { kind: "block", code: "git switch -c new-idea\ngit commit --message \"Try a different order for the opening chapter\"\ngit push" } }] }],
+    extra: [{ title: "tones", items: [{ label: "", props: { kind: "block", code: "stops:\n-  Fish market\n+  Corner bakery\n   Harbour light", tones: ["muted", "danger", "success"] } }] }, { title: "several lines", items: [{ label: "block", props: { kind: "block", code: "git switch -c new-idea\ngit commit --message \"Try a different order for the opening chapter\"\ngit push" } }] }],
     compare: [{ kind: "inline" }, { kind: "block", code: "npm install\nnpm run build" }],
+    // `tones` colours the lines of a block, by place: "success", "danger", "muted" or nothing.
     // Inline code copies when pressed; a block has a copy button. Both show the copied state for a moment.
     render(p, ctx) {
       const s = ctx.settings("codeSnippet"), look = { fill: s.fill, stroke: s.stroke, radius: s.radius };
       const status = `<span class="ds-codeSnippet-copied" data-ds-text="labelSmall">${ctx.icon("check", "small")}<span>Copied</span></span>`;
       if (p.kind === "inline") return `<button type="button" ${ctx.attrs("codeSnippet", p, { ...look, text: "code", press: true })} aria-label="Copy ${esc(p.code)}"><code dir="ltr">${esc(p.code)}</code><span class="ds-codeSnippet-copied">${ctx.icon("check", "small")}</span></button>`;
-      return `<div ${ctx.attrs("codeSnippet", p, look)}><pre tabindex="0" dir="ltr" data-ds-text="code"><code>${esc(p.code)}</code></pre>`
+      return `<div ${ctx.attrs("codeSnippet", p, look)}><pre tabindex="0" dir="ltr" data-ds-text="code"><code>${p.tones ? p.code.split("\n").map((line, i) => `<span class="ds-codeSnippet-line"${p.tones[i] ? ` data-tone="${p.tones[i]}"` : ""}>${esc(line)}\n</span>`).join("") : esc(p.code)}</code></pre>`
         + `<button type="button" ${ctx.look({ class: "ds-codeSnippet-copy", press: true })} aria-label="${p.state === "copied" ? "Copied" : "Copy"}"><span class="ds-codeSnippet-idle">${ctx.icon("copy", "small")}</span>${status}</button></div>`;
     },
     attach(element) {
       const button = element.matches("button") ? element : element.querySelector("button"), label = button.getAttribute("aria-label");
       button.addEventListener("click", async () => {
-        try { await navigator.clipboard.writeText(element.querySelector("code").textContent); } catch { return; } // Without clipboard access nothing was copied, so say nothing.
+        try { await navigator.clipboard.writeText(element.querySelector("code").textContent.replace(/\n$/, "")); } catch { return; } // Without clipboard access nothing was copied, so say nothing.
         element.dataset.state = "copied";
         button.setAttribute("aria-label", "Copied");
         const hold = parseFloat(getComputedStyle(element).getPropertyValue("--ds-motion-slow")) * 6;
@@ -224,5 +225,131 @@
         element.copiedTimer = setTimeout(() => { element.dataset.state = "enabled"; button.setAttribute("aria-label", label === "Copied" ? "Copy" : label); }, hold);
       });
     },
+  });
+
+  /* ---------- Charts ---------- */
+  const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  const CHART_SAMPLES = {
+    sparkline: { points: [38, 52, 44, 61, 58, 74, 69, 88].map((value, i) => ({ label: `Week ${i + 1}`, value, text: `${value} m` })), accessibilityLabel: "Climb" },
+    bar: { points: [5.1, 2.9, 0, 3.6, 2.6, 4.2, null].map((value, i) => ({ label: DAYS[i], value, text: value === null ? "" : `${value} km` })), chosen: 5, accessibilityLabel: "Distance by day" },
+    band: { points: [[3.8, 5.2], [4.1, 5.6], null, [3.2, 4.9], [3.9, 5.1], [4.3, 5.9], null].map((x, i) => ({ label: DAYS[i], ...(x ? { low: x[0], high: x[1], text: `${x[0]} to ${x[1]} km/h` } : {}) })), chosen: 5, highText: "5.9", lowText: "3.2", accessibilityLabel: "Speed by day" },
+    proportion: { points: [["Path", 9.2], ["Street", 5.1], ["Forest", 2.8], ["Beach", 1.3]].map(([label, value]) => ({ label, value, text: `${value} km` })), accessibilityLabel: "Ground" },
+  };
+  /** How many parts have a colour of their own. After these they begin again. */
+  const COLOURS = 5;
+  const TALL = { sparkline: 40, bar: 120, band: 120 };
+  const share = (x) => `${+(x * 100).toFixed(2)}%`;
+  /** A line through points in a square of 100 by 100. `smooth` rounds it without going past any of them. */
+  function linePath(dots, smooth) {
+    if (!smooth) return dots.map(([x, y], i) => `${i ? "L" : "M"}${x} ${y}`).join("");
+    const slope = dots.map((_, i) => { const a = dots[i - 1], b = dots[i], c = dots[i + 1]; if (!a || !c) return 0; const l = (b[1] - a[1]) / (b[0] - a[0]), r = (c[1] - b[1]) / (c[0] - b[0]); return l * r <= 0 ? 0 : (2 * l * r) / (l + r); });
+    return dots.map(([x, y], i) => { if (!i) return `M${x} ${y}`; const [px, py] = dots[i - 1], d = (x - px) / 3; return `C${[px + d, py + slope[i - 1] * d, x - d, y - slope[i] * d, x, y].map((n) => +n.toFixed(2)).join(" ")}`; }).join("");
+  }
+  define({
+    id: "charts",
+    wide: true,
+    sample: { emptyText: "No walks yet" },
+    extra: [
+      { title: "bar, none chosen", items: [{ label: "", props: { kind: "bar", chosen: -1 } }] },
+      { title: "bar, its value shown", items: [{ label: "", props: { kind: "bar", showValue: true } }] },
+      { title: "bar, many", items: [{ label: "", props: { kind: "bar", chosen: 29, points: Array.from({ length: 30 }, (_, i) => ({ label: `${i + 1}`, value: [3, 0, 5, 2, 4, 1, 6][(i * 3) % 7], text: "" })) } }] },
+      { title: "proportion, more parts than colours", items: [{ label: "", props: { kind: "proportion", points: ["Path", "Street", "Forest", "Beach", "Bridge", "Steps"].map((label, i) => ({ label, value: 6 - i, text: `${6 - i} km` })) } }] },
+      { title: "empty", items: ["sparkline", "bar", "band", "proportion"].map((kind) => ({ label: kind, props: { kind, state: "empty" } })) },
+    ],
+    settings: [
+      ...["sparkline", "bar", "band"].map((kind) => ({ key: "color", note: kind, props: { kind } })), { key: "restColor", props: { kind: "bar" } },
+      { key: "radius", props: { kind: "bar" }, values: ["none", "xs", "full"] }, { key: "barEnds", props: { kind: "bar" }, with: { radius: "sm" } }, { key: "gap", props: { kind: "bar" }, values: ["xxs", "sm", "lg"] },
+      { key: "stroke", props: { kind: "sparkline" }, values: ["thin", "thick"] }, { key: "line", props: { kind: "sparkline" } }, { key: "area", props: { kind: "sparkline" } },
+      { key: "track", props: { kind: "proportion" } }, { key: "parts", props: { kind: "proportion" } },
+    ],
+    // `points` are { label, value, text }, with { low, high } in place of a value for a band; one without a value is a gap. `text` is the value in
+    // words. `chosen` is an index, -1 for none, and the last point of a sparkline when left out. `height` is that of the drawing, in units.
+    render(p, ctx) {
+      const s = ctx.settings("charts"), own = CHART_SAMPLES[p.kind], points = p.state === "empty" ? [] : p.points ?? own.points, chosen = p.chosen ?? (p.points ? -1 : own.chosen ?? -1);
+      const known = points.filter((x) => (x.value ?? x.low) !== undefined && (x.value ?? x.low) !== null), name = p.accessibilityLabel ?? own.accessibilityLabel, high = p.highText ?? (p.points ? "" : own.highText), low = p.lowText ?? (p.points ? "" : own.lowText);
+      const outer = `${ctx.attrs("charts", { ...p, state: known.length ? p.state : "empty" })} role="group" aria-label="${esc([name, known.length ? p.summary : p.emptyText].filter(Boolean).join(", "))}"`, tall = `--tall:${p.height ?? TALL[p.kind] ?? 0}px`;
+      if (!known.length) return `<div ${outer}><div class="ds-charts-none" style="${tall}" aria-hidden="true"><span ${ctx.look({ text: s.labelText })}>${esc(p.emptyText)}</span></div></div>`;
+      const spoken = `<ul class="ds-charts-values">${known.map((x) => `<li>${esc([x.label, x.text || (x.value ?? `${x.low} – ${x.high}`)].filter((y) => y !== "").join(", "))}</li>`).join("")}</ul>`;
+      if (p.kind === "proportion") {
+        const total = known.reduce((n, x) => n + x.value, 0) || 1;
+        return `<div ${outer}><div class="ds-charts-parts" aria-hidden="true">${known.map((x, i) => (x.value > 0 ? `<i data-part="${i % COLOURS}" style="flex-grow:${x.value / total}"></i>` : "")).join("")}</div>`
+          + `<ul class="ds-charts-key" data-ds-text="${s.labelText}">${known.map((x, i) => `<li><i data-part="${i % COLOURS}" aria-hidden="true"></i><span>${esc(x.label)}</span> <b>${esc(x.text || x.value)}</b></li>`).join("")}</ul></div>`;
+      }
+      if (p.kind === "sparkline") {
+        const values = known.map((x) => x.value), least = Math.min(...values), most = Math.max(...values), at = Math.min(known.length - 1, p.chosen >= 0 ? p.chosen : known.length - 1);
+        const dots = values.map((v, i) => [+(known.length > 1 ? (i / (known.length - 1)) * 100 : 50).toFixed(2), +(most > least ? 100 - ((v - least) / (most - least)) * 100 : 50).toFixed(2)]), line = linePath(dots, s.line === "smooth");
+        return `<div ${outer}><div class="ds-charts-line" style="${tall}" aria-hidden="true"><div class="ds-charts-ink"><svg viewBox="0 0 100 100" preserveAspectRatio="none">${s.area === "fill" ? `<path class="ds-charts-area" d="${line}L${dots.at(-1)[0]} 100L${dots[0][0]} 100z"/>` : ""}<path d="${line}"/></svg><i style="inset-inline-start:${dots[at][0]}%;inset-block-start:${dots[at][1]}%"></i></div></div>${spoken}</div>`;
+      }
+      const band = p.kind === "band", most = Math.max(...known.map((x) => x.high ?? x.value)), least = band ? Math.min(...known.map((x) => x.low)) : 0, part = (v) => (most > least ? (v - least) / (most - least) : 1);
+      const columns = points.map((x, i) => {
+        const on = i === chosen, none = !known.includes(x);
+        const bar = none ? "" : band ? `<i class="ds-charts-band" style="inset-block:${share(1 - part(x.high))} ${share(part(x.low))}"></i>` : `<i class="ds-charts-bar"${x.value > 0 ? "" : " data-zero"} style="block-size:${share(part(x.value))}"></i>`;
+        return `<div class="ds-charts-column"${on ? " data-chosen" : ""}><div class="ds-charts-slot">${on && p.showValue && !band && x.text ? `<span class="ds-charts-value" style="inset-block-end:${share(part(x.value))}">${esc(x.text)}</span>` : ""}${bar}</div><span class="ds-charts-label">${esc(x.label)}</span></div>`;
+      }).join("");
+      return `<div ${outer}${chosen < 0 ? " data-all" : ""}${p.showValue ? " data-values" : ""}><div class="ds-charts-plot" style="${tall}" data-ds-text="${s.labelText}" aria-hidden="true"><div class="ds-charts-columns" style="--count:${points.length}">${columns}</div>${band && (high || low) ? `<div class="ds-charts-ends"><span>${esc(high)}</span><span>${esc(low)}</span></div>` : ""}</div>${spoken}</div>`;
+    },
+    // Labels that do not fit under their column are left out evenly, counted from the chosen one or the last.
+    attach(el) {
+      const labels = [...el.querySelectorAll(".ds-charts-label")];
+      if (!labels.length) return;
+      const fit = () => {
+        const slot = labels[0].parentElement.offsetWidth, pitch = labels[1] ? Math.abs(labels[1].parentElement.offsetLeft - labels[0].parentElement.offsetLeft) : slot, from = Math.max(0, labels.findIndex((x) => x.parentElement.matches("[data-chosen]"))) || labels.length - 1;
+        if (!slot) return;
+        const widest = Math.max(...labels.map((x) => x.scrollWidth)), row = labels[0].closest(".ds-charts-columns"), step = Math.max(1, Math.ceil((widest + parseFloat(getComputedStyle(el).getPropertyValue("--ds-space-xs"))) / pitch));
+        labels.forEach((x, i) => {
+          const middle = x.parentElement.offsetLeft + slot / 2, half = x.scrollWidth / 2;
+          x.toggleAttribute("data-out", (i - from) % step !== 0);
+          x.style.translate = `${Math.max(0, half - middle) - Math.max(0, middle + half - row.offsetWidth)}px`; // The outer ones stay inside.
+        });
+        const value = el.querySelector(".ds-charts-value");
+        if (value) { const middle = value.closest(".ds-charts-column").offsetLeft + slot / 2, half = value.offsetWidth / 2; value.style.marginInlineStart = `${(getComputedStyle(el).direction === "rtl" ? -1 : 1) * (Math.max(0, half - middle) - Math.max(0, middle + half - row.offsetWidth)) * 2}px`; }
+      };
+      fit();
+      new ResizeObserver(fit).observe(el);
+    },
+  });
+
+  /* ---------- Rendered Markdown ---------- */
+  const SAMPLES = window.DS_SPEC.samples, DIFF_TONES = { Added: "success", Deleted: "danger", Header: "muted" };
+  define({
+    id: "renderedMarkdown",
+    wide: true,
+    sample: { document: SAMPLES.default.document, imageLabel: "Image" },
+    extra: ["headings", "lists", "quote", "code", "table", "links", "plain"].map((title) => ({ title, items: [{ label: "", props: { document: SAMPLES[title].document } }] })),
+    compare: [{ document: SAMPLES.guide.document }],
+    settings: [
+      ...["gap", "headingGap", "itemGap"].map((key) => ({ key, values: ["none", "sm", "xl"], props: { document: SAMPLES.headings.document } })).map((x) => (x.key === "itemGap" ? { ...x, props: { document: SAMPLES.lists.document } } : x)),
+      { key: "indent", values: ["lg", "xxl"], props: { document: SAMPLES.lists.document } },
+      { key: "marker", props: { document: SAMPLES.lists.document } }, { key: "markerColor", props: { document: SAMPLES.lists.document } },
+      { key: "quote", props: { document: SAMPLES.quote.document } }, { key: "quoteColor", props: { document: SAMPLES.quote.document } },
+      { key: "inlineCode", props: { document: SAMPLES.code.document } },
+    ],
+    // `document` is what core/markdown.js, or shared/markdown-core, makes of a text. A tap on a link sends `ds-link` with its
+    // address and opens nothing. A picture is its words with a mark, since the address of one is not even in the document.
+    render(p, ctx) {
+      const s = ctx.settings("renderedMarkdown"), type = ctx.style.typography, body = type[s.text];
+      const words = (list) => list.map((x) => ({
+        text: () => esc(x.text), softBreak: () => " ", hardBreak: () => "<br>",
+        emphasis: () => `<em>${words(x.children)}</em>`, strong: () => `<strong>${words(x.children)}</strong>`,
+        code: () => `<code class="ds-markdown-code" dir="ltr">${esc(x.code)}</code>`,
+        link: () => ctx.render("link", { content: words(x.children) || esc(x.destination) }).replace("<a ", `<a data-destination="${esc(x.destination)}" `),
+        imageAlt: () => `<span class="ds-markdown-image" role="img" aria-label="${esc([p.imageLabel, x.alt].filter(Boolean).join(": "))}">${ctx.icon("image", "small")}<span>${esc(x.alt || p.imageLabel)}</span></span>`,
+      }[x.type]?.() ?? "")).join("");
+      const items = (tag, list, mark, more = "") => `<${tag} class="ds-markdown-list"${more} role="list">${list.map((x, i) => `<li>${mark(i)}<span>${words(x.inlines)}</span></li>`).join("")}</${tag}>`;
+      const block = (b) => ({
+        paragraph: () => `<p>${words(b.inlines)}</p>`,
+        heading: () => `<div role="heading" aria-level="${b.level}" ${ctx.look({ class: "ds-markdown-heading", text: s[`h${Math.min(3, b.level)}Text`] })}>${words(b.inlines)}</div>`,
+        blockquote: () => `<blockquote ${s.quote === "block" ? ctx.look({ fill: "sunken", radius: "sm" }) : ""}>${words(b.inlines)}</blockquote>`,
+        bulletList: () => items("ul", b.items, () => `<span class="ds-markdown-marker" aria-hidden="true">${s.marker === "dash" ? "–" : "<i></i>"}</span>`),
+        orderedList: () => items("ol", b.items, (i) => `<span class="ds-markdown-marker">${b.start + i}.</span>`, b.start === 1 ? "" : ` start="${b.start}"`),
+        codeBlock: () => ctx.render("codeSnippet", { kind: "block", code: b.code }),
+        diffBlock: () => ctx.render("codeSnippet", { kind: "block", code: b.lines.map((x) => x.text).join("\n"), tones: b.lines.map((x) => DIFF_TONES[x.kind]) }),
+        table: () => ctx.render("table", { columns: b.header.cells.map((c) => ({ content: words(c.inlines) })), rows: b.rows.map((r) => r.cells.map((c) => ({ content: words(c.inlines) }))) }),
+        thematicBreak: () => ctx.render("divider"),
+      }[b.type]?.() ?? "");
+      const vars = `--strong:${Math.max(type.bodyStrong.weight, body.weight)};--code-size:${(type.code.size / body.size).toFixed(3)}`;
+      return `<div ${ctx.attrs("renderedMarkdown", p, { text: s.text })} style="${vars}"${p.document.direction ? ` dir="${p.document.direction}"` : ""}>${p.document.blocks.map(block).join("")}</div>`;
+    },
+    attach: (el) => el.addEventListener("click", (e) => { const a = e.target.closest("[data-destination]"); if (a) a.dispatchEvent(new CustomEvent("ds-link", { bubbles: true, detail: a.dataset.destination })); }),
   });
 })();

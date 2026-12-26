@@ -156,13 +156,21 @@
 
   /* ---------- Stats ---------- */
   const ABOUT_STREAK = "About the streak";
+  const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  /** Today is Saturday, so Sunday has no value yet and Wednesday was a day without a walk. */
+  const CHARTS = [
+    ["Distance by day", { kind: "bar", chosen: 5, showValue: true, summary: "18.4 km in five walks, most of it on Monday", points: [5.1, 2.9, 0, 3.6, 2.6, 4.2, null].map((value, i) => ({ label: WEEKDAYS[i], value, text: value === null ? "" : `${value} km` })) }],
+    ["Climb by week", { kind: "sparkline", summary: "212 m this week, 8% less than last week", points: [148, 176, 160, 205, 190, 221, 230, 212].map((value, i, all) => ({ label: ["This week", "Last week"][all.length - 1 - i] ?? `${all.length - 1 - i} weeks ago`, value, text: `${value} m` })) }],
+    ["Speed by day", { kind: "band", chosen: 5, highText: "5.9", lowText: "3.2", summary: "Between 3.2 and 5.9 km/h", points: [[3.8, 5.2], [4.1, 5.6], null, [3.2, 4.9], [3.9, 5.1], [4.3, 5.9], null].map((x, i) => ({ label: WEEKDAYS[i], ...(x ? { low: x[0], high: x[1], text: `${x[0]} to ${x[1]} km/h` } : {}) })) }],
+    ["What you walked on", { kind: "proportion", summary: "Half of it on paths", points: [["Path", 9.2], ["Street", 5.1], ["Forest", 2.8], ["Beach", 1.3]].map(([label, value]) => ({ label, value, text: `${value} km` })) }],
+  ];
   const streakPopover = (ctx) => ctx.render("popover", { state: "open", framed: false, edge: "below", align: "end", label: ABOUT_STREAK, content: group(ctx, [text(ctx, "bodyStrong", "Weekly streak"), text(ctx, "caption", "Walk on five days of a week to keep it going. A day counts from one kilometre.", "muted"), ctx.render("link", { placement: "standalone", label: "Change the goal" })]) });
   defineScreen({
     id: "stats",
     on: { [ABOUT_STREAK]: (screen, button) => screen.open("streak", false, button) },
     overlays: { streak: { draw: streakPopover, light: true, by: ABOUT_STREAK } },
     title: "Stats",
-    summary: "Numbers, progress and an empty part.",
+    summary: "Numbers, small charts, progress and an empty part.",
     render(ctx) {
       const walk = (title, subtitle, trailingContent) => ({ title, subtitle, lines: "two", trailing: "value", trailingContent });
       return screen(ctx, {
@@ -172,6 +180,7 @@
           wide(ctx, ctx.render("banner", { tone: "info", message: "You are 2 walks from your monthly goal.", action: "button", actionLabel: "View goal" }), { flush: "top" }),
           ctx.render("segmentedControl", { width: "fill", selected: 0, segments: ["Week", "Month", "Year"].map((label) => ({ label })), accessibilityLabel: "Period" }),
           stats(ctx, [["18.4 km", "Distance", "up", "+12%"], ["5", "Walks"], ["3 h 40 min", "Moving time"], ["212 m", "Climb", "down", "-8%"]]),
+          ...CHARTS.map(([title, chart]) => ctx.render("card", { emphasis: "plain", title, body: "", content: ctx.render("charts", { ...chart, accessibilityLabel: title }) })),
           ctx.render("card", { emphasis: "plain", title: "Monthly goal", body: "", content: group(ctx, [ctx.render("progressBar", { value: 0.75, accessibilityLabel: "Monthly goal" }), text(ctx, "caption", "9 of 12 walks", "muted")]) }),
           ctx.render("card", { emphasis: "plain", title: "", body: "", content: split(ctx, [row(ctx, [ctx.render("progressRing", { size: "medium", value: 0.4, label: "40%" }), group(ctx, [text(ctx, "heading", "Weekly streak"), text(ctx, "caption", "2 of 5 days", "muted")], "xxs")], "lg")], [ctx.render("iconButton", { emphasis: "tertiary", size: "compact", glyph: "info", accessibilityLabel: ABOUT_STREAK })]) }),
           section(ctx, "Recent", [rows(ctx, [walk("Morning walk", "Today", "4.2 km"), walk("Hill path", "Monday", "5.1 km"), walk("Canal at dusk", "Last week", "3.6 km")])]),
@@ -179,6 +188,74 @@
         ]),
       });
     },
+  });
+
+  /* ---------- Guide ---------- */
+  defineScreen({
+    id: "guide",
+    title: "Guide",
+    summary: "One long text, written in Markdown, with everything a text can hold.",
+    render: (ctx) => screen(ctx, {
+      topBar: ctx.render("topBar", { title: "Guide", leading: "back", actions: [{ glyph: "share", label: "Share" }] }),
+      content: ctx.render("renderedMarkdown", { document: window.DS_SPEC.samples.guide.document, imageLabel: "Image" }),
+    }),
+  });
+
+  /* ---------- Walk log ---------- */
+  const WALKS = [["Morning walk", "2025-06-14", 4.2, 52, 38], ["Bakery and back", "2025-06-13", 2.6, 31, 12], ["River bend", "2025-06-12", 3.6, 43, 25], ["Canal at dusk", "2025-06-10", 2.9, 36, 9], ["Hill path", "2025-06-09", 5.1, 80, 128], ["Old town loop", "2025-06-07", 6.8, 110, 74], ["Harbour and back", "2025-06-05", 2.9, 35, 8], ["Lake shore", "2025-06-03", 4.4, 55, 21], ["Lighthouse road", "2025-06-01", 7.2, 120, 96], ["Pine ridge", "2025-05-31", 8.3, 151, 240], ["Market round", "2025-05-29", 1.9, 26, 6], ["Two bridges", "2025-05-27", 3.8, 47, 18], ["Orchard lane", "2025-05-25", 5.6, 71, 63], ["Long way home", "2025-05-24", 9.4, 136, 87], ["Mill pond", "2025-05-22", 2.2, 29, 11], ["North beach", "2025-05-20", 6.1, 88, 15]];
+  const SORTS = [(w) => w[0], (w) => w[1], (w) => w[2], (w) => w[3], (w) => w[4], (w) => (w[2] / w[3]) * 60];
+  const clock = (minutes) => (minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h${minutes % 60 ? ` ${minutes % 60} min` : ""}`);
+  const walkTable = (ctx, state) => {
+    const sort = state.sort ?? { column: 1, direction: "descending" }, of = SORTS[sort.column], way = sort.direction === "ascending" ? 1 : -1;
+    const list = [...WALKS].sort((a, b) => (of(a) < of(b) ? -way : of(a) > of(b) ? way : 0));
+    return ctx.render("table", {
+      accessibilityLabel: "Walks", sort, columns: [["Walk"], ["Date"], ["Distance", "number"], ["Time", "number"], ["Climb", "number"], ["Speed", "number"]].map(([label, align]) => ({ label, align, sortable: true })),
+      rows: list.map((w) => [w[0], `${+w[1].slice(8)} ${w[1].slice(5, 7) === "06" ? "Jun" : "May"}`, `${w[2].toFixed(1)} km`, clock(w[3]), `${w[4]} m`, `${SORTS[5](w).toFixed(1)} km/h`]),
+    });
+  };
+  /** Sorts the table where it stands: the same place across, and focus on the same header. */
+  const sortWalks = ({ el, ctx, state, swap }) => el.addEventListener("ds-sort", (e) => {
+    const old = e.target, left = old.firstElementChild.scrollLeft, focused = old.contains(document.activeElement);
+    state.sort = e.detail;
+    const next = swap(old, walkTable(ctx, state));
+    next.firstElementChild.scrollLeft = left;
+    if (focused) next.querySelector(`[data-column="${e.detail.column}"]`).focus({ preventScroll: true });
+  });
+  defineScreen({
+    id: "walks",
+    title: "Walk log",
+    summary: "A long table with more columns than fit. Tap a header to sort by it.",
+    resume: sortWalks,
+    render: (ctx, view, state = {}) => screen(ctx, {
+      topBar: ctx.render("topBar", { title: "Walk log", leading: "back", actions: [{ glyph: "filter", label: "Filter" }] }),
+      content: column(ctx, [text(ctx, "caption", `${WALKS.length} walks, ${WALKS.reduce((n, w) => n + w[2], 0).toFixed(1)} km`, "muted"), walkTable(ctx, state)]),
+    }),
+  });
+
+  /* ---------- Plan a walk ---------- */
+  const PLAN_STOPS = [["Ferry steps", "Meet by the ticket office"], ["Harbour light", "Ring the bell"], ["Fish market", "Closed on Mondays"], ["Corner bakery", "Coffee, 20 minutes"], ["Old bridge", "Best view of the river"], ["Boathouse", "Benches in the shade"], ["Rose garden", "Open until six"], ["Tram stop", "Line 4 goes back to town"]];
+  const planFacts = (ctx, { day = "2025-06-14", time = "09:30", order = PLAN_STOPS.map((_, i) => i) }) => rows(ctx, [["Start", `${new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${day}T00:00:00Z`))}, ${time}`], ["From", PLAN_STOPS[order[0]][0]], ["To", PLAN_STOPS[order.at(-1)][0]]].map(([key, value]) => ({ key, value })));
+  /** The lines at the top follow the picker and the list. */
+  const followPlan = ({ el, ctx, state, swap }) => {
+    const again = () => swap(el.querySelector(".ds-listGroup"), planFacts(ctx, state));
+    el.addEventListener("ds-change", (e) => { state.day = e.detail.value; state.time = e.detail.time; again(); });
+    el.addEventListener("ds-reorder", ({ detail: { from, to } }) => { const order = state.order ?? PLAN_STOPS.map((_, i) => i); order.splice(to, 0, ...order.splice(from, 1)); state.order = order; again(); });
+  };
+  defineScreen({
+    id: "plan",
+    title: "Plan a walk",
+    summary: "A day, a time and stops to put in order.",
+    on: { "Save plan": (screen) => screen.say("Plan saved", { tone: "success" }) },
+    resume: followPlan,
+    render: (ctx, view, state = {}) => screen(ctx, {
+      topBar: ctx.render("topBar", { title: "Plan a walk", leading: "back", actions: [] }),
+      bottomBar: ctx.render("toolbar", { placement: "bottom", accessibilityLabel: "Plan", content: ctx.render("buttonGroup", { distribution: "fill", accessibilityLabel: "Plan", buttons: [{ label: "Save plan" }] }) }),
+      content: column(ctx, [
+        planFacts(ctx, state),
+        section(ctx, "When", [ctx.render("dateTimePicker", { kind: "dateTime", value: "2025-06-14", time: "09:30", min: "2025-06-12", max: "2025-09-30", accessibilityLabel: "Day of the walk" })]),
+        section(ctx, "Stops", [ctx.render("reorderableList", { accessibilityLabel: "Stops", rows: PLAN_STOPS.map(([title, subtitle]) => ({ title, subtitle, lines: "two" })) })]),
+      ]),
+    }),
   });
 
   /* ---------- Settings ---------- */
@@ -731,6 +808,54 @@
         ctx.render("searchField", { state: "empty", placeholder: "Search" }),
         ctx.render("picker", { accessibilityLabel: "Currency", value: -1, sections: CURRENCIES.map(([title, list]) => ({ title, options: list.map(([initials, label]) => ({ label, leading: ctx.render("avatar", { size: "large", initials, accessibilityLabel: "" }) })) })) }),
       ]),
+    }),
+  });
+
+  defineScreen({
+    id: "refLinearHome",
+    group: "reference",
+    title: "Teams",
+    summary: "Made for Linear, dark. The places of a team as a tree that opens and closes.",
+    render(ctx) {
+      const place = (glyph, title, more = {}) => ({ glyph, title, ...more }), team = (title, tone, more) => place("folder", title, { tone, ...more });
+      const parts = (...more) => [place("focus", "Issues"), place("refresh", "Cycles"), place("send", "Projects"), place("grid", "Views"), ...more];
+      const bars = planBars(ctx, "Teams", 3), tree = (label, list) => group(ctx, [ctx.render("sectionHeader", { title: label }), ctx.render("treeRow", { accessibilityLabel: label, rows: list })], "none");
+      return screen(ctx, {
+        ...bars,
+        content: column(ctx, [
+          tree("Trail", [place("send", "Projects"), place("grid", "Views"), place("target", "Initiatives")]),
+          tree("Favourites", [place("send", "Autumn launch"), place("folder", "Watch", { open: true, items: [place("focus", "Pairing on its own"), place("focus", "Pace on the wrist")] })]),
+          tree("Your teams", [team("Trail app", "accent", { open: true, items: parts(place("folder", "Archive", { items: [place("send", "Spring launch")] })) }), team("Maps", "success", { items: parts() }), team("Trail watch", "warning", { items: parts() })]),
+        ]),
+      });
+    },
+  });
+
+  const INTEREST = { "6 months": [["Jan", 2.1], ["Feb", 1.8], ["Mar", 2.64], ["Apr", 2.9], ["May", 3.12], ["Jun", 3.42]], Year: [["Jul", 0.9], ["Aug", 1.05], ["Sep", 1.2], ["Oct", 1.1], ["Nov", 1.46], ["Dec", 1.7], ["Jan", 2.1], ["Feb", 1.8], ["Mar", 2.64], ["Apr", 2.9], ["May", 3.12], ["Jun", 3.42]] };
+  const interest = (ctx, state) => {
+    const list = INTEREST[state.period ?? "6 months"], total = list.reduce((n, [, v]) => n + v, 0).toFixed(2);
+    return ctx.render("charts", { kind: "bar", height: 160, chosen: list.length - 1, accessibilityLabel: "Interest by month", summary: `${total} EUR in ${list.length} months`, points: list.map(([label, value]) => ({ label, value, text: `${value.toFixed(2)} EUR` })) });
+  };
+  defineScreen({
+    id: "refWiseInterest",
+    group: "reference",
+    title: "Interest",
+    summary: "Made for Wise, light. An amount over a chart of six months.",
+    resume: ({ el, ctx, state, swap }) => el.addEventListener("change", (e) => {
+      if (!e.target.closest(".ds-segmentedControl")) return;
+      state.period = Object.keys(INTEREST)[[...el.querySelectorAll(".ds-segmentedControl input")].indexOf(e.target)];
+      swap(el.querySelector(".ds-charts"), interest(ctx, state));
+    }),
+    render: (ctx, view, state = {}) => screen(ctx, {
+      topBar: ctx.render("topBar", { title: "", leading: "back", actions: [{ glyph: "info", label: "About interest" }] }),
+      placement: "spread",
+      content: column(ctx, [
+        group(ctx, [text(ctx, "body", "Interest in June", "muted"), text(ctx, "display", "3.42 EUR"), text(ctx, "body", "0.30 EUR more than in May", "muted")], "xs"),
+        interest(ctx, state),
+        ctx.render("segmentedControl", { width: "fill", selected: Math.max(0, Object.keys(INTEREST).indexOf(state.period)), segments: Object.keys(INTEREST).map((label) => ({ label })), accessibilityLabel: "Period" }),
+        rows(ctx, [["Rate today", "2.14%"], ["Paid out", "Every month"]].map(([key, value]) => ({ key, value }))),
+      ]),
+      foot: ctx.render("button", { width: "fill", label: "Add money" }),
     }),
   });
 })();

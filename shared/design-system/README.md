@@ -12,6 +12,7 @@ renderer has a bug.
 | `renderers.md` | How each custom renderer a style names is drawn |
 | `screens.md` | The sample screens every playground builds, with their exact content |
 | `playground.md` | What the three playgrounds share: areas, controls, the Components and Compare pages |
+| `samples/` | The texts Rendered Markdown is shown with, and what they parse to |
 | `styles/manifest.json` | The styles that ship, in display order, and the default |
 | `styles/<id>.json` | One style: colour themes, typography, shape, spacing, size, stroke, elevation, motion, press and focus behaviour, per-component settings |
 
@@ -128,7 +129,7 @@ component's own shape, and shows for keyboard focus only.
 - An Icon with `fill: solid` fills the paths that `icons.json` lists in the glyph's `filled` (indexes into `paths`) as one shape with the even-odd rule, so a home keeps its door and a pin its hole, and strokes every path as an outline icon does, all in the icon's colour. Each path starts from the origin, so a relative `m` at the start of one does not continue the path before it. Only glyphs marked `solid` can be solid; any other glyph stays an outline.
 - Icon Button takes `glyphFill` (`outline`, the default, or `solid`) as content and hands it to its glyph.
 - Sample pictures are named `sample:1` to `sample:6` (see below); a source of that name needs no file and no network.
-- Whatever a gesture does can be done without it, by keyboard and by screen reader. The readings of Swipe Actions, Pull to Refresh, Context Menu, Image Viewer, Navigation Drawer and Split Pane say how.
+- Whatever a gesture does can be done without it, by keyboard and by screen reader. The readings of Swipe Actions, Pull to Refresh, Context Menu, Image Viewer, Navigation Drawer, Split Pane and Reorderable List say how.
 - A window is `compact` under 600 units wide, `medium` from 600 and `expanded` from 840. The width is that of the Screen Scaffold itself, not of the device, so a split screen or a resized window counts as what it is.
 - The library holds no translated text. A component takes any text it speaks or shows (a copy button's label, a badge's meaning) from the caller.
 - A `renderer` is not inherited through `extends`.
@@ -298,6 +299,105 @@ first and is the reference for anything not listed here.
 | Split Pane | It has no reading of its own for large text: a pane is never narrower than a phone, so what is in it follows its own readings. In right-to-left the first pane stands at the right |
 | Screen Scaffold | `side` is a column beside everything else, from the top of the screen to its bottom, for a Navigation Rail. **Tab Bar or Rail:** a screen that has both draws the Tab Bar in a `compact` window and the Rail in a `medium` or `expanded` one, never both; they hold the same places with the same one selected. A round button that stood beside the Tab Bar goes to the bottom end corner, `lg` up and `padX` in. A Top Bar's leading `menu` button is not drawn while the side is there, since the side holds it. A screen without a `side` keeps its Tab Bar at every width |
 | Screen Scaffold | `placement: fill` gives the content all the room between the bars, without padding or scrolling, for one part that brings its own, such as a Split Pane. The insets that no bar of this scaffold has taken go on to what is inside. A Tab Bar that floats over it covers the end of what is inside, which scrolls clear of it as usual |
+| Navigation Rail | `badgeTone` is the tone of every Badge on its items, and of those in a Navigation Drawer. The Tab Bar's Badges stay `danger` |
+| Rendered Markdown | It takes `document`, the parsed blocks of `shared/markdown-core`, and draws them; it does not read Markdown itself. "Rendered Markdown" below lists every element. A document with a `direction` draws in it, whatever the page's own is; code is always left to right |
+| Rendered Markdown | `gap` stands between blocks, `headingGap` above a heading and on both sides of a break, and `sm`, or `gap` when that is less, between a heading and what is under it. Words wrap, and a word wider than the line breaks inside. Only a code block and a Table scroll sideways, each on its own. At 200% text the room for a marker grows with the marker |
+| Rendered Markdown | A tap on a link hands its address to the caller, who decides whether and how to open it; the library opens nothing. Nothing is ever fetched: a picture is an `image` glyph and its alternative text, muted, or `imageLabel` when it has none. Its address is not in the document |
+| Rendered Markdown | A screen reader hears headings with their level, lists with their length, a quote as a quote, and a picture as `imageLabel` and its text. On a keyboard the stops are the links, the copy buttons, and a code block or a Table that scrolls. The text can be selected. Nothing animates |
+| Code Snippet | `tones` gives lines of a block a tone by their place: `success` and `danger` draw the line in that colour on its soft colour, across the whole block, and `muted` draws it at 0.7 opacity. The copy button copies the text alone |
+| Table | **When the columns do not fit** the words wrap first: a column of words narrows to 6 times the text size, or to its longest line when that is less, and never breaks inside a word. A column with `align: number` never wraps. When that is still too wide the table scrolls sideways on its own, the first column stays at the start edge, at most 45% of the width, and the other columns of words get 10 times the text size. A hairline shows at the edge of the first column once something is under it |
+| Table | Nothing is hidden, folded into the row or made smaller to fit. At 320 units or 200% text it is the same table that scrolls further |
+| Table | A `number` column stands at the end of its cell, with its header, and uses digits of one width. The unit stays with the number. Text columns stand at the start and at the top of their row |
+| Table | The header stays at the top of the page's scroll area while its rows pass under it, and leaves with the last row. The cells have an opaque ground for this: `surface` in a `card` or inside a Card, else `bg`. In a `plain` table without stripes or a header fill, the first column stands on the page's text edge |
+| Table | A column with `sortable` has a button for a header, `touch` tall, with `chevronsUpDown`, or `chevronUp` and `chevronDown` in the text colour on the one that sorts. A tap asks the caller for that column, `ascending` first and then the other way; the caller sorts and gives the table its new `rows` and `sort`. The order changes at once, without animation, and the header keeps focus and the table its place across. Rows are not tappable |
+| Table | `density` changes the padding above and below a cell, `md` or `xs`. A screen reader hears a table with its label, the column and row headers with each cell, and how a column is sorted. A table that scrolls is a stop on a keyboard, and the arrows scroll it. In right-to-left the first column stands at the right |
+| Tree Row | A `branch` opens and closes; a `leaf` is the caller's. A tap anywhere on a branch, its title too, does only that, so a branch that is also a place has a leaf of its own for it. The caller gives the tree (`items` in `items`) and which branches start open |
+| Tree Row | `glyph` moves each level in by a medium icon and `gap`, `tight` by `lg`. The indentation stops at 40% of the row, so a deep row keeps room for its title, which wraps. `indicator` `start` keeps its room on a leaf too. The chevron points to the end and turns down when open. `guide` runs down from the middle of the chevron, or of the glyph when no chevron is before it |
+| Tree Row | A glyph with a `tone` is solid where it can be, and keeps its colour. `trailing` only shows something, such as a Badge. The selected and the pressed shape reach `sm` past the row's content on both sides |
+| Tree Row | What is under a branch opens and closes over `standard`, at once with reduced motion. Focus inside a branch that closes moves to the branch |
+| Tree Row | On a keyboard the whole tree is one stop. The up and down arrows move, the arrow towards the end opens a branch or goes to its first row, the one towards the start closes it or goes to the row it is in, Home and End go to the ends, Return and Space tap, and typing goes to the next title that starts so. In right-to-left the side arrows swap. A screen reader hears the title, the level, the place in its branch, and expanded or collapsed |
+| Reorderable List | A row is dragged at once by its handle, which is `touch` in both directions, and after a press of 500 ms anywhere else on it, with the platform's long-press feedback; moving more than 10 units before that cancels it, so the page scrolls. It moves only up and down, and not past the first or the last place |
+| Reorderable List | The lifted row takes `liftFill`, `liftElevation`, `liftStroke` and `liftRadius`, and reaches `sm` past the content on both sides. The others make way over `quick` once it covers half of one, and `place` marks where it will land. Let go, it settles over `standard`. With reduced motion nothing slides: the rows are at once where they belong |
+| Reorderable List | Within 64 units of the top or the bottom of the scroll area the page scrolls by itself, faster nearer the edge, up to 720 units a second, for as long as the row is held there. A bar over the page counts as its edge |
+| Reorderable List | **Without the gesture:** on a keyboard each handle is a stop. Space or Return lifts its row, the up and down arrows, Home and End move it, Space or Return puts it down, and Escape puts it back, during a drag too. Leaving the handle puts it down. For a screen reader each row has the actions "Move up", "Move down", "Move to top" and "Move to bottom", without those that do nothing; on the web the handle is a button named "Move Boathouse" that works as on a keyboard |
+| Reorderable List | A screen reader is told "Boathouse picked up, 2 of 4", then "3 of 4" for every place it passes, and "Boathouse is now 3 of 4", or "Boathouse is back at 2 of 4". The words are the caller's to translate. The caller hears of a new order once, when the row is put down |
+| Charts | Four kinds and no more: no axis, grid, second series or zoom. A page that needs those needs a charting library. All four are drawn from shapes, without one. They take the width they are given; `height` is that of the drawing alone, 40 for a `sparkline` and 120 for `bar` and `band` when left out, and does not grow with the text |
+| Charts | `sparkline`: one line from the lowest value at the bottom to the highest at the top, so it shows a direction and no amounts. A dot marks the last point, or `chosen`. `smooth` rounds the line without going past a point. `area` washes it at 0.14 |
+| Charts | `bar`: one series from zero. The chosen bar draws in `color`, the others in `restColor`; when none is chosen all draw in `color`. A value of zero is a line at the foot, and a point without a value is a gap. A bar is at most `controlLg` wide, and with many of them `gap` gives way, so that it is never wider than half of a bar and its gap together. `showValue` puts the chosen one's words above it |
+| Charts | `band`: a column from `low` to `high` for each point, `md` wide, with a line at its middle. The drawing runs from the lowest low to the highest high, not from zero, so `highText` and `lowText` name its two ends |
+| Charts | `proportion`: parts of a whole, `xxs` apart, always with a key: a dot, the name and the words of each value. `mixed` uses `accent`, `warning`, `info`, `success` and `textSubtle`, in that order, and `tints` uses `color` at 100, 76, 56, 40 and 27% on `surface`. **After five parts the colours begin again**, so a caller joins the smallest ones into "Other". The key names every part, so colour is never the only thing that tells them apart |
+| Charts | A label stands under every bar and band while they all fit on one line. When they do not, every second one stays, or every third, and so on, counted from the chosen one or else the last. An outer label moves in rather than out of the chart |
+| Charts | For a screen reader the drawing is one group: its label, then the caller's `summary` ("18.4 km in five walks, most of it on Monday"), then the values in order, each with its label ("Mon, 5.1 km"). A gap is not read. Charts take no taps and no focus, and do not animate. In right-to-left the first point is at the right. `empty` shows `emptyText` in the same height |
+| Date and Time Picker | It stands in the page. In a form, a Select or a List Item opens it in a Bottom Sheet. **Days have no time zone**: a value is a year, month and day, and a time is an hour and a minute |
+| Date and Time Picker | **From the locale and never from a setting or a caller:** the first day of the week, the names of days and months and their order, the digits, and whether the time has 12 or 24 hours. Where the system has a setting of its own for the last, it wins |
+| Date and Time Picker | The month is a grid of seven columns and always six weeks, so the page under it does not move from month to month. A day is `touch` tall and as wide as its column; its shape is `controlMd` or, with large text, as big as the digits need. The days of other months are not shown |
+| Date and Time Picker | The time is two or three wheels of Picker: hours, minutes by `minuteStep`, and AM or PM. They stand in that order also in right-to-left. A wheel can be thrown, tapped and typed into, and is already the platform's own way on iOS |
+| Date and Time Picker | `range` takes two taps: the first day, then the last. A tap before the first day, or once both are there, begins again. The days between are one band in `rangeFill`, which breaks at the end of a week |
+| Date and Time Picker | A day before `min` or after `max` is disabled, and a month button that leads only to such days too. `today` marks today while it is not chosen; the `dot` stays under a chosen day |
+| Date and Time Picker | On a keyboard the month is one stop: the arrows move by a day and a week, Home and End to the ends of the week, Page Up and Page Down by a month and, with Shift, a year, Return and Space choose. In right-to-left the side arrows swap. A screen reader hears the whole date, "Saturday, 14 June 2025", selected, today or dimmed, and a new month when it changes. The month changes at once, without animation |
+| Date and Time Picker | **Android and iOS use the system's own picker**, where every person already knows the gestures, the voice and the languages, and honour what it lets them. "Date and Time Picker on each platform" below says which settings that is |
+
+## Rendered Markdown
+
+**Every renderer draws from what `shared/markdown-core` makes of a text, and
+none reads Markdown itself.** The apps parse with it already, and a second and
+third parser would disagree with it at the edges. The libraries stay free of
+the module: each has its own small types for the blocks and inlines below, with
+the same names, and an app maps the parser's output to them. The web has no
+Kotlin, so its gallery reads the same subset in `core/markdown.js`.
+
+`samples/markdown/*.md` are the texts the playgrounds show, and
+`samples/markdown.json`, written by `tool.mjs sync` and copied into both apps,
+holds each with its parsed document (`{ "<name>": { "markdown", "document" } }`).
+A playground decodes that file and needs no parser.
+
+| Block | Draws with |
+| --- | --- |
+| `heading` | `h1Text`, `h2Text`, and `h3Text` for levels 3 to 6. A strong part of it keeps the heading's weight |
+| `paragraph` | `text` |
+| `bulletList` | A marker, `dot` or `dash`, in `markerColor`, in a column `indent` wide, and the item beside it. Items are `itemGap` apart |
+| `orderedList` | The same with the number and a full stop, counted from `start`. The column grows when a number is wider than `indent` |
+| `blockquote` | `text` in `quoteColor`. `bar` has a line three times `thin` in `borderStrong` at the start and `md` of room; `block` stands on `surfaceSunken`, corner `sm` |
+| `codeBlock` | Code Snippet, `block`: one colour, scrolls sideways, with its copy button. The highlighter's `spans` are not used |
+| `diffBlock` | Code Snippet, `block`, with `tones`: `Added` is `success`, `Deleted` `danger`, `Header` `muted` |
+| `table` | Table, its cells holding inlines. The parser drops the alignment of a column (`---:`), so every column is one of words |
+| `thematicBreak` | Divider |
+
+| Inline | Draws with |
+| --- | --- |
+| `text` | The role of its block |
+| `emphasis` | Italic |
+| `strong` | The weight of `bodyStrong`, or the block's own when that is heavier |
+| `code` | The `code` role's font, at its size next to `body`; `tonal` on `surfaceSunken`, `outline` with a hairline, corner `xs`, or `plain` |
+| `link` | Link, `inline`. Emphasis, strong and code inside it keep their looks. A bare address is a link too |
+| `imageAlt` | A small `image` glyph and the alternative text, muted |
+| `softBreak`, `hardBreak` | A space, a new line |
+
+**Anything else is shown as it was typed, never dropped**: struck out text, the
+box of a task, footnotes, HTML, reference links and backslash escapes. An inner
+list joins the outer one as more of its items, and a quote holds words only, no
+lists or blocks. A renderer that meets a block or inline it does not know draws
+its text.
+
+## Date and Time Picker on each platform
+
+| | Web | iOS | Android |
+| --- | --- | --- | --- |
+| Drawn by | The library | `DatePicker`, `graphical` for a day and `wheel` for a time | Material 3 `DatePicker`, `DateRangePicker` and `TimePicker` |
+| `range` | Yes | The system has no range picker. The library draws the month itself, as the web does, for this kind only | Yes |
+| `color`, `selection: fill` | Yes | Yes, as the tint | Yes |
+| `selection: outline` | Yes | No, filled | No, filled |
+| `radius` | Yes | No, the system's circle | No, a circle |
+| `today` | Yes | No, the system's own tint | No, always outlined, in the colour of the setting |
+| `rangeFill` | Yes | Yes, as it is drawn here | Yes |
+| `titleText` | Yes | Its font family only | Its role, through the theme |
+| `min`, `max` | Yes | Yes | Yes, as the days that can be chosen |
+| `minuteStep` | Yes | On the system's `UIDatePicker` | No, every minute |
+| `disabled` | Yes | Yes | Drawn at `disabledOpacity`, without input |
+
+A platform's page shows a setting it cannot honour with the value the system
+draws, and says so in the caption. Android's `:design-system` does not have
+Material 3 today, so this is its first use there.
 
 ## Sample pictures
 
@@ -362,7 +462,7 @@ interface stay with the component; a renderer only draws.
 
 `wave` in the catalogue orders the work. Wave 1 and 2 components are built on
 every renderer. A wave 3 component has its contract here and shows as
-"Planned" in the playgrounds until someone builds it.
+"Planned" in the playgrounds until someone builds it. There is none today.
 
 ## Rules for renderers
 

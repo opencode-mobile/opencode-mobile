@@ -137,3 +137,86 @@
 .ds-stepList[data-axis="horizontal"] .ds-stepList-step:not(:last-child) .ds-stepList-rail::after { content: ""; flex: 1; border-block-start: var(--ds-stepList-stroke) var(--link-style) var(--link-color); }
 
 @media (prefers-reduced-motion: reduce) { .ds-accordion-indicator > *, .ds-accordion-item::details-content { transition: none; } }
+
+/* Table. Cells lie on an opaque ground, because the first column and the header cover what slides under them. */
+.ds-table { --ground: var(--ds-fade-color, var(--ds-color-bg)); --padY: var(--ds-space-md); --line: var(--ds-table-stroke) solid var(--ds-color-border); min-inline-size: 0; }
+.ds-card .ds-table, .ds-table[data-set-container="card"] { --ground: var(--ds-color-surface); }
+.ds-table[data-density="compact"] { --padY: var(--ds-space-xs); }
+.ds-table[data-set-container="card"] { overflow: clip; }
+.ds-table[data-over] > .ds-table-scroll { overflow-x: auto; overscroll-behavior-x: contain; }
+.ds-root .ds-table-scroll:focus-visible { outline-offset: calc(var(--ds-focus-width) * -1); }
+.ds-table table { inline-size: 100%; border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; }
+.ds-table :is(th, td) { --tint: transparent; padding: var(--padY) var(--ds-space-md); background: linear-gradient(var(--tint), var(--tint)), var(--ground); font: inherit; letter-spacing: inherit; text-align: start; vertical-align: top; overflow-wrap: break-word; }
+.ds-table[data-measure] table { inline-size: max-content; }
+.ds-table[data-measure] :is(th, td) { white-space: nowrap; min-inline-size: 0; }
+.ds-table :is(th, td)[data-number] { text-align: end; white-space: nowrap; }
+.ds-table thead th { position: sticky; z-index: 1; inset-block-start: 0; translate: 0 var(--pull, 0); vertical-align: bottom; color: var(--ds-color-textMuted); border-block-end: var(--line); }
+.ds-table tbody tr:not(:last-child) > * { border-block-end: var(--line); }
+.ds-table[data-set-header-fill="sunken"] thead th { --tint: var(--ds-color-surfaceSunken); }
+.ds-table[data-set-stripes="rows"] tbody tr:nth-child(even) > * { --tint: var(--ds-color-surfaceSunken); }
+/* On the page's own ground the words keep to the page's text edge. */
+.ds-table[data-set-container="plain"][data-set-stripes="none"][data-set-header-fill="none"] tr > :first-child { padding-inline-start: 0; }
+.ds-table[data-set-container="plain"][data-set-stripes="none"][data-set-header-fill="none"] tr > :last-child { padding-inline-end: 0; }
+.ds-table[data-over] tr > :first-child { position: sticky; z-index: 1; inset-inline-start: 0; max-inline-size: var(--first); border-inline-end: var(--ds-stroke-hairline) solid transparent; }
+.ds-table[data-over] thead tr > :first-child { z-index: 2; }
+.ds-table[data-moved] tr > :first-child { border-inline-end-color: var(--ds-color-border); }
+/* A header that sorts is a target of full height, which its button fills. */
+.ds-table th:has(> .ds-table-sort) { block-size: var(--ds-size-touch); padding-block: 0; vertical-align: middle; }
+.ds-table-sort { display: flex; align-items: center; min-block-size: var(--ds-size-touch); gap: var(--ds-space-xs); border-radius: var(--ds-radius-xs); font: inherit; letter-spacing: inherit; text-transform: inherit; }
+.ds-table [data-number] > .ds-table-sort { flex-direction: row-reverse; margin-inline-start: auto; }
+.ds-table [aria-sort] { color: var(--ds-color-text); }
+
+/* Tree Row. The fill, the press and the ring reach a small step past the text edge, as in a Picker. */
+.ds-treeRow { --chevron: 0px; --step: var(--ds-space-lg); min-inline-size: 0; }
+.ds-treeRow[data-set-indicator="start"] { --chevron: calc(var(--ds-size-iconSm) + var(--ds-space-xs)); }
+.ds-treeRow[data-set-indent="glyph"] { --step: calc(var(--ds-size-iconMd) + var(--ds-treeRow-gap)); }
+.ds-treeRow[data-set-indent="tight"] { --step: var(--ds-space-lg); }
+.ds-tree-row, .ds-tree-under { --in: min(calc(var(--depth) * var(--step)), 40%); }
+.ds-tree-row { display: flex; align-items: center; gap: var(--ds-treeRow-gap); inline-size: calc(100% + 2 * var(--ds-space-sm)); min-block-size: max(var(--ds-treeRow-minHeight), var(--ds-size-touch)); margin-inline: calc(var(--ds-space-sm) * -1); padding: var(--ds-space-sm); padding-inline-start: calc(var(--ds-space-sm) + var(--in)); border-radius: var(--ds-treeRow-radius); text-align: start; }
+.ds-root .ds-tree-row:focus-visible { outline-offset: calc(var(--ds-focus-width) * -1); }
+.ds-tree-chevron { display: grid; flex: none; inline-size: var(--ds-size-iconSm); color: var(--ds-color-textMuted); }
+.ds-treeRow[data-set-indicator="start"] .ds-tree-chevron { margin-inline-end: calc(var(--ds-space-xs) - var(--ds-treeRow-gap)); }
+.ds-tree-chevron > .ds-glyph { transition: rotate var(--ds-motion-standard) var(--ds-motion-easing); }
+.ds-tree-row[aria-expanded="true"] > .ds-tree-chevron > .ds-glyph { rotate: 90deg; }
+[dir="rtl"] .ds-tree-row[aria-expanded="true"] > .ds-tree-chevron > .ds-glyph { rotate: -90deg; }
+.ds-tree-glyph { flex: none; color: var(--ds-color-textMuted); }
+.ds-tree-glyph[data-tone="accent"] { color: var(--ds-color-accentText); }
+.ds-tree-glyph[data-tone="info"] { color: var(--ds-color-info); }
+.ds-tree-glyph[data-tone="success"] { color: var(--ds-color-success); }
+.ds-tree-glyph[data-tone="warning"] { color: var(--ds-color-warning); }
+.ds-tree-glyph[data-tone="danger"] { color: var(--ds-color-danger); }
+.ds-tree-title { flex: 1; min-inline-size: 0; overflow-wrap: break-word; }
+.ds-tree-trailing { flex: none; }
+.ds-treeRow[data-set-selected="tonal"] .ds-tree-row[data-state="selected"] { background-color: var(--ds-color-accentSoft); color: var(--ds-color-onAccentSoft); }
+.ds-treeRow[data-set-selected="tonal"] .ds-tree-row[data-state="selected"] > :is(.ds-tree-glyph, .ds-tree-chevron) { color: inherit; }
+.ds-treeRow[data-set-selected="text"] .ds-tree-row[data-state="selected"] > .ds-tree-title { color: var(--ds-color-accentText); }
+.ds-tree-under { display: grid; position: relative; grid-template-rows: 1fr; transition: grid-template-rows var(--ds-motion-standard) var(--ds-motion-easing), visibility var(--ds-motion-standard); }
+/* The rows inside reach past the edge, so the box that cuts them off while they open does too. */
+.ds-tree-under > div { min-block-size: 0; overflow: hidden; margin-inline: calc(var(--ds-space-sm) * -1); padding-inline: var(--ds-space-sm); }
+.ds-tree-row[aria-expanded="false"] + .ds-tree-under { grid-template-rows: 0fr; visibility: hidden; }
+.ds-treeRow[data-set-guide="line"] .ds-tree-under::before { --mark: var(--ds-size-iconMd); content: ""; position: absolute; z-index: 1; inset-block: 0; inset-inline-start: calc(var(--in) + var(--mark) / 2); border-inline-start: var(--ds-stroke-hairline) solid var(--ds-color-borderStrong); }
+.ds-treeRow[data-set-guide="line"][data-set-indicator="start"] .ds-tree-under::before { --mark: var(--ds-size-iconSm); }
+
+/* Reorderable List. The face of a row moves; the row itself keeps its place until the drop. */
+.ds-reorderableList { position: relative; min-inline-size: 0; }
+.ds-reorder-item { position: relative; }
+.ds-reorderableList[data-set-separator="divider"] > .ds-reorder-item + .ds-reorder-item { border-block-start: var(--ds-divider-stroke) solid var(--ds-divider-color); }
+.ds-root .ds-reorder-face { display: flex; align-items: center; gap: var(--ds-space-xs); position: relative; margin-inline: calc(var(--ds-space-sm) * -1); padding-inline: var(--ds-space-sm); transition: translate var(--ds-motion-quick) var(--ds-motion-easing), box-shadow var(--ds-motion-quick) var(--ds-motion-easing); }
+.ds-reorderableList[data-handle-side="start"] .ds-reorder-face { flex-direction: row-reverse; }
+.ds-root .ds-reorder-item:not([data-lifted]) > .ds-reorder-face { background-color: transparent; color: inherit; border-color: transparent; box-shadow: none; }
+.ds-reorder-item[data-lifted] { z-index: 2; }
+.ds-reorder-item[data-lifted]:not([data-carried]) > .ds-reorder-face, .ds-reorderableList[data-settled] .ds-reorder-face { transition: none; }
+.ds-reorder-row { flex: 1; min-inline-size: 0; }
+.ds-reorder-row > .ds-listItem { --bleed: 0px; padding-inline: 0; }
+.ds-reorder-handle { display: grid; place-items: center; flex: none; inline-size: var(--ds-size-touch); block-size: var(--ds-size-touch); margin-inline-end: calc((var(--ds-size-iconMd) - var(--ds-size-touch)) / 2); border-radius: var(--ds-radius-sm); color: var(--ds-color-textMuted); cursor: grab; touch-action: none; }
+.ds-reorderableList[data-handle-side="start"] .ds-reorder-handle { margin-inline: calc((var(--ds-size-iconMd) - var(--ds-size-touch)) / 2) 0; }
+.ds-reorder-item[data-lifted] .ds-reorder-handle { cursor: grabbing; color: inherit; }
+.ds-reorderableList[data-state="lifted"] { user-select: none; }
+.ds-reorder-place { position: absolute; inset-inline: calc(var(--ds-space-sm) * -1); border-radius: var(--ds-reorderableList-liftRadius); pointer-events: none; }
+.ds-reorder-place[hidden], .ds-reorderableList:has([data-carried]) > .ds-reorder-place { display: none; }
+.ds-reorderableList[data-set-place="sunken"] > .ds-reorder-place { background: var(--ds-color-surfaceSunken); }
+.ds-reorderableList[data-set-place="line"] > .ds-reorder-place::before { content: ""; position: absolute; inset-block-start: 0; inset-inline: var(--ds-space-sm); border-block-start: var(--ds-stroke-thick) solid var(--ds-color-accentText); }
+.ds-reorder-live { position: absolute; inset: 0; overflow: hidden; opacity: 0; pointer-events: none; }
+/* A specimen shows the row a little out of its place. */
+.ds-reorderableList[data-state="lifted"]:not(:has([data-carried])) .ds-reorder-item[data-lifted] > .ds-reorder-face:not([style*="translate"]) { translate: 0 var(--ds-space-md); }
+@media (prefers-reduced-motion: reduce) { .ds-tree-under, .ds-tree-chevron > .ds-glyph, .ds-root .ds-reorder-face { transition: none; } }

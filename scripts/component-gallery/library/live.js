@@ -3,7 +3,7 @@
 // What a tap changes beyond a control goes into the screen's `memory`, so the screen can be drawn again in another style as it was left.
 (() => {
   /** Components whose taps change only themselves. */
-  const OWN_STATE = ["switch", "checkbox", "radioGroup", "segmentedControl", "slider", "stepper", "select", "accordion", "textInput", "textArea", "searchField", "codeSnippet", "inputChips", "picker"].map((id) => `[data-ds="${id}"]`).join() + ', [data-ds="chips"]:not([data-selection="none"]), .ds-statusStack-more, .ds-statusStack .ds-dismiss, .ds-rail-toggle, [data-own]';
+  const OWN_STATE = ["switch", "checkbox", "radioGroup", "segmentedControl", "slider", "stepper", "select", "accordion", "textInput", "textArea", "searchField", "codeSnippet", "inputChips", "picker"].map((id) => `[data-ds="${id}"]`).join() + ', [data-ds="chips"]:not([data-selection="none"]), .ds-statusStack-more, .ds-statusStack .ds-dismiss, .ds-rail-toggle, .ds-tree-row[aria-expanded], .ds-reorder-handle, .ds-table-sort, [data-ds="dateTimePicker"], [data-own]';
   const NOTICE_TIME = 2500, ACTION_TIME = 5000;
 
   const { trap, hold } = window.DSLibrary.parts;
@@ -23,7 +23,7 @@
   });
 
   /** The words on something, or its accessibility label when it shows none. */
-  const nameOf = (el) => (el.querySelector(".ds-listItem-title, .ds-tabBar-label, .ds-rail-label, .ds-mediaTile-title") ?? el).textContent.trim() || el.getAttribute("aria-label");
+  const nameOf = (el) => (el.querySelector(".ds-listItem-title, .ds-tabBar-label, .ds-rail-label, .ds-mediaTile-title, .ds-tree-title") ?? el).textContent.trim() || el.getAttribute("aria-label");
 
   /**
    * `el` is one drawn screen, `on` maps the name of something tappable to what tapping it does, `attach` runs the components'

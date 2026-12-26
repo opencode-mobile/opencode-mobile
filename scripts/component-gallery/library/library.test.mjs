@@ -13,7 +13,7 @@ sandbox.window = sandbox;
 sandbox.structuredClone = structuredClone;
 vm.createContext(sandbox);
 vm.runInContext(specScript(join(here, "../../..")), sandbox);
-for (const file of ["core/runtime.js", "core/logic.js", ...["primitives", "actions", "inputs", "lists", "data", "feedback", "navigation", "overlays", "layout"].map((x) => `components/${x}.js`), "screens.js"]) vm.runInContext(readFileSync(join(here, file), "utf8"), sandbox, { filename: file });
+for (const file of ["core/runtime.js", "core/logic.js", "core/markdown.js", ...["primitives", "actions", "inputs", "lists", "data", "feedback", "navigation", "overlays", "layout"].map((x) => `components/${x}.js`), "screens.js"]) vm.runInContext(readFileSync(join(here, file), "utf8"), sandbox, { filename: file });
 const lib = sandbox.DSLibrary, plain = (x) => JSON.parse(JSON.stringify(x));
 const ctx = (style = "linear") => lib.createContext({ style });
 
@@ -253,4 +253,67 @@ test("the choice in a Navigation Drawer counts through its sections, and its ite
 test("the divider of a Split Pane is a named separator between the panes", () => {
   const html = ctx().render("splitPane", { primary: "<i>a</i>", secondary: "<i>b</i>", label: "Width of the <list>" });
   assert.match(html, /<i>a<\/i>[\s\S]*role="separator" tabindex="0"[^>]*aria-label="Width of the &lt;list&gt;"[\s\S]*<i>b<\/i>/);
+});
+
+test("Rendered Markdown draws every block, drops nothing it does not know, and never names a picture's address", () => {
+  const { samples } = sandbox.DS_SPEC, draw = (name) => ctx().render("renderedMarkdown", { document: samples[name].document, imageLabel: "Image" }), guide = draw("guide");
+  assert.deepEqual([...guide.matchAll(/aria-level="(\d)"/g)].map((m) => m[1]).join(""), "12324");
+  for (const part of ["<blockquote", "<ul", "<ol", 'data-ds="table"', 'data-ds="codeSnippet"', 'data-ds="divider"']) assert.ok(guide.includes(part), part);
+  assert.doesNotMatch(guide, /<img|light\.jpg/);
+  assert.match(guide, /&lt;b&gt;raw HTML&lt;\/b&gt; or ~~struck out~~/);
+  assert.match(draw("plain"), /\[ \] So does the box/);
+});
+
+test("the parsed samples are what the parser makes of their texts", () => {
+  for (const [name, { markdown, document }] of Object.entries(sandbox.DS_SPEC.samples)) assert.deepEqual(plain(lib.markdown(markdown)), plain(document), name);
+});
+
+test("a Table marks the column that sorts, and only a sortable header is a button", () => {
+  const html = ctx().render("table", { columns: [{ label: "Walk" }, { label: "Distance", align: "number", sortable: true }], rows: [["<i>Hill</i>", "5.1 km"]], sort: { column: 1, direction: "ascending" } });
+  assert.equal(html.match(/<button/g).length, 1);
+  assert.match(html, /<th scope="col" data-number aria-sort="ascending">/);
+  assert.match(html, /<th scope="row">&lt;i&gt;Hill/);
+});
+
+test("a chart is read as its label, its summary and its values, without the gaps", () => {
+  const draw = (props) => ctx().render("charts", { accessibilityLabel: "Distance", summary: "Mostly Monday", ...props }), points = [{ label: "Mon", value: 5, text: "5 km" }, { label: "Tue", value: null, text: "" }, { label: "Wed", value: 0, text: "0 km" }];
+  const html = draw({ kind: "bar", points });
+  assert.match(html, /role="group" aria-label="Distance, Mostly Monday"/);
+  assert.deepEqual([...html.matchAll(/<li>([^<]*)</g)].map((m) => m[1]), ["Mon, 5 km", "Wed, 0 km"]);
+  for (const kind of ["bar", "band", "sparkline", "proportion"]) assert.match(draw({ kind, points: [], emptyText: "Nothing yet" }), /data-state="empty"[\s\S]*Nothing yet/, kind);
+  for (const kind of ["sparkline", "proportion"]) assert.doesNotMatch(draw({ kind, points: [points[2]] }), /NaN|Infinity/, kind);
+});
+
+test("the sixth part of a proportion has the colour of the first", () => {
+  const html = ctx().render("charts", { kind: "proportion", points: Array.from({ length: 6 }, (_, i) => ({ label: `${i}`, value: 1, text: "1" })) });
+  assert.deepEqual([...html.matchAll(/data-part="(\d)" style/g)].map((m) => m[1]).join(""), "012340");
+});
+
+test("the month and the time come from the locale, and days outside min and max are disabled", () => {
+  const draw = (props) => ctx().render("dateTimePicker", { value: "2024-02-29", today: "2024-02-01", ...props }), first = (html) => html.match(/columnheader" aria-label="(\w+)/)[1];
+  assert.equal(first(draw({ locale: "en-GB" })), "Monday");
+  assert.equal(first(draw({ locale: "en-US" })), "Sunday");
+  assert.match(draw({ locale: "de-DE" }), /Februar 2024/);
+  assert.equal(draw({ locale: "en-GB" }).match(/data-day=/g).length, 29);
+  assert.equal(draw({ locale: "en-US", kind: "time" }).match(/role="listbox"/g).length, 3);
+  assert.equal(draw({ locale: "en-GB", kind: "time" }).match(/role="listbox"/g).length, 2);
+  assert.equal(draw({ locale: "en-GB", min: "2024-02-10", max: "2024-02-20" }).match(/data-day="[^"]*"[^>]*aria-disabled="true"/g).length, 18);
+});
+
+test("a tree says how deep a row is and how many are beside it", () => {
+  const html = ctx().render("treeRow", { rows: [{ title: "One", open: true, items: [{ title: "Two" }, { title: "Three" }] }, { title: "Four" }] });
+  assert.match(html, /aria-level="2" aria-posinset="2" aria-setsize="2"[^>]*>[\s\S]*Three/);
+  assert.equal(html.match(/aria-expanded/g).length, 1);
+});
+
+test("each row of a Reorderable List has a handle named after it", () => {
+  const html = ctx().render("reorderableList", { rows: [{ title: "Boathouse" }, { title: "<b>" }], say: { handle: "Verschiebe {name}" } });
+  assert.match(html, /aria-label="Verschiebe Boathouse"/);
+  assert.match(html, /aria-label="Verschiebe &lt;b&gt;"/);
+});
+
+test("the Badges of a Navigation Rail take the style's tone", () => {
+  const tone = (style) => ctx(style).render("navigationRail", { items: [{ glyph: "home", label: "Home", badge: 2 }] }).match(/ds-badge[^>]*data-tone="(\w+)"/)?.[1];
+  assert.equal(tone("linear"), "accent");
+  assert.equal(tone("wise"), "danger");
 });

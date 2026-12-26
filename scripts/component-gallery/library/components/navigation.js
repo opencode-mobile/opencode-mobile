@@ -164,7 +164,7 @@
   const railItems = (ctx, items, p, from = 0) => {
     const s = ctx.settings("navigationRail"), role = p.width === "compact" ? "labelSmall" : s.text;
     return items.map((item, n) => {
-      const { current, state } = itemState(p, from + n), badge = (place) => (item.badge ? `<span class="ds-rail-${place}">${ctx.render("badge", item.badge === true ? { kind: "dot" } : { kind: "count", count: item.badge })}</span>` : "");
+      const { current, state } = itemState(p, from + n), badge = (place) => (item.badge ? `<span class="ds-rail-${place}">${ctx.render("badge", { tone: s.badgeTone, ...(item.badge === true ? { kind: "dot" } : { kind: "count", count: item.badge }) })}</span>` : "");
       return `<button type="button" ${ctx.look({ class: "ds-rail-item", press: true })}${itemAttrs(state)}${current ? ' aria-current="page"' : ""} aria-label="${esc(item.label)}${item.badge ? `, ${item.badge === true ? "" : `${esc(item.badge)} `}new` : ""}"><span class="ds-rail-icon">${ctx.icon(item.glyph, "medium", s.selectedGlyph)}${badge("dot")}</span><span class="ds-rail-label" data-ds-text="${role}" data-role="${s.text}">${esc(item.label)}</span>${badge("end")}</button>`;
     }).join("");
   };
