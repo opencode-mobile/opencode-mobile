@@ -25,9 +25,9 @@ const GLYPHS = {
   library: "library", devices: "monitor-speaker", plusCircle: "circle-plus", verified: "badge-check", music: "music",
   pullRequest: "git-pull-request", pullRequestDraft: "git-pull-request-draft", compose: "square-pen", focus: "focus",
   chevronsUpDown: "chevrons-up-down", note: "sticky-note", priority: "chart-no-axes-column-increasing", circle: "circle", circleDashed: "circle-dashed",
-  gift: "gift", users: "users", transfer: "arrow-left-right", bank: "landmark", zoomIn: "zoom-in", zoomOut: "zoom-out", map: "map",
+  gift: "gift", users: "users", transfer: "arrow-left-right", bank: "landmark", zoomIn: "zoom-in", zoomOut: "zoom-out", map: "map", sidebar: "panel-left",
 };
-const MIRRORED = new Set(["chevronRight", "chevronLeft", "arrowLeft", "arrowRight", "externalLink", "send", "logOut", "list"]);
+const MIRRORED = new Set(["chevronRight", "chevronLeft", "arrowLeft", "arrowRight", "externalLink", "send", "logOut", "list", "sidebar"]);
 
 // Glyphs that still read when filled: an Icon with `fill: solid` fills these and leaves every other glyph an outline.
 // `filled` lists the paths to fill, by index. The others are only stroked: a lock's shackle, a microphone's stand.

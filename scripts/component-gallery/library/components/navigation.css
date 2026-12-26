@@ -1,9 +1,9 @@
 /* Navigation. Variables and data attributes only. */
 
 /* What a selected item draws with, from the selectedColor setting. */
-:is(.ds-tabBar, .ds-tabs) { --on: var(--ds-color-text); --soft: var(--ds-color-surfaceSunken); --on-soft: var(--ds-color-text); --solid: var(--ds-color-surfaceInverse); --on-solid: var(--ds-color-textInverse); }
-:is(.ds-tabBar, .ds-tabs)[data-set-selected-color="accent"] { --on: var(--ds-color-accentText); --soft: var(--ds-color-accentSoft); --on-soft: var(--ds-color-onAccentSoft); --solid: var(--ds-color-accent); --on-solid: var(--ds-color-onAccent); }
-:is(.ds-tabBar, .ds-tabs)[data-set-selected-color="primary"] { --on: var(--ds-color-primary); --on-soft: var(--ds-color-primary); --solid: var(--ds-color-primary); --on-solid: var(--ds-color-onPrimary); }
+:is(.ds-tabBar, .ds-tabs, [data-rail-indicator]) { --on: var(--ds-color-text); --soft: var(--ds-color-surfaceSunken); --on-soft: var(--ds-color-text); --solid: var(--ds-color-surfaceInverse); --on-solid: var(--ds-color-textInverse); }
+:is(:is(.ds-tabBar, .ds-tabs)[data-set-selected-color="accent"], [data-rail-selectedcolor="accent"]) { --on: var(--ds-color-accentText); --soft: var(--ds-color-accentSoft); --on-soft: var(--ds-color-onAccentSoft); --solid: var(--ds-color-accent); --on-solid: var(--ds-color-onAccent); }
+:is(:is(.ds-tabBar, .ds-tabs)[data-set-selected-color="primary"], [data-rail-selectedcolor="primary"]) { --on: var(--ds-color-primary); --on-soft: var(--ds-color-primary); --solid: var(--ds-color-primary); --on-solid: var(--ds-color-onPrimary); }
 
 /* A bar whose `fill` is bg: a surface in the page's colour. */
 .ds-root .ds-bar-bg { background-color: var(--ds-color-bg); }
@@ -196,3 +196,90 @@
 .ds-breadcrumbs-more { position: relative; }
 .ds-breadcrumbs-menu { position: absolute; z-index: 5; inset-block-start: calc(100% + var(--ds-space-sm)); inset-inline-start: 0; color: var(--ds-color-text); }
 .ds-breadcrumbs-menu[hidden] { display: none; }
+
+/* Navigation Rail. Its items are also the Navigation Drawer's. */
+.ds-navigationRail { display: flex; flex-direction: column; flex: none; box-sizing: border-box; inline-size: var(--expanded); max-inline-size: 100%; block-size: 100%; padding-block: calc(var(--ds-space-sm) + var(--ds-safe-top, env(safe-area-inset-top, 0px))) calc(var(--ds-space-sm) + var(--ds-safe-bottom, env(safe-area-inset-bottom, 0px))); overflow: hidden; background: var(--ds-color-bg); color: var(--ds-color-text); border-inline-end: var(--ds-navigationRail-stroke) solid var(--ds-color-border); }
+.ds-navigationRail[data-width="compact"] { inline-size: var(--compact); }
+/* Only the person's own change of width moves. */
+.ds-navigationRail[data-moves] { transition: inline-size var(--ds-motion-standard) var(--ds-motion-easing); }
+.ds-navigationRail[data-set-fill="bgSubtle"] { background: var(--ds-color-bgSubtle); }
+.ds-navigationRail[data-set-fill="surface"] { background: var(--ds-color-surface); }
+.ds-rail-list { flex: 1; min-block-size: 0; overflow: hidden auto; display: flex; flex-direction: column; gap: var(--ds-navigationRail-gap); padding: var(--ds-space-sm) var(--ds-space-md); scrollbar-width: none; }
+.ds-navigationRail[data-width="compact"] > .ds-rail-list { gap: max(var(--ds-navigationRail-gap), var(--ds-space-xs)); padding-inline: var(--ds-space-xs); }
+.ds-rail-list > [role="group"] { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ds-navigationRail-gap); }
+.ds-rail-item { flex: none; position: relative; display: flex; align-items: center; gap: var(--ds-space-md); min-block-size: var(--ds-navigationRail-itemHeight); padding: var(--ds-space-xs) var(--ds-space-md); border-radius: var(--ds-navigationRail-radius); text-align: start; color: var(--ds-color-textMuted); }
+[data-rail-restcolor="text"] .ds-rail-item { color: var(--ds-color-text); }
+.ds-rail-item[aria-current] { color: var(--on); }
+[data-rail-indicator="pill"] .ds-rail-item[aria-current] { background-color: var(--soft); color: var(--on-soft); }
+[data-rail-indicator="block"] .ds-rail-item[aria-current] { background-color: var(--solid); color: var(--on-solid); }
+/* The bar stands on the edge of the rail, past the room at its side. */
+[data-rail-indicator="bar"] { --bar-line: var(--on); }
+[data-rail-indicator="bar"][data-rail-barcolor="accent"] { --bar-line: var(--ds-color-accentText); }
+.ds-rail-list { --side: var(--ds-space-md); }
+.ds-navigationRail[data-width="compact"] > .ds-rail-list { --side: var(--ds-space-xs); }
+[data-rail-indicator="bar"] .ds-rail-item[aria-current]::after { content: ""; position: absolute; inset-inline-start: calc(var(--side) * -1); inset-block: 20%; inline-size: var(--ds-space-xs); background: var(--bar-line); }
+.ds-rail-item:not([aria-current]) .ds-glyph-fill { display: none; }
+.ds-rail-icon { flex: none; position: relative; display: inline-flex; }
+.ds-rail-label { flex: 1; min-inline-size: 0; overflow-wrap: break-word; }
+/* On the corner of the glyph, but never above its own item: large text grows it downwards. */
+.ds-rail-dot { display: none; position: absolute; inset-block: calc(var(--ds-space-sm) * -1) 40%; inset-inline-start: 75%; align-items: safe flex-end; }
+.ds-rail-end { flex: none; display: inline-flex; }
+/* Compact: the label under the glyph. */
+[data-width="compact"] > .ds-rail-list > .ds-rail-item { flex-direction: column; justify-content: center; gap: var(--ds-space-xxs); min-block-size: var(--ds-size-row); padding: var(--ds-space-sm) var(--ds-space-xxs); text-align: center; }
+[data-width="compact"] > .ds-rail-list > .ds-rail-item > .ds-rail-label { flex: none; max-inline-size: 100%; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+/* A round item is a capsule only while it is one line high. */
+[data-width="compact"] > .ds-rail-list > .ds-rail-item { border-radius: min(var(--ds-navigationRail-radius), var(--ds-radius-lg)); }
+[data-width="compact"] > .ds-rail-list .ds-rail-dot { display: flex; }
+[data-width="compact"] > .ds-rail-list .ds-rail-end { display: none; }
+.ds-navigationRail-header, .ds-navigationRail-footer { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-space-xs); padding: var(--ds-space-xs) var(--ds-space-md); }
+.ds-navigationRail-header > .ds-splitRow { flex: 1; }
+.ds-navigationRail[data-width="compact"] > :is(.ds-navigationRail-header, .ds-navigationRail-footer) { flex-direction: column; padding-inline: var(--ds-space-xs); }
+.ds-navigationRail[data-narrow] .ds-rail-toggle { display: none; }
+.ds-root .ds-rail-item:focus-visible { outline-offset: calc(var(--ds-focus-width) * -1); }
+.lib-specimen-body > .ds-navigationRail { block-size: calc(var(--ds-size-row) * 8); }
+
+/* Navigation Drawer */
+.ds-navigationDrawer-panel { position: absolute; inset-block: 0; inset-inline-start: 0; display: flex; flex-direction: column; inline-size: min(calc(var(--ds-track-slim) * 80), calc(100% - var(--ds-size-touch))); padding-block: calc(var(--ds-space-sm) + var(--ds-safe-top, env(safe-area-inset-top, 0px))) calc(var(--ds-space-sm) + var(--ds-safe-bottom, env(safe-area-inset-bottom, 0px))); touch-action: pan-y; transition: translate var(--ds-motion-slow) var(--ds-motion-easing); }
+.ds-root .ds-navigationDrawer-panel { border-block-width: 0; border-inline-start-width: 0; border-start-start-radius: 0; border-end-start-radius: 0; }
+.ds-navigationDrawer-panel[data-dragged] { transition: none; user-select: none; }
+.ds-navigationDrawer-panel > .ds-rail-list { gap: var(--ds-space-lg); }
+.ds-navigationDrawer-header, .ds-navigationDrawer-footer { flex: none; padding: var(--ds-space-sm) var(--ds-space-lg); }
+/* A row brings its own padding. */
+.ds-navigationDrawer-header:has(> .ds-listItem) { padding-inline: max(0px, calc(var(--ds-space-lg) + var(--ds-space-xs) - var(--ds-listItem-padX))); }
+.ds-navigationDrawer-title { padding: var(--ds-space-xs) var(--ds-space-md); }
+.ds-overlay-still.ds-navigationDrawer[data-state="dragging"] > .ds-navigationDrawer-panel { translate: calc(var(--ds-size-touch) * -1) 0; }
+[dir="rtl"] .ds-overlay-still.ds-navigationDrawer[data-state="dragging"] > .ds-navigationDrawer-panel { translate: var(--ds-size-touch) 0; }
+.ds-overlay:not([open]) > .ds-navigationDrawer-panel { translate: -100% 0; }
+@starting-style { .ds-overlay[open] > .ds-navigationDrawer-panel { translate: -100% 0; } }
+[dir="rtl"] .ds-overlay:not([open]) > .ds-navigationDrawer-panel { translate: 100% 0; }
+@starting-style { [dir="rtl"] .ds-overlay[open] > .ds-navigationDrawer-panel { translate: 100% 0; } }
+
+/* Split Pane. The divider takes no room but its line; a drag starts `md` to either side of it. */
+.ds-splitPane { --line: var(--ds-color-border); display: flex; position: relative; inline-size: 100%; min-inline-size: 0; block-size: 100%; overflow: hidden; }
+.ds-splitPane-primary { flex: none; inline-size: var(--at); min-inline-size: 0; overflow: hidden; transition: margin var(--ds-motion-standard) var(--ds-motion-easing); }
+.ds-splitPane-secondary { flex: 1; min-inline-size: 0; overflow: hidden; }
+.ds-splitPane-divider { flex: none; position: relative; z-index: 2; inline-size: var(--ds-splitPane-stroke); background: var(--line); cursor: col-resize; touch-action: none; outline: none; }
+.ds-splitPane-divider::before { content: ""; position: absolute; inset-block: 0; inset-inline: calc(var(--ds-space-md) * -1); }
+.ds-splitPane-divider > i { position: absolute; inset: 0 calc(var(--ds-size-touch) / -2); margin: auto; block-size: calc(var(--ds-size-touch) * 1.5); }
+.ds-splitPane-divider > i::before { content: ""; position: absolute; inset: 0; margin: auto; inline-size: var(--ds-space-xs); block-size: var(--ds-size-controlSm); border-radius: var(--ds-radius-full); background: var(--ds-color-borderStrong); }
+.ds-splitPane[data-set-handle="none"]:not([data-closed]) .ds-splitPane-divider > i { display: none; }
+.ds-splitPane { --active: var(--ds-color-accentText); }
+.ds-splitPane[data-set-active-color="text"] { --active: var(--ds-color-text); }
+.ds-splitPane[data-state="dragging"], .ds-splitPane:has(> .ds-splitPane-divider:focus-visible) { --line: var(--active); }
+/* The active line is `thick`, over the panes, so nothing moves. */
+.ds-splitPane[data-state="dragging"] > .ds-splitPane-divider::after, .ds-splitPane-divider:focus-visible::after { content: ""; position: absolute; inset-block: 0; inset-inline: calc(var(--ds-stroke-thick) / -2); background: var(--active); }
+.ds-splitPane[data-state="dragging"] > .ds-splitPane-divider > i::before, .ds-splitPane-divider:focus-visible > i::before { z-index: 1; background: var(--active); }
+/* Closed: the first pane is off the edge, and the handle stands just inside it. */
+.ds-splitPane[data-closed] > .ds-splitPane-primary { margin-inline-start: calc(var(--at) * -1); visibility: hidden; transition: margin var(--ds-motion-standard) var(--ds-motion-easing), visibility var(--ds-motion-standard); }
+.ds-splitPane[data-closed] > .ds-splitPane-divider > i { inset-inline: 0 auto; inline-size: var(--ds-size-touch); }
+.ds-splitPane[data-closed] > .ds-splitPane-divider > i::before { margin-inline: var(--ds-space-xs) auto; }
+.ds-splitPane[data-closed] > .ds-splitPane-divider::before { inset-inline-start: 0; }
+/* No room for two: one at a time, over the whole width. */
+.ds-splitPane[data-stacked] > .ds-splitPane-divider, .ds-splitPane[data-stacked][data-showing="primary"] > .ds-splitPane-secondary, .ds-splitPane[data-stacked][data-showing="secondary"] > .ds-splitPane-primary { display: none; }
+.ds-splitPane[data-stacked] > .ds-splitPane-primary { flex: 1; inline-size: auto; }
+/* The way back is only for one pane at a time. */
+.ds-splitPane:not([data-stacked]) > .ds-splitPane-secondary .ds-topBar[data-leading="back"] .ds-topBar-side:not([data-end]) { margin: 0; }
+.ds-splitPane:not([data-stacked]) > .ds-splitPane-secondary .ds-topBar[data-leading="back"] .ds-topBar-side:not([data-end]) > * { display: none; }
+.ds-splitPane-sample > div { inline-size: calc(var(--ds-size-touch) * 15); block-size: calc(var(--ds-size-touch) * 7); border: var(--ds-stroke-thin) solid var(--ds-color-borderStrong); border-radius: var(--ds-radius-md); overflow: hidden; background: var(--ds-color-bg); }
+.ds-splitPane-sample[data-of="stacked"] > div { inline-size: min(100%, calc(var(--ds-size-touch) * 7)); }
+.ds-splitPane-list { display: grid; align-content: start; gap: var(--ds-space-sm); padding: var(--ds-space-lg); }

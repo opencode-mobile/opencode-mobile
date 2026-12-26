@@ -109,6 +109,38 @@ Screen Scaffold with Top Bar (leading `back`, no title), content in a Readable C
 3. Button primary, width `fill`, "Continue".
 4. Link standalone "Send a new code".
 
+## `saved`: Saved
+
+A screen with two forms (see "Wide screens" in `playground.md`); it opens in the wide one. It shows a Navigation Rail, a Split Pane and a Navigation Drawer together.
+
+Screen Scaffold, placement `fill`, with the Tab Bar of `home`, Saved selected, and as its `side` a Navigation Rail, `compact`, with the same four items, Saved selected, header Icon Button tertiary `menu` "Open menu", footer Icon Button tertiary `settings` "Settings". Its content is a Split Pane, label "Width of the list".
+
+The first pane is a Screen Scaffold with Top Bar (leading `menu`, title "Saved", action Icon Button `filter` "Filter"):
+
+1. Search Field, placeholder "Search saved routes".
+2. List Group of six List Items, two lines each, leading icon `pin`, the first one selected: "Harbour and back" / "2.9 km, 35 min"; "Hill path" / "5.1 km, 1 h 20 min"; "Canal at dusk" / "3.6 km, 45 min"; "Old town loop" / "6.8 km, 1 h 50 min"; "Lake shore" / "4.4 km, 55 min"; "Lighthouse road" / "7.2 km, 2 h".
+
+The second is a Screen Scaffold with Top Bar (leading `back`, no title, actions Icon Button `share` "Share", Icon Button `more` "More"), content in a Readable Column:
+
+1. Image, ratio `wide`, the route's picture.
+2. Page Header, no icon, with the row's title and subtitle.
+3. A row of Tags, `xs` apart.
+4. Text body.
+5. A row, `sm` apart: Button primary, leading icon `play`, "Start walk"; Button secondary "Edit".
+6. Grid, two columns, of Stat Tiles: "Distance", "Walking time", "Climb", "Times walked".
+7. Section Header "Stops". List Group of List Items, one line, leading icon `target`.
+
+| Route | Picture | Tags | Text | Stats | Stops |
+| --- | --- | --- | --- | --- | --- |
+| Harbour and back | `sample:1` | "Easy" success, "Step free" neutral | Out along the harbour wall to the light, and back past the fish market. Flat all the way. | 2.9 km, 35 min, 12 m, 4 | Ferry steps, Harbour light, Fish market |
+| Hill path | `sample:3` | "Steady" warning | Up through the pines to the flat rock where the whole bay opens up. Good shoes, and water. | 5.1 km, 1 h 20, 240 m, 2 | Mill gate, Pine steps, Flat rock |
+| Canal at dusk | `sample:5` | "Easy" success, "Dog friendly" neutral | The towpath as the lamps come on, under six bridges to the old lock. | 3.6 km, 45 min, 5 m, 7 | Boat yard, Six bridges, Old lock |
+| Old town loop | `sample:2` | "Steady" warning | Cobbled lanes, two viewpoints and a bakery halfway round. | 6.8 km, 1 h 50, 95 m, 1 | Clock gate, Upper terrace, Corner bakery |
+| Lake shore | `sample:4` | "Easy" success | Reeds on one side and orchards on the other, with a bench wherever you want one. | 4.4 km, 55 min, 18 m, 3 | Reed pier, Orchard bench, Boat house |
+| Lighthouse road | `sample:6` | "Long" danger | The long way out over the headland. The wind is part of it. | 7.2 km, 2 h, 130 m, 0 | Last bus stop, Headland, Lighthouse |
+
+The overlay `menu` is a Navigation Drawer, label "Menu", Saved selected. Header: List Item, two lines, leading Avatar large, initials "SR", "Sam Rivera" / "sam@example.com". Sections: the four items of the Tab Bar; "Collections" with `folder` "Weekend walks", "With the dog", "Rainy days". Footer: Button compact secondary, leading icon `settings`, "Settings".
+
 ## `overlays`: Overlays
 
 The `route` screen dimmed by the scrim, with these shown open. Each renderer may offer one overlay at a time through a control; captures use the bottom sheet.
@@ -185,11 +217,12 @@ These screens do more than the tap notice; one that is not listed does not:
 | `offline` | Pulling down, or "Refresh", works for 1.5 seconds and then changes the last line to "Checked just now". "Update", swiped or in the menu, shows a Snackbar "Updating Harbour towns" with the name of the row. "Remove" takes the row off the list, shows a Snackbar "Harbour towns removed" with the action "Undo", and moves focus to the next row. "Share" and "Open" show the tap notice. A swipe all the way does "Update" or "Remove" |
 | `photos` | A picture opens the Image Viewer at itself. "Share" closes it and shows the tap notice |
 | `verify` | Six digits show a Snackbar, tone `success`, "Signed in", as does "Continue" after them; with fewer, "Continue" moves focus to the field. The digits 000000 put the Form Field and the Code Input in `error`, "That code is not right. Try again.", with the digits still there; the next change clears it |
+| `saved` | A row shows its route in the second pane, and in a narrow window opens it there; `back` returns to the list. The divider is dragged, moved with the arrow keys, closed and opened. "Open menu" on the Rail, or "Menu" in the Top Bar, opens the drawer `menu`; an item in it closes it and shows the tap notice. "Share" and "More" do what they do on `route`. The Rail and the Tab Bar show the tap notice, as on every screen |
 | `route` | The `share` action opens the Bottom Sheet "Share route" from `overlays`, and its rows and "Done" close it. The `more` action opens the Menu from `overlays`; "Delete" opens the Dialog, and its "Delete" closes it and shows a Snackbar "Route deleted" with the action "Undo". "Save for later" shows a Snackbar, tone `success`, "Route saved", action "Undo". The Code Snippet's copy button shows "Copied" |
 | `settings` | "Units" changes its value between "Kilometres" and "Miles". "Delete account" opens a Dialog, kind `destructive`, title "Delete your account?", body "This cannot be undone.", actions "Cancel" and "Delete"; "Delete" closes it and shows the tap notice |
 | `overlays` | One overlay at a time through the screen's control. Buttons inside the open overlay only show the tap notice; the control decides what is open |
 | `refHex` | "Review" opens the Bottom Sheet "Permission requested". "Deny", "Always" and "Allow once" only close it, as does a tap outside. "Say what to do instead" closes it and shows the tap notice |
-| `refLinearInbox` | "New issue" opens the Modal `newIssue`; "Create issue" closes it and shows a Snackbar, tone `success`, "Issue created". "Unread" shows a Snackbar with the row's title and "is unread", and the row closes |
+| `refLinearInbox` | The Rail's toggle switches its width. "New issue" opens the Modal `newIssue`; "Create issue" closes it and shows a Snackbar, tone `success`, "Issue created". "Unread" shows a Snackbar with the row's title and "is unread", and the row closes |
 | `refSpotify` | Tapping a track makes it the selected one. The play button changes to `pause` and back |
 | `refSpotifySearch` | "Follow" becomes "Following" and back, and so does "Following". The Mini Player's play button changes to `pause` and back; a tap on the strip itself shows the tap notice "Now playing · demo" |
 | `refSpotifyHome` | The Mini Player's play button changes to `pause` and back; a tap on the strip itself shows the tap notice "Now playing · demo" |
@@ -345,6 +378,8 @@ The Top Bar and the bottom bar of `refLinearReviews`, with the title "Inbox" and
 
 1. Edge to Edge, `scroll`: Tabs, scrolling: "Priority" selected, "Other".
 2. Plain List Group of Swipe Actions, `fullSwipe`, leading "Unread" `inbox` accent. Each holds a List Item, two lines, leading Avatar large, trailing value. The second starts `revealed`. "Quieter alerts on group walks" / "Trail bot finished: alerts now wait for a stop", initials "TR", "1h"; "Filter routes by surface and climb" / "Robin mentioned you in a comment", picture `sample:5`, "3h"; "Make the start page easier to scan" / "New project update by Robin", `sample:5`, "1d"; "Guide pictures on the route page" / "Marked as completed by Alma", `sample:2`, "2d"; "Map opens with a jump" / "Trail bot needs input: keep the old zoom?", "TR", "4d"; "Autumn launch plans" / "Mika replied: What do you think?", `sample:4`, "1w"; "Saved filters" / "Jo requested your review", `sample:6`, "1w".
+
+It also has a wide form, which follows the same app on a tablet. The scaffold's `side` is a Navigation Rail, `expanded`, with a `toggle`. Header: a Split Row with a small Avatar "TR" and Text bodyStrong "Trail app", and at its end a compact tertiary Icon Button `sliders` "Change the sidebar". Items: `inbox` "Inbox" selected, badge 1; `focus` "My issues"; `pullRequest` "Reviews"; `bolt` "Pulse"; `star` "Favourites"; `send` "Projects"; `verified` "Releases"; `target` "Initiatives"; `grid` "Views"; `users` "Teams"; `settings` "Settings"; `search` "Search". The Tab Bar gives way to it and "New note" goes to the corner; everything else is the same.
 
 The overlay `newIssue` is a Modal, leading `close`, title "Trail app", action Icon Button primary `send` "Create issue", no foot actions. Its content, `lg` apart: an empty Text Input, placeholder and label "Issue title"; an empty Text Area, placeholder "Describe it", label "Description"; Edge to Edge, `scroll`, with Chips, selection `none`, scrolling, each with a leading icon: "Todo" `circle`, "Priority" `priority`, "Assignee" `user`, "Project" `send`.
 

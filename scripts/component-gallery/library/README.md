@@ -127,6 +127,10 @@ one phone high, for screens with an overlay. `overlays` shows one overlay at a
 time, picked by `view`: `bottomSheet` (default), `dialog`, `menu`, `snackbar` or
 `tooltip`.
 
+`sizes: ["wide", "phone"]` gives a screen a wide form too, the first one being how
+it opens. The Screen Scaffold's `side` and `fill`, the Navigation Rail and the
+Split Pane do the rest: they read their own width.
+
 The screens are live. A tap on a control changes that control; a tap on anything
 else, a Tab Bar item or a tab included, shows the tap notice, a Snackbar with its
 name and " · demo". `on` in `defineScreen` maps such a name to something else to
@@ -199,6 +203,7 @@ every style, side by side).
 | Option | Does |
 | --- | --- |
 | `--only <id>` | Narrows `compare` to one component, with every variant and state |
+| `--size <phone or wide>` | The wide form of a screen that has one, 1194 by 834. Default: phone |
 | `--width <px>` | Page width. Default: a phone, or a column per style on the compare pages. `compare` under 700 shows style A |
 | `--side b` | Shows style B there |
 | `--chrome` | Keeps the gallery's own bars |

@@ -235,3 +235,22 @@ test("a map that was removed stays off the list, and every overlay of a screen d
   for (const [id, def] of screens) for (const [name, { draw }] of Object.entries(def.overlays ?? {})) assert.match(draw(ctx(), {}), /data-ds=/, `${id} ${name}`);
   for (const [id, def] of screens) for (const name of Object.values(def.held ?? {})) assert.ok(def.overlays[name], `${id} holds ${name}`);
 });
+
+test("a scaffold has a side only when it is given one, so phone screens stay as they are", () => {
+  const withSide = [...lib.screens].filter(([, def]) => /ds-screenScaffold-side/.test(def.render(ctx(), "", {}))).map(([id]) => id).sort();
+  assert.deepEqual(withSide, ["refLinearInbox", "saved"]);
+  assert.deepEqual([...lib.screens].filter(([, def]) => def.sizes).map(([id]) => id).sort(), withSide);
+  assert.match(lib.screens.get("saved").render(ctx(), "", {}), /ds-screenScaffold-side[\s\S]*ds-tabBar/);
+});
+
+test("the choice in a Navigation Drawer counts through its sections, and its items read the Rail's settings", () => {
+  const html = ctx("spotify").render("navigationDrawer", { state: "open", framed: false, selected: 2, sections: [{ items: [{ glyph: "home", label: "One" }, { glyph: "home", label: "Two" }] }, { title: "More", items: [{ glyph: "home", label: "Three" }] }] });
+  assert.equal(html.match(/aria-current/g).length, 1);
+  assert.match(html, /aria-current="page" aria-label="Three"/);
+  assert.match(html, /data-rail-indicator="bar"/);
+});
+
+test("the divider of a Split Pane is a named separator between the panes", () => {
+  const html = ctx().render("splitPane", { primary: "<i>a</i>", secondary: "<i>b</i>", label: "Width of the <list>" });
+  assert.match(html, /<i>a<\/i>[\s\S]*role="separator" tabindex="0"[^>]*aria-label="Width of the &lt;list&gt;"[\s\S]*<i>b<\/i>/);
+});

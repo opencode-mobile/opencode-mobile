@@ -3,7 +3,7 @@
 // What a tap changes beyond a control goes into the screen's `memory`, so the screen can be drawn again in another style as it was left.
 (() => {
   /** Components whose taps change only themselves. */
-  const OWN_STATE = ["switch", "checkbox", "radioGroup", "segmentedControl", "slider", "stepper", "select", "accordion", "textInput", "textArea", "searchField", "codeSnippet", "inputChips", "picker"].map((id) => `[data-ds="${id}"]`).join() + ', [data-ds="chips"]:not([data-selection="none"]), .ds-statusStack-more, .ds-statusStack .ds-dismiss, [data-own]';
+  const OWN_STATE = ["switch", "checkbox", "radioGroup", "segmentedControl", "slider", "stepper", "select", "accordion", "textInput", "textArea", "searchField", "codeSnippet", "inputChips", "picker"].map((id) => `[data-ds="${id}"]`).join() + ', [data-ds="chips"]:not([data-selection="none"]), .ds-statusStack-more, .ds-statusStack .ds-dismiss, .ds-rail-toggle, [data-own]';
   const NOTICE_TIME = 2500, ACTION_TIME = 5000;
 
   const { trap, hold } = window.DSLibrary.parts;
@@ -23,7 +23,7 @@
   });
 
   /** The words on something, or its accessibility label when it shows none. */
-  const nameOf = (el) => (el.querySelector(".ds-listItem-title, .ds-tabBar-label, .ds-mediaTile-title") ?? el).textContent.trim() || el.getAttribute("aria-label");
+  const nameOf = (el) => (el.querySelector(".ds-listItem-title, .ds-tabBar-label, .ds-rail-label, .ds-mediaTile-title") ?? el).textContent.trim() || el.getAttribute("aria-label");
 
   /**
    * `el` is one drawn screen, `on` maps the name of something tappable to what tapping it does, `attach` runs the components'
@@ -61,7 +61,7 @@
     /** One Snackbar at a time, above whatever is at the bottom of the screen. */
     const say = (message, { tone = "neutral", action } = {}) => {
       hush();
-      const inWay = [...el.querySelectorAll(".ds-screenScaffold-bottomBar, .ds-screenScaffold-floating > :is(.ds-fab, .ds-miniPlayer), .ds-bottomSheet-panel")].filter((x) => !x.closest("[inert]")).map((x) => x.getBoundingClientRect().top); // An overlay on its way out is inert.
+      const inWay = [...el.querySelectorAll(".ds-screenScaffold-bottomBar, .ds-screenScaffold-floating > :is(.ds-fab, .ds-miniPlayer), .ds-bottomSheet-panel")].filter((x) => !x.closest("[inert]")).filter((x) => x.offsetParent !== null).map((x) => x.getBoundingClientRect().top); // An overlay on its way out is inert, and a wide window has no bar.
       const bottom = el.getBoundingClientRect().bottom, gap = inWay.length ? (bottom - Math.min(...inWay)) / scale() : step("--ds-safe-bottom");
       const below = (bottom - innerHeight) / scale(); // A phone taller than the window ends out of sight.
       dock = html(`<div class="live-dock" style="--above:${Math.round(Math.max(gap, below))}px">${ctx.render("snackbar", { tone, message, ...(action ? { action: "button", actionLabel: action } : {}) })}</div>`);
@@ -78,12 +78,12 @@
 
     /* ---------- Overlays ---------- */
     const move = (from, reverse) => {
-      const parts = [[".ds-scrim", { opacity: 0 }, "standard"], [".ds-bottomSheet-panel", { translate: "0 100%" }, "slow"], [".ds-modal-panel", { translate: "0 100%" }, "slow"], [".ds-dialog-panel, .ds-imageViewer-panel", { opacity: 0 }, "standard"], [".ds-popover-panel, .ds-contextMenu-lift", { opacity: 0 }, "quick"], [".ds-menu-panel", { opacity: 0 }, "quick"]];
+      const parts = [[".ds-scrim", { opacity: 0 }, "standard"], [".ds-navigationDrawer-panel", { translate: `${getComputedStyle(el).direction === "rtl" ? 100 : -100}% 0` }, "slow"], [".ds-bottomSheet-panel", { translate: "0 100%" }, "slow"], [".ds-modal-panel", { translate: "0 100%" }, "slow"], [".ds-dialog-panel, .ds-imageViewer-panel", { opacity: 0 }, "standard"], [".ds-popover-panel, .ds-contextMenu-lift", { opacity: 0 }, "quick"], [".ds-menu-panel", { opacity: 0 }, "quick"]];
       return Promise.all(still() ? [] : parts.flatMap(([selector, away, motion]) => [...from.querySelectorAll(selector)].map((x) => x.animate([away, {}], { duration: step(`--ds-motion-${motion}`), easing: "ease-out", direction: reverse ? "reverse" : "normal", fill: "backwards" }).finished.catch(() => {}))));
     };
-    const PANELS = ".ds-bottomSheet-panel, .ds-dialog-panel, .ds-menu-panel, .ds-modal-panel, .ds-popover-panel, .ds-imageViewer-panel";
+    const PANELS = ".ds-navigationDrawer-panel, .ds-bottomSheet-panel, .ds-dialog-panel, .ds-menu-panel, .ds-modal-panel, .ds-popover-panel, .ds-imageViewer-panel";
     /** Where focus goes in an overlay: to the safe answer, the first field of a form, or the first thing there is. */
-    const first = (panel) => panel.querySelector('.ds-dialog-actions .ds-button[data-emphasis="secondary"]') ?? panel.querySelector(".ds-modal-body .ds-field-control") ?? panel.querySelector(".ds-listItem, button, a") ?? panel;
+    const first = (panel) => panel.querySelector('.ds-dialog-actions .ds-button[data-emphasis="secondary"]') ?? panel.querySelector(".ds-modal-body .ds-field-control") ?? panel.querySelector(".ds-rail-item[aria-current]") ?? panel.querySelector("button.ds-listItem, button, a") ?? panel;
     /** What an overlay stands next to, by the name of its button. */
     const find = (name) => [...scaffold.querySelectorAll("button")].find((b) => nameOf(b) === name);
     /** Closes the open overlay. Focus returns to what opened it unless another one opens. */
@@ -102,7 +102,7 @@
     };
     /** Makes `host` the open overlay: what is under it is out of reach, and its title names it. */
     const show = (host, rest) => {
-      const panel = host.querySelector(PANELS), title = panel.querySelector('[role="heading"]')?.textContent;
+      const panel = host.querySelector(PANELS), title = panel.matches(".ds-navigationDrawer-panel") ? panel.getAttribute("aria-label") : panel.querySelector('[role="heading"]')?.textContent;
       overlay = { host, close, on: {}, ...rest };
       opened.push(overlay);
       host.tabIndex = -1; // A tap on its bare parts, or on the scrim, keeps focus inside.
@@ -165,7 +165,7 @@
     el.addEventListener("ds-select", (e) => e.preventDefault());
     el.addEventListener("click", (e) => {
       const target = e.target.closest("button, a");
-      if (!target || !el.contains(target) || target.closest(OWN_STATE) || target.closest('[aria-disabled="true"], [aria-busy="true"], .ds-tabBar-item[aria-current], .ds-tabs-item[aria-selected="true"]')) return;
+      if (!target || !el.contains(target) || target.closest(OWN_STATE) || target.closest('[aria-disabled="true"], [aria-busy="true"], .ds-tabBar-item[aria-current], .ds-rail-item[aria-current], .ds-tabs-item[aria-selected="true"]')) return;
       const name = nameOf(target), inOverlay = overlay?.host.contains(target);
       if (target.closest(".ds-topBar-side:not([data-end])") && name === "Back") return leave();
       const does = (inOverlay ? overlay.on : on)[name] ?? (!inOverlay && target.closest(".ds-listItem-hit") ? on.row : undefined);

@@ -44,9 +44,11 @@
 .ds-progressRing { --dial: var(--ds-size-controlLg); display: inline-grid; justify-items: center; gap: var(--ds-space-sm); color: var(--ds-color-text); }
 .ds-progressRing[data-size="small"] { --dial: var(--ds-size-iconLg); }
 .ds-progressRing[data-size="large"] { --dial: calc(var(--ds-size-controlLg) * 2); }
-.ds-progressRing-dial { display: grid; place-items: center; inline-size: var(--dial); block-size: var(--dial); }
+/* The dial grows when large text needs more room inside it. */
+.ds-progressRing-dial { position: relative; display: grid; place-items: center; inline-size: max-content; min-inline-size: var(--dial); aspect-ratio: 1; }
+.ds-progressRing-value { padding-inline: calc(var(--ds-progressRing-stroke) + var(--ds-space-xs)); white-space: nowrap; }
 .ds-progressRing-dial > * { grid-area: 1 / 1; }
-.ds-progressRing-dial > svg:first-child { inline-size: 100%; block-size: 100%; rotate: -90deg; }
+.ds-progressRing-dial > svg:first-child { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; rotate: -90deg; }
 .ds-progressRing circle { cx: 50%; cy: 50%; r: calc(50% - var(--ds-progressRing-stroke) / 2); fill: none; stroke: var(--ds-color-border); stroke-width: var(--ds-progressRing-stroke); }
 .ds-progressRing[data-set-track-color="sunken"] circle { stroke: var(--ds-color-surfaceSunken); }
 .ds-progressRing[data-set-track-color] circle + circle { stroke: var(--ds-color-accentText); transition: stroke-dasharray var(--ds-motion-standard) var(--ds-motion-easing); }
@@ -98,10 +100,13 @@
 
 .ds-banner { display: flex; align-items: center; gap: var(--ds-space-md); min-height: var(--ds-size-touch); padding: var(--ds-space-sm) var(--ds-space-screen); }
 .ds-root .ds-banner { border-width: 0; border-block-end-width: var(--ds-banner-stroke); }
-.ds-banner-message { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.ds-banner > .ds-button { flex: none; }
+/* The words narrow down to their longest one, or two touch targets. Then the button goes on a line below them. */
+.ds-banner-words { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-space-sm) var(--ds-space-md); min-width: 0; }
+.ds-banner-message { flex: 1 1 min-content; min-width: 0; overflow-wrap: break-word; }
+.ds-banner-message::before { content: ""; display: block; inline-size: calc(var(--ds-size-touch) * 2); }
+.ds-banner-words > .ds-button { flex: none; }
 /* A see-through action on a solid banner takes the banner's content colour. */
-.ds-root .ds-banner[data-set-fill="solid"] > .ds-button[data-set-secondary-fill="outline"] { color: inherit; border-color: currentColor; }
+.ds-root .ds-banner[data-set-fill="solid"] .ds-button[data-set-secondary-fill="outline"] { color: inherit; border-color: currentColor; }
 
 /* Snackbar */
 .ds-snackbar { display: flex; align-items: center; gap: var(--ds-space-md); inline-size: fit-content; max-inline-size: 100%; min-block-size: var(--ds-size-controlLg); padding: var(--ds-space-sm) var(--ds-space-lg); transition: translate var(--ds-motion-standard) var(--ds-motion-easing), opacity var(--ds-motion-standard) var(--ds-motion-easing); }

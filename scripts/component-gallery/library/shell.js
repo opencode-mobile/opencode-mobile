@@ -11,6 +11,8 @@
   /* ---------- State ---------- */
   /** Window widths at which the pages change: the phone gets a column of controls beside it, Compare gets a column for every style. */
   const BESIDE = 900, COLUMNS = 700;
+  /** The forms of a screen: a phone, and a window that has room for a side and two panes. */
+  const PHONE_ONLY = ["phone"], sizesOf = (id) => screens.get(id)?.sizes ?? PHONE_ONLY;
   const TEXT_SIZES = ["100", "130", "160", "200"];
   const validPage = (p) => p === "screens-compare" || AREAS.some(([id]) => id === p) || !!entry(p) || (p?.startsWith("screen:") && screens.has(p.slice(7)));
   /** The hash is untrusted: anything that is not a known choice falls back. `bare` hides the chrome, for captures. */
@@ -19,8 +21,9 @@
     const screen = pick("page", (p) => p?.startsWith("screen:"), "").slice(7) || pick("screen", (s) => screens.has(s), [...screens.keys()][0]);
     const style = styles.find((s) => s.id === h.get("style")) ?? styles.find((s) => s.id === manifest.default) ?? styles[0];
     const known = (id) => styles.some((s) => s.id === id), first = firstPair(styles.map((s) => s.id), style.id), a = pick("a", known, first.a);
+    const size = pick("size", (x) => sizesOf(screen).includes(x), sizesOf(screen)[0]);
     return {
-      a, b: pick("b", (id) => known(id) && id !== a, firstPair(styles.map((s) => s.id), a).b), side: pick("side", (x) => x === "b", "a"),
+      size, a, b: pick("b", (id) => known(id) && id !== a, firstPair(styles.map((s) => s.id), a).b), side: pick("side", (x) => x === "b", "a"),
       page: pick("page", validPage, "components"), style: style.id,
       theme: pick("theme", (t) => style.themes.some((x) => x.id === t), style.themes[0].id),
       mode: pick("mode", (m) => MODES.includes(m), "system"),
@@ -30,7 +33,7 @@
     };
   }
   let state = readHash();
-  const hash = (change = {}) => { const s = { ...state, ...change }, h = { page: s.page, style: s.style, theme: s.theme, mode: s.mode }; if (s.only) h.only = s.only; if (s.bare) h.bare = "1"; if (s.page === "screens-compare") h.screen = s.screen; if (s.page === "compare" || s.page === "screens-compare") Object.assign(h, { a: s.a, b: s.b, side: s.side }); if (s.view) h.view = s.view; if (s.dir === "rtl") h.dir = "rtl"; if (s.text !== "100") h.text = s.text; if (s.full) h.full = "1"; return "#" + new URLSearchParams(h); };
+  const hash = (change = {}) => { const s = { ...state, ...change }, h = { page: s.page, style: s.style, theme: s.theme, mode: s.mode }; if (s.only) h.only = s.only; if (s.bare) h.bare = "1"; if (s.page === "screens-compare") h.screen = s.screen; if (s.page === "compare" || s.page === "screens-compare") Object.assign(h, { a: s.a, b: s.b, side: s.side }); if (s.view) h.view = s.view; if (s.page.startsWith("screen") && s.size !== sizesOf(s.page === "screens-compare" ? s.screen : s.page.slice(7))[0]) h.size = s.size; if (s.dir === "rtl") h.dir = "rtl"; if (s.text !== "100") h.text = s.text; if (s.full) h.full = "1"; return "#" + new URLSearchParams(h); };
   const link = (page, html, name = "") => `<a class="${name}" href="${esc(hash({ page, only: "", view: "" }))}"${state.page === page ? ' aria-current="page"' : ""}>${html}</a>`;
   const resolvedMode = () => (state.mode === "system" ? (systemDark.matches ? "dark" : "light") : state.mode);
 
@@ -39,7 +42,9 @@
   const h1 = (title) => `<h1 tabindex="-1" data-ds-text="${innerWidth < BESIDE ? "title" : "display"}">${esc(title)}</h1>`;
   const head = (title, summary, over = "") => `<header class="lib-head">${over ? `<span data-ds-text="overline">${esc(over)}</span>` : ""}${h1(title)}<p>${esc(summary)}</p></header>`;
   /** Whether this page is a phone with its controls beside it. */
-  const beside = () => !state.bare && state.page.startsWith("screen:") && innerWidth >= BESIDE;
+  const beside = () => !state.bare && state.page.startsWith("screen:") && innerWidth >= BESIDE && !wide();
+  /** Whether the screen on this page is drawn in its wide form. A window under BESIDE has no room for it and shows the phone form. */
+  const wide = (id = state.page === "screens-compare" ? state.screen : state.page.slice(7)) => (state.page === "screens" ? sizesOf(id)[0] : state.size) === "wide" && (state.bare || innerWidth >= BESIDE);
   const block = (title, html, hint = "") => `<section class="lib-block">${title ? `<h2 data-ds-text="heading">${esc(title)}</h2>` : ""}${hint ? `<p class="lib-hint" data-ds-text="caption">${esc(hint)}</p>` : ""}${html}</section>`;
   const table = (headings, rows) => `<div class="lib-scroll"><table class="lib-table"><thead><tr>${headings.map((h) => `<th data-ds-text="labelSmall">${h}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
   const code = (s) => `<code data-ds-text="code">${esc(s)}</code>`;
@@ -195,7 +200,9 @@
     frames.push({ ctx, memory, on: s.on, overlays: s.overlays, held: s.held, resume: s.resume });
     return s.render(ctx, state.view, memory.state);
   };
-  const phone = (ctx, s, attrs = "") => `<div class="lib-phone"${attrs}${state.full && !s.fixed ? " data-full" : ""}>${drawScreen(ctx, s)}</div>`;
+  const phone = (ctx, s, attrs = "") => `<div class="lib-phone"${wide(s.id) ? " data-wide" : ""}${attrs}${state.full && !s.fixed ? " data-full" : ""}>${drawScreen(ctx, s)}</div>`;
+  /** The switch between the forms of a screen that has two, or why there is none here. */
+  const sizePicker = (s) => (state.bare || !s.sizes ? "" : innerWidth < BESIDE ? '<p class="lib-hint" data-ds-text="caption">This is its phone form. The wide one needs a window at least 900 units wide.</p>' : `<div class="lib-control"><span>Size</span>${chips("size", [["phone", "Phone"], ["wide", "Wide"]], state.size, "Size")}</div>`);
   // Buttons, so choosing the overlay that was closed opens it again.
   const viewPicker = (s) => (s.views && !state.bare ? `<div class="lib-control"><span>Overlay</span>${chips("view", s.views.map((v) => [v, entry(v).title]), state.view || s.views[0])}</div>` : "");
   /** One screen in every style, or on a narrow window in A or B. The selected style keeps its theme; the others show their first. */
@@ -206,7 +213,7 @@
       const c = contextOf(ctx, shownStyle());
       return compareHead(choose) + viewPicker(s) + pairRow() + slot(c.scope(phone(c, s), "lib-one"), c.style.id);
     }
-    const picker = choose && `<div class="lib-picks">${choose}${viewPicker(s)}</div>`;
+    const picker = choose && `<div class="lib-picks">${choose}${sizePicker(s)}${viewPicker(s)}</div>`;
     return head(`Compare: ${s.title}`, `${s.summary} The same code in every style.`, "Screens") + picker
       + `<div class="lib-phone-row">${styles.map((x) => { const c = contextOf(ctx, x.id); return slot(c.scope(`<h2 data-ds-text="title">${esc(x.name)}</h2>${phone(c, s)}`, "lib-phone-column"), x.id); }).join("")}</div>`;
   }
@@ -218,8 +225,8 @@
   const compareLink = (s) => `<a class="lib-chip" href="${esc(hash({ page: "screens-compare", screen: s.id }))}">Compare styles</a>`;
   function screenPage(ctx, s) {
     if (state.bare) return drawScreen(ctx, s);
-    if (!beside()) return `<header class="lib-head">${h1(s.title)}</header>` + viewPicker(s) + phone(ctx, s, ' data-slot="page"'); // The rest is in the Settings panel, so the phone starts high.
-    return `<div class="lib-aside">${head(s.title, s.summary, "Screen")}${viewPicker(s)}${controls(ctx)}<div class="lib-picks">${resetButton(ctx)}${compareLink(s)}</div></div>${phone(ctx, s, ' data-slot="page"')}`;
+    if (!beside()) return `<header class="lib-head">${h1(s.title)}</header>` + (wide() ? `<div class="lib-picks">${sizePicker(s)}${viewPicker(s)}</div>` : sizePicker(s) + viewPicker(s)) + phone(ctx, s, ' data-slot="page"'); // The rest is in the Settings panel, so the phone starts high.
+    return `<div class="lib-aside">${head(s.title, s.summary, "Screen")}${sizePicker(s)}${viewPicker(s)}${controls(ctx)}<div class="lib-picks">${resetButton(ctx)}${compareLink(s)}</div></div>${phone(ctx, s, ' data-slot="page"')}`;
   }
 
   /* ---------- Frame ---------- */
@@ -275,6 +282,9 @@
     // The whole phone fits under the bar: drawn smaller on a wide window, less tall on a phone.
     const PHONE = 874, FRAME = 16, around = beside() ? 32 : 72;
     lib.style.setProperty("--fit", tight ? 1 : Math.min(1, Math.max(0.4, (room - around) / (PHONE + FRAME))).toFixed(4));
+    // A wide screen fits the window both ways, under its title.
+    const WIDE = 1194, LOW = 834, side = lib.querySelector(".lib-page"), above = side.querySelector(":scope > .lib-head")?.offsetHeight ?? 0, picks = side.querySelector(":scope > .lib-picks")?.offsetHeight ?? 0;
+    lib.style.setProperty("--fit-wide", Math.max(0.5, Math.min(1, (document.documentElement.clientWidth - 48) / (WIDE + FRAME), (room - above - picks - 56) / (LOW + FRAME))).toFixed(4));
     lib.style.setProperty("--phone", `${tight ? Math.max(420, Math.min(PHONE, room - FRAME - 16)) : PHONE}px`);
   }
   /** Marks the jump button of the section at the top of the page. */
@@ -331,7 +341,7 @@
     document.documentElement.style.background = ctx.colors.bg; // The canvas past the page's end, in place of white.
     document.documentElement.style.fontSize = `${state.text}%`; // Type is in rem, so this is the user's text size.
     frames = [];
-    const phoneAlone = state.page.startsWith("screen:") && state.bare, kind = phoneAlone ? "lib-bare-screen" : beside() ? "lib-beside" : state.page === "compare" || paired() ? "lib-compare" : "";
+    const phoneAlone = state.page.startsWith("screen:") && state.bare, kind = phoneAlone ? `lib-bare-screen${wide() ? " lib-bare-wide" : ""}` : state.page.startsWith("screen:") && wide() ? "lib-wide" : beside() ? "lib-beside" : state.page === "compare" || paired() ? "lib-compare" : "";
     root.innerHTML = ctx.scope(`${state.bare ? "" : topOf(ctx)}<div class="lib-body">${!state.bare && entry(state.page) ? sidebar() : ""}<main class="lib-page ${kind}"${phoneAlone && state.full && !screens.get(state.page.slice(7)).fixed ? " data-full" : ""}>${pageOf(ctx)}</main></div>`, `lib ${state.bare ? "lib-bare" : ""}`);
     root.querySelectorAll(".screen > .ds-screenScaffold").forEach((el, i) => { el.insertAdjacentHTML("afterend", STATUS_BAR); washStatus(el, el.nextElementSibling, frames[i].ctx); });
     if (root.querySelector(".lib-side")) root.querySelector(".lib-side").scrollTop = side;

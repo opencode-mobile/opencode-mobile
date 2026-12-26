@@ -782,22 +782,32 @@
         "gap": { "type": "space", "default": "xs", "note": "Between items, with `indicator: pill`" },
         "selectedColor": { "options": ["text", "accent", "primary"], "default": "text" }
       } },
-    { "id": "navigationRail", "title": "Navigation Rail", "group": "navigation", "wave": 3,
-      "summary": "A column of destinations down the side, for tablets and desktops.",
+    { "id": "navigationRail", "title": "Navigation Rail", "group": "navigation", "wave": 2,
+      "summary": "The main places of an app down the side of a wide window.",
       "variants": { "width": ["compact", "expanded"] },
       "states": ["enabled", "selected", "pressed"],
-      "content": ["items", "header", "footer"],
+      "content": ["items", "badge", "header", "footer", "toggle"],
       "style": {
-        "indicator": { "options": ["pill", "bar", "block"], "default": "pill" },
-        "stroke": { "type": "stroke", "default": "hairline" }
+        "indicator": { "options": ["pill", "bar", "block"], "default": "pill", "note": "As on Tab Bar. `bar` stands on the outer edge" },
+        "barColor": { "options": ["selected", "accent"], "default": "selected", "note": "Used by `bar`" },
+        "radius": { "type": "radius", "default": "md", "note": "The item's shape: its indicator and its press" },
+        "itemHeight": { "type": "size", "default": "touch", "note": "Expanded items. A compact one is as tall as its glyph and label" },
+        "gap": { "type": "space", "default": "xxs", "note": "Between items" },
+        "text": { "type": "text", "default": "label", "note": "Expanded labels. Compact ones are `labelSmall`" },
+        "restColor": { "options": ["textMuted", "text"], "default": "textMuted", "note": "Items that are not selected" },
+        "selectedColor": { "options": ["accent", "text", "primary"], "default": "accent" },
+        "selectedGlyph": { "options": ["outline", "solid"], "default": "outline" },
+        "fill": { "options": ["bg", "bgSubtle", "surface"], "default": "bg" },
+        "stroke": { "type": "stroke", "default": "hairline", "note": "The line at its inner edge" }
       } },
-    { "id": "navigationDrawer", "title": "Navigation Drawer", "group": "navigation", "wave": 3,
-      "summary": "A panel of destinations that slides in from the side.",
+    { "id": "navigationDrawer", "title": "Navigation Drawer", "group": "navigation", "wave": 2,
+      "summary": "All the places of an app, in a panel that slides in from the side over the screen.",
       "variants": {},
-      "states": ["closed", "open"],
-      "content": ["items", "header"],
+      "states": ["closed", "open", "dragging"],
+      "content": ["sections", "badge", "header", "footer"],
       "style": {
-        "radius": { "type": "radius", "default": "lg" },
+        "radius": { "type": "radius", "default": "lg", "note": "The two corners away from the edge" },
+        "stroke": { "type": "stroke", "default": "none" },
         "elevation": { "type": "elevation", "default": "high" }
       } },
     { "id": "breadcrumbs", "title": "Breadcrumbs", "group": "navigation", "wave": 2,
@@ -854,13 +864,15 @@
         "stroke": { "type": "stroke", "default": "hairline" },
         "elevation": { "type": "elevation", "default": "mid" }
       } },
-    { "id": "splitPane", "title": "Split Pane", "group": "navigation", "wave": 3,
-      "summary": "Two panes side by side with a draggable divider.",
+    { "id": "splitPane", "title": "Split Pane", "group": "navigation", "wave": 2,
+      "summary": "A list and what is chosen in it side by side, with a divider that moves.",
       "variants": {},
-      "states": ["resting", "dragging", "collapsed"],
-      "content": ["primary", "secondary"],
+      "states": ["resting", "dragging", "collapsed", "stacked"],
+      "content": ["primary", "secondary", "label"],
       "style": {
-        "stroke": { "type": "stroke", "default": "hairline" }
+        "stroke": { "type": "stroke", "default": "hairline", "note": "The line between the panes" },
+        "handle": { "options": ["bar", "none"], "default": "bar", "note": "A closed pane always shows its handle" },
+        "activeColor": { "options": ["accent", "text"], "default": "accent", "note": "The divider while it is dragged or focused" }
       } },
 
     { "id": "bottomSheet", "title": "Bottom Sheet", "group": "overlays", "wave": 1,
@@ -954,9 +966,9 @@
 
     { "id": "screenScaffold", "title": "Screen Scaffold", "group": "layout", "wave": 1,
       "summary": "A screen's frame: top bar, content, bottom bar, insets and keyboard.",
-      "variants": { "placement": ["top", "center", "spread"] },
+      "variants": { "placement": ["top", "center", "spread", "fill"] },
       "states": ["enabled"],
-      "content": ["topBar", "content", "foot", "bottomBar", "floating", "wash"],
+      "content": ["topBar", "content", "foot", "bottomBar", "side", "floating", "wash"],
       "style": {
         "padX": { "type": "space", "default": "screen" },
         "fill": { "options": ["bg", "bgSubtle"], "default": "bg" }

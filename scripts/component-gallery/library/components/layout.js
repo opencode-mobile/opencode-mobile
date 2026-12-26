@@ -10,6 +10,8 @@
 
   /** How far down a wash reaches. */
   const WASH = 320;
+  /** The widths from which a screen has a side, and from which that may be expanded. */
+  const WINDOW = { medium: 600, expanded: 840 };
 
   define({
     id: "screenScaffold",
@@ -20,21 +22,36 @@
     // `wash` is a colour that fades down from the top edge, behind everything, and scrolls away with the content.
     // With no `content` it draws a sample screen. The specimen's phone shape comes from layout.css, not from the component.
     render(p, ctx) {
+      const fill = p.placement === "fill";
       const slots = p.content !== undefined ? p : {
         topBar: `<div class="ds-screenScaffold-sampleBar">${text(ctx, "title", "Packing list")}${ctx.render("iconButton", { glyph: "search", accessibilityLabel: "Search", emphasis: "tertiary" })}</div>`,
-        content: p.placement === "top" ? notes(ctx) : cell(ctx, NOTES[0]),
+        content: p.placement === "top" || fill ? notes(ctx) : cell(ctx, NOTES[0]),
         foot: p.placement === "spread" ? cell(ctx, NOTES[7]) : "",
         bottomBar: `<div class="ds-screenScaffold-sampleBar">${ctx.render("button", { label: "Share list", width: "fill" })}</div>`,
         floating: p.placement === "top" ? ctx.render("fab", { labelContent: "Add item" }) : "",
         ...Object.fromEntries(Object.entries(p).filter(([, v]) => v !== undefined)),
       };
-      const placed = p.placement === "top" && !slots.foot ? slots.content : `<div class="ds-screenScaffold-place"><div>${slots.content}</div>${slots.foot ? `<div>${slots.foot}</div>` : ""}</div>`;
+      const placed = (p.placement === "top" || p.placement === "fill") && !slots.foot ? slots.content : `<div class="ds-screenScaffold-place"><div>${slots.content}</div>${slots.foot ? `<div>${slots.foot}</div>` : ""}</div>`;
       const slot = (name) => (slots[name] ? `<div class="ds-screenScaffold-${name}">${slots[name]}</div>` : "");
       const wash = p.wash ? `<div class="ds-screenScaffold-wash" style="--wash:${esc(p.wash)};height:${WASH}px" aria-hidden="true"></div>` : "";
-      return `<div ${ctx.attrs("screenScaffold", p)}>${wash}${slot("topBar")}<div class="ds-screenScaffold-middle"><div class="ds-screenScaffold-content" tabindex="0" role="region" aria-label="${esc(p.accessibilityLabel ?? "Content")}">${placed}</div>${slot("floating")}</div>${slot("bottomBar")}</div>`;
+      return `<div ${ctx.attrs("screenScaffold", p)}>${wash}${slot("side")}${slot("topBar")}<div class="ds-screenScaffold-middle"><div class="ds-screenScaffold-content" ${fill ? 'tabindex="-1"' : `tabindex="0" role="region" aria-label="${esc(p.accessibilityLabel ?? "Content")}"`}>${placed}</div>${slot("floating")}</div>${slot("bottomBar")}</div>`;
     },
     // Tells the top bar when content is under it, and the content how much of it a floating bottom bar and what floats above it cover.
+    // With a `side` it also says how wide it is, which decides between the side and the Tab Bar.
     attach(el) {
+      const side = el.querySelector(":scope > .ds-screenScaffold-side");
+      if (side) {
+        const rail = side.querySelector(".ds-navigationRail"), sort = () => {
+          const width = el.clientWidth;
+          el.dataset.window = width < WINDOW.medium ? "compact" : width < WINDOW.expanded ? "medium" : "expanded";
+          if (rail) window.DSLibrary.components.get("navigationRail").fit(rail, width < WINDOW.expanded);
+          el.style.setProperty("--ds-scaffold-side", `${side.offsetWidth}px`);
+        };
+        sort();
+        const watch = new ResizeObserver(sort);
+        watch.observe(el);
+        watch.observe(side);
+      }
       const content = el.querySelector(":scope > .ds-screenScaffold-middle > .ds-screenScaffold-content"), bar = el.querySelector(":scope > .ds-screenScaffold-topBar > .ds-topBar"), bottom = el.querySelector(":scope > .ds-screenScaffold-bottomBar");
       if (bar) content.addEventListener("scroll", () => {
         // Collapsing a large title makes the page taller. On a page that barely scrolls that would undo the scroll.

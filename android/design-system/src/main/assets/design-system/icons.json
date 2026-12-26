@@ -1016,6 +1016,16 @@
     "M15 5.764v15",
     "M9 3.236v15"
    ]
+  },
+  {
+   "id": "sidebar",
+   "lucide": "panel-left",
+   "mirror": true,
+   "solid": false,
+   "paths": [
+    "M 5 3 h 14 a 2 2 0 0 1 2 2 v 14 a 2 2 0 0 1 -2 2 h -14 a 2 2 0 0 1 -2 -2 v -14 a 2 2 0 0 1 2 -2 z",
+    "M9 3v18"
+   ]
   }
  ]
 }

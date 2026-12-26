@@ -13,6 +13,8 @@
     const open = `<div ${ctx.attrs(id, p, { class: "ds-overlay-still" })}>${inside}</div>`;
     return p.framed === false ? open : frame(ctx, open);
   }
+  parts.modal = modal;
+  parts.attachModal = attachModal;
   /** The actions in one row when there is a leading one: it at the start, the others at the end, or on a line below. */
   const split = (ctx, leading, actions) => {
     const button = (a, emphasis) => ctx.render("button", { size: "compact", label: a.label, emphasis: a.emphasis ?? emphasis });

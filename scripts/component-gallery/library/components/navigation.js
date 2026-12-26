@@ -1,6 +1,6 @@
 // Navigation. Recipe: ../README.md
 (() => {
-  const { define, esc, parts } = window.DSLibrary;
+  const { define, esc, parts, components } = window.DSLibrary;
   const { uid, optional, frame, rove, meet } = parts;
 
   const iconButton = (ctx, a, emphasis = "tertiary") => ctx.render("iconButton", { emphasis: a.emphasis ?? emphasis, size: "compact", glyph: a.glyph, accessibilityLabel: a.label, state: a.state ?? (a.disabled ? "disabled" : "enabled") });
@@ -156,6 +156,197 @@
       write: (el, at) => el.querySelectorAll(".ds-tabBar-item").forEach((x, i) => {
         if (i === at) x.setAttribute("aria-current", "page"); else x.removeAttribute("aria-current");
       }),
+    },
+  });
+
+  /* ---------- Navigation Rail and Navigation Drawer ---------- */
+  /** The items of a Rail or a Drawer. Both draw with the Rail's settings. A badge is on the glyph while the Rail is compact and at the end of the item otherwise. */
+  const railItems = (ctx, items, p, from = 0) => {
+    const s = ctx.settings("navigationRail"), role = p.width === "compact" ? "labelSmall" : s.text;
+    return items.map((item, n) => {
+      const { current, state } = itemState(p, from + n), badge = (place) => (item.badge ? `<span class="ds-rail-${place}">${ctx.render("badge", item.badge === true ? { kind: "dot" } : { kind: "count", count: item.badge })}</span>` : "");
+      return `<button type="button" ${ctx.look({ class: "ds-rail-item", press: true })}${itemAttrs(state)}${current ? ' aria-current="page"' : ""} aria-label="${esc(item.label)}${item.badge ? `, ${item.badge === true ? "" : `${esc(item.badge)} `}new` : ""}"><span class="ds-rail-icon">${ctx.icon(item.glyph, "medium", s.selectedGlyph)}${badge("dot")}</span><span class="ds-rail-label" data-ds-text="${role}" data-role="${s.text}">${esc(item.label)}</span>${badge("end")}</button>`;
+    }).join("");
+  };
+  /** The words the CSS of an item reads. */
+  const railData = (ctx) => { const s = ctx.settings("navigationRail"); return ["indicator", "barColor", "restColor", "selectedColor"].map((key) => ` data-rail-${key.toLowerCase()}="${s[key]}"`).join(""); };
+  const choose = (el, item) => el.querySelectorAll(".ds-rail-item").forEach((x) => { if (x === item) x.setAttribute("aria-current", "page"); else x.removeAttribute("aria-current"); });
+  /** In units. An item's words get more room as the text grows, up to a point. */
+  const RAIL = "--compact:clamp(80px, 5rem, 128px);--expanded:clamp(280px, 17.5rem, 360px)";
+  const railHead = (ctx) => ctx.render("iconButton", { emphasis: "tertiary", glyph: "menu", accessibilityLabel: "Open menu" });
+  define({
+    id: "navigationRail",
+    sample: { items: PLACES },
+    wide: (p) => p.width === "expanded",
+    compare: [{ width: "expanded", selected: 2 }],
+    settings: [{ key: "fill" }, { key: "restColor" }, { key: "selectedGlyph" }, { key: "barColor", with: { indicator: "bar" } }].map((x) => ({ ...x, props: { width: "expanded" } })),
+    extra: [
+      { title: "badge", items: ["compact", "expanded"].map((width) => ({ label: `${width}, a count and a dot`, props: { width, items: PLACES.map((x, i) => (i === 2 ? { ...x, badge: true } : x)) } })) },
+      { title: "header, footer and toggle", items: ["compact", "expanded"].map((width) => ({ label: width, make: (ctx) => ({ width, toggle: true, header: railHead(ctx), footer: ctx.render("iconButton", { emphasis: "tertiary", glyph: "settings", accessibilityLabel: "Settings" }) }) })) },
+      { title: "a long label", items: ["compact", "expanded"].map((width) => ({ label: width, props: { width, items: [PLACES[0], { glyph: "bookmark", label: "Everything saved for the summer holidays" }] } })) },
+    ],
+    // items: [{ glyph, label, badge }]. `header` and `footer` are HTML. `toggle` adds the button that switches between the two widths.
+    render(p, ctx) {
+      const s = ctx.settings("navigationRail"), open = p.width === "expanded";
+      const toggle = p.toggle ? `<span class="ds-rail-toggle">${ctx.render("iconButton", { emphasis: "tertiary", glyph: "sidebar", accessibilityLabel: open ? "Show less of the sidebar" : "Show all of the sidebar" })}</span>` : "";
+      const part = (name, html) => (html ? `<div class="ds-navigationRail-${name}">${html}</div>` : "");
+      return `<nav ${ctx.attrs("navigationRail", container(p))} style="${RAIL}" data-wish="${p.width}"${railData(ctx)} aria-label="Main">${part("header", p.header)}<div class="ds-rail-list">${railItems(ctx, p.items, p)}</div>${part("footer", (p.footer ?? "") + toggle)}</nav>`;
+    },
+    attach(el) {
+      el.querySelectorAll(".ds-rail-item").forEach((item) => item.addEventListener("click", () => { if (asked(item)) choose(el, item); }));
+      el.querySelector(".ds-rail-toggle > button")?.addEventListener("click", () => { el.dataset.moves = ""; el.dataset.wish = el.dataset.width === "compact" ? "expanded" : "compact"; this.fit(el); });
+      this.fit(el);
+    },
+    /** Draws the width that is wished for, or compact while the window is `narrow`. */
+    fit(el, narrow = el.hasAttribute("data-narrow")) {
+      el.toggleAttribute("data-narrow", narrow);
+      const width = narrow ? "compact" : el.dataset.wish, button = el.querySelector(".ds-rail-toggle > button");
+      el.dataset.width = width;
+      for (const label of el.querySelectorAll(".ds-rail-label")) label.dataset.dsText = width === "compact" ? "labelSmall" : label.dataset.role;
+      button?.setAttribute("aria-expanded", width === "expanded");
+      button?.setAttribute("aria-label", width === "expanded" ? "Show less of the sidebar" : "Show all of the sidebar");
+    },
+    keep: {
+      read: (el) => ({ at: [...el.querySelectorAll(".ds-rail-item")].findIndex((x) => x.hasAttribute("aria-current")), wish: el.dataset.wish }),
+      write(el, { at, wish }) { choose(el, el.querySelectorAll(".ds-rail-item")[at]); el.dataset.wish = wish; components.get("navigationRail").fit(el); },
+    },
+  });
+
+  const DRAWER = [{ items: PLACES }, { title: "Collections", items: [{ glyph: "folder", label: "Weekend trips" }, { glyph: "folder", label: "With the children" }, { glyph: "folder", label: "Rainy days" }] }];
+  define({
+    id: "navigationDrawer",
+    sample: { sections: DRAWER },
+    compare: [{ state: "open" }, { state: "open", framed: false }],
+    extra: [{ title: "header and footer", items: [{ label: "", make: (ctx) => ({ state: "open", header: ctx.render("listItem", { title: "Sam Rivera", subtitle: "sam@example.com", lines: "two", leadingSlot: ctx.render("avatar", { initials: "SR", accessibilityLabel: "" }) }), footer: ctx.render("button", { emphasis: "secondary", size: "compact", leadingIcon: "settings", label: "Settings" }) }) }] }],
+    // sections: [{ title, items: [{ glyph, label, badge }] }]. `selected` counts through all of them. `header` and `footer` are HTML.
+    render(p, ctx) {
+      const s = ctx.settings("navigationDrawer");
+      let from = 0;
+      const sections = p.sections.map(({ title, items }) => {
+        const html = railItems(ctx, items, { ...p, width: "expanded", state: "enabled", selected: p.selected ?? 0 }, from);
+        from += items.length;
+        return `<div role="group"${title ? ` aria-label="${esc(title)}"` : ""}>${title ? `<div class="ds-navigationDrawer-title" aria-hidden="true">${ctx.render("text", { role: "labelSmall", tone: "muted", text: title })}</div>` : ""}${html}</div>`;
+      }).join("");
+      const label = esc(p.accessibilityLabel ?? "Menu"), part = (name, html) => (html ? `<div class="ds-navigationDrawer-${name}">${html}</div>` : "");
+      const panel = `<div ${ctx.look({ class: "ds-navigationDrawer-panel", fill: "raised", stroke: s.stroke, radius: s.radius, elevation: s.elevation })}${railData(ctx)} aria-label="${label}">${part("header", p.header)}<nav class="ds-rail-list" data-width="expanded" aria-label="${label}">${sections}</nav>${part("footer", p.footer)}</div>`;
+      return parts.modal("navigationDrawer", { ...p, title: p.accessibilityLabel ?? "Menu" }, ctx, "Open menu", panel);
+    },
+    // A drag towards the edge it came from takes the panel along; past a quarter of its width it closes.
+    attach(el) {
+      const dialog = parts.attachModal(el, { light: true, focus: "[aria-current]" }), panel = el.querySelector(".ds-navigationDrawer-panel");
+      if (!dialog && el.dataset.state === "dragging") return;
+      const close = () => (dialog ? dialog.close() : el.dispatchEvent(new CustomEvent("ds-close")));
+      el.querySelectorAll(".ds-rail-item").forEach((item) => item.addEventListener("click", () => { if (dialog) { choose(el, item); close(); } else if (item.hasAttribute("aria-current")) close(); }));
+      const SLOP = 10, away = () => (getComputedStyle(el).direction === "rtl" ? 1 : -1);
+      let from, moved = 0, dragged = false;
+      panel.addEventListener("pointerdown", (e) => { dragged = false; moved = 0; if (e.button === 0) from = [e.clientX, e.clientY]; });
+      panel.addEventListener("pointermove", (e) => {
+        if (!from) return;
+        const x = (e.clientX - from[0]) * away(), y = Math.abs(e.clientY - from[1]);
+        if (!dragged && (x < SLOP || x < y)) { if (y > SLOP) from = undefined; return; }
+        if (!dragged) { dragged = true; panel.setPointerCapture(e.pointerId); panel.dataset.dragged = ""; }
+        moved = Math.max(0, x / (panel.getBoundingClientRect().width / panel.offsetWidth || 1));
+        panel.style.translate = `${moved * away()}px 0`;
+      });
+      const end = (on) => { from = undefined; if (!dragged) return; delete panel.dataset.dragged; const far = on && moved > panel.offsetWidth / 4; if (!far || dialog) panel.style.translate = ""; if (far) close(); };
+      panel.addEventListener("pointerup", () => end(true));
+      panel.addEventListener("pointercancel", () => end(false));
+      panel.addEventListener("click", (e) => { if (dragged) { e.preventDefault(); e.stopPropagation(); dragged = false; } }, { capture: true }); // Letting go is not a tap.
+    },
+  });
+
+  /* ---------- Split Pane ---------- */
+  /** In units: the least width of each pane, the width the first one starts with, and how far a key moves the divider. */
+  const PANE = { primary: 280, secondary: 320, start: 360, step: 24, page: 96 };
+  /** What the panes show in the specimens. */
+  const paneSample = (ctx, state) => {
+    const places = [["Harbour walk", "Two hours, mostly flat"], ["Lighthouse", "Open until six"], ["Market hall", "Closed on Mondays"], ["Old mill", "Bring good shoes"]];
+    return {
+      primary: `<div class="ds-splitPane-list">${places.map(([title, subtitle], i) => ctx.render("listItem", { title, subtitle, lines: "two", state: i || state === "stacked" ? "enabled" : "selected" })).join("")}</div>`,
+      secondary: `<div class="ds-splitPane-list">${ctx.render("text", { role: "title", text: places[0][0] })}${ctx.render("text", { role: "body", text: "The path follows the shore for an hour, then climbs to a flat rock where the whole bay opens up." })}</div>`,
+    };
+  };
+  define({
+    id: "splitPane",
+    wide: true,
+    settings: [{ key: "handle" }, { key: "activeColor", props: { state: "dragging" } }],
+    // `primary` and `secondary` are HTML. `label` names the divider and `showing` is the pane a narrow window shows.
+    render(p, ctx) {
+      const own = p.primary !== undefined, { primary, secondary } = own ? p : paneSample(ctx, p.state), id = uid();
+      const html = `<div ${ctx.attrs("splitPane", p)} data-showing="${p.showing ?? "primary"}" style="--at:${PANE.start}px"><div class="ds-splitPane-primary" id="${id}">${primary}</div><div class="ds-splitPane-divider" role="separator" tabindex="0" aria-orientation="vertical" aria-label="${esc(p.label ?? "Width of the list")}" aria-controls="${id}"><i></i></div><div class="ds-splitPane-secondary">${secondary}</div></div>`;
+      return own ? html : `<div class="ds-splitPane-sample" data-of="${p.state}"><div inert>${html}</div></div>`;
+    },
+    attach(el) {
+      const sample = el.closest(".ds-splitPane-sample");
+      if (sample && sample.dataset.of !== "stacked") { // Two panes do not fit in a specimen, so it is drawn smaller.
+        const shrink = () => { sample.firstElementChild.style.zoom = Math.min(1, sample.clientWidth / sample.firstElementChild.offsetWidth); };
+        new ResizeObserver(shrink).observe(sample);
+        shrink();
+      }
+      const [primary, divider, secondary] = el.children, rtl = () => (getComputedStyle(el).direction === "rtl" ? -1 : 1);
+      const pane = { width: PANE.start, closed: el.dataset.state === "collapsed", opener: undefined };
+      const most = () => el.clientWidth - PANE.secondary, held = () => Math.max(PANE.primary, Math.min(pane.width, most()));
+      const draw = () => {
+        if (!el.clientWidth) return;
+        const stacked = most() < PANE.primary, was = el.hasAttribute("data-stacked"), at = held();
+        el.toggleAttribute("data-stacked", stacked);
+        el.toggleAttribute("data-closed", pane.closed && !stacked);
+        el.style.setProperty("--at", `${at}px`);
+        primary.inert = pane.closed && !stacked;
+        const share = (x) => Math.round((x / el.clientWidth) * 100);
+        for (const [key, value] of Object.entries({ valuemin: 0, valuemax: share(most()), valuenow: pane.closed ? 0 : share(at), valuetext: pane.closed ? "Closed" : `${share(at)} percent` })) divider.setAttribute(`aria-${key}`, value);
+        if (stacked !== was) el.dispatchEvent(new CustomEvent("ds-stacked", { bubbles: true }));
+      };
+      const move = (width) => { pane.closed = false; pane.width = Math.max(PANE.primary, Math.min(width, most())); draw(); };
+      const toggle = () => { pane.closed = !pane.closed; draw(); };
+      el.pane = {
+        pane, draw,
+        /** Which pane a narrow window shows. Focus goes to the way back, and later returns to what opened it. */
+        show: (which, opener) => {
+          if (opener) pane.opener = opener;
+          const change = el.dataset.showing !== which;
+          el.dataset.showing = which;
+          if (!change || !el.hasAttribute("data-stacked")) return;
+          const shown = which === "primary" ? primary : secondary;
+          if (!matchMedia("(prefers-reduced-motion: reduce)").matches) shown.animate([{ translate: `${(which === "primary" ? -25 : 100) * rtl()}% 0` }, {}], { duration: parseFloat(getComputedStyle(el).getPropertyValue("--ds-motion-standard")), easing: "ease-out" });
+          (which === "secondary" ? shown.querySelector(".ds-topBar button") : pane.opener?.isConnected && pane.opener)?.focus?.({ preventScroll: true });
+        },
+      };
+      new ResizeObserver(draw).observe(el);
+      draw();
+      el.addEventListener("click", (e) => {
+        const back = e.target.closest('.ds-splitPane-secondary .ds-topBar[data-leading="back"] .ds-topBar-side:not([data-end]) button');
+        if (!back || !el.hasAttribute("data-stacked")) return;
+        e.stopPropagation(); // This is not the way out of the screen.
+        el.pane.show("primary");
+      });
+      divider.addEventListener("keydown", (e) => {
+        const on = rtl(), step = { ArrowRight: PANE.step * on, ArrowLeft: -PANE.step * on, PageUp: PANE.page, PageDown: -PANE.page }[e.key];
+        if (step) move(pane.closed ? PANE.primary : held() + step);
+        else if (e.key === "Home") move(PANE.primary);
+        else if (e.key === "End") move(most());
+        else if (e.key === "Enter" || e.key === " ") toggle();
+        else return;
+        e.preventDefault();
+      });
+      let from;
+      divider.addEventListener("pointerdown", (e) => { if (e.button !== 0) return; from = { x: e.clientX, width: pane.closed ? 0 : held(), moved: false }; divider.setPointerCapture(e.pointerId); });
+      divider.addEventListener("pointermove", (e) => {
+        if (!from) return;
+        const by = ((e.clientX - from.x) * rtl()) / (el.getBoundingClientRect().width / el.offsetWidth || 1);
+        if (!from.moved && Math.abs(by) < 3) return;
+        from.moved = true;
+        el.dataset.state = "dragging";
+        const to = from.width + by;
+        if (to < PANE.primary / 2) { pane.closed = true; draw(); } else move(to);
+      });
+      const end = (tap) => { if (!from) return; const { moved } = from; from = undefined; el.dataset.state = "resting"; if (tap && !moved && pane.closed) toggle(); };
+      divider.addEventListener("pointerup", () => end(true));
+      divider.addEventListener("pointercancel", () => end(false));
+    },
+    keep: {
+      read: (el) => ({ width: el.pane.pane.width, closed: el.pane.pane.closed, showing: el.dataset.showing }),
+      write(el, { width, closed, showing }) { Object.assign(el.pane.pane, { width, closed }); el.dataset.showing = showing; el.pane.draw(); },
     },
   });
 

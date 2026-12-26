@@ -111,6 +111,43 @@ against `bg`, as "4.6 : 1".
   Snackbar is tone `neutral` and drawn in place. The controls work; nothing here
   shows a tap notice.
 
+## Wide screens
+
+- A sample screen has one or two forms, `phone` and `wide`. `screens.md` says
+  which screens have two and in which one they open; every other screen is a
+  phone. They are one screen, not two: it is drawn from the same components,
+  and the window's width decides, as the readings of Screen Scaffold, Navigation
+  Rail and Split Pane say. What was done in one form is still there in the other.
+- The wide form is judged at 1194 by 834 units, a tablet of 11 inches on its
+  side. Any window from 1100 by 750 shows the same.
+- **In the apps** the window is the frame, and nothing is scaled. On a window
+  at least 840 units wide a screen with a wide form fills the window and so
+  shows it. On anything narrower, a phone included, it opens all the same and
+  shows the form that fits. The Screens list gives such a screen a neutral Tag
+  "Wide" and, on a window under 840, the line "Its wide form needs a window at
+  least 840 units wide". There is no control to choose a form: turning the
+  tablet or resizing the window does that.
+- A screen with a phone form only is drawn on a window of 600 units or more in
+  a column 402 units wide and at most 874 tall, centred, with a `border`
+  hairline around it, so it is judged at the size it was made for. Its overlays
+  stay inside the column.
+- **On the web** a screen with two forms has a control "Size" with "Phone" and
+  "Wide". The wide one is a frame of 1194 by 834 units with a status strip of 24,
+  under the page's title and across the page, and the style controls go to the
+  bar at the top. It is scaled down to fit the window in both directions, to half
+  its size at the least. A window under 900 units has no "Size": it shows the
+  phone form and says that the wide one needs a window at least 900 units wide.
+  Compare styles draws the chosen form for every style, and the Screens page the
+  one a screen opens in, the wide one at half its size.
+- **Captures.** All three scripts take `--size phone|wide`, `phone` when it is
+  left out. `wide` fails for a screen that has no wide form, and adds `-wide` to
+  the file's name after the page. The web's window is then 1194 by 834. Android
+  sets the shared emulator to 1194 by 834 dp (`wm size 2388x1668`, `wm density
+  320`) and puts both back afterwards, so it needs no tablet emulator. iOS needs
+  an iPad simulator whose window is 1194 by 834 or a little more on its side
+  (11 inches) and starts the app with `-dsSize wide`, which asks its scene for
+  the landscape orientation, because `simctl` cannot turn a simulator.
+
 ## Web only
 
 - On a window at least 900 units wide the page title and the controls sit in

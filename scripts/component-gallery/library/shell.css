@@ -176,3 +176,18 @@ body { margin: 0; }
 .lib-body > .lib-bare-screen { align-self: stretch; max-width: none; height: 100vh; padding: 0; }
 .lib-bare .lib-bare-screen[data-full] { height: auto; min-height: 100vh; }
 .lib-bare-screen[data-full] .screen { min-block-size: 100vh; }
+
+/* The wide form of a screen: a tablet on its side. */
+.lib-phone[data-wide], .lib-bare-wide { --ds-safe-top: 24px; }
+.lib-phone[data-wide] { --ds-safe-bottom: 20px; width: 1194px; max-width: none; height: 834px; zoom: var(--fit-wide, 1); border-radius: 32px; }
+.lib-phones .lib-phone[data-wide] { zoom: .5; }
+.lib-phones figure:has(> .lib-phone[data-wide]) { max-width: none; align-self: start; }
+.lib-page > .lib-hint:has(+ .lib-phone) { margin-block: 0 var(--ds-space-md); }
+.lib-body > main.lib-wide { max-width: none; padding-top: var(--ds-space-lg); }
+.lib-wide > .lib-head { margin-bottom: var(--ds-space-sm); }
+.lib-wide > .lib-picks { margin-bottom: var(--ds-space-md); }
+.lib-wide > .lib-phone { margin-inline: auto; }
+.lib-wide > .lib-head > h1, .lib-picks .lib-control { margin: 0; }
+/* What is under the strip draws its own top: the side, and the bar of each pane. */
+.ds-screenScaffold[data-placement="fill"] + .lib-status, .ds-screenScaffold[data-window]:not([data-window="compact"]) + .lib-status { background: none; }
+.lib-status:is(.lib-phone[data-wide] *, .lib-bare-wide *) { font-size: 13px; padding-inline: 20px; }

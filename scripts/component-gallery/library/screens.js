@@ -3,7 +3,7 @@
 // `on` maps the name of something tappable to what it does in the live gallery, in place of the tap notice: (screen, target) => void, with
 // the `screen` helpers of live.js. `on.row` is for rows that hold a button of their own. A tap that changes the screen writes it to
 // `screen.state` as well, which render() draws from, so another style shows the same. `overlays` are the ones a tap can open, `held` names
-// the rows where a long press opens one.
+// the rows where a long press opens one. `sizes` are the forms it has, "phone" and "wide", the one it opens in first; without it, a phone.
 (() => {
   const { defineScreen } = window.DSLibrary;
 
@@ -312,6 +312,83 @@
     }),
   });
 
+  /* ---------- Saved, on any window ---------- */
+  const PLACES = [
+    { title: "Harbour and back", subtitle: "2.9 km, 35 min", tags: [["Easy", "success"], ["Step free", "neutral"]], body: "Out along the harbour wall to the light, and back past the fish market. Flat all the way.", stats: [["2.9 km", "Distance"], ["35 min", "Walking time"], ["12 m", "Climb"], ["4", "Times walked"]], stops: ["Ferry steps", "Harbour light", "Fish market"], source: "sample:1" },
+    { title: "Hill path", subtitle: "5.1 km, 1 h 20 min", tags: [["Steady", "warning"]], body: "Up through the pines to the flat rock where the whole bay opens up. Good shoes, and water.", stats: [["5.1 km", "Distance"], ["1 h 20", "Walking time"], ["240 m", "Climb"], ["2", "Times walked"]], stops: ["Mill gate", "Pine steps", "Flat rock"], source: "sample:3" },
+    { title: "Canal at dusk", subtitle: "3.6 km, 45 min", tags: [["Easy", "success"], ["Dog friendly", "neutral"]], body: "The towpath as the lamps come on, under six bridges to the old lock.", stats: [["3.6 km", "Distance"], ["45 min", "Walking time"], ["5 m", "Climb"], ["7", "Times walked"]], stops: ["Boat yard", "Six bridges", "Old lock"], source: "sample:5" },
+    { title: "Old town loop", subtitle: "6.8 km, 1 h 50 min", tags: [["Steady", "warning"]], body: "Cobbled lanes, two viewpoints and a bakery halfway round.", stats: [["6.8 km", "Distance"], ["1 h 50", "Walking time"], ["95 m", "Climb"], ["1", "Times walked"]], stops: ["Clock gate", "Upper terrace", "Corner bakery"], source: "sample:2" },
+    { title: "Lake shore", subtitle: "4.4 km, 55 min", tags: [["Easy", "success"]], body: "Reeds on one side and orchards on the other, with a bench wherever you want one.", stats: [["4.4 km", "Distance"], ["55 min", "Walking time"], ["18 m", "Climb"], ["3", "Times walked"]], stops: ["Reed pier", "Orchard bench", "Boat house"], source: "sample:4" },
+    { title: "Lighthouse road", subtitle: "7.2 km, 2 h", tags: [["Long", "danger"]], body: "The long way out over the headland. The wind is part of it.", stats: [["7.2 km", "Distance"], ["2 h", "Walking time"], ["130 m", "Climb"], ["0", "Times walked"]], stops: ["Last bus stop", "Headland", "Lighthouse"], source: "sample:6" },
+  ];
+  const PLACE_TABS = [{ glyph: "pin", label: "Routes" }, { glyph: "bookmark", label: "Saved" }, { glyph: "chart", label: "Stats", badge: 3 }, { glyph: "user", label: "Profile" }];
+  const placePage = (ctx, i) => {
+    const p = PLACES[i];
+    return ctx.render("screenScaffold", {
+      accessibilityLabel: p.title,
+      topBar: ctx.render("topBar", { title: "", leading: "back", actions: [{ glyph: "share", label: "Share" }, { glyph: "more", label: "More" }] }),
+      content: ctx.render("readableColumn", { content: column(ctx, [
+        ctx.render("image", { ratio: "wide", source: p.source, accessibilityLabel: p.title }),
+        ctx.render("pageHeader", { eyebrow: "", glyph: "", title: p.title, subtitle: p.subtitle }),
+        tags(ctx, p.tags),
+        text(ctx, "body", p.body),
+        row(ctx, [ctx.render("button", { label: "Start walk", leadingIcon: "play" }), ctx.render("button", { emphasis: "secondary", label: "Edit" })]),
+        ctx.render("grid", { columns: "two", items: p.stats.map(([value, label]) => ctx.render("statTile", { value, label, trend: "none", delta: "" })) }),
+        section(ctx, "Stops", [rows(ctx, p.stops.map((title) => ({ title, leading: "icon", leadingContent: "target" })))]),
+      ]) }),
+    });
+  };
+  const paneOf = (el) => el.querySelector(".ds-splitPane");
+  /** The chosen row shows as selected only while its page is beside it. */
+  const markPlace = ({ el, state }) => el.querySelectorAll(".ds-splitPane-primary .ds-listGroup .ds-listItem").forEach((x, i) => {
+    const on = i === (state.place ?? 0) && !paneOf(el).hasAttribute("data-stacked"), hit = x.matches("button") ? x : x.querySelector(".ds-listItem-hit");
+    x.dataset.state = on ? "selected" : "enabled";
+    if (on) hit?.setAttribute("aria-current", "true"); else hit?.removeAttribute("aria-current");
+  });
+  const openPlace = (i) => (screen, target) => {
+    const { el, ctx, state, swap } = screen;
+    if (i !== (state.place ?? 0)) { state.place = i; swap(el.querySelector(".ds-splitPane-secondary > .ds-screenScaffold"), placePage(ctx, i)); }
+    markPlace(screen);
+    paneOf(el).pane.show("secondary", target);
+  };
+  const placesMenu = (ctx) => ctx.render("navigationDrawer", {
+    state: "open", framed: false, selected: 1,
+    header: ctx.render("listItem", { title: "Sam Rivera", subtitle: "sam@example.com", lines: "two", leadingSlot: ctx.render("avatar", { size: "large", initials: "SR", accessibilityLabel: "" }) }),
+    sections: [{ items: PLACE_TABS }, { title: "Collections", items: ["Weekend walks", "With the dog", "Rainy days"].map((label) => ({ glyph: "folder", label })) }],
+    footer: ctx.render("button", { emphasis: "secondary", size: "compact", leadingIcon: "settings", label: "Settings" }),
+  });
+  const openMenu = (screen) => screen.open("menu");
+  defineScreen({
+    id: "saved",
+    sizes: ["wide", "phone"],
+    fixed: true,
+    title: "Saved",
+    summary: "A list and its page side by side with a rail, or one at a time over a tab bar.",
+    on: { ...onRoute, ...Object.fromEntries(PLACES.map(({ title }, i) => [title, openPlace(i)])), "Open menu": openMenu, Menu: openMenu },
+    overlays: { menu: { draw: placesMenu, light: true }, ...routeOverlays },
+    resume: (screen) => { markPlace(screen); paneOf(screen.el).addEventListener("ds-stacked", () => markPlace(screen)); },
+    render(ctx, view, state = {}) {
+      return screen(ctx, {
+        placement: "fill",
+        side: ctx.render("navigationRail", {
+          items: PLACE_TABS, selected: 1,
+          header: ctx.render("iconButton", { emphasis: "tertiary", glyph: "menu", accessibilityLabel: "Open menu" }),
+          footer: ctx.render("iconButton", { emphasis: "tertiary", glyph: "settings", accessibilityLabel: "Settings" }),
+        }),
+        bottomBar: tabs(ctx, 1),
+        content: ctx.render("splitPane", {
+          label: "Width of the list",
+          primary: ctx.render("screenScaffold", {
+            accessibilityLabel: "Saved routes",
+            topBar: ctx.render("topBar", { title: "Saved", leading: "menu", actions: [{ glyph: "filter", label: "Filter" }] }),
+            content: column(ctx, [ctx.render("searchField", { state: "empty", placeholder: "Search saved routes" }), rows(ctx, PLACES.map((p, i) => ({ title: p.title, subtitle: p.subtitle, lines: "two", leading: "icon", leadingContent: "pin", ...(i === (state.place ?? 0) ? { state: "selected" } : {}) })))]),
+          }),
+          secondary: placePage(ctx, state.place ?? 0),
+        }),
+      });
+    },
+  });
+
   /* ---------- Overlays ---------- */
   const OVERLAYS = {
     bottomSheet: (ctx) => screen(ctx, route(ctx), shareSheet(ctx)),
@@ -555,8 +632,15 @@
     ctx.render("textArea", { state: "empty", placeholder: "Describe it", accessibilityLabel: "Description", limit: 0 }),
     scrolling(ctx, "chips", { selection: "none", layout: "scroll", accessibilityLabel: "Properties", items: [["Todo", "circle"], ["Priority", "priority"], ["Assignee", "user"], ["Project", "send"]].map(([label, leadingIcon]) => ({ label, leadingIcon })) }),
   ]) });
+  /** The sidebar of the same app on a wide window. */
+  const planSide = (ctx) => ctx.render("navigationRail", {
+    width: "expanded", selected: 0, toggle: true,
+    header: split(ctx, [ctx.render("avatar", { size: "small", initials: "TR", accessibilityLabel: "" }), text(ctx, "bodyStrong", "Trail app")], [ctx.render("iconButton", { emphasis: "tertiary", size: "compact", glyph: "sliders", accessibilityLabel: "Change the sidebar" })]),
+    items: [["inbox", "Inbox", 1], ["focus", "My issues"], ["pullRequest", "Reviews"], ["bolt", "Pulse"], ["star", "Favourites"], ["send", "Projects"], ["verified", "Releases"], ["target", "Initiatives"], ["grid", "Views"], ["users", "Teams"], ["settings", "Settings"], ["search", "Search"]].map(([glyph, label, badge]) => ({ glyph, label, badge })),
+  });
   defineScreen({
     id: "refLinearInbox",
+    sizes: ["phone", "wide"],
     group: "reference",
     title: "Inbox",
     summary: "Made for Linear, dark. Updates in two lines, one of them swiped open.",
@@ -565,6 +649,7 @@
     render(ctx) {
       const update = ([source, initials, title, subtitle, age], i) => ctx.render("swipeActions", { state: i === 1 ? "revealed" : "resting", edge: "leading", fullSwipe: true, leading: [{ glyph: "inbox", label: "Unread", tone: "accent" }], row: ctx.render("listItem", { title, subtitle, lines: "two", leadingSlot: ctx.render("avatar", { size: "large", content: source ? "image" : "initials", source, initials, accessibilityLabel: "" }), trailing: "value", trailingContent: age }) });
       return screen(ctx, {
+        side: planSide(ctx),
         ...planBars(ctx, "Inbox", 0),
         content: column(ctx, [
           planTabs(ctx, "Inbox", [{ label: "Priority" }, { label: "Other" }]),

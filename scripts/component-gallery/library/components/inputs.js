@@ -239,6 +239,11 @@
       const segment = (g, i) => `<label ${ctx.look({ class: "ds-segment", press: true, text: s.text })}${p.state === "pressed" && i === 1 ? ' data-state="pressed"' : ""}><input class="ds-native" type="radio" name="${name}"${p.content === "icon" ? ` aria-label="${esc(g.label)}"` : ""}${flags({ checked: i === selected, disabled: p.state === "disabled" })}>${p.content === "icon" ? ctx.icon(g.glyph) : `<span>${esc(g.label)}</span>`}</label>`;
       return `<div ${withVars(ctx.attrs("segmentedControl", p), onVars(ctx, "primary", fill, s.stroke))} role="radiogroup" aria-label="${esc(p.accessibilityLabel)}">${p.segments.map(segment).join("")}</div>`;
     },
+    attach(el) {
+      const fit = () => { el.removeAttribute("data-stacked"); el.toggleAttribute("data-stacked", el.scrollWidth > el.clientWidth + 1); };
+      new ResizeObserver(fit).observe(el);
+      fit();
+    },
   });
 
   define({
