@@ -62,6 +62,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -103,6 +104,7 @@ import dev.opencode.mobile.ui.components.OpenCodeMessageAttachment
 import dev.opencode.mobile.ui.components.OpenCodeImageGallery
 import dev.opencode.mobile.ui.components.LocalOpenCodeAttachmentImageLoader
 import dev.opencode.mobile.ui.components.LocalOpenCodeGalleryImageLoader
+import dev.opencode.mobile.ui.components.rememberOpenCodeMessageTime
 import dev.opencode.mobile.ui.sessionchat.LocalSessionChatFullImageLoader
 import dev.opencode.mobile.ui.sessionchat.SessionChatGalleryImageLoader
 import dev.opencode.mobile.ui.sessionchat.SessionChatImageGalleries
@@ -148,6 +150,7 @@ import dev.opencode.mobile.ui.scroll.rememberMessageListTimeline
 import dev.opencode.mobile.ui.scroll.rememberMessageListUserScroll
 import dev.opencode.mobile.ui.sessionchat.AttachmentPresentationMapper
 import dev.opencode.mobile.ui.sessionchat.SessionBranchPillUiState
+import dev.opencode.mobile.ui.sessionchat.SessionChatFailureRepeat
 import dev.opencode.mobile.ui.sessionchat.SessionChatMessageItem
 import dev.opencode.mobile.ui.sessionchat.SessionChatNoticeCopy
 import dev.opencode.mobile.ui.sessionchat.SessionChatNoticeModelNames
@@ -1791,8 +1794,18 @@ private fun FailureLineBlock(
         isNeutral = block.isNeutral || block.blockID != LocalEndingFailureBlockId.current,
         onOpen = target?.let { detail -> { onToolDetailTap(detail) } },
         retryAtEpochMs = block.retryAtEpochMs.takeIf { block.blockID == LocalRetryCountdownBlockId.current },
-        repeat = block.repeat,
+        repeatLabel = block.repeat?.let { sessionFailureRepeatLabel(it) },
     )
+}
+
+/** "5 times · 15:30 – 15:40"; the count alone when the times are missing or within one minute. */
+@Composable
+private fun sessionFailureRepeatLabel(repeat: SessionChatFailureRepeat): String {
+    val count = pluralStringResource(R.plurals.timeline_failure_repeat_count, repeat.count, repeat.count)
+    val first = rememberOpenCodeMessageTime(repeat.firstAtEpochMs)?.time
+    val last = rememberOpenCodeMessageTime(repeat.lastAtEpochMs)?.time
+    if (first == null || last == null || first == last) return count
+    return stringResource(R.string.timeline_failure_repeat_span, count, first, last)
 }
 
 @Composable

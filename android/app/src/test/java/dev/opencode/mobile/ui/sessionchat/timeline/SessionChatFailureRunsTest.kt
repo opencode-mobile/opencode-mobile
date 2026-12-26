@@ -41,7 +41,7 @@ class SessionChatFailureRunsTest {
             )
 
         assertEquals(listOf("a1", "a3"), rows.map { it.message.id })
-        assertEquals(2, rows.first().failure().repeat?.count)
+        assertEquals(2, rows.first().repeatCount())
         assertNull(rows.last().failure().repeat)
     }
 
@@ -73,13 +73,20 @@ class SessionChatFailureRunsTest {
     fun aReplyThatFailedStartsTheRunAndKeepsItsOwnBlocks() {
         val reply =
             DisplayMessageBody(
-                message = Message(id = "a1", role = MessageRole.Assistant, text = "Half an answer", failure = LIMIT, completedAtEpochMs = 1_000),
+                message =
+                    Message(
+                        id = "a1",
+                        role = MessageRole.Assistant,
+                        text = "Half an answer",
+                        failure = LIMIT,
+                        completedAtEpochMs = 1_000,
+                    ),
                 blocks = listOf(SessionChatTimelineBlock.Text(blockID = "a1:text", text = "Half an answer")),
             )
         val rows = merged(reply, failed("a2", LIMIT, at = 2_000))
 
         assertEquals(listOf("a1:text", "a1:failure"), rows.single().blocks.map { it.blockID })
-        assertEquals(2, rows.single().failure().repeat?.count)
+        assertEquals(2, rows.single().repeatCount())
     }
 
     @Test
@@ -93,7 +100,7 @@ class SessionChatFailureRunsTest {
         val rows = merged(failed("a1", LIMIT, at = 1_000), thinking)
 
         assertEquals(listOf("a1"), rows.map { it.message.id })
-        assertEquals(2, rows.single().failure().repeat?.count)
+        assertEquals(2, rows.single().repeatCount())
     }
 
     @Test
@@ -111,6 +118,8 @@ class SessionChatFailureRunsTest {
 
     private fun DisplayMessageBody.failure(): SessionChatTimelineBlock.FailureLine =
         blocks.filterIsInstance<SessionChatTimelineBlock.FailureLine>().single()
+
+    private fun DisplayMessageBody.repeatCount(): Int? = failure().repeat?.count
 
     private fun failed(
         id: String,

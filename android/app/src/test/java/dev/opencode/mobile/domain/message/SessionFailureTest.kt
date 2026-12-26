@@ -43,7 +43,8 @@ class SessionFailureTest {
     fun aSuccessStatusIsLeftOutOfTheCaption() {
         // The limit arrived inside a stream that had already answered 200.
         assertEquals("Limit reached.", SessionFailure(type = "provider.chatgpt-limit", message = "Limit reached.", status = 200).line())
-        assertEquals("HTTP 429 · Limit reached.", SessionFailure(type = "provider.free-limit", message = "Limit reached.", status = 429).line())
+        val refused = SessionFailure(type = "provider.free-limit", message = "Limit reached.", status = 429)
+        assertEquals("HTTP 429 · Limit reached.", refused.line())
         assertEquals("Limit reached.", SessionFailure(type = "provider.free-limit", message = "Limit reached.").line())
     }
 

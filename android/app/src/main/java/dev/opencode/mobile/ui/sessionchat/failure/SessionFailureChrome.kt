@@ -21,7 +21,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
@@ -30,8 +29,6 @@ import androidx.compose.ui.unit.dp
 import dev.opencode.mobile.R
 import dev.opencode.mobile.domain.message.SessionFailure
 import dev.opencode.mobile.theme.openCodeColor
-import dev.opencode.mobile.ui.components.rememberOpenCodeMessageTime
-import dev.opencode.mobile.ui.sessionchat.SessionChatFailureRepeat
 import dev.opencode.mobile.ui.text.resolve
 import kotlinx.coroutines.delay
 
@@ -39,7 +36,7 @@ import kotlinx.coroutines.delay
  * Quiet mark under a failed reply. The screen opens the sheet when there is a body or an action.
  * [isNeutral] draws the dot weak: a denied permission, or a failure a later one replaced.
  * [retryAtEpochMs] adds a "Try again in …" line below the caption until that time passes.
- * [repeat] adds how often the failure ended a run in a row, and from when to when.
+ * [repeatLabel] adds a line saying how often the failure ended a run in a row ("5 times · 15:30 – 15:40").
  */
 @Composable
 fun SessionFailureCaption(
@@ -48,7 +45,7 @@ fun SessionFailureCaption(
     onOpen: (() -> Unit)?,
     modifier: Modifier = Modifier,
     retryAtEpochMs: Long? = null,
-    repeat: SessionChatFailureRepeat? = null,
+    repeatLabel: String? = null,
     clock: () -> Long = { System.currentTimeMillis() },
 ) {
     Column(
@@ -85,23 +82,13 @@ fun SessionFailureCaption(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        if (repeat != null) {
-            CaptionDetail(sessionFailureRepeatLabel(repeat))
+        if (repeatLabel != null) {
+            CaptionDetail(repeatLabel)
         }
         if (retryAtEpochMs != null) {
             SessionFailureRetryAfter(retryAtEpochMs = retryAtEpochMs, clock = clock)
         }
     }
-}
-
-/** "5 times · 15:30 – 15:40"; the count alone when the times are missing or within one minute. */
-@Composable
-private fun sessionFailureRepeatLabel(repeat: SessionChatFailureRepeat): String {
-    val count = pluralStringResource(R.plurals.timeline_failure_repeat_count, repeat.count, repeat.count)
-    val first = rememberOpenCodeMessageTime(repeat.firstAtEpochMs)?.time
-    val last = rememberOpenCodeMessageTime(repeat.lastAtEpochMs)?.time
-    if (first == null || last == null || first == last) return count
-    return stringResource(R.string.timeline_failure_repeat_span, count, first, last)
 }
 
 /** A weak line under the caption, aligned with its text. */

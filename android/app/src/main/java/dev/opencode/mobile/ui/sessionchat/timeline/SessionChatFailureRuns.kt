@@ -61,8 +61,7 @@ internal object SessionChatFailureRuns {
     }
 
     /** When [body]'s failure happened. */
-    fun failedAt(body: DisplayMessageBody): Long? =
-        body.failedAtEpochMs ?: body.message.completedAtEpochMs ?: body.message.sentAtEpochMs
+    fun failedAt(body: DisplayMessageBody): Long? = body.failedAtEpochMs ?: body.message.completedAtEpochMs ?: body.message.sentAtEpochMs
 
     /** The first run's row, counting every run and carrying what the newest one reported. */
     private fun repeated(

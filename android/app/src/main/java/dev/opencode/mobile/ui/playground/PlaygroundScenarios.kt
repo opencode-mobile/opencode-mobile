@@ -1058,11 +1058,23 @@ object PlaygroundScenarios {
                                 "pg-rf-a",
                                 start + 2_000,
                                 listOf(
-                                    bash("pg-rf-t", "npm run test:e2e -- checkout &", ToolStatus.Completed, start + 3_000, output = "started"),
+                                    bash(
+                                        "pg-rf-t",
+                                        "npm run test:e2e -- checkout &",
+                                        ToolStatus.Completed,
+                                        start + 3_000,
+                                        output = "started",
+                                    ),
                                     text("pg-rf-x", "Five suites are running in the background. I will report each one as it finishes."),
                                 ),
                             ),
-                            assistant("pg-rf-o", start + 4 * MINUTE, emptyList(), completedAtMs = start + 4 * MINUTE + 2_000, failure = overloaded),
+                            assistant(
+                                "pg-rf-o",
+                                start + 4 * MINUTE,
+                                emptyList(),
+                                completedAtMs = start + 4 * MINUTE + 2_000,
+                                failure = overloaded,
+                            ),
                         ) + failedRuns,
                 ),
         )

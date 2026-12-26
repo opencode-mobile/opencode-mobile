@@ -344,7 +344,8 @@ class SessionChatPillSlotsTest {
 
     @Test
     fun aUsageLimitNamesItselfOnThePill() {
-        val limited = SessionChatPillSlots.latestFailure(listOf(assistant("a1", failure("a1:failure", usageLimit = true))), isRetrying = false)
+        val rows = listOf(assistant("a1", failure("a1:failure", usageLimit = true)))
+        val limited = SessionChatPillSlots.latestFailure(rows, isRetrying = false)
 
         assertEquals(SessionChatActivityItem.RequestFailed("a1", "a1:failure", isUsageLimit = true), limited)
         assertEquals("Usage limit reached", limited?.label?.english())
