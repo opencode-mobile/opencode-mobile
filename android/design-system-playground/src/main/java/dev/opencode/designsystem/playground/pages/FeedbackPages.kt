@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,6 +34,7 @@ import dev.opencode.designsystem.components.feedback.DSSnackbarTone
 import dev.opencode.designsystem.components.feedback.DSSpinner
 import dev.opencode.designsystem.components.feedback.DSStatusLabel
 import dev.opencode.designsystem.components.feedback.DSStatusLabelTone
+import dev.opencode.designsystem.components.primitives.DSSamplePicture
 import dev.opencode.designsystem.components.primitives.DSSurface
 import dev.opencode.designsystem.components.primitives.DSText
 import dev.opencode.designsystem.playground.Block
@@ -60,7 +62,7 @@ val FeedbackPages: PageMap =
             },
         "progressRing" to
             ComponentSample { DSProgressRing(0.64f, "Synced", size = it.variant("size"), complete = it.state == "complete") },
-        "inlineNotice" to ComponentSample(wide) { SampleNotice(it.variant("tone"), it.variant("action")) },
+        "inlineNotice" to ComponentSample(wide, extra = { Notices() }) { SampleNotice(it.variant("tone"), it.variant("action")) },
         "banner" to ComponentSample(wide) { SampleBanner(it.variant("tone"), it.variant("action")) },
         "snackbar" to
             ComponentSample(state = "shown", extra = { OverAScreen() }) {
@@ -116,6 +118,54 @@ private fun SampleNotice(
 }
 
 @Composable
+private fun Notices() {
+    Block("dismissible") {
+        WideSpecimen("with a link") {
+            Dismissable { dismiss ->
+                DSInlineNotice(
+                    title = "Backup finished",
+                    body = "Twelve photos were added to the album.",
+                    action = DSInlineNoticeAction.link,
+                    actionLabel = "Show album",
+                    dismissible = true,
+                    dismissLabel = "Dismiss",
+                    onDismiss = dismiss,
+                )
+            }
+        }
+        WideSpecimen("with a button") {
+            Dismissable { dismiss ->
+                DSInlineNotice(
+                    title = "Storage is almost full",
+                    body = "Remove old files to keep saving.",
+                    tone = DSInlineNoticeTone.warning,
+                    action = DSInlineNoticeAction.button,
+                    actionLabel = "Clean up",
+                    dismissible = true,
+                    dismissLabel = "Dismiss",
+                    onDismiss = dismiss,
+                )
+            }
+        }
+    }
+    Block("media") {
+        Dismissable { dismiss ->
+            DSInlineNotice(
+                title = null,
+                body = "See which friends are already here.",
+                tone = DSInlineNoticeTone.neutral,
+                action = DSInlineNoticeAction.link,
+                actionLabel = "Look them up",
+                dismissible = true,
+                dismissLabel = "Dismiss",
+                onDismiss = dismiss,
+                media = DSSamplePicture.all[4],
+            )
+        }
+    }
+}
+
+@Composable
 private fun SampleBanner(
     tone: DSBannerTone,
     action: DSBannerAction,
@@ -132,7 +182,7 @@ private fun SampleBanner(
 /** A message its own button takes away, and a way to get it back. */
 @Composable
 private fun Dismissable(message: @Composable (dismiss: () -> Unit) -> Unit) {
-    var shown by remember { mutableStateOf(true) }
+    var shown by rememberSaveable { mutableStateOf(true) }
     if (shown) {
         message { shown = false }
     } else {
@@ -160,7 +210,7 @@ private fun SampleEmptyState(kind: DSEmptyStateKind) {
 private fun LiveSnackbars() {
     val host = remember { DSSnackbarHostState() }
     val scope = rememberCoroutineScope()
-    var archived by remember { mutableStateOf(false) }
+    var archived by rememberSaveable { mutableStateOf(false) }
     DSSurface(Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(DSTheme.space.lg).padding(bottom = DSTheme.size.controlLg * 2),

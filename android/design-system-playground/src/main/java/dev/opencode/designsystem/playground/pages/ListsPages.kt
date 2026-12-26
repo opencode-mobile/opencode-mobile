@@ -5,8 +5,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import dev.opencode.designsystem.components.actions.DSButton
+import dev.opencode.designsystem.components.actions.DSButtonEmphasis
+import dev.opencode.designsystem.components.actions.DSButtonSize
 import dev.opencode.designsystem.components.actions.DSIconButton
 import dev.opencode.designsystem.components.actions.DSIconButtonEmphasis
 import dev.opencode.designsystem.components.actions.DSIconButtonSize
@@ -33,6 +36,8 @@ import dev.opencode.designsystem.components.lists.DSStepList
 import dev.opencode.designsystem.components.lists.DSStepState
 import dev.opencode.designsystem.components.primitives.DSAvatar
 import dev.opencode.designsystem.components.primitives.DSAvatarSize
+import dev.opencode.designsystem.components.primitives.DSIcon
+import dev.opencode.designsystem.components.primitives.DSIconTone
 import dev.opencode.designsystem.components.primitives.DSImage
 import dev.opencode.designsystem.components.primitives.DSSamplePicture
 import dev.opencode.designsystem.draw.DSForcedState
@@ -92,7 +97,7 @@ private fun SampleListItem(
     selected: Boolean,
     enabled: Boolean,
 ) {
-    var on by remember { mutableStateOf(true) }
+    var on by rememberSaveable { mutableStateOf(true) }
     val controlled = leading == DSListItemLeading.control || trailing == DSListItemTrailing.control
     DSListItem(
         title = "Morning walk",
@@ -154,6 +159,42 @@ private fun ListItemsTogether() {
         }
         WideSpecimen("pressable, with a button of its own") {
             DSListItem("Morning walk", trailing = DSListItemTrailing.control, trailingContent = { MoreButton() }, onClick = {})
+        }
+        WideSpecimen("titleIcon, trailing compact Button") {
+            DSListItem(
+                title = "Harbour choir",
+                subtitle = "Sings on Thursdays",
+                lines = DSListItemLines.two,
+                leading = DSListItemLeading.avatar,
+                leadingContent = { DSAvatar("HC", size = DSAvatarSize.large) },
+                trailing = DSListItemTrailing.control,
+                trailingContent = { DSButton("Join", {}, emphasis = DSButtonEmphasis.secondary, size = DSButtonSize.compact) },
+                onClick = {},
+                titleIcon = DSGlyph.verified,
+                titleIconLabel = "Checked",
+            )
+        }
+        WideSpecimen("titleIcon, a long title") {
+            DSListItem(
+                title = "Everything the harbour choir sang between spring and autumn",
+                trailing = DSListItemTrailing.chevron,
+                onClick = {},
+                titleIcon = DSGlyph.star,
+                titleIconLabel = "Favourite",
+            )
+        }
+        WideSpecimen("two Icons") {
+            DSListItem(
+                title = "Book the ferry",
+                leading = DSListItemLeading.icon,
+                leadingContent = {
+                    DSIcon(DSGlyph.priority, tone = DSIconTone.muted)
+                    DSIcon(DSGlyph.circle)
+                },
+                trailing = DSListItemTrailing.value,
+                trailingValue = "2d",
+                onClick = {},
+            )
         }
         WideSpecimen("a tag") {
             DSListItem(
@@ -290,7 +331,7 @@ private fun SwitchRow(
     icon: DSGlyph,
     enabled: Boolean = true,
 ) {
-    var on by remember { mutableStateOf(true) }
+    var on by rememberSaveable { mutableStateOf(true) }
     DSListItem(
         title = title,
         leading = DSListItemLeading.icon,

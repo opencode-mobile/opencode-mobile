@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,6 +38,12 @@ internal val LocalDSBareImage = staticCompositionLocalOf { false }
 
 /** True at the start of a List Item, where a picture is `controlLg` wide and its corners stop at `sm`. */
 internal val LocalDSThumbnail = staticCompositionLocalOf { false }
+
+private val LocalDSSmallCorners = staticCompositionLocalOf { false }
+
+/** Stops the corners of a small Image inside at `sm`, as at the start of a List Item, where a style's own would make it a circle. */
+@Composable
+fun DSSmallImageCorners(content: @Composable () -> Unit) = CompositionLocalProvider(LocalDSSmallCorners provides true, content = content)
 
 /**
  * A picture with a [placeholder] while it loads or fails. It takes its parent's width; `free` keeps the picture's own
@@ -77,7 +84,7 @@ fun DSImage(
                 when {
                     bare -> DSTheme.shape.none
                     // A large image radius would make a picture this small a circle.
-                    thumbnail -> minOf(radius, DSTheme.shape.sm)
+                    thumbnail || LocalDSSmallCorners.current -> minOf(radius, DSTheme.shape.sm)
                     else -> radius
                 },
             ),

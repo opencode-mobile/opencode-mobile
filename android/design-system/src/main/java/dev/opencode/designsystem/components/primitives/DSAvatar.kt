@@ -1,6 +1,7 @@
 package dev.opencode.designsystem.components.primitives
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -8,17 +9,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.unit.Constraints
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSTheme
+import kotlin.math.roundToInt
 
 enum class DSAvatarSize { small, medium, large }
 
@@ -26,7 +30,8 @@ enum class DSAvatarContent { initials, icon, image }
 
 /**
  * A person or thing as [initials], a [glyph] or a picture. The initials also show while [source] is null. Without an
- * [accessibilityLabel] it is decoration, for use next to the name.
+ * [accessibilityLabel] it is decoration, for use next to the name. [badge] is a `DSBadge`, centred on the edge of the circle
+ * half way to the top end corner.
  */
 @Composable
 fun DSAvatar(
@@ -37,7 +42,15 @@ fun DSAvatar(
     glyph: DSGlyph = DSGlyph.user,
     source: Painter? = null,
     accessibilityLabel: String? = null,
+    badge: (@Composable () -> Unit)? = null,
 ) {
+    if (badge != null) {
+        Box(modifier) {
+            DSAvatar(initials, Modifier, size, content, glyph, source, accessibilityLabel)
+            Box(Modifier.matchParentSize().onAvatarEdge()) { badge() }
+        }
+        return
+    }
     val style = DSTheme.component("avatar")
     val type = style.text("text")
     val side =
@@ -86,3 +99,16 @@ fun DSAvatar(
         }
     }
 }
+
+/** Puts the middle of what is inside on a circle's edge at 45 degrees, towards the top end corner. */
+private fun Modifier.onAvatarEdge(): Modifier =
+    layout { measurable, constraints ->
+        val badge = measurable.measure(Constraints())
+        val side = constraints.maxWidth
+        layout(side, constraints.maxHeight) {
+            badge.placeRelative((side * (1 - EDGE)).roundToInt() - badge.width / 2, (side * EDGE).roundToInt() - badge.height / 2)
+        }
+    }
+
+/** How far the edge of a circle is from its box at 45 degrees, as a share of the width. */
+private const val EDGE = 0.1464f

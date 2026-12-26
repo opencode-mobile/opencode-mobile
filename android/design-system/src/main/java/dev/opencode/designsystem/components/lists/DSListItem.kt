@@ -2,7 +2,6 @@ package dev.opencode.designsystem.components.lists
 
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -58,8 +57,11 @@ enum class DSListItemTrailing { none, chevron, value, control, badge }
 
 /**
  * One row. [leadingIcon] fills the `icon` side and [trailingValue] the `value` side; an avatar, a badge or a control
- * goes in [leadingContent] or [trailingContent]. Those also take an Image, an Icon or a Tag in place of what the variant
- * draws; a leading picture becomes a small thumbnail.
+ * goes in [leadingContent] or [trailingContent]. Those also take an Image, an Icon or two, or a Tag in place of what the
+ * variant draws; a leading picture becomes a small thumbnail. A compact Button or an Icon Button in [trailingContent] is a
+ * target of its own.
+ *
+ * [titleIcon] is a small mark after the title that always shows, and [titleIconLabel] says what it means.
  *
  * A row for an on/off control passes [checked] and changes it in [onClick]. The whole row then is the switch (or, with
  * a leading control, the checkbox) for input and screen readers, and the control inside only shows the value. A control
@@ -81,6 +83,8 @@ fun DSListItem(
     checked: Boolean? = null,
     enabled: Boolean = true,
     onClick: (() -> Unit)? = null,
+    titleIcon: DSGlyph? = null,
+    titleIconLabel: String? = null,
 ) {
     val style = DSTheme.component("listItem")
     val mark = style.option("selected").takeIf { selected }
@@ -133,7 +137,23 @@ fun DSListItem(
                 }
             }
             Column(Modifier.weight(1f).then(dimmed)) {
-                DSLabel(title, style.text("titleText"), color = titleColor(mark, fill), maxLines = 1)
+                val titleLabel: @Composable (Modifier) -> Unit = {
+                    DSLabel(title, style.text("titleText"), it, color = titleColor(mark, fill), maxLines = 1)
+                }
+                if (titleIcon == null) {
+                    titleLabel(Modifier)
+                } else {
+                    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(DSTheme.space.xs), Alignment.CenterVertically) {
+                        titleLabel(Modifier.weight(1f, fill = false))
+                        DSGlyphMark(
+                            glyph = titleIcon,
+                            size = DSTheme.size.iconSm,
+                            color = DSTheme.colors.accentText,
+                            accessibilityLabel = titleIconLabel,
+                            solid = true,
+                        )
+                    }
+                }
                 if (subtitle != null && lines != DSListItemLines.one) {
                     DSLabel(
                         text = subtitle,
@@ -235,7 +255,11 @@ private fun Side(
 ) {
     val drawn = content() ?: return
     CompositionLocalProvider(LocalDSContentColor provides color, LocalChoiceInRow provides true, place provides true) {
-        Box(Modifier.atMostHalfWidth().then(modifier)) { drawn() }
+        Row(
+            modifier = Modifier.atMostHalfWidth().then(modifier),
+            horizontalArrangement = Arrangement.spacedBy(DSTheme.space.sm),
+            verticalAlignment = Alignment.CenterVertically,
+        ) { drawn() }
     }
 }
 

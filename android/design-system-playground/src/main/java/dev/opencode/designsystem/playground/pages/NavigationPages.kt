@@ -9,13 +9,19 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import dev.opencode.designsystem.components.actions.DSButton
+import dev.opencode.designsystem.components.actions.DSButtonEmphasis
+import dev.opencode.designsystem.components.actions.DSButtonSize
 import dev.opencode.designsystem.components.actions.DSIconButtonEmphasis
+import dev.opencode.designsystem.components.data.DSBadge
 import dev.opencode.designsystem.components.feedback.DSStatusLabelTone
 import dev.opencode.designsystem.components.navigation.DSBarAction
+import dev.opencode.designsystem.components.navigation.DSBarButton
 import dev.opencode.designsystem.components.navigation.DSFloatingDock
 import dev.opencode.designsystem.components.navigation.DSForcedItem
 import dev.opencode.designsystem.components.navigation.DSTabBar
@@ -29,6 +35,7 @@ import dev.opencode.designsystem.components.navigation.DSToolbarPlacement
 import dev.opencode.designsystem.components.navigation.DSTopBar
 import dev.opencode.designsystem.components.navigation.DSTopBarLeading
 import dev.opencode.designsystem.components.navigation.DSTopBarSize
+import dev.opencode.designsystem.components.primitives.DSAvatar
 import dev.opencode.designsystem.components.primitives.DSText
 import dev.opencode.designsystem.draw.DSInteractionState
 import dev.opencode.designsystem.playground.Block
@@ -56,11 +63,11 @@ val NavigationPages: PageMap =
                 )
             },
         "tabBar" to
-            ComponentSample(wide, holdsStates = true, settings = { TabBarSettings() }) {
+            ComponentSample(wide, holdsStates = true, extra = { DottedTabBar() }, settings = { TabBarSettings() }) {
                 SecondItem(it.state) { SampleTabBar(it.variant("labels"), if (it.state == "selected") 1 else 0) }
             },
         "tabs" to
-            ComponentSample(wide, holdsStates = true, extra = { TabsWithPanels() }) {
+            ComponentSample(wide, holdsStates = true, extra = { TabExtras() }) {
                 SecondItem(it.state) { SampleTabs(it.variant("width"), if (it.state == "selected") 1 else 0, disabled = !it.enabled) }
             },
         "toolbar" to
@@ -121,8 +128,38 @@ private fun TopBars() {
             }
         }
     }
+    Block("labelled Buttons") {
+        WideSpecimen("both ends") {
+            DSTopBar(
+                title = null,
+                leadingContent = { InviteButton() },
+                actions = listOf(DSBarButton("Add", DSButtonEmphasis.primary, DSGlyph.plus) {}, DSBarAction(DSGlyph.more, "More") {}),
+            )
+        }
+        WideSpecimen("large") {
+            DSTopBar(
+                title = "People",
+                size = DSTopBarSize.large,
+                leadingContent = { DSAvatar("MO", accessibilityLabel = "Sample person", badge = { DSBadge() }) },
+                actions = listOf(DSBarButton("Invite", DSButtonEmphasis.primary) {}),
+            )
+        }
+        WideSpecimen("large, scrolled, no room for the title") {
+            DSTopBar(
+                title = "Neighbourhood walks",
+                size = DSTopBarSize.large,
+                leadingContent = { InviteButton() },
+                actions = listOf(DSBarButton("Add", DSButtonEmphasis.primary, DSGlyph.plus) {}, DSBarButton("Upload") {}),
+                scrolled = true,
+            )
+        }
+    }
     Block("scroll it") { DSTopBarSize.entries.forEach { size -> WideSpecimen(size.name) { ScrollingTopBar(size) } } }
 }
+
+@Composable
+private fun InviteButton() =
+    DSButton("Invite", {}, emphasis = DSButtonEmphasis.secondary, size = DSButtonSize.compact, leadingIcon = DSGlyph.gift)
 
 @Composable
 private fun ScrollingTopBar(size: DSTopBarSize) {
@@ -186,7 +223,7 @@ private fun SampleTabs(
     start: Int = 0,
     disabled: Boolean = false,
 ) {
-    var selected by remember { mutableIntStateOf(start) }
+    var selected by rememberSaveable { mutableIntStateOf(start) }
     val items =
         listOf("Overview", "Route", "Packing", "Budget", "Photos", "Notes")
             .take(if (width == DSTabsWidth.fill) 3 else 6)
@@ -195,9 +232,30 @@ private fun SampleTabs(
 }
 
 @Composable
+private fun TabExtras() {
+    Block("trailingIcon") {
+        var selected by rememberSaveable { mutableIntStateOf(0) }
+        val items = listOf(DSTabsItem("Assigned", trailingIcon = DSGlyph.filter), DSTabsItem("Created"), DSTabsItem("Followed"))
+        DSTabs(items, selected, { selected = it }, accessibilityLabel = "Lists")
+    }
+    TabsWithPanels()
+}
+
+@Composable
+private fun DottedTabBar() =
+    Block("badge") {
+        WideSpecimen("a count and a dot") {
+            var selected by rememberSaveable { mutableIntStateOf(0) }
+            val items = places.toMutableList()
+            items[2] = DSTabBarItem(DSGlyph.calendar, "Plans", accessibilityLabel = "Plans, new", dot = true)
+            DSTabBar(items, selected, { selected = it })
+        }
+    }
+
+@Composable
 private fun TabsWithPanels() =
     Block("with panels") {
-        var selected by remember { mutableIntStateOf(0) }
+        var selected by rememberSaveable { mutableIntStateOf(0) }
         val texts = listOf("Harbour, lighthouse, mill.", "Tent, lamp, two flasks.", "Forty for food, twenty for the ferry.")
         DSTabs(
             items = listOf("Route", "Packing", "Budget").map { DSTabsItem(it) },
@@ -236,7 +294,7 @@ private fun SampleTabBar(
     labels: DSTabBarLabels = DSTabBarLabels.always,
     start: Int = 0,
 ) {
-    var selected by remember { mutableIntStateOf(start) }
+    var selected by rememberSaveable { mutableIntStateOf(start) }
     DSTabBar(places, selected, { selected = it }, labels = labels)
 }
 

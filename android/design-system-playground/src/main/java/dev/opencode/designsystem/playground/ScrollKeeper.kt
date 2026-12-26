@@ -29,20 +29,25 @@ internal class KeptBlock {
 internal class ScrollKeeper(
     val scroll: ScrollState,
 ) {
-    val blocks = mutableSetOf<KeptBlock>()
+    /** In the order of the page. */
+    val blocks = mutableListOf<KeptBlock>()
 
     /** The block at the top, and how far the page had scrolled past the block's own top. */
     private var held: HeldBlock<KeptBlock>? = null
+    private var place = -1
 
     /** Notes what is at the top now. */
     fun hold() {
         held = heldBlock(tops(), scroll.value)
+        place = held?.let { blocks.indexOf(it.block) } ?: -1
     }
 
     /** Scrolls so that the noted block is where it was. */
     suspend fun restore() {
         val was = held ?: return
-        val top = tops()[was.block] ?: return
+        val tops = tops()
+        // A page drawn anew, in the other layout of a comparison, has the same blocks in the same order.
+        val top = tops[was.block] ?: tops[blocks.getOrNull(place)] ?: return
         scroll.scrollTo(top + was.past)
     }
 

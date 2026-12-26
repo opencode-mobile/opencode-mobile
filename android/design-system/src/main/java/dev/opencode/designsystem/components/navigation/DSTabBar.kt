@@ -47,12 +47,16 @@ import dev.opencode.designsystem.theme.dsShape
 
 enum class DSTabBarLabels { always, selected, none }
 
-/** One place in a Tab Bar. [accessibilityLabel] can say more than the label, for example what the [badge] counts. */
+/**
+ * One place in a Tab Bar. [accessibilityLabel] can say more than the label, for example what the [badge] counts or what the
+ * [dot] stands for.
+ */
 class DSTabBarItem(
     val glyph: DSGlyph,
     val label: String,
     val badge: Int? = null,
     val accessibilityLabel: String = if (badge == null) label else "$label, $badge",
+    val dot: Boolean = false,
 )
 
 /**
@@ -183,7 +187,8 @@ private fun RowScope.TabBarItem(
         ) {
             Box(contentAlignment = Alignment.Center) {
                 DSGlyphMark(item.glyph, DSTheme.size.iconMd, solid = selected && style.option("selectedGlyph") == "solid")
-                item.badge?.let { DSBadge(Modifier.onGlyphCorner(DSTheme.size.iconMd, count = true), DSBadgeKind.count, count = it) }
+                item.badge?.let { DSBadge(Modifier.onGlyphCorner(DSTheme.size.iconMd, inside = true), DSBadgeKind.count, count = it) }
+                if (item.dot && item.badge == null) DSBadge(Modifier.onGlyphCorner(DSTheme.size.iconMd, inside = true))
             }
             if (labels == DSTabBarLabels.always || labels == DSTabBarLabels.selected && selected) {
                 DSLabel(item.label, style.text("text"), maxLines = 1, align = TextAlign.Center)

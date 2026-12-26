@@ -6,8 +6,8 @@
 #
 # A page is a catalogue id (button), foundations, components, screens, compare, compare:<catalogue id>,
 # screen:<id>, screen:overlays:<overlay> or compare:screen:<id>. The screens are home, route, stats, settings, signIn,
-# overlays, and the reference screens refLinear, refSpotify, refWise and refHex. Styles default to all in styles/manifest.json, modes
-# to light. Files are named <dir>/android-<page>-<style>-<mode>.png, with ":" in a page written as "-". Compare pages
+# overlays, and the reference screens refLinear, refLinearReviews, refLinearIssues, refSpotify, refSpotifySearch, refSpotifyHome,
+# refWise, refWiseRecipients, refWiseHome and refHex. Styles default to all in styles/manifest.json, modes to light. Files are named <dir>/android-<page>-<style>-<mode>.png, with ":" in a page written as "-". Compare pages
 # are taken on a wide screen so every style fits; one style is enough for them. --width takes them as wide as a phone or
 # tablet of that many dp instead.
 #

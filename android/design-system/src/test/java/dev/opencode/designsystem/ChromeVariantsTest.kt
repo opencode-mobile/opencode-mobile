@@ -5,6 +5,7 @@ import dev.opencode.designsystem.components.navigation.DSTabsWidth
 import dev.opencode.designsystem.components.navigation.DSToolbarPlacement
 import dev.opencode.designsystem.components.navigation.DSTopBarLeading
 import dev.opencode.designsystem.components.navigation.DSTopBarSize
+import dev.opencode.designsystem.components.navigation.isReadable
 import dev.opencode.designsystem.components.overlays.DSBottomSheetDetent
 import dev.opencode.designsystem.components.overlays.DSDialogKind
 import dev.opencode.designsystem.components.overlays.DSMenuItemKind
@@ -27,6 +28,19 @@ class ChromeVariantsTest {
         assertVariant("dialog", "kind", DSDialogKind.entries)
         assertVariant("menu", "item", DSMenuItemKind.entries)
         assertVariant("tooltip", "edge", DSTooltipEdge.entries)
+    }
+
+    @Test
+    fun `a collapsed title shows whole or with twelve characters and the ellipsis`() {
+        // Every character is 10 wide.
+        fun readable(
+            title: String,
+            room: Int,
+        ) = isReadable(title, room) { 10 * it.codePointCount(0, it.length) }
+        assertEquals(listOf(false, true), listOf(99, 100).map { readable("Recipients", it) })
+        assertEquals(listOf(false, true), listOf(129, 130).map { readable("Neighbourhood walks", it) })
+        assertEquals(listOf(false, true), listOf(129, 130).map { readable("🚶".repeat(20), it) })
+        assertEquals(true, readable("Thirteen long", 130))
     }
 
     private fun assertVariant(

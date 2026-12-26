@@ -7,10 +7,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.actions.DSButton
 import dev.opencode.designsystem.components.actions.DSButtonEmphasis
 import dev.opencode.designsystem.components.actions.DSButtonSize
@@ -20,6 +20,9 @@ import dev.opencode.designsystem.components.data.DSBadgeTone
 import dev.opencode.designsystem.components.data.DSCard
 import dev.opencode.designsystem.components.data.DSCardEmphasis
 import dev.opencode.designsystem.components.data.DSCardMedia
+import dev.opencode.designsystem.components.data.DSCarousel
+import dev.opencode.designsystem.components.data.DSCarouselKind
+import dev.opencode.designsystem.components.data.DSCarouselWidth
 import dev.opencode.designsystem.components.data.DSCodeSnippet
 import dev.opencode.designsystem.components.data.DSCodeSnippetKind
 import dev.opencode.designsystem.components.data.DSMeter
@@ -34,6 +37,8 @@ import dev.opencode.designsystem.components.data.DSTagTone
 import dev.opencode.designsystem.components.primitives.DSImage
 import dev.opencode.designsystem.components.primitives.DSImageRatio
 import dev.opencode.designsystem.components.primitives.DSSamplePicture
+import dev.opencode.designsystem.components.primitives.DSText
+import dev.opencode.designsystem.components.primitives.DSTextRole
 import dev.opencode.designsystem.playground.Block
 import dev.opencode.designsystem.playground.ComponentSample
 import dev.opencode.designsystem.playground.Specimen
@@ -70,7 +75,7 @@ val DataPages: PageMap =
             },
         "selectableCard" to
             ComponentSample(wide, extra = { PickOne() }) {
-                var selected by remember { mutableStateOf(it.state == "selected") }
+                var selected by rememberSaveable { mutableStateOf(it.state == "selected") }
                 DSSelectableCard(
                     title = "Cabin",
                     selected = selected,
@@ -94,6 +99,8 @@ val DataPages: PageMap =
             ComponentSample(wide, extra = { SegmentTones() }) {
                 DSMeter(0.62f, "Storage", kind = it.variant("kind"), tone = it.variant("tone"))
             },
+        "carousel" to
+            ComponentSample(wide, extra = { CarouselWidths() }) { SampleCarousel(it.variant("kind"), DSCarouselWidth.Fixed(160.dp)) },
         "pageIndicator" to
             ComponentSample(extra = { Positions() }) { DSPageIndicator(count = 5, current = 2, accessibilityLabel = "Page 2 of 5") },
         "codeSnippet" to
@@ -101,6 +108,36 @@ val DataPages: PageMap =
                 Snippet("npm run build", it.variant("kind"), copied = it.state == "copied")
             },
     )
+
+private val stays = listOf("Hill hut" to 1, "Harbour room" to 3, "Old town loft" to 5, "Lake house" to 2)
+
+@Composable
+private fun SampleCarousel(
+    kind: DSCarouselKind,
+    width: DSCarouselWidth,
+) = DSCarousel(
+    pages =
+        stays.map { (name, picture) ->
+            {
+                Column(verticalArrangement = Arrangement.spacedBy(DSTheme.space.sm)) {
+                    val ratio = if (kind == DSCarouselKind.paged) DSImageRatio.wide else DSImageRatio.square
+                    DSImage(DSSamplePicture.all[picture - 1], name, ratio = ratio)
+                    DSText(name, role = DSTextRole.bodyStrong)
+                }
+            }
+        },
+    kind = kind,
+    itemWidth = width,
+    accessibilityLabel = "Places to stay",
+    positionLabel = { "Page $it of ${stays.size}" },
+)
+
+@Composable
+private fun CarouselWidths() =
+    Block("itemWidth, peek") {
+        WideSpecimen("120 units") { SampleCarousel(DSCarouselKind.peek, DSCarouselWidth.Fixed(120.dp)) }
+        WideSpecimen("88%") { SampleCarousel(DSCarouselKind.peek, DSCarouselWidth.Share(0.88f)) }
+    }
 
 private const val CARD_BODY = "Sleeps four, with a stove and a small boat."
 

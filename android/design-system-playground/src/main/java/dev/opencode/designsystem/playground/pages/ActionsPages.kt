@@ -4,7 +4,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import dev.opencode.designsystem.components.actions.DSActionTile
@@ -28,6 +28,7 @@ import dev.opencode.designsystem.components.actions.DSLinkPlacement
 import dev.opencode.designsystem.components.actions.DSSplitButton
 import dev.opencode.designsystem.components.actions.DSSplitButtonEmphasis
 import dev.opencode.designsystem.components.primitives.DSIconFill
+import dev.opencode.designsystem.components.primitives.DSSamplePicture
 import dev.opencode.designsystem.playground.Block
 import dev.opencode.designsystem.playground.ComponentSample
 import dev.opencode.designsystem.playground.SettingSection
@@ -91,7 +92,8 @@ val ActionsPages: PageMap =
                     visited = it.state == "visited",
                 )
             },
-        "actionTile" to ComponentSample { SampleActionTile(it.variant("layout"), it.state == "selected", it.enabled) },
+        "actionTile" to
+            ComponentSample(extra = { PictureTiles() }) { SampleActionTile(it.variant("layout"), it.state == "selected", it.enabled) },
     )
 
 @Composable
@@ -138,7 +140,7 @@ private fun SampleSplitButton(
     emphasis: DSSplitButtonEmphasis,
     enabled: Boolean,
 ) {
-    var open by remember { mutableStateOf(false) }
+    var open by rememberSaveable { mutableStateOf(false) }
     DSSplitButton("Merge", {}, "More ways to merge", { open = !open }, emphasis = emphasis, menuOpen = open, enabled = enabled)
 }
 
@@ -194,12 +196,27 @@ private fun Links() {
 }
 
 @Composable
+private fun PictureTiles() {
+    val half = Modifier.width(DSTheme.size.row * 3.5f)
+    val inline = DSActionTileLayout.inline
+    Block("source, inline") {
+        SpecimenRow {
+            Specimen("one line") { DSActionTile(null, "Morning walk", {}, half, inline, source = DSSamplePicture.all[0]) }
+            Specimen("a long label") {
+                DSActionTile(null, "Every ferry timetable for the islands this summer", {}, half, inline, source = DSSamplePicture.all[5])
+            }
+        }
+    }
+    Block("glyphFill: solid") { DSActionTile(DSGlyph.heart, "Favourites", {}, half, inline, glyphFill = DSIconFill.solid) }
+}
+
+@Composable
 private fun SampleActionTile(
     layout: DSActionTileLayout,
     initial: Boolean,
     enabled: Boolean,
 ) {
-    var selected by remember { mutableStateOf(initial) }
+    var selected by rememberSaveable { mutableStateOf(initial) }
     DSActionTile(
         glyph = DSGlyph.camera,
         label = "Scan a page",

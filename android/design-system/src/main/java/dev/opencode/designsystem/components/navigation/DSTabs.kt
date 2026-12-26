@@ -1,15 +1,17 @@
 package dev.opencode.designsystem.components.navigation
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
@@ -33,16 +35,20 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
+import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.dsShape
 import kotlinx.coroutines.flow.first
 
 enum class DSTabsWidth { scroll, fill }
 
+/** [trailingIcon] is a small mark after the label, part of the tab and no target of its own. */
 class DSTabsItem(
     val label: String,
     val enabled: Boolean = true,
+    val trailingIcon: DSGlyph? = null,
 )
 
 /** Switches between views inside one screen. With `scroll` the selected tab stays in view; `fill` shares the width. */
@@ -127,14 +133,23 @@ fun DSTabs(
                 enabled = item.enabled,
                 role = Role.Tab,
             ) {
-                Box(
+                Row(
                     modifier =
                         Modifier
                             .defaultMinSize(minHeight = if (pill) DSTheme.size.controlMd else DSTheme.size.touch)
-                            .padding(horizontal = if (fill) space.xs else space.lg, vertical = space.xs),
-                    contentAlignment = Alignment.Center,
+                            .height(IntrinsicSize.Min)
+                            .padding(horizontal = if (fill) space.xs else space.lg),
+                    horizontalArrangement = Arrangement.spacedBy(space.sm, Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    DSLabel(item.label, style.text("text"), maxLines = 1, align = TextAlign.Center)
+                    val room = if (fill && item.trailingIcon != null) Modifier.weight(1f, fill = false) else Modifier
+                    DSLabel(item.label, style.text("text"), room.padding(vertical = space.xs), maxLines = 1, align = TextAlign.Center)
+                    item.trailingIcon?.let {
+                        if (pill) {
+                            Spacer(Modifier.width(DSTheme.stroke.hairline).fillMaxHeight().background(DSTheme.colors.borderStrong))
+                        }
+                        DSGlyphMark(it, DSTheme.size.iconSm)
+                    }
                 }
             }
         }

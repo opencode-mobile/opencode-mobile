@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -32,6 +33,9 @@ enum class DSButtonEmphasis { primary, secondary, tertiary, danger }
 enum class DSButtonSize { regular, compact }
 
 enum class DSButtonWidth { hug, fill }
+
+/** How tall a Top Bar makes the labelled buttons in it, or null for the style's own height. */
+internal val LocalDSBarButtonHeight = staticCompositionLocalOf<Dp?> { null }
 
 /** Starts an action. While [loading] it keeps its width, shows a spinner and takes no input. */
 @Composable
@@ -93,7 +97,7 @@ internal fun ButtonBody(
         }
     val compact = size == DSButtonSize.compact
     val iconSize = if (compact) DSTheme.size.iconSm else DSTheme.size.iconMd
-    val height = style.size(if (compact) "heightCompact" else "height")
+    val height = LocalDSBarButtonHeight.current ?: style.size(if (compact) "heightCompact" else "height")
     val fillWidth = if (width == DSButtonWidth.fill) Modifier.fillMaxWidth() else Modifier
 
     DSPressable(

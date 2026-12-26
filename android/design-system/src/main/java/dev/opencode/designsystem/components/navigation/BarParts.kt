@@ -4,6 +4,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -19,9 +21,13 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import dev.opencode.designsystem.components.actions.DSButton
+import dev.opencode.designsystem.components.actions.DSButtonEmphasis
+import dev.opencode.designsystem.components.actions.DSButtonSize
 import dev.opencode.designsystem.components.actions.DSIconButtonEmphasis
 import dev.opencode.designsystem.components.actions.DSIconButtonSize
 import dev.opencode.designsystem.components.actions.IconButtonFrame
+import dev.opencode.designsystem.components.actions.LocalDSBarButtonHeight
 import dev.opencode.designsystem.components.actions.SizedIconButton
 import dev.opencode.designsystem.components.data.DSBadge
 import dev.opencode.designsystem.draw.DSContainer
@@ -42,6 +48,19 @@ import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.LocalDSContentColor
 import dev.opencode.designsystem.theme.dsShape
 
+/** What a Top Bar has at its end: a [DSBarAction] or a [DSBarButton]. */
+sealed interface DSBarItem
+
+/** A compact Button with a [label] in a Top Bar. It keeps its own look, as tall as the round actions beside it. */
+class DSBarButton(
+    val label: String,
+    val emphasis: DSButtonEmphasis = DSButtonEmphasis.secondary,
+    val leadingIcon: DSGlyph? = null,
+    val trailingIcon: DSGlyph? = null,
+    val enabled: Boolean = true,
+    val onClick: () -> Unit,
+) : DSBarItem
+
 /**
  * One icon action in a Top Bar, Toolbar or Floating Dock. [label] is what a screen reader says; let it name what a
  * [badge] stands for, since the dot itself is not read. [anchor] wraps the button, to hang a `DSMenu` or a `DSTooltip`
@@ -55,7 +74,7 @@ class DSBarAction(
     val badge: Boolean = false,
     val anchor: @Composable (button: @Composable () -> Unit) -> Unit = { button -> button() },
     val onClick: () -> Unit,
-)
+) : DSBarItem
 
 /** How a Top Bar draws its icon buttons: [circled] ones are [side] across, and [joined] ones share a capsule. [stroke] lines their shape. */
 internal data class BarButtonLook(
@@ -86,14 +105,14 @@ internal fun DSComponentStyle.barButtonLook(): BarButtonLook {
 }
 
 /**
- * The actions of a Top Bar as it draws them, by index: each alone, or with [joined] all that are not `primary` together,
- * where the first of them stands.
+ * The actions of a Top Bar as it draws them, by index: each alone, or with [joined] all icon actions that are not `primary`
+ * together, where the first of them stands.
  */
 internal fun actionGroups(
-    actions: List<DSBarAction>,
+    actions: List<DSBarItem>,
     joined: Boolean,
 ): List<List<Int>> {
-    val shared = actions.indices.filter { actions[it].emphasis != DSIconButtonEmphasis.primary }
+    val shared = actions.indices.filter { (actions[it] as? DSBarAction)?.emphasis?.equals(DSIconButtonEmphasis.primary) == false }
     if (!joined || shared.size < 2) return actions.indices.map { listOf(it) }
     return actions.indices.mapNotNull { index ->
         when (index) {
@@ -105,26 +124,25 @@ internal fun actionGroups(
 }
 
 /** The trailing actions of a Top Bar. `DSForcedItem` around the bar holds one of them in a state. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun BarActions(
-    actions: List<DSBarAction>,
+    actions: List<DSBarItem>,
     look: BarButtonLook,
     modifier: Modifier = Modifier,
 ) {
     val space = DSTheme.space
     val forced = LocalForcedItem.current
     val button: @Composable (Int, Boolean) -> Unit = { index, inCapsule ->
-        if (forced?.index == index) {
-            DSForcedState(forced.state) { BarActionButton(actions[index], look, inCapsule) }
-        } else {
-            BarActionButton(actions[index], look, inCapsule)
+        val drawn: @Composable () -> Unit = {
+            when (val item = actions[index]) {
+                is DSBarAction -> BarActionButton(item, look, inCapsule)
+                is DSBarButton -> LabelledBarButton(item)
+            }
         }
+        if (forced?.index == index) DSForcedState(forced.state, drawn) else drawn()
     }
-    Row(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(if (look.circled) space.sm else space.xs),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    val groups: @Composable () -> Unit = {
         actionGroups(actions, look.joined).forEach { group ->
             if (group.size == 1) {
                 button(group.single(), false)
@@ -135,7 +153,41 @@ internal fun BarActions(
             }
         }
     }
+    if (actions.any { it is DSBarButton }) {
+        // Labels grow with the text size, so what does not fit goes on a line of its own.
+        FlowRow(
+            modifier = modifier,
+            horizontalArrangement = Arrangement.spacedBy(space.sm, Alignment.End),
+            verticalArrangement = Arrangement.spacedBy(space.xs),
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) { groups() }
+    } else {
+        Row(
+            modifier = modifier,
+            horizontalArrangement = Arrangement.spacedBy(if (look.circled) space.sm else space.xs),
+            verticalAlignment = Alignment.CenterVertically,
+        ) { groups() }
+    }
 }
+
+@Composable
+private fun LabelledBarButton(item: DSBarButton) =
+    DSButton(
+        label = item.label,
+        onClick = item.onClick,
+        emphasis = item.emphasis,
+        size = DSButtonSize.compact,
+        leadingIcon = item.leadingIcon,
+        trailingIcon = item.trailingIcon,
+        enabled = item.enabled,
+    )
+
+/** Makes the labelled buttons inside as tall as the circles of [look]. */
+@Composable
+internal fun BesideCircles(
+    look: BarButtonLook,
+    content: @Composable () -> Unit,
+) = CompositionLocalProvider(LocalDSBarButtonHeight provides look.side.takeIf { look.circled }, content = content)
 
 /**
  * One icon button of a bar. With a circled [look], as in a Top Bar with tonal actions, it is a filled circle whatever its
@@ -201,17 +253,17 @@ internal fun circleFill(
     }
 
 /**
- * Puts a badge over the upper end corner of the glyph of [glyphSize] in the middle of the parent Box: a dot on the corner
- * itself, a [count] further in, since it is larger. It takes no space of its own.
+ * Puts a badge over the upper end corner of the glyph of [glyphSize] in the middle of the parent Box: on the corner itself,
+ * or further [inside], where a count and anything on a Tab Bar goes. It takes no space of its own.
  */
 @Composable
 internal fun Modifier.onGlyphCorner(
     glyphSize: Dp,
-    count: Boolean = false,
+    inside: Boolean = false,
 ): Modifier {
     val over = DSTheme.space.xs
-    val start = if (count) glyphSize / 4 else glyphSize / 2 - over
-    val bottom = if (count) glyphSize / 10 else over - glyphSize / 2
+    val start = if (inside) glyphSize / 4 else glyphSize / 2 - over
+    val bottom = if (inside) glyphSize / 10 else over - glyphSize / 2
     return layout { measurable, _ ->
         val badge = measurable.measure(Constraints())
         layout(0, 0) { badge.placeRelative(start.roundToPx(), bottom.roundToPx() - badge.height) }

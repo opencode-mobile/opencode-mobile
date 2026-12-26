@@ -80,6 +80,7 @@ fun Modifier.dsFullBleed(first: Boolean = false): Modifier {
  * edge-to-edge window. The [floating] slot lies over the lower end corner of the content, or as wide as its content asks.
  * [besideBar] takes one round button, a regular Floating Action Button with only its icon, beside the Tab Bar in
  * [bottomBar]. [message] is the place for a `DSSnackbarHost`: above the bars and the buttons, taking no room from the page.
+ * [strip] is a bar as wide as the content just above the bottom bar, such as a mini player; the page can scroll clear of it.
  * [wash] is a colour that fades out from the top edge of the screen, behind the Top Bar and the content, and scrolls with it.
  * Where it is behind the status bar, it decides whether the icons there are black or white.
  *
@@ -93,6 +94,7 @@ fun DSScreenScaffold(
     bottomBar: (@Composable () -> Unit)? = null,
     besideBar: (@Composable () -> Unit)? = null,
     floating: (@Composable () -> Unit)? = null,
+    strip: (@Composable () -> Unit)? = null,
     message: (@Composable () -> Unit)? = null,
     wash: Color? = null,
     scrolls: Boolean = true,
@@ -105,7 +107,7 @@ fun DSScreenScaffold(
     val space = DSTheme.space
     val top = WindowInsets.safeDrawing.only(WindowInsetsSides.Top)
     val bottom = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)
-    // What a floating bar covers. Written while measuring the bar, before the content that reads it is measured.
+    // What a floating bar and a strip cover. Written while measuring them, before the content that reads it is measured.
     val covered = remember { mutableIntStateOf(0) }
     val clear =
         Modifier
@@ -121,7 +123,12 @@ fun DSScreenScaffold(
                     end = padX,
                     top = if (topBar == null) space.xl else space.md,
                     // The last item can scroll clear of a floating control.
-                    bottom = if (floating == null) space.xl else DSTheme.size.controlLg + space.xxl,
+                    bottom =
+                        when {
+                            floating != null -> DSTheme.size.controlLg + space.xxl
+                            strip != null -> space.lg
+                            else -> space.xl
+                        },
                 )
             } else {
                 inside.padding(horizontal = padX)
@@ -132,9 +139,11 @@ fun DSScreenScaffold(
         floating?.let { Box(clear.padding(start = padX, end = padX, bottom = space.lg)) { it() } }
     }
 
+    val player: @Composable () -> Unit = { strip?.let { Box(clear, propagateMinConstraints = true) { it() } } }
+
     val notice: @Composable () -> Unit = {
-        // A floating control below already keeps clear of the system bar.
-        val inset = if (floating == null) clear else Modifier.consumeWindowInsets(bottom)
+        // A floating control or a strip below already keeps clear of the system bar.
+        val inset = if (floating == null && strip == null) clear else Modifier.consumeWindowInsets(bottom)
         message?.let { Box(inset.padding(start = padX, end = padX, bottom = space.md)) { it() } }
     }
 
@@ -170,7 +179,7 @@ fun DSScreenScaffold(
         LocalDSContentColor provides DSTheme.colors.text,
     ) {
         Layout(
-            contents = listOf(page, topBar ?: {}, bar, button, control, notice),
+            contents = listOf(page, topBar ?: {}, bar, button, control, player, notice),
             modifier =
                 modifier
                     .fillMaxSize()
@@ -183,6 +192,7 @@ fun DSScreenScaffold(
                     .imePadding(),
         ) { parts, constraints ->
             val (pages, tops, bottoms, buttons, controls) = parts
+            val strips = parts[STRIP]
             val notices = parts.last()
             val width = constraints.maxWidth
             val height = constraints.maxHeight
@@ -193,14 +203,17 @@ fun DSScreenScaffold(
             val headHeight = head.maxOfOrNull { it.height } ?: 0
             val footHeight = foot.maxOfOrNull { it.height } ?: 0
             val floats = bottoms.any { it.layoutId == FLOATING_BAR }
-            covered.intValue = if (floats) footHeight else 0
+            val across = (width - 2 * padX.roundToPx()).coerceAtLeast(0)
+            val above = strips.map { it.measure(Constraints(across, across, 0, (height - headHeight - footHeight).coerceAtLeast(0))) }
+            val stripHeight = above.maxOfOrNull { it.height + space.sm.roundToPx() } ?: 0
+            covered.intValue = (if (floats) footHeight else 0) + stripHeight
             val room = (height - headHeight - if (floats) 0 else footHeight).coerceAtLeast(0)
             val body = pages.map { it.measure(Constraints.fixed(width, room)) }
             val over = controls.map { it.measure(Constraints(maxWidth = width, maxHeight = room)) }
             // The highest of what stands at the bottom.
             val besideTop = beside.maxOfOrNull { (footHeight + it.height) / 2 } ?: 0
-            val taken = maxOf(footHeight + (over.maxOfOrNull { it.height } ?: 0), besideTop)
-            val above =
+            val taken = maxOf(footHeight + stripHeight + (over.maxOfOrNull { it.height } ?: 0), besideTop)
+            val messages =
                 notices.map {
                     it.measure(
                         Constraints(maxWidth = width, maxHeight = (height - headHeight - taken).coerceAtLeast(0)),
@@ -210,8 +223,9 @@ fun DSScreenScaffold(
                 body.forEach { it.place(0, headHeight) }
                 foot.forEach { it.place(0, height - it.height) }
                 beside.forEach { it.placeRelative(width - it.width, height - (footHeight + it.height) / 2) }
-                over.forEach { it.placeRelative(width - it.width, height - footHeight - it.height) }
-                above.forEach { it.placeRelative((width - it.width) / 2, height - taken - it.height) }
+                over.forEach { it.placeRelative(width - it.width, height - footHeight - stripHeight - it.height) }
+                above.forEach { it.place((width - it.width) / 2, height - footHeight - stripHeight) }
+                messages.forEach { it.placeRelative((width - it.width) / 2, height - taken - it.height) }
                 head.forEach { it.place(0, 0) }
             }
         }
@@ -238,6 +252,9 @@ private fun Modifier.topWash(
     }
 
 private val WASH_HEIGHT = 320.dp
+
+/** Which of the scaffold's parts the strip is. */
+private const val STRIP = 5
 
 /** Leaves [height] free below the content. Read while measuring, so a change needs no new composition. */
 private fun Modifier.bottomRoom(height: () -> Int): Modifier =

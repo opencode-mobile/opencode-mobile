@@ -39,7 +39,8 @@ private class Song(
     val picture: Int,
 )
 
-private fun picture(number: Int) = DSSamplePicture.all[number - 1]
+/** The sample picture with this [number], counted from 1. */
+internal fun picture(number: Int) = DSSamplePicture.all[number - 1]
 
 private val tracks =
     listOf(
@@ -122,7 +123,7 @@ private fun PlaylistActions() =
     )
 
 @Composable
-private fun PlainButton(
+internal fun PlainButton(
     glyph: DSGlyph,
     label: String,
 ) = DSIconButton(glyph, label, tapNotice(label), emphasis = DSIconButtonEmphasis.tertiary)

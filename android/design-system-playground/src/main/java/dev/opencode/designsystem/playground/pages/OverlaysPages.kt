@@ -7,7 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -85,7 +85,7 @@ private val dialogTriggers =
 
 @Composable
 private fun SampleMenu(item: DSMenuItemKind) {
-    var open by remember { mutableStateOf(false) }
+    var open by rememberSaveable { mutableStateOf(false) }
     DSMenu(open, { open = false }, menuSections(item), "Actions") {
         DSButton(if (item == DSMenuItemKind.checked) "Sort" else "Actions", { open = true }, emphasis = DSButtonEmphasis.secondary)
     }
@@ -118,7 +118,7 @@ private fun Trigger(
     label: String,
     content: @Composable (open: Boolean, close: () -> Unit) -> Unit,
 ) {
-    var open by remember { mutableStateOf(false) }
+    var open by rememberSaveable { mutableStateOf(false) }
     DSButton(label, { open = true }, emphasis = DSButtonEmphasis.secondary)
     content(open) { open = false }
 }
@@ -200,7 +200,7 @@ private fun menuSections(
     item: DSMenuItemKind,
     disabled: Boolean = false,
 ): List<List<DSMenuItem>> {
-    var sort by remember { mutableIntStateOf(0) }
+    var sort by rememberSaveable { mutableIntStateOf(0) }
     val icon = DSMenuItemKind.icon
     return when (item) {
         DSMenuItemKind.plain ->

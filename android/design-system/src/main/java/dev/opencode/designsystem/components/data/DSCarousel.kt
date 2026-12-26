@@ -1,0 +1,188 @@
+package dev.opencode.designsystem.components.data
+
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.gestures.snapping.SnapLayoutInfoProvider
+import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableIntState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import dev.opencode.designsystem.theme.DSTheme
+import kotlin.math.abs
+import kotlin.math.roundToInt
+
+enum class DSCarouselKind { paged, peek }
+
+/** How wide the items of a `peek` Carousel are. */
+@Immutable
+sealed interface DSCarouselWidth {
+    data class Fixed(
+        val width: Dp,
+    ) : DSCarouselWidth
+
+    /** A [share] of the page's content width. */
+    data class Share(
+        val share: Float,
+    ) : DSCarouselWidth
+}
+
+/**
+ * [pages] a person swipes through sideways, which come to rest with an item's start on the page's text edge. `paged` shows
+ * one across the whole width, with a Page Indicator below. `peek` gives them [itemWidth] and tells [onFirstChange] which one is
+ * first, counted from 0; at the end of the row that is the last.
+ *
+ * To run from edge to edge, give it `dsFullBleed()` and the page margin as [scrollInset]. [positionLabel] says the position in
+ * words for a page counted from 1, such as "Page 2 of 5".
+ */
+@Composable
+fun DSCarousel(
+    pages: List<@Composable () -> Unit>,
+    modifier: Modifier = Modifier,
+    kind: DSCarouselKind = DSCarouselKind.paged,
+    itemWidth: DSCarouselWidth = DSCarouselWidth.Share(1f),
+    onFirstChange: (Int) -> Unit = {},
+    accessibilityLabel: String? = null,
+    positionLabel: ((Int) -> String)? = null,
+    scrollInset: Dp = 0.dp,
+) {
+    val gap = DSTheme.component("carousel").space("gap")
+    val width = if (kind == DSCarouselKind.paged) DSCarouselWidth.Share(1f) else itemWidth
+    val scroll = rememberScrollState()
+    var first by rememberSaveable { mutableIntStateOf(0) }
+    val step = remember { mutableIntStateOf(0) }
+    val changed by rememberUpdatedState(onFirstChange)
+    LaunchedEffect(scroll, pages.size) {
+        var laidOut: Pair<Int, Int>? = null
+        snapshotFlow { Triple(step.intValue, scroll.value, scroll.maxValue) }.collect { (now, at, most) ->
+            if (now == 0 || most == Int.MAX_VALUE) return@collect
+            if (laidOut != now to most) {
+                // Another style or window has other widths or room. The same item stays first, also after a window that had room
+                // for all of them and so scrolled back to the start.
+                laidOut = now to most
+                scroll.scrollTo((first * now).coerceAtMost(most))
+            } else {
+                val next = firstItem(at, most, now, pages.size)
+                if (next != first) {
+                    first = next
+                    changed(next)
+                }
+            }
+        }
+    }
+    Column(modifier, Arrangement.spacedBy(DSTheme.space.md), Alignment.CenterHorizontally) {
+        val label = accessibilityLabel?.let { Modifier.semantics { contentDescription = it } } ?: Modifier
+        CarouselRow(pages, label, width, gap, scrollInset, scroll, step, onePerSwipe = kind == DSCarouselKind.paged)
+        if (kind == DSCarouselKind.paged) {
+            DSPageIndicator(pages.size, first + 1, accessibilityLabel = positionLabel?.invoke(first + 1))
+        }
+    }
+}
+
+@Composable
+private fun CarouselRow(
+    pages: List<@Composable () -> Unit>,
+    modifier: Modifier,
+    itemWidth: DSCarouselWidth,
+    gap: Dp,
+    inset: Dp,
+    scroll: ScrollState,
+    step: MutableIntState,
+    onePerSwipe: Boolean,
+) {
+    // The row is clipped this far outside its own edges, so the focus ring of what is in it stays whole.
+    val room = DSTheme.state.focusWidth + DSTheme.state.focusOffset
+    // Written while measuring the row, before the items that read it are measured.
+    val view = remember { mutableIntStateOf(0) }
+    val snap =
+        remember(scroll, step, onePerSwipe, pages.size) {
+            object : SnapLayoutInfoProvider {
+                override fun calculateApproachOffset(
+                    velocity: Float,
+                    decayOffset: Float,
+                ): Float = if (onePerSwipe) 0f else decayOffset
+
+                override fun calculateSnapOffset(velocity: Float): Float =
+                    restingPlace(scroll.value, scroll.maxValue, step.intValue, pages.size, velocity) - scroll.value.toFloat()
+            }
+        }
+    Layout(
+        content = { pages.forEach { page -> Box { page() } } },
+        modifier =
+            modifier
+                .layout { measurable, constraints ->
+                    val extra = room.roundToPx()
+                    val across = constraints.maxWidth
+                    view.intValue = across
+                    val row = measurable.measure(constraints.copy(minWidth = across + 2 * extra, maxWidth = across + 2 * extra))
+                    layout(across, row.height) { row.place(-extra, 0) }
+                }.horizontalScroll(scroll, flingBehavior = rememberSnapFlingBehavior(snap)),
+    ) { measurables, _ ->
+        val edge = inset.roundToPx()
+        val content = (view.intValue - 2 * edge).coerceAtLeast(0)
+        val across =
+            when (itemWidth) {
+                is DSCarouselWidth.Fixed -> itemWidth.width.roundToPx()
+                is DSCarouselWidth.Share -> (content * itemWidth.share).roundToInt()
+            }
+        val between = gap.roundToPx()
+        val items = measurables.map { it.measure(Constraints.fixedWidth(across)) }
+        step.intValue = across + between
+        val start = edge + room.roundToPx()
+        val all = items.size * across + (items.size - 1).coerceAtLeast(0) * between
+        layout(all + 2 * start, items.maxOfOrNull { it.height } ?: 0) {
+            items.forEachIndexed { index, item -> item.placeRelative(start + index * (across + between), 0) }
+        }
+    }
+}
+
+/** Which of [count] items is first in a row [scrolled] this far, where they start [step] apart. */
+internal fun firstItem(
+    scrolled: Int,
+    most: Int,
+    step: Int,
+    count: Int,
+): Int {
+    if (count == 0 || step <= 0) return 0
+    if (scrolled > 0 && scrolled >= most - NEARLY) return count - 1
+    return (scrolled / step.toFloat()).roundToInt().coerceIn(0, count - 1)
+}
+
+/** Where a row [scrolled] this far comes to rest: the nearest item's start, or with a [velocity] the next one that way. */
+internal fun restingPlace(
+    scrolled: Int,
+    most: Int,
+    step: Int,
+    count: Int,
+    velocity: Float = 0f,
+): Int {
+    val places = (0 until count).map { (it * step).coerceAtMost(most) } + most
+    return when {
+        velocity > 0f -> places.filter { it >= scrolled }.minOrNull() ?: most
+        velocity < 0f -> places.filter { it <= scrolled }.maxOrNull() ?: 0
+        else -> places.minBy { abs(it - scrolled) }
+    }
+}
+
+/** Rounding can leave a row this many pixels short of its end. */
+private const val NEARLY = 2

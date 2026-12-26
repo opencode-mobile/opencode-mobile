@@ -27,6 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -75,26 +76,30 @@ internal fun ComparePage(
     var saved by rememberSaveable(stateSaver = CompareChoice.Saver) { mutableStateOf(CompareChoice.start(look.style.id, styles)) }
     val choice = saved.following(look.style.id)
     SideEffect { saved = choice }
-    // Both layouts draw these, so neither the state nor the place on the page depends on the window.
-    val pages = remember { KeptPages { movableContentOf<DSComponentSpec?> { Compared(it) } } }
+    // Both layouts draw from these. Movable content has the same keys for its state wherever it is, so a copy fits both.
+    val pages = remember(picked) { ComparedPages { movableContentOf<DSComponentSpec?> { Compared(it) } } }
     val scroll = rememberScrollState()
     val keeper = rememberScrollKeeper(scroll, "${choice.shown} ${look.key}")
     BoxWithConstraints(Modifier.dsFullBleed().fillMaxSize()) {
         if (maxWidth >= WIDE) {
-            val columns = pages.all(styles)
+            val columns = pages.all(styles, choice.shown)
             CompareColumns(look, scroll, what) { style ->
                 CompositionLocalProvider(LocalScrollKeeper provides keeper.takeIf { style.id == choice.shown }) {
-                    columns.getValue(style.id)(component)
+                    columns.getValue(style.id).Drawn(component)
                 }
             }
         } else {
             val page = pages.one(choice.shown)
             CompareTwo(choice, { saved = it }, look, scroll, what) {
-                CompositionLocalProvider(LocalScrollKeeper provides keeper) { page(component) }
+                CompositionLocalProvider(LocalScrollKeeper provides keeper) { page.Drawn(component) }
             }
         }
     }
 }
+
+@Composable
+private fun ComparedPage<@Composable (DSComponentSpec?) -> Unit>.Drawn(component: DSComponentSpec?) =
+    CompositionLocalProvider(LocalSaveableStateRegistry provides registry) { content(component) }
 
 @Composable
 private fun Compared(component: DSComponentSpec?) {

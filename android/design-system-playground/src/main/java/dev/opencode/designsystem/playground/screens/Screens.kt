@@ -70,6 +70,29 @@ val SampleScreens: List<SampleScreen> =
         SampleScreen("refHex", "Talk", "Made for Hex, light: one large sentence between two quiet bars", reference = true) {
             RefHexScreen(it)
         },
+        SampleScreen(
+            "refSpotifySearch",
+            "Search results",
+            "Made for Spotify, dark: artists to follow and rows that scroll",
+            reference = true,
+        ) {
+            RefSpotifySearchScreen(it.onBack)
+        },
+        SampleScreen("refSpotifyHome", "Music home", "Made for Spotify, dark: picture tiles and a mini player", reference = true) {
+            RefSpotifyHomeScreen()
+        },
+        SampleScreen("refLinearReviews", "Reviews", "Made for Linear, dark: groups of one-line rows with their age", reference = true) {
+            RefLinearReviewsScreen()
+        },
+        SampleScreen("refLinearIssues", "My issues", "Made for Linear, dark: short groups under a tab with a filter", reference = true) {
+            RefLinearIssuesScreen()
+        },
+        SampleScreen("refWiseRecipients", "Recipients", "Made for Wise, dark: people, and a notice at the foot", reference = true) {
+            RefWiseRecipientsScreen()
+        },
+        SampleScreen("refWiseHome", "Money home", "Made for Wise, dark: a balance, account cards and an offer", reference = true) {
+            RefWiseHomeScreen()
+        },
     )
 
 fun sampleScreen(id: String): SampleScreen? = SampleScreens.firstOrNull { it.id == id }

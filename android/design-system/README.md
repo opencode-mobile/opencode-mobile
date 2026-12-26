@@ -84,6 +84,12 @@ The library holds no text. A word that is shown or spoken, such as "Clear" or
   `scrollInset = DSTheme.space.screen` with it.
 - `floating` holds a Floating Action Button, and `message` a `DSSnackbarHost`,
   which stands above the bars and that button.
+- `strip` holds a bar just above the Tab Bar, such as a mini player. The page can
+  scroll clear of it.
+- A `DSTopBar`'s `actions` are `DSBarAction` icon buttons and `DSBarButton`
+  labels. Labels that do not fit go on a line of their own.
+- `DSCarousel` runs from edge to edge with `dsFullBleed()` and
+  `scrollInset = DSTheme.space.screen`.
 - `wash` takes a colour that fades out from the top of the screen, such as a
   `DSSamplePicture`'s `sky`. The Top Bar over it has no fill until the page
   scrolls.
@@ -196,11 +202,10 @@ playground's own bar. Pages are a catalogue id,
 `bottomSheet`, `dialog`, `menu`, `snackbar` or `tooltip`.
 
 The sample screens of `shared/design-system/screens.md` are in the playground's
-`screens` folder, one file each, listed in `Screens.kt`. The four reference
-screens (`refLinear`, `refSpotify`, `refWise`, `refHex`) follow a real app's layout and
-are in their own group there. They all use library
-components only: when a screen needs something a component cannot do, change the
-component.
+`screens` folder, one file each, listed in `Screens.kt`. The ten reference
+screens, whose ids start with `ref`, follow a real app's layout and are in their
+own group there. They all use library components only: when a screen needs
+something a component cannot do, change the component.
 
 What a person does on a sample screen survives a change of style, so its state
 is `var query by sample("query") { "" }` instead of `remember`, named once per

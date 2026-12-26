@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import dev.opencode.designsystem.components.inputs.DSCheckbox
 import dev.opencode.designsystem.components.inputs.DSChip
@@ -19,6 +20,7 @@ import dev.opencode.designsystem.components.inputs.DSFormFieldRequirement
 import dev.opencode.designsystem.components.inputs.DSRadioGroup
 import dev.opencode.designsystem.components.inputs.DSRadioGroupAxis
 import dev.opencode.designsystem.components.inputs.DSSearchField
+import dev.opencode.designsystem.components.inputs.DSSearchFieldTone
 import dev.opencode.designsystem.components.inputs.DSSegment
 import dev.opencode.designsystem.components.inputs.DSSegmentedControl
 import dev.opencode.designsystem.components.inputs.DSSegmentedControlContent
@@ -71,7 +73,7 @@ val InputsPages: PageMap =
             },
         "searchField" to
             ComponentSample(wide, settings = { SearchFieldSettings() }) {
-                SampleSearch(if (it.state == "empty") "" else "harbour", it.enabled)
+                SampleSearch(if (it.state == "empty") "" else "harbour", it.enabled, it.variant("tone"))
             },
         "formField" to
             ComponentSample(wide, extra = { OtherInputs() }) {
@@ -208,8 +210,8 @@ private fun SampleCheckbox(
     enabled: Boolean = true,
     indeterminate: Boolean = false,
 ) {
-    var checked by remember { mutableStateOf(initial) }
-    var partly by remember { mutableStateOf(indeterminate) }
+    var checked by rememberSaveable { mutableStateOf(initial) }
+    var partly by rememberSaveable { mutableStateOf(indeterminate) }
     DSCheckbox(
         checked = checked,
         onChange = {
@@ -267,7 +269,7 @@ private fun SampleInput(
     error: Boolean = false,
     accessibilityLabel: String? = "List name",
 ) {
-    var value by remember { mutableStateOf(initial) }
+    var value by rememberSaveable { mutableStateOf(initial) }
     val placeholder =
         when (kind) {
             DSTextInputKind.plain -> "Name this list"
@@ -297,7 +299,7 @@ private fun SampleArea(
     error: Boolean = false,
     accessibilityLabel: String? = "Note",
 ) {
-    var value by remember { mutableStateOf(initial) }
+    var value by rememberSaveable { mutableStateOf(initial) }
     DSTextArea(
         value = value,
         onValueChange = { value = it },
@@ -314,9 +316,10 @@ private fun SampleArea(
 private fun SampleSearch(
     initial: String = "",
     enabled: Boolean = true,
+    tone: DSSearchFieldTone = DSSearchFieldTone.default,
 ) {
-    var value by remember { mutableStateOf(initial) }
-    DSSearchField(value, { value = it }, "Clear", placeholder = "Search places", enabled = enabled)
+    var value by rememberSaveable { mutableStateOf(initial) }
+    DSSearchField(value, { value = it }, "Clear", placeholder = "Search places", enabled = enabled, tone = tone)
 }
 
 @Composable
@@ -324,7 +327,7 @@ private fun SampleSwitch(
     initial: Boolean,
     enabled: Boolean = true,
 ) {
-    var on by remember { mutableStateOf(initial) }
+    var on by rememberSaveable { mutableStateOf(initial) }
     DSSwitch(on, { on = it }, "Notifications", enabled = enabled)
 }
 
@@ -334,7 +337,7 @@ private fun SampleRadios(
     axis: DSRadioGroupAxis = DSRadioGroupAxis.stack,
     enabled: Boolean = true,
 ) {
-    var selected by remember { mutableStateOf(initial) }
+    var selected by rememberSaveable { mutableStateOf(initial) }
     DSRadioGroup(
         options = listOf("Train", "Ferry", "Bicycle"),
         selected = selected,
@@ -355,7 +358,7 @@ private fun SampleSegments(
     content: DSSegmentedControlContent = DSSegmentedControlContent.label,
     enabled: Boolean = true,
 ) {
-    var selected by remember { mutableIntStateOf(initial) }
+    var selected by rememberSaveable { mutableIntStateOf(initial) }
     DSSegmentedControl(
         segments = Segments,
         selected = selected,
@@ -372,7 +375,7 @@ private fun SampleSlider(
     kind: DSSliderKind,
     enabled: Boolean = true,
 ) {
-    var value by remember { mutableFloatStateOf(if (kind == DSSliderKind.stepped) 50f else 60f) }
+    var value by rememberSaveable { mutableFloatStateOf(if (kind == DSSliderKind.stepped) 50f else 60f) }
     DSSlider(value, { value = it }, "Volume", range = 0f..100f, kind = kind, enabled = enabled)
 }
 
@@ -381,7 +384,7 @@ private fun SampleStepper(
     initial: Int,
     enabled: Boolean = true,
 ) {
-    var value by remember { mutableIntStateOf(initial) }
+    var value by rememberSaveable { mutableIntStateOf(initial) }
     DSStepper(value, { value = it }, 1..9, "Guests", "Fewer", "More", enabled = enabled)
 }
 
@@ -395,7 +398,7 @@ private fun SampleSelect(
     error: Boolean = false,
     accessibilityLabel: String? = "Room",
 ) {
-    var value by remember { mutableStateOf(initial) }
+    var value by rememberSaveable { mutableStateOf(initial) }
     DSSelect(
         options = Rooms,
         value = value,
@@ -418,7 +421,7 @@ private fun SampleChips(
     layout: DSChipsLayout = DSChipsLayout.scroll,
     enabled: Boolean = true,
 ) {
-    var selected by remember { mutableStateOf(initial) }
+    var selected by rememberSaveable { mutableStateOf(initial) }
     DSChips(
         items = Filters,
         selected = selected,

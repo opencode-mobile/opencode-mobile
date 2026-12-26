@@ -13,9 +13,11 @@ import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSTheme
 
+enum class DSSearchFieldTone { default, quiet }
+
 /**
  * A text input for searching, with a search icon and a clear button. [onSearch] runs from the keyboard's search key,
- * and [clearLabel] is what a screen reader says for the clear button.
+ * and [clearLabel] is what a screen reader says for the clear button. A `quiet` [tone] is the filled field in every style.
  */
 @Composable
 fun DSSearchField(
@@ -27,9 +29,10 @@ fun DSSearchField(
     onSearch: (() -> Unit)? = null,
     enabled: Boolean = true,
     accessibilityLabel: String? = placeholder,
+    tone: DSSearchFieldTone = DSSearchFieldTone.default,
 ) {
     val style = DSTheme.component("searchField")
-    val field = style.option("field")
+    val field = if (tone == DSSearchFieldTone.quiet) "filled" else style.option("field")
     val look =
         FieldLook(
             field = field,

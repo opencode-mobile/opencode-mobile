@@ -87,8 +87,7 @@ internal enum class SampleDrawing(
     Blocks(
         SampleRole.Far to "M0 150h70v-50h80v70h60V80h90v60h100v160H0z",
         SampleRole.Near to "M0 220h50v-60h90v90h70v-70h80v40h50v-70h60v150H0z",
-        SampleRole.Light to
-            "M70 180h18v18H70zM102 180h18v18h-18zM70 212h18v18H70z" +
-            "M230 200h18v18h-18zM252 232h18v18h-18zM361 172h18v18h-18z",
+        SampleRole.Light to "M70 180h18v18H70zM102 180h18v18h-18zM70 212h18v18H70z",
+        SampleRole.Light to "M230 200h18v18h-18zM252 232h18v18h-18zM361 172h18v18h-18z",
     ),
 }

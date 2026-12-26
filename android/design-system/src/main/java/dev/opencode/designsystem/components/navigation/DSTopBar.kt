@@ -21,14 +21,20 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -40,6 +46,7 @@ import dev.opencode.designsystem.components.layout.LocalDSWashed
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSLabel
+import dev.opencode.designsystem.draw.cased
 import dev.opencode.designsystem.draw.lineHeight
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.spec.DSTypeRole
@@ -53,10 +60,12 @@ enum class DSTopBarLeading { none, back, close, menu }
 
 /**
  * The bar at the top of a screen. Pass [scrolled] while the content below is off its top: the rule shows and a large
- * title folds into the row. The fill reaches under the status bar.
+ * title folds into the row, where it shows only if enough of it fits between the sides; a screen reader has it either way.
+ * The fill reaches under the status bar.
  *
  * [leadingContent] replaces the button of [leading]. Always pass a [leadingLabel] with that button: it is what a screen
- * reader says for it. [actionsContent] replaces [actions], for something other than icon buttons. Without a [title] the
+ * reader says for it; it can be an Avatar or a compact Button. [actions] are icon buttons and Buttons with a label, which go on
+ * a line of their own when they do not fit. [actionsContent] replaces [actions], for something other than icon buttons. Without a [title] the
  * bar holds only its buttons; give the page a heading of its own. [status] is the state of what the page is about: its dot
  * stands before the title, which takes its colour and, in the row, a second line before it is cut short.
  */
@@ -71,7 +80,7 @@ fun DSTopBar(
     onLeading: () -> Unit = {},
     leadingLabel: String? = null,
     leadingContent: (@Composable () -> Unit)? = null,
-    actions: List<DSBarAction> = emptyList(),
+    actions: List<DSBarItem> = emptyList(),
     actionsContent: (@Composable () -> Unit)? = null,
     scrolled: Boolean = false,
 ) {
@@ -127,8 +136,8 @@ fun DSTopBar(
                     when {
                         leadingContent != null ->
                             Box(
-                                Modifier.padding(start = DSTheme.space.screen, end = DSTheme.space.xs),
-                            ) { leadingContent() }
+                                Modifier.padding(start = DSTheme.space.screen, end = DSTheme.space.sm),
+                            ) { BesideCircles(buttons, leadingContent) }
                         glyph != null ->
                             Box(Modifier.padding(start = hang, end = if (circled) DSTheme.space.sm else DSTheme.space.xs)) {
                                 BarActionButton(DSBarAction(glyph, leadingLabel.orEmpty(), onClick = onLeading), buttons)
@@ -147,7 +156,11 @@ fun DSTopBar(
                         // One nobody sees must not make the row taller.
                         maxLines = if (status == null || (large && !scrolled)) 1 else 2,
                         subtitleLines = 1,
-                        modifier = Modifier.graphicsLayer { alpha = rowTitle.coerceIn(0f, 1f) }.then(hidden),
+                        modifier =
+                            Modifier
+                                .graphicsLayer { alpha = rowTitle.coerceIn(0f, 1f) }
+                                .then(if (large && status == null) Modifier.onlyWhenReadable(title, style.text("titleText")) else Modifier)
+                                .then(hidden),
                     )
                 },
                 actions = {
@@ -156,7 +169,8 @@ fun DSTopBar(
                     } else if (actions.isEmpty()) {
                         Box(Modifier.padding(end = DSTheme.space.screen))
                     } else {
-                        BarActions(actions, buttons, Modifier.padding(start = DSTheme.space.sm, end = buttonHang(buttons)))
+                        val end = if (actions.last() is DSBarButton) DSTheme.space.screen else buttonHang(buttons)
+                        BesideCircles(buttons) { BarActions(actions, buttons, Modifier.padding(start = DSTheme.space.sm, end = end)) }
                     }
                 },
             )
@@ -197,6 +211,49 @@ private fun buttonHang(look: BarButtonLook): Dp {
     return (DSTheme.space.screen - aroundGlyph).coerceAtLeast(0.dp)
 }
 
+/**
+ * Keeps the place of a [title] but draws it only when enough of it fits. Unlike a transparent one, a title that is not drawn
+ * is still read out.
+ */
+@Composable
+private fun Modifier.onlyWhenReadable(
+    title: String,
+    type: DSTypeRole,
+): Modifier {
+    val words = type.cased(title)
+    val measurer = rememberTextMeasurer()
+    var readable by remember { mutableStateOf(true) }
+    return layout { measurable, constraints ->
+        readable =
+            isReadable(words, constraints.maxWidth) {
+                measurer
+                    .measure(
+                        it,
+                        type.text,
+                        softWrap = false,
+                        maxLines = 1,
+                        density = this,
+                        layoutDirection = layoutDirection,
+                    ).size.width
+            }
+        val placeable = measurable.measure(constraints)
+        layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+    }.drawWithContent { if (readable) drawContent() }
+}
+
+/** Whether a [title] shows whole in this much [room], or cut short with at least [READABLE] characters left. */
+internal fun isReadable(
+    title: String,
+    room: Int,
+    widthOf: (String) -> Int,
+): Boolean {
+    if (widthOf(title) <= room) return true
+    if (title.codePointCount(0, title.length) <= READABLE) return false
+    return widthOf(title.take(title.offsetByCodePoints(0, READABLE)) + "…") <= room
+}
+
+private const val READABLE = 12
+
 @Composable
 private fun BarTitle(
     title: String?,
@@ -229,7 +286,10 @@ private fun BarTitle(
     }
 }
 
-/** Sides at their natural width and the title between them: at the start, or in the middle of the bar where it fits. */
+/**
+ * Sides at their natural width and the title between them: at the start, or in the middle of the bar where it fits. When the
+ * sides alone are too wide, the actions get a line below.
+ */
 @Composable
 private fun TopBarRow(
     centered: Boolean,
@@ -238,19 +298,21 @@ private fun TopBarRow(
     title: @Composable () -> Unit,
     actions: @Composable () -> Unit,
 ) {
+    val lineGap = DSTheme.space.xs
     Layout(contents = listOf(leading, title, actions)) { (leadingPart, titlePart, actionsPart), constraints ->
         val loose = Constraints(maxWidth = constraints.maxWidth)
         val start = leadingPart.first().measure(loose)
         val end = actionsPart.first().measure(loose)
-        val sides = start.width + end.width
+        val wraps = constraints.hasBoundedWidth && start.width + end.width > constraints.maxWidth
+        val sides = if (wraps) start.width else start.width + end.width
         val room = if (constraints.hasBoundedWidth) (constraints.maxWidth - sides).coerceAtLeast(0) else Constraints.Infinity
         val middle = titlePart.first().measure(Constraints(maxWidth = room))
         val width = if (constraints.hasBoundedWidth) constraints.maxWidth else sides + middle.width
-        val height = maxOf(minHeight.roundToPx(), start.height, middle.height, end.height)
-        layout(width, height) {
+        val height = maxOf(minHeight.roundToPx(), start.height, middle.height, if (wraps) 0 else end.height)
+        layout(width, if (wraps) height + lineGap.roundToPx() + end.height else height) {
             start.placeRelative(0, (height - start.height) / 2)
-            end.placeRelative(width - end.width, (height - end.height) / 2)
-            val last = (width - end.width - middle.width).coerceAtLeast(start.width)
+            end.placeRelative(width - end.width, if (wraps) height + lineGap.roundToPx() else (height - end.height) / 2)
+            val last = (width - (if (wraps) 0 else end.width) - middle.width).coerceAtLeast(start.width)
             val x = if (centered) ((width - middle.width) / 2).coerceIn(start.width, last) else start.width
             middle.placeRelative(x, (height - middle.height) / 2)
         }

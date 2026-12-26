@@ -12,6 +12,9 @@ import dev.opencode.designsystem.components.actions.DSButton
 import dev.opencode.designsystem.components.actions.DSButtonEmphasis
 import dev.opencode.designsystem.components.actions.DSIconButton
 import dev.opencode.designsystem.components.actions.DSLink
+import dev.opencode.designsystem.components.data.DSBadge
+import dev.opencode.designsystem.components.data.DSBadgeKind
+import dev.opencode.designsystem.components.data.DSBadgeTone
 import dev.opencode.designsystem.components.primitives.DSAvatar
 import dev.opencode.designsystem.components.primitives.DSAvatarContent
 import dev.opencode.designsystem.components.primitives.DSAvatarSize
@@ -114,12 +117,36 @@ private fun SampleAvatar(
 ) = DSAvatar("MO", size = size, content = content, source = DSSamplePicture.all[0], accessibilityLabel = "Sample person")
 
 @Composable
-private fun AvatarSizes() =
+private fun AvatarSizes() {
     listOf(DSAvatarContent.icon, DSAvatarContent.image).forEach { content ->
         Block("size, ${content.name}") {
             SpecimenRow { DSAvatarSize.entries.forEach { size -> Specimen(size.name) { SampleAvatar(size, content) } } }
         }
     }
+    Block("badge") {
+        SpecimenRow {
+            Specimen("dot") { DSAvatar("MO", accessibilityLabel = "Sample person", badge = { DSBadge() }) }
+            Specimen("count") {
+                DSAvatar(
+                    initials = "MO",
+                    size = DSAvatarSize.large,
+                    accessibilityLabel = "Sample person",
+                    badge = { DSBadge(kind = DSBadgeKind.count, count = 3) },
+                )
+            }
+            Specimen("picture") {
+                DSAvatar(
+                    initials = "MO",
+                    size = DSAvatarSize.large,
+                    content = DSAvatarContent.image,
+                    source = DSSamplePicture.all[0],
+                    accessibilityLabel = "Sample person",
+                    badge = { DSBadge(tone = DSBadgeTone.accent) },
+                )
+            }
+        }
+    }
+}
 
 @Composable
 private fun SampleSkeleton(shape: DSSkeletonShape) =
