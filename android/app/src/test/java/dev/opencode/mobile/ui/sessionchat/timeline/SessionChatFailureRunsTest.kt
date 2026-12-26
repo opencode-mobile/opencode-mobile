@@ -83,6 +83,20 @@ class SessionChatFailureRunsTest {
     }
 
     @Test
+    fun aRunWithOnlyALiveThoughtBesideItsFailureStillFolds() {
+        // A live thought paints nothing in the timeline, so the run shows only its failure.
+        val thinking =
+            DisplayMessageBody(
+                message = Message(id = "a2", role = MessageRole.Assistant, text = "", failure = LIMIT, completedAtEpochMs = 2_000),
+                blocks = listOf(SessionChatTimelineBlock.Reasoning(blockID = "a2:thought", text = "Checking", isStreaming = true)),
+            )
+        val rows = merged(failed("a1", LIMIT, at = 1_000), thinking)
+
+        assertEquals(listOf("a1"), rows.map { it.message.id })
+        assertEquals(2, rows.single().failure().repeat?.count)
+    }
+
+    @Test
     fun theRowCarriesWhatTheNewestRunReported() {
         val older = LIMIT.copy(providerBody = "old body")
         val newer = LIMIT.copy(providerBody = "new body", retryAfterMs = 60_000, recordedAtEpochMs = 2_000)

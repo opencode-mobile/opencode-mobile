@@ -83,6 +83,23 @@ struct SessionChatFailureRunsTests {
         #expect(try failureLine(#require(rows.first)).info.repeatInfo?.count == 2)
     }
 
+    @Test func aRunWithOnlyALiveThoughtBesideItsFailureStillFolds() throws {
+        // A live thought paints nothing in the timeline, so the run shows only its failure.
+        let thinking = DisplayMessageBody(
+            message: Message(
+                id: "a2", role: .assistant, text: "", model: nil, mode: nil,
+                sentAtEpochMs: nil, completedAtEpochMs: 2_000, failure: limit
+            ),
+            isStreaming: false,
+            blocks: [.reasoning(blockID: "a2:thought", text: "Checking", isStreaming: true, durationMs: nil)],
+            renderedMarkdown: nil
+        )
+        let rows = merged([failed("a1", limit, at: 1_000), thinking])
+
+        #expect(rows.map(\.id) == ["a1"])
+        #expect(try failureLine(#require(rows.first)).info.repeatInfo?.count == 2)
+    }
+
     @Test func theRowCarriesWhatTheNewestRunReported() throws {
         let olderWithBody = SessionFailure(type: limit.type, message: limit.message, status: 200, providerBody: "old body")
         let newer = SessionFailure(

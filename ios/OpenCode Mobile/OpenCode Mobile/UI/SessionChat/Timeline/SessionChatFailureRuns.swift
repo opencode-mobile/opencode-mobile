@@ -126,11 +126,11 @@ nonisolated enum SessionChatFailureRuns {
         return false
     }
 
-    /// A run that produced nothing but its failure.
+    /// A run that produced nothing but its failure. A live thought paints nothing, so it does not count.
     private static func isFailureOnly(_ body: DisplayMessageBody) -> Bool {
         body.message.role == .assistant
             && body.message.failure != nil
-            && body.blocks.count == 1
+            && body.blocks.count(where: \.paintsInTimeline) == 1
             && endsWithFailureLine(body)
     }
 
