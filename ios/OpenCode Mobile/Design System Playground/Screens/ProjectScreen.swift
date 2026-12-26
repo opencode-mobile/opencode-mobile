@@ -6,7 +6,6 @@ import SwiftUI
 struct ProjectScreen: View {
     @State private var notices = ScreenNotices()
     @Environment(PlaygroundModel.self) private var model
-    @Environment(\.dsTheme) private var theme
 
     private enum Mark { case onTrack, atRisk, offTrack }
 
@@ -21,15 +20,12 @@ struct ProjectScreen: View {
     var body: some View {
         DSScreenScaffold {
             ScreenColumn {
-                ScreenGroup {
-                    DSText("P-18", role: .caption, tone: .subtle)
-                    HStack(spacing: theme.space.sm) {
-                        DSIcon(.globe, size: .large, tone: .accent)
-                        DSText("Open the harbour routes", role: .title)
-                    }
+                DSPageHeader("Open the harbour routes", eyebrow: "P-18", glyph: .globe, icon: .beside)
+                DSEdgeToEdge(kind: .scroll) {
+                    DSTabs(
+                        ["Overview", "Activity", "Projects", "Top Priority"].map { DSTabsItem(id: $0, label: $0) }, selection: notices.staying(on: "Projects")
+                    )
                 }
-                DSTabs(["Overview", "Activity", "Projects", "Top Priority"].map { DSTabsItem(id: $0, label: $0) }, selection: notices.staying(on: "Projects"))
-                    .dsScreenBleed()
                 section("In Progress", [
                     Project(glyph: .bolt, tone: .warning, title: "Low-battery route saving"),
                     Project(glyph: .phone, tone: .default, title: "Offline maps - Coast pilot"),

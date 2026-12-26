@@ -33,7 +33,7 @@ struct CatalogCoverageTests {
         "surface.level": values(DSSurfaceLevel.self), "surface.corner": values(DSSurfaceCorner.self),
         "divider.axis": values(DSDivider.Axis.self), "divider.inset": values(DSDivider.Inset.self),
         "image.fit": values(DSImage.Fit.self), "image.ratio": values(DSImage.Ratio.self),
-        "avatar.size": values(DSAvatar.Size.self), "avatar.content": values(DSAvatar.Content.self),
+        "avatar.size": values(DSAvatar.Size.self), "avatar.content": values(DSAvatar.Content.self), "avatarGroup.size": values(DSAvatarGroup.Size.self),
         "skeleton.shape": values(DSSkeleton.Shape.self),
         "button.emphasis": values(DSButton.Emphasis.self), "button.size": values(DSButton.Size.self), "button.width": values(DSButton.Width.self),
         "iconButton.emphasis": values(DSIconButton.Emphasis.self), "iconButton.size": values(DSIconButton.Size.self),
@@ -79,10 +79,13 @@ struct CatalogCoverageTests {
         "emptyState.kind": values(DSEmptyState.Kind.self),
         "statusLabel.tone": values(DSStatusLabel.Tone.self),
         "topBar.size": values(DSTopBar.Size.self), "topBar.leading": values(DSTopBar.Leading.self),
+        "pageHeader.size": values(DSPageHeaderSize.self), "pageHeader.icon": values(DSPageHeaderIcon.self),
         "tabBar.labels": values(DSTabBarLabels.self), "tabs.width": values(DSTabsWidth.self),
         "toolbar.placement": values(DSToolbar.Placement.self),
         "bottomSheet.detent": values(DSBottomSheetDetent.self), "dialog.kind": values(DSDialog.Kind.self),
         "menu.item": values(DSMenu.Item.Variant.self), "tooltip.edge": values(DSTooltip.Edge.self),
+        "screenScaffold.placement": values(DSScreenScaffoldPlacement.self),
+        "edgeToEdge.kind": values(DSEdgeToEdgeKind.self), "edgeToEdge.flush": values(DSEdgeToEdgeFlush.self),
         "readableColumn.width": values(DSReadableColumnWidth.self), "grid.columns": values(DSGridColumns.self),
         "splitRow.align": values(DSSplitRowAlign.self), "splitRow.glyphEdge": values(DSSplitRowGlyphEdge.self),
         "splitRow.startGap": values(DSSplitRowGap.self), "splitRow.endGap": values(DSSplitRowGap.self),
@@ -124,7 +127,7 @@ struct CatalogCoverageTests {
 }
 
 private extension DSCatalogComponent {
-    var typeName: String { title.filter { $0 != " " } }
+    var typeName: String { title.split(separator: " ").map { $0.prefix(1).uppercased() + $0.dropFirst() }.joined() }
 }
 
 /// The package's Swift files without their comments.

@@ -29,8 +29,7 @@ struct PlaylistScreen: View {
                     }
                 }
                 actions
-                DSChips(Self.tools, accessibilityLabel: "Playlist tools") { notices.tap($0) }
-                    .dsScreenBleed()
+                DSEdgeToEdge(kind: .scroll) { DSChips(Self.tools, accessibilityLabel: "Playlist tools") { notices.tap($0) } }
                 DSListGroup {
                     track("Platform Nine", "THE LAST BUS", .three)
                     track("Window", "Paper Harbour", .four)

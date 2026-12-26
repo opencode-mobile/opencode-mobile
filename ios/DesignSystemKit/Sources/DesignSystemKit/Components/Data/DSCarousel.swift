@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Pages or cards the user swipes through sideways. The row comes to rest with an item at its start, or at its end.
 ///
-/// Inside `dsScreenBleed()` it runs to both edges of the screen while its first item starts on the page's text edge.
+/// Inside a scrolling Edge to Edge it runs to both edges of the screen while its first item starts on the page's text edge.
 public struct DSCarousel<Page: View>: View {
     /// `paged` shows one item across the whole width with a Page Indicator under it. In `peek` the next item shows
     /// at the edge, and `current` tells which one is first.

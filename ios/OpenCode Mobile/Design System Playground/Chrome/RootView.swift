@@ -17,14 +17,11 @@ struct RootView: View {
 
     private var browser: some View {
         DSScreenScaffold(scrolls: false) {
-            VStack(spacing: 0) {
-                if !isLow {
-                    StyleChips().dsScreenBleed().padding(.vertical, theme.space.sm)
-                    DSDivider()
-                }
-                page.frame(maxWidth: .infinity, maxHeight: .infinity)
+            if !isLow {
+                DSEdgeToEdge(kind: .scroll) { StyleChips() }.padding(.vertical, theme.space.sm)
+                DSEdgeToEdge { DSDivider() }
             }
-            .dsScreenBleed()
+            DSEdgeToEdge { page.frame(maxWidth: .infinity, maxHeight: .infinity) }
         } topBar: {
             if isLow { line } else { bar }
         } bottomBar: {

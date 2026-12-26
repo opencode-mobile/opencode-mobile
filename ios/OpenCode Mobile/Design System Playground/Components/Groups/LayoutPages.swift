@@ -7,7 +7,8 @@ enum LayoutPages {
     static let pages: [String: SpecimenPage] = [
         "screenScaffold": .wide(extra: [
             ExtraBlock("wash", ExtraItem(isWide: true) { SampleScaffold(wash: DSSamplePicture.two.sky) }),
-        ]) { _ in SampleScaffold() },
+        ]) { SampleScaffold(placement: $0.variant("placement")) },
+        "edgeToEdge": .wide { EdgeSample(kind: $0.variant("kind"), flush: $0.variant("flush")) },
         "readableColumn": .wide { props in DSReadableColumn(width: props.variant("width")) { DSText(shore) } },
         "flowLayout": .wide { _ in
             DSFlowLayout {
@@ -105,21 +106,54 @@ private struct SampleNotes: View {
     }
 }
 
+/// The top of a page between its edges.
+private struct EdgeSample: View {
+    let kind: DSEdgeToEdgeKind
+    let flush: DSEdgeToEdgeFlush
+    @Environment(\.dsTheme) private var theme
+
+    var body: some View {
+        VStack(spacing: theme.space.lg) {
+            if flush == .none { SampleCell(text: "Pack the small tent") }
+            DSEdgeToEdge(kind: kind, flush: flush) {
+                if kind == .scroll {
+                    InputDemo(String?.some("Near water")) {
+                        DSChips(ChipsSample.filters, selection: $0, accessibilityLabel: "Sample")
+                    }
+                } else {
+                    DSBanner("The path by the river is closed.", tone: .info)
+                }
+            }
+            SampleCell(text: flush == .none ? "Book the early train" : "Pack the small tent")
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .dsScreenInset()
+        .padding(.vertical, theme.space.md)
+        .clipped()
+        .overlay { Rectangle().strokeBorder(theme.colors.borderStrong, lineWidth: theme.stroke.thin).allowsHitTesting(false) }
+    }
+}
+
 private struct SampleScaffold: View {
+    var placement = DSScreenScaffoldPlacement.top
     var wash: Color?
 
     var body: some View {
-        DSScreenScaffold(wash: wash) {
-            SampleNotes()
+        DSScreenScaffold(placement: placement, wash: wash) {
+            if placement == .top { SampleNotes() } else { cell("Pack the small tent") }
+        } foot: {
+            if placement == .spread { cell("Leave the key next door") }
         } topBar: {
             DSTopBar("Packing list", actions: [DSBarAction(.search, label: "Search") {}])
         } bottomBar: {
             DSToolbar { DSButton("Share list", width: .fill) {} }
         } floating: {
-            DSFloatingActionButton(.plus, labelContent: "Add item") {}
+            if placement == .top { DSFloatingActionButton(.plus, labelContent: "Add item") {} }
         }
         .modifier(SamplePhone())
     }
+
+    private func cell(_ text: String) -> some View { SampleCell(text: text).fixedSize(horizontal: false, vertical: true) }
 }
 
 /// A phone-shaped frame around a sample screen.

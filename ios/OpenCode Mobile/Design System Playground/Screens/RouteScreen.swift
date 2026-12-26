@@ -12,8 +12,7 @@ struct RoutePage: View {
         DSScreenScaffold {
             ScreenColumn {
                 DSImage(.sample(.one), ratio: .wide, accessibilityLabel: "Hills under a low sun")
-                ScreenGroup {
-                    DSText("Morning walk", role: .title)
+                DSPageHeader("Morning walk") {
                     DSStatusLabel("Open now", tone: .success)
                     TagRow([("Easy", .success), ("Dog friendly", .info)])
                 }

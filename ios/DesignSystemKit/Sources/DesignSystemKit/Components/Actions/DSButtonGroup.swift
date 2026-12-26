@@ -34,7 +34,7 @@ public struct DSButtonGroup: View {
     public enum Axis: String, CaseIterable, Sendable { case row, stack }
     public enum Distribution: String, CaseIterable, Sendable { case hug, fill }
     /// `scroll` keeps a row on one line of compact buttons that scrolls sideways, whatever their distribution and size.
-    /// Inside `dsScreenBleed()` the line runs to both edges of the screen.
+    /// Inside a scrolling Edge to Edge the line runs to both edges of the screen.
     public enum Layout: String, CaseIterable, Sendable { case wrap, scroll }
     private enum Join: String, CaseIterable { case separate, attached }
 

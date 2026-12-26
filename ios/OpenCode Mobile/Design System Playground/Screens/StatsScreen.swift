@@ -9,10 +9,11 @@ struct StatsScreen: View {
     var body: some View {
         DSScreenScaffold {
             ScreenColumn {
-                DSBanner("You are 2 walks from your monthly goal.", tone: .info, action: .button, actionLabel: "View goal") {
-                    notices.tap("View goal")
+                DSEdgeToEdge(flush: .top) {
+                    DSBanner("You are 2 walks from your monthly goal.", tone: .info, action: .button, actionLabel: "View goal") {
+                        notices.tap("View goal")
+                    }
                 }
-                    .dsScreenBleed(top: true)
                 DSSegmentedControl(
                     ["Week", "Month", "Year"].map { DSInputOption($0, label: $0) },
                     selection: $period, width: .fill, accessibilityLabel: "Period"

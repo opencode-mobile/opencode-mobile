@@ -7,7 +7,9 @@ struct ReviewsScreen: View {
 
     var body: some View {
         IssueScaffold(title: "Reviews", notices: notices) {
-            DSTabs(["Created", "To review"].map { DSTabsItem(id: $0, label: $0) }, selection: notices.staying(on: "Created")).dsScreenBleed()
+            DSEdgeToEdge(kind: .scroll) {
+                DSTabs(["Created", "To review"].map { DSTabsItem(id: $0, label: $0) }, selection: notices.staying(on: "Created"))
+            }
             section("Ready to merge", .pullRequest, .success, [
                 ("Offline map chip that never scrolls", "9d"), ("Walk Lab: say which watch is paired", "9d"),
                 ("Watch: pair again on its own after a restart", "12d"), ("Show the safety notes on every route page", "3w"),
@@ -40,16 +42,17 @@ struct IssuesScreen: View {
 
     var body: some View {
         IssueScaffold(title: "My issues", notices: notices) {
-            DSTabs([
-                DSTabsItem(id: "Assigned", label: "Assigned", trailingIcon: .filter), DSTabsItem(id: "Created", label: "Created"),
-                DSTabsItem(id: "Subscribed", label: "Subscribed"),
-            ], selection: notices.staying(on: "Assigned"))
-                .dsScreenBleed()
+            DSEdgeToEdge(kind: .scroll) {
+                DSTabs([
+                    DSTabsItem(id: "Assigned", label: "Assigned", trailingIcon: .filter), DSTabsItem(id: "Created", label: "Created"),
+                    DSTabsItem(id: "Subscribed", label: "Subscribed"),
+                ], selection: notices.staying(on: "Assigned"))
+            }
             section("Todo", .circle, .default, [
                 "Route card while it loads and when it is empty", "Pick a map from a preview with filters",
                 "Polish the pace and climb numbers on a walk",
             ])
-            DSDivider().dsScreenBleed()
+            DSEdgeToEdge { DSDivider() }
             section("Backlog", .circleDashed, .muted, ["Count failed syncs by their cause"])
         }
     }

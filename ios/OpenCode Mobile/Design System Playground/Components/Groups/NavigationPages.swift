@@ -20,6 +20,7 @@ enum NavigationPages {
             TabsSample(width: props.variant("width"), isSecondDisabled: props.state == "disabled", selection: props.state == "selected" ? "Route" : "Overview")
         },
         "miniPlayer": miniPlayer,
+        "pageHeader": pageHeader,
         "toolbar": SpecimenPage(isWide: { $0["placement"] != "inline" }) { props in
             DSToolbar([
                 DSBarAction(.share, label: "Share") {}, DSBarAction(.edit, label: "Edit") {}, DSBarAction(.copy, label: "Copy") {},
@@ -28,6 +29,26 @@ enum NavigationPages {
         },
         "floatingDock": SpecimenPage(extra: [ExtraBlock("over a screen", ExtraItem(isWide: true) { DockFrame() })]) { _ in dock },
     ]
+
+    private static let pageHeader = SpecimenPage.wide(extra: [
+        ExtraBlock("title only", ExtraItem(isWide: true) { DSPageHeader("Harbour and back") }),
+        ExtraBlock("long title", longHeader(.above), longHeader(.beside)),
+        ExtraBlock("content", ExtraItem(isWide: true) { DSPageHeader("Harbour and back") { DSStatusLabel("Open now", tone: .success) } }),
+    ], settings: [
+        ExtraBlock("pageHeader", setting: "eyebrowColor", ["textSubtle", "textMuted", "accent"], isWide: true) { header() },
+        ExtraBlock("pageHeader", setting: "iconSize", ["iconMd", "iconLg"], isWide: true) { header() },
+        ExtraBlock("pageHeader", setting: "gap", ["xs", "sm", "md"], isWide: true) { header() },
+    ]) { header(size: $0.variant("size"), icon: $0.variant("icon")) }
+
+    private static func header(
+        _ title: String = "Harbour and back", size: DSPageHeaderSize = .regular, icon: DSPageHeaderIcon = .above
+    ) -> some View {
+        DSPageHeader(title, eyebrow: "R-12", glyph: .pin, subtitle: "Three stops along the river.", size: size, icon: icon)
+    }
+
+    private static func longHeader(_ icon: DSPageHeaderIcon) -> ExtraItem {
+        ExtraItem(icon.rawValue, isWide: true) { header("The long way round the lighthouse and home by the canal", icon: icon) }
+    }
 
     private static let miniPlayer = SpecimenPage.wide(extra: [
         ExtraBlock(

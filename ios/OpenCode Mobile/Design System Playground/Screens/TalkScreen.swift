@@ -10,7 +10,7 @@ struct TalkScreen: View {
     @Environment(\.dsTheme) private var theme
 
     var body: some View {
-        DSScreenScaffold {
+        DSScreenScaffold(placement: .center) {
             VStack(alignment: .leading, spacing: theme.space.xl) {
                 ScreenColumn {
                     DSText("Waiting for you · Login screen rewrite", role: .caption, tone: .subtle)
@@ -43,39 +43,29 @@ struct TalkScreen: View {
         } floating: {
             DSSnackbarHost(notices.host)
         }
-        // In the middle while it fits between the bars. A longer one starts at the top.
-        .defaultScrollAnchor(.center, for: .alignment)
-        .dsBottomSheet(isPresented: $asksPermission, title: "Permission requested", dismissLabel: "Close") {
-            PermissionRequest { answer in
+        .dsBottomSheet(
+            isPresented: $asksPermission, title: "Permission requested", leadingAction: DSOverlayAction("Deny", emphasis: .danger),
+            actions: [DSOverlayAction("Always", emphasis: .secondary), DSOverlayAction("Allow once")], dismissLabel: "Close"
+        ) {
+            PermissionRequest {
                 asksPermission = false
-                if let answer { notices.tap(answer) }
+                notices.tap("Say what to do instead")
             }
         }
         .onAppear { asksPermission = model.overlay == SampleOverlay.bottomSheet.rawValue }
     }
 }
 
-/// What the sheet asks. The three answers only close it.
+/// What the sheet asks. Its three answers only close it.
 private struct PermissionRequest: View {
-    /// Gets the label of what was tapped when that is worth a notice.
-    let onAnswer: (String?) -> Void
-    @Environment(\.dsTheme) private var theme
+    let onSpeak: () -> Void
 
     var body: some View {
         ScreenGroup {
             DSText("Run a command", tone: .muted)
             DSCodeSnippet("bun run db:reset\nbun test auth", kind: .block, copyLabel: "Copy", copiedLabel: "Copied")
             DSText("Always allows bun * in this project, from now on.", role: .caption, tone: .subtle)
-            DSActionTile(.mic, label: "Say what to do instead", layout: .inline) { onAnswer("Say what to do instead") }
-            DSSplitRow {
-                DSButton("Deny", emphasis: .danger, size: .compact) { onAnswer(nil) }
-            } end: {
-                DSButtonGroup([
-                    DSButtonGroupItem("Always", emphasis: .secondary) { onAnswer(nil) },
-                    DSButtonGroupItem("Allow once") { onAnswer(nil) },
-                ], size: .compact)
-            }
-            .padding(.top, theme.space.sm)
+            DSActionTile(.mic, label: "Say what to do instead", layout: .inline) { onSpeak() }
         }
     }
 }

@@ -1,7 +1,40 @@
 import Foundation
+import SwiftUI
+import Testing
+@testable import DesignSystemKit
 
 /// Whether two drawings differ by more than rounding: the system draws the edges of shapes and letters one
 /// colour level up or down from one time to the next.
 func picturesDiffer(_ first: Data, _ second: Data) -> Bool {
     first.count != second.count || zip(first, second).contains { abs(Int($0) - Int($1)) > 1 }
+}
+
+// MARK: Drawn components
+
+@MainActor func picture(_ view: some View, width: CGFloat? = nil, theme: DSTheme? = nil) throws -> CGImage {
+    let theme = theme ?? DSTheme(style: DSLibrary.shared.defaultStyle)
+    return try #require(ImageRenderer(content: view.frame(width: width).environment(\.dsTheme, theme)).cgImage)
+}
+
+func differ(_ first: CGImage, _ second: CGImage) throws -> Bool {
+    let one = try #require(first.dataProvider?.data) as Data, two = try #require(second.dataProvider?.data) as Data
+    return first.width != second.width || picturesDiffer(one, two)
+}
+
+/// The extent of what is red in a picture.
+func red(_ image: CGImage) throws -> CGRect {
+    let context = try #require(CGContext(
+        data: nil, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: image.width * 4,
+        space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+    ))
+    context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+    let data = try #require(context.data).assumingMemoryBound(to: UInt8.self)
+    var bounds = CGRect.null
+    for y in 0 ..< image.height {
+        for x in 0 ..< image.width {
+            let pixel = (y * image.width + x) * 4
+            if data[pixel] > 200, data[pixel + 1] < 80, data[pixel + 2] < 80 { bounds = bounds.union(CGRect(x: x, y: y, width: 1, height: 1)) }
+        }
+    }
+    return bounds
 }

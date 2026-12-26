@@ -20,8 +20,9 @@ struct MusicSearchScreen: View {
         MusicScaffold(place: "Search", isPlaying: $isPlaying, notices: notices) {
             ScreenBlocks {
                 ScreenColumn {
-                    DSChips(Self.kinds.map { DSInputOption($0, label: $0) }, accessibilityLabel: "Kinds of result") { notices.tap($0) }
-                        .dsScreenBleed()
+                    DSEdgeToEdge(kind: .scroll) {
+                        DSChips(Self.kinds.map { DSInputOption($0, label: $0) }, accessibilityLabel: "Kinds of result") { notices.tap($0) }
+                    }
                     DSListGroup { artist("Low Tide Club") { face("L", .six) } }
                 }
                 ScreenGroup {
@@ -98,10 +99,10 @@ struct MusicHomeScreen: View {
         MusicScaffold(place: "Home", isPlaying: $isPlaying, notices: notices) {
             ScreenBlocks {
                 ScreenColumn {
-                    ScreenLine {
-                        DSAvatar("RO", size: .small, content: .image, source: .sample(.five), accessibilityLabel: "Robin")
-                        // The line scrolls as a whole, so the chips do not do so by themselves.
-                        DSChips(["All", "Music", "Podcasts", "Audiobooks"].map { DSInputOption($0, label: $0) }, selection: $kind, layout: .wrap, accessibilityLabel: "Show")
+                    DSEdgeToEdge(kind: .scroll) {
+                        DSChips(["All", "Music", "Podcasts", "Audiobooks"].map { DSInputOption($0, label: $0) }, selection: $kind, accessibilityLabel: "Show") {
+                            DSAvatar("RO", size: .small, content: .image, source: .sample(.five), accessibilityLabel: "Robin")
+                        }
                     }
                     DSGrid {
                         ForEach(Self.mixes, id: \.name) { mix in
@@ -142,7 +143,9 @@ private struct TileRow: View {
     let tile: (Int) -> DSMediaTile
 
     var body: some View {
-        DSCarousel(kind: .peek, itemWidth: .units(width), count: count, accessibilityLabel: label, page: tile).dsScreenBleed()
+        DSEdgeToEdge(kind: .scroll) {
+            DSCarousel(kind: .peek, itemWidth: .units(width), count: count, accessibilityLabel: label, page: tile)
+        }
     }
 }
 

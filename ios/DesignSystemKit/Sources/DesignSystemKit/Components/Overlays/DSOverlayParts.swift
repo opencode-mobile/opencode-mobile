@@ -14,6 +14,31 @@ public struct DSOverlayAction {
     }
 }
 
+/// The actions of an overlay that has a leading one: it at the start, the others at the end, or on a line below.
+struct DSLeadingActions: View {
+    let leading: DSOverlayAction
+    let actions: [DSOverlayAction]
+    let onDismiss: () -> Void
+
+    var body: some View {
+        DSSplitRow { button(leading) } end: { ForEach(actions.indices, id: \.self) { button(actions[$0]) } }
+    }
+
+    private func button(_ action: DSOverlayAction) -> DSButton { action.button(or: .secondary, size: .compact, onDismiss: onDismiss) }
+}
+
+extension DSOverlayAction {
+    @MainActor func button(or emphasis: DSButton.Emphasis, size: DSButton.Size = .regular, width: DSButton.Width = .hug, onDismiss: @escaping () -> Void) -> DSButton {
+        DSButton(label, emphasis: self.emphasis ?? emphasis, size: size, width: width) {
+            action()
+            onDismiss()
+        }
+    }
+
+    /// With an emphasis of its own when it names none.
+    func with(_ emphasis: DSButton.Emphasis) -> DSOverlayAction { DSOverlayAction(label, emphasis: self.emphasis ?? emphasis, action: action) }
+}
+
 /// Where an overlay is between closed and open.
 enum DSOverlayPhase {
     /// Drawn in place, as the playground does. Nothing moves and nothing blocks the screen.

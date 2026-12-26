@@ -42,7 +42,13 @@ extension InputsPages {
         "stepper": SpecimenPage { props in
             InputDemo(["atMinimum": 1, "atMaximum": 9][props.state] ?? 2) { DSStepper(value: $0, in: 1 ... 9, accessibilityLabel: "Guests") }
         },
-        "chips": .wide { ChipsSample(props: $0) },
+        "chips": .wide(extra: [
+            ExtraBlock("leading", ExtraItem("scroll", isWide: true) { LedChips() }, ExtraItem("wrap", isWide: true) { LedChips(layout: .wrap) }),
+        ], settings: [
+            ExtraBlock("chips", setting: "fill", ["outline", "tonal", "surface", "ghost"], isWide: true) { LedChips(isLed: false) },
+            ExtraBlock("chips", setting: "selectedFill", ["solid", "tonal", "outline", "neutral"], isWide: true) { LedChips(isLed: false) },
+            ExtraBlock("chips", setting: "leadingGap", ["xs", "md", "xl"], isWide: true) { LedChips() },
+        ]) { ChipsSample(props: $0) },
     ]
 
     private static func options(_ labels: String...) -> [DSInputOption<String>] { labels.map { DSInputOption($0, label: $0) } }
@@ -61,10 +67,23 @@ extension InputsPages {
     }
 }
 
-private struct ChipsSample: View {
+private struct LedChips: View {
+    var layout = DSChipsLayout.scroll
+    var isLed = true
+
+    var body: some View {
+        InputDemo(String?.some("Near water")) {
+            DSChips(ChipsSample.filters, selection: $0, layout: layout, accessibilityLabel: "Filters") {
+                if isLed { DSAvatar("RO", content: .image, source: .sample(.five), accessibilityLabel: "Robin") }
+            }
+        }
+    }
+}
+
+struct ChipsSample: View {
     let props: SpecimenProps
 
-    private static let filters = [
+    static let filters = [
         DSInputOption("Quiet", icon: .moon), DSInputOption("Near water"), DSInputOption("Garden", icon: .sun),
         DSInputOption("Workshop"), DSInputOption("Late"),
     ]

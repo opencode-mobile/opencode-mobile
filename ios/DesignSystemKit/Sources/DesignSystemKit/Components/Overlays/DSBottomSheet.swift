@@ -8,6 +8,7 @@ public struct DSBottomSheet<Content: View>: View {
 
     private let title: String
     private let detent: Detent
+    private let leadingAction: DSOverlayAction?
     private let actions: [DSOverlayAction]
     private let dismissLabel: String?
     private let onDismiss: () -> Void
@@ -22,10 +23,14 @@ public struct DSBottomSheet<Content: View>: View {
     @Environment(\.dsPreviewState) private var previewState
     @Environment(\.dsOverlayPhase) private var phase
 
-    /// `dismissLabel` is what VoiceOver reads for the area outside the sheet, which closes it.
+    /// - Parameters:
+    ///   - leadingAction: One more action for what stands apart from the answer, such as "Discard". With it all of them are
+    ///     compact and in one row, this one at its start.
+    ///   - dismissLabel: What VoiceOver reads for the area outside the sheet, which closes it.
     public init(
         _ title: String,
         detent: Detent = .content,
+        leadingAction: DSOverlayAction? = nil,
         actions: [DSOverlayAction] = [],
         dismissLabel: String? = nil,
         onDismiss: @escaping () -> Void = {},
@@ -33,6 +38,7 @@ public struct DSBottomSheet<Content: View>: View {
     ) {
         self.title = title
         self.detent = detent
+        self.leadingAction = leadingAction
         self.actions = actions
         self.dismissLabel = dismissLabel
         self.onDismiss = onDismiss
@@ -89,7 +95,7 @@ public struct DSBottomSheet<Content: View>: View {
                 if detent == .content { DSHug(fillsWidth: true) { scroller } } else { scroller }
             }
             .environment(\.dsPreviewState, nil)
-            if !actions.isEmpty { buttons.layoutPriority(1).environment(\.dsPreviewState, nil) }
+            if !actions.isEmpty || leadingAction != nil { buttons.layoutPriority(1).environment(\.dsPreviewState, nil) }
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .contain)
@@ -137,11 +143,10 @@ public struct DSBottomSheet<Content: View>: View {
 
     private var buttons: some View {
         VStack(spacing: theme.space.sm) {
-            ForEach(actions.indices, id: \.self) { index in
-                DSButton(actions[index].label, emphasis: actions[index].emphasis ?? .primary, width: .fill) {
-                    actions[index].action()
-                    onDismiss()
-                }
+            if let leadingAction {
+                DSLeadingActions(leading: leadingAction, actions: actions.map { $0.with(.primary) }, onDismiss: onDismiss)
+            } else {
+                ForEach(actions.indices, id: \.self) { actions[$0].button(or: .primary, width: .fill, onDismiss: onDismiss) }
             }
         }
         .padding(.top, theme.space.sm)
@@ -181,13 +186,14 @@ public extension View {
         isPresented: Binding<Bool>,
         title: String,
         detent: DSBottomSheetDetent = .content,
+        leadingAction: DSOverlayAction? = nil,
         actions: [DSOverlayAction] = [],
         dismissLabel: String? = nil,
         @ViewBuilder content: @escaping () -> some View
     ) -> some View {
         modifier(DSOverlayPresenter(isPresented: isPresented, speed: .slow) {
             DSBottomSheet(
-                title, detent: detent, actions: actions, dismissLabel: dismissLabel,
+                title, detent: detent, leadingAction: leadingAction, actions: actions, dismissLabel: dismissLabel,
                 onDismiss: { isPresented.wrappedValue = false }, content: content
             )
         })

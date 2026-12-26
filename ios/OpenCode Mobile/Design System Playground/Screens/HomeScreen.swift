@@ -14,8 +14,9 @@ struct HomeScreen: View {
         DSScreenScaffold {
             ScreenColumn {
                 DSSearchField(text: $search, placeholder: "Search routes", clearLabel: "Clear")
-                DSChips(Self.filters.map { DSInputOption($0, label: $0) }, selection: $filter, accessibilityLabel: "Filters")
-                    .dsScreenBleed()
+                DSEdgeToEdge(kind: .scroll) {
+                    DSChips(Self.filters.map { DSInputOption($0, label: $0) }, selection: $filter, accessibilityLabel: "Filters")
+                }
                 ScreenGroup {
                     DSSectionHeader("This week", action: .link, actionContent: "See all") { notices.tap("See all") }
                     VStack(spacing: theme.space.lg) {
@@ -63,9 +64,7 @@ struct HomeScreen: View {
             VStack(alignment: .leading, spacing: theme.space.md) {
                 TagRow([("Steady", .warning), ("6.8 km", .neutral)])
                 HStack(spacing: theme.space.sm) {
-                    HStack(spacing: theme.space.xs) {
-                        ForEach(["AL", "MK", "JO"], id: \.self) { DSAvatar($0, size: .small, accessibilityLabel: $0) }
-                    }
+                    DSAvatarGroup([DSAvatarGroupItem("AL", name: "Alma"), DSAvatarGroupItem("MK", name: "Mika"), DSAvatarGroupItem("JO", name: "Jo")])
                     DSText("3 friends walked this", role: .caption, tone: .muted)
                 }
             }

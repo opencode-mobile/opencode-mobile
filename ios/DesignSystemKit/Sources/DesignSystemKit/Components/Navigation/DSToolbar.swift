@@ -32,11 +32,17 @@ public struct DSToolbar: View {
         let elevation = style.elevation("elevation")
         let isInline = placement == .inline
         let background = style.option("fill", as: Fill.self) == .bg ? theme.colors.bg : theme.colors.surface
-        let row = HStack(spacing: content == nil ? theme.space.xs : theme.space.sm) {
+        let row = HStack(spacing: theme.space.xs) {
             ForEach(actions.indices, id: \.self) { index in
                 DSBarActionButton(actions[index]).frame(maxWidth: isInline ? nil : .infinity)
             }
-            content
+            if let content {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: theme.space.sm) { content }
+                    // A label breaks between words only, so with large text the icons beside it give way.
+                    HStack(spacing: theme.space.sm) { content }.environment(\.dsHoldsIconSize, true)
+                }
+            }
         }
         // Labelled buttons line up with the page; bare icons keep their own margin.
         .padding(.vertical, isInline || content == nil ? theme.space.xs : theme.space.sm)

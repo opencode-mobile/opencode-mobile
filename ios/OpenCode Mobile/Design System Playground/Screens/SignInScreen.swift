@@ -12,11 +12,7 @@ struct SignInScreen: View {
         DSScreenScaffold {
             DSReadableColumn(width: .narrow) {
                 ScreenColumn {
-                    ScreenGroup {
-                        DSIcon(.pin, size: .large, tone: .accent)
-                        DSText("Trail", role: .display)
-                        DSText("Plan a walk, bring a friend.", tone: .muted)
-                    }
+                    DSPageHeader("Trail", glyph: .pin, subtitle: "Plan a walk, bring a friend.", size: .large)
                     DSInlineNotice(title: "That password is not right", body: "Try again or reset it.", tone: .danger)
                     DSFormField("Email") {
                         DSTextInput(text: $email, kind: .email, adornment: .leadingIcon, leadingIcon: .mail)

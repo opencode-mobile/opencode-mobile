@@ -10,37 +10,49 @@ public struct DSChips<Value: Hashable>: View {
     private let selected: Set<Value>
     private let layout: Layout
     private let label: String
+    private let leading: AnyView?
     private let onTap: (Value) -> Void
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsPreviewState) private var previewState
     @Environment(\.dsBleed) private var bleed
 
-    /// Exactly one chip selected, or none yet.
-    public init(_ items: [DSInputOption<Value>], selection: Binding<Value?>, layout: Layout = .scroll, accessibilityLabel: String) {
-        self.init(items, .single, selection.wrappedValue.map { [$0] } ?? [], layout, accessibilityLabel) { selection.wrappedValue = $0 }
+    /// Exactly one chip selected, or none yet. `leading` is one component before the first chip, such as a small Avatar.
+    /// It scrolls and wraps with the chips and is not one of the choices.
+    public init(
+        _ items: [DSInputOption<Value>], selection: Binding<Value?>, layout: Layout = .scroll, accessibilityLabel: String,
+        @ViewBuilder leading: () -> some View = { EmptyView() }
+    ) {
+        self.init(items, .single, selection.wrappedValue.map { [$0] } ?? [], layout, accessibilityLabel, leading()) { selection.wrappedValue = $0 }
     }
 
     /// Any number of chips selected.
-    public init(_ items: [DSInputOption<Value>], selection: Binding<Set<Value>>, layout: Layout = .scroll, accessibilityLabel: String) {
-        self.init(items, .multiple, selection.wrappedValue, layout, accessibilityLabel) {
+    public init(
+        _ items: [DSInputOption<Value>], selection: Binding<Set<Value>>, layout: Layout = .scroll, accessibilityLabel: String,
+        @ViewBuilder leading: () -> some View = { EmptyView() }
+    ) {
+        self.init(items, .multiple, selection.wrappedValue, layout, accessibilityLabel, leading()) {
             selection.wrappedValue.formSymmetricDifference([$0])
         }
     }
 
     /// Chips that start an action.
-    public init(_ items: [DSInputOption<Value>], layout: Layout = .scroll, accessibilityLabel: String, action: @escaping (Value) -> Void) {
-        self.init(items, .none, [], layout, accessibilityLabel, action)
+    public init(
+        _ items: [DSInputOption<Value>], layout: Layout = .scroll, accessibilityLabel: String, action: @escaping (Value) -> Void,
+        @ViewBuilder leading: () -> some View = { EmptyView() }
+    ) {
+        self.init(items, .none, [], layout, accessibilityLabel, leading(), action)
     }
 
     private init(
         _ items: [DSInputOption<Value>], _ selection: Selection, _ selected: Set<Value>,
-        _ layout: Layout, _ label: String, _ onTap: @escaping (Value) -> Void
+        _ layout: Layout, _ label: String, _ leading: some View, _ onTap: @escaping (Value) -> Void
     ) {
         self.items = items
         self.selection = selection
         self.selected = selected
         self.layout = layout
         self.label = label
+        self.leading = leading is EmptyView ? nil : AnyView(leading)
         self.onTap = onTap
     }
 
@@ -49,13 +61,17 @@ public struct DSChips<Value: Hashable>: View {
         let gap = style.space("gap")
         Group {
             switch layout {
-            case .wrap: DSInputFlow(spacing: gap, lineSpacing: gap) { chips(style) }
+            case .wrap: flow(style, gap: gap)
             case .scroll:
                 // Room for the focus ring and the touch area, which the scroll view would cut off.
                 let room = max(theme.state.focusWidth + theme.state.focusOffset, (theme.size.touch - style.size("height")) / 2)
                 ScrollViewReader { scroll in
                     ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: gap) { chips(style) }.padding(room).padding(.horizontal, bleed).id(Self.row)
+                        HStack(spacing: style.space("leadingGap")) {
+                            leading?.dsTouchGap(horizontal: style.space("leadingGap"))
+                            group(HStack(spacing: gap) { chips(style) })
+                        }
+                        .padding(room).padding(.horizontal, bleed).id(Self.row)
                     }
                     .padding(-room)
                     // The chosen chip is in view at the start, and in a style with wider chips.
@@ -65,7 +81,35 @@ public struct DSChips<Value: Hashable>: View {
         }
         .dsTouchGap(horizontal: gap, vertical: layout == .wrap ? gap : .infinity)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(label)
+    }
+
+    /// What a screen reader calls by the label: the choices, without what stands before them.
+    private func group(_ chips: some View) -> some View { chips.accessibilityElement(children: .contain).accessibilityLabel(label) }
+
+    @ViewBuilder private func flow(_ style: DSComponentStyle, gap: CGFloat) -> some View {
+        if let leading {
+            // The flow keeps a place for the leading part, which is drawn over it and so stays out of the group.
+            group(DSInputFlow(spacing: gap, lineSpacing: gap, isCentered: true) {
+                leading.hidden().disabled(true).accessibilityHidden(true)
+                    .layoutValue(key: DSInputFlowGap.self, value: style.space("leadingGap"))
+                    .anchorPreference(key: DSChipsLeadingPlace.self, value: .bounds) { $0 }
+                chips(style)
+            })
+            .overlayPreferenceValue(DSChipsLeadingPlace.self) { place in
+                GeometryReader { area in
+                    if let place {
+                        let frame = area[place]
+                        leading.dsTouchGap(horizontal: style.space("leadingGap"), vertical: gap)
+                            .frame(width: frame.width, height: frame.height)
+                            // Always first on the first line, so it starts where the line does, also from right to left.
+                            .padding(.top, frame.minY)
+                    }
+                }
+                .accessibilitySortPriority(1)
+            }
+        } else {
+            group(DSInputFlow(spacing: gap, lineSpacing: gap) { chips(style) })
+        }
     }
 
     private static var row: String { "dsChipsRow" }
@@ -94,6 +138,11 @@ public struct DSChips<Value: Hashable>: View {
             .accessibilityAddTraits(selection == .multiple ? .isToggle : [])
         }
     }
+}
+
+private struct DSChipsLeadingPlace: PreferenceKey {
+    static var defaultValue: Anchor<CGRect>? { nil }
+    static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) { value = value ?? nextValue() }
 }
 
 public enum DSChipsSelection: String, CaseIterable, Sendable { case single, multiple, none }

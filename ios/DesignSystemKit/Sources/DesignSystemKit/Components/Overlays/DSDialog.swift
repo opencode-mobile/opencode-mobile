@@ -10,6 +10,7 @@ public struct DSDialog: View {
     private let title: String
     private let message: String
     private let kind: Kind
+    private let leadingAction: DSOverlayAction?
     private let actions: [DSOverlayAction]
     private let dismissLabel: String?
     private let onDismiss: () -> Void
@@ -17,12 +18,15 @@ public struct DSDialog: View {
 
     /// - Parameters:
     ///   - message: The catalogue's `body`.
+    ///   - leadingAction: One more action for what stands apart from the answer, such as "Discard": at the start of a row
+    ///     or at the end of a stack.
     ///   - dismissLabel: What VoiceOver reads for the area outside a `confirm` dialog, which closes it.
     ///   - actions: The main one last. It is `danger` in a `destructive` dialog, the others are secondary.
     public init(
         _ title: String,
         message: String,
         kind: Kind = .alert,
+        leadingAction: DSOverlayAction? = nil,
         actions: [DSOverlayAction],
         dismissLabel: String? = nil,
         onDismiss: @escaping () -> Void = {}
@@ -30,6 +34,7 @@ public struct DSDialog: View {
         self.title = title
         self.message = message
         self.kind = kind
+        self.leadingAction = leadingAction
         self.actions = actions
         self.dismissLabel = dismissLabel
         self.onDismiss = onDismiss
@@ -87,30 +92,42 @@ public struct DSDialog: View {
         switch style.option("actions", as: Actions.self) {
         case .stack: stack(size: .regular)
         case .row:
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: theme.space.md) {
-                    ForEach(actions.indices, id: \.self) { button($0, size: .compact, width: isCentered ? .fill : .hug) }
-                }
-                .frame(maxWidth: .infinity, alignment: isCentered ? .center : .trailing)
-                stack(size: .compact)
+            if let leadingAction {
+                DSLeadingActions(leading: leadingAction, actions: answers, onDismiss: onDismiss)
+            } else {
+                row(isCentered: isCentered)
             }
+        }
+    }
+
+    private func row(isCentered: Bool) -> some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: theme.space.md) {
+                ForEach(answers.indices, id: \.self) { button(answers[$0], size: .compact, width: isCentered ? .fill : .hug) }
+            }
+            .frame(maxWidth: .infinity, alignment: isCentered ? .center : .trailing)
+            stack(size: .compact)
         }
     }
 
     private func stack(size: DSButton.Size) -> some View {
         VStack(spacing: theme.space.md) {
-            ForEach(actions.indices.reversed(), id: \.self) { button($0, size: size, width: .fill) }
+            ForEach(stacked.indices, id: \.self) { button(stacked[$0], size: size, width: .fill) }
         }
     }
 
-    private func button(_ index: Int, size: DSButton.Size, width: DSButton.Width) -> some View {
-        let action = actions[index]
-        let isMain = index == actions.count - 1
-        let emphasis: DSButton.Emphasis = isMain ? (kind == .destructive ? .danger : .primary) : .secondary
-        return DSButton(action.label, emphasis: action.emphasis ?? emphasis, size: size, width: width) {
-            action.action()
-            onDismiss()
+    /// The actions with the emphasis of their place. The main one is last.
+    private var answers: [DSOverlayAction] {
+        actions.enumerated().map { index, action in
+            action.with(index < actions.count - 1 ? .secondary : kind == .destructive ? .danger : .primary)
         }
+    }
+
+    /// From top to bottom: the main action, the others, then the leading one.
+    var stacked: [DSOverlayAction] { answers.reversed() + (leadingAction.map { [$0] } ?? []) }
+
+    private func button(_ action: DSOverlayAction, size: DSButton.Size, width: DSButton.Width) -> DSButton {
+        action.button(or: .secondary, size: size, width: width, onDismiss: onDismiss)
     }
 }
 
@@ -121,11 +138,14 @@ public extension View {
         title: String,
         message: String,
         kind: DSDialog.Kind = .alert,
+        leadingAction: DSOverlayAction? = nil,
         actions: [DSOverlayAction],
         dismissLabel: String? = nil
     ) -> some View {
         modifier(DSOverlayPresenter(isPresented: isPresented, speed: .standard) {
-            DSDialog(title, message: message, kind: kind, actions: actions, dismissLabel: dismissLabel) { isPresented.wrappedValue = false }
+            DSDialog(
+                title, message: message, kind: kind, leadingAction: leadingAction, actions: actions, dismissLabel: dismissLabel
+            ) { isPresented.wrappedValue = false }
         })
     }
 }

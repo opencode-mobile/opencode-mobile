@@ -6,7 +6,6 @@ import SwiftUI
 struct RecipientsScreen: View {
     @State private var isNoticeShown = true
     @State private var notices = ScreenNotices()
-    @Environment(\.dsTheme) private var theme
 
     private static let people = [
         ("Mara Pryce", "Card ending in 4410", "MP"), ("Robin Oakes", "robin@example.com", "RO"), ("Tomas Faris", "Card ending in 2087", "TF"),
@@ -14,30 +13,27 @@ struct RecipientsScreen: View {
     ]
 
     var body: some View {
-        MoneyScaffold(place: "Recipients", notices: notices) {
-            VStack(alignment: .leading, spacing: 0) {
-                ScreenColumn {
-                    MoneyButton("Search", icon: .search, notices: notices).frame(maxWidth: .infinity, alignment: .trailing)
-                    ScreenGroup {
-                        DSSectionHeader("All accounts")
-                        DSListGroup {
-                            ForEach(Self.people, id: \.0) { name, account, initials in
-                                DSListItem(name, subtitle: account, lines: .two, leading: .avatar, trailing: .chevron, action: { notices.tap(name) }, leadingContent: {
-                                    DSAvatar(initials, size: .large)
-                                })
-                            }
+        MoneyScaffold(place: "Recipients", placement: .spread, notices: notices) {
+            ScreenColumn {
+                MoneyButton("Search", icon: .search, notices: notices).frame(maxWidth: .infinity, alignment: .trailing)
+                ScreenGroup {
+                    DSSectionHeader("All accounts")
+                    DSListGroup {
+                        ForEach(Self.people, id: \.0) { name, account, initials in
+                            DSListItem(name, subtitle: account, lines: .two, leading: .avatar, trailing: .chevron, action: { notices.tap(name) }, leadingContent: {
+                                DSAvatar(initials, size: .large)
+                            })
                         }
                     }
                 }
-                if isNoticeShown {
-                    Spacer(minLength: theme.space.lg)
-                    DSInlineNotice(
-                        body: "Find the friends who already walk with Trail.", tone: .neutral, media: .sample(.five), action: .link,
-                        actionLabel: "Open your contacts", isDismissible: true, dismissLabel: "Dismiss"
-                    ) { notices.tap("Open your contacts") } onDismiss: { isNoticeShown = false }
-                }
             }
-            .dsScreenFill()
+        } foot: {
+            if isNoticeShown {
+                DSInlineNotice(
+                    body: "Find the friends who already walk with Trail.", tone: .neutral, media: .sample(.five), action: .link,
+                    actionLabel: "Open your contacts", isDismissible: true, dismissLabel: "Dismiss"
+                ) { notices.tap("Open your contacts") } onDismiss: { isNoticeShown = false }
+            }
         } topBar: {
             DSTopBar("Recipients", size: .large, leadingContent: { MoneyButton("Invite", icon: .gift, notices: notices) }, actionsContent: {
                 MoneyButton("Add", emphasis: .primary, icon: .plus, notices: notices)
@@ -65,17 +61,19 @@ struct MoneyHomeScreen: View {
                     actionLabel: "Finish setting up"
                 ) { notices.tap("Finish setting up") }
                 balance
-                DSButtonGroup([
-                    DSButtonGroupItem("Send") { notices.tap("Send") },
-                    DSButtonGroupItem("Add money", emphasis: .secondary) { notices.tap("Add money") },
-                    DSButtonGroupItem("Request", emphasis: .secondary) { notices.tap("Request") },
-                    DSButtonGroupItem("Upload", emphasis: .secondary, leadingIcon: .focus) { notices.tap("Upload") },
-                ], layout: .scroll, size: .compact, accessibilityLabel: "Money")
-                    .dsScreenBleed()
-                DSCarousel(kind: .peek, itemWidth: .share(0.88), count: Self.accounts.count, current: $account, accessibilityLabel: "Accounts") {
-                    card(Self.accounts[$0].0, Self.accounts[$0].1)
+                DSEdgeToEdge(kind: .scroll) {
+                    DSButtonGroup([
+                        DSButtonGroupItem("Send") { notices.tap("Send") },
+                        DSButtonGroupItem("Add money", emphasis: .secondary) { notices.tap("Add money") },
+                        DSButtonGroupItem("Request", emphasis: .secondary) { notices.tap("Request") },
+                        DSButtonGroupItem("Upload", emphasis: .secondary, leadingIcon: .focus) { notices.tap("Upload") },
+                    ], layout: .scroll, size: .compact, accessibilityLabel: "Money")
                 }
-                .dsScreenBleed()
+                DSEdgeToEdge(kind: .scroll) {
+                    DSCarousel(kind: .peek, itemWidth: .share(0.88), count: Self.accounts.count, current: $account, accessibilityLabel: "Accounts") {
+                        card(Self.accounts[$0].0, Self.accounts[$0].1)
+                    }
+                }
                 DSPageIndicator(count: Self.accounts.count, current: account + 1, accessibilityLabel: "Account \(account + 1) of \(Self.accounts.count)")
                     .frame(maxWidth: .infinity)
                 if isOfferShown {
@@ -147,14 +145,28 @@ private struct MoneyButton: View {
     var body: some View { DSButton(label, emphasis: emphasis, size: .compact, leadingIcon: icon) { notices.tap(label) } }
 }
 
-private struct MoneyScaffold<Content: View, TopBar: View>: View {
+private struct MoneyScaffold<Content: View, Foot: View, TopBar: View>: View {
     let place: String
+    let placement: DSScreenScaffoldPlacement
     let notices: ScreenNotices
-    @ViewBuilder let content: Content
-    @ViewBuilder let topBar: TopBar
+    let content: Content
+    let foot: Foot
+    let topBar: TopBar
+
+    init(
+        place: String, placement: DSScreenScaffoldPlacement = .top, notices: ScreenNotices, @ViewBuilder content: () -> Content,
+        @ViewBuilder foot: () -> Foot = { EmptyView() }, @ViewBuilder topBar: () -> TopBar
+    ) {
+        self.place = place
+        self.placement = placement
+        self.notices = notices
+        self.content = content()
+        self.foot = foot()
+        self.topBar = topBar()
+    }
 
     var body: some View {
-        DSScreenScaffold { content } topBar: { topBar } bottomBar: {
+        DSScreenScaffold(placement: placement) { content } foot: { foot } topBar: { topBar } bottomBar: {
             DSTabBar([
                 DSTabBarItem(id: "Home", glyph: .home, label: "Home"),
                 DSTabBarItem(id: "Cards", glyph: .card, label: "Cards"),

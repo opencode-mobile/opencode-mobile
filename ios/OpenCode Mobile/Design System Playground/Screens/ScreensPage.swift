@@ -169,14 +169,16 @@ struct ScreenPage: View {
                 DSButton("Reset", emphasis: .tertiary, size: .compact, leadingIcon: .refresh) { model.reset() }.fixedSize()
             }
             .padding(.horizontal, theme.space.sm)
-            if !isLow { StyleChips().dsScreenBleed().dsScreenInset() }
+            if !isLow { DSEdgeToEdge(kind: .scroll) { StyleChips() }.dsScreenInset() }
             if screen == .overlays {
-                DSChips(
-                    SampleOverlay.allCases.map { DSInputOption($0, label: $0.title) },
-                    selection: Binding { SampleOverlay.picked(in: model) } set: { model.pick(overlay: $0?.rawValue) },
-                    accessibilityLabel: "Overlay"
-                )
-                .dsScreenBleed().dsScreenInset()
+                DSEdgeToEdge(kind: .scroll) {
+                    DSChips(
+                        SampleOverlay.allCases.map { DSInputOption($0, label: $0.title) },
+                        selection: Binding { SampleOverlay.picked(in: model) } set: { model.pick(overlay: $0?.rawValue) },
+                        accessibilityLabel: "Overlay"
+                    )
+                }
+                .dsScreenInset()
             }
         }
         .padding(.vertical, theme.space.xs)

@@ -116,7 +116,7 @@ as `clearLabel`, `leadingLabel` or `dismissLabel`. The exception is a mark that 
 
 ```swift
 DSScreenScaffold {
-    DSChips(filters, selection: $filter, accessibilityLabel: "Filters").dsScreenBleed()
+    DSEdgeToEdge(kind: .scroll) { DSChips(filters, selection: $filter, accessibilityLabel: "Filters") }
     DSListGroup { ForEach(walks) { DSListItem($0.title, trailing: .chevron) { open($0) } } }
 } topBar: {
     DSTopBar("Routes", size: .large)
@@ -128,13 +128,14 @@ DSScreenScaffold {
 ```
 
 - The scaffold scrolls its content, collapses a large Top Bar and gives the content the page margin.
-  `.dsScreenBleed()` takes a view out to the edges; `.dsScreenInset()` puts the margin back inside it.
+  `DSEdgeToEdge` takes one part out to the edges; `kind: .scroll` is for rows that scroll sideways, such as Chips,
+  Tabs and `DSCarousel`. `.dsScreenInset()` puts the margin back in a page that scrolls by itself.
+- `placement` puts content that is shorter than the page in its middle, or its `foot` at the bottom edge.
 - `scrolls: false` is for content that scrolls by itself.
 - `besideTabBar` holds one round button beside the Tab Bar, and `strip` a bar just above it, such as a mini
   player. The page can scroll clear of both.
 - `wash` is a colour that fades out from the top of the screen.
 - `DSTopBar` takes labelled compact Buttons in `leadingContent` and `actionsContent`; icon buttons go in `actions`.
-- `DSCarousel` runs from edge to edge inside `.dsScreenBleed()`.
 - Every view in a `DSListGroup`, and every element of a `ForEach` in it, is one row.
 - `.dsMenu`, `.dsBottomSheet`, `.dsDialog` and `.dsTooltip` show an overlay from any view. Tooltips are drawn by
   the nearest scaffold or `dsTheme`, over everything in it.

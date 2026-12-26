@@ -130,9 +130,16 @@ private struct DSInputAccessibility: ViewModifier {
 }
 
 /// Lays views out in rows and wraps where the width ends.
+/// The room after an item of a flow, when it is not the flow's own.
+struct DSInputFlowGap: LayoutValueKey {
+    static let defaultValue: CGFloat? = nil
+}
+
 struct DSInputFlow: Layout {
     let spacing: CGFloat
     let lineSpacing: CGFloat
+    /// Whether items stand in the middle of their line and not at its top.
+    var isCentered = false
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
         let frames = frames(subviews, width: proposal.width ?? .infinity)
@@ -147,18 +154,23 @@ struct DSInputFlow: Layout {
 
     private func frames(_ subviews: Subviews, width: CGFloat) -> [CGRect] {
         var origin = CGPoint.zero
-        var rowHeight: CGFloat = 0
-        return subviews.map { subview in
+        var frames: [CGRect] = []
+        var line = 0
+        func endLine() {
+            let height = frames[line...].map(\.height).max() ?? 0
+            if isCentered { for index in frames.indices[line...] { frames[index].origin.y += (height - frames[index].height) / 2 } }
+            origin = CGPoint(x: 0, y: origin.y + height + lineSpacing)
+            line = frames.count
+        }
+        for subview in subviews {
             var size = subview.sizeThatFits(.unspecified)
             if size.width > width { size = subview.sizeThatFits(ProposedViewSize(width: width, height: nil)) }
-            if origin.x > 0, origin.x + size.width > width {
-                origin = CGPoint(x: 0, y: origin.y + rowHeight + lineSpacing)
-                rowHeight = 0
-            }
-            defer { origin.x += size.width + spacing }
-            rowHeight = max(rowHeight, size.height)
-            return CGRect(origin: origin, size: size)
+            if origin.x > 0, origin.x + size.width > width { endLine() }
+            frames.append(CGRect(origin: origin, size: size))
+            origin.x += size.width + (subview[DSInputFlowGap.self] ?? spacing)
         }
+        endLine()
+        return frames
     }
 }
 

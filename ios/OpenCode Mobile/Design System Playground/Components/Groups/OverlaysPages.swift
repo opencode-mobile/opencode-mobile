@@ -6,7 +6,16 @@ import SwiftUI
 /// states are drawn in place, over a piece of a screen.
 enum OverlaysPages {
     static let pages: [String: SpecimenPage] = [
-        "bottomSheet": SpecimenPage(isWide: { $0.state != "closed" }) { props in
+        "bottomSheet": SpecimenPage(isWide: { $0.state != "closed" }, extra: [
+            ExtraBlock("leadingAction", ExtraItem(isWide: true) {
+                OverlayFrame {
+                    DSBottomSheet(
+                        "Sort places", leadingAction: DSOverlayAction("Reset", emphasis: .danger),
+                        actions: [DSOverlayAction("Cancel", emphasis: .secondary), DSOverlayAction("Apply")], dismissLabel: "Close"
+                    ) { SheetSample() }
+                }
+            }),
+        ]) { props in
             let detent: DSBottomSheetDetent = props.variant("detent")
             if props.state == "closed" {
                 SheetTrigger(detent: detent)
@@ -14,7 +23,14 @@ enum OverlaysPages {
                 OverlayFrame { DSBottomSheet("Sort places", detent: detent, actions: [DSOverlayAction("Done")], dismissLabel: "Close") { SheetSample() } }
             }
         },
-        "dialog": SpecimenPage(isWide: { $0.state != "closed" }) { props in
+        "dialog": SpecimenPage(isWide: { $0.state != "closed" }, extra: [
+            ExtraBlock(
+                "leadingAction", ExtraItem(isWide: true) { discard() },
+                ExtraItem("too long for one line", isWide: true) { discard("Throw the changes away") }
+            ),
+        ], settings: [
+            ExtraBlock("dialog", setting: "actions", ["row", "stack"], isWide: true) { discard() },
+        ]) { props in
             let sample = DialogSample.of(props.variant("kind"))
             if props.state == "closed" { DialogTrigger(sample: sample) } else { OverlayFrame(height: 400) { sample.dialog } }
         },
@@ -34,6 +50,15 @@ enum OverlaysPages {
             if props.state == "shown" { TooltipFrame(edge: edge) } else { Star().dsTooltip("Mark as favourite", edge: edge) }
         },
     ]
+
+    private static func discard(_ label: String = "Discard") -> some View {
+        OverlayFrame(height: 400) {
+            DSDialog(
+                "Leave without saving?", message: "The changes to this trip are not saved yet.", kind: .confirm,
+                leadingAction: DSOverlayAction(label, emphasis: .danger), actions: [DSOverlayAction("Stay"), DSOverlayAction("Save")], dismissLabel: "Close"
+            )
+        }
+    }
 
     private static func openMenu(_ item: DSMenu.Item.Variant) -> ExtraItem {
         ExtraItem(item.rawValue, isWide: true) { MenuFrame { MenuSample(variant: item).menu } }

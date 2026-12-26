@@ -15,6 +15,7 @@ enum PrimitivesPages {
         "divider": SpecimenPage(isWide: { $0["axis"] == "horizontal" }) { DividerSample(axis: $0.variant("axis"), inset: $0.variant("inset")) },
         "image": image,
         "avatar": avatar,
+        "avatarGroup": avatarGroup,
         "skeleton": SpecimenPage { props in
             DSSkeleton(props.variant("shape")).specimenWidth(rows: props["shape"] == "circle" ? 1 : 2.5)
         },
@@ -69,6 +70,27 @@ enum PrimitivesPages {
 
     private static func person(_ size: DSAvatar.Size, _ content: DSAvatar.Content) -> DSAvatar {
         DSAvatar("MO", size: size, content: content, source: .sample(.one), accessibilityLabel: "Sample person")
+    }
+
+    private static let avatarGroup = SpecimenPage(extra: [
+        ExtraBlock("pictures", ExtraItem {
+            DSAvatarGroup(
+                [DSSamplePicture.one, .five, .six].map { DSAvatarGroupItem("", name: "Sample person", content: .image, source: .sample($0)) },
+                accessibilityLabel: "Three sample people"
+            )
+        }),
+        ExtraBlock("how many", crowd(1), crowd(4), crowd(5), crowd(12)),
+    ]) {
+        DSAvatarGroup(
+            [DSAvatarGroupItem("MO", name: "Mona"), DSAvatarGroupItem("TK", name: "Teo"), DSAvatarGroupItem("LB", name: "Liv")],
+            size: $0.variant("size")
+        )
+    }
+
+    private static func crowd(_ count: Int) -> ExtraItem {
+        ExtraItem("\(count)") {
+            DSAvatarGroup((0 ..< count).map { DSAvatarGroupItem(["MO", "TK", "LB", "AR"][$0 % 4], name: "Person \($0 + 1)") })
+        }
     }
 
     private static let focusRing = SpecimenPage(extra: [
