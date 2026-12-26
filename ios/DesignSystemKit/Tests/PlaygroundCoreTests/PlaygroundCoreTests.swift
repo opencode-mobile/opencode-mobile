@@ -253,3 +253,14 @@ struct PlaygroundModelTests {
         #expect(try model(["dsPage": "foundations"]).area == .foundations)
     }
 }
+
+struct AmountMaskTests {
+    @Test func aMaskedAmountIsNeverShown() {
+        var mask = AmountMask()
+        #expect(mask.shown("€128.40") == "€128.40")
+        mask.isOn = true
+        #expect(["128.40 EUR", "€128.40", "€0.00"].map(mask.shown) == ["••••", "••••", "••••"])
+        mask.isOn = false
+        #expect(mask.shown("€0.00") == "€0.00")
+    }
+}

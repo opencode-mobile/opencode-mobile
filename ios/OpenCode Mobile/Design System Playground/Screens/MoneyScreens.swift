@@ -1,4 +1,5 @@
 import DesignSystemKit
+import PlaygroundCore
 import SwiftUI
 
 /// Follows the layout of the Recipients tab in the Wise app.
@@ -48,13 +49,12 @@ struct RecipientsScreen: View {
 
 /// Follows the layout of the Home tab in the Wise app.
 struct MoneyHomeScreen: View {
-    @State private var isBalanceHidden = false
+    @State private var mask = AmountMask()
     @State private var isOfferShown = true
     @State private var account = 0
     @State private var notices = ScreenNotices()
     @Environment(\.dsTheme) private var theme
 
-    private static let hidden = "••••"
     private static let accounts = [("Main account", "€128.40"), ("Savings", "€0.00")]
 
     var body: some View {
@@ -98,28 +98,29 @@ struct MoneyHomeScreen: View {
         VStack(alignment: .leading, spacing: theme.space.xs) {
             DSText("Total balance", tone: .muted)
             HStack(spacing: theme.space.sm) {
-                DSText(isBalanceHidden ? Self.hidden : "128.40 EUR", role: .title)
-                    .accessibilityLabel(isBalanceHidden ? "Balance hidden" : "128.40 EUR")
+                DSText(mask.shown("128.40 EUR"), role: .title)
+                    .accessibilityLabel(mask.isOn ? "Balance hidden" : "128.40 EUR")
                 DSIconButton(
-                    isBalanceHidden ? .eye : .eyeOff, accessibilityLabel: isBalanceHidden ? "Show balance" : "Hide balance", emphasis: .secondary,
+                    mask.isOn ? .eye : .eyeOff, accessibilityLabel: mask.isOn ? "Show balance" : "Hide balance", emphasis: .secondary,
                     size: .compact
-                ) { isBalanceHidden.toggle() }
+                ) { mask.isOn.toggle() }
                 DSIconButton(.chart, accessibilityLabel: "Insights", emphasis: .secondary, size: .compact) { notices.tap("Insights") }
             }
         }
     }
 
     private func card(_ name: String, _ amount: String) -> some View {
-        DSCard(content: {
+        let shown = mask.shown(amount)
+        return DSCard(content: {
             ScreenGroup {
                 DSListGroup {
                     DSListItem(name, trailing: .chevron, action: { notices.tap(name) })
                     // As content of its own, so it has no ring round it in this style.
                     DSListItem(
-                        isBalanceHidden ? Self.hidden : amount, leading: .avatar, trailing: .chevron,
-                        action: { notices.tap(amount) }, leadingContent: { DSIcon(.globe, size: .small) }
+                        shown, leading: .avatar, trailing: .chevron,
+                        action: { notices.tap(shown) }, leadingContent: { DSIcon(.globe, size: .small) }
                     )
-                    .accessibilityLabel(isBalanceHidden ? "Balance hidden" : amount)
+                    .accessibilityLabel(mask.isOn ? "Balance hidden" : amount)
                 }
                 MoneyButton("Account details", icon: .bank, notices: notices)
             }
