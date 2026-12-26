@@ -33,10 +33,31 @@ interface SessionCache {
 
     suspend fun seedActivity(directory: String): List<SessionActivityCacheEntry>?
 
+    /** Cached activity of [directory] under [connectionId] (a Connection Profile id), bound or not. */
+    suspend fun seedActivity(
+        directory: String,
+        connectionId: String,
+    ): List<SessionActivityCacheEntry>? = null
+
     suspend fun rememberActivity(
         directory: String,
         entries: List<SessionActivityCacheEntry>,
     )
+
+    /**
+     * Root of each busy sub-session [worktree] last showed, so a cached paint marks the root
+     * running without looking its children up again. [connectionId] as for [seedProjectResolution].
+     */
+    suspend fun seedBusyRoots(
+        worktree: String,
+        connectionId: String? = null,
+    ): Map<String, String>? = null
+
+    /** Queued like [rememberProjectResolution]. */
+    fun rememberBusyRoots(
+        worktree: String,
+        roots: Map<String, String>,
+    ) = Unit
 
     /**
      * The server project [worktree] last resolved to, so a cold Home groups it as the live one

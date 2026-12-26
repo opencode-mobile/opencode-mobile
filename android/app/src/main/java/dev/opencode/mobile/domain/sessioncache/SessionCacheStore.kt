@@ -57,6 +57,9 @@ enum class SessionCacheKind {
 
     /** The session `updatedAt` a cached transcript was fetched against (written for empty ones too). */
     TranscriptFreshness,
+
+    /** Roots of the busy sub-sessions a directory last showed, so a cached paint marks them. */
+    BusyRoots,
 }
 
 data class SessionCacheKey(
@@ -75,6 +78,7 @@ data class SessionCacheKey(
                 SessionCacheKind.WorktreeLayout -> "$connectionId|$worktree|worktrees"
                 SessionCacheKind.ListScope -> "$connectionId|$worktree|list-scope"
                 SessionCacheKind.TranscriptFreshness -> "$connectionId|$worktree|fresh|$entryId"
+                SessionCacheKind.BusyRoots -> "$connectionId|$worktree|busy-roots"
             }
 }
 

@@ -31,6 +31,8 @@ nonisolated enum SessionCacheKind: String, Sendable {
     case listScope = "ListScope"
     /// The session `updatedAt` a transcript was last fetched against (prefetch freshness).
     case transcriptFreshness = "TranscriptFreshness"
+    /// Roots of the busy sub-sessions a directory last showed, so a cached paint marks them.
+    case busyRoots = "BusyRoots"
 }
 
 nonisolated struct SessionCacheKey: Sendable, Hashable {
@@ -67,6 +69,8 @@ nonisolated struct SessionCacheKey: Sendable, Hashable {
             "\(connectionId)|\(worktree)|scope"
         case .transcriptFreshness:
             "\(connectionId)|\(worktree)|fresh|\(entryId)"
+        case .busyRoots:
+            "\(connectionId)|\(worktree)|busy-roots"
         }
     }
 }

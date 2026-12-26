@@ -74,6 +74,7 @@ import dev.opencode.mobile.domain.session.VcsInfo
 import dev.opencode.mobile.domain.sessioncache.DefaultSessionCache
 import dev.opencode.mobile.domain.sessioncache.InMemorySessionCacheStore
 import dev.opencode.mobile.domain.sessioncache.NoOpSessionCache
+import dev.opencode.mobile.domain.sessioncache.SessionActivityCacheEntry
 import dev.opencode.mobile.domain.sessioncache.SessionCache
 import dev.opencode.mobile.domain.sync.testSyncCoordinator
 import dev.opencode.mobile.domain.text.UiText
@@ -482,6 +483,75 @@ class MainScreenViewModelTest {
                     .allSessions
                     .single()
             assertEquals(SessionIdleOutcome.Succeeded, painted.unreadOutcome)
+            holdBind.complete(Unit)
+            advanceUntilIdle()
+        }
+
+    @Test
+    fun switchProfile_paintsSessionsRunningAgainAsRunningNotTheirLastDone() =
+        runTest(testDispatcher) {
+            val store = SwitchingProfileStore()
+            store.add(ConnectionProfile(id = "a", baseUrl = serverUrl, username = "opencode", password = "", name = "A"), listOf("/a"))
+            store.add(
+                ConnectionProfile(
+                    id = "b",
+                    baseUrl = "http://192.0.2.2:4096/",
+                    username = "opencode",
+                    password = "",
+                    name = "B",
+                    serverProtocol = ServerProtocol.V2,
+                ),
+                listOf("/b"),
+            )
+            store.applyProfile("a")
+            // All three finished a run nobody opened. "own" runs again; "parent" waits on a busy sub-agent.
+            val sessions =
+                listOf("own", "parent", "done").map {
+                    Session(id = it, title = it, directory = "/b", updatedAtEpochMs = 1L, idleAtEpochMs = 30L)
+                }
+            val viewModel =
+                createViewModel(
+                    connectionProfileStore = store,
+                    initialProfile = store.profile("a"),
+                    sessionCache =
+                        object : SessionCache by NoOpSessionCache {
+                            override suspend fun seedSessions(
+                                worktree: String,
+                                connectionId: String,
+                            ): List<Session>? = sessions
+
+                            override suspend fun seedActivity(
+                                directory: String,
+                                connectionId: String,
+                            ) = listOf("own", "child").map { SessionActivityCacheEntry(it, SessionActivity.Running, 1L) }
+
+                            override suspend fun seedBusyRoots(
+                                worktree: String,
+                                connectionId: String?,
+                            ): Map<String, String>? = if (connectionId == "b") mapOf("child" to "parent") else null
+                        },
+                )
+            advanceUntilIdle()
+            val holdBind = CompletableDeferred<Unit>()
+            store.holdApply = holdBind
+
+            viewModel.switchProfile("b")
+            runCurrent()
+
+            val painted =
+                (viewModel.uiState.value.content as MainScreenUiState.Loaded)
+                    .sections
+                    .single()
+                    .allSessions
+                    .associate { it.id to it.toSessionListStatus() }
+            assertEquals(
+                mapOf(
+                    "own" to SessionListStatus.Running,
+                    "parent" to SessionListStatus.Running,
+                    "done" to SessionListStatus.Done,
+                ),
+                painted,
+            )
             holdBind.complete(Unit)
             advanceUntilIdle()
         }
