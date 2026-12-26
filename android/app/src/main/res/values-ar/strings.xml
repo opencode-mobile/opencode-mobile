@@ -2039,6 +2039,11 @@
     <string name="dictation_record_more">تسجيل المزيد</string>
     <string name="dictation_rerecord">إعادة التسجيل</string>
     <string name="dictation_insert_all">إدراج الكل</string>
+    <string name="dictation_send_all">إرسال الكل</string>
+    <string name="dictation_review_instead">المراجعة أولًا</string>
+    <string name="dictation_will_send">ستُرسل الرسالة فور جاهزيتها</string>
+    <string name="dictation_changed">تغيّر النص. راجعه قبل الإرسال.</string>
+    <string name="dictation_incomplete">توقف تحويل الصوت إلى نص قبل اكتماله. لم يُرسل شيء.</string>
     <string name="dictation_discard">تجاهل الإملاء</string>
     <string name="dictation_clear_selection">إلغاء التحديد</string>
     <string name="dictation_delete_recording">حذف التسجيل</string>

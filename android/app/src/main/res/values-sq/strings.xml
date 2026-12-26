@@ -1671,6 +1671,11 @@
     <string name="dictation_record_more">Regjistro më shumë</string>
     <string name="dictation_rerecord">Riregjistro</string>
     <string name="dictation_insert_all">Fut të gjitha</string>
+    <string name="dictation_send_all">Dërgo të gjitha</string>
+    <string name="dictation_review_instead">Kontrollo më parë</string>
+    <string name="dictation_will_send">Mesazhi do të dërgohet sapo teksti të jetë gati</string>
+    <string name="dictation_changed">Teksti ka ndryshuar. Kontrolloje para se ta dërgosh.</string>
+    <string name="dictation_incomplete">Transkriptimi u ndërpre para kohe. Nuk u dërgua asgjë.</string>
     <string name="dictation_discard">Hidh diktimin</string>
     <string name="dictation_clear_selection">Hiq përzgjedhjen</string>
     <string name="dictation_delete_recording">Fshi regjistrimin</string>

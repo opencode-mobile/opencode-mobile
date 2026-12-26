@@ -1671,6 +1671,11 @@
     <string name="dictation_record_more">Meer opnemen</string>
     <string name="dictation_rerecord">Opnieuw opnemen</string>
     <string name="dictation_insert_all">Alles invoegen</string>
+    <string name="dictation_send_all">Alles verzenden</string>
+    <string name="dictation_review_instead">Eerst nalezen</string>
+    <string name="dictation_will_send">Wordt verzonden zodra de tekst klaar is</string>
+    <string name="dictation_changed">De tekst is gewijzigd. Lees hem na voordat je het bericht verzendt.</string>
+    <string name="dictation_incomplete">Het transcriberen is voortijdig gestopt. Er is niets verzonden.</string>
     <string name="dictation_discard">Dictatie weggooien</string>
     <string name="dictation_clear_selection">Selectie wissen</string>
     <string name="dictation_delete_recording">Opname verwijderen</string>

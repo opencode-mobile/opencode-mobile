@@ -43,6 +43,109 @@ struct ComposerDictationTests {
         region.state.dictation?.recordings.map(\.text) ?? []
     }
 
+    @Test(arguments: ["", "Run the tests"])
+    func sendWaitsForFinalWordsAndOnlySendsOnce(preview: String) throws {
+        let (region, inserted) = makeRegion()
+        var sent: [String] = []
+        region.onSend = { sent.append($0) }
+        region.begin(languageLabel: "English", onDevice: true)
+        let id = try #require(listeningTake(region))
+        region.partial(committed: preview, volatile: "")
+        region.perform(.send)
+        region.perform(.send)
+        #expect(region.state.dictation?.sessionDemand == .finish(takeID: id))
+        #expect(sent.isEmpty)
+        region.takeFinished(takeID: id, text: "Run the tests on both platforms.")
+        region.takeFinished(takeID: id, text: "duplicate")
+        #expect(sent == ["Run the tests on both platforms."])
+        #expect(inserted().isEmpty)
+        #expect(region.state.dictation == nil)
+    }
+
+    @Test func previewIsKeptWhenWordsAreOnlyAdded() {
+        #expect(DictationPreview.isKept("", in: "Run the tests"))
+        #expect(DictationPreview.isKept("run the tests", in: "Run the tests."))
+        #expect(DictationPreview.isKept("Run the tests", in: "Run the tests, on both platforms."))
+        #expect(DictationPreview.isKept("テストを", in: "テストを実行して"))
+        #expect(!DictationPreview.isKept("Test iOS", in: "Test Android"))
+        #expect(!DictationPreview.isKept("You can", in: "You cannot"))
+        #expect(!DictationPreview.isKept("You can", in: "You can't"))
+        #expect(!DictationPreview.isKept("Run the tests", in: "Run the"))
+    }
+
+    @Test func aHostWithoutSendIgnoresSendAndShowsNoWarning() throws {
+        let (region, inserted) = makeRegion()
+        region.begin(languageLabel: "English", onDevice: true)
+        let id = try #require(listeningTake(region))
+        region.partial(committed: "Run the", volatile: "")
+        region.perform(.send)
+        #expect(region.state.dictation?.phase == .recording)
+        region.done()
+        region.takeFailed(takeID: id, message: nil, permissionDenied: false)
+        #expect(texts(region) == ["Run the"])
+        #expect(region.state.dictation?.warning == nil)
+        #expect(inserted().isEmpty)
+    }
+
+    @Test func reviewInsteadKeepsFinalTextAndSendIncludesAllRecordings() throws {
+        let (region, _) = makeRegion()
+        var sent: [String] = []
+        region.onSend = { sent.append($0) }
+        region.begin(languageLabel: "English", onDevice: true)
+        record("First", in: region)
+        region.recordMore()
+        let id = try #require(listeningTake(region))
+        region.perform(.send)
+        region.perform(.reviewInstead)
+        #expect(region.state.dictation?.sessionDemand == .finish(takeID: id))
+        region.takeFinished(takeID: id, text: "Second")
+        #expect(sent.isEmpty)
+        region.select(try #require(region.state.dictation?.recordings.first?.id))
+        region.perform(.send)
+        #expect(sent == ["First Second"])
+    }
+
+    @Test func correctionsAndFailuresRequireReview() throws {
+        let (region, _) = makeRegion()
+        var sent: [String] = []
+        region.onSend = { sent.append($0) }
+        region.begin(languageLabel: "English", onDevice: true)
+        let id = try #require(listeningTake(region))
+        region.partial(committed: "Test ", volatile: "iOS")
+        region.send()
+        region.partial(committed: "Test Android", volatile: "")
+        region.takeFinished(takeID: id, text: "Test Android")
+        #expect(region.state.dictation?.warning == .changed)
+        region.recordMore()
+        let second = try #require(listeningTake(region))
+        region.send()
+        region.partial(committed: "and", volatile: " iOS")
+        region.takeFailed(takeID: second, message: nil, permissionDenied: false)
+        region.takeFinished(takeID: second, text: "late")
+        #expect(region.state.dictation?.warning == .incomplete)
+        #expect(texts(region) == ["Test Android", "and iOS"])
+        #expect(sent.isEmpty)
+    }
+
+    @Test func emptyOrInterruptedTakeCannotSendPriorRecordings() throws {
+        let (region, _) = makeRegion()
+        var sent: [String] = []
+        region.onSend = { sent.append($0) }
+        region.begin(languageLabel: "English", onDevice: true)
+        record("First", in: region)
+        region.recordMore()
+        let id = try #require(listeningTake(region))
+        region.send()
+        region.takeFinished(takeID: id, text: " ")
+        region.recordMore()
+        let next = try #require(listeningTake(region))
+        region.send()
+        region.cancelForBackground()
+        region.takeFinished(takeID: next, text: "late")
+        #expect(sent.isEmpty)
+        #expect(texts(region) == ["First"])
+    }
+
     // MARK: - Recording
 
     @Test func begin_startsATakeAndAsksTheSessionToListen() {

@@ -106,7 +106,7 @@ class EngineComposerDictationSession(
         try {
             val text = StringBuilder()
             var cut = 0
-            val ready =
+            val all =
                 coroutineScope {
                     // The model loads while the microphone already records, so the first words aren't lost.
                     val loaded = async { loads() }
@@ -125,6 +125,7 @@ class EngineComposerDictationSession(
                         // Stops at Done once the part in hand is text, so no closed part is lost.
                         while (!finish.isCompleted) {
                             delay(pauseTickMs)
+                            if (finish.isCompleted) break
                             val heard =
                                 withContext(thread) {
                                     val chunk = engine.samples(fed)
@@ -144,13 +145,12 @@ class EngineComposerDictationSession(
                     }
                     finish.await()
                     meter.cancel()
-                    loaded.await()
+                    // Stop the mic now, even when a model load or a pause transcription is still running.
+                    // coroutineScope joins the pause worker before we read its final cut below.
+                    val samples = checkNotNull(engine.endTake()) { "Missing dictation audio" }
+                    check(loaded.await()) { "Dictation model unavailable" }
+                    samples
                 }
-            if (!ready) {
-                release(id, engine, cancelRecording = true)
-                return listener.onUnavailable(OpenCodeDictationUnavailableReason.RecognizerError, null)
-            }
-            val all = engine.endTake() ?: FloatArray(0)
             val rest = if (cut < all.size) all.copyOfRange(cut, all.size) else FloatArray(0)
             if (rest.size >= MIN_PART_SAMPLES) {
                 val heard = withContext(thread) { transcribe(engine, rest) }

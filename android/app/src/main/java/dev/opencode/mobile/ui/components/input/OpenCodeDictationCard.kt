@@ -65,6 +65,8 @@ private val DictationReviewHeaderHeight = 56.dp
 data class OpenCodeDictationCardActions(
     val onCancelRecording: () -> Unit = {},
     val onDone: () -> Unit = {},
+    val onSend: () -> Unit = {},
+    val onReviewInstead: () -> Unit = {},
     val onDiscard: () -> Unit = {},
     val onClearSelection: () -> Unit = {},
     val onRecordMore: () -> Unit = {},
@@ -120,6 +122,24 @@ fun OpenCodeDictationCard(
         } else {
             DictationHeader(state = state, elapsedSeconds = elapsedSeconds, actions = actions, animationsOn = animationsOn)
             Spacer(Modifier.height(14.dp))
+            state.warning?.let {
+                Text(
+                    text = stringResource(if (it == DictationReviewWarning.Changed) R.string.dictation_changed else R.string.dictation_incomplete),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = openCodeColor("text-strong"),
+                    modifier = Modifier.padding(bottom = 8.dp),
+                )
+            }
+            if (state.draft.isNotEmpty()) {
+                Text(
+                    text = state.draft,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = openCodeColor("text-weak"),
+                    modifier = Modifier.padding(bottom = 8.dp),
+                )
+            }
             DictationBody(state = state, onSelect = actions.onSelect)
         }
         if (showsActions) {
@@ -306,11 +326,28 @@ fun OpenCodeDictationActionRow(
     val review = state.phase == ComposerDictationPhase.Review
     val transcribing = state.phase == ComposerDictationPhase.Transcribing
     val selected = review && state.selectedId != null
+    val showSend = state.sendEnabled != null && reason == null && !transcribing
     Row(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        if (state.take?.sendPreview != null) {
+            Text(
+                text = stringResource(R.string.dictation_will_send),
+                style = MaterialTheme.typography.bodyMedium,
+                color = openCodeColor("text-base"),
+                modifier = Modifier.weight(1f),
+            )
+            OpenCodeButton(
+                variant = OpenCodeButtonVariant.PillText(stringResource(R.string.dictation_review_instead)),
+                size = OpenCodeButtonSize.Large,
+                contrast = OpenCodeButtonContrast.Low,
+                onClick = actions.onReviewInstead,
+                modifier = Modifier.weight(1f),
+            )
+            return@Row
+        }
         val (leadingIcon, leadingLabel, leadingAction) =
             when {
                 reason != null -> Triple(OpenCodeIcons.Close, R.string.dictation_cancel_description, actions.onCancel)
@@ -358,10 +395,21 @@ fun OpenCodeDictationActionRow(
         OpenCodeButton(
             variant = OpenCodeButtonVariant.PillText(stringResource(pill.title)),
             size = OpenCodeButtonSize.Large,
+            contrast = if (showSend) OpenCodeButtonContrast.Low else OpenCodeButtonContrast.High,
             enabled = pill.enabled,
             onClick = pill.onClick,
             modifier = Modifier.weight(1f),
         )
+        if (showSend) {
+            val label = if (state.sendAll) R.string.dictation_send_all else R.string.component_composer_send
+            OpenCodeButton(
+                variant = OpenCodeButtonVariant.PillText(stringResource(label)),
+                size = OpenCodeButtonSize.Large,
+                enabled = state.sendEnabled == true && (!review || state.recordings.isNotEmpty()),
+                onClick = actions.onSend,
+                modifier = Modifier.weight(1f),
+            )
+        }
     }
 }
 

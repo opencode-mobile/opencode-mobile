@@ -418,6 +418,10 @@ sealed interface OpenCodeSessionComposerAction {
 
     data object DictationDone : OpenCodeSessionComposerAction
 
+    data object DictationSend : OpenCodeSessionComposerAction
+
+    data object DictationReviewInstead : OpenCodeSessionComposerAction
+
     data object DictationDiscard : OpenCodeSessionComposerAction
 
     data object DictationClearSelection : OpenCodeSessionComposerAction
@@ -789,6 +793,8 @@ internal fun composerDictationActions(onAction: (OpenCodeSessionComposerAction) 
     OpenCodeDictationCardActions(
         onCancelRecording = { onAction(OpenCodeSessionComposerAction.DictationCancelRecording) },
         onDone = { onAction(OpenCodeSessionComposerAction.DictationDone) },
+        onSend = { onAction(OpenCodeSessionComposerAction.DictationSend) },
+        onReviewInstead = { onAction(OpenCodeSessionComposerAction.DictationReviewInstead) },
         onDiscard = { onAction(OpenCodeSessionComposerAction.DictationDiscard) },
         onClearSelection = { onAction(OpenCodeSessionComposerAction.DictationClearSelection) },
         onRecordMore = { onAction(OpenCodeSessionComposerAction.DictationRecordMore) },

@@ -1671,6 +1671,11 @@
     <string name="dictation_record_more">Újabb felvétel</string>
     <string name="dictation_rerecord">Újrafelvétel</string>
     <string name="dictation_insert_all">Összes beszúrása</string>
+    <string name="dictation_send_all">Összes küldése</string>
+    <string name="dictation_review_instead">Inkább átnézem</string>
+    <string name="dictation_will_send">Az üzenetet elküldjük, amint elkészül az átirat</string>
+    <string name="dictation_changed">Az átirat megváltozott. Küldés előtt nézd át.</string>
+    <string name="dictation_incomplete">Az átírás félbeszakadt. Semmit sem küldtünk el.</string>
     <string name="dictation_discard">Diktálás elvetése</string>
     <string name="dictation_clear_selection">Kijelölés megszüntetése</string>
     <string name="dictation_delete_recording">Felvétel törlése</string>

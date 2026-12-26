@@ -1671,6 +1671,11 @@
     <string name="dictation_record_more">আরও রেকর্ড করুন</string>
     <string name="dictation_rerecord">আবার রেকর্ড করুন</string>
     <string name="dictation_insert_all">সব যোগ করুন</string>
+    <string name="dictation_send_all">সব পাঠান</string>
+    <string name="dictation_review_instead">আগে দেখে নিন</string>
+    <string name="dictation_will_send">প্রস্তুত হলেই বার্তাটি পাঠানো হবে</string>
+    <string name="dictation_changed">লেখা বদলে গেছে। পাঠানোর আগে দেখে নিন।</string>
+    <string name="dictation_incomplete">লেখায় রূপান্তর মাঝপথে থেমে গেছে। কিছুই পাঠানো হয়নি।</string>
     <string name="dictation_discard">ডিক্টেশন বাদ দিন</string>
     <string name="dictation_clear_selection">নির্বাচন সরান</string>
     <string name="dictation_delete_recording">রেকর্ডিং মুছে দিন</string>

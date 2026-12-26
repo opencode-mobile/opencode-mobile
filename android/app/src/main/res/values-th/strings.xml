@@ -1579,6 +1579,11 @@
     <string name="dictation_record_more">บันทึกเพิ่ม</string>
     <string name="dictation_rerecord">บันทึกใหม่</string>
     <string name="dictation_insert_all">แทรกทั้งหมด</string>
+    <string name="dictation_send_all">ส่งทั้งหมด</string>
+    <string name="dictation_review_instead">ตรวจทานก่อนส่ง</string>
+    <string name="dictation_will_send">จะส่งอัตโนมัติเมื่อถอดเสียงเสร็จ</string>
+    <string name="dictation_changed">ข้อความที่ถอดเสียงมีการเปลี่ยนแปลง ตรวจทานก่อนส่ง</string>
+    <string name="dictation_incomplete">การถอดเสียงหยุดก่อนเสร็จ ยังไม่ได้ส่งอะไร</string>
     <string name="dictation_discard">ทิ้งการถอดเสียงพูด</string>
     <string name="dictation_clear_selection">ยกเลิกการเลือก</string>
     <string name="dictation_delete_recording">ลบการบันทึก</string>

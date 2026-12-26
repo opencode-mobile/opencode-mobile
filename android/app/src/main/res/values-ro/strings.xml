@@ -1763,6 +1763,11 @@
     <string name="dictation_record_more">Mai înregistrează</string>
     <string name="dictation_rerecord">Reînregistrează</string>
     <string name="dictation_insert_all">Inserează tot</string>
+    <string name="dictation_send_all">Trimite tot</string>
+    <string name="dictation_review_instead">Verifică mai întâi</string>
+    <string name="dictation_will_send">Mesajul se va trimite când va fi gata</string>
+    <string name="dictation_changed">Transcrierea s-a modificat. Verific-o înainte de trimitere.</string>
+    <string name="dictation_incomplete">Transcrierea s-a oprit înainte de final. Nu s-a trimis nimic.</string>
     <string name="dictation_discard">Renunță la dictare</string>
     <string name="dictation_clear_selection">Anulează selecția</string>
     <string name="dictation_delete_recording">Șterge înregistrarea</string>

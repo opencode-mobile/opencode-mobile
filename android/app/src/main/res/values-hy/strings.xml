@@ -1671,6 +1671,11 @@
     <string name="dictation_record_more">Ձայնագրել ևս</string>
     <string name="dictation_rerecord">Վերաձայնագրել</string>
     <string name="dictation_insert_all">Տեղադրել բոլորը</string>
+    <string name="dictation_send_all">Ուղարկել բոլորը</string>
+    <string name="dictation_review_instead">Նախ ստուգել</string>
+    <string name="dictation_will_send">Հաղորդագրությունը կուղարկվի պատրաստ լինելուն պես</string>
+    <string name="dictation_changed">Տեքստը փոխվել է։ Ստուգեք այն ուղարկելուց առաջ։</string>
+    <string name="dictation_incomplete">Վերծանումը կիսատ մնաց։ Ոչինչ չի ուղարկվել։</string>
     <string name="dictation_discard">Ջնջել թելադրումը</string>
     <string name="dictation_clear_selection">Հանել ընտրությունը</string>
     <string name="dictation_delete_recording">Ջնջել ձայնագրությունը</string>

@@ -17,6 +17,7 @@ public final class SpeechTake {
     private var spans: AsyncStream<Range<Int>>.Continuation?
     private var transcription: Task<Void, Never>?
     private var text: [String] = []
+    private var spanFailure: Error?
     private var onText: (@MainActor (String) -> Void)?
     private var running = false
 
@@ -103,7 +104,7 @@ public final class SpeechTake {
         }
         guard running else { throw CancellationError() }
         let result = text.joined(separator: " ")
-        let failure: (any Error)? = if case let .failure(error) = await model?.result { error } else { nil }
+        let failure: (any Error)? = if case let .failure(error) = await model?.result { error } else { spanFailure }
         end()
         if let failure { throw failure }
         return result
@@ -156,8 +157,11 @@ public final class SpeechTake {
             guard running else { return }
             text.append(words)
             onText?(text.joined(separator: " "))
+        } catch SpeechEngineError.noSpeech {
+            return
         } catch {
-            // No speech in this span, or the model failed on it: the take goes on without it.
+            // Keep reporting later words for review, but never certify a take with a missing span.
+            if running { spanFailure = error }
         }
     }
 
@@ -179,6 +183,7 @@ public final class SpeechTake {
         model = nil
         onText = nil
         text = []
+        spanFailure = nil
     }
 
     /// Taps `node` into `audio`. The block runs on the audio thread: installed here, outside the main actor, it

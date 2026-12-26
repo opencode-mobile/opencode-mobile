@@ -1579,6 +1579,11 @@
     <string name="dictation_record_more">더 녹음</string>
     <string name="dictation_rerecord">다시 녹음</string>
     <string name="dictation_insert_all">모두 삽입</string>
+    <string name="dictation_send_all">모두 보내기</string>
+    <string name="dictation_review_instead">먼저 확인하기</string>
+    <string name="dictation_will_send">텍스트 변환이 끝나면 자동으로 보내요</string>
+    <string name="dictation_changed">변환된 텍스트가 바뀌었어요. 보내기 전에 확인하세요.</string>
+    <string name="dictation_incomplete">텍스트 변환이 도중에 중단됐어요. 아무것도 보내지 않았어요.</string>
     <string name="dictation_discard">받아쓰기 버리기</string>
     <string name="dictation_clear_selection">선택 해제</string>
     <string name="dictation_delete_recording">녹음 삭제</string>

@@ -1671,6 +1671,11 @@
     <string name="dictation_record_more">ہور ریکارڈ کرو</string>
     <string name="dictation_rerecord">دوبارہ ریکارڈ کرو</string>
     <string name="dictation_insert_all">سارے پاؤ</string>
+    <string name="dictation_send_all">ساری لکھت گھلو</string>
+    <string name="dictation_review_instead">پہلاں ویکھ لو</string>
+    <string name="dictation_will_send">تیار ہوندیاں ای سنیہا گھل دِتا جاوے گا</string>
+    <string name="dictation_changed">لکھت بدل گئی اے۔ گھلن توں پہلاں ویکھ لو۔</string>
+    <string name="dictation_incomplete">آواز نوں لکھت وچ بدلن دا کم ادھ وچ رک گیا۔ کجھ وی نئیں گھلیا گیا۔</string>
     <string name="dictation_discard">بول کے لکھنا رد کرو</string>
     <string name="dictation_clear_selection">انتخاب ہٹاؤ</string>
     <string name="dictation_delete_recording">ریکارڈنگ مکاؤ</string>

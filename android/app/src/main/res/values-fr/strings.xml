@@ -1763,6 +1763,11 @@
     <string name="dictation_record_more">Continuer</string>
     <string name="dictation_rerecord">Réenregistrer</string>
     <string name="dictation_insert_all">Tout insérer</string>
+    <string name="dictation_send_all">Tout envoyer</string>
+    <string name="dictation_review_instead">Relire d’abord</string>
+    <string name="dictation_will_send">Le message sera envoyé dès qu’il sera prêt</string>
+    <string name="dictation_changed">La transcription a changé. Relisez-la avant de l’envoyer.</string>
+    <string name="dictation_incomplete">La transcription s’est arrêtée avant la fin. Rien n’a été envoyé.</string>
     <string name="dictation_discard">Supprimer la dictée</string>
     <string name="dictation_clear_selection">Désélectionner</string>
     <string name="dictation_delete_recording">Supprimer l’enregistrement</string>

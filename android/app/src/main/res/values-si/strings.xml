@@ -1671,6 +1671,11 @@
     <string name="dictation_record_more">තව පටිගත කරන්න</string>
     <string name="dictation_rerecord">නැවත පටිගත කරන්න</string>
     <string name="dictation_insert_all">සියල්ල ඇතුළත් කරන්න</string>
+    <string name="dictation_send_all">සියල්ල යවන්න</string>
+    <string name="dictation_review_instead">මුලින් පරීක්ෂා කරන්න</string>
+    <string name="dictation_will_send">සූදානම් වූ විට යැවේ</string>
+    <string name="dictation_changed">පෙළ වෙනස් වී ඇත. යැවීමට පෙර පරීක්ෂා කරන්න.</string>
+    <string name="dictation_incomplete">පෙළට හැරවීම අතරමඟ නතර විය. කිසිවක් යවා නැත.</string>
     <string name="dictation_discard">කථනයෙන් ලිවීම ඉවතලන්න</string>
     <string name="dictation_clear_selection">තේරීම ඉවත් කරන්න</string>
     <string name="dictation_delete_recording">පටිගත කිරීම මකන්න</string>

@@ -2092,7 +2092,11 @@ struct SessionChatView: View {
         return OpenCodeSessionComposer(
             state: state,
             focusRequestToken: composerFocusRequest,
-            dictation: kind == .prompt ? ui.dictation?.cardState : nil,
+            dictation: kind == .prompt ? ui.dictation.map {
+                var card = $0.cardState(sendEnabled: viewModel.dictationSendEnabled)
+                card.draft = ui.composer.text
+                return card
+            } : nil,
             takeover: kind == .prompt ? dictationSetupCard : nil,
             attachmentDragActive: attachmentDropSummary != nil,
             interruptHintVisible: OpenCodeEscapeRouter.shared.interruptArmedAt != nil && keyboardInterruptAvailable,

@@ -1763,6 +1763,11 @@
     <string name="dictation_record_more">Ierakstīt vēl</string>
     <string name="dictation_rerecord">Ierakstīt vēlreiz</string>
     <string name="dictation_insert_all">Ievietot visu</string>
+    <string name="dictation_send_all">Sūtīt visu</string>
+    <string name="dictation_review_instead">Vispirms pārskatīt</string>
+    <string name="dictation_will_send">Ziņa tiks nosūtīta, kad būs gatava</string>
+    <string name="dictation_changed">Transkripts ir mainījies. Pirms sūtīšanas pārskati to.</string>
+    <string name="dictation_incomplete">Transkribēšana apstājās pirms laika. Nekas netika nosūtīts.</string>
     <string name="dictation_discard">Atmest diktēšanu</string>
     <string name="dictation_clear_selection">Notīrīt atlasi</string>
     <string name="dictation_delete_recording">Dzēst ierakstu</string>

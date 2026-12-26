@@ -1671,6 +1671,11 @@
     <string name="dictation_record_more">Сними уште</string>
     <string name="dictation_rerecord">Сними повторно</string>
     <string name="dictation_insert_all">Вметни сè</string>
+    <string name="dictation_send_all">Испратете сè</string>
+    <string name="dictation_review_instead">Прво прегледајте</string>
+    <string name="dictation_will_send">Пораката ќе се испрати штом ќе биде подготвена</string>
+    <string name="dictation_changed">Текстот се промени. Прегледајте го пред да го испратите.</string>
+    <string name="dictation_incomplete">Транскрибирањето заврши предвреме. Ништо не е испратено.</string>
     <string name="dictation_discard">Отфрли диктирање</string>
     <string name="dictation_clear_selection">Исчисти избор</string>
     <string name="dictation_delete_recording">Избриши снимка</string>

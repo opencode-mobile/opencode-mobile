@@ -2,7 +2,7 @@ import SwiftUI
 
 enum OpenCodeDictationCardPhase: Equatable {
     case recording
-    /// Done was tapped; the final text is on its way. The actions wait.
+    /// Done or Send was tapped; the final text is on its way.
     case transcribing
     case review
     case unavailable(OpenCodeDictationUnavailableReason)
@@ -26,8 +26,17 @@ struct OpenCodeDictationCardTake: Equatable {
     var durationSeconds: Double?
 }
 
+enum DictationReviewWarning: Equatable {
+    case changed, incomplete
+}
+
 struct OpenCodeDictationCardState: Equatable {
     var phase: OpenCodeDictationCardPhase
+    /// Only chat offers Send. A blocked composer still offers Done and Insert.
+    var sendEnabled: Bool?
+    var sending = false
+    var warning: DictationReviewWarning?
+    var draft = ""
     var recordings: [OpenCodeDictationCardRecording] = []
     var selectedID: Int?
     var take: OpenCodeDictationCardTake?
@@ -44,6 +53,8 @@ struct OpenCodeDictationCardState: Equatable {
 enum OpenCodeDictationCardAction: Equatable {
     case cancelRecording
     case done
+    case send
+    case reviewInstead
     case discard
     case clearSelection
     case recordMore
@@ -90,6 +101,11 @@ extension OpenCodeDictationCardState {
 
     /// Clear sits in the review header unless a recording is selected.
     var showsClear: Bool { isReview && selectedID == nil }
+
+    var sendTitle: OpenCodeText {
+        let adding = take != nil && take?.replacesID == nil
+        return recordings.count + (adding ? 1 : 0) > 1 ? "dictation.send_all" : "component.composer.send"
+    }
 
     var primaryTitle: OpenCodeText {
         if isCapturing { return "dictation.done" }
@@ -286,6 +302,19 @@ struct OpenCodeDictationCard: View {
             }
             .transition(.opacity)
             .padding(.bottom, 14)
+            if let warning = state.warning {
+                Text(warning == .changed ? "dictation.changed" : "dictation.incomplete" as LocalizedStringKey)
+                    .openCodeFont(.bodySecondary)
+                    .foregroundStyle(OpenCodeColors.textStrong)
+                    .padding(.bottom, 8)
+            }
+            if !state.draft.isEmpty {
+                Text(verbatim: state.draft)
+                    .openCodeFont(.bodySecondary)
+                    .foregroundStyle(OpenCodeColors.textWeak)
+                    .lineLimit(2)
+                    .padding(.bottom, 8)
+            }
             transcript
             if showsActions {
                 OpenCodeDictationCardActionRow(state: state, onAction: onAction)
@@ -494,6 +523,19 @@ struct OpenCodeDictationCardActionRow: View {
                     action: { onAction(.unavailableAction) }
                 )
             }
+        case .transcribing where state.sending:
+            HStack(spacing: 8) {
+                Text("dictation.will_send")
+                    .openCodeFont(.bodySecondary)
+                    .foregroundStyle(OpenCodeColors.textBase)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                OpenCodeButton(
+                    variant: .pillText(title: "dictation.review_instead", fillsWidth: true),
+                    size: .large,
+                    contrast: .low,
+                    action: { onAction(.reviewInstead) }
+                )
+            }
         case .recording, .transcribing:
             let recording = state.phase == .recording
             HStack(spacing: 8) {
@@ -532,13 +574,23 @@ struct OpenCodeDictationCardActionRow: View {
         )
     }
 
+    @ViewBuilder
     private func pill(enabled: Bool, action: OpenCodeDictationCardAction) -> some View {
         OpenCodeButton(
             variant: .pillText(title: state.primaryTitle, fillsWidth: true),
             size: .large,
             enabled: enabled,
+            contrast: state.sendEnabled == nil ? .high : .low,
             action: { onAction(action) }
         )
+        if let sendEnabled = state.sendEnabled, state.phase != .transcribing {
+            OpenCodeButton(
+                variant: .pillText(title: state.sendTitle, fillsWidth: true),
+                size: .large,
+                enabled: sendEnabled && enabled,
+                action: { onAction(.send) }
+            )
+        }
     }
 }
 

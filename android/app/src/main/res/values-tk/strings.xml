@@ -1671,6 +1671,11 @@
     <string name="dictation_record_more">Ýene ýaz</string>
     <string name="dictation_rerecord">Gaýtadan ýaz</string>
     <string name="dictation_insert_all">Hemmesini goş</string>
+    <string name="dictation_send_all">Hemmesini iberiň</string>
+    <string name="dictation_review_instead">Ilki gözden geçiriň</string>
+    <string name="dictation_will_send">Tekst taýýar bolanda habar iberiler</string>
+    <string name="dictation_changed">Tekst üýtgedi. Ibermezden öň gözden geçiriň.</string>
+    <string name="dictation_incomplete">Tekste öwürmek işi wagtyndan öň togtady. Hiç zat iberilmedi.</string>
     <string name="dictation_discard">Sesli ýazmany taşla</string>
     <string name="dictation_clear_selection">Saýlawy aýyr</string>
     <string name="dictation_delete_recording">Ýazgyny poz</string>

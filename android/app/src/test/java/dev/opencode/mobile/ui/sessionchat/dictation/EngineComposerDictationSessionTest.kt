@@ -23,6 +23,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.concurrent.Executor
@@ -268,8 +269,11 @@ class EngineComposerDictationSessionTest {
             assertTrue(engine.recording)
 
             engine.recorded = FloatArray(16_000)
-            loaded.complete(true)
             session.finish()
+            advanceUntilIdle()
+            assertFalse(engine.recording)
+            assertEquals(null, listener.finished)
+            loaded.complete(true)
             advanceUntilIdle()
 
             assertEquals("words", listener.finished)

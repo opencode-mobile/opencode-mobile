@@ -8712,6 +8712,24 @@ class SessionChatViewModelTest {
     }
 
     @Test
+    fun dictationSendUsesTheComposerAndFinalTranscript() =
+        runTest(testDispatcher) {
+            val repository = FakeMessageRepository()
+            val viewModel = createViewModel(repository)
+            viewModel.bind("ses-1", "Title", "/repo")
+            advanceUntilIdle()
+            viewModel.updateComposerText("Hello there", cursor = 5)
+            viewModel.dictation.startTake("English")
+            val id = requireNotNull(viewModel.uiState.value.dictation?.take).id
+            viewModel.dictation.send()
+            assertFalse(repository.sendPromptAsyncCalled)
+            viewModel.dictation.takeFinished(id, "big wide")
+            advanceUntilIdle()
+            assertEquals("Hello big wide there", repository.sentOptions?.text)
+            assertNull(viewModel.uiState.value.dictation)
+        }
+
+    @Test
     fun dictationInsert_splicesAllRecordingsAtCaretWithASpace() =
         runTest(testDispatcher) {
             val viewModel = dictationViewModel()

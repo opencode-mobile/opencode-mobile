@@ -1671,6 +1671,11 @@
     <string name="dictation_record_more">Νέα εγγραφή</string>
     <string name="dictation_rerecord">Επανεγγραφή</string>
     <string name="dictation_insert_all">Εισαγωγή όλων</string>
+    <string name="dictation_send_all">Αποστολή όλων</string>
+    <string name="dictation_review_instead">Έλεγχος πρώτα</string>
+    <string name="dictation_will_send">Το μήνυμα θα σταλεί μόλις είναι έτοιμο</string>
+    <string name="dictation_changed">Το κείμενο άλλαξε. Ελέγξτε το πριν το στείλετε.</string>
+    <string name="dictation_incomplete">Η μεταγραφή σταμάτησε πριν ολοκληρωθεί. Δεν στάλθηκε τίποτα.</string>
     <string name="dictation_discard">Απόρριψη υπαγόρευσης</string>
     <string name="dictation_clear_selection">Αποεπιλογή</string>
     <string name="dictation_delete_recording">Διαγραφή εγγραφής</string>

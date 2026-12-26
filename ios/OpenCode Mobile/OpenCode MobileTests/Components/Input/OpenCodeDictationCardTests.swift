@@ -15,6 +15,16 @@ struct OpenCodeDictationCardTests {
 
     // MARK: - Copy
 
+    @Test func sendCountsTheNewRecordingButNotTheOneItReplaces() {
+        var state = OpenCodeDictationCardState(phase: .recording, take: OpenCodeDictationCardTake(startedAt: start))
+        #expect(state.sendEnabled == nil)
+        #expect(state.sendTitle == "component.composer.send")
+        state.recordings = recordings(1)
+        #expect(state.sendTitle == "dictation.send_all")
+        state.take?.replacesID = 1
+        #expect(state.sendTitle == "component.composer.send")
+    }
+
     @Test func status_namesRecordingRerecordingAndTranscribing() {
         var state = OpenCodeDictationCardState(
             phase: .recording,

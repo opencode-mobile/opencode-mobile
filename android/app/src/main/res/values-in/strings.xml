@@ -1579,6 +1579,11 @@
     <string name="dictation_record_more">Rekam lagi</string>
     <string name="dictation_rerecord">Rekam ulang</string>
     <string name="dictation_insert_all">Sisipkan semua</string>
+    <string name="dictation_send_all">Kirim semua</string>
+    <string name="dictation_review_instead">Tinjau dulu</string>
+    <string name="dictation_will_send">Akan dikirim saat siap</string>
+    <string name="dictation_changed">Transkrip berubah. Tinjau sebelum mengirim.</string>
+    <string name="dictation_incomplete">Transkripsi terhenti sebelum selesai. Tidak ada yang dikirim.</string>
     <string name="dictation_discard">Buang dikte</string>
     <string name="dictation_clear_selection">Batalkan pilihan</string>
     <string name="dictation_delete_recording">Hapus rekaman</string>

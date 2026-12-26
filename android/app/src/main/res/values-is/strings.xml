@@ -1671,6 +1671,11 @@
     <string name="dictation_record_more">Taka meira upp</string>
     <string name="dictation_rerecord">Taka upp aftur</string>
     <string name="dictation_insert_all">Setja allt inn</string>
+    <string name="dictation_send_all">Senda allt</string>
+    <string name="dictation_review_instead">Lesa yfir fyrst</string>
+    <string name="dictation_will_send">Skilaboðin verða send þegar textinn er tilbúinn</string>
+    <string name="dictation_changed">Textinn breyttist. Lestu hann yfir áður en þú sendir.</string>
+    <string name="dictation_incomplete">Umritun stöðvaðist of snemma. Ekkert var sent.</string>
     <string name="dictation_discard">Henda raddinnslætti</string>
     <string name="dictation_clear_selection">Hreinsa val</string>
     <string name="dictation_delete_recording">Eyða upptöku</string>

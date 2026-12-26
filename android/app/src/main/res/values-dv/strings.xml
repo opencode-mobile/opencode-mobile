@@ -1671,6 +1671,11 @@
     <string name="dictation_record_more">އިތުރަށް ރެކޯޑުކުރޭ</string>
     <string name="dictation_rerecord">އަލުން ރެކޯޑުކުރޭ</string>
     <string name="dictation_insert_all">ހުރިހާއެއް ލާ</string>
+    <string name="dictation_send_all">ހުރިހާއެއް ފޮނުވާ</string>
+    <string name="dictation_review_instead">ފުރަތަމަ އަލުން ބަލާ</string>
+    <string name="dictation_will_send">ތައްޔާރުވުމުން ފޮނުވާނެ</string>
+    <string name="dictation_changed">ލިޔުން ބަދަލުވެއްޖެ. ފޮނުވުމުގެ ކުރިން އަލުން ބަލާ.</string>
+    <string name="dictation_incomplete">ލިޔުމަށް ބަދަލުކުރުން ނުނިމެނީސް މެދުކެނޑިއްޖެ. އެއްވެސް އެއްޗެއް ނުފޮނުވި.</string>
     <string name="dictation_discard">ޑިކްޓޭޝަން ނައްތާލާ</string>
     <string name="dictation_clear_selection">ހޮވުން ފޮހެލާ</string>
     <string name="dictation_delete_recording">ރެކޯޑިންގް ފުހެލާ</string>

@@ -569,6 +569,8 @@ private val OpenCodeSessionComposerAction.label: String
             OpenCodeSessionComposerAction.BeginDictation -> "Dictate"
             OpenCodeSessionComposerAction.DictationCancelRecording -> "Cancel recording"
             OpenCodeSessionComposerAction.DictationDone -> "Done"
+            OpenCodeSessionComposerAction.DictationSend -> "Send"
+            OpenCodeSessionComposerAction.DictationReviewInstead -> "Review instead"
             OpenCodeSessionComposerAction.DictationDiscard -> "Discard dictation"
             OpenCodeSessionComposerAction.DictationClearSelection -> "Clear selection"
             OpenCodeSessionComposerAction.DictationRecordMore -> "Record more"

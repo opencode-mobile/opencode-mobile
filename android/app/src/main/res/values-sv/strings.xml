@@ -1671,6 +1671,11 @@
     <string name="dictation_record_more">Spela in mer</string>
     <string name="dictation_rerecord">Spela in igen</string>
     <string name="dictation_insert_all">Infoga alla</string>
+    <string name="dictation_send_all">Skicka allt</string>
+    <string name="dictation_review_instead">Granska först</string>
+    <string name="dictation_will_send">Meddelandet skickas när texten är klar</string>
+    <string name="dictation_changed">Texten har ändrats. Granska den innan du skickar.</string>
+    <string name="dictation_incomplete">Transkriberingen avbröts i förtid. Inget skickades.</string>
     <string name="dictation_discard">Släng dikteringen</string>
     <string name="dictation_clear_selection">Avmarkera</string>
     <string name="dictation_delete_recording">Radera inspelning</string>

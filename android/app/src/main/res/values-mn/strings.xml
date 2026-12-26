@@ -1671,6 +1671,11 @@
     <string name="dictation_record_more">Нэмж бичих</string>
     <string name="dictation_rerecord">Дахин бичих</string>
     <string name="dictation_insert_all">Бүгдийг оруулах</string>
+    <string name="dictation_send_all">Бүгдийг илгээх</string>
+    <string name="dictation_review_instead">Эхлээд хянах</string>
+    <string name="dictation_will_send">Бэлэн болмогц автоматаар илгээнэ</string>
+    <string name="dictation_changed">Текст өөрчлөгдлөө. Илгээхээсээ өмнө хянана уу.</string>
+    <string name="dictation_incomplete">Текст болгох явц дундаа зогслоо. Юу ч илгээгээгүй.</string>
     <string name="dictation_discard">Дуугаар бичихийг хаях</string>
     <string name="dictation_clear_selection">Сонголтыг цуцлах</string>
     <string name="dictation_delete_recording">Бичлэгийг устгах</string>

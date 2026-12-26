@@ -1671,6 +1671,11 @@
     <string name="dictation_record_more">Tak meira upp</string>
     <string name="dictation_rerecord">Tak upp aftur</string>
     <string name="dictation_insert_all">Set alt inn</string>
+    <string name="dictation_send_all">Send alt</string>
+    <string name="dictation_review_instead">Les ígjøgnum fyrst</string>
+    <string name="dictation_will_send">Boðini verða send, tá ið teksturin er klárur</string>
+    <string name="dictation_changed">Teksturin er broyttur. Les hann ígjøgnum, áðrenn tú sendir.</string>
+    <string name="dictation_incomplete">Umskrivingin steðgaði ov tíðliga. Einki varð sent.</string>
     <string name="dictation_discard">Vraka talainnslátt</string>
     <string name="dictation_clear_selection">Rudda val</string>
     <string name="dictation_delete_recording">Strika upptøku</string>

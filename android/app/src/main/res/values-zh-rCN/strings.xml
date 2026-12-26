@@ -1579,6 +1579,11 @@
     <string name="dictation_record_more">继续录音</string>
     <string name="dictation_rerecord">重录</string>
     <string name="dictation_insert_all">全部插入</string>
+    <string name="dictation_send_all">全部发送</string>
+    <string name="dictation_review_instead">先检查</string>
+    <string name="dictation_will_send">转写完成后将自动发送</string>
+    <string name="dictation_changed">转写文本已更改。请检查后再发送。</string>
+    <string name="dictation_incomplete">转写提前停止，未发送任何内容。</string>
     <string name="dictation_discard">丢弃听写</string>
     <string name="dictation_clear_selection">取消选择</string>
     <string name="dictation_delete_recording">删除录音</string>

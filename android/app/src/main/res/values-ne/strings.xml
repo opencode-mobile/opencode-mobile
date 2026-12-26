@@ -1671,6 +1671,11 @@
     <string name="dictation_record_more">थप रेकर्ड गर्नुहोस्</string>
     <string name="dictation_rerecord">फेरि रेकर्ड गर्नुहोस्</string>
     <string name="dictation_insert_all">सबै सम्मिलित गर्नुहोस्</string>
+    <string name="dictation_send_all">सबै पठाउनुहोस्</string>
+    <string name="dictation_review_instead">पहिले जाँच्नुहोस्</string>
+    <string name="dictation_will_send">सन्देश तयार हुनेबित्तिकै पठाइनेछ</string>
+    <string name="dictation_changed">पाठ परिवर्तन भएको छ। पठाउनुअघि जाँच्नुहोस्।</string>
+    <string name="dictation_incomplete">आवाजलाई पाठमा बदल्ने काम बीचमै रोकियो। केही पनि पठाइएन।</string>
     <string name="dictation_discard">डिक्टेसन खारेज गर्नुहोस्</string>
     <string name="dictation_clear_selection">चयन हटाउनुहोस्</string>
     <string name="dictation_delete_recording">रेकर्डिङ मेट्नुहोस्</string>

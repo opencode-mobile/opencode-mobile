@@ -1671,6 +1671,11 @@
     <string name="dictation_record_more">Daha yaz</string>
     <string name="dictation_rerecord">Yenidən yaz</string>
     <string name="dictation_insert_all">Hamısını daxil et</string>
+    <string name="dictation_send_all">Hamısını göndər</string>
+    <string name="dictation_review_instead">Əvvəlcə yoxla</string>
+    <string name="dictation_will_send">Mesaj hazır olan kimi göndəriləcək</string>
+    <string name="dictation_changed">Mətn dəyişib. Göndərməzdən əvvəl yoxlayın.</string>
+    <string name="dictation_incomplete">Transkripsiya tamamlanmadan dayandı. Heç nə göndərilmədi.</string>
     <string name="dictation_discard">Səslə yazmanı sil</string>
     <string name="dictation_clear_selection">Seçimi təmizlə</string>
     <string name="dictation_delete_recording">Qeydi sil</string>

@@ -1671,6 +1671,11 @@
     <string name="dictation_record_more">Още запис</string>
     <string name="dictation_rerecord">Презапис</string>
     <string name="dictation_insert_all">Вмъкване на всички</string>
+    <string name="dictation_send_all">Изпрати всичко</string>
+    <string name="dictation_review_instead">Първо прегледай</string>
+    <string name="dictation_will_send">Съобщението ще се изпрати, щом текстът е готов</string>
+    <string name="dictation_changed">Текстът се промени. Прегледайте го преди изпращане.</string>
+    <string name="dictation_incomplete">Транскрибирането прекъсна. Нищо не е изпратено.</string>
     <string name="dictation_discard">Отхвърляне на диктуването</string>
     <string name="dictation_clear_selection">Изчистване на избора</string>
     <string name="dictation_delete_recording">Изтриване на записа</string>

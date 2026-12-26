@@ -17,6 +17,8 @@ final class ComposerDictation {
     /// A level change only, so a host can update the meter without a full publish.
     var onLevelChange: ((ComposerDictationUiState) -> Void)?
     var onInsert: ((String) -> Void)?
+    var onSend: ((String) -> Void)?
+    var canSend: () -> Bool = { true }
 
     private(set) var state = ComposerDictationState()
 
@@ -74,6 +76,8 @@ final class ComposerDictation {
         switch action {
         case .cancelRecording: cancelTake()
         case .done: done()
+        case .send: send()
+        case .reviewInstead: reviewInstead()
         case .discard: discard()
         case .clearSelection: clearSelection()
         case .recordMore: recordMore()
@@ -90,7 +94,11 @@ final class ComposerDictation {
     // MARK: - Session reports
 
     func partial(committed: String, volatile: String) {
-        guard var current = state.dictation, current.phase == .recording, var take = current.take else { return }
+        guard var current = state.dictation, current.isCapturing, var take = current.take else { return }
+        // A recognizer can clear its volatile text just before timing out. Keep the last usable preview.
+        if current.phase == .transcribing, (committed + volatile).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return
+        }
         take.committed = committed
         take.volatile = volatile
         current.take = take
@@ -112,6 +120,10 @@ final class ComposerDictation {
     func takeFinished(takeID: Int, text: String) {
         guard let current = state.dictation, current.phase == .transcribing,
               let take = current.take, take.id == takeID else { return }
+        // Words were shown but the final text is empty: the transcription did not finish.
+        if onSend != nil, text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, !take.heard.isEmpty {
+            return takeFailed(takeID: takeID, message: nil, permissionDenied: false)
+        }
         settle(take, text: text)
     }
 
@@ -123,8 +135,9 @@ final class ComposerDictation {
         OpenCodeLog.sessionChat.warning(
             "dictation take failed host=\(host) take=\(takeID) kept=\(take.heard.isEmpty ? 0 : 1) permission=\(permissionDenied ? 1 : 0)"
         )
+        if take.sendPreview != nil { log("dictation send cancelled host=\(host) reason=incomplete") }
         if !take.heard.isEmpty {
-            settle(take, text: take.heard)
+            settle(take, text: take.heard, failed: true)
             return
         }
         if current.recordings.isEmpty, cleared?.takeID != take.id {
@@ -134,14 +147,54 @@ final class ComposerDictation {
             notifyChange()
             return
         }
-        dropTake(take, showOriginalKept: true)
+        dropTake(take, showOriginalKept: true, failed: true)
     }
 
     // MARK: - Recording actions
 
     /// Done: stop listening and wait for the take's final text.
     func done() {
+        finish(send: false)
+    }
+
+    func send() {
+        guard let current = state.dictation, onSend != nil, canSend() else {
+            return log("dictation send skipped host=\(host) reason=blocked")
+        }
+        switch current.phase {
+        case .recording:
+            log("dictation send start host=\(host) phase=recording")
+            finish(send: true)
+        case .review:
+            log("dictation send start host=\(host) phase=review")
+            sendRecordings(current.recordings)
+        default:
+            log("dictation send skipped host=\(host) reason=busy")
+        }
+    }
+
+    private func sendRecordings(_ recordings: [DictationRecording]) {
+        guard let onSend, !recordings.isEmpty else { return }
+        state.dictation = nil
+        clearNotice()
+        log("dictation send success host=\(host) recordings=\(recordings.count)")
+        notifyChange()
+        onSend(recordings.map(\.text).joined(separator: " "))
+    }
+
+    private func reviewInstead() {
+        guard var current = state.dictation, current.take?.sendPreview != nil else {
+            return log("dictation send skipped host=\(host) reason=not-pending")
+        }
+        current.take?.sendPreview = nil
+        state.dictation = current
+        log("dictation send cancelled host=\(host) reason=review")
+        notifyChange()
+    }
+
+    private func finish(send: Bool) {
         guard var current = state.dictation, current.phase == .recording, var take = current.take else { return }
+        take.sendPreview = send ? take.heard : nil
         take.durationSeconds = max(0, now().timeIntervalSince(take.startedAt))
         take.level = 0
         current.take = take
@@ -323,6 +376,7 @@ final class ComposerDictation {
         nextTakeID += 1
         current.take = take
         current.selectedId = nil
+        current.warning = nil
         current.phase = .recording
         state.dictation = current
         log(
@@ -332,13 +386,14 @@ final class ComposerDictation {
     }
 
     /// The take's final text lands: appended, or in place of the recording it re-records.
-    private func settle(_ take: DictationTake, text: String) {
+    private func settle(_ take: DictationTake, text: String, failed: Bool = false) {
         guard var current = state.dictation else { return }
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         let clearedHere = takeCleared(take)
         current.take = nil
         current.selectedId = nil
         if trimmed.isEmpty {
+            if take.sendPreview != nil { log("dictation send cancelled host=\(host) reason=no-speech") }
             log("dictation take skipped host=\(host) take=\(take.id) reason=no-speech")
             // An empty take after Clear loses nothing: the cleared recordings are the review again.
             current.recordings = clearedHere + current.recordings
@@ -360,6 +415,18 @@ final class ComposerDictation {
             current.recordings.append(recording)
         }
         current.phase = .review
+        if failed, onSend != nil {
+            current.warning = .incomplete
+        } else if let preview = take.sendPreview {
+            if !DictationPreview.isKept(preview, in: trimmed) {
+                current.warning = .changed
+                log("dictation send cancelled host=\(host) reason=changed")
+            } else if canSend(), onSend != nil {
+                return sendRecordings(current.recordings)
+            } else {
+                log("dictation send cancelled host=\(host) reason=blocked")
+            }
+        }
         state.dictation = current
         log(
             "dictation take success host=\(host) take=\(take.id) replaced=\(take.replacesId == nil ? 0 : 1) recordings=\(current.recordings.count)"
@@ -368,8 +435,9 @@ final class ComposerDictation {
     }
 
     /// Back to Review without the take, or closed when nothing was recorded.
-    private func dropTake(_ take: DictationTake, showOriginalKept: Bool) {
+    private func dropTake(_ take: DictationTake, showOriginalKept: Bool, failed: Bool = false) {
         guard var current = state.dictation else { return }
+        if failed, onSend != nil { current.warning = .incomplete }
         let clearedHere = takeCleared(take)
         current.take = nil
         current.phase = .review
@@ -438,6 +506,49 @@ final class ComposerDictation {
     }
 }
 
+/// Whether a take's final text still says what the card showed when Send was tapped.
+nonisolated enum DictationPreview {
+    /// Words added after the preview are expected. A changed word is not: "can" to "cannot", "iOS" to "Android".
+    /// Case and punctuation do not count, and text written without spaces between words may simply go on.
+    static func isKept(_ preview: String, in finalText: String) -> Bool {
+        let shown = comparable(preview)
+        let result = comparable(finalText)
+        guard let last = shown.last else { return true }
+        guard result.count >= shown.count, zip(shown, result).allSatisfy({ $0 == $1 }) else { return false }
+        guard result.count > shown.count else { return true }
+        let next = result[shown.count]
+        return next == " " || !spacesWords(next) || !spacesWords(last)
+    }
+
+    /// Lowercase letters and digits, with one space between words.
+    private static func comparable(_ text: String) -> [Character] {
+        var characters: [Character] = []
+        var gap = false
+        for character in text.lowercased() {
+            if character.isLetter || character.isNumber {
+                if gap, !characters.isEmpty { characters.append(" ") }
+                gap = false
+                characters.append(character)
+            } else if character.isWhitespace {
+                gap = true
+            }
+        }
+        return characters
+    }
+
+    /// False for Chinese, Japanese, Thai, Lao, Khmer and Burmese, which run words together.
+    private static func spacesWords(_ character: Character) -> Bool {
+        guard let scalar = character.unicodeScalars.first?.value else { return true }
+        switch scalar {
+        case 0x0E00 ... 0x0EFF, 0x1000 ... 0x109F, 0x1780 ... 0x17FF, 0x2E80 ... 0x9FFF, 0xF900 ... 0xFAFF,
+             0x20000 ... 0x3FFFF:
+            return false
+        default:
+            return true
+        }
+    }
+}
+
 /// Splices dictated text into a draft at the cursor.
 nonisolated enum DictationInsertion {
     /// Adds a separating space when the text before the cursor does not end in whitespace.
@@ -485,8 +596,15 @@ private extension DictationNoticeKind {
 extension ComposerDictationUiState {
     /// What the design-system card draws for this state.
     var cardState: OpenCodeDictationCardState {
+        cardState(sendEnabled: nil)
+    }
+
+    func cardState(sendEnabled: Bool?) -> OpenCodeDictationCardState {
         OpenCodeDictationCardState(
             phase: phase.cardPhase,
+            sendEnabled: sendEnabled,
+            sending: take?.sendPreview != nil,
+            warning: warning,
             recordings: recordings.map {
                 OpenCodeDictationCardRecording(id: $0.id, text: $0.text, durationSeconds: $0.durationSeconds)
             },
