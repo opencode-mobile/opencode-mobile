@@ -13,6 +13,7 @@ import dev.opencode.designsystem.components.actions.DSIconButtonEmphasis
 import dev.opencode.designsystem.components.actions.DSIconButtonSize
 import dev.opencode.designsystem.components.feedback.DSSpinnerSize
 import dev.opencode.designsystem.components.feedback.DSSpinnerTone
+import dev.opencode.designsystem.components.layout.darkReadsOn
 import dev.opencode.designsystem.components.primitives.DSDividerAxis
 import dev.opencode.designsystem.components.primitives.DSDividerInset
 import dev.opencode.designsystem.components.primitives.DSIconFill
@@ -23,6 +24,8 @@ import dev.opencode.designsystem.components.primitives.DSSurfaceCorner
 import dev.opencode.designsystem.components.primitives.DSSurfaceLevel
 import dev.opencode.designsystem.components.primitives.DSTextRole
 import dev.opencode.designsystem.components.primitives.DSTextTone
+import dev.opencode.designsystem.components.primitives.SampleDrawing
+import dev.opencode.designsystem.components.primitives.SampleRole
 import dev.opencode.designsystem.draw.cased
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.spec.DSPressStyle
@@ -114,6 +117,25 @@ class DSLibraryTest {
         assertNull(DSSamplePicture.named("sample:7"))
         assertEquals(Color(0xFF2B2D5B), DSSamplePicture.all[1].sky)
         assertEquals(listOf(2, 4, 6), DSSamplePicture.all.filter { it.mirrored }.map { it.number })
+    }
+
+    @Test
+    fun `two sample pictures share each drawing, and the windows light up over the blocks`() {
+        val drawings = listOf(SampleDrawing.Hills, SampleDrawing.Shore, SampleDrawing.Blocks)
+        assertEquals(drawings.flatMap { listOf(it, it) }, DSSamplePicture.all.map { it.drawing })
+        assertEquals(
+            SampleRole.Light,
+            SampleDrawing.Blocks.parts
+                .last()
+                .first,
+        )
+    }
+
+    @Test
+    fun `status bar icons follow the lightness of what is behind them`() {
+        val navy = DSSamplePicture.all[5].sky
+        val sand = DSSamplePicture.all[4].sky
+        assertEquals(listOf(false, true, true, false), listOf(navy, sand, Color.White, Color.Black).map { darkReadsOn(it) })
     }
 
     /** Add a line for every variant enum: the names are the catalogue's. */

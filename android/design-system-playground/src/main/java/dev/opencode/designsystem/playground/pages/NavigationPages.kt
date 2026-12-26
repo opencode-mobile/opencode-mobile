@@ -106,6 +106,20 @@ private fun TopBars() {
         DSStatusLabelTone.entries.zip(titles).forEach { (tone, title) ->
             WideSpecimen(tone.name) { DSTopBar(title, status = tone, actions = barActions) }
         }
+        listOf(
+            "two lines" to "Waiting for an answer about the harbour",
+            "cut short" to "Waiting for an answer about the harbour, the lighthouse and the last ferry back to the mainland",
+        ).forEach { (label, title) ->
+            WideSpecimen(label) {
+                DSTopBar(
+                    title,
+                    status = DSStatusLabelTone.warning,
+                    leading = DSTopBarLeading.back,
+                    leadingLabel = "Back",
+                    actions = barActions,
+                )
+            }
+        }
     }
     Block("scroll it") { DSTopBarSize.entries.forEach { size -> WideSpecimen(size.name) { ScrollingTopBar(size) } } }
 }

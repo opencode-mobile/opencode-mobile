@@ -6,7 +6,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -141,10 +141,12 @@ private val PlaygroundPage.title: String?
 @Composable
 private fun SystemBarIcons(dark: Boolean) {
     val window = LocalActivity.current?.window ?: return
-    LaunchedEffect(window, dark) {
+    // Set before the page below, so a sample screen with a wash can choose its own.
+    DisposableEffect(window, dark) {
         with(WindowCompat.getInsetsController(window, window.decorView)) {
             isAppearanceLightStatusBars = !dark
             isAppearanceLightNavigationBars = !dark
         }
+        onDispose {}
     }
 }

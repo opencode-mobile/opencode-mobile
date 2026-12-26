@@ -9,32 +9,37 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.PathParser
 
 /**
- * The spec's invented pictures, which need no file and no network: hills under a low sun in six colourings, the even ones
+ * The spec's invented pictures, which need no file and no network: three drawings in two colourings each, the even ones
  * mirrored. Give one to a `DSImage` or a `DSAvatar`, and its [sky] to a Screen Scaffold's `wash`.
  */
 class DSSamplePicture private constructor(
     val number: Int,
     val sky: Color,
-    private val sun: Color,
-    private val farHills: Color,
-    private val nearHills: Color,
+    private val light: Color,
+    private val far: Color,
+    private val near: Color,
 ) : Painter() {
     /** The name the spec gives it, such as `sample:1`. */
     val source: String = PREFIX + number
     internal val mirrored: Boolean = number % 2 == 0
+    internal val drawing: SampleDrawing = SampleDrawing.entries[(number - 1) / 2]
 
     override val intrinsicSize = Size(400f, 300f)
 
-    private val far by lazy { PathParser().parsePathString("M0 190 120 80l100 100 60-50 120 100v70H0z").toPath() }
-    private val near by lazy { PathParser().parsePathString("M0 240q100-60 200-10t200-20v90H0z").toPath() }
+    private val parts by lazy { drawing.parts.map { (role, path) -> color(role) to PathParser().parsePathString(path).toPath() } }
+
+    private fun color(role: SampleRole): Color =
+        when (role) {
+            SampleRole.Light -> light
+            SampleRole.Far -> far
+            SampleRole.Near -> near
+        }
 
     override fun DrawScope.onDraw() {
         scale(size.width / intrinsicSize.width, size.height / intrinsicSize.height, Offset.Zero) {
             scale(scaleX = if (mirrored) -1f else 1f, scaleY = 1f, pivot = Offset(intrinsicSize.width / 2, 0f)) {
                 drawRect(sky, size = intrinsicSize)
-                drawCircle(sun, radius = 34f, center = Offset(290f, 80f))
-                drawPath(far, farHills)
-                drawPath(near, nearHills)
+                parts.forEach { (color, path) -> drawPath(path, color) }
             }
         }
     }
@@ -56,4 +61,34 @@ class DSSamplePicture private constructor(
         /** The picture a source names, or null when it names none. */
         fun named(source: String): DSSamplePicture? = all.firstOrNull { it.source == source }
     }
+}
+
+internal enum class SampleRole { Light, Far, Near }
+
+/** What the pictures show, on a grid of 400 by 300: the [parts] over the sky, from back to front. */
+internal enum class SampleDrawing(
+    vararg val parts: Pair<SampleRole, String>,
+) {
+    /** Hills under a sun. */
+    Hills(
+        SampleRole.Light to "M256 80a34 34 0 1 0 68 0a34 34 0 1 0-68 0z",
+        SampleRole.Far to "M0 190 120 80l100 100 60-50 120 100v70H0z",
+        SampleRole.Near to "M0 240q100-60 200-10t200-20v90H0z",
+    ),
+
+    /** A shore under a crescent moon. */
+    Shore(
+        SampleRole.Light to "M250 45a50 50 0 1 0 50 50a40 40 0 1 1-50-50z",
+        SampleRole.Far to "M0 205h400v95H0z",
+        SampleRole.Near to "M0 270q110-45 230-20t170-40v90H0z",
+    ),
+
+    /** Rows of blocks. Their lit windows are on top of the near ones. */
+    Blocks(
+        SampleRole.Far to "M0 150h70v-50h80v70h60V80h90v60h100v160H0z",
+        SampleRole.Near to "M0 220h50v-60h90v90h70v-70h80v40h50v-70h60v150H0z",
+        SampleRole.Light to
+            "M70 180h18v18H70zM102 180h18v18h-18zM70 212h18v18H70z" +
+            "M230 200h18v18h-18zM252 232h18v18h-18zM361 172h18v18h-18z",
+    ),
 }

@@ -14,6 +14,7 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalWindowInfo
 
 /** One block of a page that a [ScrollKeeper] can hold on to. */
 internal class KeptBlock {
@@ -71,7 +72,7 @@ internal fun <T> heldBlock(
 
 internal val LocalScrollKeeper = compositionLocalOf<ScrollKeeper?> { null }
 
-/** Holds the page of [scroll] in place across changes of [look]. */
+/** Holds the page of [scroll] in place across changes of [look] and of the window's width. */
 @Composable
 internal fun rememberScrollKeeper(
     scroll: ScrollState,
@@ -86,8 +87,8 @@ internal fun rememberScrollKeeper(
             moving = moves
         }
     }
-    LaunchedEffect(keeper, look) {
-        // Once the new look is laid out.
+    LaunchedEffect(keeper, look, LocalWindowInfo.current.containerSize.width) {
+        // Once the page is laid out anew.
         withFrameNanos {}
         keeper.restore()
     }

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -38,7 +39,13 @@ internal fun SamplePage(
         ScreenPage(route, state, onBack)
         return
     }
-    val bar = @Composable { PlaygroundTopBar(title = null, look, ruled = true, onBack, onReset = state::reset) }
+    val bar = @Composable {
+        // Clear of a camera at the side of a turned phone.
+        val sides = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
+        Box(Modifier.background(DSTheme.colors.bg).windowInsetsPadding(sides)) {
+            PlaygroundTopBar(title = null, look, ruled = true, onBack, onReset = state::reset)
+        }
+    }
     Column(Modifier.fillMaxSize().background(DSTheme.colors.bg)) {
         bar()
         Box(Modifier.weight(1f).consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))) {

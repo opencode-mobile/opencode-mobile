@@ -19,18 +19,28 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.layoutId
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
@@ -71,6 +81,7 @@ fun Modifier.dsFullBleed(first: Boolean = false): Modifier {
  * [besideBar] takes one round button, a regular Floating Action Button with only its icon, beside the Tab Bar in
  * [bottomBar]. [message] is the place for a `DSSnackbarHost`: above the bars and the buttons, taking no room from the page.
  * [wash] is a colour that fades out from the top edge of the screen, behind the Top Bar and the content, and scrolls with it.
+ * Where it is behind the status bar, it decides whether the icons there are black or white.
  *
  * The content scrolls. Set [scrolls] to false for content that scrolls by itself, such as a lazy list; it then gets the
  * space between the bars, with side margins only. Pass a [scroll] state to tell the Top Bar when the page has scrolled.
@@ -143,6 +154,15 @@ fun DSScreenScaffold(
         CompositionLocalProvider(LocalDSBesideBar provides room) { bottomBar?.invoke() }
     }
 
+    var underStatusBar by remember { mutableStateOf(false) }
+    val washReach = with(LocalDensity.current) { WASH_HEIGHT.roundToPx() }
+    val hasTopBar = topBar != null
+    // A Top Bar gets its fill as soon as the page scrolls. Without one the wash itself moves away.
+    val washShows by remember(scroll, hasTopBar, washReach) {
+        derivedStateOf { if (hasTopBar) scroll.value == 0 else scroll.value < washReach / 2 }
+    }
+    if (wash != null) StatusBarIcons(wash.takeIf { underStatusBar && washShows })
+
     CompositionLocalProvider(
         LocalDSScreenColor provides color,
         LocalDSScreenMargin provides padX,
@@ -154,6 +174,8 @@ fun DSScreenScaffold(
             modifier =
                 modifier
                     .fillMaxSize()
+                    // Not so for a scaffold in a frame, or under something else.
+                    .onGloballyPositioned { underStatusBar = it.fillsTop() }
                     .background(color)
                     .topWash(wash, scroll)
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
@@ -195,6 +217,9 @@ fun DSScreenScaffold(
         }
     }
 }
+
+/** Whether this reaches the top of its window from side to side. */
+private fun LayoutCoordinates.fillsTop(): Boolean = positionInRoot() == Offset.Zero && size.width == findRootCoordinates().size.width
 
 /** [color] from the top edge down to nothing. It moves with [scroll]; read while drawing, so scrolling composes nothing. */
 private fun Modifier.topWash(

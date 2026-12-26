@@ -24,7 +24,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -69,8 +71,28 @@ internal fun ComparePage(
             accessibilityLabel = "What to compare",
         )
     }
+    val styles = look.library.styles.map { it.id }
+    var saved by rememberSaveable(stateSaver = CompareChoice.Saver) { mutableStateOf(CompareChoice.start(look.style.id, styles)) }
+    val choice = saved.following(look.style.id)
+    SideEffect { saved = choice }
+    // Both layouts draw these, so neither the state nor the place on the page depends on the window.
+    val pages = remember { KeptPages { movableContentOf<DSComponentSpec?> { Compared(it) } } }
+    val scroll = rememberScrollState()
+    val keeper = rememberScrollKeeper(scroll, "${choice.shown} ${look.key}")
     BoxWithConstraints(Modifier.dsFullBleed().fillMaxSize()) {
-        if (maxWidth >= WIDE) CompareColumns(component, look, what) else CompareTwo(component, look, what)
+        if (maxWidth >= WIDE) {
+            val columns = pages.all(styles)
+            CompareColumns(look, scroll, what) { style ->
+                CompositionLocalProvider(LocalScrollKeeper provides keeper.takeIf { style.id == choice.shown }) {
+                    columns.getValue(style.id)(component)
+                }
+            }
+        } else {
+            val page = pages.one(choice.shown)
+            CompareTwo(choice, { saved = it }, look, scroll, what) {
+                CompositionLocalProvider(LocalScrollKeeper provides keeper) { page(component) }
+            }
+        }
     }
 }
 
@@ -94,17 +116,14 @@ private fun Compared(component: DSComponentSpec?) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CompareTwo(
-    component: DSComponentSpec?,
+    choice: CompareChoice,
+    onChoice: (CompareChoice) -> Unit,
     look: PlaygroundLook,
+    scroll: ScrollState,
     what: @Composable () -> Unit,
+    page: @Composable () -> Unit,
 ) {
     val styles = look.library.styles
-    var saved by rememberSaveable(stateSaver = CompareChoice.Saver) {
-        mutableStateOf(CompareChoice.start(look.style.id, styles.map { it.id }))
-    }
-    val choice = saved.following(look.style.id)
-    SideEffect { saved = choice }
-    val scroll = rememberScrollState()
     val shown = look.library.style(choice.shown)
 
     Column(Modifier.fillMaxSize()) {
@@ -118,23 +137,20 @@ private fun CompareTwo(
                 itemVerticalAlignment = Alignment.CenterVertically,
             ) {
                 what()
-                StyleSelect("A", styles, choice.a) { saved = choice.pickA(it) }
-                StyleSelect("B", styles, choice.b) { saved = choice.pickB(it) }
+                StyleSelect("A", styles, choice.a) { onChoice(choice.pickA(it)) }
+                StyleSelect("B", styles, choice.b) { onChoice(choice.pickB(it)) }
             }
             DSSegmentedControl(
                 segments = listOf(choice.a, choice.b).map { DSSegment(look.library.style(it).name) },
                 selected = if (choice.showsB) 1 else 0,
-                onSelect = { saved = choice.copy(showsB = it == 1) },
+                onSelect = { onChoice(choice.copy(showsB = it == 1)) },
                 width = DSSegmentedControlWidth.fill,
                 accessibilityLabel = "Style shown",
             )
         }
         DSDivider()
-        val keeper = rememberScrollKeeper(scroll, "${shown.id} ${look.key}")
         DSTheme(shown, look.themeId.takeIf { shown == look.style }, look.dark) {
-            Column(Modifier.fillMaxSize().background(DSTheme.colors.bg).verticalScroll(scroll)) {
-                CompositionLocalProvider(LocalScrollKeeper provides keeper) { Compared(component) }
-            }
+            Column(Modifier.fillMaxSize().background(DSTheme.colors.bg).verticalScroll(scroll)) { page() }
         }
     }
 }
@@ -162,18 +178,18 @@ private fun StyleSelect(
 /** Every style, each in a column with a state of its own. The names stay at the top while the columns scroll. */
 @Composable
 private fun CompareColumns(
-    component: DSComponentSpec?,
     look: PlaygroundLook,
+    scroll: ScrollState,
     what: @Composable () -> Unit,
+    page: @Composable (DSStyle) -> Unit,
 ) {
-    val scroll: ScrollState = rememberScrollState()
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.padding(horizontal = DSTheme.space.screen, vertical = DSTheme.space.sm)) { what() }
         DSDivider()
         Column(Modifier.weight(1f).horizontalScroll(rememberScrollState())) {
             Row(Modifier.height(IntrinsicSize.Max)) { look.library.styles.forEach { InStyle(it, look) { ColumnHead() } } }
             Row(Modifier.weight(1f).verticalScroll(scroll).height(IntrinsicSize.Max)) {
-                look.library.styles.forEach { InStyle(it, look) { Compared(component) } }
+                look.library.styles.forEach { InStyle(it, look) { page(it) } }
             }
         }
     }

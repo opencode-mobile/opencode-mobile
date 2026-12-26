@@ -49,7 +49,8 @@ import dev.opencode.designsystem.theme.dsShape
 fun FoundationsPage() {
     PageColumn {
         DSText(DSTheme.style.blurb, tone = DSTextTone.muted)
-        Section("Colours", DSTheme.colorTheme.name + if (DSTheme.isDark) ", dark" else ", light") { Swatches() }
+        val mode = if (DSTheme.isDark) "dark" else "light"
+        Section("Colours", "${DSTheme.colorTheme.name}, $mode. Text roles show their contrast against the page, bg.") { Swatches() }
         Section("Typography") { TypeRoles() }
         Section("Shape") { Shapes() }
         Section("Spacing") { Bars("space") { DSTheme.space[it] } }

@@ -58,7 +58,7 @@ enum class DSTopBarLeading { none, back, close, menu }
  * [leadingContent] replaces the button of [leading]. Always pass a [leadingLabel] with that button: it is what a screen
  * reader says for it. [actionsContent] replaces [actions], for something other than icon buttons. Without a [title] the
  * bar holds only its buttons; give the page a heading of its own. [status] is the state of what the page is about: its dot
- * stands before the title, which takes its colour.
+ * stands before the title, which takes its colour and, in the row, a second line before it is cut short.
  */
 @Composable
 fun DSTopBar(
@@ -144,7 +144,9 @@ fun DSTopBar(
                         status = status,
                         type = style.text("titleText"),
                         centered = centered,
-                        maxLines = 1,
+                        // One nobody sees must not make the row taller.
+                        maxLines = if (status == null || (large && !scrolled)) 1 else 2,
+                        subtitleLines = 1,
                         modifier = Modifier.graphicsLayer { alpha = rowTitle.coerceIn(0f, 1f) }.then(hidden),
                     )
                 },
@@ -172,6 +174,7 @@ fun DSTopBar(
                         type = style.text("largeTitleText"),
                         centered = centered,
                         maxLines = Int.MAX_VALUE,
+                        subtitleLines = Int.MAX_VALUE,
                         modifier =
                             Modifier
                                 .fillMaxWidth()
@@ -202,6 +205,7 @@ private fun BarTitle(
     type: DSTypeRole,
     centered: Boolean,
     maxLines: Int,
+    subtitleLines: Int,
     modifier: Modifier = Modifier,
 ) {
     val align = if (centered) TextAlign.Center else TextAlign.Start
@@ -221,7 +225,7 @@ private fun BarTitle(
                 }
             }
         }
-        subtitle?.let { DSLabel(it, DSTheme.type.caption, color = DSTheme.colors.textMuted, maxLines = maxLines, align = align) }
+        subtitle?.let { DSLabel(it, DSTheme.type.caption, color = DSTheme.colors.textMuted, maxLines = subtitleLines, align = align) }
     }
 }
 
