@@ -637,6 +637,7 @@
     <string name="session_chat_activity_review_permission_request">اجازت دی درخواست ویکھو</string>
     <string name="session_chat_activity_answer_question">سوال دا جواب دیو</string>
     <string name="session_chat_activity_request_failed">درخواست ناکام</string>
+    <string name="session_chat_activity_usage_limit">ورتوں دی حد پوری ہو گئی</string>
     <string name="session_chat_activity_btw_failed">/btw ناکام · فیر کوشش کرو</string>
     <string name="session_chat_activity_btw_failed_count">/btw ناکام ×%1$d · فیر کوشش کرو</string>
     <string name="session_chat_activity_btw_ready">/btw دا جواب تیار</string>
@@ -943,6 +944,11 @@
     <string name="timeline_failure_session_work_failed">سیشن دا کم ناکام ہو گیا</string>
     <string name="timeline_failure_http_status">HTTP %1$d · %2$s</string>
     <string name="timeline_failure_pick_model">ماڈل چُنو</string>
+    <plurals name="timeline_failure_repeat_count">
+        <item quantity="one">%1$d واری</item>
+        <item quantity="other">%1$d واری</item>
+    </plurals>
+    <string name="timeline_failure_repeat_span">‏%1$s · %2$s – %3$s</string>
     <string name="timeline_failure_compact">مختصر کرو</string>
     <string name="session_chat_compact_status">مختصر ہو رہیا اے…</string>
     <string name="session_chat_turn_sending">گھل رہیا اے…</string>

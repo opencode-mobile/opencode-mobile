@@ -637,6 +637,7 @@
     <string name="session_chat_activity_review_permission_request">بررسی درخواست مجوز</string>
     <string name="session_chat_activity_answer_question">پاسخ به سؤال</string>
     <string name="session_chat_activity_request_failed">درخواست ناموفق بود</string>
+    <string name="session_chat_activity_usage_limit">به سقف مصرف رسیدید</string>
     <string name="session_chat_activity_btw_failed">/btw ناموفق بود · تلاش دوباره</string>
     <string name="session_chat_activity_btw_failed_count">/btw ناموفق بود ×%1$d · تلاش دوباره</string>
     <string name="session_chat_activity_btw_ready">پاسخ /btw آماده است</string>
@@ -943,6 +944,11 @@
     <string name="timeline_failure_session_work_failed">کار جلسه ناموفق بود</string>
     <string name="timeline_failure_http_status">HTTP %1$d · %2$s</string>
     <string name="timeline_failure_pick_model">انتخاب مدل</string>
+    <plurals name="timeline_failure_repeat_count">
+        <item quantity="one">%1$d بار</item>
+        <item quantity="other">%1$d بار</item>
+    </plurals>
+    <string name="timeline_failure_repeat_span">‏%1$s · %2$s – %3$s</string>
     <string name="timeline_failure_compact">فشرده‌سازی</string>
     <string name="session_chat_compact_status">در حال فشرده‌سازی…</string>
     <string name="session_chat_turn_sending">در حال ارسال…</string>

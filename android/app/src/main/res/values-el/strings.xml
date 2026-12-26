@@ -637,6 +637,7 @@
     <string name="session_chat_activity_review_permission_request">Έλεγχος αιτήματος άδειας</string>
     <string name="session_chat_activity_answer_question">Απάντηση στην ερώτηση</string>
     <string name="session_chat_activity_request_failed">Το αίτημα απέτυχε</string>
+    <string name="session_chat_activity_usage_limit">Συμπληρώθηκε το όριο χρήσης</string>
     <string name="session_chat_activity_btw_failed">Το /btw απέτυχε · Επανάληψη</string>
     <string name="session_chat_activity_btw_failed_count">Το /btw απέτυχε ×%1$d · Επανάληψη</string>
     <string name="session_chat_activity_btw_ready">Η απάντηση /btw είναι έτοιμη</string>
@@ -943,6 +944,11 @@
     <string name="timeline_failure_session_work_failed">Η εργασία της συνεδρίας απέτυχε</string>
     <string name="timeline_failure_http_status">HTTP %1$d · %2$s</string>
     <string name="timeline_failure_pick_model">Επιλέξτε μοντέλο</string>
+    <plurals name="timeline_failure_repeat_count">
+        <item quantity="one">%1$d φορά</item>
+        <item quantity="other">%1$d φορές</item>
+    </plurals>
+    <string name="timeline_failure_repeat_span">%1$s · %2$s – %3$s</string>
     <string name="timeline_failure_compact">Συμπίεση</string>
     <string name="session_chat_compact_status">Συμπίεση…</string>
     <string name="session_chat_turn_sending">Αποστολή…</string>

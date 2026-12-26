@@ -109,5 +109,53 @@
       { "scroll": "Send all" }
     ],
     "ready": "Insert"
+  },
+  "failure-repeats": {
+    "about": "A usage limit that ended five runs, in the Session Chat Playground",
+    "steps": [
+      { "tap": "More options" },
+      { "tap": "Settings" },
+      { "scroll": "About" },
+      { "tap": "About" },
+      { "tap": "Developer Tools" },
+      { "tap": "Session Chat Playground" },
+      { "tap": "Minimise playground controls" },
+      { "tap": "More options" },
+      { "tap": "Scenarios" },
+      { "tap": "M3 Failure repeats" }
+    ],
+    "ready": "Usage limit reached"
+  },
+  "failure-repeats-detail": {
+    "about": "The repeated failure's sheet, in the Session Chat Playground",
+    "steps": [
+      { "tap": "More options" },
+      { "tap": "Settings" },
+      { "scroll": "About" },
+      { "tap": "About" },
+      { "tap": "Developer Tools" },
+      { "tap": "Session Chat Playground" },
+      { "tap": "Minimise playground controls" },
+      { "tap": "More options" },
+      { "tap": "Scenarios" },
+      { "tap": "M3 Failure repeats" },
+      { "wait": "Usage limit reached" },
+      { "tap": "Usage limit reached for Acme Coder 1" }
+    ],
+    "ready": "Pick a model"
+  },
+  "choice-badge": {
+    "about": "Choice Badge in the Component Gallery",
+    "steps": [
+      { "tap": "More options" },
+      { "tap": "Settings" },
+      { "scroll": "About" },
+      { "tap": "About" },
+      { "tap": "Developer Tools" },
+      { "tap": "Component Gallery" },
+      { "scroll": "Choice Badge" },
+      { "tap": "Choice Badge" }
+    ],
+    "ready": "Glass unavailable"
   }
 }

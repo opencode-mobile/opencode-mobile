@@ -621,6 +621,7 @@
     <string name="session_chat_activity_review_permission_request">권한 요청 검토</string>
     <string name="session_chat_activity_answer_question">질문에 답변</string>
     <string name="session_chat_activity_request_failed">요청 실패</string>
+    <string name="session_chat_activity_usage_limit">사용 한도에 도달했어요</string>
     <string name="session_chat_activity_btw_failed">/btw 실패 · 다시 시도</string>
     <string name="session_chat_activity_btw_failed_count">/btw 실패 ×%1$d · 다시 시도</string>
     <string name="session_chat_activity_btw_ready">/btw 답변 준비됨</string>
@@ -886,6 +887,10 @@
     <string name="timeline_failure_session_work_failed">세션 작업 실패</string>
     <string name="timeline_failure_http_status">HTTP %1$d · %2$s</string>
     <string name="timeline_failure_pick_model">모델 선택</string>
+    <plurals name="timeline_failure_repeat_count">
+        <item quantity="other">%1$d회</item>
+    </plurals>
+    <string name="timeline_failure_repeat_span">%1$s · %2$s – %3$s</string>
     <string name="timeline_failure_compact">압축</string>
     <string name="session_chat_compact_status">압축 중…</string>
     <string name="session_chat_turn_sending">보내는 중…</string>

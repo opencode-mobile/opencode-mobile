@@ -272,6 +272,9 @@ struct SessionChatView: View {
             .onChange(of: attachmentDropEnabled) { _, enabled in
                 if !enabled { attachmentDropSummary = nil }
             }
+            .onChange(of: endingFailureLogLine, initial: true) { _, line in
+                if let line { DiagnosticLog.info(.chat, line) }
+            }
             .feedbackSheet(model: $feedbackModel)
             .newSessionDraftSheets(
                 draft: viewModel.uiState.draft,
@@ -2032,6 +2035,7 @@ struct SessionChatView: View {
                     attachments: composer.attachments.map(attachmentPresentation),
                     showPendingRevert: ui.hasPendingRevert,
                     selectedModelLabel: composer.selectedModelLabel,
+                    selectedModelIssue: Self.selectedModelIssue(composer: composer, rows: ui.messages),
                     selectedModeLabel: composer.selectedModeLabel,
                     selectedVariantLabel: composer.selectedVariantLabel,
                     showVariant: composer.canSelectVariant,
@@ -2263,6 +2267,29 @@ struct SessionChatView: View {
             optimisticNavigationInstanceID: nil,
             parentID: attribution.parentID
         )
+    }
+
+    /// One export line each time the failure the chat points at changes (#1389).
+    private var endingFailureLogLine: String? {
+        let ui = viewModel.uiState
+        return SessionChatPillSlots.endingFailureLogLine(
+            sessionID: ui.sessionID,
+            rows: ui.messages,
+            modelMarked: Self.selectedModelIssue(composer: ui.composer, rows: ui.messages) != nil
+        )
+    }
+
+    /// "Usage limit reached" while the composer's model is the one whose usage limit ended the
+    /// last turn (#1389); nil otherwise. A fast speed counts as its standard model.
+    static func selectedModelIssue(composer: SessionChatComposerState, rows: [SessionChatRow]) -> String? {
+        guard let selected = composer.selectedModel?.option else { return nil }
+        let modelIDs = Set([selected.modelID, composer.selectedStandardOption?.modelID].compactMap { $0 })
+        guard SessionChatPillSlots.isSelectedModelOutOfUsage(
+            in: rows,
+            providerID: selected.providerID,
+            modelIDs: modelIDs
+        ) else { return nil }
+        return SessionChatActivitySlotView.requestFailedLabel(isUsageLimit: true)
     }
 
     private func attachmentPresentation(_ attachment: Attachment) -> OpenCodeAttachmentPresentation {

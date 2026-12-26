@@ -178,6 +178,9 @@ import java.util.Locale
 
 private val LocalHideLiveRetryFailures = staticCompositionLocalOf { false }
 private val LocalRetryCountdownBlockId = staticCompositionLocalOf<String?> { null }
+
+/** The failure that ended the last turn; every other failure caption is history and drawn weak. */
+private val LocalEndingFailureBlockId = staticCompositionLocalOf<String?> { null }
 private val LocalNoticeModelNames = staticCompositionLocalOf { SessionChatNoticeModelNames() }
 
 /** Opens the image viewer on a timeline gallery block and page; null in previews without a host. */
@@ -376,6 +379,8 @@ private fun SessionChatTimelineStateContent(
                 remember(props.messages, props.hideRetryCountdown) {
                     if (props.hideRetryCountdown) null else SessionChatTimelineBlocks.retryCountdownBlockId(props.messages)
                 }
+            val endingFailureBlockId =
+                remember(props.messages) { SessionChatPillSlots.endingFailure(props.messages)?.line?.blockID }
             val serverImageLoader = LocalOpenCodeAttachmentImageLoader.current
             val fullImageLoader = LocalSessionChatFullImageLoader.current
             val galleryLoader =
@@ -397,6 +402,7 @@ private fun SessionChatTimelineStateContent(
                 LocalSessionChatGoal provides goalContext,
                 LocalHideLiveRetryFailures provides props.hideLiveRetryFailures,
                 LocalRetryCountdownBlockId provides retryCountdownBlockId,
+                LocalEndingFailureBlockId provides endingFailureBlockId,
                 LocalNoticeModelNames provides props.noticeModelNames,
                 LocalOpenCodeGalleryImageLoader provides galleryLoader,
                 LocalOpenImageViewer provides props.onOpenImageViewer,
@@ -1782,9 +1788,10 @@ private fun FailureLineBlock(
         )
     SessionFailureCaption(
         text = block.text.resolve(),
-        isNeutral = block.isNeutral,
+        isNeutral = block.isNeutral || block.blockID != LocalEndingFailureBlockId.current,
         onOpen = target?.let { detail -> { onToolDetailTap(detail) } },
         retryAtEpochMs = block.retryAtEpochMs.takeIf { block.blockID == LocalRetryCountdownBlockId.current },
+        repeat = block.repeat,
     )
 }
 

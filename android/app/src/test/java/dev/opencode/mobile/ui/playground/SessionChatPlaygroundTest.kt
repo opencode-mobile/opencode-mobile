@@ -77,10 +77,10 @@ class SessionChatPlaygroundTest {
     }
 
     @Test
-    fun sheetListsNineteenScenariosInFourGroups() {
+    fun sheetListsTwentyScenariosInFourGroups() {
         val codes = PlaygroundScenarioId.entries.map { it.code }
         assertEquals(
-            listOf("M1", "M2") + (1..5).map { "L$it" } + (1..11).map { "P$it" } + listOf("S1"),
+            listOf("M1", "M2", "M3") + (1..5).map { "L$it" } + (1..11).map { "P$it" } + listOf("S1"),
             codes,
         )
         assertEquals(
@@ -422,6 +422,11 @@ class SessionChatPlaygroundTest {
 
         val failed = build(PlaygroundScenarioId.RequestFailed).initial
         assertNotNull(failed.messages(failed.rootSessionId).last().failure)
+
+        val repeated = build(PlaygroundScenarioId.RepeatedFailure).initial
+        val limits = repeated.messages(repeated.rootSessionId).mapNotNull { it.failure }.filter { it.isUsageLimit }
+        assertEquals(5, limits.size)
+        assertEquals(1, limits.distinct().size)
 
         val busy = build(PlaygroundScenarioId.BusyCorner)
         assertTrue(busy.collapsesPermission)

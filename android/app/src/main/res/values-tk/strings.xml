@@ -637,6 +637,7 @@
     <string name="session_chat_activity_review_permission_request">Rugsat haýyşyny gözden geçir</string>
     <string name="session_chat_activity_answer_question">Soraga jogap ber</string>
     <string name="session_chat_activity_request_failed">Haýyş şowsuz boldy</string>
+    <string name="session_chat_activity_usage_limit">Ulanylyş çägine ýetildi</string>
     <string name="session_chat_activity_btw_failed">/btw şowsuz boldy · Täzeden synanyşyň</string>
     <string name="session_chat_activity_btw_failed_count">/btw şowsuz boldy ×%1$d · Täzeden synanyşyň</string>
     <string name="session_chat_activity_btw_ready">/btw jogaby taýýar</string>
@@ -943,6 +944,11 @@
     <string name="timeline_failure_session_work_failed">Sessiýa işi şowsuz boldy</string>
     <string name="timeline_failure_http_status">HTTP %1$d · %2$s</string>
     <string name="timeline_failure_pick_model">Model saýlaň</string>
+    <plurals name="timeline_failure_repeat_count">
+        <item quantity="one">%1$d gezek</item>
+        <item quantity="other">%1$d gezek</item>
+    </plurals>
+    <string name="timeline_failure_repeat_span">%1$s · %2$s – %3$s</string>
     <string name="timeline_failure_compact">Ykjamla</string>
     <string name="session_chat_compact_status">Ykjamlanýar…</string>
     <string name="session_chat_turn_sending">Iberilýär…</string>

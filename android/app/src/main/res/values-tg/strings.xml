@@ -637,6 +637,7 @@
     <string name="session_chat_activity_review_permission_request">Баррасии дархости иҷозат</string>
     <string name="session_chat_activity_answer_question">Ҷавоб додан ба савол</string>
     <string name="session_chat_activity_request_failed">Дархост ноком шуд</string>
+    <string name="session_chat_activity_usage_limit">Ҳадди истифода ба охир расид</string>
     <string name="session_chat_activity_btw_failed">/btw ноком шуд · Аз нав кӯшиш кунед</string>
     <string name="session_chat_activity_btw_failed_count">/btw ноком шуд ×%1$d · Аз нав кӯшиш кунед</string>
     <string name="session_chat_activity_btw_ready">Ҷавоби /btw тайёр аст</string>
@@ -943,6 +944,11 @@
     <string name="timeline_failure_session_work_failed">Кори сессия номуваффақ шуд</string>
     <string name="timeline_failure_http_status">HTTP %1$d · %2$s</string>
     <string name="timeline_failure_pick_model">Интихоби модел</string>
+    <plurals name="timeline_failure_repeat_count">
+        <item quantity="one">%1$d маротиба</item>
+        <item quantity="other">%1$d маротиба</item>
+    </plurals>
+    <string name="timeline_failure_repeat_span">%1$s · %2$s – %3$s</string>
     <string name="timeline_failure_compact">Фишурдан</string>
     <string name="session_chat_compact_status">Фишурда истодааст…</string>
     <string name="session_chat_turn_sending">Фиристода истодааст…</string>

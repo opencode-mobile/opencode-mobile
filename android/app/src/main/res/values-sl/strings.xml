@@ -669,6 +669,7 @@
     <string name="session_chat_activity_review_permission_request">Preglej zahtevo za dovoljenje</string>
     <string name="session_chat_activity_answer_question">Odgovori na vprašanje</string>
     <string name="session_chat_activity_request_failed">Zahteva ni uspela</string>
+    <string name="session_chat_activity_usage_limit">Omejitev uporabe dosežena</string>
     <string name="session_chat_activity_btw_failed">/btw ni uspel · Poskusi znova</string>
     <string name="session_chat_activity_btw_failed_count">/btw ni uspel ×%1$d · Poskusi znova</string>
     <string name="session_chat_activity_btw_ready">Odgovor /btw je pripravljen</string>
@@ -1057,6 +1058,13 @@
     <string name="timeline_failure_session_work_failed">Delo seje ni uspelo</string>
     <string name="timeline_failure_http_status">HTTP %1$d · %2$s</string>
     <string name="timeline_failure_pick_model">Izberite model</string>
+    <plurals name="timeline_failure_repeat_count">
+        <item quantity="one">%1$d-krat</item>
+        <item quantity="two">%1$d-krat</item>
+        <item quantity="few">%1$d-krat</item>
+        <item quantity="other">%1$d-krat</item>
+    </plurals>
+    <string name="timeline_failure_repeat_span">%1$s · %2$s – %3$s</string>
     <string name="timeline_failure_compact">Strni</string>
     <string name="session_chat_compact_status">Strnjevanje …</string>
     <string name="session_chat_turn_sending">Pošiljanje …</string>

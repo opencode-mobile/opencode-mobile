@@ -48,6 +48,17 @@ struct ChoiceBadgeGalleryView: View {
                 glassChips
             }
 
+            Text("Error")
+                .font(OpenCodeTypography.heading)
+                .foregroundStyle(OpenCodeColors.textStrong)
+            Text("What the badge names cannot be used as it is (a model out of usage).")
+                .font(OpenCodeTypography.bodySecondary)
+                .foregroundStyle(OpenCodeColors.textBase)
+            HStack(spacing: 8) {
+                OpenCodeChoiceBadge(label: "Alpha", selected: false, status: .error, action: {})
+                OpenCodeChoiceBadge(label: "Grok 4.5", selected: false, variant: .glass, status: .error, action: {})
+            }
+
             Text("Disabled")
                 .font(OpenCodeTypography.heading)
                 .foregroundStyle(OpenCodeColors.textStrong)

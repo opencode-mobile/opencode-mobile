@@ -669,6 +669,7 @@
     <string name="session_chat_activity_review_permission_request">Sprawdź prośbę o uprawnienie</string>
     <string name="session_chat_activity_answer_question">Odpowiedz na pytanie</string>
     <string name="session_chat_activity_request_failed">Żądanie nie powiodło się</string>
+    <string name="session_chat_activity_usage_limit">Osiągnięto limit użycia</string>
     <string name="session_chat_activity_btw_failed">/btw nie powiodło się · Ponów próbę</string>
     <string name="session_chat_activity_btw_failed_count">/btw nie powiodło się ×%1$d · Ponów próbę</string>
     <string name="session_chat_activity_btw_ready">Odpowiedź /btw gotowa</string>
@@ -1057,6 +1058,13 @@
     <string name="timeline_failure_session_work_failed">Zadanie sesji nie powiodło się</string>
     <string name="timeline_failure_http_status">HTTP %1$d · %2$s</string>
     <string name="timeline_failure_pick_model">Wybierz model</string>
+    <plurals name="timeline_failure_repeat_count">
+        <item quantity="one">%1$d raz</item>
+        <item quantity="few">%1$d razy</item>
+        <item quantity="many">%1$d razy</item>
+        <item quantity="other">%1$d raza</item>
+    </plurals>
+    <string name="timeline_failure_repeat_span">%1$s · %2$s – %3$s</string>
     <string name="timeline_failure_compact">Skompresuj</string>
     <string name="session_chat_compact_status">Kompresowanie…</string>
     <string name="session_chat_turn_sending">Wysyłanie…</string>

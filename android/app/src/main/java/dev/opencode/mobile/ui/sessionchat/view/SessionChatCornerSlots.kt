@@ -361,8 +361,7 @@ internal object SessionChatActivityPillCopy {
                 )
             is SessionChatActivityItem.Subagents ->
                 OpenCodeFloatingPillLayout.Counter(item.pill.labelText.resolve(text), waiting = item.pill.needsInput)
-            is SessionChatActivityItem.RequestFailed ->
-                OpenCodeFloatingPillLayout.Closable(UiText.resource(R.string.session_chat_activity_request_failed).resolve(text))
+            is SessionChatActivityItem.RequestFailed -> OpenCodeFloatingPillLayout.Closable(item.label.resolve(text))
             is SessionChatActivityItem.SideQuestionsFailed ->
                 OpenCodeFloatingPillLayout.Closable(
                     countedText(item.count, R.string.session_chat_activity_btw_failed, R.string.session_chat_activity_btw_failed_count)
@@ -447,7 +446,7 @@ internal object SessionChatActivityPillCopy {
             SessionChatActivityItem.ReviewPermission -> UiText.resource(R.string.session_chat_activity_review_permission_request)
             SessionChatActivityItem.AnswerQuestion -> UiText.resource(R.string.session_chat_activity_answer_question)
             is SessionChatActivityItem.Subagents -> item.pill.accessibilityText
-            is SessionChatActivityItem.RequestFailed -> UiText.resource(R.string.session_chat_activity_request_failed)
+            is SessionChatActivityItem.RequestFailed -> item.label
             is SessionChatActivityItem.SideQuestionsFailed ->
                 countedPlural(
                     item.count,

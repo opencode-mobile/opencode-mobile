@@ -62,6 +62,8 @@ import dev.opencode.mobile.SessionToolGroup
 import dev.opencode.mobile.domain.command.ClientSlashAction
 import dev.opencode.mobile.domain.command.ClientSlashActionCatalog
 import dev.opencode.mobile.domain.command.ClientSlashActionGroup
+import dev.opencode.mobile.domain.diagnostic.DiagnosticLog
+import dev.opencode.mobile.domain.diagnostic.DiagnosticLogArea
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLogAttachment
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLogBuffer
 import dev.opencode.mobile.domain.featureflags.FeatureFlag
@@ -78,6 +80,7 @@ import dev.opencode.mobile.domain.message.FailureAction
 import dev.opencode.mobile.domain.message.MessageRole
 import dev.opencode.mobile.domain.message.attachmentRejection
 import dev.opencode.mobile.domain.model.ModelPickerContent
+import dev.opencode.mobile.domain.model.ModelSelection
 import dev.opencode.mobile.domain.push.VisibleSessionTracker
 import dev.opencode.mobile.domain.session.OptimisticSessionCreate
 import dev.opencode.mobile.domain.session.SessionTodoList
@@ -412,6 +415,15 @@ private fun SessionChatScreenBody(
 
     val blocksSessionTodosSheet = uiState.permissionRequest != null || uiState.questionRequest != null
     val sessionTodosPillVisible = uiState.sessionTodosVisible || holdingFinishedTodos
+
+    val modelOutOfUsage = selectedModelOutOfUsage(uiState.messages, uiState.composer.selectedModel)
+    val endingFailureLog =
+        remember(uiState.sessionId, uiState.messages, modelOutOfUsage) {
+            SessionChatPillSlots.endingFailureLogLine(uiState.sessionId, uiState.messages, modelOutOfUsage)
+        }
+    LaunchedEffect(endingFailureLog) {
+        endingFailureLog?.let { DiagnosticLog.info(DiagnosticLogArea.Chat, it) }
+    }
 
     LaunchedEffect(uiState.permissionRequest?.id, uiState.questionRequest?.id) {
         if (blocksSessionTodosSheet) {
@@ -1500,6 +1512,12 @@ private fun SessionChatScreenBody(
                                             uiState.composer.attachments.map(AttachmentPresentationMapper::from),
                                         showPendingRevert = uiState.hasPendingRevert,
                                         selectedModelLabel = uiState.composer.selectedModelLabel.resolve(),
+                                        selectedModelIssue =
+                                            if (modelOutOfUsage) {
+                                                stringResource(R.string.session_chat_activity_usage_limit)
+                                            } else {
+                                                null
+                                            },
                                         selectedModeLabel = uiState.composer.selectedModeLabel,
                                         selectedVariantLabel = uiState.composer.selectedVariantLabel.resolve(),
                                         showVariant = uiState.composer.canSelectVariant,
@@ -2458,3 +2476,18 @@ private fun goalObjectiveNote(objective: String): OpenCodeSessionComposerNote? {
         isError = over,
     )
 }
+
+/** The composer's model is the one whose usage limit ended the last turn (#1389). */
+@Composable
+private fun selectedModelOutOfUsage(
+    messages: List<SessionChatMessageItem>,
+    selected: ModelSelection?,
+): Boolean =
+    remember(messages, selected) {
+        selected != null &&
+            SessionChatPillSlots.isSelectedModelOutOfUsage(
+                messages = messages,
+                providerId = selected.option.providerId,
+                modelIds = setOf(selected.option.modelId, selected.wireModelId),
+            )
+    }

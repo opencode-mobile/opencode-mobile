@@ -621,6 +621,7 @@
     <string name="session_chat_activity_review_permission_request">查看权限请求</string>
     <string name="session_chat_activity_answer_question">回答问题</string>
     <string name="session_chat_activity_request_failed">请求失败</string>
+    <string name="session_chat_activity_usage_limit">已达用量上限</string>
     <string name="session_chat_activity_btw_failed">/btw 失败 · 重试</string>
     <string name="session_chat_activity_btw_failed_count">/btw 失败 ×%1$d · 重试</string>
     <string name="session_chat_activity_btw_ready">/btw 回答已就绪</string>
@@ -886,6 +887,10 @@
     <string name="timeline_failure_session_work_failed">会话任务失败</string>
     <string name="timeline_failure_http_status">HTTP %1$d · %2$s</string>
     <string name="timeline_failure_pick_model">选择模型</string>
+    <plurals name="timeline_failure_repeat_count">
+        <item quantity="other">%1$d 次</item>
+    </plurals>
+    <string name="timeline_failure_repeat_span">%1$s · %2$s – %3$s</string>
     <string name="timeline_failure_compact">压缩</string>
     <string name="session_chat_compact_status">正在压缩…</string>
     <string name="session_chat_turn_sending">正在发送…</string>

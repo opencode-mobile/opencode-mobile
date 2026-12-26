@@ -38,6 +38,8 @@ nonisolated struct DisplayMessageBody: Sendable {
     let blocks: [SessionChatTimelineBlock]
     /// Temporary bridge: message-scoped markdown while pipeline still publishes it.
     let renderedMarkdown: NativeMarkdownDocument?
+    /// Set on a merged turn: when its failing step ended. Other bodies use the message's own times.
+    var failedAtEpochMs: Int64? = nil
 
     var id: String { message.id }
 }

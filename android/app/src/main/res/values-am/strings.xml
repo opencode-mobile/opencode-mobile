@@ -637,6 +637,7 @@
     <string name="session_chat_activity_review_permission_request">የፈቃድ ጥያቄን ይገምግሙ</string>
     <string name="session_chat_activity_answer_question">ጥያቄውን ይመልሱ</string>
     <string name="session_chat_activity_request_failed">ጥያቄው አልተሳካም</string>
+    <string name="session_chat_activity_usage_limit">የአጠቃቀም ገደብ ላይ ተደርሷል</string>
     <string name="session_chat_activity_btw_failed">/btw አልተሳካም · እንደገና ይሞክሩ</string>
     <string name="session_chat_activity_btw_failed_count">/btw አልተሳካም ×%1$d · እንደገና ይሞክሩ</string>
     <string name="session_chat_activity_btw_ready">የ/btw መልስ ዝግጁ ነው</string>
@@ -943,6 +944,11 @@
     <string name="timeline_failure_session_work_failed">የክፍለ ጊዜ ሥራ አልተሳካም</string>
     <string name="timeline_failure_http_status">HTTP %1$d · %2$s</string>
     <string name="timeline_failure_pick_model">ሞዴል ይምረጡ</string>
+    <plurals name="timeline_failure_repeat_count">
+        <item quantity="one">%1$d ጊዜ</item>
+        <item quantity="other">%1$d ጊዜ</item>
+    </plurals>
+    <string name="timeline_failure_repeat_span">%1$s · %2$s – %3$s</string>
     <string name="timeline_failure_compact">ማመቅ</string>
     <string name="session_chat_compact_status">በማመቅ ላይ…</string>
     <string name="session_chat_turn_sending">በመላክ ላይ…</string>

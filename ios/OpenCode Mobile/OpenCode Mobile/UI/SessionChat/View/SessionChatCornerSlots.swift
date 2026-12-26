@@ -211,6 +211,13 @@ struct SessionChatActivitySlotView: View {
     static let spacing: CGFloat = 8
     private static let turnStatusID = "turn-status"
 
+    /// "Usage limit reached", or "Request failed" for every other failure.
+    static func requestFailedLabel(isUsageLimit: Bool) -> String {
+        isUsageLimit
+            ? String(localized: "session_chat.activity.usage_limit", defaultValue: "Usage limit reached")
+            : String(localized: "session_chat.activity.request_failed", defaultValue: "Request failed")
+    }
+
     static func layout(_ item: SessionChatActivityItem) -> OpenCodeFloatingPillLayout {
         switch item {
         case .reviewPermission:
@@ -219,8 +226,8 @@ struct SessionChatActivitySlotView: View {
             .iconLabel(icon: .arrowUpward, label: String(localized: "session_chat.activity.answer_question", defaultValue: "Answer question"))
         case let .subagents(pill):
             .counter(label: pill.label, waiting: pill.needsInput)
-        case .requestFailed:
-            .closable(label: String(localized: "session_chat.activity.request_failed", defaultValue: "Request failed"))
+        case let .requestFailed(_, _, isUsageLimit):
+            .closable(label: requestFailedLabel(isUsageLimit: isUsageLimit))
         case let .sideQuestionsFailed(count):
             .closable(label: btwFailedLabel(count))
         case let .sideQuestionsReady(count):
@@ -337,8 +344,8 @@ struct SessionChatActivitySlotView: View {
             String(localized: "session_chat.activity.answer_question", defaultValue: "Answer question")
         case let .subagents(pill):
             pill.accessibilityLabel
-        case .requestFailed:
-            String(localized: "session_chat.activity.request_failed", defaultValue: "Request failed")
+        case let .requestFailed(_, _, isUsageLimit):
+            requestFailedLabel(isUsageLimit: isUsageLimit)
         case let .sideQuestionsFailed(count):
             count > 1
                 ? String(localized: "session_chat.activity.side_questions_failed", defaultValue: "\(count) side questions failed")

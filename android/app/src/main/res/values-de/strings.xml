@@ -637,6 +637,7 @@
     <string name="session_chat_activity_review_permission_request">Berechtigungsanfrage prüfen</string>
     <string name="session_chat_activity_answer_question">Frage beantworten</string>
     <string name="session_chat_activity_request_failed">Anfrage fehlgeschlagen</string>
+    <string name="session_chat_activity_usage_limit">Nutzungslimit erreicht</string>
     <string name="session_chat_activity_btw_failed">/btw fehlgeschlagen · Erneut versuchen</string>
     <string name="session_chat_activity_btw_failed_count">/btw fehlgeschlagen ×%1$d · Erneut versuchen</string>
     <string name="session_chat_activity_btw_ready">/btw-Antwort bereit</string>
@@ -943,6 +944,11 @@
     <string name="timeline_failure_session_work_failed">Ausführung der Sitzung fehlgeschlagen</string>
     <string name="timeline_failure_http_status">HTTP %1$d · %2$s</string>
     <string name="timeline_failure_pick_model">Modell wählen</string>
+    <plurals name="timeline_failure_repeat_count">
+        <item quantity="one">%1$d Mal</item>
+        <item quantity="other">%1$d Mal</item>
+    </plurals>
+    <string name="timeline_failure_repeat_span">%1$s · %2$s – %3$s</string>
     <string name="timeline_failure_compact">Komprimieren</string>
     <string name="session_chat_compact_status">Wird komprimiert…</string>
     <string name="session_chat_turn_sending">Wird gesendet…</string>

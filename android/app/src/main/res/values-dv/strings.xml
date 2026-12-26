@@ -637,6 +637,7 @@
     <string name="session_chat_activity_review_permission_request">ހުއްދައަށް އެދުން ރިވިއުކުރޭ</string>
     <string name="session_chat_activity_answer_question">ސުވާލަށް ޖަވާބުދޭ</string>
     <string name="session_chat_activity_request_failed">ރިކުއެސްޓް ފެއިލްވެއްޖެ</string>
+    <string name="session_chat_activity_usage_limit">ބޭނުންކުރުމުގެ ލިމިޓް ހަމަވެއްޖެ</string>
     <string name="session_chat_activity_btw_failed">/btw ފެއިލްވެއްޖެ · އަލުން ޖައްސަވާ</string>
     <string name="session_chat_activity_btw_failed_count">/btw ފެއިލްވެއްޖެ ×%1$d · އަލުން ޖައްސަވާ</string>
     <string name="session_chat_activity_btw_ready">/btw ޖަވާބު ތައްޔާރު</string>
@@ -943,6 +944,11 @@
     <string name="timeline_failure_session_work_failed">ސެޝަންގެ މަސައްކަތް ފެއިލްވެއްޖެ</string>
     <string name="timeline_failure_http_status">HTTP %1$d · %2$s</string>
     <string name="timeline_failure_pick_model">މޮޑެލެއް ހޮވާ</string>
+    <plurals name="timeline_failure_repeat_count">
+        <item quantity="one">%1$d ފަހަރު</item>
+        <item quantity="other">%1$d ފަހަރު</item>
+    </plurals>
+    <string name="timeline_failure_repeat_span">‏%1$s · %2$s – %3$s</string>
     <string name="timeline_failure_compact">ކުރުކުރޭ</string>
     <string name="session_chat_compact_status">ކުރުކުރަނީ…</string>
     <string name="session_chat_turn_sending">ފޮނުވަނީ…</string>

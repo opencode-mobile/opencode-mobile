@@ -112,7 +112,7 @@ struct SessionFailureDetailTargetTests {
                 collapseConsecutiveToolCalls: false
             ).first?.blocks
         )
-        guard case .failureLine(_, let text, _, _, let action, _, _, let retryAt) = blocks.last else {
+        guard case .failureLine(_, let text, _, _, let action, _, _, let retryAt, _) = blocks.last else {
             Issue.record("expected a failure line")
             return
         }

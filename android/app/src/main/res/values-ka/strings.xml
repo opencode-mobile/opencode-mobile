@@ -637,6 +637,7 @@
     <string name="session_chat_activity_review_permission_request">ნებართვის მოთხოვნის განხილვა</string>
     <string name="session_chat_activity_answer_question">კითხვაზე პასუხი</string>
     <string name="session_chat_activity_request_failed">მოთხოვნა ვერ შესრულდა</string>
+    <string name="session_chat_activity_usage_limit">გამოყენების ლიმიტი ამოიწურა</string>
     <string name="session_chat_activity_btw_failed">/btw ვერ შესრულდა · ხელახლა ცდა</string>
     <string name="session_chat_activity_btw_failed_count">/btw ვერ შესრულდა ×%1$d · ხელახლა ცდა</string>
     <string name="session_chat_activity_btw_ready">/btw პასუხი მზადაა</string>
@@ -943,6 +944,11 @@
     <string name="timeline_failure_session_work_failed">სესიის მუშაობა ვერ შესრულდა</string>
     <string name="timeline_failure_http_status">HTTP %1$d · %2$s</string>
     <string name="timeline_failure_pick_model">აირჩიეთ მოდელი</string>
+    <plurals name="timeline_failure_repeat_count">
+        <item quantity="one">%1$d-ჯერ</item>
+        <item quantity="other">%1$d-ჯერ</item>
+    </plurals>
+    <string name="timeline_failure_repeat_span">%1$s · %2$s – %3$s</string>
     <string name="timeline_failure_compact">შეკუმშვა</string>
     <string name="session_chat_compact_status">იკუმშება…</string>
     <string name="session_chat_turn_sending">იგზავნება…</string>

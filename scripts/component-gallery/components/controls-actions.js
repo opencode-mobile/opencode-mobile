@@ -210,7 +210,7 @@
   };
 
   /* ---------- Choice badge ---------- */
-  const badge = (p) => `<button class="${cx("badge press", p.variant === "glass" && "glass", p.selected && "sel", p.pressed && "is-pressed")}"${p.disabled ? " disabled" : ""}>${esc(p.label)}</button>`;
+  const badge = (p) => `<button class="${cx("badge press", p.variant === "glass" && "glass", p.selected && "sel", p.pressed && "is-pressed", p.error && "err")}"${p.disabled ? " disabled" : ""}>${p.error ? `<i class="badge-dot"></i>` : ""}${esc(p.label)}</button>`;
 
   /* ---------- Tag ---------- */
   const tag = (p, ctx = Kit.ctx) => ((p.tone === "warning" || p.tone === "success") && isAndroid(ctx) ? iosOnly() : `<span class="c-tag ${p.size} ${p.tone}">${esc(p.title)}</span>`);
@@ -385,14 +385,15 @@
       mount: (stage) => once(stage, "[data-crows]", (el) => { el.firstElementChild.style.marginLeft = ""; el.scrollLeft = +el.dataset.crows; el.addEventListener("click", (e) => { const c = e.target.closest(".c-chip"); if (!c) return; const v = el.getBoundingClientRect(), r = c.getBoundingClientRect(); el.scrollBy({ left: r.left + r.width / 2 - v.left - v.width / 2, behavior: "smooth" }); }); }) },
 
     { id: "choice-badge", doc: "choice-badge", align: "center",
-      params: [sel("variant", ["standard", "glass"]), text("label", "Build"), bool("selected", true), bool("disabled"), bool("pressed")],
-      states: [["Standard", { selected: false }], ["Standard selected", { selected: true }], ["Standard disabled", { selected: false, disabled: true }], ["Glass", { variant: "glass", selected: false }], ["Glass selected", { variant: "glass", selected: true }], ["Glass pressed", { variant: "glass", selected: false, pressed: true }], ["Glass disabled", { variant: "glass", selected: false, disabled: true }]],
+      params: [sel("variant", ["standard", "glass"]), text("label", "Build"), bool("selected", true), bool("disabled"), bool("pressed"), bool("error", false, "what it names cannot be used as it is")],
+      states: [["Standard", { selected: false }], ["Standard selected", { selected: true }], ["Standard disabled", { selected: false, disabled: true }], ["Standard error", { selected: false, error: true }], ["Glass", { variant: "glass", selected: false }], ["Glass selected", { variant: "glass", selected: true }], ["Glass pressed", { variant: "glass", selected: false, pressed: true }], ["Glass disabled", { variant: "glass", selected: false, disabled: true }], ["Glass error", { variant: "glass", selected: false, error: true }]],
       sheet: [
         { title: "Variant × state", kind: "matrix", base: { label: "Plan" }, rows: [["Standard", { variant: "standard" }], ["Glass", { variant: "glass" }]], cols: [["Off", { selected: false }], ["On", { selected: true }], ["Off, dis.", { selected: false, disabled: true }], ["On, dis.", { selected: true, disabled: true }]] },
         { title: "In a row, standard", kind: "flow", items: [["", { label: "Opus 5.5", selected: true }], ["", { label: "Sonnet 5.5", selected: false }], ["", { label: "Haiku 5.5", selected: false }]] },
         { title: "In a row, glass", kind: "flow", base: { variant: "glass" }, items: [["", { label: "Build", selected: true }], ["", { label: "Plan", selected: false }], ["", { label: "High", selected: false }]] },
+        { title: "Error: the model is out of usage", kind: "flow", base: { variant: "glass", selected: false }, items: [["", { label: "Opus 5.5", error: true }], ["", { label: "Build" }], ["", { label: "High" }]] },
       ],
-      tokens: [["choiceBadge.cornerRadius", 16], ["choiceBadge.minHeight", "32, iOS"], ["choiceBadge.paddingHorizontal", 12], ["choiceBadge.paddingVertical", 8], ["choiceBadge.borderWidth", 1], ["choiceBadge.glass.cornerRadius", "capsule"], ["choiceBadge.glass.minHeight", 36], ["choiceBadge.glass.fill", "iOS 0.06 / 0.12, Android 0.08 / 0.14"], ["choiceBadge.glass.disabled", "iOS opacity 0.5"], ["type", "type.button"]],
+      tokens: [["choiceBadge.cornerRadius", 16], ["choiceBadge.error", "error outline 1, dot 6, gap 6"], ["choiceBadge.minHeight", "32, iOS"], ["choiceBadge.paddingHorizontal", 12], ["choiceBadge.paddingVertical", 8], ["choiceBadge.borderWidth", 1], ["choiceBadge.glass.cornerRadius", "capsule"], ["choiceBadge.glass.minHeight", 36], ["choiceBadge.glass.fill", "iOS 0.06 / 0.12, Android 0.08 / 0.14"], ["choiceBadge.glass.disabled", "iOS opacity 0.5"], ["type", "type.button"]],
       source: { ios: "Components/List/OpenCodeChoiceBadge.swift", android: "ui/components/list/OpenCodeChoiceBadge.kt" }, render: badge },
 
     { id: "tag", align: "center",

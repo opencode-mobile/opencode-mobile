@@ -13,6 +13,9 @@ enum OpenCodeSessionComposerState {
         let showPendingRevert: Bool
         /// Server model name, or app text while none is chosen or it loads.
         let selectedModelLabel: OpenCodeText
+        /// What is wrong with the selected model ("Usage limit reached"), read after its name.
+        /// Non-nil marks the model badge until another model is picked.
+        let selectedModelIssue: String?
         let selectedModeLabel: String
         /// Server variant name, or the app's "Default".
         let selectedVariantLabel: OpenCodeText
@@ -52,6 +55,7 @@ enum OpenCodeSessionComposerState {
             attachments: [OpenCodeAttachmentPresentation] = [],
             showPendingRevert: Bool = false,
             selectedModelLabel: OpenCodeText,
+            selectedModelIssue: String? = nil,
             selectedModeLabel: String,
             selectedVariantLabel: OpenCodeText,
             showVariant: Bool,
@@ -77,6 +81,7 @@ enum OpenCodeSessionComposerState {
             self.attachments = attachments
             self.showPendingRevert = showPendingRevert
             self.selectedModelLabel = selectedModelLabel
+            self.selectedModelIssue = selectedModelIssue
             self.selectedModeLabel = selectedModeLabel
             self.selectedVariantLabel = selectedVariantLabel
             self.showVariant = showVariant
@@ -984,8 +989,10 @@ struct OpenCodeSessionComposer: View {
                         label: prompt.selectedModelLabel,
                         selected: false,
                         variant: .glass,
+                        status: prompt.selectedModelIssue == nil ? .default : .error,
                         action: { onAction(.selectModel) }
                     )
+                    .accessibilityValue(prompt.selectedModelIssue ?? "")
                     .openCodeFocusKey(OpenCodeComposerFocusTarget.afterPrompt)
                     OpenCodeChoiceBadge(
                         label: .verbatim(prompt.selectedModeLabel),

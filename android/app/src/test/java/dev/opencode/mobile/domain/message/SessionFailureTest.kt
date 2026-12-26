@@ -28,9 +28,23 @@ class SessionFailureTest {
         assertEquals(FailureAction.PickModel, failure("provider.free-limit").action())
         assertEquals("Pick a model", failure("provider.free-limit").actionLabel())
         assertEquals(FailureAction.PickModel, failure("provider.model-budget-limit").action())
+        assertEquals(FailureAction.PickModel, failure("provider.chatgpt-limit").action())
         assertNull(failure("provider.budget-limit").action())
+        assertTrue(failure("provider.free-limit").isUsageLimit)
+        assertTrue(failure(" Provider.ChatGPT-Limit ").isUsageLimit)
+        assertFalse(failure("provider.budget-limit").isUsageLimit)
+        assertFalse(failure("provider.rate-limit").isUsageLimit)
+        assertFalse(failure("provider.no-route").isUsageLimit)
         assertFalse(failure("provider.free-limit").coversLiveRetry())
         assertFalse(failure("provider.budget-limit").coversLiveRetry())
+    }
+
+    @Test
+    fun aSuccessStatusIsLeftOutOfTheCaption() {
+        // The limit arrived inside a stream that had already answered 200.
+        assertEquals("Limit reached.", SessionFailure(type = "provider.chatgpt-limit", message = "Limit reached.", status = 200).line())
+        assertEquals("HTTP 429 · Limit reached.", SessionFailure(type = "provider.free-limit", message = "Limit reached.", status = 429).line())
+        assertEquals("Limit reached.", SessionFailure(type = "provider.free-limit", message = "Limit reached.").line())
     }
 
     @Test

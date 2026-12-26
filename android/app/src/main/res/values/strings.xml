@@ -739,6 +739,8 @@
     <string name="session_chat_activity_review_permission_request">Review permission request</string>
     <string name="session_chat_activity_answer_question">Answer question</string>
     <string name="session_chat_activity_request_failed">Request failed</string>
+    <!-- Pill over the chat when the last reply stopped because the AI model's usage allowance ran out. -->
+    <string name="session_chat_activity_usage_limit">Usage limit reached</string>
     <string name="session_chat_activity_btw_failed">/btw failed · Retry</string>
     <string name="session_chat_activity_btw_failed_count">/btw failed ×%1$d · Retry</string>
     <string name="session_chat_activity_btw_ready">/btw answer ready</string>
@@ -1063,6 +1065,13 @@
     <!-- %1$d is the HTTP status, %2$s the failure message. -->
     <string name="timeline_failure_http_status">HTTP %1$d · %2$s</string>
     <string name="timeline_failure_pick_model">Pick a model</string>
+    <!-- Under an error message in the chat: how many times in a row the same error stopped the reply. %1$d is the count, always 2 or more. -->
+    <plurals name="timeline_failure_repeat_count">
+        <item quantity="one">%1$d time</item>
+        <item quantity="other">%1$d times</item>
+    </plurals>
+    <!-- %1$s is the count text ("5 times"), %2$s and %3$s are the clock times of the first and the last error ("15:30", "15:40"). -->
+    <string name="timeline_failure_repeat_span">%1$s · %2$s – %3$s</string>
     <string name="timeline_failure_compact">Compact</string>
     <string name="session_chat_compact_status">Compacting…</string>
     <string name="session_chat_turn_sending">Sending…</string>

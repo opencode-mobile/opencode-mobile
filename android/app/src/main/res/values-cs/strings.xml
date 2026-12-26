@@ -669,6 +669,7 @@
     <string name="session_chat_activity_review_permission_request">Zkontrolovat žádost o oprávnění</string>
     <string name="session_chat_activity_answer_question">Odpovědět na otázku</string>
     <string name="session_chat_activity_request_failed">Požadavek selhal</string>
+    <string name="session_chat_activity_usage_limit">Dosažen limit využití</string>
     <string name="session_chat_activity_btw_failed">/btw selhalo · Zkusit znovu</string>
     <string name="session_chat_activity_btw_failed_count">/btw selhalo ×%1$d · Zkusit znovu</string>
     <string name="session_chat_activity_btw_ready">Odpověď na /btw je hotová</string>
@@ -1057,6 +1058,13 @@
     <string name="timeline_failure_session_work_failed">Práce v relaci selhala</string>
     <string name="timeline_failure_http_status">HTTP %1$d · %2$s</string>
     <string name="timeline_failure_pick_model">Vybrat model</string>
+    <plurals name="timeline_failure_repeat_count">
+        <item quantity="one">%1$dkrát</item>
+        <item quantity="few">%1$dkrát</item>
+        <item quantity="many">%1$dkrát</item>
+        <item quantity="other">%1$dkrát</item>
+    </plurals>
+    <string name="timeline_failure_repeat_span">%1$s · %2$s – %3$s</string>
     <string name="timeline_failure_compact">Shrnout</string>
     <string name="session_chat_compact_status">Shrnování…</string>
     <string name="session_chat_turn_sending">Odesílání…</string>

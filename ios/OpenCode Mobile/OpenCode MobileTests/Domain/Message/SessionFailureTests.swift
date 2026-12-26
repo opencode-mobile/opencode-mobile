@@ -19,9 +19,26 @@ struct SessionFailureTests {
         #expect(failure("provider.free-limit").action() == .pickModel)
         #expect(failure("provider.free-limit").actionLabel() == "Pick a model")
         #expect(failure("provider.model-budget-limit").action() == .pickModel)
+        #expect(failure("provider.chatgpt-limit").action() == .pickModel)
         #expect(failure("provider.budget-limit").action() == nil)
+        #expect(failure("provider.free-limit").isUsageLimit)
+        #expect(failure(" Provider.ChatGPT-Limit ").isUsageLimit)
+        #expect(!failure("provider.budget-limit").isUsageLimit)
+        #expect(!failure("provider.rate-limit").isUsageLimit)
+        #expect(!failure("provider.no-route").isUsageLimit)
         #expect(!failure("provider.free-limit").coversLiveRetry())
         #expect(!failure("provider.budget-limit").coversLiveRetry())
+    }
+
+    @Test func aSuccessStatusIsLeftOutOfTheCaption() {
+        // The limit arrived inside a stream that had already answered 200.
+        let inStream = SessionFailure(type: "provider.chatgpt-limit", message: "Limit reached.", status: 200, providerBody: nil)
+        let refused = SessionFailure(type: "provider.free-limit", message: "Limit reached.", status: 429, providerBody: nil)
+        #expect(inStream.line() == "Limit reached.")
+        #expect(SessionChatTimelineBlocks.failureLineText(inStream).resolved == "Limit reached.")
+        #expect(refused.line() == "HTTP 429 · Limit reached.")
+        #expect(SessionChatTimelineBlocks.failureLineText(refused).resolved == "HTTP 429 · Limit reached.")
+        #expect(failure("provider.free-limit", message: "Limit reached.").line() == "Limit reached.")
     }
 
     @Test func retryAtCountsFromTheRecordedTime() {
