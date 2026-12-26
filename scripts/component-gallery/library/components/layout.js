@@ -38,6 +38,8 @@
         const room = content.scrollHeight - content.clientHeight > (bar.querySelector(".ds-topBar-large")?.offsetHeight ?? 0);
         bar.dataset.state = content.scrollTop > 0 && (room || bar.dataset.state === "scrolled") ? "scrolled" : "resting";
       });
+      // A row is focused through the button inside it. All of the row has to come clear of the bars.
+      content.addEventListener("focusin", ({ target }) => { if (target.matches(":is(.ds-listItem-hit, .ds-card-hit):focus-visible")) target.closest(".ds-listItem, .ds-card").scrollIntoView({ block: "nearest", inline: "nearest" }); });
       const wash = el.querySelector(":scope > .ds-screenScaffold-wash");
       if (wash) content.addEventListener("scroll", () => { wash.style.translate = `0 ${-content.scrollTop}px`; });
       const floating = el.querySelector(":scope > .ds-screenScaffold-middle > .ds-screenScaffold-floating");

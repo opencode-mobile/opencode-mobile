@@ -118,6 +118,7 @@
       case "tonal":
         if (tone === "accent") return box(color("accentSoft"), color("onAccentSoft"));
         return STATUS.includes(tone) ? box(color(tone + "Soft"), color(tone)) : box(color("surfaceSunken"), color("text"));
+      case "soft": return box(color("accentSoft"), color("onAccentSoft"));
       case "outline": return { bg: none, fg: own ?? color("text"), line: own ?? color("borderStrong"), stroke: style.stroke[stroke] < style.stroke.thin ? "thin" : stroke, underline: false };
       case "surface": return box(color("surface"), color("text"));
       case "raised": return box(color("surfaceRaised"), color("text"));

@@ -140,7 +140,7 @@ These screens do more than the tap notice; one that is not listed does not:
 | `refSpotifySearch` | "Follow" becomes "Following" and back, and so does "Following". The mini player's play button changes to `pause` and back |
 | `refSpotifyHome` | The mini player's play button changes to `pause` and back |
 | `refWiseRecipients` | The notice's close button removes it |
-| `refWiseHome` | The Page Indicator follows the Carousel. The `info` notice's close button removes it. "Hide balance" changes the amount to "••••" and itself to `eye` "Show balance", and back |
+| `refWiseHome` | The Page Indicator follows the Carousel. The `info` notice's close button removes it. "Hide balance" changes every amount on the page, the total and those in the account cards, to "••••" and itself to `eye` "Show balance", and back |
 
 ## Reference screens
 
@@ -219,14 +219,14 @@ Screen Scaffold, no top bar; Tab Bar (Home `home`, Search `search` selected, You
 2. Chips, selection `none`, scrolling to the screen's edges: "Artists", "Playlists", "Genres & Moods", "Songs", "Albums".
 3. Plain List Group, one List Item, two lines: "Low Tide Club" with `titleIcon` `verified` / "Artist", leading Avatar large, picture `sample:6`, trailing Button secondary compact "Following".
 4. Section Header "Featuring Low Tide Club".
-5. Carousel, `peek`, items 150 units wide, each an Image (ratio `square`) over a Text label, `sm` apart: `sample:3` "Harbour Hours"; `sample:5` "Low Tide Club Radio"; `sample:2` "Slow Trains".
+5. Carousel, `peek`, items 122 units wide, each an Image (ratio `square`) over a Text label, `sm` apart: `sample:3` "Harbour Hours"; `sample:5` "Low Tide Club Radio"; `sample:2` "Slow Trains".
 6. Plain List Group of List Items, two lines: "Lanterns" with `verified` / "Artist", leading Avatar large, initials "L", trailing Button secondary compact "Follow"; "Lark" with `verified` / "Artist", leading Avatar large, picture `sample:4`, trailing Button secondary compact "Follow"; "Weekly Finds" / "Playlist · Made for you", leading Image `sample:1`, trailing Icon Button tertiary compact `plusCircle` "Add"; "Long winter?" / "Genre", leading Image `sample:6`.
 7. Section Header "Music videos".
 8. Carousel, `peek`, items 280 units wide, Images ratio `wide`: `sample:2`, `sample:3`.
 
 A Section Header and the Carousel after it are `sm` apart. The accessibility label of `verified` is "Verified".
 
-**Mini player**, the same on both Spotify screens: a Surface, level `raised`, corner `sm`, as wide as the content, with no content of its own so that it has no padding. Over it lies one line, `sm` in from every edge and `sm` between its parts: Image `sample:6` (ratio `square`, 40 units, corners as in a List Item), a column of Text label "Night Ferry" over Text caption muted "Low Tide Club" that takes the room that is left, then Icon Buttons tertiary, their touch areas side by side: `devices` "Devices", `plusCircle` "Add", `play` (solid) "Play". The picture sets the height: the buttons reach into the room above and below it. A Progress Bar, value 0.3, lies along the Surface's bottom edge, `sm` in from both sides.
+**Mini player**, the same on both Spotify screens: a Surface, level `raised`, corner `sm`, as wide as the content, with no content of its own so that it has no padding. Over it lies one line, `sm` in from every edge and `sm` between its parts: Image `sample:6` (ratio `square`, 40 units, corners as in a List Item), a column of Text label "Night Ferry" over Text caption muted "Low Tide Club" that takes the room that is left, then Icon Buttons tertiary, their touch areas side by side: `devices` "Devices", `plusCircle` "Add", `play` (solid) "Play". The picture sets the height: the buttons, and the labels at a large text size, reach into the room above and below it. What gives way when the line is short of room is in the README's mini player reading. A Progress Bar, value 0.3, lies along the Surface's bottom edge, `sm` in from both sides.
 
 ### `refSpotifyHome`: Home
 
@@ -236,9 +236,9 @@ Screen Scaffold, no top bar; the same Tab Bar with Home selected; the same mini 
 
 1. One line scrolling to the screen's edges as a whole, `sm` apart: Avatar small, picture `sample:5`, accessibility label "Robin", then Chips, single selection: "All" (selected), "Music", "Podcasts", "Audiobooks".
 2. Grid of two of Action Tiles, layout `inline`, no caption, each with a picture: "Night Ferry Radio" `sample:6`; "Weekly Finds" `sample:1`; "Slow Trains" `sample:2`; "Low Tide Club" `sample:3`; "Liked Songs" (no picture: glyph `heart`, solid); "Fern and Fox Mix" `sample:4`; "Paper Harbour" `sample:5`; "Two Stops Early Radio" `sample:1`.
-3. Surface, level `sunken`, corner `lg`, its content centred, `sm` apart, with `xxl` of space above and below it: Text title in the accent tone "Your year in sound"; Text body in the accent tone "See which songs you and your friends share."; `sm` further down, Button primary compact "Let's go".
+3. Surface, level `sunken`, corner `lg`, at least 220 units tall, its content centred both ways, `sm` apart, with at least `xxl` of space above and below it: Text display in the accent tone "Your year in sound"; Text body in the accent tone "See which songs you and your friends share."; `lg` further down, Button primary compact "Let's go".
 4. Section Header "Fresh this Friday".
-5. Carousel, `peek`, items 180 units wide, each an Image (ratio `square`) over a Text caption muted, `sm` apart: `sample:3` "New songs from Fern and Fox and Lark"; `sample:4` "From artists you follow, plus picks for you"; `sample:2` "The week's quiet releases".
+5. Carousel, `peek`, items 164 units wide, each an Image (ratio `square`) over a Text caption muted, `sm` apart: `sample:3` "New songs from Fern and Fox and Lark"; `sample:4` "From artists you follow, plus picks for you"; `sample:2` "The week's quiet releases".
 
 ### `refLinearReviews`: Reviews
 
@@ -258,7 +258,7 @@ View in `linear`, dark. Follows the layout of the My issues page in the Linear m
 The same Top Bar with the title "My issues", and the same bottom bar with My issues selected.
 
 1. Tabs, scrolling to the screen's edges: "Assigned" selected, with `trailingIcon` `filter`; "Created"; "Subscribed".
-2. Section Header "Todo", with no gap to its rows. Plain List Group of List Items, one line, the title cut to one line, each with two leading Icons, `priority` (muted) and `circle` (default): "Route card while it loads and when it is empty"; "Pick a map from a preview with filters"; "Polish the pace and climb numbers on a walk".
+2. Section Header "Todo", with no gap to its rows. Plain List Group of List Items, one line, the title cut to one line, each with two leading Icons, `xs` apart, `priority` (muted) and `circle` (default): "Route card while it loads and when it is empty"; "Pick a map from a preview with filters"; "Polish the pace and climb numbers on a walk".
 3. Divider, reaching the screen's edges.
 4. Section Header "Backlog", same rows with `priority` and `circleDashed` (muted): "Count failed syncs by their cause".
 
@@ -278,7 +278,7 @@ View in `wise`, dark. Follows the layout of the Home tab in the Wise mobile app.
 
 Screen Scaffold with Top Bar (no title; leading content Avatar medium, initials "RO", accessibility label "Robin Oakes", with a Badge dot in the danger tone; actions Button primary compact "Invite friends" and Button secondary compact, trailing icon `plus`, "Do more") and the same Tab Bar with Home selected.
 
-1. Inline Notice, tone `danger`: title "Your Trail account is paused.", body "One detail about you is still open.", action button "Finish setting up".
+1. Inline Notice, tone `danger`, emphasis `solid`: title "Your Trail account is paused.", body "One detail about you is still open.", action button "Finish setting up".
 2. Text body muted "Total balance"; `xs` under it one line, `sm` apart: Text title "128.40 EUR", then Icon Buttons secondary compact `eyeOff` "Hide balance" and `chart` "Insights".
 3. One line scrolling to the screen's edges, `sm` apart: Button primary compact "Send", Buttons secondary compact "Add money", "Request" and, with leading icon `focus`, "Upload".
 4. Carousel, `peek`, items 88% of the content width, each a Card, emphasis `plain`, no title or body, with `xxl` of empty space above its content: a List Item, one line, "Main account", trailing chevron; a List Item, one line, "€128.40", leading Icon `globe`, trailing chevron; `sm` further down, Button secondary compact, leading icon `bank`, "Account details". The second Card is the same with "Savings" and "€0.00".

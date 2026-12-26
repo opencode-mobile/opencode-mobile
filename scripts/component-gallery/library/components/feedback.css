@@ -61,18 +61,34 @@
 :is(.ds-inlineNotice, .ds-banner)[data-tone="success"] { --tone: var(--ds-color-success); }
 :is(.ds-inlineNotice, .ds-banner)[data-tone="warning"] { --tone: var(--ds-color-warning); }
 :is(.ds-inlineNotice, .ds-banner)[data-tone="danger"] { --tone: var(--ds-color-danger); }
+/* A solid notice: --own is the tone's colour, --on what is drawn on it. */
+.ds-inlineNotice[data-emphasis="solid"] { --own: var(--ds-color-surfaceInverse); --on: var(--ds-color-textInverse); --tone: var(--on); --ds-focusRing-color: var(--on); }
+.ds-inlineNotice[data-emphasis="solid"][data-tone="info"] { --own: var(--ds-color-info); --on: var(--ds-color-onInfo); }
+.ds-inlineNotice[data-emphasis="solid"][data-tone="success"] { --own: var(--ds-color-success); --on: var(--ds-color-onSuccess); }
+.ds-inlineNotice[data-emphasis="solid"][data-tone="warning"] { --own: var(--ds-color-warning); --on: var(--ds-color-onWarning); }
+.ds-inlineNotice[data-emphasis="solid"][data-tone="danger"] { --own: var(--ds-color-danger); --on: var(--ds-color-onDanger); }
+.ds-root .ds-inlineNotice[data-emphasis="solid"] :is(.ds-inlineNotice-body, .ds-link, .ds-notice-link) { color: var(--on); }
+.ds-root .ds-inlineNotice[data-emphasis="solid"] .ds-inlineNotice-button > .ds-button { background-color: var(--on); border-color: transparent; color: var(--own); }
 .ds-banner[data-set-fill="solid"] { --tone: currentColor; }
 .ds-tone { display: inline-flex; flex: none; color: var(--tone); }
 :is(.ds-inlineNotice, .ds-banner, .ds-snackbar)[hidden] { display: none; }
 .ds-dismiss { flex: none; display: inline-flex; margin-block: calc(var(--ds-space-sm) * -1); margin-inline-end: calc(var(--ds-space-sm) * -1); }
 .ds-root .ds-dismiss > .ds-iconButton { color: inherit; }
+.ds-root .ds-dismiss > .ds-iconButton[data-emphasis="secondary"] { color: var(--ds-color-text); }
+.ds-root .ds-inlineNotice[data-emphasis="solid"] .ds-dismiss > .ds-iconButton { color: var(--on); }
+.ds-root .ds-inlineNotice[data-emphasis="solid"] .ds-dismiss > .ds-iconButton[data-emphasis="secondary"] { background-color: color-mix(in srgb, var(--on) 12%, transparent); border-color: transparent; }
 
-.ds-inlineNotice { position: relative; display: flex; align-items: flex-start; gap: var(--ds-space-md); padding: var(--ds-space-md) var(--ds-space-lg); }
+/* The icon or picture and the text share a line until the action's longest word needs all of it. The close button stands in the corner. */
+.ds-inlineNotice { position: relative; display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--ds-space-sm) var(--ds-space-md); padding: var(--ds-space-md) var(--ds-space-lg); }
 .ds-inlineNotice[data-set-accent="bar"] { overflow: hidden; padding-inline-start: calc(var(--ds-space-lg) + var(--ds-stroke-thick) * 2); }
 .ds-inlineNotice[data-set-accent="bar"]::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: 0; inline-size: calc(var(--ds-stroke-thick) * 2); background: var(--tone); }
 /* The icon sits on the first line of the title. */
 .ds-inlineNotice > .ds-tone { align-items: center; block-size: 1lh; }
-.ds-inlineNotice-text { flex: 1; display: grid; gap: var(--ds-space-xxs); min-width: 0; overflow-wrap: anywhere; }
+.ds-inlineNotice-text { flex: 1 1 0; display: grid; gap: var(--ds-space-xxs); min-width: min-content; overflow-wrap: anywhere; }
+.ds-inlineNotice-text > :is(.ds-inlineNotice-link, .ds-inlineNotice-button) { overflow-wrap: normal; }
+.ds-inlineNotice .ds-dismiss { --in: calc(var(--ds-space-lg) - var(--ds-space-sm)); position: absolute; margin: 0; inset-block-start: calc(var(--ds-space-md) - var(--ds-space-sm)); inset-inline-end: var(--in); }
+.ds-inlineNotice .ds-dismiss:has(> [data-emphasis="secondary"]) { --in: var(--ds-space-sm); inset-block-start: var(--ds-space-sm); }
+.ds-inlineNotice:has(> .ds-dismiss) { padding-inline-end: calc(var(--ds-space-lg) + var(--ds-iconButton-sizeCompact) - var(--ds-space-sm) + var(--ds-space-md)); min-block-size: calc(var(--ds-iconButton-sizeCompact) + var(--ds-space-sm) * 2); }
 .ds-inlineNotice-body { color: var(--ds-color-text); }
 .ds-inlineNotice-link { margin-block-start: var(--ds-space-xs); justify-self: start; }
 .ds-inlineNotice-button { margin-block-start: var(--ds-space-sm); justify-self: start; }

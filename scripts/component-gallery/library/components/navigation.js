@@ -39,6 +39,17 @@
     probe.remove();
     return needed <= title.getBoundingClientRect().width + 0.5;
   };
+  /** Drops the labels of `bar`'s Buttons, from the end and `primary` last, until its buttons fit on one line. */
+  const fitButtons = (bar) => {
+    const row = bar.querySelector(".ds-topBar-row"), sides = [...row.querySelectorAll(":scope > .ds-topBar-side")], buttons = [...row.querySelectorAll(".ds-button")];
+    const width = (side) => { const { marginInlineStart, marginInlineEnd } = getComputedStyle(side); return side.childElementCount ? side.offsetWidth + (Math.max(0, parseFloat(marginInlineStart) || 0) + Math.max(0, parseFloat(marginInlineEnd) || 0)) : 0; };
+    const fits = () => { const [a, b] = sides.map(width), gap = a && b ? parseFloat(getComputedStyle(bar).getPropertyValue("--ds-space-sm")) : 0; return a + gap + b <= row.clientWidth; };
+    for (const x of buttons) x.removeAttribute("data-no-label");
+    bar.toggleAttribute("data-measuring", true);
+    const givesWay = buttons.filter((x) => x.querySelector(".ds-glyph")).reverse().sort((a, b) => (a.dataset.emphasis === "primary") - (b.dataset.emphasis === "primary"));
+    for (const x of givesWay) { if (fits()) break; x.toggleAttribute("data-no-label", true); }
+    bar.removeAttribute("data-measuring");
+  };
   const LEADING = { back: ["arrowLeft", "Back"], close: ["close", "Close"], menu: ["menu", "Menu"] };
   define({
     id: "topBar",
@@ -84,6 +95,12 @@
       return `<div class="ds-frame" data-crop="top"><div class="ds-frame-screen ds-topBar-live">${bar}<div class="ds-topBar-scroller" tabindex="0" role="region" aria-label="Scrolling content"><div class="ds-frame-rows">${[...lines, ...lines].map((text) => ctx.render("text", { role: "body", text })).join("")}</div></div></div></div>`;
     },
     attach(el) {
+      const labels = el.querySelectorAll(".ds-topBar-side > .ds-button > .ds-button-content > span");
+      if (labels.length) {
+        fitButtons(el);
+        const watch = new ResizeObserver(() => fitButtons(el));
+        for (const x of [el, ...labels]) watch.observe(x);
+      }
       meet(el);
       if (el.dataset.size === "large") {
         const measure = () => el.toggleAttribute("data-no-room", !readable(el));

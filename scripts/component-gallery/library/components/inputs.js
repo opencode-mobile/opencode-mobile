@@ -85,7 +85,7 @@
     compare: [{ state: "empty" }, { state: "filled" }],
     settings: [{ key: "field", props: { state: "empty" } }, { key: "field", note: "filled", props: { state: "filled" }, values: ["inverse"] }, { key: "field", note: "focused", props: { state: "focused" }, values: ["inverse"] }],
     // The quiet tone is the filled field, whatever the style draws otherwise.
-    render: (p, ctx) => `<div ${withVars((p.tone === "quiet" ? ctx.withSettings("searchField", { field: "filled" }) : ctx).attrs("searchField", p, { class: "ds-field" }), fieldVars("searchField"))} role="search">${ctx.icon("search")}<input class="ds-field-control" data-ds-text="body" type="search" enterkeyhint="search" value="${p.state === "empty" ? "" : esc(p.value)}" placeholder="${esc(p.placeholder)}" aria-label="${esc(p.accessibilityLabel)}" autocomplete="off"${flags({ disabled: p.state === "disabled" })}>${clearButton(ctx)}</div>`,
+    render: (p, ctx) => `<div ${withVars((p.tone === "quiet" ? ctx.withSettings("searchField", { field: "filled" }) : ctx).attrs("searchField", p, { class: "ds-field" }), fieldVars("searchField") + (p.tone === "quiet" ? ";--ds-field-radius:var(--ds-searchField-quietRadius)" : ""))} role="search">${ctx.icon("search")}<input class="ds-field-control" data-ds-text="body" type="search" enterkeyhint="search" value="${p.state === "empty" ? "" : esc(p.value)}" placeholder="${esc(p.placeholder)}" aria-label="${esc(p.accessibilityLabel)}" autocomplete="off"${flags({ disabled: p.state === "disabled" })}>${clearButton(ctx)}</div>`,
     attach: attachField,
   });
 

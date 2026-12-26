@@ -105,7 +105,7 @@
         "text": { "type": "text", "default": "label" },
         "primaryFill": { "options": ["solid", "outline"], "default": "solid" },
         "primaryColor": { "options": ["primary", "accent"], "default": "primary" },
-        "secondaryFill": { "options": ["outline", "tonal", "surface"], "default": "outline" },
+        "secondaryFill": { "options": ["outline", "tonal", "surface", "soft"], "default": "outline", "note": "`soft` fills `accentSoft` with the label in `onAccentSoft`" },
         "tertiaryFill": { "options": ["ghost", "underline"], "default": "ghost" },
         "dangerFill": { "options": ["solid", "tonal", "outline"], "default": "solid" },
         "stroke": { "type": "stroke", "default": "thin" },
@@ -213,6 +213,7 @@
       "style": {
         "field": { "options": ["filled", "outlined", "underlined", "inverse"], "default": "filled", "note": "`inverse` fills `surfaceInverse` with text and glyphs in `textInverse`" },
         "radius": { "type": "radius", "default": "full" },
+        "quietRadius": { "type": "radius", "default": "full", "note": "The radius of `tone: quiet`" },
         "stroke": { "type": "stroke", "default": "none" },
         "height": { "type": "size", "default": "controlMd" }
       } },
@@ -604,7 +605,7 @@
       } },
     { "id": "inlineNotice", "title": "Inline Notice", "group": "feedback", "wave": 1,
       "summary": "A message inside the page about the content near it.",
-      "variants": { "tone": ["info", "success", "warning", "danger", "neutral"], "action": ["none", "link", "button", "dismiss"] },
+      "variants": { "tone": ["info", "success", "warning", "danger", "neutral"], "action": ["none", "link", "button", "dismiss"], "emphasis": ["soft", "solid"] },
       "states": ["enabled"],
       "content": ["glyph", "media", "title", "body", "action", "dismissible"],
       "style": {
@@ -712,6 +713,8 @@
         "indicator": { "options": ["underline", "pill", "block"], "default": "underline" },
         "text": { "type": "text", "default": "label" },
         "rule": { "type": "stroke", "default": "hairline" },
+        "padX": { "type": "space", "default": "lg", "note": "Padding at both sides of an item, with `width: scroll`" },
+        "gap": { "type": "space", "default": "xs", "note": "Between items, with `indicator: pill`" },
         "selectedColor": { "options": ["text", "accent", "primary"], "default": "text" }
       } },
     { "id": "navigationRail", "title": "Navigation Rail", "group": "navigation", "wave": 3,

@@ -27,8 +27,8 @@
 .screen-fill > :last-child { flex: 1; min-inline-size: 0; }
 .screen-fill > .ds-iconButton:first-child { margin-inline-start: calc((var(--ds-size-iconMd) - var(--ds-iconButton-size)) / 2); }
 .screen-end { display: grid; justify-items: end; }
-.screen-breath { display: grid; justify-items: center; text-align: center; padding-block: calc(var(--ds-space-xxl) - var(--ds-space-lg)); }
-.screen-breath .ds-button { margin-block-start: var(--ds-space-sm); }
+.screen-breath { display: grid; justify-items: center; align-content: center; min-block-size: calc(var(--tall) - 2 * var(--ds-space-lg)); text-align: center; padding-block: calc(var(--ds-space-xxl) - var(--ds-space-lg)); }
+.screen-breath .ds-button { margin-block-start: var(--ds-space-lg); }
 .screen-breath > .ds-stack { align-items: center; }
 /* A page whose last part stands at its bottom edge when there is room. */
 .screen-foot { display: flex; flex-direction: column; justify-content: space-between; gap: var(--ds-space-lg); min-block-size: 100%; }
@@ -39,12 +39,16 @@
 .ds-screenScaffold-content:has(+ .ds-screenScaffold-floating > .screen-player) { --over: calc(var(--covered, 0px) + var(--ds-scaffold-floating, 0px) + var(--ds-space-sm)); padding-block-end: calc(var(--over) + var(--ds-space-lg)); scroll-padding-block-end: calc(var(--over) + var(--ds-space-sm)); }
 .screen-player { position: relative; }
 .screen-player > .ds-surface { position: absolute; inset: 0; }
-.screen-player-line { position: relative; display: flex; align-items: center; gap: var(--ds-space-sm); padding: var(--ds-space-sm); }
-.screen-player-line > .ds-stack { flex: 1; }
-.screen-player-line > .ds-image { flex: none; inline-size: calc(var(--ds-track-slim) * 10); }
+.screen-player-line { --picture: calc(var(--ds-track-slim) * 10); position: relative; display: flex; align-items: center; gap: var(--ds-space-sm); block-size: calc(var(--picture) + var(--ds-space-sm) * 2); padding: 0 var(--ds-space-sm); }
+.screen-player-line > .ds-stack { position: relative; flex: 1 1 0; }
+.screen-player-line > .ds-stack > .ds-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The second label when there is no room for it: a screen reader still reads it. */
+.screen-player-line > .ds-stack > [data-unseen] { position: absolute; clip-path: inset(50%); }
+.screen-player-line > .ds-image { flex: none; inline-size: var(--picture); }
 .ds-root .screen-player-line > .ds-image { border-radius: min(var(--ds-image-radius), var(--ds-radius-sm)); }
 .screen-wallet > .ds-button { justify-self: start; }
-.screen-player-buttons { display: flex; flex: none; gap: max(0px, calc(var(--ds-size-touch) - var(--ds-iconButton-size))); margin-block: calc(var(--ds-space-sm) * -1); }
+.screen-player-buttons > [hidden] { display: none; }
+.screen-player-buttons { display: flex; flex: none; gap: max(0px, calc(var(--ds-size-touch) - var(--ds-iconButton-size))); }
 .screen-player > .ds-progressBar { pointer-events: none; position: absolute; inset-block-end: 0; inset-inline: var(--ds-space-sm); inline-size: auto; }
 .screen-answers { margin-block-start: var(--ds-space-sm); }
 /* What live.js adds: a Snackbar above the bottom of the screen, over any overlay. */

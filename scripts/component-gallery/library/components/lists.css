@@ -5,7 +5,7 @@
 .ds-listItem, .ds-accordion, .ds-listGroup { --bleed: max(0px, calc(var(--ds-space-sm) - var(--ds-listItem-padX))); }
 .ds-listItem { display: flex; align-items: center; gap: var(--ds-space-md); width: calc(100% + 2 * var(--bleed)); min-height: max(var(--ds-listItem-minHeight), var(--ds-size-touch)); margin-inline: calc(var(--bleed) * -1); padding: var(--ds-listItem-padY) calc(var(--ds-listItem-padX) + var(--bleed)); border-radius: var(--ds-listItem-selectedRadius); text-align: start; }
 .ds-listItem:focus-visible { z-index: 1; }
-.ds-listItem-text { display: grid; flex: 1; min-width: 0; }
+.ds-listItem-text { display: grid; grid-template-columns: minmax(0, 1fr); flex: 1; min-width: 0; }
 .ds-listItem-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ds-listItem-named { display: flex; align-items: center; gap: var(--ds-space-xs); min-width: 0; }
 .ds-listItem-mark { flex: none; color: var(--ds-color-accentText); }
@@ -14,11 +14,12 @@
 .ds-root .ds-listItem .ds-listItem-hit:focus-visible { outline: none; }
 .ds-listItem:has(.ds-listItem-hit:focus-visible) { z-index: 1; outline: var(--ds-focus-width) solid var(--ds-focusRing-color); outline-offset: var(--ds-focus-offset); }
 .ds-listItem-subtitle { color: var(--ds-color-textMuted); }
-.ds-listItem-clamp { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1; }
+.ds-listItem-clamp { display: -webkit-box; overflow: hidden; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1; }
 .ds-listItem[data-lines="three"] .ds-listItem-clamp { -webkit-line-clamp: 2; line-clamp: 2; }
 .ds-listItem[data-lines="three"] { align-items: flex-start; }
 .ds-listItem-leading, .ds-listItem-trailing { display: flex; align-items: center; gap: var(--ds-space-sm); flex: none; max-width: 50%; }
 .ds-listItem-leading { color: var(--ds-color-textMuted); }
+.ds-listItem-leading:has(> .ds-icon + .ds-icon) { gap: var(--ds-space-xs); }
 .ds-listItem-trailing { color: var(--ds-color-textMuted); }
 .ds-listItem-disc { display: grid; place-items: center; inline-size: var(--ds-size-controlMd); block-size: var(--ds-size-controlMd); border-radius: var(--ds-radius-full); color: var(--ds-color-text); }
 .ds-listItem[data-set-icon-container="tonal"] .ds-listItem-disc { background: var(--ds-color-surfaceSunken); }

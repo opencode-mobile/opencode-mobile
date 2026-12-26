@@ -43,6 +43,17 @@
 .ds-topBar-side:has(> .ds-button) { flex-wrap: wrap; gap: var(--ds-space-sm); max-inline-size: 100%; }
 .ds-topBar-side[data-end]:has(> .ds-button) { justify-content: flex-end; margin-inline: auto 0; }
 .ds-topBar[data-set-action-fill="tonal"] .ds-topBar-side > .ds-button { min-height: var(--ds-topBar-actionSize); }
+/* A Button that dropped its label is as wide as it is tall. The label stays for a screen reader, and keeps its size so that a change of text size is noticed. */
+.ds-topBar .ds-button { --tall: var(--ds-button-heightCompact); }
+.ds-topBar[data-set-action-fill="tonal"] .ds-button { --tall: var(--ds-topBar-actionSize); }
+.ds-topBar .ds-button[data-no-label] { inline-size: var(--tall); padding-inline: 0; }
+.ds-topBar .ds-button[data-no-label] > .ds-button-content { position: relative; overflow: clip; }
+.ds-topBar .ds-button[data-no-label] .ds-button-content > span { position: absolute; white-space: nowrap; clip-path: inset(50%); }
+.ds-topBar .ds-button[data-no-label] .ds-glyph { inline-size: var(--glyph); block-size: var(--glyph); }
+.ds-topBar .ds-button[data-no-label] .ds-glyph ~ .ds-glyph { display: none; }
+/* While navigation.js measures: everything on one line, as wide as it wants to be. */
+.ds-topBar[data-measuring] .ds-topBar-side { flex: none; flex-wrap: nowrap; max-inline-size: none; }
+.ds-topBar[data-measuring] .ds-button { flex: none; max-inline-size: none; white-space: nowrap; }
 .ds-topBar-badged { position: relative; display: inline-flex; }
 .ds-topBar-badge { position: absolute; display: inline-flex; inset-block-start: calc(50% - var(--glyph) / 2 - var(--ds-space-xxs)); inset-inline-start: calc(50% + var(--glyph) / 2 - var(--ds-space-xs)); translate: 0 -25%; pointer-events: none; }
 .ds-topBar-title { display: grid; min-width: 0; }
@@ -93,7 +104,7 @@
 /* Tabs */
 .ds-tabs { display: grid; grid-template-columns: minmax(0, 1fr); inline-size: 100%; }
 .ds-tabs-list { display: flex; overflow-x: auto; scrollbar-width: none; box-shadow: inset 0 calc(var(--ds-tabs-rule) * -1) var(--ds-color-border); }
-.ds-tabs-item { flex: none; display: grid; place-items: center; min-block-size: var(--ds-size-touch); padding-inline: var(--ds-space-lg); white-space: nowrap; color: var(--ds-color-textMuted); }
+.ds-tabs-item { flex: none; display: grid; place-items: center; min-block-size: var(--ds-size-touch); padding-inline: var(--ds-tabs-padX); white-space: nowrap; color: var(--ds-color-textMuted); }
 .ds-tabs[data-width="fill"] .ds-tabs-item { flex: 1 1 0; min-inline-size: 0; padding-inline: var(--ds-space-xs); }
 .ds-tabs[data-width="fill"] .ds-tabs-item > span { max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; }
 .ds-tabs-item:has(> .ds-tabs-mark) { grid-auto-flow: column; gap: var(--ds-space-sm); }
@@ -101,7 +112,7 @@
 .ds-tabs[data-set-indicator="pill"] .ds-tabs-mark { padding-inline-start: var(--ds-space-sm); border-inline-start: var(--ds-stroke-hairline) solid var(--ds-color-borderStrong); }
 .ds-tabs-item[aria-selected="true"] { color: var(--on); }
 .ds-tabs[data-set-indicator="underline"] [aria-selected="true"]::after { content: ""; position: absolute; inset-block-end: 0; inset-inline: 0; block-size: var(--ds-stroke-thick); background: var(--on); }
-.ds-tabs[data-set-indicator="pill"] .ds-tabs-list { gap: var(--ds-space-xs); padding-block: var(--ds-space-xs); }
+.ds-tabs[data-set-indicator="pill"] .ds-tabs-list { gap: var(--ds-tabs-gap); padding-block: var(--ds-space-xs); }
 .ds-tabs[data-set-indicator="pill"] .ds-tabs-item { min-block-size: var(--ds-size-controlMd); border-radius: var(--ds-radius-full); }
 .ds-tabs[data-set-indicator="pill"] [aria-selected="true"] { background-color: var(--soft); color: var(--on-soft); }
 .ds-tabs[data-set-indicator="block"] [aria-selected="true"] { background-color: var(--solid); color: var(--on-solid); }

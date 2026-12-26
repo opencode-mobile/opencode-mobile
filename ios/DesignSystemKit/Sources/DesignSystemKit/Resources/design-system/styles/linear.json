@@ -47,7 +47,7 @@
   "shape": { "none": 0, "xs": 6, "sm": 10, "md": 16, "lg": 20, "xl": 28, "full": 999 },
   "spacing": { "none": 0, "xxs": 2, "xs": 4, "sm": 8, "md": 12, "lg": 16, "xl": 22, "xxl": 32, "screen": 16 },
   "size": { "controlSm": 36, "controlMd": 36, "controlLg": 48, "touch": 44, "row": 47, "iconSm": 14, "iconMd": 20, "iconLg": 24 },
-  "icon": { "strokeWidth": 1.75 },
+  "icon": { "strokeWidth": 2 },
   "stroke": { "none": 0, "hairline": 1, "thin": 1, "thick": 1.5 },
   "elevation": {
     "none": { "x": 0, "y": 0, "blur": 0, "opacity": 0 },
@@ -116,7 +116,7 @@
     "statusLabel": { "marker": "dot", "text": "caption" },
     "topBar": { "titleAlign": "start", "titleText": "title", "largeTitleText": "title", "fill": "bg", "rule": "none", "ruleAlways": "false", "actionFill": "tonal", "actionSize": "touch", "actionGlyph": "iconMd", "actionGroup": "joined", "backGlyph": "chevron" },
     "tabBar": { "indicator": "pill", "container": "floating", "radius": "full", "stroke": "hairline", "elevation": "mid", "text": "labelSmall", "selectedColor": "text", "selectedGlyph": "solid", "fill": "surface" },
-    "tabs": { "indicator": "pill", "text": "overline", "rule": "none", "selectedColor": "text" },
+    "tabs": { "indicator": "pill", "text": "overline", "rule": "none", "padX": "md", "gap": "sm", "selectedColor": "text" },
     "navigationRail": { "indicator": "pill", "stroke": "hairline" },
     "navigationDrawer": { "radius": "xl", "elevation": "high" },
     "breadcrumbs": { "separator": "chevron", "text": "caption" },

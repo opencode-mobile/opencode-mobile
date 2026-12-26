@@ -28,7 +28,7 @@
         "accent": "#9FE870", "onAccent": "#163300", "accentSoft": "#163300", "onAccentSoft": "#9FE870", "accentText": "#9FE870",
         "success": "#CEF1B8", "onSuccess": "#054D28", "successSoft": "#054D28",
         "warning": "#FADC65", "onWarning": "#3A3523", "warningSoft": "#3A3523",
-        "danger": "#FFA8AD", "onDanger": "#410B0D", "dangerSoft": "#410B0D",
+        "danger": "#FFA8AD", "onDanger": "#121511", "dangerSoft": "#410B0D",
         "info": "#E0F7F7", "onInfo": "#054D4D", "infoSoft": "#054D4D",
         "focus": "#9FE870", "scrim": "#00000099", "shadow": "#000000", "overlay": "#FFFFFF"
       }
@@ -58,7 +58,7 @@
         "accent": "#9FE870", "onAccent": "#163300", "accentSoft": "#315816", "onAccentSoft": "#9FE870", "accentText": "#9FE870",
         "success": "#BAE5A0", "onSuccess": "#163300", "successSoft": "#3D562D",
         "warning": "#FADC65", "onWarning": "#163300", "warningSoft": "#445514",
-        "danger": "#FFA8AD", "onDanger": "#410B0D", "dangerSoft": "#410B0D",
+        "danger": "#FFA8AD", "onDanger": "#121511", "dangerSoft": "#410B0D",
         "info": "#E0F7F7", "onInfo": "#054D4D", "infoSoft": "#054D4D",
         "focus": "#9FE870", "scrim": "#00000099", "shadow": "#000000", "overlay": "#FFFFFF"
       }
@@ -95,7 +95,7 @@
     "image": { "radius": "lg", "stroke": "none" },
     "avatar": { "radius": "full", "fill": "tonal", "stroke": "none", "text": "label" },
     "skeleton": { "radius": "sm", "animation": "shimmer" },
-    "button": { "radius": "full", "height": "controlLg", "heightCompact": "controlSm", "padX": "lg", "text": "label", "primaryFill": "solid", "primaryColor": "primary", "secondaryFill": "tonal", "tertiaryFill": "underline", "dangerFill": "tonal", "stroke": "none", "elevation": "none" },
+    "button": { "radius": "full", "height": "controlLg", "heightCompact": "controlSm", "padX": "lg", "text": "label", "primaryFill": "solid", "primaryColor": "primary", "secondaryFill": "soft", "tertiaryFill": "underline", "dangerFill": "tonal", "stroke": "none", "elevation": "none" },
     "iconButton": { "radius": "full", "size": "controlLg", "sizeCompact": "controlMd", "primaryColor": "accent", "secondaryFill": "tonal", "stroke": "none", "elevation": "none" },
     "buttonGroup": { "join": "separate", "gap": "sm" },
     "splitButton": { "separator": "hairline" },
