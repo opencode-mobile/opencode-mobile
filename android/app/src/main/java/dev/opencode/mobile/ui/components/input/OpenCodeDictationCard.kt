@@ -6,6 +6,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
@@ -30,6 +31,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -45,6 +47,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.opencode.mobile.R
@@ -97,12 +100,11 @@ fun OpenCodeDictationCard(
     showsActions: Boolean = true,
 ) {
     val animationsOn = rememberFloatingPillAnimationsOn()
-    Column(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .animateContentSize(if (animationsOn) tween(DICTATION_SWAP_MS, easing = FastOutSlowInEasing) else snap()),
-    ) {
+    val resize = dictationResizeSpec(animationsOn)
+    // The header and the content below it each animate their own height, so the card's height is
+    // their sum on every frame and the action row never leaves its bottom edge. One animation
+    // around the whole card trails the header's: the row rides up, then back down.
+    Column(modifier = modifier.fillMaxWidth()) {
         state.tryOutLabel?.let { label ->
             Text(
                 text = label,
@@ -111,42 +113,58 @@ fun OpenCodeDictationCard(
                 modifier = Modifier.padding(bottom = 10.dp).testTag("dictationTryOutTag"),
             )
         }
-        val reason = state.unavailableReason
-        if (reason != null) {
-            DictationUnavailableBody(
-                reason = reason,
-                errorMessage = state.errorMessage,
-                languageLabel = state.languageLabel,
-                downloadProgress = state.downloadProgress,
-            )
-        } else {
-            DictationHeader(state = state, elapsedSeconds = elapsedSeconds, actions = actions, animationsOn = animationsOn)
-            Spacer(Modifier.height(14.dp))
-            state.warning?.let {
-                Text(
-                    text = stringResource(if (it == DictationReviewWarning.Changed) R.string.dictation_changed else R.string.dictation_incomplete),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = openCodeColor("text-strong"),
-                    modifier = Modifier.padding(bottom = 8.dp),
+        DictationHeader(state = state, elapsedSeconds = elapsedSeconds, actions = actions, animationsOn = animationsOn)
+        Column(Modifier.fillMaxWidth().animateContentSize(resize)) {
+            val reason = state.unavailableReason
+            if (reason != null) {
+                DictationUnavailableBody(
+                    reason = reason,
+                    errorMessage = state.errorMessage,
+                    languageLabel = state.languageLabel,
+                    downloadProgress = state.downloadProgress,
                 )
+            } else {
+                Spacer(Modifier.height(14.dp))
+                state.warning?.let {
+                    Text(
+                        text =
+                            stringResource(
+                                if (it == DictationReviewWarning.Changed) R.string.dictation_changed else R.string.dictation_incomplete,
+                            ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = openCodeColor("text-strong"),
+                        modifier = Modifier.padding(bottom = 8.dp),
+                    )
+                }
+                if (state.draft.isNotEmpty()) {
+                    Text(
+                        text = state.draft,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = openCodeColor("text-weak"),
+                        modifier = Modifier.padding(bottom = 8.dp),
+                    )
+                }
+                DictationBody(state = state, onSelect = actions.onSelect)
             }
-            if (state.draft.isNotEmpty()) {
-                Text(
-                    text = state.draft,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = openCodeColor("text-weak"),
-                    modifier = Modifier.padding(bottom = 8.dp),
-                )
-            }
-            DictationBody(state = state, onSelect = actions.onSelect)
         }
         if (showsActions) {
-            OpenCodeDictationActionRow(state = state, actions = actions, modifier = Modifier.padding(top = 16.dp))
+            // Its own height changes only when the "will send" text wraps past the buttons.
+            OpenCodeDictationActionRow(
+                state = state,
+                actions = actions,
+                modifier = Modifier.padding(top = 16.dp).animateContentSize(resize),
+            )
         }
     }
 }
+
+private fun dictationResizeSpec(animationsOn: Boolean): FiniteAnimationSpec<IntSize> =
+    if (animationsOn) tween(DICTATION_SWAP_MS, easing = FastOutSlowInEasing) else snap()
+
+/** What sits above the transcript. An unavailable card has no header. */
+private enum class DictationHeaderKind { None, Recording, Review }
 
 /** Recording ↔ review header: the status line and dot field collapse into the mark. */
 @Composable
@@ -156,30 +174,45 @@ private fun DictationHeader(
     actions: OpenCodeDictationCardActions,
     animationsOn: Boolean,
 ) {
-    val review = state.phase == ComposerDictationPhase.Review
+    val kind =
+        when (state.phase) {
+            is ComposerDictationPhase.Unavailable -> DictationHeaderKind.None
+            ComposerDictationPhase.Review -> DictationHeaderKind.Review
+            ComposerDictationPhase.Recording, ComposerDictationPhase.Transcribing -> DictationHeaderKind.Recording
+        }
     AnimatedContent(
-        targetState = review,
+        targetState = kind,
         transitionSpec = {
             val enter = fadeIn(tween(if (animationsOn) DICTATION_SWAP_MS - 90 else 160, delayMillis = if (animationsOn) 90 else 0))
             val exit = fadeOut(tween(if (animationsOn) 90 else 160))
-            (enter togetherWith exit).using(
-                SizeTransform(clip = true) { _, _ ->
-                    if (animationsOn) tween(DICTATION_SWAP_MS, easing = FastOutSlowInEasing) else snap()
-                },
-            )
+            (enter togetherWith exit).using(SizeTransform(clip = true) { _, _ -> dictationResizeSpec(animationsOn) })
         },
         label = "dictation-header",
-    ) { reviewing ->
-        if (reviewing) {
-            Column {
-                DictationHint(selected = state.selectedId != null)
-                DictationReviewHeader(state = state, onClear = actions.onClear, onDelete = actions.onDelete)
-            }
-        } else {
-            DictationRecordingHeader(state = state, elapsedSeconds = elapsedSeconds)
+    ) { shown ->
+        // A header on its way out keeps what it showed. With the new state it would read
+        // "Recording 00:00" as it fades, and announce that.
+        val held = remember { DictationHeaderContent(state, elapsedSeconds) }
+        if (shown == kind) {
+            held.state = state
+            held.elapsedSeconds = elapsedSeconds
+        }
+        when (shown) {
+            DictationHeaderKind.None -> Spacer(Modifier.fillMaxWidth())
+            DictationHeaderKind.Review ->
+                Column {
+                    DictationHint(selected = held.state.selectedId != null)
+                    DictationReviewHeader(state = held.state, onClear = actions.onClear, onDelete = actions.onDelete)
+                }
+            DictationHeaderKind.Recording -> DictationRecordingHeader(state = held.state, elapsedSeconds = held.elapsedSeconds)
         }
     }
 }
+
+/** What one header last showed while it was the current one. */
+private class DictationHeaderContent(
+    var state: ComposerDictationUiState,
+    var elapsedSeconds: Long,
+)
 
 @Composable
 private fun DictationRecordingHeader(
@@ -328,7 +361,7 @@ fun OpenCodeDictationActionRow(
     val selected = review && state.selectedId != null
     val showSend = state.sendEnabled != null && reason == null && !transcribing
     Row(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().testTag("dictationActionRow"),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
