@@ -637,6 +637,7 @@
     <string name="session_chat_activity_review_permission_request">Se over tillatelsesforespørsel</string>
     <string name="session_chat_activity_answer_question">Svar på spørsmål</string>
     <string name="session_chat_activity_request_failed">Forespørselen mislyktes</string>
+    <string name="session_chat_activity_usage_limit">Bruksgrensen er nådd</string>
     <string name="session_chat_activity_btw_failed">/btw mislyktes · Prøv igjen</string>
     <string name="session_chat_activity_btw_failed_count">/btw mislyktes ×%1$d · Prøv igjen</string>
     <string name="session_chat_activity_btw_ready">/btw-svar klart</string>
@@ -943,6 +944,11 @@
     <string name="timeline_failure_session_work_failed">Sesjonsarbeidet mislyktes</string>
     <string name="timeline_failure_http_status">HTTP %1$d · %2$s</string>
     <string name="timeline_failure_pick_model">Velg en modell</string>
+    <plurals name="timeline_failure_repeat_count">
+        <item quantity="one">%1$d gang</item>
+        <item quantity="other">%1$d ganger</item>
+    </plurals>
+    <string name="timeline_failure_repeat_span">%1$s · %2$s – %3$s</string>
     <string name="timeline_failure_compact">Komprimer</string>
     <string name="session_chat_compact_status">Komprimerer…</string>
     <string name="session_chat_turn_sending">Sender…</string>

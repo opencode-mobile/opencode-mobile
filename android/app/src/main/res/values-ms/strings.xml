@@ -621,6 +621,7 @@
     <string name="session_chat_activity_review_permission_request">Semak permintaan kebenaran</string>
     <string name="session_chat_activity_answer_question">Jawab soalan</string>
     <string name="session_chat_activity_request_failed">Permintaan gagal</string>
+    <string name="session_chat_activity_usage_limit">Had penggunaan dicapai</string>
     <string name="session_chat_activity_btw_failed">/btw gagal · Cuba semula</string>
     <string name="session_chat_activity_btw_failed_count">/btw gagal ×%1$d · Cuba semula</string>
     <string name="session_chat_activity_btw_ready">Jawapan /btw sedia</string>
@@ -886,6 +887,10 @@
     <string name="timeline_failure_session_work_failed">Kerja sesi gagal</string>
     <string name="timeline_failure_http_status">HTTP %1$d · %2$s</string>
     <string name="timeline_failure_pick_model">Pilih model</string>
+    <plurals name="timeline_failure_repeat_count">
+        <item quantity="other">%1$d kali</item>
+    </plurals>
+    <string name="timeline_failure_repeat_span">%1$s · %2$s – %3$s</string>
     <string name="timeline_failure_compact">Padatkan</string>
     <string name="session_chat_compact_status">Memadatkan…</string>
     <string name="session_chat_turn_sending">Menghantar…</string>

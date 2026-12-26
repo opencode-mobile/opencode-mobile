@@ -669,6 +669,7 @@
     <string name="session_chat_activity_review_permission_request">Проверить запрос разрешения</string>
     <string name="session_chat_activity_answer_question">Ответить на вопрос</string>
     <string name="session_chat_activity_request_failed">Запрос не выполнен</string>
+    <string name="session_chat_activity_usage_limit">Лимит использования исчерпан</string>
     <string name="session_chat_activity_btw_failed">Ошибка /btw · Повторить</string>
     <string name="session_chat_activity_btw_failed_count">Ошибка /btw ×%1$d · Повторить</string>
     <string name="session_chat_activity_btw_ready">Ответ на /btw готов</string>
@@ -1057,6 +1058,13 @@
     <string name="timeline_failure_session_work_failed">Сбой работы сессии</string>
     <string name="timeline_failure_http_status">HTTP %1$d · %2$s</string>
     <string name="timeline_failure_pick_model">Выбрать модель</string>
+    <plurals name="timeline_failure_repeat_count">
+        <item quantity="one">%1$d раз</item>
+        <item quantity="few">%1$d раза</item>
+        <item quantity="many">%1$d раз</item>
+        <item quantity="other">%1$d раза</item>
+    </plurals>
+    <string name="timeline_failure_repeat_span">%1$s · %2$s – %3$s</string>
     <string name="timeline_failure_compact">Сжать</string>
     <string name="session_chat_compact_status">Сжатие…</string>
     <string name="session_chat_turn_sending">Отправка…</string>

@@ -361,15 +361,102 @@ struct SessionChatPillSlotsTests {
         )
     }
 
+    @Test func aUsageLimitNamesItselfOnThePill() {
+        let rows = [assistant("a1", failure: failure("a1:failure", usageLimit: true))]
+
+        let limited = SessionChatPillSlots.latestFailure(in: rows, isRetrying: false)
+        #expect(limited?.isUsageLimit == true)
+        #expect(
+            SessionChatActivitySlotView.layout(.requestFailed(rowID: "a1", blockID: "a1:failure", isUsageLimit: true))
+                == .closable(label: "Usage limit reached")
+        )
+        #expect(
+            SessionChatActivitySlotView.accessibilityLabel(.requestFailed(rowID: "a1", blockID: "a1:failure", isUsageLimit: true))
+                == "Usage limit reached. Show in chat"
+        )
+        #expect(
+            SessionChatActivitySlotView.layout(.requestFailed(rowID: "a1", blockID: "a1:failure"))
+                == .closable(label: "Request failed")
+        )
+        // The pill is the same pill as the count grows or the label changes: closing it holds.
+        #expect(
+            SessionChatActivityItem.requestFailed(rowID: "a1", blockID: "a1:failure", isUsageLimit: true).id
+                == SessionChatActivityItem.requestFailed(rowID: "a1", blockID: "a1:failure").id
+        )
+    }
+
+    @Test func theEndingFailureIsTheNewestOneWithNoPromptAfterIt() {
+        let older = assistant("a1", failure: failure("a1:failure"))
+        let newer = assistant("a2", failure: failure("a2:failure", neutral: true))
+
+        #expect(SessionChatPillSlots.endingFailure(in: [older, newer])?.blockID == "a2:failure")
+        #expect(SessionChatPillSlots.endingFailure(in: [older, newer, user("u2")]) == nil)
+        #expect(SessionChatPillSlots.endingFailure(in: [user("u1")]) == nil)
+    }
+
+    @Test func theSelectedModelIsMarkedOnlyWhileItIsTheOneOutOfUsage() {
+        let limited = [
+            assistant("a1", failure: failure("a1:failure", usageLimit: true), providerID: "acme", modelID: "acme-coder-1"),
+        ]
+        func marked(_ rows: [SessionChatRow], providerID: String = "acme", modelID: String = "acme-coder-1") -> Bool {
+            SessionChatPillSlots.isSelectedModelOutOfUsage(in: rows, providerID: providerID, modelIDs: [modelID])
+        }
+
+        #expect(marked(limited))
+        // Another model, or the same id at another provider, is not the one that failed.
+        #expect(!marked(limited, modelID: "acme-coder-2"))
+        #expect(!marked(limited, providerID: "other"))
+        // A prompt after the failure, or a failure that is not a usage limit, marks nothing.
+        #expect(!marked(limited + [user("u2")]))
+        #expect(!marked([assistant("a1", failure: failure("a1:failure"), providerID: "acme", modelID: "acme-coder-1")]))
+        // A failure that names no model cannot point at one.
+        #expect(!marked([assistant("a1", failure: failure("a1:failure", usageLimit: true))]))
+    }
+
+    @Test func theEndingFailureIsLoggedByItsIdsAndFlags() {
+        let repeated = SessionChatTimelineBlock.failureLine(
+            blockID: "a1:failure",
+            text: .verbatim("Limit reached."),
+            providerBody: nil,
+            isNeutral: false,
+            action: .pickModel,
+            actionLabel: nil,
+            coveredByLiveRetry: false,
+            info: SessionChatFailureInfo(
+                isUsageLimit: true,
+                repeatInfo: SessionChatFailureRepeat(count: 5, firstAtEpochMs: 1_000, lastAtEpochMs: 9_000)
+            )
+        )
+
+        #expect(
+            SessionChatPillSlots.endingFailureLogLine(sessionID: "ses_1", rows: [assistant("a1", failure: repeated)], modelMarked: true)
+                == "failure shown session=ses_1 block=a1:failure usageLimit=1 repeat=5 modelMarked=1"
+        )
+        #expect(
+            SessionChatPillSlots.endingFailureLogLine(
+                sessionID: "ses_1", rows: [assistant("a1", failure: failure("a1:failure"))], modelMarked: false
+            ) == "failure shown session=ses_1 block=a1:failure usageLimit=0 repeat=1 modelMarked=0"
+        )
+        #expect(SessionChatPillSlots.endingFailureLogLine(sessionID: "ses_1", rows: [user("u1")], modelMarked: false) == nil)
+    }
+
     private func user(_ id: String) -> SessionChatRow {
         SessionChatRow(id: id, role: .user, text: "Hi", metadataLabel: "")
     }
 
-    private func assistant(_ id: String, failure: SessionChatTimelineBlock) -> SessionChatRow {
-        SessionChatRow(id: id, role: .assistant, text: "", metadataLabel: "", blocks: [failure])
+    private func assistant(
+        _ id: String,
+        failure: SessionChatTimelineBlock,
+        providerID: String? = nil,
+        modelID: String? = nil
+    ) -> SessionChatRow {
+        SessionChatRow(
+            id: id, role: .assistant, text: "", metadataLabel: "", blocks: [failure],
+            modelProviderID: providerID, modelID: modelID
+        )
     }
 
-    private func failure(_ blockID: String, neutral: Bool = false) -> SessionChatTimelineBlock {
+    private func failure(_ blockID: String, neutral: Bool = false, usageLimit: Bool = false) -> SessionChatTimelineBlock {
         .failureLine(
             blockID: blockID,
             text: .verbatim("HTTP 500 · Server error"),
@@ -377,7 +464,8 @@ struct SessionChatPillSlotsTests {
             isNeutral: neutral,
             action: nil,
             actionLabel: nil,
-            coveredByLiveRetry: false
+            coveredByLiveRetry: false,
+            info: SessionChatFailureInfo(isUsageLimit: usageLimit)
         )
     }
 

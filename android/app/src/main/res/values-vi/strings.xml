@@ -621,6 +621,7 @@
     <string name="session_chat_activity_review_permission_request">Xem lại yêu cầu cấp quyền</string>
     <string name="session_chat_activity_answer_question">Trả lời câu hỏi</string>
     <string name="session_chat_activity_request_failed">Yêu cầu thất bại</string>
+    <string name="session_chat_activity_usage_limit">Đã đạt giới hạn sử dụng</string>
     <string name="session_chat_activity_btw_failed">/btw thất bại · Thử lại</string>
     <string name="session_chat_activity_btw_failed_count">/btw thất bại ×%1$d · Thử lại</string>
     <string name="session_chat_activity_btw_ready">Đã có câu trả lời /btw</string>
@@ -886,6 +887,10 @@
     <string name="timeline_failure_session_work_failed">Phiên làm việc thất bại</string>
     <string name="timeline_failure_http_status">HTTP %1$d · %2$s</string>
     <string name="timeline_failure_pick_model">Chọn mô hình</string>
+    <plurals name="timeline_failure_repeat_count">
+        <item quantity="other">%1$d lần</item>
+    </plurals>
+    <string name="timeline_failure_repeat_span">%1$s · %2$s – %3$s</string>
     <string name="timeline_failure_compact">Nén</string>
     <string name="session_chat_compact_status">Đang nén…</string>
     <string name="session_chat_turn_sending">Đang gửi…</string>

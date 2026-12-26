@@ -701,6 +701,7 @@
     <string name="session_chat_activity_review_permission_request">مراجعة طلب الإذن</string>
     <string name="session_chat_activity_answer_question">الإجابة عن السؤال</string>
     <string name="session_chat_activity_request_failed">فشل الطلب</string>
+    <string name="session_chat_activity_usage_limit">تم بلوغ حد الاستخدام</string>
     <string name="session_chat_activity_btw_failed">فشل /btw · إعادة المحاولة</string>
     <string name="session_chat_activity_btw_failed_count">فشل /btw ×%1$d · إعادة المحاولة</string>
     <string name="session_chat_activity_btw_ready">إجابة /btw جاهزة</string>
@@ -1171,6 +1172,15 @@
     <string name="timeline_failure_session_work_failed">فشل عمل الجلسة</string>
     <string name="timeline_failure_http_status">HTTP %1$d · %2$s</string>
     <string name="timeline_failure_pick_model">اختر نموذجًا</string>
+    <plurals name="timeline_failure_repeat_count">
+        <item quantity="zero">%1$d مرة</item>
+        <item quantity="one">مرة واحدة</item>
+        <item quantity="two">مرتين</item>
+        <item quantity="few">%1$d مرات</item>
+        <item quantity="many">%1$d مرة</item>
+        <item quantity="other">%1$d مرة</item>
+    </plurals>
+    <string name="timeline_failure_repeat_span">‏%1$s · %2$s – %3$s</string>
     <string name="timeline_failure_compact">إيجاز</string>
     <string name="session_chat_compact_status">جارٍ الإيجاز…</string>
     <string name="session_chat_turn_sending">جارٍ الإرسال…</string>

@@ -637,6 +637,7 @@
     <string name="session_chat_activity_review_permission_request">Tarkista käyttöoikeuspyyntö</string>
     <string name="session_chat_activity_answer_question">Vastaa kysymykseen</string>
     <string name="session_chat_activity_request_failed">Pyyntö epäonnistui</string>
+    <string name="session_chat_activity_usage_limit">Käyttöraja saavutettu</string>
     <string name="session_chat_activity_btw_failed">/btw epäonnistui · Yritä uudelleen</string>
     <string name="session_chat_activity_btw_failed_count">/btw epäonnistui ×%1$d · Yritä uudelleen</string>
     <string name="session_chat_activity_btw_ready">/btw-vastaus valmis</string>
@@ -943,6 +944,11 @@
     <string name="timeline_failure_session_work_failed">Istunnon työ epäonnistui</string>
     <string name="timeline_failure_http_status">HTTP %1$d · %2$s</string>
     <string name="timeline_failure_pick_model">Valitse malli</string>
+    <plurals name="timeline_failure_repeat_count">
+        <item quantity="one">%1$d kerran</item>
+        <item quantity="other">%1$d kertaa</item>
+    </plurals>
+    <string name="timeline_failure_repeat_span">%1$s · %2$s – %3$s</string>
     <string name="timeline_failure_compact">Tiivistä</string>
     <string name="session_chat_compact_status">Tiivistetään…</string>
     <string name="session_chat_turn_sending">Lähetetään…</string>

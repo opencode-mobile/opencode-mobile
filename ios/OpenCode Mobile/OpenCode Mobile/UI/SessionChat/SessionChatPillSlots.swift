@@ -25,7 +25,8 @@ enum SessionChatActivityItem: Equatable, Identifiable {
     /// request, else the background work panel.
     case subagents(SessionChatBackgroundWorkPill)
     /// The last turn failed. `rowID` is the timeline row to scroll to; `blockID` identifies the failure.
-    case requestFailed(rowID: String, blockID: String)
+    /// `isUsageLimit` names the problem: the model is out of its usage allowance.
+    case requestFailed(rowID: String, blockID: String, isUsageLimit: Bool = false)
     /// `/btw` side questions that failed; tapping asks them again.
     case sideQuestionsFailed(count: Int)
     /// `/btw` answers waiting to be read.
@@ -46,7 +47,7 @@ enum SessionChatActivityItem: Equatable, Identifiable {
         case .reviewPermission: "review-permission"
         case .answerQuestion: "answer-question"
         case .subagents: "subagents"
-        case let .requestFailed(_, blockID): "failed:\(blockID)"
+        case let .requestFailed(_, blockID, _): "failed:\(blockID)"
         case .sideQuestionsFailed: "btw-failed"
         case .sideQuestionsReady: "btw-ready"
         case .sideQuestionsRunning: "btw-running"
@@ -446,16 +447,67 @@ enum SessionChatPillSlots {
     static func latestFailure(
         in rows: [SessionChatRow],
         isRetrying: Bool
-    ) -> (rowID: String, blockID: String)? {
-        guard !isRetrying else { return nil }
+    ) -> (rowID: String, blockID: String, isUsageLimit: Bool)? {
+        guard !isRetrying, let ending = endingFailure(in: rows), !ending.isNeutral else { return nil }
+        return (ending.rowID, ending.blockID, ending.isUsageLimit)
+    }
+
+    /// A failure caption and the row it sits on.
+    struct EndingFailure: Equatable {
+        let rowID: String
+        let blockID: String
+        let isNeutral: Bool
+        let isUsageLimit: Bool
+        /// How many runs in a row it ended; 1 when it did not repeat.
+        let repeatCount: Int
+        /// The model the failed run used; nil when the row names none.
+        let modelProviderID: String?
+        let modelID: String?
+    }
+
+    /// The failure that ended the last turn: the newest failure caption with no user row after
+    /// it. Its dot is red; every earlier failure is history and drawn weak (#1389).
+    static func endingFailure(in rows: [SessionChatRow]) -> EndingFailure? {
         for row in rows.reversed() {
             if row.role == .user { return nil }
             for block in row.blocks.reversed() {
-                if case let .failureLine(blockID, _, _, isNeutral, _, _, _, _) = block {
-                    return isNeutral ? nil : (row.id, blockID)
+                if case let .failureLine(blockID, _, _, isNeutral, _, _, _, _, info) = block {
+                    return EndingFailure(
+                        rowID: row.id,
+                        blockID: blockID,
+                        isNeutral: isNeutral,
+                        isUsageLimit: info.isUsageLimit,
+                        repeatCount: info.repeatInfo?.count ?? 1,
+                        modelProviderID: row.modelProviderID,
+                        modelID: row.modelID
+                    )
                 }
             }
         }
         return nil
+    }
+
+    /// Whether the composer's selected model (`providerID`, and `modelIDs`: its id at standard
+    /// speed and the id it is sent under) is the one whose usage limit ended the last turn, so
+    /// its button is marked until another model is picked. A failure that names no model marks
+    /// nothing.
+    static func isSelectedModelOutOfUsage(
+        in rows: [SessionChatRow],
+        providerID: String?,
+        modelIDs: Set<String>
+    ) -> Bool {
+        guard let ending = endingFailure(in: rows), ending.isUsageLimit,
+              let failedProvider = ending.modelProviderID, let failedModel = ending.modelID
+        else { return false }
+        return failedProvider == providerID && modelIDs.contains(failedModel)
+    }
+
+    /// The export line for the failure the chat points at: which caption has the red dot, whether
+    /// it is a usage limit, how many runs it folded and whether the model button is marked. Nil
+    /// when the last turn did not fail. Identifiers and flags only.
+    static func endingFailureLogLine(sessionID: String, rows: [SessionChatRow], modelMarked: Bool) -> String? {
+        guard let ending = endingFailure(in: rows) else { return nil }
+        return "failure shown session=\(sessionID) block=\(ending.blockID) usageLimit=\(ending.isUsageLimit ? 1 : 0) "
+            + "repeat=\(ending.repeatCount) modelMarked=\(modelMarked ? 1 : 0)"
     }
 }

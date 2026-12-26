@@ -621,6 +621,7 @@
     <string name="session_chat_activity_review_permission_request">ពិនិត្យសំណើសុំការអនុញ្ញាត</string>
     <string name="session_chat_activity_answer_question">ឆ្លើយសំណួរ</string>
     <string name="session_chat_activity_request_failed">សំណើបរាជ័យ</string>
+    <string name="session_chat_activity_usage_limit">ដល់ដែនកំណត់ការប្រើប្រាស់ហើយ</string>
     <string name="session_chat_activity_btw_failed">/btw បរាជ័យ · ព្យាយាមម្តងទៀត</string>
     <string name="session_chat_activity_btw_failed_count">/btw បរាជ័យ ×%1$d · ព្យាយាមម្តងទៀត</string>
     <string name="session_chat_activity_btw_ready">ចម្លើយ /btw រួចរាល់</string>
@@ -886,6 +887,10 @@
     <string name="timeline_failure_session_work_failed">ការងាររបស់សម័យបរាជ័យ</string>
     <string name="timeline_failure_http_status">HTTP %1$d · %2$s</string>
     <string name="timeline_failure_pick_model">ជ្រើសរើសម៉ូដែល</string>
+    <plurals name="timeline_failure_repeat_count">
+        <item quantity="other">%1$d ដង</item>
+    </plurals>
+    <string name="timeline_failure_repeat_span">%1$s · %2$s – %3$s</string>
     <string name="timeline_failure_compact">បង្រួម</string>
     <string name="session_chat_compact_status">កំពុងបង្រួម…</string>
     <string name="session_chat_turn_sending">កំពុងផ្ញើ…</string>

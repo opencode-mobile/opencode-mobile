@@ -637,6 +637,7 @@
     <string name="session_chat_activity_review_permission_request">Դիտել թույլտվության հարցումը</string>
     <string name="session_chat_activity_answer_question">Պատասխանել հարցին</string>
     <string name="session_chat_activity_request_failed">Հարցումը ձախողվեց</string>
+    <string name="session_chat_activity_usage_limit">Օգտագործման սահմանը լրացել է</string>
     <string name="session_chat_activity_btw_failed">/btw-ն ձախողվեց · Կրկին փորձել</string>
     <string name="session_chat_activity_btw_failed_count">/btw-ն ձախողվեց ×%1$d · Կրկին փորձել</string>
     <string name="session_chat_activity_btw_ready">/btw պատասխանը պատրաստ է</string>
@@ -943,6 +944,11 @@
     <string name="timeline_failure_session_work_failed">Նիստի աշխատանքը ձախողվեց</string>
     <string name="timeline_failure_http_status">HTTP %1$d · %2$s</string>
     <string name="timeline_failure_pick_model">Ընտրել մոդել</string>
+    <plurals name="timeline_failure_repeat_count">
+        <item quantity="one">%1$d անգամ</item>
+        <item quantity="other">%1$d անգամ</item>
+    </plurals>
+    <string name="timeline_failure_repeat_span">%1$s · %2$s – %3$s</string>
     <string name="timeline_failure_compact">Սեղմել</string>
     <string name="session_chat_compact_status">Սեղմվում է…</string>
     <string name="session_chat_turn_sending">Ուղարկվում է…</string>

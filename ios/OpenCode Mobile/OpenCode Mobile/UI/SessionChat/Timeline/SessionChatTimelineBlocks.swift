@@ -21,7 +21,8 @@ nonisolated enum SessionChatTimelineBlock: Equatable, Sendable {
     case stopNote(blockID: String, reason: MessageStopReason)
     /// A failed run under the reply. A provider body or an action opens the detail sheet.
     /// `coveredByLiveRetry` is a rate-limit or quota the composer status already shows.
-    /// `retryAtEpochMs` is when the provider said to try again.
+    /// `retryAtEpochMs` is when the provider said to try again. `info` says whether it is a
+    /// usage limit and whether it ended several runs in a row (`SessionChatFailureRuns`).
     case failureLine(
         blockID: String,
         text: TimelineText,
@@ -30,7 +31,8 @@ nonisolated enum SessionChatTimelineBlock: Equatable, Sendable {
         action: FailureAction?,
         actionLabel: TimelineText?,
         coveredByLiveRetry: Bool,
-        retryAtEpochMs: Int64? = nil
+        retryAtEpochMs: Int64? = nil,
+        info: SessionChatFailureInfo = .plain
     )
     /// A session-level change (moved, agent, model, instructions, restart) on its own row.
     case notice(blockID: String, notice: TimelineNotice)
@@ -60,7 +62,7 @@ nonisolated enum SessionChatTimelineBlock: Equatable, Sendable {
             blockID
         case .stopNote(let blockID, _):
             blockID
-        case .failureLine(let blockID, _, _, _, _, _, _, _):
+        case .failureLine(let blockID, _, _, _, _, _, _, _, _):
             blockID
         case .notice(let blockID, _):
             blockID
@@ -134,11 +136,12 @@ nonisolated enum SessionChatTimelineBlock: Equatable, Sendable {
         case let (.stopNote(lID, lReason), .stopNote(rID, rReason)):
             lID == rID && lReason == rReason
         case let (
-            .failureLine(lID, lText, lBody, lNeutral, lAction, lLabel, lCovered, lRetryAt),
-            .failureLine(rID, rText, rBody, rNeutral, rAction, rLabel, rCovered, rRetryAt)
+            .failureLine(lID, lText, lBody, lNeutral, lAction, lLabel, lCovered, lRetryAt, lInfo),
+            .failureLine(rID, rText, rBody, rNeutral, rAction, rLabel, rCovered, rRetryAt, rInfo)
         ):
             lID == rID && lText == rText && lBody == rBody && lNeutral == rNeutral
                 && lAction == rAction && lLabel == rLabel && lCovered == rCovered && lRetryAt == rRetryAt
+                && lInfo == rInfo
         case let (.notice(lID, lNotice), .notice(rID, rNotice)):
             lID == rID && lNotice == rNotice
         case let (.imageGallery(lID, lGallery), .imageGallery(rID, rGallery)):
@@ -869,7 +872,7 @@ nonisolated enum SessionChatTimelineBlocks {
         for row in rows.reversed() {
             if row.role == .user { return nil }
             for block in row.blocks.reversed() {
-                if case .failureLine(let id, _, _, _, _, _, _, let retryAt) = block, retryAt != nil { return id }
+                if case .failureLine(let id, _, _, _, _, _, _, let retryAt, _) = block, retryAt != nil { return id }
             }
         }
         return nil
@@ -879,7 +882,7 @@ nonisolated enum SessionChatTimelineBlocks {
     static func newestLiveRetryProviderBody(in rows: [SessionChatRow]) -> String? {
         for row in rows.reversed() {
             for block in row.blocks {
-                if case .failureLine(_, _, let body, _, _, _, let covered, _) = block,
+                if case .failureLine(_, _, let body, _, _, _, let covered, _, _) = block,
                    covered,
                    let body = body?.trimmingCharacters(in: .whitespacesAndNewlines),
                    !body.isEmpty
@@ -929,13 +932,14 @@ nonisolated enum SessionChatTimelineBlocks {
             activityCard: activityCard && !stepRail
         )
         .map(withStopNote)
+        .foldingRepeatedFailures()
     }
 
     /// Caption under a failed reply: the server message, or app text when it sent none.
     static func failureLineText(_ failure: SessionFailure) -> TimelineText {
         let message = failure.message
         let isBlank = message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        guard let status = failure.status else {
+        guard let status = failure.shownStatus else {
             return isBlank ? .app("timeline.failure.session_work_failed", "Session work failed") : .verbatim(message)
         }
         let shown = isBlank ? TimelineText.app("timeline.failure.session_work_failed", "Session work failed").resolved : message
@@ -988,7 +992,8 @@ nonisolated enum SessionChatTimelineBlocks {
                     action: failure.action(),
                     actionLabel: failureActionLabel(failure.action()),
                     coveredByLiveRetry: failure.coversLiveRetry(),
-                    retryAtEpochMs: failure.retryAtEpochMs()
+                    retryAtEpochMs: failure.retryAtEpochMs(),
+                    info: SessionChatFailureInfo(isUsageLimit: failure.isUsageLimit)
                 )
             )
         }
@@ -997,7 +1002,8 @@ nonisolated enum SessionChatTimelineBlocks {
             message: body.message,
             isStreaming: body.isStreaming,
             blocks: blocks,
-            renderedMarkdown: body.renderedMarkdown
+            renderedMarkdown: body.renderedMarkdown,
+            failedAtEpochMs: body.failedAtEpochMs
         )
     }
 
@@ -1063,7 +1069,9 @@ nonisolated enum SessionChatTimelineBlocks {
                     message: message,
                     isStreaming: run.contains(where: \.isStreaming),
                     blocks: blocks,
-                    renderedMarkdown: nil
+                    renderedMarkdown: nil,
+                    // The failing step's time, not the first step's.
+                    failedAtEpochMs: run.last(where: { $0.message.failure != nil }).flatMap(SessionChatFailureRuns.failedAt)
                 )
             )
             index = end

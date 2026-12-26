@@ -621,6 +621,7 @@
     <string name="session_chat_activity_review_permission_request">権限リクエストを確認</string>
     <string name="session_chat_activity_answer_question">質問に回答</string>
     <string name="session_chat_activity_request_failed">リクエストに失敗しました</string>
+    <string name="session_chat_activity_usage_limit">使用量の上限に達しました</string>
     <string name="session_chat_activity_btw_failed">/btw に失敗 · 再試行</string>
     <string name="session_chat_activity_btw_failed_count">/btw に失敗 ×%1$d · 再試行</string>
     <string name="session_chat_activity_btw_ready">/btw の回答の準備完了</string>
@@ -886,6 +887,10 @@
     <string name="timeline_failure_session_work_failed">セッションの処理に失敗</string>
     <string name="timeline_failure_http_status">HTTP %1$d · %2$s</string>
     <string name="timeline_failure_pick_model">モデルを選択</string>
+    <plurals name="timeline_failure_repeat_count">
+        <item quantity="other">%1$d回</item>
+    </plurals>
+    <string name="timeline_failure_repeat_span">%1$s · %2$s – %3$s</string>
     <string name="timeline_failure_compact">圧縮</string>
     <string name="session_chat_compact_status">圧縮中…</string>
     <string name="session_chat_turn_sending">送信中…</string>

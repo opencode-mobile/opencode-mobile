@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.opencode.mobile.ui.components.OpenCodeChoiceBadge
+import dev.opencode.mobile.ui.components.OpenCodeChoiceBadgeStatus
 import dev.opencode.mobile.ui.components.OpenCodeChoiceBadgeVariant
 
 @Composable
@@ -53,6 +54,23 @@ fun ChoiceBadgeGalleryScreen(modifier: Modifier = Modifier) {
                     variant = OpenCodeChoiceBadgeVariant.Glass,
                 )
             }
+        }
+
+        Text(text = "Error", style = MaterialTheme.typography.titleMedium)
+        Text(
+            text = "What the badge names cannot be used as it is (a model out of usage).",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OpenCodeChoiceBadge(label = "Alpha", selected = false, onClick = {}, status = OpenCodeChoiceBadgeStatus.Error)
+            OpenCodeChoiceBadge(
+                label = "Grok 4.5",
+                selected = false,
+                onClick = {},
+                variant = OpenCodeChoiceBadgeVariant.Glass,
+                status = OpenCodeChoiceBadgeStatus.Error,
+            )
         }
 
         Text(text = "Disabled", style = MaterialTheme.typography.titleMedium)

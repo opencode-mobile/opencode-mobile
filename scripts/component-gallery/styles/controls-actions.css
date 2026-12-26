@@ -203,6 +203,8 @@ html[data-platform=android] .badge.glass { min-height: 36px; background: color-m
 html[data-platform=android] .badge.glass.sel { background: color-mix(in srgb, var(--text-strong) 14%, transparent); }
 .badge.glass[disabled] { color: var(--text-base); box-shadow: none; }
 html[data-platform=ios] .badge.glass[disabled] { opacity: .5; }
+.badge.err, .badge.glass.err { gap: 6px; box-shadow: inset 0 0 0 1px var(--error); }
+.badge-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--error); }
 html[data-platform=ios] .badge.glass:active:not([disabled]), html[data-platform=ios] .badge.glass.is-pressed:not([disabled]) { transform: scale(.97); opacity: 1; background-image: linear-gradient(color-mix(in srgb, var(--text-strong) 14%, transparent) 0 0); }
 
 /* Tag */

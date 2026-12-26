@@ -400,7 +400,7 @@ object TimelineProjector {
             is SessionChatTimelineBlock.StopNote -> "x:${block.blockID}:${block.reason}"
             is SessionChatTimelineBlock.FailureLine ->
                 "f:${block.blockID}:${block.providerBody != null}:${block.isNeutral}:${block.action != null}:" +
-                    "${block.retryAtEpochMs != null}"
+                    "${block.retryAtEpochMs != null}:${block.repeat != null}"
             is SessionChatTimelineBlock.Notice -> "o:${block.blockID}:${block.notice.hashCode()}"
             is SessionChatTimelineBlock.GoalStatus -> "gs:${block.blockID}"
         }

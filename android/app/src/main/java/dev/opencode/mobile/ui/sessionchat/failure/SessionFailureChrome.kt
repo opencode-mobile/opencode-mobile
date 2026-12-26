@@ -34,7 +34,9 @@ import kotlinx.coroutines.delay
 
 /**
  * Quiet mark under a failed reply. The screen opens the sheet when there is a body or an action.
+ * [isNeutral] draws the dot weak: a denied permission, or a failure a later one replaced.
  * [retryAtEpochMs] adds a "Try again in …" line below the caption until that time passes.
+ * [repeatLabel] adds a line saying how often the failure ended a run in a row ("5 times · 15:30 – 15:40").
  */
 @Composable
 fun SessionFailureCaption(
@@ -43,6 +45,7 @@ fun SessionFailureCaption(
     onOpen: (() -> Unit)?,
     modifier: Modifier = Modifier,
     retryAtEpochMs: Long? = null,
+    repeatLabel: String? = null,
     clock: () -> Long = { System.currentTimeMillis() },
 ) {
     Column(
@@ -79,10 +82,25 @@ fun SessionFailureCaption(
                 overflow = TextOverflow.Ellipsis,
             )
         }
+        if (repeatLabel != null) {
+            CaptionDetail(repeatLabel)
+        }
         if (retryAtEpochMs != null) {
             SessionFailureRetryAfter(retryAtEpochMs = retryAtEpochMs, clock = clock)
         }
     }
+}
+
+/** A weak line under the caption, aligned with its text. */
+@Composable
+private fun CaptionDetail(text: String) {
+    Text(
+        text = text,
+        modifier = Modifier.padding(start = CaptionDotSize + CaptionDotGap, top = 2.dp),
+        style = MaterialTheme.typography.bodySmall,
+        color = openCodeColor("text-weak"),
+        maxLines = 1,
+    )
 }
 
 /** Counts down to [retryAtEpochMs] and disappears at zero. */
@@ -99,13 +117,7 @@ private fun SessionFailureRetryAfter(
         }
     }
     val label = SessionFailure.retryAfterLabel(retryAtEpochMs - nowMs) ?: return
-    Text(
-        text = label.resolve(),
-        modifier = Modifier.padding(start = CaptionDotSize + CaptionDotGap, top = 2.dp),
-        style = MaterialTheme.typography.bodySmall,
-        color = openCodeColor("text-weak"),
-        maxLines = 1,
-    )
+    CaptionDetail(label.resolve())
 }
 
 private val CaptionDotSize = 6.dp

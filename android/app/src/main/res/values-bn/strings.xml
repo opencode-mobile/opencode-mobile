@@ -637,6 +637,7 @@
     <string name="session_chat_activity_review_permission_request">অনুমতির অনুরোধ পর্যালোচনা করুন</string>
     <string name="session_chat_activity_answer_question">প্রশ্নের উত্তর দিন</string>
     <string name="session_chat_activity_request_failed">অনুরোধ ব্যর্থ হয়েছে</string>
+    <string name="session_chat_activity_usage_limit">ব্যবহারের সীমা শেষ হয়েছে</string>
     <string name="session_chat_activity_btw_failed">/btw ব্যর্থ · আবার চেষ্টা করুন</string>
     <string name="session_chat_activity_btw_failed_count">/btw ব্যর্থ ×%1$d · আবার চেষ্টা করুন</string>
     <string name="session_chat_activity_btw_ready">/btw উত্তর প্রস্তুত</string>
@@ -943,6 +944,11 @@
     <string name="timeline_failure_session_work_failed">সেশনের কাজ ব্যর্থ হয়েছে</string>
     <string name="timeline_failure_http_status">HTTP %1$d · %2$s</string>
     <string name="timeline_failure_pick_model">মডেল বেছে নিন</string>
+    <plurals name="timeline_failure_repeat_count">
+        <item quantity="one">%1$d বার</item>
+        <item quantity="other">%1$d বার</item>
+    </plurals>
+    <string name="timeline_failure_repeat_span">%1$s · %2$s – %3$s</string>
     <string name="timeline_failure_compact">সংক্ষিপ্ত করুন</string>
     <string name="session_chat_compact_status">সংক্ষিপ্ত করা হচ্ছে…</string>
     <string name="session_chat_turn_sending">পাঠানো হচ্ছে…</string>

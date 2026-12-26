@@ -669,6 +669,7 @@
     <string name="session_chat_activity_review_permission_request">Переглянути запит на дозвіл</string>
     <string name="session_chat_activity_answer_question">Відповісти на запитання</string>
     <string name="session_chat_activity_request_failed">Запит не вдався</string>
+    <string name="session_chat_activity_usage_limit">Ліміт використання вичерпано</string>
     <string name="session_chat_activity_btw_failed">Помилка /btw · Повторити</string>
     <string name="session_chat_activity_btw_failed_count">Помилка /btw ×%1$d · Повторити</string>
     <string name="session_chat_activity_btw_ready">Відповідь /btw готова</string>
@@ -1057,6 +1058,13 @@
     <string name="timeline_failure_session_work_failed">Робота сесії завершилась помилкою</string>
     <string name="timeline_failure_http_status">HTTP %1$d · %2$s</string>
     <string name="timeline_failure_pick_model">Вибрати модель</string>
+    <plurals name="timeline_failure_repeat_count">
+        <item quantity="one">%1$d раз</item>
+        <item quantity="few">%1$d рази</item>
+        <item quantity="many">%1$d разів</item>
+        <item quantity="other">%1$d раза</item>
+    </plurals>
+    <string name="timeline_failure_repeat_span">%1$s · %2$s – %3$s</string>
     <string name="timeline_failure_compact">Ущільнити</string>
     <string name="session_chat_compact_status">Ущільнення…</string>
     <string name="session_chat_turn_sending">Надсилання…</string>

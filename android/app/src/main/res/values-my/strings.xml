@@ -621,6 +621,7 @@
     <string name="session_chat_activity_review_permission_request">ခွင့်ပြုချက်တောင်းဆိုမှု ပြန်စစ်ရန်</string>
     <string name="session_chat_activity_answer_question">မေးခွန်း ဖြေရန်</string>
     <string name="session_chat_activity_request_failed">တောင်းဆိုမှု မအောင်မြင်ပါ</string>
+    <string name="session_chat_activity_usage_limit">အသုံးပြုမှု ကန့်သတ်ချက် ပြည့်သွားပါပြီ</string>
     <string name="session_chat_activity_btw_failed">/btw မအောင်မြင်ပါ · ပြန်ကြိုးစားပါ</string>
     <string name="session_chat_activity_btw_failed_count">/btw မအောင်မြင်ပါ ×%1$d · ပြန်ကြိုးစားပါ</string>
     <string name="session_chat_activity_btw_ready">/btw အဖြေ အဆင်သင့်</string>
@@ -886,6 +887,10 @@
     <string name="timeline_failure_session_work_failed">ဆက်ရှင်အလုပ် မအောင်မြင်ပါ</string>
     <string name="timeline_failure_http_status">HTTP %1$d · %2$s</string>
     <string name="timeline_failure_pick_model">မော်ဒယ် ရွေးပါ</string>
+    <plurals name="timeline_failure_repeat_count">
+        <item quantity="other">%1$d ကြိမ်</item>
+    </plurals>
+    <string name="timeline_failure_repeat_span">%1$s · %2$s – %3$s</string>
     <string name="timeline_failure_compact">ချုံ့ရန်</string>
     <string name="session_chat_compact_status">ချုံ့နေသည်…</string>
     <string name="session_chat_turn_sending">ပို့နေသည်…</string>

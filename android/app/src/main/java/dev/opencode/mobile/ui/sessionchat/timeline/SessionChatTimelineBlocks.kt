@@ -145,6 +145,8 @@ sealed class SessionChatTimelineBlock {
      * detail sheet. [isNeutral] is a permission rejection. [coveredByLiveRetry]
      * is a rate-limit or quota the composer status already shows.
      * [retryAtEpochMs] is when the provider said to try again.
+     * [isUsageLimit] is a model out of its usage allowance. [repeat] is set when
+     * the same failure ended several runs in a row ([SessionChatFailureRuns]).
      */
     data class FailureLine(
         override val blockID: String,
@@ -156,6 +158,8 @@ sealed class SessionChatTimelineBlock {
         val actionLabel: UiText? = null,
         val coveredByLiveRetry: Boolean = false,
         val retryAtEpochMs: Long? = null,
+        val isUsageLimit: Boolean = false,
+        val repeat: SessionChatFailureRepeat? = null,
     ) : SessionChatTimelineBlock()
 
     /**
@@ -372,7 +376,7 @@ object SessionChatTimelineBlocks {
                 .takeIf { it.isNotBlank() }
                 ?.let(UiText::verbatim)
                 ?: UiText.resource(R.string.timeline_failure_session_work_failed)
-        val status = failure.status ?: return shown
+        val status = failure.shownStatus ?: return shown
         return UiText.resource(R.string.timeline_failure_http_status, status, shown)
     }
 
@@ -1049,7 +1053,8 @@ object SessionChatTimelineBlocks {
         collapseConsecutiveToolCalls: Boolean,
         stepRail: Boolean = false,
         activityCard: Boolean = false,
-    ): List<DisplayMessageBody> = mergeBodies(bodies, collapseConsecutiveToolCalls, stepRail, activityCard).map(::withStopNote)
+    ): List<DisplayMessageBody> =
+        SessionChatFailureRuns.fold(mergeBodies(bodies, collapseConsecutiveToolCalls, stepRail, activityCard).map(::withStopNote))
 
     /** An assistant reply that ended early keeps a note under its last block, then any failure caption. */
     private fun withStopNote(body: DisplayMessageBody): DisplayMessageBody {
@@ -1097,6 +1102,7 @@ object SessionChatTimelineBlocks {
                     actionLabel = failureActionLabel(failure.action()),
                     coveredByLiveRetry = failure.coversLiveRetry(),
                     retryAtEpochMs = failure.retryAtEpochMs(),
+                    isUsageLimit = failure.isUsageLimit,
                 )
         }
         return if (blocks === body.blocks) body else body.copy(blocks = blocks)
@@ -1149,6 +1155,7 @@ object SessionChatTimelineBlocks {
                             failure = run.lastOrNull { it.message.failure != null }?.message?.failure,
                         ),
                     blocks = blocks,
+                    failedAtEpochMs = failedAt(run),
                 )
             index = end
         }
@@ -1215,6 +1222,7 @@ object SessionChatTimelineBlocks {
                                     failure = run.lastOrNull { it.message.failure != null }?.message?.failure,
                                 ),
                             blocks = reattachMarkdown(result.blocks, run),
+                            failedAtEpochMs = failedAt(run),
                         )
                 SessionChatTimelineBlocksResult.MissingPartIds -> merged += run
             }
@@ -1222,6 +1230,10 @@ object SessionChatTimelineBlocks {
         }
         return merged
     }
+
+    /** When the merged turn's failure happened: the failing step's time, not the first step's. */
+    private fun failedAt(run: List<DisplayMessageBody>): Long? =
+        run.lastOrNull { it.message.failure != null }?.let(SessionChatFailureRuns::failedAt)
 
     /**
      * The text of every merged message, so Copy message and Select text cover the

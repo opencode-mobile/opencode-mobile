@@ -637,6 +637,7 @@
     <string name="session_chat_activity_review_permission_request">Shqyrto kërkesën për leje</string>
     <string name="session_chat_activity_answer_question">Përgjigju pyetjes</string>
     <string name="session_chat_activity_request_failed">Kërkesa dështoi</string>
+    <string name="session_chat_activity_usage_limit">U arrit kufiri i përdorimit</string>
     <string name="session_chat_activity_btw_failed">/btw dështoi · Provo sërish</string>
     <string name="session_chat_activity_btw_failed_count">/btw dështoi ×%1$d · Provo sërish</string>
     <string name="session_chat_activity_btw_ready">Përgjigja /btw është gati</string>
@@ -943,6 +944,11 @@
     <string name="timeline_failure_session_work_failed">Puna e sesionit dështoi</string>
     <string name="timeline_failure_http_status">HTTP %1$d · %2$s</string>
     <string name="timeline_failure_pick_model">Zgjidh një model</string>
+    <plurals name="timeline_failure_repeat_count">
+        <item quantity="one">%1$d herë</item>
+        <item quantity="other">%1$d herë</item>
+    </plurals>
+    <string name="timeline_failure_repeat_span">%1$s · %2$s – %3$s</string>
     <string name="timeline_failure_compact">Ngjesh</string>
     <string name="session_chat_compact_status">Po ngjeshet…</string>
     <string name="session_chat_turn_sending">Po dërgohet…</string>

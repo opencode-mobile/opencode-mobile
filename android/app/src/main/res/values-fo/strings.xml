@@ -637,6 +637,7 @@
     <string name="session_chat_activity_review_permission_request">Eftirkanna loyvisumbøn</string>
     <string name="session_chat_activity_answer_question">Svara spurningi</string>
     <string name="session_chat_activity_request_failed">Umbønin miseydnaðist</string>
+    <string name="session_chat_activity_usage_limit">Brúksmarkið er rokkið</string>
     <string name="session_chat_activity_btw_failed">/btw miseydnaðist · Royn aftur</string>
     <string name="session_chat_activity_btw_failed_count">/btw miseydnaðist ×%1$d · Royn aftur</string>
     <string name="session_chat_activity_btw_ready">/btw svar klárt</string>
@@ -943,6 +944,11 @@
     <string name="timeline_failure_session_work_failed">Arbeiðið í setuni miseydnaðist</string>
     <string name="timeline_failure_http_status">HTTP %1$d · %2$s</string>
     <string name="timeline_failure_pick_model">Vel líkan</string>
+    <plurals name="timeline_failure_repeat_count">
+        <item quantity="one">%1$d ferð</item>
+        <item quantity="other">%1$d ferðir</item>
+    </plurals>
+    <string name="timeline_failure_repeat_span">%1$s · %2$s – %3$s</string>
     <string name="timeline_failure_compact">Samantrýst</string>
     <string name="session_chat_compact_status">Samantrýstir…</string>
     <string name="session_chat_turn_sending">Sendir…</string>

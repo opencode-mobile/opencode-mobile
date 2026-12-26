@@ -637,6 +637,7 @@
     <string name="session_chat_activity_review_permission_request">İzin isteğini incele</string>
     <string name="session_chat_activity_answer_question">Soruyu yanıtla</string>
     <string name="session_chat_activity_request_failed">İstek başarısız</string>
+    <string name="session_chat_activity_usage_limit">Kullanım sınırına ulaşıldı</string>
     <string name="session_chat_activity_btw_failed">/btw başarısız · Yeniden dene</string>
     <string name="session_chat_activity_btw_failed_count">/btw başarısız ×%1$d · Yeniden dene</string>
     <string name="session_chat_activity_btw_ready">/btw yanıtı hazır</string>
@@ -943,6 +944,11 @@
     <string name="timeline_failure_session_work_failed">Oturum işi başarısız oldu</string>
     <string name="timeline_failure_http_status">HTTP %1$d · %2$s</string>
     <string name="timeline_failure_pick_model">Model seç</string>
+    <plurals name="timeline_failure_repeat_count">
+        <item quantity="one">%1$d kez</item>
+        <item quantity="other">%1$d kez</item>
+    </plurals>
+    <string name="timeline_failure_repeat_span">%1$s · %2$s – %3$s</string>
     <string name="timeline_failure_compact">Sıkıştır</string>
     <string name="session_chat_compact_status">Sıkıştırılıyor…</string>
     <string name="session_chat_turn_sending">Gönderiliyor…</string>

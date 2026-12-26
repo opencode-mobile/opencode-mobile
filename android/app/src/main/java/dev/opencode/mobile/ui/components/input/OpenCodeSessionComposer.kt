@@ -98,6 +98,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
@@ -160,6 +161,11 @@ sealed interface OpenCodeSessionComposerState {
         val attachments: List<OpenCodeAttachmentPresentation> = emptyList(),
         val showPendingRevert: Boolean = false,
         val selectedModelLabel: String,
+        /**
+         * What is wrong with the selected model ("Usage limit reached"), read after its name.
+         * Non-null marks the model badge until another model is picked.
+         */
+        val selectedModelIssue: String? = null,
         val selectedModeLabel: String,
         val selectedVariantLabel: String,
         val showVariant: Boolean,
@@ -1330,11 +1336,14 @@ private fun PickerChipsRow(
                         modifier = Modifier.describedAs(stringResource(R.string.component_composer_shell_mode_description)),
                     )
                 } else {
+                    val modelIssue = state.selectedModelIssue
                     OpenCodeChoiceBadge(
                         label = state.selectedModelLabel,
                         selected = false,
                         onClick = { onAction(OpenCodeSessionComposerAction.SelectModel) },
                         variant = OpenCodeChoiceBadgeVariant.Glass,
+                        status = if (modelIssue != null) OpenCodeChoiceBadgeStatus.Error else OpenCodeChoiceBadgeStatus.Default,
+                        modifier = if (modelIssue != null) Modifier.semantics { stateDescription = modelIssue } else Modifier,
                     )
                     OpenCodeChoiceBadge(
                         label = state.selectedModeLabel,
