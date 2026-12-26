@@ -174,7 +174,9 @@ final class ComposerDictation {
     }
 
     private func sendRecordings(_ recordings: [DictationRecording]) {
-        guard let onSend, !recordings.isEmpty else { return }
+        guard let onSend, !recordings.isEmpty else {
+            return log("dictation send skipped host=\(host) reason=empty")
+        }
         state.dictation = nil
         clearNotice()
         log("dictation send success host=\(host) recordings=\(recordings.count)")

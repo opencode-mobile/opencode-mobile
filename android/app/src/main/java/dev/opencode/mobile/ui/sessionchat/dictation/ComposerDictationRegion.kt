@@ -223,8 +223,8 @@ class ComposerDictationRegion(
     }
 
     private fun sendRecordings(recordings: List<DictationRecording>) {
-        val send = onSend ?: return
-        if (recordings.isEmpty()) return
+        val send = onSend
+        if (send == null || recordings.isEmpty()) return log("dictation send skipped reason=empty")
         pendingUndo = null
         publish(null, notice = null)
         log("dictation send success recordings=${recordings.size}")
@@ -232,9 +232,9 @@ class ComposerDictationRegion(
     }
 
     override fun reviewInstead() {
-        val current = dictation ?: return
-        val take = current.take
-        if (take?.sendPreview == null) return log("dictation send skipped reason=not-pending")
+        val current = dictation
+        val take = current?.take
+        if (current == null || take?.sendPreview == null) return log("dictation send skipped reason=not-pending")
         log("dictation send cancelled reason=review")
         publish(current.copy(take = take.copy(sendPreview = null)))
     }
