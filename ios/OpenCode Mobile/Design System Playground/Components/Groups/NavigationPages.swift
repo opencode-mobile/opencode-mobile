@@ -67,6 +67,12 @@ enum NavigationPages {
                     DSButton("Upload a map", emphasis: .secondary, size: .compact, leadingIcon: .focus) {}
                 })
             },
+            ExtraItem("a long title", isWide: true) {
+                DSTopBar("Walks along the northern coast", leading: .back, leadingLabel: "Back", actionsContent: {
+                    DSButton("Add", size: .compact, leadingIcon: .plus) {}
+                    DSButton("Share", emphasis: .secondary, size: .compact, leadingIcon: .share) {}
+                })
+            },
             ExtraItem("more than fits", isWide: true) {
                 DSTopBar("Trip", leadingContent: { DSButton("Invite friends", emphasis: .secondary, size: .compact) {} }, actionsContent: {
                     DSButton("Add a place", size: .compact) {}

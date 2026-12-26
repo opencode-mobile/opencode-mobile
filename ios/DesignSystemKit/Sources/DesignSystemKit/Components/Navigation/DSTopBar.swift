@@ -39,7 +39,8 @@ public struct DSTopBar: View {
     ///   - actionsContent: Follows `actions`, for compact Buttons with a label.
     ///
     /// When the bar's buttons do not fit on one line, those with a glyph drop their label, from the end and a primary
-    /// one last. If that is not enough, the actions wrap to a line of their own.
+    /// one last. A regular title counts with at least its start. If that is not enough, the actions wrap to a line of
+    /// their own while a label is left.
     public init<LeadingContent: View, ActionsContent: View>(
         _ title: String? = nil,
         subtitle: String? = nil,
@@ -79,6 +80,7 @@ public struct DSTopBar: View {
                     .opacity(showsLargeTitle ? 0 : 1)
                     .accessibilityHidden(showsLargeTitle)
                 trailingSide
+                if size == .regular, let title { readableStart(of: title, style.text("titleText")) }
             }
             .frame(minHeight: theme.size.controlLg)
             // Larger icons would leave the title no room.
@@ -137,6 +139,19 @@ public struct DSTopBar: View {
     }
 
     private static let readableLength = 12
+
+    /// As wide as the title needs to be read: all of it, or its start. It only measures.
+    private func readableStart(of title: String, _ text: DSTextStyle) -> some View {
+        DSNarrowest {
+            ForEach([title, title.prefix(Self.readableLength) + "…"], id: \.self) {
+                // Any state has the dot, and this one does not move.
+                DSTopBarTitle(title: String($0), text: text, status: status == nil ? nil : .neutral).lineLimit(1).fixedSize()
+            }
+        }
+        .hidden()
+        .accessibilityHidden(true)
+        .layoutValue(key: DSTopBarSide.self, value: .measure)
+    }
 
     private func titles(_ text: DSTextStyle, align: TitleAlign, isLarge: Bool) -> some View {
         VStack(alignment: align == .center ? .center : .leading, spacing: 0) {
@@ -280,9 +295,22 @@ private struct DSReadableTitle: Layout {
     }
 }
 
+/// As wide as the narrowest of its parts.
+private struct DSNarrowest: Layout {
+    func sizeThatFits(proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
+        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+        return CGSize(width: sizes.map(\.width).min() ?? 0, height: sizes.map(\.height).max() ?? 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
+        for subview in subviews { subview.place(at: bounds.origin, proposal: .unspecified) }
+    }
+}
+
 /// The parts of a bar's row, by the side they are on.
 private struct DSTopBarSide: LayoutValueKey {
-    enum Side { case leading, title, trailing }
+    /// `measure` is as wide as the title has to be before a Button keeps its label.
+    enum Side { case leading, title, trailing, measure }
     static let defaultValue = Side.title
 }
 
@@ -318,7 +346,12 @@ private struct DSTopBarRow: Layout {
         let leading = side(.leading), trailing = side(.trailing), title = side(.title).first
         var sizes = subviews.indices.map { $0 == title ? .zero : subviews[$0].sizeThatFits(.unspecified) }
         func line(_ places: [Int]) -> CGFloat { places.map { sizes[$0].width }.reduce(0, +) + look.gap * CGFloat(max(0, places.count - 1)) }
-        func fits() -> Bool { line(leading) + (leading.isEmpty || trailing.isEmpty ? 0 : look.trailingGap) + line(trailing) <= width + 0.01 }
+        let readable = side(.measure).first.map { sizes[$0].width }
+        func fits(title: CGFloat?) -> Bool {
+            let between = title.map { (leading.isEmpty ? 0 : look.leadingGap) + $0 + (trailing.isEmpty ? 0 : look.trailingGap) }
+            return line(leading) + (between ?? (leading.isEmpty || trailing.isEmpty ? 0 : look.trailingGap)) + line(trailing) <= width + 0.01
+        }
+        var labelled = Set((leading + trailing).filter { subviews[$0][DSHasLabel.self] })
 
         if look.lineGap != nil {
             let fromTheEnd: [Int] = (leading + trailing).reversed()
@@ -326,11 +359,13 @@ private struct DSTopBarRow: Layout {
                 fromTheEnd.filter { subviews[$0][DSLabelDrop.self] == order }
             }
             for index in givesWay {
-                if fits() { break }
+                if fits(title: readable) { break }
+                labelled.remove(index)
                 sizes[index] = subviews[index].sizeThatFits(ProposedViewSize(width: 0, height: nil))
             }
         }
-        let wraps = look.lineGap != nil && !fits()
+        // Beside glyphs only, the title takes what is left.
+        let wraps = look.lineGap != nil && !fits(title: labelled.isEmpty ? nil : readable)
         if wraps {
             // Only a button wider than the bar has to wrap inside itself.
             for index in trailing where sizes[index].width > width { sizes[index] = subviews[index].sizeThatFits(ProposedViewSize(width: width, height: nil)) }

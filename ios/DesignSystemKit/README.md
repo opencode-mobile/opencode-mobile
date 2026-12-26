@@ -96,6 +96,10 @@ A key the component does not have stops a debug build.
   views can read it from `\.dsContentColor`.
 - `theme.motion.animation(.quick)` for animations, `DSPhase(period:)` for loops.
 - `.dsPreviewState(.pressed)` and `.focused` show a state in the playground.
+
+**Known platform limit.** With Full Keyboard Access, SwiftUI does not tell a button that it has keyboard focus.
+The user sees the system's own focus highlight instead of the style's focus ring. The system scrolls the focused
+element clear of the bars, but not the whole Card around a button.
 - `theme.overriding("<id>", ["<setting>": "<word>"])` with `.environment(\.dsTheme, ...)` shows an option the
   current style does not use.
 

@@ -117,7 +117,7 @@ struct MoneyHomeScreen: View {
                     // As content of its own, so it has no ring round it in this style.
                     DSListItem(
                         isBalanceHidden ? Self.hidden : amount, leading: .avatar, trailing: .chevron,
-                        action: { notices.tap(amount) }, leadingContent: { DSIcon(.globe) }
+                        action: { notices.tap(amount) }, leadingContent: { DSIcon(.globe, size: .small) }
                     )
                     .accessibilityLabel(isBalanceHidden ? "Balance hidden" : amount)
                 }

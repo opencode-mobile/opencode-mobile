@@ -100,4 +100,38 @@ struct EmphasisAndRoomTests {
         #expect(try barHeight(200, glyph: .plus) == barHeight(800, glyph: .plus))
         #expect(try barHeight(300, glyph: nil) > barHeight(800, glyph: nil))
     }
+
+    private func titledBar(_ title: String?, _ width: CGFloat, glyph: DSGlyph?, size: DSTopBar.Size = .regular) throws -> CGImage {
+        let bar = DSTopBar(title, size: size, leading: .back, isScrolled: true, actionsContent: {
+            DSButton("Add", size: .compact, leadingIcon: glyph) {}
+            DSButton("Share", emphasis: .secondary, size: .compact, leadingIcon: glyph) {}
+        })
+        return try image(bar, width: width)
+    }
+
+    @Test func aRegularTitleNeedsRoomBeforeALabel() throws {
+        let long = "Walks along the northern coast", height = try titledBar(long, 800, glyph: nil).height
+        // Without a title these labels fit.
+        #expect(try titledBar(nil, 300, glyph: nil).height == height)
+        #expect(try titledBar(long, 300, glyph: nil).height > height, "labels stay, so the Buttons wrap")
+        #expect(try titledBar(long, 300, glyph: .plus).height == height, "labels go, so they do not")
+        #expect(try titledBar(long, 200, glyph: .plus).height == height, "the title takes what is left")
+        #expect(try titledBar(long, 300, glyph: nil, size: .large).height == height, "a large title does not count")
+    }
+
+    // MARK: List Item
+
+    private func rowHeight(_ width: CGFloat, _ label: String?) throws -> CGFloat {
+        let row = DSListItem("Harbour choir", subtitle: "Sings on Thursdays", lines: .two, trailing: .control, controlIsSeparate: true, action: {}, trailingContent: {
+            if let label { DSButton(label, emphasis: .secondary, size: .compact) {} } else { DSIconButton(.more, accessibilityLabel: "More") {} }
+        })
+        return try CGFloat(image(row, width: width).height)
+    }
+
+    @Test func aLabelledButtonGoesBelowATextShortOfRoom() throws {
+        let one = try rowHeight(600, "Ask for the programme"), button = theme.component("button").size("heightCompact")
+        #expect(try rowHeight(280, "Join") == rowHeight(600, "Join"))
+        #expect(try rowHeight(240, "Ask for the programme") >= one + button / 2)
+        #expect(try rowHeight(130, nil) == rowHeight(600, nil), "an Icon Button stays at the end")
+    }
 }

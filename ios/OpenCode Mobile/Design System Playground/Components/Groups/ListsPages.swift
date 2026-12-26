@@ -69,6 +69,11 @@ enum ListsPages {
                 leading: .avatar, trailing: .control, controlIsSeparate: true, action: {}
             ) { DSAvatar("HC", size: .large) } trailingContent: { DSButton("Join", emphasis: .secondary, size: .compact) {} }
         },
+        ExtraItem("a longer Button, below the text when there is no room", isWide: true) {
+            DSListItem(
+                "Harbour choir", subtitle: "Sings on Thursdays", lines: .two, leading: .avatar, trailing: .control, controlIsSeparate: true, action: {}
+            ) { DSAvatar("HC", size: .large) } trailingContent: { DSButton("Ask for the programme", emphasis: .secondary, size: .compact) {} }
+        },
         ExtraItem("titleIcon, a long title", isWide: true) {
             DSListItem(
                 "Everything the harbour choir sang between spring and autumn", titleIcon: .star, titleIconLabel: "Favourite",

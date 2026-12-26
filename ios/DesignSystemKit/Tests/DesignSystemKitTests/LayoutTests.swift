@@ -21,6 +21,10 @@ struct LayoutTests {
         #expect(DSButtonRow.widths(natural: [20, 60], room: 100, fills: false) == [20, 60])
         #expect(DSButtonRow.widths(natural: [50, 150], room: 100, fills: false) == [25, 75])
         #expect(DSButtonRow.widths(natural: [20, 60], room: nil, fills: true) == [60, 60])
+        // A longest word is kept whole while there is room for all of them.
+        #expect(DSButtonRow.widths(natural: [20, 90], least: [20, 70], room: 100, fills: true) == [30, 70])
+        #expect(DSButtonRow.widths(natural: [50, 150], least: [40, 60], room: 100, fills: false) == [40, 60])
+        #expect(DSButtonRow.widths(natural: [50, 150], least: [60, 60], room: 100, fills: false) == [25, 75])
     }
 
     @Test func adaptiveGridFitsColumnsToTheWidth() {

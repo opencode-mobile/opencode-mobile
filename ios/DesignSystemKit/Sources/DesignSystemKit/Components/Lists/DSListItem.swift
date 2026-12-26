@@ -120,13 +120,19 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
             case .avatar: slot(leadingContent, chrome.fill.content, gap: theme.space.xs).environment(\.dsLeadsRow, true).allowsHitTesting(!holdsControl)
             case .control: slot(leadingContent, quiet, namesControl: !controlIsSeparate).environment(\.dsLeadsRow, true)
             }
-            text(style, chrome, quiet)
+            if trailing == .control {
+                DSRowTextAndControl(space: theme.space, isTop: lines == .three) {
+                    text(style, chrome, quiet)
+                    control(quiet).environment(\.dsEndsRow, true)
+                }
+            } else {
+                text(style, chrome, quiet)
+            }
             switch trailing {
-            case .none: EmptyView()
+            case .none, .control: EmptyView()
             case .chevron: slot(DSIcon(.chevronRight, size: .small), quiet)
             case .value: slot(trailingContent.dsTextStyle(style.text("subtitleText")).lineLimit(titleLimit), quiet)
             case .badge: slot(trailingContent, quiet)
-            case .control: slot(trailingContent, quiet, namesControl: !controlIsSeparate).environment(\.dsEndsRow, true)
             }
         }
         .padding(.horizontal, insets.content)
@@ -184,6 +190,12 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
         } else {
             tinted
         }
+    }
+
+    /// Not in a stack, so the row can tell a Button with a label.
+    @ViewBuilder private func control(_ color: Color) -> some View {
+        let tinted = trailingContent.foregroundStyle(color).environment(\.dsContentColor, color)
+        if controlIsSeparate { tinted } else { tinted.accessibilityLabel(spokenText) }
     }
 
     private var spokenText: String { [title, titleIcon == nil ? nil : titleIconLabel, shownSubtitle].compactMap(\.self).joined(separator: ", ") }
@@ -282,5 +294,61 @@ private struct DSRowButtonBody<Label: View>: View {
             .contentShape(Rectangle())
             .focusEffectDisabled()
             .animation(theme.motion.animation(.quick), value: isPressed)
+    }
+}
+
+/// A row's text with the control after it. A Button with a label keeps it on one line and goes below the text when
+/// the text would get too narrow.
+struct DSRowTextAndControl: Layout {
+    /// The least width of the text beside a Button.
+    static let words: CGFloat = 96
+
+    let space: DSScale<DSSpaceStep, CGFloat>
+    let isTop: Bool
+
+    private struct Plan {
+        var text: CGRect
+        var controls: [CGRect]
+        var height: CGFloat
+    }
+
+    private func plan(_ subviews: Subviews, width: CGFloat) -> Plan {
+        let controls = subviews.dropFirst()
+        func fitted(_ room: CGFloat) -> [CGSize] {
+            controls.map {
+                let natural = $0.sizeThatFits(.unspecified)
+                return natural.width <= room + 0.01 ? natural : $0.sizeThatFits(ProposedViewSize(width: room, height: nil))
+            }
+        }
+        func line(_ sizes: [CGSize]) -> CGFloat { sizes.map(\.width).reduce(0, +) + space.sm * CGFloat(max(0, sizes.count - 1)) }
+        let hasButton = controls.contains { $0[DSHasLabel.self] }
+        let natural = controls.map { $0.sizeThatFits(.unspecified) }
+        let isBelow = hasButton && width - line(natural) - space.md < Self.words - 0.01
+        let sizes = isBelow ? fitted(width) : fitted(max(0, width - space.md))
+        let end = controls.isEmpty ? 0 : line(sizes) + space.md
+        let room = isBelow ? width : max(0, width - end)
+        let text = subviews.first?.sizeThatFits(ProposedViewSize(width: room, height: nil)).height ?? 0
+        let tallest = sizes.map(\.height).max() ?? 0
+        let height = isBelow ? text + space.sm + tallest : max(text, tallest)
+        var x = isBelow ? 0 : room + space.md
+        let frames = sizes.map { size in
+            defer { x += size.width + space.sm }
+            let y = isBelow ? text + space.sm + (tallest - size.height) / 2 : isTop ? 0 : (height - size.height) / 2
+            return CGRect(origin: CGPoint(x: x, y: y), size: size)
+        }
+        return Plan(text: CGRect(x: 0, y: isBelow || isTop ? 0 : (height - text) / 2, width: room, height: text), controls: frames, height: height)
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
+        let ideal = subviews.map { $0.sizeThatFits(.unspecified).width }.reduce(0, +) + space.md + space.sm * CGFloat(max(0, subviews.count - 2))
+        let width = proposal.width.flatMap { $0.isFinite ? $0 : nil } ?? ideal
+        return CGSize(width: width, height: plan(subviews, width: width).height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
+        let plan = plan(subviews, width: bounds.width)
+        for (view, frame) in zip(subviews, [plan.text] + plan.controls) {
+            view.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY), proposal: ProposedViewSize(frame.size))
+        }
     }
 }

@@ -50,9 +50,12 @@ public struct DSButton: View {
             let height = size == .compact ? barHeight ?? style.size("heightCompact") : style.size("height")
             let words = HStack(spacing: theme.space.sm) {
                 if let leadingIcon { DSIcon(leadingIcon, size: iconSize) }
-                Text(label)
-                    .dsTextStyle(style.text("text"))
-                    .multilineTextAlignment(.center)
+                DSWholeWords {
+                    Text(label).dsTextStyle(style.text("text")).multilineTextAlignment(.center)
+                    ForEach(Array(label.split(whereSeparator: \.isWhitespace).enumerated()), id: \.offset) {
+                        Text($1).dsTextStyle(style.text("text")).hidden().accessibilityHidden(true)
+                    }
+                }
                 if let trailingIcon { DSIcon(trailingIcon, size: iconSize) }
             }
             .opacity(isLoading ? 0 : 1)
@@ -75,6 +78,7 @@ public struct DSButton: View {
         .buttonStyle(.dsPressable(box(style)))
         .dsBusy(isLoading)
         .accessibilityLabel(label)
+        .layoutValue(key: DSHasLabel.self, value: true)
         .layoutValue(key: DSLabelDrop.self, value: leadingIcon ?? trailingIcon == nil ? nil : emphasis == .primary ? .last : .first)
     }
 
@@ -102,6 +106,26 @@ enum DSLabelDropOrder: Int { case first, last }
 
 struct DSLabelDrop: LayoutValueKey {
     static let defaultValue: DSLabelDropOrder? = nil
+}
+
+/// Tells a row that this is a Button with a label, which other content makes room for.
+struct DSHasLabel: LayoutValueKey {
+    static let defaultValue = false
+}
+
+/// A text, then each of its words. Its least width is that of the longest word, so a container that asks for it with
+/// a width of zero can keep the words whole.
+private struct DSWholeWords: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
+        guard proposal.width == 0 else { return subviews[0].sizeThatFits(proposal) }
+        let width = subviews.dropFirst().map { $0.sizeThatFits(.unspecified).width }.max() ?? 0
+        return subviews[0].sizeThatFits(ProposedViewSize(width: width, height: proposal.height))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
+        subviews[0].place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
+        for word in subviews.dropFirst() { word.place(at: bounds.origin, proposal: .unspecified) }
+    }
 }
 
 /// A Button's words, and the glyph that stands for them when it is offered less room than they need.

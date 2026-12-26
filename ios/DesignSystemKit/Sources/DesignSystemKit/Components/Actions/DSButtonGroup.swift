@@ -104,10 +104,24 @@ public struct DSButtonGroup: View {
 }
 
 /// One line of equally high buttons: equally wide when they fill the width, otherwise as wide as their
-/// text, all shrinking in proportion when they do not fit.
+/// text, all shrinking in proportion when they do not fit. One whose longest word needs more takes it from the others.
 struct DSButtonRow: Layout {
     let gap: CGFloat
     let fills: Bool
+
+    static func widths(natural: [CGFloat], least: [CGFloat], room: CGFloat?, fills: Bool) -> [CGFloat] {
+        let widths = widths(natural: natural, room: room, fills: fills)
+        guard let room, room.isFinite, least.reduce(0, +) <= room else { return widths }
+        var kept: Set<Int> = []
+        while true {
+            let left = room - kept.map { least[$0] }.reduce(0, +)
+            let others = widths.indices.filter { !kept.contains($0) }.map { widths[$0] }.reduce(0, +)
+            let shared = widths.indices.map { kept.contains($0) ? least[$0] : widths[$0] * min(1, left / max(others, 1)) }
+            let short = shared.indices.filter { shared[$0] < least[$0] - 0.01 }
+            if short.isEmpty { return shared }
+            kept.formUnion(short)
+        }
+    }
 
     static func widths(natural: [CGFloat], room: CGFloat?, fills: Bool) -> [CGFloat] {
         let total = natural.reduce(0, +)
@@ -133,7 +147,8 @@ struct DSButtonRow: Layout {
 
     private func widths(_ subviews: Subviews, width: CGFloat?) -> [CGFloat] {
         let natural = subviews.map { $0.sizeThatFits(.unspecified).width }
-        return Self.widths(natural: natural, room: width.map { $0 - gaps(subviews) }, fills: fills)
+        let least = subviews.map { $0.sizeThatFits(ProposedViewSize(width: 0, height: nil)).width }
+        return Self.widths(natural: natural, least: least, room: width.map { $0 - gaps(subviews) }, fills: fills)
     }
 
     private func height(_ subviews: Subviews, _ widths: [CGFloat]) -> CGFloat {
