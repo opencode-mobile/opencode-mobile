@@ -52,7 +52,30 @@
     };
     new ResizeObserver(measure).observe(group);
   };
-  window.DSLibrary.parts = { uid, optional, frame, rove, trap, meet };
+  /** Calls `fire(target)` when something in `el` that `match(element)` accepts is held for HOLD ms, or gets a secondary click, the menu key or Shift+F10. */
+  const HOLD = 500, SLIP = 10;
+  const hold = (el, match, fire) => {
+    let timer, from, swallow = false;
+    const stop = () => { clearTimeout(timer); from = undefined; };
+    el.addEventListener("pointerdown", (e) => {
+      stop();
+      swallow = false;
+      const target = e.button === 0 && match(e.target);
+      if (!target) return;
+      from = [e.clientX, e.clientY];
+      timer = setTimeout(() => { stop(); swallow = true; fire(target); }, HOLD);
+    });
+    el.addEventListener("pointermove", (e) => { if (from && Math.hypot(e.clientX - from[0], e.clientY - from[1]) > SLIP) stop(); });
+    for (const type of ["pointerup", "pointercancel"]) el.addEventListener(type, stop);
+    el.addEventListener("contextmenu", (e) => { const target = match(e.target); if (!target) return; e.preventDefault(); if (swallow || keyed) return; stop(); fire(target); });
+    // Not every system turns these keys into a `contextmenu` event.
+    let keyed = false;
+    el.addEventListener("keydown", (e) => { const target = (e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey)) && match(e.target); if (!target) return; e.preventDefault(); keyed = true; setTimeout(() => { keyed = false; }, 100); fire(target); });
+    // The press that opened the menu is not a tap as well.
+    el.addEventListener("click", (e) => { if (swallow && e.detail) { e.preventDefault(); e.stopPropagation(); } swallow = false; }, { capture: true });
+  };
+  const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  window.DSLibrary.parts = { uid, optional, frame, rove, trap, meet, hold, still };
 
   /* ---------- Progress ---------- */
   define({
@@ -195,4 +218,100 @@
       return `<span ${ctx.attrs("statusLabel", p, look)}>${dot}<span>${esc(p.label ?? STATUS_LABEL[p.tone])}</span></span>`;
     },
   });
+
+  /* ---------- Status Stack ---------- */
+  const URGENCY = ["danger", "warning", "info", "success", "neutral"];
+  const NOTICES = [{ tone: "info", title: "Maps update on Wi-Fi only", body: "You can change this in Settings." }, { tone: "danger", title: "Upload failed", body: "Check the connection and try again." }, { tone: "warning", title: "Storage is almost full", body: "Remove old files to keep saving." }, { tone: "neutral", title: "Quiet hours are on", body: "Alerts start again at eight." }].map((n) => ({ ...n, dismissible: true }));
+  define({
+    id: "statusStack",
+    wide: true,
+    sample: { notices: NOTICES, visible: 2, accessibilityLabel: "Notices", moreLabel: (n) => `${n} more`, lessLabel: "Show less" },
+    settings: [{ key: "collapsed" }],
+    // `notices` are Inline Notice props. `visible` is how many a closed `list` shows. `moreLabel(n)` and `lessLabel` are the words on the button.
+    render(p, ctx) {
+      const s = ctx.settings("statusStack"), open = p.state === "expanded", inner = ctx.withSettings("inlineNotice", Object.fromEntries(["radius", "fill", "stroke", "accent"].map((k) => [k, s[k]])));
+      const list = [...p.notices].sort((a, b) => URGENCY.indexOf(a.tone) - URGENCY.indexOf(b.tone)), shown = s.collapsed === "pile" ? 1 : p.visible;
+      const items = list.map((n, i) => `<div role="listitem"${!open && i >= shown ? " hidden" : ""}>${inner.render("inlineNotice", n)}</div>`).join("");
+      const edges = s.collapsed === "pile" ? [1, 2].map((i) => `<i ${ctx.look({ class: "ds-statusStack-edge", fill: s.fill, tone: s.fill === "surface" ? "neutral" : (list[i]?.tone ?? "neutral"), stroke: s.stroke })}></i>`).join("") : "";
+      const words = Array.from(list, (_, n) => p.moreLabel(n + 1)); // Every count it may have to say, since the page holds no words of its own.
+      return `<div ${ctx.attrs("statusStack", p)} data-shown="${shown}"><div class="ds-statusStack-list" role="list" aria-label="${esc(p.accessibilityLabel)}">${items}</div>${edges}<span class="ds-statusStack-more" data-words="${esc(JSON.stringify(words))}" data-less="${esc(p.lessLabel)}">${ctx.render("button", { emphasis: "tertiary", size: "compact", label: open ? p.lessLabel : p.moreLabel(Math.max(1, list.length - shown)) })}</span></div>`;
+    },
+    attach(el) {
+      const list = el.querySelector(".ds-statusStack-list"), items = [...list.children], more = el.querySelector(".ds-statusStack-more"), button = more.querySelector("button"), label = button.querySelector(".ds-button-content > span") ?? button, words = JSON.parse(more.dataset.words), shown = Number(el.dataset.shown);
+      const left = () => items.filter((x) => !x.firstElementChild.hidden);
+      const refresh = () => {
+        const open = el.dataset.state === "expanded", all = left(), rest = all.length - shown;
+        items.forEach((x) => { x.hidden = !all.includes(x) || (!open && all.indexOf(x) >= shown); });
+        el.querySelectorAll(".ds-statusStack-edge").forEach((x, i) => { x.hidden = open || !all[i + 1]; });
+        more.hidden = rest <= 0;
+        el.hidden = !all.length;
+        label.textContent = open ? more.dataset.less : words[Math.max(0, rest - 1)];
+        button.setAttribute("aria-expanded", open);
+      };
+      button.addEventListener("click", () => { el.dataset.state = el.dataset.state === "expanded" ? "collapsed" : "expanded"; refresh(); });
+      // The next notice takes the place of the one that went, and focus with it.
+      list.addEventListener("click", (e) => {
+        const item = e.target.closest(".ds-dismiss button") && items.find((x) => x.contains(e.target));
+        if (!item) return;
+        const at = items.indexOf(item);
+        refresh();
+        const next = [...items.slice(at), ...items.slice(0, at).reverse()].find((x) => !x.hidden);
+        (next?.querySelector(".ds-dismiss button") ?? (more.hidden ? undefined : button))?.focus();
+      });
+      el.refresh = refresh;
+      refresh();
+    },
+    keep: { read: (el) => el.dataset.state, write: (el, state) => { el.dataset.state = state; el.refresh?.(); } },
+  });
+
+  /* ---------- Pull to Refresh ---------- */
+  const PULL = 72, FAR = 120; // How far a pull has to go, and how far it can.
+  define({
+    id: "pullToRefresh",
+    sample: { refreshLabel: "Refresh", refreshingLabel: "Refreshing" },
+    compare: [{ state: "pulling" }, { state: "refreshing" }],
+    settings: [{ key: "placement", props: { state: "refreshing" } }, { key: "indicator", props: { state: "pulling" } }, { key: "color", props: { state: "refreshing" } }, { key: "elevation", values: ["none", "low", "high"], props: { state: "refreshing" }, with: { placement: "over" } }],
+    // `content` is the HTML of the page that is pulled. A `ds-refresh` event asks for the work; `done(element)` ends it. When nothing handles the event, a specimen ends by itself.
+    render(p, ctx) {
+      const s = ctx.settings("pullToRefresh"), over = s.placement === "over", tone = s.color === "accent" ? "accent" : "default";
+      const mark = `${s.indicator === "arrow" ? `<span class="ds-pullToRefresh-arrow">${ctx.icon("chevronDown")}</span>` : ""}<span class="ds-pullToRefresh-spinner">${ctx.render("spinner", { size: "medium", tone, accessibilityLabel: p.refreshingLabel })}</span>`;
+      const disc = `<span ${ctx.look({ class: "ds-pullToRefresh-mark", ...(over ? { fill: "raised", radius: "full", elevation: s.elevation } : {}) })}>${mark}</span>`;
+      const pull = { idle: 0, pulling: PULL * 0.6, armed: PULL, refreshing: PULL }[p.state], rows = ["Harbour walk", "Lighthouse", "Market hall", "Old mill", "Rose garden", "Ferry pier", "Boathouse", "Hill path"].map((text) => ctx.render("text", { role: "body", text })).join("");
+      const part = `<div ${ctx.attrs("pullToRefresh", p)} style="--pull:${pull};--far:${PULL}"><span class="ds-pullToRefresh-button"><span class="ds-pullToRefresh-behind" style="border-radius:var(--ds-radius-${ctx.settings("button").radius})">${ctx.render("button", { size: "compact", emphasis: "secondary", label: p.refreshLabel })}</span></span><div class="ds-pullToRefresh-spot" role="status" aria-label="${p.state === "refreshing" ? esc(p.refreshingLabel) : ""}" data-label="${esc(p.refreshingLabel)}">${disc}</div><div class="ds-pullToRefresh-content">${p.content ?? `<div class="ds-frame-rows">${rows}</div>`}</div></div>`;
+      return p.content !== undefined ? part : `<div class="ds-frame" data-crop="top"><div class="ds-frame-screen ds-topBar-live">${ctx.render("topBar", { title: "Places", actions: [] })}<div class="ds-topBar-scroller" tabindex="0" role="region" aria-label="Places">${part}</div></div></div>`;
+    },
+    attach(el) {
+      let scroller = el.parentElement;
+      while (scroller && !/auto|scroll/.test(getComputedStyle(scroller).overflowY)) scroller = scroller.parentElement;
+      if (!scroller) return;
+      scroller.style.overscrollBehaviorY = "contain";
+      const spot = el.querySelector(".ds-pullToRefresh-spot"), scale = () => el.getBoundingClientRect().width / el.offsetWidth || 1;
+      const set = (state, pull) => { el.dataset.state = state; el.style.setProperty("--pull", pull); spot.setAttribute("aria-label", state === "refreshing" ? spot.dataset.label : ""); };
+      const refresh = () => { if (el.dataset.state === "refreshing") return; set("refreshing", PULL); if (el.dispatchEvent(new CustomEvent("ds-refresh", { bubbles: true, cancelable: true }))) setTimeout(() => done(el), 1500); };
+      let from;
+      const down = (y, target) => { from = scroller.scrollTop <= 0 && el.dataset.state !== "refreshing" && el.contains(target) ? y : undefined; };
+      /** Returns whether the pull took the movement. It gets harder the further it goes. */
+      const move = (y) => {
+        if (from === undefined) return false;
+        const gone = (y - from) / scale();
+        if (gone <= 4 || scroller.scrollTop > 0) { if (el.dataset.state !== "idle") set("idle", 0); return false; }
+        const pull = FAR * (1 - Math.exp(-gone / FAR));
+        el.toggleAttribute("data-moving", true);
+        set(pull >= PULL ? "armed" : "pulling", pull.toFixed(1));
+        return true;
+      };
+      const up = (go) => { if (from === undefined) return; from = undefined; el.removeAttribute("data-moving"); if (go && el.dataset.state === "armed") refresh(); else if (el.dataset.state !== "refreshing") set("idle", 0); };
+      scroller.addEventListener("touchstart", (e) => { if (e.touches.length === 1) down(e.touches[0].clientY, e.target); else up(false); }, { passive: true });
+      scroller.addEventListener("touchmove", (e) => { if (move(e.touches[0].clientY)) e.preventDefault(); }, { passive: false });
+      scroller.addEventListener("touchend", () => up(true));
+      scroller.addEventListener("touchcancel", () => up(false));
+      scroller.addEventListener("pointerdown", (e) => { if (e.pointerType === "mouse" && !e.button) down(e.clientY, e.target); });
+      scroller.addEventListener("pointermove", (e) => { if (e.pointerType === "mouse" && e.buttons && move(e.clientY) && !scroller.hasPointerCapture(e.pointerId)) scroller.setPointerCapture(e.pointerId); });
+      scroller.addEventListener("pointerup", (e) => { if (e.pointerType === "mouse") up(true); });
+      scroller.addEventListener("pointercancel", () => up(false));
+      el.querySelector(".ds-pullToRefresh-button button").addEventListener("click", (e) => { e.stopPropagation(); refresh(); });
+    },
+    done,
+  });
+  function done(el) { el.dataset.state = "idle"; el.style.setProperty("--pull", 0); el.querySelector(".ds-pullToRefresh-spot").setAttribute("aria-label", ""); }
 })();

@@ -151,3 +151,37 @@
   .ds-progressBar[data-kind="indeterminate"]:not([data-state="complete"]) > i { inset-inline-start: 30%; animation: none; }
   .ds-statusLabel > :first-child { animation: none !important; }
 }
+
+/* Status Stack */
+.ds-statusStack { display: grid; grid-template-columns: minmax(0, 1fr); min-inline-size: 0; }
+.ds-statusStack-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ds-statusStack-gap); }
+.ds-statusStack :is([hidden], [role="listitem"]:has(> [hidden])) { display: none; }
+.ds-statusStack-more { justify-self: start; margin-block-start: var(--ds-space-xs); margin-inline-start: calc(var(--ds-button-padX) * -1); }
+.ds-statusStack[data-set-collapsed="pile"] > .ds-statusStack-more { justify-self: center; margin-inline-start: 0; }
+/* The edges of the notices behind the first one, each a little narrower. */
+.ds-root .ds-statusStack-edge { --depth: 1; display: block; block-size: var(--ds-space-sm); margin-inline: calc(max(var(--ds-statusStack-radius), var(--ds-space-md)) * var(--depth)); border-block-start-width: 0; border-radius: 0 0 min(var(--ds-statusStack-radius), var(--ds-space-sm)) min(var(--ds-statusStack-radius), var(--ds-space-sm)); }
+.ds-root .ds-statusStack-edge + .ds-statusStack-edge { --depth: 2; }
+.ds-root .ds-statusStack-edge[hidden] { display: none; }
+
+/* Pull to Refresh. --pull counts units, --far is where it lets go. */
+.ds-pullToRefresh { --at: min(1, var(--pull) / var(--far)); position: relative; }
+.ds-pullToRefresh-spot { display: grid; place-items: center; block-size: calc(var(--pull) / var(--far) * var(--ds-size-row)); overflow: hidden; color: var(--ds-color-textMuted); transition: block-size var(--ds-motion-standard) var(--ds-motion-easing); }
+.ds-pullToRefresh[data-set-color="accent"] .ds-pullToRefresh-spot { color: var(--ds-color-accentText); }
+.ds-pullToRefresh-mark { display: grid; place-items: center; inline-size: var(--ds-size-controlMd); block-size: var(--ds-size-controlMd); opacity: var(--at); }
+.ds-pullToRefresh-mark > * { grid-area: 1 / 1; }
+.ds-pullToRefresh-arrow { transition: rotate var(--ds-motion-standard) var(--ds-motion-easing); }
+.ds-pullToRefresh[data-state="armed"] .ds-pullToRefresh-arrow { rotate: 180deg; }
+.ds-pullToRefresh[data-state="refreshing"] .ds-pullToRefresh-arrow, .ds-pullToRefresh[data-set-indicator="arrow"]:not([data-state="refreshing"]) .ds-pullToRefresh-spinner { visibility: hidden; }
+/* While it is pulled the Spinner stands still and grows; it turns once the work starts. */
+.ds-pullToRefresh:not([data-state="refreshing"]) .ds-pullToRefresh-spinner { scale: calc(0.4 + 0.6 * var(--at)); }
+.ds-pullToRefresh:not([data-state="refreshing"]) .ds-pullToRefresh-spinner * { animation-play-state: paused; }
+.ds-pullToRefresh[data-set-placement="over"] > .ds-pullToRefresh-spot { position: absolute; z-index: 1; inset-inline: 0; inset-block-start: 0; block-size: 0; overflow: visible; place-items: start center; pointer-events: none; }
+.ds-pullToRefresh[data-set-placement="over"] .ds-pullToRefresh-mark { translate: 0 calc(var(--at) * var(--ds-size-row) - var(--ds-size-controlMd)); transition: translate var(--ds-motion-standard) var(--ds-motion-easing), opacity var(--ds-motion-standard) var(--ds-motion-easing); }
+.ds-root .ds-pullToRefresh[data-moving] :is(.ds-pullToRefresh-spot, .ds-pullToRefresh-mark) { transition: none; }
+/* The same without a gesture: there for a screen reader, and seen when the keyboard reaches it. */
+.ds-pullToRefresh-button { position: absolute; z-index: 2; inset-block-start: 0; inset-inline: 0; display: grid; justify-items: center; pointer-events: none; }
+.ds-pullToRefresh-button:not(:has(:focus-visible)) { opacity: 0; }
+/* The page's colour, so a button without a fill of its own can be read over the content. */
+.ds-root .ds-pullToRefresh-behind { display: grid; background-color: var(--ds-color-bg); }
+
+@media (prefers-reduced-motion: reduce) { .ds-root :is(.ds-pullToRefresh-spot, .ds-pullToRefresh-mark, .ds-pullToRefresh-arrow) { transition: none; } }

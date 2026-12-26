@@ -103,3 +103,39 @@
 .ds-actionTile[data-layout="stacked"] > .ds-actionTile-check { position: absolute; inset-block-start: var(--ds-space-md); inset-inline-end: var(--ds-space-md); }
 .lib-specimen-body > .ds-actionTile { inline-size: calc(var(--ds-size-row) * 2.7); max-inline-size: 100%; }
 .lib-specimen-body > .ds-actionTile[data-layout="inline"] { inline-size: calc(var(--ds-size-row) * 4); }
+
+/* Swipe Actions. The actions lie under the row and the row slides off them. It takes the room a List Item grows into, so both are as wide as its fill. */
+.ds-swipeActions { --bleed: max(0px, calc(var(--ds-space-sm) - var(--ds-listItem-padX))); --under: var(--ds-swipe-under, var(--ds-color-bg)); position: relative; margin-inline: calc(var(--bleed) * -1); }
+.ds-listGroup[data-set-container="card"] { --ds-swipe-under: var(--ds-color-surface); }
+.ds-listGroup[data-set-container="inset"] { --ds-swipe-under: var(--ds-color-surfaceSunken); }
+.ds-listGroup:not([data-set-container="plain"]) .ds-swipeActions { --bleed: 0px; margin-inline: 0; }
+.ds-swipeActions[data-open] { overflow: clip; }
+/* In a block the first and last rows have its corners, and a row that is open is cut by them. */
+.ds-listGroup:not([data-set-container="plain"], [data-set-separator="gap"]) .ds-listGroup-row:first-child > .ds-swipeActions, .ds-listGroup:not([data-set-container="plain"], [data-set-separator="gap"]) .ds-listGroup-row:first-child > .ds-swipeActions .ds-listItem { border-start-start-radius: var(--corner); border-start-end-radius: var(--corner); }
+.ds-listGroup:not([data-set-container="plain"], [data-set-separator="gap"]) .ds-listGroup-row:last-child > .ds-swipeActions, .ds-listGroup:not([data-set-container="plain"], [data-set-separator="gap"]) .ds-listGroup-row:last-child > .ds-swipeActions .ds-listItem { border-end-start-radius: var(--corner); border-end-end-radius: var(--corner); }
+.ds-listGroup[data-set-separator="gap"]:not([data-set-container="plain"]) .ds-swipeActions { border-radius: var(--corner); }
+.ds-swipeActions-row { position: relative; z-index: 1; touch-action: pan-y; transition: translate var(--ds-motion-standard) var(--ds-motion-easing); }
+.ds-swipeActions[data-open] > .ds-swipeActions-row { background-color: var(--under); }
+.ds-listGroup:not([data-set-container="plain"]) .ds-swipeActions .ds-listItem, .ds-swipeActions .ds-listItem { width: 100%; margin-inline: 0; padding-inline: calc(var(--ds-listItem-padX) + max(0px, calc(var(--ds-space-sm) - var(--ds-listItem-padX)))); }
+.ds-swipeActions[data-open="leading"] > .ds-swipeActions-row { border-start-start-radius: var(--ds-swipeActions-radius); border-end-start-radius: var(--ds-swipeActions-radius); }
+.ds-swipeActions[data-open="trailing"] > .ds-swipeActions-row { border-start-end-radius: var(--ds-swipeActions-radius); border-end-end-radius: var(--ds-swipeActions-radius); }
+/* The action next to the row reaches under its rounded corners. */
+.ds-swipeActions-side { --tuck: var(--ds-swipeActions-radius); position: absolute; inset-block: 0; display: flex; inline-size: calc(var(--out, 0px) + var(--ds-swipeActions-radius)); max-inline-size: 100%; overflow: hidden; opacity: 0; pointer-events: none; transition: inline-size var(--ds-motion-standard) var(--ds-motion-easing); }
+.ds-swipeActions[data-open="leading"] > [data-edge="leading"], .ds-swipeActions[data-open="trailing"] > [data-edge="trailing"] { opacity: 1; pointer-events: auto; }
+.ds-swipeActions-side[data-edge="leading"] { inset-inline-start: 0; border-start-start-radius: var(--ds-swipeActions-radius); border-end-start-radius: var(--ds-swipeActions-radius); }
+.ds-swipeActions-side[data-edge="trailing"] { inset-inline-end: 0; border-start-end-radius: var(--ds-swipeActions-radius); border-end-end-radius: var(--ds-swipeActions-radius); }
+.ds-swipeActions-side[data-measure] { --tuck: 0px; inline-size: 0 !important; transition: none !important; }
+.ds-swipeActions-side[data-measure] > .ds-swipeActions-action { flex: none; }
+.ds-swipeActions-action { --pad: var(--ds-space-md); display: flex; flex: 1 1 auto; align-items: center; justify-content: center; min-inline-size: calc(var(--ds-size-touch) * 1.5); padding: var(--ds-space-xs) var(--pad); overflow: hidden; white-space: nowrap; }
+.ds-root .ds-swipeActions-action { box-shadow: none; }
+.ds-swipeActions[data-set-label="below"] .ds-swipeActions-action { flex-direction: column; gap: var(--ds-space-xxs); }
+.ds-swipeActions[data-set-label="beside"] .ds-swipeActions-action { --pad: var(--ds-space-xl); gap: var(--ds-space-sm); }
+[data-edge="leading"] > .ds-swipeActions-action:last-child, .ds-swipeActions[data-state="committed"] [data-edge="leading"] > :first-child { min-inline-size: calc(var(--ds-size-touch) * 1.5 + var(--tuck)); padding-inline-end: calc(var(--pad) + var(--tuck)); }
+[data-edge="trailing"] > .ds-swipeActions-action:first-child, .ds-swipeActions[data-state="committed"] [data-edge="trailing"] > :last-child { min-inline-size: calc(var(--ds-size-touch) * 1.5 + var(--tuck)); padding-inline-start: calc(var(--pad) + var(--tuck)); }
+.ds-swipeActions[data-set-label="hidden"] .ds-swipeActions-label, .ds-swipeActions-side[data-bare] .ds-swipeActions-label { display: none; }
+/* A swipe that will do the outermost action gives it all the room. */
+.ds-swipeActions[data-state="committed"] [data-edge="leading"] > :not(:first-child), .ds-swipeActions[data-state="committed"] [data-edge="trailing"] > :not(:last-child) { display: none; }
+.ds-root .ds-swipeActions-action:focus-visible { outline-offset: calc(var(--ds-focus-width) * -2); }
+.ds-root .ds-swipeActions[data-moving] > * { transition: none; }
+
+@media (prefers-reduced-motion: reduce) { .ds-root .ds-swipeActions > * { transition: none; } }

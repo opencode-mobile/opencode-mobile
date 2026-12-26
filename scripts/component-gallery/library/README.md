@@ -130,7 +130,8 @@ time, picked by `view`: `bottomSheet` (default), `dialog`, `menu`, `snackbar` or
 The screens are live. A tap on a control changes that control; a tap on anything
 else, a Tab Bar item or a tab included, shows the tap notice, a Snackbar with its
 name and " · demo". `on` in `defineScreen` maps such a name to something else to
-do, with the helpers of `live.js`; `overlays` names the overlays it may open, and
+do, with the helpers of `live.js`; `overlays` names the overlays it may open,
+`held` maps a row to the Context Menu a long press opens on it, and
 `resume` runs each time the screen is drawn, for what has to go on or listen.
 Several screens on one page each keep their own state.
 
@@ -201,7 +202,7 @@ every style, side by side).
 | `--width <px>` | Page width. Default: a phone, or a column per style on the compare pages. `compare` under 700 shows style A |
 | `--side b` | Shows style B there |
 | `--chrome` | Keeps the gallery's own bars |
-| `--view <overlay>` | The overlay the `overlays` screen shows |
+| `--view <overlay>` | The overlay the `overlays` screen shows, or an overlay of another screen that starts open, such as `newRoute` on `home` |
 | `--full` | Draws a screen at its whole length instead of one phone height |
 | `--rtl` | Mirrors the page |
 | `--text <percent>` | Text size: `130`, `160` or `200` |

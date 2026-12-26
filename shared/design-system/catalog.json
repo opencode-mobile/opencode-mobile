@@ -190,13 +190,16 @@
         "fill": { "options": ["surface", "tonal", "outline"], "default": "surface" },
         "elevation": { "type": "elevation", "default": "none" }
       } },
-    { "id": "swipeActions", "title": "Swipe Actions", "group": "actions", "wave": 3,
+    { "id": "swipeActions", "title": "Swipe Actions", "group": "actions", "wave": 2,
       "summary": "Actions revealed by swiping a row sideways.",
-      "variants": { "edge": ["leading", "trailing"], "tone": ["default", "danger"] },
-      "states": ["hidden", "revealed", "committed"],
-      "content": ["glyph", "label"],
+      "variants": { "edge": ["trailing", "leading"], "tone": ["neutral", "accent", "success", "warning", "danger"] },
+      "states": ["resting", "revealed", "committed"],
+      "content": ["row", "leading", "trailing", "fullSwipe"],
       "style": {
-        "radius": { "type": "radius", "default": "none" }
+        "radius": { "type": "radius", "default": "none", "note": "The outer corners of the actions and the row's corners on the open side" },
+        "fill": { "options": ["solid", "tonal"], "default": "solid" },
+        "label": { "options": ["below", "beside", "hidden"], "default": "below", "note": "Where the label stands to the glyph. `hidden` keeps it for assistive technology" },
+        "text": { "type": "text", "default": "labelSmall" }
       } },
 
     { "id": "textInput", "title": "Text Input", "group": "inputs", "wave": 1,
@@ -324,14 +327,19 @@
       "style": {
         "indicator": { "options": ["chevron", "caret", "arrows"], "default": "chevron" }
       } },
-    { "id": "picker", "title": "Picker", "group": "inputs", "wave": 3,
-      "summary": "A list of options shown in place, one selected.",
+    { "id": "picker", "title": "Picker", "group": "inputs", "wave": 2,
+      "summary": "One choice from a list shown in place, as rows or as a wheel.",
       "variants": { "kind": ["list", "wheel"] },
-      "states": ["enabled", "selected", "disabled"],
-      "content": ["options"],
+      "states": ["enabled", "selected", "pressed", "disabled"],
+      "content": ["options", "sections", "value"],
       "style": {
         "selection": { "options": ["check", "fill", "outline"], "default": "check" },
-        "radius": { "type": "radius", "default": "md" }
+        "container": { "options": ["plain", "card"], "default": "plain", "note": "`list` only" },
+        "separator": { "options": ["none", "divider"], "default": "none", "note": "`list` only" },
+        "radius": { "type": "radius", "default": "md" },
+        "rowHeight": { "type": "size", "default": "row" },
+        "padY": { "type": "space", "default": "sm", "note": "`list` only" },
+        "titleText": { "type": "text", "default": "body" }
       } },
     { "id": "dateTimePicker", "title": "Date and Time Picker", "group": "inputs", "wave": 3,
       "summary": "Picks a day, a time or both.",
@@ -357,22 +365,28 @@
         "gap": { "type": "space", "default": "sm" },
         "leadingGap": { "type": "space", "default": "sm", "note": "Between `leading` and the first chip" }
       } },
-    { "id": "inputChips", "title": "Input Chips", "group": "inputs", "wave": 3,
-      "summary": "Removable tokens inside a field, such as recipients or tags.",
-      "extends": "chips",
+    { "id": "inputChips", "title": "Input Chips", "group": "inputs", "wave": 2, "extends": "chips",
+      "summary": "A text field that turns what is typed into removable chips, such as recipients or tags.",
       "variants": {},
-      "states": ["enabled", "focused", "disabled"],
-      "content": ["tokens", "value"],
-      "style": {} },
-    { "id": "codeInput", "title": "Code Input", "group": "inputs", "wave": 3,
+      "states": ["empty", "filled", "focused", "error", "disabled"],
+      "content": ["tokens", "value", "placeholder"],
+      "style": {
+        "fill": { "options": ["tonal", "outline", "surface", "soft"], "default": "tonal", "note": "The chips. The field around them reads Text Input's settings" }
+      } },
+    { "id": "codeInput", "title": "Code Input", "group": "inputs", "wave": 2,
       "summary": "A short code typed one character per cell.",
-      "variants": { "length": ["four", "six"], "kind": ["digits", "secure"] },
+      "variants": { "length": ["six", "four"], "kind": ["digits", "secure"] },
       "states": ["empty", "filled", "focused", "error", "disabled"],
       "content": ["value"],
       "style": {
         "field": { "options": ["outlined", "filled", "underlined"], "default": "outlined" },
         "radius": { "type": "radius", "default": "sm" },
-        "gap": { "type": "space", "default": "sm" }
+        "stroke": { "type": "stroke", "default": "thin" },
+        "focusStroke": { "type": "stroke", "default": "thick" },
+        "height": { "type": "size", "default": "controlLg" },
+        "gap": { "type": "space", "default": "sm" },
+        "split": { "options": ["none", "middle"], "default": "none", "note": "`middle` leaves a wider gap half way" },
+        "text": { "type": "text", "default": "title" }
       } },
 
     { "id": "listItem", "title": "List Item", "group": "lists", "wave": 1,
@@ -674,14 +688,14 @@
         "iconContainer": { "options": ["none", "tonal", "outline"], "default": "none" },
         "titleText": { "type": "text", "default": "heading" }
       } },
-    { "id": "statusStack", "title": "Status Stack", "group": "feedback", "wave": 3,
+    { "id": "statusStack", "title": "Status Stack", "group": "feedback", "wave": 2, "extends": "inlineNotice",
       "summary": "Several notices stacked, most important first.",
-      "extends": "inlineNotice",
       "variants": {},
-      "states": ["enabled"],
-      "content": ["notices"],
+      "states": ["collapsed", "expanded"],
+      "content": ["notices", "visible"],
       "style": {
-        "gap": { "type": "space", "default": "sm" }
+        "gap": { "type": "space", "default": "sm" },
+        "collapsed": { "options": ["list", "pile"], "default": "list", "note": "`pile` shows one notice with the edges of the next two under it" }
       } },
     { "id": "statusLabel", "title": "Status Label", "group": "feedback", "wave": 2,
       "summary": "A dot and a word for the state of something, such as a connection.",
@@ -692,12 +706,17 @@
         "marker": { "options": ["dot", "pill", "none"], "default": "dot" },
         "text": { "type": "text", "default": "caption" }
       } },
-    { "id": "pullToRefresh", "title": "Pull to Refresh", "group": "feedback", "wave": 3,
+    { "id": "pullToRefresh", "title": "Pull to Refresh", "group": "feedback", "wave": 2,
       "summary": "Pulling a list down to reload it.",
       "variants": {},
-      "states": ["idle", "pulling", "refreshing"],
-      "content": [],
-      "style": {} },
+      "states": ["idle", "pulling", "armed", "refreshing"],
+      "content": ["content"],
+      "style": {
+        "placement": { "options": ["push", "over"], "default": "push", "note": "`push` moves the content down, `over` floats a disc above it" },
+        "indicator": { "options": ["spinner", "arrow"], "default": "spinner" },
+        "color": { "options": ["text", "accent"], "default": "text" },
+        "elevation": { "type": "elevation", "default": "mid", "note": "The disc of `over`" }
+      } },
 
     { "id": "topBar", "title": "Top Bar", "group": "navigation", "wave": 1,
       "summary": "The bar at the top of a screen with its title and actions.",
@@ -781,14 +800,16 @@
         "radius": { "type": "radius", "default": "lg" },
         "elevation": { "type": "elevation", "default": "high" }
       } },
-    { "id": "breadcrumbs", "title": "Breadcrumbs", "group": "navigation", "wave": 3,
+    { "id": "breadcrumbs", "title": "Breadcrumbs", "group": "navigation", "wave": 2,
       "summary": "The path to the current place, each step a link.",
       "variants": {},
-      "states": ["enabled", "current"],
+      "states": ["enabled", "pressed", "collapsed"],
       "content": ["items"],
       "style": {
         "separator": { "options": ["chevron", "slash", "dot"], "default": "chevron" },
-        "text": { "type": "text", "default": "caption" }
+        "text": { "type": "text", "default": "caption" },
+        "color": { "options": ["textMuted", "accent"], "default": "textMuted", "note": "The links. The current place is always `text`" },
+        "gap": { "type": "space", "default": "xs" }
       } },
     { "id": "miniPlayer", "title": "Mini Player", "group": "navigation", "wave": 2,
       "summary": "A strip above the bottom bar with what is playing and its main controls.",
@@ -867,13 +888,16 @@
         "actions": { "options": ["row", "stack"], "default": "row" },
         "titleText": { "type": "text", "default": "heading" }
       } },
-    { "id": "modal", "title": "Modal", "group": "overlays", "wave": 3,
-      "summary": "A full screen that covers the app for one task.",
-      "variants": {},
+    { "id": "modal", "title": "Modal", "group": "overlays", "wave": 2,
+      "summary": "A page over the app for one task, closed when it is done.",
+      "variants": { "leading": ["close", "back"] },
       "states": ["closed", "open"],
-      "content": ["title", "content", "actions"],
+      "content": ["title", "action", "content", "actions"],
       "style": {
-        "radius": { "type": "radius", "default": "none" }
+        "cover": { "options": ["full", "card"], "default": "full", "note": "`card` leaves the status bar free and rounds the top corners" },
+        "radius": { "type": "radius", "default": "xl", "note": "`card` only" },
+        "fill": { "options": ["bg", "surface"], "default": "bg" },
+        "titleAlign": { "options": ["start", "center"], "default": "start" }
       } },
     { "id": "menu", "title": "Menu", "group": "overlays", "wave": 1,
       "summary": "A short list of actions that opens from a button.",
@@ -887,23 +911,25 @@
         "itemHeight": { "type": "size", "default": "touch" },
         "text": { "type": "text", "default": "body" }
       } },
-    { "id": "contextMenu", "title": "Context Menu", "group": "overlays", "wave": 3,
-      "summary": "A menu opened by a long press or a secondary click.",
-      "extends": "menu",
+    { "id": "contextMenu", "title": "Context Menu", "group": "overlays", "wave": 2, "extends": "menu",
+      "summary": "A menu for one thing on the page, opened by a long press or a secondary click.",
       "variants": {},
       "states": ["closed", "open"],
-      "content": ["items", "preview"],
-      "style": {} },
-    { "id": "popover", "title": "Popover", "group": "overlays", "wave": 3,
+      "content": ["target", "items", "sections"],
+      "style": {
+        "lift": { "options": ["raised", "none"], "default": "raised", "note": "`raised` dims the page and draws the pressed thing above it" }
+      } },
+    { "id": "popover", "title": "Popover", "group": "overlays", "wave": 2,
       "summary": "A small panel anchored to the element that opened it.",
-      "variants": { "edge": ["above", "below"] },
+      "variants": { "edge": ["below", "above"], "align": ["start", "center", "end"] },
       "states": ["closed", "open"],
-      "content": ["content"],
+      "content": ["anchor", "content"],
       "style": {
         "radius": { "type": "radius", "default": "md" },
         "stroke": { "type": "stroke", "default": "hairline" },
         "elevation": { "type": "elevation", "default": "mid" },
-        "arrow": { "options": ["false", "true"], "default": "false" }
+        "arrow": { "options": ["false", "true"], "default": "false" },
+        "pad": { "type": "space", "default": "lg" }
       } },
     { "id": "tooltip", "title": "Tooltip", "group": "overlays", "wave": 2,
       "summary": "A short hint about one element.",
@@ -916,12 +942,15 @@
         "stroke": { "type": "stroke", "default": "none" },
         "text": { "type": "text", "default": "caption" }
       } },
-    { "id": "imageViewer", "title": "Image Viewer", "group": "overlays", "wave": 3,
+    { "id": "imageViewer", "title": "Image Viewer", "group": "overlays", "wave": 2,
       "summary": "A picture shown full screen, with zoom and paging.",
       "variants": {},
       "states": ["closed", "open", "zoomed"],
-      "content": ["sources"],
-      "style": {} },
+      "content": ["pictures", "current", "actions"],
+      "style": {
+        "mode": { "options": ["dark", "theme"], "default": "dark", "note": "`dark` draws the viewer in the theme's dark colours in light mode too" },
+        "position": { "options": ["count", "indicator"], "default": "count" }
+      } },
 
     { "id": "screenScaffold", "title": "Screen Scaffold", "group": "layout", "wave": 1,
       "summary": "A screen's frame: top bar, content, bottom bar, insets and keyboard.",

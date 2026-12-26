@@ -2,7 +2,8 @@
 // render(ctx, view, state) returns one screen that fills its positioned, sized parent. `views` are the overlays a screen can show.
 // `on` maps the name of something tappable to what it does in the live gallery, in place of the tap notice: (screen, target) => void, with
 // the `screen` helpers of live.js. `on.row` is for rows that hold a button of their own. A tap that changes the screen writes it to
-// `screen.state` as well, which render() draws from, so another style shows the same. `overlays` are the ones a tap can open.
+// `screen.state` as well, which render() draws from, so another style shows the same. `overlays` are the ones a tap can open, `held` names
+// the rows where a long press opens one.
 (() => {
   const { defineScreen } = window.DSLibrary;
 
@@ -16,6 +17,7 @@
   const section = (ctx, title, items, action) => group(ctx, [ctx.render("sectionHeader", { title, ...(action ? { action: "link", actionContent: action } : {}) }), ...items]);
   /** A part that runs to both edges of the screen. A row that scrolls keeps its first item on the text edge. */
   const wide = (ctx, content, look = {}) => ctx.render("edgeToEdge", { ...look, content }), scrolling = (ctx, id, props) => wide(ctx, ctx.render(id, props), { kind: "scroll" });
+  const split = (ctx, start, end, look = {}) => ctx.render("splitRow", { ...look, start, end });
   const tags = (ctx, list) => row(ctx, list.map(([label, tone]) => ctx.render("tag", { label, tone })), "xs");
   const rows = (ctx, items) => ctx.render("listGroup", { header: "", footer: "", rows: items });
   const stats = (ctx, items) => ctx.render("grid", { columns: "two", items: items.map(([value, label, trend = "none", delta = ""]) => ctx.render("statTile", { value, label, trend, delta })) });
@@ -68,6 +70,10 @@
     delete: { draw: deleteRoute, on: { Cancel: shutOnly, Delete: (screen) => { screen.close(); screen.say("Route deleted", { action: "Undo" }); } } },
   };
 
+  /** The actions for one saved thing, next to its row. `rows` are the names of the rows, `name` the overlay. */
+  const contextMenu = (sections, by, on) => ({ light: true, by, on, draw: (ctx) => ctx.render("contextMenu", { state: "open", framed: false, sections }) });
+  const heldBy = (rows, name) => Object.fromEntries(rows.map((r) => [r, name]));
+
   /* ---------- Sign in ---------- */
   defineScreen({
     id: "signIn",
@@ -89,9 +95,22 @@
   });
 
   /* ---------- Routes ---------- */
+  const input = (ctx, label, html, requirement = "none") => ctx.render("formField", { label, requirement, helper: "", input: html });
+  const newRoute = (ctx) => ctx.render("modal", { state: "open", framed: false, title: "New route", actions: [{ label: "Create route" }], content: column(ctx, [
+    input(ctx, "Name", ctx.render("textInput", { state: "empty", placeholder: "Sunday loop", accessibilityLabel: "Name" })),
+    input(ctx, "Friends", ctx.render("inputChips", { state: "filled", tokens: ["Alma", "Mika"], placeholder: "Add a friend" }), "optional"),
+    section(ctx, "Pace", [ctx.render("picker", { accessibilityLabel: "Pace", value: 1, options: [{ label: "Easy", detail: "Plenty of stops" }, { label: "Steady", detail: "About four kilometres an hour" }, { label: "Brisk", detail: "Few stops" }] })]),
+    section(ctx, "Length", [ctx.render("picker", { kind: "wheel", accessibilityLabel: "Length", value: 2, options: ["30 min", "45 min", "1 hour", "1 h 30 min", "2 hours", "3 hours", "Half a day"].map((label) => ({ label })) })]),
+  ]) });
+  const SAVED = [["Harbour and back", "2.9 km, 35 min"], ["Hill path", "5.1 km, 1 h 20 min"], ["Canal at dusk", "3.6 km, 45 min"]];
   defineScreen({
     id: "home",
-    on: { Save: save, Saved: save },
+    on: { Save: save, Saved: save, "New route": (screen) => screen.open("newRoute") },
+    overlays: {
+      newRoute: { draw: newRoute, on: { "Create route": (screen) => { screen.close(); screen.say("Route created", { tone: "success" }); } } },
+      saved: contextMenu([[{ label: "Start walk", glyph: "play" }, { label: "Share", glyph: "share" }], [{ label: "Remove", glyph: "trash", danger: true }]], SAVED[0][0]),
+    },
+    held: heldBy(SAVED.map(([title]) => title), "saved"),
     title: "Routes",
     summary: "The first tab: search, filters, cards and a list.",
     render(ctx, view, state = {}) {
@@ -110,7 +129,7 @@
               row(ctx, [ctx.render("avatarGroup", { avatars: [["AL", "Alma"], ["MK", "Mika"], ["JO", "Jo"]].map(([initials, name]) => ({ initials, name })) }), text(ctx, "caption", "3 friends walked this", "muted")]),
             ], "md") }),
           ], "lg")], "See all"),
-          section(ctx, "Saved", [rows(ctx, [walk("Harbour and back", "2.9 km, 35 min"), walk("Hill path", "5.1 km, 1 h 20 min"), walk("Canal at dusk", "3.6 km, 45 min")])]),
+          section(ctx, "Saved", [rows(ctx, SAVED.map(([title, subtitle]) => walk(title, subtitle)))]),
         ]),
       });
     },
@@ -136,8 +155,12 @@
   defineScreen({ id: "route", on: onRoute, overlays: routeOverlays, title: "Route detail", summary: "One walk: a picture, numbers, stops and details.", render: (ctx) => screen(ctx, route(ctx)) });
 
   /* ---------- Stats ---------- */
+  const ABOUT_STREAK = "About the streak";
+  const streakPopover = (ctx) => ctx.render("popover", { state: "open", framed: false, edge: "below", align: "end", label: ABOUT_STREAK, content: group(ctx, [text(ctx, "bodyStrong", "Weekly streak"), text(ctx, "caption", "Walk on five days of a week to keep it going. A day counts from one kilometre.", "muted"), ctx.render("link", { placement: "standalone", label: "Change the goal" })]) });
   defineScreen({
     id: "stats",
+    on: { [ABOUT_STREAK]: (screen, button) => screen.open("streak", false, button) },
+    overlays: { streak: { draw: streakPopover, light: true, by: ABOUT_STREAK } },
     title: "Stats",
     summary: "Numbers, progress and an empty part.",
     render(ctx) {
@@ -150,7 +173,7 @@
           ctx.render("segmentedControl", { width: "fill", selected: 0, segments: ["Week", "Month", "Year"].map((label) => ({ label })), accessibilityLabel: "Period" }),
           stats(ctx, [["18.4 km", "Distance", "up", "+12%"], ["5", "Walks"], ["3 h 40 min", "Moving time"], ["212 m", "Climb", "down", "-8%"]]),
           ctx.render("card", { emphasis: "plain", title: "Monthly goal", body: "", content: group(ctx, [ctx.render("progressBar", { value: 0.75, accessibilityLabel: "Monthly goal" }), text(ctx, "caption", "9 of 12 walks", "muted")]) }),
-          ctx.render("card", { emphasis: "plain", title: "", body: "", content: row(ctx, [ctx.render("progressRing", { size: "medium", value: 0.4, label: "40%" }), group(ctx, [text(ctx, "heading", "Weekly streak"), text(ctx, "caption", "2 of 5 days", "muted")], "xxs")], "lg") }),
+          ctx.render("card", { emphasis: "plain", title: "", body: "", content: split(ctx, [row(ctx, [ctx.render("progressRing", { size: "medium", value: 0.4, label: "40%" }), group(ctx, [text(ctx, "heading", "Weekly streak"), text(ctx, "caption", "2 of 5 days", "muted")], "xxs")], "lg")], [ctx.render("iconButton", { emphasis: "tertiary", size: "compact", glyph: "info", accessibilityLabel: ABOUT_STREAK })]) }),
           section(ctx, "Recent", [rows(ctx, [walk("Morning walk", "Today", "4.2 km"), walk("Hill path", "Monday", "5.1 km"), walk("Canal at dusk", "Last week", "3.6 km")])]),
           ctx.render("emptyState", { kind: "empty", glyph: "inbox", title: "No shared walks yet", body: "Invite a friend to see their walks here.", actionLabel: "Invite" }),
         ]),
@@ -184,6 +207,111 @@
     },
   });
 
+  /* ---------- Offline maps ---------- */
+  const MAPS = [["Harbour towns", "Updated today", "84 MB"], ["Old town", "Updated last week", "31 MB"], ["Hill country", "Updated in May", "212 MB"], ["Lake shore", "Updated in April", "96 MB"], ["River valley", "Updated in March", "58 MB"], ["Forest edge", "Updated in March", "47 MB"]];
+  const checked = (ctx, state) => text(ctx, "caption", state.checked ? "Checked just now" : "Checked this morning", "muted");
+  /** Takes a map off the list. `row` is its row, or a row of the same name. */
+  const removeMap = (screen, name) => {
+    const { el, state } = screen, item = [...el.querySelectorAll(".ds-swipeActions")].find((x) => x.querySelector(".ds-listItem-title").textContent === name), all = [...el.querySelectorAll(".ds-swipeActions")], at = all.indexOf(item);
+    state.gone = [...(state.gone ?? []), name];
+    const line = item.closest(".ds-listGroup-row"), rule = line.previousElementSibling ?? line.nextElementSibling;
+    if (rule?.matches(".ds-listGroup-line")) rule.remove();
+    line.remove();
+    screen.refocus((all[at + 1] ?? all[at - 1])?.querySelector(".ds-listItem"));
+    screen.say(`${name} removed`, { action: "Undo" });
+  };
+  const mapOf = (target) => target.closest(".ds-swipeActions").querySelector(".ds-listItem-title").textContent;
+  defineScreen({
+    id: "offline",
+    title: "Offline maps",
+    summary: "A path back up, notices in order of urgency, and rows to swipe, hold and pull.",
+    on: { Update: (screen, button) => screen.say(`Updating ${mapOf(button)}`), Remove: (screen, button) => removeMap(screen, mapOf(button)) },
+    overlays: { map: contextMenu([[{ label: "Open", glyph: "map" }, { label: "Update", glyph: "refresh" }, { label: "Share", glyph: "share" }], [{ label: "Remove", glyph: "trash", danger: true }]], MAPS[0][0], {
+      Update: (screen) => { const name = screen.about(); screen.close(); screen.say(`Updating ${name}`); },
+      Remove: (screen) => { const name = screen.about(); screen.close(); removeMap(screen, name); },
+    }) },
+    held: heldBy(MAPS.map(([title]) => title), "map"),
+    resume: (screen) => screen.el.addEventListener("ds-refresh", (e) => {
+      e.preventDefault();
+      setTimeout(() => {
+        if (!e.target.isConnected) return;
+        window.DSLibrary.components.get("pullToRefresh").done(e.target);
+        screen.state.checked = true;
+        const line = screen.el.querySelector(".ds-pullToRefresh-content > .ds-stack > .ds-text");
+        if (line) screen.swap(line, checked(screen.ctx, screen.state));
+      }, 1500);
+    }),
+    render(ctx, view, state = {}) {
+      const map = ([title, subtitle, trailingContent]) => ctx.render("swipeActions", { state: "resting", fullSwipe: true, leading: [{ glyph: "refresh", label: "Update", tone: "accent" }], trailing: [{ glyph: "share", label: "Share" }, { glyph: "trash", label: "Remove", tone: "danger" }], row: ctx.render("listItem", { title, subtitle, lines: "two", leading: "icon", leadingContent: "map", trailing: "value", trailingContent }) });
+      return screen(ctx, {
+        topBar: ctx.render("topBar", { title: "Offline maps", leading: "back", actions: [] }),
+        content: ctx.render("pullToRefresh", { state: "idle", content: column(ctx, [
+          ctx.render("breadcrumbs", { items: ["Routes", "Northern coast", "Day trips", "Offline maps"] }),
+          ctx.render("statusStack", { visible: 2, notices: [
+            { tone: "info", dismissible: true, title: "Maps update on Wi-Fi only", body: "You can change this in Settings." },
+            { tone: "danger", dismissible: true, title: "Old town did not download", body: "Check the connection.", action: "link", actionLabel: "Try again" },
+            { tone: "warning", dismissible: true, title: "Storage is almost full", body: "Remove maps you no longer need." },
+          ] }),
+          section(ctx, "Downloaded", [rows(ctx, MAPS.filter(([title]) => !state.gone?.includes(title)).map(map))]),
+          checked(ctx, state),
+        ]) }),
+      });
+    },
+  });
+
+  /* ---------- Photos ---------- */
+  const PHOTOS = [["sample:1", "Hills from the old bridge"], ["sample:3", "The shore at first light"], ["sample:5", "Lit windows by the market"], ["sample:2", "Hills on the way back"], ["sample:4", "Low tide at the boathouse"], ["sample:6", "The last street before home"]];
+  const showPhoto = (i) => (screen) => { screen.state.photo = i; screen.open("viewer"); };
+  defineScreen({
+    id: "photos",
+    title: "Photos",
+    summary: "A grid of pictures that open one by one.",
+    on: Object.fromEntries(PHOTOS.map(([, name], i) => [name, showPhoto(i)])),
+    overlays: { viewer: { draw: (ctx, state) => ctx.render("imageViewer", { state: "open", framed: false, title: "Photos", current: (state.photo ?? 0) + 1, pictures: PHOTOS.map(([source, label]) => ({ source, label })), actions: [{ glyph: "share", label: "Share" }] }) } },
+    render(ctx) {
+      const part = (title, list) => section(ctx, title, [ctx.render("grid", { columns: "three", items: list.map(([source, accessibilityLabel]) => tile(ctx, { source, accessibilityLabel })) })]);
+      return screen(ctx, { topBar: ctx.render("topBar", { title: "Photos", leading: "back", actions: [] }), content: column(ctx, [part("On the way out", PHOTOS.slice(0, 3)), part("On the way back", PHOTOS.slice(3))]) });
+    },
+  });
+
+  /* ---------- Code ---------- */
+  const WRONG = "000000";
+  const codeField = (ctx, state) => ctx.render("formField", { label: "Code", helper: "It is valid for ten minutes.", state: state.wrong ? "error" : "enabled", error: "That code is not right. Try again.", input: ctx.render("codeInput", { state: state.wrong ? "error" : "empty", value: state.wrong ? WRONG : "" }) });
+  defineScreen({
+    id: "verify",
+    title: "Enter a code",
+    summary: "One field for a code sent by email.",
+    // Any six digits are right but one, so both ends can be seen.
+    resume: (screen) => {
+      const { el, state, ctx, swap, say } = screen;
+      el.addEventListener("ds-complete", (e) => {
+        if (e.detail !== WRONG) { say("Signed in", { tone: "success" }); return; }
+        state.wrong = true;
+        swap(e.target.closest(".ds-formField"), codeField(ctx, state)).querySelector("input").focus();
+      });
+      // Typing again is a new try. The digit that filled the field ends here too, on the part that was just replaced.
+      el.addEventListener("input", (e) => {
+        const field = state.wrong && e.isTrusted && e.target.isConnected && e.target.closest(".ds-codeInput")?.closest(".ds-formField");
+        if (!field) return;
+        state.wrong = false;
+        const { value } = e.target, input = swap(field, codeField(ctx, state)).querySelector("input");
+        input.value = value;
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+        input.focus();
+      });
+    },
+    on: { Continue: (screen) => { const { el, say } = screen, input = el.querySelector(".ds-codeInput input"); if (input.value.length < 6) input.focus(); else if (!screen.state.wrong) say("Signed in", { tone: "success" }); } },
+    render: (ctx, view, state = {}) => screen(ctx, {
+      topBar: ctx.render("topBar", { title: "", leading: "back", actions: [] }),
+      content: ctx.render("readableColumn", { width: "narrow", content: column(ctx, [
+        ctx.render("pageHeader", { size: "large", eyebrow: "", glyph: "mail", title: "Check your email", subtitle: "Enter the six digits sent to sam@example.com." }),
+        codeField(ctx, state),
+        ctx.render("button", { width: "fill", label: "Continue" }),
+        ctx.render("link", { placement: "standalone", label: "Send a new code" }),
+      ]) }),
+    }),
+  });
+
   /* ---------- Overlays ---------- */
   const OVERLAYS = {
     bottomSheet: (ctx) => screen(ctx, route(ctx), shareSheet(ctx)),
@@ -204,7 +332,6 @@
   /* ---------- Reference screens ---------- */
   // Each follows the layout of a real app's screen, to test how close a style gets. The text is ours.
   const center = (html) => `<div class="screen-center">${html}</div>`;
-  const split = (ctx, start, end, look = {}) => ctx.render("splitRow", { ...look, start, end });
   const inset = (part, html) => `<div class="screen-inset" style="--part:${part}">${html}</div>`;
 
   defineScreen({
@@ -423,6 +550,30 @@
     },
   });
 
+  const newIssue = (ctx) => ctx.render("modal", { state: "open", framed: false, title: "Trail app", action: { glyph: "send", label: "Create issue", emphasis: "primary" }, actions: [], content: column(ctx, [
+    ctx.render("textInput", { state: "empty", placeholder: "Issue title", accessibilityLabel: "Issue title" }),
+    ctx.render("textArea", { state: "empty", placeholder: "Describe it", accessibilityLabel: "Description", limit: 0 }),
+    scrolling(ctx, "chips", { selection: "none", layout: "scroll", accessibilityLabel: "Properties", items: [["Todo", "circle"], ["Priority", "priority"], ["Assignee", "user"], ["Project", "send"]].map(([label, leadingIcon]) => ({ label, leadingIcon })) }),
+  ]) });
+  defineScreen({
+    id: "refLinearInbox",
+    group: "reference",
+    title: "Inbox",
+    summary: "Made for Linear, dark. Updates in two lines, one of them swiped open.",
+    on: { "New issue": (screen) => screen.open("newIssue"), Unread: (screen, button) => screen.say(`${button.closest(".ds-swipeActions").querySelector(".ds-listItem-title").textContent} is unread`) },
+    overlays: { newIssue: { draw: newIssue, on: { "Create issue": (screen) => { screen.close(); screen.say("Issue created", { tone: "success" }); } } } },
+    render(ctx) {
+      const update = ([source, initials, title, subtitle, age], i) => ctx.render("swipeActions", { state: i === 1 ? "revealed" : "resting", edge: "leading", fullSwipe: true, leading: [{ glyph: "inbox", label: "Unread", tone: "accent" }], row: ctx.render("listItem", { title, subtitle, lines: "two", leadingSlot: ctx.render("avatar", { size: "large", content: source ? "image" : "initials", source, initials, accessibilityLabel: "" }), trailing: "value", trailingContent: age }) });
+      return screen(ctx, {
+        ...planBars(ctx, "Inbox", 0),
+        content: column(ctx, [
+          planTabs(ctx, "Inbox", [{ label: "Priority" }, { label: "Other" }]),
+          rows(ctx, [["", "TR", "Quieter alerts on group walks", "Trail bot finished: alerts now wait for a stop", "1h"], ["sample:5", "RO", "Filter routes by surface and climb", "Robin mentioned you in a comment", "3h"], ["sample:5", "RO", "Make the start page easier to scan", "New project update by Robin", "1d"], ["sample:2", "AL", "Guide pictures on the route page", "Marked as completed by Alma", "2d"], ["", "TR", "Map opens with a jump", "Trail bot needs input: keep the old zoom?", "4d"], ["sample:4", "MK", "Autumn launch plans", "Mika replied: What do you think?", "1w"], ["sample:6", "JO", "Saved filters", "Jo requested your review", "1w"]].map(update)),
+        ]),
+      });
+    },
+  });
+
   /* Two tabs of a money app. */
   const moneyTabs = (ctx, selected) => ctx.render("tabBar", { selected, items: [["home", "Home"], ["card", "Cards"], ["users", "Recipients"], ["transfer", "Payments"]].map(([glyph, label]) => ({ glyph, label })) });
   const small = (ctx, label, emphasis = "secondary", icons = {}) => ctx.render("button", { size: "compact", label, emphasis, ...icons });
@@ -481,5 +632,20 @@
         ]),
       });
     },
+  });
+
+  const CURRENCIES = [["Your currencies", [["€", "EUR"], ["£", "GBP"], ["$", "USD"], ["kr", "SEK"]]], ["All currencies", [["Fr", "CHF"], ["Kč", "CZK"], ["¥", "JPY"], ["zł", "PLN"]]]];
+  defineScreen({
+    id: "refWiseCurrency",
+    group: "reference",
+    title: "Choose a currency",
+    summary: "Made for Wise, light. A large title, a search field and one choice from a long list.",
+    render: (ctx) => screen(ctx, {
+      topBar: ctx.render("topBar", { size: "large", title: "Choose a currency", leading: "back", actions: [] }),
+      content: column(ctx, [
+        ctx.render("searchField", { state: "empty", placeholder: "Search" }),
+        ctx.render("picker", { accessibilityLabel: "Currency", value: -1, sections: CURRENCIES.map(([title, list]) => ({ title, options: list.map(([initials, label]) => ({ label, leading: ctx.render("avatar", { size: "large", initials, accessibilityLabel: "" }) })) })) }),
+      ]),
+    }),
   });
 })();

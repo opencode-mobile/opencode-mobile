@@ -173,7 +173,7 @@
     },
     // Ties the label and the note to whichever control is in the slot.
     attach(el) {
-      const control = el.querySelector(".ds-formField-input :is(input, textarea, select, button)"), note = el.querySelector(".ds-formField-note");
+      const control = el.querySelector(".ds-formField-input .ds-field-control") ?? el.querySelector(".ds-formField-input :is(input, textarea, select, button)"), note = el.querySelector(".ds-formField-note");
       if (!control) return;
       control.id ||= `${el.dataset.id}-input`;
       control.removeAttribute("aria-label");
@@ -322,5 +322,156 @@
         }
       },
     },
+  });
+
+  /* ---------- Input Chips ---------- */
+  const NAME = "\uE000"; // Holds the place of a name in the chip that new ones are made from.
+  define({
+    id: "inputChips",
+    wide: true,
+    sample: { tokens: ["Alma", "Mika"], placeholder: "Add a friend", accessibilityLabel: "Friends", removeLabel: (name) => `Remove ${name}` },
+    compare: [{ state: "empty" }, { state: "filled" }],
+    settings: [{ key: "fill", props: { state: "filled" } }],
+    extra: [{ title: "tokens", items: [{ label: "several lines", props: { state: "filled", tokens: ["Alma", "Mika", "Jo", "Everyone from the Thursday walk", "Robin"] } }, { label: "with an icon", props: { state: "filled", tokens: [{ label: "Harbour", leadingIcon: "pin" }, { label: "Old town", leadingIcon: "pin" }], placeholder: "Add a place" } }] }],
+    // `tokens` are names or { label, leadingIcon }. `removeLabel` is what a chip's close button says. A `ds-tokens` event tells the names after every change.
+    render(p, ctx) {
+      const s = ctx.settings("inputChips"), field = ctx.settings("textInput"), off = p.state === "disabled", fill = s.fill === "ghost" ? "tonal" : s.fill; // Chips' own `ghost` has no shape to close.
+      const token = ({ label, leadingIcon }) => `<span role="listitem" ${ctx.look({ class: "ds-token", fill, stroke: s.stroke, radius: s.radius, text: s.text })}>${leadingIcon ? ctx.icon(leadingIcon, "small") : ""}<span class="ds-token-name">${esc(label)}</span><button type="button" ${ctx.look({ class: "ds-token-remove", press: true })} aria-label="${esc(p.removeLabel(label))}"${flags({ disabled: off })}>${ctx.icon("close", "small")}</button></span>`;
+      const tokens = (p.state === "empty" ? [] : p.tokens).map((t) => (typeof t === "string" ? { label: t } : t));
+      return `<div ${withVars(ctx.attrs("inputChips", p, { class: "ds-field" }), inputVars("textInput"))} data-set-field="${field.field}"><span class="ds-inputChips-list" role="list" aria-label="${esc(p.accessibilityLabel)}">${tokens.map(token).join("")}</span><input class="ds-field-control" data-ds-text="${field.text}" type="text" enterkeyhint="done" value="${esc(p.value ?? "")}" placeholder="${esc(p.placeholder)}" aria-label="${esc(p.accessibilityLabel)}" autocomplete="off"${p.state === "error" ? ' aria-invalid="true"' : ""}${flags({ disabled: off })}><template>${token({ label: NAME })}</template></div>`;
+    },
+    attach(el) {
+      attachField(el);
+      const list = el.querySelector(".ds-inputChips-list"), input = el.querySelector(".ds-field-control"), blank = el.querySelector("template");
+      const names = () => [...list.querySelectorAll(".ds-token-name")].map((x) => x.textContent), closes = () => [...list.querySelectorAll(".ds-token-remove")];
+      const tell = () => el.dispatchEvent(new CustomEvent("ds-tokens", { bubbles: true, detail: names() }));
+      const make = (name) => { const t = document.createElement("template"); t.innerHTML = blank.innerHTML.replaceAll(NAME, esc(name)); return t.content.firstElementChild; };
+      const add = (typed) => {
+        const found = typed.split(",").map((x) => x.trim()).filter((x, i, all) => x && all.indexOf(x) === i && !names().some((n) => n.toLowerCase() === x.toLowerCase()));
+        list.append(...found.map(make));
+        input.value = "";
+        if (found.length) tell();
+      };
+      const remove = (button) => { const all = closes(), next = all[all.indexOf(button) + 1] ?? input; button.closest(".ds-token").remove(); next.focus(); tell(); };
+      window.DSLibrary.parts.meet(el);
+      input.addEventListener("keydown", (e) => {
+        if (e.isComposing) return;
+        const back = getComputedStyle(el).direction === "rtl" ? "ArrowRight" : "ArrowLeft", atStart = input.selectionStart === 0 && input.selectionEnd === 0;
+        if (e.key === "Enter" && input.value.trim()) { e.preventDefault(); add(input.value); }
+        else if (atStart && (e.key === "Backspace" || e.key === back)) { const last = closes().at(-1); if (last) { e.preventDefault(); last.focus(); } }
+      });
+      input.addEventListener("input", () => { if (input.value.includes(",")) add(input.value); });
+      input.addEventListener("blur", () => { if (input.value.trim() && el.isConnected) add(input.value); });
+      list.addEventListener("keydown", (e) => {
+        const all = closes(), at = all.indexOf(e.target), flip = getComputedStyle(el).direction === "rtl" ? -1 : 1, by = { ArrowRight: flip, ArrowLeft: -flip }[e.key];
+        if (at < 0) return;
+        if (e.key === "Backspace" || e.key === "Delete") { e.preventDefault(); remove(e.target); }
+        else if (by) { e.preventDefault(); (all[at + by] ?? (by > 0 ? input : e.target)).focus(); }
+        else if (e.key.length === 1 && e.key !== " " && !e.ctrlKey && !e.metaKey && !e.altKey) input.focus(); // What is typed goes into the field.
+      });
+      list.addEventListener("click", (e) => { const button = e.target.closest(".ds-token-remove"); if (button) remove(button); });
+      el.tokens = { read: names, write: (all) => { if (all.join() !== names().join()) list.replaceChildren(...all.map((name) => [...list.children].find((x) => x.querySelector(".ds-token-name").textContent === name) ?? make(name))); } };
+    },
+    keep: { read: (el) => el.tokens?.read(), write: (el, all) => { if (all) el.tokens?.write(all); } },
+  });
+
+  /* ---------- Code Input ---------- */
+  const DOT = "•";
+  define({
+    id: "codeInput",
+    sample: { value: "246813", accessibilityLabel: "Code" },
+    wide: true,
+    compare: [{ state: "filled" }, { state: "empty", length: "four" }],
+    settings: [{ key: "field", props: { value: "246" } }, { key: "split" }, { key: "gap", values: ["xs", "sm", "md"] }],
+    extra: [{ title: "partly filled", items: [{ label: "focused, three of six", props: { state: "focused", value: "246" } }] }],
+    // One field for the browser, a screen reader, a pasted code and one sent by message; the cells only draw it. `ds-complete` tells the code when a person fills the last cell.
+    render(p, ctx) {
+      const s = ctx.settings("codeInput"), n = { four: 4, six: 6 }[p.length], value = p.state === "empty" ? "" : String(p.value).slice(0, n), off = p.state === "disabled";
+      const cells = Array.from({ length: n }, (_, i) => `<span class="ds-field ds-codeInput-cell" data-set-field="${s.field}"${i === n / 2 ? " data-middle" : ""}${p.state === "error" ? ' data-state="error"' : p.state === "focused" && i === Math.min(value.length, n - 1) ? ' data-state="focused"' : ""} data-ds-text="${s.text}">${value[i] ? (p.kind === "secure" ? DOT : esc(value[i])) : ""}</span>`).join("");
+      return `<div ${withVars(ctx.attrs("codeInput", p), `${fieldVars("codeInput")};--ds-field-focus:var(--ds-codeInput-focusStroke)`)}><input class="ds-codeInput-native" type="${p.kind === "secure" ? "password" : "text"}" inputmode="numeric" autocomplete="one-time-code" maxlength="${n}" value="${esc(value)}" aria-label="${esc(p.accessibilityLabel)}"${p.state === "error" ? ' aria-invalid="true"' : ""}${flags({ disabled: off })}><span class="ds-codeInput-cells" aria-hidden="true" dir="ltr">${cells}</span></div>`;
+    },
+    attach(el) {
+      const input = el.querySelector("input"), cells = [...el.querySelectorAll(".ds-codeInput-cell")];
+      const draw = () => {
+        const here = document.activeElement === input ? Math.min(input.value.length, cells.length - 1) : -1;
+        cells.forEach((c, i) => {
+          const char = input.value[i] ?? "";
+          c.textContent = char && el.dataset.kind === "secure" ? DOT : char;
+          c.toggleAttribute("data-caret", i === here && !char);
+          if (el.dataset.state === "error") c.dataset.state = "error"; else if (i === here) c.dataset.state = "focused"; else delete c.dataset.state;
+        });
+      };
+      input.addEventListener("input", (e) => {
+        input.value = input.value.replace(/\D/g, "");
+        if (el.dataset.state !== "disabled") { el.dataset.state = input.value ? "filled" : "empty"; input.removeAttribute("aria-invalid"); }
+        draw();
+        if (e.isTrusted && input.value.length === cells.length) el.dispatchEvent(new CustomEvent("ds-complete", { bubbles: true, detail: input.value }));
+      });
+      // The next digit always goes at the end, wherever the tap was.
+      const toEnd = () => input.setSelectionRange(input.value.length, input.value.length);
+      for (const type of ["focus", "click", "keyup"]) input.addEventListener(type, () => { toEnd(); draw(); });
+      input.addEventListener("blur", draw);
+      el.fail = () => { el.dataset.state = "error"; input.setAttribute("aria-invalid", "true"); draw(); };
+    },
+  });
+
+  /* ---------- Picker ---------- */
+  const PACES = [{ label: "Easy", detail: "Plenty of stops" }, { label: "Steady", detail: "About four kilometres an hour" }, { label: "Brisk", detail: "Few stops" }];
+  const LENGTHS = ["30 min", "45 min", "1 hour", "1 h 30 min", "2 hours", "3 hours", "Half a day"].map((label) => ({ label }));
+  define({
+    id: "picker",
+    wide: true,
+    sample: { accessibilityLabel: "Pace" },
+    compare: [{}, { kind: "wheel" }],
+    settings: [{ key: "selection" }, { key: "selection", note: "wheel", props: { kind: "wheel" } }, { key: "container" }, { key: "separator" }],
+    extra: [
+      { title: "sections, with leading content", items: [{ label: "", make: (ctx) => ({ sections: [["Used before", [["AL", "Alma"], ["MK", "Mika"]]], ["Everyone", [["JO", "Jo"], ["RO", "Robin"]]]].map(([title, people]) => ({ title, options: people.map(([initials, label]) => ({ label, leading: ctx.render("avatar", { initials, accessibilityLabel: "" }) })) })) }) }] },
+      { title: "one option disabled", items: [{ label: "", props: { options: [...PACES.slice(0, 2), { ...PACES[2], disabled: true }] } }] },
+    ],
+    // `options` are { label, detail, leading, disabled }, `leading` HTML that only shows something; `sections` are { title, options }. `value` is an index over all of them, -1 for none.
+    render(p, ctx) {
+      const s = ctx.settings("picker"), wheel = p.kind === "wheel", name = uid("picker"), off = p.state === "disabled";
+      const sections = p.sections ?? [{ options: p.options ?? (wheel ? LENGTHS : PACES) }], all = sections.flatMap((x) => x.options), value = p.value ?? (wheel ? Math.min(3, all.length - 1) : ["selected", "pressed"].includes(p.state) ? 0 : 1);
+      const outer = (more = "") => ctx.attrs("picker", p) + more;
+      if (wheel) {
+        const row = (o, i) => `<div role="option" id="${name}-${i}" class="ds-picker-turn" aria-selected="${i === value}"${o.disabled ? ' aria-disabled="true"' : ""}><span>${esc(o.label)}</span></div>`;
+        return `<div ${outer()}><span class="ds-picker-band"${p.state === "pressed" ? " data-pressed" : ""}></span><div class="ds-picker-wheel" data-ds-text="${s.titleText}" role="listbox" tabindex="${off ? -1 : 0}" aria-label="${esc(p.accessibilityLabel)}" aria-activedescendant="${name}-${value}">${all.map(row).join("")}</div></div>`;
+      }
+      let n = -1;
+      const row = (o) => {
+        const i = ++n, dim = off || o.disabled;
+        return `<label ${ctx.look({ class: "ds-picker-row", press: true })}${i === 0 && p.state === "pressed" ? ' data-state="pressed"' : ""}${dim && !off ? ' aria-disabled="true"' : ""}><input class="ds-native" type="radio" name="${name}"${flags({ checked: i === value, disabled: dim })}>${o.leading ? `<span class="ds-picker-leading" aria-hidden="true">${o.leading}</span>` : ""}<span class="ds-picker-words"><span class="ds-picker-text"><span data-ds-text="${s.titleText}">${esc(o.label)}</span>${o.detail ? `<span class="ds-picker-detail" data-ds-text="caption">${esc(o.detail)}</span>` : ""}</span>${s.selection === "check" ? `<span class="ds-picker-check">${ctx.icon("check")}</span>` : ""}</span></label>`;
+      };
+      const card = s.container === "card" ? ctx.look({ class: "ds-picker-rows", fill: "surface", stroke: ctx.settings("listGroup").stroke, radius: s.radius }) : 'class="ds-picker-rows"';
+      const line = s.separator === "divider" ? ctx.render("divider") : "";
+      return `<div ${outer(` role="radiogroup" aria-label="${esc(p.accessibilityLabel)}"`)}>${sections.map((x) => `<div class="ds-picker-section"${x.title ? ` role="group" aria-label="${esc(x.title)}"` : ""}>${x.title ? ctx.render("sectionHeader", { title: x.title }) : ""}<div ${card}>${x.options.map(row).join(line)}</div></div>`).join("")}</div>`;
+    },
+    attach(el) {
+      const wheel = el.querySelector(".ds-picker-wheel");
+      if (!wheel) return;
+      const rows = [...wheel.children], free = (i) => rows[i] && rows[i].ariaDisabled !== "true", still = window.DSLibrary.parts.still;
+      let at = rows.findIndex((x) => x.ariaSelected === "true"), wait, typed = "", typing;
+      const mark = (i) => { if (i === at && rows[i].ariaSelected === "true") return; at = i; rows.forEach((x, n) => { x.ariaSelected = String(n === i); }); wheel.setAttribute("aria-activedescendant", rows[i].id); };
+      const go = (i, how = still() ? "instant" : "smooth") => wheel.scrollTo({ top: i * rows[0].offsetHeight, behavior: how });
+      const pick = (i) => { if (free(i)) { mark(i); go(i); } };
+      /** The nearest option that can be chosen, looking on in the direction of `by` first. */
+      const next = (i, by) => { for (let n = i; rows[n]; n += by) if (free(n)) return n; return at; };
+      wheel.addEventListener("scroll", () => { clearTimeout(wait); wait = setTimeout(() => { const i = Math.max(0, Math.min(rows.length - 1, Math.round(wheel.scrollTop / rows[0].offsetHeight))); if (free(i)) mark(i); else { const n = next(i, i >= at ? 1 : -1); mark(n); go(n); } }, 80); }, { passive: true });
+      wheel.addEventListener("click", (e) => { const i = rows.indexOf(e.target.closest("[role=option]")); if (i >= 0) pick(i); });
+      wheel.addEventListener("keydown", (e) => {
+        const to = { ArrowDown: () => next(at + 1, 1), ArrowUp: () => next(at - 1, -1), PageDown: () => next(Math.min(rows.length - 1, at + 3), -1), PageUp: () => next(Math.max(0, at - 3), 1), Home: () => next(0, 1), End: () => next(rows.length - 1, -1) }[e.key];
+        if (to) { e.preventDefault(); pick(to()); return; }
+        if (e.key.length !== 1 || e.metaKey || e.ctrlKey) return;
+        clearTimeout(typing);
+        typing = setTimeout(() => { typed = ""; }, 700);
+        typed += e.key.toLowerCase();
+        const found = rows.findIndex((x, i) => free(i) && x.textContent.trim().toLowerCase().startsWith(typed));
+        if (found >= 0) { e.preventDefault(); pick(found); }
+      });
+      // Rows change height with the text, and a wheel in a closed overlay has none.
+      new ResizeObserver(() => { clearTimeout(wait); go(at, "instant"); }).observe(rows[0]);
+      el.turn = { read: () => at, write: (i) => { if (rows[i]) { mark(i); go(i, "instant"); } } };
+    },
+    keep: { read: (el) => el.turn?.read(), write: (el, i) => { if (i !== undefined) el.turn?.write(i); } },
   });
 })();

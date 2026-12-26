@@ -196,3 +196,42 @@ test("a leading action starts a row of actions and ends a stack", () => {
   assert.deepEqual(labels("linear"), ["Discard", "Stay", "Save"]);
   assert.deepEqual(labels("wise"), ["Save", "Stay", "Discard"]);
 });
+
+test("a Status Stack puts the most urgent notice first and keeps the order of equal ones", () => {
+  const notice = (tone, title) => ({ tone, title, body: "" }), html = ctx("opencode").render("statusStack", { visible: 2, notices: [notice("info", "One"), notice("danger", "Two"), notice("info", "Three"), notice("danger", "Four")] });
+  assert.deepEqual([...html.matchAll(/>(One|Two|Three|Four)</g)].map((m) => m[1]), ["Two", "Four", "One", "Three"]);
+  assert.equal(html.match(/role="listitem" hidden/g).length, 2);
+  assert.match(html, />2 more</);
+});
+
+test("the chips of an Input Chips always have a shape, also where the style's Chips have none", () => {
+  const { withSettings } = ctx("linear"), html = withSettings("inputChips", { fill: "ghost" }).render("inputChips", { state: "filled", tokens: ["<b>"] });
+  assert.doesNotMatch(html, /ds-token"[^>]*ghost/);
+  assert.match(html, /aria-label="Remove &lt;b&gt;"/);
+});
+
+test("a Code Input is one field, and draws no digit of a secure code", () => {
+  const html = ctx().render("codeInput", { state: "filled", length: "four", kind: "secure", value: "246813" });
+  assert.equal(html.match(/<input/g).length, 1);
+  assert.equal(html.match(/>•</g).length, 4);
+  assert.doesNotMatch(html, />2</);
+});
+
+test("Breadcrumbs mark where the person is, and have nothing to hide between two places", () => {
+  const html = ctx().render("breadcrumbs", { items: ["Trips", "Old harbour"] });
+  assert.match(html, /aria-current="page">Old harbour/);
+  assert.doesNotMatch(html, /ds-breadcrumbs-more/);
+});
+
+test("an Image Viewer is dark in light mode only where the style says so", () => {
+  const { colors } = lib.createContext({ style: "hex", mode: "dark" }), draw = (mode) => lib.createContext({ style: "hex", mode: "light" }).withSettings("imageViewer", { mode }).render("imageViewer", { state: "open", framed: false });
+  assert.ok(draw("dark").includes(`--ds-color-bg:${colors.bg}`));
+  assert.ok(!draw("theme").includes(`--ds-color-bg:${colors.bg}`));
+});
+
+test("a map that was removed stays off the list, and every overlay of a screen draws", () => {
+  const { screens } = lib, offline = screens.get("offline");
+  assert.doesNotMatch(offline.render(ctx(), "", { gone: ["Lake shore"] }), /Lake shore/);
+  for (const [id, def] of screens) for (const [name, { draw }] of Object.entries(def.overlays ?? {})) assert.match(draw(ctx(), {}), /data-ds=/, `${id} ${name}`);
+  for (const [id, def] of screens) for (const name of Object.values(def.held ?? {})) assert.ok(def.overlays[name], `${id} holds ${name}`);
+});

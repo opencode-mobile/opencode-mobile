@@ -192,4 +192,64 @@
 .ds-stepper-button { display: grid; place-items: center; min-width: max(var(--ds-stepper-height), var(--ds-size-touch)); border-radius: max(0px, calc(var(--ds-stepper-radius) - var(--ds-stepper-stroke))); }
 .ds-stepper output { display: grid; place-items: center; min-width: var(--ds-stepper-height); padding-inline: var(--ds-space-sm); border: 0 solid var(--ds-box-line); border-inline-width: var(--ds-stepper-stroke); font-variant-numeric: tabular-nums; }
 
-@media (prefers-reduced-motion: reduce) { .ds-root :is(.ds-switch *, .ds-checkbox-box, .ds-radioGroup-ring) { transition: none; } }
+/* ---------- Input Chips ---------- */
+/* Chips and text share the lines, and one line of them is as tall as a Text Input. */
+.ds-inputChips { --pad: max(var(--ds-space-xs), calc((var(--ds-field-height) - var(--ds-inputChips-height)) / 2)); flex-wrap: wrap; gap: var(--ds-space-xs) var(--ds-inputChips-gap); padding-block: var(--pad); }
+.ds-inputChips[data-set-field="underlined"] { padding-inline: 0; }
+.ds-inputChips:has(.ds-token) { padding-inline-start: max(var(--ds-space-xs), min(var(--pad), var(--ds-field-pad))); }
+.ds-inputChips-list { display: contents; }
+.ds-inputChips > .ds-field-control { flex: 1 1 calc(var(--ds-size-touch) * 2.5); min-inline-size: 0; inline-size: 0; min-block-size: var(--ds-inputChips-height); }
+.ds-inputChips:has(.ds-token) > .ds-field-control { padding-inline-start: var(--ds-space-xs); }
+.ds-token { display: inline-flex; align-items: center; gap: var(--ds-space-xs); max-inline-size: 100%; min-block-size: var(--ds-inputChips-height); padding-inline-start: var(--ds-space-md); cursor: default; }
+.ds-token-name { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ds-token-remove { display: grid; place-items: center; flex: none; align-self: stretch; inline-size: calc(var(--ds-size-iconSm) + var(--ds-space-sm) * 2); border-radius: inherit; }
+.ds-root .ds-token-remove:focus-visible { outline-offset: calc(var(--ds-focus-width) * -1); }
+.ds-inputChips[data-state="disabled"] .ds-token-remove { pointer-events: none; }
+
+/* ---------- Code Input ---------- */
+.ds-codeInput { position: relative; inline-size: 100%; }
+.ds-codeInput-native { position: absolute; z-index: 1; inset: 0; inline-size: 100%; block-size: 100%; border: 0; opacity: 0; cursor: text; }
+.ds-codeInput-cells { display: flex; gap: var(--ds-codeInput-gap); }
+.ds-codeInput-cell { flex: 1 1 0; justify-content: center; min-inline-size: 0; max-inline-size: calc(var(--ds-field-height) * 1.2); padding: var(--ds-space-xs) 0; font-variant-numeric: tabular-nums; }
+.ds-codeInput[data-set-split="middle"] .ds-codeInput-cell[data-middle] { margin-inline-start: var(--ds-space-md); }
+.ds-codeInput[data-state="focused"] { outline: none; }
+.ds-root .ds-codeInput-cell { outline: none; }
+.ds-codeInput-cell[data-caret]::before { content: ""; inline-size: var(--ds-stroke-thick); block-size: 1lh; background: var(--ds-color-focus); animation: ds-blink calc(var(--ds-motion-slow) * 3) step-end infinite; }
+@keyframes ds-blink { 50% { opacity: 0; } }
+
+/* ---------- Picker ---------- */
+.ds-picker { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ds-space-lg); min-inline-size: 0; }
+.ds-picker-section { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ds-space-sm); }
+/* Plain rows keep their content on the page's edge and grow outward for their fill, as a List Item does. */
+.ds-picker-row { display: flex; flex-wrap: wrap; align-items: center; align-content: center; gap: var(--ds-space-sm) var(--ds-space-lg); min-block-size: max(var(--ds-picker-rowHeight), var(--ds-size-touch)); margin-inline: calc(var(--ds-space-sm) * -1); padding: var(--ds-picker-padY) var(--ds-space-sm); border-radius: var(--ds-picker-radius); }
+.ds-picker[data-set-container="card"] .ds-picker-row { margin-inline: 0; padding-inline: var(--ds-space-lg); border-radius: 0; }
+.ds-picker[data-set-container="card"] .ds-picker-row:first-child { border-start-start-radius: calc(var(--ds-picker-radius) - var(--ds-listGroup-stroke)); border-start-end-radius: calc(var(--ds-picker-radius) - var(--ds-listGroup-stroke)); }
+.ds-picker[data-set-container="card"] .ds-picker-row:last-child { border-end-start-radius: calc(var(--ds-picker-radius) - var(--ds-listGroup-stroke)); border-end-end-radius: calc(var(--ds-picker-radius) - var(--ds-listGroup-stroke)); }
+.ds-picker .ds-picker-row > .ds-native { inline-size: 100%; block-size: 100%; }
+.ds-picker-leading { display: grid; flex: none; }
+/* The words need their longest one whole. When there is no room for it beside the leading slot, they go under that. */
+.ds-picker-words { display: flex; flex: 1 1 min-content; align-items: center; gap: var(--ds-space-lg); min-inline-size: 0; }
+.ds-picker-text { display: grid; flex: 1; min-inline-size: 0; overflow-wrap: break-word; }
+.ds-picker-detail { color: var(--ds-color-textMuted); }
+.ds-picker-check { flex: none; color: var(--ds-color-accentText); }
+.ds-picker-row:not(:has(:checked)) .ds-picker-check { visibility: hidden; }
+.ds-picker[data-set-selection="fill"] .ds-picker-row:has(:checked) { background-color: var(--ds-color-accentSoft); color: var(--ds-color-onAccentSoft); }
+.ds-picker[data-set-selection="fill"] .ds-picker-row:has(:checked) .ds-picker-detail { color: inherit; }
+.ds-picker[data-set-selection="outline"] .ds-picker-row:has(:checked)::after { content: ""; position: absolute; inset: 0; border: var(--ds-stroke-thick) solid var(--ds-color-accentText); border-radius: inherit; pointer-events: none; }
+.ds-root .ds-picker-row:has(:focus-visible) { z-index: 1; outline: var(--ds-focus-width) solid var(--ds-focusRing-color); outline-offset: calc(var(--ds-focus-width) * -1); }
+/* The wheel shows five rows. The band stands still in the middle and the options turn under it. */
+.ds-picker-wheel { position: relative; block-size: calc(5 * max(var(--ds-size-touch), 1lh + var(--ds-space-sm))); overflow: hidden auto; scroll-snap-type: y mandatory; scrollbar-width: none; overscroll-behavior: contain; border-radius: var(--ds-picker-radius); -webkit-mask-image: linear-gradient(transparent, black 35%, black 65%, transparent); mask-image: linear-gradient(transparent, black 35%, black 65%, transparent); }
+.ds-picker-turn { display: grid; place-items: center; block-size: max(var(--ds-size-touch), 1lh + var(--ds-space-sm)); padding-inline: var(--ds-space-lg); scroll-snap-align: center; text-align: center; color: var(--ds-color-textMuted); cursor: pointer; }
+.ds-picker-turn > span { max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ds-picker-turn:first-child { margin-block-start: calc(2 * max(var(--ds-size-touch), 1lh + var(--ds-space-sm))); }
+.ds-picker-turn:last-child { margin-block-end: calc(2 * max(var(--ds-size-touch), 1lh + var(--ds-space-sm))); }
+.ds-picker-turn[aria-selected="true"] { color: var(--ds-color-text); }
+.ds-picker-band { position: absolute; inset-inline: 0; inset-block-start: 40%; block-size: 20%; border-radius: var(--ds-picker-radius); background-color: var(--ds-color-surfaceSunken); }
+.ds-picker-band[data-pressed] { background-image: linear-gradient(var(--ds-press-overlay), var(--ds-press-overlay)); }
+.ds-picker[data-set-selection="fill"] > .ds-picker-band { background-color: var(--ds-color-accentSoft); }
+.ds-picker[data-set-selection="fill"] .ds-picker-turn[aria-selected="true"] { color: var(--ds-color-onAccentSoft); }
+.ds-picker[data-set-selection="outline"] > .ds-picker-band { background-color: transparent; border: var(--ds-stroke-thick) solid var(--ds-color-accentText); }
+.ds-root .ds-picker-wheel:focus-visible { outline: none; }
+.ds-root .ds-picker-band:has(+ :focus-visible) { outline: var(--ds-focus-width) solid var(--ds-focusRing-color); outline-offset: calc(var(--ds-focus-width) * -1); }
+
+@media (prefers-reduced-motion: reduce) { .ds-codeInput-cell[data-caret]::before { animation: none; } .ds-root :is(.ds-switch *, .ds-checkbox-box, .ds-radioGroup-ring) { transition: none; } }

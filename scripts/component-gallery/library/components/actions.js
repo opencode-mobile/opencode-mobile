@@ -140,4 +140,96 @@
       return `<button type="button" ${ctx.attrs("actionTile", p, look)}${selected ? ' aria-pressed="true"' : ""}${picture ? " data-picture" : ""}${off(p)}>${picture || ctx.icon(p.glyph, "large", p.glyphFill)}${words}${selected ? `<span class="ds-actionTile-check">${ctx.icon("check", "small")}</span>` : ""}</button>`;
     },
   });
+
+  /* ---------- Swipe Actions ---------- */
+  const REMOVE = { glyph: "trash", label: "Delete", tone: "danger" }, KEEP = { glyph: "bookmark", label: "Keep", tone: "accent" };
+  const NEAR = 10; // A finger moves this far before it is a swipe.
+  let shuts = false;
+  define({
+    id: "swipeActions",
+    wide: true,
+    sample: { state: "revealed", label: "Keep", fullSwipe: true },
+    compare: [{ edge: "trailing", tone: "danger", label: "Delete" }, { edge: "leading", tone: "accent" }],
+    settings: [{ key: "fill", props: { tone: "accent" } }, { key: "label" }, { key: "radius", values: ["none", "md", "xl"], props: { edge: "leading", tone: "accent" } }],
+    extra: [{ title: "two actions", items: [{ label: "", props: { trailing: [{ glyph: "share", label: "Share" }, REMOVE] } }] }, { title: "try it", items: [{ label: "both edges", props: { state: "resting", leading: [KEEP], trailing: [{ glyph: "share", label: "Share" }, REMOVE] } }] }],
+    // `row` is the HTML of a List Item. `leading` and `trailing` are { glyph, label, tone }, the outermost last at the trailing edge and first at the leading one. `fullSwipe` lets a long swipe do the outermost.
+    // `edge`, `tone` and `label` make one action for a specimen that names none.
+    render(p, ctx) {
+      const s = ctx.settings("swipeActions"), one = !p.leading && !p.trailing, own = (edge) => p[edge] ?? (one && p.edge === edge ? [{ glyph: { danger: "trash", success: "check", warning: "clock", accent: "bookmark" }[p.tone] ?? "more", label: p.label, tone: p.tone }] : []);
+      const look = (tone = "neutral") => (tone === "neutral" ? { fill: "sunken" } : { fill: s.fill, tone });
+      const button = (a) => `<button type="button" ${ctx.look({ class: "ds-swipeActions-action", text: s.text, press: true, ...look(a.tone) })} aria-label="${esc(a.label)}">${ctx.icon(a.glyph)}<span class="ds-swipeActions-label">${esc(a.label)}</span></button>`;
+      const side = (edge, list) => (list.length ? `<div class="ds-swipeActions-side" data-edge="${edge}">${list.map(button).join("")}</div>` : "");
+      const row = p.row ?? ctx.render("listItem", { title: "Harbour walk", subtitle: "Two hours, mostly flat", lines: "two", leading: "icon", leadingContent: "pin" });
+      return `<div ${ctx.attrs("swipeActions", p)}${p.fullSwipe ? " data-full" : ""}><div class="ds-swipeActions-row">${row}</div>${side("leading", own("leading"))}${side("trailing", own("trailing"))}</div>`;
+    },
+    attach(el) {
+      const row = el.querySelector(".ds-swipeActions-row"), sides = Object.fromEntries([...el.querySelectorAll(":scope > .ds-swipeActions-side")].map((x) => [x.dataset.edge, x]));
+      const rtl = () => getComputedStyle(el).direction === "rtl", scale = () => el.getBoundingClientRect().width / el.offsetWidth || 1;
+      let open, from, x = 0, swallow = false;
+      const width = (edge) => { const list = [...sides[edge].children]; sides[edge].removeAttribute("data-bare"); const wide = () => list.reduce((sum, b) => sum + Math.max(b.scrollWidth, parseFloat(getComputedStyle(b).minInlineSize) || 0), 0); sides[edge].toggleAttribute("data-measure", true); let w = sides[edge].scrollWidth; if (w > el.offsetWidth * 0.7) { sides[edge].toggleAttribute("data-bare", true); w = Math.min(sides[edge].scrollWidth, el.offsetWidth * 0.7); } sides[edge].removeAttribute("data-measure"); return w; };
+      /** Puts the row `to` units along the reading direction: over 0 shows the leading actions. */
+      const put = (to) => {
+        x = to;
+        const edge = to > 0 ? "leading" : to < 0 ? "trailing" : "";
+        if (edge) el.dataset.open = edge; else delete el.dataset.open;
+        el.style.setProperty("--out", `${Math.abs(to)}px`);
+        row.style.translate = to ? `${to * (rtl() ? -1 : 1)}px` : "";
+      };
+      const show = (edge) => {
+        if (edge) document.querySelectorAll(".ds-swipeActions[data-open]").forEach((o) => { if (o !== el && o.parentElement?.closest(".ds-listGroup, .lib-specimen") === el.parentElement?.closest(".ds-listGroup, .lib-specimen")) o.swipe?.write(); });
+        open = edge;
+        el.dataset.state = edge ? "revealed" : "resting";
+        put(edge ? width(edge) * (edge === "leading" ? 1 : -1) : 0);
+      };
+      const outermost = (edge) => (edge === "leading" ? sides[edge].firstElementChild : sides[edge].lastElementChild);
+      const commit = (edge) => { el.dataset.state = "committed"; put(el.offsetWidth * (edge === "leading" ? 1 : -1)); outermost(edge).click(); };
+      const isStill = el.dataset.state === "committed";
+      if (isStill) { const edge = sides.leading ? "leading" : "trailing"; new ResizeObserver(() => { if (el.dataset.state === "committed") put(el.offsetWidth * (edge === "leading" ? 1 : -1)); }).observe(el); }
+      else if (el.dataset.state === "revealed") open = sides[el.dataset.edge] ? el.dataset.edge : Object.keys(sides)[0];
+      new ResizeObserver(() => { if (open && !from) show(open); }).observe(el);
+
+      row.addEventListener("pointerdown", (e) => { if (e.button) return; swallow = false; from = { x: e.clientX, y: e.clientY, at: x, on: false, id: e.pointerId, time: e.timeStamp }; });
+      row.addEventListener("pointermove", (e) => {
+        if (!from || e.pointerId !== from.id || !e.buttons) return;
+        const dx = (e.clientX - from.x) / scale() * (rtl() ? -1 : 1), dy = (e.clientY - from.y) / scale();
+        if (!from.on) { if (Math.abs(dy) > NEAR && Math.abs(dy) > Math.abs(dx)) { from = undefined; return; } if (Math.abs(dx) < NEAR || Math.abs(dx) < Math.abs(dy)) return; from.on = true; swallow = true; row.setPointerCapture(e.pointerId); el.toggleAttribute("data-moving", true); row.querySelectorAll("[data-touched]").forEach((t) => t.removeAttribute("data-touched")); }
+        let to = from.at + dx;
+        const edge = to > 0 ? "leading" : "trailing";
+        if (!sides[edge]) to = to / 8; else if (!el.hasAttribute("data-full")) { const w = width(edge); if (Math.abs(to) > w) to = Math.sign(to) * (w + (Math.abs(to) - w) / 8); }
+        put(sides[edge] ? to : 0);
+        if (sides[edge]) { width(edge); el.dataset.state = el.hasAttribute("data-full") && Math.abs(to) > el.offsetWidth * 0.6 ? "committed" : "revealed"; }
+      });
+      const end = (e) => {
+        if (!from || e.pointerId !== from.id) return;
+        const was = from, edge = x > 0 ? "leading" : "trailing", fast = Math.abs(e.clientX - was.x) / Math.max(1, e.timeStamp - was.time) > 0.5, further = Math.abs(x) > Math.abs(was.at);
+        from = undefined;
+        el.removeAttribute("data-moving");
+        if (!was.on) return;
+        if (e.type === "pointercancel" || !x || !sides[edge]) return show(open);
+        if (el.dataset.state === "committed") return commit(edge);
+        const w = width(edge);
+        show(further ? (Math.abs(x) > w / 2 || fast ? edge : undefined) : Math.abs(x) > w / 2 && !fast ? edge : undefined);
+      };
+      row.addEventListener("pointerup", end);
+      row.addEventListener("pointercancel", end);
+      // The end of a swipe is not a tap, and a tap on an open row only closes it.
+      row.addEventListener("click", (e) => { if (swallow || open) { e.preventDefault(); e.stopPropagation(); if (!swallow) show(); } swallow = false; }, { capture: true });
+      for (const side of Object.values(sides)) {
+        // Reaching an action with the keyboard shows it; leaving, or Escape, puts the row back.
+        side.addEventListener("focusin", (e) => { if (e.target.matches(":focus-visible") && open !== side.dataset.edge) show(side.dataset.edge); });
+        side.addEventListener("click", () => { if (!isStill) setTimeout(() => { if (el.isConnected) show(); }); });
+      }
+      el.addEventListener("focusout", (e) => { if (open && e.target.closest(".ds-swipeActions-side") && e.relatedTarget && !el.contains(e.relatedTarget)) show(); });
+      el.addEventListener("keydown", (e) => { if (e.key === "Escape" && open) { e.preventDefault(); show(); row.querySelector("button")?.focus(); } });
+      el.swipe = { read: () => (isStill ? undefined : (open ?? "")), write: (edge) => show(sides[edge] ? edge : undefined) };
+      // A press anywhere else, or a scroll, closes an open row.
+      if (!shuts) {
+        shuts = true;
+        const shut = (e) => document.querySelectorAll(".ds-swipeActions[data-open]").forEach((o) => { if (!o.contains(e.target) && !o.closest(".lib-specimen") && !(e.target === null && o.contains(document.activeElement))) o.swipe?.write(); }); // Focus on an action keeps its row open while the page scrolls to it.
+        document.addEventListener("pointerdown", shut);
+        document.addEventListener("scroll", (e) => { if (e.target !== document && e.target.contains?.(document.querySelector(".ds-swipeActions[data-open]"))) shut({ target: null }); }, { capture: true, passive: true });
+      }
+    },
+    keep: { read: (el) => el.swipe?.read(), write: (el, edge) => { if (edge !== undefined) el.swipe?.write(edge); } },
+  });
 })();

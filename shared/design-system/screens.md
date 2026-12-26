@@ -30,7 +30,14 @@ Screen Scaffold with Top Bar (size `large`, title "Routes", action Icon Button `
 4. Card, media on top (Image, ratio `wide`), title "Morning walk", body "Three stops along the river, about forty minutes at an easy pace.", then a row of Tags: "Easy" success, "4.2 km" neutral, "New" accent. Actions: Button compact secondary "Save", Button compact primary "Start".
 5. Card, emphasis `raised`, no media, title "Old town loop", body "Cobbled lanes and two viewpoints.", Tags "Steady" warning, "6.8 km" neutral; a row, `sm` apart, of an Avatar Group, small, initials "AL", "MK", "JO", names "Alma", "Mika", "Jo", and Text caption "3 friends walked this".
 6. Section Header "Saved".
-7. List Group with three List Items, two lines each, leading icon `pin`, trailing chevron: "Harbour and back" / "2.9 km, 35 min"; "Hill path" / "5.1 km, 1 h 20 min"; "Canal at dusk" / "3.6 km, 45 min".
+7. List Group with three List Items, two lines each, leading icon `pin`, trailing chevron: "Harbour and back" / "2.9 km, 35 min"; "Hill path" / "5.1 km, 1 h 20 min"; "Canal at dusk" / "3.6 km, 45 min". Each has the Context Menu `saved`: "Start walk" `play`, "Share" `share`; "Remove" `trash`, danger.
+
+The overlay `newRoute` is a Modal, leading `close`, title "New route", foot action "Create route". Its content, `lg` apart:
+
+1. Form Field "Name" with an empty Text Input, placeholder "Sunday loop".
+2. Form Field "Friends", requirement `optional`, with Input Chips: "Alma", "Mika", placeholder "Add a friend".
+3. Section Header "Pace". Picker, kind `list`, accessibility label "Pace": "Easy" / "Plenty of stops"; "Steady" / "About four kilometres an hour", selected; "Brisk" / "Few stops".
+4. Section Header "Length". Picker, kind `wheel`, accessibility label "Length": "30 min", "45 min", "1 hour" selected, "1 h 30 min", "2 hours", "3 hours", "Half a day".
 
 ## `route`: Route detail
 
@@ -55,10 +62,12 @@ Screen Scaffold with Top Bar (title "Stats") and the same Tab Bar as `home`, Sta
 2. Segmented Control, width `fill`: "Week" selected, "Month", "Year".
 3. Grid of four Stat Tiles: "18.4 km" / "Distance", trend `up`, delta "+12%"; "5" / "Walks"; "3 h 40 min" / "Moving time"; "212 m" / "Climb", trend `down`, delta "-8%".
 4. Card: Text heading "Monthly goal", Progress Bar determinate value 0.75, Text caption "9 of 12 walks".
-5. Card: a row with Progress Ring medium value 0.4 label "40%", and Text heading "Weekly streak" over Text caption "2 of 5 days".
+5. Card: a Split Row. Start: one item, a row, `lg` apart, with Progress Ring medium value 0.4 label "40%", and Text heading "Weekly streak" over Text caption "2 of 5 days". End: Icon Button tertiary compact `info` "About the streak".
 6. Section Header "Recent".
 7. List Group of three List Items, two lines, trailing value: "Morning walk" / "Today" / "4.2 km"; "Hill path" / "Monday" / "5.1 km"; "Canal at dusk" / "Last week" / "3.6 km".
 8. Empty State, kind `empty`, icon `inbox`, title "No shared walks yet", body "Invite a friend to see their walks here.", action "Invite".
+
+The overlay `streak` is a Popover on "About the streak", edge `below`, align `end`, with the same label: Text bodyStrong "Weekly streak", Text caption muted "Walk on five days of a week to keep it going. A day counts from one kilometre.", Link standalone "Change the goal", `sm` apart.
 
 ## `settings`: Settings
 
@@ -72,6 +81,33 @@ Screen Scaffold with Top Bar (leading `back`, title "Settings").
 6. Form Field "Home area" with Select, value "Riverside". Form Field "About you", requirement `optional`, with Text Area, placeholder "Tell friends what you like to walk".
 7. Inline Notice, tone `warning`, title "Location is off", body "Turn it on to record walks.", action link "Open settings".
 8. Button Group, stack, fill: Button secondary "Sign out", Button danger "Delete account".
+
+## `offline`: Offline maps
+
+Screen Scaffold with Top Bar (leading `back`, title "Offline maps"). The whole content is in a Pull to Refresh, labels "Refresh" and "Refreshing".
+
+1. Breadcrumbs: "Routes", "Northern coast", "Day trips", "Offline maps". Label "Where you are", its `more` button "Show the places between".
+2. Status Stack, `visible` 2, of three dismissible Inline Notices, given in this order: `info` "Maps update on Wi-Fi only" / "You can change this in Settings."; `danger` "Old town did not download" / "Check the connection.", action link "Try again"; `warning` "Storage is almost full" / "Remove maps you no longer need."
+3. Section Header "Downloaded". List Group of six Swipe Actions, `fullSwipe`, leading "Update" `refresh` accent, trailing "Share" `share` neutral and "Remove" `trash` danger. Each holds a List Item, two lines, leading icon `map`, trailing value: "Harbour towns" / "Updated today" / "84 MB"; "Old town" / "Updated last week" / "31 MB"; "Hill country" / "Updated in May" / "212 MB"; "Lake shore" / "Updated in April" / "96 MB"; "River valley" / "Updated in March" / "58 MB"; "Forest edge" / "Updated in March" / "47 MB". Each row has the Context Menu `map`: "Open" `map`, "Update" `refresh`, "Share" `share`; "Remove" `trash`, danger.
+4. Text caption muted "Checked this morning".
+
+## `photos`: Photos
+
+Screen Scaffold with Top Bar (leading `back`, title "Photos").
+
+1. Section Header "On the way out". Grid of three Media Tiles, `square`, without words, each named by its accessibility label: `sample:1` "Hills from the old bridge"; `sample:3` "The shore at first light"; `sample:5` "Lit windows by the market".
+2. Section Header "On the way back". The same with `sample:2` "Hills on the way back"; `sample:4` "Low tide at the boathouse"; `sample:6` "The last street before home".
+
+The overlay `viewer` is an Image Viewer, title "Photos", with all six in this order, each captioned by its label, and one more action, `share` "Share". It opens at the first unless a tap says otherwise.
+
+## `verify`: Enter a code
+
+Screen Scaffold with Top Bar (leading `back`, no title), content in a Readable Column, `narrow`.
+
+1. Page Header, `large`, icon `above`: `mail`, title "Check your email", subtitle "Enter the six digits sent to sam@example.com."
+2. Form Field "Code", helper "It is valid for ten minutes.", with Code Input, length `six`, kind `digits`, empty.
+3. Button primary, width `fill`, "Continue".
+4. Link standalone "Send a new code".
 
 ## `overlays`: Overlays
 
@@ -93,10 +129,14 @@ captures show. From there:
    Control, Slider, Stepper, Select, Accordion and Chips with single selection
    all change when used. Text Input, Text Area
    and Search Field can be typed in, and the Search Field's clear button works.
-   A Carousel is swiped, and an Inline Notice's close button removes it.
+   A Carousel is swiped, and an Inline Notice's close button removes it. Names
+   are added to and removed from Input Chips, a Code Input takes digits, a Picker
+   changes its choice, a Status Stack opens and closes, the `more` button of
+   Breadcrumbs opens its menu, and a row in Swipe Actions is swiped open.
    Nothing else on the screen changes with them.
 2. **Everything else that looks tappable is tappable.** Buttons, Icon Buttons,
-   Top Bar actions, a Floating Action Button, Links, Section Header actions,
+   Top Bar actions, a Floating Action Button, Links, the places in Breadcrumbs,
+   Swipe Actions, Section Header actions,
    Chips without selection, the items of a Tab Bar and of Tabs other than the
    selected one (the selection stays where it is, since the screen has nowhere
    to go), Media Tiles, the Mini Player, and every List Item (unless its only job is to hold
@@ -113,8 +153,10 @@ captures show. From there:
 5. A tap notice shows for 2.5 seconds; a Snackbar with an action shows for 5.
    Only the action takes taps: a tap on the rest of either goes to what is under it.
    "Undo" shows the tap notice "Undo · demo" and restores nothing.
-6. A Bottom Sheet and a Menu close on a tap outside them; a Dialog does not.
-   Menu rows other than the one named below close the Menu and show the tap
+6. A Bottom Sheet, a Menu, a Popover and a Context Menu close on a tap outside
+   them; a Dialog and a Modal do not. The leading button of a Modal and of an
+   Image Viewer only closes it.
+   Menu rows other than those named below close the Menu and show the tap
    notice. "Done" and "Cancel" only close what they are in.
 7. A List Item that holds a button of its own (a track's "More") is two
    targets: the row and the button each show their own pressed state.
@@ -125,17 +167,29 @@ captures show. From there:
 9. On `overlays` the modal overlays keep keyboard focus inside and close with
    Escape or the system's back, as everywhere. "Reset", or picking an overlay in
    the screen's control, opens it again.
+10. A long press, a secondary click, Shift+F10 or the menu key on a row with a
+    Context Menu opens it. Its rows work as a Menu's.
+11. The overlays with an id of their own above (`newRoute`, `saved`, `streak`,
+    `map`, `viewer`, `newIssue`) are opened by a tap or a long press. For
+    captures a playground can also start a screen with one of them open:
+    `view=<id>` on the web. `saved` and `map` then stand at the first row,
+    scrolled into view.
 
 These screens do more than the tap notice; one that is not listed does not:
 
 | Screen | What happens |
 | --- | --- |
 | `signIn` | "Sign in" shows its `loading` state for 1.5 seconds, then a Snackbar, tone `success`, "Signed in" |
-| `home` | "Save" on the first Card becomes "Saved" with a leading `check`, and back again |
+| `home` | "Save" on the first Card becomes "Saved" with a leading `check`, and back again. "New route" opens the Modal `newRoute`; its "Create route" closes it and shows a Snackbar, tone `success`, "Route created". The rows under "Saved" have the Context Menu `saved` |
+| `stats` | "About the streak" opens the Popover `streak`; its link closes it and shows the tap notice |
+| `offline` | Pulling down, or "Refresh", works for 1.5 seconds and then changes the last line to "Checked just now". "Update", swiped or in the menu, shows a Snackbar "Updating Harbour towns" with the name of the row. "Remove" takes the row off the list, shows a Snackbar "Harbour towns removed" with the action "Undo", and moves focus to the next row. "Share" and "Open" show the tap notice. A swipe all the way does "Update" or "Remove" |
+| `photos` | A picture opens the Image Viewer at itself. "Share" closes it and shows the tap notice |
+| `verify` | Six digits show a Snackbar, tone `success`, "Signed in", as does "Continue" after them; with fewer, "Continue" moves focus to the field. The digits 000000 put the Form Field and the Code Input in `error`, "That code is not right. Try again.", with the digits still there; the next change clears it |
 | `route` | The `share` action opens the Bottom Sheet "Share route" from `overlays`, and its rows and "Done" close it. The `more` action opens the Menu from `overlays`; "Delete" opens the Dialog, and its "Delete" closes it and shows a Snackbar "Route deleted" with the action "Undo". "Save for later" shows a Snackbar, tone `success`, "Route saved", action "Undo". The Code Snippet's copy button shows "Copied" |
 | `settings` | "Units" changes its value between "Kilometres" and "Miles". "Delete account" opens a Dialog, kind `destructive`, title "Delete your account?", body "This cannot be undone.", actions "Cancel" and "Delete"; "Delete" closes it and shows the tap notice |
 | `overlays` | One overlay at a time through the screen's control. Buttons inside the open overlay only show the tap notice; the control decides what is open |
 | `refHex` | "Review" opens the Bottom Sheet "Permission requested". "Deny", "Always" and "Allow once" only close it, as does a tap outside. "Say what to do instead" closes it and shows the tap notice |
+| `refLinearInbox` | "New issue" opens the Modal `newIssue`; "Create issue" closes it and shows a Snackbar, tone `success`, "Issue created". "Unread" shows a Snackbar with the row's title and "is unread", and the row closes |
 | `refSpotify` | Tapping a track makes it the selected one. The play button changes to `pause` and back |
 | `refSpotifySearch` | "Follow" becomes "Following" and back, and so does "Following". The Mini Player's play button changes to `pause` and back; a tap on the strip itself shows the tap notice "Now playing · demo" |
 | `refSpotifyHome` | The Mini Player's play button changes to `pause` and back; a tap on the strip itself shows the tap notice "Now playing · demo" |
@@ -282,3 +336,23 @@ Screen Scaffold with Top Bar (no title; leading content Avatar medium, initials 
 4. Edge to Edge, `scroll`: Carousel, `peek`, items 88% of the content width, each a Card, emphasis `plain`, no title or body, with `xxl` of empty space above its content: a List Item, one line, "Main account", trailing chevron; a List Item, one line, "€128.40", leading Icon `globe` (small), trailing chevron; `sm` further down, Button secondary compact, leading icon `bank`, "Account details". The second Card is the same with "Savings" and "€0.00".
 5. Page Indicator, two pages, the first current, centred.
 6. Inline Notice, tone `info`, dismissible, icon `card`: title "Order a Trail card", body "Pay with the money you keep here."
+
+### `refLinearInbox`: Inbox
+
+View in `linear`, dark. Follows the layout of the Inbox in the Linear mobile app, with one row swiped open as in its store pictures.
+
+The Top Bar and the bottom bar of `refLinearReviews`, with the title "Inbox" and Inbox selected.
+
+1. Edge to Edge, `scroll`: Tabs, scrolling: "Priority" selected, "Other".
+2. Plain List Group of Swipe Actions, `fullSwipe`, leading "Unread" `inbox` accent. Each holds a List Item, two lines, leading Avatar large, trailing value. The second starts `revealed`. "Quieter alerts on group walks" / "Trail bot finished: alerts now wait for a stop", initials "TR", "1h"; "Filter routes by surface and climb" / "Robin mentioned you in a comment", picture `sample:5`, "3h"; "Make the start page easier to scan" / "New project update by Robin", `sample:5`, "1d"; "Guide pictures on the route page" / "Marked as completed by Alma", `sample:2`, "2d"; "Map opens with a jump" / "Trail bot needs input: keep the old zoom?", "TR", "4d"; "Autumn launch plans" / "Mika replied: What do you think?", `sample:4`, "1w"; "Saved filters" / "Jo requested your review", `sample:6`, "1w".
+
+The overlay `newIssue` is a Modal, leading `close`, title "Trail app", action Icon Button primary `send` "Create issue", no foot actions. Its content, `lg` apart: an empty Text Input, placeholder and label "Issue title"; an empty Text Area, placeholder "Describe it", label "Description"; Edge to Edge, `scroll`, with Chips, selection `none`, scrolling, each with a leading icon: "Todo" `circle`, "Priority" `priority`, "Assignee" `user`, "Project" `send`.
+
+### `refWiseCurrency`: Choose a currency
+
+View in `wise`, light. Follows the layout of the currency list in the Wise mobile app.
+
+Screen Scaffold with Top Bar (size `large`, leading `back`, title "Choose a currency").
+
+1. Search Field, placeholder "Search".
+2. Picker, kind `list`, accessibility label "Currency", nothing chosen, each option with a leading Avatar large with the sign as its initials. Section "Your currencies": "€" "EUR"; "£" "GBP"; "$" "USD"; "kr" "SEK". Section "All currencies": "Fr" "CHF"; "Kč" "CZK"; "¥" "JPY"; "zł" "PLN".

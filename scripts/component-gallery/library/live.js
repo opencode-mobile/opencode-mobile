@@ -3,10 +3,10 @@
 // What a tap changes beyond a control goes into the screen's `memory`, so the screen can be drawn again in another style as it was left.
 (() => {
   /** Components whose taps change only themselves. */
-  const OWN_STATE = ["switch", "checkbox", "radioGroup", "segmentedControl", "slider", "stepper", "select", "accordion", "textInput", "textArea", "searchField", "codeSnippet"].map((id) => `[data-ds="${id}"]`).join() + ', [data-ds="chips"]:not([data-selection="none"])';
+  const OWN_STATE = ["switch", "checkbox", "radioGroup", "segmentedControl", "slider", "stepper", "select", "accordion", "textInput", "textArea", "searchField", "codeSnippet", "inputChips", "picker"].map((id) => `[data-ds="${id}"]`).join() + ', [data-ds="chips"]:not([data-selection="none"]), .ds-statusStack-more, .ds-statusStack .ds-dismiss, [data-own]';
   const NOTICE_TIME = 2500, ACTION_TIME = 5000;
 
-  const { trap } = window.DSLibrary.parts;
+  const { trap, hold } = window.DSLibrary.parts;
 
   /** Open overlays of every live screen, the last one on top. A page drawn again leaves its old ones behind, which are no longer connected. */
   let opened = [];
@@ -28,9 +28,9 @@
   /**
    * `el` is one drawn screen, `on` maps the name of something tappable to what tapping it does, `attach` runs the components'
    * own behaviour on new HTML and `leave` goes back. `memory` is `{ state, overlay }`: what the screen's render() draws from and the
-   * name of the open one of `overlays`. Every frame has its own, so several can be live side by side; `alone` says this is the only one.
+   * name of the open one of `overlays`. `held` maps the name of a row to the overlay that a long press on it opens. Every frame has its own, so several can be live side by side; `alone` says this is the only one.
    */
-  function live(el, { ctx, on = {}, overlays = {}, resume, memory, attach, leave, alone = true }) {
+  function live(el, { ctx, on = {}, overlays = {}, held = {}, resume, memory, attach, leave, alone = true }) {
     const scaffold = el.querySelector(":scope > .ds-screenScaffold"), under = [scaffold, ...el.querySelectorAll(":scope > .lib-status")];
     const step = (name) => parseFloat(getComputedStyle(el).getPropertyValue(name)) || 0;
     const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -78,13 +78,19 @@
 
     /* ---------- Overlays ---------- */
     const move = (from, reverse) => {
-      const parts = [[".ds-scrim", { opacity: 0 }, "standard"], [".ds-bottomSheet-panel", { translate: "0 100%" }, "slow"], [".ds-dialog-panel", { opacity: 0 }, "standard"], [".ds-menu-panel", { opacity: 0 }, "quick"]];
+      const parts = [[".ds-scrim", { opacity: 0 }, "standard"], [".ds-bottomSheet-panel", { translate: "0 100%" }, "slow"], [".ds-modal-panel", { translate: "0 100%" }, "slow"], [".ds-dialog-panel, .ds-imageViewer-panel", { opacity: 0 }, "standard"], [".ds-popover-panel, .ds-contextMenu-lift", { opacity: 0 }, "quick"], [".ds-menu-panel", { opacity: 0 }, "quick"]];
       return Promise.all(still() ? [] : parts.flatMap(([selector, away, motion]) => [...from.querySelectorAll(selector)].map((x) => x.animate([away, {}], { duration: step(`--ds-motion-${motion}`), easing: "ease-out", direction: reverse ? "reverse" : "normal", fill: "backwards" }).finished.catch(() => {}))));
     };
+    const PANELS = ".ds-bottomSheet-panel, .ds-dialog-panel, .ds-menu-panel, .ds-modal-panel, .ds-popover-panel, .ds-imageViewer-panel";
+    /** Where focus goes in an overlay: to the safe answer, the first field of a form, or the first thing there is. */
+    const first = (panel) => panel.querySelector('.ds-dialog-actions .ds-button[data-emphasis="secondary"]') ?? panel.querySelector(".ds-modal-body .ds-field-control") ?? panel.querySelector(".ds-listItem, button, a") ?? panel;
+    /** What an overlay stands next to, by the name of its button. */
+    const find = (name) => [...scaffold.querySelectorAll("button")].find((b) => nameOf(b) === name);
     /** Closes the open overlay. Focus returns to what opened it unless another one opens. */
     const close = (refocus = true) => {
       if (!overlay) return;
-      const { host, opener, drawn } = overlay;
+      const { host, opener, drawn, anchor } = overlay;
+      anchor?.removeAttribute("data-held");
       opened = opened.filter((o) => o !== overlay);
       overlay = undefined;
       memory.overlay = undefined;
@@ -96,7 +102,7 @@
     };
     /** Makes `host` the open overlay: what is under it is out of reach, and its title names it. */
     const show = (host, rest) => {
-      const panel = host.querySelector(".ds-bottomSheet-panel, .ds-dialog-panel, .ds-menu-panel"), title = panel.querySelector('[role="heading"]')?.textContent;
+      const panel = host.querySelector(PANELS), title = panel.querySelector('[role="heading"]')?.textContent;
       overlay = { host, close, on: {}, ...rest };
       opened.push(overlay);
       host.tabIndex = -1; // A tap on its bare parts, or on the scrim, keeps focus inside.
@@ -112,26 +118,49 @@
     };
     /**
      * Opens one of the screen's `overlays`: `draw(ctx)` is its HTML and `light` lets a tap outside close it. Its `on` works as the screen's own;
-     * what that does not name closes the overlay and then shows the tap notice. `again` puts it back after the screen was drawn anew.
+     * what that does not name closes the overlay and then shows the tap notice. One with `by` stands next to an element: `anchor`, or the button of that name.
+     * `again` puts it back after the screen was drawn anew.
      */
-    const open = (name, again = false) => {
-      const { draw, on: named = {}, light = false } = overlays[name], opener = overlay?.opener ?? (again ? undefined : document.activeElement);
+    const open = (name, again = false, anchor = undefined) => {
+      const { draw, on: named = {}, light = false, by } = overlays[name];
+      if (by) anchor ??= find((again && memory.anchor) || by);
+      const fresh = again && !memory.anchor; // Opened by a link, which may be to something further down.
+      const opener = overlay?.opener ?? anchor ?? (again ? undefined : document.activeElement);
       close(false);
       hush();
-      const host = html(draw(ctx));
+      const host = html(draw(ctx, memory.state));
       under.at(-1).after(host);
-      const panel = show(host, { opener, on: named });
+      const panel = show(host, { opener, anchor, on: named });
       memory.overlay = name;
+      memory.anchor = anchor && nameOf(anchor);
       attach(host);
+      // The strip belongs to the phone, so it also shows over what covers the whole screen.
+      if (panel.matches("[data-covers]")) { const strip = el.querySelector(":scope > .lib-status")?.cloneNode(true); if (strip) { strip.removeAttribute("style"); panel.append(strip); } }
+      if (anchor) { // It stays by its element, also when the page is put back to where it was scrolled.
+        const settle = () => (host.isConnected && overlay?.host === host ? window.DSLibrary.components.get(host.dataset.ds).settle(host, anchor, el) : scaffold.removeEventListener("scroll", settle, true));
+        scaffold.addEventListener("scroll", settle, true);
+        if (fresh) anchor.scrollIntoView({ block: "center" });
+        settle();
+      }
+      host.addEventListener("ds-close", () => close());
+      if (host.matches(".ds-popover")) host.addEventListener("wheel", (e) => { if (!panel.contains(e.target)) close(); }, { passive: true });
       host.addEventListener("click", (e) => { if (light && !panel.contains(e.target)) close(); });
       if (again) return;
       reveal(panel);
-      (panel.querySelector('.ds-dialog-actions .ds-button[data-emphasis="secondary"]') ?? panel.querySelector(".ds-listItem, button"))?.focus({ preventScroll: true });
+      first(panel).focus({ preventScroll: true });
       move(host, false);
     };
 
     /* ---------- Taps ---------- */
-    const screen = { ctx, el, state: memory.state, say, swap, open, close, leave };
+    /** What the open overlay stands next to, by name, and focus for a part that took the place of one that went. */
+    const about = () => overlay?.anchor && nameOf(overlay.anchor), refocus = (part) => (part ?? el.querySelector(".ds-screenScaffold-content"))?.focus({ preventScroll: true });
+    const screen = { ctx, el, state: memory.state, say, swap, open, close, leave, about, refocus };
+    // A long press, a secondary click or the menu key on a row.
+    const row = (target) => { const b = target.closest(".ds-screenScaffold .ds-listItem")?.closest("button, .ds-listItem"), hit = b?.matches("button") ? b : b?.querySelector(".ds-listItem-hit"); return hit && held[nameOf(hit)] ? hit : undefined; };
+    if (Object.keys(held).length) {
+      hold(el, row, (hit) => open(held[nameOf(hit)], false, hit));
+      scaffold.querySelectorAll("button").forEach((b) => { if (row(b) === b) { b.setAttribute("aria-haspopup", "menu"); b.setAttribute("aria-keyshortcuts", "Shift+F10"); } });
+    }
     // The app has nowhere to go, so a tab says what it is and the selection stays.
     el.addEventListener("ds-select", (e) => e.preventDefault());
     el.addEventListener("click", (e) => {

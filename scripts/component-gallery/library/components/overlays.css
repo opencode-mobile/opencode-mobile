@@ -67,4 +67,83 @@
 .ds-topBar-side .ds-tooltip[data-state="shown"] > .ds-tooltip-tip { position: absolute; z-index: 1; inset-block-start: calc(100% + var(--ds-space-xs)); }
 .ds-tooltip-stage { display: grid; place-items: center; block-size: 100%; }
 
-@media (prefers-reduced-motion: reduce) { .ds-overlay, .ds-scrim, .ds-bottomSheet-panel, .ds-dialog-panel, .ds-menu-panel[popover], .ds-tooltip-tip[popover] { transition: none; } }
+/* Modal. A `card` stops under the status bar and shows the dimmed page behind its corners. */
+.ds-modal-panel { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--ds-color-bg); color: var(--ds-color-text); transition: translate var(--ds-motion-slow) var(--ds-motion-easing); }
+.ds-modal[data-set-fill="surface"] .ds-modal-panel { background: var(--ds-color-surface); }
+.ds-modal[data-set-cover="card"] .ds-modal-panel { inset-block-start: max(var(--ds-safe-top, env(safe-area-inset-top, 0px)), var(--ds-space-xl)); max-inline-size: calc(var(--ds-size-touch) * 14); margin-inline: auto; overflow: hidden; border-start-start-radius: var(--ds-modal-radius); border-start-end-radius: var(--ds-modal-radius); }
+.ds-modal-bar { flex: none; padding-block-start: var(--ds-space-sm); }
+.ds-modal[data-set-cover="full"] .ds-modal-bar { padding-block-start: var(--ds-safe-top, env(safe-area-inset-top, 0px)); }
+.ds-modal-body { flex: 1 1 auto; min-block-size: 0; overflow-y: auto; padding: var(--ds-space-md) var(--ds-space-screen) var(--ds-space-xl); }
+.ds-modal-body > * { max-inline-size: calc(var(--ds-size-touch) * 14); margin-inline: auto; }
+.ds-modal-actions { flex: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ds-space-sm); padding: var(--ds-space-sm) var(--ds-space-screen) max(var(--ds-space-xl), var(--ds-safe-bottom, 0px)); }
+.ds-overlay:not([open]) > .ds-modal-panel { translate: 0 100%; }
+@starting-style { .ds-overlay[open] > .ds-modal-panel { translate: 0 100%; } }
+
+/* What stands next to the thing that opened it, over a whole screen. */
+.ds-anchored { position: absolute; inset: 0; overflow: hidden; }
+.ds-anchored > :is(.ds-popover-panel, .ds-menu-panel) { position: absolute; margin-block: var(--ds-space-xs); }
+
+/* Popover */
+.ds-popover { display: inline-grid; }
+.ds-anchored.ds-popover { display: block; }
+.ds-popover-panel { --tip: var(--ds-space-md); position: relative; display: flex; flex-direction: column; inline-size: max-content; max-inline-size: min(calc(100vw - var(--ds-space-screen) * 2), calc(var(--ds-size-touch) * 7)); }
+.ds-anchored > .ds-popover-panel { max-inline-size: min(calc(100% - var(--ds-space-screen) * 2), calc(var(--ds-size-touch) * 7)); }
+.ds-popover[data-set-arrow="true"] .ds-popover-panel { margin-block: var(--ds-space-md); }
+.ds-popover-body { min-block-size: 0; overflow: hidden auto; padding: var(--ds-popover-pad); overflow-wrap: anywhere; }
+/* A square on its corner, half of it behind the panel's edge, with the panel's own line on its two free sides. */
+.ds-popover-arrow { position: absolute; inline-size: var(--tip); block-size: var(--tip); left: clamp(var(--ds-popover-radius), calc(var(--at, 50%) - var(--tip) / 2), calc(100% - var(--ds-popover-radius) - var(--tip))); background: inherit; border: 0 solid var(--ds-box-line); rotate: 45deg; }
+.ds-popover-panel[data-side="below"] > .ds-popover-arrow { inset-block-start: calc(var(--tip) / -2); border-width: var(--ds-popover-stroke) 0 0 var(--ds-popover-stroke); }
+.ds-popover-panel[data-side="above"] > .ds-popover-arrow { inset-block-end: calc(var(--tip) / -2); border-width: 0 var(--ds-popover-stroke) var(--ds-popover-stroke) 0; }
+.ds-popover-panel[popover] { position: fixed; inset: auto; padding: 0; overflow: visible; transition: opacity var(--ds-motion-quick) var(--ds-motion-easing), display var(--ds-motion-quick) allow-discrete, overlay var(--ds-motion-quick) allow-discrete; }
+.ds-popover-panel[popover]:not(:popover-open) { display: none; opacity: 0; }
+@starting-style { .ds-popover-panel[popover]:popover-open { opacity: 0; } }
+.ds-popover[data-align="start"] { justify-items: start; }
+.ds-popover[data-align="center"] { justify-items: center; }
+.ds-popover[data-align="end"] { justify-items: end; }
+.ds-popover-stage { display: grid; grid-template-columns: minmax(0, auto); justify-content: center; padding: var(--ds-space-sm) var(--ds-space-screen) var(--ds-space-xl); }
+.ds-popover-stage .ds-popover { min-inline-size: 0; grid-template-columns: minmax(0, auto); }
+.ds-popover-stage .ds-popover-panel { --at: calc(var(--ds-iconButton-size) / 2); }
+[dir="rtl"] .ds-popover-stage .ds-popover[data-align="start"] > .ds-popover-panel, .ds-popover-stage .ds-popover[data-align="end"] > .ds-popover-panel { --at: calc(100% - var(--ds-iconButton-size) / 2); }
+[dir="rtl"] .ds-popover-stage .ds-popover[data-align="end"] > .ds-popover-panel { --at: calc(var(--ds-iconButton-size) / 2); }
+.ds-popover-stage .ds-popover[data-align="center"] > .ds-popover-panel { --at: 50%; }
+.ds-frame[data-crop] > .ds-frame-screen:has(.ds-popover-stage) { aspect-ratio: auto; }
+.ds-frame-page:has(> .ds-popover-stage) { position: static; }
+
+/* Context Menu */
+.ds-contextMenu-panel { --ds-menu-radius: var(--ds-contextMenu-radius); --ds-menu-stroke: var(--ds-contextMenu-stroke); --ds-menu-itemHeight: var(--ds-contextMenu-itemHeight); }
+.ds-contextMenu-target { -webkit-touch-callout: none; }
+.ds-contextMenu-lift { position: absolute; }
+.ds-contextMenu-lift > .ds-listItem { inline-size: 100%; margin-inline: 0; padding-inline: calc(var(--ds-listItem-padX) + var(--bleed)); }
+.ds-contextMenu[data-set-lift="none"] > .ds-contextMenu-lift:empty { display: none; }
+.ds-press[data-held] { background-image: linear-gradient(var(--ds-press-overlay), var(--ds-press-overlay)); }
+/* A specimen has no page to measure, so the thing and its menu just follow each other. */
+.ds-contextMenu-sample { padding: calc(var(--ds-size-controlLg) + var(--ds-space-lg)) calc(var(--ds-space-screen) - var(--ds-space-sm)) 0; }
+.ds-contextMenu-sample > :is(.ds-contextMenu-lift, .ds-menu-panel) { position: relative; }
+.ds-contextMenu-sample[data-set-lift="none"] .ds-listItem { background: linear-gradient(var(--ds-press-overlay), var(--ds-press-overlay)), var(--ds-color-bg); }
+
+/* Image Viewer */
+.ds-imageViewer-panel { position: absolute; inset: 0; overflow: hidden; transition: opacity var(--ds-motion-standard) var(--ds-motion-easing); }
+.ds-imageViewer-pages { display: flex; block-size: 100%; overflow: auto hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior: contain; touch-action: pan-x; }
+.ds-imageViewer[data-state="zoomed"] .ds-imageViewer-pages { overflow: hidden; touch-action: none; cursor: grab; }
+.ds-root .ds-imageViewer-pages:focus-visible { outline-offset: calc(var(--ds-focus-width) * -1); }
+.ds-imageViewer-page { flex: none; display: grid; inline-size: 100%; block-size: 100%; scroll-snap-align: start; scroll-snap-stop: always; overflow: hidden; }
+.ds-root .ds-imageViewer-page > .ds-image { block-size: 100%; background: none; translate: var(--x, 0px) var(--y, 0px); scale: var(--zoom, 1); }
+.ds-imageViewer-page img { user-select: none; block-size: 100%; min-block-size: 0; }
+.ds-imageViewer-bar, .ds-imageViewer-foot { position: absolute; z-index: 1; inset-inline: 0; background: color-mix(in srgb, var(--ds-color-bg) 72%, transparent); transition: opacity var(--ds-motion-quick) var(--ds-motion-easing); }
+.ds-imageViewer-bar { inset-block-start: 0; padding-block-start: var(--ds-safe-top, env(safe-area-inset-top, 0px)); }
+.ds-imageViewer-foot { inset-block-end: 0; display: grid; justify-items: center; gap: var(--ds-space-sm); padding: var(--ds-space-md) var(--ds-space-screen) calc(var(--ds-space-md) + var(--ds-safe-bottom, 0px)); text-align: center; }
+.ds-imageViewer-caption { max-block-size: 5lh; overflow-y: auto; overflow-wrap: anywhere; }
+.ds-imageViewer-count { font-variant-numeric: tabular-nums; }
+.ds-root .ds-imageViewer-bar [hidden] { display: none; }
+.ds-imageViewer-panel[data-bare] > :is(.ds-imageViewer-bar, .ds-imageViewer-foot, .ds-imageViewer-turn) { opacity: 0; pointer-events: none; }
+/* Arrows for a pointer that hovers. A finger swipes; a keyboard has its arrow keys. */
+.ds-root .ds-imageViewer-turn { position: absolute; inset-block-start: 50%; opacity: 0; }
+.ds-imageViewer-previous { inset-inline-start: var(--ds-space-md); }
+.ds-imageViewer-next { inset-inline-end: var(--ds-space-md); }
+.ds-imageViewer-turn:focus-visible { opacity: 1; }
+@media (hover: hover) { .ds-imageViewer-panel:not([data-bare]):hover > .ds-imageViewer-turn { opacity: 1; } }
+.ds-imageViewer[data-state="zoomed"] .ds-imageViewer-turn { display: none; }
+.ds-overlay:not([open]) > .ds-imageViewer-panel { opacity: 0; }
+@starting-style { .ds-overlay[open] > .ds-imageViewer-panel { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) { .ds-modal-panel, .ds-popover-panel[popover], .ds-imageViewer-panel, .ds-overlay, .ds-scrim, .ds-bottomSheet-panel, .ds-dialog-panel, .ds-menu-panel[popover], .ds-tooltip-tip[popover] { transition: none; } }

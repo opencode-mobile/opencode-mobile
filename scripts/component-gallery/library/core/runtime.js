@@ -203,7 +203,10 @@
     /** The same style with some settings of one component changed. Draw with it inside its own `scope`. */
     const withSettings = (id, values) => createContext({ style: style.id, theme: theme.id, mode, overrides: { ...overrides, [id]: { ...overrides[id], ...values } } });
 
-    const ctx = { style, theme, mode, colors, vars: styleVars(style, colors), settings, look, attrs, icon, draw, render, stack, scope, withSettings };
+    /** The same style in light or dark, whatever the page is in. Draw with it inside its own `scope`. */
+    const inMode = (mode) => createContext({ style: style.id, theme: theme.id, mode, overrides });
+
+    const ctx = { style, theme, mode, colors, vars: styleVars(style, colors), settings, look, attrs, icon, draw, render, stack, scope, withSettings, inMode };
     return ctx;
   }
 

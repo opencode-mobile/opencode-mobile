@@ -25,7 +25,7 @@
       theme: pick("theme", (t) => style.themes.some((x) => x.id === t), style.themes[0].id),
       mode: pick("mode", (m) => MODES.includes(m), "system"),
       only: pick("only", (c) => components.has(c), ""), bare: h.get("bare") === "1",
-      screen, view: pick("view", (v) => screens.get(screen)?.views?.includes(v), ""),
+      screen, view: pick("view", (v) => screens.get(screen)?.views?.includes(v) || Boolean(screens.get(screen)?.overlays?.[v]), ""),
       dir: pick("dir", (d) => d === "rtl", "ltr"), text: pick("text", (t) => TEXT_SIZES.includes(t), "100"), full: h.get("full") === "1",
     };
   }
@@ -190,9 +190,9 @@
   let memories = new Map();
   const drawScreen = (ctx, s) => {
     const name = state.page === "screens-compare" ? (paired() ? PAIR : ctx.style.id) : s.id;
-    if (!memories.has(name)) memories.set(name, { state: {} });
+    if (!memories.has(name)) memories.set(name, { state: {}, overlay: s.overlays?.[state.view] && state.view }); // A link may name an overlay that a tap would open.
     const memory = memories.get(name);
-    frames.push({ ctx, memory, on: s.on, overlays: s.overlays, resume: s.resume });
+    frames.push({ ctx, memory, on: s.on, overlays: s.overlays, held: s.held, resume: s.resume });
     return s.render(ctx, state.view, memory.state);
   };
   const phone = (ctx, s, attrs = "") => `<div class="lib-phone"${attrs}${state.full && !s.fixed ? " data-full" : ""}>${drawScreen(ctx, s)}</div>`;

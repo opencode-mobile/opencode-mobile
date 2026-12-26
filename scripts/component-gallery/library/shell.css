@@ -93,7 +93,7 @@ body { margin: 0; }
 .lib-dot { display: inline-block; width: 10px; height: 10px; border: 1px solid var(--ds-color-borderStrong); }
 
 .lib-specimens { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--ds-space-lg); }
-.lib-specimen { display: grid; gap: var(--ds-space-sm); justify-items: start; min-width: 0; max-width: 100%; }
+.lib-specimen { display: grid; grid-template-columns: minmax(0, auto); gap: var(--ds-space-sm); justify-items: start; min-width: 0; max-width: 100%; }
 .lib-specimen[data-wide], .lib-specimen[data-wide] > .lib-specimen-body { width: 100%; }
 .lib-specimen-body { max-width: 100%; }
 .lib-specimen-body[data-inverse] { padding: var(--ds-space-sm); background: var(--ds-color-surfaceInverse); }
@@ -154,6 +154,7 @@ body { margin: 0; }
 .lib-status { position: absolute; inset: 0 0 auto; display: flex; align-items: center; justify-content: space-between; height: var(--ds-safe-top); padding-inline: 40px 30px; background: var(--ds-color-bg); color: var(--ds-color-text); font: 600 16px/1 system-ui, sans-serif; pointer-events: none; }
 .ds-screenScaffold[data-set-fill="bgSubtle"]:not(:has(> .ds-screenScaffold-topBar > .ds-topBar[data-set-fill="bg"])) + .lib-status { background: var(--ds-color-bgSubtle); }
 .ds-screenScaffold:has(> .ds-screenScaffold-topBar > .ds-topBar[data-set-fill="surface"]) + .lib-status { background: var(--ds-color-surface); }
+[data-covers] > .lib-status { z-index: 2; background: none; }
 .lib-status > svg { width: 72px; height: 13px; fill: currentColor; }
 .lib-status-case { fill: none; stroke: currentColor; opacity: .45; }
 .lib-phone { --ds-safe-bottom: 12px; box-sizing: content-box; width: 402px; max-width: calc(100% - 16px); height: var(--phone, 874px); zoom: var(--fit, 1); overflow: hidden; background: var(--ds-color-bg); border: 8px solid #000; outline: 1px solid #8886; border-radius: 44px; }

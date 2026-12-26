@@ -284,4 +284,40 @@
       return p.framed ? frame(ctx, `<div class="ds-floatingDock-place">${dock}</div>`, { crop: "bottom" }) : dock;
     },
   });
+
+  /* ---------- Breadcrumbs ---------- */
+  define({
+    id: "breadcrumbs",
+    wide: true,
+    sample: { items: ["Trips", "Northern coast", "Harbour towns", "Old harbour"], accessibilityLabel: "Where you are", moreLabel: "Show the places between" },
+    compare: [{}, { state: "collapsed" }],
+    extra: [{ title: "items", items: [{ label: "two", props: { items: ["Trips", "Old harbour"] } }, { label: "a long current place", props: { items: ["Trips", "Everything we saw on the way from the harbour to the lighthouse"] } }] }],
+    // `items` are the names from the top down; the last is where the person is. The state `collapsed` draws the short form whatever the width.
+    render(p, ctx) {
+      const s = ctx.settings("breadcrumbs"), menu = ctx.settings("menu"), last = p.items.length - 1, id = uid();
+      const between = `<span class="ds-breadcrumbs-between" aria-hidden="true">${{ chevron: ctx.icon("chevronRight", "small"), slash: "/", dot: "·" }[s.separator]}</span>`;
+      const step = (name, i) => (i === last ? `<span class="ds-breadcrumbs-here" aria-current="page">${esc(name)}</span>` : `<button type="button" ${ctx.look({ class: "ds-breadcrumbs-step", press: true, radius: "xs" })}${i === 0 && p.state === "pressed" ? ' data-state="pressed"' : ""}><span>${esc(name)}</span></button>`);
+      const hidden = p.items.slice(1, -1), rows = hidden.map((name) => `<button type="button" role="menuitem" ${ctx.look({ class: "ds-menu-item", text: menu.text, press: true })}><span>${esc(name)}</span></button>`).join("");
+      const more = hidden.length ? `<li class="ds-breadcrumbs-more"${p.state === "collapsed" ? "" : " hidden"}><button type="button" ${ctx.look({ class: "ds-breadcrumbs-step", press: true })} data-own aria-haspopup="menu" aria-expanded="false" aria-controls="${id}" aria-label="${esc(p.moreLabel)}">${ctx.icon("more", "small")}</button>${between}<div ${ctx.look({ class: "ds-breadcrumbs-menu ds-menu-panel", fill: "raised", stroke: menu.stroke, radius: menu.radius, elevation: menu.elevation })} role="menu" id="${id}" aria-label="${esc(p.moreLabel)}" hidden><div class="ds-menu-items">${rows}</div></div></li>` : "";
+      return `<nav ${ctx.attrs("breadcrumbs", p, { text: s.text })} aria-label="${esc(p.accessibilityLabel)}"><ol>${p.items.map((name, i) => `${i === 1 ? more : ""}<li${i && i < last ? ` data-middle${p.state === "collapsed" ? " hidden" : ""}` : ""}>${step(name, i)}${i < last ? between : ""}</li>`).join("")}</ol></nav>`;
+    },
+    // All of the middle goes at once, into a menu, when the path does not fit on one line.
+    attach(el) {
+      const list = el.querySelector("ol"), more = el.querySelector(".ds-breadcrumbs-more"), forced = el.dataset.state === "collapsed";
+      if (!more) return;
+      const middle = [...el.querySelectorAll("[data-middle]")], button = more.querySelector("button"), menu = more.querySelector(".ds-breadcrumbs-menu");
+      const toggle = (open) => { menu.hidden = !open; button.setAttribute("aria-expanded", open); if (open) menu.querySelector("button").focus(); };
+      const short = (on) => { middle.forEach((x) => { x.hidden = on; }); more.hidden = !on; };
+      const fit = () => { if (forced) return; const focused = el.contains(document.activeElement) ? document.activeElement : undefined; short(false); list.toggleAttribute("data-measure", true); const on = list.scrollWidth > list.clientWidth + 1; list.removeAttribute("data-measure"); short(on); if (!on) toggle(false); if (focused && !focused.getClientRects().length) (on ? button : middle[0].querySelector("button")).focus(); };
+      fit();
+      const watch = new ResizeObserver(fit);
+      watch.observe(el);
+      watch.observe(el.querySelector(".ds-breadcrumbs-here"));
+      rove(menu, ".ds-menu-item", { vertical: true });
+      button.addEventListener("click", () => toggle(menu.hidden));
+      more.addEventListener("keydown", (e) => { if (e.key === "Escape" && !menu.hidden) { e.preventDefault(); toggle(false); button.focus(); } });
+      more.addEventListener("focusout", (e) => { if (!more.contains(e.relatedTarget)) toggle(false); });
+      menu.addEventListener("click", () => { toggle(false); button.focus(); });
+    },
+  });
 })();

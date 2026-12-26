@@ -20,6 +20,8 @@
 .ds-topBar-side { --glyph: var(--ds-size-iconSm); --hang: calc((var(--glyph) - var(--ds-iconButton-sizeCompact)) / 2); }
 .ds-topBar-side:not([data-end]):has(> .ds-iconButton) { margin-inline: var(--hang) var(--ds-space-xs); }
 .ds-topBar-side[data-end]:has(> .ds-iconButton) { margin-inline: var(--ds-space-sm) var(--hang); }
+/* A button with a fill of its own shows its edge, so that edge is on the margin and not its glyph. */
+.ds-topBar-side[data-end]:has(> .ds-iconButton:is([data-emphasis="primary"], [data-emphasis="secondary"]):last-child) { margin-inline-end: 0; }
 /* In circles it is the circle that lines up with the edge. */
 .ds-topBar[data-set-action-fill="tonal"] .ds-topBar-side { --glyph: var(--ds-size-iconMd); --hang: 0px; gap: var(--ds-space-sm); }
 .ds-topBar[data-set-action-fill="tonal"] .ds-topBar-side:not([data-end]):has(> .ds-iconButton) { margin-inline-end: var(--ds-space-sm); }
@@ -177,3 +179,20 @@
 .ds-miniPlayer:is([data-set-progress="bottom"], [data-set-progress="top"]) > .ds-miniPlayer-progress { inset: 0; display: grid; align-items: end; overflow: hidden; border-radius: max(0px, calc(var(--ds-miniPlayer-radius) - var(--ds-miniPlayer-stroke))); }
 .ds-miniPlayer[data-set-progress="top"] > .ds-miniPlayer-progress { align-items: start; }
 .ds-root .ds-miniPlayer:is([data-set-progress="bottom"], [data-set-progress="top"]) .ds-progressBar, .ds-miniPlayer:is([data-set-progress="bottom"], [data-set-progress="top"]) .ds-progressBar > i { border-radius: 0; }
+
+/* Breadcrumbs. One line; the place you are at is cut before anything else is. */
+.ds-breadcrumbs { min-inline-size: 0; }
+.ds-breadcrumbs > ol { display: flex; align-items: center; min-inline-size: 0; min-block-size: var(--ds-size-controlSm); margin: 0; padding: 0; list-style: none; }
+.ds-breadcrumbs li { display: flex; align-items: center; flex: none; min-inline-size: 0; }
+.ds-breadcrumbs li:first-child { max-inline-size: 45%; }
+.ds-breadcrumbs li:last-child { flex: 0 1 auto; }
+.ds-breadcrumbs > ol[data-measure] > li { flex: none; max-inline-size: none; }
+.ds-breadcrumbs li[hidden] { display: none; }
+.ds-breadcrumbs-step { min-inline-size: 0; border-radius: var(--ds-radius-xs); color: var(--ds-color-textMuted); }
+.ds-breadcrumbs[data-set-color="accent"] .ds-breadcrumbs-step { color: var(--ds-color-accentText); }
+.ds-breadcrumbs-step > span, .ds-breadcrumbs-here { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ds-breadcrumbs-here { min-inline-size: 0; }
+.ds-breadcrumbs-between { flex: none; padding-inline: var(--ds-breadcrumbs-gap); color: var(--ds-color-textSubtle); }
+.ds-breadcrumbs-more { position: relative; }
+.ds-breadcrumbs-menu { position: absolute; z-index: 5; inset-block-start: calc(100% + var(--ds-space-sm)); inset-inline-start: 0; color: var(--ds-color-text); }
+.ds-breadcrumbs-menu[hidden] { display: none; }

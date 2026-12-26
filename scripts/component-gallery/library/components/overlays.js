@@ -3,7 +3,7 @@
 // state draws the open overlay in a phone-sized frame, or bare inside its positioned parent with framed: false.
 (() => {
   const { define, esc, parts } = window.DSLibrary;
-  const { uid, frame, rove, trap, meet } = parts;
+  const { uid, frame, rove, trap, meet, hold, still } = parts;
 
   const trigger = (ctx, label) => ctx.render("button", { emphasis: "secondary", label });
   /** A modal: the same scrim and panel in a frame, bare, or in a native <dialog> behind a trigger. */
@@ -18,23 +18,49 @@
     const button = (a, emphasis) => ctx.render("button", { size: "compact", label: a.label, emphasis: a.emphasis ?? emphasis });
     return ctx.render("splitRow", { start: [button(leading, "secondary")], end: actions.map((a) => button(a, "primary")) });
   };
-  /** Buttons inside `.ds-overlay-actions` close; Escape and the return of focus come with <dialog>. */
+  /** Buttons inside `.ds-overlay-actions` close, and so does a `ds-close` event; Escape and the return of focus come with <dialog>. */
   function attachModal(el, { light, focus }) {
     const dialog = el.querySelector(":scope > dialog");
     if (!dialog) return;
     el.querySelector(":scope > .ds-button").addEventListener("click", () => { dialog.showModal(); if (focus) dialog.querySelector(focus)?.focus(); });
     dialog.addEventListener("click", (e) => { if (e.target.closest(".ds-overlay-actions button") || (light && e.target.matches(".ds-scrim"))) dialog.close(); });
+    dialog.addEventListener("ds-close", () => dialog.close());
     dialog.addEventListener("keydown", (e) => trap(dialog, e));
     return dialog;
   }
-  /** Put a popover next to its anchor, on the other side when there is no room, inside the window. */
-  function place(anchor, pop, { edge, align }) {
-    const a = anchor.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight, gap = parseFloat(getComputedStyle(pop).marginTop), rtl = getComputedStyle(anchor).direction === "rtl";
-    const above = a.top - h - gap * 2, below = a.bottom, fits = { above: above >= 0, below: below + h + gap * 2 <= innerHeight };
-    const side = !fits[edge] && fits[edge === "above" ? "below" : "above"] ? (edge === "above" ? "below" : "above") : edge;
-    const x = align === "center" ? a.left + (a.width - w) / 2 : rtl ? a.right - w : a.left;
-    pop.style.top = `${side === "above" ? above : below}px`;
-    pop.style.left = `${Math.max(gap, Math.min(x, innerWidth - w - gap))}px`;
+  /**
+   * Put a popover next to its anchor, on the other side when there is no room, inside the window or inside `within`, a positioned
+   * element that may be drawn smaller than it is. When it fits on neither side it takes the larger one and scrolls. Returns its side.
+   */
+  function place(anchor, pop, { edge, align, within, margin }) {
+    const box = within?.getBoundingClientRect() ?? { left: 0, top: 0 }, k = within ? box.height / within.offsetHeight || 1 : 1, rect = anchor.getBoundingClientRect(), css = getComputedStyle(within ?? pop);
+    const a = { left: (rect.left - box.left) / k, right: (rect.right - box.left) / k, top: (rect.top - box.top) / k, bottom: (rect.bottom - box.top) / k, width: rect.width / k };
+    const safe = (side) => (within ? parseFloat(css.getPropertyValue(`--ds-safe-${side}`)) || 0 : 0), W = within?.offsetWidth ?? innerWidth, H = (within?.offsetHeight ?? innerHeight) - safe("bottom");
+    pop.style.maxBlockSize = "";
+    const w = pop.offsetWidth, gap = parseFloat(getComputedStyle(pop).marginTop), side = margin ?? gap, rtl = getComputedStyle(anchor).direction === "rtl", other = edge === "above" ? "below" : "above";
+    const room = { above: a.top - safe("top") - gap * 2, below: H - a.bottom - gap * 2 };
+    let h = pop.offsetHeight;
+    const on = h <= room[edge] ? edge : h <= room[other] ? other : room[edge] >= room[other] ? edge : other;
+    if (h > room[on]) { h = Math.max(0, room[on]); pop.style.maxBlockSize = `${h}px`; }
+    const start = rtl ? a.right - w : a.left, end = rtl ? a.left : a.right - w, x = Math.max(side, Math.min({ center: a.left + (a.width - w) / 2, start, end }[align], W - w - side));
+    pop.style.top = `${on === "above" ? a.top - h - gap * 2 : a.bottom}px`;
+    pop.style.left = `${x}px`;
+    pop.style.setProperty("--at", `${a.left + a.width / 2 - x}px`); // Where an arrow points at the middle of the anchor.
+    pop.dataset.side = on;
+    return on;
+  }
+  /** A native popover that opens from `button`. `open` runs once it is placed. The page scrolling away closes it. */
+  function attachPopover(button, pop, { how, open: opened, menu }) {
+    const close = () => pop.hidePopover();
+    button.setAttribute("aria-haspopup", menu ? "menu" : "dialog");
+    button.setAttribute("aria-expanded", "false");
+    pop.addEventListener("toggle", (e) => {
+      const open = e.newState === "open";
+      button.setAttribute("aria-expanded", open);
+      if (open) { place(button, pop, how); opened(); addEventListener("scroll", close, { once: true }); } else removeEventListener("scroll", close);
+    });
+    pop.addEventListener("keydown", (e) => trap(pop, e));
+    return close;
   }
 
   /* ---------- Bottom Sheet ---------- */
@@ -97,20 +123,24 @@
     checked: [[{ label: "Nearest first", checked: true }, { label: "Newest first", checked: false }, { label: "By name", checked: false }]],
     danger: [[{ label: "Rename", glyph: "edit" }, { label: "Share", glyph: "share" }], [{ label: "Delete", glyph: "trash", danger: true }]],
   };
+  /** The panel of a Menu or a Context Menu, with the settings of `id`. */
+  function menuPanel(ctx, id, p, extra = "") {
+    const s = ctx.settings(id), sections = p.sections ?? (p.items ? [p.items] : SECTIONS[p.item]);
+    let n = -1;
+    const row = (item) => {
+      const state = ++n === 1 && ["pressed", "disabled"].includes(p.state) ? p.state : item.disabled ? "disabled" : "enabled", radio = item.checked !== undefined;
+      return `<button type="button" role="${radio ? "menuitemradio" : "menuitem"}"${radio ? ` aria-checked="${item.checked}"` : ""} ${ctx.look({ class: "ds-menu-item", text: s.text, press: true })} data-state="${state}"${state === "disabled" ? ' aria-disabled="true"' : ""}${item.danger ? " data-danger" : ""}>${item.glyph ? ctx.icon(item.glyph) : ""}<span>${esc(item.label)}</span>${radio ? `<span class="ds-menu-check">${ctx.icon("check")}</span>` : ""}</button>`;
+    };
+    const body = sections.map((items) => `<div role="group">${items.map(row).join("")}</div>`).join(`<div class="ds-menu-divider">${ctx.render("divider")}</div>`);
+    return `<div ${ctx.look({ class: `ds-menu-panel${id === "menu" ? "" : ` ds-${id}-panel`}`, fill: "raised", stroke: s.stroke, radius: s.radius, elevation: s.elevation })} role="menu" aria-label="${esc(p.accessibilityLabel ?? "Actions")}"${extra}><div class="ds-menu-items">${body}</div></div>`;
+  }
   define({
     id: "menu",
     extra: [{ title: "open, by item", items: ["plain", "icon", "checked", "danger"].map((item) => ({ label: item, props: { item, state: "open" } })) }],
     compare: [{ item: "danger", state: "open" }, { item: "checked", state: "open" }],
     // sections: [[{ label, glyph, checked, danger, disabled }]], or `items` for one section without dividers.
     render(p, ctx) {
-      const s = ctx.settings("menu"), sections = p.sections ?? (p.items ? [p.items] : SECTIONS[p.item]), shown = p.state === "closed" ? "closed" : "open";
-      let n = -1;
-      const row = (item) => {
-        const state = ++n === 1 && ["pressed", "disabled"].includes(p.state) ? p.state : item.disabled ? "disabled" : "enabled", radio = item.checked !== undefined;
-        return `<button type="button" role="${radio ? "menuitemradio" : "menuitem"}"${radio ? ` aria-checked="${item.checked}"` : ""} ${ctx.look({ class: "ds-menu-item", text: s.text, press: true })} data-state="${state}"${state === "disabled" ? ' aria-disabled="true"' : ""}${item.danger ? " data-danger" : ""}>${item.glyph ? ctx.icon(item.glyph) : ""}<span>${esc(item.label)}</span>${radio ? `<span class="ds-menu-check">${ctx.icon("check")}</span>` : ""}</button>`;
-      };
-      const body = sections.map((items) => `<div role="group">${items.map(row).join("")}</div>`).join(`<div class="ds-menu-divider">${ctx.render("divider")}</div>`);
-      const panel = (extra) => `<div ${ctx.look({ class: "ds-menu-panel", fill: "raised", stroke: s.stroke, radius: s.radius, elevation: s.elevation })} role="menu" aria-label="${esc(p.accessibilityLabel ?? "Actions")}"${extra}><div class="ds-menu-items">${body}</div></div>`;
+      const shown = p.state === "closed" ? "closed" : "open", panel = (extra) => menuPanel(ctx, "menu", p, extra);
       const outer = ctx.attrs("menu", { ...p, state: shown }, shown === "open" ? { class: "ds-menu-still" } : {});
       if (shown === "closed") return `<div ${outer}>${trigger(ctx, p.item === "checked" ? "Sort" : "Actions")}${panel(` popover="auto"`)}</div>`;
       const open = `<div ${outer}>${panel("")}</div>`;
@@ -166,5 +196,225 @@
       el.addEventListener("focusout", hide);
       el.addEventListener("keydown", (e) => { if (e.key === "Escape") hide(); });
     },
+  });
+
+  /* ---------- Modal ---------- */
+  const tripForm = (ctx) => ctx.stack([
+    ctx.render("formField", { label: "Name", helper: "", input: ctx.render("textInput", { state: "empty", placeholder: "Weekend at the lake" }) }),
+    ctx.render("formField", { label: "Note", requirement: "optional", helper: "", input: ctx.render("textArea", { state: "empty", limit: 0 }) }),
+  ], { gap: "lg" });
+  define({
+    id: "modal",
+    sample: { title: "New trip", actions: [{ label: "Create trip" }] },
+    compare: [{ state: "open" }],
+    settings: [{ key: "cover", props: { state: "open" } }, { key: "fill", props: { state: "open" } }, { key: "titleAlign", props: { state: "open", action: { label: "Save" }, actions: [] } }],
+    extra: [{ title: "action", items: [{ label: "a Button", props: { state: "open", action: { label: "Save" }, actions: [] } }, { label: "an Icon Button", props: { state: "open", action: { glyph: "send", label: "Send" }, actions: [] } }] }],
+    // `content` is HTML. `action` is one { label, emphasis } or { glyph, label } at the end of the bar. `actions` stand at the foot, as a Bottom Sheet's.
+    render(p, ctx) {
+      const s = ctx.settings("modal"), bar = ctx.withSettings("topBar", { titleAlign: s.titleAlign, fill: "transparent" }), a = p.action;
+      const action = a && (a.glyph ? { emphasis: "secondary", ...a } : ctx.render("button", { size: "compact", label: a.label, emphasis: a.emphasis ?? "primary" }));
+      const actions = (p.actions ?? []).map((x) => ctx.render("button", { width: "fill", label: x.label, emphasis: x.emphasis ?? "primary" })).join("");
+      const panel = `<div class="ds-modal-panel"${s.cover === "full" ? " data-covers" : ""}><div class="ds-modal-bar">${bar.render("topBar", { leading: p.leading, title: p.title, actions: action ? [action] : [] })}</div><div class="ds-modal-body">${p.content ?? tripForm(ctx)}</div>${actions ? `<div class="ds-overlay-actions ds-modal-actions">${actions}</div>` : ""}</div>`;
+      return modal("modal", p, ctx, "New trip", panel);
+    },
+    attach(el) {
+      const leave = el.querySelector(".ds-modal-bar .ds-topBar-side:not([data-end]) button");
+      leave.dataset.own = "";
+      leave.addEventListener("click", () => leave.dispatchEvent(new CustomEvent("ds-close", { bubbles: true })));
+      attachModal(el, { focus: FIRST });
+    },
+  });
+  /** Where focus goes in a Modal: its first field, or else the first button. */
+  const FIRST = ":is(.ds-modal-body .ds-field-control, .ds-modal-body .ds-codeInput-native), .ds-modal-panel:not(:has(.ds-modal-body :is(.ds-field-control, .ds-codeInput-native))) .ds-topBar button";
+
+  /* ---------- Popover ---------- */
+  define({
+    id: "popover",
+    sample: { label: "About the streak" },
+    compare: [{ state: "open" }, { state: "open", edge: "above" }],
+    settings: [{ key: "arrow", props: { state: "open" } }, { key: "arrow", note: "above, end", props: { state: "open", edge: "above", align: "end" }, values: ["true"] }],
+    // `anchor` is the HTML of the button that opens it, `content` HTML too, and `label` names the panel for assistive technology.
+    render(p, ctx) {
+      const s = ctx.settings("popover"), open = p.state === "open";
+      const content = p.content ?? ctx.stack([ctx.render("text", { role: "bodyStrong", text: "Weekly streak" }), ctx.render("text", { role: "caption", tone: "muted", text: "Walk on five days of a week to keep it going." }), ctx.render("link", { placement: "standalone", label: "How it is counted" })], { gap: "xs" });
+      const panel = (extra) => `<div ${ctx.look({ class: "ds-popover-panel", fill: "raised", stroke: s.stroke, radius: s.radius, elevation: s.elevation })} role="dialog" aria-label="${esc(p.label)}" tabindex="-1" data-side="${p.edge}"${extra}>${s.arrow === "true" ? '<i class="ds-popover-arrow"></i>' : ""}<div class="ds-popover-body">${content}</div></div>`;
+      if (p.framed === false) return `<div ${ctx.attrs("popover", p, { class: "ds-anchored" })}>${panel("")}</div>`;
+      const anchor = p.anchor ?? ctx.render("iconButton", { emphasis: "secondary", glyph: "info", accessibilityLabel: p.label });
+      const both = `<span ${ctx.attrs("popover", p)}>${open && p.edge === "above" ? panel("") + anchor : anchor + panel(open ? "" : ' popover="auto"')}</span>`;
+      return open ? frame(ctx, "", { crop: "strip", page: `<div class="ds-popover-stage">${both}</div>` }) : both;
+    },
+    attach(el) {
+      const pop = el.querySelector(":scope > .ds-popover-panel[popover]"), button = el.querySelector(":scope > button");
+      if (!pop || !button) return;
+      button.popoverTargetElement = pop;
+      attachPopover(button, pop, { how: { ...el.dataset, margin: SCREEN(pop) }, open: () => (pop.querySelector("button, a, input") ?? pop).focus() });
+    },
+    settle: (el, anchor, within) => place(anchor, el.querySelector(".ds-popover-panel"), { ...el.dataset, within, margin: SCREEN(el) }),
+  });
+  const SCREEN = (el) => parseFloat(getComputedStyle(el).getPropertyValue("--ds-space-screen"));
+
+  /* ---------- Context Menu ---------- */
+  const WALK = [[{ label: "Share", glyph: "share" }], [{ label: "Remove", glyph: "trash", danger: true }]];
+  const held = (ctx) => ctx.render("listItem", { title: "Harbour walk", subtitle: "Two hours, mostly flat", lines: "two", leading: "icon", leadingContent: "pin" });
+  define({
+    id: "contextMenu",
+    wide: (p) => p.state === "closed",
+    compare: [{ state: "open" }],
+    settings: [{ key: "lift", props: { state: "open" } }],
+    // `target` is the HTML of the thing it belongs to. sections and items: as Menu's.
+    render(p, ctx) {
+      const s = ctx.settings("contextMenu"), props = { ...p, item: "danger", sections: p.sections ?? (p.items ? undefined : WALK) }, lifted = s.lift === "raised";
+      const over = (target) => `${lifted ? '<div class="ds-scrim"></div>' : ""}<div ${ctx.look({ class: "ds-contextMenu-lift", ...(lifted ? { fill: "raised", radius: s.radius, elevation: s.elevation } : {}) })} inert aria-hidden="true">${target}</div>${menuPanel(ctx, "contextMenu", props)}`;
+      if (p.framed === false) return `<div ${ctx.attrs("contextMenu", p, { class: "ds-anchored" })}>${over("")}</div>`;
+      const target = p.target ?? held(ctx);
+      if (p.state === "closed") return `<div ${ctx.attrs("contextMenu", p)}><div class="ds-contextMenu-target" aria-keyshortcuts="Shift+F10">${target}</div>${menuPanel(ctx, "contextMenu", props, ' popover="auto"')}</div>`;
+      return frame(ctx, `<div ${ctx.attrs("contextMenu", p, { class: "ds-anchored ds-contextMenu-sample" })}>${over(target)}</div>`, { crop: "top" });
+    },
+    attach(el) {
+      const menu = el.querySelector(".ds-menu-panel"), target = el.querySelector(":scope > .ds-contextMenu-target");
+      rove(menu, ".ds-menu-item", { vertical: true });
+      meet(menu);
+      if (!target) return;
+      const button = target.querySelector("button"), close = attachPopover(button, menu, { menu: true, how: { edge: "below", align: "start" }, open: () => menu.querySelector(".ds-menu-item").focus() });
+      hold(target, (x) => x.closest("button"), () => menu.showPopover());
+      menu.addEventListener("toggle", (e) => button.toggleAttribute("data-held", e.newState === "open"));
+      menu.addEventListener("click", (e) => { if (e.target.closest(".ds-menu-item")) { close(); button.focus(); } });
+    },
+    /** Lays the pressed thing above the scrim, where it is on the page, and the menu next to it. */
+    settle(el, anchor, within) {
+      const lift = el.querySelector(".ds-contextMenu-lift"), box = within.getBoundingClientRect(), a = anchor.getBoundingClientRect(), k = box.height / within.offsetHeight || 1;
+      if (el.dataset.setLift === "raised") {
+        const copy = anchor.cloneNode(true);
+        copy.removeAttribute("data-touched");
+        lift.replaceChildren(copy);
+        Object.assign(lift.style, { left: `${(a.left - box.left) / k}px`, top: `${(a.top - box.top) / k}px`, width: `${a.width / k}px`, height: `${a.height / k}px` });
+      } else anchor.setAttribute("data-held", "");
+      place(anchor, el.querySelector(".ds-menu-panel"), { edge: "below", align: "start", within });
+    },
+  });
+
+  /* ---------- Image Viewer ---------- */
+  const PICTURES = [["sample:1", "Hills under a low sun"], ["sample:3", "The shore at dusk"], ["sample:5", "Lit windows in town"]].map(([source, label]) => ({ source, label }));
+  const MOST = 4, TWICE = 2.5;
+  define({
+    id: "imageViewer",
+    sample: { pictures: PICTURES, current: 1, title: "Photos" },
+    compare: [{ state: "open" }],
+    settings: [{ key: "mode", props: { state: "open" } }, { key: "position", props: { state: "open" } }],
+    // pictures: [{ source, label, caption }], `current` counts from 1. `actions` are more Icon Buttons for the bar: { glyph, label }.
+    render(p, ctx) {
+      const s = ctx.settings("imageViewer"), v = s.mode === "dark" ? ctx.inMode("dark") : ctx, many = p.pictures.length > 1, zoomed = p.state === "zoomed";
+      const image = (x) => v.withSettings("image", { radius: "none", stroke: "none" }).render("image", { source: x.source, fit: "contain", ratio: "free", accessibilityLabel: x.label });
+      const pages = p.pictures.map((x, i) => `<div class="ds-imageViewer-page" data-caption="${esc(x.caption ?? x.label)}"${zoomed && i === p.current - 1 ? ` style="--zoom:${TWICE}"` : ""}>${image(x)}</div>`).join("");
+      const count = many && s.position === "count" ? `<span class="ds-imageViewer-count" dir="ltr">${esc(p.current)} / ${p.pictures.length}</span>` : "";
+      const bar = v.withSettings("topBar", { fill: "transparent" }).render("topBar", { leading: "close", title: "", actions: [{ glyph: "zoomIn", label: "Zoom in" }, { glyph: "zoomOut", label: "Zoom out" }, ...(p.actions ?? [])] });
+      const turn = (glyph, label, name) => v.render("iconButton", { emphasis: "secondary", glyph, accessibilityLabel: label }).replace("ds-iconButton", `ds-imageViewer-turn ds-imageViewer-${name} ds-iconButton`);
+      const panel = v.scope(`<div class="ds-imageViewer-bar">${bar}</div><div class="ds-imageViewer-pages" tabindex="0" role="region" aria-label="${esc(p.title)}">${pages}</div>${many ? turn("chevronLeft", "Previous", "previous") + turn("chevronRight", "Next", "next") : ""}<div class="ds-imageViewer-foot"><span ${v.look({ class: "ds-imageViewer-caption", text: "caption" })} role="status"></span>${count ? `<span ${v.look({ text: "labelSmall" })}>${count}</span>` : ""}${many && s.position === "indicator" ? v.render("pageIndicator", { count: p.pictures.length, current: p.current }) : ""}</div>`, "ds-imageViewer-panel").replace("<div ", `<div data-covers data-at="${p.current - 1}" `);
+      return modal("imageViewer", p, ctx, "Show photos", panel);
+    },
+    attach(el) {
+      const panel = el.querySelector(".ds-imageViewer-panel"), pages = panel.querySelector(".ds-imageViewer-pages"), list = [...pages.children], show = window.DSLibrary.components.get("pageIndicator").show;
+      const get = (name) => panel.querySelector(name), [bigger, smaller] = panel.querySelectorAll(".ds-topBar-side[data-end] button"), dialog = attachModal(el, { focus: ".ds-topBar button" });
+      for (const b of panel.querySelectorAll(".ds-topBar-side:not([data-end]) button, .ds-imageViewer-turn")) b.dataset.own = "";
+      bigger.dataset.own = smaller.dataset.own = "";
+      let at = Number(panel.dataset.at), zoom = 1, x = 0, y = 0;
+      const rtl = () => getComputedStyle(pages).direction === "rtl", page = () => list[at], scale = () => panel.getBoundingClientRect().width / panel.offsetWidth || 1;
+      const look = () => {
+        el.dataset.state = zoom > 1 ? "zoomed" : "open";
+        page().style.setProperty("--zoom", zoom);
+        page().style.setProperty("--x", `${x}px`);
+        page().style.setProperty("--y", `${y}px`);
+        // A pressed button that goes hands focus to the other one.
+        const had = document.activeElement === (zoom > 1 ? bigger : smaller);
+        bigger.hidden = zoom > 1;
+        smaller.hidden = zoom === 1;
+        if (had) (zoom > 1 ? smaller : bigger).focus();
+      };
+      /** Zooms on a point of the page, measured from its middle, and keeps the picture over it. */
+      const zoomTo = (to, px = 0, py = 0) => {
+        const next = Math.max(1, Math.min(MOST, to)), W = panel.offsetWidth, H = panel.offsetHeight, by = next / zoom, img = page().querySelector("img"), fit = Math.min(W / (img?.naturalWidth || W), H / (img?.naturalHeight || H));
+        // How far each edge of the picture is past the screen's. A side that is not stays in the middle.
+        const w = Math.max(0, (img?.naturalWidth || W) * fit * next - W) / 2, h = Math.max(0, (img?.naturalHeight || H) * fit * next - H) / 2;
+        x = Math.max(-w, Math.min(w, px - (px - x) * by));
+        y = Math.max(-h, Math.min(h, py - (py - y) * by));
+        zoom = next;
+        look();
+      };
+      const say = () => {
+        get(".ds-imageViewer-caption").textContent = page().dataset.caption;
+        const count = get(".ds-imageViewer-count"), dots = get(".ds-pageIndicator");
+        if (count) count.textContent = `${at + 1} / ${list.length}`;
+        if (dots) show(dots, at + 1);
+        list.forEach((p, i) => { p.inert = i !== at; });
+        for (const [name, end] of [["previous", 0], ["next", list.length - 1]]) { const b = get(`.ds-imageViewer-${name}`); if (!b) continue; if (at === end && b === document.activeElement) pages.focus(); b.style.visibility = at === end ? "hidden" : ""; }
+      };
+      const turn = (to, how) => { if (to < 0 || to >= list.length) return; pages.scrollTo({ left: (rtl() ? -1 : 1) * to * pages.clientWidth, behavior: how ?? (still() ? "instant" : "smooth") }); };
+      const settle = () => turn(at, "instant");
+      pages.addEventListener("scroll", () => {
+        const now = Math.round(Math.abs(pages.scrollLeft) / (pages.clientWidth || 1));
+        if (now === at || !list[now]) return;
+        zoomTo(1);
+        at = now;
+        panel.dataset.at = at;
+        say();
+        look();
+      }, { passive: true });
+      new ResizeObserver(settle).observe(pages);
+      if (el.dataset.state === "zoomed") zoom = TWICE;
+      say();
+      if (el.dataset.state !== "closed") look(); else { smaller.hidden = true; el.querySelector(":scope > .ds-button").addEventListener("click", () => { el.dataset.state = "open"; settle(); }); dialog.addEventListener("close", () => { zoomTo(1); el.dataset.state = "closed"; }); }
+
+      // One finger drags a zoomed picture, or pulls a whole one down to close it. Two zoom. A tap shows or hides the bars, two quick ones zoom.
+      const touches = new Map();
+      let start, last, tap = 0, timer;
+      const middle = ([a, b = a]) => { const r = panel.getBoundingClientRect(), k = scale(); return [((a.x + b.x) / 2 - r.left - r.width / 2) / k, ((a.y + b.y) / 2 - r.top - r.height / 2) / k, Math.hypot(a.x - b.x, a.y - b.y)]; };
+      pages.addEventListener("pointerdown", (e) => { if (e.button) return; touches.set(e.pointerId, { x: e.clientX, y: e.clientY }); last = middle([...touches.values()]); start ??= { at: last, moved: false, pull: 0 }; });
+      const move = (e) => {
+        if (!touches.has(e.pointerId) || !start) return;
+        touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        const now = middle([...touches.values()]), dx = now[0] - start.at[0], dy = now[1] - start.at[1];
+        if (Math.hypot(dx, dy) > 10) start.moved = true;
+        if (touches.size > 1) { start.moved = true; x += now[0] - last[0]; y += now[1] - last[1]; zoomTo(zoom * (now[2] / (last[2] || 1)), now[0], now[1]); }
+        else if (zoom > 1) { x += now[0] - last[0]; y += now[1] - last[1]; zoomTo(zoom); }
+        else if (e.pointerType === "mouse" && Math.abs(dx) > Math.abs(dy) && !start.pull) { pages.style.scrollSnapType = "none"; pages.scrollLeft -= now[0] - last[0]; }
+        else if (dy > 10 && Math.abs(dy) > Math.abs(dx) || start.pull) { start.pull = Math.max(0, dy); page().style.setProperty("--y", `${start.pull}px`); }
+        last = now;
+      };
+      const up = (e) => {
+        if (!touches.delete(e.pointerId) || touches.size) { if (touches.size) last = middle([...touches.values()]); return; }
+        const was = start;
+        start = undefined;
+        if (!was) return;
+        if (pages.style.scrollSnapType) { pages.style.scrollSnapType = ""; const by = (rtl() ? -1 : 1) * (last[0] - was.at[0]); turn(at + (Math.abs(by) > pages.clientWidth / 5 ? -Math.sign(by) : 0)); }
+        if (was.pull > panel.offsetHeight / 4) { pages.dispatchEvent(new CustomEvent("ds-close", { bubbles: true })); return; }
+        if (was.pull) look();
+        if (was.moved || e.type === "pointercancel") return;
+        clearTimeout(timer);
+        if (Date.now() - tap < 300) { tap = 0; zoomTo(zoom > 1 ? 1 : TWICE, last[0], last[1]); }
+        else { tap = Date.now(); timer = setTimeout(() => panel.toggleAttribute("data-bare"), 300); }
+      };
+      pages.addEventListener("pointermove", move);
+      for (const type of ["pointerup", "pointercancel"]) document.addEventListener(type, function end(e) { if (!pages.isConnected) return document.removeEventListener(type, end); up(e); });
+      pages.addEventListener("wheel", (e) => { if (!e.ctrlKey) return; e.preventDefault(); zoomTo(zoom * (e.deltaY < 0 ? 1.1 : 1 / 1.1), ...middle([{ x: e.clientX, y: e.clientY }])); }, { passive: false });
+
+      bigger.addEventListener("click", () => zoomTo(TWICE));
+      smaller.addEventListener("click", () => zoomTo(1));
+      get(".ds-imageViewer-previous")?.addEventListener("click", () => turn(at - 1));
+      get(".ds-imageViewer-next")?.addEventListener("click", () => turn(at + 1));
+      get(".ds-topBar-side:not([data-end]) button").addEventListener("click", (e) => e.currentTarget.dispatchEvent(new CustomEvent("ds-close", { bubbles: true })));
+      panel.addEventListener("focusin", (e) => { if (e.target !== pages) panel.removeAttribute("data-bare"); });
+      panel.addEventListener("keydown", (e) => {
+        const by = { ArrowRight: 1, ArrowLeft: -1 }[e.key], flat = { ArrowRight: [-1, 0], ArrowLeft: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
+        if (zoom > 1 && flat) { x += flat[0] * panel.offsetWidth / 4; y += flat[1] * panel.offsetHeight / 4; zoomTo(zoom); }
+        else if (by) turn(at + (rtl() ? -by : by));
+        else if (e.key === "Home" || e.key === "End") turn(e.key === "Home" ? 0 : list.length - 1);
+        else if (e.key === "+" || e.key === "=") zoomTo(zoom === 1 ? TWICE : zoom * 1.5);
+        else if (e.key === "-" || e.key === "0") zoomTo(1);
+        else return;
+        e.preventDefault();
+      });
+      el.viewer = { read: () => ({ at, zoom, x, y }), write: (was) => { at = was.at; panel.dataset.at = at; settle(); say(); ({ zoom, x, y } = was); if (el.dataset.state !== "closed") look(); } };
+    },
+    keep: { read: (el) => el.viewer?.read(), write: (el, was) => { if (was) el.viewer?.write(was); } },
   });
 })();
