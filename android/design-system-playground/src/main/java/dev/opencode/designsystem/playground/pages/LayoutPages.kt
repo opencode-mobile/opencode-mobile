@@ -23,20 +23,32 @@ import dev.opencode.designsystem.components.actions.DSButtonGroupDistribution
 import dev.opencode.designsystem.components.actions.DSButtonGroupItem
 import dev.opencode.designsystem.components.actions.DSButtonSize
 import dev.opencode.designsystem.components.actions.DSFloatingActionButton
+import dev.opencode.designsystem.components.actions.DSIconButton
+import dev.opencode.designsystem.components.actions.DSIconButtonEmphasis
 import dev.opencode.designsystem.components.layout.DSBottomFade
 import dev.opencode.designsystem.components.layout.DSFlowLayout
 import dev.opencode.designsystem.components.layout.DSGrid
 import dev.opencode.designsystem.components.layout.DSReadableColumn
 import dev.opencode.designsystem.components.layout.DSScreenScaffold
+import dev.opencode.designsystem.components.layout.DSSplitRow
+import dev.opencode.designsystem.components.layout.DSSplitRowAlign
+import dev.opencode.designsystem.components.layout.DSSplitRowGap
+import dev.opencode.designsystem.components.layout.DSSplitRowGlyphEdge
 import dev.opencode.designsystem.components.navigation.DSBarAction
 import dev.opencode.designsystem.components.navigation.DSToolbar
 import dev.opencode.designsystem.components.navigation.DSTopBar
+import dev.opencode.designsystem.components.primitives.DSAvatar
+import dev.opencode.designsystem.components.primitives.DSIcon
+import dev.opencode.designsystem.components.primitives.DSIconSize
+import dev.opencode.designsystem.components.primitives.DSIconTone
 import dev.opencode.designsystem.components.primitives.DSSamplePicture
 import dev.opencode.designsystem.components.primitives.DSSurface
 import dev.opencode.designsystem.components.primitives.DSText
 import dev.opencode.designsystem.components.primitives.DSTextRole
+import dev.opencode.designsystem.components.primitives.DSTextTone
 import dev.opencode.designsystem.playground.Block
 import dev.opencode.designsystem.playground.ComponentSample
+import dev.opencode.designsystem.playground.SettingSection
 import dev.opencode.designsystem.playground.SpecimenProps
 import dev.opencode.designsystem.playground.screens.SampleScaffold
 import dev.opencode.designsystem.spec.DSGlyph
@@ -65,6 +77,10 @@ val LayoutPages: PageMap =
                 }
             },
         "grid" to ComponentSample(wide) { DSGrid(columns = it.variant("columns")) { (1..6).forEach { cell -> Cell("$cell") } } },
+        "splitRow" to
+            ComponentSample(wide, extra = { SplitRows() }, settings = { SplitRowSettings() }) {
+                SampleSplitRow(it.variant("align"), it.variant("startGap"), it.variant("endGap"), it.variant("glyphEdge"))
+            },
         "bottomFade" to
             ComponentSample(wide) {
                 Box(Modifier.height(DSTheme.size.row * 4)) {
@@ -73,6 +89,69 @@ val LayoutPages: PageMap =
                 }
             },
     )
+
+/** Icon buttons stand at the ends a gap of `none` and [glyphEdge] are for. [long] is a sample whose groups do not fit side by side. */
+@Composable
+private fun SampleSplitRow(
+    align: DSSplitRowAlign = DSSplitRowAlign.center,
+    startGap: DSSplitRowGap = DSSplitRowGap.regular,
+    endGap: DSSplitRowGap = DSSplitRowGap.regular,
+    glyphEdge: DSSplitRowGlyphEdge = DSSplitRowGlyphEdge.none,
+    long: Boolean = false,
+) {
+    val edge = glyphEdge != DSSplitRowGlyphEdge.none
+    DSSplitRow(
+        start = {
+            if (edge || startGap == DSSplitRowGap.none) {
+                PlainButton(DSGlyph.download, "Download")
+                PlainButton(DSGlyph.share, "Share")
+            } else {
+                DSAvatar("MW")
+                DSText(if (long) "Everyone has arrived at the hut" else "Morning walk", role = DSTextRole.label)
+            }
+        },
+        end = {
+            if (edge || endGap == DSSplitRowGap.none) {
+                PlainButton(DSGlyph.bookmark, "Save")
+                PlainButton(DSGlyph.more, "More")
+            } else {
+                DSIcon(DSGlyph.clock, size = DSIconSize.small, tone = DSIconTone.muted)
+                DSText(if (long) "Updated a minute ago" else "now", role = DSTextRole.caption, tone = DSTextTone.muted)
+            }
+        },
+        align = align,
+        startGap = startGap,
+        endGap = endGap,
+        glyphEdge = glyphEdge,
+    )
+}
+
+@Composable
+private fun PlainButton(
+    glyph: DSGlyph,
+    label: String,
+) = DSIconButton(glyph, label, {}, emphasis = DSIconButtonEmphasis.tertiary)
+
+@Composable
+private fun SplitRows() {
+    Block("Buttons") {
+        val compact = DSButtonSize.compact
+        DSSplitRow(
+            start = { DSButton("Decline", {}, emphasis = DSButtonEmphasis.danger, size = compact) },
+            end = {
+                DSButton("Later", {}, emphasis = DSButtonEmphasis.secondary, size = compact)
+                DSButton("Accept", {}, size = compact)
+            },
+        )
+    }
+    Block("too long for one line") { SampleSplitRow(long = true) }
+}
+
+@Composable
+private fun SplitRowSettings() {
+    SettingSection("splitRow", "gap", values = listOf("xs", "sm", "lg")) { SampleSplitRow() }
+    SettingSection("splitRow", "lineGap", values = listOf("none", "sm", "lg")) { SampleSplitRow(long = true) }
+}
 
 @Composable
 private fun WashedScaffold() = Block("wash") { SampleScaffold(wash = DSSamplePicture.all[1].sky) }

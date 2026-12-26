@@ -1,19 +1,26 @@
 package dev.opencode.designsystem.components.actions
 
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.ZeroCornerSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
@@ -22,12 +29,16 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import dev.opencode.designsystem.draw.ClearOfEdges
+import dev.opencode.designsystem.draw.scrollWithRoom
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSTheme
 
 enum class DSButtonGroupAxis { row, stack }
 
 enum class DSButtonGroupDistribution { hug, fill }
+
+enum class DSButtonGroupLayout { wrap, scroll }
 
 /** One button of a [DSButtonGroup]; the same content and states as [DSButton]. */
 @Immutable
@@ -41,7 +52,11 @@ class DSButtonGroupItem(
     val loading: Boolean = false,
 )
 
-/** Two or three buttons that belong together. A style may join them into one shape. */
+/**
+ * Buttons that belong together. A style may join them into one shape. A `row` with [layout] `scroll` keeps them on one line that
+ * scrolls sideways, all drawn `compact`, and ignores [distribution] and [size]; [scrollInset] is the room before the first and after
+ * the last button of one that runs from edge to edge.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DSButtonGroup(
@@ -50,16 +65,26 @@ fun DSButtonGroup(
     axis: DSButtonGroupAxis = DSButtonGroupAxis.row,
     distribution: DSButtonGroupDistribution = DSButtonGroupDistribution.hug,
     size: DSButtonSize = DSButtonSize.regular,
+    layout: DSButtonGroupLayout = DSButtonGroupLayout.wrap,
+    accessibilityLabel: String? = null,
+    scrollInset: Dp = 0.dp,
 ) {
     val style = DSTheme.component("buttonGroup")
     val attached = style.option("join") == "attached"
     // Joined buttons share one border.
     val gap = if (attached) -DSTheme.component("button").stroke("stroke") else style.space("gap")
     val fill = distribution == DSButtonGroupDistribution.fill
-    val group = modifier.semantics { isTraversalGroup = true }
+    val scrolls = layout == DSButtonGroupLayout.scroll && axis == DSButtonGroupAxis.row
+    val shownSize = if (scrolls) DSButtonSize.compact else size
+    val height = if (scrolls) style.size("scrollHeight") else null
+    val group =
+        modifier.semantics {
+            isTraversalGroup = true
+            accessibilityLabel?.let { contentDescription = it }
+        }
     val content: @Composable () -> Unit = {
         buttons.forEachIndexed { index, item ->
-            key(index) { GroupButton(item, size, attached, axis, first = index == 0, last = index == buttons.lastIndex) }
+            key(index) { GroupButton(item, shownSize, height, attached, axis, first = index == 0, last = index == buttons.lastIndex) }
         }
     }
     when {
@@ -68,6 +93,7 @@ fun DSButtonGroup(
                 modifier = group.then(if (fill) Modifier.fillMaxWidth() else Modifier.width(IntrinsicSize.Max)),
                 verticalArrangement = Arrangement.spacedBy(gap),
             ) { content() }
+        scrolls -> ScrollingRow(gap, scrollInset, group, content)
         fill || attached -> ButtonRow(gap, fill, group, content)
         else ->
             FlowRow(
@@ -78,10 +104,31 @@ fun DSButtonGroup(
     }
 }
 
+/** One line that scrolls. A button that gets focus comes into view clear of the edges. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun ScrollingRow(
+    gap: Dp,
+    inset: Dp,
+    modifier: Modifier,
+    content: @Composable () -> Unit,
+) {
+    val room = DSTheme.state.focusWidth + DSTheme.state.focusOffset
+    val own = LocalBringIntoViewSpec.current
+    val margin = with(LocalDensity.current) { (room + inset).toPx() }
+    val clear = remember(own, margin) { ClearOfEdges(own, margin) }
+    CompositionLocalProvider(LocalBringIntoViewSpec provides clear) {
+        Row(modifier.scrollWithRoom(room, inset), Arrangement.spacedBy(gap)) {
+            CompositionLocalProvider(LocalBringIntoViewSpec provides own) { content() }
+        }
+    }
+}
+
 @Composable
 private fun GroupButton(
     item: DSButtonGroupItem,
     size: DSButtonSize,
+    height: Dp?,
     attached: Boolean,
     axis: DSButtonGroupAxis,
     first: Boolean,
@@ -102,6 +149,7 @@ private fun GroupButton(
         loading = item.loading,
         joined = attached,
         tight = true,
+        ownHeight = height,
     )
 }
 

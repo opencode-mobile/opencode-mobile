@@ -13,11 +13,13 @@ import dev.opencode.designsystem.components.navigation.DSToolbarPlacement
 import dev.opencode.designsystem.components.navigation.DSTopBarLeading
 import dev.opencode.designsystem.components.navigation.DSTopBarSize
 import dev.opencode.designsystem.components.navigation.actionsWrap
+import dev.opencode.designsystem.components.navigation.keptActions
 import dev.opencode.designsystem.components.navigation.readableWidth
 import dev.opencode.designsystem.components.overlays.DSBottomSheetDetent
 import dev.opencode.designsystem.components.overlays.DSDialogKind
 import dev.opencode.designsystem.components.overlays.DSMenuItemKind
 import dev.opencode.designsystem.components.overlays.DSTooltipEdge
+import dev.opencode.designsystem.draw.ClearOfEdges
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import kotlin.enums.EnumEntries
@@ -114,6 +116,24 @@ class ChromeVariantsTest {
         // In a page 500 high of which 400 can be seen.
         assertEquals(listOf(0f, 50f, 100f), listOf(300f, 350f, 400f).map { spec.calculateScrollDistance(it, 100f, 500f) })
         assertEquals(-20f, spec.calculateScrollDistance(-20f, 100f, 500f))
+    }
+
+    @Test
+    fun `a focused button in a scrolling group comes in clear of the edges`() {
+        val spec = ClearOfEdges(object : BringIntoViewSpec {}, 20f)
+        // A row 400 wide.
+        assertEquals(listOf(0f, -20f, 0f, 20f), listOf(20f, 0f, 280f, 300f).map { spec.calculateScrollDistance(it, 100f, 400f) })
+    }
+
+    @Test
+    fun `a mini player's actions give way until the words have their room, and the last stays`() {
+        fun kept(room: Int) = keptActions(count = 3, room = room, side = 48, words = 96)
+        assertEquals(
+            listOf(listOf(0, 1, 2), listOf(0, 2), listOf(0, 2), listOf(2), listOf(2)),
+            listOf(240, 239, 192, 191, 20).map { kept(it) },
+        )
+        assertEquals(listOf(0), keptActions(count = 1, room = 0, side = 48, words = 96))
+        assertEquals(emptyList<Int>(), keptActions(count = 0, room = 200, side = 48, words = 96))
     }
 
     private fun assertVariant(

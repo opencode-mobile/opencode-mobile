@@ -45,6 +45,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
@@ -57,6 +58,9 @@ internal val LocalDSScreenColor = staticCompositionLocalOf<Color?> { null }
 
 /** The scaffold's page margin, for [dsFullBleed]. */
 internal val LocalDSScreenMargin = staticCompositionLocalOf { 0.dp }
+
+/** The page margin around the scaffold's strip, which a Mini Player trades for its own `inset`. Null outside the strip. */
+internal val LocalDSStripMargin = staticCompositionLocalOf<Dp?> { null }
 
 /** How far from the screen's end edge a Tab Bar ends to leave room for the scaffold's `besideBar` button; 0 without one. */
 internal val LocalDSBesideBar = staticCompositionLocalOf { 0.dp }
@@ -83,7 +87,7 @@ fun Modifier.dsFullBleed(first: Boolean = false): Modifier {
  * edge-to-edge window. The [floating] slot lies over the lower end corner of the content, or as wide as its content asks.
  * [besideBar] takes one round button, a regular Floating Action Button with only its icon, beside the Tab Bar in
  * [bottomBar]. [message] is the place for a `DSSnackbarHost`: above the bars and the buttons, taking no room from the page.
- * [strip] is a bar as wide as the content just above the bottom bar, such as a mini player; the page can scroll clear of it.
+ * [strip] is a bar just above the bottom bar, as wide as the content or as a `DSMiniPlayer` says; the page can scroll clear of it.
  * [wash] is a colour that fades out from the top edge of the screen, behind the Top Bar and the content, and scrolls with it.
  * Where it is behind the status bar, it decides whether the icons there are black or white.
  *
@@ -151,7 +155,11 @@ fun DSScreenScaffold(
         floating?.let { Box(clear.padding(start = padX, end = padX, bottom = space.lg)) { it() } }
     }
 
-    val player: @Composable () -> Unit = { strip?.let { Box(clear, propagateMinConstraints = true) { it() } } }
+    val player: @Composable () -> Unit = {
+        strip?.let {
+            CompositionLocalProvider(LocalDSStripMargin provides padX) { Box(clear, propagateMinConstraints = true) { it() } }
+        }
+    }
 
     val notice: @Composable () -> Unit = {
         // A floating control or a strip below already keeps clear of the system bar.

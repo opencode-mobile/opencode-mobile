@@ -10,6 +10,9 @@ import dev.opencode.designsystem.components.actions.DSIconButtonSize
 import dev.opencode.designsystem.components.inputs.DSChip
 import dev.opencode.designsystem.components.inputs.DSChips
 import dev.opencode.designsystem.components.inputs.DSChipsSelection
+import dev.opencode.designsystem.components.layout.DSSplitRow
+import dev.opencode.designsystem.components.layout.DSSplitRowGap
+import dev.opencode.designsystem.components.layout.DSSplitRowGlyphEdge
 import dev.opencode.designsystem.components.layout.dsFullBleed
 import dev.opencode.designsystem.components.lists.DSListGroup
 import dev.opencode.designsystem.components.lists.DSListItem
@@ -99,27 +102,25 @@ internal fun RefSpotifyScreen() {
 
 @Composable
 private fun PlaylistActions() =
-    TwoEnds(
+    DSSplitRow(
         start = {
-            Line(Modifier.glyphOnEdge(), gap = DSTheme.space.none) {
-                PlainButton(DSGlyph.download, "Download")
-                PlainButton(DSGlyph.user, "Invite")
-                PlainButton(DSGlyph.more, "More")
-            }
+            PlainButton(DSGlyph.download, "Download")
+            PlainButton(DSGlyph.user, "Invite")
+            PlainButton(DSGlyph.more, "More")
         },
         end = {
-            Line {
-                PlainButton(DSGlyph.refresh, "Shuffle")
-                var on by sample("playing") { false }
-                DSIconButton(
-                    glyph = if (on) DSGlyph.pause else DSGlyph.play,
-                    accessibilityLabel = if (on) "Pause" else "Play",
-                    onClick = { on = !on },
-                    emphasis = DSIconButtonEmphasis.primary,
-                    glyphFill = DSIconFill.solid,
-                )
-            }
+            PlainButton(DSGlyph.refresh, "Shuffle")
+            var on by sample("playing") { false }
+            DSIconButton(
+                glyph = if (on) DSGlyph.pause else DSGlyph.play,
+                accessibilityLabel = if (on) "Pause" else "Play",
+                onClick = { on = !on },
+                emphasis = DSIconButtonEmphasis.primary,
+                glyphFill = DSIconFill.solid,
+            )
         },
+        startGap = DSSplitRowGap.none,
+        glyphEdge = DSSplitRowGlyphEdge.start,
     )
 
 @Composable

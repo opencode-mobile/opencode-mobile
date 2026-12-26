@@ -16,6 +16,7 @@ import dev.opencode.designsystem.components.actions.DSActionTile
 import dev.opencode.designsystem.components.actions.DSActionTileLayout
 import dev.opencode.designsystem.components.actions.DSButtonEmphasis
 import dev.opencode.designsystem.components.data.DSCarouselWidth
+import dev.opencode.designsystem.components.data.DSMediaTile
 import dev.opencode.designsystem.components.inputs.DSChip
 import dev.opencode.designsystem.components.inputs.DSChips
 import dev.opencode.designsystem.components.inputs.DSChipsLayout
@@ -48,7 +49,7 @@ private val tiles =
 /** The home of a music app, made for Spotify in dark. */
 @Composable
 internal fun RefSpotifyHomeScreen() =
-    SampleScaffold(bottomBar = { MusicTabBar(selected = 0) }, strip = { MiniPlayer() }) {
+    SampleScaffold(bottomBar = { MusicTabBar(selected = 0) }, strip = { MusicPlayer() }) {
         Groups {
             ScreenColumn {
                 ScrollLine {
@@ -76,9 +77,7 @@ internal fun RefSpotifyHomeScreen() =
                     label = "Fresh this Friday",
                     width = DSCarouselWidth.Fixed(164.dp),
                     pages =
-                        covers.map { (words, source) ->
-                            covered(source, "Cover") { DSText(words, role = DSTextRole.caption, tone = DSTextTone.muted) }
-                        },
+                        covers.map { (words, source) -> { DSMediaTile(picture(source), tapNotice(words), caption = words) } },
                 )
             }
         }

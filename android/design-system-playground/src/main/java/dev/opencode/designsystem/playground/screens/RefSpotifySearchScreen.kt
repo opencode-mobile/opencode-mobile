@@ -13,6 +13,8 @@ import dev.opencode.designsystem.components.actions.DSIconButton
 import dev.opencode.designsystem.components.actions.DSIconButtonEmphasis
 import dev.opencode.designsystem.components.actions.DSIconButtonSize
 import dev.opencode.designsystem.components.data.DSCarouselWidth
+import dev.opencode.designsystem.components.data.DSMediaTile
+import dev.opencode.designsystem.components.data.DSMediaTileShape
 import dev.opencode.designsystem.components.inputs.DSChip
 import dev.opencode.designsystem.components.inputs.DSChips
 import dev.opencode.designsystem.components.inputs.DSChipsSelection
@@ -31,9 +33,6 @@ import dev.opencode.designsystem.components.primitives.DSAvatar
 import dev.opencode.designsystem.components.primitives.DSAvatarContent
 import dev.opencode.designsystem.components.primitives.DSAvatarSize
 import dev.opencode.designsystem.components.primitives.DSImage
-import dev.opencode.designsystem.components.primitives.DSImageRatio
-import dev.opencode.designsystem.components.primitives.DSText
-import dev.opencode.designsystem.components.primitives.DSTextRole
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSTheme
 
@@ -63,7 +62,7 @@ internal fun RefSpotifySearchScreen(onBack: () -> Unit) {
             )
         },
         bottomBar = { MusicTabBar(selected = 1) },
-        strip = { MiniPlayer() },
+        strip = { MusicPlayer() },
         scroll = scroll,
     ) {
         Groups {
@@ -76,15 +75,26 @@ internal fun RefSpotifySearchScreen(onBack: () -> Unit) {
                 PageCarousel(
                     label = "Featuring Low Tide Club",
                     width = DSCarouselWidth.Fixed(122.dp),
-                    pages = covers.map { (name, source) -> covered(source, name) { DSText(name, role = DSTextRole.label) } },
+                    pages = covers.map { (name, source) -> { DSMediaTile(picture(source), tapNotice(name), title = name) } },
                 )
             }
             Results()
             Part("Music videos") {
+                val videos = listOf("Slow Trains, music video" to 2, "Harbour Hours, music video" to 3)
                 PageCarousel(
                     label = "Music videos",
                     width = DSCarouselWidth.Fixed(280.dp),
-                    pages = listOf(2, 3).map { source -> { DSImage(picture(source), "Music video", ratio = DSImageRatio.wide) } },
+                    pages =
+                        videos.map { (name, source) ->
+                            {
+                                DSMediaTile(
+                                    source = picture(source),
+                                    onClick = tapNotice(name),
+                                    accessibilityLabel = name,
+                                    shape = DSMediaTileShape.wide,
+                                )
+                            }
+                        },
                 )
             }
         }

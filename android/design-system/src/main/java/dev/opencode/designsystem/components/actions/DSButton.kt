@@ -77,7 +77,8 @@ fun DSButton(
 
 /**
  * [DSButton] in a given [shape], for a Button Group that joins its buttons. A [joined] button touches its
- * neighbours. [tight] gives up side padding before it shortens the label.
+ * neighbours. [tight] gives up side padding before it shortens the label. [ownHeight] is the least
+ * height in place of the size's own.
  */
 @Composable
 internal fun ButtonBody(
@@ -94,6 +95,7 @@ internal fun ButtonBody(
     loading: Boolean,
     joined: Boolean = false,
     tight: Boolean = false,
+    ownHeight: Dp? = null,
 ) {
     val style = DSTheme.component("button")
     val inMessage = LocalDSInMessage.current
@@ -109,7 +111,7 @@ internal fun ButtonBody(
         }
     val compact = size == DSButtonSize.compact
     val iconSize = if (compact) DSTheme.size.iconSm else DSTheme.size.iconMd
-    val height = spot?.height ?: style.size(if (compact) "heightCompact" else "height")
+    val height = spot?.height ?: ownHeight ?: style.size(if (compact) "heightCompact" else "height")
     val fillWidth = if (width == DSButtonWidth.fill) Modifier.fillMaxWidth() else Modifier
 
     DSPressable(

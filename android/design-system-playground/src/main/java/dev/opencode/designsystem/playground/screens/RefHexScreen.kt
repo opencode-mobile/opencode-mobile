@@ -37,6 +37,8 @@ import dev.opencode.designsystem.components.feedback.DSInlineNoticeAction
 import dev.opencode.designsystem.components.feedback.DSInlineNoticeTone
 import dev.opencode.designsystem.components.feedback.DSStatusLabel
 import dev.opencode.designsystem.components.feedback.DSStatusLabelTone
+import dev.opencode.designsystem.components.layout.DSSplitRow
+import dev.opencode.designsystem.components.layout.DSSplitRowGap
 import dev.opencode.designsystem.components.navigation.DSBarAction
 import dev.opencode.designsystem.components.navigation.DSToolbar
 import dev.opencode.designsystem.components.navigation.DSTopBar
@@ -106,19 +108,16 @@ private fun Waiting(onReview: () -> Unit) {
         DSText("Next: Then run the auth tests.", tone = DSTextTone.muted)
     }
     DSMeter(0.75f, "4 of 4 · Auth tests", kind = DSMeterKind.segments, segments = 4, valueText = "")
-    TwoEnds(
+    DSSplitRow(
         start = {
-            Line(gap = DSTheme.space.md) {
-                DSStatusLabel("1 running", tone = DSStatusLabelTone.success)
-                DSLink("Details", tapNotice("Details"), emphasis = DSLinkEmphasis.quiet, trailingIcon = DSGlyph.chevronRight)
-            }
+            DSStatusLabel("1 running", tone = DSStatusLabelTone.success)
+            DSLink("Details", tapNotice("Details"), emphasis = DSLinkEmphasis.quiet, trailingIcon = DSGlyph.chevronRight)
         },
         end = {
-            Line(gap = DSTheme.space.xs) {
-                DSIcon(DSGlyph.refresh, size = DSIconSize.small, tone = DSIconTone.muted)
-                DSText("now", role = DSTextRole.code, tone = DSTextTone.subtle)
-            }
+            DSIcon(DSGlyph.refresh, size = DSIconSize.small, tone = DSIconTone.muted)
+            DSText("now", role = DSTextRole.code, tone = DSTextTone.subtle)
         },
+        endGap = DSSplitRowGap.tight,
     )
     DSInlineNotice(
         title = "Approval needed",
@@ -163,7 +162,7 @@ private fun PermissionSheet(
         DSText("Always allows bun * in this project, from now on.", role = DSTextRole.caption, tone = DSTextTone.subtle)
         val instead = "Say what to do instead"
         DSActionTile(DSGlyph.mic, instead, { onSay(instead) }, Modifier.fillMaxWidth(), layout = DSActionTileLayout.inline)
-        TwoEnds(
+        DSSplitRow(
             modifier = Modifier.padding(top = DSTheme.space.sm),
             start = { DSButton("Deny", onClose, emphasis = DSButtonEmphasis.danger, size = DSButtonSize.compact) },
             end = {

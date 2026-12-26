@@ -1,0 +1,121 @@
+package dev.opencode.designsystem.components.data
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import dev.opencode.designsystem.components.primitives.DSImage
+import dev.opencode.designsystem.components.primitives.DSImageRatio
+import dev.opencode.designsystem.components.primitives.DSImageState
+import dev.opencode.designsystem.components.primitives.LocalDSImageShape
+import dev.opencode.designsystem.draw.DSFill
+import dev.opencode.designsystem.draw.DSLabel
+import dev.opencode.designsystem.draw.dsContainer
+import dev.opencode.designsystem.draw.dsPressable
+import dev.opencode.designsystem.draw.rememberDSPress
+import dev.opencode.designsystem.spec.DSTypeRole
+import dev.opencode.designsystem.theme.DSComponentStyle
+import dev.opencode.designsystem.theme.DSTheme
+import dev.opencode.designsystem.theme.dsShape
+
+enum class DSMediaTileShape { square, wide, circle }
+
+enum class DSMediaTileAlign { start, center }
+
+/**
+ * A picture over its [title] and [caption], pressed as one and as wide as its place, such as a `DSCarousel` item or a `DSGrid`
+ * cell. Either line can be left out. A screen reader reads both in full, or [accessibilityLabel] in their place, which a tile
+ * without words needs. [state] says how loading the picture went, as in `DSImage`.
+ */
+@Composable
+fun DSMediaTile(
+    source: Painter?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    title: String? = null,
+    caption: String? = null,
+    accessibilityLabel: String? = null,
+    shape: DSMediaTileShape = DSMediaTileShape.square,
+    align: DSMediaTileAlign = DSMediaTileAlign.start,
+    enabled: Boolean = true,
+    state: DSImageState = if (source == null) DSImageState.loading else DSImageState.loaded,
+) {
+    val style = DSTheme.component("mediaTile")
+    val words = listOfNotNull(title?.ifEmpty { null }, caption?.ifEmpty { null })
+    val corner = style.pictureCorner(shape)
+    val picture = dsShape(corner)
+    val press = rememberDSPress(enabled = enabled)
+    val whole = LocalDensity.current.fontScale > CUT_UP_TO
+    Column(
+        modifier =
+            modifier
+                .semantics { contentDescription = accessibilityLabel ?: words.joinToString() }
+                // A rounder ring would cut through the words at the bottom.
+                .dsPressable(press, onClick, if (words.isEmpty()) picture else dsShape(minOf(corner, DSTheme.shape.sm)))
+                .fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(style.space("gap")),
+    ) {
+        Box {
+            CompositionLocalProvider(LocalDSImageShape provides picture) {
+                val ratio = if (shape == DSMediaTileShape.wide) DSImageRatio.wide else DSImageRatio.square
+                DSImage(source, accessibilityLabel = null, ratio = ratio, state = state)
+            }
+            // The pressed tint, on the picture only.
+            Spacer(Modifier.matchParentSize().dsContainer(DSFill(Color.Transparent, DSTheme.colors.text), picture, press = press))
+        }
+        if (words.isNotEmpty()) {
+            Column(Modifier.clearAndSetSemantics {}) {
+                Line(title, style.text("titleText"), DSTheme.colors.text, align, style.titleLines(whole))
+                Line(caption, style.text("captionText"), DSTheme.colors.textMuted, align, if (whole) Int.MAX_VALUE else 2)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Line(
+    words: String?,
+    type: DSTypeRole,
+    color: Color,
+    align: DSMediaTileAlign,
+    maxLines: Int,
+) {
+    if (words.isNullOrEmpty()) return
+    val side = if (align == DSMediaTileAlign.center) TextAlign.Center else TextAlign.Start
+    DSLabel(words, type, Modifier.fillMaxWidth(), color, maxLines = maxLines, align = side)
+}
+
+/** A `full` radius would make a circle of any tile, so it counts as `lg`. */
+@Composable
+internal fun DSComponentStyle.pictureCorner(shape: DSMediaTileShape): Dp {
+    val full = DSTheme.shape.full
+    val radius = radius("pictureRadius")
+    return when {
+        shape == DSMediaTileShape.circle -> full
+        radius == full -> DSTheme.shape.lg
+        else -> radius
+    }
+}
+
+/** How many lines a title takes; all it needs when words are shown [whole]. */
+internal fun DSComponentStyle.titleLines(whole: Boolean): Int =
+    when {
+        whole -> Int.MAX_VALUE
+        option("titleLines") == "one" -> 1
+        else -> 2
+    }
+
+/** Above this text size the words are shown in full. */
+private const val CUT_UP_TO = 1.3f

@@ -11,6 +11,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.isSpecified
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
@@ -38,6 +39,9 @@ internal val LocalDSBareImage = staticCompositionLocalOf { false }
 
 /** True at the start of a List Item, where a picture is `controlLg` wide and its corners stop at `sm`. */
 internal val LocalDSThumbnail = staticCompositionLocalOf { false }
+
+/** The shape of a picture inside a component that has a setting for it, such as a Media Tile. Null for the style's own. */
+internal val LocalDSImageShape = staticCompositionLocalOf<Shape?> { null }
 
 private val LocalDSSmallCorners = staticCompositionLocalOf { false }
 
@@ -80,7 +84,7 @@ fun DSImage(
     DSContainer(
         fill = dsFill("sunken", stroke = if (bare) DSTheme.stroke.none else style.stroke("stroke")),
         shape =
-            dsShape(
+            LocalDSImageShape.current ?: dsShape(
                 when {
                     bare -> DSTheme.shape.none
                     // A large image radius would make a picture this small a circle.

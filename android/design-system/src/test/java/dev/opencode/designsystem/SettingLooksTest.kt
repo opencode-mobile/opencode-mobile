@@ -6,7 +6,11 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.actions.DSIconButtonEmphasis
 import dev.opencode.designsystem.components.actions.fabFill
+import dev.opencode.designsystem.components.actions.iconButtonLabelColor
 import dev.opencode.designsystem.components.actions.secondaryButtonFill
+import dev.opencode.designsystem.components.data.DSMediaTileShape
+import dev.opencode.designsystem.components.data.pictureCorner
+import dev.opencode.designsystem.components.data.titleLines
 import dev.opencode.designsystem.components.feedback.noticeFill
 import dev.opencode.designsystem.components.inputs.DSSearchFieldTone
 import dev.opencode.designsystem.components.inputs.FieldLook
@@ -19,6 +23,8 @@ import dev.opencode.designsystem.components.inputs.searchLook
 import dev.opencode.designsystem.components.inputs.sliderThumbSize
 import dev.opencode.designsystem.components.inputs.sliderTrackColor
 import dev.opencode.designsystem.components.inputs.thumbColor
+import dev.opencode.designsystem.components.layout.DSSplitRowGap
+import dev.opencode.designsystem.components.layout.gap
 import dev.opencode.designsystem.components.lists.iconFill
 import dev.opencode.designsystem.components.lists.rowInset
 import dev.opencode.designsystem.components.lists.titleColor
@@ -236,6 +242,36 @@ class SettingLooksTest {
         assertEquals(listOf(0.dp, 14.dp), listOf(wide.outset, wide.padding))
         val sheet = rowInset(padX = 14.dp, clear = 8.dp, inBlock = false, flush = true)
         assertEquals(0.dp, sheet.content)
+    }
+
+    @Test
+    fun `a labelled icon button's label takes its tone at every emphasis`() {
+        val expected = mapOf("default" to colors.text, "muted" to colors.textMuted, "accent" to colors.accentText)
+        assertEquals(expected, expected.mapValues { (tone, _) -> look("iconButton", "labelTone" to tone) { it.iconButtonLabelColor() } })
+    }
+
+    @Test
+    fun `a media tile's corners are a circle only when it is one`() {
+        fun corner(
+            radius: String,
+            shape: DSMediaTileShape,
+        ) = look("mediaTile", "pictureRadius" to radius) { it.pictureCorner(shape) }
+        assertEquals(style.shape.sm, corner("sm", DSMediaTileShape.square))
+        assertEquals(style.shape.lg, corner("full", DSMediaTileShape.wide))
+        assertEquals(style.shape.full, corner("sm", DSMediaTileShape.circle))
+    }
+
+    @Test
+    fun `a media tile's title takes the setting's lines, or all with large text`() {
+        val lines = listOf("one", "two").map { word -> look("mediaTile", "titleLines" to word) { it.titleLines(whole = false) } }
+        assertEquals(listOf(1, 2), lines)
+        assertEquals(Int.MAX_VALUE, look("mediaTile", "titleLines" to "one") { it.titleLines(whole = true) })
+    }
+
+    @Test
+    fun `a split row's gaps are its two settings or nothing`() {
+        val gaps = look("splitRow", "gap" to "md", "gapTight" to "xs") { row -> DSSplitRowGap.entries.map { row.gap(it) } }
+        assertEquals(listOf(style.space.md, style.space.xs, 0.dp), gaps)
     }
 
     /** What [read] gives for [component] in the sample style with these [settings]. */

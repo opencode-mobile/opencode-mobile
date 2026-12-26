@@ -3,14 +3,23 @@ package dev.opencode.designsystem
 import dev.opencode.designsystem.components.actions.DSActionTileLayout
 import dev.opencode.designsystem.components.actions.DSButtonGroupAxis
 import dev.opencode.designsystem.components.actions.DSButtonGroupDistribution
+import dev.opencode.designsystem.components.actions.DSButtonGroupLayout
 import dev.opencode.designsystem.components.actions.DSFloatingActionButtonLabel
 import dev.opencode.designsystem.components.actions.DSFloatingActionButtonSize
 import dev.opencode.designsystem.components.actions.DSFloatingActionButtonWidth
+import dev.opencode.designsystem.components.actions.DSIconButtonEmphasis
+import dev.opencode.designsystem.components.actions.DSIconButtonLabel
+import dev.opencode.designsystem.components.actions.DSIconButtonSize
 import dev.opencode.designsystem.components.actions.DSLinkEmphasis
 import dev.opencode.designsystem.components.actions.DSLinkPlacement
 import dev.opencode.designsystem.components.actions.DSSplitButtonEmphasis
 import dev.opencode.designsystem.components.layout.DSGridColumns
 import dev.opencode.designsystem.components.layout.DSReadableColumnWidth
+import dev.opencode.designsystem.components.layout.DSSplitRowAlign
+import dev.opencode.designsystem.components.layout.DSSplitRowGap
+import dev.opencode.designsystem.components.layout.DSSplitRowGlyphEdge
+import dev.opencode.designsystem.components.layout.SplitSpot
+import dev.opencode.designsystem.components.layout.splitLines
 import dev.opencode.designsystem.components.primitives.DSAvatarContent
 import dev.opencode.designsystem.components.primitives.DSAvatarSize
 import dev.opencode.designsystem.components.primitives.DSImageFit
@@ -34,6 +43,10 @@ class BaseVariantsTest {
         assertVariant("skeleton", "shape", DSSkeletonShape.entries)
         assertVariant("buttonGroup", "axis", DSButtonGroupAxis.entries)
         assertVariant("buttonGroup", "distribution", DSButtonGroupDistribution.entries)
+        assertVariant("buttonGroup", "layout", DSButtonGroupLayout.entries)
+        assertVariant("iconButton", "emphasis", DSIconButtonEmphasis.entries)
+        assertVariant("iconButton", "size", DSIconButtonSize.entries)
+        assertVariant("iconButton", "label", DSIconButtonLabel.entries)
         assertVariant("splitButton", "emphasis", DSSplitButtonEmphasis.entries)
         assertVariant("fab", "size", DSFloatingActionButtonSize.entries)
         assertVariant("fab", "label", DSFloatingActionButtonLabel.entries)
@@ -43,6 +56,44 @@ class BaseVariantsTest {
         assertVariant("actionTile", "layout", DSActionTileLayout.entries)
         assertVariant("readableColumn", "width", DSReadableColumnWidth.entries)
         assertVariant("grid", "columns", DSGridColumns.entries)
+        assertVariant("splitRow", "align", DSSplitRowAlign.entries)
+        assertVariant("splitRow", "startGap", DSSplitRowGap.entries)
+        assertVariant("splitRow", "endGap", DSSplitRowGap.entries)
+        assertVariant("splitRow", "glyphEdge", DSSplitRowGlyphEdge.entries)
+    }
+
+    @Test
+    fun `a split row stays on one line until the room between its groups is gone`() {
+        fun lines(room: Int?) = splitLines(listOf(40, 60), listOf(20, 30), room, startGap = 10, endGap = 5, between = 15)
+        // 110 for the start, 55 for the end and 15 between.
+        assertEquals(
+            listOf(listOf(SplitSpot(0, 0, 40), SplitSpot(1, 50, 60), SplitSpot(2, 145, 20), SplitSpot(3, 170, 30))),
+            lines(200),
+        )
+        assertEquals(listOf(1, 1, 2), listOf(null, 180, 179).map { lines(it).size })
+        // The end group is below, still at the row's end.
+        assertEquals(listOf(SplitSpot(2, 124, 20), SplitSpot(3, 149, 30)), lines(179)[1])
+    }
+
+    @Test
+    fun `an item that wrapped to fit counts at its full width`() {
+        // The end item wants 90 and wrapped to 50, which would fit beside the start.
+        val lines = splitLines(listOf(30), listOf(50), 100, startGap = 0, endGap = 0, between = 10, full = 120)
+        assertEquals(listOf(listOf(SplitSpot(0, 0, 30)), listOf(SplitSpot(1, 50, 50))), lines)
+    }
+
+    @Test
+    fun `a group wider than the row wraps its own items`() {
+        val lines = splitLines(listOf(40, 60), listOf(20, 30, 50), 100, startGap = 10, endGap = 5, between = 15)
+        assertEquals(listOf(listOf(0), listOf(1), listOf(2, 3), listOf(4)), lines.map { line -> line.map { it.index } })
+        assertEquals(listOf(0, 0, 45, 50), lines.map { it.first().x })
+    }
+
+    @Test
+    fun `a split row with one group needs no room between`() {
+        assertEquals(1, splitLines(listOf(100), emptyList(), 100, startGap = 0, endGap = 0, between = 15).size)
+        assertEquals(listOf(listOf(SplitSpot(0, 20, 80))), splitLines(emptyList(), listOf(80), 100, startGap = 0, endGap = 0, between = 15))
+        assertEquals(0, splitLines(emptyList(), emptyList(), 100, startGap = 0, endGap = 0, between = 15).size)
     }
 
     @Test

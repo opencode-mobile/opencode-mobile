@@ -2,6 +2,7 @@ package dev.opencode.designsystem.playground.pages
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -25,6 +26,9 @@ import dev.opencode.designsystem.components.data.DSCarouselKind
 import dev.opencode.designsystem.components.data.DSCarouselWidth
 import dev.opencode.designsystem.components.data.DSCodeSnippet
 import dev.opencode.designsystem.components.data.DSCodeSnippetKind
+import dev.opencode.designsystem.components.data.DSMediaTile
+import dev.opencode.designsystem.components.data.DSMediaTileAlign
+import dev.opencode.designsystem.components.data.DSMediaTileShape
 import dev.opencode.designsystem.components.data.DSMeter
 import dev.opencode.designsystem.components.data.DSMeterKind
 import dev.opencode.designsystem.components.data.DSMeterTone
@@ -36,11 +40,13 @@ import dev.opencode.designsystem.components.data.DSTag
 import dev.opencode.designsystem.components.data.DSTagTone
 import dev.opencode.designsystem.components.primitives.DSImage
 import dev.opencode.designsystem.components.primitives.DSImageRatio
+import dev.opencode.designsystem.components.primitives.DSImageState
 import dev.opencode.designsystem.components.primitives.DSSamplePicture
 import dev.opencode.designsystem.components.primitives.DSText
 import dev.opencode.designsystem.components.primitives.DSTextRole
 import dev.opencode.designsystem.playground.Block
 import dev.opencode.designsystem.playground.ComponentSample
+import dev.opencode.designsystem.playground.SettingSection
 import dev.opencode.designsystem.playground.Specimen
 import dev.opencode.designsystem.playground.SpecimenProps
 import dev.opencode.designsystem.playground.SpecimenRow
@@ -99,6 +105,10 @@ val DataPages: PageMap =
             ComponentSample(wide, extra = { SegmentTones() }) {
                 DSMeter(0.62f, "Storage", kind = it.variant("kind"), tone = it.variant("tone"))
             },
+        "mediaTile" to
+            ComponentSample(extra = { MediaTiles() }, settings = { MediaTileSettings() }) {
+                WalkTile(shape = it.variant("shape"), align = it.variant("align"), enabled = it.enabled)
+            },
         "carousel" to
             ComponentSample(wide, extra = { CarouselWidths() }) { SampleCarousel(it.variant("kind"), DSCarouselWidth.Fixed(160.dp)) },
         "pageIndicator" to
@@ -108,6 +118,57 @@ val DataPages: PageMap =
                 Snippet("npm run build", it.variant("kind"), copied = it.state == "copied")
             },
     )
+
+@Composable
+private fun WalkTile(
+    title: String? = "Hill walks",
+    caption: String? = "Six easy routes",
+    picture: Int = 1,
+    shape: DSMediaTileShape = DSMediaTileShape.square,
+    align: DSMediaTileAlign = DSMediaTileAlign.start,
+    enabled: Boolean = true,
+    label: String? = null,
+    state: DSImageState = DSImageState.loaded,
+) = DSMediaTile(
+    source = DSSamplePicture.all[picture - 1],
+    onClick = {},
+    modifier = Modifier.width(DSTheme.size.row * 2.5f),
+    title = title,
+    caption = caption,
+    accessibilityLabel = label,
+    shape = shape,
+    align = align,
+    enabled = enabled,
+    state = state,
+)
+
+@Composable
+private fun MediaTiles() {
+    Block("words") {
+        SpecimenRow {
+            Specimen("title") { WalkTile(caption = null) }
+            Specimen("caption") { WalkTile(title = null, caption = "Quiet routes for a rainy week, chosen for you") }
+            Specimen("none") { WalkTile(title = null, caption = null, label = "Hills under a low sun") }
+        }
+    }
+    Block("long words") {
+        WalkTile(
+            title = "Every walk that ends at a harbour with a late ferry home",
+            caption = "From places you follow, plus a few picks for you and your friends",
+            picture = 3,
+        )
+    }
+    Block("circle, center") {
+        WalkTile("Robin", "Guide", picture = 4, shape = DSMediaTileShape.circle, align = DSMediaTileAlign.center)
+    }
+    Block("picture failed") { WalkTile("Lost photo", state = DSImageState.failed) }
+}
+
+@Composable
+private fun MediaTileSettings() {
+    SettingSection("mediaTile", "pictureRadius", values = listOf("none", "sm", "lg")) { WalkTile() }
+    SettingSection("mediaTile", "titleLines") { WalkTile("Every walk that ends at a harbour") }
+}
 
 private val stays = listOf("Hill hut" to 1, "Harbour room" to 3, "Old town loft" to 5, "Lake house" to 2)
 

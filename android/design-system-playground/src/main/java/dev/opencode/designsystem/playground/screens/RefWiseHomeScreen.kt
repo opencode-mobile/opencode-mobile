@@ -12,6 +12,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import dev.opencode.designsystem.components.actions.DSButtonEmphasis
+import dev.opencode.designsystem.components.actions.DSButtonGroup
+import dev.opencode.designsystem.components.actions.DSButtonGroupItem
+import dev.opencode.designsystem.components.actions.DSButtonGroupLayout
 import dev.opencode.designsystem.components.actions.DSIconButton
 import dev.opencode.designsystem.components.actions.DSIconButtonEmphasis
 import dev.opencode.designsystem.components.actions.DSIconButtonSize
@@ -23,6 +26,7 @@ import dev.opencode.designsystem.components.feedback.DSInlineNotice
 import dev.opencode.designsystem.components.feedback.DSInlineNoticeAction
 import dev.opencode.designsystem.components.feedback.DSInlineNoticeEmphasis
 import dev.opencode.designsystem.components.feedback.DSInlineNoticeTone
+import dev.opencode.designsystem.components.layout.dsFullBleed
 import dev.opencode.designsystem.components.lists.DSListGroup
 import dev.opencode.designsystem.components.lists.DSListItem
 import dev.opencode.designsystem.components.lists.DSListItemLeading
@@ -77,12 +81,7 @@ internal fun RefWiseHomeScreen() {
             )
             var hidden by sample("hidden") { false }
             Balance(hidden) { hidden = !hidden }
-            ScrollLine {
-                SmallButton("Send", DSButtonEmphasis.primary)
-                SmallButton("Add money")
-                SmallButton("Request")
-                SmallButton("Upload", leadingIcon = DSGlyph.focus)
-            }
+            MoneyActions()
             Accounts(hidden)
             CardOffer()
         }
@@ -101,6 +100,22 @@ private fun Balance(
         RoundButton(DSGlyph.chart, "Insights", tapNotice("Insights"))
     }
 }
+
+@Composable
+private fun MoneyActions() =
+    DSButtonGroup(
+        buttons =
+            listOf(
+                DSButtonGroupItem("Send", tapNotice("Send")),
+                DSButtonGroupItem("Add money", tapNotice("Add money"), DSButtonEmphasis.secondary),
+                DSButtonGroupItem("Request", tapNotice("Request"), DSButtonEmphasis.secondary),
+                DSButtonGroupItem("Upload", tapNotice("Upload"), DSButtonEmphasis.secondary, leadingIcon = DSGlyph.focus),
+            ),
+        modifier = Modifier.dsFullBleed(),
+        layout = DSButtonGroupLayout.scroll,
+        accessibilityLabel = "Money",
+        scrollInset = DSTheme.space.screen,
+    )
 
 @Composable
 private fun RoundButton(

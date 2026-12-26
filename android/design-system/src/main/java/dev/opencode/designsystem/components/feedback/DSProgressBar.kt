@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSTone
@@ -46,11 +47,34 @@ fun DSProgressBar(
     accessibilityLabel: String? = null,
 ) {
     val style = DSTheme.component("progressBar")
+    ProgressTrack(
+        value = value,
+        modifier = modifier,
+        kind = kind,
+        barTone = if (tone == DSProgressBarTone.accent) DSTone.of(style.option("color")) else DSTone.of(tone.name),
+        complete = complete,
+        accessibilityLabel = accessibilityLabel,
+        shape = style.shape("radius"),
+        thickness = style.trackThickness(),
+    )
+}
+
+/** A [DSProgressBar] in a given [barTone], [shape] and [thickness], as in a Mini Player. */
+@Composable
+internal fun ProgressTrack(
+    value: Float,
+    modifier: Modifier,
+    barTone: DSTone,
+    shape: Shape,
+    thickness: Dp,
+    accessibilityLabel: String?,
+    kind: DSProgressBarKind = DSProgressBarKind.determinate,
+    complete: Boolean = false,
+) {
+    val style = DSTheme.component("progressBar")
     val stroke = style.stroke("stroke")
-    val shape = style.shape("radius")
     val moving = kind == DSProgressBarKind.indeterminate && !complete
     val fraction = progressFraction(value, complete)
-    val barTone = if (tone == DSProgressBarTone.accent) DSTone.of(style.option("color")) else DSTone.of(tone.name)
     val color = DSTheme.colors.tone(barTone).solid
     val edge = DSTheme.colors.border
 
@@ -64,7 +88,7 @@ fun DSProgressBar(
                         if (moving) ProgressBarRangeInfo.Indeterminate else ProgressBarRangeInfo(fraction, 0f..1f)
                     accessibilityLabel?.let { contentDescription = it }
                 }.fillMaxWidth()
-                .height(style.trackThickness()),
+                .height(thickness),
         clipContent = true,
     ) {
         val inside = Modifier.fillMaxSize().padding(stroke)

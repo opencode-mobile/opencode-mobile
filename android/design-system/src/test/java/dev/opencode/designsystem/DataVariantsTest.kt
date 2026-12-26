@@ -6,6 +6,8 @@ import dev.opencode.designsystem.components.data.DSCardEmphasis
 import dev.opencode.designsystem.components.data.DSCardMedia
 import dev.opencode.designsystem.components.data.DSCarouselKind
 import dev.opencode.designsystem.components.data.DSCodeSnippetKind
+import dev.opencode.designsystem.components.data.DSMediaTileAlign
+import dev.opencode.designsystem.components.data.DSMediaTileShape
 import dev.opencode.designsystem.components.data.DSMeterKind
 import dev.opencode.designsystem.components.data.DSMeterTone
 import dev.opencode.designsystem.components.data.DSStatTileTrend
@@ -23,6 +25,8 @@ class DataVariantsTest {
 
     @Test
     fun `variant enums match the catalogue`() {
+        assertVariant("mediaTile", "shape", DSMediaTileShape.entries)
+        assertVariant("mediaTile", "align", DSMediaTileAlign.entries)
         assertVariant("card", "emphasis", DSCardEmphasis.entries)
         assertVariant("card", "media", DSCardMedia.entries)
         assertVariant("tag", "tone", DSTagTone.entries)

@@ -30,6 +30,8 @@ import dev.opencode.designsystem.components.navigation.DSBarButton
 import dev.opencode.designsystem.components.navigation.DSBarItem
 import dev.opencode.designsystem.components.navigation.DSFloatingDock
 import dev.opencode.designsystem.components.navigation.DSForcedItem
+import dev.opencode.designsystem.components.navigation.DSMiniPlayer
+import dev.opencode.designsystem.components.navigation.DSMiniPlayerAction
 import dev.opencode.designsystem.components.navigation.DSTabBar
 import dev.opencode.designsystem.components.navigation.DSTabBarItem
 import dev.opencode.designsystem.components.navigation.DSTabBarLabels
@@ -42,6 +44,8 @@ import dev.opencode.designsystem.components.navigation.DSTopBar
 import dev.opencode.designsystem.components.navigation.DSTopBarLeading
 import dev.opencode.designsystem.components.navigation.DSTopBarSize
 import dev.opencode.designsystem.components.primitives.DSAvatar
+import dev.opencode.designsystem.components.primitives.DSIconFill
+import dev.opencode.designsystem.components.primitives.DSSamplePicture
 import dev.opencode.designsystem.components.primitives.DSText
 import dev.opencode.designsystem.draw.DSInteractionState
 import dev.opencode.designsystem.playground.Block
@@ -86,9 +90,48 @@ val NavigationPages: PageMap =
                     accessibilityLabel = "Page actions",
                 )
             },
+        "miniPlayer" to
+            ComponentSample(wide, extra = { MiniPlayers() }, settings = { MiniPlayerSettings() }) { SamplePlayer() },
         "floatingDock" to
             ComponentSample(extra = { DockOverAScreen() }) { DSFloatingDock(dockActions, accessibilityLabel = "Quick actions") },
     )
+
+private val playerActions =
+    listOf(
+        DSMiniPlayerAction(DSGlyph.devices, "Devices") {},
+        DSMiniPlayerAction(DSGlyph.plusCircle, "Add") {},
+        DSMiniPlayerAction(DSGlyph.play, "Play", DSIconFill.solid) {},
+    )
+
+@Composable
+private fun SamplePlayer(
+    progress: Float? = 0.3f,
+    actions: List<DSMiniPlayerAction> = playerActions,
+    title: String = "Night Ferry",
+    subtitle: String = "Low Tide Club",
+) = DSMiniPlayer(DSSamplePicture.all[5], title, actions, {}, subtitle = subtitle, progress = progress)
+
+@Composable
+private fun MiniPlayers() {
+    Block("progress") {
+        listOf("0" to 0f, "1" to 1f, "none" to null).forEach { (name, progress) -> WideSpecimen(name) { SamplePlayer(progress) } }
+    }
+    Block("actions") {
+        val pause = DSMiniPlayerAction(DSGlyph.pause, "Pause", DSIconFill.solid) {}
+        WideSpecimen("one") { SamplePlayer(actions = listOf(pause)) }
+        WideSpecimen("two") { SamplePlayer(actions = listOf(playerActions[1], pause)) }
+    }
+    Block("long words") {
+        SamplePlayer(title = "The long way round the lighthouse", subtitle = "Slow Radio from the Northern Islands")
+    }
+}
+
+@Composable
+private fun MiniPlayerSettings() {
+    SettingSection("miniPlayer", "fill") { SamplePlayer() }
+    SettingSection("miniPlayer", "pictureSize", values = listOf("controlSm", "controlMd", "controlLg")) { SamplePlayer() }
+    listOf("progress", "progressTrack", "progressColor").forEach { key -> SettingSection("miniPlayer", key) { SamplePlayer() } }
+}
 
 /** Holds the second item in [state]. */
 @Composable

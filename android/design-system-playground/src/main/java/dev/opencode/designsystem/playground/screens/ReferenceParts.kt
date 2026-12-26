@@ -11,9 +11,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.offset
 import dev.opencode.designsystem.components.actions.DSButton
 import dev.opencode.designsystem.components.actions.DSButtonEmphasis
 import dev.opencode.designsystem.components.actions.DSButtonSize
@@ -34,35 +32,12 @@ internal fun Line(
     content: @Composable RowScope.() -> Unit,
 ) = Row(modifier, Arrangement.spacedBy(gap), Alignment.CenterVertically, content)
 
-/** One line with something at each end. */
-@Composable
-internal fun TwoEnds(
-    modifier: Modifier = Modifier,
-    start: @Composable () -> Unit,
-    end: @Composable () -> Unit,
-) = Row(modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-    start()
-    end()
-}
-
 /** A part in the middle, narrower than the page by [share]. */
 @Composable
 internal fun Centered(
     share: Float,
     content: @Composable () -> Unit,
 ) = Box(Modifier.fillMaxWidth(), Alignment.TopCenter) { Box(Modifier.fillMaxWidth(share)) { content() } }
-
-/** Moves a line of plain icon buttons out, so that the first glyph, not the room around it, is on the page's edge. */
-@Composable
-internal fun Modifier.glyphOnEdge(): Modifier {
-    val glyph = DSTheme.size.iconMd
-    val button = DSTheme.component("iconButton").size("size")
-    return layout { measurable, constraints ->
-        val hang = ((button - glyph) / 2).roundToPx()
-        val line = measurable.measure(constraints.offset(horizontal = hang))
-        layout((line.width - hang).coerceAtLeast(constraints.minWidth), line.height) { line.placeRelative(-hang, 0) }
-    }
-}
 
 /** Any parts in one line that scrolls as a whole, from edge to edge. Chips in it are in their `wrap` layout, or they would scroll too. */
 @Composable

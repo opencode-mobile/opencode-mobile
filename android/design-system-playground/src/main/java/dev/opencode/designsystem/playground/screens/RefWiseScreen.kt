@@ -19,8 +19,10 @@ import dev.opencode.designsystem.components.actions.DSFloatingActionButtonLabel
 import dev.opencode.designsystem.components.actions.DSFloatingActionButtonSize
 import dev.opencode.designsystem.components.actions.DSIconButton
 import dev.opencode.designsystem.components.actions.DSIconButtonEmphasis
+import dev.opencode.designsystem.components.actions.DSIconButtonLabel
 import dev.opencode.designsystem.components.layout.DSGrid
 import dev.opencode.designsystem.components.layout.DSGridColumns
+import dev.opencode.designsystem.components.layout.DSSplitRow
 import dev.opencode.designsystem.components.lists.DSListGroup
 import dev.opencode.designsystem.components.lists.DSListItem
 import dev.opencode.designsystem.components.lists.DSListItemLeading
@@ -36,7 +38,6 @@ import dev.opencode.designsystem.components.primitives.DSSurface
 import dev.opencode.designsystem.components.primitives.DSSurfaceCorner
 import dev.opencode.designsystem.components.primitives.DSSurfaceLevel
 import dev.opencode.designsystem.components.primitives.DSText
-import dev.opencode.designsystem.components.primitives.DSTextAlign
 import dev.opencode.designsystem.components.primitives.DSTextRole
 import dev.opencode.designsystem.components.primitives.DSTextTone
 import dev.opencode.designsystem.spec.DSGlyph
@@ -109,7 +110,7 @@ private fun OrderButton() =
 private fun BankCard() =
     DSSurface(Modifier.fillMaxWidth().aspectRatio(BANK_CARD), level = DSSurfaceLevel.inverse, corner = DSSurfaceCorner.md) {
         Box(Modifier.fillMaxSize().padding(DSTheme.space.lg)) {
-            TwoEnds(
+            DSSplitRow(
                 start = { DSIcon(DSGlyph.card, size = DSIconSize.large, tone = DSIconTone.inverse) },
                 end = { DSText("Trail", role = DSTextRole.heading, tone = DSTextTone.inverse) },
             )
@@ -122,10 +123,13 @@ private fun BankCard() =
 private fun CardAction(
     glyph: DSGlyph,
     label: String,
-) = Column(verticalArrangement = Arrangement.spacedBy(DSTheme.space.sm), horizontalAlignment = Alignment.CenterHorizontally) {
-    DSIconButton(glyph, label, tapNotice(label), emphasis = DSIconButtonEmphasis.primary)
-    DSText(label, role = DSTextRole.labelSmall, tone = DSTextTone.accent, align = DSTextAlign.center)
-}
+) = DSIconButton(
+    glyph = glyph,
+    accessibilityLabel = label,
+    onClick = tapNotice(label),
+    emphasis = DSIconButtonEmphasis.primary,
+    label = DSIconButtonLabel.below,
+)
 
 @Composable
 private fun MoneyTabBar() {

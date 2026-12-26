@@ -81,11 +81,14 @@ The library holds no text. A word that is shown or spoken, such as "Clear" or
   after the last item.
 - `Modifier.dsFullBleed()` runs an item over the page margin; `first = true`
   also joins a Banner to the Top Bar. A scrolling `DSChips` takes
-  `scrollInset = DSTheme.space.screen` with it.
+  `scrollInset = DSTheme.space.screen` with it, and so does a `DSButtonGroup` with
+  `layout = DSButtonGroupLayout.scroll`.
 - `floating` holds a Floating Action Button, and `message` a `DSSnackbarHost`,
   which stands above the bars and that button.
-- `strip` holds a bar just above the Tab Bar, such as a mini player. The page can
-  scroll clear of it.
+- `strip` holds a bar just above the Tab Bar, such as a `DSMiniPlayer`, which sets
+  its own distance from the screen's sides there. The page can scroll clear of it.
+- `DSSplitRow` puts something at each end of a line, and its end group below when
+  the two do not fit.
 - A `DSTopBar`'s `actions` are `DSBarAction` icon buttons and `DSBarButton`
   labels. When they do not fit beside the title, those with a glyph drop their
   label, the primary one last. Then the actions go on a line of their own.

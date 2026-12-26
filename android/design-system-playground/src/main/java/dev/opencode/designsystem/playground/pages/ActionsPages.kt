@@ -15,6 +15,7 @@ import dev.opencode.designsystem.components.actions.DSButtonGroup
 import dev.opencode.designsystem.components.actions.DSButtonGroupAxis
 import dev.opencode.designsystem.components.actions.DSButtonGroupDistribution
 import dev.opencode.designsystem.components.actions.DSButtonGroupItem
+import dev.opencode.designsystem.components.actions.DSButtonGroupLayout
 import dev.opencode.designsystem.components.actions.DSButtonSize
 import dev.opencode.designsystem.components.actions.DSFloatingActionButton
 import dev.opencode.designsystem.components.actions.DSFloatingActionButtonLabel
@@ -22,13 +23,19 @@ import dev.opencode.designsystem.components.actions.DSFloatingActionButtonSize
 import dev.opencode.designsystem.components.actions.DSFloatingActionButtonWidth
 import dev.opencode.designsystem.components.actions.DSIconButton
 import dev.opencode.designsystem.components.actions.DSIconButtonEmphasis
+import dev.opencode.designsystem.components.actions.DSIconButtonLabel
+import dev.opencode.designsystem.components.actions.DSIconButtonSize
 import dev.opencode.designsystem.components.actions.DSLink
 import dev.opencode.designsystem.components.actions.DSLinkEmphasis
 import dev.opencode.designsystem.components.actions.DSLinkPlacement
 import dev.opencode.designsystem.components.actions.DSSplitButton
 import dev.opencode.designsystem.components.actions.DSSplitButtonEmphasis
+import dev.opencode.designsystem.components.layout.DSGrid
+import dev.opencode.designsystem.components.layout.DSGridColumns
 import dev.opencode.designsystem.components.primitives.DSIconFill
 import dev.opencode.designsystem.components.primitives.DSSamplePicture
+import dev.opencode.designsystem.draw.DSForcedState
+import dev.opencode.designsystem.draw.DSInteractionState
 import dev.opencode.designsystem.playground.Block
 import dev.opencode.designsystem.playground.ComponentSample
 import dev.opencode.designsystem.playground.SettingSection
@@ -53,7 +60,7 @@ val ActionsPages: PageMap =
                 )
             },
         "iconButton" to
-            ComponentSample(extra = { SolidIconButtons() }) {
+            ComponentSample(extra = { IconButtons() }, settings = { IconButtonSettings() }) {
                 DSIconButton(
                     glyph = DSGlyph.plus,
                     accessibilityLabel = "Add",
@@ -62,11 +69,17 @@ val ActionsPages: PageMap =
                     size = it.variant("size"),
                     enabled = it.enabled,
                     loading = it.state == "loading",
+                    label = it.variant("label"),
                 )
             },
         "buttonGroup" to
-            ComponentSample(wide = { it["distribution"] == "fill" }, extra = { ButtonGroups() }) {
-                DSButtonGroup(saveOrDiscard, axis = it.variant("axis"), distribution = it.variant("distribution"))
+            ComponentSample(wide = { it["distribution"] == "fill" || it["layout"] == "scroll" }, extra = { ButtonGroups() }) {
+                DSButtonGroup(
+                    buttons = saveOrDiscard,
+                    axis = it.variant("axis"),
+                    distribution = it.variant("distribution"),
+                    layout = it.variant("layout"),
+                )
             },
         "splitButton" to ComponentSample { SampleSplitButton(it.variant("emphasis"), it.enabled) },
         "fab" to
@@ -108,6 +121,39 @@ private fun ButtonIcons() =
     }
 
 @Composable
+private fun IconButtons() {
+    Block("label: below") {
+        SpecimenRow {
+            DSIconButtonEmphasis.entries.forEach { emphasis -> Specimen(emphasis.name) { LabelledButton(emphasis) } }
+            Specimen("compact") { LabelledButton(size = DSIconButtonSize.compact) }
+            Specimen("pressed") { DSForcedState(DSInteractionState.pressed) { LabelledButton() } }
+            Specimen("loading") { LabelledButton(DSIconButtonEmphasis.primary, loading = true) }
+            Specimen("focused") { DSForcedState(DSInteractionState.focused) { LabelledButton() } }
+        }
+    }
+    Block("label: below, in a Grid") {
+        DSGrid(columns = DSGridColumns.three) {
+            LabelledButton(glyph = DSGlyph.camera, label = "Scan")
+            LabelledButton(glyph = DSGlyph.send, label = "Send to a friend")
+            LabelledButton(glyph = DSGlyph.bell, label = "Notifications")
+        }
+    }
+    SolidIconButtons()
+}
+
+@Composable
+private fun LabelledButton(
+    emphasis: DSIconButtonEmphasis = DSIconButtonEmphasis.secondary,
+    size: DSIconButtonSize = DSIconButtonSize.regular,
+    loading: Boolean = false,
+    glyph: DSGlyph = DSGlyph.plus,
+    label: String = "Add",
+) = DSIconButton(glyph, label, {}, emphasis = emphasis, size = size, loading = loading, label = DSIconButtonLabel.below)
+
+@Composable
+private fun IconButtonSettings() = SettingSection("iconButton", "labelTone") { LabelledButton() }
+
+@Composable
 private fun SolidIconButtons() =
     Block("glyphFill: solid") {
         SpecimenRow {
@@ -132,6 +178,15 @@ private fun ButtonGroups() {
     }
     Block("stack, fill") {
         DSButtonGroup(saveOrDiscard, axis = DSButtonGroupAxis.stack, distribution = DSButtonGroupDistribution.fill)
+    }
+    Block("scroll, more than fit") {
+        val others = listOf("Add money", "Request", "Schedule").map { DSButtonGroupItem(it, {}, DSButtonEmphasis.secondary) }
+        DSButtonGroup(
+            buttons =
+                listOf(DSButtonGroupItem("Send", {})) + others +
+                    DSButtonGroupItem("Upload", {}, DSButtonEmphasis.secondary, leadingIcon = DSGlyph.focus),
+            layout = DSButtonGroupLayout.scroll,
+        )
     }
 }
 
