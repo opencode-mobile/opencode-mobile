@@ -73,7 +73,7 @@ struct SessionChatView: View {
     @State private var keyboardOverlap: CGFloat = 0
     /// Set while the keyboard moves: the end-pinned timeline glides on the keyboard's
     /// curve, with the composer, instead of the inset spring's overshoot.
-    @State private var keyboardGlideAnimation: Animation?
+    @State private var keyboardGlideCurve: MessageListTimelineInsetCurve?
     /// Bumped by the Focus Composer keyboard shortcut.
     @State private var composerFocusRequest = 0
     @State private var keyboardInterruptOwner = UUID()
@@ -423,9 +423,9 @@ struct SessionChatView: View {
                 .openCodeReadableColumn()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .keyboardOverlapPadding(overlap: $keyboardOverlap) {
-                    keyboardGlideAnimation = KeyboardOverlap.animation
+                    keyboardGlideCurve = KeyboardOverlap.curve
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
-                        keyboardGlideAnimation = nil
+                        keyboardGlideCurve = nil
                     }
                 }
         }
@@ -604,9 +604,9 @@ struct SessionChatView: View {
                     + snackbarOverlayHeight
                     + composerHomeIndicatorLift
                     + keyboardOverlap,
-                bottomOverlayAnimation: composerMorphing
-                    ? OpenCodeSessionComposer.morphAnimation
-                    : keyboardGlideAnimation,
+                bottomOverlayCurve: composerMorphing
+                    ? OpenCodeSessionComposer.morphCurve
+                    : keyboardGlideCurve,
                 composerScrimHeight: composerStyle == .outlineFade
                     ? composerScrimSolidHeight + keyboardOverlap
                     : nil,

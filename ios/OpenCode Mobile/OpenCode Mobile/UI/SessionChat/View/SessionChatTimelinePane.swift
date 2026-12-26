@@ -12,7 +12,7 @@ struct SessionChatTimelinePane: View {
     struct Layout {
         /// Composer, a shown snackbar, the home indicator lift and the keyboard, plus the end-pin gap.
         var bottomOverlayInset: CGFloat
-        var bottomOverlayAnimation: Animation?
+        var bottomOverlayCurve: MessageListTimelineInsetCurve?
         /// Nil when the composer style has no scrim.
         var composerScrimHeight: CGFloat?
         var keyboardVisible: Bool
@@ -78,7 +78,7 @@ struct SessionChatTimelinePane: View {
             // Composer (+ shown snackbar) + 16 end-pin gap; Scroll to end
             // uses this as-is (no extra scrollToEndPillBottomPadding).
             bottomOverlayInset: layout.bottomOverlayInset,
-            bottomOverlayAnimation: layout.bottomOverlayAnimation,
+            bottomOverlayCurve: layout.bottomOverlayCurve,
             // Same origin as `bottomOverlayInset`, which counts the keyboard.
             composerScrimHeight: layout.composerScrimHeight,
             activityItems: SessionChatPillSlots.screenActivityItems(
