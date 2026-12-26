@@ -21,6 +21,8 @@
     badge: (p, ctx) => ctx.render("badge", { kind: "count", count: p.trailingContent ?? 3 }),
   };
 
+  /** The least width of a row's text beside a labelled Button. */
+  const WORDS = 96;
   define({
     id: "listItem",
     sample: { title: "Morning walk", subtitle: "Along the river and back over the old bridge, before the shops open and the paths fill up." },
@@ -34,6 +36,7 @@
       { label: "pressable, with a button of its own", make: (ctx) => ({ pressable: true, title: "Morning walk", trailing: "control", trailingContent: ctx.render("iconButton", { emphasis: "tertiary", size: "compact", glyph: "more", accessibilityLabel: "More" }) }) },
       { label: "trailingSlot: Tag", make: (ctx) => ({ leading: "icon", leadingContent: "home", title: "Cabin", trailingSlot: ctx.render("tag", { tone: "success", label: "", leadingIcon: "check", accessibilityLabel: "Booked" }) }) },
       { label: "titleIcon, trailing compact Button", make: (ctx) => ({ pressable: true, lines: "two", title: "Harbour choir", titleIcon: "verified", titleIconLabel: "Checked", subtitle: "Sings on Thursdays", leadingSlot: ctx.render("avatar", { size: "large", initials: "HC" }), trailing: "control", trailingContent: ctx.render("button", { size: "compact", emphasis: "secondary", label: "Join" }) }) },
+      { label: "a longer Button, below the text when there is no room", make: (ctx) => ({ pressable: true, lines: "two", title: "Harbour choir", subtitle: "Sings on Thursdays", leadingSlot: ctx.render("avatar", { size: "large", initials: "HC" }), trailing: "control", trailingContent: ctx.render("button", { size: "compact", emphasis: "secondary", label: "Ask for the programme" }) }) },
       { label: "titleIcon, a long title", props: { title: "Everything the harbour choir sang between spring and autumn", titleIcon: "star", titleIconLabel: "Favourite", trailing: "chevron" } },
       { label: "leadingSlot: two Icons", make: (ctx) => ({ title: "Book the ferry", leadingSlot: ctx.render("icon", { glyph: "priority", tone: "muted" }) + ctx.render("icon", { glyph: "circle" }), trailing: "value", trailingContent: "2d" }) },
     ] }],
@@ -63,14 +66,15 @@
       const subtitle = p.lines !== "one" && p.subtitle ? `<span class="ds-listItem-subtitle"><span ${ctx.look({ class: "ds-listItem-clamp", text: s.subtitleText })}>${esc(p.subtitle)}</span></span>` : "";
       const hit = p.pressable && holdsControl, title = ctx.look({ class: `ds-listItem-title${hit ? " ds-listItem-hit" : ""}`, text: s.titleText }), current = p.state === "selected" ? ' aria-current="true"' : "";
       const named = (html) => (p.titleIcon ? `<span class="ds-listItem-named">${html}<span class="ds-listItem-mark"${p.titleIconLabel ? ` role="img" aria-label="${esc(p.titleIconLabel)}"` : ""}>${ctx.icon(p.titleIcon, "small", "solid")}</span></span>` : html);
+      const trailing = slot("trailing", p.trailingSlot ?? trailingSlot[p.trailing](p, ctx)), beside = /class="ds-button /.test(trailing);
       return `<${tag}${holdsControl ? "" : ' type="button"'} ${ctx.attrs("listItem", p, { press: true })}${off ? " disabled" : ""}${holdsControl ? "" : current}>`
         + slot("leading", p.leadingSlot ?? leadingSlot[p.leading](p, ctx))
-        + `<span class="ds-listItem-text">${named(hit ? `<button type="button" ${title}${current}${p.state === "disabled" ? " disabled" : ""}>${esc(p.title)}</button>` : `<span ${title}>${esc(p.title)}</span>`)}${subtitle}</span>`
-        + slot("trailing", p.trailingSlot ?? trailingSlot[p.trailing](p, ctx)) + `</${tag}>`;
+        + (beside ? `<span class="ds-listItem-beside" style="--words:${WORDS}px">` : "") + `<span class="ds-listItem-text">${named(hit ? `<button type="button" ${title}${current}${p.state === "disabled" ? " disabled" : ""}>${esc(p.title)}</button>` : `<span ${title}>${esc(p.title)}</span>`)}${subtitle}</span>`
+        + trailing + (beside ? "</span>" : "") + `</${tag}>`;
     },
     attach(element) {
       if (element.tagName !== "DIV" || element.querySelector(".ds-listItem-hit")) return;
-      const control = element.querySelector(':is([data-leading="control"] > .ds-listItem-leading, [data-trailing="control"] > .ds-listItem-trailing) :is(input, button)');
+      const control = element.querySelector(':is([data-leading="control"] > .ds-listItem-leading, [data-trailing="control"] .ds-listItem-trailing) :is(input, button)');
       if (!control) return;
       // A checkbox without a label of its own is named by the row.
       if (!control.hasAttribute("aria-label")) control.setAttribute("aria-label", element.querySelector(".ds-listItem-title").textContent);

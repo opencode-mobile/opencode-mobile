@@ -6,6 +6,10 @@
 .ds-listItem { display: flex; align-items: center; gap: var(--ds-space-md); width: calc(100% + 2 * var(--bleed)); min-height: max(var(--ds-listItem-minHeight), var(--ds-size-touch)); margin-inline: calc(var(--bleed) * -1); padding: var(--ds-listItem-padY) calc(var(--ds-listItem-padX) + var(--bleed)); border-radius: var(--ds-listItem-selectedRadius); text-align: start; }
 .ds-listItem:focus-visible { z-index: 1; }
 .ds-listItem-text { display: grid; grid-template-columns: minmax(0, 1fr); flex: 1; min-width: 0; }
+/* The text beside a labelled Button. Under its least width the Button goes on a line of its own below the text. */
+.ds-listItem-beside { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: var(--ds-space-sm) var(--ds-space-md); min-width: 0; }
+.ds-listItem-beside > .ds-listItem-text { flex: 1 0 var(--words); }
+.ds-listItem-beside > .ds-listItem-trailing { max-width: 100%; }
 .ds-listItem-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ds-listItem-named { display: flex; align-items: center; gap: var(--ds-space-xs); min-width: 0; }
 .ds-listItem-mark { flex: none; color: var(--ds-color-accentText); }

@@ -26,10 +26,8 @@
   /* ---------- Top Bar ---------- */
   /** How much of a collapsed large title must be readable for it to show at all. */
   const READABLE = 12;
-  /** Whether the small title of `bar` shows whole, or cut short with enough of it left. */
-  const readable = (bar) => {
-    const title = bar.querySelector(".ds-topBar-small > [role=heading]");
-    if (!title || title.querySelector(".ds-topBar-status")) return true;
+  /** The least width of a small title: all of it, or its start and the ellipsis. */
+  const readableWidth = (title) => {
     const probe = title.cloneNode(), letters = [...title.textContent];
     probe.removeAttribute("role");
     probe.style.cssText = "position:absolute;visibility:hidden;inline-size:max-content;overflow:visible";
@@ -37,18 +35,28 @@
     const width = (words) => { probe.textContent = words; return probe.getBoundingClientRect().width; };
     const needed = Math.min(width(letters.join("")), width(`${letters.slice(0, READABLE).join("")}…`));
     probe.remove();
-    return needed <= title.getBoundingClientRect().width + 0.5;
+    return needed;
   };
-  /** Drops the labels of `bar`'s Buttons, from the end and `primary` last, until its buttons fit on one line. */
+  /** Whether the small title of `bar` shows whole, or cut short with enough of it left. */
+  const readable = (bar) => {
+    const title = bar.querySelector(".ds-topBar-small > [role=heading]");
+    return !title || Boolean(title.querySelector(".ds-topBar-status")) || readableWidth(title) <= title.getBoundingClientRect().width + 0.5;
+  };
+  /** Drops the labels of `bar`'s Buttons, from the end and `primary` last, until its buttons fit on one line, with a readable title between them at the regular size. */
   const fitButtons = (bar) => {
     const row = bar.querySelector(".ds-topBar-row"), sides = [...row.querySelectorAll(":scope > .ds-topBar-side")], buttons = [...row.querySelectorAll(".ds-button")];
     const width = (side) => { const { marginInlineStart, marginInlineEnd } = getComputedStyle(side); return side.childElementCount ? side.offsetWidth + (Math.max(0, parseFloat(marginInlineStart) || 0) + Math.max(0, parseFloat(marginInlineEnd) || 0)) : 0; };
-    const fits = () => { const [a, b] = sides.map(width), gap = a && b ? parseFloat(getComputedStyle(bar).getPropertyValue("--ds-space-sm")) : 0; return a + gap + b <= row.clientWidth; };
+    const step = parseFloat(getComputedStyle(bar).getPropertyValue("--ds-space-sm")), box = row.querySelector(".ds-topBar-title"), title = bar.dataset.size === "regular" && box.querySelector("[role=heading]");
+    const dot = title && title.querySelector(".ds-topBar-status > i") ? step * 2 : 0, { paddingInlineStart, paddingInlineEnd } = getComputedStyle(box);
+    const room = title ? Math.ceil(readableWidth(title) + dot + parseFloat(paddingInlineStart) + parseFloat(paddingInlineEnd)) : 0;
+    const fits = () => { const [a, b] = sides.map(width); return a + (title ? room : a && b ? step : 0) + b <= row.clientWidth; };
     for (const x of buttons) x.removeAttribute("data-no-label");
     bar.toggleAttribute("data-measuring", true);
     const givesWay = buttons.filter((x) => x.querySelector(".ds-glyph")).reverse().sort((a, b) => (a.dataset.emphasis === "primary") - (b.dataset.emphasis === "primary"));
     for (const x of givesWay) { if (fits()) break; x.toggleAttribute("data-no-label", true); }
     bar.removeAttribute("data-measuring");
+    // A Button that still has its label goes on a line of its own before the title gets less than that. Beside circles only, the title takes what is left.
+    box.style.setProperty("--readable", buttons.every((x) => x.hasAttribute("data-no-label")) ? "0px" : `${room}px`);
   };
   const LEADING = { back: ["arrowLeft", "Back"], close: ["close", "Close"], menu: ["menu", "Menu"] };
   define({
@@ -60,6 +68,7 @@
       { title: "status", items: ["neutral", "success", "warning", "danger", "working"].map((status) => ({ label: status, props: { status, title: { neutral: "Paused", success: "Ready", warning: "Needs input", danger: "Failed", working: "Working" }[status] } })) },
       { title: "labelled Buttons", items: [
         { label: "both ends", make: (ctx) => ({ title: "", leadingContent: ctx.render("button", { size: "compact", emphasis: "secondary", leadingIcon: "gift", label: "Invite" }), actions: [ctx.render("button", { size: "compact", leadingIcon: "plus", label: "Add" }), { glyph: "more", label: "More" }] }) },
+        { label: "a long title", make: (ctx) => ({ title: "Walks along the northern coast", leading: "back", actions: [ctx.render("button", { size: "compact", leadingIcon: "plus", label: "Add" }), ctx.render("button", { size: "compact", emphasis: "secondary", leadingIcon: "share", label: "Share" })] }) },
         { label: "large", make: (ctx) => ({ size: "large", title: "People", leadingContent: ctx.render("avatar", { initials: "MO", badge: { kind: "dot" } }), actions: [ctx.render("button", { size: "compact", label: "Invite" })] }) },
         { label: "large, scrolled, no room for the title", make: (ctx) => ({ size: "large", state: "scrolled", title: "Neighbourhood walks", leadingContent: ctx.render("button", { size: "compact", emphasis: "secondary", leadingIcon: "gift", label: "Invite" }), actions: [ctx.render("button", { size: "compact", leadingIcon: "plus", label: "Add" }), ctx.render("button", { size: "compact", emphasis: "secondary", label: "Upload" })] }) },
       ] },
