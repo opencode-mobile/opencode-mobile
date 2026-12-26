@@ -1,0 +1,306 @@
+// The state-based text fields keep their own copy of the text. These inputs show the value their caller holds.
+@file:Suppress("DEPRECATION")
+
+package dev.opencode.designsystem.components.inputs
+
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.selection.LocalTextSelectionColors
+import androidx.compose.foundation.text.selection.TextSelectionColors
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.error
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.Dp
+import dev.opencode.designsystem.draw.DSGlyphDisc
+import dev.opencode.designsystem.draw.DSGlyphMark
+import dev.opencode.designsystem.draw.DSLabel
+import dev.opencode.designsystem.draw.DSPress
+import dev.opencode.designsystem.draw.dsContainer
+import dev.opencode.designsystem.draw.dsDisabled
+import dev.opencode.designsystem.draw.dsFill
+import dev.opencode.designsystem.draw.dsFocusRing
+import dev.opencode.designsystem.draw.overlayOpacity
+import dev.opencode.designsystem.draw.rememberDSPress
+import dev.opencode.designsystem.spec.DSColors
+import dev.opencode.designsystem.spec.DSGlyph
+import dev.opencode.designsystem.spec.DSTypeRole
+import dev.opencode.designsystem.theme.DSComponentStyle
+import dev.opencode.designsystem.theme.DSTheme
+import dev.opencode.designsystem.theme.dsShape
+
+/** The settings the four fields share: Text Input, Text Area, Search Field and Select. */
+@Immutable
+internal class FieldLook(
+    val field: String,
+    radius: Dp,
+    val stroke: Dp,
+    val focusStroke: Dp,
+    val height: Dp,
+    val padX: Dp,
+) {
+    val underlined = field == "underlined"
+    val inverse = field == "inverse"
+
+    /** An underline runs the whole width, so it has no corners. */
+    val radius = if (underlined) radius * 0 else radius
+    val shape = dsShape(this.radius)
+}
+
+internal fun FieldLook.background(colors: DSColors): Color =
+    when (field) {
+        "underlined" -> Color.Transparent
+        "filled" -> colors.surfaceSunken
+        "inverse" -> colors.surfaceInverse
+        else -> colors.surface
+    }
+
+/** How thick the line of a field at rest is. */
+internal fun FieldLook.restingLine(thin: Dp): Dp =
+    when (field) {
+        "filled" -> stroke
+        "inverse" -> stroke * 0
+        else -> maxOf(stroke, thin)
+    }
+
+/** What is drawn on a field's background. [selection] lies behind selected text. */
+@Immutable
+internal class FieldInk(
+    val text: Color,
+    val placeholder: Color,
+    val glyph: Color,
+    val handle: Color,
+    val selection: Color,
+)
+
+internal fun FieldLook.ink(colors: DSColors): FieldInk =
+    if (inverse) {
+        val ink = colors.textInverse
+        FieldInk(ink, ink.copy(alpha = ink.alpha * INVERSE_PLACEHOLDER), ink, ink, ink.copy(alpha = ink.alpha * INVERSE_SELECTION))
+    } else {
+        FieldInk(colors.text, colors.textMuted, colors.textMuted, colors.accentText, colors.accentSoft)
+    }
+
+/** The look of `textInput` and the components that extend it. */
+@Composable
+internal fun DSComponentStyle.inputLook(): FieldLook =
+    FieldLook(option("field"), radius("radius"), stroke("stroke"), stroke("focusStroke"), size("height"), space("padX"))
+
+/** Background and line of a field. The line is drawn over the edge, so a thicker one on focus does not move the text. */
+@Composable
+internal fun Modifier.fieldFrame(
+    look: FieldLook,
+    focused: Boolean,
+    isError: Boolean,
+    readOnly: Boolean = false,
+    press: DSPress? = null,
+): Modifier {
+    val colors = DSTheme.colors
+    val thin = DSTheme.stroke.thin
+    val background = if (readOnly) Color.Transparent else look.background(colors)
+    val line =
+        when {
+            isError -> colors.danger
+            focused -> colors.focus
+            readOnly -> colors.textSubtle
+            look.field == "filled" -> colors.border
+            else -> colors.borderStrong
+        }
+    val width =
+        when {
+            focused -> maxOf(look.focusStroke, thin)
+            readOnly -> thin
+            isError -> maxOf(look.stroke, thin)
+            else -> look.restingLine(thin)
+        }
+    val tint = colors.text
+    val overlay = DSTheme.state.overlayOpacity(DSTheme.elevation.none)
+    return drawBehind {
+        val radius = minOf(look.radius.toPx(), size.minDimension / 2)
+        drawRoundRect(background, cornerRadius = CornerRadius(radius))
+        val pressed = overlay * (press?.fraction ?: 0f)
+        if (pressed > 0f) drawRoundRect(tint, cornerRadius = CornerRadius(radius), alpha = pressed)
+        val stroke = width.toPx()
+        if (stroke <= 0f) return@drawBehind
+        val dash = if (readOnly) PathEffect.dashPathEffect(floatArrayOf(stroke * DASH, stroke * DASH)) else null
+        if (look.underlined) {
+            val y = size.height - stroke / 2
+            drawLine(line, Offset(0f, y), Offset(size.width, y), stroke, pathEffect = dash)
+        } else {
+            drawRoundRect(
+                color = line,
+                topLeft = Offset(stroke / 2, stroke / 2),
+                size = Size(size.width - stroke, size.height - stroke),
+                cornerRadius = CornerRadius((radius - stroke / 2).coerceAtLeast(0f)),
+                style = Stroke(stroke, pathEffect = dash),
+            )
+        }
+    }
+}
+
+/**
+ * The editable text of a field inside its frame. [arrange] lays out the text it is given, with any icons and
+ * padding; the whole frame takes a tap.
+ */
+@Composable
+internal fun FieldText(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String?,
+    type: DSTypeRole,
+    look: FieldLook,
+    press: DSPress,
+    accessibilityLabel: String?,
+    modifier: Modifier = Modifier,
+    isError: Boolean = false,
+    readOnly: Boolean = false,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
+    transformation: VisualTransformation = VisualTransformation.None,
+    /** The lines of a field that takes several; null for one line. */
+    lines: IntRange? = null,
+    arrange: @Composable (text: @Composable (Modifier) -> Unit) -> Unit,
+) {
+    val colors = DSTheme.colors
+    val ink = look.ink(colors)
+    val form = LocalFormField.current
+    val wrong = isError || form?.error != null
+    val message = form?.error.orEmpty()
+    val label = accessibilityLabel ?: form?.label
+    val hasFocus by press.interactions.collectIsFocusedAsState()
+    val focused = press.focused || hasFocus
+    CompositionLocalProvider(LocalTextSelectionColors provides TextSelectionColors(ink.handle, ink.selection)) {
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            modifier =
+                modifier
+                    .fillMaxWidth()
+                    .dsDisabled(!press.enabled)
+                    .semantics { if (wrong) error(message) },
+            enabled = press.takesInput,
+            readOnly = readOnly,
+            textStyle = type.text.merge(TextStyle(color = ink.text)),
+            keyboardOptions = keyboardOptions,
+            keyboardActions = keyboardActions,
+            singleLine = lines == null,
+            minLines = lines?.first ?: 1,
+            maxLines = lines?.last ?: 1,
+            visualTransformation = if (type.uppercase && transformation == VisualTransformation.None) UpperCase else transformation,
+            interactionSource = press.interactions,
+            cursorBrush = SolidColor(ink.text),
+            decorationBox = { editable ->
+                Box(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            // `focus` can match the inverse fill, so that field shows the ring outside itself instead of a line.
+                            .dsFocusRing(focused && look.inverse, look.shape)
+                            .fieldFrame(look, focused && !look.inverse, wrong, readOnly)
+                            .defaultMinSize(minHeight = look.height),
+                    contentAlignment = Alignment.CenterStart,
+                    propagateMinConstraints = true,
+                ) {
+                    arrange { place ->
+                        // Merged into the field, the way a label inside it would be; a content description would hide the value.
+                        val named = if (label == null) Modifier else Modifier.semantics { text = AnnotatedString(label) }
+                        Box(place.then(named), contentAlignment = if (lines == null) Alignment.CenterStart else Alignment.TopStart) {
+                            if (value.isEmpty() && placeholder != null) {
+                                DSLabel(placeholder, type, color = ink.placeholder, maxLines = lines?.last ?: 1)
+                            }
+                            editable()
+                        }
+                    }
+                }
+            },
+        )
+    }
+}
+
+/**
+ * Empties a field. It keeps its place while [visible] is false, so the text does not jump. With [enabled] false it is
+ * drawn but takes no taps; the field dims it. With [disc] it is a filled circle with the cross cut out.
+ */
+@Composable
+internal fun FieldClearButton(
+    visible: Boolean,
+    label: String?,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+    color: Color = DSTheme.colors.textMuted,
+    disc: Boolean = false,
+    onClear: () -> Unit,
+) {
+    val slot = modifier.size(DSTheme.size.iconLg)
+    if (!visible) {
+        Box(slot.alpha(0f))
+        return
+    }
+    // A field held in the focused state does not hold its button in it too.
+    ForcedStateFor(false) { ClearMark(label, enabled, color, disc, onClear, modifier) }
+}
+
+@Composable
+private fun ClearMark(
+    label: String?,
+    enabled: Boolean,
+    color: Color,
+    disc: Boolean,
+    onClear: () -> Unit,
+    modifier: Modifier,
+) {
+    val press = rememberDSPress(busy = !enabled)
+    val shape = dsShape(DSTheme.shape.full)
+    Box(
+        modifier =
+            modifier
+                .semantics { label?.let { contentDescription = it } }
+                .innerPressable(press, onClear, shape)
+                .dsContainer(dsFill("ghost").copy(content = color), shape, press = press)
+                .size(DSTheme.size.iconLg),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (disc) DSGlyphDisc(DSGlyph.close, DSTheme.size.iconSm, color) else DSGlyphMark(DSGlyph.close, DSTheme.size.iconSm, color = color)
+    }
+}
+
+/** Upper case one character at a time, so the cursor's place stays the same. */
+private object UpperCase : VisualTransformation {
+    override fun filter(text: AnnotatedString): TransformedText {
+        val upper = String(CharArray(text.length) { text[it].uppercaseChar() })
+        return TransformedText(AnnotatedString(upper), OffsetMapping.Identity)
+    }
+}
+
+/** Length of a read-only line's dashes, in line widths. */
+private const val DASH = 3f
+
+// How strongly an inverse field's text colour draws its placeholder and its selection.
+private const val INVERSE_PLACEHOLDER = 0.7f
+private const val INVERSE_SELECTION = 0.3f

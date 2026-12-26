@@ -1,0 +1,287 @@
+// Navigation. Recipe: ../README.md
+(() => {
+  const { define, esc, parts } = window.DSLibrary;
+  const { uid, optional, frame, rove, meet } = parts;
+
+  const iconButton = (ctx, a, emphasis = "tertiary") => ctx.render("iconButton", { emphasis: a.emphasis ?? emphasis, size: "compact", glyph: a.glyph, accessibilityLabel: a.label, state: a.state ?? (a.disabled ? "disabled" : "enabled") });
+  /** A bar action: a button, with a dot when it has `badge`, or ready HTML. */
+  const barAction = (ctx, a) => (typeof a === "string" ? a : a.badge ? `<span class="ds-topBar-badged">${iconButton(ctx, a)}<span class="ds-topBar-badge">${ctx.render("badge", { kind: "dot" })}</span></span>` : iconButton(ctx, a));
+  /** The actions of a bar. Joined, every icon button that is not `primary` shares one capsule, where the first of them stood; a single one stays a circle. */
+  const barActions = (ctx, actions, joined) => {
+    const shares = (a) => (typeof a === "string" ? a.includes("ds-iconButton") && !a.includes('data-emphasis="primary"') : a.emphasis !== "primary");
+    const shared = joined ? actions.filter(shares) : [];
+    if (shared.length < 2) return actions.map((a) => barAction(ctx, a)).join("");
+    const capsule = `<div class="ds-topBar-group">${shared.map((a) => barAction(ctx, a)).join("")}</div>`;
+    return actions.map((a) => (a === shared[0] ? capsule : shared.includes(a) ? "" : barAction(ctx, a))).join("");
+  };
+  /** Which item is current, and what the specimen's state does: it shows on the second item. */
+  const itemState = (p, i) => ({ current: (p.selected ?? (p.state === "selected" ? 1 : 0)) === i, state: i === 1 && ["pressed", "disabled"].includes(p.state) ? p.state : "enabled" });
+  /** The container itself is never pressed or disabled; its items are. */
+  const container = (p) => ({ ...p, state: "enabled" });
+  const itemAttrs = (state) => ` data-state="${state}"${state === "disabled" ? ' aria-disabled="true"' : ""}`;
+
+  /** Whether the selection may move to `item`. A page that shows the same place whatever is tapped cancels it. */
+  const asked = (item) => item.dispatchEvent(new CustomEvent("ds-select", { bubbles: true, cancelable: true }));
+
+  /* ---------- Top Bar ---------- */
+  /** How much of a collapsed large title must be readable for it to show at all. */
+  const READABLE = 12;
+  /** The width a Search Field in the bar needs before a Button may keep its label. */
+  const SEARCHABLE = 160;
+  /** The least width of a small title: all of it, or its start and the ellipsis. */
+  const readableWidth = (title) => {
+    const probe = title.cloneNode(), letters = [...title.textContent];
+    probe.removeAttribute("role");
+    probe.style.cssText = "position:absolute;visibility:hidden;inline-size:max-content;overflow:visible";
+    title.after(probe);
+    const width = (words) => { probe.textContent = words; return probe.getBoundingClientRect().width; };
+    const needed = Math.min(width(letters.join("")), width(`${letters.slice(0, READABLE).join("")}…`));
+    probe.remove();
+    return needed;
+  };
+  /** Whether the small title of `bar` shows whole, or cut short with enough of it left. */
+  const readable = (bar) => {
+    const title = bar.querySelector(".ds-topBar-small > [role=heading]");
+    return !title || Boolean(title.querySelector(".ds-topBar-status")) || readableWidth(title) <= title.getBoundingClientRect().width + 0.5;
+  };
+  /** Drops the labels of `bar`'s Buttons, from the end and `primary` last, until its buttons fit on one line, with a readable title between them at the regular size, or a usable Search Field. */
+  const fitButtons = (bar) => {
+    const row = bar.querySelector(".ds-topBar-row"), sides = [...row.querySelectorAll(":scope > .ds-topBar-side")], buttons = [...row.querySelectorAll(".ds-button")];
+    const width = (side) => { const { marginInlineStart, marginInlineEnd } = getComputedStyle(side); return side.childElementCount ? side.offsetWidth + (Math.max(0, parseFloat(marginInlineStart) || 0) + Math.max(0, parseFloat(marginInlineEnd) || 0)) : 0; };
+    const step = parseFloat(getComputedStyle(bar).getPropertyValue("--ds-space-sm")), box = row.querySelector(".ds-topBar-title"), title = bar.dataset.size === "regular" && box.querySelector("[role=heading]"), search = box.matches(".ds-topBar-search");
+    const dot = title && title.querySelector(".ds-topBar-status > i") ? step * 2 : 0, { paddingInlineStart, paddingInlineEnd } = getComputedStyle(box);
+    const room = title || search ? Math.ceil((search ? SEARCHABLE : readableWidth(title) + dot) + parseFloat(paddingInlineStart) + parseFloat(paddingInlineEnd)) : 0;
+    const fits = () => { const [a, b] = sides.map(width); return a + (room || (a && b ? step : 0)) + b <= row.clientWidth; };
+    for (const x of buttons) x.removeAttribute("data-no-label");
+    bar.toggleAttribute("data-measuring", true);
+    const givesWay = buttons.filter((x) => x.querySelector(".ds-glyph")).reverse().sort((a, b) => (a.dataset.emphasis === "primary") - (b.dataset.emphasis === "primary"));
+    for (const x of givesWay) { if (fits()) break; x.toggleAttribute("data-no-label", true); }
+    bar.removeAttribute("data-measuring");
+    // A Button that still has its label goes on a line of its own before the title gets less than that. Beside circles only, the title takes what is left.
+    box.style.setProperty("--readable", buttons.every((x) => x.hasAttribute("data-no-label")) ? "0px" : `${room}px`);
+  };
+  const LEADING = { back: ["arrowLeft", "Back"], close: ["close", "Close"], menu: ["menu", "Menu"] };
+  define({
+    id: "topBar",
+    sample: { title: "Weekend trip", actions: [{ glyph: "search", label: "Search" }, { glyph: "more", label: "More" }] },
+    wide: (p) => !p.live,
+    extra: [
+      { title: "subtitle", items: [{ label: "with a back button", props: { subtitle: "Three stops", leading: "back" } }, { label: "a long title", props: { title: "A very long title that cannot fit on one line of a phone", leading: "close" } }] },
+      { title: "status", items: ["neutral", "success", "warning", "danger", "working"].map((status) => ({ label: status, props: { status, title: { neutral: "Paused", success: "Ready", warning: "Needs input", danger: "Failed", working: "Working" }[status] } })) },
+      { title: "labelled Buttons", items: [
+        { label: "both ends", make: (ctx) => ({ title: "", leadingContent: ctx.render("button", { size: "compact", emphasis: "secondary", leadingIcon: "gift", label: "Invite" }), actions: [ctx.render("button", { size: "compact", leadingIcon: "plus", label: "Add" }), { glyph: "more", label: "More" }] }) },
+        { label: "a long title", make: (ctx) => ({ title: "Walks along the northern coast", leading: "back", actions: [ctx.render("button", { size: "compact", leadingIcon: "plus", label: "Add" }), ctx.render("button", { size: "compact", emphasis: "secondary", leadingIcon: "share", label: "Share" })] }) },
+        { label: "large", make: (ctx) => ({ size: "large", title: "People", leadingContent: ctx.render("avatar", { initials: "MO", badge: { kind: "dot" } }), actions: [ctx.render("button", { size: "compact", label: "Invite" })] }) },
+        { label: "large, scrolled, no room for the title", make: (ctx) => ({ size: "large", state: "scrolled", title: "Neighbourhood walks", leadingContent: ctx.render("button", { size: "compact", emphasis: "secondary", leadingIcon: "gift", label: "Invite" }), actions: [ctx.render("button", { size: "compact", leadingIcon: "plus", label: "Add" }), ctx.render("button", { size: "compact", emphasis: "secondary", label: "Upload" })] }) },
+      ] },
+      { title: "search", items: [
+        { label: "search", props: { leading: "back", actions: [], search: { state: "empty" } } },
+        { label: "search, quiet, no icon, with a value", props: { leading: "back", actions: [], search: { tone: "quiet", icon: "none", state: "filled" } } },
+        { label: "search with an action", make: (ctx) => ({ leading: "back", search: { state: "empty" }, actions: [ctx.render("button", { size: "compact", emphasis: "secondary", leadingIcon: "filter", label: "Filter" })] }) },
+      ] },
+      { title: "scroll it", items: [{ label: "regular", props: { live: true, leading: "back" } }, { label: "large", props: { live: true, size: "large", subtitle: "Three stops" } }] },
+    ],
+    compare: [{ leading: "back", state: "scrolled" }, { size: "large", leading: "menu", subtitle: "Three stops" }],
+    settings: [
+      { key: "actionFill", props: { leading: "back", actions: [{ glyph: "bell", label: "Alerts", badge: true }, { glyph: "plus", label: "Add", emphasis: "primary" }] } },
+      ...["separate", "joined"].map((actionGroup) => ({ key: "actionStroke", note: actionGroup === "joined" ? "joined" : "", values: ["none", "hairline", "thick"], props: { leading: "back" }, with: { actionFill: "tonal", actionGroup } })),
+      { key: "actionSize", values: ["controlSm", "controlMd", "touch"], props: { leading: "back" }, with: { actionFill: "tonal", actionGroup: "separate" } },
+      { key: "actionSize", note: "joined", values: ["controlSm", "controlMd", "touch"], props: { leading: "back" }, with: { actionFill: "tonal", actionGroup: "joined" } },
+      { key: "actionGlyph", props: { leading: "back" }, with: { actionFill: "tonal" } },
+      { key: "actionGlyph", note: "ghost", props: { leading: "back" }, with: { actionFill: "ghost" } },
+      { key: "actionGroup", props: { leading: "back" }, with: { actionFill: "tonal" } },
+      { key: "actionGroup", note: "with a primary action", props: { leading: "back", actions: [{ glyph: "bell", label: "Alerts", badge: true }, { glyph: "more", label: "More" }, { glyph: "plus", label: "Add", emphasis: "primary" }] }, with: { actionFill: "tonal" } },
+      { key: "actionGroup", note: "one action", values: ["joined"], props: { leading: "back", actions: [{ glyph: "more", label: "More" }] }, with: { actionFill: "tonal" } },
+      ...["pressed", "focused"].map((state) => ({ key: "actionGroup", note: state, values: ["joined"], props: { leading: "back", actions: [{ glyph: "plus", label: "Add", state }, { glyph: "more", label: "More" }] }, with: { actionFill: "tonal" } })),
+      { key: "backGlyph", props: { leading: "back" } },
+    ],
+    // actions: [{ glyph, label, badge, emphasis, state }] or HTML. `leadingContent` is an HTML slot that replaces the button of the `leading` variant.
+    // `search` is the props of a Search Field that stands in the title's place.
+    // `status` is a tone of Status Label, shown as its dot before the title and in the title's colour.
+    render(p, ctx) {
+      const s = ctx.settings("topBar"), large = p.size === "large", lead = LEADING[p.leading];
+      const leading = p.leadingContent ?? (lead ? iconButton(ctx, { glyph: p.leading === "back" && s.backGlyph === "chevron" ? "chevronLeft" : lead[0], label: lead[1] }) : "");
+      // Without a title the bar holds only its buttons; the page has a heading of its own.
+      const dot = p.status && ctx.settings("statusLabel").marker !== "none" ? "<i></i>" : "";
+      const words = p.status ? `<span class="ds-topBar-status" data-tone="${esc(p.status)}">${dot}<span>${esc(p.title)}</span></span>` : esc(p.title);
+      const title = (role, name) => (!p.title ? `<div class="ds-topBar-title ${name}"></div>` : `<div class="ds-topBar-title ${name}"><span ${ctx.look({ text: role })} role="heading" aria-level="1">${words}</span>${p.subtitle ? `<span ${ctx.look({ class: "ds-topBar-subtitle", text: "caption" })}>${esc(p.subtitle)}</span>` : ""}</div>`);
+      const row = `<div class="ds-topBar-row"><div class="ds-topBar-side">${leading}</div>${p.search ? `<div class="ds-topBar-title ds-topBar-search">${ctx.render("searchField", p.search)}</div>` : title(s.titleText, "ds-topBar-small")}<div class="ds-topBar-side" data-end>${barActions(ctx, p.actions ?? [], s.actionFill === "tonal" && s.actionGroup === "joined")}</div></div>`;
+      const bar = `<header ${ctx.attrs("topBar", p)}>${row}${large && !p.search ? title(s.largeTitleText, "ds-topBar-large") : ""}</header>`;
+      if (!p.live) return bar;
+      const lines = ["Pack the small tent.", "Buy two train tickets.", "Ask about the ferry.", "Charge the lamp.", "Print the map.", "Find the good flask.", "Water the plants.", "Leave a spare key.", "Check the tide times.", "Book a table for four."];
+      return `<div class="ds-frame" data-crop="top"><div class="ds-frame-screen ds-topBar-live">${bar}<div class="ds-topBar-scroller" tabindex="0" role="region" aria-label="Scrolling content"><div class="ds-frame-rows">${[...lines, ...lines].map((text) => ctx.render("text", { role: "body", text })).join("")}</div></div></div></div>`;
+    },
+    attach(el) {
+      const labels = el.querySelectorAll(".ds-topBar-side > .ds-button > .ds-button-content > span");
+      if (labels.length) {
+        fitButtons(el);
+        const watch = new ResizeObserver(() => fitButtons(el));
+        for (const x of [el, ...labels]) watch.observe(x);
+      }
+      meet(el);
+      if (el.dataset.size === "large" && el.querySelector(".ds-topBar-small")) {
+        const measure = () => el.toggleAttribute("data-no-room", !readable(el));
+        measure();
+        new ResizeObserver(measure).observe(el.querySelector(".ds-topBar-small"));
+      }
+      const scroller = el.parentElement.querySelector(":scope > .ds-topBar-scroller");
+      scroller?.addEventListener("scroll", () => { el.dataset.state = scroller.scrollTop > 0 ? "scrolled" : "resting"; });
+    },
+  });
+
+  /* ---------- Tab Bar ---------- */
+  const PLACES = [{ glyph: "home", label: "Home" }, { glyph: "inbox", label: "Inbox", badge: 3 }, { glyph: "calendar", label: "Plans" }, { glyph: "user", label: "Profile" }];
+  define({
+    id: "tabBar",
+    sample: { items: PLACES },
+    wide: true,
+    compare: [{}, { labels: "selected", selected: 2 }, { labels: "none" }],
+    settings: [{ key: "fill" }, { key: "selectedGlyph" }],
+    extra: [{ title: "badge", items: [{ label: "a count and a dot", props: { items: PLACES.map((x, i) => (i === 2 ? { ...x, badge: true } : x)) } }] }],
+    // items: [{ glyph, label, badge }]. A badge is a count, or `true` for a dot. `selected` is an index. A `ds-select` event asks before the selection moves; cancel it to keep it.
+    render(p, ctx) {
+      const s = ctx.settings("tabBar"), floating = s.container === "floating";
+      const badge = (count) => optional(ctx, "badge", count === true ? { kind: "dot" } : { kind: "count", count }, () => `<span ${ctx.look({ class: "ds-tabBar-count", fill: "solid", tone: "danger", radius: "full", text: "labelSmall" })}>${esc(count)}</span>`);
+      const items = p.items.map((item, i) => {
+        const { current, state } = itemState(p, i);
+        return `<button type="button" ${ctx.look({ class: "ds-tabBar-item", press: true })}${itemAttrs(state)}${current ? ' aria-current="page"' : ""} aria-label="${esc(item.label)}${item.badge ? `, ${item.badge === true ? "" : `${esc(item.badge)} `}new` : ""}"><span class="ds-tabBar-icon">${ctx.icon(item.glyph, "medium", s.selectedGlyph)}${item.badge ? `<span class="ds-tabBar-badge">${badge(item.badge)}</span>` : ""}</span><span ${ctx.look({ class: "ds-tabBar-label", text: s.text })}>${esc(item.label)}</span></button>`;
+      });
+      return `<nav ${ctx.attrs("tabBar", container(p), { class: s.fill === "bg" ? "ds-bar-bg" : "", fill: "surface", stroke: s.stroke, radius: floating ? s.radius : "none", elevation: s.elevation })} aria-label="Main">${items.join("")}</nav>`;
+    },
+    attach(el) {
+      el.querySelectorAll(".ds-tabBar-item").forEach((item, i) => item.addEventListener("click", () => { if (asked(item)) this.keep.write(el, i); }));
+    },
+    keep: {
+      read: (el) => [...el.querySelectorAll(".ds-tabBar-item")].findIndex((x) => x.hasAttribute("aria-current")),
+      write: (el, at) => el.querySelectorAll(".ds-tabBar-item").forEach((x, i) => {
+        if (i === at) x.setAttribute("aria-current", "page"); else x.removeAttribute("aria-current");
+      }),
+    },
+  });
+
+  /* ---------- Tabs ---------- */
+  const VIEWS = ["Overview", "Route", "Packing", "Budget", "Photos", "Notes"].map((label) => ({ label }));
+  define({
+    id: "tabs",
+    sample: { accessibilityLabel: "Trip" },
+    wide: true,
+    extra: [{ title: "trailingIcon", items: [{ label: "", props: { selected: 0, items: [{ label: "Assigned", trailingIcon: "filter" }, { label: "Created" }, { label: "Followed" }] } }] }, { title: "with panels", items: [{ label: "", props: { width: "fill", items: [{ label: "Route", panel: "Harbour, lighthouse, mill." }, { label: "Packing", panel: "Tent, lamp, two flasks." }, { label: "Budget", panel: "Forty for food, twenty for the ferry." }] } }] }],
+    compare: [{ width: "fill" }, { width: "scroll", selected: 1 }],
+    // items: [{ label, trailingIcon, panel }]. `panel` is optional text shown while its tab is selected.
+    render(p, ctx) {
+      const s = ctx.settings("tabs"), items = p.items ?? (p.width === "fill" ? VIEWS.slice(0, 3) : VIEWS), id = uid();
+      const tabs = items.map((item, i) => {
+        const { current, state } = itemState(p, i);
+        return `<button type="button" role="tab" id="${id}-tab-${i}" ${ctx.look({ class: "ds-tabs-item", text: s.text, press: true })}${itemAttrs(state)} aria-selected="${current}" tabindex="${current ? 0 : -1}"${item.panel ? ` aria-controls="${id}-panel-${i}"` : ""}><span>${esc(item.label)}</span>${item.trailingIcon ? `<span class="ds-tabs-mark">${ctx.icon(item.trailingIcon, "small")}</span>` : ""}</button>`;
+      });
+      const panels = items.map((item, i) => (item.panel ? `<div role="tabpanel" id="${id}-panel-${i}" aria-labelledby="${id}-tab-${i}" tabindex="0"${itemState(p, i).current ? "" : " hidden"}>${ctx.render("text", { role: "body", text: item.panel })}</div>` : ""));
+      return `<div ${ctx.attrs("tabs", container(p))}><div class="ds-tabs-list" role="tablist" aria-label="${esc(p.accessibilityLabel)}">${tabs.join("")}</div>${panels.join("")}</div>`;
+    },
+    attach(el) {
+      const tabs = [...el.querySelectorAll('[role="tab"]')];
+      const select = (tab) => { if (asked(tab)) this.keep.write(el, tabs.indexOf(tab)); tab.scrollIntoView({ block: "nearest", inline: "nearest" }); };
+      tabs.forEach((tab) => tab.addEventListener("click", () => select(tab)));
+      rove(el.querySelector(".ds-tabs-list"), '[role="tab"]', { start: (x) => x.getAttribute("aria-selected") === "true", onMove: select });
+    },
+    keep: {
+      read: (el) => [...el.querySelectorAll('[role="tab"]')].findIndex((x) => x.getAttribute("aria-selected") === "true"),
+      write: (el, at) => el.querySelectorAll('[role="tab"]').forEach((x, i) => {
+        x.setAttribute("aria-selected", i === at);
+        x.tabIndex = i === at ? 0 : -1;
+        const panel = x.hasAttribute("aria-controls") && document.getElementById(x.getAttribute("aria-controls"));
+        if (panel) panel.hidden = i !== at;
+      }),
+    },
+  });
+
+  /* ---------- Page Header ---------- */
+  const EYEBROW = { textSubtle: "subtle", textMuted: "muted", accent: "accent" };
+  define({
+    id: "pageHeader",
+    sample: { eyebrow: "R-12", glyph: "pin", glyphTone: "accent", title: "Harbour and back", subtitle: "Three stops along the river." },
+    wide: true,
+    compare: [{ icon: "beside", subtitle: "" }, { size: "large", eyebrow: "" }],
+    settings: [{ key: "eyebrowColor" }, { key: "iconSize" }, { key: "gap", values: ["xs", "sm", "md"] }],
+    extra: [
+      { title: "title only", items: [{ label: "", props: { eyebrow: "", glyph: "", subtitle: "" } }] },
+      { title: "long title", items: ["above", "beside"].map((icon) => ({ label: icon, props: { icon, title: "The long way round the lighthouse and home by the canal" } })) },
+      { title: "content", items: [{ label: "", make: (ctx) => ({ eyebrow: "", glyph: "", subtitle: "", content: ctx.render("statusLabel", { tone: "success", label: "Open now" }) }) }] },
+    ],
+    // `content` is HTML under the words. Everything but the title may be empty.
+    render(p, ctx) {
+      const s = ctx.settings("pageHeader"), title = p.size === "large" ? s.largeTitleText : s.titleText;
+      const line = (role, tone, words) => (words ? ctx.render("text", { role, tone, text: words }) : "");
+      const icon = p.glyph ? `<span ${ctx.look({ class: "ds-pageHeader-icon", text: title })} aria-hidden="true">${ctx.render("icon", { glyph: p.glyph, tone: p.glyphTone, size: s.iconSize === "iconMd" ? "medium" : "large" })}</span>` : "";
+      return `<div ${ctx.attrs("pageHeader", p)}>${line(s.eyebrowText, EYEBROW[s.eyebrowColor], p.eyebrow)}<div class="ds-pageHeader-name">${icon}<span ${ctx.look({ class: "ds-pageHeader-title", text: title })} role="heading" aria-level="1">${esc(p.title)}</span></div>${line(s.subtitleText, "muted", p.subtitle)}${p.content ?? ""}</div>`;
+    },
+  });
+
+  /* ---------- Mini Player ---------- */
+  /** The width its words need before an action may stay, except the last one. */
+  const PLAYER_WORDS = 96;
+  define({
+    id: "miniPlayer",
+    sample: { source: "sample:6", title: "Night Ferry", subtitle: "Low Tide Club", progress: 0.3, actions: [{ glyph: "devices", label: "Devices" }, { glyph: "plusCircle", label: "Add" }, { glyph: "play", glyphFill: "solid", label: "Play" }] },
+    wide: true,
+    compare: [{}, { progress: undefined }],
+    settings: [{ key: "fill" }, { key: "pictureSize", values: ["controlSm", "controlMd", "controlLg"] }, { key: "progress" }, { key: "progressTrack" }, { key: "progressColor" }],
+    extra: [
+      { title: "progress", items: [{ label: "0", props: { progress: 0 } }, { label: "1", props: { progress: 1 } }, { label: "none", props: { progress: undefined } }] },
+      { title: "actions", items: [{ label: "one", props: { actions: [{ glyph: "pause", glyphFill: "solid", label: "Pause" }] } }, { label: "two", props: { actions: [{ glyph: "plusCircle", label: "Add" }, { glyph: "pause", glyphFill: "solid", label: "Pause" }] } }] },
+      { title: "long words", items: [{ label: "", props: { title: "The long way round the lighthouse", subtitle: "Slow Radio from the Northern Islands" } }] },
+    ],
+    // The strip is pressed through a button that lies under its actions. actions: one to three { glyph, glyphFill, label }. The last is the main one. `progress` is a fraction from 0 to 1, left out for none.
+    render(p, ctx) {
+      const s = ctx.settings("miniPlayer"), actions = p.actions.map((a) => ctx.render("iconButton", { emphasis: "tertiary", glyph: a.glyph, glyphFill: a.glyphFill, accessibilityLabel: a.label }));
+      const line = (part, role, words) => (words ? `<span ${ctx.look({ class: `ds-miniPlayer-${part}`, text: role })}>${esc(words)}</span>` : "");
+      const bar = p.progress === undefined ? "" : `<div class="ds-miniPlayer-progress">${ctx.withSettings("progressBar", { color: s.progressColor }).render("progressBar", { value: p.progress, accessibilityLabel: p.title })}</div>`;
+      return `<div ${ctx.attrs("miniPlayer", p, { fill: s.fill, stroke: s.stroke, radius: s.radius, elevation: s.elevation, press: true })}><button type="button" class="ds-miniPlayer-hit" aria-label="${esc(p.accessibilityLabel ?? [p.title, p.subtitle].filter(Boolean).join(", "))}"></button><img class="ds-miniPlayer-picture" src="${esc(window.DSLibrary.pictureUrl(p.source))}" alt="" draggable="false">`
+        + `<div class="ds-miniPlayer-words" aria-hidden="true">${line("title", s.titleText, p.title)}${line("subtitle", s.subtitleText, p.subtitle)}</div><div class="ds-miniPlayer-actions">${actions.join("")}</div>${bar}</div>`;
+    },
+    // Gives the words their room: actions go from the end, except the last, and so does the subtitle when the two lines are taller than the strip.
+    attach(el) {
+      const words = el.querySelector(".ds-miniPlayer-words"), [title, subtitle] = words.children;
+      const fit = () => {
+        const actions = [...el.querySelectorAll(".ds-miniPlayer-actions > button")], main = actions.pop(), focused = actions.find((x) => x === document.activeElement);
+        for (const x of actions) x.hidden = false;
+        while (actions.length && words.clientWidth < PLAYER_WORDS) actions.pop().hidden = true;
+        if (focused?.hidden) main.focus();
+        else focused?.focus();
+        subtitle?.toggleAttribute("data-unseen", title.offsetHeight + subtitle.offsetHeight > el.clientHeight);
+      };
+      fit();
+      const watch = new ResizeObserver(fit);
+      for (const x of [el, title]) watch.observe(x);
+    },
+  });
+
+  /* ---------- Bars of actions ---------- */
+  const EDIT = [{ glyph: "share", label: "Share" }, { glyph: "edit", label: "Edit" }, { glyph: "copy", label: "Copy" }, { glyph: "bookmark", label: "Save", disabled: true }, { glyph: "trash", label: "Delete" }];
+  const actionBar = { attach: (el) => { rove(el, "button"); meet(el); } };
+  define({
+    ...actionBar,
+    id: "toolbar",
+    sample: { actions: EDIT, accessibilityLabel: "Page actions" },
+    wide: (p) => p.placement !== "inline",
+    compare: [{}, { placement: "inline", actions: EDIT.slice(0, 4) }],
+    // actions: [{ glyph, label, emphasis, disabled }], or `content` as HTML, such as a Button Group. Inline has the corners of a Surface.
+    render(p, ctx) {
+      const s = ctx.settings("toolbar"), inline = p.placement === "inline";
+      const look = { class: s.fill === "bg" ? "ds-bar-bg" : "", fill: "surface", stroke: s.stroke, radius: inline ? ctx.settings("surface").radius : "none", elevation: s.elevation };
+      return `<div ${ctx.attrs("toolbar", p, look)} role="toolbar" aria-label="${esc(p.accessibilityLabel)}">${p.content ?? p.actions.map((a) => iconButton(ctx, a)).join("")}</div>`;
+    },
+  });
+
+  define({
+    ...actionBar,
+    id: "floatingDock",
+    sample: { actions: [{ glyph: "list", label: "List" }, { glyph: "search", label: "Search" }, { glyph: "plus", label: "Add", emphasis: "primary" }, { glyph: "bell", label: "Alerts" }], accessibilityLabel: "Quick actions" },
+    extra: [{ title: "over a screen", items: [{ label: "", props: { framed: true } }] }],
+    compare: [{}],
+    render(p, ctx) {
+      const s = ctx.settings("floatingDock");
+      const dock = `<div ${ctx.attrs("floatingDock", p, { fill: s.fill, stroke: s.stroke, radius: s.radius, elevation: s.elevation })} role="toolbar" aria-label="${esc(p.accessibilityLabel)}">${p.actions.map((a) => iconButton(ctx, a)).join("")}</div>`;
+      return p.framed ? frame(ctx, `<div class="ds-floatingDock-place">${dock}</div>`, { crop: "bottom" }) : dock;
+    },
+  });
+})();

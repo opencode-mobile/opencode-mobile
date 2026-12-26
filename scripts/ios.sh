@@ -3,8 +3,8 @@
 # build folder, in turn with other builds, and holding the simulator only while
 # tests run.
 #
-# Usage: scripts/ios.sh build [--app hexcode]
-#        scripts/ios.sh test [--app hexcode] [<Suite>[/<test>] ...]
+# Usage: scripts/ios.sh build [--app hexcode|playground]
+#        scripts/ios.sh test [--app hexcode|playground] [<Suite>[/<test>] ...]
 #
 # Reusing the build folder matters: a clean build takes close to 2 minutes, a
 # one-file change well under half a minute. The app is signed, so the same build
@@ -23,9 +23,12 @@ shift
 scheme="OpenCode Mobile"
 derived_data="${repo_root}/build/ios"
 if [[ "${1:-}" == "--app" ]]; then
-  [[ "${2:-}" == "hexcode" ]] || usage
-  scheme="Hex Code"
-  derived_data="${repo_root}/build/ios-hexcode"
+  case "${2:-}" in
+    hexcode) scheme="Hex Code" ;;
+    playground) scheme="Design System Playground" ;;
+    *) usage ;;
+  esac
+  derived_data="${repo_root}/build/ios-$2"
   shift 2
 fi
 if [[ "${action}" == "build" && $# -gt 0 ]]; then usage; fi
@@ -57,6 +60,14 @@ run_logged() {
     exit "${status}"
   fi
 }
+
+# The playground has no tests of its own: test the library it shows, on the Mac, without a simulator.
+if [[ "${action}" == "test" && "${scheme}" == "Design System Playground" ]]; then
+  filters=()
+  for filter in "$@"; do filters+=(--filter "${filter}"); done
+  exec "${repo_root}/scripts/build-slot.sh" xcode -- swift test --package-path "${repo_root}/ios/DesignSystemKit" \
+    --scratch-path "${repo_root}/build/design-system-kit" ${filters[@]+"${filters[@]}"}
+fi
 
 started="${SECONDS}"
 run_logged "${logs}/ios-build.log" 'error:|BUILD FAILED|TEST BUILD FAILED' \

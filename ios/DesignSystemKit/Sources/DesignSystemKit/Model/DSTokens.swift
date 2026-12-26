@@ -1,0 +1,159 @@
+import CoreGraphics
+
+/// A named step of a token scale. Raw values are the names used in the style files.
+public protocol DSToken: RawRepresentable, CaseIterable, Hashable, Sendable where RawValue == String {}
+
+public enum DSColorRole: String, DSToken {
+    case bg, bgSubtle
+    case surface, surfaceRaised, surfaceSunken, surfaceInverse
+    case text, textMuted, textSubtle, textDisabled, textInverse
+    case border, borderStrong
+    case primary, onPrimary
+    case accent, onAccent, accentSoft, onAccentSoft, accentText
+    case success, onSuccess, successSoft
+    case warning, onWarning, warningSoft
+    case danger, onDanger, dangerSoft
+    case info, onInfo, infoSoft
+    case focus, scrim, shadow, overlay
+}
+
+public enum DSTextRole: String, DSToken {
+    case display, title, heading, body, bodyStrong, label, labelSmall, caption, overline, code
+}
+
+public enum DSRadiusStep: String, DSToken { case none, xs, sm, md, lg, xl, full }
+public enum DSSpaceStep: String, DSToken { case none, xxs, xs, sm, md, lg, xl, xxl, screen }
+public enum DSSizeStep: String, DSToken { case controlSm, controlMd, controlLg, touch, row, iconSm, iconMd, iconLg }
+public enum DSStrokeStep: String, DSToken { case none, hairline, thin, thick }
+public enum DSElevationLevel: String, DSToken { case none, low, mid, high }
+
+struct DSCodingKey: CodingKey {
+    let stringValue: String
+    var intValue: Int? { nil }
+    init(stringValue: String) { self.stringValue = stringValue }
+    init?(intValue: Int) { nil }
+}
+
+/// One value for every step of a scale. Decoding ignores unknown steps and fails on a missing one.
+public struct DSScale<Step: DSToken, Value: Sendable>: Sendable {
+    private let values: [Step: Value]
+
+    private init(values: [Step: Value]) { self.values = values }
+
+    public subscript(step: Step) -> Value { values[step]! }
+
+    func mapValues<T: Sendable>(_ transform: (Value) -> T) -> DSScale<Step, T> {
+        DSScale<Step, T>(values: values.mapValues(transform))
+    }
+}
+
+extension DSScale: Decodable where Value: Decodable {
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: DSCodingKey.self)
+        var values: [Step: Value] = [:]
+        for step in Step.allCases {
+            values[step] = try container.decode(Value.self, forKey: DSCodingKey(stringValue: step.rawValue))
+        }
+        self.values = values
+    }
+}
+
+public extension DSScale where Step == DSColorRole {
+    var bg: Value { self[.bg] }
+    var bgSubtle: Value { self[.bgSubtle] }
+    var surface: Value { self[.surface] }
+    var surfaceRaised: Value { self[.surfaceRaised] }
+    var surfaceSunken: Value { self[.surfaceSunken] }
+    var surfaceInverse: Value { self[.surfaceInverse] }
+    var text: Value { self[.text] }
+    var textMuted: Value { self[.textMuted] }
+    var textSubtle: Value { self[.textSubtle] }
+    var textDisabled: Value { self[.textDisabled] }
+    var textInverse: Value { self[.textInverse] }
+    var border: Value { self[.border] }
+    var borderStrong: Value { self[.borderStrong] }
+    var primary: Value { self[.primary] }
+    var onPrimary: Value { self[.onPrimary] }
+    var accent: Value { self[.accent] }
+    var onAccent: Value { self[.onAccent] }
+    var accentSoft: Value { self[.accentSoft] }
+    var onAccentSoft: Value { self[.onAccentSoft] }
+    /// Accent text and icons on `bg` or a surface. `accent` itself is a fill colour.
+    var accentText: Value { self[.accentText] }
+    var success: Value { self[.success] }
+    var onSuccess: Value { self[.onSuccess] }
+    var successSoft: Value { self[.successSoft] }
+    var warning: Value { self[.warning] }
+    var onWarning: Value { self[.onWarning] }
+    var warningSoft: Value { self[.warningSoft] }
+    var danger: Value { self[.danger] }
+    var onDanger: Value { self[.onDanger] }
+    var dangerSoft: Value { self[.dangerSoft] }
+    var info: Value { self[.info] }
+    var onInfo: Value { self[.onInfo] }
+    var infoSoft: Value { self[.infoSoft] }
+    var focus: Value { self[.focus] }
+    var scrim: Value { self[.scrim] }
+    var shadow: Value { self[.shadow] }
+    var overlay: Value { self[.overlay] }
+}
+
+public extension DSScale where Step == DSTextRole {
+    var display: Value { self[.display] }
+    var title: Value { self[.title] }
+    var heading: Value { self[.heading] }
+    var body: Value { self[.body] }
+    var bodyStrong: Value { self[.bodyStrong] }
+    var label: Value { self[.label] }
+    var labelSmall: Value { self[.labelSmall] }
+    var caption: Value { self[.caption] }
+    var overline: Value { self[.overline] }
+    var code: Value { self[.code] }
+}
+
+public extension DSScale where Step == DSRadiusStep {
+    var none: Value { self[.none] }
+    var xs: Value { self[.xs] }
+    var sm: Value { self[.sm] }
+    var md: Value { self[.md] }
+    var lg: Value { self[.lg] }
+    var xl: Value { self[.xl] }
+    var full: Value { self[.full] }
+}
+
+public extension DSScale where Step == DSSpaceStep {
+    var none: Value { self[.none] }
+    var xxs: Value { self[.xxs] }
+    var xs: Value { self[.xs] }
+    var sm: Value { self[.sm] }
+    var md: Value { self[.md] }
+    var lg: Value { self[.lg] }
+    var xl: Value { self[.xl] }
+    var xxl: Value { self[.xxl] }
+    var screen: Value { self[.screen] }
+}
+
+public extension DSScale where Step == DSSizeStep {
+    var controlSm: Value { self[.controlSm] }
+    var controlMd: Value { self[.controlMd] }
+    var controlLg: Value { self[.controlLg] }
+    var touch: Value { self[.touch] }
+    var row: Value { self[.row] }
+    var iconSm: Value { self[.iconSm] }
+    var iconMd: Value { self[.iconMd] }
+    var iconLg: Value { self[.iconLg] }
+}
+
+public extension DSScale where Step == DSStrokeStep {
+    var none: Value { self[.none] }
+    var hairline: Value { self[.hairline] }
+    var thin: Value { self[.thin] }
+    var thick: Value { self[.thick] }
+}
+
+public extension DSScale where Step == DSElevationLevel {
+    var none: Value { self[.none] }
+    var low: Value { self[.low] }
+    var mid: Value { self[.mid] }
+    var high: Value { self[.high] }
+}

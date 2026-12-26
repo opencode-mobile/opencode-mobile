@@ -1,0 +1,96 @@
+import SwiftUI
+
+/// A picture with a placeholder while it loads or fails. It takes its parent's width; `free` keeps the
+/// picture's own ratio. Hidden from VoiceOver unless it has a label.
+public struct DSImage: View {
+    public enum Fit: String, CaseIterable, Sendable { case cover, contain }
+    public enum Ratio: String, CaseIterable, Sendable { case square, wide, tall, free }
+
+    private let source: DSImageSource
+    private let fit: Fit
+    private let ratio: Ratio
+    private let placeholder: DSGlyph
+    private let label: String?
+    /// Set by a component that has corners of its own for its picture.
+    var corners: CGFloat?
+    private let cornerCap: DSRadiusStep?
+    @Environment(\.dsTheme) private var theme
+    @Environment(\.dsIsCardMedia) private var isCardMedia
+    @Environment(\.dsLeadsRow) private var leadsRow
+
+    /// `cornerCap` keeps a small picture from looking round: its corners are the style's, up to that step.
+    public init(
+        _ source: DSImageSource,
+        fit: Fit = .cover,
+        ratio: Ratio = .square,
+        placeholder: DSGlyph = .image,
+        cornerCap: DSRadiusStep? = nil,
+        accessibilityLabel: String? = nil
+    ) {
+        self.source = source
+        self.fit = fit
+        self.ratio = ratio
+        self.placeholder = placeholder
+        self.cornerCap = cornerCap
+        label = accessibilityLabel
+    }
+
+    public var body: some View {
+        let style = theme.component("image")
+        DSImageLoader(source: source) { framed($0) }
+            // The card already draws the outline around its picture.
+            .dsBox(DSBox(
+                theme.fill(.sunken, stroke: isCardMedia ? 0 : style.stroke("stroke")),
+                radius: isCardMedia ? 0 : radius(style),
+                clipsContent: true
+            ))
+            .frame(width: leadsRow ? theme.size.controlLg : nil)
+            // VoiceOver outlines what shows, not what `cover` cuts off.
+            .contentShape(.accessibility, Rectangle())
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(label ?? "")
+            .accessibilityAddTraits(.isImage)
+            .accessibilityHidden(label == nil)
+    }
+
+    /// A large radius would make a circle of a row's small picture.
+    private func radius(_ style: DSComponentStyle) -> CGFloat {
+        if let corners { return corners }
+        let cap = cornerCap ?? (leadsRow ? .sm : nil)
+        return cap.map { min(style.radius("radius"), theme.shape[$0]) } ?? style.radius("radius")
+    }
+
+    @ViewBuilder private func framed(_ phase: DSImagePhase) -> some View {
+        if let aspect {
+            Color.clear.aspectRatio(aspect, contentMode: .fit).overlay { inside(phase) }
+        } else if case .loaded = phase {
+            inside(phase).frame(maxWidth: .infinity)
+        } else {
+            inside(phase).frame(maxWidth: .infinity, minHeight: theme.size.row * 2)
+        }
+    }
+
+    @ViewBuilder private func inside(_ phase: DSImagePhase) -> some View {
+        switch phase {
+        case let .loaded(image):
+            // Clipping hides what `cover` cuts off but leaves it touchable, over whatever is beside the picture.
+            image.resizable().aspectRatio(contentMode: fit == .cover && aspect != nil ? .fill : .fit).allowsHitTesting(false)
+        case .loading: DSPulse { DSIcon(placeholder, size: .large, tone: .muted) }
+        case .failed: DSIcon(.warning, size: .large, tone: .danger)
+        }
+    }
+
+    private var aspect: CGFloat? {
+        switch ratio {
+        case .square: 1
+        case .wide: 16 / 9
+        case .tall: 3 / 4
+        case .free: nil
+        }
+    }
+}
+
+extension EnvironmentValues {
+    /// Set by a Card on the picture at its top.
+    @Entry var dsIsCardMedia = false
+}

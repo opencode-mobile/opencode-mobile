@@ -1,0 +1,278 @@
+package dev.opencode.designsystem.playground.pages
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import dev.opencode.designsystem.components.actions.DSButton
+import dev.opencode.designsystem.components.actions.DSButtonEmphasis
+import dev.opencode.designsystem.components.actions.DSIconButton
+import dev.opencode.designsystem.components.navigation.DSForcedItem
+import dev.opencode.designsystem.components.overlays.DSBottomSheet
+import dev.opencode.designsystem.components.overlays.DSBottomSheetDetent
+import dev.opencode.designsystem.components.overlays.DSDialog
+import dev.opencode.designsystem.components.overlays.DSDialogKind
+import dev.opencode.designsystem.components.overlays.DSInlineOverlays
+import dev.opencode.designsystem.components.overlays.DSMenu
+import dev.opencode.designsystem.components.overlays.DSMenuItem
+import dev.opencode.designsystem.components.overlays.DSMenuItemKind
+import dev.opencode.designsystem.components.overlays.DSOverlayAction
+import dev.opencode.designsystem.components.overlays.DSTooltip
+import dev.opencode.designsystem.components.overlays.DSTooltipEdge
+import dev.opencode.designsystem.components.primitives.DSDivider
+import dev.opencode.designsystem.components.primitives.DSText
+import dev.opencode.designsystem.components.primitives.DSTextRole
+import dev.opencode.designsystem.components.primitives.DSTextTone
+import dev.opencode.designsystem.draw.DSInteractionState
+import dev.opencode.designsystem.playground.Block
+import dev.opencode.designsystem.playground.ComponentSample
+import dev.opencode.designsystem.playground.SettingSection
+import dev.opencode.designsystem.playground.Specimen
+import dev.opencode.designsystem.spec.DSGlyph
+import dev.opencode.designsystem.theme.DSTheme
+
+val OverlaysPages: PageMap =
+    mapOf(
+        "bottomSheet" to
+            ComponentSample(extra = { Block("leadingAction") { Framed { LedSheet() } } }) {
+                val detent = it.variant<DSBottomSheetDetent>("detent")
+                if (it.state == "closed") {
+                    Trigger("Open sheet") { open, close -> SampleSheet(detent, open, close) }
+                } else {
+                    ChromeFrame(height = 460.dp) { DSInlineOverlays(sheetDragging = it.state == "dragging") { SampleSheet(detent) } }
+                }
+            },
+        "dialog" to
+            ComponentSample(extra = { LedDialogs() }, settings = { DialogSettings() }) {
+                val kind = it.variant<DSDialogKind>("kind")
+                if (it.state == "closed") {
+                    Trigger(dialogTriggers.getValue(kind)) { open, close -> SampleDialog(kind, open, close) }
+                } else {
+                    ChromeFrame(height = 460.dp) { DSInlineOverlays { SampleDialog(kind) } }
+                }
+            },
+        "menu" to
+            ComponentSample(holdsStates = true, extra = { OpenMenus() }) {
+                val item = it.variant<DSMenuItemKind>("item")
+                when (it.state) {
+                    "closed" -> SampleMenu(item)
+                    "pressed" -> DSForcedItem(1, DSInteractionState.pressed) { OpenMenu(item) }
+                    else -> OpenMenu(item, disabled = !it.enabled)
+                }
+            },
+        "tooltip" to
+            ComponentSample {
+                val edge = it.variant<DSTooltipEdge>("edge")
+                if (it.state == "shown") {
+                    ChromeFrame(height = 150.dp, page = {}) {
+                        Column(Modifier.align(Alignment.Center)) { DSInlineOverlays { SampleTooltip(edge) } }
+                    }
+                } else {
+                    SampleTooltip(edge)
+                }
+            },
+    )
+
+@Composable
+private fun Framed(overlay: @Composable () -> Unit) = ChromeFrame(height = 460.dp) { DSInlineOverlays { overlay() } }
+
+@Composable
+private fun LedSheet() =
+    DSBottomSheet(
+        open = true,
+        onDismiss = {},
+        title = "Sort places",
+        leadingAction = DSOverlayAction("Reset", DSButtonEmphasis.danger) {},
+        actions = listOf(DSOverlayAction("Cancel", DSButtonEmphasis.secondary) {}, DSOverlayAction("Apply") {}),
+    ) { SortChoices() }
+
+@Composable
+private fun LedDialog(leading: String = "Discard") =
+    DSDialog(
+        open = true,
+        onDismiss = {},
+        title = "Leave without saving?",
+        body = "The changes to this trip are not saved yet.",
+        leadingAction = DSOverlayAction(leading, DSButtonEmphasis.danger) {},
+        actions = listOf(DSOverlayAction("Stay", DSButtonEmphasis.secondary) {}, DSOverlayAction("Save") {}),
+        kind = DSDialogKind.confirm,
+    )
+
+@Composable
+private fun LedDialogs() =
+    Block("leadingAction") {
+        Framed { LedDialog() }
+        Specimen("too long for one line") { Framed { LedDialog("Throw the changes away") } }
+    }
+
+@Composable
+private fun DialogSettings() = SettingSection("dialog", "actions") { Framed { LedDialog() } }
+
+private val dialogTriggers =
+    mapOf(DSDialogKind.alert to "Show alert", DSDialogKind.confirm to "Ask to confirm", DSDialogKind.destructive to "Delete trip")
+
+@Composable
+private fun SampleMenu(item: DSMenuItemKind) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    DSMenu(open, { open = false }, menuSections(item), "Actions") {
+        DSButton(if (item == DSMenuItemKind.checked) "Sort" else "Actions", { open = true }, emphasis = DSButtonEmphasis.secondary)
+    }
+}
+
+@Composable
+private fun OpenMenus() = Block("open, by item") { DSMenuItemKind.entries.forEach { item -> Specimen(item.name) { OpenMenu(item) } } }
+
+@Composable
+private fun OpenMenu(
+    item: DSMenuItemKind,
+    disabled: Boolean = false,
+) {
+    ChromeFrame(height = 370.dp) {
+        DSInlineOverlays {
+            DSMenu(
+                open = true,
+                onDismiss = {},
+                sections = menuSections(item, disabled),
+                accessibilityLabel = "Actions",
+                modifier = Modifier.align(Alignment.TopEnd).padding(top = DSTheme.size.controlLg + DSTheme.space.lg),
+            ) {}
+        }
+    }
+}
+
+/** A button that opens the overlay [content] draws. */
+@Composable
+private fun Trigger(
+    label: String,
+    content: @Composable (open: Boolean, close: () -> Unit) -> Unit,
+) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    DSButton(label, { open = true }, emphasis = DSButtonEmphasis.secondary)
+    content(open) { open = false }
+}
+
+@Composable
+private fun SampleSheet(
+    detent: DSBottomSheetDetent,
+    open: Boolean = true,
+    close: () -> Unit = {},
+) {
+    DSBottomSheet(
+        open = open,
+        onDismiss = close,
+        title = "Sort places",
+        detent = detent,
+        actions = listOf(DSOverlayAction("Done", onClick = close)),
+    ) {
+        SortChoices()
+    }
+}
+
+@Composable
+private fun SortChoices() {
+    val choices =
+        listOf(
+            "Nearest first" to "By walking time",
+            "Newest first" to "By the day you saved it",
+            "By name" to "A to Z",
+        )
+    Column(verticalArrangement = Arrangement.spacedBy(DSTheme.space.md)) {
+        choices.forEachIndexed { index, (title, detail) ->
+            if (index > 0) DSDivider()
+            Column(verticalArrangement = Arrangement.spacedBy(DSTheme.space.xxs)) {
+                DSText(title)
+                DSText(detail, role = DSTextRole.caption, tone = DSTextTone.muted)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SampleDialog(
+    kind: DSDialogKind,
+    open: Boolean = true,
+    close: () -> Unit = {},
+) {
+    fun action(
+        label: String,
+        emphasis: DSButtonEmphasis = DSButtonEmphasis.primary,
+    ) = DSOverlayAction(label, emphasis, close)
+    when (kind) {
+        DSDialogKind.alert ->
+            DSDialog(
+                open = open,
+                onDismiss = close,
+                title = "Ferry cancelled",
+                body = "The evening ferry does not run today. The next one leaves at seven tomorrow.",
+                actions = listOf(action("OK")),
+                kind = kind,
+            )
+        DSDialogKind.confirm ->
+            DSDialog(
+                open = open,
+                onDismiss = close,
+                title = "Leave without saving?",
+                body = "The changes to this trip are not saved yet.",
+                actions = listOf(action("Stay", DSButtonEmphasis.secondary), action("Leave")),
+                kind = kind,
+            )
+        DSDialogKind.destructive ->
+            DSDialog(
+                open = open,
+                onDismiss = close,
+                title = "Delete this trip?",
+                body = "Its route, notes and photos go with it. This cannot be undone.",
+                actions = listOf(action("Cancel", DSButtonEmphasis.secondary), action("Delete", DSButtonEmphasis.danger)),
+                kind = kind,
+            )
+    }
+}
+
+@Composable
+private fun menuSections(
+    item: DSMenuItemKind,
+    disabled: Boolean = false,
+): List<List<DSMenuItem>> {
+    var sort by rememberSaveable { mutableIntStateOf(0) }
+    val icon = DSMenuItemKind.icon
+    return when (item) {
+        DSMenuItemKind.plain ->
+            listOf(
+                listOf(DSMenuItem("Rename"), DSMenuItem("Duplicate", enabled = !disabled), DSMenuItem("Move to folder")),
+                listOf(DSMenuItem("Print")),
+            )
+        DSMenuItemKind.icon ->
+            listOf(
+                listOf(
+                    DSMenuItem("Rename", icon, DSGlyph.edit),
+                    DSMenuItem("Duplicate", icon, DSGlyph.copy),
+                    DSMenuItem("Move to folder", icon, DSGlyph.folder),
+                ),
+                listOf(DSMenuItem("Share", icon, DSGlyph.share)),
+            )
+        DSMenuItemKind.checked ->
+            listOf(
+                listOf("Nearest first", "Newest first", "By name").mapIndexed { index, label ->
+                    DSMenuItem(label, item, checked = index == sort) { sort = index }
+                },
+            )
+        DSMenuItemKind.danger ->
+            listOf(
+                listOf(DSMenuItem("Rename", icon, DSGlyph.edit), DSMenuItem("Share", icon, DSGlyph.share)),
+                listOf(DSMenuItem("Delete", item, DSGlyph.trash)),
+            )
+    }
+}
+
+@Composable
+private fun SampleTooltip(edge: DSTooltipEdge) {
+    DSTooltip("Mark as favourite", edge = edge) { DSIconButton(DSGlyph.star, "Favourite", {}) }
+}

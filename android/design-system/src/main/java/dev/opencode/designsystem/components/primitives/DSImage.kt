@@ -1,0 +1,134 @@
+package dev.opencode.designsystem.components.primitives
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.isSpecified
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.role
+import dev.opencode.designsystem.draw.DSContainer
+import dev.opencode.designsystem.draw.DSGlyphMark
+import dev.opencode.designsystem.draw.dsFill
+import dev.opencode.designsystem.spec.DSGlyph
+import dev.opencode.designsystem.theme.DSTheme
+import dev.opencode.designsystem.theme.dsShape
+
+enum class DSImageFit { cover, contain }
+
+enum class DSImageRatio { square, wide, tall, free }
+
+enum class DSImageState { loading, loaded, failed }
+
+/** True in a Card's media area, where the card already draws the outline and the corners. */
+internal val LocalDSBareImage = staticCompositionLocalOf { false }
+
+/** True at the start of a List Item, where a picture is `controlLg` wide and its corners stop at `sm`. */
+internal val LocalDSThumbnail = staticCompositionLocalOf { false }
+
+/** The shape of a picture inside a component that has a setting for it, such as a Media Tile. Null for the style's own. */
+internal val LocalDSImageShape = staticCompositionLocalOf<Shape?> { null }
+
+private val LocalDSSmallCorners = staticCompositionLocalOf { false }
+
+/** Stops the corners of a small Image inside at `sm`, as at the start of a List Item, where a style's own would make it a circle. */
+@Composable
+fun DSSmallImageCorners(content: @Composable () -> Unit) = CompositionLocalProvider(LocalDSSmallCorners provides true, content = content)
+
+/**
+ * A picture with a [placeholder] while it loads or fails. It takes its parent's width; `free` keeps the picture's own
+ * ratio. The caller loads the picture and says how that went in [state]. Without an [accessibilityLabel] it is decoration.
+ */
+@Composable
+fun DSImage(
+    source: Painter?,
+    accessibilityLabel: String?,
+    modifier: Modifier = Modifier,
+    fit: DSImageFit = DSImageFit.cover,
+    ratio: DSImageRatio = DSImageRatio.square,
+    state: DSImageState = if (source == null) DSImageState.loading else DSImageState.loaded,
+    placeholder: DSGlyph = DSGlyph.image,
+) {
+    val style = DSTheme.component("image")
+    val bare = LocalDSBareImage.current
+    val thumbnail = LocalDSThumbnail.current
+    val radius = style.radius("radius")
+    val picture = source?.takeIf { state == DSImageState.loaded }
+    val ownRatio = picture?.intrinsicSize?.takeIf { it.isSpecified && it.width > 0f && it.height > 0f }?.let { it.width / it.height }
+    val shaped =
+        when (ratio) {
+            DSImageRatio.square -> Modifier.aspectRatio(1f)
+            DSImageRatio.wide -> Modifier.aspectRatio(WIDE)
+            DSImageRatio.tall -> Modifier.aspectRatio(TALL)
+            DSImageRatio.free ->
+                if (ownRatio != null) {
+                    Modifier.aspectRatio(ownRatio)
+                } else {
+                    Modifier.defaultMinSize(minHeight = DSTheme.size.row * FREE_ROWS)
+                }
+        }
+    DSContainer(
+        fill = dsFill("sunken", stroke = if (bare) DSTheme.stroke.none else style.stroke("stroke")),
+        shape =
+            LocalDSImageShape.current ?: dsShape(
+                when {
+                    bare -> DSTheme.shape.none
+                    // A large image radius would make a picture this small a circle.
+                    thumbnail || LocalDSSmallCorners.current -> minOf(radius, DSTheme.shape.sm)
+                    else -> radius
+                },
+            ),
+        modifier =
+            modifier
+                .clearAndSetSemantics {
+                    accessibilityLabel?.let {
+                        contentDescription = it
+                        role = Role.Image
+                        if (state == DSImageState.loading) progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate
+                    }
+                }.then(if (thumbnail) Modifier.width(DSTheme.size.controlLg) else Modifier.fillMaxWidth())
+                .then(shaped),
+        contentAlignment = Alignment.Center,
+        clipContent = true,
+    ) {
+        when {
+            picture != null ->
+                Image(
+                    painter = picture,
+                    contentDescription = null,
+                    modifier = Modifier.matchParentSize(),
+                    contentScale = if (fit == DSImageFit.cover) ContentScale.Crop else ContentScale.Fit,
+                )
+            state == DSImageState.failed -> DSGlyphMark(DSGlyph.warning, DSTheme.size.iconLg, color = DSTheme.colors.danger)
+            else -> {
+                val pulse = rememberPulse()
+                DSGlyphMark(
+                    glyph = placeholder,
+                    size = DSTheme.size.iconLg,
+                    modifier = Modifier.graphicsLayer { alpha = pulse.value },
+                    color = DSTheme.colors.textMuted,
+                )
+            }
+        }
+    }
+}
+
+private const val WIDE = 16f / 9f
+private const val TALL = 3f / 4f
+
+/** Height of a `free` image with no picture to take a ratio from, in rows. */
+private const val FREE_ROWS = 2

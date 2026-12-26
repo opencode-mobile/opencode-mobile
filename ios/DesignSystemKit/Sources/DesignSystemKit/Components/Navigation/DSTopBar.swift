@@ -1,0 +1,452 @@
+import SwiftUI
+
+/// The bar at the top of a screen with its title and actions.
+public struct DSTopBar: View {
+    public enum Size: String, CaseIterable, Sendable { case regular, large }
+    public enum Leading: String, CaseIterable, Sendable { case none, back, close, menu }
+    private enum TitleAlign: String, CaseIterable { case start, center }
+    private enum Fill: String, CaseIterable { case bg, surface, transparent }
+    private enum ActionFill: String, CaseIterable { case ghost, tonal }
+    private enum ActionGlyph: String, CaseIterable { case auto, iconMd, iconLg }
+    private enum ActionGroup: String, CaseIterable { case separate, joined }
+    private enum BackGlyph: String, CaseIterable { case arrow, chevron }
+
+    private let title: String?
+    private let subtitle: String?
+    private let status: DSStatusLabel.Tone?
+    private let search: DSSearchField?
+    private let size: Size
+    private let leading: Leading
+    private let leadingLabel: String
+    private let isMarkedScrolled: Bool
+    private let actions: [DSBarAction]
+    private let onLeading: () -> Void
+    private let leadingContent: AnyView?
+    private let actionsContent: AnyView?
+    @Environment(\.dsTheme) private var theme
+    @Environment(\.dsScreenIsScrolled) private var screenIsScrolled
+    @Environment(\.dsScreenHasWash) private var screenHasWash
+    @Environment(\.dsPreviewState) private var previewState
+    @Environment(\.dynamicTypeSize) private var textSize
+
+    /// - Parameters:
+    ///   - title: Without one the bar holds only its buttons, for a page with a heading of its own.
+    ///   - status: The state of what the page is about: its dot before the title, and the title in its colour.
+    ///     Such a title may take a second line, and the bar grows with it.
+    ///   - search: Stands in the row in place of the title, the subtitle and the status, at both sizes.
+    ///   - leadingLabel: What VoiceOver reads for the button of the `leading` variant.
+    ///   - isScrolled: Whether content has moved under the bar. The large title collapses then. In a Screen
+    ///     Scaffold that scrolls, the bar knows by itself.
+    ///   - onLeading: Runs for the button of the `leading` variant.
+    ///   - leadingContent: Takes the place of that button: a compact Button with a label, or an Avatar.
+    ///   - actionsContent: Follows `actions`, for compact Buttons with a label.
+    ///
+    /// When the bar's buttons do not fit on one line, those with a glyph drop their label, from the end and a primary
+    /// one last. A regular title counts with at least its start, and a `search` with a width to type in. If that is not
+    /// enough, the actions wrap to a line of their own while a label is left.
+    public init<LeadingContent: View, ActionsContent: View>(
+        _ title: String? = nil,
+        subtitle: String? = nil,
+        status: DSStatusLabel.Tone? = nil,
+        search: DSSearchField? = nil,
+        size: Size = .regular,
+        leading: Leading = .none,
+        leadingLabel: String = "",
+        isScrolled: Bool = false,
+        actions: [DSBarAction] = [],
+        onLeading: @escaping () -> Void = {},
+        @ViewBuilder leadingContent: () -> LeadingContent = { EmptyView() },
+        @ViewBuilder actionsContent: () -> ActionsContent = { EmptyView() }
+    ) {
+        self.title = title
+        self.subtitle = subtitle
+        self.status = status
+        self.search = search
+        self.size = size
+        self.leading = leading
+        self.leadingLabel = leadingLabel
+        isMarkedScrolled = isScrolled
+        self.actions = actions
+        self.onLeading = onLeading
+        self.leadingContent = LeadingContent.self == EmptyView.self ? nil : AnyView(leadingContent())
+        self.actionsContent = ActionsContent.self == EmptyView.self ? nil : AnyView(actionsContent())
+    }
+
+    public var body: some View {
+        let style = theme.component("topBar")
+        let align = style.option("titleAlign", as: TitleAlign.self)
+        let rule = style.stroke("rule")
+        let showsRule = isScrolled || style.option("ruleAlways") == "true"
+        let showsLargeTitle = size == .large && !isScrolled && title != nil && search == nil
+        VStack(spacing: 0) {
+            DSTopBarRow(look: rowLook(isCentered: align == .center)) {
+                // A short field lies lower than the buttons, which would be read first by their place.
+                leadingSide.accessibilitySortPriority(search == nil ? 0 : 3)
+                if let search {
+                    // Its text grows as far as in any other place.
+                    search.environment(\.dynamicTypeSize, textSize).accessibilitySortPriority(2)
+                } else {
+                    smallTitles(style.text("titleText"), align: align)
+                        .opacity(showsLargeTitle ? 0 : 1)
+                        .accessibilityHidden(showsLargeTitle)
+                }
+                trailingSide.accessibilitySortPriority(search == nil ? 0 : 1)
+                if search != nil {
+                    Color.clear.frame(width: Self.searchWidth, height: 0)
+                        .accessibilityHidden(true)
+                        .layoutValue(key: DSTopBarSide.self, value: .measure)
+                } else if size == .regular, let title { readableStart(of: title, style.text("titleText")) }
+            }
+            .frame(minHeight: theme.size.controlLg)
+            // Larger icons would leave the title no room.
+            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+            if showsLargeTitle {
+                titles(style.text("largeTitleText"), align: align, isLarge: true)
+                    .frame(maxWidth: .infinity, alignment: align == .center ? .center : .leading)
+                    .padding(.top, theme.space.xs)
+                    .padding(.bottom, theme.space.md)
+                    .transition(.opacity)
+            }
+        }
+        .padding(.horizontal, theme.space.screen)
+        .padding(.vertical, theme.space.xs)
+        .padding(.bottom, rule)
+        .overlay(alignment: .bottom) {
+            Rectangle().fill(theme.colors.border).frame(height: rule).opacity(showsRule ? 1 : 0)
+                .ignoresSafeArea(edges: .horizontal).accessibilityHidden(true)
+        }
+        .background(background(style.option("fill", as: Fill.self)), ignoresSafeAreaEdges: [.top, .horizontal])
+        .animation(theme.motion.animation(.quick), value: isScrolled)
+        .accessibilityElement(children: .contain)
+    }
+
+    private var isScrolled: Bool { isMarkedScrolled || screenIsScrolled }
+
+    private func background(_ fill: Fill) -> Color {
+        switch fill {
+        case _ where screenHasWash && !isScrolled: .clear
+        case .bg: theme.colors.bg
+        case .surface: theme.colors.surface
+        case .transparent: .clear
+        }
+    }
+
+    /// The titles in the row. A collapsed large title shows only where enough of it can be read. It has been seen in
+    /// full above, so three letters of it would only be noise.
+    @ViewBuilder private func smallTitles(_ text: DSTextStyle, align: TitleAlign) -> some View {
+        let titles = titles(text, align: align, isLarge: false)
+        if size == .large, status == nil, let title {
+            ViewThatFits(in: .horizontal) {
+                DSReadableTitle {
+                    titles
+                    ForEach([title, title.prefix(Self.readableLength) + "…"], id: \.self) {
+                        Text($0).dsTextStyle(text).lineLimit(1).hidden().accessibilityHidden(true)
+                    }
+                }
+                // The bar keeps its height, and VoiceOver still reads them.
+                titles.hidden().overlay {
+                    if isScrolled { Color.clear.accessibilityRepresentation { titles } }
+                }
+            }
+        } else {
+            titles
+        }
+    }
+
+    private static let readableLength = 12
+    /// What a Search Field needs before a Button keeps its label.
+    private static let searchWidth: CGFloat = 160
+
+    /// As wide as the title needs to be read: all of it, or its start. It only measures.
+    private func readableStart(of title: String, _ text: DSTextStyle) -> some View {
+        DSNarrowest {
+            ForEach([title, title.prefix(Self.readableLength) + "…"], id: \.self) {
+                // Any state has the dot, and this one does not move.
+                DSTopBarTitle(title: String($0), text: text, status: status == nil ? nil : .neutral).lineLimit(1).fixedSize()
+            }
+        }
+        .hidden()
+        .accessibilityHidden(true)
+        .layoutValue(key: DSTopBarSide.self, value: .measure)
+    }
+
+    private func titles(_ text: DSTextStyle, align: TitleAlign, isLarge: Bool) -> some View {
+        VStack(alignment: align == .center ? .center : .leading, spacing: 0) {
+            if let title {
+                DSTopBarTitle(title: title, text: text, status: status)
+                    // A state is worth reading whole.
+                    .lineLimit(isLarge ? nil : status == nil ? 1 : 2)
+            }
+            if let subtitle, title != nil { DSText(subtitle, role: .caption, tone: .muted).lineLimit(isLarge ? nil : 1) }
+        }
+        .multilineTextAlignment(align == .center ? .center : .leading)
+        .foregroundStyle(theme.colors.text)
+    }
+
+    private var hasCircles: Bool { theme.component("topBar").option("actionFill", as: ActionFill.self) == .tonal }
+
+    private var look: DSBarButtonLook {
+        let style = theme.component("topBar")
+        let glyph: DSIcon.Size = switch style.option("actionGlyph", as: ActionGlyph.self) {
+        case .auto: hasCircles ? .medium : .small
+        case .iconMd: .medium
+        case .iconLg: .large
+        }
+        return DSBarButtonLook(circle: hasCircles ? style.size("actionSize") : nil, stroke: style.stroke("actionStroke"), glyph: glyph)
+    }
+
+    /// Moves a plain icon button out so its glyph, not its empty frame, lines up with the page edge. The
+    /// edge of a circle is visible and stays on it.
+    private var hang: CGFloat {
+        hasCircles ? 0 : (look.glyph.length(theme) - theme.component("iconButton").size("sizeCompact")) / 2
+    }
+
+    private func rowLook(isCentered: Bool) -> DSTopBarRow.Look {
+        let hasLabels = leadingContent != nil || actionsContent != nil
+        return DSTopBarRow.Look(
+            isCentered: isCentered,
+            gap: hasCircles || actionsContent != nil ? theme.space.sm : theme.space.xs,
+            leadingGap: leadingContent != nil || hasCircles || search != nil ? theme.space.sm : theme.space.xs,
+            trailingGap: theme.space.sm,
+            lineGap: hasLabels ? theme.space.xs : nil
+        )
+    }
+
+    private var leadingSide: some View {
+        Group {
+            if let leadingContent {
+                leadingContent.environment(\.dsBarButtonHeight, look.circle)
+            } else if let glyph = leadingGlyph {
+                DSBarActionButton(DSBarAction(glyph, label: leadingLabel, action: onLeading), look: look).padding(.leading, hang)
+            }
+        }
+        .environment(\.dsBarGlyph, look.glyph)
+        .layoutValue(key: DSTopBarSide.self, value: .leading)
+    }
+
+    private var trailingSide: some View {
+        Group {
+            let joined = joinedActions
+            ForEach(actions.indices, id: \.self) { index in
+                if index == joined.first {
+                    capsule(joined)
+                } else if !joined.contains(index) {
+                    let hangs = index == actions.count - 1 && actionsContent == nil && [.tertiary, .danger].contains(actions[index].emphasis)
+                    DSBarActionButton(actions[index], look: look).padding(.trailing, hangs ? hang : 0)
+                }
+            }
+            actionsContent.environment(\.dsBarButtonHeight, look.circle)
+        }
+        .environment(\.dsBarGlyph, look.glyph)
+        .dsTouchGap(horizontal: hasCircles || actionsContent != nil ? theme.space.sm : theme.space.xs)
+        .layoutValue(key: DSTopBarSide.self, value: .trailing)
+    }
+
+    private var leadingGlyph: DSGlyph? {
+        switch leading {
+        case .none: nil
+        case .back: theme.component("topBar").option("backGlyph", as: BackGlyph.self) == .chevron ? .chevronLeft : .arrowLeft
+        case .close: .close
+        case .menu: .menu
+        }
+    }
+
+    /// The places of the actions that share a capsule. A primary action stands out on its own, and one
+    /// action alone is a plain circle.
+    private var joinedActions: [Int] {
+        guard hasCircles, theme.component("topBar").option("actionGroup", as: ActionGroup.self) == .joined else { return [] }
+        let quiet = actions.indices.filter { actions[$0].emphasis != .primary }
+        return quiet.count > 1 ? quiet : []
+    }
+
+    private func capsule(_ places: [Int]) -> some View {
+        var look = look
+        look.isInCapsule = true
+        return HStack(spacing: 0) {
+            ForEach(Array(places.enumerated()), id: \.element) { index, place in
+                DSBarActionButton(actions[place], look: look).dsPreviewState(previewState, onItem: index)
+            }
+        }
+        .dsTouchGap(horizontal: 0)
+        .dsBox(DSBox(theme.fill(.sunken, stroke: look.stroke), radius: theme.shape.full))
+    }
+}
+
+/// The title, after the dot of its state when it has one.
+private struct DSTopBarTitle: View {
+    let title: String
+    let text: DSTextStyle
+    let status: DSStatusLabel.Tone?
+    @Environment(\.dsTheme) private var theme
+
+    var body: some View {
+        let words = Text(title).dsTextStyle(text).accessibilityAddTraits(.isHeader)
+        if let status {
+            HStack(alignment: .firstTextBaseline, spacing: theme.space.sm) {
+                // A title has no pill round it, so a style with pills shows the dot.
+                if theme.component("statusLabel").option("marker", as: DSStatusLabel.Marker.self) != .none {
+                    // In the middle of the small letters, on the first line of a long title.
+                    DSStatusDot(color: theme.marker(status), isPulsing: status == .working)
+                        .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + text.size * 0.26 }
+                }
+                words.foregroundStyle(theme.marker(status))
+            }
+        } else {
+            words
+        }
+    }
+}
+
+/// The titles, then the title written whole and cut short. Asks for the width of the shorter of those two.
+private struct DSReadableTitle: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
+        let needed = subviews.dropFirst().map { $0.sizeThatFits(.unspecified).width }.min() ?? 0
+        let width = proposal.width ?? needed
+        let size = subviews[0].sizeThatFits(ProposedViewSize(width: width, height: proposal.height))
+        // Never less than was asked for, or it would not fit in its own width.
+        return CGSize(width: proposal.width == nil ? needed : max(size.width, min(needed, width)), height: size.height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
+        for subview in subviews { subview.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size)) }
+    }
+}
+
+/// As wide as the narrowest of its parts.
+private struct DSNarrowest: Layout {
+    func sizeThatFits(proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
+        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+        return CGSize(width: sizes.map(\.width).min() ?? 0, height: sizes.map(\.height).max() ?? 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
+        for subview in subviews { subview.place(at: bounds.origin, proposal: .unspecified) }
+    }
+}
+
+/// The parts of a bar's row, by the side they are on.
+private struct DSTopBarSide: LayoutValueKey {
+    /// `measure` is as wide as the title has to be before a Button keeps its label.
+    enum Side { case leading, title, trailing, measure }
+    static let defaultValue = Side.title
+}
+
+/// The leading buttons, the title and the trailing buttons in a row. A centred title sits in the middle of the
+/// bar and gives way only when a side needs the room.
+private struct DSTopBarRow: Layout {
+    struct Look {
+        let isCentered: Bool
+        /// Between two buttons.
+        let gap: CGFloat
+        /// Between the title and each side.
+        let leadingGap, trailingGap: CGFloat
+        /// Between the row and the trailing buttons, which go under it when both sides do not fit in one. Nil keeps one row.
+        let lineGap: CGFloat?
+    }
+
+    let look: Look
+
+    private struct Plan {
+        /// The size of each part. The title has none yet.
+        var sizes: [CGSize]
+        var title: Int?
+        var leading, trailing: [Int]
+        /// Where the title starts, and the width left for it.
+        var titleStart, room: CGFloat
+        /// The trailing buttons by line. More than one row when `wraps`.
+        var lines: [DSFlow.Line]
+        var wraps: Bool
+    }
+
+    private func plan(_ subviews: Subviews, width: CGFloat) -> Plan {
+        func side(_ side: DSTopBarSide.Side) -> [Int] { subviews.indices.filter { subviews[$0][DSTopBarSide.self] == side } }
+        let leading = side(.leading), trailing = side(.trailing), title = side(.title).first
+        var sizes = subviews.indices.map { $0 == title ? .zero : subviews[$0].sizeThatFits(.unspecified) }
+        func line(_ places: [Int]) -> CGFloat { places.map { sizes[$0].width }.reduce(0, +) + look.gap * CGFloat(max(0, places.count - 1)) }
+        let readable = side(.measure).first.map { sizes[$0].width }
+        func fits(title: CGFloat?) -> Bool {
+            let between = title.map { (leading.isEmpty ? 0 : look.leadingGap) + $0 + (trailing.isEmpty ? 0 : look.trailingGap) }
+            return line(leading) + (between ?? (leading.isEmpty || trailing.isEmpty ? 0 : look.trailingGap)) + line(trailing) <= width + 0.01
+        }
+        var labelled = Set((leading + trailing).filter { subviews[$0][DSHasLabel.self] })
+
+        if look.lineGap != nil {
+            let fromTheEnd: [Int] = (leading + trailing).reversed()
+            let givesWay: [Int] = [DSLabelDropOrder.first, .last].flatMap { order in
+                fromTheEnd.filter { subviews[$0][DSLabelDrop.self] == order }
+            }
+            for index in givesWay {
+                if fits(title: readable) { break }
+                labelled.remove(index)
+                sizes[index] = subviews[index].sizeThatFits(ProposedViewSize(width: 0, height: nil))
+            }
+        }
+        // Beside glyphs only, the title takes what is left.
+        let wraps = look.lineGap != nil && !fits(title: labelled.isEmpty ? nil : readable)
+        if wraps {
+            // Only a button wider than the bar has to wrap inside itself.
+            for index in trailing where sizes[index].width > width { sizes[index] = subviews[index].sizeThatFits(ProposedViewSize(width: width, height: nil)) }
+        }
+        let start = leading.isEmpty ? 0 : line(leading) + look.leadingGap
+        let end = wraps || trailing.isEmpty ? 0 : line(trailing) + look.trailingGap
+        return Plan(
+            sizes: sizes, title: title, leading: leading, trailing: trailing, titleStart: start, room: max(0, width - start - end),
+            lines: DSFlow.lines(trailing.map { sizes[$0] }, width: wraps ? width : .infinity, gap: look.gap), wraps: wraps
+        )
+    }
+
+    private func trailingHeight(_ plan: Plan) -> CGFloat {
+        plan.lines.map(\.size.height).reduce(0, +) + look.gap * CGFloat(max(0, plan.lines.count - 1))
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
+        let width = proposal.width ?? {
+            let plan = plan(subviews, width: .infinity)
+            let end = plan.lines.first.map { $0.size.width + look.trailingGap } ?? 0
+            return plan.titleStart + (plan.title.map { subviews[$0].sizeThatFits(.unspecified).width } ?? 0) + end
+        }()
+        let plan = plan(subviews, width: width)
+        let title = plan.title.map { subviews[$0].sizeThatFits(ProposedViewSize(width: plan.room, height: nil)).height } ?? 0
+        let row = plan.leading.map { plan.sizes[$0].height }.reduce(title, max), trailing = trailingHeight(plan)
+        return CGSize(width: width, height: plan.wraps ? row + (look.lineGap ?? 0) + trailing : max(row, trailing))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
+        let plan = plan(subviews, width: bounds.width), trailing = trailingHeight(plan)
+        let middle = bounds.minY + (plan.wraps ? bounds.height - trailing - (look.lineGap ?? 0) : bounds.height) / 2
+        func place(_ index: Int, x: CGFloat, middle: CGFloat) {
+            subviews[index].place(at: CGPoint(x: x, y: middle), anchor: .leading, proposal: ProposedViewSize(plan.sizes[index]))
+        }
+
+        var x = bounds.minX
+        for index in plan.leading {
+            place(index, x: x, middle: middle)
+            x += plan.sizes[index].width + look.gap
+        }
+        if let index = plan.title {
+            let title = min(plan.room, subviews[index].sizeThatFits(ProposedViewSize(width: plan.room, height: nil)).width)
+            let centered = min(max((bounds.width - title) / 2, plan.titleStart), plan.titleStart + plan.room - title)
+            subviews[index].place(
+                at: CGPoint(x: bounds.minX + (look.isCentered ? centered : plan.titleStart), y: middle),
+                anchor: .leading,
+                proposal: ProposedViewSize(width: look.isCentered ? title : plan.room, height: nil)
+            )
+        }
+        var y = plan.wraps ? bounds.maxY - trailing : middle - trailing / 2
+        for line in plan.lines {
+            var x = bounds.maxX - line.size.width
+            for item in line.items {
+                place(plan.trailing[item], x: x, middle: y + line.size.height / 2)
+                x += plan.sizes[plan.trailing[item]].width + look.gap
+            }
+            y += line.size.height + look.gap
+        }
+    }
+}
+
+extension EnvironmentValues {
+    /// The height of the compact Buttons in a scrolling Button Group, or in a Top Bar whose icon buttons have circles.
+    @Entry var dsBarButtonHeight: CGFloat?
+    /// The size of a Top Bar's glyphs. In such a bar a Button with a glyph can drop its label.
+    @Entry var dsBarGlyph: DSIcon.Size?
+}

@@ -1,0 +1,228 @@
+# Design system, Android
+
+`:design-system` draws the spec in `shared/design-system` (read its README
+first; it is normative). `:design-system-playground` shows every component in
+every style. Neither depends on the apps in this repository.
+
+## Layout
+
+Everything is under `src/main/java/dev/opencode/designsystem/`.
+
+| Package | Holds |
+| --- | --- |
+| `spec` | The model of the JSON files. `DSLibrary.load(context)` returns the catalogue and styles; `DSGlyph` has one entry per icon, added by hand after `icons.mjs` |
+| `theme` | `DSTheme(style, themeId, dark) { }`, the `DSTheme.<scale>` accessors, and `DSComponentStyle`, one component's resolved settings |
+| `draw` | Helpers every component draws with: fills, shadows, press, focus, text, glyphs, custom renderers |
+| `components/<group>` | One file per component, in its catalogue group's folder, and the group's `<Group>Renderers.kt` |
+
+`src/main/assets/design-system` is a copy. Edit `shared/design-system`, then
+run `node scripts/design-system/tool.mjs sync` from the repository root.
+
+## Tokens and settings
+
+| Call | Returns |
+| --- | --- |
+| `DSTheme.colors.accent` | `Color` |
+| `DSTheme.type.body` | `DSTypeRole`; draw it with `DSLabel` |
+| `DSTheme.shape.md`, `.space.md`, `.size.touch`, `.stroke.thin` | `Dp`. `dsShape(radius)` makes a radius a Shape |
+| `DSTheme.elevation.low`, `DSTheme.state` | `DSElevation`, `DSStateStyle` |
+| `DSTheme.motion.quickSpec()`, `.standardSpec()`, `.slowSpec()` | An animation spec with the style's duration and easing |
+
+`val style = DSTheme.component("tag")` reads that component's settings. Use the
+getter for the setting's `type` in the catalogue, with the setting's key:
+`radius`, `shape` (the radius as a Shape), `stroke`, `elevation`, `space`,
+`size`, `text`, `color`. Use `option(key)` for a setting with `options`,
+`flag(key)` when they are `true` and `false`, and `color(key)` when they are
+colour roles. A key the catalogue lacks throws in debug builds.
+
+## Helpers
+
+| Helper | Use it for |
+| --- | --- |
+| `dsFill(word, tone, stroke): DSFill` | A fill word from the spec, in a `DSTone` |
+| `DSContainer(fill, shape, modifier, elevation) { }` | A filled shape. Draws its shadow and border and sets the content colour |
+| `DSPressable(onClick, fill, shape, modifier, elevation, press, role) { }` | The same, pressable: press behaviour, focus ring, disabled look |
+| `rememberDSPress(enabled, busy)` | The `press` of a control that can be disabled, or `busy` (no input, not dimmed) |
+| `DSLabel(text, type, modifier, color, underline, maxLines, align)` | All text. Applies the role's font and upper case |
+| `Modifier.dsNaturalWidth()` | First on a row whose label has `weight(1f, fill = false)`, so it also works in a horizontally scrolling parent |
+| `DSGlyphMark(glyph, size, modifier, color)` | An icon inside a component |
+| `DSTypeRole.lineHeight()` | One line of a role at the user's text size, to centre an icon on it |
+| `DSComponentStyle.trackThickness()`, `.trackFill()` | The `track` and `trackColor` settings of Meter, Progress Bar and Slider |
+| `rowInset()` | The sides of a List Item and of what lines up with it, so a selected or pressed fill never touches the text |
+| `Modifier.outset(start, end, vertical, top)` | Reaches over the parent's padding, as a negative margin would |
+| `Modifier.dsPressable`, `.dsContainer`, `.dsShadow`, `.dsFocusRing`, `.dsInsetFocusRing`, `.dsDisabled`, `.dsPressMotion` | The parts of the two containers, for a control whose pressable area and fill are different nodes |
+
+A control smaller than the `touch` size takes only its own size in the layout,
+as on the web. Compose accepts touches in the 48 dp around it, and the nearest
+control wins where two of those areas meet, so do not add room for touch.
+
+A control that touches its neighbours, such as a segment or a joined button,
+puts its focus ring inside its shape: pass `joined = true` to `DSPressable`, or
+use `dsInsetFocusRing`.
+
+`DSLabel`, `DSGlyphMark` and `DSSpinner` draw in the container's content colour
+unless told otherwise. For a selected or checked control, add
+`Modifier.semantics { selected = … }` or `toggleableState` to the modifier you
+pass to `DSPressable`, and give it the matching `role`.
+
+The library holds no text. A word that is shown or spoken, such as "Clear" or
+"Back", is a parameter the caller fills in its own language.
+
+## Build a screen
+
+`DSScreenScaffold` is the frame. It needs an edge-to-edge window.
+
+- `DSTopBar`, `DSTabBar` and `DSToolbar` keep clear of the system bars
+  themselves, so their fill reaches the screen's edge. A bar of your own has to
+  do the same.
+- Pass a `scroll` state and give the Top Bar `scrolled = scroll.value > 0`
+  (through `derivedStateOf`).
+- A style may float the Tab Bar. The content then scrolls under it, with room
+  after the last item.
+- `DSEdgeToEdge { }` runs a part over the page margin to both edges of the screen;
+  `flush = DSEdgeToEdgeFlush.top` also joins a Banner to the Top Bar. Put Chips,
+  Tabs, a Carousel or a Button Group that scrolls in one with
+  `kind = DSEdgeToEdgeKind.scroll`: the first item then starts on the text edge.
+- `placement` centres content shorter than the page, or puts its `foot` at the
+  bottom edge.
+- `DSPageHeader` names what the page is about, at the top of the content.
+- A `DSBottomSheet`'s or `DSDialog`'s `leadingAction` stands apart from the other
+  actions, at the start of their row.
+- `floating` holds a Floating Action Button, and `message` a `DSSnackbarHost`,
+  which stands above the bars and that button.
+- `strip` holds a bar just above the Tab Bar, such as a `DSMiniPlayer`, which sets
+  its own distance from the screen's sides there. The page can scroll clear of it.
+- `DSSplitRow` puts something at each end of a line, and its end group below when
+  the two do not fit.
+- A `DSTopBar`'s `actions` are `DSBarAction` icon buttons and `DSBarButton`
+  labels. When they do not fit beside the title, those with a glyph drop their
+  label, the primary one last. Then the actions go on a line of their own.
+- `search` puts a `DSSearchField` in the row of a `DSTopBar`, in place of the title.
+- What gets keyboard focus scrolls clear of the floating bars and the strip. For
+  a control inside a `DSListItem` the whole row does.
+- `wash` takes a colour that fades out from the top of the screen, such as a
+  `DSSamplePicture`'s `sky`. The Top Bar over it has no fill until the page
+  scrolls.
+- `DSToolbar { }` is a row. A Floating Action Button with
+  `width = DSFloatingActionButtonWidth.fill` between two icon buttons takes
+  `Modifier.weight(1f)`.
+- `DSBarAction(anchor = { button -> DSMenu(…) { button() } })` hangs a menu or a
+  tooltip on a bar's button.
+
+Overlays open in a window of their own. `DSInlineOverlays` draws them in their
+parent instead, for a gallery.
+
+## Add a component
+
+1. `components/<group>/DS<Title>.kt`: the variant enums, with the catalogue's
+   names (`DSTagTone.neutral`), and the composable. No parameter takes a colour,
+   radius, font or padding, and no number appears that a token has.
+2. `CatalogCoverageTest` fails until the component has every variant option,
+   content field and setting the catalogue lists, and names what is missing. Name
+   the enum `DS<Title><Variant>`; list a name that has to differ there, with why.
+   Test its logic in the `*VariantsTest` of its group.
+3. Playground, `pages/<Group>Pages.kt`: add
+   `"<catalogue id>" to ComponentSample { DSTag("Draft", tone = it.variant("tone")) }`.
+   The page and Compare draw it once for every value of each variant and once
+   for every state in the catalogue, so a new value needs no change there. Its
+   other parameters are `wide`, for a specimen that takes a line of its own,
+   `extra`, for the web's extra examples under the same headings, and
+   `settings`.
+
+```kotlin
+package dev.opencode.designsystem.components.data
+
+enum class DSTagTone { neutral, accent, success, warning, danger, info }
+
+@Composable
+fun DSTag(
+    label: String,
+    modifier: Modifier = Modifier,
+    tone: DSTagTone = DSTagTone.neutral,
+) {
+    val style = DSTheme.component("tag")
+    DSContainer(
+        fill = dsFill(style.option("fill"), DSTone.of(tone.name), style.stroke("stroke")),
+        shape = style.shape("radius"),
+        modifier = modifier,
+    ) {
+        DSLabel(
+            text = label,
+            type = style.text("text"),
+            modifier = Modifier.padding(horizontal = DSTheme.space.sm, vertical = DSTheme.space.xxs),
+            maxLines = 1,
+        )
+    }
+}
+```
+
+To show a setting whatever the current style picks, use
+`SettingSection("chips", "fill") { … }`: one specimen per option. To test what a
+setting changes, put the choice in a small function on `DSComponentStyle`, such
+as `chipFill`, and read it in `SettingLooksTest`.
+
+The page holds the `pressed` and `focused` states itself. Elsewhere, wrap the
+component in `DSForcedState(DSInteractionState.pressed) { … }`.
+
+## Custom drawing
+
+A component a style may draw its own way builds a configuration object and hands
+it to `DSRendered` with its default drawing:
+
+```kotlin
+DSRendered(style, DSSwitchConfig(on, thumb), modifier) { config, drawn -> DefaultSwitch(config, drawn) }
+```
+
+Register the custom drawing in the group's `<Group>Renderers.kt`, under the key
+the style file names:
+
+```kotlin
+DSRenderers.register<DSSwitchConfig>("acme.switch") { config, modifier -> AcmeSwitch(config, modifier) }
+```
+
+A key with no registration, or one registered for another configuration type,
+draws the default. Input and semantics stay in the component, outside
+`DSRendered`. Spinner, Switch and Slider take a custom drawing. No shipped style
+names one today, so nothing is registered; `DSRenderersTest` covers the
+mechanism with a renderer of its own.
+
+## Build and look
+
+From `android/`:
+
+```sh
+../scripts/build-slot.sh gradle -- ./gradlew :design-system:testDebugUnitTest :design-system-playground:assembleDebug
+```
+
+From the repository root, after building:
+
+```sh
+scripts/design-system/capture-android.sh --out build/ds --styles opencode,hex --modes light,dark button compare
+```
+
+`--tall 2400`, or `button@2400` for one page, makes the screen that many dp high
+so a long page fits in one picture. The script sets the emulator to left to
+right first; `--rtl` captures right to left and sets it back. It takes the shared
+emulator itself and never touches a connected phone. A sample screen is captured
+alone; `--controls` keeps the playground's bar above it. `--width 412` captures
+Compare as a phone shows it, with two styles that take turns.
+
+The playground opens anywhere with string extras: `page`, `style`, `theme`,
+and `mode`. The boolean extra `bare` shows a sample screen without the
+playground's own bar. Pages are a catalogue id,
+`foundations`, `components`, `screens`, `compare`, `compare:<catalogue id>`,
+`screen:<id>`, `compare:screen:<id>`, and `screen:overlays:<overlay>` with
+`bottomSheet`, `dialog`, `menu`, `snackbar` or `tooltip`.
+
+The sample screens of `shared/design-system/screens.md` are in the playground's
+`screens` folder, listed in `Screens.kt`; what several share is in the
+`…Parts.kt` files. The reference screens, whose ids start with `ref`, follow a
+real app's layout and are in their own group there. They all use library
+components only: when a screen needs something a component cannot do, change the
+component.
+
+What a person does on a sample screen survives a change of style, so its state
+is `var query by sample("query") { "" }` instead of `remember`, named once per
+screen. "Reset" clears it. A tap that has nowhere to go shows the tap notice,
+from `TapNotices.kt`. A screen that opens an overlay calls `Covers(…)`, so the
+playground's bar stays within reach over it.

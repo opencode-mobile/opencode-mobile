@@ -1,0 +1,66 @@
+package dev.opencode.designsystem.components.primitives
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import dev.opencode.designsystem.draw.DSLabel
+import dev.opencode.designsystem.draw.dsDisabled
+import dev.opencode.designsystem.theme.DSTheme
+import dev.opencode.designsystem.theme.LocalDSContentColor
+
+enum class DSTextRole { display, title, heading, body, bodyStrong, label, labelSmall, caption, overline, code }
+
+enum class DSTextTone { default, muted, subtle, accent, danger, inverse }
+
+enum class DSTextAlign { start, center, end }
+
+/** A run of text in one typography role. The `default` tone follows the container it sits in. */
+@Composable
+fun DSText(
+    text: String,
+    modifier: Modifier = Modifier,
+    role: DSTextRole = DSTextRole.body,
+    tone: DSTextTone = DSTextTone.default,
+    enabled: Boolean = true,
+    align: DSTextAlign = DSTextAlign.start,
+    maxLines: Int = Int.MAX_VALUE,
+    isHeading: Boolean = false,
+) {
+    val type = DSTheme.type
+    val colors = DSTheme.colors
+    DSLabel(
+        text = text,
+        type =
+            when (role) {
+                DSTextRole.display -> type.display
+                DSTextRole.title -> type.title
+                DSTextRole.heading -> type.heading
+                DSTextRole.body -> type.body
+                DSTextRole.bodyStrong -> type.bodyStrong
+                DSTextRole.label -> type.label
+                DSTextRole.labelSmall -> type.labelSmall
+                DSTextRole.caption -> type.caption
+                DSTextRole.overline -> type.overline
+                DSTextRole.code -> type.code
+            },
+        modifier = modifier.then(if (isHeading) Modifier.semantics { heading() } else Modifier).dsDisabled(!enabled),
+        color =
+            when (tone) {
+                DSTextTone.default -> LocalDSContentColor.current
+                DSTextTone.muted -> colors.textMuted
+                DSTextTone.subtle -> colors.textSubtle
+                DSTextTone.accent -> colors.accentText
+                DSTextTone.danger -> colors.danger
+                DSTextTone.inverse -> colors.textInverse
+            },
+        maxLines = maxLines,
+        align =
+            when (align) {
+                DSTextAlign.start -> TextAlign.Start
+                DSTextAlign.center -> TextAlign.Center
+                DSTextAlign.end -> TextAlign.End
+            },
+    )
+}

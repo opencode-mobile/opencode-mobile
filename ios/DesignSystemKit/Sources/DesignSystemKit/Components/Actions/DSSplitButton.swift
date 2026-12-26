@@ -1,0 +1,120 @@
+import SwiftUI
+
+/// A main action with a second part that opens more choices. The menu belongs to the caller: show it
+/// while `isMenuOpen`, which also turns the glyph.
+public struct DSSplitButton: View {
+    public enum Emphasis: String, CaseIterable, Sendable { case primary, secondary }
+
+    private let label: String
+    private let emphasis: Emphasis
+    private let menuGlyph: DSGlyph
+    private let menuLabel: String
+    @Binding private var isMenuOpen: Bool
+    private let action: () -> Void
+    @State private var isMainPressed = false
+    @State private var isMenuPressed = false
+    @Environment(\.dsTheme) private var theme
+    @Environment(\.dsPreviewState) private var previewState
+
+    /// Opacity of a separator drawn in the content colour.
+    private static let lineOnFill = 0.35
+
+    public init(
+        _ label: String,
+        emphasis: Emphasis = .primary,
+        menuGlyph: DSGlyph = .chevronDown,
+        menuAccessibilityLabel: String,
+        isMenuOpen: Binding<Bool>,
+        action: @escaping () -> Void
+    ) {
+        self.label = label
+        self.emphasis = emphasis
+        self.menuGlyph = menuGlyph
+        menuLabel = menuAccessibilityLabel
+        _isMenuOpen = isMenuOpen
+        self.action = action
+    }
+
+    public var body: some View {
+        let style = theme.component("splitButton")
+        let box = box(style)
+        let isPressed = isMainPressed || isMenuPressed || previewState == .pressed
+        HStack(spacing: 0) {
+            Button(action: action) {
+                Text(label)
+                    .dsTextStyle(style.text("text"))
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, style.space("padX"))
+                    .padding(.vertical, theme.space.xs)
+                    .frame(minWidth: theme.size.touch, minHeight: style.size("height"), maxHeight: .infinity)
+            }
+            .buttonStyle(DSHalfStyle(isPressed: $isMainPressed, radius: box.radius, squareEdges: .trailing))
+            Button { isMenuOpen.toggle() } label: {
+                DSIcon(menuGlyph)
+                    .rotationEffect(.degrees(isMenuOpen ? 180 : 0))
+                    .animation(theme.motion.animation(.quick), value: isMenuOpen)
+                    .frame(minWidth: theme.size.touch, maxHeight: .infinity)
+                    .overlay(alignment: .leading) {
+                        Rectangle().fill(separator(box.fill)).frame(width: style.stroke("separator"))
+                    }
+            }
+            .buttonStyle(DSHalfStyle(isPressed: $isMenuPressed, radius: box.radius, squareEdges: .leading))
+            .accessibilityLabel(menuLabel)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .modifier(DSBoxModifier(box: box, isPressed: isPressed))
+        .animation(theme.motion.animation(.quick), value: isPressed)
+        .dsDimsWhenDisabled()
+        .accessibilityElement(children: .contain)
+    }
+
+    private func box(_ style: DSComponentStyle) -> DSBox {
+        let stroke = style.stroke("stroke")
+        let fill = switch emphasis {
+        case .primary: theme.fill(style.fill("primaryFill"), tone: style.tone("primaryColor"), stroke: stroke)
+        case .secondary: theme.fill(style.fill("secondaryFill"), stroke: stroke)
+        }
+        return DSBox(fill, radius: style.radius("radius"), elevation: style.elevation("elevation"))
+    }
+
+    /// The border's colour. A solid fill whose border is the fill itself takes a tint of its content.
+    private func separator(_ fill: DSFillStyle) -> Color {
+        if let border = fill.border, border != fill.background { return border }
+        return fill.content.opacity(Self.lineOnFill)
+    }
+}
+
+/// One part of the split button. The whole shape shows the press; the part under the finger is tinted once more.
+private struct DSHalfStyle: ButtonStyle {
+    @Binding var isPressed: Bool
+    let radius: CGFloat
+    let squareEdges: Edge.Set
+
+    func makeBody(configuration: Configuration) -> some View {
+        DSPressPhase(isPressed: configuration.isPressed, showsPreview: false) { pressedNow in
+            DSHalfBody(label: configuration.label, isPressed: pressedNow, radius: radius, squareEdges: squareEdges)
+                .onChange(of: pressedNow) { isPressed = pressedNow }
+        }
+    }
+}
+
+private struct DSHalfBody<Label: View>: View {
+    let label: Label
+    let isPressed: Bool
+    let radius: CGFloat
+    let squareEdges: Edge.Set
+    @Environment(\.dsTheme) private var theme
+    @Environment(\.dsContentColor) private var contentColor
+    @Environment(\.isFocused) private var isFocused
+
+    var body: some View {
+        label
+            .background {
+                DSBoxShape(radius: radius, squareEdges: squareEdges)
+                    .fill((contentColor ?? theme.colors.text).opacity(isPressed ? theme.state.pressedOverlay : 0))
+            }
+            .dsFocusRing(radius: radius, squareEdges: squareEdges, isFocused: isFocused)
+            .dsTouchTarget()
+            .focusEffectDisabled()
+    }
+}

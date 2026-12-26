@@ -1,0 +1,198 @@
+// The parts of the library that need no page. Run: npm run gallery:test
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import vm from "node:vm";
+import { specScript } from "./spec.mjs";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const sandbox = { console };
+sandbox.window = sandbox;
+sandbox.structuredClone = structuredClone;
+vm.createContext(sandbox);
+vm.runInContext(specScript(join(here, "../../..")), sandbox);
+for (const file of ["core/runtime.js", "core/logic.js", ...["primitives", "actions", "inputs", "lists", "data", "feedback", "navigation", "overlays", "layout"].map((x) => `components/${x}.js`), "screens.js"]) vm.runInContext(readFileSync(join(here, file), "utf8"), sandbox, { filename: file });
+const lib = sandbox.DSLibrary, plain = (x) => JSON.parse(JSON.stringify(x));
+const ctx = (style = "linear") => lib.createContext({ style });
+
+test("only a glyph marked solid is filled, and only its listed paths", () => {
+  const c = ctx(), filled = /ds-glyph-fill/;
+  assert.match(c.icon("lock", "medium", "solid"), filled);
+  assert.doesNotMatch(c.icon("lock", "medium", "outline"), filled);
+  assert.doesNotMatch(c.icon("search", "medium", "solid"), filled);
+  for (const g of lib.icons.glyphs) {
+    assert.equal(!!g.filled, g.solid, g.id);
+    for (const i of g.filled ?? []) assert.ok(g.paths[i], `${g.id} has no path ${i}`);
+  }
+  const lock = lib.icons.glyphs.find((g) => g.id === "lock");
+  assert.equal(lib.solidPath(lock), lock.paths[0]);
+  assert.equal(lib.solidPath({ paths: ["M1 1z", "m2 2z"], filled: [0, 1] }), "M1 1zM0 0m2 2z");
+});
+
+test("a tab bar's selected glyph is solid only in styles that ask for it", () => {
+  assert.match(ctx("wise").render("tabBar"), /ds-glyph-fill/);
+  assert.doesNotMatch(ctx("hex").render("tabBar"), /ds-glyph-fill/);
+});
+
+test("sample:1 to sample:6 are three drawings in two colourings each, the even ones mirrored; anything else is left alone", () => {
+  const urls = [1, 2, 3, 4, 5, 6].map((n) => decodeURIComponent(lib.pictureUrl(`sample:${n}`)));
+  assert.equal(new Set(urls).size, 6);
+  urls.forEach((url, i) => assert.equal(url.includes("matrix(-1"), i % 2 === 1));
+  assert.match(urls[1], /#2B2D5B/);
+  const shapes = urls.map((url) => [...url.matchAll(/ d="([^"]+)"/g)].map(([, d]) => d).join());
+  assert.deepEqual(shapes.map((s) => shapes.indexOf(s)), [0, 0, 2, 2, 4, 4]);
+  const readme = readFileSync(join(here, "../../../shared/design-system/README.md"), "utf8");
+  for (const d of shapes.flatMap((s) => s.split(",").slice(1))) assert.ok(readme.includes(`\`${d}\``), `README.md lacks ${d}`);
+  for (const other of ["sample:7", "sample:0", "https://example.com/a.png"]) assert.equal(lib.pictureUrl(other), other);
+});
+
+test("search finds built components by title", () => {
+  assert.deepEqual(plain(lib.findComponents("  SEARCH ")), ["searchField"]);
+  assert.equal(lib.findComponents("").length, lib.components.size);
+  assert.deepEqual(plain(lib.findComponents("nothing like it")), []);
+  const planned = lib.catalog.components.find((c) => !lib.components.has(c.id));
+  if (planned) assert.ok(!lib.findComponents(planned.title).includes(planned.id));
+});
+
+test("Compare starts with the current style and the next, and never shows one twice", () => {
+  const ids = ["a1", "b1", "c1"];
+  assert.deepEqual(plain(lib.firstPair(ids, "a1")), { a: "a1", b: "b1" });
+  assert.deepEqual(plain(lib.firstPair(ids, "c1")), { a: "c1", b: "a1" });
+  assert.deepEqual(plain(lib.choosePair({ a: "a1", b: "b1" }, "a", "c1")), { a: "c1", b: "b1" });
+  assert.deepEqual(plain(lib.choosePair({ a: "a1", b: "b1" }, "a", "b1")), { a: "b1", b: "a1" });
+  assert.deepEqual(plain(lib.choosePair({ a: "a1", b: "b1" }, "b", "a1")), { a: "b1", b: "a1" });
+});
+
+test("what was done on a page depends on the page, not on its style or layout", () => {
+  const page = { page: "screen:home", only: "", screen: "home", view: "", style: "wise", mode: "light", side: "a" };
+  assert.equal(lib.pageKey(page), lib.pageKey({ ...page, style: "hex", mode: "dark", text: "200", side: "b", a: "hex" }));
+  for (const other of [{ page: "screen:stats" }, { view: "menu" }, { only: "button" }]) assert.notEqual(lib.pageKey(page), lib.pageKey({ ...page, ...other }));
+  assert.notEqual(lib.pageKey({ ...page, page: "screens-compare" }), lib.pageKey({ ...page, page: "screens-compare", screen: "stats" }));
+});
+
+test("A and B on a narrow window share a copy, which goes back to the style shown last", () => {
+  const columns = () => new Map([["a1", { state: { n: 1 } }], ["b1", { state: { n: 2 } }]]), done = (m) => plain(Object.fromEntries([...m].map(([k, v]) => [k, v.state.n])));
+  const shut = (m, last, edit) => { lib.carryOver([m], undefined, "a1"); lib.carryOver([m], "a1", "b1"); if (edit) m.get(lib.PAIR).state.n = edit; if (last === "a1") lib.carryOver([m], "b1", "a1"); lib.carryOver([m], last, undefined); return done(m); };
+  assert.deepEqual(shut(columns(), "a1"), { a1: 1, b1: 2 });
+  assert.deepEqual(shut(columns(), "b1"), { a1: 1, b1: 2 }); // Nothing was done, so nothing is written.
+  assert.deepEqual(shut(columns(), "a1", 9), { a1: 9, b1: 2 });
+  assert.deepEqual(shut(columns(), "b1", 9), { a1: 1, b1: 9 });
+});
+
+test("contrast is WCAG's and rounds down", () => {
+  assert.equal(Math.round(lib.contrast("#000000", "#FFFFFF")), 21);
+  assert.equal(lib.ratioText(4.59), "4.5 : 1");
+  assert.equal(lib.mix("#00000080", "#FFFFFF"), "#7f7f7f");
+});
+
+test("a screen draws from what was done on it, and its first state is the same without", () => {
+  const draw = (id, state) => lib.screens.get(id).render(ctx("wise"), "", state).replace(/ds-[\w]+-\d+/g, "");
+  for (const id of lib.screens.keys()) assert.equal(draw(id), draw(id, {}), id);
+  assert.match(draw("home", { saved: true }), /Saved<\/span><\/span><\/button>/);
+  assert.match(draw("settings", { miles: true }), /Miles/);
+  assert.match(draw("refSpotify", { playing: true }), /aria-label="Pause"/);
+  assert.match(draw("signIn", { busyUntil: 1 }), /aria-busy="true"/);
+  assert.match(draw("refHex"), /ds-topBar-status" data-tone="warning"/);
+  assert.doesNotMatch(draw("overlays", { closed: true }), /ds-bottomSheet/);
+});
+
+test("a Meter draws as many dashes as asked, and valueText stands in for the percentage", () => {
+  const meter = (props) => ctx().render("meter", { kind: "segments", ...props }), dashes = (html) => html.match(/ds-meter-track/g).length, lit = (html) => html.match(/ds-meter-fill/g)?.length ?? 0;
+  assert.deepEqual([dashes(meter({ value: 1 })), lit(meter({ value: 1 }))], [8, 8]);
+  assert.deepEqual([dashes(meter({ segments: 4, value: 0.75 })), lit(meter({ segments: 4, value: 0.75 }))], [4, 3]);
+  assert.match(meter({ value: 0.75 }), />75%</);
+  assert.match(meter({ value: 0.75, valueText: "3 of 4" }), /aria-valuetext="3 of 4".*>3 of 4</);
+  assert.doesNotMatch(meter({ value: 0.75, valueText: "" }), /75%/);
+});
+
+test("a Top Bar shows its status only when it has one, and no dot where Status Label has none", () => {
+  const bar = (props, marker = "dot") => ctx().withSettings("statusLabel", { marker }).render("topBar", props);
+  assert.doesNotMatch(bar({}), /ds-topBar-status/);
+  assert.match(bar({ status: "danger" }), /data-tone="danger"><i><\/i>/);
+  assert.match(bar({ status: "danger" }, "none"), /data-tone="danger"><span>/);
+});
+
+test("a quiet Link is a caption that ignores the style's own text role", () => {
+  assert.match(ctx("hex").render("link", { placement: "standalone", emphasis: "quiet" }), /data-ds-text="caption"/);
+  assert.match(ctx("hex").render("link", { placement: "standalone" }), /data-ds-text="body"/);
+});
+
+test("an Inline Notice carries its action and a close button together", () => {
+  const notice = (props) => ctx().render("inlineNotice", { title: "Full", body: "Remove files.", actionLabel: "Clean up", ...props }), close = /aria-label="Dismiss"/;
+  assert.match(notice({ action: "button", dismissible: true }), /ds-button[\s\S]*Clean up[\s\S]*aria-label="Dismiss"/);
+  assert.match(notice({ action: "link", dismissible: true }), close);
+  assert.match(notice({ action: "dismiss" }), close);
+  assert.doesNotMatch(notice({ action: "button" }), close);
+});
+
+test("a paged Carousel has a Page Indicator and full-width items; a peek one has neither", () => {
+  const row = (props) => ctx().render("carousel", { itemWidth: 150, pages: ["a", "b"], ...props });
+  assert.match(row({ kind: "paged" }), /--item:100%[\s\S]*ds-pageIndicator/);
+  assert.match(row({ kind: "peek" }), /--item:150px/);
+  assert.doesNotMatch(row({ kind: "peek" }), /ds-pageIndicator/);
+});
+
+test("a quiet Search Field is filled in every style, and an Action Tile takes a picture only inline", () => {
+  assert.match(ctx("spotify").render("searchField", { tone: "quiet" }), /data-set-field="filled"/);
+  assert.match(ctx("spotify").render("searchField", {}), /data-set-field="inverse"/);
+  const tile = (layout) => ctx().render("actionTile", { layout, source: "sample:1", label: "Walk" });
+  assert.match(tile("inline"), /ds-actionTile-picture/);
+  assert.doesNotMatch(tile("stacked"), /ds-actionTile-picture/);
+});
+
+test("a labelled Icon Button is one button that shows its accessibility label", () => {
+  const button = (props) => ctx().render("iconButton", { accessibilityLabel: "Show PIN", ...props });
+  assert.match(button({ label: "below" }), /^<button[^>]*aria-label="Show PIN"[\s\S]*ds-iconButton-label[^>]*>Show PIN</);
+  assert.equal(button({ label: "below" }).match(/<button/g).length, 1);
+  assert.doesNotMatch(button({}), />Show PIN</);
+});
+
+test("a Media Tile is named by its words, and by its accessibility label without any", () => {
+  const tile = (props) => ctx().render("mediaTile", props);
+  assert.match(tile({ title: "Slow Trains", caption: "Playlist" }), /aria-label="Slow Trains, Playlist"/);
+  assert.match(tile({ title: "", caption: "Quiet releases" }), /aria-label="Quiet releases"/);
+  const bare = tile({ title: "", caption: "", accessibilityLabel: "Harbour at night" });
+  assert.match(bare, /aria-label="Harbour at night"/);
+  assert.doesNotMatch(bare, /ds-mediaTile-words/);
+});
+
+test("a Mini Player draws a bar for a progress of 0 and none without one", () => {
+  const strip = (props) => ctx().render("miniPlayer", props);
+  assert.match(strip({ progress: 0 }), /role="progressbar"[^>]*aria-valuenow="0"/);
+  assert.doesNotMatch(strip({ progress: undefined }), /progressbar/);
+});
+
+test("Buttons in a scrolling Button Group are compact and share no width; a stack ignores the layout", () => {
+  const group = (props) => ctx().render("buttonGroup", { layout: "scroll", distribution: "fill", ...props });
+  assert.match(group({}), /ds-button [^>]*data-size="compact" data-width="hug"/);
+  assert.match(group({ axis: "stack" }), /ds-button [^>]*data-size="regular" data-width="fill"/);
+});
+
+test("a Mini Player is pressed through one button, named by its words or its accessibility label", () => {
+  const strip = (props) => ctx().render("miniPlayer", { title: "Night Ferry", subtitle: "Low Tide Club", ...props });
+  assert.match(strip({}), /ds-miniPlayer-hit" aria-label="Night Ferry, Low Tide Club"/);
+  assert.match(strip({ accessibilityLabel: "Now playing, Night Ferry" }), /ds-miniPlayer-hit" aria-label="Now playing, Night Ferry"/);
+});
+
+test("an Avatar Group draws four at most and names them all", () => {
+  const people = (n) => Array.from({ length: n }, (_, i) => ({ initials: "AB", name: `P${i + 1}` }));
+  const group = (n) => ctx().render("avatarGroup", { avatars: people(n) });
+  assert.equal(group(4).match(/data-ds="avatar"/g).length, 4);
+  assert.equal(group(5).match(/data-ds="avatar"/g).length, 4);
+  assert.match(group(5), />\+2</);
+  assert.match(group(200), />\+99</);
+  assert.match(group(5), /aria-label="P1, P2, P3, P4, P5"/);
+});
+
+test("what leads the Chips is not one of the choices", () => {
+  const html = ctx().render("chips", { leading: "<i>first</i>" });
+  assert.ok(html.indexOf("<i>first</i>") < html.indexOf('role="radiogroup"'));
+});
+
+test("a leading action starts a row of actions and ends a stack", () => {
+  const labels = (style) => [...ctx(style).render("dialog", { state: "open", leadingAction: { label: "Discard" }, actions: [{ label: "Stay" }, { label: "Save" }] }).split("ds-dialog-actions")[1].matchAll(/>(Discard|Stay|Save)</g)].map((m) => m[1]);
+  assert.deepEqual(labels("linear"), ["Discard", "Stay", "Save"]);
+  assert.deepEqual(labels("wise"), ["Save", "Stay", "Discard"]);
+});

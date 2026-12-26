@@ -1,0 +1,37 @@
+import DesignSystemKit
+import SwiftUI
+
+/// Something centred that takes a share of the content width.
+struct ScreenInset<Content: View>: View {
+    let share: CGFloat
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        ShareLayout(share: share) { content }
+    }
+}
+
+private struct ShareLayout: Layout {
+    let share: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
+        let width = proposal.replacingUnspecifiedDimensions().width
+        return CGSize(width: width, height: subviews[0].sizeThatFits(ProposedViewSize(width: width * share, height: nil)).height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
+        subviews[0].place(
+            at: CGPoint(x: bounds.midX, y: bounds.minY),
+            anchor: .top,
+            proposal: ProposedViewSize(width: bounds.width * share, height: bounds.height)
+        )
+    }
+}
+
+/// Parts of a page that each start with a header.
+struct ScreenBlocks<Content: View>: View {
+    @ViewBuilder let content: Content
+    @Environment(\.dsTheme) private var theme
+
+    var body: some View { VStack(alignment: .leading, spacing: theme.space.xl) { content } }
+}

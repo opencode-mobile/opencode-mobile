@@ -1,0 +1,131 @@
+// Layout. Recipe: ../README.md
+(() => {
+  const { define, esc } = window.DSLibrary;
+
+  // Stand-ins for the specimens. A real screen passes its own components.
+  const text = (ctx, role, value, tone = "default") => ctx.render("text", { role, tone, text: value });
+  const cell = (ctx, value) => ctx.render("surface", { content: text(ctx, "label", value) });
+  const NOTES = ["Pack the small tent", "Book the early train", "Charge the camera", "Fill two bottles", "Check the tide table", "Bring a paper map", "Call the campsite", "Leave the key next door"];
+  const notes = (ctx) => ctx.stack(NOTES.map((n) => cell(ctx, n)), { gap: "sm" });
+
+  /** How far down a wash reaches. */
+  const WASH = 320;
+
+  define({
+    id: "screenScaffold",
+    wide: true,
+    extra: [{ title: "wash", items: [{ label: "", props: { wash: "#2B2D5B" } }] }],
+    // Slots are HTML. The top and bottom bars run edge to edge and bring their own padding; content gets padX.
+    // `foot` is the content's last part, which `placement: spread` puts at the bottom edge.
+    // `wash` is a colour that fades down from the top edge, behind everything, and scrolls away with the content.
+    // With no `content` it draws a sample screen. The specimen's phone shape comes from layout.css, not from the component.
+    render(p, ctx) {
+      const slots = p.content !== undefined ? p : {
+        topBar: `<div class="ds-screenScaffold-sampleBar">${text(ctx, "title", "Packing list")}${ctx.render("iconButton", { glyph: "search", accessibilityLabel: "Search", emphasis: "tertiary" })}</div>`,
+        content: p.placement === "top" ? notes(ctx) : cell(ctx, NOTES[0]),
+        foot: p.placement === "spread" ? cell(ctx, NOTES[7]) : "",
+        bottomBar: `<div class="ds-screenScaffold-sampleBar">${ctx.render("button", { label: "Share list", width: "fill" })}</div>`,
+        floating: p.placement === "top" ? ctx.render("fab", { labelContent: "Add item" }) : "",
+        ...Object.fromEntries(Object.entries(p).filter(([, v]) => v !== undefined)),
+      };
+      const placed = p.placement === "top" && !slots.foot ? slots.content : `<div class="ds-screenScaffold-place"><div>${slots.content}</div>${slots.foot ? `<div>${slots.foot}</div>` : ""}</div>`;
+      const slot = (name) => (slots[name] ? `<div class="ds-screenScaffold-${name}">${slots[name]}</div>` : "");
+      const wash = p.wash ? `<div class="ds-screenScaffold-wash" style="--wash:${esc(p.wash)};height:${WASH}px" aria-hidden="true"></div>` : "";
+      return `<div ${ctx.attrs("screenScaffold", p)}>${wash}${slot("topBar")}<div class="ds-screenScaffold-middle"><div class="ds-screenScaffold-content" tabindex="0" role="region" aria-label="${esc(p.accessibilityLabel ?? "Content")}">${placed}</div>${slot("floating")}</div>${slot("bottomBar")}</div>`;
+    },
+    // Tells the top bar when content is under it, and the content how much of it a floating bottom bar and what floats above it cover.
+    attach(el) {
+      const content = el.querySelector(":scope > .ds-screenScaffold-middle > .ds-screenScaffold-content"), bar = el.querySelector(":scope > .ds-screenScaffold-topBar > .ds-topBar"), bottom = el.querySelector(":scope > .ds-screenScaffold-bottomBar");
+      if (bar) content.addEventListener("scroll", () => {
+        // Collapsing a large title makes the page taller. On a page that barely scrolls that would undo the scroll.
+        const room = content.scrollHeight - content.clientHeight > (bar.querySelector(".ds-topBar-large")?.offsetHeight ?? 0);
+        bar.dataset.state = content.scrollTop > 0 && (room || bar.dataset.state === "scrolled") ? "scrolled" : "resting";
+      });
+      // A row is focused through the button inside it. All of the row has to come clear of the bars.
+      content.addEventListener("focusin", ({ target }) => { if (target.matches(":is(.ds-listItem-hit, .ds-card-hit):focus-visible")) target.closest(".ds-listItem, .ds-card").scrollIntoView({ block: "nearest", inline: "nearest" }); });
+      const wash = el.querySelector(":scope > .ds-screenScaffold-wash");
+      if (wash) content.addEventListener("scroll", () => { wash.style.translate = `0 ${-content.scrollTop}px`; });
+      const floating = el.querySelector(":scope > .ds-screenScaffold-middle > .ds-screenScaffold-floating");
+      for (const [part, name] of [[bottom, "bar"], [floating, "floating"]]) {
+        if (!part) continue;
+        const measure = () => el.style.setProperty(`--ds-scaffold-${name}`, `${part.offsetHeight}px`);
+        measure(); // The observer first reports a frame later, after the page was already laid out with a guess.
+        new ResizeObserver(measure).observe(part);
+      }
+    },
+  });
+
+  define({
+    id: "readableColumn",
+    wide: true,
+    compare: [{ width: "narrow" }],
+    render: (p, ctx) => `<div ${ctx.attrs("readableColumn", p)}>${p.content ?? text(ctx, "body", "The path follows the shore for an hour, then climbs through pines to a flat rock where the whole bay opens up. Stop there. The light is best just before six, and the last bus waits at the bottom of the hill until half past seven.")}</div>`,
+  });
+
+  define({
+    id: "flowLayout",
+    wide: true,
+    compare: [{}],
+    // `items` is a list of HTML strings.
+    attach: (el) => window.DSLibrary.parts.meet(el),
+    render(p, ctx) {
+      const items = p.items ?? ["Beach", "Mountains", "Quiet", "Near a station", "Dogs welcome", "Open all year", "Showers"].map((label) => ctx.render("button", { label, emphasis: "secondary", size: "compact" }));
+      return `<div ${ctx.attrs("flowLayout", p)}>${items.join("")}</div>`;
+    },
+  });
+
+  define({
+    id: "grid",
+    wide: true,
+    compare: [{ columns: "two" }, { columns: "three" }],
+    // `items` is a list of HTML strings.
+    render: (p, ctx) => `<div ${ctx.attrs("grid", p)}>${(p.items ?? ["1", "2", "3", "4", "5", "6"].map((n) => cell(ctx, n))).join("")}</div>`,
+  });
+
+  /* Icon Buttons at an edge of the row, for the specimens. */
+  const plain = (ctx, list, size = "regular") => list.map(([glyph, accessibilityLabel]) => ctx.render("iconButton", { emphasis: "tertiary", size, glyph, accessibilityLabel }));
+  define({
+    id: "splitRow",
+    wide: true,
+    compare: [{}],
+    settings: [{ key: "gap", values: ["xs", "sm", "lg"] }, { key: "lineGap", values: ["none", "sm", "lg"], props: { long: true } }],
+    extra: [
+      { title: "Buttons", items: [{ label: "", make: (ctx) => ({ start: [ctx.render("button", { size: "compact", emphasis: "danger", label: "Decline" })], end: [ctx.render("button", { size: "compact", emphasis: "secondary", label: "Later" }), ctx.render("button", { size: "compact", label: "Accept" })] }) }] },
+      { title: "glyphEdge, compact", items: [{ label: "", make: (ctx) => ({ glyphEdge: "both", startGap: "none", endGap: "none", start: plain(ctx, [["download", "Download"], ["share", "Share"]], "compact"), end: plain(ctx, [["bookmark", "Save"], ["more", "More"]], "compact") }) }] },
+      { title: "too long for one line", items: [{ label: "", props: { long: true } }] },
+    ],
+    // `start` and `end` are lists of HTML strings. `long` is a sample whose groups do not fit side by side.
+    render(p, ctx) {
+      const edge = p.glyphEdge !== "none"; // What a gap of `none` and `glyphEdge` are for.
+      const start = p.start ?? (edge || p.startGap === "none" ? plain(ctx, [["download", "Download"], ["share", "Share"]]) : [ctx.render("avatar", { initials: "MW", accessibilityLabel: "" }), text(ctx, "label", p.long ? "Everyone has arrived at the hut" : "Morning walk")]);
+      const end = p.end ?? (edge || p.endGap === "none" ? plain(ctx, [["bookmark", "Save"], ["more", "More"]]) : [ctx.render("icon", { glyph: "clock", size: "small", tone: "muted" }), text(ctx, "caption", p.long ? "Updated a minute ago" : "now", "muted")]);
+      return `<div ${ctx.attrs("splitRow", p)}><div class="ds-splitRow-start">${start.join("")}</div><div class="ds-splitRow-end">${end.join("")}</div></div>`;
+    },
+    attach: (el) => { for (const group of el.children) window.DSLibrary.parts.meet(group); },
+  });
+
+  define({
+    id: "edgeToEdge",
+    wide: true,
+    compare: [{ flush: "top" }, { kind: "scroll" }],
+    // `content` is one component's HTML. Without it, a sample of a page's top.
+    render(p, ctx) {
+      const part = (content) => `<div ${ctx.attrs("edgeToEdge", p)}>${content}</div>`;
+      if (p.content !== undefined) return part(p.content);
+      const sample = part(p.kind === "scroll" ? ctx.render("chips", { layout: "scroll", accessibilityLabel: "Sample" }) : ctx.render("banner", { tone: "info", message: "The path by the river is closed." }));
+      return `<div class="ds-edgeToEdge-sample">${ctx.stack(p.flush === "top" ? [sample, cell(ctx, NOTES[0])] : [cell(ctx, NOTES[0]), sample, cell(ctx, NOTES[1])], { gap: "lg" })}</div>`;
+    },
+  });
+
+  define({
+    id: "bottomFade",
+    wide: true,
+    compare: [{ over: true }],
+    extra: [{ title: "over scrolling content", items: [{ label: "", props: { over: true } }] }],
+    // Lies on the bottom edge of its nearest positioned parent. `over` puts it on a sample list, for specimens.
+    render(p, ctx) {
+      const fade = `<div ${ctx.attrs("bottomFade", p)} aria-hidden="true"></div>`;
+      return p.over ? `<div class="ds-bottomFade-sample"><div tabindex="0" role="region" aria-label="Sample list">${notes(ctx)}</div>${fade}</div>` : fade;
+    },
+  });
+})();

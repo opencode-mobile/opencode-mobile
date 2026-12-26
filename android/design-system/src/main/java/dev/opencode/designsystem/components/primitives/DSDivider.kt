@@ -1,0 +1,70 @@
+package dev.opencode.designsystem.components.primitives
+
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import dev.opencode.designsystem.theme.DSTheme
+
+enum class DSDividerAxis { horizontal, vertical }
+
+enum class DSDividerInset { none, start, both }
+
+/** A line between two pieces of content. A vertical one takes its parent's height. */
+@Composable
+fun DSDivider(
+    modifier: Modifier = Modifier,
+    axis: DSDividerAxis = DSDividerAxis.horizontal,
+    inset: DSDividerInset = DSDividerInset.none,
+) {
+    val style = DSTheme.component("divider")
+    val color = style.color("color")
+    val line = style.option("line")
+    val thickness = style.stroke("stroke")
+    val start = if (inset == DSDividerInset.none) DSTheme.space.none else style.space("inset")
+    val end = if (inset == DSDividerInset.both) style.space("inset") else DSTheme.space.none
+    val sized =
+        when (axis) {
+            DSDividerAxis.horizontal -> Modifier.padding(start = start, end = end).fillMaxWidth().height(thickness)
+            DSDividerAxis.vertical -> Modifier.padding(top = start, bottom = end).fillMaxHeight().width(thickness)
+        }
+    Spacer(
+        modifier.then(sized).drawBehind {
+            val horizontal = axis == DSDividerAxis.horizontal
+            val width = if (horizontal) size.height else size.width
+            if (width <= 0f) return@drawBehind
+            val middle = width / 2
+            // Round caps add half a width at each end, so a dotted line starts and stops half a dot in.
+            val dotted = line == "dotted"
+            val edge = if (dotted) middle else 0f
+            drawLine(
+                color = color,
+                start = if (horizontal) Offset(edge, middle) else Offset(middle, edge),
+                end = if (horizontal) Offset(size.width - edge, middle) else Offset(middle, size.height - edge),
+                strokeWidth = width,
+                cap = if (dotted) StrokeCap.Round else StrokeCap.Butt,
+                pathEffect =
+                    when (line) {
+                        "dashed" -> PathEffect.dashPathEffect(floatArrayOf(width * DASH, width * GAP))
+                        "dotted" -> PathEffect.dashPathEffect(floatArrayOf(DOT, width * GAP))
+                        else -> null
+                    },
+            )
+        },
+    )
+}
+
+// In line widths.
+private const val DASH = 4f
+private const val GAP = 3f
+
+/** A dash this short is drawn as just its two round caps: a dot. */
+private const val DOT = 0.01f

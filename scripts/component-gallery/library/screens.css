@@ -1,0 +1,21 @@
+/* Sample screens. Variables only. A screen fills its sized parent; only its content scrolls. */
+.screen { position: relative; block-size: 100%; min-inline-size: 0; overflow: hidden; }
+/* Layout glue for the reference screens: a centred part, a picture narrower than the page. */
+.screen-center { display: grid; justify-items: center; text-align: center; }
+.screen-inset { inline-size: var(--part); margin-inline: auto; }
+.screen-inset > .ds-surface { aspect-ratio: 1.586; }
+.screen-payCard { display: flex; flex-direction: column; justify-content: space-between; block-size: 100%; }
+/* 40 by 30 units. */
+.screen-chip > .ds-surface { inline-size: calc(var(--ds-track-slim) * 10); aspect-ratio: 4 / 3; }
+.screen-end { display: grid; justify-items: end; }
+.screen-breath { display: grid; justify-items: center; align-content: center; min-block-size: calc(var(--tall) - 2 * var(--ds-space-lg)); text-align: center; padding-block: calc(var(--ds-space-xxl) - var(--ds-space-lg)); }
+.screen-breath .ds-button { margin-block-start: var(--ds-space-lg); }
+.screen-breath > .ds-stack { align-items: center; }
+/* Empty room at the top of an account card. */
+.screen-wallet { display: grid; gap: var(--ds-space-sm); grid-template-columns: minmax(0, 1fr); padding-block-start: var(--ds-space-xxl); }
+.screen-wallet > .ds-button { justify-self: start; }
+/* What live.js adds: a Snackbar above the bottom of the screen, over any overlay. */
+.live-dock { position: absolute; inset-block-end: calc(var(--above) + var(--ds-space-md)); inset-inline: var(--ds-screenScaffold-padX, var(--ds-space-screen)); display: grid; justify-items: center; pointer-events: none; }
+/* Only its button takes taps, so the row under a notice still works. */
+.live-dock .ds-snackbar :is(button, a) { pointer-events: auto; }
+.live-saying .ds-screenScaffold-floating > .ds-snackbar { visibility: hidden; }

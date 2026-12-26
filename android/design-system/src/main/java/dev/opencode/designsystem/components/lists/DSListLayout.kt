@@ -1,0 +1,75 @@
+package dev.opencode.designsystem.components.lists
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import dev.opencode.designsystem.theme.DSTheme
+
+/** The shape a List Group gives the row at this place, so its fill and focus ring follow the group's corners. */
+internal val LocalDSRowShape = staticCompositionLocalOf<Shape> { RectangleShape }
+
+/** True inside a List Group, where a Key Value Row takes List Item's padding. */
+internal val LocalDSInListGroup = staticCompositionLocalOf { false }
+
+/** True where a List Group draws a block around its rows, which their fills must stay inside. */
+internal val LocalDSInBlock = staticCompositionLocalOf { false }
+
+/** True in a Bottom Sheet, where a row outside a List Group lines its content, not its edge, up with the title. */
+internal val LocalDSFlushRows = staticCompositionLocalOf { false }
+
+/** How far a row's fill reaches past the row on each side, and how far inside the fill its content starts. */
+@Immutable
+internal class DSRowInset(
+    val outset: Dp,
+    val padding: Dp,
+) {
+    /** Where the content starts, seen from the row's own edge. */
+    val content: Dp get() = padding - outset
+}
+
+/**
+ * The sides of a List Item, and of what lines up with it. A selected or pressed fill always keeps `sm` clear of the
+ * text: where List Item's `padX` is less, the fill reaches out over the page margin, and inside a List Group's block,
+ * where it cannot, the content moves in.
+ */
+@Composable
+internal fun rowInset(): DSRowInset =
+    rowInset(
+        padX = DSTheme.component("listItem").space("padX"),
+        clear = DSTheme.space.sm,
+        inBlock = LocalDSInBlock.current,
+        flush = LocalDSFlushRows.current && !LocalDSInListGroup.current,
+    )
+
+internal fun rowInset(
+    padX: Dp,
+    clear: Dp,
+    inBlock: Boolean,
+    flush: Boolean,
+): DSRowInset {
+    val padding = maxOf(padX, clear)
+    return when {
+        inBlock -> DSRowInset(0.dp, padding)
+        flush -> DSRowInset(padding, padding)
+        else -> DSRowInset(padding - padX, padding)
+    }
+}
+
+/** Never wider than half of what the row has left, so the other side keeps room. */
+internal fun Modifier.atMostHalfWidth(): Modifier =
+    layout { measurable, constraints ->
+        val limited =
+            if (constraints.hasBoundedWidth) {
+                constraints.copy(minWidth = 0, maxWidth = constraints.maxWidth / 2)
+            } else {
+                constraints
+            }
+        val side = measurable.measure(limited)
+        layout(side.width, side.height) { side.place(0, 0) }
+    }

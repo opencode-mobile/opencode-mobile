@@ -1,0 +1,4 @@
+{
+  "default": "opencode",
+  "styles": ["opencode", "hex", "linear", "spotify", "wise"]
+}

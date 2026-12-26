@@ -1,0 +1,177 @@
+/* The library's own chrome. It reads the selected style's variables like the components do. */
+body { margin: 0; }
+.lib { min-height: 100vh; }
+.lib :is(h1, h2, p, figure) { margin: 0; }
+.lib a { color: inherit; }
+.lib :is(h1, h2, h3, p, summary) { min-width: 0; overflow-wrap: anywhere; }
+/* The top: areas, then the controls. It stays in view. When the controls do not fit on a line (.lib-tight) only their button does. */
+.lib-top { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--ds-space-xl); padding: 4px var(--ds-space-lg); background: var(--ds-color-surface); border-bottom: var(--ds-stroke-thin) solid var(--ds-color-border); }
+.lib-bar nav { display: flex; flex-wrap: wrap; gap: 0 var(--ds-space-sm); }
+.lib-bar nav a { display: flex; align-items: center; min-height: 44px; padding-inline: var(--ds-space-sm); text-decoration: none; color: var(--ds-color-textMuted); }
+.lib-bar nav a[aria-current] { color: var(--ds-color-text); box-shadow: inset 0 -2px var(--ds-color-text); }
+/* The areas' words start on the page's edge, where the controls and the page's own text start. */
+:not(.lib-tight) > .lib-top nav { margin-inline-start: calc(var(--ds-space-sm) * -1); }
+/* The controls on a line of their own under the areas (.lib-wrapped): a rule between the two lines, which the selected area's mark sits on, and room round the controls. */
+.lib-wrapped > .lib-top { row-gap: var(--ds-space-sm); padding-bottom: var(--ds-space-sm); }
+.lib-wrapped .lib-bar { flex: 0 0 calc(100% + var(--ds-space-lg) * 2); margin-inline: calc(var(--ds-space-lg) * -1); padding-inline: var(--ds-space-lg); box-shadow: 0 var(--ds-stroke-thin) var(--ds-color-border); }
+.lib-tools { display: flex; align-items: center; gap: var(--ds-space-sm); min-width: 0; }
+.lib-controls { display: flex; align-items: center; gap: var(--ds-space-lg); min-width: 0; }
+.lib-tools > .lib-controls { overflow: hidden; }
+.lib-tools > .lib-controls > * { flex: none; }
+.lib-control, .lib-chips { display: flex; align-items: center; gap: var(--ds-space-sm); }
+.lib-chips { gap: 6px; }
+.lib-control > span { color: var(--ds-color-textMuted); font: var(--ds-text-caption-font); }
+.lib-chip { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 4px var(--ds-space-md); font: var(--ds-text-caption-font); text-decoration: none; background: var(--ds-color-surface); border: 1px solid var(--ds-color-borderStrong); border-radius: 999px; }
+/* 44 tall to the finger. */
+.lib-chip::before { content: ""; position: absolute; inset: -5px 0; }
+.lib-chip:is([aria-pressed="true"], [aria-current]) { background: var(--ds-color-primary); color: var(--ds-color-onPrimary); border-color: var(--ds-color-primary); }
+.lib-chip:active { background-image: linear-gradient(var(--ds-press-overlay), var(--ds-press-overlay)); }
+.lib-opener { display: none; }
+.lib-seg { display: flex; border: 1px solid var(--ds-color-borderStrong); border-radius: 999px; overflow: hidden; }
+.lib-seg button { min-height: 42px; padding: 4px var(--ds-space-md); font: var(--ds-text-caption-font); }
+.lib-seg button[aria-pressed="true"] { background: var(--ds-color-primary); color: var(--ds-color-onPrimary); }
+.lib-seg button:focus-visible { outline-offset: calc(var(--ds-focus-width) * -1); }
+.lib select { min-width: 0; min-height: 36px; padding: 0 var(--ds-space-sm); font: var(--ds-text-caption-font); background: var(--ds-color-surface); color: var(--ds-color-text); border: 1px solid var(--ds-color-borderStrong); border-radius: 10px; }
+
+.lib-tight > .lib-top { display: contents; }
+.lib-tight .lib-bar { padding: 4px var(--ds-space-sm); background: var(--ds-color-surface); }
+.lib-tight .lib-tools { position: sticky; top: 0; z-index: 20; flex-wrap: wrap; padding: 6px var(--ds-space-lg); background: var(--ds-color-surface); border-bottom: var(--ds-stroke-thin) solid var(--ds-color-border); }
+.lib-tight .lib-opener { display: inline-flex; }
+.lib-now { display: none; }
+.lib-tight .lib-now { display: block; margin-inline-end: auto; color: var(--ds-color-textMuted); font: var(--ds-text-caption-font); }
+.lib-tight .lib-controls { display: none; }
+/* The panel: everything the line holds, stacked. */
+.lib-tight.lib-open .lib-controls { position: absolute; top: 100%; inset-inline: 0; display: grid; gap: var(--ds-space-md); max-height: calc(100dvh - 100%); max-height: calc(100dvh - var(--bar)); padding: var(--ds-space-lg); overflow: auto; background: var(--ds-color-surface); border-bottom: var(--ds-stroke-thin) solid var(--ds-color-borderStrong); box-shadow: 0 12px 24px #0003; }
+:is(.lib-tight, .lib-aside) :is(.lib-control, .lib-chips) { flex-wrap: wrap; }
+.lib-tight .lib-controls > .lib-control > span, .lib-aside .lib-control > span { flex: 0 0 100%; }
+.lib-tight :is(.lib-chip, select) { min-height: 44px; }
+
+.lib-body { display: flex; align-items: flex-start; }
+.lib-body > main { flex: 1; min-width: 0; max-width: 1100px; margin-inline: auto; padding: var(--ds-space-xl) var(--ds-space-screen) 80px; }
+.lib-body > main:has(.lib-columns, .lib-phone-row, .lib-phones) { max-width: none; }
+.lib-side { position: sticky; top: var(--bar, 0px); flex: none; width: 220px; height: calc(100vh - var(--bar, 0px)); overflow: auto; padding: 0 var(--ds-space-md) var(--ds-space-xl); border-inline-end: var(--ds-stroke-hairline) solid var(--ds-color-border); font: var(--ds-text-caption-font); }
+.lib-side h2 { margin: var(--ds-space-lg) 0 var(--ds-space-xs); padding-inline: var(--ds-space-sm); color: var(--ds-color-textMuted); }
+.lib-side a { display: block; padding: 6px var(--ds-space-sm); border-radius: var(--ds-radius-xs); text-decoration: none; }
+.lib-side a[aria-current] { background: var(--ds-color-surfaceSunken); color: var(--ds-color-text); box-shadow: inset 2px 0 var(--ds-color-text); }
+.lib-tight .lib-side { display: none; }
+/* On a narrow window the overlays are one line that scrolls, so the phone under it starts high. */
+.lib-tight .lib-page > .lib-control { margin-bottom: var(--ds-space-md); }
+.lib-tight .lib-page > .lib-control > span { display: none; }
+.lib-tight .lib-page > .lib-control > .lib-chips { flex-wrap: nowrap; overflow-x: auto; padding: 5px; margin: -5px; }
+.lib-tight .lib-page > .lib-control .lib-chip { flex: none; }
+.lib-tight .lib-page:has(> .lib-phone) > .lib-head { margin-bottom: var(--ds-space-md); }
+.lib-tight .lib-page:has(> .lib-phone) { padding-top: var(--ds-space-md); }
+
+.lib-head { display: grid; gap: var(--ds-space-xs); margin-bottom: var(--ds-space-xl); }
+.lib-head > :is(span, p) { color: var(--ds-color-textMuted); }
+.lib-block { margin-bottom: var(--ds-space-xxl); }
+.lib-block > h2 { margin-bottom: var(--ds-space-sm); }
+.lib-block > .lib-hint { margin-bottom: var(--ds-space-md); color: var(--ds-color-textMuted); }
+.lib small, .lib figcaption, .lib-over { color: var(--ds-color-textMuted); }
+.lib-section { scroll-margin-top: calc(var(--bar, 0px) + var(--jumps, 0px) + 12px); margin-bottom: calc(var(--ds-space-xxl) * 2); }
+.lib-section > h2 { margin-bottom: var(--ds-space-lg); }
+.lib-section > .lib-block > h2 { color: var(--ds-color-textMuted); }
+.lib-values { margin-top: var(--ds-space-xxl); }
+.lib-jumps { position: sticky; top: var(--bar, 0px); z-index: 10; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ds-space-xs) var(--ds-space-sm); margin: calc(var(--ds-space-sm) * -1) calc(var(--ds-space-screen) * -1) var(--ds-space-xl); padding: 8px var(--ds-space-screen); background: var(--ds-color-bg); border-bottom: 1px solid var(--ds-color-border); }
+.lib-jumps > nav { display: flex; flex-wrap: wrap; gap: var(--ds-space-xs); }
+.lib-find { max-width: 480px; margin-bottom: var(--ds-space-xl); }
+.lib-none { color: var(--ds-color-textMuted); }
+.lib-plans > summary { display: flex; align-items: center; gap: var(--ds-space-sm); min-height: 44px; cursor: pointer; }
+.lib-plans > summary::before { content: "›"; transition: rotate .15s; }
+.lib-plans[open] > summary::before { rotate: 90deg; }
+.lib-plans > .lib-cards { margin-top: var(--ds-space-md); }
+.lib [hidden] { display: none; }
+.lib-planned { margin-bottom: var(--ds-space-xxl); padding: var(--ds-space-xl); border: var(--ds-stroke-thick) dashed var(--ds-color-borderStrong); border-radius: var(--ds-radius-md); }
+.lib-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--ds-space-md); }
+.lib-card { display: grid; gap: var(--ds-space-xs); align-content: start; padding: var(--ds-space-md); background: var(--ds-color-surface); border: var(--ds-stroke-hairline) solid var(--ds-color-border); border-radius: var(--ds-radius-md); text-decoration: none; }
+.lib-scroll { overflow-x: auto; }
+.lib-table { width: 100%; border-collapse: collapse; font: var(--ds-text-caption-font); }
+.lib-table :is(th, td) { padding: var(--ds-space-sm) var(--ds-space-md) var(--ds-space-sm) 0; text-align: start; vertical-align: top; border-bottom: var(--ds-stroke-hairline) solid var(--ds-color-border); }
+.lib-table th { color: var(--ds-color-textMuted); }
+.lib-table code { font: var(--ds-text-caption-font); font-family: ui-monospace, Menlo, monospace; }
+@media (max-width: 600px) { .lib-table :is(th, td):nth-child(5) { display: none; } }
+.lib-dot { display: inline-block; width: 10px; height: 10px; border: 1px solid var(--ds-color-borderStrong); }
+
+.lib-specimens { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--ds-space-lg); }
+.lib-specimen { display: grid; gap: var(--ds-space-sm); justify-items: start; min-width: 0; max-width: 100%; }
+.lib-specimen[data-wide], .lib-specimen[data-wide] > .lib-specimen-body { width: 100%; }
+.lib-specimen-body { max-width: 100%; }
+.lib-specimen-body[data-inverse] { padding: var(--ds-space-sm); background: var(--ds-color-surfaceInverse); }
+
+.lib-tokens { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: var(--ds-space-lg); }
+.lib-token { display: grid; gap: var(--ds-space-xs); align-content: start; min-width: 0; overflow-wrap: anywhere; }
+.lib-token small { white-space: pre-line; }
+.lib-token b { text-transform: none; letter-spacing: 0; }
+.lib-token > i { display: block; height: 56px; }
+.lib-swatch { border: max(1px, var(--ds-stroke-hairline)) solid var(--ds-color-border); border-radius: var(--ds-radius-sm); }
+.lib-shape { background: var(--ds-color-surfaceSunken); border: var(--ds-stroke-thin) solid var(--ds-color-borderStrong); }
+.lib-raise { margin-bottom: var(--ds-space-md); background: var(--ds-color-surfaceRaised); border: var(--ds-stroke-hairline) solid var(--ds-color-border); border-radius: var(--ds-radius-md); }
+.lib-token > .lib-line { height: 12px; border-top: 0 solid var(--ds-color-text); }
+.lib-glyph { justify-items: center; text-align: center; }
+.lib-types { display: grid; gap: var(--ds-space-lg); }
+.lib-bars { display: grid; gap: var(--ds-space-sm); }
+.lib-bars > div { display: flex; align-items: center; gap: var(--ds-space-md); }
+.lib-bars b { width: 100px; text-transform: none; letter-spacing: 0; }
+.lib-bars i { height: 12px; background: var(--ds-color-primary); }
+.lib-motion { display: grid; gap: var(--ds-space-md); }
+.lib-motion span { display: block; margin-top: var(--ds-space-xs); padding: var(--ds-space-xs); background: var(--ds-color-surfaceSunken); border-radius: var(--ds-radius-sm); container-type: inline-size; }
+.lib-motion i { display: block; width: 32px; height: 32px; background: var(--ds-color-primary); border-radius: var(--ds-radius-xs); transition: translate var(--ds-motion-easing); }
+.lib-motion span:hover i { translate: calc(100cqw - 32px) 0; }
+
+.lib-pick { min-width: 0; max-width: 100%; display: flex; gap: var(--ds-space-sm); align-items: center; }
+.lib-compare-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; margin: 0; padding: var(--ds-space-md) var(--ds-space-screen); }
+.lib-body > main.lib-compare { padding: 0; }
+/* Columns: the box fills the window under the bar and scrolls both ways, so the names stay at its top. */
+.lib-body > main.lib-compare:has(.lib-columns) { display: flex; flex-direction: column; height: calc(100dvh - var(--bar, 0px)); min-height: 420px; }
+.lib-columns { flex: 1; min-height: 0; display: grid; grid-auto-flow: column; grid-auto-columns: 300px; grid-template-rows: repeat(var(--rows), auto); align-content: start; overflow: auto; border-top: 1px solid var(--ds-color-border); }
+.lib-column { display: grid; grid-row: span var(--rows); grid-template: subgrid / minmax(0, 1fr); align-items: start; min-width: 0; padding: 0 var(--ds-space-lg) var(--ds-space-xl); }
+.lib-column-name { position: sticky; top: 0; z-index: 6; display: flex; align-items: baseline; justify-content: space-between; gap: var(--ds-space-sm); margin-inline: calc(var(--ds-space-lg) * -1); padding: 12px var(--ds-space-lg); background: var(--ds-color-bg); border-bottom: 1px solid var(--ds-color-border); }
+.lib-column-name > span { color: var(--ds-color-textMuted); }
+.lib-column > :not(.lib-column-name) { margin-top: var(--ds-space-xl); }
+.lib-part, .lib-part > .lib-over { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ds-space-sm); min-width: 0; }
+.lib-part > :is(.ds-chips, .ds-stack) { justify-content: start; }
+.lib-bare .lib-body > main.lib-compare:has(.lib-columns) { height: auto; }
+.lib-bare .lib-columns { overflow: visible; }
+/* A and B on a narrow window. */
+.lib-pair { position: sticky; top: var(--bar, 0px); z-index: 10; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px var(--ds-space-sm); padding: 6px var(--ds-space-screen); background: var(--ds-color-surface); border-block: 1px solid var(--ds-color-border); }
+.lib-pair > label { max-width: calc(50% - var(--ds-space-sm)); display: flex; align-items: center; gap: 4px; min-width: 0; font: var(--ds-text-caption-font); }
+.lib-pair select { field-sizing: content; }
+.lib-pair .lib-seg { flex: 1 1 auto; }
+.lib-pair .lib-seg button { flex: 1 1 auto; padding-inline: 8px; text-align: center; }
+.lib-one { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ds-space-xl); padding: var(--ds-space-xl) var(--ds-space-lg) 80px; }
+
+.lib-compare > .lib-control { padding-inline: var(--ds-space-screen); }
+.lib-one > .lib-phone { justify-self: center; }
+
+.lib-phones { display: flex; flex-wrap: wrap; gap: var(--ds-space-xl); }
+.lib-phones figure { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ds-space-sm); min-width: 0; max-width: 100%; }
+/* The whole picture is its link. */
+.lib-phones figcaption > a:first-child::after { content: ""; position: absolute; inset: 0; }
+.lib-phones figcaption > a + a { position: relative; }
+.lib-phones figcaption { display: flex; justify-content: space-between; gap: var(--ds-space-md); }
+/* The phone's status bar over a sample screen, in the fill of what is below it: the Top Bar, or the page. */
+.lib-phone, .lib-bare-screen { --ds-safe-top: 54px; }
+.lib-status { position: absolute; inset: 0 0 auto; display: flex; align-items: center; justify-content: space-between; height: var(--ds-safe-top); padding-inline: 40px 30px; background: var(--ds-color-bg); color: var(--ds-color-text); font: 600 16px/1 system-ui, sans-serif; pointer-events: none; }
+.ds-screenScaffold[data-set-fill="bgSubtle"]:not(:has(> .ds-screenScaffold-topBar > .ds-topBar[data-set-fill="bg"])) + .lib-status { background: var(--ds-color-bgSubtle); }
+.ds-screenScaffold:has(> .ds-screenScaffold-topBar > .ds-topBar[data-set-fill="surface"]) + .lib-status { background: var(--ds-color-surface); }
+.lib-status > svg { width: 72px; height: 13px; fill: currentColor; }
+.lib-status-case { fill: none; stroke: currentColor; opacity: .45; }
+.lib-phone { --ds-safe-bottom: 12px; box-sizing: content-box; width: 402px; max-width: calc(100% - 16px); height: var(--phone, 874px); zoom: var(--fit, 1); overflow: hidden; background: var(--ds-color-bg); border: 8px solid #000; outline: 1px solid #8886; border-radius: 44px; }
+.lib-picks { display: flex; flex-wrap: wrap; gap: var(--ds-space-sm); align-items: center; margin-bottom: var(--ds-space-lg); }
+/* A screen with its controls beside it. */
+.lib-body > main.lib-beside { display: flex; align-items: flex-start; justify-content: center; gap: 48px; max-width: 1200px; padding-block: 16px; }
+.lib-aside { display: grid; gap: var(--ds-space-lg); flex: 1 1 260px; max-width: 420px; min-width: 0; }
+.lib-aside > :is(.lib-head, .lib-picks) { margin: 0; }
+.lib-aside .lib-controls { display: grid; }
+.lib-beside > .lib-phone { flex: none; position: sticky; top: calc((var(--bar, 0px) + 16px) / var(--fit, 1)); }
+.lib-phone-row { display: flex; overflow-x: auto; }
+.lib-phone-column { display: grid; flex: none; gap: var(--ds-space-md); align-content: start; padding: 24px 16px; }
+/* The whole length of a screen, for captures. */
+.lib-phone[data-full] { height: auto; min-height: 874px; }
+:is(.lib-phone, .lib-bare-screen)[data-full] .screen { block-size: auto; min-block-size: 100%; }
+:is(.lib-phone, .lib-bare-screen)[data-full] .ds-screenScaffold { block-size: auto; min-block-size: inherit; }
+:is(.lib-phone, .lib-bare-screen)[data-full] .ds-screenScaffold-content { overflow: visible; }
+.lib-bare .lib-body > main:not(.lib-bare-screen) { padding-bottom: var(--ds-space-xl); }
+.lib-body > .lib-bare-screen { align-self: stretch; max-width: none; height: 100vh; padding: 0; }
+.lib-bare .lib-bare-screen[data-full] { height: auto; min-height: 100vh; }
+.lib-bare-screen[data-full] .screen { min-block-size: 100vh; }

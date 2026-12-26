@@ -1,0 +1,115 @@
+/* Cards and data display. Variables and data attributes only. */
+
+/* Card */
+.ds-card { --corner: max(0px, calc(var(--ds-card-radius) - var(--ds-card-stroke))); display: flex; flex-direction: column; min-width: 0; }
+.ds-card-media { overflow: hidden; border-block-end: var(--ds-card-stroke) solid var(--ds-color-border); border-start-start-radius: var(--corner); border-start-end-radius: var(--corner); }
+.ds-card-media > * { display: block; width: 100%; }
+.ds-card-placeholder { display: grid; place-items: center; aspect-ratio: 5 / 2; background: var(--ds-color-accentSoft); color: var(--ds-color-onAccentSoft); }
+.ds-card-content { display: flex; flex-direction: column; align-items: flex-start; gap: var(--ds-space-xs); padding: var(--ds-card-pad); overflow-wrap: anywhere; }
+.ds-card-slot { inline-size: 100%; margin-block-start: var(--ds-space-xs); }
+.ds-card-slot:first-child { margin-block-start: 0; }
+/* The card already draws the outline around its picture. */
+.ds-root .ds-card-media > .ds-image { border: 0; border-radius: 0; }
+.ds-card-body { color: var(--ds-color-textMuted); }
+.ds-card-actions { position: relative; display: flex; flex-wrap: wrap; gap: var(--ds-space-sm); margin-block-start: var(--ds-space-sm); }
+.ds-card-hit::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.ds-root .ds-card .ds-card-hit:focus-visible { outline: none; }
+.ds-card:has(.ds-card-hit:focus-visible) { outline: var(--ds-focus-width) solid var(--ds-focusRing-color); outline-offset: var(--ds-focus-offset); }
+
+/* Tag */
+.ds-tag { display: inline-flex; inline-size: fit-content; vertical-align: middle; align-items: center; gap: var(--ds-space-xs); max-width: 100%; padding: var(--ds-space-xxs) var(--ds-space-sm); }
+/* As tall as a tag with text, and as wide. */
+.ds-tag[data-bare] { justify-content: center; padding-inline: 0; block-size: calc(1lh + 2 * var(--ds-space-xxs)); aspect-ratio: 1; }
+/* The icon is one line high, so a tag is the same height with and without it. */
+.ds-tag > .ds-glyph { width: 1lh; height: 1lh; }
+.ds-tag > span { min-width: 0; overflow-wrap: anywhere; }
+
+/* Badge. A dot's border goes around it, so the dot keeps its size. */
+.ds-badge { display: inline-flex; vertical-align: middle; align-items: center; justify-content: center; flex: none; }
+.ds-badge[data-kind="count"] { min-width: calc(1lh + var(--ds-space-xxs) * 2); padding: var(--ds-space-xxs) var(--ds-space-xs); font-variant-numeric: tabular-nums; }
+.ds-badge[data-kind="dot"] { box-sizing: content-box; width: var(--ds-space-sm); height: var(--ds-space-sm); }
+
+/* Selectable Card. The radio button drives the look, so a choice shows without a repaint. */
+.ds-selectableCard { display: flex; align-items: flex-start; gap: var(--ds-space-md); min-height: var(--ds-size-touch); padding: var(--ds-selectableCard-pad); }
+.ds-selectableCard > input { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+.ds-selectableCard > .ds-glyph { height: 1lh; }
+.ds-selectableCard-text { display: grid; flex: 1; gap: var(--ds-space-xxs); min-width: 0; overflow-wrap: anywhere; }
+.ds-selectableCard-body { color: var(--ds-color-textMuted); }
+.ds-selectableCard:has(input:focus-visible) { outline: var(--ds-focus-width) solid var(--ds-focusRing-color); outline-offset: var(--ds-focus-offset); }
+.ds-selectableCard:not([data-set-selected="check"]):has(input:checked)::after { content: ""; position: absolute; inset: calc(var(--ds-selectableCard-stroke) * -1); border: var(--ds-selectableCard-selectedStroke) solid var(--ds-color-accentText); border-radius: inherit; pointer-events: none; }
+.ds-root .ds-selectableCard[data-set-selected="fill"]:has(input:checked) { background-color: var(--ds-color-accentSoft); color: var(--ds-color-onAccentSoft); }
+.ds-selectableCard[data-set-selected="fill"]:has(input:checked) .ds-selectableCard-body { color: inherit; }
+.ds-selectableCard-check { display: grid; place-items: center; flex: none; align-self: center; width: calc(var(--ds-size-iconMd) + var(--ds-space-sm)); height: calc(var(--ds-size-iconMd) + var(--ds-space-sm)); border: var(--ds-selectableCard-selectedStroke) solid var(--ds-color-borderStrong); border-radius: var(--ds-radius-full); }
+.ds-selectableCard-check > .ds-glyph { visibility: hidden; }
+.ds-selectableCard:has(input:checked) > .ds-selectableCard-check { background: var(--ds-color-accent); border-color: var(--ds-color-accent); color: var(--ds-color-onAccent); }
+.ds-selectableCard:has(input:checked) > .ds-selectableCard-check > .ds-glyph { visibility: visible; }
+
+/* Stat Tile */
+.ds-statTile { display: inline-grid; align-content: start; gap: var(--ds-space-xs); max-width: 100%; padding: var(--ds-statTile-pad); }
+.ds-statTile-label { color: var(--ds-color-textMuted); }
+.ds-statTile-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--ds-space-xs) var(--ds-space-sm); font-variant-numeric: tabular-nums; }
+.ds-statTile-delta { display: inline-flex; align-items: center; }
+.ds-statTile[data-trend="up"] .ds-statTile-delta { color: var(--ds-color-success); }
+.ds-statTile[data-trend="down"] .ds-statTile-delta { color: var(--ds-color-danger); }
+
+/* Meter */
+.ds-meter { display: grid; gap: var(--ds-space-sm); }
+.ds-meter-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--ds-space-md); }
+.ds-meter-value { color: var(--ds-color-textMuted); font-variant-numeric: tabular-nums; }
+.ds-meter-track { display: block; flex: 1; height: var(--ds-meter-track); overflow: hidden; }
+.ds-root .ds-meter[data-set-track-color="border"] .ds-meter-track { background-color: var(--ds-color-border); }
+.ds-meter-segments { display: flex; gap: var(--ds-space-xs); }
+.ds-meter-fill { display: block; width: var(--value); height: 100%; background: var(--fill); border-inline-end: var(--ds-meter-stroke) solid var(--ds-color-border); border-radius: var(--ds-meter-radius); transition: width var(--ds-motion-standard) var(--ds-motion-easing); }
+.ds-meter-segments .ds-meter-fill { border: 0; }
+.ds-meter-fill[data-fill="accent"] { --fill: var(--ds-color-accent); }
+.ds-meter-fill[data-fill="primary"] { --fill: var(--ds-color-primary); }
+.ds-meter-fill[data-fill="success"] { --fill: var(--ds-color-success); }
+.ds-meter-fill[data-fill="warning"] { --fill: var(--ds-color-warning); }
+.ds-meter-fill[data-fill="danger"] { --fill: var(--ds-color-danger); }
+
+/* Media Tile. The press tint lies on the picture only, and the ring goes round all of it. */
+.ds-mediaTile { --corner: var(--ds-mediaTile-pictureRadius); display: flex; flex-direction: column; gap: var(--ds-mediaTile-gap); inline-size: 100%; min-inline-size: 0; background-size: 0 0; border-radius: var(--corner); text-align: start; }
+/* A full radius would make a circle of any tile. */
+.ds-mediaTile[data-full] { --corner: var(--ds-radius-lg); }
+.ds-mediaTile[data-shape="circle"] { --corner: var(--ds-radius-full); }
+/* A rounder ring would cut through the words at the bottom. */
+.ds-mediaTile:has(> .ds-mediaTile-words) { border-radius: min(var(--corner), var(--ds-radius-sm)); }
+.ds-mediaTile-picture { display: block; position: relative; }
+.ds-root .ds-mediaTile-picture > .ds-image { inline-size: 100%; border-radius: var(--corner); }
+.ds-mediaTile:is([data-state="pressed"], [data-touched], :active) > .ds-mediaTile-picture::after { content: ""; position: absolute; inset: 0; border-radius: var(--corner); background: var(--ds-press-overlay); }
+.ds-mediaTile[data-ds-press="flat"]:is([data-state="pressed"], [data-touched], :active) > .ds-mediaTile-picture::after { background: var(--ds-press-overlay-flat); }
+.ds-mediaTile-words { display: grid; grid-template-columns: minmax(0, 1fr); overflow-wrap: break-word; }
+.ds-mediaTile[data-align="center"] { text-align: center; }
+.ds-mediaTile-title, .ds-mediaTile-caption { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+.ds-mediaTile[data-set-title-lines="one"] .ds-mediaTile-title { -webkit-line-clamp: 1; line-clamp: 1; }
+.ds-root .ds-mediaTile[data-whole] :is(.ds-mediaTile-title, .ds-mediaTile-caption) { -webkit-line-clamp: none; line-clamp: none; }
+.ds-mediaTile-caption { color: var(--ds-color-textMuted); }
+.lib-specimen-body > .ds-mediaTile { inline-size: calc(var(--ds-size-row) * 2.5); max-inline-size: 100%; }
+
+/* Carousel */
+/* The row scrolls in a box of its own, with room for a focus ring round what is in it. */
+.ds-carousel { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ds-space-md); }
+.ds-carousel-row { --room: calc(var(--ds-focus-width) + var(--ds-focus-offset)); display: flex; align-items: flex-start; gap: var(--ds-carousel-gap); margin: calc(var(--room) * -1); padding: var(--room); scroll-padding-inline: var(--room); overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+.ds-root .ds-carousel-row:focus-visible { outline-offset: calc(var(--ds-focus-width) * -1); }
+.ds-carousel-item { flex: none; inline-size: var(--item); min-inline-size: 0; scroll-snap-align: start; }
+.ds-carousel > .ds-pageIndicator { justify-self: center; }
+
+/* Page Indicator */
+.ds-pageIndicator { --on: var(--ds-color-text); display: inline-flex; align-items: center; gap: var(--ds-space-sm); font-variant-numeric: tabular-nums; }
+.ds-pageIndicator[data-set-color="accent"] { --on: var(--ds-color-accentText); }
+.ds-pageIndicator > i { width: var(--ds-space-sm); height: var(--ds-space-sm); background: var(--ds-color-textDisabled); border-radius: var(--ds-pageIndicator-radius); }
+.ds-pageIndicator[data-set-shape="bar"] { gap: var(--ds-space-xs); }
+.ds-pageIndicator[data-set-shape="bar"] > i { width: var(--ds-space-xl); height: var(--ds-track-slim); }
+.ds-pageIndicator > i[data-current] { background: var(--on); }
+.ds-pageIndicator[data-set-shape="number"] { color: var(--ds-color-textMuted); }
+.ds-pageIndicator b { font-weight: inherit; color: var(--on); }
+
+/* Code Snippet. A long line scrolls inside the block and never widens the page. */
+.ds-codeSnippet[data-kind="inline"] { display: inline-flex; align-items: center; gap: var(--ds-space-xs); max-width: 100%; padding: var(--ds-space-xxs) var(--ds-space-sm); overflow-wrap: anywhere; }
+.ds-codeSnippet code { font: inherit; }
+.ds-codeSnippet[data-kind="block"] { display: flex; align-items: flex-start; }
+.ds-codeSnippet > pre { flex: 1; min-width: 0; contain: inline-size; margin: 0; padding: var(--ds-space-md) var(--ds-space-lg); overflow-x: auto; border-radius: inherit; }
+.ds-codeSnippet-copy { display: inline-flex; align-items: center; justify-content: center; flex: none; min-width: var(--ds-size-touch); min-height: var(--ds-size-touch); padding-inline: var(--ds-space-md); border-radius: var(--ds-codeSnippet-radius); }
+.ds-codeSnippet-copied { display: inline-flex; align-items: center; gap: var(--ds-space-xs); }
+.ds-codeSnippet:not([data-state="copied"]) .ds-codeSnippet-copied { display: none; }
+.ds-codeSnippet[data-state="copied"] .ds-codeSnippet-idle { display: none; }

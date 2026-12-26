@@ -1,0 +1,143 @@
+import SwiftUI
+
+/// The button style behind every pressable component. It draws the box and adds the style's press
+/// behaviour, the disabled opacity, the focus ring and the smallest touch target.
+public struct DSPressableStyle: ButtonStyle {
+    let box: DSBox
+
+    public func makeBody(configuration: Configuration) -> some View {
+        DSPressPhase(isPressed: configuration.isPressed) { DSPressableBody(box: box, label: configuration.label, isPressed: $0) }
+    }
+}
+
+public extension ButtonStyle where Self == DSPressableStyle {
+    static func dsPressable(_ box: DSBox) -> DSPressableStyle { DSPressableStyle(box: box) }
+}
+
+struct DSPressableBody<Label: View>: View {
+    let box: DSBox
+    let label: Label
+    let isPressed: Bool
+    @Environment(\.dsTheme) private var theme
+    @Environment(\.isFocused) private var isFocused
+
+    var body: some View {
+        label
+            .modifier(DSBoxModifier(box: box, isPressed: isPressed))
+            .dsFocusRing(radius: box.radius, squareEdges: box.squareEdges, isFocused: isFocused)
+            .dsDimsWhenDisabled()
+            .dsTouchTarget()
+            .focusEffectDisabled()
+            .animation(theme.motion.animation(.quick), value: isPressed)
+    }
+}
+
+/// The view's bounds, grown to the smallest touch size without changing the layout.
+public struct DSTouchTarget: Shape {
+    let minimum: CGFloat
+    /// How far it may grow past each side, so targets that lie close together meet halfway.
+    let reach: CGSize
+
+    public init(minimum: CGFloat, reach: CGSize = .dsUnlimited) {
+        self.minimum = minimum
+        self.reach = reach
+    }
+
+    public func path(in rect: CGRect) -> Path {
+        func growth(_ length: CGFloat, _ limit: CGFloat) -> CGFloat { max(0, min(limit, (minimum - length) / 2)) }
+        return Path(rect.insetBy(dx: -growth(rect.width, reach.width), dy: -growth(rect.height, reach.height)))
+    }
+}
+
+public extension CGSize {
+    static var dsUnlimited: CGSize { CGSize(width: CGFloat.infinity, height: CGFloat.infinity) }
+}
+
+private struct DSTouchTargetModifier: ViewModifier {
+    @Environment(\.dsTheme) private var theme
+    @Environment(\.dsTouchReach) private var reach
+
+    func body(content: Content) -> some View {
+        content.contentShape(DSTouchTarget(minimum: theme.size.touch, reach: reach))
+    }
+}
+
+extension View {
+    /// Makes this view at least the style's `touch` size to the finger, whatever its drawn size.
+    func dsTouchTarget() -> some View { modifier(DSTouchTargetModifier()) }
+
+    /// For a container that lays controls `gap` apart: their touch targets grow up to the middle of the gap.
+    func dsTouchGap(horizontal: CGFloat = .infinity, vertical: CGFloat = .infinity) -> some View {
+        environment(\.dsTouchReach, CGSize(width: max(0, horizontal / 2), height: max(0, vertical / 2)))
+    }
+}
+
+/// A state the playground shows without anyone touching the control.
+public enum DSPreviewState: Sendable { case pressed, focused }
+
+extension EnvironmentValues {
+    @Entry var dsPreviewState: DSPreviewState?
+    @Entry var dsTouchReach = CGSize.dsUnlimited
+    /// Set once a container has dimmed its content, or when it must not be dimmed.
+    @Entry var dsSkipsDimming = false
+}
+
+public extension View {
+    /// Shows components inside as pressed or focused. For the playground and captures only.
+    func dsPreviewState(_ state: DSPreviewState?) -> some View { environment(\.dsPreviewState, state) }
+
+    /// The keyboard focus ring around a shape of `radius`. Buttons get it from `dsPressable`; a text
+    /// field passes its own `@FocusState`.
+    func dsFocusRing(radius: CGFloat, squareEdges: Edge.Set = [], isFocused: Bool) -> some View {
+        modifier(DSFocusRingModifier(radius: radius, squareEdges: squareEdges, isFocused: isFocused))
+    }
+
+    /// The style's disabled opacity while `isEnabled` is false. Nested components dim only once.
+    func dsDimsWhenDisabled() -> some View { modifier(DSDisabledModifier()) }
+
+    /// Takes no input while `isBusy`, without looking disabled.
+    func dsBusy(_ isBusy: Bool) -> some View { modifier(DSBusyModifier(isBusy: isBusy)) }
+}
+
+private struct DSFocusRingModifier: ViewModifier {
+    let radius: CGFloat
+    let squareEdges: Edge.Set
+    let isFocused: Bool
+    @Environment(\.dsTheme) private var theme
+    @Environment(\.dsPreviewState) private var previewState
+
+    func body(content: Content) -> some View {
+        content.overlay {
+            if isFocused || previewState == .focused {
+                let outset = theme.state.focusOffset + theme.state.focusWidth
+                DSBoxShape(radius: radius == 0 ? 0 : radius + outset, squareEdges: squareEdges)
+                    .strokeBorder(theme.component("focusRing").color("color"), lineWidth: theme.state.focusWidth)
+                    .padding(-outset)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+        }
+    }
+}
+
+private struct DSDisabledModifier: ViewModifier {
+    @Environment(\.dsTheme) private var theme
+    @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.dsSkipsDimming) private var skips
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.dsSkipsDimming, skips || !isEnabled)
+            .compositingGroup()
+            .opacity(isEnabled || skips ? 1 : theme.state.disabledOpacity)
+    }
+}
+
+private struct DSBusyModifier: ViewModifier {
+    let isBusy: Bool
+    @Environment(\.dsSkipsDimming) private var skips
+
+    func body(content: Content) -> some View {
+        content.disabled(isBusy).environment(\.dsSkipsDimming, skips || isBusy)
+    }
+}

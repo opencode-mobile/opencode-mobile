@@ -1,0 +1,283 @@
+import DesignSystemKit
+import PlaygroundCore
+import SwiftUI
+
+/// Pages of the `navigation` group, by catalogue id.
+enum NavigationPages {
+    static let pages: [String: SpecimenPage] = [
+        "topBar": topBar,
+        "tabBar": .wide(extra: [ExtraBlock("badge", ExtraItem("a count and a dot", isWide: true) { TabBarSample(labels: .always, hasDot: true, selection: "home") })]) {
+            TabBarSample(labels: $0.variant("labels"), selection: $0.state == "selected" ? "inbox" : "home")
+        },
+        "tabs": .wide(ownStates: ["disabled"], extra: [
+            ExtraBlock("trailingIcon", ExtraItem(isWide: true) { FilterTabs() }),
+            ExtraBlock("with panels", ExtraItem(isWide: true) { PanelTabs() }),
+        ], settings: [
+            ExtraBlock("padX: md, gap: sm", ExtraItem(isWide: true) {
+                FilterTabs().specimenSettings("tabs", ["indicator": "pill", "padX": "md", "gap": "sm"])
+            }),
+        ]) { props in
+            TabsSample(width: props.variant("width"), isSecondDisabled: props.state == "disabled", selection: props.state == "selected" ? "Route" : "Overview")
+        },
+        "miniPlayer": miniPlayer,
+        "pageHeader": pageHeader,
+        "toolbar": SpecimenPage(isWide: { $0["placement"] != "inline" }) { props in
+            DSToolbar([
+                DSBarAction(.share, label: "Share") {}, DSBarAction(.edit, label: "Edit") {}, DSBarAction(.copy, label: "Copy") {},
+                DSBarAction(.bookmark, label: "Save", isEnabled: false) {}, DSBarAction(.trash, label: "Delete") {},
+            ], placement: props.variant("placement"), accessibilityLabel: "Page actions")
+        },
+        "floatingDock": SpecimenPage(extra: [ExtraBlock("over a screen", ExtraItem(isWide: true) { DockFrame() })]) { _ in dock },
+    ]
+
+    private static let pageHeader = SpecimenPage.wide(extra: [
+        ExtraBlock("title only", ExtraItem(isWide: true) { DSPageHeader("Harbour and back") }),
+        ExtraBlock("long title", longHeader(.above), longHeader(.beside)),
+        ExtraBlock("content", ExtraItem(isWide: true) { DSPageHeader("Harbour and back") { DSStatusLabel("Open now", tone: .success) } }),
+    ], settings: [
+        ExtraBlock("pageHeader", setting: "eyebrowColor", ["textSubtle", "textMuted", "accent"], isWide: true) { header() },
+        ExtraBlock("pageHeader", setting: "iconSize", ["iconMd", "iconLg"], isWide: true) { header() },
+        ExtraBlock("pageHeader", setting: "gap", ["xs", "sm", "md"], isWide: true) { header() },
+    ]) { header(size: $0.variant("size"), icon: $0.variant("icon")) }
+
+    private static func header(
+        _ title: String = "Harbour and back", size: DSPageHeaderSize = .regular, icon: DSPageHeaderIcon = .above
+    ) -> some View {
+        DSPageHeader(title, eyebrow: "R-12", glyph: .pin, subtitle: "Three stops along the river.", size: size, icon: icon)
+    }
+
+    private static func longHeader(_ icon: DSPageHeaderIcon) -> ExtraItem {
+        ExtraItem(icon.rawValue, isWide: true) { header("The long way round the lighthouse and home by the canal", icon: icon) }
+    }
+
+    private static let miniPlayer = SpecimenPage.wide(extra: [
+        ExtraBlock(
+            "progress",
+            ExtraItem("0", isWide: true) { PlayerSample(progress: 0) },
+            ExtraItem("1", isWide: true) { PlayerSample(progress: 1) },
+            ExtraItem("none", isWide: true) { PlayerSample(progress: nil) }
+        ),
+        ExtraBlock(
+            "actions",
+            ExtraItem("one", isWide: true) { PlayerSample(others: []) },
+            ExtraItem("two", isWide: true) { PlayerSample(others: ["Add"]) }
+        ),
+        ExtraBlock("long words", ExtraItem(isWide: true) {
+            PlayerSample(title: "The long way round the lighthouse", subtitle: "Slow Radio from the Northern Islands")
+        }),
+    ], settings: [
+        ExtraBlock("miniPlayer", setting: "fill", ["raised", "surface", "sunken", "inverse"], isWide: true) { PlayerSample() },
+        ExtraBlock("miniPlayer", setting: "pictureSize", ["controlSm", "controlMd", "controlLg"], isWide: true) { PlayerSample() },
+        ExtraBlock("miniPlayer", setting: "progress", ["inset", "bottom", "top"], isWide: true) { PlayerSample() },
+        ExtraBlock("miniPlayer", setting: "progressTrack", ["bar", "line"], isWide: true) { PlayerSample() },
+        ExtraBlock("miniPlayer", setting: "progressColor", ["accent", "primary"], isWide: true) { PlayerSample() },
+    ]) { _ in PlayerSample() }
+
+    fileprivate static var dock: DSFloatingDock {
+        DSFloatingDock([
+            DSBarAction(.list, label: "List") {}, DSBarAction(.search, label: "Search") {},
+            DSBarAction(.plus, label: "Add", emphasis: .primary) {}, DSBarAction(.bell, label: "Alerts") {},
+        ], accessibilityLabel: "Quick actions")
+    }
+
+    private static let topBar = SpecimenPage.wide(extra: [
+        ExtraBlock(
+            "subtitle",
+            ExtraItem("with a back button", isWide: true) { bar("Weekend trip", subtitle: "Three stops", leading: .back) },
+            ExtraItem("a long title", isWide: true) { bar("A very long title that cannot fit on one line of a phone", leading: .close) }
+        ),
+        ExtraBlock(
+            "status",
+            ExtraItem("neutral", isWide: true) { bar("Paused", status: .neutral) },
+            ExtraItem("success", isWide: true) { bar("Ready", status: .success) },
+            ExtraItem("warning", isWide: true) { bar("Needs input", status: .warning) },
+            ExtraItem("danger", isWide: true) { bar("Failed", status: .danger) },
+            ExtraItem("working", isWide: true) { bar("Working", status: .working) },
+            ExtraItem("a long title", isWide: true) { bar("Needs an answer before the walk can start", status: .warning) }
+        ),
+        ExtraBlock(
+            "labelled Buttons",
+            ExtraItem("both ends", isWide: true) {
+                DSTopBar(actions: [DSBarAction(.more, label: "More") {}], leadingContent: {
+                    DSButton("Invite", emphasis: .secondary, size: .compact, leadingIcon: .gift) {}
+                }, actionsContent: { DSButton("Add", size: .compact, leadingIcon: .plus) {} })
+            },
+            ExtraItem("large", isWide: true) {
+                DSTopBar("People", size: .large, leadingContent: {
+                    DSAvatar("MO", size: .medium, accessibilityLabel: "Sample person", badge: DSBadge())
+                }, actionsContent: { DSButton("Invite", size: .compact) {} })
+            },
+            ExtraItem("labels give way", isWide: true) {
+                DSTopBar(leadingContent: { DSButton("Invite friends", emphasis: .secondary, size: .compact, leadingIcon: .gift) {} }, actionsContent: {
+                    DSButton("Add a place", size: .compact, leadingIcon: .plus) {}
+                    DSButton("Upload a map", emphasis: .secondary, size: .compact, leadingIcon: .focus) {}
+                })
+            },
+            ExtraItem("a long title", isWide: true) {
+                DSTopBar("Walks along the northern coast", leading: .back, leadingLabel: "Back", actionsContent: {
+                    DSButton("Add", size: .compact, leadingIcon: .plus) {}
+                    DSButton("Share", emphasis: .secondary, size: .compact, leadingIcon: .share) {}
+                })
+            },
+            ExtraItem("more than fits", isWide: true) {
+                DSTopBar("Trip", leadingContent: { DSButton("Invite friends", emphasis: .secondary, size: .compact) {} }, actionsContent: {
+                    DSButton("Add a place", size: .compact) {}
+                    DSButton("Upload a map", emphasis: .secondary, size: .compact) {}
+                })
+            }
+        ),
+        ExtraBlock(
+            "collapsed",
+            ExtraItem("large, scrolled, no room for the title", isWide: true) {
+                DSTopBar("Neighbourhood walks", size: .large, isScrolled: true, leadingContent: {
+                    DSButton("Invite", emphasis: .secondary, size: .compact, leadingIcon: .gift) {}
+                }, actionsContent: {
+                    DSButton("Add", size: .compact, leadingIcon: .plus) {}
+                    DSButton("Upload", emphasis: .secondary, size: .compact) {}
+                })
+            }
+        ),
+        ExtraBlock(
+            "search",
+            ExtraItem("search", isWide: true) {
+                InputDemo("") { DSTopBar(search: search($0), leading: .back, leadingLabel: "Back") }
+            },
+            ExtraItem("search, quiet, no icon, with a value", isWide: true) {
+                InputDemo("harbour") { DSTopBar(search: search($0, tone: .quiet, icon: .none), leading: .back, leadingLabel: "Back") }
+            },
+            ExtraItem("search with an action", isWide: true) {
+                InputDemo("") {
+                    DSTopBar(search: search($0), leading: .back, leadingLabel: "Back", actionsContent: {
+                        DSButton("Filter", emphasis: .secondary, size: .compact, leadingIcon: .filter) {}
+                    })
+                }
+            }
+        ),
+        ExtraBlock(
+            "scroll it",
+            ExtraItem("regular", isWide: true) { ScrollingTopBar(size: .regular, leading: .back) },
+            ExtraItem("large", isWide: true) { ScrollingTopBar(size: .large, subtitle: "Three stops") }
+        ),
+    ]) { bar("Weekend trip", size: $0.variant("size"), leading: $0.variant("leading"), isScrolled: $0.state == "scrolled") }
+
+    private static func search(_ text: Binding<String>, tone: DSSearchField.Tone = .default, icon: DSSearchField.Icon = .search) -> DSSearchField {
+        DSSearchField(text: text, placeholder: "Search places", clearLabel: "Clear", tone: tone, icon: icon)
+    }
+
+    fileprivate static func bar(
+        _ title: String, subtitle: String? = nil, status: DSStatusLabel.Tone? = nil, size: DSTopBar.Size = .regular,
+        leading: DSTopBar.Leading = .none, isScrolled: Bool = false
+    ) -> some View {
+        DSTopBar(
+            title, subtitle: subtitle, status: status, size: size, leading: leading, leadingLabel: leading.rawValue.capitalized,
+            isScrolled: isScrolled,
+            actions: [DSBarAction(.search, label: "Search") {}, DSBarAction(.more, label: "More") {}]
+        )
+    }
+}
+
+private struct ScrollingTopBar: View {
+    let size: DSTopBar.Size
+    var subtitle: String?
+    var leading = DSTopBar.Leading.none
+    @State private var isScrolled = false
+    @Environment(\.dsTheme) private var theme
+
+    private static let lines = [
+        "Pack the small tent.", "Buy two train tickets.", "Ask about the ferry.", "Charge the lamp.", "Print the map.",
+        "Find the good flask.", "Water the plants.", "Leave a spare key.", "Check the tide times.", "Book a table for four.",
+    ]
+
+    var body: some View {
+        SpecimenFrame(height: 320) {
+            VStack(spacing: 0) {
+                NavigationPages.bar("Weekend trip", subtitle: subtitle, size: size, leading: leading, isScrolled: isScrolled)
+                ScrollView {
+                    VStack(alignment: .leading, spacing: theme.space.md) { ForEach(Self.lines, id: \.self) { DSText($0) } }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(theme.space.screen)
+                }
+                .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 1 } action: { isScrolled = $1 }
+            }
+        }
+    }
+}
+
+private struct PlayerSample: View {
+    var title = "Night Ferry"
+    var subtitle = "Low Tide Club"
+    var progress: Double? = 0.3
+    var others = ["Devices", "Add"]
+    @SpecimenValue private var isPlaying = false
+
+    var body: some View {
+        DSMiniPlayer(
+            title, subtitle: subtitle, source: .sample(.six), progress: progress,
+            actions: others.map { DSMiniPlayerAction($0 == "Add" ? .plusCircle : .devices, label: $0) {} }
+                + [DSMiniPlayerAction(isPlaying ? .pause : .play, glyphFill: .solid, label: isPlaying ? "Pause" : "Play") { isPlaying.toggle() }]
+        ) {}
+    }
+}
+
+private struct TabBarSample: View {
+    let labels: DSTabBar<String>.Labels
+    var hasDot = false
+    @SpecimenValue var selection: String
+
+    var body: some View {
+        DSTabBar([
+            DSTabBarItem(id: "home", glyph: .home, label: "Home"),
+            DSTabBarItem(id: "inbox", glyph: .inbox, label: "Inbox", badge: 3),
+            DSTabBarItem(id: "plans", glyph: .calendar, label: "Plans", badge: hasDot ? .dot(accessibilityLabel: "New") : nil),
+            DSTabBarItem(id: "profile", glyph: .user, label: "Profile"),
+        ], selection: $selection, labels: labels)
+    }
+}
+
+private struct TabsSample: View {
+    let width: DSTabsWidth
+    let isSecondDisabled: Bool
+    @SpecimenValue var selection: String
+
+    var body: some View {
+        let views = ["Overview", "Route", "Packing", "Budget", "Photos", "Notes"].prefix(width == .fill ? 3 : 6)
+        DSTabs(views.map { DSTabsItem(id: $0, label: $0, isEnabled: !isSecondDisabled || $0 != "Route") }, selection: $selection, width: width)
+    }
+}
+
+private struct FilterTabs: View {
+    @SpecimenValue private var view = "Assigned"
+
+    var body: some View {
+        DSTabs([
+            DSTabsItem(id: "Assigned", label: "Assigned", trailingIcon: .filter), DSTabsItem(id: "Created", label: "Created"),
+            DSTabsItem(id: "Followed", label: "Followed"),
+        ], selection: $view)
+    }
+}
+
+private struct PanelTabs: View {
+    @SpecimenValue private var view = "Route"
+    @Environment(\.dsTheme) private var theme
+
+    private static let panels = [
+        "Route": "Harbour, lighthouse, mill.", "Packing": "Tent, lamp, two flasks.", "Budget": "Forty for food, twenty for the ferry.",
+    ]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: theme.space.lg) {
+            DSTabs(["Route", "Packing", "Budget"].map { DSTabsItem(id: $0, label: $0) }, selection: $view, width: .fill)
+            DSText(Self.panels[view] ?? "")
+        }
+    }
+}
+
+private struct DockFrame: View {
+    @Environment(\.dsTheme) private var theme
+
+    var body: some View {
+        SpecimenFrame(height: 280) {
+            SpecimenScreen().overlay(alignment: .bottom) { NavigationPages.dock.padding(.bottom, theme.space.xl) }
+        }
+    }
+}

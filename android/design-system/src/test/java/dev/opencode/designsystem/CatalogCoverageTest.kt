@@ -1,0 +1,147 @@
+package dev.opencode.designsystem
+
+import dev.opencode.designsystem.spec.DSComponentSpec
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import java.io.File
+
+/**
+ * What the catalogue lists for a built component is in the module: its variant options as enum entries, its content as
+ * parameters and its settings where the component reads them. A failure names what is missing.
+ */
+class CatalogCoverageTest {
+    /** The third wave is planned. Its components have no code yet. */
+    private val built = bundledLibrary().catalog.components.filter { it.wave < 3 }
+    private val sources = Sources()
+
+    @Test
+    fun `every variant option is an enum entry`() {
+        val missing = mutableListOf<String>()
+        val extra = mutableListOf<String>()
+        built.forEach { component ->
+            component.variants.forEach { (id, options) ->
+                val name = "${component.id}.$id"
+                val entries = sources.entries(enumNames[name] ?: "DS${component.typeName}${id.capital()}")
+                missing += (options - entries.toSet()).map { "$name: $it" }
+                extra += (entries - options.toSet()).map { "$name: $it" }
+            }
+        }
+        assertNone("in the catalogue and not in the module", missing)
+        assertNone("in the module and not in the catalogue", extra - notInCatalogue)
+    }
+
+    @Test
+    fun `every content field is a parameter`() {
+        val missing =
+            built.flatMap { component ->
+                val parameters = sources.parameters(component)
+                component.content.filter { (contentNames["${component.id}.$it"] ?: it) !in parameters }.map { "${component.id}.$it" }
+            }
+        assertNone("no public function or class takes it", missing)
+    }
+
+    @Test
+    fun `every setting is read`() {
+        val missing =
+            built.flatMap { component ->
+                val code = sources.readers(component, sharedReaders[component.id].orEmpty())
+                component.style.keys
+                    .filter { "\"$it\"" !in code }
+                    .map { "${component.id}.$it" }
+            }
+        assertNone("no code reads it", missing)
+    }
+
+    private fun assertNone(
+        what: String,
+        names: List<String>,
+    ) = assertEquals("$what:", "", names.joinToString("\n"))
+
+    private companion object {
+        /** Variants whose enum is not named after the component and the variant. */
+        val enumNames =
+            mapOf(
+                // The group's avatars are Avatars, in the Avatar's own sizes.
+                "avatarGroup.size" to "DSAvatarSize",
+                // `DSMenuItem` is the row itself.
+                "menu.item" to "DSMenuItemKind",
+                // Both ends choose from the same gaps.
+                "splitRow.startGap" to "DSSplitRowGap",
+                "splitRow.endGap" to "DSSplitRowGap",
+            )
+
+        /** Enum entries that are no choice of the catalogue. */
+        val notInCatalogue = setOf<String>()
+
+        /** Content with another name in Kotlin. */
+        val contentNames =
+            mapOf(
+                // The action is a label and what it does.
+                "emptyState.action" to "actionLabel",
+                // The items come in the groups a divider separates.
+                "menu.items" to "sections",
+            )
+
+        /** Files that read the settings of a component handed to them. */
+        val sharedReaders =
+            mapOf(
+                "textInput" to listOf("FieldFrame"),
+                "slider" to listOf("DSTrack"),
+                "meter" to listOf("DSTrack"),
+                "progressBar" to listOf("DSTrack"),
+                "topBar" to listOf("BarParts"),
+            )
+    }
+}
+
+private fun String.capital() = replaceFirstChar { it.uppercase() }
+
+private val DSComponentSpec.typeName: String get() = title.split(" ").joinToString("") { it.capital() }
+
+/** The module's Kotlin files without their comments. */
+private class Sources {
+    private val files =
+        File("src/main/java").walk().filter { it.extension == "kt" }.associate { file ->
+            file.nameWithoutExtension to
+                file.readText().replace(Regex("""/\*.*?\*/""", RegexOption.DOT_MATCHES_ALL), "").replace(Regex("""(?m)^\s*//.*$"""), "")
+        }
+
+    /** The entries of the enum called [name], none when there is no such enum. */
+    fun entries(name: String): List<String> {
+        val body = files.values.firstNotNullOfOrNull { Regex("""enum class $name\s*\{([^}]*)}""").find(it) } ?: return emptyList()
+        return body.groupValues[1]
+            .split(",")
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+    }
+
+    /** What the public functions and classes in the component's file take. */
+    fun parameters(component: DSComponentSpec): Set<String> {
+        val code = files["DS${component.typeName}"].orEmpty()
+        return Regex("""(?m)^(?:fun|(?:data )?class) DS\w+\(""")
+            .findAll(code)
+            .flatMap { start ->
+                var depth = 1
+                val list =
+                    code.substring(start.range.last + 1).takeWhile {
+                        if (it == '(') {
+                            depth++
+                        } else if (it == ')') {
+                            depth--
+                        }
+                        depth > 0
+                    }
+                Regex("""(\w+):""").findAll(list).map { it.groupValues[1] }
+            }.toSet()
+    }
+
+    /** The component's file, every file that asks the theme for its settings, and [also]. */
+    fun readers(
+        component: DSComponentSpec,
+        also: List<String>,
+    ): String =
+        files
+            .filter { (name, code) -> name == "DS${component.typeName}" || name in also || "component(\"${component.id}\")" in code }
+            .values
+            .joinToString("\n")
+}

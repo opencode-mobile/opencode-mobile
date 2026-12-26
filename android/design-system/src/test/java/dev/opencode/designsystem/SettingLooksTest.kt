@@ -1,0 +1,303 @@
+package dev.opencode.designsystem
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
+import dev.opencode.designsystem.components.actions.DSIconButtonEmphasis
+import dev.opencode.designsystem.components.actions.fabFill
+import dev.opencode.designsystem.components.actions.iconButtonLabelColor
+import dev.opencode.designsystem.components.actions.secondaryButtonFill
+import dev.opencode.designsystem.components.data.DSMediaTileShape
+import dev.opencode.designsystem.components.data.pictureCorner
+import dev.opencode.designsystem.components.data.titleLines
+import dev.opencode.designsystem.components.feedback.noticeFill
+import dev.opencode.designsystem.components.inputs.DSSearchFieldTone
+import dev.opencode.designsystem.components.inputs.FieldLook
+import dev.opencode.designsystem.components.inputs.background
+import dev.opencode.designsystem.components.inputs.chipFill
+import dev.opencode.designsystem.components.inputs.discColor
+import dev.opencode.designsystem.components.inputs.ink
+import dev.opencode.designsystem.components.inputs.restingLine
+import dev.opencode.designsystem.components.inputs.searchLook
+import dev.opencode.designsystem.components.inputs.sliderThumbSize
+import dev.opencode.designsystem.components.inputs.sliderTrackColor
+import dev.opencode.designsystem.components.inputs.thumbColor
+import dev.opencode.designsystem.components.layout.DSSplitRowGap
+import dev.opencode.designsystem.components.layout.gap
+import dev.opencode.designsystem.components.lists.iconFill
+import dev.opencode.designsystem.components.lists.rowInset
+import dev.opencode.designsystem.components.lists.titleColor
+import dev.opencode.designsystem.components.navigation.BarButtonLook
+import dev.opencode.designsystem.components.navigation.DSBarAction
+import dev.opencode.designsystem.components.navigation.actionGroups
+import dev.opencode.designsystem.components.navigation.backGlyph
+import dev.opencode.designsystem.components.navigation.barButtonLook
+import dev.opencode.designsystem.components.navigation.barFill
+import dev.opencode.designsystem.components.navigation.circleFill
+import dev.opencode.designsystem.components.navigation.eyebrowColor
+import dev.opencode.designsystem.components.navigation.headerIconSize
+import dev.opencode.designsystem.components.primitives.DSIconSize
+import dev.opencode.designsystem.draw.DSFill
+import dev.opencode.designsystem.draw.DSTone
+import dev.opencode.designsystem.draw.dsFill
+import dev.opencode.designsystem.spec.DSGlyph
+import dev.opencode.designsystem.theme.DSComponentStyle
+import dev.opencode.designsystem.theme.DSTheme
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+/** What the components draw with when a style changes one of these settings. */
+class SettingLooksTest {
+    private val style = sampleStyle()
+    private val colors = style.themes.first().light
+    private val strokes = style.stroke
+
+    @Test
+    fun `a top bar's circles are tonal except for a primary action`() {
+        val tonal = DSFill(colors.surfaceSunken, colors.text, colors.border)
+        assertEquals(tonal, look("topBar") { circleFill(DSIconButtonEmphasis.tertiary, 0.dp) })
+        assertEquals(tonal, look("topBar") { circleFill(DSIconButtonEmphasis.secondary, 0.dp) })
+        val primary = look("iconButton", "primaryColor" to "accent") { circleFill(DSIconButtonEmphasis.primary, 0.dp) }
+        assertEquals(listOf(colors.accent, colors.onAccent), listOf(primary.background, primary.content))
+    }
+
+    @Test
+    fun `a top bar lines its circles but not a primary one, and keeps danger red`() {
+        val lined = look("topBar") { circleFill(DSIconButtonEmphasis.tertiary, 1.dp) }
+        assertEquals(DSFill(colors.surfaceSunken, colors.text, colors.border, 1.dp), lined)
+        val danger = look("topBar") { circleFill(DSIconButtonEmphasis.danger, 1.dp) }
+        assertEquals(DSFill(colors.surfaceSunken, colors.danger, colors.border, 1.dp), danger)
+        assertEquals(0.dp, look("topBar") { circleFill(DSIconButtonEmphasis.primary, 1.dp) }.borderWidth)
+        assertEquals(strokes.thin, look("topBar", "actionFill" to "tonal", "actionStroke" to "thin") { it.barButtonLook() }.stroke)
+        // A ghost action has no shape to line.
+        assertEquals(0.dp, look("topBar", "actionFill" to "ghost", "actionStroke" to "thin") { it.barButtonLook() }.stroke)
+    }
+
+    @Test
+    fun `a top bar's buttons follow its size, glyph and group settings`() {
+        val size = style.size
+        val tonal = "actionFill" to "tonal"
+        assertEquals(
+            BarButtonLook(circled = true, side = size.controlMd, glyphSize = size.iconMd, joined = false, stroke = 0.dp),
+            look("topBar", tonal) { it.barButtonLook() },
+        )
+        assertEquals(
+            BarButtonLook(circled = true, side = size.touch, glyphSize = size.iconLg, joined = true, stroke = 0.dp),
+            look("topBar", tonal, "actionSize" to "touch", "actionGlyph" to "iconLg", "actionGroup" to "joined") { it.barButtonLook() },
+        )
+        val compact = look("iconButton") { it.size("sizeCompact") }
+        assertEquals(
+            BarButtonLook(circled = false, side = compact, glyphSize = size.iconSm, joined = false, stroke = 0.dp),
+            look("topBar", "actionFill" to "ghost", "actionSize" to "touch", "actionGroup" to "joined") { it.barButtonLook() },
+        )
+        assertEquals(size.iconLg, look("topBar", "actionFill" to "ghost", "actionGlyph" to "iconLg") { it.barButtonLook() }.glyphSize)
+    }
+
+    @Test
+    fun `joined actions share a capsule without the primary one`() {
+        val plain = DSBarAction(DSGlyph.search, "Search") {}
+        val primary = DSBarAction(DSGlyph.plus, "Add", DSIconButtonEmphasis.primary) {}
+        assertEquals(listOf(listOf(0), listOf(1)), actionGroups(listOf(plain, plain), joined = false))
+        assertEquals(listOf(listOf(0, 1), listOf(2)), actionGroups(listOf(plain, plain, primary), joined = true))
+        assertEquals(listOf(listOf(0, 2), listOf(1)), actionGroups(listOf(plain, primary, plain), joined = true))
+        assertEquals(listOf(listOf(0), listOf(1)), actionGroups(listOf(primary, plain), joined = true))
+    }
+
+    @Test
+    fun `the back button's glyph follows the setting`() {
+        assertEquals(DSGlyph.arrowLeft, look("topBar", "backGlyph" to "arrow") { it.backGlyph() })
+        assertEquals(DSGlyph.chevronLeft, look("topBar", "backGlyph" to "chevron") { it.backGlyph() })
+    }
+
+    @Test
+    fun `a surface floating button is raised with a hairline edge whatever its stroke`() {
+        val fill = look("fab", "color" to "surface", "stroke" to "none") { it.fabFill() }
+        assertEquals(DSFill(colors.surfaceRaised, colors.text, colors.border, strokes.hairline), fill)
+        assertEquals(colors.primary, look("fab", "color" to "primary") { it.fabFill() }.background)
+    }
+
+    @Test
+    fun `a soft secondary button is tonal inside a message`() {
+        assertEquals(DSFill(colors.accentSoft, colors.onAccentSoft, colors.border), look("button") { dsFill("soft", DSTone.neutral) })
+        val words = listOf(false, true).map { inside -> look("button", "secondaryFill" to "soft") { it.secondaryButtonFill(inside) } }
+        assertEquals(listOf("soft", "tonal"), words)
+        assertEquals("outline", look("button", "secondaryFill" to "outline") { it.secondaryButtonFill(true) })
+    }
+
+    @Test
+    fun `a solid notice is the tone's own colour whatever the fill setting`() {
+        val danger = look("inlineNotice", "fill" to "surface", "stroke" to "thin") { it.noticeFill(DSTone.danger, solid = true) }
+        assertEquals(listOf(colors.danger, colors.onDanger), listOf(danger.background, danger.content))
+        assertEquals(0.dp, danger.borderWidth)
+        val neutral = look("inlineNotice") { it.noticeFill(DSTone.neutral, solid = true) }
+        assertEquals(listOf(colors.surfaceInverse, colors.textInverse), listOf(neutral.background, neutral.content))
+    }
+
+    @Test
+    fun `a selected row's title takes the accent only with text`() {
+        val ghost = DSFill(Color.Transparent, colors.text)
+        assertEquals(colors.accentText, look("listItem") { titleColor("text", ghost) })
+        assertEquals(colors.text, look("listItem") { titleColor("bar", ghost) })
+        assertEquals(colors.text, look("listItem") { titleColor(null, ghost) })
+    }
+
+    @Test
+    fun `selectedRadius is a radius token`() {
+        assertEquals(style.shape.none, look("listItem", "selectedRadius" to "none") { it.radius("selectedRadius") })
+        assertEquals(style.shape.md, look("listItem", "selectedRadius" to "md") { it.radius("selectedRadius") })
+    }
+
+    @Test
+    fun `a leading icon's container follows the setting and the selection`() {
+        assertNull(look("listItem", "iconContainer" to "none") { it.iconFill(null) })
+        val tonal = look("listItem", "iconContainer" to "tonal") { it.iconFill(null) }
+        assertEquals(colors.surfaceSunken, tonal?.background)
+        assertEquals(colors.text, tonal?.content)
+        val outline = look("listItem", "iconContainer" to "outline") { it.iconFill("bar") }
+        assertEquals(DSFill(Color.Transparent, colors.text, colors.border, strokes.hairline), outline)
+        assertEquals(colors.onAccentSoft, look("listItem", "iconContainer" to "tonal") { it.iconFill("tonal") }?.content)
+    }
+
+    @Test
+    fun `a quiet search field has a height and corners of its own`() {
+        val settings =
+            arrayOf(
+                "field" to "inverse",
+                "radius" to "xs",
+                "height" to "controlLg",
+                "quietRadius" to "full",
+                "quietHeight" to "controlSm",
+            )
+        val looks = DSSearchFieldTone.entries.map { tone -> look("searchField", *settings) { it.searchLook(tone) } }
+        val sizes = look("searchField") { listOf(DSTheme.size.controlLg, DSTheme.size.controlSm) }
+        assertEquals(sizes, looks.map { it.height })
+        assertEquals(listOf("inverse", "filled"), looks.map { it.field })
+    }
+
+    @Test
+    fun `the disc of a filled clear button is muted, and part of the text colour on an inverse field`() {
+        val (inverse, quiet) = DSSearchFieldTone.entries.map { tone -> look("searchField", "field" to "inverse") { it.searchLook(tone) } }
+        assertEquals(colors.textMuted, quiet.discColor(colors))
+        assertEquals(colors.textInverse.copy(alpha = 0.7f), inverse.discColor(colors))
+    }
+
+    @Test
+    fun `an inverse search field turns its colours round and has no line`() {
+        val inverse = FieldLook("inverse", 8.dp, 2.dp, 2.dp, 40.dp, 12.dp)
+        assertEquals(colors.surfaceInverse, inverse.background(colors))
+        assertEquals(0.dp, inverse.restingLine(strokes.thin))
+        val ink = inverse.ink(colors)
+        assertEquals(listOf(colors.textInverse, colors.textInverse), listOf(ink.text, ink.glyph))
+        assertEquals(colors.textInverse.copy(alpha = 0.7f), ink.placeholder)
+        val outlined = FieldLook("outlined", 8.dp, 0.dp, 2.dp, 40.dp, 12.dp)
+        assertEquals(colors.surface, outlined.background(colors))
+        assertEquals(strokes.thin, outlined.restingLine(strokes.thin))
+        assertEquals(listOf(colors.text, colors.textMuted), listOf(outlined.ink(colors).text, outlined.ink(colors).placeholder))
+    }
+
+    @Test
+    fun `an inverse switch thumb is the same on and off`() {
+        val thumbs: @Composable (DSComponentStyle) -> List<Color> = { switch ->
+            listOf(true, false).map { switch.thumbColor(it, dsFill("solid")) }
+        }
+        assertEquals(listOf(colors.onPrimary, colors.bg), look("switch", "thumbColor" to "content", read = thumbs))
+        assertEquals(listOf(colors.surfaceInverse, colors.surfaceInverse), look("switch", "thumbColor" to "inverse", read = thumbs))
+    }
+
+    @Test
+    fun `a small slider thumb is 14 across and a bar keeps its width`() {
+        val large = style.size.iconLg
+        assertEquals(DpSize(large, large), look("slider", "thumbSize" to "regular", "thumb" to "round") { it.sliderThumbSize() })
+        assertEquals(DpSize(14.dp, 14.dp), look("slider", "thumbSize" to "small", "thumb" to "square") { it.sliderThumbSize() })
+        val bar = look("slider", "thumbSize" to "small", "thumb" to "bar", "stroke" to "none") { it.sliderThumbSize() }
+        assertEquals(DpSize(4.dp, 14.dp), bar)
+    }
+
+    @Test
+    fun `the unfilled slider track takes the setting's colour`() {
+        val expected = mapOf("strong" to colors.borderStrong, "border" to colors.border, "sunken" to colors.surfaceSunken)
+        assertEquals(expected, expected.mapValues { (word, _) -> look("slider", "trackColor" to word) { it.sliderTrackColor() } })
+    }
+
+    @Test
+    fun `quiet chips have no edge`() {
+        assertEquals(DSFill(Color.Transparent, colors.textMuted), look("chips", "fill" to "ghost") { it.chipFill(false) })
+        val neutral = look("chips", "selectedFill" to "neutral", "stroke" to "thick") { it.chipFill(true) }
+        assertEquals(listOf(colors.surfaceSunken, colors.text), listOf(neutral.background, neutral.content))
+        assertEquals(0.dp, neutral.borderWidth)
+    }
+
+    @Test
+    fun `a tab bar fills with the page's colour when told`() {
+        assertEquals(colors.surface, look("tabBar", "fill" to "surface") { it.barFill(1.dp) }.background)
+        assertEquals(DSFill(colors.bg, colors.text, colors.border, 1.dp), look("tabBar", "fill" to "bg") { it.barFill(1.dp) })
+    }
+
+    @Test
+    fun `a row's fill keeps clear of its text`() {
+        val open = rowInset(padX = 0.dp, clear = 8.dp, inBlock = false, flush = false)
+        assertEquals(listOf(8.dp, 8.dp, 0.dp), listOf(open.outset, open.padding, open.content))
+        val block = rowInset(padX = 0.dp, clear = 8.dp, inBlock = true, flush = false)
+        assertEquals(listOf(0.dp, 8.dp), listOf(block.outset, block.padding))
+        val wide = rowInset(padX = 14.dp, clear = 8.dp, inBlock = false, flush = false)
+        assertEquals(listOf(0.dp, 14.dp), listOf(wide.outset, wide.padding))
+        val sheet = rowInset(padX = 14.dp, clear = 8.dp, inBlock = false, flush = true)
+        assertEquals(0.dp, sheet.content)
+    }
+
+    @Test
+    fun `a labelled icon button's label takes its tone at every emphasis`() {
+        val expected = mapOf("default" to colors.text, "muted" to colors.textMuted, "accent" to colors.accentText)
+        assertEquals(expected, expected.mapValues { (tone, _) -> look("iconButton", "labelTone" to tone) { it.iconButtonLabelColor() } })
+    }
+
+    @Test
+    fun `a media tile's corners are a circle only when it is one`() {
+        fun corner(
+            radius: String,
+            shape: DSMediaTileShape,
+        ) = look("mediaTile", "pictureRadius" to radius) { it.pictureCorner(shape) }
+        assertEquals(style.shape.sm, corner("sm", DSMediaTileShape.square))
+        assertEquals(style.shape.lg, corner("full", DSMediaTileShape.wide))
+        assertEquals(style.shape.full, corner("sm", DSMediaTileShape.circle))
+    }
+
+    @Test
+    fun `a media tile's title takes the setting's lines, or all with large text`() {
+        val lines = listOf("one", "two").map { word -> look("mediaTile", "titleLines" to word) { it.titleLines(whole = false) } }
+        assertEquals(listOf(1, 2), lines)
+        assertEquals(Int.MAX_VALUE, look("mediaTile", "titleLines" to "one") { it.titleLines(whole = true) })
+    }
+
+    @Test
+    fun `a page header's eyebrow and icon follow their settings`() {
+        val expected = mapOf("textSubtle" to colors.textSubtle, "textMuted" to colors.textMuted, "accent" to colors.accentText)
+        assertEquals(expected, expected.mapValues { (word, _) -> look("pageHeader", "eyebrowColor" to word) { it.eyebrowColor() } })
+        val sizes = listOf("iconMd", "iconLg").map { word -> look("pageHeader", "iconSize" to word) { it.headerIconSize() } }
+        assertEquals(listOf(DSIconSize.medium, DSIconSize.large), sizes)
+    }
+
+    @Test
+    fun `a split row's gaps are its two settings or nothing`() {
+        val gaps = look("splitRow", "gap" to "md", "gapTight" to "xs") { row -> DSSplitRowGap.entries.map { row.gap(it) } }
+        assertEquals(listOf(style.space.md, style.space.xs, 0.dp), gaps)
+    }
+
+    /** What [read] gives for [component] in the sample style with these [settings]. */
+    private fun <T> look(
+        component: String,
+        vararg settings: Pair<String, String>,
+        read: @Composable (DSComponentStyle) -> T,
+    ): T {
+        val results = mutableListOf<T>()
+        compose {
+            DSTheme(style.withSettings(mapOf(component to settings.toMap())), dark = false) {
+                results +=
+                    read(DSTheme.component(component))
+            }
+        }
+        return results.single()
+    }
+}

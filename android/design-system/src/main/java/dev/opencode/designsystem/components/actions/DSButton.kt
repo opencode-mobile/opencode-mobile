@@ -1,0 +1,173 @@
+package dev.opencode.designsystem.components.actions
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.constrainWidth
+import androidx.compose.ui.unit.offset
+import dev.opencode.designsystem.components.feedback.DSSpinner
+import dev.opencode.designsystem.components.feedback.DSSpinnerSize
+import dev.opencode.designsystem.draw.DSGlyphMark
+import dev.opencode.designsystem.draw.DSLabel
+import dev.opencode.designsystem.draw.DSPressable
+import dev.opencode.designsystem.draw.DSTone
+import dev.opencode.designsystem.draw.dsFill
+import dev.opencode.designsystem.draw.dsNaturalWidth
+import dev.opencode.designsystem.draw.rememberDSPress
+import dev.opencode.designsystem.spec.DSGlyph
+import dev.opencode.designsystem.theme.DSComponentStyle
+import dev.opencode.designsystem.theme.DSTheme
+
+enum class DSButtonEmphasis { primary, secondary, tertiary, danger }
+
+enum class DSButtonSize { regular, compact }
+
+enum class DSButtonWidth { hug, fill }
+
+/**
+ * True for the action of an Inline Notice or a Banner. A `soft` button would clash with the message's own colour, so it is
+ * `tonal` there.
+ */
+internal val LocalDSInMessage = staticCompositionLocalOf { false }
+
+/** The fill word of a secondary button, [inMessage] or on the page. */
+internal fun DSComponentStyle.secondaryButtonFill(inMessage: Boolean): String =
+    option("secondaryFill").let { if (inMessage && it == "soft") "tonal" else it }
+
+/** Starts an action. A long [label] takes more lines, broken between words. While [loading] it keeps its width, shows a spinner and takes no input. */
+@Composable
+fun DSButton(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    emphasis: DSButtonEmphasis = DSButtonEmphasis.primary,
+    size: DSButtonSize = DSButtonSize.regular,
+    width: DSButtonWidth = DSButtonWidth.hug,
+    leadingIcon: DSGlyph? = null,
+    trailingIcon: DSGlyph? = null,
+    enabled: Boolean = true,
+    loading: Boolean = false,
+) {
+    ButtonBody(
+        label = label,
+        onClick = onClick,
+        shape = DSTheme.component("button").shape("radius"),
+        modifier = modifier,
+        emphasis = emphasis,
+        size = size,
+        width = width,
+        leadingIcon = leadingIcon,
+        trailingIcon = trailingIcon,
+        enabled = enabled,
+        loading = loading,
+    )
+}
+
+/**
+ * [DSButton] in a given [shape], for a Button Group that joins its buttons. A [joined] button touches its
+ * neighbours. [tight] gives up side padding before it shortens the label. [ownHeight] is the least
+ * height in place of the size's own.
+ */
+@Composable
+internal fun ButtonBody(
+    label: String,
+    onClick: () -> Unit,
+    shape: Shape,
+    modifier: Modifier,
+    emphasis: DSButtonEmphasis,
+    size: DSButtonSize,
+    width: DSButtonWidth,
+    leadingIcon: DSGlyph?,
+    trailingIcon: DSGlyph?,
+    enabled: Boolean,
+    loading: Boolean,
+    joined: Boolean = false,
+    tight: Boolean = false,
+    ownHeight: Dp? = null,
+) {
+    val style = DSTheme.component("button")
+    val inMessage = LocalDSInMessage.current
+    val spot = LocalDSBarSpot.current
+    LocalDSRowButtons.current?.Note()
+    val stroke = style.stroke("stroke")
+    val fill =
+        when (emphasis) {
+            DSButtonEmphasis.primary -> dsFill(style.option("primaryFill"), DSTone.of(style.option("primaryColor")), stroke)
+            DSButtonEmphasis.secondary -> dsFill(style.secondaryButtonFill(inMessage), DSTone.neutral, stroke)
+            DSButtonEmphasis.tertiary -> dsFill(style.option("tertiaryFill"), DSTone.neutral, stroke)
+            DSButtonEmphasis.danger -> dsFill(style.option("dangerFill"), DSTone.danger, stroke)
+        }
+    val compact = size == DSButtonSize.compact
+    val iconSize = if (compact) DSTheme.size.iconSm else DSTheme.size.iconMd
+    val height = spot?.height ?: ownHeight ?: style.size(if (compact) "heightCompact" else "height")
+    val fillWidth = if (width == DSButtonWidth.fill) Modifier.fillMaxWidth() else Modifier
+
+    DSPressable(
+        onClick = onClick,
+        fill = fill,
+        shape = shape,
+        modifier = modifier.then(fillWidth),
+        elevation = style.elevation("elevation"),
+        press = rememberDSPress(enabled = enabled, busy = loading),
+        joined = joined,
+    ) {
+        val face: @Composable () -> Unit = {
+            Row(
+                modifier =
+                    Modifier
+                        .dsNaturalWidth()
+                        .defaultMinSize(minHeight = height)
+                        .sidePadding(style.space("padX"), least = if (tight) DSTheme.space.sm else style.space("padX"))
+                        .padding(vertical = DSTheme.space.xs)
+                        .alpha(if (loading) 0f else 1f),
+                horizontalArrangement = Arrangement.spacedBy(DSTheme.space.sm, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                leadingIcon?.let { DSGlyphMark(it, iconSize) }
+                DSLabel(
+                    text = label,
+                    type = style.text("text"),
+                    modifier = Modifier.weight(1f, fill = false),
+                    underline = fill.underline,
+                    align = TextAlign.Center,
+                )
+                trailingIcon?.let { DSGlyphMark(it, iconSize) }
+            }
+        }
+        if (spot != null) {
+            GivingWay(spot, leadingIcon ?: trailingIcon, height, primary = emphasis == DSButtonEmphasis.primary, content = face)
+        } else {
+            face()
+        }
+        if (loading) DSSpinner(size = if (compact) DSSpinnerSize.small else DSSpinnerSize.medium)
+    }
+}
+
+/** [full] padding at both sides, down to [least] when the content would not fit otherwise. */
+private fun Modifier.sidePadding(
+    full: Dp,
+    least: Dp,
+): Modifier =
+    layout { measurable, constraints ->
+        val side =
+            if (constraints.hasBoundedWidth) {
+                val room = constraints.maxWidth - measurable.maxIntrinsicWidth(Constraints.Infinity)
+                (room / 2).coerceIn(least.roundToPx(), full.roundToPx())
+            } else {
+                full.roundToPx()
+            }
+        val content = measurable.measure(constraints.offset(horizontal = -2 * side))
+        layout(constraints.constrainWidth(content.width + 2 * side), content.height) { content.placeRelative(side, 0) }
+    }

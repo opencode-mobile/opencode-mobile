@@ -1,0 +1,55 @@
+import SwiftUI
+import Testing
+@testable import DesignSystemKit
+
+struct LayoutTests {
+    private func sizes(_ widths: [CGFloat]) -> [CGSize] { widths.map { CGSize(width: $0, height: 10) } }
+
+    @Test func flowWrapsWhenTheNextItemDoesNotFit() {
+        let lines = DSFlow.lines(sizes([40, 40, 40]), width: 90, gap: 10)
+        #expect(lines.map(\.items) == [0 ..< 2, 2 ..< 3])
+        #expect(lines.map(\.size.width) == [90, 40])
+    }
+
+    @Test func flowGivesAnItemWiderThanTheLineItsOwnLine() {
+        #expect(DSFlow.lines(sizes([20, 200, 20]), width: 100, gap: 8).map(\.items) == [0 ..< 1, 1 ..< 2, 2 ..< 3])
+        #expect(DSFlow.lines([], width: 100, gap: 8).isEmpty)
+    }
+
+    @Test func buttonRowSharesOrShrinksTheWidth() {
+        #expect(DSButtonRow.widths(natural: [20, 60], room: 100, fills: true) == [50, 50])
+        #expect(DSButtonRow.widths(natural: [20, 60], room: 100, fills: false) == [20, 60])
+        #expect(DSButtonRow.widths(natural: [50, 150], room: 100, fills: false) == [25, 75])
+        #expect(DSButtonRow.widths(natural: [20, 60], room: nil, fills: true) == [60, 60])
+        // A longest word is kept whole while there is room for all of them.
+        #expect(DSButtonRow.widths(natural: [20, 90], least: [20, 70], room: 100, fills: true) == [30, 70])
+        #expect(DSButtonRow.widths(natural: [50, 150], least: [40, 60], room: 100, fills: false) == [40, 60])
+        #expect(DSButtonRow.widths(natural: [50, 150], least: [60, 60], room: 100, fills: false) == [25, 75])
+    }
+
+    @Test func adaptiveGridFitsColumnsToTheWidth() {
+        let grid = DSGridLayout(columns: .adaptive, gap: 10, narrowest: 100)
+        #expect(grid.count(width: 50) == 1)
+        #expect(grid.count(width: 209) == 1)
+        #expect(grid.count(width: 210) == 2)
+        #expect(grid.count(width: 320) == 3)
+        #expect(DSGridLayout(columns: .three, gap: 10, narrowest: 100).count(width: 50) == 3)
+    }
+
+    @Test func joinedBoxIsSquareOnlyAlongTheJoinedEdge() {
+        let rect = CGRect(x: 0, y: 0, width: 100, height: 40)
+        let path = DSBoxShape(radius: 999, squareEdges: .trailing).path(in: rect)
+        #expect(!path.contains(CGPoint(x: 1, y: 1)))
+        #expect(!path.contains(CGPoint(x: 1, y: 39)))
+        #expect(path.contains(CGPoint(x: 99, y: 1)))
+        #expect(path.contains(CGPoint(x: 99, y: 39)))
+    }
+
+    @Test func pillHasRoundEnds() {
+        let size = CGSize(width: 100, height: 40)
+        let rect = CGRect(origin: .zero, size: size)
+        #expect(dsShape(999).path(in: rect) == Capsule(style: .circular).path(in: rect))
+        #expect(dsCornerStyle(20, in: size) == .circular)
+        #expect(dsCornerStyle(12, in: size) == .continuous)
+    }
+}

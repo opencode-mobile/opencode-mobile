@@ -1,0 +1,365 @@
+# Design system library spec
+
+The source every renderer reads. Android (`android/design-system`), iOS
+(`ios/DesignSystemKit`) and the web gallery load these files and draw from
+them. When a renderer and this folder disagree, this folder is right and the
+renderer has a bug.
+
+| File | Holds |
+| --- | --- |
+| `catalog.json` | Every component: its variants, states, content, and the style settings it reads with their defaults |
+| `icons.json` | The glyph set as stroke paths on a 24 unit grid, generated from Lucide by `scripts/design-system/icons.mjs` |
+| `renderers.md` | How each custom renderer a style names is drawn |
+| `screens.md` | The sample screens every playground builds, with their exact content |
+| `playground.md` | What the three playgrounds share: areas, controls, the Components and Compare pages |
+| `styles/manifest.json` | The styles that ship, in display order, and the default |
+| `styles/<id>.json` | One style: colour themes, typography, shape, spacing, size, stroke, elevation, motion, press and focus behaviour, per-component settings |
+
+`node scripts/design-system/tool.mjs sync` copies the JSON files into the Android
+and iOS library bundles. `node scripts/design-system/tool.mjs check` validates
+every style against the catalogue, checks its contrast and fails when a platform
+copy is stale.
+
+## Three layers
+
+1. **Core.** What a component is: `catalog.json`. A Button has `primary`,
+   `secondary`, `tertiary` and `danger` emphasis and a `loading` state. The
+   core never names a colour, a font or a number.
+2. **Style.** How it looks: one `styles/<id>.json`. Swappable at runtime.
+3. **Theme.** A colour set inside a style, each with `light` and `dark`.
+   A style has one or more.
+
+App code calls the component with catalogue names only, for example
+`DSButton(emphasis = primary)`. It never passes colours, radii, fonts or
+paddings, and no component accepts them.
+
+## Style file
+
+Lengths are density-independent units: dp on Android, pt on iOS, px on the
+web. Text sizes follow the user's text size setting (sp, Dynamic Type scaling,
+rem). Colours are `#RRGGBB` or `#RRGGBBAA`.
+
+| Field | Meaning |
+| --- | --- |
+| `themes[].light` / `.dark` | One value for every colour role in `settingTypes.color` |
+| `typography.<role>` | `family` (`sans`, `serif`, `mono`, `rounded`), `size`, `weight` (100 to 900), `lineHeight` (absolute), `tracking` (em), `case` (`none`, `upper`) |
+| `shape` | Corner radius per step, `none` to `full`. `full` is a pill unless the style sets it lower |
+| `spacing` | Gaps and paddings per step. `screen` is the page edge |
+| `size` | Control heights, the smallest touch target, the row height, icon sizes |
+| `stroke` | Border widths per step |
+| `icon.strokeWidth` | Line weight of every glyph, on the 24 unit grid |
+| `elevation.<level>` | A shadow: `x`, `y`, `blur`, `opacity`. Colour is the theme's `shadow`. `blur: 0` is a hard copy of the shape, offset |
+| `motion` | `quick`, `standard`, `slow` in ms, `easing` as a cubic bezier, `pressScale` |
+| `state` | `press`, `pressedOverlay`, `disabledOpacity`, `focusWidth`, `focusOffset`, `solidBorder` (`fill` or `border`) |
+| `components.<id>` | Overrides of that component's settings, and an optional `renderer` |
+
+Font families map to the platform: `sans` is the system font, `serif` and
+`mono` the system serif and monospace, `rounded` the system rounded face
+where one exists (iOS, web `ui-rounded`) and `sans` elsewhere. Text with
+`case: upper` is upper-cased by the component when it draws, with the current
+locale. Callers always pass normal text.
+
+## Component settings
+
+Each component lists its settings under `style` in the catalogue. A setting
+has a `type` (its value is a step of that token scale) or `options` (its value
+is one of those words), and a `default`.
+
+A renderer resolves a setting in this order and uses the first hit:
+
+1. `style.components[<id>][<key>]`
+2. `style.components[<parent>][<key>]`, when the catalogue entry has `extends`
+3. the catalogue default for `<id>`
+4. the catalogue default for `<parent>`
+
+A component with `extends` reads its parent's settings as well as its own.
+
+### Words that mean the same everywhere
+
+Fills:
+
+| Word | Background | Content | Border |
+| --- | --- | --- | --- |
+| `solid` | the emphasis colour (`primary`, `accent`, `danger`, a status colour; `primary` for neutral) | its `on…` colour | the component's `stroke`, when not `none`, in the colour `state.solidBorder` names: `fill` (the fill itself, so the size matches an outlined sibling) or `border` (`borderStrong`) |
+| `tonal` | the soft colour (`accentSoft`, `successSoft`, …; `surfaceSunken` for neutral) | `onAccentSoft` for accent, the status colour for a status, `text` for neutral | the component's `stroke` in `border`, when not `none` |
+| `soft` | `accentSoft`, whatever the tone | `onAccentSoft` | the component's `stroke` in `border`, when not `none` |
+| `outline` | none | `text`, or the tone's colour (`accentText` for accent) | the component's `stroke`, at least `thin`, in `borderStrong` or the tone's colour |
+| `surface` | `surface` | `text` | the component's `stroke` in `border` |
+| `raised` | `surfaceRaised` | `text` | the component's `stroke` in `border` |
+| `ghost` | none | `text`, or the tone's colour (`accentText` for accent) | none |
+| `underline` | none | `text`, underlined | none |
+| `sunken` | `surfaceSunken` | `text` | the component's `stroke` in `border` |
+| `inverse` | `surfaceInverse` | `textInverse` | as `solid` |
+
+`accent` is a fill colour. Text and icons in the accent tone that sit on `bg`
+or a surface (links, accent text, a selected tab's label, an outline in the
+accent tone) use `accentText`, which every theme keeps readable there. A
+setting whose options are `accent` and `text` follows the same rule.
+
+Tracks (`slim`, `regular`, `chunky`) are 4, 8 and 14 units thick.
+
+A pressed state always shows at full strength for at least 200 ms, so a quick
+tap is seen even inside a scrolling page, where a platform may hold the touch
+back to tell a tap from a scroll. The action itself is not delayed.
+
+Press (`state.press`), applied by every pressable component:
+
+| Value | While pressed |
+| --- | --- |
+| `overlay` | The fill's content colour at `pressedOverlay` opacity is drawn over the fill (the theme's `overlay` colour when the component has no content colour) |
+| `scale` | As `overlay`, and the control scales to `motion.pressScale` |
+| `sink` | The control moves by its elevation's `x` and `y` and its shadow is not drawn. With no elevation it behaves as `overlay` at 0.12 |
+
+Disabled components draw at `disabledOpacity` and take no input. The focus
+ring is `focusWidth` thick in the `focus` colour, `focusOffset` outside the
+component's own shape, and shows for keyboard focus only.
+
+## Decisions that apply to every renderer
+
+- The label of a Button, Split Button or Floating Action Button breaks between words only, wherever it stands. What is beside it gives way instead, as the readings below say. Only a single word wider than the whole line it could have breaks inside, since that is better than cutting it.
+- A loading button keeps its width and shows a spinner in place of its label.
+- Shadows apply to filled emphases only. A `ghost` or `underline` control never has one.
+- When a content name equals a variant name (`leading` on List Item and Top
+  Bar), the content parameter is named `<name>Content`.
+- The Spinner's accent tone draws in `accentText`.
+- A placeholder draws in `textMuted`, which reaches 4.5 to 1 on the field's own fill in every theme (`tool.mjs check` fails otherwise). An `underlined` field has no fill, so its background is `bg`. On an `inverse` Search Field `textMuted` belongs to the wrong surface; there the placeholder is `textInverse` at 0.7 opacity, held to the same 4.5.
+- The touch target of everything tappable is at least `touch` in both directions, centred on the visible shape, which keeps its own size (a `controlSm` button, a field's clear button). Where two targets would overlap they meet halfway.
+- A modal overlay (Bottom Sheet, Dialog, Menu) keeps keyboard focus inside itself: Tab and Shift+Tab go round its own controls, Escape closes it from wherever focus is, and focus returns to what opened it.
+- An Icon with `fill: solid` fills the paths that `icons.json` lists in the glyph's `filled` (indexes into `paths`) as one shape with the even-odd rule, so a home keeps its door and a pin its hole, and strokes every path as an outline icon does, all in the icon's colour. Each path starts from the origin, so a relative `m` at the start of one does not continue the path before it. Only glyphs marked `solid` can be solid; any other glyph stays an outline.
+- Icon Button takes `glyphFill` (`outline`, the default, or `solid`) as content and hands it to its glyph.
+- Sample pictures are named `sample:1` to `sample:6` (see below); a source of that name needs no file and no network.
+- The library holds no translated text. A component takes any text it speaks or shows (a copy button's label, a badge's meaning) from the caller.
+- A `renderer` is not inherited through `extends`.
+- An `outline` fill casts no shadow.
+- A shadow's `x` offset does not flip in right-to-left layouts. The light stays where it is.
+- Spinner sizes are `iconSm`, `iconMd` and `iconLg`. One turn takes three times `motion.slow`.
+
+Where the catalogue has no setting, every renderer uses the same reading. The
+web renderer in `scripts/component-gallery/library/components/` was built
+first and is the reference for anything not listed here.
+
+| Component | Reading |
+| --- | --- |
+| Avatar | Sizes are `controlSm`, `controlMd`, `controlLg` |
+| Avatar | `badge` is a Badge, a dot or a count, whose centre lies on the avatar's edge at 45 degrees towards the top end corner. It is drawn over the avatar and is not clipped by its shape |
+| Image | While the picture loads, the Image is filled `surfaceSunken` with `placeholder` in its middle, a glyph (`image` when none is given) in `textMuted`, `iconLg` wide, which pulses unless the user has asked for less motion. When the picture fails, in the `failed` state or because it could not be loaded, the glyph is `warning` in `danger`, the same size and still, whatever `placeholder` is. The shape, the size and the accessibility label stay as they are in both |
+| Avatar Group | The avatars stand on one line, `gap` apart, each an Avatar of the group's `size` in the style's own look, without a badge. Up to four are all drawn. With more than four the first three are drawn, and the fourth place is an Avatar with the number of the rest as its initials: `+2` for five, `+99` at most. It does not wrap and does not grow with the text size |
+| Avatar Group | The group is one element for a screen reader, an image, which reads its `accessibilityLabel`, or without one the names of all its avatars in order, the counted ones too. Nothing in it is tappable |
+| Skeleton | A 12% wash of `text`. Circles use `full`, blocks cap their radius at `lg` |
+| Link | Visited draws in `textMuted`. An inline link keeps the sentence's font and size and takes only the weight from `text` |
+| Link | `emphasis: quiet` draws in `textMuted` and is never underlined, whatever `color` and `underline` say, pressed included. Standalone it takes the `caption` role in place of `text`; inline it keeps the sentence's font, size and weight |
+| Floating Action Button | Regular is `controlLg` plus `sm`, small is `controlMd` |
+| Floating Action Button | `width: fill` takes all the width its place offers; in a row or a Toolbar that is what the other items leave. A regular one is then `controlLg` tall, as a Button is, and its glyph is medium. Glyph and label stay together in the middle |
+| Icon Button | `emphasis: danger` is the tertiary button with its glyph (and its spinner and pressed tint) in `danger`. In a Top Bar with `actionFill: tonal` it gets the circle like the others and keeps the colour |
+| Icon Button | With `label: below` the `accessibilityLabel` is also drawn, as text centred `labelGap` under the shape. Shape and label are one button: one target, one element for a screen reader, one place for keyboard focus. Any tap on either presses it, and the target is at least `touch` in both directions. The pressed tint, the spinner and the focus ring are drawn on the shape only; with `press: scale` both shrink together, about their common centre |
+| Icon Button | The shape is `sizeLabelled` wide with `label: below`, or `sizeCompact` when `size` is `compact`; its glyph is the size it has without a label. `labelTone` colours the label at every emphasis: `text`, `textMuted` or `accentText`. The button is as wide as the wider of the two, never wider than its place, and stands in the middle of a Grid cell with its top on the cell's top. A label that does not fit wraps between words, all of its lines shown |
+| Button, Split Button | `secondaryFill: soft` is for secondary buttons on the page and on plain surfaces. The action of an Inline Notice or a Banner draws `tonal` in its place, since `accentSoft` would clash with the notice's own colour. Icon Button keeps its own `secondaryFill` |
+| Button Group | `attached` ignores `gap` |
+| Button Group | `layout: scroll` keeps the Buttons on one line, each as wide as its content with its label on one line, and scrolls sideways. As with scrolling Chips, the row runs to both edges of the screen while the first Button starts on the page's text edge, there is no scroll bar, and nothing snaps. Every Button is drawn as a `compact` one, whatever its own `size`, and is `scrollHeight` tall, or taller when large text needs it. A Button that gets keyboard focus scrolls into view, clear of the edges. It is for `axis: row`: a `stack` ignores `layout`, and `scroll` ignores `distribution`. `join: attached` works in both |
+| Action Tile | Selected is an `accentSoft` fill, an `accentText` border and a check mark |
+| Action Tile | `source` is a picture, for the `inline` layout only (`stacked` keeps its glyph). It takes the glyph's place: `touch` wide and as tall as the tile, so a square until large text makes the tile taller, when it is cropped as `cover` does. It is flush with the tile's start, top and bottom and clipped by the tile's radius, with the words `sm` after it. The tile is then `touch` tall at least, and the label takes up to two lines. `glyphFill` works as on Icon Button |
+| List Group | `separator: gap` makes each row its own shape. `container: inset` is a sunken block with inner padding and no shadow. `plain` ignores radius, stroke and elevation |
+| Key Value Row | Inside a List Group it uses List Item's padding |
+| Section Header | Its rule uses Divider's stroke and colour |
+| Card | `content` is a free slot between the body and the actions; the title is optional. Card, Selectable Card, Stat Tile, Meter and a block Code Snippet fill the width they are given; Tag, Badge and Page Indicator fit their content. A Code Snippet's copied state lasts six times `motion.slow`. A Badge count above 99 shows "99+" |
+| Selectable Card, Stat Tile | The card's `elevation` always applies. With `selected: check`, `selectedStroke` is the ring around the check mark |
+| Stat Tile | Up draws in `success`, down in `danger` |
+| Accordion | `container: card` makes each item its own card |
+| Step List | Done markers fill with `surfaceInverse`. Markers use the `full` radius |
+| Page Indicator | The pages that are not current draw in `textDisabled` |
+| Feature Item | `tonal` is the neutral soft fill |
+| Text Input, Search Field | `outlined` is `surface` with a `borderStrong` line of at least `thin`. `filled` is `surfaceSunken`. `underlined` is a bottom line only and ignores `radius`. On focus the line becomes `focusStroke` in `focus`, in place of the outer ring. Read-only is a dashed line with no fill. Search Field uses `thick`, `md` and `body` for focus stroke, padding and text |
+| Search Field | `tone: quiet` draws as a `filled` field whatever the style's `field` is, `quietHeight` tall with corners of `quietRadius` and the style's own stroke. A field shorter than `touch` still takes taps over that height |
+| Search Field | `icon: none` leaves out the leading search icon and the gap after it, so the text starts at the field's padding |
+| Search Field | `clear: filled` holds for both tones. The disc is `iconSm` wide, `textMuted`, and its edge is `sm` from the field's end (on it when `underlined`). The small cross is cut out of it, so the field's own fill shows through. On an `inverse` field the disc is `textInverse` at 0.7 opacity. The button takes the same taps as a `plain` one, and both are hidden while the field is empty |
+| Text Area | `height` sets the vertical padding, so the first line sits where a one-line field puts it |
+| Radio Group | A radio is always a circle, whatever the style's radii, so it never reads as a checkbox |
+| Chips, Segmented Control | Selected chips use the accent tone. A `solid` segment uses `primary` |
+| Chips | `leading` is one component before the first chip, such as a small Avatar or an Icon Button. It stands `leadingGap` before the first chip, in the middle of the line, and belongs to the row: with `layout: scroll` it scrolls away with the chips, and with `wrap` it is the first thing on the first line. It is not one of the choices, so a screen reader reads it before the group and not in it |
+| Switch | Off is a `textSubtle` track with a `bg` thumb. With `thumbColor: inverse` the thumb is `surfaceInverse` on and off, so the style's on colour and `textSubtle` must both differ from `surfaceInverse`; the check fails a style where either is under 1.5:1 |
+| Slider | `steps` counts positions, both ends included. A `square` thumb uses the `xs` radius. While dragging, a halo in the slider's colour at 0.16 opacity reaches 8 units past the thumb on every side, in the thumb's shape: a circle for `round`, otherwise a rectangle whose radius is the thumb's plus 8. It lies over the track and under the thumb. The thumb itself keeps its size |
+| Surface | `corner` replaces the style's radius for one Surface; `style` (the default) keeps it. A Surface without content has no padding, and the caller sets its size |
+| Screen Scaffold | `wash` is a colour that fades from the top edge of the screen to nothing 320 units down, drawn over the fill and behind the Top Bar and the content, and scrolling with the content. It is linear, from the full colour at the very top (behind the status bar) to the same colour at 0 opacity, the same in light and dark. A Top Bar over a wash has no fill while the page is at its top and its own fill once it is scrolled |
+| Split Row | `start` and `end` are lists of items. On one line the start group begins at the row's start, the end group stops at its end, and at least `between` is left in the middle. Items are lined up at the middle of the line, or at its top with `align: top` |
+| Split Row | When the two groups at their full width, with their text on one line, do not fit with `between`, the end group goes on a line of its own below: `lineGap` under the start group, still at the row's end. Nothing is cut or made smaller to avoid that. A group that is wider than the whole row wraps its own items, `lineGap` apart, the end group's lines at the end. The order for reading and for focus is start, then end, on one line or two. This is measured again when the width or the text size changes |
+| Split Row | `startGap` and `endGap` set the room between the items of each group: `gap`, `gapTight` or nothing. `none` is for `tertiary` Icon Buttons, whose own size already holds their glyphs apart. `glyphEdge` moves the Icon Button at that end of the row outward, so that its glyph and not its shape stands on the row's edge: by half the difference between that button's own size and its own glyph, so a `compact` one moves by what `sizeCompact` and `iconSm` need |
+| Edge to Edge | It wraps one part of a Screen Scaffold's content and takes back the page's `padX` at both sides, so the part reaches both edges of the screen, in either reading direction. It draws nothing itself and is not an element for a screen reader. It is for parts that stand directly on the page, not inside a Card, a Bottom Sheet or a Readable Column |
+| Edge to Edge | `plain` gives the part the full width: a Banner, a Divider, a picture. `scroll` is for a row that scrolls sideways (Chips, Tabs, a Button Group with `layout: scroll`, a Carousel): its scroll area reaches both edges while `padX` moves inside it, so that the first item starts on the page's text edge, the last one ends on it, and items slide under the edges in between. Elsewhere the readings of these components say that they run to the edges of the screen; this is what does it |
+| Edge to Edge | `flush: top` also takes back the `md` above the page's first part, so that a Banner touches the Top Bar. It is for the first part only |
+| Tab Bar | With `selectedGlyph: solid` the selected item's Icon is `solid` |
+| Select | The `chip` shape reads Chips' settings. Its menu reads Menu's settings |
+| Tabs | An item's `trailingIcon` is a small glyph after its label. In a `pill` indicator a `hairline` in `borderStrong`, as tall as the pill, stands between them, `sm` from each; the other indicators have no line and the glyph is `sm` from the label. It belongs to the tab and is not a target of its own |
+| Tabs | `padX` is the space at both sides of an item when `width` is `scroll`; `fill` shares the width and keeps `xs`. `gap` stands between the items of a `pill` indicator only; the other indicators have no gap |
+| Tab Bar | An item's `badge` is a count or a dot, as Badge draws them |
+| Tabs, Tab Bar | Selected `pill` fills with `accentSoft` for `accent` and `surfaceSunken` for `text` and `primary`. Selected `block` fills with `accent`, `surfaceInverse` and `primary`. The Tabs pill uses the `full` radius |
+| Meter | `segments` is a whole number of dashes, 8 when left out; they share the width equally, `xs` apart, and the value lights the nearest whole number of them. `kind: bar` ignores it. `valueText` takes the place of the percentage, in the same style; an empty one shows nothing there, and a screen reader still hears the percentage |
+| Meter, Progress Bar, Progress Ring | The value is a fraction from 0 to 1. The ring draws in `accentText`; its small size shows no label |
+| Snackbar | A tone shows as a small solid icon chip, since status colours are hard to read on the inverse fill |
+| Inline Notice | `accent: none` shows no icon and no bar |
+| Inline Notice | `action: button` is a Button, secondary compact, where the link would be, `sm` under the text. `dismissible` adds the close button at the top end beside whatever `action` is, so a notice can have both; `action: dismiss` stays and is the same as `dismissible` with no other action. The close button is a compact Icon Button: `secondary` in a style whose Icon Button has `secondaryFill: tonal`, its circle `sm` from the notice's top and end edges and its glyph in `text`; `tertiary` in the other styles, with its glyph on the notice's padding. With either, the notice is at least as tall as the button plus `sm` above and below. A dismissed notice leaves no gap. A Banner's close button is always `tertiary` |
+| Inline Notice | `media` is a picture drawn in place of the icon, whatever `accent` says: `controlLg` plus `sm` wide, ratio `wide`, corners `xs`, lined up with the top of the text. It is decoration, so a screen reader skips it |
+| Inline Notice | `emphasis: solid` fills the notice with the tone's own colour and draws title, body, icon, bar and link in its `on` colour, whatever `fill` and `stroke` say; `neutral` is `surfaceInverse` with `textInverse`. Its action Button is filled with the `on` colour and has its label in the tone's colour. Its close button keeps the emphasis above, with the glyph in the `on` colour and the circle in the `on` colour at 12%. A focus ring inside it is the `on` colour. `soft` is the notice as the style's `fill` draws it |
+| Inline Notice | The words of the action never break inside a word. When the longest one does not fit beside the icon or picture and the close button, the icon or picture stands on a line of its own above the text, `sm` from it |
+| Carousel | `itemWidth` is a number of units, or a share of the page's content width (88%); `peek` reads it, and `paged` always shows one item across the whole width. Items keep their own height and stand at the top of the row, `gap` apart. The row scrolls sideways and comes to rest with an item's start on the page's text edge, or at its end. It runs to both edges of the screen, as scrolling Chips do, while the first item starts on the text edge. `paged` has a Page Indicator, centred, `md` under it; `peek` has none, and tells its caller which item is first so that one can be placed. The last item counts as first once the row is at its end. When keyboard focus lands on something inside an item, the Carousel scrolls that whole item into view, to the nearest place where a swipe would stop, and its Page Indicator follows. An item that is already fully visible does not move. Right-to-left mirrors it |
+| Media Tile | It is as wide as its place, such as a Carousel item or a Grid cell, and the picture fills that width: 1 to 1 for `square`, 16 to 9 for `wide`, a circle for `circle`. The picture is an Image without its radius, so it keeps Image's stroke, its placeholder and what it shows while loading or failed. A `pictureRadius` of `full` counts as `lg`, since it would make a circle of any tile; every other radius is drawn as it is |
+| Media Tile | The title draws in `text`, the caption in `textMuted`, with nothing between them; `align` places both. The title takes as many lines as `titleLines` says and the caption two, each cut with an ellipsis after that. When the user's text size is over 130%, neither is cut and both take the lines they need. Either may be left out, and so may both. What is left out takes no room, and without any words there is no `gap` either |
+| Media Tile | The whole tile is one button and one element for a screen reader, which reads all of the title and then the caption, cut or not. `accessibilityLabel` replaces that; a tile without words needs one. The picture has no label of its own. The pressed tint covers the picture only, in `text`; `sink` works as `overlay`. The focus ring goes round the whole tile, with the picture's corners but no rounder than `sm`, so that it stays clear of the words; without words it has the picture's own shape |
+| Status Label | `working` is the accent tone with a pulse |
+| Dialog | An action row aligns to the end, or fills the width when the dialog is centred. A stack puts the main action first |
+| Bottom Sheet, Dialog | `leadingAction` is one more action, with a label and an emphasis (`secondary` when it names none), for what stands apart from the answer, such as "Deny" or "Discard". With one, the actions are a Split Row with that component's gaps: the leading action at the start, the `actions` in their order at the end, all of them `compact` and as wide as their content. When they do not fit on one line, `actions` go below, at the end edge. This replaces the full-width stack of a Bottom Sheet and the filled row of a centred Dialog. Without `actions` it stands alone at the start |
+| Bottom Sheet, Dialog | In a Dialog whose `actions` setting is `stack`, the leading action is the last Button of the stack, full width like the others: the main action, the other actions, then the leading one. The reading and focus order is what is seen: leading first in a row, last in a stack. It closes the overlay as the other actions do. The actions keep their place at the bottom while the content above them scrolls |
+| Top Bar | `status` is one of Status Label's tones. Its dot, `sm` wide and pulsing for `working`, stands `sm` before the title, and the title draws in the tone's colour as Status Label's dot does: `textMuted` for `neutral`, `accentText` for `working`. A style whose Status Label has `marker: pill` gets the dot, since a title has no pill round it; `marker: none` gets the colour alone. The large title gets both as well; the subtitle does not change |
+| Top Bar | A regular title with a `status` takes a second line when it does not fit on one, and is cut short with an ellipsis only after that. The bar grows with it, and the dot stays on the first line. A regular title without a `status` stays on one line |
+| Top Bar | `actionStroke` lies inside the shape, so sizes stay the same, and only with `actionFill: tonal`: a `ghost` action has no shape to line. It goes round the leading button too, and not round a `primary` action |
+| Top Bar | The leading slot and the actions also take compact Buttons with a label. Such a Button keeps its own emphasis and fill: `actionFill`, `actionStroke` and `actionGroup` are for Icon Buttons only. With `actionFill: tonal` it is `actionSize` tall, so it stands level with the circles. Buttons are `sm` apart and lie on the page's text edge. When they do not all fit, as with large text, the trailing ones wrap to a line of their own |
+| Top Bar | When the labelled Buttons and the other buttons of the bar do not fit on one line, Buttons that have a glyph drop their label one at a time until they do: from the end of the reading order, those with `emphasis: primary` last. At the regular size the title counts too: it needs all of its width, or that of its first 12 characters and the ellipsis when that is less (with its status dot), and stays `sm` clear of the buttons, before any Button keeps its label. At the large size it does not count, since the page shows it below the row; the reading on collapsing says when the row shows it. Such a Button shows as an Icon Button that keeps the Button's fill, colours and corners: as wide as it is tall, with its leading glyph, or else its trailing one, at the size the bar's icon buttons have. Its label becomes the accessibility label. A Button without a glyph keeps its label. If the line is still too long and a Button still has its label, the trailing ones wrap as above, and the title keeps that width. When only Icon Buttons and Buttons without their labels are left, all stay on one line and the title takes what is left, cut with an ellipsis. This is measured again when the width or the text size changes |
+| Top Bar | The large size collapses to the regular title once scrolled. It shows that title only when all of it, or at least its first 12 characters and the ellipsis, fits on one line between the leading slot and the actions, `sm` clear of each. Otherwise it shows neither the title nor its subtitle, the bar keeps its height, and a screen reader still reads both. This is measured again when the width or the text size changes. A title with a `status` always shows, on its two lines, and so does the title of the regular size, which has no other place |
+| Top Bar | The large title wraps between words and is never cut. A single word wider than the bar breaks inside, at any letter and without a hyphen; the title does not shrink to avoid it |
+| Top Bar | `search` is a Search Field in the row, in place of the title, the subtitle and the `status`. It fills the room between the leading slot and the actions, `sm` clear of the nearest button's own shape on each side, and reaches the page's text edge where there is none. Its tone, icon, value, placeholder and state are the Search Field's own, and so is its look: the bar changes nothing about it. The row keeps its height, `controlLg`, with the field in its middle; it grows only when large text makes the field itself taller. At the `large` size the field stands in the row in the same way and there is no large title below, scrolled or not. Reading and focus order is leading, field, actions |
+| Top Bar | Beside a `search` the labelled Buttons drop their labels as they do beside a title, with 160 units as the width the field needs. A Button that still has its label then wraps to a line of its own before the field gets less; beside Icon Buttons only, the field takes what is left |
+| Floating Dock | Its buttons draw no shadow of their own |
+| Accordion | In the `plain` container the header and body start at the same inset as a List Item, so they line up with list rows |
+| Slider | The unfilled track draws in what `trackColor` names, with or without a `stroke`. With `thumbSize: small` a `bar` thumb becomes 14 tall and keeps its width |
+| List Item | With `padX: none` on the page or in a plain group, the selected and pressed fill, the focus ring and the selection bar reach `sm` past the content on each side while the content stays on the page's text edge. Inside a card or inset group the content moves in by `sm` instead, and Key Value Rows in that group follow. A plain Accordion header follows the same rule. The clearance applies whenever `padX` is smaller than `sm`. `selectedRadius` rounds rows on the page and in a plain group; rows in a card or inset group keep the group's corners |
+| Top Bar | With `actionGroup: joined` (and `actionFill: tonal`) the trailing actions that are not `primary` share one capsule: `actionSize` tall, `full` radius, filled `surfaceSunken`. Each action is a cell `actionSize` wide with its glyph centred; the cells touch, with no gap between them and no padding at the capsule's ends, so two actions make a capsule twice `actionSize` wide. All non-`primary` trailing actions join, in order, even when a `primary` one sits between them. A focus ring is drawn just inside its cell. `actionGlyph` also sizes the glyphs of `ghost` buttons. A pressed or focused action shows its state as a circle inside its own cell. One action alone is a plain circle, a `primary` action stays outside the capsule as its own circle, and the leading button never joins |
+| Top Bar | With `actionFill: tonal` a `primary` action keeps its own colour and takes the same circle size, and a `secondary` action becomes a `surfaceSunken` circle like the rest; circles sit on the page margin; the gap between the back circle and the title is `sm` |
+| Page Header | From top to bottom, `gap` apart and at the start edge: the eyebrow, the icon with `icon: above`, the title, the subtitle, and `content`, a slot for what belongs to the name, such as a Status Label or Tags. Everything but the title may be left out, and what is left out takes no gap. The title draws in `text`, as `titleText`, or `largeTitleText` at `size: large`; the subtitle in `textMuted`; the eyebrow in `eyebrowColor`, where `accent` is `accentText`. Its parts bring no padding: the page gives it |
+| Page Header | With `icon: beside` the icon stands `gap` before the title, centred on the title's first line at every text size. A long title wraps beside the icon and never under it, and is never cut. The subtitle and the content start at the page's edge, under the icon. The icon is `iconSize`, does not grow with the text, and takes `glyphTone`, an Icon tone, `accent` by default |
+| Page Header | The title is a heading of the first level for a screen reader. The icon is skipped. The order is eyebrow, title, subtitle, content, with `icon: above` too |
+| Search Field | `inverse` has no border at rest. When active it shows the Focus Ring outside the field instead of a focus line, because `focus` can match the inverse fill. Selected text is highlighted with `textInverse` at 30% |
+| List Item | A tappable row that holds a button of its own keeps the two apart: pressing the button does not press the row, and pressing the row does not press the button |
+| List Item | `titleIcon` is a glyph `xs` after the title, small, in `accentText`, `solid` when it can be. A long title is cut short before it, so it always shows. It takes an accessibility label, read after the title |
+| List Item | `leadingSlot` also takes two Icons, `xs` apart. `trailingSlot` also takes a compact Button or an Icon Button, which is a target of its own beside the row. A subtitle without a space to break at, such as an address, is cut with an ellipsis and never pushes the row wider |
+| List Item | A trailing Button with a label keeps its label on one line, and the text beside it narrows down to 96 units. When the Button would leave it less, the Button moves below the text: `sm` under it, at the text's start edge, with the text taking the full width of its column. The leading content stays centred on the whole row. The reading and focus order does not change: the row, then its Button. Each row decides for itself, again whenever the width or the text size changes. Other trailing content stays at the end of the row |
+| List Item | `leadingSlot` and `trailingSlot` take an Image, an Icon or a Tag. A leading picture is `controlLg` wide with corners capped at `sm` |
+| Tag, Floating Action Button, Top Bar, Screen Scaffold | A Tag can be icon only, with an accessibility label. An extended Floating Action Button can leave out its glyph. A Top Bar can have no title. A Screen Scaffold takes one round button beside its Tab Bar, floating or docked |
+| Screen Scaffold | The floating slot also takes a strip, such as a mini player. It is as wide as the page's content, or as a Mini Player's `inset` says, and `sm` above the bottom bar, and the page can scroll its last part, and whatever has focus, clear of it. For a List Item or a Card that is the whole row or card, not only the button inside it |
+| Screen Scaffold | `placement` says where content stands that is shorter than the page. The page's room is what is left inside its own padding, between the bars and clear of a floating Tab Bar. `top` starts at its top. `center` puts the content in its middle. `spread` keeps the content at its top and puts `foot` against its bottom edge, at least `lg` under the content. Content that is taller than the room starts at the top and scrolls in all three, with `foot` `lg` after it at the very end. This is measured again when the content, the window or the text size changes |
+| Screen Scaffold | `foot` is the last part of the content, not a bar: it scrolls with the page and comes last in the reading order. With `top` and `center` it simply follows the content. When it is empty, or its notice was dismissed, it takes no room and no gap |
+| Mini Player | From start to end: the picture, the words, the actions. The strip is a shape of its own with `fill`, `radius`, `stroke` and `elevation`, as wide as its place; the Screen Scaffold keeps it `inset` from the sides of the screen. The picture is square, `pictureSize` wide, `padding` in from the start and cropped as `cover` does. The last action ends `padding` before the end. `gap` stands before and after the words. The title draws in the fill's content colour and the subtitle in `textMuted` (on `inverse`, the content colour at 0.7 opacity), one right under the other |
+| Mini Player | The strip is as tall as its picture plus `padding` above and below, at every text size up to 200%. Each label is one line, cut with an ellipsis. The labels keep at least 96 units of width: when the actions would leave less, actions are dropped from the end of the reading order, except the last one, which always stays. So of Devices, Add and Play, Add goes first and then Devices. Focus on an action that is dropped moves to the last one. The labels may reach into the padding above and below, as the actions do. When the two lines together are taller than the strip, the subtitle is not drawn, the title stands in the middle, and a screen reader still reads both. This is measured again when the width or the text size changes |
+| Mini Player | `actions` are one to three Icon Buttons, `tertiary` with a medium glyph, each with its `glyph`, `glyphFill` and label. Each is `actionSize` square whatever the style's own Icon Button sizes are, and they touch. Their targets are `touch` tall and meet where the actions meet |
+| Mini Player | `progress` is a fraction from 0 to 1; without it no bar is drawn and nothing else moves. The bar is a Progress Bar with the style's `radius` and `trackColor`, over the strip's bottom edge, or its top one. With `bottom` and `top` the strip's corners cut it off and its own ends are square. It takes no taps, so an action under it still works |
+| Mini Player | A screen reader skips the picture and reads the strip, the actions and then the progress, whose label is the title. The strip is one element, a button, that reads the title and then the subtitle, cut or hidden or not. `accessibilityLabel` replaces both, so it has to say what is playing too: "Now playing, Night Ferry, Low Tide Club" and not "Now playing" |
+| Mini Player | The strip is pressable as a whole: a tap anywhere on it outside its actions' targets, on the picture, the words, the padding or the progress too, presses it. It shows the style's own press over the whole strip: the tint lies on the fill, under the picture, the words and the actions, and with `scale` and `sink` everything in the strip moves with it. The actions are targets of their own: pressing one does not press the strip, and pressing the strip does not press them. Keyboard focus goes to the strip first, with the ring round its whole shape, and then to each action that is shown |
+| Select | Its `chip` shape reads Chips' settings, so it takes the `ghost` and `neutral` fills too |
+| Toolbar | At the bottom, one that holds a Button Group or a `fill` Floating Action Button has `screen` padding at its sides and `sm` above and below, so its ends line up with the page. Items beside a `fill` button are `sm` apart |
+| Toolbar, Empty State | The inline toolbar and the empty state's icon box use Surface's radius |
+
+## Sample pictures
+
+Three invented drawings, 4 by 3, in two colourings each make six pictures.
+Every picture has four colours: sky, light, far and near. The even ones are
+mirrored left to right. A picture's sky is the colour to give a Screen
+Scaffold's `wash` behind it. An Image or Avatar without a source of its own
+shows `sample:1` in specimens. The picture fills its box as any picture does,
+`cover` cropping from the centre.
+
+The sky fills the whole 400 by 300 grid. The parts are drawn on it in the order
+given, in SVG path syntax; all paths are filled and none has a stroke.
+
+**Hills under a sun**, `sample:1` and `sample:2`:
+
+1. Light, a circle of radius 34 at 290, 80:
+   `M256 80a34 34 0 1 0 68 0a34 34 0 1 0-68 0z`
+2. Far: `M0 190 120 80l100 100 60-50 120 100v70H0z`
+3. Near: `M0 240q100-60 200-10t200-20v90H0z`
+
+**A shore under a crescent moon**, `sample:3` and `sample:4`:
+
+1. Light, the moon: `M250 45a50 50 0 1 0 50 50a40 40 0 1 1-50-50z`
+2. Far, the sea: `M0 205h400v95H0z`
+3. Near, the beach: `M0 270q110-45 230-20t170-40v90H0z`
+
+**Rows of blocks with lit windows**, `sample:5` and `sample:6`. The light is
+drawn last here, on top of the near blocks:
+
+1. Far: `M0 150h70v-50h80v70h60V80h90v60h100v160H0z`
+2. Near: `M0 220h50v-60h90v90h70v-70h80v40h50v-70h60v150H0z`
+3. Light, six windows: `M70 180h18v18H70zM102 180h18v18h-18zM70 212h18v18H70zM230 200h18v18h-18zM252 232h18v18h-18zM361 172h18v18h-18z`
+
+A mirrored picture mirrors every part about x = 200.
+
+| Source | Sky | Light | Far | Near |
+| --- | --- | --- | --- | --- |
+| `sample:1` | `#9CC4D9` | `#F8DC8C` | `#6B9A9A` | `#3F6B62` |
+| `sample:2` | `#2B2D5B` | `#F2A65A` | `#5B4B8A` | `#1F1D3D` |
+| `sample:3` | `#F4B183` | `#FFF1C1` | `#C8553D` | `#6B2D2A` |
+| `sample:4` | `#D9D9D6` | `#FFFFFF` | `#9AA5A8` | `#55626A` |
+| `sample:5` | `#F3E9C6` | `#F08A4B` | `#8FB36B` | `#2F6B4F` |
+| `sample:6` | `#101A33` | `#E8ECF5` | `#24345C` | `#0A1022` |
+
+## Custom drawing
+
+Settings cover most differences. When a style needs a component drawn in a
+way no setting describes, it names a renderer:
+
+```json
+"slider": { "renderer": "acme.slider" }
+```
+
+Each platform keeps a registry from renderer key to drawing code. The
+component passes the renderer its configuration (variant, state, content,
+resolved settings) and the renderer draws it. `renderers.md` describes each one. A key the platform does not
+know falls back to the default drawing, so a style file never breaks a
+renderer that has not caught up. Behaviour, accessibility and the public
+interface stay with the component; a renderer only draws.
+
+## Waves
+
+`wave` in the catalogue orders the work. Wave 1 and 2 components are built on
+every renderer. A wave 3 component has its contract here and shows as
+"Planned" in the playgrounds until someone builds it.
+
+## Rules for renderers
+
+- Public names match the catalogue: `DS` + the title without spaces
+  (`DSListItem`), variant and state names as written here.
+- No raw colour, size, radius, font or duration in a component. Read the
+  style. A number that has no token (an icon's internal geometry, a 1:1
+  ratio) is fine.
+- Layout uses start and end, never left and right, so right-to-left works.
+- Every interactive component meets the `touch` size, has an accessibility
+  label and role, and supports the system text size.
+- Changing style, theme or light and dark at runtime redraws everything with
+  no restart.
+
+## Shipped styles
+
+| Style | Basis | Notes |
+| --- | --- | --- |
+| OpenCode | OpenCode Mobile's own tokens | Five themes |
+| Hex | Hex Code's own tokens, tuned against its screens | Two themes |
+| Linear | The look of the Linear mobile app: colours from linear.app's stylesheet, sizes, shapes and the dark page colour measured from screenshots of the app | Dark is the app's look. Light uses the site's light colours and is partly our estimate |
+| Spotify | The look of the Spotify mobile app: colours, radii and type sizes from the web player's stylesheet, layout and some sizes from screenshots of the app | The app is dark only. The light half is our own |
+| Wise | The look of the Wise mobile app: colours, type and radii from Wise's published Neptune tokens and components, layout and the dark page and surface colours from screenshots of the app | Two themes, each light and dark |
+
+Linear, Spotify and Wise are here to show how far a style can move. They
+carry values only: colours, sizes, weights, radii and spacing. No logo, icon,
+image or font file comes from those apps, their typefaces are approximated
+with the platform fonts, and this project is not affiliated with or endorsed
+by them.
+
+## Adding a style
+
+1. Copy an existing `styles/<id>.json`, change `id`, `name` and `blurb`.
+2. Fill every colour role for `light` and `dark` in each theme.
+3. Set the token scales, then override component settings where the defaults
+   do not give the look.
+4. Add the id to `styles/manifest.json`.
+5. Run `node scripts/design-system/tool.mjs sync` and `check`.
+6. Add it to "Shipped styles" above.
+
+No native or web code changes unless the style names a new renderer.
+
+## Adding a component
+
+1. Add its entry to `catalog.json`: group, wave, summary, variants, states,
+   content and settings with defaults. A new glyph goes through
+   `scripts/design-system/icons.mjs`.
+2. Add a reading above for anything the catalogue leaves open.
+3. Build it on Android, iOS and the web, reading only those settings.
+4. Add its playground page on all three, with the same extra examples
+   (`playground.md`, "Components").
+5. Set its settings in each style where the default is wrong for that look.
+6. Run `node scripts/design-system/tool.mjs sync` and `check`.

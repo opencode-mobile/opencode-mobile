@@ -1,0 +1,176 @@
+# DesignSystemKit
+
+The design system library for iOS. The spec in `shared/design-system/` says what each component is
+and how each style looks; this package draws it in SwiftUI. It depends on no other code here.
+
+`node scripts/design-system/tool.mjs sync` copies the spec into `Resources/design-system/`. Run it
+after every spec change and never edit the copy.
+
+## Folders in `Sources/DesignSystemKit`
+
+| Folder | Holds |
+| --- | --- |
+| `Model/` | Token names, `DSStyle`, `DSCatalog`, `DSLibrary` |
+| `Theme/` | `DSTheme`, `.dsTheme(...)`, `DSComponentStyle` (the settings resolver) |
+| `Drawing/` | Fills, boxes, shadows, press, focus, disabled, text styles |
+| `Icons/` | `DSGlyph`, one case per icon, added by hand after `icons.mjs`, and the path parser |
+| `Renderers/` | The renderer registry, and one file per custom drawing. No shipped style names one today |
+| `Components/<Group>/` | One file per component: `Primitives`, `Actions`, `Inputs`, `Lists`, `Data`, `Feedback`, `Navigation`, `Overlays`, `Layout` |
+
+`Sources/PlaygroundCore` is a second target: what the playground app decides without drawing, so the
+package's tests cover it.
+
+## Using it
+
+```swift
+ContentView().dsTheme(style: DSLibrary.shared.style("hex")!, themeID: "indigo", dark: nil) // nil follows the system
+DSButton("Save", emphasis: .secondary, leadingIcon: .check) { save() }
+```
+
+## Adding a component
+
+1. Create `Components/<Group>/DS<Title>.swift`. Xcode and SwiftPM find it by themselves.
+2. Name variant enums and cases as in `catalog.json`. No parameter takes a colour, radius, font or padding.
+3. Read the settings with `theme.component("<catalogue id>")`.
+4. Add its page to the playground: `ios/OpenCode Mobile/Design System Playground/Components/Groups/<Group>Pages.swift`,
+   one entry in `pages` with the catalogue id as key. The specimens of each variant and state, the settings
+   table and Compare come from the catalogue; `extra` holds the web's extra examples.
+5. Add its variant enums to the group's test that compares them with the catalogue, or write one: see
+   `variantsMatchTheCatalogue` in `DataComponentTests`.
+
+```swift
+import SwiftUI
+
+/// A short label that names a category or state.
+public struct DSTag: View {
+    public enum Tone: String, CaseIterable, Sendable { case neutral, accent, success, warning, danger, info }
+
+    private let label: String
+    private let tone: Tone
+    @Environment(\.dsTheme) private var theme
+
+    public init(_ label: String, tone: Tone = .neutral) {
+        self.label = label
+        self.tone = tone
+    }
+
+    public var body: some View {
+        let style = theme.component("tag")
+        let fill = theme.fill(style.fill("fill"), tone: DSTone(rawValue: tone.rawValue) ?? .neutral, stroke: style.stroke("stroke"))
+        Text(label)
+            .dsTextStyle(style.text("text"))
+            .padding(.horizontal, theme.space.sm)
+            .padding(.vertical, theme.space.xxs)
+            .dsBox(DSBox(fill, radius: style.radius("radius")))
+    }
+}
+```
+
+### Settings
+
+| Getter | For | Gives |
+| --- | --- | --- |
+| `radius`, `stroke`, `space`, `size` | that `type` | `CGFloat` |
+| `elevation` | `type: elevation` | `DSElevation` |
+| `text` | `type: text` | `DSTextStyle` |
+| `color` | `type: color`, or options that name a colour role | `Color` (`accent` becomes `accentText` when `text` is also an option) |
+| `fill` | options that name a fill | `DSFill` |
+| `tone` | options that name a fill's colour (`accent`, `primary`, `success`) | `DSTone` |
+| `track` | `slim`, `regular`, `chunky` | `CGFloat` |
+| `option(_:as:)` | any other options | your enum, `RawRepresentable & CaseIterable` |
+
+A key the component does not have stops a debug build.
+
+### Helpers
+
+- `theme.fill(_:tone:stroke:)` gives the background, content and border colours of a fill word.
+- `.dsBox(DSBox(fill, radius:elevation:clipsContent:))` draws fill, border and shadow. A box without a
+  background has no shadow. Set `clipsContent` when rows or pictures touch the edge.
+- `Button { ... } label: { ... }.buttonStyle(.dsPressable(box))` is the box plus press, disabled, focus
+  ring and touch target. Use it for everything pressable.
+- `.dsFocusRing(radius:isFocused:)` and `.dsDimsWhenDisabled()` do the same for controls that are not
+  buttons, such as fields. Apply `.dsDimsWhenDisabled()` once around the control; nested ones do nothing.
+- `.dsBusy(_:)` blocks input without dimming.
+- `.dsTextStyle(_:)` sets font, line height, tracking and upper case, with Dynamic Type.
+- `DSText` and `DSIcon` with the default tone take the content colour of the box they are in. Plain
+  views can read it from `\.dsContentColor`.
+- `theme.motion.animation(.quick)` for animations, `DSPhase(period:)` for loops.
+- `.dsPreviewState(.pressed)` and `.focused` show a state in the playground.
+
+**Known platform limit.** With Full Keyboard Access, SwiftUI does not tell a button that it has keyboard focus.
+The user sees the system's own focus highlight instead of the style's focus ring. The system scrolls the focused
+element clear of the bars, but not the whole Card around a button.
+- `theme.overriding("<id>", ["<setting>": "<word>"])` with `.environment(\.dsTheme, ...)` shows an option the
+  current style does not use.
+
+- `.dsIconFrame(_:)` is a square that grows with the icon in it; `@DSIconScale` is that scale as a number.
+- `style.trackFill(_:)` and `style.trackColor` draw the unfilled part of a meter or progress bar.
+- `DSAnchoredLayout` places a view next to a rectangle, as Menu and Tooltip do.
+
+Give controls a minimum height, not a fixed one, so large text fits.
+
+The library holds no text of its own. A component takes every shown or spoken word from the caller, such
+as `clearLabel`, `leadingLabel` or `dismissLabel`. The exception is a mark that is part of a custom drawing.
+
+## Building a screen
+
+```swift
+DSScreenScaffold {
+    DSEdgeToEdge(kind: .scroll) { DSChips(filters, selection: $filter, accessibilityLabel: "Filters") }
+    DSListGroup { ForEach(walks) { DSListItem($0.title, trailing: .chevron) { open($0) } } }
+} topBar: {
+    DSTopBar("Routes", size: .large)
+} bottomBar: {
+    DSTabBar(items, selection: $tab)
+} floating: {
+    DSSnackbarHost(messages)
+}
+```
+
+- The scaffold scrolls its content, collapses a large Top Bar and gives the content the page margin.
+  `DSEdgeToEdge` takes one part out to the edges; `kind: .scroll` is for rows that scroll sideways, such as Chips,
+  Tabs and `DSCarousel`. `.dsScreenInset()` puts the margin back in a page that scrolls by itself.
+- `placement` puts content that is shorter than the page in its middle, or its `foot` at the bottom edge.
+- `scrolls: false` is for content that scrolls by itself.
+- `besideTabBar` holds one round button beside the Tab Bar, and `strip` a bar just above it, such as a mini
+  player. The page can scroll clear of both.
+- `wash` is a colour that fades out from the top of the screen.
+- `DSTopBar` takes labelled compact Buttons in `leadingContent` and `actionsContent`; icon buttons go in `actions`.
+- Every view in a `DSListGroup`, and every element of a `ForEach` in it, is one row.
+- `.dsMenu`, `.dsBottomSheet`, `.dsDialog` and `.dsTooltip` show an overlay from any view. Tooltips are drawn by
+  the nearest scaffold or `dsTheme`, over everything in it.
+
+### Custom renderers
+
+A component opts in by collecting what it draws in a public configuration struct:
+
+```swift
+DSRendered(renderer: style.renderer, configuration: configuration) { DefaultSwitch(configuration: $0) }
+```
+
+To add a drawing, write a view that takes that configuration in `Renderers/`, then add one line to
+`BuiltInRenderers.swift`:
+
+```swift
+register("mystyle.switch", for: DSSwitchConfiguration.self) { MyStyleSwitch(configuration: $0) }
+```
+
+Labels, traits and gestures stay on the component, outside `DSRendered`. An unknown key, or one
+registered for another configuration type, draws the default. `DSSpinner`, `DSSwitch` and `DSSlider` opt in;
+`RendererTests` registers its own drawings to keep this working. An app can call `DSRenderers.register` too.
+
+## Build, test, capture
+
+```sh
+scripts/ios.sh test --app playground   # the library's tests, no simulator
+scripts/ios.sh build --app playground
+scripts/design-system/capture-ios.sh --out <dir> --styles opencode,hex --modes light,dark button button@1 compare:button
+```
+
+`button@1` starts one screenful down. The sample screens of `shared/design-system/screens.md` are
+`screen:<id>`, listed in the `SampleScreen` enum in the playground's `Screens/ScreensPage.swift`;
+`screen:home@1` starts at the end. A screen keeps what a person does in `@State`, which a change of style leaves
+alone and "Reset" clears. Taps with nowhere to go show the tap notice through `ScreenNotices`.
+`screen:overlays:<overlay>` opens `bottomSheet`, `dialog`, `menu`, `snackbar` or `tooltip`.
+`compare:<id>` shows a component in two styles, or in all of them on a wide window. The playground also takes `-dsStyle`, `-dsTheme`, `-dsMode` and
+`-dsPage` as launch arguments.

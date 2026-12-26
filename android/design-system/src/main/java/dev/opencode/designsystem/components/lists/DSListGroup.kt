@@ -1,0 +1,172 @@
+package dev.opencode.designsystem.components.lists
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.semantics.CollectionInfo
+import androidx.compose.ui.semantics.CollectionItemInfo
+import androidx.compose.ui.semantics.collectionInfo
+import androidx.compose.ui.semantics.collectionItemInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
+import dev.opencode.designsystem.components.primitives.DSDivider
+import dev.opencode.designsystem.draw.DSContainer
+import dev.opencode.designsystem.draw.DSFill
+import dev.opencode.designsystem.draw.DSLabel
+import dev.opencode.designsystem.draw.dsFill
+import dev.opencode.designsystem.spec.DSElevation
+import dev.opencode.designsystem.theme.DSTheme
+
+/** Collects the rows of a [DSListGroup]. */
+class DSListGroupScope internal constructor() {
+    internal class Row(
+        val key: Any?,
+        val content: @Composable () -> Unit,
+    )
+
+    internal val rows = mutableListOf<Row>()
+
+    /** Adds one row, usually a [DSListItem] or a [DSKeyValueRow]. Give rows that move a [key] of their own. */
+    fun row(
+        key: Any? = null,
+        content: @Composable () -> Unit,
+    ) {
+        rows += Row(key, content)
+    }
+}
+
+/** Rows shown as one block: `DSListGroup(header = …) { row { DSListItem(…) } }`. */
+@Composable
+fun DSListGroup(
+    modifier: Modifier = Modifier,
+    header: String? = null,
+    footer: String? = null,
+    rows: DSListGroupScope.() -> Unit,
+) {
+    val style = DSTheme.component("listGroup")
+    val list = DSListGroupScope().apply(rows).rows
+    val separator = style.option("separator")
+    val container = style.option("container")
+    val stroke = style.stroke("stroke")
+    val block =
+        when (container) {
+            "card" -> Block(dsFill("surface", stroke = stroke), style.radius("radius"), style.elevation("elevation"))
+            "inset" -> Block(dsFill("sunken", stroke = stroke), style.radius("radius"), DSTheme.elevation.none)
+            else -> null
+        }
+
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(DSTheme.space.sm)) {
+        header?.let { DSSectionHeader(it) }
+        val listed = Modifier.semantics { collectionInfo = CollectionInfo(rowCount = list.size, columnCount = 1) }
+        if (separator == "gap") {
+            Column(listed, verticalArrangement = Arrangement.spacedBy(DSTheme.space.xs)) {
+                list.forEachIndexed { index, row ->
+                    key(row.key ?: index) {
+                        GroupRow(
+                            index,
+                            block.corners(first = true, last = true),
+                            row,
+                            block != null,
+                        ) { content -> BlockBox(block, content = content) }
+                    }
+                }
+            }
+        } else {
+            BlockBox(block, listed, if (container == "inset") DSTheme.space.xs else DSTheme.space.none) {
+                Column {
+                    list.forEachIndexed { index, row ->
+                        key(row.key ?: index) {
+                            if (separator == "divider" && index > 0) DSDivider()
+                            GroupRow(index, block.corners(index == 0, index == list.lastIndex), row, block != null) { content -> content() }
+                        }
+                    }
+                }
+            }
+        }
+        footer?.let {
+            DSLabel(
+                text = it,
+                type = DSTheme.type.caption,
+                modifier = Modifier.padding(horizontal = DSTheme.component("sectionHeader").space("padX")),
+                color = DSTheme.colors.textMuted,
+            )
+        }
+    }
+}
+
+/** The shape around all rows, or around each one when a gap separates them. */
+private class Block(
+    val fill: DSFill,
+    val radius: Dp,
+    val elevation: DSElevation,
+)
+
+/** The corners of a row inside the block's border: round only where the row meets the block's own corners. */
+private fun Block?.corners(
+    first: Boolean,
+    last: Boolean,
+): RoundedCornerShape {
+    val inner = if (this == null) 0.dp else (radius - fill.borderWidth).coerceAtLeast(0.dp)
+    val top = if (first) inner else 0.dp
+    val bottom = if (last) inner else 0.dp
+    return RoundedCornerShape(top, top, bottom, bottom)
+}
+
+@Composable
+private fun BlockBox(
+    block: Block?,
+    modifier: Modifier = Modifier,
+    padding: Dp = 0.dp,
+    content: @Composable () -> Unit,
+) {
+    if (block == null) {
+        Box(modifier.fillMaxWidth()) { content() }
+    } else {
+        DSContainer(
+            fill = block.fill,
+            shape = RoundedCornerShape(block.radius),
+            modifier = modifier.fillMaxWidth(),
+            elevation = block.elevation,
+        ) {
+            // Rows sit inside the border, so a selected row's fill does not run under it.
+            Box(Modifier.padding(block.fill.borderWidth + padding)) { content() }
+        }
+    }
+}
+
+@Composable
+private fun GroupRow(
+    index: Int,
+    shape: RoundedCornerShape,
+    row: DSListGroupScope.Row,
+    inBlock: Boolean,
+    box: @Composable (content: @Composable () -> Unit) -> Unit,
+) {
+    // A focused row goes on top, or the next row would cover its focus ring.
+    var focused by remember { mutableStateOf(false) }
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .zIndex(if (focused) 1f else 0f)
+            .onFocusChanged { focused = it.hasFocus }
+            .semantics { collectionItemInfo = CollectionItemInfo(rowIndex = index, rowSpan = 1, columnIndex = 0, columnSpan = 1) },
+    ) {
+        CompositionLocalProvider(LocalDSRowShape provides shape, LocalDSInListGroup provides true, LocalDSInBlock provides inBlock) {
+            box(row.content)
+        }
+    }
+}

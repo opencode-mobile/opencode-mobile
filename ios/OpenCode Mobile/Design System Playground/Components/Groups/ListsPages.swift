@@ -1,0 +1,198 @@
+import DesignSystemKit
+import PlaygroundCore
+import SwiftUI
+
+/// Pages of the `lists` group, by catalogue id.
+enum ListsPages {
+    static let pages: [String: SpecimenPage] = [
+        "listItem": .wide(extra: [together, ownContent]) { ListItemSample(props: $0) },
+        "listGroup": .wide(extra: [
+            ExtraBlock("rows of values", ExtraItem("Key Value Row", isWide: true) {
+                DSListGroup(header: "Booking") {
+                    DSKeyValueRow("Leaves", value: "Friday 9:40")
+                    DSKeyValueRow("Seats", value: "21 and 22")
+                    DSKeyValueRow("Price", value: "48.00")
+                }
+            }),
+        ]) { _ in TripGroup() },
+        "sectionHeader": .wide { DSSectionHeader("This week", action: $0.variant("action"), actionContent: "See all") {} },
+        "keyValueRow": .wide(extra: [ExtraBlock("long value", longValue(.inline), longValue(.stacked))]) {
+            DSKeyValueRow("Departure", value: "Friday 9:40", layout: $0.variant("layout"))
+        },
+        "accordion": .wide(ownStates: ["disabled"], extra: [
+            ExtraBlock("several open", ExtraItem("multiple", isWide: true) { AccordionSample(group: .multiple, open: 2) }),
+        ]) { AccordionSample(group: $0.variant("group"), open: $0.state == "expanded" ? 1 : 0, isFirstDisabled: $0.state == "disabled") },
+        "featureItem": .wide {
+            DSFeatureItem(.bell, title: "Gentle reminders", body: "A nudge the evening before, and nothing after that.", layout: $0.variant("layout"))
+        },
+        // The state is that of the second step.
+        "stepList": .wide { StepsSample(axis: $0.variant("axis"), second: DSStep.State(rawValue: $0.state) ?? .done) },
+    ]
+
+    private static let together = ExtraBlock(
+        "together",
+        ExtraItem("icon and chevron", isWide: true) {
+            DSListItem("Reminders", subtitle: "Two set for today", lines: .two, leading: .icon, trailing: .chevron, action: {}, leadingContent: {
+                DSIcon(.bell)
+            })
+        },
+        ExtraItem("avatar and badge", isWide: true) {
+            DSListItem("Book club", subtitle: "Chapter nine is up", lines: .two, leading: .avatar, trailing: .badge, action: {}) {
+                DSAvatar("AB", size: .medium)
+            } trailingContent: {
+                DSBadge(kind: .count, count: 3)
+            }
+        },
+        ExtraItem("icon and control", isWide: true) { SwitchRow(title: "Quiet hours", glyph: .moon) }
+    )
+
+    private static let ownContent = ExtraBlock(
+        "own leading and trailing content",
+        ExtraItem("leadingSlot: Image, trailing icon button", isWide: true) {
+            DSListItem(
+                "Harbour at dawn", subtitle: "Twelve photos", lines: .two, leading: .avatar, trailing: .control, controlIsSeparate: true, action: {}
+            ) {
+                DSImage(.sample(.one), ratio: .square, accessibilityLabel: "Harbour")
+            } trailingContent: { MoreButton() }
+        },
+        ExtraItem("pressable, with a button of its own", isWide: true) {
+            DSListItem("Morning walk", trailing: .control, controlIsSeparate: true, action: {}, trailingContent: { MoreButton() })
+        },
+        ExtraItem("trailingSlot: Tag", isWide: true) {
+            DSListItem("Cabin", leading: .icon, trailing: .badge, action: {}) { DSIcon(.home) } trailingContent: {
+                DSTag(icon: .check, tone: .success, accessibilityLabel: "Booked")
+            }
+        },
+        ExtraItem("titleIcon, trailing compact Button", isWide: true) {
+            DSListItem(
+                "Harbour choir", titleIcon: .verified, titleIconLabel: "Checked", subtitle: "Sings on Thursdays", lines: .two,
+                leading: .avatar, trailing: .control, controlIsSeparate: true, action: {}
+            ) { DSAvatar("HC", size: .large) } trailingContent: { DSButton("Join", emphasis: .secondary, size: .compact) {} }
+        },
+        ExtraItem("a longer Button, below the text when there is no room", isWide: true) {
+            DSListItem(
+                "Harbour choir", subtitle: "Sings on Thursdays", lines: .two, leading: .avatar, trailing: .control, controlIsSeparate: true, action: {}
+            ) { DSAvatar("HC", size: .large) } trailingContent: { DSButton("Ask for the programme", emphasis: .secondary, size: .compact) {} }
+        },
+        ExtraItem("titleIcon, a long title", isWide: true) {
+            DSListItem(
+                "Everything the harbour choir sang between spring and autumn", titleIcon: .star, titleIconLabel: "Favourite",
+                trailing: .chevron, action: {}
+            )
+        },
+        ExtraItem("leadingSlot: two Icons", isWide: true) {
+            DSListItem("Book the ferry", leading: .avatar, trailing: .value, action: {}) {
+                DSIcon(.priority, tone: .muted)
+                DSIcon(.circle)
+            } trailingContent: { Text("2d") }
+        }
+    )
+
+    private static func longValue(_ layout: DSKeyValueRow.Layout) -> ExtraItem {
+        ExtraItem(layout.rawValue, isWide: true) {
+            DSKeyValueRow("Notes", value: "Bring the small tent, two mugs and the map with the pencil marks", layout: layout)
+        }
+    }
+}
+
+private struct MoreButton: View {
+    var body: some View { DSIconButton(.more, accessibilityLabel: "More", emphasis: .tertiary, size: .compact) {} }
+}
+
+private struct SwitchRow: View {
+    let title: String
+    let glyph: DSGlyph
+    @SpecimenValue private var isOn = true
+
+    var body: some View {
+        DSListItem(title, leading: .icon, trailing: .control, action: { isOn.toggle() }) { DSIcon(glyph) } trailingContent: {
+            DSSwitch(isOn: $isOn, accessibilityLabel: title)
+        }
+    }
+}
+
+private struct ListItemSample: View {
+    let props: SpecimenProps
+    @SpecimenValue private var isOn = true
+    @SpecimenValue private var isChecked = false
+
+    var body: some View {
+        let leading: DSListItemLeading = props.variant("leading"), trailing: DSListItemTrailing = props.variant("trailing")
+        DSListItem(
+            "Morning walk", subtitle: "Along the river and back over the old bridge, before the shops open and the paths fill up.",
+            lines: props.variant("lines"), leading: leading, trailing: trailing, isSelected: props.state == "selected",
+            action: { if leading == .control { isChecked.toggle() } else if trailing == .control { isOn.toggle() } }
+        ) {
+            switch leading {
+            case .none: EmptyView()
+            case .icon: DSIcon(.star)
+            case .avatar: DSAvatar("AB", size: .medium)
+            case .control: DSCheckbox("", isChecked: $isChecked)
+            }
+        } trailingContent: {
+            switch trailing {
+            case .none, .chevron: EmptyView()
+            case .value: Text("Daily")
+            case .control: DSSwitch(isOn: $isOn, accessibilityLabel: "Morning walk")
+            case .badge: DSBadge(kind: .count, count: 3)
+            }
+        }
+    }
+}
+
+/// Rows with a value, a selection and a switch.
+private struct TripGroup: View {
+    var body: some View {
+        DSListGroup(header: "Weekend trip", footer: "Changes are shared with everyone on the trip.") {
+            DSListItem("Tickets", leading: .icon, trailing: .value, action: {}) { DSIcon(.file) } trailingContent: { Text("2 booked") }
+            DSListItem(
+                "Places to stay", subtitle: "One cabin saved", lines: .two, leading: .icon, trailing: .chevron,
+                isSelected: true, action: {}, leadingContent: { DSIcon(.home) }
+            )
+            SwitchRow(title: "Alerts", glyph: .bell)
+        }
+    }
+}
+
+private struct AccordionSample: View {
+    let group: DSAccordion.Group
+    /// How many of the first questions are open at the start.
+    let open: Int
+    var isFirstDisabled = false
+
+    private static let questions = [
+        ("What should I pack?", "A warm layer, a rain jacket and shoes you can walk in all day."),
+        ("Can I change the date?", "Yes, up to the evening before. The new date starts from the same station."),
+        ("Is breakfast included?", "Bread, fruit and coffee are set out from seven."),
+    ]
+
+    var body: some View {
+        let questions = Self.questions
+        DSAccordion(
+            questions.indices.map { DSAccordionItem(questions[$0].0, isDisabled: isFirstDisabled && $0 == 0, content: questions[$0].1) },
+            group: group, expandedLabel: "Expanded", collapsedLabel: "Collapsed", initiallyExpanded: Set(questions.prefix(open).map(\.0))
+        )
+    }
+}
+
+/// The first step is done, the second has the state, the rest follow from it.
+private struct StepsSample: View {
+    let axis: DSStepList.Axis
+    let second: DSStep.State
+
+    var body: some View {
+        DSStepList([
+            DSStep("Choose", body: "Pick a date and a place", state: .done),
+            DSStep("Book", body: "Two seats by the window", state: second),
+            DSStep("Pack", body: "Tent, mugs and a map", state: second == .done ? .current : .upcoming),
+            DSStep("Leave", body: "Platform four at 9:40", state: .upcoming),
+        ], axis: axis) { state in
+            switch state {
+            case .done: "Done"
+            case .current: "Current step"
+            case .upcoming: "To do"
+            case .failed: "Failed"
+            }
+        }
+    }
+}

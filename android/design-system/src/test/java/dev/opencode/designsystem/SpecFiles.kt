@@ -1,0 +1,84 @@
+package dev.opencode.designsystem
+
+import dev.opencode.designsystem.spec.DSLibrary
+import dev.opencode.designsystem.spec.DSStyle
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import java.io.File
+
+/** The spec as the app bundles it. Unit tests run in the module's folder. */
+internal fun bundledLibrary(): DSLibrary = DSLibrary.parse { File("src/main/assets/design-system/$it").readText() }
+
+/** The bundled spec with the parts of one style file replaced, and a small catalogue of its own. */
+internal fun libraryWith(
+    catalog: String,
+    components: String,
+): DSLibrary =
+    DSLibrary.parse { path ->
+        val text = File("src/main/assets/design-system/$path").readText()
+        when (path) {
+            "catalog.json" -> catalog
+            "styles/manifest.json" -> """{ "default": "opencode", "styles": ["opencode"], "unknown": 1 }"""
+            "styles/opencode.json" ->
+                text.substringBeforeLast("\"components\"") +
+                    "\"unknown\": { \"a\": [] }, \"components\": $components }"
+            else -> text
+        }
+    }
+
+/** A style for tests of the token values, so they do not depend on a shipped style's look. It has two themes. */
+internal fun sampleStyle(): DSStyle =
+    DSLibrary
+        .parse { path ->
+            when (path) {
+                "styles/manifest.json" -> """{ "default": "sample", "styles": ["sample"] }"""
+                "styles/sample.json" -> sampleStyleFile()
+                else -> File("src/main/assets/design-system/$path").readText()
+            }
+        }.defaultStyle
+
+/** Every value a test reads is set here. The rest, which a style file must have, comes from the default style. */
+private fun sampleStyleFile(): String {
+    val base = Json.parseToJsonElement(File("src/main/assets/design-system/styles/opencode.json").readText()).jsonObject
+    val theme = base.getValue("themes").jsonArray.first()
+    val first = theme.with("""{ "id": "first", "name": "First" }""")
+    val second = theme.with("""{ "id": "second", "name": "Second", "light": { "accent": "#FFE600" } }""")
+    return base
+        .with(
+            """
+            {
+              "id": "sample",
+              "name": "Sample",
+              "themes": [$first, $second],
+              "typography": {
+                "body": { "case": "none" },
+                "label": { "family": "mono", "size": 13, "weight": 700, "lineHeight": 16, "tracking": 0.06, "case": "upper" }
+              },
+              "shape": { "full": 0 },
+              "stroke": { "thick": 3 },
+              "elevation": {
+                "none": { "x": 0, "y": 0, "blur": 0, "opacity": 0 },
+                "low": { "x": 3, "y": 3, "blur": 0, "opacity": 1 },
+                "mid": { "x": 5, "y": 5, "blur": 0, "opacity": 1 }
+              },
+              "state": { "press": "sink" }
+            }
+            """.trimIndent(),
+        ).toString()
+}
+
+private fun JsonElement.with(changes: String): JsonElement = merge(this, Json.parseToJsonElement(changes))
+
+/** [changes] over [base], object by object. Anything else is replaced whole. */
+private fun merge(
+    base: JsonElement?,
+    changes: JsonElement,
+): JsonElement =
+    if (base is JsonObject && changes is JsonObject) {
+        JsonObject(base + changes.mapValues { (key, value) -> merge(base[key], value) })
+    } else {
+        changes
+    }
