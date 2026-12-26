@@ -169,3 +169,30 @@ test("Buttons in a scrolling Button Group are compact and share no width; a stac
   assert.match(group({}), /ds-button [^>]*data-size="compact" data-width="hug"/);
   assert.match(group({ axis: "stack" }), /ds-button [^>]*data-size="regular" data-width="fill"/);
 });
+
+test("a Mini Player is pressed through one button, named by its words or its accessibility label", () => {
+  const strip = (props) => ctx().render("miniPlayer", { title: "Night Ferry", subtitle: "Low Tide Club", ...props });
+  assert.match(strip({}), /ds-miniPlayer-hit" aria-label="Night Ferry, Low Tide Club"/);
+  assert.match(strip({ accessibilityLabel: "Now playing, Night Ferry" }), /ds-miniPlayer-hit" aria-label="Now playing, Night Ferry"/);
+});
+
+test("an Avatar Group draws four at most and names them all", () => {
+  const people = (n) => Array.from({ length: n }, (_, i) => ({ initials: "AB", name: `P${i + 1}` }));
+  const group = (n) => ctx().render("avatarGroup", { avatars: people(n) });
+  assert.equal(group(4).match(/data-ds="avatar"/g).length, 4);
+  assert.equal(group(5).match(/data-ds="avatar"/g).length, 4);
+  assert.match(group(5), />\+2</);
+  assert.match(group(200), />\+99</);
+  assert.match(group(5), /aria-label="P1, P2, P3, P4, P5"/);
+});
+
+test("what leads the Chips is not one of the choices", () => {
+  const html = ctx().render("chips", { leading: "<i>first</i>" });
+  assert.ok(html.indexOf("<i>first</i>") < html.indexOf('role="radiogroup"'));
+});
+
+test("a leading action starts a row of actions and ends a stack", () => {
+  const labels = (style) => [...ctx(style).render("dialog", { state: "open", leadingAction: { label: "Discard" }, actions: [{ label: "Stay" }, { label: "Save" }] }).split("ds-dialog-actions")[1].matchAll(/>(Discard|Stay|Save)</g)].map((m) => m[1]);
+  assert.deepEqual(labels("linear"), ["Discard", "Stay", "Save"]);
+  assert.deepEqual(labels("wise"), ["Save", "Stay", "Discard"]);
+});

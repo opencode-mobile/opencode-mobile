@@ -20,7 +20,7 @@
 .ds-bottomSheet-body { flex: 1 1 auto; min-block-size: 0; overflow-y: auto; padding: var(--ds-space-xs) var(--ds-space-screen) var(--ds-space-lg); }
 /* Rows bring their own padding, so their text lines up with the title. */
 .ds-bottomSheet-body:has(> .ds-listItem) { padding-inline: max(0px, calc(var(--ds-space-screen) - var(--ds-listItem-padX))); }
-.ds-bottomSheet-actions { flex: none; display: grid; gap: var(--ds-space-sm); padding: var(--ds-space-sm) var(--ds-space-screen) var(--ds-space-xl); }
+.ds-bottomSheet-actions { flex: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ds-space-sm); padding: var(--ds-space-sm) var(--ds-space-screen) var(--ds-space-xl); }
 .ds-bottomSheet[data-state="dragging"] .ds-bottomSheet-head { cursor: grabbing; }
 .ds-bottomSheet[data-state="dragging"] .ds-bottomSheet-grabber { background: var(--ds-color-textMuted); }
 .ds-bottomSheet[data-state="dragging"] .ds-bottomSheet-panel { transition: none; }
@@ -33,6 +33,7 @@
 .ds-dialog-body { min-block-size: 0; overflow-y: auto; color: var(--ds-color-textMuted); }
 .ds-dialog[data-set-align="center"] .ds-dialog-panel { text-align: center; }
 .ds-dialog-actions { flex: none; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--ds-space-md); margin-block-start: var(--ds-space-md); }
+.ds-dialog-actions > .ds-splitRow { flex: 1; }
 .ds-dialog[data-set-align="center"] .ds-dialog-actions > .ds-button { flex: 1 1 0; }
 .ds-root .ds-dialog[data-set-actions="stack"] .ds-dialog-actions { display: grid; justify-content: stretch; }
 .ds-overlay:not([open]) > .ds-dialog-panel { opacity: 0; translate: 0 var(--ds-space-md); }

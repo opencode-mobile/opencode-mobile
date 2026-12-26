@@ -16,19 +16,22 @@
     wide: true,
     extra: [{ title: "wash", items: [{ label: "", props: { wash: "#2B2D5B" } }] }],
     // Slots are HTML. The top and bottom bars run edge to edge and bring their own padding; content gets padX.
+    // `foot` is the content's last part, which `placement: spread` puts at the bottom edge.
     // `wash` is a colour that fades down from the top edge, behind everything, and scrolls away with the content.
     // With no `content` it draws a sample screen. The specimen's phone shape comes from layout.css, not from the component.
     render(p, ctx) {
       const slots = p.content !== undefined ? p : {
         topBar: `<div class="ds-screenScaffold-sampleBar">${text(ctx, "title", "Packing list")}${ctx.render("iconButton", { glyph: "search", accessibilityLabel: "Search", emphasis: "tertiary" })}</div>`,
-        content: notes(ctx),
+        content: p.placement === "top" ? notes(ctx) : cell(ctx, NOTES[0]),
+        foot: p.placement === "spread" ? cell(ctx, NOTES[7]) : "",
         bottomBar: `<div class="ds-screenScaffold-sampleBar">${ctx.render("button", { label: "Share list", width: "fill" })}</div>`,
-        floating: ctx.render("fab", { labelContent: "Add item" }),
+        floating: p.placement === "top" ? ctx.render("fab", { labelContent: "Add item" }) : "",
         ...Object.fromEntries(Object.entries(p).filter(([, v]) => v !== undefined)),
       };
+      const placed = p.placement === "top" && !slots.foot ? slots.content : `<div class="ds-screenScaffold-place"><div>${slots.content}</div>${slots.foot ? `<div>${slots.foot}</div>` : ""}</div>`;
       const slot = (name) => (slots[name] ? `<div class="ds-screenScaffold-${name}">${slots[name]}</div>` : "");
       const wash = p.wash ? `<div class="ds-screenScaffold-wash" style="--wash:${esc(p.wash)};height:${WASH}px" aria-hidden="true"></div>` : "";
-      return `<div ${ctx.attrs("screenScaffold", p)}>${wash}${slot("topBar")}<div class="ds-screenScaffold-middle"><div class="ds-screenScaffold-content" tabindex="0" role="region" aria-label="${esc(p.accessibilityLabel ?? "Content")}">${slots.content}</div>${slot("floating")}</div>${slot("bottomBar")}</div>`;
+      return `<div ${ctx.attrs("screenScaffold", p)}>${wash}${slot("topBar")}<div class="ds-screenScaffold-middle"><div class="ds-screenScaffold-content" tabindex="0" role="region" aria-label="${esc(p.accessibilityLabel ?? "Content")}">${placed}</div>${slot("floating")}</div>${slot("bottomBar")}</div>`;
     },
     // Tells the top bar when content is under it, and the content how much of it a floating bottom bar and what floats above it cover.
     attach(el) {
@@ -98,6 +101,19 @@
       return `<div ${ctx.attrs("splitRow", p)}><div class="ds-splitRow-start">${start.join("")}</div><div class="ds-splitRow-end">${end.join("")}</div></div>`;
     },
     attach: (el) => { for (const group of el.children) window.DSLibrary.parts.meet(group); },
+  });
+
+  define({
+    id: "edgeToEdge",
+    wide: true,
+    compare: [{ flush: "top" }, { kind: "scroll" }],
+    // `content` is one component's HTML. Without it, a sample of a page's top.
+    render(p, ctx) {
+      const part = (content) => `<div ${ctx.attrs("edgeToEdge", p)}>${content}</div>`;
+      if (p.content !== undefined) return part(p.content);
+      const sample = part(p.kind === "scroll" ? ctx.render("chips", { layout: "scroll", accessibilityLabel: "Sample" }) : ctx.render("banner", { tone: "info", message: "The path by the river is closed." }));
+      return `<div class="ds-edgeToEdge-sample">${ctx.stack(p.flush === "top" ? [sample, cell(ctx, NOTES[0])] : [cell(ctx, NOTES[0]), sample, cell(ctx, NOTES[1])], { gap: "lg" })}</div>`;
+    },
   });
 
   define({

@@ -74,6 +74,16 @@
         "fill": { "options": ["tonal", "solid", "outline"], "default": "tonal" },
         "text": { "type": "text", "default": "label" }
       } },
+    {
+      "id": "avatarGroup", "title": "Avatar Group", "group": "primitives", "wave": 2,
+      "summary": "A few people or things in one line, read as one.",
+      "variants": { "size": ["small", "medium", "large"] },
+      "states": ["enabled"],
+      "content": ["avatars", "accessibilityLabel"],
+      "style": {
+        "gap": { "type": "space", "default": "xs" }
+      }
+    },
     { "id": "skeleton", "title": "Skeleton", "group": "primitives", "wave": 2,
       "summary": "A placeholder block shown while content loads.",
       "variants": { "shape": ["line", "block", "circle"] },
@@ -336,7 +346,7 @@
       "summary": "Small pills for filters and choices, one or many selected.",
       "variants": { "selection": ["single", "multiple", "none"], "layout": ["scroll", "wrap"] },
       "states": ["enabled", "selected", "pressed", "disabled"],
-      "content": ["label", "leadingIcon"],
+      "content": ["label", "leadingIcon", "leading"],
       "style": {
         "radius": { "type": "radius", "default": "full" },
         "stroke": { "type": "stroke", "default": "thin" },
@@ -344,7 +354,8 @@
         "selectedFill": { "options": ["solid", "tonal", "outline", "neutral"], "default": "solid", "note": "`neutral` fills `surfaceSunken` with the label in `text`" },
         "height": { "type": "size", "default": "controlSm" },
         "text": { "type": "text", "default": "label" },
-        "gap": { "type": "space", "default": "sm" }
+        "gap": { "type": "space", "default": "sm" },
+        "leadingGap": { "type": "space", "default": "sm", "note": "Between `leading` and the first chip" }
       } },
     { "id": "inputChips", "title": "Input Chips", "group": "inputs", "wave": 3,
       "summary": "Removable tokens inside a field, such as recipients or tags.",
@@ -707,6 +718,22 @@
         "actionGroup": { "options": ["separate", "joined"], "default": "separate", "note": "With `actionFill: tonal`, `joined` draws the trailing actions that are not `primary`, when there are two or more, in one capsule instead of a circle each" },
         "backGlyph": { "options": ["arrow", "chevron"], "default": "arrow", "note": "The glyph of the `back` leading button: `arrowLeft` or `chevronLeft`" }
       } },
+    {
+      "id": "pageHeader", "title": "Page Header", "group": "navigation", "wave": 2,
+      "summary": "The name of what a page is about, at the top of its content.",
+      "variants": { "size": ["regular", "large"], "icon": ["above", "beside"] },
+      "states": ["enabled"],
+      "content": ["eyebrow", "glyph", "glyphTone", "title", "subtitle", "content"],
+      "style": {
+        "titleText": { "type": "text", "default": "title" },
+        "largeTitleText": { "type": "text", "default": "display" },
+        "eyebrowText": { "type": "text", "default": "caption" },
+        "eyebrowColor": { "options": ["textSubtle", "textMuted", "accent"], "default": "textSubtle" },
+        "subtitleText": { "type": "text", "default": "body" },
+        "iconSize": { "options": ["iconMd", "iconLg"], "default": "iconLg" },
+        "gap": { "type": "space", "default": "sm", "note": "Between the lines, and between the icon and the title" }
+      }
+    },
     { "id": "tabBar", "title": "Tab Bar", "group": "navigation", "wave": 1,
       "summary": "The bar at the bottom that switches between the main places of an app.",
       "variants": { "labels": ["always", "selected", "none"] },
@@ -766,8 +793,8 @@
     { "id": "miniPlayer", "title": "Mini Player", "group": "navigation", "wave": 2,
       "summary": "A strip above the bottom bar with what is playing and its main controls.",
       "variants": {},
-      "states": ["enabled"],
-      "content": ["source", "title", "subtitle", "actions", "progress"],
+      "states": ["enabled", "pressed", "focused"],
+      "content": ["source", "title", "subtitle", "actions", "progress", "accessibilityLabel"],
       "style": {
         "fill": { "options": ["raised", "surface", "sunken", "inverse"], "default": "raised" },
         "radius": { "type": "radius", "default": "sm" },
@@ -819,7 +846,7 @@
       "summary": "A panel that slides up from the bottom over the screen.",
       "variants": { "detent": ["content", "half", "full"] },
       "states": ["closed", "open", "dragging"],
-      "content": ["title", "content", "actions"],
+      "content": ["title", "content", "actions", "leadingAction"],
       "style": {
         "radius": { "type": "radius", "default": "xl", "note": "Top corners" },
         "grabber": { "options": ["bar", "none"], "default": "bar" },
@@ -831,7 +858,7 @@
       "summary": "A question or message the user has to answer before going on.",
       "variants": { "kind": ["alert", "confirm", "destructive"] },
       "states": ["closed", "open"],
-      "content": ["title", "body", "actions"],
+      "content": ["title", "body", "actions", "leadingAction"],
       "style": {
         "radius": { "type": "radius", "default": "lg" },
         "stroke": { "type": "stroke", "default": "none" },
@@ -898,9 +925,9 @@
 
     { "id": "screenScaffold", "title": "Screen Scaffold", "group": "layout", "wave": 1,
       "summary": "A screen's frame: top bar, content, bottom bar, insets and keyboard.",
-      "variants": {},
+      "variants": { "placement": ["top", "center", "spread"] },
       "states": ["enabled"],
-      "content": ["topBar", "content", "bottomBar", "floating", "wash"],
+      "content": ["topBar", "content", "foot", "bottomBar", "floating", "wash"],
       "style": {
         "padX": { "type": "space", "default": "screen" },
         "fill": { "options": ["bg", "bgSubtle"], "default": "bg" }
@@ -945,6 +972,14 @@
         "gapTight": { "type": "space", "default": "xs" },
         "between": { "type": "space", "default": "md", "note": "The least room between the two groups on one line" },
         "lineGap": { "type": "space", "default": "sm", "note": "Between two lines, when the groups do not fit on one" }
-      } }
+      } },
+    {
+      "id": "edgeToEdge", "title": "Edge to Edge", "group": "layout", "wave": 2,
+      "summary": "Lets one part of a page run to both edges of the screen.",
+      "variants": { "kind": ["plain", "scroll"], "flush": ["none", "top"] },
+      "states": ["enabled"],
+      "content": ["content"],
+      "style": {}
+    }
   ]
 }

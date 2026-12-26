@@ -194,6 +194,28 @@
     },
   });
 
+  /* ---------- Page Header ---------- */
+  const EYEBROW = { textSubtle: "subtle", textMuted: "muted", accent: "accent" };
+  define({
+    id: "pageHeader",
+    sample: { eyebrow: "R-12", glyph: "pin", glyphTone: "accent", title: "Harbour and back", subtitle: "Three stops along the river." },
+    wide: true,
+    compare: [{ icon: "beside", subtitle: "" }, { size: "large", eyebrow: "" }],
+    settings: [{ key: "eyebrowColor" }, { key: "iconSize" }, { key: "gap", values: ["xs", "sm", "md"] }],
+    extra: [
+      { title: "title only", items: [{ label: "", props: { eyebrow: "", glyph: "", subtitle: "" } }] },
+      { title: "long title", items: ["above", "beside"].map((icon) => ({ label: icon, props: { icon, title: "The long way round the lighthouse and home by the canal" } })) },
+      { title: "content", items: [{ label: "", make: (ctx) => ({ eyebrow: "", glyph: "", subtitle: "", content: ctx.render("statusLabel", { tone: "success", label: "Open now" }) }) }] },
+    ],
+    // `content` is HTML under the words. Everything but the title may be empty.
+    render(p, ctx) {
+      const s = ctx.settings("pageHeader"), title = p.size === "large" ? s.largeTitleText : s.titleText;
+      const line = (role, tone, words) => (words ? ctx.render("text", { role, tone, text: words }) : "");
+      const icon = p.glyph ? `<span ${ctx.look({ class: "ds-pageHeader-icon", text: title })} aria-hidden="true">${ctx.render("icon", { glyph: p.glyph, tone: p.glyphTone, size: s.iconSize === "iconMd" ? "medium" : "large" })}</span>` : "";
+      return `<div ${ctx.attrs("pageHeader", p)}>${line(s.eyebrowText, EYEBROW[s.eyebrowColor], p.eyebrow)}<div class="ds-pageHeader-name">${icon}<span ${ctx.look({ class: "ds-pageHeader-title", text: title })} role="heading" aria-level="1">${esc(p.title)}</span></div>${line(s.subtitleText, "muted", p.subtitle)}${p.content ?? ""}</div>`;
+    },
+  });
+
   /* ---------- Mini Player ---------- */
   /** The width its words need before an action may stay, except the last one. */
   const PLAYER_WORDS = 96;
@@ -208,13 +230,13 @@
       { title: "actions", items: [{ label: "one", props: { actions: [{ glyph: "pause", glyphFill: "solid", label: "Pause" }] } }, { label: "two", props: { actions: [{ glyph: "plusCircle", label: "Add" }, { glyph: "pause", glyphFill: "solid", label: "Pause" }] } }] },
       { title: "long words", items: [{ label: "", props: { title: "The long way round the lighthouse", subtitle: "Slow Radio from the Northern Islands" } }] },
     ],
-    // actions: one to three { glyph, glyphFill, label }. The last is the main one. `progress` is a fraction from 0 to 1, left out for none.
+    // The strip is pressed through a button that lies under its actions. actions: one to three { glyph, glyphFill, label }. The last is the main one. `progress` is a fraction from 0 to 1, left out for none.
     render(p, ctx) {
       const s = ctx.settings("miniPlayer"), actions = p.actions.map((a) => ctx.render("iconButton", { emphasis: "tertiary", glyph: a.glyph, glyphFill: a.glyphFill, accessibilityLabel: a.label }));
       const line = (part, role, words) => (words ? `<span ${ctx.look({ class: `ds-miniPlayer-${part}`, text: role })}>${esc(words)}</span>` : "");
       const bar = p.progress === undefined ? "" : `<div class="ds-miniPlayer-progress">${ctx.withSettings("progressBar", { color: s.progressColor }).render("progressBar", { value: p.progress, accessibilityLabel: p.title })}</div>`;
-      return `<div ${ctx.attrs("miniPlayer", p, { fill: s.fill, stroke: s.stroke, radius: s.radius, elevation: s.elevation })} role="group" aria-label="${esc(p.title)}"><img class="ds-miniPlayer-picture" src="${esc(window.DSLibrary.pictureUrl(p.source))}" alt="" draggable="false">`
-        + `<div class="ds-miniPlayer-words">${line("title", s.titleText, p.title)}${line("subtitle", s.subtitleText, p.subtitle)}</div><div class="ds-miniPlayer-actions">${actions.join("")}</div>${bar}</div>`;
+      return `<div ${ctx.attrs("miniPlayer", p, { fill: s.fill, stroke: s.stroke, radius: s.radius, elevation: s.elevation, press: true })}><button type="button" class="ds-miniPlayer-hit" aria-label="${esc(p.accessibilityLabel ?? [p.title, p.subtitle].filter(Boolean).join(", "))}"></button><img class="ds-miniPlayer-picture" src="${esc(window.DSLibrary.pictureUrl(p.source))}" alt="" draggable="false">`
+        + `<div class="ds-miniPlayer-words" aria-hidden="true">${line("title", s.titleText, p.title)}${line("subtitle", s.subtitleText, p.subtitle)}</div><div class="ds-miniPlayer-actions">${actions.join("")}</div>${bar}</div>`;
     },
     // Gives the words their room: actions go from the end, except the last, and so does the subtitle when the two lines are taller than the strip.
     attach(el) {

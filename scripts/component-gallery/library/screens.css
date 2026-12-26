@@ -1,16 +1,5 @@
 /* Sample screens. Variables only. A screen fills its sized parent; only its content scrolls. */
 .screen { position: relative; block-size: 100%; min-inline-size: 0; overflow: hidden; }
-/* Edge to edge inside the scaffold's page padding. Scrolling chips keep that padding inside their own box. */
-.screen-bleed { margin-inline: calc(var(--ds-screenScaffold-padX) * -1); }
-.screen-bleed > .ds-chips { margin-inline: 0; padding-inline: var(--ds-screenScaffold-padX); }
-.screen-bleed > .ds-tabs > .ds-tabs-list { padding-inline: var(--ds-screenScaffold-padX); }
-.screen-bleed > .ds-buttonGroup[data-layout="scroll"] { margin-inline: 0; padding-inline: var(--ds-screenScaffold-padX); scroll-padding-inline: var(--ds-screenScaffold-padX); }
-.screen-bleed > .ds-carousel > .ds-carousel-row { margin-inline: 0; padding-inline: var(--ds-screenScaffold-padX); scroll-padding-inline: var(--ds-screenScaffold-padX); }
-/* Any parts in one line that scrolls as a whole. Chips in it do not scroll on their own. */
-.screen-line { --room: max(calc(var(--ds-focus-width) + var(--ds-focus-offset)), calc((var(--ds-size-touch) - var(--ds-size-controlSm)) / 2)); display: flex; align-items: center; gap: var(--ds-space-sm); margin-block: calc(var(--room) * -1); padding: var(--room) var(--ds-screenScaffold-padX); overflow-x: auto; scrollbar-width: none; contain: inline-size; }
-.screen-line > * { flex: none; }
-.screen-line > .ds-chips { margin: 0; padding: 0; overflow: visible; contain: none; }
-.screen-bleed:first-child > .ds-banner { margin-block-start: calc(var(--ds-space-md) * -1); }
 /* Layout glue for the reference screens: a centred part, a picture narrower than the page. */
 .screen-center { display: grid; justify-items: center; text-align: center; }
 .screen-inset { inline-size: var(--part); margin-inline: auto; }
@@ -18,18 +7,13 @@
 .screen-payCard { display: flex; flex-direction: column; justify-content: space-between; block-size: 100%; }
 /* 40 by 30 units. */
 .screen-chip > .ds-surface { inline-size: calc(var(--ds-track-slim) * 10); aspect-ratio: 4 / 3; }
-/* A column centred between the bars, or from the top when it does not fit. */
-.screen-middle { display: grid; align-content: center; grid-template-columns: minmax(0, 1fr); min-block-size: 100%; }
 .screen-end { display: grid; justify-items: end; }
 .screen-breath { display: grid; justify-items: center; align-content: center; min-block-size: calc(var(--tall) - 2 * var(--ds-space-lg)); text-align: center; padding-block: calc(var(--ds-space-xxl) - var(--ds-space-lg)); }
 .screen-breath .ds-button { margin-block-start: var(--ds-space-lg); }
 .screen-breath > .ds-stack { align-items: center; }
-/* A page whose last part stands at its bottom edge when there is room. */
-.screen-foot { display: flex; flex-direction: column; justify-content: space-between; gap: var(--ds-space-lg); min-block-size: 100%; }
 /* Empty room at the top of an account card. */
 .screen-wallet { display: grid; gap: var(--ds-space-sm); grid-template-columns: minmax(0, 1fr); padding-block-start: var(--ds-space-xxl); }
 .screen-wallet > .ds-button { justify-self: start; }
-.screen-answers { margin-block-start: var(--ds-space-sm); }
 /* What live.js adds: a Snackbar above the bottom of the screen, over any overlay. */
 .live-dock { position: absolute; inset-block-end: calc(var(--above) + var(--ds-space-md)); inset-inline: var(--ds-screenScaffold-padX, var(--ds-space-screen)); display: grid; justify-items: center; pointer-events: none; }
 /* Only its button takes taps, so the row under a notice still works. */

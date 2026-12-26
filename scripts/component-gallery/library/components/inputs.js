@@ -246,8 +246,9 @@
     wide: true,
     sample: { items: [{ label: "Quiet", leadingIcon: "moon" }, { label: "Near water" }, { label: "Garden", leadingIcon: "sun" }, { label: "Workshop" }, { label: "Late" }], accessibilityLabel: "Filters" },
     compare: [{ selection: "multiple", layout: "wrap" }],
-    settings: [{ key: "fill" }, { key: "selectedFill" }],
-    // `items` are { label, leadingIcon }, `selected` their indexes. The state belongs to the first chip.
+    settings: [{ key: "fill" }, { key: "selectedFill" }, { key: "leadingGap", values: ["xs", "md", "xl"], props: { leading: true } }],
+    extra: [{ title: "leading", items: [{ label: "scroll", props: { leading: true } }, { label: "wrap", props: { layout: "wrap", leading: true } }] }],
+    // `items` are { label, leadingIcon }, `selected` their indexes. `leading` is HTML that stands before the first chip; `true` draws a sample. The state belongs to the first chip.
     render(p, ctx) {
       const s = ctx.settings("chips"), name = uid("chips");
       const usual = { single: p.state === "selected" ? [0] : [1], multiple: p.state === "selected" ? [0, 1, 2] : [1, 2], none: [] }[p.selection], selected = p.selected ?? usual;
@@ -257,7 +258,10 @@
         if (p.selection === "none") return `<button type="button" ${look}${flags({ disabled: off })}>${inside}</button>`;
         return `<label ${look}><input class="ds-native" type="${p.selection === "single" ? "radio" : "checkbox"}" name="${name}"${flags({ checked: selected.includes(i), disabled: off })}>${inside}</label>`;
       };
-      return `<div ${withVars(ctx.attrs("chips", p), chipOnVars(ctx))} role="${p.selection === "single" ? "radiogroup" : "group"}" aria-label="${esc(p.accessibilityLabel)}">${p.items.map(chip).join("")}</div>`;
+      const group = `role="${p.selection === "single" ? "radiogroup" : "group"}" aria-label="${esc(p.accessibilityLabel)}"`, all = p.items.map(chip).join("");
+      if (!p.leading) return `<div ${withVars(ctx.attrs("chips", p), chipOnVars(ctx))} ${group}>${all}</div>`;
+      const leading = p.leading === true ? ctx.render("avatar", { size: "small", content: "image", source: "sample:5", accessibilityLabel: "Robin" }) : p.leading;
+      return `<div ${withVars(ctx.attrs("chips", p), chipOnVars(ctx))}><div class="ds-chips-leading">${leading}</div><div class="ds-chips-items" ${group}>${all}</div></div>`; // The leading part is not one of the choices.
     },
     attach: (el) => window.DSLibrary.parts.meet(el),
   });

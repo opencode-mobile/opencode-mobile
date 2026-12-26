@@ -150,6 +150,10 @@
 .ds-root .ds-chips[data-layout="wrap"] .ds-native { width: 100%; height: 100%; }
 /* Room for the focus ring and the touch area, which the scroll box would cut off. Its chips never widen the page. */
 .ds-chips[data-layout="scroll"] { --room: max(calc(var(--ds-focus-width) + var(--ds-focus-offset)), calc((var(--ds-size-touch) - var(--ds-chips-height)) / 2)); margin: calc(var(--room) * -1); padding: var(--room); overflow-x: auto; scrollbar-width: none; contain: inline-size; }
+/* What stands before the chips scrolls and wraps with them. */
+.ds-chips:has(> .ds-chips-leading) { align-items: center; }
+.ds-chips-leading { display: grid; flex: none; margin-inline-end: calc(var(--ds-chips-leadingGap) - var(--ds-chips-gap)); }
+.ds-chips-items { display: contents; }
 .ds-chip { display: inline-flex; align-items: center; justify-content: center; flex: none; gap: var(--ds-space-xs); max-width: 100%; min-height: var(--ds-chips-height); padding: var(--ds-space-xxs) var(--ds-space-md); white-space: nowrap; }
 .ds-root .ds-chip-ghost { border: var(--ds-chips-stroke) solid transparent; color: var(--ds-color-textMuted); }
 .ds-root :is(.ds-chip:has(:checked), .ds-select[data-filled="true"] > .ds-chip) { background-color: var(--ds-on-bg); color: var(--ds-on-fg); border-color: var(--ds-on-line); border-width: max(var(--ds-box-stroke), var(--ds-chips-stroke), var(--ds-on-stroke)); }

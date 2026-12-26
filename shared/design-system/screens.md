@@ -12,7 +12,7 @@ Ids are used in links and captures as `screen:<id>`.
 
 Screen Scaffold, no top bar, content centred in a Readable Column.
 
-1. Icon `pin` (large, accent tone), then Text display "Trail", Text body muted "Plan a walk, bring a friend."
+1. Page Header, `large`, icon `above`: `pin`, title "Trail", subtitle "Plan a walk, bring a friend."
 2. Inline Notice, tone `danger`, title "That password is not right", body "Try again or reset it."
 3. Form Field "Email" with Text Input (kind `email`, leading icon `mail`), value "sam@example.com".
 4. Form Field "Password", requirement `required`, helper "At least 10 characters", with Text Input (kind `secure`, leading icon `lock`), state `error`.
@@ -25,10 +25,10 @@ Screen Scaffold, no top bar, content centred in a Readable Column.
 Screen Scaffold with Top Bar (size `large`, title "Routes", action Icon Button `bell` with a Badge dot) and Tab Bar (Routes `pin` selected, Saved `bookmark`, Stats `chart` with Badge count 3, Profile `user`). Floating Action Button `plus`, extended, "New route".
 
 1. Search Field, placeholder "Search routes".
-2. Chips, single selection, scrolling: "All" selected, "Nearby", "Under 1 hour", "Dog friendly", "Step free".
+2. Edge to Edge, `scroll`: Chips, single selection, scrolling: "All" selected, "Nearby", "Under 1 hour", "Dog friendly", "Step free".
 3. Section Header "This week" with action link "See all".
 4. Card, media on top (Image, ratio `wide`), title "Morning walk", body "Three stops along the river, about forty minutes at an easy pace.", then a row of Tags: "Easy" success, "4.2 km" neutral, "New" accent. Actions: Button compact secondary "Save", Button compact primary "Start".
-5. Card, emphasis `raised`, no media, title "Old town loop", body "Cobbled lanes and two viewpoints.", Tags "Steady" warning, "6.8 km" neutral; an Avatar row of three initials "AL", "MK", "JO" and Text caption "3 friends walked this".
+5. Card, emphasis `raised`, no media, title "Old town loop", body "Cobbled lanes and two viewpoints.", Tags "Steady" warning, "6.8 km" neutral; a row, `sm` apart, of an Avatar Group, small, initials "AL", "MK", "JO", names "Alma", "Mika", "Jo", and Text caption "3 friends walked this".
 6. Section Header "Saved".
 7. List Group with three List Items, two lines each, leading icon `pin`, trailing chevron: "Harbour and back" / "2.9 km, 35 min"; "Hill path" / "5.1 km, 1 h 20 min"; "Canal at dusk" / "3.6 km, 45 min".
 
@@ -37,7 +37,7 @@ Screen Scaffold with Top Bar (size `large`, title "Routes", action Icon Button `
 Screen Scaffold with Top Bar (leading `back`, title "Morning walk", actions Icon Button `share`, Icon Button `more`) and a bottom Toolbar holding a Button Group, distribution `fill`: Button secondary "Save for later", Button primary with leading icon `play` "Start walk".
 
 1. Image, ratio `wide`.
-2. Text title "Morning walk"; Status Label success "Open now"; Tags "Easy" success, "Dog friendly" info.
+2. Page Header, title "Morning walk", its content a Status Label success "Open now" and, `sm` under it, Tags "Easy" success, "Dog friendly" info.
 3. Grid of two Stat Tiles: "4.2 km" / "Distance"; "42 min" / "Time", trend `up`, delta "3 min faster".
 4. Meter, kind `segments`, label "Shade", value 0.6.
 5. Section Header "Stops".
@@ -51,7 +51,7 @@ Screen Scaffold with Top Bar (leading `back`, title "Morning walk", actions Icon
 
 Screen Scaffold with Top Bar (title "Stats") and the same Tab Bar as `home`, Stats selected.
 
-1. Banner, tone `info`, message "You are 2 walks from your monthly goal.", action button "View goal".
+1. Edge to Edge, `plain`, `flush` `top`: Banner, tone `info`, message "You are 2 walks from your monthly goal.", action button "View goal".
 2. Segmented Control, width `fill`: "Week" selected, "Month", "Year".
 3. Grid of four Stat Tiles: "18.4 km" / "Distance", trend `up`, delta "+12%"; "5" / "Walks"; "3 h 40 min" / "Moving time"; "212 m" / "Climb", trend `down`, delta "-8%".
 4. Card: Text heading "Monthly goal", Progress Bar determinate value 0.75, Text caption "9 of 12 walks".
@@ -99,7 +99,7 @@ captures show. From there:
    Top Bar actions, a Floating Action Button, Links, Section Header actions,
    Chips without selection, the items of a Tab Bar and of Tabs other than the
    selected one (the selection stays where it is, since the screen has nowhere
-   to go), Media Tiles, and every List Item (unless its only job is to hold
+   to go), Media Tiles, the Mini Player, and every List Item (unless its only job is to hold
    a control, where the row toggles that control) show their pressed state and
    then the tap notice below. Text, Tags, Stat Tiles, Meters, Key Value Rows,
    Images and plain Cards are not tappable.
@@ -137,8 +137,8 @@ These screens do more than the tap notice; one that is not listed does not:
 | `overlays` | One overlay at a time through the screen's control. Buttons inside the open overlay only show the tap notice; the control decides what is open |
 | `refHex` | "Review" opens the Bottom Sheet "Permission requested". "Deny", "Always" and "Allow once" only close it, as does a tap outside. "Say what to do instead" closes it and shows the tap notice |
 | `refSpotify` | Tapping a track makes it the selected one. The play button changes to `pause` and back |
-| `refSpotifySearch` | "Follow" becomes "Following" and back, and so does "Following". The Mini Player's play button changes to `pause` and back |
-| `refSpotifyHome` | The Mini Player's play button changes to `pause` and back |
+| `refSpotifySearch` | "Follow" becomes "Following" and back, and so does "Following". The Mini Player's play button changes to `pause` and back; a tap on the strip itself shows the tap notice "Now playing · demo" |
+| `refSpotifyHome` | The Mini Player's play button changes to `pause` and back; a tap on the strip itself shows the tap notice "Now playing · demo" |
 | `refWiseRecipients` | The notice's close button removes it |
 | `refWiseHome` | The Page Indicator follows the Carousel. The `info` notice's close button removes it. "Hide balance" changes every amount on the page, the total and those in the account cards, to "••••" and itself to `eye` "Show balance", and back |
 
@@ -156,8 +156,8 @@ View in `linear`, dark. Follows the layout of a project page in the Linear mobil
 
 Screen Scaffold with Top Bar (leading `back`, no title, actions Icon Button `plus` "Add", Icon Button `more` "More") and a bottom bar holding a Tab Bar, labels `none` (Inbox `inbox`, Search `search`, Pulse `bolt`, Projects `send` selected), with a Floating Action Button `edit`, icon only, "New issue", beside it.
 
-1. Text caption subtle "P-18"; below it a row with Icon `globe` (large, accent tone) and Text title "Open the harbour routes".
-2. Tabs, scrolling to the screen's edges: "Overview", "Activity", "Projects" selected, "Top Priority".
+1. Page Header, icon `beside`: eyebrow "P-18", `globe`, title "Open the harbour routes".
+2. Edge to Edge, `scroll`: Tabs, scrolling: "Overview", "Activity", "Projects" selected, "Top Priority".
 3. Section Header "In Progress", with no gap to its rows. Plain List Group of List Items, one line, each with a leading Icon (medium, in the tone given, `solid` where the glyph can be) and a trailing Tag with an icon and no text: "Low-battery route saving" `bolt` warning, on track; "Offline maps - Coast pilot" `phone` default, on track; "Live Walk Sharing with Friends" `pin` accent, on track; "Regional ticket prices" `card` info, off track; "Island launch" `send` accent, on track; "Planned Group Walks" `calendar` danger, at risk.
 4. Section Header "Discovery", same rows: "Clearer turn-by-turn view" `globe` success, on track.
 5. Section Header "Idea", same rows: "Yearly summary for guides and their groups" `chart` muted, on track. The title is cut to one line.
@@ -173,7 +173,7 @@ Screen Scaffold, no top bar and no bottom bar, `wash` `#2B2D5B` (the cover's sky
 1. Image `sample:2`, ratio `square`, centred, 73% of the content width.
 2. Text title "Slow Trains"; a row with Avatar small, picture `sample:5`, and Text bodyStrong "Robin"; a row with Icon `globe` (small, muted) and Text body muted "1h 52m".
 3. Split Row, `startGap` `none`, `glyphEdge` `start`. Start: Icon Buttons tertiary `download` "Download", `user` "Invite", `more` "More". End: Icon Button tertiary `refresh` "Shuffle", Icon Button primary `play`, solid, "Play" (`pause`, solid, while playing).
-4. Chips, selection `none`, scrolling to the screen's edges, each with a leading icon: "Add" `plus`, "Mix" `sliders`, "Edit" `list`, "Sort" `filter`, "Name" `edit`.
+4. Edge to Edge, `scroll`: Chips, selection `none`, scrolling, each with a leading icon: "Add" `plus`, "Mix" `sliders`, "Edit" `list`, "Sort" `filter`, "Name" `edit`.
 5. Plain List Group of List Items, two lines, each with a leading Image (ratio `square`, the picture given) and a trailing Icon Button tertiary compact `more`: "Platform Nine" / "THE LAST BUS" `sample:3`, selected; "Window" / "Paper Harbour" `sample:4`; "Night Ferry" / "Low Tide Club" `sample:6`; "Two Stops Early" / "Fern and Fox" `sample:1`.
 
 ### `refWise`: Cards
@@ -192,7 +192,7 @@ Screen Scaffold with Top Bar (size `large`, title "Cards", action Floating Actio
 
 View in `hex`, theme Graphite, light. Follows the layout of Hex Code's home screen while it waits for an approval. The app is this repository's own, so the wording is the app's.
 
-Screen Scaffold with Top Bar (title "Needs input", `status` `warning`, no leading button, actions Icon Button `target` "Goal", Icon Button `settings` "Settings") and a bottom Toolbar holding Icon Button tertiary `paperclip` "Attach", Floating Action Button extended, width `fill`, `mic`, "Hold to talk", and Icon Button danger `stop`, solid, "Stop". The content is one column, parts 1 to 3 `lg` apart and the rest `xl`, centred between the two bars; the space above and below it stays empty. When it is taller than that space it starts at the top and scrolls.
+Screen Scaffold with Top Bar (title "Needs input", `status` `warning`, no leading button, actions Icon Button `target` "Goal", Icon Button `settings` "Settings") and a bottom Toolbar holding Icon Button tertiary `paperclip` "Attach", Floating Action Button extended, width `fill`, `mic`, "Hold to talk", and Icon Button danger `stop`, solid, "Stop"; `placement` `center`. The content is one column, parts 1 to 3 `lg` apart and the rest `xl`.
 
 1. Text caption subtle "Waiting for you · Login screen rewrite".
 2. Text display "The auth tests need a clean database. Waiting for your approval."
@@ -201,13 +201,12 @@ Screen Scaffold with Top Bar (title "Needs input", `status` `warning`, no leadin
 5. Split Row, `endGap` `tight`. Start: Status Label success "1 running", then Link standalone, `quiet`, "Details", trailing icon `chevronRight`. End: Icon `refresh` (small, muted) and Text code subtle "now".
 6. Inline Notice, tone `warning`, title "Approval needed", body "bun run db:reset, bun test auth", action link "Review".
 
-The overlay is a Bottom Sheet, detent `content`, title "Permission requested", no actions of its own, parts `sm` apart:
+The overlay is a Bottom Sheet, detent `content`, title "Permission requested", `leadingAction` "Deny" (danger), actions "Always" (secondary) and "Allow once" (primary). Its content, parts `sm` apart:
 
 1. Text body muted "Run a command".
 2. Code Snippet, block, two lines: `bun run db:reset` and `bun test auth`.
 3. Text caption subtle "Always allows bun * in this project, from now on."
 4. Action Tile, layout `inline`, `mic`, "Say what to do instead", no caption.
-5. Split Row, `sm` further down. Start: Button danger compact "Deny". End: Button Group, row, hug: Button secondary compact "Always", Button primary compact "Allow once".
 
 ### `refSpotifySearch`: Search results
 
@@ -215,17 +214,17 @@ View in `spotify`, dark. Follows the layout of search results in the Spotify mob
 
 Screen Scaffold with Top Bar (leading `back`, `search`: tone `quiet`, icon `none`, value "l", placeholder "Search", no actions); Tab Bar (Home `home`, Search `search` selected, Your Library `library`, Create `plus`); in the floating slot the Mini Player described below. Parts are `lg` apart, a part that starts with a Section Header `xl` after the one before it.
 
-1. Chips, selection `none`, scrolling to the screen's edges: "Artists", "Playlists", "Genres & Moods", "Songs", "Albums".
+1. Edge to Edge, `scroll`: Chips, selection `none`, scrolling: "Artists", "Playlists", "Genres & Moods", "Songs", "Albums".
 2. Plain List Group, one List Item, two lines: "Low Tide Club" with `titleIcon` `verified` / "Artist", leading Avatar large, picture `sample:6`, trailing Button secondary compact "Following".
 3. Section Header "Featuring Low Tide Club".
-4. Carousel, `peek`, items 122 units wide, Media Tiles with a title: `sample:3` "Harbour Hours"; `sample:5` "Low Tide Club Radio"; `sample:2` "Slow Trains".
+4. Edge to Edge, `scroll`: Carousel, `peek`, items 122 units wide, Media Tiles with a title: `sample:3` "Harbour Hours"; `sample:5` "Low Tide Club Radio"; `sample:2` "Slow Trains".
 5. Plain List Group of List Items, two lines: "Lanterns" with `verified` / "Artist", leading Avatar large, initials "L", trailing Button secondary compact "Follow"; "Lark" with `verified` / "Artist", leading Avatar large, picture `sample:4`, trailing Button secondary compact "Follow"; "Weekly Finds" / "Playlist · Made for you", leading Image `sample:1`, trailing Icon Button tertiary compact `plusCircle` "Add"; "Long winter?" / "Genre", leading Image `sample:6`.
 6. Section Header "Music videos".
-7. Carousel, `peek`, items 280 units wide, Media Tiles, shape `wide`, without words, each named by its accessibility label: `sample:2` "Slow Trains, music video"; `sample:3` "Harbour Hours, music video".
+7. Edge to Edge, `scroll`: Carousel, `peek`, items 280 units wide, Media Tiles, shape `wide`, without words, each named by its accessibility label: `sample:2` "Slow Trains, music video"; `sample:3` "Harbour Hours, music video".
 
 A Section Header and the Carousel after it are `sm` apart. The accessibility label of `verified` is "Verified".
 
-**Mini Player**, the same on both Spotify screens: picture `sample:6`, title "Night Ferry", subtitle "Low Tide Club", actions `devices` "Devices", `plusCircle` "Add", `play` (solid) "Play", progress 0.3.
+**Mini Player**, the same on both Spotify screens: picture `sample:6`, title "Night Ferry", subtitle "Low Tide Club", accessibility label "Now playing, Night Ferry, Low Tide Club", actions `devices` "Devices", `plusCircle` "Add", `play` (solid) "Play", progress 0.3.
 
 ### `refSpotifyHome`: Home
 
@@ -233,11 +232,11 @@ View in `spotify`, dark. Follows the layout of the Home tab in the Spotify mobil
 
 Screen Scaffold, no top bar; the same Tab Bar with Home selected; the same Mini Player. Parts are `lg` apart, parts 3 and 4 `xl` after the one before.
 
-1. One line scrolling to the screen's edges as a whole, `sm` apart: Avatar small, picture `sample:5`, accessibility label "Robin", then Chips, single selection: "All" (selected), "Music", "Podcasts", "Audiobooks".
+1. Edge to Edge, `scroll`: Chips, single selection, scrolling, with `leading` Avatar small, picture `sample:5`, accessibility label "Robin": "All" (selected), "Music", "Podcasts", "Audiobooks".
 2. Grid of two of Action Tiles, layout `inline`, no caption, each with a picture: "Night Ferry Radio" `sample:6`; "Weekly Finds" `sample:1`; "Slow Trains" `sample:2`; "Low Tide Club" `sample:3`; "Liked Songs" (no picture: glyph `heart`, solid); "Fern and Fox Mix" `sample:4`; "Paper Harbour" `sample:5`; "Two Stops Early Radio" `sample:1`.
 3. Surface, level `sunken`, corner `lg`, at least 220 units tall, its content centred both ways, `sm` apart, with at least `xxl` of space above and below it: Text display in the accent tone "Your year in sound"; Text body in the accent tone "See which songs you and your friends share."; `lg` further down, Button primary compact "Let's go".
 4. Section Header "Fresh this Friday".
-5. Carousel, `peek`, items 164 units wide, Media Tiles with a caption and no title: `sample:3` "New songs from Fern and Fox and Lark"; `sample:4` "From artists you follow, plus picks for you"; `sample:2` "The week's quiet releases".
+5. Edge to Edge, `scroll`: Carousel, `peek`, items 164 units wide, Media Tiles with a caption and no title: `sample:3` "New songs from Fern and Fox and Lark"; `sample:4` "From artists you follow, plus picks for you"; `sample:2` "The week's quiet releases".
 
 ### `refLinearReviews`: Reviews
 
@@ -245,7 +244,7 @@ View in `linear`, dark. Follows the layout of the Reviews page in the Linear mob
 
 Screen Scaffold with Top Bar (no leading button, title "Reviews", actions Icon Button `compose` "New issue", Icon Button `more` "More") and a bottom bar as on `refLinear`: Tab Bar, labels `none` (Inbox `inbox` with a dot, Reviews `pullRequest` selected, My issues `focus`, Teams `chevronsUpDown`), with a Floating Action Button `note`, icon only, "New note", beside it.
 
-1. Tabs, scrolling to the screen's edges: "Created" selected, "To review".
+1. Edge to Edge, `scroll`: Tabs, scrolling: "Created" selected, "To review".
 2. Section Header "Ready to merge", with no gap to its rows. Plain List Group of List Items, one line, the title cut to one line, each with a leading Icon `pullRequest` (medium, success tone) and a trailing value: "Offline map chip that never scrolls" "9d"; "Walk Lab: say which watch is paired" "9d"; "Watch: pair again on its own after a restart" "12d"; "Show the safety notes on every route page" "3w".
 3. Section Header "Draft", same rows with Icon `pullRequestDraft`, muted: "#218 Route sharing with a live position" "18h"; "Move the route catalogue to its own service" "3mo".
 4. Section Header "Merged", same rows with Icon `pullRequest`, accent: "Stop the route timeline jumping to its end" "20h"; "#204 Keep the newest spoken words in view" "20h"; "Log route ids only, never place names" "1d"; "Open the last walk from the lock screen" "1d"; "Keep the map centred when it is turned" "2d"; "Let a saved walk finish uploading on its own" "2d".
@@ -256,20 +255,20 @@ View in `linear`, dark. Follows the layout of the My issues page in the Linear m
 
 The same Top Bar with the title "My issues", and the same bottom bar with My issues selected.
 
-1. Tabs, scrolling to the screen's edges: "Assigned" selected, with `trailingIcon` `filter`; "Created"; "Subscribed".
+1. Edge to Edge, `scroll`: Tabs, scrolling: "Assigned" selected, with `trailingIcon` `filter`; "Created"; "Subscribed".
 2. Section Header "Todo", with no gap to its rows. Plain List Group of List Items, one line, the title cut to one line, each with two leading Icons, `xs` apart, `priority` (muted) and `circle` (default): "Route card while it loads and when it is empty"; "Pick a map from a preview with filters"; "Polish the pace and climb numbers on a walk".
-3. Divider, reaching the screen's edges.
+3. Edge to Edge, `plain`: Divider.
 4. Section Header "Backlog", same rows with `priority` and `circleDashed` (muted): "Count failed syncs by their cause".
 
 ### `refWiseRecipients`: Recipients
 
 View in `wise`, dark. Follows the layout of the Recipients tab in the Wise mobile app.
 
-Screen Scaffold with Top Bar (size `large`, title "Recipients", leading content Button secondary compact, leading icon `gift`, "Invite"; actions Button primary compact, leading icon `plus`, "Add" and Button secondary compact, leading icon `focus`, "Upload") and Tab Bar (Home `home`, Cards `card`, Recipients `users` selected, Payments `transfer`).
+Screen Scaffold with Top Bar (size `large`, title "Recipients", leading content Button secondary compact, leading icon `gift`, "Invite"; actions Button primary compact, leading icon `plus`, "Add" and Button secondary compact, leading icon `focus`, "Upload") and Tab Bar (Home `home`, Cards `card`, Recipients `users` selected, Payments `transfer`); `placement` `spread`.
 
 1. At the end of its line: Button secondary compact, leading icon `search`, "Search".
 2. Section Header "All accounts", with a plain List Group of List Items, two lines, each with a leading Avatar large (initials) and a trailing chevron: "Mara Pryce" / "Card ending in 4410", "MP"; "Robin Oakes" / "robin@example.com", "RO"; "Tomas Faris" / "Card ending in 2087", "TF"; "Olive Marsh" / "Harbour Bank · 5521", "OM"; "Hugo Varga" / "Northern Savings · 3306", "HV".
-3. At the foot of the content, against its bottom edge when there is room: Inline Notice, tone `neutral`, dismissible, media `sample:5`, no title, body "Find the friends who already walk with Trail.", action link "Open your contacts".
+3. The scaffold's `foot`: Inline Notice, tone `neutral`, dismissible, media `sample:5`, no title, body "Find the friends who already walk with Trail.", action link "Open your contacts".
 
 ### `refWiseHome`: Home
 
@@ -279,7 +278,7 @@ Screen Scaffold with Top Bar (no title; leading content Avatar medium, initials 
 
 1. Inline Notice, tone `danger`, emphasis `solid`: title "Your Trail account is paused.", body "One detail about you is still open.", action button "Finish setting up".
 2. Text body muted "Total balance"; `xs` under it one line, `sm` apart: Text title "128.40 EUR", then Icon Buttons secondary compact `eyeOff` "Hide balance" and `chart` "Insights".
-3. Button Group, layout `scroll`, scrolling to the screen's edges, accessibility label "Money": Button primary compact "Send", Buttons secondary compact "Add money", "Request" and, with leading icon `focus`, "Upload".
-4. Carousel, `peek`, items 88% of the content width, each a Card, emphasis `plain`, no title or body, with `xxl` of empty space above its content: a List Item, one line, "Main account", trailing chevron; a List Item, one line, "€128.40", leading Icon `globe` (small), trailing chevron; `sm` further down, Button secondary compact, leading icon `bank`, "Account details". The second Card is the same with "Savings" and "€0.00".
+3. Edge to Edge, `scroll`: Button Group, layout `scroll`, accessibility label "Money": Button primary compact "Send", Buttons secondary compact "Add money", "Request" and, with leading icon `focus`, "Upload".
+4. Edge to Edge, `scroll`: Carousel, `peek`, items 88% of the content width, each a Card, emphasis `plain`, no title or body, with `xxl` of empty space above its content: a List Item, one line, "Main account", trailing chevron; a List Item, one line, "€128.40", leading Icon `globe` (small), trailing chevron; `sm` further down, Button secondary compact, leading icon `bank`, "Account details". The second Card is the same with "Savings" and "€0.00".
 5. Page Indicator, two pages, the first current, centred.
 6. Inline Notice, tone `info`, dismissible, icon `card`: title "Order a Trail card", body "Pay with the money you keep here."

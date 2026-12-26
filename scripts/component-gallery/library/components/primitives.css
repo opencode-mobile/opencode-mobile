@@ -50,6 +50,7 @@
 .ds-avatar[data-size="large"] { inline-size: var(--ds-size-controlLg); block-size: var(--ds-size-controlLg); }
 .ds-avatar > img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; }
 /* A badge is centred on the circle's edge, half way to the top end corner. */
+.ds-avatarGroup { display: inline-flex; flex: none; gap: var(--ds-avatarGroup-gap); }
 .ds-avatar-badged { position: relative; display: inline-flex; flex: none; }
 .ds-avatar-badge { position: absolute; inset-block-start: 14.6%; inset-inline-end: 14.6%; display: grid; place-content: center; inline-size: 0; block-size: 0; }
 

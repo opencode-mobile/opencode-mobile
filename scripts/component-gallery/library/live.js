@@ -126,7 +126,7 @@
       host.addEventListener("click", (e) => { if (light && !panel.contains(e.target)) close(); });
       if (again) return;
       reveal(panel);
-      (panel.querySelector('.ds-overlay-actions .ds-button[data-emphasis="secondary"]') ?? panel.querySelector(".ds-listItem, button"))?.focus({ preventScroll: true });
+      (panel.querySelector('.ds-dialog-actions .ds-button[data-emphasis="secondary"]') ?? panel.querySelector(".ds-listItem, button"))?.focus({ preventScroll: true });
       move(host, false);
     };
 

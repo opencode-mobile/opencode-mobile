@@ -144,10 +144,22 @@
 
 @media (prefers-reduced-motion: reduce) { .ds-topBar { transition: none; } .ds-topBar-status > i { animation: none !important; } }
 
+/* Page Header */
+.ds-pageHeader, .ds-pageHeader-name { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: var(--ds-pageHeader-gap); }
+.ds-pageHeader-title { overflow-wrap: break-word; max-inline-size: 100%; }
+.ds-pageHeader-icon { display: grid; align-items: center; }
+/* Beside the title it stands in the middle of the first line. */
+.ds-pageHeader[data-icon="beside"] > .ds-pageHeader-name:has(> .ds-pageHeader-icon) { grid-template-columns: auto minmax(0, 1fr); }
+.ds-pageHeader[data-icon="beside"] .ds-pageHeader-icon { block-size: 1lh; }
+
 /* Mini Player. The picture sets the height; the actions, and the words at a large text size, reach into the padding. */
 .ds-miniPlayer { display: flex; align-items: center; gap: var(--ds-miniPlayer-gap); --side: calc(var(--ds-miniPlayer-padding) - var(--ds-miniPlayer-stroke)); position: relative; block-size: calc(var(--ds-miniPlayer-pictureSize) + 2 * var(--ds-miniPlayer-padding)); padding-inline: var(--side); }
+/* Presses the strip. It lies under the actions, and what is drawn over it lets taps through. */
+.ds-miniPlayer-hit { position: absolute; inset: calc(var(--ds-miniPlayer-stroke) * -1); border-radius: inherit; cursor: inherit; }
+.ds-root .ds-miniPlayer .ds-miniPlayer-hit:focus-visible { outline: none; }
+.ds-miniPlayer:has(> .ds-miniPlayer-hit:focus-visible) { outline: var(--ds-focus-width) solid var(--ds-focusRing-color); outline-offset: var(--ds-focus-offset); }
 .ds-miniPlayer-picture { flex: none; inline-size: var(--ds-miniPlayer-pictureSize); block-size: var(--ds-miniPlayer-pictureSize); border-radius: var(--ds-miniPlayer-pictureRadius); object-fit: cover; }
-.ds-miniPlayer-words { display: grid; grid-template-columns: minmax(0, 1fr); position: relative; flex: 1 1 0; min-inline-size: 0; }
+.ds-miniPlayer-words { pointer-events: none; display: grid; grid-template-columns: minmax(0, 1fr); position: relative; flex: 1 1 0; min-inline-size: 0; }
 .ds-miniPlayer-words > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ds-miniPlayer-subtitle { color: var(--ds-color-textMuted); }
 .ds-miniPlayer[data-set-fill="inverse"] .ds-miniPlayer-subtitle { color: color-mix(in srgb, currentColor 70%, transparent); }

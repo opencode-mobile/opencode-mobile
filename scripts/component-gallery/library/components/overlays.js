@@ -13,6 +13,11 @@
     const open = `<div ${ctx.attrs(id, p, { class: "ds-overlay-still" })}>${inside}</div>`;
     return p.framed === false ? open : frame(ctx, open);
   }
+  /** The actions in one row when there is a leading one: it at the start, the others at the end, or on a line below. */
+  const split = (ctx, leading, actions) => {
+    const button = (a, emphasis) => ctx.render("button", { size: "compact", label: a.label, emphasis: a.emphasis ?? emphasis });
+    return ctx.render("splitRow", { start: [button(leading, "secondary")], end: actions.map((a) => button(a, "primary")) });
+  };
   /** Buttons inside `.ds-overlay-actions` close; Escape and the return of focus come with <dialog>. */
   function attachModal(el, { light, focus }) {
     const dialog = el.querySelector(":scope > dialog");
@@ -33,15 +38,17 @@
   }
 
   /* ---------- Bottom Sheet ---------- */
+  const RESET = { leadingAction: { label: "Reset", emphasis: "danger" }, actions: [{ label: "Cancel", emphasis: "secondary" }, { label: "Apply" }] };
   define({
     id: "bottomSheet",
     sample: { title: "Sort places", actions: [{ label: "Done" }] },
     compare: [{ state: "open" }],
-    // `content` is HTML. actions: [{ label, emphasis }].
+    extra: [{ title: "leadingAction", items: [{ label: "", props: { state: "open", ...RESET } }] }],
+    // `content` is HTML. actions: [{ label, emphasis }]. `leadingAction` is one more of them, for the start of their row.
     render(p, ctx) {
       const s = ctx.settings("bottomSheet");
       const content = p.content ?? ctx.stack([["Nearest first", "By walking time"], ["Newest first", "By the day you saved it"], ["By name", "A to Z"]].flatMap(([a, b], i) => [i ? ctx.render("divider") : "", ctx.stack([ctx.render("text", { role: "body", text: a }), ctx.render("text", { role: "caption", tone: "muted", text: b })], { gap: "xxs" })]).filter(Boolean), { gap: "md" });
-      const actions = (p.actions ?? []).map((a) => ctx.render("button", { width: "fill", label: a.label, emphasis: a.emphasis ?? "primary" })).join("");
+      const actions = p.leadingAction ? split(ctx, p.leadingAction, p.actions ?? []) : (p.actions ?? []).map((a) => ctx.render("button", { width: "fill", label: a.label, emphasis: a.emphasis ?? "primary" })).join("");
       const panel = `<div ${ctx.look({ class: "ds-bottomSheet-panel", fill: "raised", stroke: s.stroke, radius: s.radius, elevation: s.elevation })}><div class="ds-bottomSheet-head">${s.grabber === "bar" ? '<i class="ds-bottomSheet-grabber"></i>' : ""}<span ${ctx.look({ text: s.titleText })} role="heading" aria-level="2">${esc(p.title)}</span></div><div class="ds-bottomSheet-body">${content}</div>${actions ? `<div class="ds-overlay-actions ds-bottomSheet-actions">${actions}</div>` : ""}</div>`;
       return modal("bottomSheet", p, ctx, "Open sheet", panel);
     },
@@ -66,13 +73,16 @@
     confirm: { title: "Leave without saving?", body: "The changes to this trip are not saved yet.", actions: [{ label: "Stay", emphasis: "secondary" }, { label: "Leave" }], open: "Ask to confirm" },
     destructive: { title: "Delete this trip?", body: "Its route, notes and photos go with it. This cannot be undone.", actions: [{ label: "Cancel", emphasis: "secondary" }, { label: "Delete", emphasis: "danger" }], open: "Delete trip" },
   };
+  const DISCARD = { kind: "confirm", leadingAction: { label: "Discard", emphasis: "danger" }, actions: [{ label: "Stay", emphasis: "secondary" }, { label: "Save" }] };
   define({
     id: "dialog",
     compare: [{ kind: "destructive", state: "open" }],
-    // actions: [{ label, emphasis }], the main one last. A stack shows it first.
+    settings: [{ key: "actions", props: { state: "open", ...DISCARD } }],
+    extra: [{ title: "leadingAction", items: [{ label: "", props: { state: "open", ...DISCARD } }, { label: "too long for one line", props: { state: "open", ...DISCARD, leadingAction: { label: "Throw the changes away", emphasis: "danger" } } }] }],
+    // actions: [{ label, emphasis }], the main one last. A stack shows it first, and `leadingAction` after all of them.
     render(p, ctx) {
-      const s = ctx.settings("dialog"), c = { ...DIALOG[p.kind], ...p }, stacked = s.actions === "stack", title = uid(), body = uid();
-      const actions = (stacked ? [...c.actions].reverse() : c.actions).map((a) => ctx.render("button", { label: a.label, emphasis: a.emphasis ?? "primary", size: stacked ? "regular" : "compact", width: stacked || s.align === "center" ? "fill" : "hug" })).join("");
+      const s = ctx.settings("dialog"), c = { ...DIALOG[p.kind], ...p }, stacked = s.actions === "stack", leading = c.leadingAction, title = uid(), body = uid();
+      const actions = leading && !stacked ? split(ctx, leading, c.actions) : (stacked ? [...c.actions].reverse().concat(leading ? { emphasis: "secondary", ...leading } : []) : c.actions).map((a) => ctx.render("button", { label: a.label, emphasis: a.emphasis ?? "primary", size: stacked ? "regular" : "compact", width: stacked || s.align === "center" ? "fill" : "hug" })).join("");
       const panel = `<div ${ctx.look({ class: "ds-dialog-panel", fill: "raised", stroke: s.stroke, radius: s.radius, elevation: s.elevation })} role="${p.kind === "confirm" ? "group" : "alert"}" aria-labelledby="${title}" aria-describedby="${body}"><span ${ctx.look({ text: s.titleText })} id="${title}" role="heading" aria-level="2">${esc(c.title)}</span><div class="ds-dialog-body" id="${body}">${esc(c.body)}</div><div class="ds-overlay-actions ds-dialog-actions">${actions}</div></div>`;
       return modal("dialog", { ...p, title: c.title }, ctx, c.open, panel);
     },

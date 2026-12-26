@@ -31,6 +31,11 @@
 /* What gets focus stops clear of a bar that floats over the end. */
 .ds-screenScaffold-content { scroll-padding-block-end: calc(var(--covered, 0px) + var(--ds-space-sm)); }
 .ds-screenScaffold-content:focus-visible { outline-offset: calc(var(--ds-focus-width) * -1); }
+/* Content that is shorter than the page: in its middle, or with its last part at the bottom edge. */
+.ds-screenScaffold-place { display: flex; flex-direction: column; gap: var(--ds-space-lg); min-block-size: 100%; }
+.ds-screenScaffold-place > :not(:has(> :not([hidden]))) { display: none; }
+.ds-screenScaffold[data-placement="center"] > .ds-screenScaffold-middle > .ds-screenScaffold-content > .ds-screenScaffold-place { justify-content: center; }
+.ds-screenScaffold[data-placement="spread"] > .ds-screenScaffold-middle > .ds-screenScaffold-content > .ds-screenScaffold-place { justify-content: space-between; }
 .ds-screenScaffold-floating { position: absolute; inset-block-end: calc(var(--ds-space-lg) + var(--covered, 0px)); inset-inline-end: var(--ds-screenScaffold-padX); }
 /* A message takes the width; a button stays in the corner. */
 .ds-screenScaffold-floating:has(> .ds-snackbar) { inset-inline: var(--ds-screenScaffold-padX); display: grid; justify-items: center; }
@@ -61,6 +66,14 @@
 /* The glyph and not the button's shape stands on the row's edge. */
 .ds-splitRow:is([data-glyph-edge="start"], [data-glyph-edge="both"]) > .ds-splitRow-start > .ds-iconButton:first-child { margin-inline-start: calc((var(--ds-size-iconMd) - var(--ds-iconButton-size)) / 2); }
 .ds-splitRow:is([data-glyph-edge="end"], [data-glyph-edge="both"]) > .ds-splitRow-end > .ds-iconButton:last-child { margin-inline-end: calc((var(--ds-size-iconMd) - var(--ds-iconButton-size)) / 2); }
+
+/* Edge to Edge. It takes back the page's padding. A row that scrolls keeps it inside its own scroll box, so its first item starts on the text edge. */
+.ds-edgeToEdge { margin-inline: calc(var(--ds-screenScaffold-padX) * -1); }
+.ds-edgeToEdge[data-flush="top"] { margin-block-start: calc(var(--ds-space-md) * -1); }
+.ds-edgeToEdge[data-kind="scroll"] > .ds-chips { margin-inline: 0; padding-inline: var(--ds-screenScaffold-padX); }
+.ds-edgeToEdge[data-kind="scroll"] > .ds-tabs > .ds-tabs-list { padding-inline: var(--ds-screenScaffold-padX); }
+.ds-edgeToEdge[data-kind="scroll"] > .ds-buttonGroup[data-layout="scroll"], .ds-edgeToEdge[data-kind="scroll"] > .ds-carousel > .ds-carousel-row { margin-inline: 0; padding-inline: var(--ds-screenScaffold-padX); scroll-padding-inline: var(--ds-screenScaffold-padX); }
+.ds-edgeToEdge-sample { overflow: hidden; padding: var(--ds-space-md) var(--ds-screenScaffold-padX); border: var(--ds-stroke-thin) solid var(--ds-color-borderStrong); }
 
 /* Bottom Fade */
 .ds-bottomFade { position: absolute; inset-inline: 0; inset-block-end: 0; block-size: var(--ds-bottomFade-height); background: linear-gradient(to top, var(--ds-fade-color, var(--ds-color-bg)), transparent); pointer-events: none; }
