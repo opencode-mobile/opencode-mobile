@@ -74,6 +74,7 @@ function stitch(slices, height) {
 }
 /** The whole page at any height. Chrome drops regions from one very tall screenshot, so scroll through it a viewport at a time. */
 async function capture(page) {
+  await page.addStyleTag({ content: ".lib-column-name { position: static !important; }" }); // Or every slice shows it again, over the content.
   const height = await page.evaluate(async () => {
     await document.fonts.ready;
     await Promise.allSettled([...document.images].map((i) => i.decode()));

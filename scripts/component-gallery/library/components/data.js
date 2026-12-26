@@ -110,16 +110,18 @@
 
   /* ---------- Carousel ---------- */
   const PLACES = [["sample:1", "Hill hut"], ["sample:3", "Harbour room"], ["sample:5", "Old town loft"], ["sample:2", "Lake house"]];
+  const place = (ctx, [source, name], ratio, more = []) => ctx.stack([ctx.render("image", { source, ratio, accessibilityLabel: name }), ctx.render("text", { role: "bodyStrong", text: name }), ...more], { gap: "sm" });
+  const placesToOpen = (ctx, ratio) => PLACES.map((x) => place(ctx, x, ratio, [ctx.stack([ctx.render("button", { emphasis: "secondary", label: `See ${x[1].toLowerCase()}` })], { axis: "row" })]));
   define({
     id: "carousel",
     sample: { itemWidth: 160, accessibilityLabel: "Places to stay" },
     wide: true,
-    extra: [{ title: "itemWidth, peek", items: [{ label: "120 units", props: { kind: "peek", itemWidth: 120 } }, { label: "88%", props: { kind: "peek", itemWidth: "88%" } }] }],
+    extra: [{ title: "a button in each item", items: [{ label: "paged", make: (ctx) => ({ kind: "paged", pages: placesToOpen(ctx, "wide") }) }, { label: "peek, 88%", make: (ctx) => ({ kind: "peek", itemWidth: "88%", pages: placesToOpen(ctx, "square") }) }] }, { title: "itemWidth, peek", items: [{ label: "120 units", props: { kind: "peek", itemWidth: 120 } }, { label: "88%", props: { kind: "peek", itemWidth: "88%" } }] }],
     compare: [{ kind: "peek" }, { kind: "paged" }],
     // `pages` is a list of HTML strings. `itemWidth` is a number of units or a share of the content width, such as "88%".
     // A `ds-page` event says which item is first, counted from 0, whenever that changes.
     render(p, ctx) {
-      const pages = p.pages ?? PLACES.map(([source, name]) => ctx.stack([ctx.render("image", { source, ratio: p.kind === "paged" ? "wide" : "square", accessibilityLabel: name }), ctx.render("text", { role: "bodyStrong", text: name })], { gap: "sm" }));
+      const pages = p.pages ?? PLACES.map((x) => place(ctx, x, p.kind === "paged" ? "wide" : "square"));
       const width = p.kind === "paged" ? "100%" : typeof p.itemWidth === "number" ? `${p.itemWidth}px` : p.itemWidth;
       return `<div ${ctx.attrs("carousel", p)}><div class="ds-carousel-row" tabindex="0" role="region" aria-label="${esc(p.accessibilityLabel)}" style="--item:${esc(width)}">${pages.map((html) => `<div class="ds-carousel-item">${html}</div>`).join("")}</div>${p.kind === "paged" ? ctx.render("pageIndicator", { count: pages.length, current: 1 }) : ""}</div>`;
     },
@@ -135,6 +137,18 @@
         if (dots) showPage(dots, at + 1);
         el.dispatchEvent(new CustomEvent("ds-page", { bubbles: true, detail: at }));
       }, { passive: true });
+      // Keyboard focus inside an item brings all of the item into view, at the nearest place where a swipe would stop.
+      row.addEventListener("focusin", ({ target }) => {
+        const item = items.find((x) => x.contains(target));
+        if (!item || !target.matches(":focus-visible")) return;
+        const view = row.clientWidth, most = row.scrollWidth - view, gone = Math.abs(row.scrollLeft), edge = parseFloat(getComputedStyle(row).scrollPaddingInlineStart) || 0;
+        const from = start(row), place = (x) => start(x) - from + gone; // Measured along the reading direction, from the row's own start.
+        const shows = (at) => place(item) - at >= -1 && place(item) - at + item.offsetWidth <= view + 1;
+        if (shows(gone)) return;
+        const stops = [...items.map((x) => Math.min(most, Math.max(0, place(x) - edge))), most].filter(shows).sort((a, b) => Math.abs(a - gone) - Math.abs(b - gone));
+        const to = stops[0] ?? Math.min(most, place(item) - edge);
+        row.scrollTo({ left: getComputedStyle(row).direction === "rtl" ? -to : to, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+      });
     },
   });
 
