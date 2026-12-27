@@ -44,14 +44,10 @@ private enum OpenCodeSnackbarMetrics {
 /// Host for one-shot auto-dismissing snackbars. When `message` becomes non-nil,
 /// presents it and calls `onDismissed` after auto-dismiss or tap so the caller
 /// can clear presentation state. Tapping a message's action calls `onAction`, then dismisses.
-/// `onHeightChange` reports how far the shown snackbar reaches above the host's
-/// bottom edge (card plus its bottom margin), or 0 when none is shown, so a list
-/// behind it can keep its last row clear.
 struct OpenCodeSnackbarHost: View {
     let message: OpenCodeSnackbarMessage?
     let onDismissed: () -> Void
     var onAction: (OpenCodeSnackbarMessage) -> Void = { _ in }
-    var onHeightChange: (CGFloat) -> Void = { _ in }
 
     @State private var presented: OpenCodeSnackbarMessage?
     @State private var dismissTask: Task<Void, Never>?
@@ -63,7 +59,6 @@ struct OpenCodeSnackbarHost: View {
                 snackbarBody(presented)
                     .padding(.horizontal, OpenCodeSnackbarMetrics.screenMarginHorizontal)
                     .padding(.bottom, OpenCodeSnackbarMetrics.screenMarginBottom)
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { onHeightChange($0) }
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
@@ -73,16 +68,12 @@ struct OpenCodeSnackbarHost: View {
         .onChange(of: message?.id) { _, _ in
             present(message)
         }
-        .onChange(of: presented == nil) { _, hidden in
-            if hidden { onHeightChange(0) }
-        }
         .onAppear {
             present(message)
         }
         .onDisappear {
             dismissTask?.cancel()
             dismissTask = nil
-            onHeightChange(0)
         }
         .accessibilityElement(children: .contain)
     }
@@ -127,6 +118,14 @@ struct OpenCodeSnackbarHost: View {
             .padding(.horizontal, OpenCodeSnackbarMetrics.paddingHorizontal)
             .padding(.vertical, OpenCodeSnackbarMetrics.paddingVertical)
             .background(backgroundColor(for: message.variant), in: RoundedRectangle(cornerRadius: OpenCodeSnackbarMetrics.cornerRadius))
+            .overlay {
+                // The default fill matches a message bubble; the outline keeps the card apart from one behind it.
+                if message.variant == .default {
+                    RoundedRectangle(cornerRadius: OpenCodeSnackbarMetrics.cornerRadius)
+                        .strokeBorder(OpenCodeColors.borderWeakBase, lineWidth: 1)
+                        .allowsHitTesting(false)
+                }
+            }
             .shadow(color: Color.black.opacity(0.18), radius: 4, x: 0, y: 2)
             .accessibilityElement(children: .contain)
             .allowsHitTesting(true)

@@ -18,6 +18,16 @@
     ],
     "ready": "Session todos"
   },
+  "chat-snackbar": {
+    "about": "Snackbar over the pills above the composer in Session Chat",
+    "steps": [
+      { "tap": "Code samples request" },
+      { "wait": "Session todos" },
+      { "tap": "Branch " },
+      { "tap": "Copy branch name" }
+    ],
+    "ready": "Branch name copied"
+  },
   "models": {
     "about": "Manage models, from the model picker in Session Chat",
     "steps": [

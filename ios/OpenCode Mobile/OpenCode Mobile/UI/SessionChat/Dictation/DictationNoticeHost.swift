@@ -6,7 +6,6 @@ struct DictationNoticeHost: View {
     let notice: DictationNotice?
     let onUndo: () -> Void
     let onDismissed: (Int) -> Void
-    var onHeightChange: (CGFloat) -> Void = { _ in }
 
     var body: some View {
         OpenCodeSnackbarHost(
@@ -17,8 +16,7 @@ struct DictationNoticeHost: View {
             onAction: { message in
                 guard message.id == notice.map({ UInt64($0.id) }) else { return }
                 onUndo()
-            },
-            onHeightChange: onHeightChange
+            }
         )
         .onChange(of: notice?.id) { _, _ in
             guard let notice else { return }

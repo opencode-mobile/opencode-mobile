@@ -1,6 +1,7 @@
 package dev.opencode.mobile.ui.components
 
 import android.content.res.Configuration
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -62,8 +62,8 @@ data class OpenCodeSnackbarMessage(
  * action calls [onAction], then dismisses.
  *
  * [onHeightChange] reports how far the shown snackbar reaches above the host's
- * bottom edge (card plus its bottom margin), or 0 when none is shown, so a list
- * behind it can keep its last row clear.
+ * bottom edge (card plus its bottom margin), or 0 when none is shown, so
+ * another snackbar can stack above it.
  */
 @Composable
 fun OpenCodeSnackbarHost(
@@ -125,40 +125,35 @@ fun OpenCodeSnackbarHost(
                     OpenCodeSnackbarVariant.Default -> MaterialTheme.colorScheme.onSurface
                     OpenCodeSnackbarVariant.Error -> MaterialTheme.colorScheme.onError
                 }
-            val actionLabel = data.visuals.actionLabel
-            if (actionLabel == null) {
-                Snackbar(
-                    snackbarData = data,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(OpenCodeSnackbarCornerRadius),
-                    containerColor = containerColor,
-                    contentColor = contentColor,
-                    actionContentColor = contentColor,
-                    dismissActionContentColor = contentColor,
-                )
-            } else {
-                OpenCodeActionSnackbar(
-                    message = data.visuals.message,
-                    actionLabel = actionLabel,
-                    containerColor = containerColor,
-                    contentColor = contentColor,
-                    onAction = data::performAction,
-                )
-            }
+            // The default fill matches a message bubble; the outline keeps the card apart from one behind it.
+            val border =
+                when (variant) {
+                    OpenCodeSnackbarVariant.Default -> BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                    OpenCodeSnackbarVariant.Error -> null
+                }
+            OpenCodeSnackbarCard(
+                message = data.visuals.message,
+                actionLabel = data.visuals.actionLabel,
+                containerColor = containerColor,
+                contentColor = contentColor,
+                border = border,
+                onAction = data::performAction,
+            )
         }
     }
 }
 
 /**
- * Message and a trailing text action in one row: the message takes the remaining width and
+ * Message and an optional trailing text action in one row: the message takes the remaining width and
  * wraps, so the action never sits on top of it. Insets match Material's `Snackbar`.
  */
 @Composable
-private fun OpenCodeActionSnackbar(
+private fun OpenCodeSnackbarCard(
     message: String,
-    actionLabel: String,
+    actionLabel: String?,
     containerColor: Color,
     contentColor: Color,
+    border: BorderStroke?,
     onAction: () -> Unit,
 ) {
     Surface(
@@ -169,13 +164,14 @@ private fun OpenCodeActionSnackbar(
         shape = RoundedCornerShape(OpenCodeSnackbarCornerRadius),
         color = containerColor,
         contentColor = contentColor,
+        border = border,
         shadowElevation = 6.dp,
     ) {
         Row(
             modifier =
                 Modifier
                     .heightIn(min = 48.dp)
-                    .padding(start = 16.dp, end = 8.dp),
+                    .padding(start = 16.dp, end = if (actionLabel == null) 16.dp else 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -186,11 +182,13 @@ private fun OpenCodeActionSnackbar(
                         .weight(1f)
                         .padding(vertical = 14.dp),
             )
-            TextButton(
-                onClick = onAction,
-                colors = ButtonDefaults.textButtonColors(contentColor = contentColor),
-            ) {
-                Text(text = actionLabel, style = MaterialTheme.typography.labelLarge)
+            if (actionLabel != null) {
+                TextButton(
+                    onClick = onAction,
+                    colors = ButtonDefaults.textButtonColors(contentColor = contentColor),
+                ) {
+                    Text(text = actionLabel, style = MaterialTheme.typography.labelLarge)
+                }
             }
         }
     }
