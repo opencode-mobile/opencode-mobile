@@ -57,7 +57,8 @@ struct MarkdownCodeBlockView: View {
                 spans: spans,
                 forcePlain: OpenCodeRenderedMarkdown.forcePlainStreamingCode(isStreaming: style.isStreaming, codeLength: code.count)
             )
-            .fixedSize(horizontal: true, vertical: false)
+            // Both ways: with little height a text would otherwise cut its last lines.
+            .fixedSize()
             .padding(.horizontal, 12)
             .padding(.vertical, 10)
         }
