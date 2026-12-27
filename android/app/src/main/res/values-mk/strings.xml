@@ -131,11 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile е заклучен</string>
     <string name="privacy_cover_unlock">Отклучи</string>
     <string name="servers_title">Сервери</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$d зачувана врска со сервер</item>
-        <item quantity="other">%1$d зачувани врски со сервер</item>
-    </plurals>
-    <string name="servers_saved">Зачувани</string>
     <string name="server_health_title">Состојба на серверот</string>
     <string name="server_health_now">сега</string>
     <string name="server_health_range_hour">1 ч</string>
@@ -197,12 +192,10 @@
     <string name="server_health_status_offline">Офлајн</string>
     <string name="server_health_status_auth_failed">Автентикацијата не успеа</string>
     <string name="server_health_status_stopped">Не се мери</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">Време на работа %1$s · %2$d повторно поврзување денес</item>
-        <item quantity="other">Време на работа %1$s · %2$d повторни поврзувања денес</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">%1$d повторно поврзување за 24 ч</item>
+        <item quantity="other">%1$d повторни поврзувања за 24 ч</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">Се мери…</string>
-    <string name="server_health_details">Детали</string>
     <string name="server_health_open_details">Отворете ја состојбата на серверот</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">пред %1$s</string>

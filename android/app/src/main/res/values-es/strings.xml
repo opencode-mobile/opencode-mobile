@@ -131,12 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile está bloqueada</string>
     <string name="privacy_cover_unlock">Desbloquear</string>
     <string name="servers_title">Servidores</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$d conexión guardada</item>
-        <item quantity="many">%1$d de conexiones guardadas</item>
-        <item quantity="other">%1$d conexiones guardadas</item>
-    </plurals>
-    <string name="servers_saved">Guardados</string>
     <string name="server_health_title">Estado del servidor</string>
     <string name="server_health_now">ahora</string>
     <string name="server_health_range_hour">1 h</string>
@@ -199,13 +193,11 @@
     <string name="server_health_status_offline">Sin conexión</string>
     <string name="server_health_status_auth_failed">Error de autenticación</string>
     <string name="server_health_status_stopped">Sin medir</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">Tiempo activo %1$s · %2$d reconexión hoy</item>
-        <item quantity="many">Tiempo activo %1$s · %2$d de reconexiones hoy</item>
-        <item quantity="other">Tiempo activo %1$s · %2$d reconexiones hoy</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">%1$d reconexión en 24 h</item>
+        <item quantity="many">%1$d de reconexiones en 24 h</item>
+        <item quantity="other">%1$d reconexiones en 24 h</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">Midiendo…</string>
-    <string name="server_health_details">Detalles</string>
     <string name="server_health_open_details">Abrir estado del servidor</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">hace %1$s</string>

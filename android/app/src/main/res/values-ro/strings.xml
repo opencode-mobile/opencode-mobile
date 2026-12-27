@@ -131,12 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile este blocată</string>
     <string name="privacy_cover_unlock">Deblochează</string>
     <string name="servers_title">Servere</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$d conexiune la server</item>
-        <item quantity="few">%1$d conexiuni la server</item>
-        <item quantity="other">%1$d de conexiuni la server</item>
-    </plurals>
-    <string name="servers_saved">Salvate</string>
     <string name="server_health_title">Starea serverului</string>
     <string name="server_health_now">acum</string>
     <string name="server_health_range_hour">1 h</string>
@@ -199,13 +193,11 @@
     <string name="server_health_status_offline">Offline</string>
     <string name="server_health_status_auth_failed">Autentificare eșuată</string>
     <string name="server_health_status_stopped">Nu se măsoară</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">Disponibilitate %1$s · %2$d reconectare azi</item>
-        <item quantity="few">Disponibilitate %1$s · %2$d reconectări azi</item>
-        <item quantity="other">Disponibilitate %1$s · %2$d de reconectări azi</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">%1$d reconectare în 24 h</item>
+        <item quantity="few">%1$d reconectări în 24 h</item>
+        <item quantity="other">%1$d de reconectări în 24 h</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">Se măsoară…</string>
-    <string name="server_health_details">Detalii</string>
     <string name="server_health_open_details">Deschide starea serverului</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">acum %1$s</string>

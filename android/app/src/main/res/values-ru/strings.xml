@@ -131,13 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile заблокирован</string>
     <string name="privacy_cover_unlock">Разблокировать</string>
     <string name="servers_title">Серверы</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$d сохранённое подключение</item>
-        <item quantity="few">%1$d сохранённых подключения</item>
-        <item quantity="many">%1$d сохранённых подключений</item>
-        <item quantity="other">%1$d сохранённого подключения</item>
-    </plurals>
-    <string name="servers_saved">Сохранённые</string>
     <string name="server_health_title">Состояние сервера</string>
     <string name="server_health_now">сейчас</string>
     <string name="server_health_range_hour">1 ч</string>
@@ -201,14 +194,12 @@
     <string name="server_health_status_offline">Офлайн</string>
     <string name="server_health_status_auth_failed">Ошибка входа</string>
     <string name="server_health_status_stopped">Не измеряется</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">Время работы %1$s · %2$d переподключение сегодня</item>
-        <item quantity="few">Время работы %1$s · %2$d переподключения сегодня</item>
-        <item quantity="many">Время работы %1$s · %2$d переподключений сегодня</item>
-        <item quantity="other">Время работы %1$s · %2$d переподключения сегодня</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">%1$d переподключение за 24 ч</item>
+        <item quantity="few">%1$d переподключения за 24 ч</item>
+        <item quantity="many">%1$d переподключений за 24 ч</item>
+        <item quantity="other">%1$d переподключения за 24 ч</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">Измерение…</string>
-    <string name="server_health_details">Подробнее</string>
     <string name="server_health_open_details">Открыть состояние сервера</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s назад</string>

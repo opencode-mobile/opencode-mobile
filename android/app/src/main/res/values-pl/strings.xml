@@ -131,13 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile jest zablokowany</string>
     <string name="privacy_cover_unlock">Odblokuj</string>
     <string name="servers_title">Serwery</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$d zapisane połączenie</item>
-        <item quantity="few">%1$d zapisane połączenia</item>
-        <item quantity="many">%1$d zapisanych połączeń</item>
-        <item quantity="other">%1$d zapisanego połączenia</item>
-    </plurals>
-    <string name="servers_saved">Zapisane</string>
     <string name="server_health_title">Stan serwera</string>
     <string name="server_health_now">teraz</string>
     <string name="server_health_range_hour">1 godz.</string>
@@ -201,14 +194,12 @@
     <string name="server_health_status_offline">Offline</string>
     <string name="server_health_status_auth_failed">Błąd uwierzytelniania</string>
     <string name="server_health_status_stopped">Pomiar wstrzymany</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">Czas działania %1$s · %2$d ponowne połączenie dziś</item>
-        <item quantity="few">Czas działania %1$s · %2$d ponowne połączenia dziś</item>
-        <item quantity="many">Czas działania %1$s · %2$d ponownych połączeń dziś</item>
-        <item quantity="other">Czas działania %1$s · %2$d ponownego połączenia dziś</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">%1$d ponowne połączenie w 24 godz.</item>
+        <item quantity="few">%1$d ponowne połączenia w 24 godz.</item>
+        <item quantity="many">%1$d ponownych połączeń w 24 godz.</item>
+        <item quantity="other">%1$d ponownego połączenia w 24 godz.</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">Mierzenie…</string>
-    <string name="server_health_details">Szczegóły</string>
     <string name="server_health_open_details">Otwórz stan serwera</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s temu</string>

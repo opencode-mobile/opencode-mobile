@@ -131,11 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile är låst</string>
     <string name="privacy_cover_unlock">Lås upp</string>
     <string name="servers_title">Servrar</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$d serveranslutning</item>
-        <item quantity="other">%1$d serveranslutningar</item>
-    </plurals>
-    <string name="servers_saved">Sparade</string>
     <string name="server_health_title">Serverhälsa</string>
     <string name="server_health_now">nu</string>
     <string name="server_health_range_hour">1 h</string>
@@ -197,12 +192,10 @@
     <string name="server_health_status_offline">Offline</string>
     <string name="server_health_status_auth_failed">Inloggning misslyckades</string>
     <string name="server_health_status_stopped">Mäter inte</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">Drifttid %1$s · %2$d återanslutning i dag</item>
-        <item quantity="other">Drifttid %1$s · %2$d återanslutningar i dag</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">%1$d återanslutning på 24 h</item>
+        <item quantity="other">%1$d återanslutningar på 24 h</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">Mäter…</string>
-    <string name="server_health_details">Detaljer</string>
     <string name="server_health_open_details">Öppna serverhälsa</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s sedan</string>

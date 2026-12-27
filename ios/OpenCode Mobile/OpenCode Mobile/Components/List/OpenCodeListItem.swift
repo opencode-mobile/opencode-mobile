@@ -207,8 +207,9 @@ struct OpenCodeListItem<Trailing: View>: View {
     let action: (() -> Void)?
     let onLongPress: (() -> Void)?
     @ViewBuilder let trailing: () -> Trailing
-    /// Content under the row inside the same card, below a divider. It takes its own taps;
-    /// the row action stays on the row above it.
+    /// Content under the row inside the same card, below a divider. A selected plain row has no
+    /// divider: one highlight covers the row and its footer. It takes its own taps; the row
+    /// action stays on the row above it.
     let footer: AnyView?
 
     @State private var isPressing = false
@@ -277,10 +278,12 @@ struct OpenCodeListItem<Trailing: View>: View {
         if let footer {
             VStack(spacing: 0) {
                 row
-                Rectangle()
-                    .fill(OpenCodeColors.borderWeakerBase)
-                    .frame(height: 1)
-                    .padding(.horizontal, style == .card ? 0 : 16)
+                if !highlightsFooter {
+                    Rectangle()
+                        .fill(OpenCodeColors.borderWeakerBase)
+                        .frame(height: 1)
+                        .padding(.horizontal, style == .card ? 0 : 16)
+                }
                 footer
                     .padding(.horizontal, 16)
                     .padding(.vertical, 12)
@@ -290,6 +293,9 @@ struct OpenCodeListItem<Trailing: View>: View {
                 if style == .card {
                     RoundedRectangle(cornerRadius: listItemCornerRadius)
                         .fill(OpenCodeColors.surfaceBase)
+                } else if highlightsFooter {
+                    listItemHighlightShape(style: style)
+                        .fill(OpenCodeColors.surfaceRaisedBase)
                 }
             }
             .clipShape(RoundedRectangle(cornerRadius: listItemCornerRadius))
@@ -302,6 +308,11 @@ struct OpenCodeListItem<Trailing: View>: View {
         } else {
             row
         }
+    }
+
+    /// A selected plain row and its footer read as one block, so the highlight goes behind both.
+    private var highlightsFooter: Bool {
+        style == .plain && selected && footer != nil
     }
 
     @ViewBuilder
@@ -595,6 +606,7 @@ struct OpenCodeListItem<Trailing: View>: View {
                         .lineLimit(1)
                 }
             }
+            .modifier(OpenCodeListItemChosenText(isActive: selected && action == nil && onLongPress == nil))
 
             Spacer(minLength: 8)
 
@@ -741,6 +753,8 @@ struct OpenCodeListItem<Trailing: View>: View {
         switch (style, selected) {
         case (.plain, false):
             Color.clear
+        case (.plain, true) where highlightsFooter:
+            Color.clear
         case (.plain, true), (.card, true):
             listItemHighlightShape(style: style)
                 .fill(OpenCodeColors.surfaceRaisedBase)
@@ -836,6 +850,22 @@ struct OpenCodeListItem<Trailing: View>: View {
                 .background(tone.map(statusBackground) ?? OpenCodeColors.textStrong.opacity(0.10), in: Circle())
                 .accessibilityHidden(accessibilityLabel == nil)
                 .accessibilityLabel(openCode: accessibilityLabel ?? .empty)
+        }
+    }
+}
+
+/// A selected row without an action has no button to merge its text: VoiceOver reads the title and
+/// subtitle as one selected element, next to the row's own trailing controls.
+private struct OpenCodeListItemChosenText: ViewModifier {
+    let isActive: Bool
+
+    func body(content: Content) -> some View {
+        if isActive {
+            content
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isSelected)
+        } else {
+            content
         }
     }
 }

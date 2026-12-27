@@ -131,11 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile is vergrendeld</string>
     <string name="privacy_cover_unlock">Ontgrendelen</string>
     <string name="servers_title">Servers</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$d opgeslagen serververbinding</item>
-        <item quantity="other">%1$d opgeslagen serververbindingen</item>
-    </plurals>
-    <string name="servers_saved">Opgeslagen</string>
     <string name="server_health_title">Serverstatus</string>
     <string name="server_health_now">nu</string>
     <string name="server_health_range_hour">1 u</string>
@@ -197,12 +192,10 @@
     <string name="server_health_status_offline">Offline</string>
     <string name="server_health_status_auth_failed">Aanmelden mislukt</string>
     <string name="server_health_status_stopped">Niet aan het meten</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">Uptime %1$s · %2$d herverbinding vandaag</item>
-        <item quantity="other">Uptime %1$s · %2$d herverbindingen vandaag</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">%1$d herverbinding in 24 u</item>
+        <item quantity="other">%1$d herverbindingen in 24 u</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">Meten…</string>
-    <string name="server_health_details">Details</string>
     <string name="server_health_open_details">Serverstatus openen</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s geleden</string>

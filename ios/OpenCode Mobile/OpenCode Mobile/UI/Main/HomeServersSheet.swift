@@ -5,7 +5,6 @@ import SwiftUI
 private let serversSheetRowInset: CGFloat = 4
 /// The sheet insets its pinned part by 20pt, so rows there step back out by the row's own inset.
 private let serversSheetPinnedRowOutset: CGFloat = -16
-private let serversSheetCheckSize: CGFloat = 18
 
 /// Body of Home's Servers sheet: every saved server in one list, the current one first and checked.
 struct HomeServersSheetContent: View {
@@ -24,16 +23,12 @@ struct HomeServersSheetContent: View {
                     title: .verbatim(active.displayName),
                     subtitle: host(active),
                     status: signInFailed
-                        ? ConnectionProfileListMeta.status(active, isActive: true, signInFailed: true)
+                        ? OpenCodeListItemStatus(text: "home.servers_sheet.sign_in_failed", tone: .error)
                         : nil,
                     subtitleTruncation: .middle,
                     startDecorator: .badge(badge(active)),
                     action: onSelectActive,
-                    trailing: {
-                        OpenCodeIconImage(icon: .check, size: serversSheetCheckSize)
-                            .foregroundStyle(OpenCodeColors.interactive)
-                            .accessibilityHidden(true)
-                    },
+                    trailing: { ActiveServerCheck() },
                     footer: signInFailed ? AnyView(repairFooter) : nil
                 )
                 .accessibilityAddTraits(.isSelected)

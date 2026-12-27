@@ -131,10 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobileはロックされています</string>
     <string name="privacy_cover_unlock">ロック解除</string>
     <string name="servers_title">サーバー</string>
-    <plurals name="servers_profile_count">
-        <item quantity="other">保存済みのサーバー接続 %1$d件</item>
-    </plurals>
-    <string name="servers_saved">保存済み</string>
     <string name="server_health_title">サーバーの状態</string>
     <string name="server_health_now">現在</string>
     <string name="server_health_range_hour">1時間</string>
@@ -195,11 +191,9 @@
     <string name="server_health_status_offline">オフライン</string>
     <string name="server_health_status_auth_failed">認証失敗</string>
     <string name="server_health_status_stopped">計測停止中</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="other">稼働時間 %1$s · 本日の再接続 %2$d回</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="other">24時間で再接続 %1$d回</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">計測中…</string>
-    <string name="server_health_details">詳細</string>
     <string name="server_health_open_details">サーバーの状態を開く</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s前</string>

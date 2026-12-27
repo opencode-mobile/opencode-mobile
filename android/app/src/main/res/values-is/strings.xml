@@ -131,11 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile er læst</string>
     <string name="privacy_cover_unlock">Opna</string>
     <string name="servers_title">Netþjónar</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$d netþjónstenging</item>
-        <item quantity="other">%1$d netþjónstengingar</item>
-    </plurals>
-    <string name="servers_saved">Vistað</string>
     <string name="server_health_title">Ástand netþjóns</string>
     <string name="server_health_now">núna</string>
     <string name="server_health_range_hour">1 klst.</string>
@@ -197,12 +192,10 @@
     <string name="server_health_status_offline">Ótengdur</string>
     <string name="server_health_status_auth_failed">Auðkenning mistókst</string>
     <string name="server_health_status_stopped">Ekki mælt</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">Uppitími %1$s · %2$d endurtenging í dag</item>
-        <item quantity="other">Uppitími %1$s · %2$d endurtengingar í dag</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">%1$d endurtenging á 24 klst.</item>
+        <item quantity="other">%1$d endurtengingar á 24 klst.</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">Mæli…</string>
-    <string name="server_health_details">Nánar</string>
     <string name="server_health_open_details">Opna ástand netþjóns</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">fyrir %1$s</string>

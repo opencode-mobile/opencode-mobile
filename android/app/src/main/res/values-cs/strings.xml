@@ -131,13 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile je zamčený</string>
     <string name="privacy_cover_unlock">Odemknout</string>
     <string name="servers_title">Servery</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$d uložené připojení</item>
-        <item quantity="few">%1$d uložená připojení</item>
-        <item quantity="many">%1$d uloženého připojení</item>
-        <item quantity="other">%1$d uložených připojení</item>
-    </plurals>
-    <string name="servers_saved">Uložené</string>
     <string name="server_health_title">Stav serveru</string>
     <string name="server_health_now">teď</string>
     <string name="server_health_range_hour">1 h</string>
@@ -201,14 +194,12 @@
     <string name="server_health_status_offline">Offline</string>
     <string name="server_health_status_auth_failed">Ověření selhalo</string>
     <string name="server_health_status_stopped">Neměří se</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">Dostupnost %1$s · %2$d opětovné připojení dnes</item>
-        <item quantity="few">Dostupnost %1$s · %2$d opětovná připojení dnes</item>
-        <item quantity="many">Dostupnost %1$s · %2$d opětovného připojení dnes</item>
-        <item quantity="other">Dostupnost %1$s · %2$d opětovných připojení dnes</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">%1$d opětovné připojení za 24 h</item>
+        <item quantity="few">%1$d opětovná připojení za 24 h</item>
+        <item quantity="many">%1$d opětovného připojení za 24 h</item>
+        <item quantity="other">%1$d opětovných připojení za 24 h</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">Měření…</string>
-    <string name="server_health_details">Podrobnosti</string>
     <string name="server_health_open_details">Otevřít stav serveru</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">před %1$s</string>

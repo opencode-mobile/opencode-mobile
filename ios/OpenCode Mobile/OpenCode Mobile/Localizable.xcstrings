@@ -392680,389 +392680,6 @@
         }
       }
     },
-    "server_health.details" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "am" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ዝርዝሮች"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "التفاصيل"
-          }
-        },
-        "az" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ətraflı"
-          }
-        },
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Подробности"
-          }
-        },
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "বিস্তারিত"
-          }
-        },
-        "bs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Detalji"
-          }
-        },
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Detalls"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Podrobnosti"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Detaljer"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Details"
-          }
-        },
-        "dv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ތަފްސީލު"
-          }
-        },
-        "dz" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ཁ་གསལ།"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Λεπτομέρειες"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Details"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Detalles"
-          }
-        },
-        "et" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Üksikasjad"
-          }
-        },
-        "fa" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "جزئیات"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tiedot"
-          }
-        },
-        "fo" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Smálutir"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Détails"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "פרטים"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "विवरण"
-          }
-        },
-        "hr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Detalji"
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Részletek"
-          }
-        },
-        "hy" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Մանրամասներ"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Detail"
-          }
-        },
-        "is" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nánar"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dettagli"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "詳細"
-          }
-        },
-        "ka" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "დეტალები"
-          }
-        },
-        "km" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ព័ត៌មានលម្អិត"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "자세히"
-          }
-        },
-        "lo" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ລາຍລະອຽດ"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Išsami informacija"
-          }
-        },
-        "lv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Detaļas"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Детали"
-          }
-        },
-        "mn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Дэлгэрэнгүй"
-          }
-        },
-        "ms" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Butiran"
-          }
-        },
-        "my" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "အသေးစိတ်"
-          }
-        },
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Detaljer"
-          }
-        },
-        "ne" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "विवरण"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Details"
-          }
-        },
-        "pa-Arab" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "تفصیل"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Szczegóły"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Detalhes"
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Detalii"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Подробнее"
-          }
-        },
-        "si" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "විස්තර"
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Podrobnosti"
-          }
-        },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Podrobnosti"
-          }
-        },
-        "sq" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Detaje"
-          }
-        },
-        "sr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Детаљи"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Detaljer"
-          }
-        },
-        "tg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Тафсилот"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "รายละเอียด"
-          }
-        },
-        "tk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jikme-jiklikler"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ayrıntılar"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Докладніше"
-          }
-        },
-        "ur" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "تفصیلات"
-          }
-        },
-        "uz" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tafsilotlar"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chi tiết"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "详情"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "詳細資料"
-          }
-        }
-      }
-    },
     "server_health.empty_message" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -411831,390 +411448,8 @@
         }
       }
     },
-    "server_health.quick_view_measuring" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "am" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "በመለካት ላይ…"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "جارٍ القياس…"
-          }
-        },
-        "az" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ölçülür…"
-          }
-        },
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Измерване…"
-          }
-        },
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "পরিমাপ চলছে…"
-          }
-        },
-        "bs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mjerenje…"
-          }
-        },
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mesurant…"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Měření…"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Måler…"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wird gemessen…"
-          }
-        },
-        "dv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "މިންކުރަނީ…"
-          }
-        },
-        "dz" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ཚད་ལེན་དོ…"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Μέτρηση…"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Measuring…"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Midiendo…"
-          }
-        },
-        "et" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mõõtmine…"
-          }
-        },
-        "fa" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "در حال اندازه‌گیری…"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mitataan…"
-          }
-        },
-        "fo" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mátar…"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mesure en cours…"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "מודד…"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "मापा जा रहा है…"
-          }
-        },
-        "hr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mjerenje…"
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mérés…"
-          }
-        },
-        "hy" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Չափվում է…"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mengukur…"
-          }
-        },
-        "is" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mæli…"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Misurazione…"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "計測中…"
-          }
-        },
-        "ka" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "იზომება…"
-          }
-        },
-        "km" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "កំពុងវាស់…"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "측정 중…"
-          }
-        },
-        "lo" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ກຳລັງວັດ…"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Matuojama…"
-          }
-        },
-        "lv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mēra…"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Се мери…"
-          }
-        },
-        "mn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Хэмжиж байна…"
-          }
-        },
-        "ms" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mengukur…"
-          }
-        },
-        "my" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "တိုင်းတာနေသည်…"
-          }
-        },
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Måler…"
-          }
-        },
-        "ne" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "मापन हुँदैछ…"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Meten…"
-          }
-        },
-        "pa-Arab" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ناپ رہیا اے…"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mierzenie…"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Medindo…"
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Se măsoară…"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Измерение…"
-          }
-        },
-        "si" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "මනිමින්…"
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Meria sa…"
-          }
-        },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Merjenje …"
-          }
-        },
-        "sq" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Po matet…"
-          }
-        },
-        "sr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Мерење…"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mäter…"
-          }
-        },
-        "tg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Андоза гирифта мешавад…"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "กำลังวัด…"
-          }
-        },
-        "tk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ölçelýär…"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ölçülüyor…"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Вимірювання…"
-          }
-        },
-        "ur" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "پیمائش ہو رہی ہے…"
-          }
-        },
-        "uz" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O‘lchanmoqda…"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đang đo…"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在测量…"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "量測中…"
-          }
-        }
-      }
-    },
-    "server_health.quick_view_summary" : {
+    "server_health.quick_view_reconnects" : {
+      "comment" : "End of the active server's status line on the Servers page, after \"Live · 236 ms · \". The number is how many times the live connection dropped and came back in the last 24 hours. Keep it short.",
       "extractionState" : "manual",
       "localizations" : {
         "am" : {
@@ -412223,13 +411458,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "የሥራ ጊዜ %1$@ · ዛሬ %2$lld ዳግም ግንኙነት"
+                  "value" : "በ24 ሰዓት ውስጥ %lld ዳግም ግንኙነት"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "የሥራ ጊዜ %1$@ · ዛሬ %2$lld ዳግም ግንኙነቶች"
+                  "value" : "በ24 ሰዓት ውስጥ %lld ዳግም ግንኙነቶች"
                 }
               }
             }
@@ -412241,37 +411476,37 @@
               "zero" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "وقت التشغيل %1$@ · لا توجد إعادات اتصال اليوم"
+                  "value" : "لا توجد إعادات اتصال خلال 24 س"
                 }
               },
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "وقت التشغيل %1$@ · إعادة اتصال واحدة اليوم"
+                  "value" : "إعادة اتصال واحدة خلال 24 س"
                 }
               },
               "two" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "وقت التشغيل %1$@ · إعادتا اتصال اليوم"
+                  "value" : "إعادتا اتصال خلال 24 س"
                 }
               },
               "few" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "وقت التشغيل %1$@ · %2$lld إعادات اتصال اليوم"
+                  "value" : "%lld إعادات اتصال خلال 24 س"
                 }
               },
               "many" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "وقت التشغيل %1$@ · %2$lld إعادة اتصال اليوم"
+                  "value" : "%lld إعادة اتصال خلال 24 س"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "وقت التشغيل %1$@ · %2$lld إعادة اتصال اليوم"
+                  "value" : "%lld إعادة اتصال خلال 24 س"
                 }
               }
             }
@@ -412283,13 +411518,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "İşləmə müddəti %1$@ · bu gün %2$lld yenidən qoşulma"
+                  "value" : "24 saatda %lld yenidən qoşulma"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "İşləmə müddəti %1$@ · bu gün %2$lld yenidən qoşulma"
+                  "value" : "24 saatda %lld yenidən qoşulma"
                 }
               }
             }
@@ -412301,13 +411536,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Време на работа %1$@ · %2$lld повторно свързване днес"
+                  "value" : "%lld повторно свързване за 24 ч"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Време на работа %1$@ · %2$lld повторни свързвания днес"
+                  "value" : "%lld повторни свързвания за 24 ч"
                 }
               }
             }
@@ -412319,13 +411554,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "আপটাইম %1$@ · আজ %2$lldবার পুনঃসংযোগ"
+                  "value" : "২৪ ঘণ্টায় %lldটি পুনঃসংযোগ"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "আপটাইম %1$@ · আজ %2$lldবার পুনঃসংযোগ"
+                  "value" : "২৪ ঘণ্টায় %lldটি পুনঃসংযোগ"
                 }
               }
             }
@@ -412337,19 +411572,19 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Dostupnost %1$@ · %2$lld ponovno povezivanje danas"
+                  "value" : "%lld ponovno povezivanje u 24 h"
                 }
               },
               "few" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Dostupnost %1$@ · %2$lld ponovna povezivanja danas"
+                  "value" : "%lld ponovna povezivanja u 24 h"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Dostupnost %1$@ · %2$lld ponovnih povezivanja danas"
+                  "value" : "%lld ponovnih povezivanja u 24 h"
                 }
               }
             }
@@ -412361,19 +411596,19 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Temps d'activitat %1$@ · %2$lld reconnexió avui"
+                  "value" : "%lld reconnexió en 24 h"
                 }
               },
               "many" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Temps d'activitat %1$@ · %2$lld de reconnexions avui"
+                  "value" : "%lld de reconnexions en 24 h"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Temps d'activitat %1$@ · %2$lld reconnexions avui"
+                  "value" : "%lld reconnexions en 24 h"
                 }
               }
             }
@@ -412385,25 +411620,25 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Dostupnost %1$@ · %2$lld opětovné připojení dnes"
+                  "value" : "%lld opětovné připojení za 24 h"
                 }
               },
               "few" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Dostupnost %1$@ · %2$lld opětovná připojení dnes"
+                  "value" : "%lld opětovná připojení za 24 h"
                 }
               },
               "many" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Dostupnost %1$@ · %2$lld opětovného připojení dnes"
+                  "value" : "%lld opětovného připojení za 24 h"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Dostupnost %1$@ · %2$lld opětovných připojení dnes"
+                  "value" : "%lld opětovných připojení za 24 h"
                 }
               }
             }
@@ -412415,13 +411650,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Oppetid %1$@ · %2$lld genforbindelse i dag"
+                  "value" : "%lld genforbindelse på 24 t"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Oppetid %1$@ · %2$lld genforbindelser i dag"
+                  "value" : "%lld genforbindelser på 24 t"
                 }
               }
             }
@@ -412433,13 +411668,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Betriebszeit %1$@ · %2$lld Neuverbindung heute"
+                  "value" : "%lld Neuverbindung in 24 Std."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Betriebszeit %1$@ · %2$lld Neuverbindungen heute"
+                  "value" : "%lld Neuverbindungen in 24 Std."
                 }
               }
             }
@@ -412451,13 +411686,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "އަޕްޓައިމް %1$@ · މިއަދު %2$lld ފަހަރު އަލުން ގުޅުނު"
+                  "value" : "24 ގަޑިއިރު ތެރޭ %lld ފަހަރު އަލުން ގުޅުނު"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "އަޕްޓައިމް %1$@ · މިއަދު %2$lld ފަހަރު އަލުން ގުޅުނު"
+                  "value" : "24 ގަޑިއިރު ތެރޭ %lld ފަހަރު އަލުން ގުޅުނު"
                 }
               }
             }
@@ -412469,7 +411704,7 @@
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "ཡུན་གནས་ %1$@ · དེ་རིང་ཡང་འབྲེལ་མཐུད་ %2$lld"
+                  "value" : "ཆུ་ཚོད་ ༢༤ ནང་ ཡང་འབྲེལ་མཐུད་ %lld"
                 }
               }
             }
@@ -412481,13 +411716,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Χρόνος λειτουργίας %1$@ · %2$lld επανασύνδεση σήμερα"
+                  "value" : "%lld επανασύνδεση σε 24 ώ"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Χρόνος λειτουργίας %1$@ · %2$lld επανασυνδέσεις σήμερα"
+                  "value" : "%lld επανασυνδέσεις σε 24 ώ"
                 }
               }
             }
@@ -412499,13 +411734,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Uptime %1$@ · %2$lld reconnect today"
+                  "value" : "%lld reconnect in 24 h"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Uptime %1$@ · %2$lld reconnects today"
+                  "value" : "%lld reconnects in 24 h"
                 }
               }
             }
@@ -412517,19 +411752,19 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Tiempo activo %1$@ · %2$lld reconexión hoy"
+                  "value" : "%lld reconexión en 24 h"
                 }
               },
               "many" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Tiempo activo %1$@ · %2$lld de reconexiones hoy"
+                  "value" : "%lld de reconexiones en 24 h"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Tiempo activo %1$@ · %2$lld reconexiones hoy"
+                  "value" : "%lld reconexiones en 24 h"
                 }
               }
             }
@@ -412541,13 +411776,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Tööaeg %1$@ · %2$lld taasühendus täna"
+                  "value" : "%lld taasühendus 24 h jooksul"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Tööaeg %1$@ · %2$lld taasühendust täna"
+                  "value" : "%lld taasühendust 24 h jooksul"
                 }
               }
             }
@@ -412559,13 +411794,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "زمان فعالیت %1$@ · امروز %2$lld اتصال دوباره"
+                  "value" : "%lld اتصال دوباره در ۲۴ ساعت"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "زمان فعالیت %1$@ · امروز %2$lld اتصال دوباره"
+                  "value" : "%lld اتصال دوباره در ۲۴ ساعت"
                 }
               }
             }
@@ -412577,13 +411812,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Käyntiaika %1$@ · %2$lld uudelleenyhdistys tänään"
+                  "value" : "%lld uudelleenyhdistys / 24 t"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Käyntiaika %1$@ · %2$lld uudelleenyhdistystä tänään"
+                  "value" : "%lld uudelleenyhdistystä / 24 t"
                 }
               }
             }
@@ -412595,13 +411830,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Uppitíð %1$@ · %2$lld endursamband í dag"
+                  "value" : "%lld endursamband seinastu 24 t"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Uppitíð %1$@ · %2$lld endursambond í dag"
+                  "value" : "%lld endursambond seinastu 24 t"
                 }
               }
             }
@@ -412613,19 +411848,19 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Disponibilité %1$@ · %2$lld reconnexion aujourd’hui"
+                  "value" : "%lld reconnexion en 24 h"
                 }
               },
               "many" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Disponibilité %1$@ · %2$lld de reconnexions aujourd’hui"
+                  "value" : "%lld de reconnexions en 24 h"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Disponibilité %1$@ · %2$lld reconnexions aujourd’hui"
+                  "value" : "%lld reconnexions en 24 h"
                 }
               }
             }
@@ -412637,19 +411872,19 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "זמן פעילות %1$@ · חיבור מחדש אחד היום"
+                  "value" : "חיבור מחדש אחד ב-24 ש׳"
                 }
               },
               "two" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "זמן פעילות %1$@ · %2$lld חיבורים מחדש היום"
+                  "value" : "%lld חיבורים מחדש ב-24 ש׳"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "זמן פעילות %1$@ · %2$lld חיבורים מחדש היום"
+                  "value" : "%lld חיבורים מחדש ב-24 ש׳"
                 }
               }
             }
@@ -412661,13 +411896,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "अपटाइम %1$@ · आज %2$lld रीकनेक्ट"
+                  "value" : "24 घं. में %lld रीकनेक्ट"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "अपटाइम %1$@ · आज %2$lld रीकनेक्ट"
+                  "value" : "24 घं. में %lld रीकनेक्ट"
                 }
               }
             }
@@ -412679,19 +411914,19 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Dostupnost %1$@ · %2$lld ponovno povezivanje danas"
+                  "value" : "%lld ponovno povezivanje u 24 h"
                 }
               },
               "few" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Dostupnost %1$@ · %2$lld ponovna povezivanja danas"
+                  "value" : "%lld ponovna povezivanja u 24 h"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Dostupnost %1$@ · %2$lld ponovnih povezivanja danas"
+                  "value" : "%lld ponovnih povezivanja u 24 h"
                 }
               }
             }
@@ -412703,13 +411938,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Üzemidő %1$@ · %2$lld újracsatlakozás ma"
+                  "value" : "%lld újracsatlakozás 24 ó alatt"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Üzemidő %1$@ · %2$lld újracsatlakozás ma"
+                  "value" : "%lld újracsatlakozás 24 ó alatt"
                 }
               }
             }
@@ -412721,13 +411956,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Աշխատանքի տևողություն %1$@ · %2$lld վերամիացում այսօր"
+                  "value" : "24 ժ-ում %lld վերամիացում"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Աշխատանքի տևողություն %1$@ · %2$lld վերամիացում այսօր"
+                  "value" : "24 ժ-ում %lld վերամիացում"
                 }
               }
             }
@@ -412739,7 +411974,7 @@
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Uptime %1$@ · %2$lld kali sambung ulang hari ini"
+                  "value" : "%lld kali sambung ulang dalam 24 j"
                 }
               }
             }
@@ -412751,13 +411986,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Uppitími %1$@ · %2$lld endurtenging í dag"
+                  "value" : "%lld endurtenging á 24 klst."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Uppitími %1$@ · %2$lld endurtengingar í dag"
+                  "value" : "%lld endurtengingar á 24 klst."
                 }
               }
             }
@@ -412769,19 +412004,19 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Uptime %1$@ · %2$lld riconnessione oggi"
+                  "value" : "%lld riconnessione in 24 h"
                 }
               },
               "many" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Uptime %1$@ · %2$lld di riconnessioni oggi"
+                  "value" : "%lld di riconnessioni in 24 h"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Uptime %1$@ · %2$lld riconnessioni oggi"
+                  "value" : "%lld riconnessioni in 24 h"
                 }
               }
             }
@@ -412793,7 +412028,7 @@
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "稼働時間 %1$@ · 本日の再接続 %2$lld回"
+                  "value" : "24時間で再接続 %lld回"
                 }
               }
             }
@@ -412805,13 +412040,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "მუშაობის დრო %1$@ · დღეს %2$lld ხელახალი დაკავშირება"
+                  "value" : "24 სთ-ში %lld ხელახალი დაკავშირება"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "მუშაობის დრო %1$@ · დღეს %2$lld ხელახალი დაკავშირება"
+                  "value" : "24 სთ-ში %lld ხელახალი დაკავშირება"
                 }
               }
             }
@@ -412823,7 +412058,7 @@
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "ពេលដំណើរការ %1$@ · ភ្ជាប់ឡើងវិញ %2$lld ដងថ្ងៃនេះ"
+                  "value" : "ភ្ជាប់ឡើងវិញ %lld ដងក្នុង ២៤ ម៉ោង"
                 }
               }
             }
@@ -412835,7 +412070,7 @@
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "가동 시간 %1$@ · 오늘 재연결 %2$lld회"
+                  "value" : "24시간 동안 재연결 %lld회"
                 }
               }
             }
@@ -412847,7 +412082,7 @@
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "ເວລາເຮັດວຽກ %1$@ · ເຊື່ອມຕໍ່ຄືນ %2$lld ຄັ້ງມື້ນີ້"
+                  "value" : "ເຊື່ອມຕໍ່ຄືນ %lld ຄັ້ງໃນ 24 ຊມ"
                 }
               }
             }
@@ -412859,25 +412094,25 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Veikimo laikas %1$@ · %2$lld pakartotinis prisijungimas šiandien"
+                  "value" : "%lld pakartotinis prisijungimas per 24 val."
                 }
               },
               "few" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Veikimo laikas %1$@ · %2$lld pakartotiniai prisijungimai šiandien"
+                  "value" : "%lld pakartotiniai prisijungimai per 24 val."
                 }
               },
               "many" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Veikimo laikas %1$@ · %2$lld pakartotinio prisijungimo šiandien"
+                  "value" : "%lld pakartotinio prisijungimo per 24 val."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Veikimo laikas %1$@ · %2$lld pakartotinių prisijungimų šiandien"
+                  "value" : "%lld pakartotinių prisijungimų per 24 val."
                 }
               }
             }
@@ -412889,19 +412124,19 @@
               "zero" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Darbības laiks %1$@ · %2$lld atkārtotu savienošanos šodien"
+                  "value" : "%lld atkārtotu savienošanos 24 h laikā"
                 }
               },
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Darbības laiks %1$@ · %2$lld atkārtota savienošanās šodien"
+                  "value" : "%lld atkārtota savienošanās 24 h laikā"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Darbības laiks %1$@ · %2$lld atkārtotas savienošanās šodien"
+                  "value" : "%lld atkārtotas savienošanās 24 h laikā"
                 }
               }
             }
@@ -412913,13 +412148,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Време на работа %1$@ · %2$lld повторно поврзување денес"
+                  "value" : "%lld повторно поврзување за 24 ч"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Време на работа %1$@ · %2$lld повторни поврзувања денес"
+                  "value" : "%lld повторни поврзувања за 24 ч"
                 }
               }
             }
@@ -412931,13 +412166,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Ажилласан %1$@ · өнөөдөр %2$lld дахин холболт"
+                  "value" : "24 цагт %lld дахин холболт"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Ажилласан %1$@ · өнөөдөр %2$lld дахин холболт"
+                  "value" : "24 цагт %lld дахин холболт"
                 }
               }
             }
@@ -412949,7 +412184,7 @@
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Masa aktif %1$@ · %2$lld sambung semula hari ini"
+                  "value" : "%lld sambung semula dalam 24 j"
                 }
               }
             }
@@ -412961,7 +412196,7 @@
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "လည်ပတ်ချိန် %1$@ · ယနေ့ ပြန်ချိတ်မှု %2$lld ကြိမ်"
+                  "value" : "၂၄ နာရီအတွင်း ပြန်ချိတ်မှု %lld ကြိမ်"
                 }
               }
             }
@@ -412973,13 +412208,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Oppetid %1$@ · %2$lld gjenoppkobling i dag"
+                  "value" : "%lld gjenoppkobling på 24 t"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Oppetid %1$@ · %2$lld gjenoppkoblinger i dag"
+                  "value" : "%lld gjenoppkoblinger på 24 t"
                 }
               }
             }
@@ -412991,13 +412226,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "अपटाइम %1$@ · आज %2$lld पुनः जडान"
+                  "value" : "२४ घण्टामा %lld पुनः जडान"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "अपटाइम %1$@ · आज %2$lld पुनः जडान"
+                  "value" : "२४ घण्टामा %lld पुनः जडान"
                 }
               }
             }
@@ -413009,13 +412244,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Uptime %1$@ · %2$lld herverbinding vandaag"
+                  "value" : "%lld herverbinding in 24 u"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Uptime %1$@ · %2$lld herverbindingen vandaag"
+                  "value" : "%lld herverbindingen in 24 u"
                 }
               }
             }
@@ -413027,13 +412262,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "اپ ٹائم %1$@ · اج %2$lld دوبارہ کنکشن"
+                  "value" : "24 گھنٹیاں وچ %lld دوبارہ کنکشن"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "اپ ٹائم %1$@ · اج %2$lld دوبارہ کنکشن"
+                  "value" : "24 گھنٹیاں وچ %lld دوبارہ کنکشن"
                 }
               }
             }
@@ -413045,25 +412280,25 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Czas działania %1$@ · %2$lld ponowne połączenie dziś"
+                  "value" : "%lld ponowne połączenie w 24 godz."
                 }
               },
               "few" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Czas działania %1$@ · %2$lld ponowne połączenia dziś"
+                  "value" : "%lld ponowne połączenia w 24 godz."
                 }
               },
               "many" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Czas działania %1$@ · %2$lld ponownych połączeń dziś"
+                  "value" : "%lld ponownych połączeń w 24 godz."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Czas działania %1$@ · %2$lld ponownego połączenia dziś"
+                  "value" : "%lld ponownego połączenia w 24 godz."
                 }
               }
             }
@@ -413075,19 +412310,19 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Tempo de atividade %1$@ · %2$lld reconexão hoje"
+                  "value" : "%lld reconexão em 24 h"
                 }
               },
               "many" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Tempo de atividade %1$@ · %2$lld de reconexões hoje"
+                  "value" : "%lld de reconexões em 24 h"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Tempo de atividade %1$@ · %2$lld reconexões hoje"
+                  "value" : "%lld reconexões em 24 h"
                 }
               }
             }
@@ -413099,19 +412334,19 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Disponibilitate %1$@ · %2$lld reconectare azi"
+                  "value" : "%lld reconectare în 24 h"
                 }
               },
               "few" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Disponibilitate %1$@ · %2$lld reconectări azi"
+                  "value" : "%lld reconectări în 24 h"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Disponibilitate %1$@ · %2$lld de reconectări azi"
+                  "value" : "%lld de reconectări în 24 h"
                 }
               }
             }
@@ -413123,25 +412358,25 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Время работы %1$@ · %2$lld переподключение сегодня"
+                  "value" : "%lld переподключение за 24 ч"
                 }
               },
               "few" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Время работы %1$@ · %2$lld переподключения сегодня"
+                  "value" : "%lld переподключения за 24 ч"
                 }
               },
               "many" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Время работы %1$@ · %2$lld переподключений сегодня"
+                  "value" : "%lld переподключений за 24 ч"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Время работы %1$@ · %2$lld переподключения сегодня"
+                  "value" : "%lld переподключения за 24 ч"
                 }
               }
             }
@@ -413153,13 +412388,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "ක්‍රියාත්මක කාලය %1$@ · අද නැවත සම්බන්ධ වීම් %2$lld"
+                  "value" : "පැය 24ක් තුළ නැවත සම්බන්ධ වීම් %lld"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "ක්‍රියාත්මක කාලය %1$@ · අද නැවත සම්බන්ධ වීම් %2$lld"
+                  "value" : "පැය 24ක් තුළ නැවත සම්බන්ධ වීම් %lld"
                 }
               }
             }
@@ -413171,25 +412406,25 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Dostupnosť %1$@ · %2$lld opätovné pripojenie dnes"
+                  "value" : "%lld opätovné pripojenie za 24 h"
                 }
               },
               "few" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Dostupnosť %1$@ · %2$lld opätovné pripojenia dnes"
+                  "value" : "%lld opätovné pripojenia za 24 h"
                 }
               },
               "many" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Dostupnosť %1$@ · %2$lld opätovného pripojenia dnes"
+                  "value" : "%lld opätovného pripojenia za 24 h"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Dostupnosť %1$@ · %2$lld opätovných pripojení dnes"
+                  "value" : "%lld opätovných pripojení za 24 h"
                 }
               }
             }
@@ -413201,25 +412436,25 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Čas delovanja %1$@ · %2$lld ponovna povezava danes"
+                  "value" : "%lld ponovna povezava v 24 h"
                 }
               },
               "two" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Čas delovanja %1$@ · %2$lld ponovni povezavi danes"
+                  "value" : "%lld ponovni povezavi v 24 h"
                 }
               },
               "few" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Čas delovanja %1$@ · %2$lld ponovne povezave danes"
+                  "value" : "%lld ponovne povezave v 24 h"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Čas delovanja %1$@ · %2$lld ponovnih povezav danes"
+                  "value" : "%lld ponovnih povezav v 24 h"
                 }
               }
             }
@@ -413231,13 +412466,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Koha e funksionimit %1$@ · %2$lld rilidhje sot"
+                  "value" : "%lld rilidhje në 24 orë"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Koha e funksionimit %1$@ · %2$lld rilidhje sot"
+                  "value" : "%lld rilidhje në 24 orë"
                 }
               }
             }
@@ -413249,19 +412484,19 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Време рада %1$@ · %2$lld поновно повезивање данас"
+                  "value" : "%lld поновно повезивање за 24 ч"
                 }
               },
               "few" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Време рада %1$@ · %2$lld поновна повезивања данас"
+                  "value" : "%lld поновна повезивања за 24 ч"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Време рада %1$@ · %2$lld поновних повезивања данас"
+                  "value" : "%lld поновних повезивања за 24 ч"
                 }
               }
             }
@@ -413273,13 +412508,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Drifttid %1$@ · %2$lld återanslutning i dag"
+                  "value" : "%lld återanslutning på 24 h"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Drifttid %1$@ · %2$lld återanslutningar i dag"
+                  "value" : "%lld återanslutningar på 24 h"
                 }
               }
             }
@@ -413291,13 +412526,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Вақти кор %1$@ · имрӯз %2$lld пайвастшавии дубора"
+                  "value" : "%lld пайвастшавии дубора дар 24 соат"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Вақти кор %1$@ · имрӯз %2$lld пайвастшавии дубора"
+                  "value" : "%lld пайвастшавии дубора дар 24 соат"
                 }
               }
             }
@@ -413309,7 +412544,7 @@
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "เวลาทำงาน %1$@ · วันนี้เชื่อมต่อใหม่ %2$lld ครั้ง"
+                  "value" : "เชื่อมต่อใหม่ %lld ครั้งใน 24 ชม."
                 }
               }
             }
@@ -413321,13 +412556,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Işleýiş wagty %1$@ · şu gün %2$lld täzeden birikme"
+                  "value" : "24 sagatda %lld täzeden birikme"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Işleýiş wagty %1$@ · şu gün %2$lld täzeden birikme"
+                  "value" : "24 sagatda %lld täzeden birikme"
                 }
               }
             }
@@ -413339,13 +412574,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Çalışma süresi %1$@ · bugün %2$lld yeniden bağlanma"
+                  "value" : "24 saatte %lld yeniden bağlanma"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Çalışma süresi %1$@ · bugün %2$lld yeniden bağlanma"
+                  "value" : "24 saatte %lld yeniden bağlanma"
                 }
               }
             }
@@ -413357,25 +412592,25 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Час роботи %1$@ · %2$lld перепідключення сьогодні"
+                  "value" : "%lld перепідключення за 24 год"
                 }
               },
               "few" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Час роботи %1$@ · %2$lld перепідключення сьогодні"
+                  "value" : "%lld перепідключення за 24 год"
                 }
               },
               "many" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Час роботи %1$@ · %2$lld перепідключень сьогодні"
+                  "value" : "%lld перепідключень за 24 год"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Час роботи %1$@ · %2$lld перепідключення сьогодні"
+                  "value" : "%lld перепідключення за 24 год"
                 }
               }
             }
@@ -413387,13 +412622,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "اپ ٹائم %1$@ · آج %2$lld بار دوبارہ کنکشن"
+                  "value" : "24 گھنٹوں میں %lld بار دوبارہ کنکشن"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "اپ ٹائم %1$@ · آج %2$lld بار دوبارہ کنکشن"
+                  "value" : "24 گھنٹوں میں %lld بار دوبارہ کنکشن"
                 }
               }
             }
@@ -413405,13 +412640,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Ishlash vaqti %1$@ · bugun %2$lld ta qayta ulanish"
+                  "value" : "24 soatda %lld ta qayta ulanish"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Ishlash vaqti %1$@ · bugun %2$lld ta qayta ulanish"
+                  "value" : "24 soatda %lld ta qayta ulanish"
                 }
               }
             }
@@ -413423,7 +412658,7 @@
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Thời gian hoạt động %1$@ · %2$lld lần kết nối lại hôm nay"
+                  "value" : "%lld lần kết nối lại trong 24 giờ"
                 }
               }
             }
@@ -413435,7 +412670,7 @@
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "运行时间 %1$@ · 今日重新连接 %2$lld 次"
+                  "value" : "24 小时内重新连接 %lld 次"
                 }
               }
             }
@@ -413447,7 +412682,7 @@
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "運作時間 %1$@ · 今日重新連線 %2$lld 次"
+                  "value" : "24 小時內重新連線 %lld 次"
                 }
               }
             }
@@ -430782,1247 +430017,6 @@
         }
       }
     },
-    "servers.profile_count" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "am" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld የተቀመጠ የአገልጋይ ግንኙነት"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld የተቀመጡ የአገልጋይ ግንኙነቶች"
-                }
-              }
-            }
-          }
-        },
-        "ar" : {
-          "variations" : {
-            "plural" : {
-              "zero" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "لا توجد اتصالات خوادم محفوظة"
-                }
-              },
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "اتصال خادم محفوظ واحد"
-                }
-              },
-              "two" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "اتصالا خادم محفوظان"
-                }
-              },
-              "few" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld اتصالات خوادم محفوظة"
-                }
-              },
-              "many" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld اتصال خادم محفوظًا"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld اتصال خادم محفوظ"
-                }
-              }
-            }
-          }
-        },
-        "az" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld saxlanmış server bağlantısı"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld saxlanmış server bağlantısı"
-                }
-              }
-            }
-          }
-        },
-        "bg" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld запазена връзка със сървър"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld запазени връзки със сървър"
-                }
-              }
-            }
-          }
-        },
-        "bn" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lldটি সংরক্ষিত সার্ভার সংযোগ"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lldটি সংরক্ষিত সার্ভার সংযোগ"
-                }
-              }
-            }
-          }
-        },
-        "bs" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld sačuvana veza"
-                }
-              },
-              "few" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld sačuvane veze"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld sačuvanih veza"
-                }
-              }
-            }
-          }
-        },
-        "ca" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld connexió desada"
-                }
-              },
-              "many" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld de connexions desades"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld connexions desades"
-                }
-              }
-            }
-          }
-        },
-        "cs" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld uložené připojení"
-                }
-              },
-              "few" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld uložená připojení"
-                }
-              },
-              "many" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld uloženého připojení"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld uložených připojení"
-                }
-              }
-            }
-          }
-        },
-        "da" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld serverforbindelse"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld serverforbindelser"
-                }
-              }
-            }
-          }
-        },
-        "de" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld Serververbindung"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld Serververbindungen"
-                }
-              }
-            }
-          }
-        },
-        "dv" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld ރައްކާކުރި ސަރވަރ ކަނެކްޝަން"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld ރައްކާކުރި ސަރވަރ ކަނެކްޝަން"
-                }
-              }
-            }
-          }
-        },
-        "dz" : {
-          "variations" : {
-            "plural" : {
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "སར་བར་འབྲེལ་མཐུད་ཉར་ཚགས་ %lld"
-                }
-              }
-            }
-          }
-        },
-        "el" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld αποθηκευμένη σύνδεση διακομιστή"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld αποθηκευμένες συνδέσεις διακομιστή"
-                }
-              }
-            }
-          }
-        },
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld Connection Profile"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld Connection Profiles"
-                }
-              }
-            }
-          }
-        },
-        "es" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld conexión guardada"
-                }
-              },
-              "many" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld de conexiones guardadas"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld conexiones guardadas"
-                }
-              }
-            }
-          }
-        },
-        "et" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld salvestatud serveriühendus"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld salvestatud serveriühendust"
-                }
-              }
-            }
-          }
-        },
-        "fa" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld اتصال ذخیره‌شده"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld اتصال ذخیره‌شده"
-                }
-              }
-            }
-          }
-        },
-        "fi" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld tallennettu palvelinyhteys"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld tallennettua palvelinyhteyttä"
-                }
-              }
-            }
-          }
-        },
-        "fo" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld goymt ambætarasamband"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld goymt ambætarasamband"
-                }
-              }
-            }
-          }
-        },
-        "fr" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld connexion enregistrée"
-                }
-              },
-              "many" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld de connexions enregistrées"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld connexions enregistrées"
-                }
-              }
-            }
-          }
-        },
-        "he" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "חיבור שמור אחד"
-                }
-              },
-              "two" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld חיבורים שמורים"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld חיבורים שמורים"
-                }
-              }
-            }
-          }
-        },
-        "hi" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld सहेजा गया सर्वर कनेक्शन"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld सहेजे गए सर्वर कनेक्शन"
-                }
-              }
-            }
-          }
-        },
-        "hr" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld spremljena veza"
-                }
-              },
-              "few" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld spremljene veze"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld spremljenih veza"
-                }
-              }
-            }
-          }
-        },
-        "hu" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld mentett kiszolgálókapcsolat"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld mentett kiszolgálókapcsolat"
-                }
-              }
-            }
-          }
-        },
-        "hy" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld պահված սերվերի կապ"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld պահված սերվերի կապ"
-                }
-              }
-            }
-          }
-        },
-        "id" : {
-          "variations" : {
-            "plural" : {
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld koneksi server"
-                }
-              }
-            }
-          }
-        },
-        "is" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld netþjónstenging"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld netþjónstengingar"
-                }
-              }
-            }
-          }
-        },
-        "it" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld connessione server"
-                }
-              },
-              "many" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld di connessioni server"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld connessioni server"
-                }
-              }
-            }
-          }
-        },
-        "ja" : {
-          "variations" : {
-            "plural" : {
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "保存済みのサーバー接続 %lld件"
-                }
-              }
-            }
-          }
-        },
-        "ka" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld შენახული სერვერის კავშირი"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld შენახული სერვერის კავშირი"
-                }
-              }
-            }
-          }
-        },
-        "km" : {
-          "variations" : {
-            "plural" : {
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld ការតភ្ជាប់ម៉ាស៊ីនមេ"
-                }
-              }
-            }
-          }
-        },
-        "ko" : {
-          "variations" : {
-            "plural" : {
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "저장된 서버 연결 %lld개"
-                }
-              }
-            }
-          }
-        },
-        "lo" : {
-          "variations" : {
-            "plural" : {
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld ການເຊື່ອມຕໍ່ເຊີບເວີ"
-                }
-              }
-            }
-          }
-        },
-        "lt" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld išsaugotas serverio ryšys"
-                }
-              },
-              "few" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld išsaugoti serverio ryšiai"
-                }
-              },
-              "many" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld išsaugoto serverio ryšio"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld išsaugotų serverio ryšių"
-                }
-              }
-            }
-          }
-        },
-        "lv" : {
-          "variations" : {
-            "plural" : {
-              "zero" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld servera savienojumu"
-                }
-              },
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld servera savienojums"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld servera savienojumi"
-                }
-              }
-            }
-          }
-        },
-        "mk" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld зачувана врска со сервер"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld зачувани врски со сервер"
-                }
-              }
-            }
-          }
-        },
-        "mn" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld хадгалсан серверийн холболт"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld хадгалсан серверийн холболт"
-                }
-              }
-            }
-          }
-        },
-        "ms" : {
-          "variations" : {
-            "plural" : {
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld sambungan pelayan"
-                }
-              }
-            }
-          }
-        },
-        "my" : {
-          "variations" : {
-            "plural" : {
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "ဆာဗာချိတ်ဆက်မှု %lld ခု"
-                }
-              }
-            }
-          }
-        },
-        "nb" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld servertilkobling"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld servertilkoblinger"
-                }
-              }
-            }
-          }
-        },
-        "ne" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld सुरक्षित सर्भर जडान"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld सुरक्षित सर्भर जडान"
-                }
-              }
-            }
-          }
-        },
-        "nl" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld opgeslagen serververbinding"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld opgeslagen serververbindingen"
-                }
-              }
-            }
-          }
-        },
-        "pa-Arab" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld محفوظ سرور کنکشن"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld محفوظ سرور کنکشن"
-                }
-              }
-            }
-          }
-        },
-        "pl" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld zapisane połączenie"
-                }
-              },
-              "few" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld zapisane połączenia"
-                }
-              },
-              "many" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld zapisanych połączeń"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld zapisanego połączenia"
-                }
-              }
-            }
-          }
-        },
-        "pt-BR" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld conexão salva"
-                }
-              },
-              "many" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld de conexões salvas"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld conexões salvas"
-                }
-              }
-            }
-          }
-        },
-        "ro" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld conexiune la server"
-                }
-              },
-              "few" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld conexiuni la server"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld de conexiuni la server"
-                }
-              }
-            }
-          }
-        },
-        "ru" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld сохранённое подключение"
-                }
-              },
-              "few" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld сохранённых подключения"
-                }
-              },
-              "many" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld сохранённых подключений"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld сохранённого подключения"
-                }
-              }
-            }
-          }
-        },
-        "si" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "සුරැකි සේවාදායක සම්බන්ධතා %lld"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "සුරැකි සේවාදායක සම්බන්ධතා %lld"
-                }
-              }
-            }
-          }
-        },
-        "sk" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld pripojenie k serveru"
-                }
-              },
-              "few" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld pripojenia k serveru"
-                }
-              },
-              "many" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld pripojenia k serveru"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld pripojení k serveru"
-                }
-              }
-            }
-          }
-        },
-        "sl" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld shranjena povezava s strežnikom"
-                }
-              },
-              "two" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld shranjeni povezavi s strežnikom"
-                }
-              },
-              "few" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld shranjene povezave s strežnikom"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld shranjenih povezav s strežnikom"
-                }
-              }
-            }
-          }
-        },
-        "sq" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld lidhje serveri e ruajtur"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld lidhje serveri të ruajtura"
-                }
-              }
-            }
-          }
-        },
-        "sr" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld сачувана веза са сервером"
-                }
-              },
-              "few" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld сачуване везе са сервером"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld сачуваних веза са сервером"
-                }
-              }
-            }
-          }
-        },
-        "sv" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld serveranslutning"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld serveranslutningar"
-                }
-              }
-            }
-          }
-        },
-        "tg" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld пайвастшавии сервер"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld пайвастшавии сервер"
-                }
-              }
-            }
-          }
-        },
-        "th" : {
-          "variations" : {
-            "plural" : {
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "การเชื่อมต่อเซิร์ฟเวอร์ที่บันทึกไว้ %lld รายการ"
-                }
-              }
-            }
-          }
-        },
-        "tk" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld saklanan serwer birikmesi"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld saklanan serwer birikmesi"
-                }
-              }
-            }
-          }
-        },
-        "tr" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld kayıtlı sunucu bağlantısı"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld kayıtlı sunucu bağlantısı"
-                }
-              }
-            }
-          }
-        },
-        "uk" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld збережене підключення до сервера"
-                }
-              },
-              "few" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld збережені підключення до серверів"
-                }
-              },
-              "many" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld збережених підключень до серверів"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld збереженого підключення до серверів"
-                }
-              }
-            }
-          }
-        },
-        "ur" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld محفوظ سرور کنکشن"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld محفوظ سرور کنکشنز"
-                }
-              }
-            }
-          }
-        },
-        "uz" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld ta saqlangan ulanish"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld ta saqlangan ulanish"
-                }
-              }
-            }
-          }
-        },
-        "vi" : {
-          "variations" : {
-            "plural" : {
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld kết nối máy chủ đã lưu"
-                }
-              }
-            }
-          }
-        },
-        "zh-Hans" : {
-          "variations" : {
-            "plural" : {
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld 个服务器连接"
-                }
-              }
-            }
-          }
-        },
-        "zh-Hant" : {
-          "variations" : {
-            "plural" : {
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld 個伺服器連線"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "servers.remove_dialog.message" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -432785,389 +430779,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "要移除「%@」嗎？"
-          }
-        }
-      }
-    },
-    "servers.saved" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "am" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "የተቀመጡ"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "المحفوظة"
-          }
-        },
-        "az" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Saxlanmış"
-          }
-        },
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Запазени"
-          }
-        },
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "সংরক্ষিত"
-          }
-        },
-        "bs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sačuvano"
-          }
-        },
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Desades"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Uložené"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gemte"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gespeichert"
-          }
-        },
-        "dv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ރައްކާކުރެވިފައިވާ"
-          }
-        },
-        "dz" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ཉར་ཚགས་འབད་ཡོདཔ།"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Αποθηκευμένοι"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Saved"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Guardados"
-          }
-        },
-        "et" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Salvestatud"
-          }
-        },
-        "fa" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ذخیره‌شده"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tallennetut"
-          }
-        },
-        "fo" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Goymt"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enregistrés"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "שמורים"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "सहेजे गए"
-          }
-        },
-        "hr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Spremljeno"
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mentett"
-          }
-        },
-        "hy" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Պահպանված"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tersimpan"
-          }
-        },
-        "is" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vistað"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Salvati"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "保存済み"
-          }
-        },
-        "ka" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "შენახული"
-          }
-        },
-        "km" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "បានរក្សាទុក"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "저장됨"
-          }
-        },
-        "lo" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ບັນທຶກແລ້ວ"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Išsaugoti"
-          }
-        },
-        "lv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Saglabātie"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Зачувани"
-          }
-        },
-        "mn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Хадгалсан"
-          }
-        },
-        "ms" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Disimpan"
-          }
-        },
-        "my" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "သိမ်းထားသည်"
-          }
-        },
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lagret"
-          }
-        },
-        "ne" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "सुरक्षित"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Opgeslagen"
-          }
-        },
-        "pa-Arab" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "محفوظ"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zapisane"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Salvos"
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Salvate"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Сохранённые"
-          }
-        },
-        "si" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "සුරැකි"
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Uložené"
-          }
-        },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Shranjeni"
-          }
-        },
-        "sq" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Të ruajtura"
-          }
-        },
-        "sr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Сачувано"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sparade"
-          }
-        },
-        "tg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Нигоҳ дошташуда"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "บันทึกแล้ว"
-          }
-        },
-        "tk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Saklanan"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kayıtlı"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Збережені"
-          }
-        },
-        "ur" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "محفوظ شدہ"
-          }
-        },
-        "uz" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Saqlangan"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đã lưu"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已保存"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已儲存"
           }
         }
       }

@@ -418,15 +418,12 @@ nonisolated struct ServerHealthReport: Equatable, Sendable {
     let isEmpty: Bool
 }
 
-/// The Servers page summary under the active profile's card.
+/// The Servers page summary under the active profile's row.
 nonisolated struct ServerHealthQuickView: Equatable, Sendable {
     let state: ServerHealthConnectionState
     let currentPingMs: Int?
-    let recentPings: [Int?]
-    /// Over the last 24 hours.
-    let uptimePercent: Double?
-    /// Drops over the last 24 hours.
-    let reconnects: Int
+    /// Drops over the last 24 hours; nil when nothing was measured in them.
+    let reconnects: Int?
 }
 
 nonisolated enum ServerHealthRetention {

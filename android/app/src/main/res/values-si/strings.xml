@@ -131,11 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile අගුලු දමා ඇත</string>
     <string name="privacy_cover_unlock">අගුලු හරින්න</string>
     <string name="servers_title">සේවාදායකයන්</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">සුරැකි සේවාදායක සම්බන්ධතා %1$d</item>
-        <item quantity="other">සුරැකි සේවාදායක සම්බන්ධතා %1$d</item>
-    </plurals>
-    <string name="servers_saved">සුරැකි</string>
     <string name="server_health_title">සේවාදායකයේ තත්ත්වය</string>
     <string name="server_health_now">දැන්</string>
     <string name="server_health_range_hour">පැය 1</string>
@@ -197,12 +192,10 @@
     <string name="server_health_status_offline">නොබැඳි</string>
     <string name="server_health_status_auth_failed">සත්‍යාපනය අසාර්ථකයි</string>
     <string name="server_health_status_stopped">මනින්නේ නැත</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">ක්‍රියාත්මක කාලය %1$s · අද නැවත සම්බන්ධ වීම් %2$d</item>
-        <item quantity="other">ක්‍රියාත්මක කාලය %1$s · අද නැවත සම්බන්ධ වීම් %2$d</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">පැය 24ක් තුළ නැවත සම්බන්ධ වීම් %1$d</item>
+        <item quantity="other">පැය 24ක් තුළ නැවත සම්බන්ධ වීම් %1$d</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">මනිමින්…</string>
-    <string name="server_health_details">විස්තර</string>
     <string name="server_health_open_details">සේවාදායකයේ තත්ත්වය විවෘත කරන්න</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$sකට පෙර</string>

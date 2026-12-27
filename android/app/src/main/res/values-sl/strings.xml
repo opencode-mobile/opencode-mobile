@@ -131,13 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile je zaklenjen</string>
     <string name="privacy_cover_unlock">Odkleni</string>
     <string name="servers_title">Strežniki</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$d shranjena povezava s strežnikom</item>
-        <item quantity="two">%1$d shranjeni povezavi s strežnikom</item>
-        <item quantity="few">%1$d shranjene povezave s strežnikom</item>
-        <item quantity="other">%1$d shranjenih povezav s strežnikom</item>
-    </plurals>
-    <string name="servers_saved">Shranjeni</string>
     <string name="server_health_title">Stanje strežnika</string>
     <string name="server_health_now">zdaj</string>
     <string name="server_health_range_hour">1 h</string>
@@ -201,14 +194,12 @@
     <string name="server_health_status_offline">Brez povezave</string>
     <string name="server_health_status_auth_failed">Prijava ni uspela</string>
     <string name="server_health_status_stopped">Brez merjenja</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">Čas delovanja %1$s · %2$d ponovna povezava danes</item>
-        <item quantity="two">Čas delovanja %1$s · %2$d ponovni povezavi danes</item>
-        <item quantity="few">Čas delovanja %1$s · %2$d ponovne povezave danes</item>
-        <item quantity="other">Čas delovanja %1$s · %2$d ponovnih povezav danes</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">%1$d ponovna povezava v 24 h</item>
+        <item quantity="two">%1$d ponovni povezavi v 24 h</item>
+        <item quantity="few">%1$d ponovne povezave v 24 h</item>
+        <item quantity="other">%1$d ponovnih povezav v 24 h</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">Merjenje …</string>
-    <string name="server_health_details">Podrobnosti</string>
     <string name="server_health_open_details">Odprite stanje strežnika</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">pred %1$s</string>

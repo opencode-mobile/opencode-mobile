@@ -131,10 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile terkunci</string>
     <string name="privacy_cover_unlock">Buka kunci</string>
     <string name="servers_title">Server</string>
-    <plurals name="servers_profile_count">
-        <item quantity="other">%1$d koneksi server</item>
-    </plurals>
-    <string name="servers_saved">Tersimpan</string>
     <string name="server_health_title">Kesehatan server</string>
     <string name="server_health_now">sekarang</string>
     <string name="server_health_range_hour">1 j</string>
@@ -195,11 +191,9 @@
     <string name="server_health_status_offline">Offline</string>
     <string name="server_health_status_auth_failed">Autentikasi gagal</string>
     <string name="server_health_status_stopped">Tidak mengukur</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="other">Uptime %1$s · %2$d kali sambung ulang hari ini</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="other">%1$d kali sambung ulang dalam 24 j</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">Mengukur…</string>
-    <string name="server_health_details">Detail</string>
     <string name="server_health_open_details">Buka kesehatan server</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s lalu</string>

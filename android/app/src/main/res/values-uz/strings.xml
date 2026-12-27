@@ -131,11 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile qulflangan</string>
     <string name="privacy_cover_unlock">Qulfni ochish</string>
     <string name="servers_title">Serverlar</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$d ta saqlangan ulanish</item>
-        <item quantity="other">%1$d ta saqlangan ulanish</item>
-    </plurals>
-    <string name="servers_saved">Saqlangan</string>
     <string name="server_health_title">Server holati</string>
     <string name="server_health_now">hozir</string>
     <string name="server_health_range_hour">1 soat</string>
@@ -197,12 +192,10 @@
     <string name="server_health_status_offline">Oflayn</string>
     <string name="server_health_status_auth_failed">Kirish xatosi</string>
     <string name="server_health_status_stopped">O‘lchanmayapti</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">Ishlash vaqti %1$s · bugun %2$d ta qayta ulanish</item>
-        <item quantity="other">Ishlash vaqti %1$s · bugun %2$d ta qayta ulanish</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">24 soatda %1$d ta qayta ulanish</item>
+        <item quantity="other">24 soatda %1$d ta qayta ulanish</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">O‘lchanmoqda…</string>
-    <string name="server_health_details">Tafsilotlar</string>
     <string name="server_health_open_details">Server holatini ochish</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s oldin</string>

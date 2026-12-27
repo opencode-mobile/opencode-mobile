@@ -131,11 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile қулф аст</string>
     <string name="privacy_cover_unlock">Кушодани қулф</string>
     <string name="servers_title">Серверҳо</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$d пайвастшавии сервер</item>
-        <item quantity="other">%1$d пайвастшавии сервер</item>
-    </plurals>
-    <string name="servers_saved">Нигоҳ дошташуда</string>
     <string name="server_health_title">Ҳолати сервер</string>
     <string name="server_health_now">ҳоло</string>
     <string name="server_health_range_hour">1 соат</string>
@@ -197,12 +192,10 @@
     <string name="server_health_status_offline">Офлайн</string>
     <string name="server_health_status_auth_failed">Аутентификатсия ноком шуд</string>
     <string name="server_health_status_stopped">Андоза гирифта намешавад</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">Вақти кор %1$s · имрӯз %2$d пайвастшавии дубора</item>
-        <item quantity="other">Вақти кор %1$s · имрӯз %2$d пайвастшавии дубора</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">%1$d пайвастшавии дубора дар 24 соат</item>
+        <item quantity="other">%1$d пайвастшавии дубора дар 24 соат</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">Андоза гирифта мешавад…</string>
-    <string name="server_health_details">Тафсилот</string>
     <string name="server_health_open_details">Кушодани ҳолати сервер</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s пеш</string>

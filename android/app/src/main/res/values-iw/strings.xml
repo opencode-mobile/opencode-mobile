@@ -131,12 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile נעולה</string>
     <string name="privacy_cover_unlock">בטל נעילה</string>
     <string name="servers_title">שרתים</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">חיבור שמור אחד</item>
-        <item quantity="two">%1$d חיבורים שמורים</item>
-        <item quantity="other">%1$d חיבורים שמורים</item>
-    </plurals>
-    <string name="servers_saved">שמורים</string>
     <string name="server_health_title">תקינות השרת</string>
     <string name="server_health_now">עכשיו</string>
     <string name="server_health_range_hour">1 ש׳</string>
@@ -199,13 +193,11 @@
     <string name="server_health_status_offline">לא מקוון</string>
     <string name="server_health_status_auth_failed">האימות נכשל</string>
     <string name="server_health_status_stopped">לא מודד</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">זמן פעילות %1$s · חיבור מחדש אחד היום</item>
-        <item quantity="two">זמן פעילות %1$s · %2$d חיבורים מחדש היום</item>
-        <item quantity="other">זמן פעילות %1$s · %2$d חיבורים מחדש היום</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">חיבור מחדש אחד ב-24 ש׳</item>
+        <item quantity="two">%1$d חיבורים מחדש ב-24 ש׳</item>
+        <item quantity="other">%1$d חיבורים מחדש ב-24 ש׳</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">מודד…</string>
-    <string name="server_health_details">פרטים</string>
     <string name="server_health_open_details">פתח את תקינות השרת</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">לפני %1$s</string>

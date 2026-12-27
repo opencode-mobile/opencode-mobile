@@ -131,10 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile đã bị khóa</string>
     <string name="privacy_cover_unlock">Mở khóa</string>
     <string name="servers_title">Máy chủ</string>
-    <plurals name="servers_profile_count">
-        <item quantity="other">%1$d kết nối máy chủ đã lưu</item>
-    </plurals>
-    <string name="servers_saved">Đã lưu</string>
     <string name="server_health_title">Tình trạng máy chủ</string>
     <string name="server_health_now">bây giờ</string>
     <string name="server_health_range_hour">1 giờ</string>
@@ -195,11 +191,9 @@
     <string name="server_health_status_offline">Ngoại tuyến</string>
     <string name="server_health_status_auth_failed">Xác thực thất bại</string>
     <string name="server_health_status_stopped">Không đo</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="other">Thời gian hoạt động %1$s · %2$d lần kết nối lại hôm nay</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="other">%1$d lần kết nối lại trong 24 giờ</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">Đang đo…</string>
-    <string name="server_health_details">Chi tiết</string>
     <string name="server_health_open_details">Mở tình trạng máy chủ</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s trước</string>

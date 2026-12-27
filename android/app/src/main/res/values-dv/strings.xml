@@ -131,11 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile ލޮކްކޮށްފައި</string>
     <string name="privacy_cover_unlock">އަންލޮކްކުރޭ</string>
     <string name="servers_title">ސަރވަރތައް</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$d ރައްކާކުރި ސަރވަރ ކަނެކްޝަން</item>
-        <item quantity="other">%1$d ރައްކާކުރި ސަރވަރ ކަނެކްޝަން</item>
-    </plurals>
-    <string name="servers_saved">ރައްކާކުރެވިފައިވާ</string>
     <string name="server_health_title">ސަރވަރުގެ ހާލަތު</string>
     <string name="server_health_now">މިހާރު</string>
     <string name="server_health_range_hour">1 ގަޑި</string>
@@ -197,12 +192,10 @@
     <string name="server_health_status_offline">އޮފްލައިން</string>
     <string name="server_health_status_auth_failed">އޮތެންޓިކޭޝަން ފެއިލް</string>
     <string name="server_health_status_stopped">މިން ނުކުރޭ</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">އަޕްޓައިމް %1$s · މިއަދު %2$d ފަހަރު އަލުން ގުޅުނު</item>
-        <item quantity="other">އަޕްޓައިމް %1$s · މިއަދު %2$d ފަހަރު އަލުން ގުޅުނު</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">24 ގަޑިއިރު ތެރޭ %1$d ފަހަރު އަލުން ގުޅުނު</item>
+        <item quantity="other">24 ގަޑިއިރު ތެރޭ %1$d ފަހަރު އަލުން ގުޅުނު</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">މިންކުރަނީ…</string>
-    <string name="server_health_details">ތަފްސީލު</string>
     <string name="server_health_open_details">ސަރވަރުގެ ހާލަތު ހުޅުވާ</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s ކުރިން</string>

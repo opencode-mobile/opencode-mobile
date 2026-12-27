@@ -131,10 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile ကို လော့ခ်ချထားသည်</string>
     <string name="privacy_cover_unlock">လော့ခ်ဖွင့်ရန်</string>
     <string name="servers_title">ဆာဗာများ</string>
-    <plurals name="servers_profile_count">
-        <item quantity="other">ဆာဗာချိတ်ဆက်မှု %1$d ခု</item>
-    </plurals>
-    <string name="servers_saved">သိမ်းထားသည်</string>
     <string name="server_health_title">ဆာဗာ အခြေအနေ</string>
     <string name="server_health_now">ယခု</string>
     <string name="server_health_range_hour">၁ နာရီ</string>
@@ -195,11 +191,9 @@
     <string name="server_health_status_offline">အော့ဖ်လိုင်း</string>
     <string name="server_health_status_auth_failed">အထောက်အထားစိစစ်မှု မအောင်မြင်</string>
     <string name="server_health_status_stopped">မတိုင်းတာနေပါ</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="other">လည်ပတ်ချိန် %1$s · ယနေ့ ပြန်ချိတ်မှု %2$d ကြိမ်</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="other">၂၄ နာရီအတွင်း ပြန်ချိတ်မှု %1$d ကြိမ်</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">တိုင်းတာနေသည်…</string>
-    <string name="server_health_details">အသေးစိတ်</string>
     <string name="server_health_open_details">ဆာဗာ အခြေအနေ ဖွင့်ရန်</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">လွန်ခဲ့သော %1$s</string>

@@ -131,11 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile قفل است</string>
     <string name="privacy_cover_unlock">باز کردن قفل</string>
     <string name="servers_title">سرورها</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$d اتصال ذخیره‌شده</item>
-        <item quantity="other">%1$d اتصال ذخیره‌شده</item>
-    </plurals>
-    <string name="servers_saved">ذخیره‌شده</string>
     <string name="server_health_title">سلامت سرور</string>
     <string name="server_health_now">اکنون</string>
     <string name="server_health_range_hour">۱ ساعت</string>
@@ -197,12 +192,10 @@
     <string name="server_health_status_offline">آفلاین</string>
     <string name="server_health_status_auth_failed">احراز هویت ناموفق</string>
     <string name="server_health_status_stopped">بدون اندازه‌گیری</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">زمان فعالیت %1$s · امروز %2$d اتصال دوباره</item>
-        <item quantity="other">زمان فعالیت %1$s · امروز %2$d اتصال دوباره</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">%1$d اتصال دوباره در ۲۴ ساعت</item>
+        <item quantity="other">%1$d اتصال دوباره در ۲۴ ساعت</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">در حال اندازه‌گیری…</string>
-    <string name="server_health_details">جزئیات</string>
     <string name="server_health_open_details">باز کردن سلامت سرور</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s پیش</string>

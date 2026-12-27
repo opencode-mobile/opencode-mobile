@@ -2,9 +2,7 @@ package dev.opencode.mobile.ui.main
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
@@ -23,9 +21,11 @@ import dev.opencode.mobile.ui.components.OpenCodeBottomSheet
 import dev.opencode.mobile.ui.components.OpenCodeLayout
 import dev.opencode.mobile.ui.components.OpenCodeListItem
 import dev.opencode.mobile.ui.components.OpenCodeListItemAccessory
+import dev.opencode.mobile.ui.components.OpenCodeListItemStatus
+import dev.opencode.mobile.ui.components.OpenCodeListItemStatusTone
 import dev.opencode.mobile.ui.components.StartDecorator
 import dev.opencode.mobile.ui.components.badgeDecorator
-import dev.opencode.mobile.ui.connection.listStatus
+import dev.opencode.mobile.ui.connection.ActiveServerCheck
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
 
 /** The inset a list row carries of its own. */
@@ -33,8 +33,6 @@ private val ListRowInset = 16.dp
 
 /** Brings a row's content to the sheet's edge, in line with the title. */
 private val ServersSheetRowInset = OpenCodeLayout.SheetContentHorizontalInset - ListRowInset
-
-private val ServersSheetCheckSize = 18.dp
 
 /**
  * Home's Servers sheet: every saved server in one list, the current one first and checked.
@@ -82,10 +80,9 @@ private fun ServerRow(
 ) {
     val failedStatus =
         if (signInFailed) {
-            profile.listStatus(
-                isActive = isActive,
-                activeLabel = stringResource(R.string.servers_status_active),
-                signInFailedLabel = stringResource(R.string.home_servers_sheet_sign_in_failed),
+            OpenCodeListItemStatus(
+                stringResource(R.string.home_servers_sheet_sign_in_failed),
+                OpenCodeListItemStatusTone.Error,
             )
         } else {
             null
@@ -98,21 +95,10 @@ private fun ServerRow(
         status = failedStatus,
         startDecorator = badgeDecorator(BadgeSubject.server(profile.id, profile.displayName)),
         onClick = onClick,
-        // The row carries the selected state; the check stays silent.
         choiceSelected = isActive,
         trailing = if (isActive) ({ ActiveServerCheck() }) else null,
         footer = if (signInFailed) ({ ServersSheetRepairFooter(onRepairClick = onRepairClick) }) else null,
         modifier = Modifier.padding(horizontal = ServersSheetRowInset),
-    )
-}
-
-@Composable
-private fun ActiveServerCheck() {
-    Icon(
-        imageVector = OpenCodeIcons.Check,
-        contentDescription = null,
-        tint = openCodeColor("interactive"),
-        modifier = Modifier.size(ServersSheetCheckSize),
     )
 }
 

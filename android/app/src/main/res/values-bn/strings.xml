@@ -131,11 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile লক করা আছে</string>
     <string name="privacy_cover_unlock">আনলক করুন</string>
     <string name="servers_title">সার্ভার</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$dটি সংরক্ষিত সার্ভার সংযোগ</item>
-        <item quantity="other">%1$dটি সংরক্ষিত সার্ভার সংযোগ</item>
-    </plurals>
-    <string name="servers_saved">সংরক্ষিত</string>
     <string name="server_health_title">সার্ভারের অবস্থা</string>
     <string name="server_health_now">এখন</string>
     <string name="server_health_range_hour">১ ঘণ্টা</string>
@@ -197,12 +192,10 @@
     <string name="server_health_status_offline">অফলাইন</string>
     <string name="server_health_status_auth_failed">অথেনটিকেশন ব্যর্থ</string>
     <string name="server_health_status_stopped">পরিমাপ বন্ধ</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">আপটাইম %1$s · আজ %2$dবার পুনঃসংযোগ</item>
-        <item quantity="other">আপটাইম %1$s · আজ %2$dবার পুনঃসংযোগ</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">২৪ ঘণ্টায় %1$dটি পুনঃসংযোগ</item>
+        <item quantity="other">২৪ ঘণ্টায় %1$dটি পুনঃসংযোগ</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">পরিমাপ চলছে…</string>
-    <string name="server_health_details">বিস্তারিত</string>
     <string name="server_health_open_details">সার্ভারের অবস্থা খুলুন</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s আগে</string>

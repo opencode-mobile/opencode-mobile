@@ -131,11 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile er låst</string>
     <string name="privacy_cover_unlock">Lås op</string>
     <string name="servers_title">Servere</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$d serverforbindelse</item>
-        <item quantity="other">%1$d serverforbindelser</item>
-    </plurals>
-    <string name="servers_saved">Gemte</string>
     <string name="server_health_title">Serverstatus</string>
     <string name="server_health_now">nu</string>
     <string name="server_health_range_hour">1 t</string>
@@ -197,12 +192,10 @@
     <string name="server_health_status_offline">Offline</string>
     <string name="server_health_status_auth_failed">Godkendelse mislykkedes</string>
     <string name="server_health_status_stopped">Måler ikke</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">Oppetid %1$s · %2$d genforbindelse i dag</item>
-        <item quantity="other">Oppetid %1$s · %2$d genforbindelser i dag</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">%1$d genforbindelse på 24 t</item>
+        <item quantity="other">%1$d genforbindelser på 24 t</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">Måler…</string>
-    <string name="server_health_details">Detaljer</string>
     <string name="server_health_open_details">Åbn serverstatus</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s siden</string>
