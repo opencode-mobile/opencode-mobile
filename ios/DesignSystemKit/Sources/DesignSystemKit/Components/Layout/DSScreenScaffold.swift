@@ -170,6 +170,7 @@ public struct DSScreenScaffold<
         } else if scrolls {
             ScrollView {
                 column.padding(.top, topSpace).padding(.bottom, bottomSpace)
+                    .dsKeepsPlace()
                     .onGeometryChange(for: CGFloat.self) { -$0.frame(in: .dsScreenScroll).minY } action: { offset in
                         if offset > Self.scrollThreshold { isScrolled = true } else if offset <= 0 { isScrolled = false }
                         // Pulled down past its start, the page moves and the colour stays at the edge.

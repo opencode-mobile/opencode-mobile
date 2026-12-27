@@ -28,13 +28,19 @@ public struct DSSectionHeader: View {
         let rule = style.option("rule", as: Rule.self)
         VStack(spacing: 0) {
             if rule == .above { DSDivider() }
-            HStack(spacing: theme.space.md) {
+            DSRowParts(space: theme.space, least: 0) {
                 Text(title)
                     .dsTextStyle(style.text("text"))
                     .foregroundStyle(style.color("color"))
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityAddTraits(.isHeader)
-                if action == .link { DSLink(actionContent, action: onAction) }
+                    .layoutValue(key: DSRowPart.self, value: .text)
+                DSLongestWord(title, style.text("text")).layoutValue(key: DSRowPart.self, value: .word)
+                if action == .link {
+                    DSLink(actionContent, action: onAction)
+                        .layoutValue(key: DSHasLabel.self, value: true)
+                        .layoutValue(key: DSRowPart.self, value: .control)
+                }
             }
             .padding(.top, rule == .above ? theme.space.sm : theme.space.xs)
             .padding(.bottom, rule == .below ? theme.space.sm : theme.space.xs)

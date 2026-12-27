@@ -141,6 +141,11 @@ setting. The month of a range is drawn here and follows every setting.
 - `.dsLoading(_:)` on a button takes its press and keeps its focus, which `.disabled` would drop.
 - `.dsHidesContent(_:)` hides a view that holds others. `.accessibilityHidden(false)` would bring out the Dividers in it,
   and Full Keyboard Access stops at each.
+- `DSRowParts` lays out a title with something before and after it, such as in a List Item, an Accordion or a Section
+  Header. Give it the text, a `DSLongestWord` of the same text and the rest, each with its `DSRowPart`: what stands round
+  the text goes below or above it before a word breaks. `dsBreakingAddresses` lets an address break after its marks.
+- `.dsKeepsPlace()` on the content of a scroll view keeps the place in it when its width changes. The Screen Scaffold does it.
+- `dynamicTypeSize.dsShowsAllWords` is true over 130% text, where a List Item and a Media Tile cut no line short.
 - `.dsHoldsWords(_:padding:)` keeps a view as wide as its longest word. A `DSGrid` sees that and drops a column.
 - `accessibilitySortPriority` counts within the nearest `.accessibilityElement(children: .contain)` around it, and
   beyond the component when it has none. Put the views in the order they are read where you can, and use `zIndex` for

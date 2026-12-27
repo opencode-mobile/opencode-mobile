@@ -59,8 +59,7 @@ public struct DSMediaTile: View {
     }
 
     private func words(_ style: DSComponentStyle) -> some View {
-        // Over 130% of the usual text size a cut line would leave too little.
-        let isCut = textSize < .xxxLarge
+        let isCut = !textSize.dsShowsAllWords
         let titleLines = style.option("titleLines", as: TitleLines.self) == .one ? 1 : 2
         return VStack(alignment: align == .center ? .center : .leading, spacing: 0) {
             if let title { Text(title).dsTextStyle(style.text("titleText")).foregroundStyle(theme.colors.text).lineLimit(isCut ? titleLines : nil) }

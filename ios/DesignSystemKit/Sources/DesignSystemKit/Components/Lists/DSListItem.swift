@@ -116,7 +116,7 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
 
     private func row(_ style: DSComponentStyle, _ chrome: DSRowChrome) -> some View {
         let quiet = chrome.selection == .tonal ? chrome.fill.content : theme.colors.textMuted
-        return DSRowParts(space: theme.space, isTop: lines == .three) {
+        return DSRowParts(space: theme.space, lead: lines == .three ? .top : .center, isTop: lines == .three) {
             Group {
                 switch leading {
                 case .none: EmptyView()
@@ -130,7 +130,7 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
             .layoutValue(key: DSRowPart.self, value: .leading)
             text(style, chrome, quiet).layoutValue(key: DSRowPart.self, value: .text)
             // One line of a title is cut short and never breaks.
-            if titleLimit == nil { longestWord(style).layoutValue(key: DSRowPart.self, value: .word) }
+            if showsAllWords { longestWord(style).layoutValue(key: DSRowPart.self, value: .word) }
             switch trailing {
             case .none: EmptyView()
             case .control: control(quiet).environment(\.dsEndsRow, true).layoutValue(key: DSRowPart.self, value: .control)
@@ -171,9 +171,10 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
                 if let titleIcon { DSIcon(titleIcon, size: .small, tone: .accent, fill: .solid, accessibilityLabel: titleIconLabel).fixedSize() }
             }
             if let shownSubtitle {
-                Text(shownSubtitle)
+                Text(showsAllWords ? shownSubtitle.dsBreakingAddresses : shownSubtitle)
                     .dsTextStyle(style.text("subtitleText"))
-                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : lines == .three ? 2 : 1)
+                    .lineLimit(showsAllWords ? nil : lines == .three ? 2 : 1)
+                    .accessibilityLabel(shownSubtitle)
                     .foregroundStyle(quiet)
             }
         }
@@ -185,15 +186,18 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
     }
 
     private func longestWord(_ style: DSComponentStyle) -> some View {
-        HStack(spacing: theme.space.xs) {
-            DSLongestWord(title, style.text("titleText"))
-            if let titleIcon { DSIcon(titleIcon, size: .small).fixedSize().hidden() }
+        ZStack {
+            HStack(spacing: theme.space.xs) {
+                DSLongestWord(title, style.text("titleText"))
+                if let titleIcon { DSIcon(titleIcon, size: .small).fixedSize().hidden() }
+            }
+            if let shownSubtitle { DSLongestWord(shownSubtitle.dsBreakingAddresses, style.text("subtitleText")) }
         }
         .accessibilityHidden(true)
     }
 
-    /// At the accessibility text sizes one line would hide most of the words.
-    private var titleLimit: Int? { dynamicTypeSize.isAccessibilitySize ? nil : 1 }
+    private var showsAllWords: Bool { dynamicTypeSize.dsShowsAllWords }
+    private var titleLimit: Int? { showsAllWords ? nil : 1 }
 
     @ViewBuilder private func slot(_ content: some View, _ color: Color, namesControl: Bool = false, gap: CGFloat? = nil) -> some View {
         let tinted = HStack(spacing: gap ?? theme.space.sm) { content }.foregroundStyle(color).environment(\.dsContentColor, color)
@@ -320,11 +324,19 @@ struct DSRowPart: LayoutValueKey {
     static let defaultValue = Part.trailing
 }
 
-/// The parts of a row beside each other. So that no word of the title breaks, a Button with a label goes below the text
-/// first, then the leading content goes above it, and last the rest of the trailing content below it.
+/// The parts of a row beside each other: a title with the text under it, and what stands before and after. So that no word
+/// breaks, a Button with a label or a link goes below the text first, at its start edge. Then the leading content goes above
+/// it, and last the rest of the trailing content below it, at the end edge.
 struct DSRowParts: Layout {
+    /// Where the leading content stands beside the text.
+    enum Lead { case center, top, firstLine }
+
     let space: DSScale<DSSpaceStep, CGFloat>
-    let isTop: Bool
+    var lead = Lead.center
+    /// Whether the trailing content stands at the top.
+    var isTop = false
+    /// The least width of the text beside a Button.
+    var least = DSRowTextAndControl.words
 
     private struct Plan {
         /// Where the leading content is, and the width it was asked for.
@@ -342,9 +354,9 @@ struct DSRowParts: Layout {
     private func body(_ subviews: Subviews, word: CGFloat, isBelow: Bool) -> (views: Subviews, layout: AnyLayout) {
         let controls = pick([.control], subviews)
         let layout = if !controls.isEmpty {
-            AnyLayout(DSRowTextAndControl(space: space, isTop: isTop, word: word))
+            AnyLayout(DSRowTextAndControl(space: space, isTop: isTop, word: word, least: least))
         } else if isBelow {
-            AnyLayout(VStackLayout(alignment: .leading, spacing: space.sm))
+            AnyLayout(VStackLayout(alignment: .trailing, spacing: space.sm))
         } else {
             AnyLayout(HStackLayout(alignment: isTop ? .top : .center, spacing: space.md))
         }
@@ -375,11 +387,24 @@ struct DSRowParts: Layout {
         let (views, layout) = body(subviews, word: word, isBelow: isBelow)
         let text = size(views, layout, room).height, picture = leading?.height ?? 0
         let height = isAbove ? picture + space.sm + text : max(picture, text)
+        let bodyTop = isAbove ? picture + space.sm : lead == .center ? (height - text) / 2 : 0
+        let leadTop: CGFloat = switch lead {
+        case _ where isAbove: 0
+        case .center: (height - picture) / 2
+        case .top: 0
+        case .firstLine: isBelow ? bodyTop : bodyTop + max(0, text - max(picture, words(subviews, room))) / 2
+        }
         return Plan(
-            leading: leading.map { CGRect(origin: CGPoint(x: 0, y: isAbove || isTop ? 0 : (height - $0.height) / 2), size: $0) },
-            body: CGRect(x: x, y: isAbove ? picture + space.sm : isTop ? 0 : (height - text) / 2, width: room, height: text),
+            leading: leading.map { CGRect(origin: CGPoint(x: 0, y: leadTop), size: $0) },
+            body: CGRect(x: x, y: bodyTop, width: room, height: text),
             isBelow: isBelow, height: height
         )
+    }
+
+    /// The height of the text beside what follows it in the middle of the row.
+    private func words(_ subviews: Subviews, _ room: CGFloat) -> CGFloat {
+        let taken = pick([.trailing], subviews).map { $0.sizeThatFits(.unspecified).width + space.md }.reduce(0, +)
+        return pick([.text], subviews).first?.sizeThatFits(ProposedViewSize(width: max(0, room - taken), height: nil)).height ?? 0
     }
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
@@ -397,13 +422,16 @@ struct DSRowParts: Layout {
         word?.place(at: bounds.origin, proposal: .unspecified)
         let (views, layout) = body(subviews, word: word?.sizeThatFits(.unspecified).width ?? 0, isBelow: plan.isBelow)
         var cache = layout.makeCache(subviews: views)
-        let place = plan.body.offsetBy(dx: bounds.minX, dy: bounds.minY)
+        // SwiftUI mirrors what a layout of ours places, here and inside it. A stack mirrors itself, within the room it gets.
+        let isStack = pick([.control], subviews).isEmpty
+        let x = isStack && subviews.layoutDirection == .rightToLeft ? bounds.width - plan.body.maxX : plan.body.minX
+        let place = CGRect(origin: CGPoint(x: bounds.minX + x, y: bounds.minY + plan.body.minY), size: plan.body.size)
         layout.placeSubviews(in: place, proposal: ProposedViewSize(width: place.width, height: place.height), subviews: views, cache: &cache)
     }
 }
 
 /// A row's text with the control after it. A Button with a label keeps it on one line and goes below the text when
-/// the text would get too narrow.
+/// the text would get too narrow. Another control goes below, at the end edge, only when a word would break.
 struct DSRowTextAndControl: Layout {
     /// The least width of the text beside a Button.
     static let words: CGFloat = 96
@@ -412,6 +440,7 @@ struct DSRowTextAndControl: Layout {
     let isTop: Bool
     /// The width of the longest word of the text, when it must not break.
     var word: CGFloat = 0
+    var least = Self.words
 
     /// Whether the text gets that much of `room`, beside the control or above a Button, which needs its own label's width there.
     func holds(_ word: CGFloat, in room: CGFloat, _ controls: Subviews) -> Bool {
@@ -437,14 +466,14 @@ struct DSRowTextAndControl: Layout {
         let hasButton = controls.contains { $0[DSHasLabel.self] }
         let natural = controls.map { $0.sizeThatFits(.unspecified) }
         // Other controls stay beside the text until a word of it would break.
-        let isBelow = (hasButton || word > 0) && width - line(natural) - space.md < max(hasButton ? Self.words : 0, word) - 0.01
+        let isBelow = (hasButton || word > 0) && width - line(natural) - space.md < max(hasButton ? least : 0, word) - 0.01
         let sizes = isBelow ? fitted(width) : fitted(max(0, width - space.md))
         let end = controls.isEmpty ? 0 : line(sizes) + space.md
         let room = isBelow ? width : max(0, width - end)
         let text = subviews.first?.sizeThatFits(ProposedViewSize(width: room, height: nil)).height ?? 0
         let tallest = sizes.map(\.height).max() ?? 0
         let height = isBelow ? text + space.sm + tallest : max(text, tallest)
-        var x = isBelow ? 0 : room + space.md
+        var x = isBelow ? (hasButton ? 0 : max(0, width - line(sizes))) : room + space.md
         let frames = sizes.map { size in
             defer { x += size.width + space.sm }
             let y = isBelow ? text + space.sm + (tallest - size.height) / 2 : isTop ? 0 : (height - size.height) / 2

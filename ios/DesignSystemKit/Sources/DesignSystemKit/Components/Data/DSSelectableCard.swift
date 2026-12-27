@@ -23,16 +23,19 @@ public struct DSSelectableCard: View {
         let style = theme.component("selectableCard")
         let look = style.option("selected", as: Selected.self)
         Button(action: action) {
-            HStack(spacing: theme.space.md) {
-                HStack(alignment: .top, spacing: theme.space.md) {
-                    if let glyph { icon(glyph) }
-                    VStack(alignment: .leading, spacing: theme.space.xxs) {
-                        DSText(title, role: .heading)
-                        if let text { DSText(text, tone: look == .fill && isSelected ? .default : .muted) }
+            DSRowParts(space: theme.space, lead: .firstLine) {
+                if let glyph { icon(glyph).layoutValue(key: DSRowPart.self, value: .leading) }
+                VStack(alignment: .leading, spacing: theme.space.xxs) {
+                    DSText(title, role: .heading)
+                    if let text {
+                        DSText(text.dsBreakingAddresses, tone: look == .fill && isSelected ? .default : .muted).accessibilityLabel(text)
                     }
-                    .multilineTextAlignment(.leading)
-                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .layoutValue(key: DSRowPart.self, value: .text)
+                DSLongestWord([(title, theme.type.heading)] + (text.map { [($0.dsBreakingAddresses, theme.type.body)] } ?? []))
+                    .layoutValue(key: DSRowPart.self, value: .word)
                 if look == .check { SelectionMark(isSelected: isSelected, line: style.stroke("selectedStroke")) }
             }
             .padding(style.space("pad"))

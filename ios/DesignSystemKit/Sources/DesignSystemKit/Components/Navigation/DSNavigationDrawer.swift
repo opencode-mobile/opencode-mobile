@@ -27,6 +27,8 @@ public struct DSNavigationDrawer<ID: Hashable, Header: View, Footer: View>: View
     private let footer: Footer
     /// How far the finger has moved the panel towards its edge, nil when it is not dragged.
     @State private var drag: CGFloat?
+    /// The height there is for the header, the sections and the footer.
+    @State private var room: CGFloat = 0
     @AccessibilityFocusState private var isOnCurrent: Bool
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsPreviewState) private var previewState
@@ -92,19 +94,19 @@ public struct DSNavigationDrawer<ID: Hashable, Header: View, Footer: View>: View
     }
 
     private var panel: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        DSOverlayColumn(room: room, label: label, hugs: false) {
             if Header.self != EmptyView.self { end { header } }
-            ScrollView {
-                VStack(alignment: .leading, spacing: theme.space.lg) {
-                    ForEach(sections.indices, id: \.self) { section(sections[$0]) }
-                }
-                .padding(.vertical, theme.space.sm)
-                .padding(.horizontal, theme.space.md)
+        } content: {
+            VStack(alignment: .leading, spacing: theme.space.lg) {
+                ForEach(sections.indices, id: \.self) { section(sections[$0]) }
             }
-            .scrollBounceBehavior(.basedOnSize)
-            .frame(maxHeight: .infinity)
+            .padding(.vertical, theme.space.sm)
+            .padding(.horizontal, theme.space.md)
+        } foot: {
             if Footer.self != EmptyView.self { end { footer } }
         }
+        .frame(maxHeight: .infinity, alignment: .top)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { room = $0 }
         .padding(.vertical, theme.space.sm)
         .dsClearOfWindowControls(.top)
         .environment(\.dsPreviewState, nil)

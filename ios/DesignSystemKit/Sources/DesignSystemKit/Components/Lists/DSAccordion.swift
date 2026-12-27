@@ -153,11 +153,13 @@ private struct DSAccordionHeader: View {
 
     var body: some View {
         Button(action: toggle) {
-            HStack(spacing: theme.space.md) {
+            DSRowParts(space: theme.space) {
                 Text(title)
                     .dsTextStyle(theme.type.bodyStrong)
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .layoutValue(key: DSRowPart.self, value: .text)
+                DSLongestWord(title, theme.type.bodyStrong).layoutValue(key: DSRowPart.self, value: .word)
                 switch indicator {
                 case .chevron: DSIcon(.chevronDown, tone: .muted).rotationEffect(.degrees(isExpanded ? 180 : 0))
                 case .plus: DSIcon(isExpanded ? .minus : .plus, tone: .muted)

@@ -167,14 +167,17 @@ public struct DSInlineNotice: View {
         return link
     }
 
-    /// The room the action needs so that none of its words breaks. It only measures.
+    /// The room the title, the body and the action need so that none of their words breaks. It only measures.
     private var longestWord: some View {
         let words = action == .link || action == .button ? actionLabel.split(separator: " ").map(String.init) : []
         let text = theme.component(action == .link ? "link" : "button").text("text")
-        return ZStack { ForEach(words, id: \.self) { Text($0).dsTextStyle(text).fixedSize() } }
-            .padding(.horizontal, action == .button ? theme.component("button").space("padX") : 0)
-            .hidden()
-            .accessibilityHidden(true)
+        return ZStack {
+            DSLongestWord([title.map { ($0, theme.type.bodyStrong) }, message.map { ($0, theme.type.caption) }].compactMap(\.self))
+            ZStack { ForEach(words, id: \.self) { Text($0).dsTextStyle(text).fixedSize() } }
+                .padding(.horizontal, action == .button ? theme.component("button").space("padX") : 0)
+        }
+        .hidden()
+        .accessibilityHidden(true)
     }
 
     private func texts(on color: Color) -> some View {
@@ -218,7 +221,7 @@ private struct DSNoticePart: LayoutValueKey {
 }
 
 /// The icon or picture beside the text, and the close button in the corner. The icon goes above the text when
-/// the longest word of the action would not fit beside it.
+/// the longest word would not fit beside it.
 private struct DSNoticeLayout: Layout {
     let space: DSScale<DSSpaceStep, CGFloat>
     let bar: CGFloat

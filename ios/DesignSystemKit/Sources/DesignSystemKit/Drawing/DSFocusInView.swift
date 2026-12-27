@@ -150,6 +150,8 @@ enum DSReadingOrder {
             weak var scroll: UIScrollView?
             /// How far it is below the top of what shows.
             let gap: CGFloat
+            /// Where the page was, and how large it was then.
+            let offset: CGFloat, size: CGSize
         }
 
         func start() {
@@ -273,7 +275,8 @@ enum DSReadingOrder {
             }
         }
 
-        /// Notes the first thing that starts below the top of `scroll`. Full Keyboard Access knows the texts too.
+        /// Notes the first thing that starts below the top of `scroll`. Full Keyboard Access knows the texts too. Only the
+        /// person's own scrolling comes here, so a layout that is too short for the place does not lose it.
         private func note(in scroll: UIScrollView) {
             reading = nil
             guard let window = scroll.window, let root = DSFocusAreaController.around(scroll)?.view else { return }
@@ -281,15 +284,23 @@ enum DSReadingOrder {
             let all = DSFocusItems.all(in: root, of: window).filter { found in
                 found.place.minY >= top - 1 && Self.around(found.item).contains { $0 === scroll }
             }
-            guard let first = all.min(by: { $0.place.minY < $1.place.minY }) else { return }
-            reading = Reading(item: first.item, scroll: scroll, gap: first.place.minY - top)
+            let first = all.min { $0.place.minY < $1.place.minY }
+            reading = Reading(item: first?.item, scroll: scroll, gap: (first?.place.minY ?? top) - top, offset: scroll.contentOffset.y, size: scroll.contentSize)
         }
 
         /// Puts that back at the top after a new layout.
         private func readOn() {
-            guard let reading, let scroll = reading.scroll, !scroll.isTracking, let place = reading.item.flatMap(Self.place) else { return }
+            guard let reading, let scroll = reading.scroll, !scroll.isTracking else { return }
             let inset = scroll.adjustedContentInset, least = -inset.top
-            let to = min(max(scroll.contentOffset.y + place.minY - reading.gap - Self.top(of: scroll), least), max(least, scroll.contentSize.height + inset.bottom - scroll.bounds.height))
+            let place: CGFloat
+            if scroll.contentSize == reading.size {
+                place = reading.offset
+            } else if let now = reading.item.flatMap(Self.place) {
+                place = scroll.contentOffset.y + now.minY - reading.gap - Self.top(of: scroll)
+            } else {
+                return
+            }
+            let to = min(max(place, least), max(least, scroll.contentSize.height + inset.bottom - scroll.bounds.height))
             if abs(to - scroll.contentOffset.y) > 0.5 { scroll.setContentOffset(CGPoint(x: scroll.contentOffset.x, y: to), animated: false) }
         }
 

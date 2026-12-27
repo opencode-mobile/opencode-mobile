@@ -56,7 +56,17 @@ private struct DSWidest: Layout {
     }
 }
 
+extension DynamicTypeSize {
+    /// Over 130% of the usual text size, where a cut line would hide most of the words.
+    var dsShowsAllWords: Bool { self > .xxLarge }
+}
+
 extension String {
+    /// With places for a line to end in an address: after `@`, `.`, `/` and `_` before a letter. They do not show.
+    var dsBreakingAddresses: String {
+        replacingOccurrences(of: #"([@./_])(?=\p{L})"#, with: "$1\u{200B}", options: .regularExpression)
+    }
+
     /// The parts between which a line may end, such as words, in any language.
     var dsUnbrokenParts: [String] {
         let text = self as CFString, all = CFRange(location: 0, length: CFStringGetLength(text))

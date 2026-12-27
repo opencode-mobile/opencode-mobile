@@ -52,10 +52,53 @@ struct LargeTextTests {
         // First the leading content goes above the text, then what follows goes below it.
         #expect(try row(all - 1, .leading) == CGRect(x: 0, y: 0, width: 40, height: 40))
         #expect(try row(all - 1, .text).origin == CGPoint(x: 0, y: 40 + theme.space.sm))
-        #expect(try row(120, .trailing).minY == 40 + theme.space.sm + 20 + theme.space.sm)
+        #expect(try row(120, .trailing) == CGRect(x: 90, y: 40 + theme.space.sm + 20 + theme.space.sm, width: 30, height: 10))
         // Without a word to keep whole, as in a title of one line, all stays beside each other.
         #expect(try row(120, word: 0, .leading) == CGRect(x: 0, y: 0, width: 40, height: 40))
         #expect(try row(120, word: 0, .text).minX == 40 + gap)
+    }
+
+    @Test func aControlGoesBelowATitleAtTheEndAndALinkAtTheStart() throws {
+        func control(_ width: CGFloat, isLink: Bool) throws -> CGRect {
+            try red(picture(DSRowParts(space: theme.space, least: 0) {
+                Color.blue.frame(height: 20).layoutValue(key: DSRowPart.self, value: .text)
+                Color.clear.frame(width: 100, height: 0).layoutValue(key: DSRowPart.self, value: .word)
+                Color.red.frame(width: 50, height: 30).layoutValue(key: DSHasLabel.self, value: isLink).layoutValue(key: DSRowPart.self, value: .control)
+            }, width: width))
+        }
+        let all = 100 + theme.space.md + 50
+        for isLink in [true, false] {
+            #expect(try control(all, isLink: isLink) == CGRect(x: 100 + theme.space.md, y: 0, width: 50, height: 30))
+            #expect(try control(all - 1, isLink: isLink) == CGRect(x: isLink ? 0 : all - 51, y: 20 + theme.space.sm, width: 50, height: 30))
+        }
+    }
+
+    @Test(arguments: [DSRowPart.Part.trailing, .control]) func aRowIsMirroredFromRightToLeft(after part: DSRowPart.Part) throws {
+        func text(_ direction: LayoutDirection) throws -> CGRect {
+            try red(picture(DSRowParts(space: theme.space) {
+                Color.blue.frame(width: 40, height: 20).layoutValue(key: DSRowPart.self, value: .leading)
+                Color.red.frame(maxWidth: .infinity).frame(height: 20).layoutValue(key: DSRowPart.self, value: .text)
+                Color.green.frame(width: 30, height: 20).layoutValue(key: DSRowPart.self, value: part)
+            }.environment(\.layoutDirection, direction), width: 300))
+        }
+        let before = 40 + theme.space.md, after = 30 + theme.space.md
+        #expect(try text(.leftToRight) == CGRect(x: before, y: 0, width: 300 - before - after, height: 20))
+        #expect(try text(.rightToLeft) == CGRect(x: after, y: 0, width: 300 - before - after, height: 20))
+    }
+
+    @Test func aRowShowsAllItsWordsOver130PercentText() throws {
+        #expect(!DynamicTypeSize.xxLarge.dsShowsAllWords)
+        #expect(DynamicTypeSize.xxxLarge.dsShowsAllWords)
+        func height(_ size: DynamicTypeSize) throws -> Int {
+            try picture(DSListItem("Quieter alerts on group walks in the evening", subtitle: "robin@example.com", lines: .two).environment(\.dynamicTypeSize, size), width: 160, theme: theme).height
+        }
+        #expect(try height(.xxxLarge) > height(.xxLarge))
+    }
+
+    @Test func anAddressMayBreakAfterItsMarksBeforeALetter() {
+        #expect("robin@example.com".dsBreakingAddresses.dsUnbrokenParts.map { $0.filter { $0 != "\u{200B}" } } == ["robin@", "example.", "com"])
+        #expect("2.9 km, 35 min.".dsBreakingAddresses == "2.9 km, 35 min.")
+        #expect("docs/read_me".dsBreakingAddresses == "docs/\u{200B}read_\u{200B}me")
     }
 
     @Test func aLongLabelTakesItsWidthFromTheOtherSegments() {

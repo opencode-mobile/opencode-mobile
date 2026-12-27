@@ -3,13 +3,14 @@ import PlaygroundCore
 import SwiftUI
 
 /// Where a page is scrolled to and where its parts are. After a change of style or width the part that was at
-/// the top is at the top again.
+/// the top is at the top again. A layout too short for that stops at its end, and the place is kept for the next one.
 @Observable
 final class PageScroller {
     var position = ScrollPosition()
     @ObservationIgnored private(set) var offset: CGFloat = 0
     /// How far down the page each part starts, by name.
     @ObservationIgnored private var tops: [String: CGFloat] = [:]
+    /// The place the person has scrolled to and the layout it was in, once that has changed.
     @ObservationIgnored private var before: (offset: CGFloat, tops: [String: CGFloat])?
     @ObservationIgnored private var release: Task<Void, Never>?
     @ObservationIgnored private var windowWidth: CGFloat?
@@ -23,6 +24,8 @@ final class PageScroller {
     func moved(to offset: CGFloat, width: CGFloat) {
         if let windowWidth, windowWidth != width { keepPlace() }
         windowWidth = width
+        // Not the new layout: the person has moved the page.
+        if release == nil, abs(offset - self.offset) > 0.5 { before = nil }
         self.offset = offset
     }
 
@@ -30,7 +33,7 @@ final class PageScroller {
         if let pageWidth, pageWidth != width { keepPlace() }
         pageWidth = width
         tops[part] = top
-        guard let before else { return }
+        guard release != nil, let before else { return }
         position.scrollTo(y: ScrollKeeper.offset(before.offset, from: before.tops, to: tops))
     }
 
@@ -43,7 +46,7 @@ final class PageScroller {
         release = Task {
             // The new layout can take a few frames. After that the page moves only by hand.
             do { try await Task.sleep(for: .milliseconds(300)) } catch { return }
-            before = nil
+            release = nil
         }
     }
 }
