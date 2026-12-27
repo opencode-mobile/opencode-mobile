@@ -46,7 +46,7 @@
       { "wait": "Git status check" },
       { "tap": "More options" },
       { "tap": "Worktrees" },
-      { "tap": "More actions for fix-login" },
+      { "tap": "More actions for web-app-fix-login" },
       { "tap": "Show sessions on Home" },
       { "tap": "web-app, fix-login" }
     ],

@@ -27,7 +27,7 @@ struct HomeProjectPickerRowTests {
             isEditing: true
         )
         #expect(rows.map(\.id) == [HomeProjectPickerRow.noteID, SessionListFilterTab.allId, "prj", "path:/notes"])
-        #expect(!rows.contains(where: \.isSelected))
+        #expect(rows.filter(\.isSelected).isEmpty)
         #expect(worktreeFilter(rows[2]) == nil)
         #expect(HomeProjectCopy.reorderNote == "Tap a project to change its icon. Drag to reorder. Worktrees stay with their project.")
     }
