@@ -394,15 +394,28 @@ its text.
 | Drawn by | The library | `DatePicker`, `graphical` for a day and `wheel` for a time | Material 3 `DatePicker`, `DateRangePicker` and `TimePicker` |
 | `range` | Yes | The system has no range picker. The library draws the month itself, as the web does, for this kind only | Yes |
 | To any month at once | The month's name opens two wheels | The system's own, also two wheels. The month the library draws for `range` does as the web does | The system's own, a list of years |
-| `color`, `selection: fill` | Yes | Yes, as the tint | Yes |
+| `color` | Yes | As the tint. It colours the two arrows, the one beside the month's name and the number of today, but not the chosen day | Yes |
+| `selection: fill` | Yes | A filled circle in the system's own black or white, whichever the mode's text has, with the number in the other one. It takes no colour, shape or text setting from the style | Yes |
 | `selection: outline` | Yes | No, filled | No, filled |
 | `radius` | Yes | No, the system's circle | No, a circle |
 | `today` | Yes | No, the system's own tint | No, always outlined, in the colour of the setting |
 | `rangeFill` | Yes | Yes, as it is drawn here | Yes |
 | `titleText` | Yes | Its font family only | Its role, through the theme |
 | `min`, `max` | Yes | Yes | Yes, as the days that can be chosen |
-| `minuteStep` | Yes | On the system's `UIDatePicker` | No, every minute |
+| `minuteStep` | Yes | On the system's `UIDatePicker` | Yes, once the hand rests. It follows the finger over every minute, and after 350 ms goes to the nearest one of the step. The caller only ever gets a time on the step |
 | `disabled` | Yes | Yes | Drawn at `disabledOpacity`, without input |
+
+What the iOS column says of a day holds for `date` and `dateTime`. The month of a
+`range` is drawn by the library there and honours every setting.
+
+Four more things are Material's own on Android:
+
+- The month has one size, 360 wide. In a narrower place all of it is drawn
+  smaller, its text and its targets too.
+- Its text grows with the text size up to 1.5 times, and then no further.
+- On a keyboard every day is a stop of its own.
+- The button for the previous month stays active before `min`. The days there
+  cannot be chosen.
 
 A platform's page shows a setting it cannot honour with the value the system
 draws, and says so in the caption. Android's `:design-system` does not have
