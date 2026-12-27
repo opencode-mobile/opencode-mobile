@@ -54,9 +54,12 @@
    * are left to that one at first, since scrolling it clears them; what it had no room for is made up by the inner ones.
    */
   function show(el, keep) { for (const all of [false, true]) pass(el, keep, all); }
-  function pass(el, keep, all) {
+  /** Whether `el` is where `show` would put it. With `ring`, its ring too. */
+  const clear = (el, ring = false) => !pass(el, true, true, ring ? "look" : "bare");
+  /** With `look` nothing scrolls. It says whether anything would. */
+  function pass(el, keep, all, look) {
     const [, whole] = SHAPES.find(([part]) => el.matches(part)) ?? [], shape = (whole && el.closest(whole)) ?? el;
-    const layer = el.closest(TOP_LAYER), css = getComputedStyle(el), ring = (parseFloat(css.getPropertyValue("--ds-focus-width")) || 0) + (parseFloat(css.getPropertyValue("--ds-focus-offset")) || 0);
+    const layer = el.closest(TOP_LAYER), css = getComputedStyle(el), ring = look === "bare" ? 0 : (parseFloat(css.getPropertyValue("--ds-focus-width")) || 0) + (parseFloat(css.getPropertyValue("--ds-focus-offset")) || 0);
     const over = [...covers.flatMap(({ selector, axis }) => [...(layer ?? document).querySelectorAll(selector)].map((x) => ({ x, axis }))), ...pinnedOver(el)].filter(({ x }) => !x.contains(el) && !x.closest("[inert]") && x.closest(TOP_LAYER) === layer && x.getClientRects().length);
     const boxes = scrollersOf(el);
     for (const [i, { box, x, y }] of boxes.entries()) {
@@ -80,46 +83,91 @@
       // Room for the ring as well, where there is any.
       const by = (low, high, from, to) => { const room = Math.max(0, Math.min(ring * k, (free[high] - free[low] - (to - from)) / 2)); return missing(from - room, to + room, free[low], free[high], keep) / k; };
       const dx = x ? by("left", "right", left, right) : 0, dy = y ? by("top", "bottom", top, bottom) : 0;
-      if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) box.scrollBy({ left: dx, top: dy, behavior: "instant" });
+      if (Math.abs(dx) <= 0.5 && Math.abs(dy) <= 0.5) continue;
+      if (look) return true;
+      box.scrollBy({ left: dx, top: dy, behavior: "instant" });
     }
   }
 
   /** The element that keyboard focus shows on. A pointer already points at what it presses, so nothing moves for it. */
   const focused = () => { const el = document.activeElement; return el && el !== document.body && el.matches(":focus-visible") ? el : undefined; };
+  /**
+   * Whether what has focus is kept in view. It is from the moment it gets focus, whatever opens, closes, moves or changes size round it.
+   * Only the reader ends that, by a scroll that leaves it out of view or cut off, and begins it again by one that shows all of it.
+   */
+  let held = false;
+  let quiet = false, pointed = false;
   /** Shows what has focus now, and once more when sticky parts and the browser's own scrolling have settled. */
   function reveal(event) {
     const el = focused(), keep = event?.type !== "focusin" || pointed; // Only for focus that a key just moved does something tall go back to its start.
     if (!el || quiet) return;
+    held = true;
     show(el, keep);
-    requestAnimationFrame(() => { if (focused() === el) { show(el, keep); note(); } });
+    stood = standing(el);
+    requestAnimationFrame(() => { if (held && focused() === el) { show(el, keep); stood = standing(el); } });
   }
-  let stood, inView = false, quiet = false, pointed = false;
   /** Says that what moves in the next frames is a new layout and not the person: its scroll events, and what is measured again after it. */
   let settling = 0;
   function settle() {
     settling++;
     let frames = 4;
-    const next = () => { if (--frames) requestAnimationFrame(next); else settling--; };
+    const next = () => { if (--frames) requestAnimationFrame(next); else if (!--settling) stand(); };
     requestAnimationFrame(next);
   }
   const settled = () => !settling;
-  /** Whether any of what has focus can be seen, in the window and in every scroller round it. When the person has scrolled away from it, a change of size does not pull them back, also when a layout in between happened to show it. */
-  const note = () => {
-    const el = focused(), r = el?.getBoundingClientRect();
-    inView = !!r && r.bottom > 0 && r.top < innerHeight && scrollersOf(el).slice(0, -1).every(({ box }) => { const at = box.getBoundingClientRect(); return r.bottom > at.top && r.top < at.bottom && r.right > at.left && r.left < at.right; });
-    stood = el && standing(el);
-  };
-  /** All of `el` between the edges of the window and of every scroller round it, and how far those are scrolled. */
-  const standing = (el) => {
-    const r = el.getBoundingClientRect(), boxes = scrollersOf(el).map(({ box }) => box), fits = (at) => r.top >= at.top && r.bottom <= at.bottom;
-    return { el, whole: fits({ top: 0, bottom: innerHeight }) && boxes.slice(0, -1).every((box) => fits(box.getBoundingClientRect())), scrolled: boxes.map((box) => box.scrollTop).join() };
-  };
-  /** Runs `redraw`, which puts focus and the scrollers back as they were, without moving anything by itself. What has focus is brought into view after it only when it was in view before. */
+  /** Where `el` is: how far everything round it is scrolled, and its place in what they scroll, which a scroll alone does not change. */
+  let stood;
+  function standing(el) {
+    const r = el.getBoundingClientRect(), at = { x: r.left, y: r.top }, scrolled = [];
+    for (const { box } of scrollersOf(el)) {
+      const k = box === document.scrollingElement ? 1 : box.getBoundingClientRect().width / box.offsetWidth || 1;
+      at.x += box.scrollLeft * k; at.y += box.scrollTop * k;
+      scrolled.push(box.scrollLeft, box.scrollTop);
+    }
+    return { el, ...at, scrolled: scrolled.join() };
+  }
+  const stand = () => { const el = focused(); stood = el && standing(el); };
+  /** Something that ends by itself is moving: a part that opens or closes, a bar or a page that comes in. */
+  const moving = () => document.getAnimations().some((a) => a.playState === "running" && Number.isFinite(a.effect?.getComputedTiming().endTime));
+  /** The reader scrolled while something was moving. Where that leaves what has focus is seen when the movement is over. */
+  let adrift = false;
+  /** When the reader last scrolled by wheel, finger or key. What runs on after it, as a flick does, is still theirs. */
+  let hand = -Infinity;
+  const HAND = 250;
+  const byHand = () => { hand = performance.now(); };
+  /**
+   * Something scrolled. It was the reader when what has focus moved with it and is still at its place in the page. While something
+   * opens that place changes by itself, sometimes before the scroll is heard, and then the reader's hand says it.
+   */
+  function scrolled() {
+    const el = focused();
+    if (!el || quiet || !settled()) return;
+    const was = stood, now = stood = standing(el);
+    if (was?.el !== el || was.scrolled === now.scrolled) return;
+    const alone = Math.abs(was.x - now.x) <= 2 && Math.abs(was.y - now.y) <= 2, theirs = performance.now() - hand < HAND;
+    if (!alone && !theirs) return;
+    if (theirs) byHand();
+    adrift = moving();
+    held = !adrift && clear(el);
+  }
+  /** What is round it changed, or is still moving. What is kept in view goes back into it, unless that was just tried and there is no room. */
+  let tried;
+  function follow() {
+    const el = focused();
+    if (!el || quiet) return;
+    if (adrift && !moving()) { adrift = false; held = clear(el); }
+    if (held && !clear(el, true)) {
+      const place = () => { const { x, y, scrolled: at } = standing(el); return [Math.round(x), Math.round(y), at, innerWidth, innerHeight].join(); };
+      if (tried?.el !== el || tried.place !== place()) { show(el, true); tried = { el, place: place() }; }
+    }
+    if (settled()) stand();
+  }
+  /** Runs `redraw`, which puts focus and the scrollers back as they were, without moving anything by itself. What has focus is brought into view after it only when it was kept in view before. */
   function redrawing(redraw) {
-    const was = inView;
+    const was = held;
     quiet = true;
     try { redraw(); } finally { quiet = false; }
-    inView = was;
+    held = was;
     if (was) reveal();
   }
 
@@ -185,12 +233,9 @@
       waiting = false;
       const now = document.activeElement;
       if (!last || (now !== document.body && now !== last.el)) return;
-      if (last.el.isConnected && usable(last.el)) { // It is still there. What grew or shrank round it may have pushed it out of sight, without anyone scrolling.
-        const was = inView, before = stood, el = focused();
-        note();
-        const pushed = settled() && before?.whole && before.el === el && !stood.whole && stood.scrolled === before.scrolled; // Only in part, and not by a scroll or a change of size.
-        if ((was && !inView) || pushed) reveal();
-        inView = was;
+      if (last.el.isConnected && usable(last.el)) { // It is still there. What grows or shrinks round it may push it out of sight, on every frame until that comes to rest.
+        follow();
+        if (moving()) soon();
         return;
       }
       const { el, order } = last;
@@ -199,9 +244,12 @@
     };
     const soon = () => { if (last && !waiting) { waiting = true; requestAnimationFrame(check); } };
     new MutationObserver(soon).observe(document, { subtree: true, childList: true, attributes: true });
+    document.addEventListener("transitionrun", soon); // One that a pointer or a media query starts changes nothing in the document.
     addEventListener("resize", soon);
-    document.addEventListener("scroll", () => { if (settled()) requestAnimationFrame(note); }, { capture: true, passive: true });
-    addEventListener("resize", () => { settle(); if (inView) requestAnimationFrame(reveal); });
+    for (const type of ["wheel", "touchmove"]) document.addEventListener(type, byHand, { capture: true, passive: true });
+    document.addEventListener("keydown", (e) => { if (/^(Arrow(Up|Down|Left|Right)|Page(Up|Down)|Home|End)$/.test(e.key)) byHand(); }, { capture: true, passive: true });
+    document.addEventListener("scroll", scrolled, { capture: true, passive: true });
+    addEventListener("resize", () => { settle(); if (held) requestAnimationFrame(() => { if (held) reveal(); }); });
   }
   window.DSLibrary.focus = { cover, reveal, redrawing, controls, scrolls, leave, gone, settle, settled };
 })();

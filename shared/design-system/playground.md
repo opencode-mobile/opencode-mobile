@@ -315,7 +315,10 @@ against `bg`, as "4.6 : 1".
   it, and "Compare styles", and the page shows the screen's title, in the tool's `title`
   and without its description, so the phone frame starts high. While the
   panel is open Tab stays in it and its button, and Escape closes it and returns
-  focus to the button.
+  focus to the button. When a change of size puts the controls behind that button,
+  keyboard focus that was on one of them, or on the theme of a Compare column
+  that is no longer shown, goes to the button. When they come back, focus on the
+  button goes to the chosen style. The page stays where it was read.
 - Nothing reaches past the window's edge at 390 units wide, at 200% of the
   browser's text or of the preview's, page
   titles use the tool's `title` under 900 units so they do not break inside a

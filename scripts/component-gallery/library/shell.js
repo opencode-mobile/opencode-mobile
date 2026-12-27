@@ -388,6 +388,21 @@
   let place, width = innerWidth, height = innerHeight;
   const readIn = () => pair ?? state.style;
   document.addEventListener("scroll", ({ target }) => { if (focus.settled() && innerWidth === width && innerHeight === height && (target === document || target.matches(".lib-columns"))) place = keep.readPage(reading(readIn())); }, { capture: true, passive: true });
+  const drawn = (x) => !!x?.checkVisibility({ visibilityProperty: true });
+  /** The controls go into the panel when they do not fit, and come out of it when they do. Focus goes to what took their place, and the page stays where it is read. */
+  const instead = () => [root.querySelector("[data-panel]"), root.querySelector('.lib-controls [aria-pressed="true"]')].find(drawn);
+  /** Repainting replaces the control of the tool that the reader is on. This gives focus back to it, or to what took its place. The mode button then holds the other value. */
+  function refocus(el) {
+    const { control, value, of, jump } = el?.dataset ?? {}, href = el?.closest?.(".lib-bar, .lib-side") && el.getAttribute("href"), tool = control ?? jump ?? href ?? el?.dataset?.panel;
+    if (tool === undefined || tool === null) return () => {};
+    const all = (selector) => [...root.querySelectorAll(selector)].filter(drawn);
+    return () => {
+      const same = control ? all(`[data-control="${control}"]`) : jump ? all(`[data-jump="${jump}"]`) : href ? all(".lib-bar a, .lib-side a").filter((x) => x.getAttribute("href") === href && x.getBoundingClientRect().bottom > 0) : []; // On a narrow window the areas scroll away with the page.
+      const next = same.find((x) => (x.dataset.value ?? value) === value && x.dataset.of === of) ?? (of ? undefined : same[0]) ?? instead();
+      next?.focus({ preventScroll: true });
+    };
+  }
+  root.addEventListener("ds-gone", (e) => { const next = e.target.closest(".lib-tools") && instead(); if (next) { e.preventDefault(); next.focus({ preventScroll: true }); } });
   const paint = (how) => window.DSLibrary.focus.redrawing(() => draw(how));
   function draw({ fresh = false } = {}) {
     const ctx = createContext({ style: state.style, theme: state.theme, mode: resolvedMode() }), key = pageKey(state), same = !fresh && painted === key;
@@ -404,7 +419,7 @@
     if (painted !== key) panelOpen = panelOpen && painted?.split("|")[0] === state.page;
     painted = key;
     const side = root.querySelector(".lib-side")?.scrollTop ?? 0, tools = root.querySelector(".lib-tools > .lib-controls")?.scrollTop ?? 0;
-    const active = document.activeElement?.dataset ?? {}, { control, of } = active, value = active.value, onOpener = "panel" in active;
+    const giveBack = refocus(document.activeElement);
     document.documentElement.style.background = state.bare && state.page.startsWith("screen:") ? ctx.colors.bg : ""; // Past the end of a screen on its own; for the tool, shell.css says it.
     document.documentElement.dataset.mode = ctx.mode;
     frames = [];
@@ -427,9 +442,7 @@
       else if (row) row.scrollLeft = left ?? 0;
     }
     pair = nowPair;
-    // Repainting replaces the control the user is on, so give focus back. The mode button now holds the other value.
-    if (control) (root.querySelector(`[data-control="${control}"][data-value="${value}"]`) ?? root.querySelector(`[data-control="${control}"]${of ? `[data-of="${of}"]` : ""}`) ?? root.querySelector(`[data-control="${control}"]`))?.focus({ preventScroll: true });
-    if (onOpener) root.querySelector("[data-panel]")?.focus({ preventScroll: true });
+    giveBack();
     markJump();
     window.DSLibraryPage = state.page; // capture-web.mjs checks it got the page it asked for
     document.title = `${entry(state.page)?.title ?? (screens.get(state.page.slice(7)) ?? {}).title ?? AREAS.find(([id]) => id === state.page)?.[1] ?? "Compare"} · Design system library`;

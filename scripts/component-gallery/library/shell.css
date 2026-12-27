@@ -196,7 +196,8 @@ body { margin: 0; }
 .lib-table td { color: var(--tool-muted); }
 .lib-table :is(b, code) { color: var(--tool-text); font-weight: 500; }
 .lib-table code { font: var(--tool-code); line-height: 1.25rem; }
-@media (max-width: 600px) { .lib-table :is(th, td):nth-child(5) { display: none; } }
+@media (max-width: 600px) { .lib-table :is(th, td):nth-child(5) { display: none; } .lib-table :is(th, td) { padding-inline-end: 12px; } .lib-table :is(th, td):nth-child(4) { padding-inline-end: 0; } }
+@media (max-width: 359px) { .lib-table :is(th, td):nth-child(-n + 3) { padding-inline-end: 6px; } }
 .lib-dot { display: inline-block; width: 10px; height: 10px; border: 1px solid var(--tool-edge); border-radius: 3px; }
 
 /* ---------- Foundations ---------- */
@@ -347,6 +348,7 @@ body { margin: 0; }
 /* For a finger everything is 44 tall, whatever it looks like. */
 .lib-tight .lib-chip::before { content: ""; position: absolute; inset: -8px 0; }
 .lib-tight .lib-select > select { min-height: 44px; }
+.lib-tight .lib-column-name { min-height: 54px; } /* The ring of its theme fits in it. */
 .lib-tight .lib-find { max-width: none; }
 .lib-tight .lib-find > input { min-block-size: 44px; font-size: 1rem; }
 .lib-tight .lib-seg button::before { content: ""; position: absolute; inset: -2px 0; }
@@ -354,5 +356,10 @@ body { margin: 0; }
 @media (pointer: coarse) {
   .lib-chip::before { content: ""; position: absolute; inset: -8px 0; }
   .lib-select > select, .lib-find > input { min-height: 44px; }
+  .lib-column-name { min-height: 54px; }
   .lib-side a { padding-block: 12px; }
+  /* In the bar the pill and its track stay as low as they are. Only what a finger can hit is taller, and nothing cuts it off. */
+  .lib-seg button::before { content: ""; position: absolute; inset: -8px 0; }
+  .lib:not(.lib-tight) .lib-seg select { margin-block: -8px; }
+  .lib:not(.lib-tight) .lib-tools > .lib-controls { padding-block: 8px; margin-block: -8px; }
 }

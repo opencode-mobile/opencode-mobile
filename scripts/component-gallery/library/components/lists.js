@@ -259,7 +259,7 @@
       const inside = (c) => (typeof c === "string" ? esc(c) : c?.content ?? esc(c?.label ?? "")), number = (i) => (columns[i]?.align === "number" ? " data-number" : "");
       const head = columns.map((c, i) => {
         const on = sorted?.column === i ? sorted.direction : undefined, glyph = c.sortable ? ctx.icon(on ? (on === "ascending" ? "chevronUp" : "chevronDown") : "chevronsUpDown", "small") : "";
-        return `<th scope="col"${number(i)}${on ? ` aria-sort="${on}"` : ""}>${c.sortable ? `<button type="button" ${ctx.look({ class: "ds-table-sort", press: true })} data-column="${i}">${inside(c)}${glyph}</button>` : inside(c)}</th>`;
+        return `<th scope="col"${number(i)}${c.sortable ? ` aria-sort="${on || "none"}"` : ""}>${c.sortable ? `<button type="button" ${ctx.look({ class: "ds-table-sort", press: true })} data-column="${i}">${inside(c)}${glyph}</button>` : inside(c)}</th>`;
       }).join("");
       const row = (cells) => `<tr>${columns.map((_, i) => (i ? `<td${number(i)}>${inside(cells[i] ?? "")}</td>` : `<th scope="row"${number(i)}>${inside(cells[i] ?? "")}</th>`)).join("")}</tr>`;
       return `<div ${ctx.attrs("table", p, s.container === "card" ? { fill: "surface", stroke: s.stroke, radius: s.radius } : {})}><div class="ds-table-scroll" role="region" aria-label="${esc(p.accessibilityLabel ?? "")}">`

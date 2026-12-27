@@ -193,11 +193,12 @@
       new ResizeObserver(() => { if (open && !from) show(open); }).observe(el);
       put(0);
 
-      row.addEventListener("pointerdown", (e) => { if (e.button) return; swallow = false; from = { x: e.clientX, y: e.clientY, at: x, on: false, id: e.pointerId, time: e.timeStamp }; });
-      row.addEventListener("pointermove", (e) => {
+      // A drag is the row's wherever on it it starts, on its actions too.
+      el.addEventListener("pointerdown", (e) => { if (e.button || isStill) return; swallow = false; from = { x: e.clientX, y: e.clientY, at: x, on: false, id: e.pointerId, time: e.timeStamp }; });
+      el.addEventListener("pointermove", (e) => {
         if (!from || e.pointerId !== from.id || !e.buttons) return;
         const dx = (e.clientX - from.x) / scale() * (rtl() ? -1 : 1), dy = (e.clientY - from.y) / scale();
-        if (!from.on) { if (Math.abs(dy) > NEAR && Math.abs(dy) > Math.abs(dx)) { from = undefined; return; } if (Math.abs(dx) < NEAR || Math.abs(dx) < Math.abs(dy)) return; from.on = true; swallow = true; row.setPointerCapture(e.pointerId); el.toggleAttribute("data-moving", true); row.querySelectorAll("[data-touched]").forEach((t) => t.removeAttribute("data-touched")); }
+        if (!from.on) { if (Math.abs(dy) > NEAR && Math.abs(dy) > Math.abs(dx)) { from = undefined; return; } if (Math.abs(dx) < NEAR || Math.abs(dx) < Math.abs(dy)) return; from.on = true; swallow = true; el.setPointerCapture(e.pointerId); el.toggleAttribute("data-moving", true); el.querySelectorAll("[data-touched]").forEach((t) => t.removeAttribute("data-touched")); }
         let to = from.at + dx;
         const edge = to > 0 ? "leading" : "trailing";
         if (!sides[edge]) to = to / 8; else if (!el.hasAttribute("data-full")) { const w = width(edge); if (Math.abs(to) > w) to = Math.sign(to) * (w + (Math.abs(to) - w) / 8); }
@@ -210,15 +211,19 @@
         from = undefined;
         el.removeAttribute("data-moving");
         if (!was.on) return;
-        if (e.type === "pointercancel" || !x || !sides[edge]) return show(open);
+        if (e.type === "pointercancel") swallow = false; // No click comes after it.
+        if (e.type === "pointercancel") return show(open);
+        if (!x || !sides[edge]) { toRow(); return show(); } // Dragged shut, or towards a side without actions.
         if (el.dataset.state === "committed") return commit(edge);
         const w = width(edge);
-        show(further ? (Math.abs(x) > w / 2 || fast ? edge : undefined) : Math.abs(x) > w / 2 && !fast ? edge : undefined);
+        const stays = further ? Math.abs(x) > w / 2 || fast : Math.abs(x) > w / 2 && !fast;
+        if (!stays) toRow();
+        show(stays ? edge : undefined);
       };
-      row.addEventListener("pointerup", end);
-      row.addEventListener("pointercancel", end);
+      el.addEventListener("pointerup", end);
+      el.addEventListener("pointercancel", end);
       // The end of a swipe is not a tap, and a tap on an open row only closes it.
-      row.addEventListener("click", (e) => { if (swallow || open) { e.preventDefault(); e.stopPropagation(); if (!swallow) show(); } swallow = false; }, { capture: true });
+      el.addEventListener("click", (e) => { const swiped = swallow && e.detail > 0, shuts = open && row.contains(e.target); swallow = false; if (!swiped && !shuts) return; e.preventDefault(); e.stopPropagation(); if (!swiped) show(); }, { capture: true });
       /** Focus goes back to the row before its actions are gone. */
       const toRow = () => { if (Object.values(sides).some((x) => x.contains(document.activeElement))) controls(row)[0]?.focus(); };
       for (const side of Object.values(sides)) side.addEventListener("click", ({ detail }) => { if (isStill) return; toRow(); setTimeout(() => { if (el.isConnected) (detail ? show : showNow)(); }); });

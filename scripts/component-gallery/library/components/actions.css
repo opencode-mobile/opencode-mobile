@@ -120,7 +120,7 @@
 .ds-swipeActions[data-open="leading"] > .ds-swipeActions-row { border-start-start-radius: var(--ds-swipeActions-radius); border-end-start-radius: var(--ds-swipeActions-radius); }
 .ds-swipeActions[data-open="trailing"] > .ds-swipeActions-row { border-start-end-radius: var(--ds-swipeActions-radius); border-end-end-radius: var(--ds-swipeActions-radius); }
 /* The action next to the row reaches under its rounded corners. */
-.ds-swipeActions-side { --tuck: var(--ds-swipeActions-radius); position: absolute; inset-block: 0; display: flex; inline-size: calc(var(--out, 0px) + var(--ds-swipeActions-radius)); max-inline-size: 100%; overflow: hidden; opacity: 0; pointer-events: none; transition: inline-size var(--ds-motion-standard) var(--ds-motion-easing); }
+.ds-swipeActions-side { --tuck: var(--ds-swipeActions-radius); position: absolute; inset-block: 0; display: flex; inline-size: calc(var(--out, 0px) + var(--ds-swipeActions-radius)); max-inline-size: 100%; overflow: hidden; opacity: 0; pointer-events: none; touch-action: pan-y; transition: inline-size var(--ds-motion-standard) var(--ds-motion-easing); }
 .ds-swipeActions[data-open="leading"] > [data-edge="leading"], .ds-swipeActions[data-open="trailing"] > [data-edge="trailing"] { opacity: 1; pointer-events: auto; }
 .ds-swipeActions-side[data-edge="leading"] { inset-inline-start: 0; border-start-start-radius: var(--ds-swipeActions-radius); border-end-start-radius: var(--ds-swipeActions-radius); }
 .ds-swipeActions-side[data-edge="trailing"] { inset-inline-end: 0; border-start-end-radius: var(--ds-swipeActions-radius); border-end-end-radius: var(--ds-swipeActions-radius); }
