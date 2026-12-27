@@ -78,26 +78,56 @@ private struct DSPickerList<Value: Hashable>: View {
     let sections: [DSPickerSection<Value>]
     @Binding var selection: Value?
     let label: String
+    @State private var typed = ""
+    @FocusState private var hasFocus: Bool
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsPreviewState) private var previewState
 
     var body: some View {
-        let style = theme.component("picker")
+        let style = theme.component("picker"), cursor = hasFocus ? cursor.map { options[$0].value } : nil
         VStack(alignment: .leading, spacing: theme.space.lg) {
             ForEach(sections.indices, id: \.self) { index in
                 VStack(alignment: .leading, spacing: theme.space.sm) {
                     if let title = sections[index].title { DSSectionHeader(title) }
-                    rows(sections[index].options, isFirst: index == 0, style)
+                    rows(sections[index].options, isFirst: index == 0, cursor: cursor, style)
                 }
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel(sections[index].title ?? "")
             }
         }
+        // A radio group: one stop, and the arrows choose.
+        .dsKeyStop($hasFocus, action: press)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(label)
     }
 
-    private func rows(_ options: [DSPickerOption<Value>], isFirst: Bool, _ style: DSComponentStyle) -> some View {
+    private var options: [DSPickerOption<Value>] { sections.flatMap(\.options) }
+    /// The option the keyboard is on: the chosen one, or the first while nobody has chosen.
+    private var cursor: Int? { options.firstIndex { $0.value == selection } ?? options.firstIndex(where: \.isEnabled) }
+
+    private func press(_ press: KeyPress) -> KeyPress.Result {
+        guard press.modifiers.isDisjoint(with: [.command, .control, .option]), let cursor else { return .ignored }
+        let options = options
+        let to: Int?
+        switch press.key {
+        // Past the ends focus goes on to what is over or under the list.
+        case .downArrow, .upArrow, .home, .end, .space, .return: to = DSPickerTurn.choice(press.key, from: cursor, in: options.map(\.isEnabled))
+        default:
+            guard let letter = press.characters.first, letter.isLetter || letter.isNumber else { return .ignored }
+            typed += press.characters.lowercased()
+            let word = typed
+            Task {
+                try? await Task.sleep(for: .milliseconds(700))
+                if typed == word { typed = "" }
+            }
+            to = options.firstIndex { $0.isEnabled && $0.label.lowercased().hasPrefix(word) }
+        }
+        guard let to else { return .ignored }
+        selection = options[to].value
+        return .handled
+    }
+
+    private func rows(_ options: [DSPickerOption<Value>], isFirst: Bool, cursor: Value?, _ style: DSComponentStyle) -> some View {
         let isCard = style.option("container", as: Container.self) == .card
         let isDivided = style.option("separator", as: Separator.self) == .divider
         let line = isCard ? theme.component("listGroup").stroke("stroke") : 0
@@ -107,7 +137,8 @@ private struct DSPickerList<Value: Hashable>: View {
                 if isDivided, index > 0 { DSDivider() }
                 row(options[index], corners: isCard ? corners(index, of: options.count) : [], radius: max(0, radius - line), isCard: isCard, style)
                     // A state shown in the playground belongs to the first option.
-                    .environment(\.dsPreviewState, isFirst && index == 0 ? previewState : nil)
+                    .environment(\.dsPreviewState, options[index].value == cursor ? .focused : isFirst && index == 0 ? previewState : nil)
+                    .dsShowsItself(options[index].value == cursor)
             }
         }
         .dsTouchGap(vertical: 0)
@@ -269,10 +300,7 @@ private struct DSPickerWheel<Value: Hashable>: View {
         .focusable(isEnabled)
         .focused($isFocused)
         .focusEffectDisabled()
-        .onKeyPress(keys: [.upArrow, .downArrow, .pageUp, .pageDown, .home, .end]) { press in
-            step(press.key)
-            return .handled
-        }
+        .onKeyPress(keys: [.upArrow, .downArrow, .pageUp, .pageDown, .home, .end], action: press)
         .onKeyPress(characters: .alphanumerics) { find($0.characters) }
         // VoiceOver's frame is the wheel, not all of its options.
         .contentShape(.accessibility, Rectangle())
@@ -334,6 +362,14 @@ private struct DSPickerWheel<Value: Hashable>: View {
         }
     }
 
+    private func press(_ press: KeyPress) -> KeyPress.Result {
+        let isArrow = press.key == .upArrow || press.key == .downArrow
+        // At an end the arrow goes on to the next control, as in the list. One that is held down stops there.
+        if isArrow, press.phase != .repeat, DSPickerTurn.choice(press.key, from: chosen, in: options.map(\.isEnabled)) == nil { return .ignored }
+        step(press.key)
+        return .handled
+    }
+
     private func step(_ key: KeyEquivalent) {
         let enabled = options.map(\.isEnabled), last = options.count - 1
         switch key {
@@ -360,8 +396,19 @@ private struct DSPickerWheel<Value: Hashable>: View {
     }
 }
 
-/// Which option comes next on a wheel that passes over those that cannot be chosen.
+/// Which option comes next in a list or on a wheel that passes over those that cannot be chosen.
 enum DSPickerTurn {
+    /// What a key chooses in a list. Nil when there is nothing further that way.
+    static func choice(_ key: KeyEquivalent, from index: Int, in enabled: [Bool]) -> Int? {
+        switch key {
+        case .downArrow: nearest(to: index + 1, by: 1, in: enabled)
+        case .upArrow: nearest(to: index - 1, by: -1, in: enabled)
+        case .home: nearest(to: 0, by: 1, in: enabled)
+        case .end: nearest(to: enabled.count - 1, by: -1, in: enabled)
+        default: enabled[index] ? index : nil
+        }
+    }
+
     static func next(from index: Int, by step: Int, in enabled: [Bool], otherwise: Int? = nil) -> Int {
         nearest(to: index + step, by: step, in: enabled) ?? otherwise ?? index
     }

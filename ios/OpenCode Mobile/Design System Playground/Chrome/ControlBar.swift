@@ -58,9 +58,17 @@ struct ControlBar<Place: View, Tools: View>: View {
                 .modifier(BesideWindowControls())
             }
             VStack(spacing: 0) {
-                HStack(spacing: 4) {
-                    place.frame(maxWidth: .infinity, alignment: .leading)
-                    toolsAtEnd
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 4) {
+                        place.frame(maxWidth: .infinity, alignment: .leading)
+                        toolsAtEnd
+                    }
+                    // With large text on a phone.
+                    VStack(alignment: .leading, spacing: 0) {
+                        place.frame(maxWidth: .infinity, alignment: .leading)
+                        toolsAtEnd.padding(.leading, -8)
+                    }
+                    .padding(.vertical, 6)
                 }
                 .frame(minHeight: 48)
                 .modifier(BesideWindowControls())
@@ -73,8 +81,6 @@ struct ControlBar<Place: View, Tools: View>: View {
             }
         }
         .toolMargins()
-        // A bar that takes half of the window helps nobody.
-        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         .background(ToolColor.page)
         .overlay(alignment: .bottom) { ToolLine().ignoresSafeArea(.container, edges: .horizontal) }
         .tint(ToolColor.text)
@@ -138,7 +144,8 @@ struct AreaBar: View {
         .frame(maxWidth: 640)
         .frame(maxWidth: .infinity)
         .toolMargins()
-        // Four words on one line of a phone. What does not grow shows large while a finger rests on it.
+        // As in the system's own tab bar: the four words share one line and stop growing, and one shows large while a
+        // finger rests on it.
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
         .background { Rectangle().fill(ToolColor.page).ignoresSafeArea(edges: .bottom) }
         .toolLine(.top)

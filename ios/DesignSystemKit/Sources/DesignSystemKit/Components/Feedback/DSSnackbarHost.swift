@@ -73,6 +73,7 @@ public struct DSSnackbarHost: View {
         .padding(.vertical, isInSlot ? 0 : theme.space.lg)
         .frame(maxWidth: .infinity)
         .animation(theme.motion.animation(.standard), value: shown?.id)
+        .dsAboveKeyboard(gap: theme.space.lg)
         .task(id: state.queue.first?.id) {
             guard shown?.id != state.queue.first?.id else { return }
             if shown != nil {

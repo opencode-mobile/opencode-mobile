@@ -163,6 +163,37 @@ enum DSReadingOrder {
             guard !hasStarted else { return }
             hasStarted = true
             NotificationCenter.default.addObserver(self, selector: #selector(focusMoved), name: UIFocusSystem.didUpdateNotification, object: nil)
+            NotificationCenter.default.addObserver(self, selector: #selector(keyboardMoved), name: UIResponder.keyboardDidChangeFrameNotification, object: nil)
+        }
+
+        /// The system only brings the cursor clear of the on-screen keyboard. This brings all of the field, also without a
+        /// focus system, and also clear of a bar that stands on the keyboard. When the keyboard goes, the bars it covered are back.
+        @objc private func keyboardMoved() {
+            guard let field = Self.editedField else { return keep() }
+            showing?.cancel()
+            isInView = item != nil
+            showing = Task { [weak field] in
+                for wait in [0, 100, 350] {
+                    do { try await Task.sleep(for: .milliseconds(wait)) } catch { return }
+                    guard let field, field.isFirstResponder else { return }
+                    show(field) { Self.cursor(in: field) }
+                }
+            }
+        }
+
+        private static var editedField: UIView? {
+            func field(in view: UIView) -> UIView? {
+                if view is any UITextInput, view.isFirstResponder { return view }
+                return view.subviews.lazy.compactMap(field).first
+            }
+            let scenes = UIApplication.shared.connectedScenes.lazy.compactMap { $0 as? UIWindowScene }
+            return scenes.compactMap(\.keyWindow).compactMap(field).first
+        }
+
+        private static func cursor(in field: UIView) -> CGRect? {
+            guard let input = field as? any UIView & UITextInput, let end = input.selectedTextRange?.end else { return nil }
+            let place = input.caretRect(for: end)
+            return place.isNull || place.isInfinite ? nil : (input.textInputView ?? input).convert(place, to: nil)
         }
 
         func add(_ mark: DSFocusMarker.Mark) { marks.add(mark) }
@@ -354,13 +385,16 @@ enum DSReadingOrder {
         }
 
         /// Shows a view that only looks as if it has focus, such as the day or the row the keys have moved to.
-        func show(_ view: UIView) {
+        /// - Parameter heart: The part of it to show when all of it is larger than the room.
+        func show(_ view: UIView, heart: () -> CGRect? = { nil }) {
             guard let window = view.window else { return }
-            show(in: sequence(first: view.superview, next: { $0?.superview }).compactMap { $0 as? UIScrollView }, of: window) { view.convert(view.bounds, to: nil) }
+            show(in: sequence(first: view.superview, next: { $0?.superview }).compactMap { $0 as? UIScrollView }, of: window, heart: heart) { view.convert(view.bounds, to: nil) }
         }
 
         /// The inner scroll areas first. Each one moves the item, so its place is asked for again.
-        @discardableResult private func show(in scrolls: [UIScrollView], of window: UIWindow, place: () -> CGRect) -> Bool {
+        @discardableResult private func show(
+            in scrolls: [UIScrollView], of window: UIWindow, heart: () -> CGRect? = { nil }, place: () -> CGRect
+        ) -> Bool {
             var hasMoved = false
             let marks = marks.allObjects.filter { $0.window === window && !$0.isCovered }
             let first = place(), middle = CGPoint(x: first.midX, y: first.midY)
@@ -393,7 +427,9 @@ enum DSReadingOrder {
                     if case .header = shape?.mark { continue }
                     room = CGRect(x: room.minX, y: room.minY + top, width: room.width, height: max(0, room.height - top))
                 }
-                if place.height > room.height, let heart = marks.first(where: { $0.mark == .heart && place.contains($0.place) })?.place { place = heart }
+                if place.height > room.height {
+                    place = heart() ?? marks.first { $0.mark == .heart && place.contains($0.place) }?.place ?? place
+                }
                 let rolls = (x: scroll.contentSize.width > full.width + 0.5, y: scroll.contentSize.height > full.height - scroll.adjustedContentInset.vertical + 0.5)
                 let x = rolls.x && !isPinned ? DSFocusRoom.missing(place.minX, place.maxX, low: room.minX, high: room.maxX, ring: Self.ring) : 0
                 let y = rolls.y ? DSFocusRoom.missing(place.minY, place.maxY, low: room.minY, high: room.maxY, ring: Self.ring) : 0

@@ -26,16 +26,50 @@ public struct DSTableCell {
     let words: String
     /// Drawn in place of the words.
     let content: AnyView?
+    let reading: Reading
+
+    /// How VoiceOver gets from the cell's words to what is drawn.
+    enum Reading {
+        /// The words stand for all of it.
+        case words
+        /// It is one text, and takes them in place of its own.
+        case plain
+        /// It is one text with links. A label would take them away, so it reads its place itself, from `dsCellPlace`.
+        case text
+        /// The words come first, and then what is drawn, which has controls.
+        case controls
+    }
 
     public init(_ words: String) {
         self.words = words
         content = nil
+        reading = .plain
     }
 
-    /// `content` takes the table's text style. `words` is the same as plain text.
-    public init(_ words: String, @ViewBuilder content: () -> some View) {
+    /// `content` takes the table's text style. `words` is the same as plain text, and what VoiceOver reads for it, with the
+    /// row and the column. Set `hasControls` when there is something to press in it, or VoiceOver does not find it.
+    public init(_ words: String, hasControls: Bool = false, @ViewBuilder content: () -> some View) {
         self.words = words
         self.content = AnyView(content())
+        reading = hasControls ? .controls : .words
+    }
+
+    init(_ words: String, hasLinks: Bool, text: some View) {
+        self.words = words
+        content = AnyView(text)
+        reading = hasLinks ? .text : .plain
+    }
+
+    /// What VoiceOver reads for a value: the name of its row, the header of its column and its own words. The first column
+    /// names the row itself. SwiftUI has no table of its own for VoiceOver to walk, so each value carries its place.
+    static func spoken(row: [DSTableCell], column: Int, header: String) -> String {
+        let own = row.indices.contains(column) ? row[column].words : ""
+        return [place(row: row, column: column, header: header), own].filter { !$0.isEmpty }.joined(separator: ", ")
+    }
+
+    /// The part of it before the value's own words.
+    static func place(row: [DSTableCell], column: Int, header: String) -> String {
+        ((column == 0 ? [] : [row.first?.words ?? ""]) + [header]).filter { !$0.isEmpty }.joined(separator: ", ")
     }
 }
 
@@ -74,23 +108,25 @@ public struct DSTable: View {
     ///   - rows: The cells of each row in the order of the columns.
     ///   - sort: The column the rows are sorted by. `onSort` asks for another; sort the rows and pass both.
     ///   - ascendingLabel: What VoiceOver reads for the sorted column, such as "Sorted, lowest first".
+    ///   - unsortedLabel: What it reads for one that can be sorted by and is not, such as "Not sorted".
     public init(
         columns: [DSTableColumn], rows: [[DSTableCell]], sort: DSTableSort? = nil, density: Density = .regular, accessibilityLabel: String,
-        ascendingLabel: String = "", descendingLabel: String = "", onSort: @escaping (DSTableSort) -> Void = { _ in }
+        ascendingLabel: String = "", descendingLabel: String = "", unsortedLabel: String = "", onSort: @escaping (DSTableSort) -> Void = { _ in }
     ) {
         table = DSTableContent(
-            columns: columns, rows: rows, sort: sort, density: density, sortLabels: [.ascending: ascendingLabel, .descending: descendingLabel], onSort: onSort
+            columns: columns, rows: rows, sort: sort, density: density, sortLabels: [.ascending: ascendingLabel, .descending: descendingLabel],
+            unsortedLabel: unsortedLabel, onSort: onSort
         )
         label = accessibilityLabel
     }
 
     public init(
         columns: [DSTableColumn], rows: [[String]], sort: DSTableSort? = nil, density: Density = .regular, accessibilityLabel: String,
-        ascendingLabel: String = "", descendingLabel: String = "", onSort: @escaping (DSTableSort) -> Void = { _ in }
+        ascendingLabel: String = "", descendingLabel: String = "", unsortedLabel: String = "", onSort: @escaping (DSTableSort) -> Void = { _ in }
     ) {
         self.init(
             columns: columns, rows: rows.map { $0.map { DSTableCell($0) } }, sort: sort, density: density, accessibilityLabel: accessibilityLabel,
-            ascendingLabel: ascendingLabel, descendingLabel: descendingLabel, onSort: onSort
+            ascendingLabel: ascendingLabel, descendingLabel: descendingLabel, unsortedLabel: unsortedLabel, onSort: onSort
         )
     }
 
@@ -217,6 +253,7 @@ private struct DSTableContent: View {
     let sort: DSTableSort?
     let density: DSTableDensity
     let sortLabels: [DSTableSort.Direction: String]
+    let unsortedLabel: String
     let onSort: (DSTableSort) -> Void
     /// The scroll area of its own. Nil for a table that fits.
     private var room: DSTableRoom?
@@ -232,13 +269,14 @@ private struct DSTableContent: View {
 
     init(
         columns: [DSTableColumn], rows: [[DSTableCell]], sort: DSTableSort?, density: DSTableDensity, sortLabels: [DSTableSort.Direction: String],
-        onSort: @escaping (DSTableSort) -> Void
+        unsortedLabel: String, onSort: @escaping (DSTableSort) -> Void
     ) {
         self.columns = columns
         self.rows = rows
         self.sort = sort
         self.density = density
         self.sortLabels = sortLabels
+        self.unsortedLabel = unsortedLabel
         self.onSort = onSort
     }
 
@@ -326,7 +364,7 @@ private struct DSTableContent: View {
                 }
                 .buttonStyle(DSInsetPressableStyle(box: DSBox(.plain(sorted == nil ? theme.colors.textMuted : theme.colors.text), radius: theme.shape.xs)))
                 .accessibilityLabel(item.header.words)
-                .accessibilityValue(sorted.flatMap { sortLabels[$0] } ?? "")
+                .accessibilityValue((sorted.map { sortLabels[$0] } ?? unsortedLabel) ?? "")
             } else {
                 words(item.header, column).padding(.vertical, look.padY).accessibilityLabel(item.header.words)
             }
@@ -349,9 +387,13 @@ private struct DSTableContent: View {
         }
         .dsFocusMark(.header(isFirst: column == 0 && firstStays))
         .modifier(DSTablePlace(staysAtStart: firstStays && column == 0, headerRoom: max(0, height - headerHeight - lastHeight), isRightToLeft: layoutDirection == .rightToLeft))
+        .accessibilitySortPriority(readingOrder(0, column))
         .zIndex(column == 0 ? 3 : 2)
         .layoutValue(key: DSTablePart.self, value: .cell(row: 0, column: column))
     }
+
+    /// Row by row from the header, whatever lies over what and however far it has scrolled.
+    private func readingOrder(_ row: Int, _ column: Int) -> Double { -Double(row * columns.count + column) }
 
     private func sortIcon(_ direction: DSTableSort.Direction?) -> some View {
         DSIcon(direction == nil ? .chevronsUpDown : direction == .ascending ? .chevronUp : .chevronDown, size: .small)
@@ -361,7 +403,10 @@ private struct DSTableContent: View {
         let isNumber = columns[column].align == .number, pad = look.pad(column), isLast = row == rows.count - 1
         let item = rows[row].indices.contains(column) ? rows[row][column] : DSTableCell("")
         return words(item, column)
-            .modifier(DSTableWords(cell: item, header: column == 0 ? nil : columns[column].header.words, row: column == 0 ? nil : rows[row].first?.words))
+            .modifier(DSTableWords(
+                reading: item.reading, spoken: DSTableCell.spoken(row: rows[row], column: column, header: columns[column].header.words),
+                place: DSTableCell.place(row: rows[row], column: column, header: columns[column].header.words)
+            ))
             .dsTextStyle(look.text)
             .padding(.vertical, look.padY)
             .padding(.leading, pad.leading)
@@ -373,6 +418,7 @@ private struct DSTableContent: View {
             .overlay(alignment: .trailing) { if column == 0, firstStays { edge } }
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { if column == 0, isLast { lastHeight = $0 } }
             .modifier(DSTablePlace(staysAtStart: firstStays && column == 0, headerRoom: nil, isRightToLeft: layoutDirection == .rightToLeft))
+            .accessibilitySortPriority(readingOrder(row + 1, column))
             .zIndex(column == 0 ? 1 : 0)
             .layoutValue(key: DSTablePart.self, value: .cell(row: row + 1, column: column))
     }
@@ -396,22 +442,24 @@ private struct DSTableContent: View {
     }
 }
 
-/// What VoiceOver reads for a cell: the header of its column and its words. The name of the row is in the cell's other content.
+extension EnvironmentValues {
+    /// The row and the column of the table cell that a text with links is in, for VoiceOver.
+    @Entry var dsCellPlace: String?
+}
+
+/// Gives a cell what VoiceOver reads for it.
 private struct DSTableWords: ViewModifier {
-    let cell: DSTableCell
-    let header: String?
-    let row: String?
+    let reading: DSTableCell.Reading
+    let spoken, place: String
 
     func body(content: Content) -> some View {
-        if cell.content != nil {
-            // It may have links of its own.
-            content
-        } else if let header {
-            content
-                .accessibilityLabel("\(header), \(cell.words)")
-                .accessibilityCustomContent(Text(verbatim: header), Text(verbatim: row ?? ""))
-        } else {
-            content
+        switch reading {
+        case .words: content.accessibilityElement(children: .ignore).accessibilityAddTraits(.isStaticText).accessibilityLabel(spoken)
+        case .plain: content.accessibilityLabel(spoken)
+        case .text: content.environment(\.dsCellPlace, place)
+        case .controls:
+            content.accessibilityElement(children: .contain)
+                .background { Color.clear.accessibilityElement().accessibilityAddTraits(.isStaticText).accessibilityLabel(spoken).accessibilitySortPriority(1) }
         }
     }
 }

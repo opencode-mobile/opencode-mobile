@@ -105,7 +105,7 @@ private struct PartsTable: View {
                 [part.name] + zip(part.numbers, ["km", "min", "m"]).map { "\($0.formatted()) \($1)" } + (isWide ? part.more : [])
             },
             sort: isSortable ? sort : nil, density: density, accessibilityLabel: "Parts of the walk", ascendingLabel: "Sorted, lowest first",
-            descendingLabel: "Sorted, highest first"
+            descendingLabel: "Sorted, highest first", unsortedLabel: "Not sorted"
         ) { sort = $0 }
     }
 

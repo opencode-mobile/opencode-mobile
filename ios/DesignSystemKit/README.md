@@ -35,8 +35,8 @@ DSButton("Save", emphasis: .secondary, leadingIcon: .check) { save() }
 3. Read the settings with `theme.component("<catalogue id>")`.
 4. Add its page to the playground: `ios/OpenCode Mobile/Design System Playground/Components/Groups/<Group>Pages.swift`,
    one entry in `pages` with the catalogue id as key. The specimens of each variant and state, the settings
-   table and Compare come from the catalogue; `extra` holds the web's extra examples. If a specimen follows a finger
-   sideways without scrolling, put its id in `PageRegistry.sideways`, or the drag turns the page.
+   table and Compare come from the catalogue; `extra` holds the web's extra examples. If a component follows a
+   finger sideways without scrolling, put `.dsTakesSideDrags(_:)` where it does, or the drag turns the page.
 5. Add its variant enums to the group's test that compares them with the catalogue, or write one: see
    `variantsMatchTheCatalogue` in `DataComponentTests`.
 
@@ -106,7 +106,7 @@ actions can have focus while it is closed: the row opens for the focus, and Retu
 Page Up and Page Down then go one option at a time, and Home, End and letters work as ever. `DSFullKeyboardAccess.isOn`
 tells whether it is on. On the handle of a `DSReorderableList` Page Up, Page Down and the side arrows move the lifted
 row for the same reason, and the system's highlight stays where the row was until focus moves. In a `DSTable`, a
-`DSTreeRow` and a range month each header, row and day is then a stop of its own, and a table scrolls to the header with
+`DSTreeRow`, a list of `DSPicker` and a range month each header, row and day is then a stop of its own, and a table scrolls to the header with
 focus, clear of the first column. The system passes no arrow keys on to a view, so a table that scrolls sideways also has
 places a step apart along its rows: the arrows move focus over them and the table follows. An overlay has such places over
 the words before its first control when that is out of sight.
@@ -149,6 +149,12 @@ setting. The month of a range is drawn here and follows every setting.
 - `.dsKeepsPlace()` on the content of a scroll view keeps the place in it when its width changes. The Screen Scaffold does it.
 - `dynamicTypeSize.dsShowsAllWords` is true over 130% text, where a List Item and a Media Tile cut no line short.
 - `.dsHoldsWords(_:padding:)` keeps a view as wide as its longest word. A `DSGrid` sees that and drops a column.
+  `.dsAsksForWords(_:)` only asks a Grid for that room: where the view is as wide as it can get, a longer word breaks.
+- `DSScreenScaffold` lays its page out as if there were no on-screen keyboard and says how much is covered. A bar that
+  stays under the keyboard, as a Tab Bar does, sets the preference `DSStaysUnderKeyboard`; any other `bottomBar` stands on
+  the keyboard. `.dsUnderKeyboard()` takes input and focus from what is covered, `.dsAboveKeyboard(gap:)` keeps a message clear.
+- SwiftUI has no rows and columns for VoiceOver in a layout of our own. Each value of a `DSTable` and of a table in
+  `DSRenderedMarkdown` therefore reads its row and its column before its words, and links in it stay elements of their own.
 - `accessibilitySortPriority` counts within the nearest `.accessibilityElement(children: .contain)` around it, and
   beyond the component when it has none. Put the views in the order they are read where you can, and use `zIndex` for
   what lies on top.

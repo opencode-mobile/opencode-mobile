@@ -1,0 +1,102 @@
+import AppKit
+import SwiftUI
+import Testing
+@testable import DesignSystemKit
+
+/// What a screen reader finds in a view, from the system's own elements.
+@MainActor struct SpokenTests {
+    private struct Element: Hashable {
+        let role: NSAccessibility.Role
+        let words: String
+        var value = ""
+    }
+
+    private func elements(_ view: some View) -> [Element] {
+        // SwiftUI makes the elements only for a screen reader.
+        let setter = "accessibilitySetValue:forAttribute:"
+        NSApplication.shared.perform(Selector(setter), with: true, with: "AXEnhancedUserInterface")
+        let host = NSHostingView(rootView: view.frame(width: 600).environment(\.dsTheme, DSTheme(style: DSLibrary.shared.defaultStyle)))
+        let window = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 600, height: 800), styleMask: .borderless, backing: .buffered, defer: false)
+        window.contentView = host
+        host.layoutSubtreeIfNeeded()
+        func walk(_ object: Any) -> [Element] {
+            guard let item = object as? NSObject else { return [] }
+            func ask(_ name: String) -> Any? { item.responds(to: Selector((name))) ? item.perform(Selector((name)))?.takeUnretainedValue() : nil }
+            let label = ask("accessibilityLabel") as? String ?? "", value = ask("accessibilityValue") as? String ?? ""
+            // A text is its own value.
+            let own = (ask("accessibilityRole") as? NSAccessibility.Role).map { Element(role: $0, words: label.isEmpty ? value : label, value: label.isEmpty || label == value ? "" : value) }
+            return (own.map { [$0] } ?? []) + (ask("accessibilityChildren") as? [Any] ?? []).flatMap(walk)
+        }
+        return walk(host)
+    }
+
+    @Test func everyValueOfATableIsReadWithItsRowAndItsColumn() {
+        let found = elements(DSTable(
+            columns: [DSTableColumn("Walk"), DSTableColumn("Distance", align: .number), DSTableColumn("Climb", align: .number)],
+            rows: [["Hill path", "5.1 km", "90 m"], ["Lake shore", "5.1 km", "12 m"]], accessibilityLabel: "Walks"
+        ))
+        #expect(found.contains(Element(role: .group, words: "Walks")))
+        #expect(Set(found.filter { $0.role == .staticText }.map(\.words)) == [
+            "Walk, Hill path", "Hill path, Distance, 5.1 km", "Hill path, Climb, 90 m",
+            "Walk, Lake shore", "Lake shore, Distance, 5.1 km", "Lake shore, Climb, 12 m",
+        ])
+    }
+
+    @Test func aHeaderThatSortsSaysWhetherItDoes() {
+        let found = elements(DSTable(
+            columns: [DSTableColumn("Walk"), DSTableColumn("Distance", align: .number, isSortable: true), DSTableColumn("Time", isSortable: true)],
+            rows: [["Hill path", "5.1 km", "1 h"]], sort: DSTableSort(column: 1), accessibilityLabel: "Walks",
+            ascendingLabel: "Sorted, lowest first", unsortedLabel: "Not sorted"
+        ))
+        #expect(Set(found.filter { $0.role == .button }) == [
+            Element(role: .button, words: "Distance", value: "Sorted, lowest first"), Element(role: .button, words: "Time", value: "Not sorted"),
+        ])
+    }
+
+    @Test func aCellOfItsOwnIsReadWithItsPlaceAndKeepsItsControls() {
+        let row = [
+            DSTableCell("Hill path") { HStack { DSIcon(.pin); Text("Hill"); Text("path") } },
+            DSTableCell("Open", hasControls: true) { DSButton("Open the map") {} },
+        ]
+        let found = elements(DSTable(columns: [DSTableColumn("Walk"), DSTableColumn("Map")], rows: [row], accessibilityLabel: "Walks"))
+        #expect(Set(found.filter { $0.role == .staticText }.map(\.words)) == ["Walk, Hill path", "Hill path, Map, Open"])
+        #expect(found.contains(Element(role: .button, words: "Open the map")))
+    }
+
+    @Test func aTableInMarkdownIsReadTheSameAndItsLinksStayApart() {
+        let table = DSMarkdownBlock.table(
+            header: [[.text("Walk")], [.strong([.text("Map")])]],
+            rows: [[[.emphasis([.text("Hill path")])], [.text("See "), .link(destination: "https://example.com", [.text("the map")])]]]
+        )
+        let words = DSMarkdownWords(list: { "\($0)" }, quote: "Quote", table: "Table", copy: "Copy", copied: "Copied")
+        let found = elements(DSRenderedMarkdown(DSMarkdownDocument([table]), imageLabel: "Picture", words: words) { _ in })
+        #expect(Set(found.filter { $0.role == .staticText }.map(\.words)) == ["Walk, Hill path", "Hill path, Map, See the map"])
+        #expect(found.contains(Element(role: .link, words: "the map")))
+    }
+}
+
+struct KeyboardRoomTests {
+    private func room(bar: CGFloat = 60, strip: CGFloat = 0, covered: CGFloat, isBarRaised: Bool = false) -> CGFloat {
+        DSBottomParts.room(bar: bar + (isBarRaised ? covered : 0), strip: strip, gap: strip > 0 ? 8 : 0, covered: covered, isBarRaised: isBarRaised)
+    }
+
+    @Test func thePageEndsAtTheKeyboardWhenItCoversTheBars() {
+        #expect(room(covered: 0) == 60)
+        #expect(room(strip: 50, covered: 0) == 118)
+        #expect(room(covered: 300) == 300)
+        #expect(room(strip: 50, covered: 300) == 300)
+    }
+
+    @Test func aBarThatStandsOnTheKeyboardIsTheEndOfThePage() {
+        #expect(room(covered: 300, isBarRaised: true) == 360)
+        #expect(room(strip: 50, covered: 300, isBarRaised: true) == 360)
+    }
+
+    /// The row of shortcuts a hardware keyboard brings is lower than the bars.
+    @Test func whatALowKeyboardLeavesInSightKeepsItsRoom() {
+        #expect(room(covered: 20) == 60)
+        #expect(room(covered: 40) == 40)
+        #expect(room(strip: 50, covered: 40) == 118)
+        #expect(room(strip: 50, covered: 100) == 100)
+    }
+}

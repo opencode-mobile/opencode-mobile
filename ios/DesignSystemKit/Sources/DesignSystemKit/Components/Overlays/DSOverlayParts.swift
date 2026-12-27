@@ -95,6 +95,7 @@ struct DSOverlayLayer<Panel: View>: View {
         if let onTapOutside {
             color.onTapGesture(perform: onTapOutside)
                 .gesture(DragGesture().onChanged { _ in onTapOutside() }, including: closesOnDrag ? .all : .subviews)
+                .dsTakesSideDrags(closesOnDrag)
                 .accessibilityElement()
                 .accessibilityLabel(dismissLabel ?? "")
                 .accessibilityAddTraits(.isButton)

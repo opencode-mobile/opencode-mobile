@@ -104,6 +104,7 @@ public struct DSNavigationRail<ID: Hashable, Header: View, Footer: View>: View {
                         if item.id != selection { selection = item.id }
                     }
                     .dsPreviewState(previewState, onItem: index)
+                    .dsUnderKeyboard()
                 }
             }
             .dsTouchGap(vertical: gap)
@@ -123,6 +124,7 @@ public struct DSNavigationRail<ID: Hashable, Header: View, Footer: View>: View {
             .padding(.vertical, theme.space.xs)
             .padding(.horizontal, isCompact ? theme.space.xs : theme.space.md)
             .fixedSize(horizontal: false, vertical: true)
+            .dsUnderKeyboard()
     }
 
     private func button(_ toggle: Toggle) -> some View {

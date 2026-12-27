@@ -178,11 +178,6 @@ struct SpecimenBlock<Content: View>: View {
     }
 }
 
-extension EnvironmentValues {
-    /// Whether the specimens of the page use a sideways drag themselves.
-    @Entry var keepsSideDrags = false
-}
-
 /// One specimen with its caption under it.
 struct Specimen<Content: View>: View {
     let caption: String
@@ -190,7 +185,6 @@ struct Specimen<Content: View>: View {
     let isInverse: Bool
     @ViewBuilder let content: Content
     @Environment(\.dsTheme) private var theme
-    @Environment(\.keepsSideDrags) private var keepsSideDrags
 
     init(_ caption: String, isWide: Bool = false, isInverse: Bool = false, @ViewBuilder content: () -> Content) {
         self.caption = caption
@@ -202,7 +196,6 @@ struct Specimen<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             content
-                .keepsSideDrags(keepsSideDrags)
                 .padding(isInverse ? 8 : 0)
                 .background { if isInverse { RoundedRectangle(cornerRadius: 8).fill(theme.colors.surfaceInverse) } }
             if !caption.isEmpty { Text(caption).tool(.caption, .muted) }

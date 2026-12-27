@@ -41,12 +41,13 @@ struct DSSwipeGesture: ViewModifier {
             probe.pan.isEnabled = isOn
         }
 
-        final class Probe: UIView, UIGestureRecognizerDelegate {
+        final class Probe: UIView, UIGestureRecognizerDelegate, DSSideDrags.Taker {
             var parent: DSSwipeProbe?
             let pan = Pan()
 
             override func didMoveToWindow() {
                 super.didMoveToWindow()
+                DSSideDrags.follow(self)
                 isUserInteractionEnabled = false
                 pan.view?.removeGestureRecognizer(pan)
                 guard window != nil else { return }
@@ -75,8 +76,11 @@ struct DSSwipeGesture: ViewModifier {
             }
 
             func gestureRecognizer(_: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
-                let place = touch.location(in: self)
-                guard bounds.contains(place), let parent else { return false }
+                takesSideDrag(at: touch.location(in: self))
+            }
+
+            func takesSideDrag(at place: CGPoint) -> Bool {
+                guard bounds.contains(place), let parent, parent.isOn else { return false }
                 return parent.edge.map { (parent.sign < 0 ? bounds.maxX - place.x : place.x - bounds.minX) <= $0 } ?? true
             }
 

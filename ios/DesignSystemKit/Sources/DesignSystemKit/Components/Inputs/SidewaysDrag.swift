@@ -11,7 +11,9 @@ struct DSSidewaysDrag: ViewModifier {
     let onMove: (CGFloat) -> Void
     @Environment(\.isEnabled) private var isEnabled
 
-    func body(content: Content) -> some View {
+    func body(content: Content) -> some View { follower(content).dsTakesSideDrags() }
+
+    @ViewBuilder private func follower(_ content: Content) -> some View {
         #if os(iOS)
             if #available(iOS 18, *) {
                 content.gesture(DSSidewaysPan(isEnabled: isEnabled, isDragging: $isDragging, onMove: onMove))

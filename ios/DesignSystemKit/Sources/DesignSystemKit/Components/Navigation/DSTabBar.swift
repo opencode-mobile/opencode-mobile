@@ -56,7 +56,7 @@ public struct DSTabBar<ID: Hashable>: View {
 
     public var body: some View {
         // A Navigation Rail beside the screen holds the same places.
-        if !isHidden { bar }
+        if !isHidden { bar.preference(key: DSStaysUnderKeyboard.self, value: true) }
     }
 
     /// The same views in every style, so an item keeps the keyboard's focus when the style changes.

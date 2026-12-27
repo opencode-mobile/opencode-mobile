@@ -35,7 +35,7 @@ struct WalksScreen: View {
                 DSTable(
                     columns: WalkLog.columns.enumerated().map { DSTableColumn($1, align: $0 < 2 ? .text : .number, isSortable: true) },
                     rows: WalkLog.sorted(by: sort.column, isDescending: sort.direction == .descending).map(\.cells), sort: sort, accessibilityLabel: "Walks",
-                    ascendingLabel: "Sorted, lowest first", descendingLabel: "Sorted, highest first"
+                    ascendingLabel: "Sorted, lowest first", descendingLabel: "Sorted, highest first", unsortedLabel: "Not sorted"
                 ) { sort = $0 }
             }
         } topBar: {

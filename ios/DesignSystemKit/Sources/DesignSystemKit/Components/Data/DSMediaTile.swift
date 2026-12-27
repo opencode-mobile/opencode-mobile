@@ -68,6 +68,7 @@ public struct DSMediaTile: View {
             }
         }
         .multilineTextAlignment(align == .center ? .center : .leading)
+        .dsAsksForWords([title.map { ($0, style.text("titleText")) }, caption.map { ($0, style.text("captionText")) }].compactMap(\.self))
         .frame(maxWidth: .infinity, alignment: align == .center ? .center : .leading)
     }
 }

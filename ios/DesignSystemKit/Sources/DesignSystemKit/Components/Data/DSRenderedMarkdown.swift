@@ -189,7 +189,7 @@ public struct DSRenderedMarkdown: View {
 
     private func cell(_ inlines: [DSMarkdownInline], _ role: String) -> DSTableCell {
         let style = theme.component("table").text(role)
-        return DSTableCell(inlines.plain) { line(inlines, style) }
+        return DSTableCell(inlines.plain, hasLinks: inlines.hasLink, text: line(inlines, style))
     }
 }
 
@@ -248,6 +248,7 @@ private struct DSMarkdownLine: View {
     @ScaledMetric private var size: CGFloat
     @DSIconScale private var iconScale
     @Environment(\.dsTheme) private var theme
+    @Environment(\.dsCellPlace) private var cellPlace
     @Environment(\.layoutDirection) private var layoutDirection
 
     private enum CodeLook: String, CaseIterable { case tonal, outline, plain }
@@ -263,7 +264,10 @@ private struct DSMarkdownLine: View {
 
     var body: some View {
         var links: [String] = []
-        let text = join(inlines, Look(), &links), addresses = links
+        let words = join(inlines, Look(), &links), addresses = links
+        // Too small to see or to take room, and read before the words. The system leaves out a label on a part of a text, and
+        // one on all of it takes the links away.
+        let text = cellPlace.map { Text("\(Text(verbatim: "\($0), ").font(.system(size: 0.01)).foregroundStyle(.clear))\(words)") } ?? words
         text
             .dsTextStyle(style)
             .environment(\.dsWordBox, inlines.hasCode ? wordBox : nil)
@@ -351,6 +355,16 @@ private struct DSMarkdownLine: View {
 }
 
 private extension [DSMarkdownInline] {
+    var hasLink: Bool {
+        contains {
+            switch $0 {
+            case .link: true
+            case let .emphasis(children), let .strong(children): children.hasLink
+            default: false
+            }
+        }
+    }
+
     var hasCode: Bool {
         contains {
             switch $0 {

@@ -177,61 +177,49 @@ private final class PagerStrip: UIScrollView {
 
     override func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
         guard recognizer === panGestureRecognizer else { return super.gestureRecognizerShouldBegin(recognizer) }
-        // A strip that is still on its way is caught by the finger.
-        if isDecelerating { return true }
         let moved = panGestureRecognizer.translation(in: self), speed = panGestureRecognizer.velocity(in: self)
         guard abs(speed.x) > abs(speed.y), abs(moved.x) >= abs(moved.y) else { return false }
         let now = panGestureRecognizer.location(in: self)
-        return !SideDrags.areKept(at: CGPoint(x: now.x - moved.x, y: now.y - moved.y), in: self) && super.gestureRecognizerShouldBegin(recognizer)
+        return !SideDrags.areTaken(at: CGPoint(x: now.x - moved.x, y: now.y - moved.y), in: self) && super.gestureRecognizerShouldBegin(recognizer)
     }
 }
 
-/// The parts of a page that use a sideways drag themselves.
+/// The parts of a page that use a sideways drag themselves, there and then.
 @MainActor private enum SideDrags {
-    static let marks = NSHashTable<Mark>.weakObjects()
+    static let bars = NSHashTable<Bar>.weakObjects()
 
-    final class Mark: UIView {
-        /// A bar over the page. What lies under it does not count.
-        var isBar = false
-
+    /// Behind a bar over the page. What lies under it does not count.
+    final class Bar: UIView {
         override func didMoveToWindow() {
             super.didMoveToWindow()
-            if window == nil { SideDrags.marks.remove(self) } else { SideDrags.marks.add(self) }
+            if window == nil { SideDrags.bars.remove(self) } else { SideDrags.bars.add(self) }
         }
     }
 
-    static func areKept(at point: CGPoint, in strip: UIView) -> Bool {
+    static func areTaken(at point: CGPoint, in strip: UIView) -> Bool {
         func covers(_ view: UIView) -> Bool { view.window === strip.window && view.convert(view.bounds, to: strip).contains(point) }
-        let here = marks.allObjects.filter { $0.isDescendant(of: strip) && covers($0) }
-        if here.contains(where: \.isBar) { return false }
+        // Under a bar nothing counts, only what scrolls in the bar itself.
+        let bar = bars.allObjects.first { $0.isDescendant(of: strip) && covers($0) }
         // One that has room for all it holds has nothing to do with the drag.
-        return !here.isEmpty || strip.subviews.flatMap(\.scrollViews).contains { scroll in
-            scroll.isScrollEnabled && scroll.contentSize.width + scroll.adjustedContentInset.left + scroll.adjustedContentInset.right > scroll.bounds.width + 1 && covers(scroll)
+        return bar == nil && DSSideDrags.areTaken(at: point, in: strip) || strip.subviews.flatMap(\.scrollViews).contains { scroll in
+            (bar.map { $0.convert($0.bounds, to: strip).contains(scroll.convert(scroll.bounds, to: strip)) } ?? true) && scroll.isScrollEnabled && scroll.contentSize.width + scroll.adjustedContentInset.left + scroll.adjustedContentInset.right > scroll.bounds.width + 1 && covers(scroll)
         }
     }
 }
 
 extension View {
-    /// A sideways drag that starts here is never one that turns the page.
-    @ViewBuilder func keepsSideDrags(_ isKept: Bool = true) -> some View {
-        if isKept { background { SideDragMark(isBar: false).accessibilityHidden(true) } } else { self }
-    }
-
     /// A bar over the page: a drag on it turns the page, whatever lies under it.
-    func turnsPageOverContent() -> some View { background { SideDragMark(isBar: true).accessibilityHidden(true) } }
+    func turnsPageOverContent() -> some View { background { PageBarMark().accessibilityHidden(true) } }
 }
 
-private struct SideDragMark: UIViewRepresentable {
-    let isBar: Bool
-
-    func makeUIView(context _: Context) -> SideDrags.Mark {
-        let mark = SideDrags.Mark()
-        mark.isUserInteractionEnabled = false
-        mark.isBar = isBar
-        return mark
+private struct PageBarMark: UIViewRepresentable {
+    func makeUIView(context _: Context) -> SideDrags.Bar {
+        let bar = SideDrags.Bar()
+        bar.isUserInteractionEnabled = false
+        return bar
     }
 
-    func updateUIView(_: SideDrags.Mark, context _: Context) {}
+    func updateUIView(_: SideDrags.Bar, context _: Context) {}
 }
 
 /// Keeps the system's swipe back, which it turns off with its navigation bar.

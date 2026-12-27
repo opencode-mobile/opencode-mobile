@@ -85,6 +85,19 @@ struct GestureTests {
         #expect(DSPickerTurn.nearest(to: 0, by: 1, in: [false, false]) == nil)
     }
 
+    @Test func theArrowsChooseInAListAndPassOverWhatCannotBeChosen() {
+        let enabled = [false, true, false, true, false]
+        #expect(DSPickerTurn.choice(.downArrow, from: 1, in: enabled) == 3)
+        #expect(DSPickerTurn.choice(.upArrow, from: 3, in: enabled) == 1)
+        // Past the ends the key is not the list's.
+        #expect(DSPickerTurn.choice(.downArrow, from: 3, in: enabled) == nil)
+        #expect(DSPickerTurn.choice(.upArrow, from: 1, in: enabled) == nil)
+        #expect(DSPickerTurn.choice(.home, from: 3, in: enabled) == 1)
+        #expect(DSPickerTurn.choice(.end, from: 1, in: enabled) == 3)
+        #expect(DSPickerTurn.choice(.space, from: 1, in: enabled) == 1)
+        #expect(DSPickerTurn.choice(.space, from: 0, in: enabled) == nil)
+    }
+
     @Test func aPageIsThreeOptionsOrOneWithoutArrows() {
         let enabled = [true, true, false, true, true, false]
         #expect(DSPickerTurn.page(from: 0, by: 1, in: enabled, keepsArrows: true) == 3)

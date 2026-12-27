@@ -247,9 +247,13 @@ public struct ToolStyleTrack: View {
 
     private var themeRow: some View {
         ToolMenu("\(styleName) theme", choices: themes, chosen: theme, reach: (0, 10), choose: chooseTheme) {
-            HStack(spacing: 8) {
-                Text("\(styleName) theme").tool(.ui, .muted).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
-                ToolMenuLabel(themeName)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) {
+                    Text("\(styleName) theme").tool(.ui, .muted).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+                    ToolMenuLabel(themeName)
+                }
+                // With large text the name stands alone under its style. VoiceOver still reads what it is.
+                ToolMenuLabel(themeName).frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(.horizontal, 12)
             .padding(.bottom, 2)

@@ -55,7 +55,8 @@ struct DSGridLayout: Layout {
         if let known = cache[width] { return known }
         let fitting = (2 ... most).reversed().first { count in
             let cell = cell(width: width, count: count)
-            return subviews.allSatisfy { $0.sizeThatFits(ProposedViewSize(width: cell, height: nil)).width <= cell + 1 }
+            // As wide as it gets there, and the least it says it needs.
+            return subviews.allSatisfy { item in [cell, 0].allSatisfy { item.sizeThatFits(ProposedViewSize(width: $0, height: nil)).width <= cell + 1 } }
         }
         cache[width] = fitting ?? 1
         return fitting ?? 1

@@ -44,7 +44,6 @@ struct ComponentPage: View {
                 ExtraSpecimens(name: "setting", blocks: page.settings)
             }
         }
-        .environment(\.keepsSideDrags, PageRegistry.sideways.contains(id))
         .overlay(alignment: .top) {
             tabs
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
@@ -86,8 +85,14 @@ struct ComponentPage: View {
                 compare
                 parts
             }
+            // The largest leaves no room for the three words either.
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 20) {
+                    parts
+                    compare
+                }
+            }
         }
-        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         .toolMargins()
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(ToolColor.page)

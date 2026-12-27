@@ -111,6 +111,7 @@ public struct DSReorderableList<Item: Identifiable, Row: View>: View {
         .background(alignment: .topLeading) { place(style) }
         .sensoryFeedback(.impact, trigger: lifts)
         .dsKeys([DSKey(.escape) { letGo(isCancelled: true) }], isOn: drag != nil)
+        .dsTakesSideDrags(drag != nil)
         #if os(iOS)
             .background { DSReorderProbe(touch: touch, isOn: isEnabled, actions: touchActions).accessibilityHidden(true) }
         #endif

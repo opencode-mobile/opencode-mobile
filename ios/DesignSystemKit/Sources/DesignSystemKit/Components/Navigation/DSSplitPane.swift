@@ -138,7 +138,10 @@ public struct DSSplitPane<Primary: View, Secondary: View>: View {
                             .background { DSFocusAnchor(box: opener.divider).accessibilityHidden(true) }
                         #endif
                         .dsFocusMark(.divider)
-                    if showsHandle { Color.clear.frame(width: theme.size.touch, height: theme.size.touch * 1.5).accessibilityHidden(true) }
+                        .dsTakesSideDrags(!isStacked)
+                    if showsHandle {
+                        Color.clear.frame(width: theme.size.touch, height: theme.size.touch * 1.5).dsTakesSideDrags(!isStacked).accessibilityHidden(true)
+                    }
                 }
                 .contentShape(DSDividerTarget(
                     line: isClosed ? theme.space.md : theme.space.md * 2, handle: showsHandle ? theme.size.touch : 0, height: theme.size.touch * 1.5,

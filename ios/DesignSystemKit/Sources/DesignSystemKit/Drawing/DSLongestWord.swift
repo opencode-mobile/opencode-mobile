@@ -23,15 +23,28 @@ extension View {
     /// Never narrower than the longest word of `texts` with `padding` on both sides, also where there is less room. A Grid
     /// sees that and gives its items wider columns.
     func dsHoldsWords(_ texts: [(String, DSTextStyle)], padding: CGFloat = 0) -> some View {
-        DSWordRoom {
+        DSWordRoom(isFirm: true) {
             self
             DSLongestWord(texts).padding(.horizontal, padding)
+        }
+    }
+
+    /// Tells a Grid how wide the longest word of `texts` is, so that it gives its items wider columns. Where the item is as
+    /// wide as it can get, a longer word still breaks.
+    func dsAsksForWords(_ texts: [(String, DSTextStyle)]) -> some View {
+        DSWordRoom(isFirm: false) {
+            self
+            DSLongestWord(texts)
         }
     }
 }
 
 private struct DSWordRoom: Layout {
+    /// Whether it keeps the room for the word in any case, and not only names it when asked for the least.
+    let isFirm: Bool
+
     private func proposal(_ proposal: ProposedViewSize, _ subviews: Subviews) -> ProposedViewSize {
+        guard isFirm || proposal.width == 0 else { return proposal }
         let least = subviews[1].sizeThatFits(.unspecified).width
         return ProposedViewSize(width: proposal.width.map { max($0, least) }, height: proposal.height)
     }

@@ -46,6 +46,20 @@ struct LayoutTests {
         #expect(try height(.two, item: 160) == 170)
     }
 
+    @Test @MainActor func aGridOfTilesHasAColumnLessForALongWord() throws {
+        func rows(_ word: String, _ tile: @escaping (String) -> some View) throws -> Int {
+            func height(_ count: Int) throws -> Int { try picture(DSGrid { ForEach(0 ..< count, id: \.self) { _ in tile(word) } }, width: 240).height }
+            // Two in a grid of two columns are as tall as one, unless there is one column.
+            return try height(2) > height(1) + 20 ? 2 : 1
+        }
+        let long = "Weekendausflugsplan"
+        for word in ["Walk", long] {
+            #expect(try rows(word) { DSActionTile(.heart, label: $0, layout: .inline) {} } == (word == long ? 2 : 1))
+            #expect(try rows(word) { DSActionTile(.heart, source: .sample(.one), label: $0, layout: .inline) {} } == (word == long ? 2 : 1))
+            #expect(try rows(word) { DSMediaTile(.sample(.one), title: $0) {} } == (word == long ? 2 : 1))
+        }
+    }
+
     @Test func joinedBoxIsSquareOnlyAlongTheJoinedEdge() {
         let rect = CGRect(x: 0, y: 0, width: 100, height: 40)
         let path = DSBoxShape(radius: 999, squareEdges: .trailing).path(in: rect)

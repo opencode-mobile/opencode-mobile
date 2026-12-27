@@ -126,7 +126,8 @@ public struct DSChips<Value: Hashable>: View {
             Button { onTap(item.value) } label: {
                 HStack(spacing: theme.space.xs) {
                     if let icon = item.icon { DSIcon(icon, size: .small) }
-                    Text(item.label).dsTextStyle(style.text("text")).lineLimit(1)
+                    // A row that scrolls has room for all of the words. Beside an icon a rounded width would cut them.
+                    Text(item.label).dsTextStyle(style.text("text")).lineLimit(1).fixedSize(horizontal: layout == .scroll, vertical: false)
                 }
                 .dsChipPadding(style)
             }

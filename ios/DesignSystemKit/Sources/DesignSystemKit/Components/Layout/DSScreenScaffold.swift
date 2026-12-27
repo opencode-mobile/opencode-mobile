@@ -16,6 +16,10 @@ import SwiftUI
 /// `side` holds a Navigation Rail with the places of the Tab Bar. A window at least 600 wide draws it, beside everything
 /// else and without the Tab Bar; the button of `besideTabBar` then stands in the bottom end corner. A narrower one draws
 /// the Tab Bar only.
+///
+/// The on-screen keyboard covers what moves between places or starts something new, which stays where it is and takes no
+/// focus until the keyboard goes: a Tab Bar, `besideTabBar`, `strip`, a Floating Action Button in `floating` and `side`.
+/// Any other `bottomBar`, such as a Toolbar, stands on the keyboard. The page's room ends there.
 public struct DSScreenScaffold<
     Content: View, Foot: View, TopBar: View, BottomBar: View, BesideTabBar: View, Strip: View, Floating: View, Side: View
 >: View {
@@ -34,11 +38,18 @@ public struct DSScreenScaffold<
     private let side: Side
     @State private var isScrolled = false
     @State private var safeBottom: CGFloat = 0
+    /// Where the page ends, down the window, without a keyboard.
+    @State private var safeEnd: CGFloat = 0
     /// The height between the bars.
     @State private var room: CGFloat = 0
     /// With large text the floating buttons are taller than usual.
     @State private var floatingHeight: CGFloat = 0
     @State private var sideHeight: CGFloat = 0
+    @State private var stripHeight: CGFloat = 0
+    /// The bottom bar's, without a keyboard under it.
+    @State private var barHeight: CGFloat = 0
+    /// Whether the bottom bar stays under the on-screen keyboard.
+    @State private var barStays = false
     /// How far the wash has moved up with the content.
     @State private var washShift: CGFloat = 0
     @Environment(\.dsTheme) private var theme
@@ -79,15 +90,15 @@ public struct DSScreenScaffold<
         let style = theme.component("screenScaffold")
         let color = style.color("fill")
         let padX = style.space("padX")
-        Group {
+        DSKeyboardReader { covered in
             if Side.self == EmptyView.self {
-                page(padX: padX, hasSide: false)
+                page(padX: padX, hasSide: false, covered: covered)
             } else {
                 GeometryReader { area in
                     let window = DSWindowWidth(area.size.width + area.safeAreaInsets.leading + area.safeAreaInsets.trailing)
                     HStack(spacing: 0) {
                         if window != .compact { side.environment(\.dsWindow, window) }
-                        page(padX: padX, hasSide: window != .compact)
+                        page(padX: padX, hasSide: window != .compact, covered: covered)
                     }
                 }
             }
@@ -109,35 +120,52 @@ public struct DSScreenScaffold<
         .dsTooltipHost()
     }
 
-    private func page(padX: CGFloat, hasSide: Bool) -> some View {
-        VStack(spacing: 0) {
+    private func page(padX: CGFloat, hasSide: Bool, covered: CGFloat) -> some View {
+        let gap = Strip.self == EmptyView.self ? 0 : theme.space.sm
+        return VStack(spacing: 0) {
             topBar.environment(\.dsScreenIsScrolled, isScrolled).environment(\.dsScreenHasWash, wash != nil)
-            middle(padX: padX, hasSide: hasSide)
+            middle(padX: padX, bottomSpace: bottomSpace(hasSide: hasSide, covered: covered, gap: gap))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .overlay(alignment: .bottomTrailing) {
-                    VStack(alignment: .trailing, spacing: theme.space.md) {
-                        // A Snackbar goes away by itself.
-                        if Floating.self == DSSnackbarHost.self { floating } else { floating.modifier(DSFloatingPart { floatingHeight = $0 }) }
-                        if hasSide { besideTabBar.modifier(DSFloatingPart { sideHeight = $0 }) }
-                    }
-                    .environment(\.dsIsInFloatingSlot, true)
-                    .padding(.horizontal, padX)
-                    .padding(.bottom, theme.space.lg)
-                    .accessibilityElement(children: .contain)
-                    // After the content it lies over, and before the bars below.
-                    .accessibilitySortPriority(-1)
-                }
                 .accessibilityElement(children: .contain)
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     // A part of the room the page keeps free, so its last part scrolls clear of any height.
-                    VStack(spacing: Strip.self == EmptyView.self ? 0 : theme.space.sm) {
+                    DSBottomParts(covered: covered, isBarRaised: !barStays, gap: gap, floatingGap: theme.space.lg) {
+                        floating(hasSide: hasSide)
+                            .environment(\.dsPageEnd, covered > 0 ? safeEnd - room(covered: covered, gap: gap) : nil)
+                            .padding(.horizontal, padX)
+                            .frame(maxWidth: .infinity, alignment: .trailing)
+                            .accessibilityElement(children: .contain)
                         DSStripLayout(margin: padX) { strip }
-                        bottom(padX: padX, hasSide: hasSide)
+                            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { stripHeight = $0 }
+                            .dsUnderKeyboard()
+                        VStack(spacing: 0) { bottom(padX: padX, hasSide: hasSide) }
+                            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { barHeight = $0 }
+                            .dsUnderKeyboard(barStays)
+                            .onPreferenceChange(DSStaysUnderKeyboard.self) { stays in
+                                Task { @MainActor in barStays = stays }
+                            }
+                            // The bar's own fill goes on under the keyboard, which has round corners.
+                            .safeAreaPadding(.bottom, barStays ? 0 : covered)
                     }
                 }
         }
         .environment(\.dsHasSide, hasSide || isBesideSide)
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { safeBottom = $0 }
+        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { safeEnd = $0 }
+    }
+
+    /// The room that the bars and the keyboard take from the page.
+    private func room(covered: CGFloat, gap: CGFloat) -> CGFloat {
+        DSBottomParts.room(bar: barHeight + (barStays ? 0 : covered), strip: stripHeight, gap: gap, covered: covered, isBarRaised: !barStays)
+    }
+
+    private func floating(hasSide: Bool) -> some View {
+        VStack(alignment: .trailing, spacing: theme.space.md) {
+            // A Snackbar goes away by itself.
+            if Floating.self == DSSnackbarHost.self { floating } else { floating.modifier(DSFloatingPart { floatingHeight = $0 }) }
+            if hasSide { besideTabBar.modifier(DSFloatingPart { sideHeight = $0 }) }
+        }
+        .environment(\.dsIsInFloatingSlot, true)
     }
 
     @ViewBuilder private func bottom(padX: CGFloat, hasSide: Bool) -> some View {
@@ -158,8 +186,7 @@ public struct DSScreenScaffold<
         }
     }
 
-    @ViewBuilder private func middle(padX: CGFloat, hasSide: Bool) -> some View {
-        let bottomSpace = bottomSpace(hasSide: hasSide)
+    @ViewBuilder private func middle(padX: CGFloat, bottomSpace: CGFloat) -> some View {
         let column = column(bottomSpace: bottomSpace)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, padX)
@@ -199,11 +226,15 @@ public struct DSScreenScaffold<
     private var topSpace: CGFloat { TopBar.self == EmptyView.self ? theme.space.xl : theme.space.md }
 
     /// The last item can scroll clear of a floating control. A Snackbar goes away by itself.
-    private func bottomSpace(hasSide: Bool) -> CGFloat {
+    private func bottomSpace(hasSide: Bool, covered: CGFloat, gap: CGFloat) -> CGFloat {
         let hasButton = Floating.self != EmptyView.self && Floating.self != DSSnackbarHost.self || hasSide && BesideTabBar.self != EmptyView.self
         guard hasButton else { return theme.space.xl }
         let height = floatingHeight + (hasSide ? sideHeight + (floatingHeight > 0 && sideHeight > 0 ? theme.space.md : 0) : 0)
-        return max(theme.size.controlLg + theme.space.xxl, height + theme.space.lg + theme.space.xl)
+        let space = max(theme.size.controlLg + theme.space.xxl, height + theme.space.lg + theme.space.xl)
+        guard covered > 0 else { return space }
+        // The control stays where it is, and the keyboard has covered some of it or all.
+        let rise = room(covered: covered, gap: gap) - barHeight - gap - stripHeight
+        return max(theme.space.xl, space - rise)
     }
 }
 

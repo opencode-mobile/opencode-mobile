@@ -98,6 +98,7 @@ public struct DSActionTile: View {
         .multilineTextAlignment(.leading)
         // Never cut short by a rounded height at large text sizes.
         .fixedSize(horizontal: false, vertical: true)
+        .dsAsksForWords([(label, theme.type.label)] + (caption.map { [($0, theme.type.caption)] } ?? []))
     }
 
     private var box: DSBox {

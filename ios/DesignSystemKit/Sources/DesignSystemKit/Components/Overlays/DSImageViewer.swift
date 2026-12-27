@@ -215,6 +215,7 @@ public struct DSImageViewer: View {
         .contentShape(Rectangle())
         .gesture(taps(screen))
         .simultaneousGesture(dragging(screen))
+        .dsTakesSideDrags()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(pictures.indices.contains(current) ? pictures[current].label : "")
         .accessibilityValue(pictures.count > 1 ? labels.position(current + 1, pictures.count) : "")
