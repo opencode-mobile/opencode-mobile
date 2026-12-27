@@ -675,6 +675,7 @@
     <string name="new_session_discard_draft">မူကြမ်းကို ပယ်ပါ</string>
     <string name="new_session_run_in_caption">ဆက်ရှင်ကို ဤနေရာတွင် လုပ်ဆောင်ရန်</string>
     <string name="new_session_project">ပရောဂျက်</string>
+    <string name="new_session_choose_project">ပရောဂျက် ရွေးပါ</string>
     <string name="new_session_worktree">Worktree</string>
     <string name="new_session_starts_from">စတင်ရာနေရာ</string>
     <string name="new_session_local">ဒေသတွင်း</string>

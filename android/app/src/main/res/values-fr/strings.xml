@@ -725,6 +725,7 @@
     <string name="new_session_discard_draft">Supprimer le brouillon</string>
     <string name="new_session_run_in_caption">Exécuter la session dans</string>
     <string name="new_session_project">Projet</string>
+    <string name="new_session_choose_project">Choisir un projet</string>
     <string name="new_session_worktree">Worktree</string>
     <string name="new_session_starts_from">Point de départ</string>
     <string name="new_session_local">Local</string>

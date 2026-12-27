@@ -1035,6 +1035,12 @@ private struct BottomSheetCardChrome: ViewModifier {
         content
             .background(OpenCodeColors.surfaceBase, in: shape)
             .clipShape(shape)
+            // In dark themes the card and the dimmed screen are nearly the same colour.
+            .overlay {
+                shape
+                    .strokeBorder(OpenCodeColors.borderWeakBase, lineWidth: 1)
+                    .allowsHitTesting(false)
+            }
     }
 }
 

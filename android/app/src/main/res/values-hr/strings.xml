@@ -725,6 +725,7 @@
     <string name="new_session_discard_draft">Odbaci nacrt</string>
     <string name="new_session_run_in_caption">Pokreni sesiju u</string>
     <string name="new_session_project">Projekt</string>
+    <string name="new_session_choose_project">Odaberi projekt</string>
     <string name="new_session_worktree">Worktree</string>
     <string name="new_session_starts_from">Počinje od</string>
     <string name="new_session_local">Lokalno</string>

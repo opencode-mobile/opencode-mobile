@@ -750,6 +750,7 @@
     <string name="new_session_discard_draft">Zahodit koncept</string>
     <string name="new_session_run_in_caption">Spustit relaci v</string>
     <string name="new_session_project">Projekt</string>
+    <string name="new_session_choose_project">Vybrat projekt</string>
     <string name="new_session_worktree">Worktree</string>
     <string name="new_session_starts_from">Vychází z</string>
     <string name="new_session_local">Místní</string>

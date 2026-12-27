@@ -675,6 +675,7 @@
     <string name="new_session_discard_draft">放弃草稿</string>
     <string name="new_session_run_in_caption">会话运行位置</string>
     <string name="new_session_project">项目</string>
+    <string name="new_session_choose_project">选择项目</string>
     <string name="new_session_worktree">Worktree</string>
     <string name="new_session_starts_from">基于</string>
     <string name="new_session_local">本地</string>

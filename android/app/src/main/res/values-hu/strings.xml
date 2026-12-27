@@ -700,6 +700,7 @@
     <string name="new_session_discard_draft">Piszkozat elvetése</string>
     <string name="new_session_run_in_caption">Munkamenet futtatása itt:</string>
     <string name="new_session_project">Projekt</string>
+    <string name="new_session_choose_project">Projekt kiválasztása</string>
     <string name="new_session_worktree">Worktree</string>
     <string name="new_session_starts_from">Kiindulópont</string>
     <string name="new_session_local">Helyi</string>

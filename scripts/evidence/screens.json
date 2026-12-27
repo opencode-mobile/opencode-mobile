@@ -157,5 +157,28 @@
       { "tap": "Choice Badge" }
     ],
     "ready": "Glass unavailable"
+  },
+  "search-input": {
+    "about": "Text Input as a search field with text, in the Component Gallery",
+    "steps": [
+      { "tap": "More options" },
+      { "tap": "Settings" },
+      { "scroll": "About" },
+      { "tap": "About" },
+      { "tap": "Developer Tools" },
+      { "tap": "Component Gallery" },
+      { "scroll": "Icon Editor" },
+      { "scroll": "Server Address Input" },
+      { "scroll": "Text Input" },
+      { "tap": "Text Input" },
+      { "tap": "Search" },
+      { "tap": "Empty" }
+    ],
+    "ready": "Clear search"
+  },
+  "new-session-project": {
+    "about": "The Project sheet of a New session draft",
+    "steps": [{ "tap": "New session" }, { "tap": "Project" }],
+    "ready": "Choose project"
   }
 }

@@ -750,6 +750,7 @@
     <string name="new_session_discard_draft">Atmesti juodraštį</string>
     <string name="new_session_run_in_caption">Vykdyti sesiją</string>
     <string name="new_session_project">Projektas</string>
+    <string name="new_session_choose_project">Pasirinkti projektą</string>
     <string name="new_session_worktree">Worktree</string>
     <string name="new_session_starts_from">Pradėti nuo</string>
     <string name="new_session_local">Vietinis</string>

@@ -725,6 +725,7 @@
     <string name="new_session_discard_draft">Renunță la ciornă</string>
     <string name="new_session_run_in_caption">Rulează sesiunea în</string>
     <string name="new_session_project">Proiect</string>
+    <string name="new_session_choose_project">Alege proiectul</string>
     <string name="new_session_worktree">Worktree</string>
     <string name="new_session_starts_from">Pornește de la</string>
     <string name="new_session_local">Local</string>

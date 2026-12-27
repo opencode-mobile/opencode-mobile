@@ -700,6 +700,7 @@
     <string name="new_session_discard_draft">Отхвърляне на черновата</string>
     <string name="new_session_run_in_caption">Изпълнение на сесията в</string>
     <string name="new_session_project">Проект</string>
+    <string name="new_session_choose_project">Избор на проект</string>
     <string name="new_session_worktree">Worktree</string>
     <string name="new_session_starts_from">Започва от</string>
     <string name="new_session_local">Локално</string>

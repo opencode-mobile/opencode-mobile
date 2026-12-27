@@ -700,6 +700,7 @@
     <string name="new_session_discard_draft">Hylkää luonnos</string>
     <string name="new_session_run_in_caption">Istunnon suorituspaikka</string>
     <string name="new_session_project">Projekti</string>
+    <string name="new_session_choose_project">Valitse projekti</string>
     <string name="new_session_worktree">Worktree</string>
     <string name="new_session_starts_from">Lähtökohta</string>
     <string name="new_session_local">Paikallinen</string>

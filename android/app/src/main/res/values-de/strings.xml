@@ -700,6 +700,7 @@
     <string name="new_session_discard_draft">Entwurf verwerfen</string>
     <string name="new_session_run_in_caption">Sitzung ausführen in</string>
     <string name="new_session_project">Projekt</string>
+    <string name="new_session_choose_project">Projekt auswählen</string>
     <string name="new_session_worktree">Worktree</string>
     <string name="new_session_starts_from">Ausgehend von</string>
     <string name="new_session_local">Lokal</string>

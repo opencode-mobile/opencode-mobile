@@ -700,6 +700,7 @@
     <string name="new_session_discard_draft">Απόρριψη πρόχειρου</string>
     <string name="new_session_run_in_caption">Εκτέλεση συνεδρίας σε</string>
     <string name="new_session_project">Έργο</string>
+    <string name="new_session_choose_project">Επιλογή έργου</string>
     <string name="new_session_worktree">Worktree</string>
     <string name="new_session_starts_from">Έναρξη από</string>
     <string name="new_session_local">Τοπικά</string>

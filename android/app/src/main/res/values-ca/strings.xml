@@ -725,6 +725,7 @@
     <string name="new_session_discard_draft">Descarta l\'esborrany</string>
     <string name="new_session_run_in_caption">Executa la sessió a</string>
     <string name="new_session_project">Projecte</string>
+    <string name="new_session_choose_project">Tria un projecte</string>
     <string name="new_session_worktree">Worktree</string>
     <string name="new_session_starts_from">Parteix de</string>
     <string name="new_session_local">Local</string>

@@ -675,6 +675,7 @@
     <string name="new_session_discard_draft">下書きを破棄</string>
     <string name="new_session_run_in_caption">セッションの実行先</string>
     <string name="new_session_project">プロジェクト</string>
+    <string name="new_session_choose_project">プロジェクトを選択</string>
     <string name="new_session_worktree">worktree</string>
     <string name="new_session_starts_from">開始元</string>
     <string name="new_session_local">ローカル</string>

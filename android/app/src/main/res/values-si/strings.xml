@@ -700,6 +700,7 @@
     <string name="new_session_discard_draft">කෙටුම්පත ඉවත දමන්න</string>
     <string name="new_session_run_in_caption">සැසිය ධාවනය කරන්නේ</string>
     <string name="new_session_project">ව්‍යාපෘතිය</string>
+    <string name="new_session_choose_project">ව්‍යාපෘතිය තෝරන්න</string>
     <string name="new_session_worktree">Worktree</string>
     <string name="new_session_starts_from">ආරම්භ වන්නේ</string>
     <string name="new_session_local">දේශීය</string>

@@ -700,6 +700,7 @@
     <string name="new_session_discard_draft">Taslağı sil</string>
     <string name="new_session_run_in_caption">Oturumu şurada çalıştır</string>
     <string name="new_session_project">Proje</string>
+    <string name="new_session_choose_project">Proje seç</string>
     <string name="new_session_worktree">Worktree</string>
     <string name="new_session_starts_from">Başlangıç noktası</string>
     <string name="new_session_local">Yerel</string>

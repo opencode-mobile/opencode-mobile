@@ -700,6 +700,7 @@
     <string name="new_session_discard_draft">دور انداختن پیش‌نویس</string>
     <string name="new_session_run_in_caption">اجرای جلسه در</string>
     <string name="new_session_project">پروژه</string>
+    <string name="new_session_choose_project">انتخاب پروژه</string>
     <string name="new_session_worktree">Worktree</string>
     <string name="new_session_starts_from">شروع از</string>
     <string name="new_session_local">محلی</string>

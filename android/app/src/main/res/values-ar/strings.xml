@@ -800,6 +800,7 @@
     <string name="new_session_discard_draft">تجاهل المسودة</string>
     <string name="new_session_run_in_caption">تشغيل الجلسة في</string>
     <string name="new_session_project">المشروع</string>
+    <string name="new_session_choose_project">اختيار مشروع</string>
     <string name="new_session_worktree">شجرة العمل</string>
     <string name="new_session_starts_from">تبدأ من</string>
     <string name="new_session_local">محلي</string>

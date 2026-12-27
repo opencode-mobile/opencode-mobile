@@ -700,6 +700,7 @@
     <string name="new_session_discard_draft">Hiq skicën</string>
     <string name="new_session_run_in_caption">Nis sesionin në</string>
     <string name="new_session_project">Projekti</string>
+    <string name="new_session_choose_project">Zgjidh projektin</string>
     <string name="new_session_worktree">Worktree</string>
     <string name="new_session_starts_from">Fillon nga</string>
     <string name="new_session_local">Lokal</string>

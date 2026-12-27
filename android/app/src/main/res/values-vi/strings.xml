@@ -675,6 +675,7 @@
     <string name="new_session_discard_draft">Bỏ bản nháp</string>
     <string name="new_session_run_in_caption">Chạy phiên trong</string>
     <string name="new_session_project">Dự án</string>
+    <string name="new_session_choose_project">Chọn dự án</string>
     <string name="new_session_worktree">Worktree</string>
     <string name="new_session_starts_from">Bắt đầu từ</string>
     <string name="new_session_local">Cục bộ</string>

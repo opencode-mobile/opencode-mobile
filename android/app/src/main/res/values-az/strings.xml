@@ -700,6 +700,7 @@
     <string name="new_session_discard_draft">Qaralamanı sil</string>
     <string name="new_session_run_in_caption">Sessiyanı burada işlədin</string>
     <string name="new_session_project">Layihə</string>
+    <string name="new_session_choose_project">Layihə seçin</string>
     <string name="new_session_worktree">Worktree</string>
     <string name="new_session_starts_from">Başlanğıc nöqtəsi</string>
     <string name="new_session_local">Lokal</string>

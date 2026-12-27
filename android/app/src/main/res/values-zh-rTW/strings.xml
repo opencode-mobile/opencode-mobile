@@ -675,6 +675,7 @@
     <string name="new_session_discard_draft">捨棄草稿</string>
     <string name="new_session_run_in_caption">工作階段執行位置</string>
     <string name="new_session_project">專案</string>
+    <string name="new_session_choose_project">選擇專案</string>
     <string name="new_session_worktree">Worktree</string>
     <string name="new_session_starts_from">起始自</string>
     <string name="new_session_local">本機</string>

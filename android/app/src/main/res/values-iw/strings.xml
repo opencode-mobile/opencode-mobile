@@ -725,6 +725,7 @@
     <string name="new_session_discard_draft">מחק טיוטה</string>
     <string name="new_session_run_in_caption">הרצת ההפעלה ב</string>
     <string name="new_session_project">פרויקט</string>
+    <string name="new_session_choose_project">בחר פרויקט</string>
     <string name="new_session_worktree">Worktree</string>
     <string name="new_session_starts_from">נקודת התחלה</string>
     <string name="new_session_local">מקומי</string>

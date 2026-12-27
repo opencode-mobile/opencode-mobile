@@ -11,6 +11,9 @@ nonisolated enum NewSessionDraftCopy {
         LocalizedStringResource("new_session.run_in_caption", defaultValue: "Run session in")
     }
     static var project: LocalizedStringResource { LocalizedStringResource("new_session.project", defaultValue: "Project") }
+    static var chooseProject: LocalizedStringResource {
+        LocalizedStringResource("new_session.choose_project", defaultValue: "Choose project")
+    }
     static var worktree: LocalizedStringResource { LocalizedStringResource("new_session.worktree", defaultValue: "Worktree") }
     static var startsFrom: LocalizedStringResource { LocalizedStringResource("new_session.starts_from", defaultValue: "Starts from") }
     static var local: LocalizedStringResource { LocalizedStringResource("new_session.local", defaultValue: "Local") }
@@ -247,6 +250,19 @@ enum NewSessionDraftPresentation {
                 selected: project.key == selectedKey
             )
         }
+    }
+
+    /// Shorter lists show every project at once, so the Project sheet leaves search out.
+    static let projectSearchMinimum = 8
+
+    static func showsProjectSearch(projectCount: Int) -> Bool { projectCount >= projectSearchMinimum }
+
+    /// Where a project lives, for the line under its name: the parent folder when the last folder
+    /// only repeats the name, else the whole path.
+    static func projectLocation(name: String, path: String) -> String {
+        let suffix = "/" + name
+        guard path.hasSuffix(suffix), path.count > suffix.count else { return path }
+        return String(path.dropLast(suffix.count))
     }
 
     /// Project sheet search: name contains the query, ignoring case and accents.

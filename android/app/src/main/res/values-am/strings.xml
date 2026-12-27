@@ -700,6 +700,7 @@
     <string name="new_session_discard_draft">ረቂቁን ጣል</string>
     <string name="new_session_run_in_caption">ክፍለ ጊዜውን የሚያስኪዱበት</string>
     <string name="new_session_project">ፕሮጀክት</string>
+    <string name="new_session_choose_project">ፕሮጀክት ይምረጡ</string>
     <string name="new_session_worktree">Worktree</string>
     <string name="new_session_starts_from">የሚጀምረው ከ</string>
     <string name="new_session_local">አካባቢያዊ</string>
