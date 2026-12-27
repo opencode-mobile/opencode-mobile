@@ -2,89 +2,104 @@ import DesignSystemKit
 import PlaygroundCore
 import SwiftUI
 
-/// The top bar, the style controls, the current page and the area bar, all from the library.
+/// The playground's bars round the current page. They look the same in every style.
 struct RootView: View {
     @Environment(PlaygroundModel.self) private var model
-    @Environment(\.dsTheme) private var theme
-    @Environment(\.verticalSizeClass) private var height
-
-    /// A phone on its side: everything above the page takes one line.
-    private var isLow: Bool { height == .compact }
 
     var body: some View {
-        if case let .screen(id) = model.page { ScreenPage(id: id).id(id) } else { browser.environment(model).dsFocusHost() }
-    }
-
-    private var browser: some View {
-        DSScreenScaffold(scrolls: false) {
-            if !isLow {
-                DSEdgeToEdge(kind: .scroll) { StyleChips() }.padding(.vertical, theme.space.sm)
-                DSEdgeToEdge { DSDivider() }
-            }
-            DSEdgeToEdge { page.frame(maxWidth: .infinity, maxHeight: .infinity) }
-        } topBar: {
-            if isLow { line } else { bar }
-        } bottomBar: {
-            DSTabBar(
-                PlaygroundModel.Area.allCases.map { DSTabBarItem(id: $0, glyph: $0.glyph, label: $0.title) },
-                selection: Binding { model.area } set: { model.open($0) }
-            )
+        Group {
+            if case let .screen(id) = model.page { ScreenPage(id: id).id(id) } else { Browser().environment(model).dsFocusHost() }
         }
+        // The system's bars and menus follow the mode too.
+        .preferredColorScheme(model.isDark.map { $0 ? .dark : .light })
     }
+}
 
-    private var bar: some View {
-        DSTopBar(
-            // A component page has its own title, and the room goes to the controls.
-            model.page == nil ? model.area.title : nil, leading: model.page == nil ? .none : .back, leadingLabel: "Back",
-            onLeading: { model.open(page: nil) },
-            actionsContent: { ThemeControls() }
-        )
+/// How wide a window is, for the playground's own layout.
+enum ToolWindow {
+    static let wide: CGFloat = 700
+    /// Where a page's title is larger.
+    static let roomy: CGFloat = 900
+
+    static func margin(_ area: GeometryProxy) -> CGFloat {
+        let sides = max(area.safeAreaInsets.leading, area.safeAreaInsets.trailing)
+        return sides + (area.size.width >= wide && sides == 0 ? 40 : 16)
     }
+}
 
-    private var line: some View {
-        HStack(spacing: theme.space.sm) {
-            if model.page != nil {
-                DSIconButton(.arrowLeft, accessibilityLabel: "Back", emphasis: .tertiary, size: .compact) { model.open(page: nil) }
-            } else if model.area == .compare, model.compare.isWide {
-                CompareSubject()
-            } else {
-                DSText(model.area.title, role: .heading).fixedSize().accessibilityAddTraits(.isHeader)
+private struct Browser: View {
+    @Environment(PlaygroundModel.self) private var model
+    @Environment(\.verticalSizeClass) private var height
+
+    var body: some View {
+        GeometryReader { area in
+            VStack(spacing: 0) {
+                ControlBar(hasOneLine: height == .compact || area.size.width >= ToolWindow.wide) { place } tools: { ModeButton() }
+                page.frame(maxWidth: .infinity, maxHeight: .infinity)
+                AreaBar()
             }
-            StyleChips()
-            ThemeControls()
+            .environment(\.toolMargin, ToolWindow.margin(area))
+            .environment(\.toolTitle, area.size.width >= ToolWindow.roomy ? .display : .title)
+            .ignoresSafeArea(.container, edges: .horizontal)
         }
-        .padding(.vertical, theme.space.xs)
-        .dsScreenInset()
-        .overlay(alignment: .bottom) { DSDivider() }
+        .background { Rectangle().fill(ToolColor.page).ignoresSafeArea() }
+        .tint(ToolColor.text)
+    }
+
+    @ViewBuilder private var place: some View {
+        if model.page != nil {
+            BackButton(title: "Components", label: "Back") { model.open(page: nil) }
+        } else {
+            VStack(alignment: .leading, spacing: 0) {
+                if model.area == .foundations { Text(model.style.name).tool(.caption, .faint).padding(.bottom, -2) }
+                Text(model.area.title).tool(.title).lineLimit(1).minimumScaleFactor(0.7).accessibilityAddTraits(.isHeader)
+            }
+        }
     }
 
     @ViewBuilder private var page: some View {
-        switch (model.area, model.page) {
-        case let (_, .component(id)): ComponentPage(id: id).id(id)
-        case (.foundations, _): FoundationsPage()
-        case (.components, _): ComponentsPage()
-        case (.screens, _): ScreensPage()
-        case (.compare, _): ComparePage()
+        switch model.area {
+        case .foundations: FoundationsPage()
+        case .components: ComponentsArea()
+        case .screens: ScreensPage()
+        case .compare: ComparePage()
         }
     }
 }
 
-private extension PlaygroundModel.Area {
-    var title: String {
-        switch self {
-        case .foundations: "Foundations"
-        case .components: "Components"
-        case .screens: "Screens"
-        case .compare: "Compare"
+/// The list with the component pages over it. The system's swipe from the leading edge leads back.
+private struct ComponentsArea: View {
+    @Environment(PlaygroundModel.self) private var model
+
+    /// All component pages are one step from the list: turning the page adds none.
+    private enum Step { case component }
+
+    var body: some View {
+        NavigationStack(path: Binding { model.page == nil ? [] : [Step.component] } set: { if $0.isEmpty, model.page != nil { model.open(page: nil) } }) {
+            ComponentsPage()
+                .background { Rectangle().fill(ToolColor.page).ignoresSafeArea() }
+                // The margin knows the sides.
+                .ignoresSafeArea(.container, edges: .horizontal)
+                .toolbar(.hidden, for: .navigationBar)
+                .navigationDestination(for: Step.self) { _ in
+                    OpenComponent().toolbar(.hidden, for: .navigationBar)
+                }
         }
     }
+}
 
-    var glyph: DSGlyph {
-        switch self {
-        case .foundations: .palette
-        case .components: .grid
-        case .screens: .home
-        case .compare: .sliders
+private struct OpenComponent: View {
+    @Environment(PlaygroundModel.self) private var model
+
+    var body: some View {
+        // The page that slides out on the way back is the one that was open.
+        if let id = model.lastComponent {
+            Group {
+                if model.order.place(of: id) != nil { ComponentPager(current: id) } else { ComponentPage(id: id) }
+            }
+            .background { Rectangle().fill(ToolColor.page).ignoresSafeArea() }
+            // The bars have one already.
+            .ignoresSafeArea(.container)
         }
     }
 }

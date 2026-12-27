@@ -2,77 +2,106 @@ import DesignSystemKit
 import PlaygroundCore
 import SwiftUI
 
-/// One component: its Variants, States and Settings, with chips that jump to each and stay in view.
+/// One component: its Variants, States and Settings, with tabs that jump to each and stay in view.
 struct ComponentPage: View {
     let id: String
     @State private var scroller = PageScroller()
+    @State private var headerHeight: CGFloat = 0
+    @State private var tabsHeight: CGFloat = 0
     @Environment(PlaygroundModel.self) private var model
-    @Environment(\.dsTheme) private var theme
-    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.toolTitle) private var titleText
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
 
     private enum Part: String, CaseIterable { case variants, states, settings }
 
     var body: some View {
         if let component = model.library.catalog.component(id) {
             if let page = PageRegistry.pages[id] {
-                VStack(spacing: 0) {
-                    header(component.title)
-                    DSDivider()
-                    PageScroll(scroller: scroller) {
-                        DSText(component.summary, tone: .muted)
-                        section(.variants) { VariantSpecimens(component: component, page: page) }
-                        section(.states) { StateSpecimens(component: component, page: page) }
-                        section(.settings) {
-                            SettingsTable(id: id)
-                            ExtraSpecimens(name: "setting", blocks: page.settings)
-                        }
-                    }
-                }
+                built(component, page)
             } else {
                 PageScroll {
-                    DSText(component.title, role: .title).accessibilityAddTraits(.isHeader)
-                    DSText(component.summary, tone: .muted)
-                    PlannedContract(component: component)
+                    header(component)
+                    PlannedContract(component: component).toolMargins()
                 }
             }
         } else {
-            PageScroll { DSText("The catalogue has no component \"\(id)\".", tone: .danger) }
+            PageScroll { Text("The catalogue has no component \"\(id)\".").tool(.body, .danger).toolMargins() }
         }
     }
 
-    private func header(_ title: String) -> some View {
-        VStack(alignment: .leading, spacing: theme.space.sm) {
-            let name = DSText(title, role: .title).accessibilityAddTraits(.isHeader)
-            let compare = DSButton("Compare", emphasis: .secondary, size: .compact) { model.openCompare(on: id) }.fixedSize()
-            if typeSize.isAccessibilitySize {
-                // A title beside the button would break inside its words.
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: theme.space.sm) {
-                        name.fixedSize().frame(maxWidth: .infinity, alignment: .leading)
-                        compare
-                    }
-                    VStack(alignment: .leading, spacing: theme.space.sm) {
-                        name.fixedSize(horizontal: false, vertical: true)
-                        compare
-                    }
+    private func built(_ component: DSCatalogComponent, _ page: SpecimenPage) -> some View {
+        PageScroll(startsDown: id == model.lastComponent, scroller: scroller) {
+            // The tabs lie over the page here, under its header, and stay when it moves on.
+            header(component).padding(.bottom, tabsHeight)
+                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .pageContent).maxY } action: { bottom in
+                    headerHeight = bottom
+                    scroller.follows = max(0, bottom - tabsHeight)
                 }
-            } else {
-                HStack(spacing: theme.space.sm) {
-                    name.frame(maxWidth: .infinity, alignment: .leading)
-                    compare
-                }
-            }
-            DSChips(Part.allCases.map { DSInputOption($0, label: $0.rawValue.capitalized) }, accessibilityLabel: "Go to") { part in
-                withAnimation(theme.motion.animation(.standard)) { scroller.scroll(to: part.rawValue) }
+            section(.variants) { VariantSpecimens(component: component, page: page) }
+            section(.states) { StateSpecimens(component: component, page: page) }
+            section(.settings) {
+                SettingsTable(id: id).toolMargins()
+                ExtraSpecimens(name: "setting", blocks: page.settings)
             }
         }
-        .dsScreenInset()
-        .padding(.vertical, theme.space.sm)
+        .environment(\.keepsSideDrags, PageRegistry.sideways.contains(id))
+        .overlay(alignment: .top) {
+            tabs
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                    tabsHeight = height
+                    scroller.bar = height
+                }
+                .offset(y: headerHeight - tabsHeight - scroller.start)
+                .opacity(headerHeight > 0 ? 1 : 0)
+        }
+        .clipped()
+        .onAppear { scroller.sections = Part.allCases.map(\.rawValue) }
+    }
+
+    private func header(_ component: DSCatalogComponent) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            if let group = model.library.catalog.groups.first(where: { $0.id == component.group }) { Text(group.title).tool(.body, .faint) }
+            Text(component.title).tool(titleText).accessibilityAddTraits(.isHeader)
+            Text(component.summary).tool(.body, .muted).fixedSize(horizontal: false, vertical: true)
+        }
+        .toolMargins()
+    }
+
+    private var tabs: some View {
+        let parts = ToolTabs(Part.allCases.map { ToolChoice(id: $0.rawValue, name: $0.rawValue.capitalized) }, current: scroller.section ?? Part.variants.rawValue) { part in
+            withAnimation(reducesMotion ? nil : .snappy(duration: 0.25)) { scroller.scroll(to: part) }
+        }
+        let compare = Button { model.openCompare(on: id) } label: {
+            Text("Compare").tool(.ui, .muted).fixedSize().frame(minHeight: ToolSize.touch).contentShape(Rectangle())
+        }
+        .buttonStyle(ToolPress(outset: 8))
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: 20) {
+                parts
+                Spacer(minLength: 0)
+                compare
+            }
+            // With large text they do not fit on one line of a phone.
+            VStack(alignment: .leading, spacing: 0) {
+                compare
+                parts
+            }
+        }
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+        .toolMargins()
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(ToolColor.page)
+        .toolLine(.bottom)
+        .turnsPageOverContent()
+        .dsCoversScroll()
+        .accessibilityElement(children: .contain)
+        // Not after all of the page, which is where it is drawn.
+        .accessibilitySortPriority(1)
     }
 
     private func section(_ part: Part, @ViewBuilder content: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: theme.space.lg) {
-            DSText(part.rawValue.capitalized, role: .heading).accessibilityAddTraits(.isHeader)
+        VStack(alignment: .leading, spacing: 24) {
+            Text(part.rawValue.capitalized).tool(.heading).accessibilityAddTraits(.isHeader).toolMargins()
             content()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -83,26 +112,22 @@ struct ComponentPage: View {
 /// What a component that is not built yet will take, in words.
 private struct PlannedContract: View {
     let component: DSCatalogComponent
-    @Environment(\.dsTheme) private var theme
 
     var body: some View {
-        DSSurface(level: .sunken) {
-            VStack(alignment: .leading, spacing: theme.space.md) {
-                DSText("Planned", role: .heading)
-                ForEach(component.variants) { line($0.id, $0.values) }
-                line("states", component.states)
-                line("content", component.content)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(theme.space.lg)
+        VStack(alignment: .leading, spacing: 16) {
+            Text("Planned").tool(.heading)
+            ForEach(component.variants) { line($0.id, $0.values) }
+            line("states", component.states)
+            line("content", component.content)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     @ViewBuilder private func line(_ name: String, _ values: [String]) -> some View {
         if !values.isEmpty {
-            VStack(alignment: .leading, spacing: theme.space.xxs) {
-                DSText(name, role: .label)
-                DSText(values.joined(separator: ", "), role: .caption, tone: .muted)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(name).tool(.code, .faint)
+                Text(values.joined(separator: ", ")).tool(.ui, .muted)
             }
         }
     }

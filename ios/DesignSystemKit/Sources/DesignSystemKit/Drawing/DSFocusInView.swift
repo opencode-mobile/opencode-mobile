@@ -28,6 +28,11 @@ enum DSFocusMark: Equatable {
     case covered(top: CGFloat, leading: CGFloat)
 }
 
+public extension View {
+    /// Says that this lies over a scroll view beside it, such as a bar of your own. What gets keyboard focus comes clear of it.
+    func dsCoversScroll() -> some View { dsFocusMark(.cover) }
+}
+
 extension View {
     @ViewBuilder func dsFocusMark(_ mark: DSFocusMark) -> some View {
         #if os(iOS)

@@ -21,13 +21,18 @@ public final class PlaygroundModel {
 
     public let library: DSLibrary
     public private(set) var style: DSStyle
-    public var themeID: String
+    /// The theme each style was last shown in. A style that is not here shows its first.
+    private var themes: [String: String]
     /// Nil follows the system until the mode button is used.
     public private(set) var isDark: Bool?
     public private(set) var area: Area
     /// The open page of the area, nil for its overview.
     public private(set) var page: Page?
     public var compare: CompareChoice
+    /// The component whose page was open last, which the list shows on the way back.
+    public private(set) var lastComponent: String?
+    /// The component pages in the order of the list.
+    public let order: ComponentOrder
     /// What is typed in the search of the Components list, and whether its Planned group is open.
     public var search = ""
     public var isPlannedOpen = false
@@ -48,13 +53,15 @@ public final class PlaygroundModel {
     /// Asks for the window to be wide, for captures on a tablet: `-dsSize wide`.
     public let wantsLandscape: Bool
 
-    public init(arguments: UserDefaults = .standard, library: DSLibrary = .shared) {
+    public init(arguments: UserDefaults = .standard, library: DSLibrary = .shared, isBuilt: (String) -> Bool = { _ in true }) {
         self.library = library
+        order = ComponentOrder(ComponentSearch("", in: library.catalog, isBuilt: isBuilt))
         let style = arguments.string(forKey: "dsStyle").flatMap(library.style) ?? library.defaultStyle
         self.style = style
+        let theme = arguments.string(forKey: "dsTheme").flatMap { id in style.themes.first { $0.id == id } }
+        themes = theme.map { [style.id: $0.id] } ?? [:]
         isCapturing = arguments.string(forKey: "dsCaptureToken") != nil
         wantsLandscape = arguments.string(forKey: "dsSize") == "wide"
-        themeID = arguments.string(forKey: "dsTheme") ?? style.themes[0].id
         isDark = ["light": false, "dark": true][arguments.string(forKey: "dsMode") ?? ""]
         compare = CompareChoice(current: style.id, styles: library.styles.map(\.id))
 
@@ -79,15 +86,26 @@ public final class PlaygroundModel {
             } else {
                 area = .components
                 page = .component(name)
+                lastComponent = name
             }
         }
     }
 
     // MARK: Style, theme and mode
 
+    /// The theme of the current style.
+    public var themeID: String { themeID(of: style) }
+
+    public func themeID(of style: DSStyle) -> String { themes[style.id] ?? style.themes[0].id }
+
+    /// Does not change which style is the current one.
+    public func choose(theme: String, of style: DSStyle) {
+        guard style.themes.contains(where: { $0.id == theme }) else { return }
+        themes[style.id] = theme
+    }
+
     public func select(_ style: DSStyle) {
         self.style = style
-        if !style.themes.contains(where: { $0.id == themeID }) { themeID = style.themes[0].id }
         compare.selectA(style.id)
     }
 
@@ -105,7 +123,15 @@ public final class PlaygroundModel {
     /// Nil goes back to the area's overview. A sample screen always opens in its first state.
     public func open(page: Page?) {
         self.page = page
+        if case let .component(id)? = page { lastComponent = id }
         reset()
+    }
+
+    /// The page of another component takes the place of the open one.
+    public func turn(to component: String) {
+        guard case .component? = page, page != .component(component) else { return }
+        page = .component(component)
+        lastComponent = component
     }
 
     public func openCompare(on component: String) {

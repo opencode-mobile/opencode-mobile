@@ -4,11 +4,12 @@ import SwiftUI
 
 /// The tokens of the current style, drawn.
 struct FoundationsPage: View {
-    @Environment(\.dsTheme) private var theme
+    @Environment(PlaygroundModel.self) private var model
 
     var body: some View {
         PageScroll(savedAs: "foundations") {
-            DSText(theme.style.blurb, tone: .muted)
+            Text(model.style.blurb).tool(.body, .muted).toolMargins()
+            if model.style.themes.count > 1 { StyleThemes().toolMargins().pagePart("Themes") }
             ColorTokens().pagePart("Color")
             TypeTokens().pagePart("Type")
             ShapeTokens().pagePart("Shape")
@@ -21,24 +22,60 @@ struct FoundationsPage: View {
     }
 }
 
+/// The themes of the style, each on its own background, to choose from.
+private struct StyleThemes: View {
+    @Environment(PlaygroundModel.self) private var model
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("\(model.style.name) themes").tool(.heading).accessibilityAddTraits(.isHeader)
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 140, maximum: 200), spacing: 16)], alignment: .leading, spacing: 16) {
+                ForEach(model.style.themes) { theme in card(DSTheme(style: model.style, themeID: theme.id, dark: scheme == .dark)) }
+            }
+        }
+    }
+
+    private func card(_ theme: DSTheme) -> some View {
+        let isChosen = theme.colorTheme.id == model.themeID, shape = RoundedRectangle(cornerRadius: ToolSize.track)
+        return Button { model.choose(theme: theme.colorTheme.id, of: model.style) } label: {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 6) {
+                    ForEach([DSColorRole.text, .primary, .accent, .surfaceSunken], id: \.self) { role in
+                        Circle().fill(theme.colors[role]).strokeBorder(ToolColor.edge).frame(width: 18, height: 18)
+                    }
+                }
+                .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
+                .padding(.horizontal, 12)
+                .background(theme.colors.bg, in: shape)
+                .overlay { shape.strokeBorder(isChosen ? ToolColor.text : .edge, lineWidth: isChosen ? 2 : 1) }
+                Text(theme.colorTheme.name).tool(isChosen ? .strong : .ui, isChosen ? .text : .muted)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isChosen ? .isSelected : [])
+    }
+}
+
 private struct ColorTokens: View {
     @Environment(\.dsTheme) private var theme
 
     var body: some View {
         let colors = theme.isDark ? theme.colorTheme.dark : theme.colorTheme.light
-        TokenBlock("Colour, \(theme.colorTheme.name)", hint: "Text roles show their contrast against the page, bg.") {
-            TokenGrid(minimum: 104) {
+        TokenBlock("Colour", hint: "Text roles show their contrast against the page, bg.") {
+            TokenGrid(minimum: 100) {
                 ForEach(DSColorRole.allCases, id: \.self) { role in
                     VStack(alignment: .leading, spacing: 0) {
-                        dsShape(theme.shape.sm)
+                        RoundedRectangle(cornerRadius: ToolSize.control)
                             .fill(theme.colors[role])
-                            .strokeBorder(theme.colors.border, lineWidth: theme.stroke.hairline)
-                            .frame(height: theme.size.controlLg)
-                            .padding(.bottom, theme.space.xs)
-                        DSText(role.rawValue, role: .labelSmall).lineLimit(1).minimumScaleFactor(0.6)
-                        DSText(ColorFacts.hex(colors[role]), role: .caption, tone: .muted)
+                            .strokeBorder(ToolColor.edge)
+                            .frame(height: 48)
+                            .padding(.bottom, 8)
+                        Text(role.rawValue).tool(.label).lineLimit(1).minimumScaleFactor(0.6)
+                        Text(ColorFacts.hex(colors[role])).tool(.caption, .muted)
                         if Self.textRoles.contains(role) {
-                            DSText(ColorFacts.contrast(colors[role], colors[.bg]), role: .caption, tone: .muted)
+                            Text(ColorFacts.contrast(colors[role], colors[.bg])).tool(.caption, .muted)
                         }
                     }
                     .accessibilityElement(children: .combine)
@@ -89,10 +126,8 @@ private struct SpaceTokens: View {
     var body: some View {
         TokenBlock("Spacing") {
             ForEach(DSSpaceStep.allCases, id: \.self) { step in
-                HStack(spacing: theme.space.md) {
-                    DSText("\(step.rawValue) \(theme.space[step].formatted())", role: .caption, tone: .muted)
-                        .frame(width: 72, alignment: .leading)
-                    Rectangle().fill(theme.colors.accent).frame(width: theme.space[step], height: theme.space.md)
+                TokenRow("\(step.rawValue) \(theme.space[step].formatted())") {
+                    Rectangle().fill(theme.colors.accent).frame(width: theme.space[step], height: 12)
                 }
             }
         }
@@ -105,9 +140,7 @@ private struct StrokeTokens: View {
     var body: some View {
         TokenBlock("Stroke") {
             ForEach(DSStrokeStep.allCases, id: \.self) { step in
-                HStack(spacing: theme.space.md) {
-                    DSText("\(step.rawValue) \(theme.stroke[step].formatted())", role: .caption, tone: .muted)
-                        .frame(width: 72, alignment: .leading)
+                TokenRow("\(step.rawValue) \(theme.stroke[step].formatted())") {
                     Rectangle().fill(theme.colors.borderStrong).frame(height: theme.stroke[step])
                 }
             }
@@ -122,7 +155,7 @@ private struct ElevationTokens: View {
         TokenBlock("Elevation") {
             TokenGrid(minimum: 120) {
                 ForEach(DSElevationLevel.allCases, id: \.self) { level in
-                    DSText(level.rawValue, role: .label)
+                    Text(level.rawValue).tool(.caption, .muted)
                         .frame(maxWidth: .infinity, minHeight: theme.size.row)
                         .dsBox(DSBox(
                             theme.fill(.surface, stroke: theme.stroke.hairline),
@@ -141,9 +174,9 @@ private struct IconTokens: View {
         TokenBlock("Icons") {
             TokenGrid(minimum: 72) {
                 ForEach(DSGlyph.allCases, id: \.self) { glyph in
-                    VStack {
+                    VStack(spacing: 8) {
                         DSIcon(glyph, size: .large)
-                        DSText(glyph.rawValue, role: .caption, tone: .muted).lineLimit(1).minimumScaleFactor(0.5)
+                        Text(glyph.rawValue).tool(.caption, .muted).lineLimit(1).minimumScaleFactor(0.5)
                     }
                 }
             }
@@ -160,9 +193,7 @@ private struct MotionTokens: View {
     var body: some View {
         TokenBlock("Motion and press") {
             ForEach(speeds, id: \.0) { name, speed in
-                HStack(spacing: theme.space.md) {
-                    DSText("\(name) \(Int(theme.motion.seconds(speed) * 1000)) ms", role: .caption, tone: .muted)
-                        .frame(width: 112, alignment: .leading)
+                TokenRow("\(name) \(Int(theme.motion.seconds(speed) * 1000)) ms", width: 112) {
                     dsShape(theme.shape.xs)
                         .fill(theme.colors.accent)
                         .frame(width: theme.size.iconMd, height: theme.size.iconMd)
@@ -170,10 +201,34 @@ private struct MotionTokens: View {
                         .animation(theme.motion.animation(speed), value: isMoved)
                 }
             }
-            WrapLayout(spacing: theme.space.lg) {
-                DSButton("Play", emphasis: .secondary, leadingIcon: .play) { isMoved.toggle() }
+            WrapLayout(spacing: 32, lines: 24) {
+                ToolButton("Play", glyph: .play) { isMoved.toggle() }
+                    .overlay { RoundedRectangle(cornerRadius: ToolSize.control).strokeBorder(ToolColor.edge).allowsHitTesting(false) }
                 Specimen("press: \(theme.state.press.rawValue)") { DSButton("Pressed") {}.dsPreviewState(.pressed) }
             }
+        }
+    }
+}
+
+/// The name of a token beside what it does, or over it where large text leaves no room beside it.
+private struct TokenRow<Content: View>: View {
+    let name: String
+    let width: CGFloat
+    @ViewBuilder let content: Content
+    @Environment(\.dynamicTypeSize) private var textSize
+
+    init(_ name: String, width: CGFloat = 72, @ViewBuilder content: () -> Content) {
+        self.name = name
+        self.width = width
+        self.content = content()
+    }
+
+    var body: some View {
+        let isLarge = textSize > .xxLarge
+        let layout = isLarge ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: 12))
+        layout {
+            Text(name).tool(.caption, .muted).frame(width: isLarge ? nil : width * (textSize > .large ? 1.25 : 1), alignment: .leading)
+            content
         }
     }
 }
@@ -182,7 +237,6 @@ private struct TokenBlock<Content: View>: View {
     let title: String
     let hint: String
     @ViewBuilder let content: Content
-    @Environment(\.dsTheme) private var theme
 
     init(_ title: String, hint: String = "", @ViewBuilder content: () -> Content) {
         self.title = title
@@ -191,22 +245,30 @@ private struct TokenBlock<Content: View>: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: theme.space.md) {
-            DSText(title, role: .heading).accessibilityAddTraits(.isHeader)
-            if !hint.isEmpty { DSText(hint, role: .caption, tone: .muted) }
-            content
+        VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(title).tool(.heading).accessibilityAddTraits(.isHeader)
+                if !hint.isEmpty { Text(hint).tool(.caption, .muted) }
+            }
+            .toolMargins()
+            Stage { VStack(alignment: .leading, spacing: 16) { content } }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
 private struct TokenGrid<Content: View>: View {
-    let minimum: CGFloat
-    @ViewBuilder let content: Content
-    @Environment(\.dsTheme) private var theme
+    private let minimum: CGFloat
+    @ScaledMetric(relativeTo: .caption) private var growth: CGFloat = 1
+    private let content: Content
+
+    init(minimum: CGFloat, @ViewBuilder content: () -> Content) {
+        self.minimum = minimum
+        self.content = content()
+    }
 
     var body: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: minimum), spacing: theme.space.md, alignment: .top)], alignment: .leading, spacing: theme.space.md) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: min(minimum * growth, 300)), spacing: 16, alignment: .top)], alignment: .leading, spacing: 24) {
             content
         }
     }

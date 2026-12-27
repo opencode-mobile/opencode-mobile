@@ -106,7 +106,7 @@ struct StateSpecimens: View {
     var body: some View {
         let states = SpecimenPlan(component, usualState: page.usualState).states
         if states.isEmpty {
-            DSText("No states.", tone: .muted)
+            Text("No states.").tool(.body, .muted).toolMargins()
         } else {
             SpecimenBlock(title: nil) { PlannedSpecimens(name: "states", items: states, page: page) }
         }
@@ -153,19 +153,34 @@ extension View {
     func isPicture(_ isPicture: Bool = true) -> some View { dsBusy(isPicture).allowsHitTesting(!isPicture) }
 }
 
-/// Specimens under the name of a variant.
+/// Specimens under the name of a variant, on a stage of their own. In Compare the whole column is one.
 struct SpecimenBlock<Content: View>: View {
     let title: String?
     @ViewBuilder let content: Content
-    @Environment(\.dsTheme) private var theme
+    @Environment(\.isOnStage) private var isOnStage
 
     var body: some View {
-        VStack(alignment: .leading, spacing: theme.space.md) {
-            if let title { DSText(title, role: .label, tone: .muted).accessibilityAddTraits(.isHeader) }
-            WrapLayout(spacing: theme.space.lg) { content }
+        let specimens = WrapLayout(spacing: 32, lines: 24) { content }
+        VStack(alignment: .leading, spacing: isOnStage ? 16 : 8) {
+            if isOnStage {
+                name
+                specimens
+            } else {
+                name.toolMargins()
+                Stage { specimens }
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
+
+    @ViewBuilder private var name: some View {
+        if let title { Text(title).tool(.code, isOnStage ? .muted : .faint).accessibilityAddTraits(.isHeader) }
+    }
+}
+
+extension EnvironmentValues {
+    /// Whether the specimens of the page use a sideways drag themselves.
+    @Entry var keepsSideDrags = false
 }
 
 /// One specimen with its caption under it.
@@ -175,6 +190,7 @@ struct Specimen<Content: View>: View {
     let isInverse: Bool
     @ViewBuilder let content: Content
     @Environment(\.dsTheme) private var theme
+    @Environment(\.keepsSideDrags) private var keepsSideDrags
 
     init(_ caption: String, isWide: Bool = false, isInverse: Bool = false, @ViewBuilder content: () -> Content) {
         self.caption = caption
@@ -184,11 +200,12 @@ struct Specimen<Content: View>: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: theme.space.sm) {
+        VStack(alignment: .leading, spacing: 8) {
             content
-                .padding(isInverse ? theme.space.sm : 0)
-                .background { if isInverse { theme.colors.surfaceInverse } }
-            if !caption.isEmpty { DSText(caption, role: .caption, tone: .muted) }
+                .keepsSideDrags(keepsSideDrags)
+                .padding(isInverse ? 8 : 0)
+                .background { if isInverse { RoundedRectangle(cornerRadius: 8).fill(theme.colors.surfaceInverse) } }
+            if !caption.isEmpty { Text(caption).tool(.caption, .muted) }
         }
         .frame(maxWidth: isWide ? .infinity : nil, alignment: .leading)
     }

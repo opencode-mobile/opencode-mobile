@@ -3,11 +3,12 @@ import SwiftUI
 /// Lays views out in a row, each on the line's lower edge, and wraps to the next line. A view that can fill the
 /// width gets a line of its own.
 struct WrapLayout: Layout {
-    let spacing: CGFloat
+    /// Between views on a line, and between lines.
+    let spacing, lines: CGFloat
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
         let rows = rows(subviews, width: proposal.width ?? .infinity)
-        let height = rows.map(\.height).reduce(0, +) + spacing * CGFloat(max(0, rows.count - 1))
+        let height = rows.map(\.height).reduce(0, +) + lines * CGFloat(max(0, rows.count - 1))
         return CGSize(width: proposal.width ?? rows.map(\.width).max() ?? 0, height: height)
     }
 
@@ -20,7 +21,7 @@ struct WrapLayout: Layout {
                 subviews[index].place(at: CGPoint(x: x, y: y + row.height - size.height), proposal: ProposedViewSize(size))
                 x += size.width + spacing
             }
-            y += row.height + spacing
+            y += row.height + lines
         }
     }
 

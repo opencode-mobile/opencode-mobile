@@ -7,6 +7,17 @@ import SwiftUI
 @Observable
 final class PageScroller {
     var position = ScrollPosition()
+    /// The height of a bar that stays over the top of the page.
+    @ObservationIgnored var bar: CGFloat = 0
+    /// How far the page has moved, up to `follows`, for what moves along with its top.
+    private(set) var start: CGFloat = 0
+    @ObservationIgnored var follows: CGFloat = 0 { didSet { follow() } }
+    /// The parts of the page in order, and the one that is being read.
+    @ObservationIgnored var sections: [String] = []
+    private(set) var section: String?
+    /// The one that was asked for, until the page moves on from there.
+    @ObservationIgnored private var asked: (section: String, offset: CGFloat)?
+    @ObservationIgnored private(set) var most: CGFloat = 0
     @ObservationIgnored private(set) var offset: CGFloat = 0
     /// How far down the page each part starts, by name.
     @ObservationIgnored private var tops: [String: CGFloat] = [:]
@@ -17,22 +28,51 @@ final class PageScroller {
     @ObservationIgnored private var pageWidth: CGFloat?
 
     func scroll(to part: String) {
-        if let top = tops[part] { position.scrollTo(y: top) }
+        guard let top = tops[part] else { return }
+        let to = min(max(0, top - bar), max(0, most))
+        asked = (part, to)
+        section = part
+        position.scrollTo(y: to)
+    }
+
+    /// Shows a part that is out of sight, in the middle of the page.
+    func reveal(_ part: String, in height: CGFloat) {
+        guard let top = tops[part], top < offset + 24 || top > offset + height - 120 else { return }
+        position.scrollTo(y: min(max(0, top - height / 2), max(0, most)))
+    }
+
+    private func follow() {
+        let now = min(offset, follows)
+        if now != start { start = now }
+    }
+
+    private func read() {
+        guard let first = sections.first else { return }
+        if let asked, abs(asked.offset - offset) < 1 || position.isPositionedByUser == false { return section = asked.section }
+        asked = nil
+        // The last one may be too short to reach the top.
+        let isAtEnd = most > 1 && offset >= most - 1
+        let now = isAtEnd ? sections.last : sections.last { tops[$0].map { $0 <= offset + bar + 32 } ?? false }
+        if section != now ?? first { section = now ?? first }
     }
 
     /// With a new width this and `placed` come after the layout, in any order. The first one keeps the old places.
-    func moved(to offset: CGFloat, width: CGFloat) {
+    func moved(to offset: CGFloat, width: CGFloat, most: CGFloat) {
+        self.most = most
         if let windowWidth, windowWidth != width { keepPlace() }
         windowWidth = width
         // Not the new layout: the person has moved the page.
         if release == nil, abs(offset - self.offset) > 0.5 { before = nil }
         self.offset = offset
+        follow()
+        read()
     }
 
     func placed(_ part: String, at top: CGFloat, width: CGFloat) {
         if let pageWidth, pageWidth != width { keepPlace() }
         pageWidth = width
         tops[part] = top
+        read()
         guard release != nil, let before else { return }
         position.scrollTo(y: ScrollKeeper.offset(before.offset, from: before.tops, to: tops))
     }
@@ -51,25 +91,26 @@ final class PageScroller {
     }
 }
 
-/// The vertical scroll every page sits in, with the page margins.
+/// The vertical scroll every page sits in. Its content keeps its own margins, since a stage has none.
 struct PageScroll<Content: View>: View {
     /// The name to remember the scroll offset under, for a page people come back to.
     var savedAs: String?
-    /// The space at the sides, where it is not the page margin of the style.
-    var margin: KeyPath<DSScale<DSSpaceStep, CGFloat>, CGFloat>?
+    /// Whether a capture may start further down (`button@1`).
+    var startsDown = true
+    var spacing: CGFloat = 32
     @State var scroller = PageScroller()
     @ViewBuilder let content: Content
     @Environment(\.dsTheme) private var theme
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: theme.space.xl) { content }
+            VStack(alignment: .leading, spacing: spacing) { content }
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, 16)
+                .padding(.bottom, 64)
                 .coordinateSpace(.pageContent)
-                .padding(.vertical, theme.space.lg)
-                .modifier(PageMargin(margin: margin))
         }
-        .modifier(KeepsPlace(scroller: scroller, style: theme.style.id, savedAs: savedAs))
+        .modifier(KeepsPlace(scroller: scroller, style: theme.style.id, savedAs: savedAs, startsDown: startsDown))
         .environment(scroller)
     }
 }
@@ -80,19 +121,23 @@ struct KeepsPlace: ViewModifier {
     /// The style the page shows.
     let style: String
     var savedAs: String?
+    var startsDown = true
     @Environment(PlaygroundModel.self) private var model
     @State private var height: CGFloat = 0
 
-    private nonisolated struct Place: Equatable { let offset, width: CGFloat }
+    private nonisolated struct Place: Equatable { let offset, width, most: CGFloat }
 
     func body(content: Content) -> some View {
         content
             .scrollPosition($scroller.position)
             .scrollDismissesKeyboard(.interactively)
             .onScrollGeometryChange(for: Place.self) {
-                Place(offset: $0.contentOffset.y + $0.contentInsets.top, width: $0.containerSize.width)
+                Place(
+                    offset: $0.contentOffset.y + $0.contentInsets.top, width: $0.containerSize.width,
+                    most: $0.contentSize.height + $0.contentInsets.top + $0.contentInsets.bottom - $0.containerSize.height
+                )
             } action: { _, place in
-                scroller.moved(to: place.offset, width: place.width)
+                scroller.moved(to: place.offset, width: place.width, most: place.most)
                 if let savedAs { model.offsets[savedAs] = place.offset }
             }
             .onChange(of: style) { scroller.keepPlace() }
@@ -101,17 +146,8 @@ struct KeepsPlace: ViewModifier {
             }
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
             .onChange(of: height) {
-                if model.startScreenful > 0 { scroller.position.scrollTo(y: height * CGFloat(model.startScreenful)) }
+                if startsDown, model.startScreenful > 0 { scroller.position.scrollTo(y: height * CGFloat(model.startScreenful)) }
             }
-    }
-}
-
-private struct PageMargin: ViewModifier {
-    let margin: KeyPath<DSScale<DSSpaceStep, CGFloat>, CGFloat>?
-    @Environment(\.dsTheme) private var theme
-
-    func body(content: Content) -> some View {
-        if let margin { content.padding(.horizontal, theme.space[keyPath: margin]) } else { content.dsScreenInset() }
     }
 }
 

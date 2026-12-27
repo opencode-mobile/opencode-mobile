@@ -1,41 +1,42 @@
 import DesignSystemKit
+import PlaygroundCore
 import SwiftUI
 
 /// Every style setting of a component with the word and value it has now, and where the word came from.
 struct SettingsTable: View {
     let id: String
+    /// For the values only. The table itself looks the same in every style.
     @Environment(\.dsTheme) private var theme
 
     var body: some View {
         let style = theme.component(id)
-        DSSurface {
-            VStack(alignment: .leading, spacing: 0) {
-                ForEach(style.settings) { setting in
-                    row(setting.key, setting.value, detail: detail(setting), color: color(setting))
-                }
-                if let renderer = style.renderer { row("renderer", renderer, detail: "set by the style") }
-                if style.settings.isEmpty, style.renderer == nil {
-                    DSText("This component has no settings of its own.", role: .caption, tone: .muted).padding(theme.space.md)
-                }
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(style.settings) { setting in
+                row(setting.key, setting.value, detail: detail(setting), color: color(setting))
+            }
+            if let renderer = style.renderer { row("renderer", renderer, detail: "set by the style") }
+            if style.settings.isEmpty, style.renderer == nil {
+                Text("This component has no settings of its own.").tool(.body, .muted)
             }
         }
+        .toolLine(.top, style.settings.isEmpty && style.renderer == nil ? .page : .line)
     }
 
     private func row(_ key: String, _ value: String, detail: String, color: Color? = nil) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: theme.space.md) {
-            VStack(alignment: .leading, spacing: 0) {
-                DSText(key, role: .code)
-                DSText(detail, role: .caption, tone: .muted)
+        HStack(alignment: .firstTextBaseline, spacing: 16) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(key).tool(.code)
+                Text(detail).tool(.caption, .muted)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if let color {
-                Rectangle().fill(color).frame(width: theme.size.iconSm, height: theme.size.iconSm)
-                    .dsBox(DSBox(theme.fill(.outline), radius: theme.shape.none))
+                RoundedRectangle(cornerRadius: 3).fill(color).strokeBorder(ToolColor.edge).frame(width: 14, height: 14)
+                    .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 2 }
             }
-            DSText(value, role: .code)
+            Text(value).tool(.code, .muted)
         }
-        .padding(.horizontal, theme.space.md)
-        .padding(.vertical, theme.space.sm)
+        .padding(.vertical, 10)
+        .toolLine(.bottom)
         .accessibilityElement(children: .combine)
     }
 

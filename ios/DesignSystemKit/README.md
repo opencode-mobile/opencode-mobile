@@ -17,8 +17,9 @@ after every spec change and never edit the copy.
 | `Renderers/` | The renderer registry, and one file per custom drawing. No shipped style names one today |
 | `Components/<Group>/` | One file per component: `Primitives`, `Actions`, `Inputs`, `Lists`, `Data`, `Feedback`, `Navigation`, `Overlays`, `Layout` |
 
-`Sources/PlaygroundCore` is a second target: what the playground app decides without drawing, so the
-package's tests cover it.
+`Sources/PlaygroundCore` is a second target: what the playground app decides without drawing, and `Tool/`, the
+playground's own colours, text and controls, so the package's tests cover both. The playground draws itself with those
+(`.tool(_:_:)`, `ToolColor`) and never with a `DS` component or a value of the theme. Only what is on a `Stage` is in the style.
 
 ## Using it
 
@@ -34,7 +35,8 @@ DSButton("Save", emphasis: .secondary, leadingIcon: .check) { save() }
 3. Read the settings with `theme.component("<catalogue id>")`.
 4. Add its page to the playground: `ios/OpenCode Mobile/Design System Playground/Components/Groups/<Group>Pages.swift`,
    one entry in `pages` with the catalogue id as key. The specimens of each variant and state, the settings
-   table and Compare come from the catalogue; `extra` holds the web's extra examples.
+   table and Compare come from the catalogue; `extra` holds the web's extra examples. If a specimen follows a finger
+   sideways without scrolling, put its id in `PageRegistry.sideways`, or the drag turns the page.
 5. Add its variant enums to the group's test that compares them with the catalogue, or write one: see
    `variantsMatchTheCatalogue` in `DataComponentTests`.
 
@@ -130,7 +132,7 @@ setting. The month of a range is drawn here and follows every setting.
   scrolls the page to the part the keys have moved to.
 - `DSFocusInView` brings all of what gets keyboard focus into view, in every scroll view round it. `dsTheme` starts it, so
   a component does nothing for that. `.dsFocusMark(_:)` tells it what a place alone does not say: `.cover` for what lies
-  over a scroll view, `.whole` for a field round its text, `.heart` for the band of a wheel.
+  over a scroll view (`.dsCoversScroll()` for a bar of the app's own), `.whole` for a field round its text, `.heart` for the band of a wheel.
   `.places` and the panes and the divider of a Split Pane have a place of their own for focus when the control in them goes.
 - The system says nothing when the control with focus is removed. `DSFocusInView` notices and moves focus on, so a
   component that dismisses itself does nothing for it.
@@ -176,6 +178,7 @@ DSScreenScaffold {
 - The scaffold scrolls its content, collapses a large Top Bar and gives the content the page margin.
   `DSEdgeToEdge` takes one part out to the edges; `kind: .scroll` is for rows that scroll sideways, such as Chips,
   Tabs and `DSCarousel`. `.dsScreenInset()` puts the margin back in a page that scrolls by itself.
+  `DSPlainGlyph` is a glyph that no style changes, for what stands beside the library.
 - `placement` puts content that is shorter than the page in its middle, or its `foot` at the bottom edge.
 - `placement: .fill` gives one part all the room, without margin or scrolling. It is for a `DSSplitPane`, whose panes
   are a scaffold each.

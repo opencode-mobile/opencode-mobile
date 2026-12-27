@@ -34,6 +34,13 @@ struct EmphasisAndRoomTests {
         #expect(try !picturesDiffer(picture(onMessage, theme: soft), picture(onMessage, theme: tonal)))
     }
 
+    @Test(arguments: [DSButton.Size.regular, .compact])
+    func aButtonAtItsOwnWidthKeepsItsWordsWhole(size: DSButton.Size) throws {
+        let button = DSButton("Continue", size: size, trailingIcon: .arrowRight) {}
+        let hugging = try image(button)
+        #expect(try !picturesDiffer(picture(button), picture(button, width: CGFloat(hugging.width))))
+    }
+
     // MARK: Inline Notice
 
     @Test func aClosureAfterANoticeIsItsAction() {

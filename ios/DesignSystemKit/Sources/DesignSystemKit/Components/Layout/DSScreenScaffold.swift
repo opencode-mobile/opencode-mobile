@@ -270,7 +270,9 @@ struct DSPlacedColumn: Layout {
 public extension View {
     /// Puts the page margin back inside something that runs from edge to edge, such as a list that scrolls
     /// by itself in a scaffold whose `scrolls` is false.
-    func dsScreenInset() -> some View { modifier(DSScreenInset()) }
+    ///
+    /// `margin` takes the place of the style's page margin, for a piece of a page inside something else.
+    func dsScreenInset(_ margin: CGFloat? = nil) -> some View { modifier(DSScreenInset(own: margin)) }
 }
 
 /// How far a strip stays from the sides of the screen, when that is not the page margin.
@@ -307,10 +309,11 @@ private struct DSFloatingPart: ViewModifier {
 }
 
 private struct DSScreenInset: ViewModifier {
+    let own: CGFloat?
     @Environment(\.dsTheme) private var theme
 
     func body(content: Content) -> some View {
-        let margin = theme.component("screenScaffold").space("padX")
+        let margin = own ?? theme.component("screenScaffold").space("padX")
         content
             .environment(\.dsBleed, 0)
             .environment(\.dsScreenMargin, margin)

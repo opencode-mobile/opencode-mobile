@@ -135,36 +135,51 @@ private enum WindowRoom {
 struct ScreensPage: View {
     @State private var width: CGFloat = 0
     @Environment(PlaygroundModel.self) private var model
-    @Environment(\.dsTheme) private var theme
+
+    private var columns: Int { width >= ToolWindow.wide ? 2 : 1 }
 
     var body: some View {
         PageScroll(savedAs: "screens") {
             ForEach(SampleScreen.Group.allCases, id: \.self) { group in
-                DSListGroup(header: group.rawValue) {
-                    ForEach(SampleScreen.allCases.filter { $0.group == group }) { row($0) }
+                let screens = SampleScreen.allCases.filter { $0.group == group }
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(group.rawValue).tool(.label, .faint).accessibilityAddTraits(.isHeader)
+                    ForEach(Array(stride(from: 0, to: screens.count, by: columns)), id: \.self) { start in
+                        HStack(alignment: .top, spacing: 32) {
+                            ForEach(0 ..< columns, id: \.self) { column in
+                                if start + column < screens.count { row(screens[start + column]) } else { Color.clear.frame(height: 1) }
+                            }
+                        }
+                        .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
+                .toolMargins()
             }
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
     }
 
-    @ViewBuilder private func row(_ screen: SampleScreen) -> some View {
-        let open = { model.open(page: .screen(screen.id)) }
-        if screen.hasWideForm {
-            VStack(alignment: .leading, spacing: 0) {
-                DSListItem(screen.title, subtitle: screen.summary, lines: .three, trailing: .badge, action: open, trailingContent: {
-                    DSTag("Wide")
-                    DSIcon(.chevronRight, size: .small)
-                })
-                if width < WindowRoom.wide {
-                    DSText("Its wide form needs a window at least 840 units wide.", role: .caption, tone: .muted)
-                        .padding(.horizontal, theme.component("listItem").space("padX"))
-                        .padding(.bottom, theme.component("listItem").space("padY"))
+    private func row(_ screen: SampleScreen) -> some View {
+        Button { model.open(page: .screen(screen.id)) } label: {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 8) {
+                    Text(screen.title).tool(.strong)
+                    if screen.hasWideForm {
+                        Text("Wide").tool(.caption, .muted).padding(.horizontal, 6).background(ToolColor.fill, in: RoundedRectangle(cornerRadius: 4))
+                    }
+                }
+                Text(screen.summary).tool(.caption, .muted)
+                if screen.hasWideForm, width < WindowRoom.wide {
+                    Text("Its wide form needs a window at least 840 units wide").tool(.caption, .faint)
                 }
             }
-        } else {
-            DSListItem(screen.title, subtitle: screen.summary, lines: .three, trailing: .chevron, action: open)
+            .multilineTextAlignment(.leading)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .contentShape(Rectangle())
         }
+        .buttonStyle(ToolPress(outset: 8))
+        .toolLine(.bottom)
     }
 }
 
@@ -178,9 +193,6 @@ struct ScreenPage: View {
     /// The notices of what is open on the overlays screen.
     @State private var front = ScreenNotices()
     @State private var width: CGFloat?
-
-    /// A phone on its side: the controls take one line.
-    private var isLow: Bool { height == .compact }
 
     var body: some View {
         let screen = SampleScreen(rawValue: id)
@@ -198,6 +210,7 @@ struct ScreenPage: View {
                     view
                 } else {
                     view.environment(model)
+                        .inStyle()
                         .dsOverlayHost(maxSize: isInColumn(screen) ? WindowRoom.phone : nil) {
                             if !model.isCapturing { bar(screen).environment(model) }
                         } front: {
@@ -211,19 +224,22 @@ struct ScreenPage: View {
             } else {
                 VStack(spacing: 0) {
                     bar(nil)
-                    DSText("There is no screen \"\(id)\".", tone: .danger).frame(maxHeight: .infinity)
+                    Text("There is no screen \"\(id)\".").tool(.body, .danger).frame(maxHeight: .infinity)
                 }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-        .background { theme.colors.bg.ignoresSafeArea() }
+        .background {
+            // All of it is a stage. Round a phone's screen in the middle of a tablet is the playground.
+            if screen.map(isInColumn) ?? true { Rectangle().fill(ToolColor.page).ignoresSafeArea() } else { theme.colors.bg.ignoresSafeArea() }
+        }
     }
 
     private func isInColumn(_ screen: SampleScreen) -> Bool { !screen.hasWideForm && width ?? 0 >= WindowRoom.column }
 
     private var edge: some View {
-        Rectangle().strokeBorder(theme.colors.border, lineWidth: theme.stroke.hairline).allowsHitTesting(false).accessibilityHidden(true)
+        Rectangle().strokeBorder(ToolColor.edge).allowsHitTesting(false).accessibilityHidden(true)
     }
 
     /// Clear of the panel and the page's bars: high over a sheet, low under a dialog.
@@ -233,45 +249,35 @@ struct ScreenPage: View {
             .frame(maxHeight: .infinity, alignment: SampleOverlay.picked(in: model) == .bottomSheet ? .top : .bottom)
     }
 
-    @ViewBuilder private func bar(_ screen: SampleScreen?) -> some View {
-        controls(screen)
-        DSDivider()
+    private func bar(_ screen: SampleScreen?) -> some View {
+        ControlBar(hasOneLine: height == .compact || width ?? 0 >= ToolWindow.wide) {
+            HStack(spacing: 12) {
+                BackButton(title: "Screens", label: "Back to the playground") { model.open(page: nil) }
+                if screen == .overlays { overlays }
+            }
+        } tools: {
+            ModeButton()
+            ToolButton("Reset", glyph: .refresh) { model.reset() }
+        }
+        .environment(\.toolMargin, height != .compact && width ?? 0 >= ToolWindow.wide ? 40 : 16)
     }
 
-    private func pageControls(@ViewBuilder middle: () -> some View) -> some View {
-        HStack(spacing: theme.space.xs) {
-            DSIconButton(.arrowLeft, accessibilityLabel: "Back to the playground", emphasis: .tertiary, size: .compact) {
-                model.open(page: nil)
-            }
-            middle()
-            ThemeControls()
-            DSButton("Reset", emphasis: .tertiary, size: .compact, leadingIcon: .refresh) { model.reset() }.fixedSize()
+    /// Choosing the one that is open opens it again.
+    private var overlays: some View {
+        Menu {
+            ForEach(SampleOverlay.allCases, id: \.self) { overlay in Button(overlay.title) { model.pick(overlay: overlay.rawValue) } }
+        } label: {
+            ToolMenuLabel(SampleOverlay.picked(in: model).title)
+                .padding(.horizontal, 10)
+                .frame(minHeight: 32)
+                .overlay { RoundedRectangle(cornerRadius: ToolSize.control).strokeBorder(ToolColor.edge) }
+                .padding(.vertical, 6)
+                .contentShape(Rectangle())
         }
-    }
-
-    private func controls(_ screen: SampleScreen?) -> some View {
-        VStack(spacing: theme.space.xs) {
-            if isLow {
-                pageControls { StyleChips() }.padding(.horizontal, theme.space.sm)
-            } else {
-                // With large text they are wider than a narrow phone.
-                ViewThatFits(in: .horizontal) {
-                    pageControls { Spacer(minLength: 0) }.padding(.horizontal, theme.space.sm)
-                    ScrollView(.horizontal, showsIndicators: false) { pageControls {}.padding(.horizontal, theme.space.sm) }
-                }
-            }
-            if !isLow { DSEdgeToEdge(kind: .scroll) { StyleChips() }.dsScreenInset() }
-            if screen == .overlays {
-                DSEdgeToEdge(kind: .scroll) {
-                    DSChips(
-                        SampleOverlay.allCases.map { DSInputOption($0, label: $0.title) },
-                        selection: Binding { SampleOverlay.picked(in: model) } set: { model.pick(overlay: $0?.rawValue) },
-                        accessibilityLabel: "Overlay"
-                    )
-                }
-                .dsScreenInset()
-            }
-        }
-        .padding(.vertical, theme.space.xs)
+        .menuOrder(.fixed)
+        .buttonStyle(.plain)
+        .padding(.vertical, -6)
+        .accessibilityLabel("Overlay")
+        .accessibilityValue(SampleOverlay.picked(in: model).title)
     }
 }

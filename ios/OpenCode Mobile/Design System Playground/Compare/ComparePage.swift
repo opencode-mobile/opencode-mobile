@@ -5,88 +5,78 @@ import SwiftUI
 /// The same specimens in several styles: a column for each on a wide window, one of two at a time on a phone.
 struct ComparePage: View {
     @Environment(PlaygroundModel.self) private var model
-    @Environment(\.dsTheme) private var theme
-    @Environment(\.verticalSizeClass) private var height
-
-    /// From here on there is room for columns.
-    private static let wide: CGFloat = 700
 
     var body: some View {
         GeometryReader { area in
-            let isWide = area.size.width >= Self.wide
+            let isWide = area.size.width >= ToolWindow.wide
             VStack(spacing: 0) {
-                // On a phone on its side the line at the top has the one Select of the wide layout.
-                if !(isWide && height == .compact) {
-                    pickers(isWide: isWide)
-                    DSDivider()
-                }
-                CompareColumns(isWide: isWide, isLow: height == .compact, room: area.size.width)
+                pickers(isWide: isWide).toolLine(.bottom)
+                CompareColumns(isWide: isWide, room: area.size.width)
             }
             .onChange(of: isWide, initial: true) { model.compare.isWide = isWide }
         }
     }
 
     private func pickers(isWide: Bool) -> some View {
-        @Bindable var model = model
-        return VStack(alignment: .leading, spacing: theme.space.sm) {
-            WrapLayout(spacing: theme.space.sm) {
-                CompareSubject()
+        VStack(alignment: .leading, spacing: 8) {
+            WrapLayout(spacing: 12, lines: 8) {
                 if !isWide {
-                    style("A", model.compare.a) { model.compare.selectA($0) }
-                    style("B", model.compare.b) { model.compare.selectB($0) }
+                    CompareSelect(label: "A", name: "Style A", choices: model.styleChoices, value: model.compare.a) { model.compare.selectA($0) }
+                    CompareSelect(label: "B", name: "Style B", choices: model.styleChoices, value: model.compare.b) { model.compare.selectB($0) }
+                }
+                CompareSelect(label: "Show", name: "Compare", choices: subjects, value: model.compare.subject ?? Self.overview) {
+                    model.compare.subject = $0 == Self.overview ? nil : $0
                 }
             }
-            if !isWide {
-                DSSegmentedControl(
-                    [DSInputOption(false, label: name(model.compare.a)), DSInputOption(true, label: name(model.compare.b))],
-                    selection: $model.compare.showsB, width: .fill, accessibilityLabel: "Style shown"
-                )
-            }
+            if !isWide { switcher }
         }
-        .padding(.vertical, theme.space.sm)
-        .dsScreenInset()
+        .padding(.vertical, 8)
+        .toolMargins()
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+        .tint(ToolColor.text)
     }
 
-    private func style(_ letter: String, _ value: String, choose: @escaping (String) -> Void) -> some View {
-        HStack(spacing: theme.space.xs) {
-            DSText(letter, role: .label, tone: .muted).accessibilityHidden(true)
-            CompareSelect(label: "Style \(letter)", options: model.library.styles.map { DSInputOption($0.id, label: $0.name) }, value: value, choose: choose)
+    /// Which of the two is drawn, with the theme of that one in its pill.
+    @ViewBuilder private var switcher: some View {
+        let compare = model.compare
+        if let shown = model.library.style(compare.shown) {
+            ToolStyleTrack(
+                styles: model.styleChoices.filter { $0.id == compare.a } + model.styleChoices.filter { $0.id == compare.b }, chosen: compare.shown,
+                themes: shown.themeChoices, theme: model.themeID(of: shown), form: .line, fillsWidth: true, accessibilityLabel: "Style shown",
+                chooseStyle: { model.compare.showsB = $0 == compare.b }, chooseTheme: { model.choose(theme: $0, of: shown) }
+            )
         }
     }
-
-    private func name(_ id: String) -> String { model.library.style(id)?.name ?? id }
-}
-
-/// Picks what is compared: the overview or one component.
-struct CompareSubject: View {
-    @Environment(PlaygroundModel.self) private var model
 
     private static let overview = "overview"
 
-    var body: some View {
-        CompareSelect(label: "Compare", options: subjects, value: model.compare.subject ?? Self.overview) {
-            model.compare.subject = $0 == Self.overview ? nil : $0
-        }
-        .fixedSize()
-    }
-
-    private var subjects: [DSInputOption<String>] {
-        [DSInputOption(Self.overview, label: "Overview")] + model.library.catalog.components
+    private var subjects: [ToolChoice] {
+        [ToolChoice(id: Self.overview, name: "Overview")] + model.library.catalog.components
             .filter { PageRegistry.pages[$0.id] != nil }
-            .map { DSInputOption($0.id, label: $0.title) }
+            .map { ToolChoice(id: $0.id, name: $0.title) }
     }
 }
 
+/// A name and a field with a line round it that opens a menu.
 private struct CompareSelect: View {
     let label: String
-    let options: [DSInputOption<String>]
+    let name: String
+    let choices: [ToolChoice]
     let value: String
     let choose: (String) -> Void
 
     var body: some View {
-        DSSelect(
-            options, selection: Binding { value } set: { if let id = $0 { choose(id) } }, placeholder: label, shape: .chip, accessibilityLabel: label
-        )
+        HStack(spacing: 8) {
+            Text(label).tool(.ui, .faint).accessibilityHidden(true)
+            ToolMenu(name, choices: choices, chosen: value, choose: choose) {
+                ToolMenuLabel(choices.first { $0.id == value }?.name ?? value)
+                    .padding(.horizontal, 10)
+                    .frame(minHeight: 32)
+                    .overlay { RoundedRectangle(cornerRadius: ToolSize.control).strokeBorder(ToolColor.edge) }
+            }
+        }
+        .fixedSize()
     }
 }
 
@@ -94,7 +84,6 @@ private struct CompareSelect: View {
 /// column that is in both stays as it is.
 private struct CompareColumns: View {
     let isWide: Bool
-    let isLow: Bool
     let room: CGFloat
     @Environment(PlaygroundModel.self) private var model
 
@@ -107,10 +96,9 @@ private struct CompareColumns: View {
                 // The names stay at the top while the columns scroll.
                 if isWide {
                     HStack(spacing: 0) {
-                        ForEach(columns) { style in
-                            CompareName(isLow: isLow).frame(width: width).modifier(CompareBackground()).modifier(ComparedStyle(style: style))
-                        }
+                        ForEach(columns) { CompareName(style: $0).frame(width: width) }
                     }
+                    .toolLine(.bottom, .edge)
                 }
                 CompareScroll(columns: columns, width: width).id(model.compare.subject ?? "overview")
             }
@@ -138,7 +126,9 @@ private struct CompareScroll: View {
                     CompareColumn(subject: model.compare.subject)
                         .frame(width: width)
                         .frame(minHeight: height, maxHeight: .infinity, alignment: .top)
+                        .inStyle()
                         .modifier(CompareBackground())
+                        .overlay(alignment: .trailing) { if columns.count > 1 { Rectangle().fill(ToolColor.edge).frame(width: 1) } }
                         .modifier(ComparedStyle(style: style))
                         .environment(\.specimenStore, model.compare.store(of: style.id))
                         // The place on the page is that of the shown style.
@@ -153,48 +143,51 @@ private struct CompareScroll: View {
     }
 }
 
+/// The style over its column, and its themes to choose from, which does not make it the current style.
 private struct CompareName: View {
-    /// The window has little height, so the theme goes beside the style.
-    let isLow: Bool
-    @Environment(\.dsTheme) private var theme
+    let style: DSStyle
+    @Environment(PlaygroundModel.self) private var model
 
     var body: some View {
-        let layout = isLow
-            ? AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: theme.space.sm))
-            : AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
-        layout {
-            DSText(theme.style.name, role: .heading)
-            DSText(theme.colorTheme.name, role: .caption, tone: .muted)
+        HStack(spacing: 8) {
+            Text(style.name).tool(.strong).frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)
+            if style.themes.count > 1 {
+                ToolMenu("\(style.name) theme", choices: style.themeChoices, chosen: model.themeID(of: style), reach: (0, 0), choose: { model.choose(theme: $0, of: style) }) {
+                    ToolMenuLabel(style.themes.first { $0.id == model.themeID(of: style) }?.name ?? "", color: .muted)
+                        .frame(minHeight: ToolSize.touch)
+                }
+            }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, theme.space.lg)
-        .padding(.vertical, isLow ? theme.space.xs : theme.space.lg)
-        .overlay(alignment: .bottom) { DSDivider() }
+        .padding(.horizontal, 16)
+        .frame(minHeight: ToolSize.touch)
+        .overlay(alignment: .trailing) { Rectangle().fill(ToolColor.edge).frame(width: 1) }
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+        .tint(ToolColor.text)
     }
 }
 
 private struct CompareColumn: View {
     let subject: String?
-    @Environment(\.dsTheme) private var theme
 
     var body: some View {
-        VStack(alignment: .leading, spacing: theme.space.xl) { ComparedSpecimens(subject: subject) }
+        VStack(alignment: .leading, spacing: 24) { ComparedSpecimens(subject: subject) }
             // As tall as on a page. Offered the column's height, a flexible specimen would shift the others.
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
             .coordinateSpace(.pageContent)
-            .padding(theme.space.lg)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 24)
     }
 }
 
-/// The current style shows its current theme, every other its first. The mode is the same for all.
+/// Every style shows the theme it was last shown in. The mode is the same for all.
 private struct ComparedStyle: ViewModifier {
     let style: DSStyle
     @Environment(PlaygroundModel.self) private var model
     @Environment(\.dsTheme) private var theme
 
     func body(content: Content) -> some View {
-        content.dsTheme(style: style, themeID: style.id == model.style.id ? model.themeID : nil, dark: theme.isDark)
+        content.dsTheme(style: style, themeID: model.themeID(of: style), dark: theme.isDark)
     }
 }
 
@@ -210,9 +203,9 @@ private struct ComparedSpecimens: View {
 
     var body: some View {
         if let subject, let component = model.library.catalog.component(subject), let page = PageRegistry.pages[subject] {
-            DSText("Variants", role: .heading).accessibilityAddTraits(.isHeader)
+            Text("Variants").tool(.heading).accessibilityAddTraits(.isHeader)
             VariantSpecimens(component: component, page: page)
-            DSText("States", role: .heading).accessibilityAddTraits(.isHeader)
+            Text("States").tool(.heading).accessibilityAddTraits(.isHeader)
             StateSpecimens(component: component, page: page)
         } else {
             CompareOverview()

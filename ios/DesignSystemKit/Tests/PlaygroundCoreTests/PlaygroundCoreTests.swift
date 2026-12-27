@@ -1,6 +1,7 @@
 import CoreGraphics
 import DesignSystemKit
 import Foundation
+import SwiftUI
 import Testing
 @testable import PlaygroundCore
 
@@ -194,7 +195,7 @@ struct PlaygroundModelTests {
         let identity = model.screenIdentity, run = model.overlayRun
         for style in model.library.styles {
             model.select(style)
-            model.themeID = style.themes.last!.id
+            model.choose(theme: style.themes.last!.id, of: style)
             model.switchMode(from: model.isDark ?? false)
             #expect(model.screenIdentity == identity)
             #expect(model.overlay == "menu")
@@ -251,6 +252,144 @@ struct PlaygroundModelTests {
         #expect(compare.compare.showsB)
         #expect(try model(["dsPage": "compare:overview"]).compare.subject == nil)
         #expect(try model(["dsPage": "foundations"]).area == .foundations)
+    }
+}
+
+@MainActor
+struct ThemeMemoryTests {
+    private func model(_ values: [String: String] = [:]) throws -> PlaygroundModel {
+        let name = "themes-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        for (key, value) in values { defaults.set(value, forKey: key) }
+        return PlaygroundModel(arguments: defaults)
+    }
+
+    @Test func eachStyleRemembersItsTheme() throws {
+        let model = try model(["dsStyle": "hex"])
+        let hex = model.style, other = try #require(model.library.style("opencode"))
+        #expect(hex.themes.count > 1 && other.themes.count > 1)
+        let last = hex.themes[hex.themes.count - 1].id, second = other.themes[1].id
+        #expect(model.themeID == hex.themes[0].id)
+        model.choose(theme: last, of: hex)
+        model.select(other)
+        #expect(model.themeID == other.themes[0].id)
+        model.choose(theme: second, of: other)
+        model.select(hex)
+        #expect(model.themeID == last)
+        #expect(model.themeID(of: other) == second)
+    }
+
+    @Test func aThemeOfAnotherStyleIsNotTaken() throws {
+        let model = try model(["dsStyle": "hex", "dsTheme": "none"])
+        let first = model.style.themes[0].id
+        #expect(model.themeID == first)
+        model.choose(theme: "none", of: model.style)
+        #expect(model.themeID == first)
+    }
+
+    @Test func choosingAThemeInCompareKeepsTheCurrentStyle() throws {
+        let model = try model(["dsStyle": "wise"]), hex = try #require(model.library.style("hex"))
+        model.choose(theme: hex.themes[1].id, of: hex)
+        #expect(model.style.id == "wise")
+        #expect(model.themeID(of: hex) == hex.themes[1].id)
+    }
+
+    @Test func turningThePageKeepsStyleThemeAndMode() throws {
+        let model = try model(["dsPage": "button", "dsStyle": "hex", "dsMode": "dark"])
+        let theme = model.style.themes[1].id
+        model.choose(theme: theme, of: model.style)
+        model.turn(to: "chips")
+        #expect(model.page == .component("chips"))
+        #expect(model.lastComponent == "chips")
+        #expect(model.style.id == "hex" && model.themeID == theme && model.isDark == true)
+        model.open(page: nil)
+        #expect(model.lastComponent == "chips", "the list shows where one was")
+        model.turn(to: "button")
+        #expect(model.page == nil, "a page that settles late does not come back")
+    }
+}
+
+@MainActor
+struct ComponentOrderTests {
+    private let order = ComponentOrder(ids: ["a", "b", "c", "d"])
+
+    @Test func isTheListWhateverIsSearched() {
+        let catalog = DSLibrary.shared.catalog, left = "chips"
+        let order = ComponentOrder(ComponentSearch("", in: catalog) { $0 != left })
+        #expect(order.ids == catalog.groups.flatMap { group in catalog.components.filter { $0.group == group.id && $0.id != left }.map(\.id) })
+        #expect(order.place(of: left) == nil)
+    }
+
+    @Test func onlyTheNeighboursAreKept() {
+        #expect(order.kept(around: "a") == ["a", "b"])
+        #expect(order.kept(around: "c") == ["b", "c", "d"])
+        #expect(order.kept(around: "d") == ["c", "d"])
+    }
+
+    @Test func aPageCountsOnceMostOfItShows() {
+        #expect([-90, 0, 49, 51, 149, 300, 500].map { order.id(at: $0, width: 100, isRightToLeft: false) } == ["a", "a", "a", "b", "b", "d", "d"])
+        #expect(order.id(at: 0, width: 0, isRightToLeft: false) == nil)
+    }
+
+    @Test(arguments: [false, true])
+    func placesAndPagesAgreeInBothDirections(isRightToLeft: Bool) {
+        for (place, id) in order.ids.enumerated() {
+            #expect(order.id(at: order.start(of: place, width: 320, isRightToLeft: isRightToLeft), width: 320, isRightToLeft: isRightToLeft) == id)
+        }
+        #expect(order.start(of: 0, width: 320, isRightToLeft: isRightToLeft) == (isRightToLeft ? 960 : 0))
+    }
+}
+
+/// The playground's own parts look the same whatever style is chosen.
+@MainActor
+struct ToolLookTests {
+    private struct Parts: View {
+        var body: some View {
+            VStack(alignment: .leading) {
+                ForEach(Array(ToolType.allCases.enumerated()), id: \.offset) { Text("Harbour").tool($1) }
+                ForEach(ToolColor.allCases, id: \.self) { Rectangle().fill($0).frame(height: 8) }
+                ToolButton("Dark", glyph: .moon) {}
+                ToolTabs([ToolChoice(id: "a", name: "Variants"), ToolChoice(id: "b", name: "States")], current: "a") { _ in }
+                ToolStyleTrack(
+                    styles: [ToolChoice(id: "a", name: "One"), ToolChoice(id: "b", name: "Two")], chosen: "a",
+                    themes: [ToolChoice(id: "c", name: "Day"), ToolChoice(id: "d", name: "Night")], theme: "c", form: .rows, chooseStyle: { _ in }, chooseTheme: { _ in }
+                )
+            }
+            .frame(width: 340)
+            .background(ToolColor.page)
+        }
+    }
+
+    private func picture(_ style: DSStyle, dark: Bool) throws -> Data {
+        let view = Parts().dsTheme(style: style, themeID: style.themes.last?.id, dark: dark).environment(\.colorScheme, dark ? .dark : .light)
+        return try #require(ImageRenderer(content: view).cgImage?.dataProvider?.data) as Data
+    }
+
+    /// The system draws the same edge one colour level up or down from one time to the next.
+    private func differ(_ first: Data, _ second: Data) -> Bool {
+        first.count != second.count || zip(first, second).contains { abs(Int($0) - Int($1)) > 1 }
+    }
+
+    @Test(arguments: [false, true])
+    func nothingComesFromTheStyle(dark: Bool) throws {
+        let first = try picture(DSLibrary.shared.defaultStyle, dark: dark)
+        for style in DSLibrary.shared.styles { #expect(try !differ(first, picture(style, dark: dark)), "\(style.id)") }
+        #expect(try differ(first, picture(DSLibrary.shared.defaultStyle, dark: !dark)))
+    }
+
+    @Test(arguments: [false, true])
+    func wordsReadOnThePageAndOnEveryStage(dark: Bool) {
+        for color in [ToolColor.text, .muted, .faint, .danger] {
+            #expect(ColorFacts.ratio(color.value(isDark: dark), ToolColor.page.value(isDark: dark)) >= 4.5, "\(color)")
+        }
+        for style in DSLibrary.shared.styles {
+            for theme in style.themes {
+                let page = DSTheme(style: style, themeID: theme.id, dark: dark)
+                let ground = (dark ? page.colorTheme.dark : page.colorTheme.light)[.bg]
+                #expect(ColorFacts.ratio(ToolColor.muted.value(isDark: dark), ground) >= 4.5, "a caption on \(style.id) \(theme.id)")
+            }
+        }
     }
 }
 

@@ -5,7 +5,7 @@ import UIKit
 
 @main
 struct DesignSystemPlaygroundApp: App {
-    @State private var model = PlaygroundModel()
+    @State private var model = PlaygroundModel(isBuilt: { PageRegistry.pages[$0] != nil })
 
     var body: some Scene {
         WindowGroup {

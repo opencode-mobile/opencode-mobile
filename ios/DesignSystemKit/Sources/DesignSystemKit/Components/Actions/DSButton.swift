@@ -56,7 +56,8 @@ public struct DSButton: View {
                         Text($1).dsTextStyle(style.text("text")).hidden().accessibilityHidden(true)
                     }
                 }
-                if let trailingIcon { DSIcon(trailingIcon, size: iconSize) }
+                // First in line for room: otherwise the row offers the words only half of it, and they break.
+                if let trailingIcon { DSIcon(trailingIcon, size: iconSize).layoutPriority(1) }
             }
             .opacity(isLoading ? 0 : 1)
             .overlay { if isLoading { DSSpinner(size: size == .regular ? .medium : .small) } }

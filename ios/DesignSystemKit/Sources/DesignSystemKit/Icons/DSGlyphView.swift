@@ -50,6 +50,32 @@ struct DSGlyphView: View {
     }
 }
 
+/// A glyph that looks the same in every style, in the current foreground style. It is for what stands beside the library, such
+/// as the playground's own controls; apps use `DSIcon`.
+public struct DSPlainGlyph: View {
+    private let glyph: DSGlyph
+    private let side, line: CGFloat
+
+    public init(_ glyph: DSGlyph, side: CGFloat, line: CGFloat) {
+        self.glyph = glyph
+        self.side = side
+        self.line = line
+    }
+
+    public var body: some View {
+        if let drawing = DSLibrary.shared.glyphs[glyph] {
+            let scale = side / DSGlyphDrawing.grid
+            drawing.path
+                .applying(CGAffineTransform(scaleX: scale, y: scale))
+                .stroke(style: StrokeStyle(lineWidth: line, lineCap: .round, lineJoin: .round))
+                .frame(width: side, height: side)
+                .environment(\.layoutDirection, .leftToRight)
+                .flipsForRightToLeftLayoutDirection(drawing.mirrors)
+                .accessibilityHidden(true)
+        }
+    }
+}
+
 extension DSTheme {
     /// A glyph to put between words. `label` is read for it.
     func glyphImage(_ glyph: DSGlyph, side: CGFloat, color: Color, label: String? = nil) -> Image {
