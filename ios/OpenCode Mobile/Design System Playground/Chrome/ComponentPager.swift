@@ -174,13 +174,20 @@ private extension UIView {
 /// Decides where a drag starts who gets it, to its end.
 private final class PagerStrip: UIScrollView {
     var isMoving: Bool { isDragging || isDecelerating }
+    /// Where the first finger came down. The pan's own translation leaves out the distance it waits for, which is enough to
+    /// place a drag from the edge of a part outside of it.
+    private var start = CGPoint.zero
+
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        if event?.type == .touches, panGestureRecognizer.numberOfTouches == 0 { start = point }
+        return super.hitTest(point, with: event)
+    }
 
     override func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
         guard recognizer === panGestureRecognizer else { return super.gestureRecognizerShouldBegin(recognizer) }
         let moved = panGestureRecognizer.translation(in: self), speed = panGestureRecognizer.velocity(in: self)
         guard abs(speed.x) > abs(speed.y), abs(moved.x) >= abs(moved.y) else { return false }
-        let now = panGestureRecognizer.location(in: self)
-        return !SideDrags.areTaken(at: CGPoint(x: now.x - moved.x, y: now.y - moved.y), in: self) && super.gestureRecognizerShouldBegin(recognizer)
+        return !SideDrags.areTaken(at: start, in: self) && super.gestureRecognizerShouldBegin(recognizer)
     }
 }
 
