@@ -302,10 +302,6 @@
         <item quantity="other">%1$d پروژه</item>
     </plurals>
     <string name="home_main_checkout">checkout اصلی</string>
-    <plurals name="home_worktree_count">
-        <item quantity="one">%1$d worktree</item>
-        <item quantity="other">%1$d worktree</item>
-    </plurals>
     <plurals name="home_all_worktrees">
         <item quantity="one">همهٔ %1$d worktree</item>
         <item quantity="other">همهٔ %1$d worktree</item>
@@ -314,13 +310,7 @@
         <item quantity="one">%1$d در حال اجرا</item>
         <item quantity="other">%1$d در حال اجرا</item>
     </plurals>
-    <plurals name="home_show_all">
-        <item quantity="one">نمایش همهٔ %1$d مورد</item>
-        <item quantity="other">نمایش همهٔ %1$d مورد</item>
-    </plurals>
     <string name="home_show_fewer">نمایش کمتر</string>
-    <string name="home_show_worktrees">نمایش worktreeهای %1$s</string>
-    <string name="home_hide_worktrees">پنهان کردن worktreeهای %1$s</string>
     <string name="home_reorder_note">برای تغییر نماد یک پروژه روی آن ضربه بزنید. برای تغییر ترتیب بکشید. worktreeها کنار پروژهٔ خود می‌مانند.</string>
     <string name="home_session_actions_title">کارهای جلسه</string>
     <string name="home_session_actions_rename">تغییر نام جلسه</string>

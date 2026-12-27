@@ -106,7 +106,6 @@ for (const e of iosEntries) if (!entries.some((x) => x.id === e.id)) entries.pus
 const PAGES = [
   { id: "step-slider", title: "Step Slider", category: "Controls", description: "Slider that snaps to named steps, used for text size. Android calls it Text Size Slider.", native: { ios: "step-slider", android: "text-size-slider" }, replaces: true },
   { id: "run-session-in-card", title: "Run Session In Card", category: "Lists", description: "Where a New session draft runs: project, worktree and base rows with icon tiles. Android calls it Picker Card.", native: { ios: "run-session-in-card", android: "picker-card" }, replaces: true },
-  { id: "expand-pill", title: "Expand Pill", category: "Controls", description: "Small capsule on a row that shows or hides the rows nested under it, such as a project's worktrees.", native: { ios: "action-pill", android: "action-pill" } },
 ];
 const nativeEntries = entries.slice();
 for (const p of PAGES) for (const [os, id] of Object.entries(p.native)) {

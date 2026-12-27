@@ -302,10 +302,6 @@
         <item quantity="other">%1$dটি প্রকল্প</item>
     </plurals>
     <string name="home_main_checkout">মূল চেকআউট</string>
-    <plurals name="home_worktree_count">
-        <item quantity="one">%1$dটি worktree</item>
-        <item quantity="other">%1$dটি worktree</item>
-    </plurals>
     <plurals name="home_all_worktrees">
         <item quantity="one">সব %1$dটি worktree</item>
         <item quantity="other">সব %1$dটি worktree</item>
@@ -314,13 +310,7 @@
         <item quantity="one">%1$dটি চলছে</item>
         <item quantity="other">%1$dটি চলছে</item>
     </plurals>
-    <plurals name="home_show_all">
-        <item quantity="one">সব %1$dটি দেখান</item>
-        <item quantity="other">সব %1$dটি দেখান</item>
-    </plurals>
     <string name="home_show_fewer">কম দেখান</string>
-    <string name="home_show_worktrees">%1$s-এর worktree দেখান</string>
-    <string name="home_hide_worktrees">%1$s-এর worktree লুকান</string>
     <string name="home_reorder_note">কোনো প্রকল্পের আইকন বদলাতে সেটিতে ট্যাপ করুন। ক্রম বদলাতে টেনে আনুন। worktree তাদের প্রকল্পের সাথেই থাকে।</string>
     <string name="home_session_actions_title">সেশনের অ্যাকশন</string>
     <string name="home_session_actions_rename">সেশনের নাম পরিবর্তন করুন</string>

@@ -302,10 +302,6 @@
         <item quantity="other">%1$d projekte</item>
     </plurals>
     <string name="home_main_checkout">main checkout</string>
-    <plurals name="home_worktree_count">
-        <item quantity="one">%1$d worktree</item>
-        <item quantity="other">%1$d worktree</item>
-    </plurals>
     <plurals name="home_all_worktrees">
         <item quantity="one">Të gjitha %1$d worktree</item>
         <item quantity="other">Të gjitha %1$d worktree</item>
@@ -314,13 +310,7 @@
         <item quantity="one">%1$d në punë</item>
         <item quantity="other">%1$d në punë</item>
     </plurals>
-    <plurals name="home_show_all">
-        <item quantity="one">Shfaq të gjitha %1$d</item>
-        <item quantity="other">Shfaq të gjitha %1$d</item>
-    </plurals>
     <string name="home_show_fewer">Shfaq më pak</string>
-    <string name="home_show_worktrees">Shfaq worktree-t e %1$s</string>
-    <string name="home_hide_worktrees">Fshih worktree-t e %1$s</string>
     <string name="home_reorder_note">Prek një projekt për t\'i ndryshuar ikonën. Zvarrit për të renditur. Worktree-t qëndrojnë me projektin e tyre.</string>
     <string name="home_session_actions_title">Veprimet e sesionit</string>
     <string name="home_session_actions_rename">Riemërto sesionin</string>

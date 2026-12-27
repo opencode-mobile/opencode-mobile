@@ -302,10 +302,6 @@
         <item quantity="other">%1$d նախագիծ</item>
     </plurals>
     <string name="home_main_checkout">հիմնական checkout</string>
-    <plurals name="home_worktree_count">
-        <item quantity="one">%1$d worktree</item>
-        <item quantity="other">%1$d worktree</item>
-    </plurals>
     <plurals name="home_all_worktrees">
         <item quantity="one">Բոլոր %1$d worktree-ները</item>
         <item quantity="other">Բոլոր %1$d worktree-ները</item>
@@ -314,13 +310,7 @@
         <item quantity="one">%1$d ընթացքում</item>
         <item quantity="other">%1$d ընթացքում</item>
     </plurals>
-    <plurals name="home_show_all">
-        <item quantity="one">Ցուցադրել բոլոր %1$d-ը</item>
-        <item quantity="other">Ցուցադրել բոլոր %1$d-ը</item>
-    </plurals>
     <string name="home_show_fewer">Ցուցադրել ավելի քիչ</string>
-    <string name="home_show_worktrees">Ցուցադրել %1$s-ի worktree-ները</string>
-    <string name="home_hide_worktrees">Թաքցնել %1$s-ի worktree-ները</string>
     <string name="home_reorder_note">Հպեք նախագծին՝ դրա պատկերակը փոխելու համար։ Քաշեք՝ հերթականությունը փոխելու համար։ Worktree-ները մնում են իրենց նախագծի հետ։</string>
     <string name="home_session_actions_title">Նիստի գործողություններ</string>
     <string name="home_session_actions_rename">Վերանվանել նիստը</string>

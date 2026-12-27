@@ -302,10 +302,6 @@
         <item quantity="other">%1$d projecten</item>
     </plurals>
     <string name="home_main_checkout">hoofdcheckout</string>
-    <plurals name="home_worktree_count">
-        <item quantity="one">%1$d worktree</item>
-        <item quantity="other">%1$d worktrees</item>
-    </plurals>
     <plurals name="home_all_worktrees">
         <item quantity="one">Alle %1$d worktree</item>
         <item quantity="other">Alle %1$d worktrees</item>
@@ -314,13 +310,7 @@
         <item quantity="one">%1$d actief</item>
         <item quantity="other">%1$d actief</item>
     </plurals>
-    <plurals name="home_show_all">
-        <item quantity="one">Alle %1$d tonen</item>
-        <item quantity="other">Alle %1$d tonen</item>
-    </plurals>
     <string name="home_show_fewer">Minder tonen</string>
-    <string name="home_show_worktrees">Worktrees van %1$s tonen</string>
-    <string name="home_hide_worktrees">Worktrees van %1$s verbergen</string>
     <string name="home_reorder_note">Tik op een project om het pictogram te wijzigen. Sleep om te herschikken. Worktrees blijven bij hun project.</string>
     <string name="home_session_actions_title">Sessieacties</string>
     <string name="home_session_actions_rename">Sessie hernoemen</string>

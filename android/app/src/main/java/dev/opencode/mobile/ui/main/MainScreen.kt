@@ -40,7 +40,6 @@ import dev.opencode.mobile.domain.filesystem.ServerPathPolicy
 import dev.opencode.mobile.domain.home.HomeCompactRowPath
 import dev.opencode.mobile.domain.home.HomeProject
 import dev.opencode.mobile.domain.home.HomeProjectGrouping
-import dev.opencode.mobile.domain.home.HomeProjectPickerState
 import dev.opencode.mobile.domain.home.HomeScope
 import dev.opencode.mobile.domain.home.HomeSessionLocation
 import dev.opencode.mobile.domain.home.HomeWorktreeSession
@@ -62,7 +61,6 @@ import dev.opencode.mobile.ui.components.BottomSheetEntryDecorator
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheet
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheetEntry
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheetHeaderTextAction
-import dev.opencode.mobile.ui.components.OpenCodeBottomSheetHeight
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheetKeyboard
 import dev.opencode.mobile.ui.components.OpenCodeDialog
 import dev.opencode.mobile.ui.components.OpenCodeDialogOption
@@ -1096,7 +1094,7 @@ internal fun HomeProjectsContent(
             var showRecentWindowPicker by rememberSaveable { mutableStateOf(false) }
             val listGrouping =
                 (grouping as? SessionListGrouping.Recents)?.copy(onChangeRecentWindow = { showRecentWindowPicker = true }) ?: grouping
-            var pickerState by remember { mutableStateOf(HomeProjectPickerState()) }
+            var pickerEditing by remember { mutableStateOf(false) }
             // An older scope id (an added path) reads as the project that path now belongs to, and
             // so does a worktree scope while worktrees are off.
             val resolvedFilterId =
@@ -1114,8 +1112,6 @@ internal fun HomeProjectsContent(
             val pickerBranchDirectories =
                 SessionListHomeChrome.shownBranchDirectories(
                     projects = chromeProjects,
-                    state = pickerState,
-                    pickerShown = showProjectPicker,
                     selectedFilterId = resolvedFilterId,
                     worktreesEnabled = worktreesEnabled,
                 )
@@ -1187,12 +1183,7 @@ internal fun HomeProjectsContent(
                         screenId = ProductAnalytics.Screen.HOME,
                         actionId = ProductAnalytics.Action.HOME_OPEN_PROJECT_PICKER,
                     )
-                    // Fresh each time: a worktree scope opens with its project expanded.
-                    pickerState =
-                        HomeProjectPickerState.initial(
-                            selectedScope = HomeScope.resolve(resolvedFilterId, projects, worktreesEnabled),
-                            projects = projects,
-                        )
+                    pickerEditing = false
                     showProjectPicker = true
                 },
                 onFilterSelected = { filterId ->
@@ -1247,17 +1238,15 @@ internal fun HomeProjectsContent(
             OpenCodeBottomSheet(
                 visible = showProjectPicker,
                 title = stringResource(R.string.home_filter_sheet_title),
-                // Half + Keep keeps today's fixed height and keyboard policy; Dismiss would be more
-                // natural for this list (#680).
-                height = OpenCodeBottomSheetHeight.Half,
+                // Keep is today's keyboard policy; Dismiss would be more natural for this list (#680).
                 keyboard = OpenCodeBottomSheetKeyboard.Keep,
                 headerTrailingAction =
                     OpenCodeBottomSheetHeaderTextAction(
-                        title = stringResource(if (pickerState.isEditing) R.string.common_done else R.string.common_edit),
+                        title = stringResource(if (pickerEditing) R.string.common_done else R.string.common_edit),
                         // Reordering needs two projects; the control stays visible either way.
-                        enabled = chromeProjects.size >= 2 || pickerState.isEditing,
-                        active = pickerState.isEditing,
-                        onClick = { pickerState = pickerState.setEditing(!pickerState.isEditing) },
+                        enabled = chromeProjects.size >= 2 || pickerEditing,
+                        active = pickerEditing,
+                        onClick = { pickerEditing = !pickerEditing },
                         testTag = SessionListProjectPickerTags.EDIT,
                     ),
                 onDismissRequest = {
@@ -1272,13 +1261,12 @@ internal fun HomeProjectsContent(
                     rows =
                         SessionListHomeChrome.pickerRows(
                             projects = chromeProjects,
-                            state = pickerState,
+                            selectedFilterId = resolvedFilterId,
+                            isEditing = pickerEditing,
                             text = text,
                             worktreesEnabled = worktreesEnabled,
                         ),
-                    isEditing = pickerState.isEditing,
-                    onToggleWorktrees = { projectId -> pickerState = pickerState.toggleExpanded(projectId) },
-                    onToggleShowAll = { projectId -> pickerState = pickerState.toggleShowAll(projectId) },
+                    isEditing = pickerEditing,
                     onSelect = { filterId ->
                         ProductAnalytics.logUserAction(
                             screenId = ProductAnalytics.Screen.HOME_FILTER_PROJECT_PICKER,

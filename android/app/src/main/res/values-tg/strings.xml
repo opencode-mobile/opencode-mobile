@@ -302,10 +302,6 @@
         <item quantity="other">%1$d лоиҳа</item>
     </plurals>
     <string name="home_main_checkout">checkout-и асосӣ</string>
-    <plurals name="home_worktree_count">
-        <item quantity="one">%1$d worktree</item>
-        <item quantity="other">%1$d worktree</item>
-    </plurals>
     <plurals name="home_all_worktrees">
         <item quantity="one">Ҳамаи %1$d worktree</item>
         <item quantity="other">Ҳамаи %1$d worktree</item>
@@ -314,13 +310,7 @@
         <item quantity="one">%1$d кор мекунад</item>
         <item quantity="other">%1$d кор мекунад</item>
     </plurals>
-    <plurals name="home_show_all">
-        <item quantity="one">Нишон додани ҳамаи %1$d</item>
-        <item quantity="other">Нишон додани ҳамаи %1$d</item>
-    </plurals>
     <string name="home_show_fewer">Камтар нишон додан</string>
-    <string name="home_show_worktrees">Нишон додани worktree-ҳои %1$s</string>
-    <string name="home_hide_worktrees">Пинҳон кардани worktree-ҳои %1$s</string>
     <string name="home_reorder_note">Барои иваз кардани нишонаи лоиҳа ба он зер кунед. Барои тағйир додани тартиб кашед. Worktree-ҳо бо лоиҳаи худ мемонанд.</string>
     <string name="home_session_actions_title">Амалҳои сессия</string>
     <string name="home_session_actions_rename">Тағйири номи сессия</string>

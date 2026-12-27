@@ -18,7 +18,6 @@ import androidx.compose.ui.unit.dp
 import dev.opencode.mobile.ui.components.BottomSheetEntryDecorator
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheet
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheetEntry
-import dev.opencode.mobile.ui.components.OpenCodeBottomSheetHeight
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheetKeyboard
 import dev.opencode.mobile.ui.components.OpenCodeChoiceBadge
 import dev.opencode.mobile.ui.components.OpenCodeSessionListDock
@@ -119,14 +118,13 @@ fun SessionListDockGalleryScreen(modifier: Modifier = Modifier) {
     OpenCodeBottomSheet(
         visible = showProjectPicker,
         title = "Filter by project",
-        // Half + Keep keeps today's fixed height and keyboard policy; Dismiss would be more
-        // natural for this list (#680).
-        height = OpenCodeBottomSheetHeight.Half,
+        // Keep matches the app's Filter by project sheet; Dismiss is tracked in #680.
         keyboard = OpenCodeBottomSheetKeyboard.Keep,
         onDismissRequest = { showProjectPicker = false },
     ) {
         SessionListProjectPickerRows(
             tabs = filterTabs,
+            selectedId = selectedFilterId,
             onSelect = { id ->
                 selectedFilterId = id
                 showProjectPicker = false

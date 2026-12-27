@@ -298,21 +298,13 @@
         <item quantity="other">%1$d 個專案</item>
     </plurals>
     <string name="home_main_checkout">主要 checkout</string>
-    <plurals name="home_worktree_count">
-        <item quantity="other">%1$d 個 worktree</item>
-    </plurals>
     <plurals name="home_all_worktrees">
         <item quantity="other">全部 %1$d 個 worktree</item>
     </plurals>
     <plurals name="home_running_count">
         <item quantity="other">%1$d 個執行中</item>
     </plurals>
-    <plurals name="home_show_all">
-        <item quantity="other">顯示全部 %1$d 個</item>
-    </plurals>
     <string name="home_show_fewer">顯示較少</string>
-    <string name="home_show_worktrees">顯示 %1$s 的 worktree</string>
-    <string name="home_hide_worktrees">隱藏 %1$s 的 worktree</string>
     <string name="home_reorder_note">點一下專案即可更改圖示。拖曳以重新排序。worktree 會跟著所屬專案。</string>
     <string name="home_session_actions_title">工作階段操作</string>
     <string name="home_session_actions_rename">重新命名工作階段</string>

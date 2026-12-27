@@ -59,16 +59,6 @@ private extension ComponentCaptureRegistry {
         ])
     }
 
-    static func expandPill(expanded: Bool, enabled: Bool = true) -> some View {
-        OpenCodeExpandPill(
-            title: "3 worktrees",
-            isExpanded: expanded,
-            enabled: enabled,
-            accessibilityLabel: expanded ? "Hide worktrees" : "Show worktrees",
-            action: {}
-        )
-    }
-
     static var actionPillEntry: ComponentCaptureEntry {
         ComponentCaptureEntry(componentID: "action-pill", alignment: .center, states: [
             ComponentCaptureState("enabled") { OpenCodeActionPill(variant: .scrollToEnd, action: {}) },
@@ -76,9 +66,6 @@ private extension ComponentCaptureRegistry {
                 OpenCodeActionPill(variant: .scrollToEnd, action: {}).openCodePressedPreview()
             },
             ComponentCaptureState("disabled") { OpenCodeActionPill(variant: .scrollToEnd, enabled: false, action: {}) },
-            ComponentCaptureState("expand-collapsed") { expandPill(expanded: false) },
-            ComponentCaptureState("expand-open") { expandPill(expanded: true) },
-            ComponentCaptureState("expand-disabled") { expandPill(expanded: false, enabled: false) },
         ])
     }
 

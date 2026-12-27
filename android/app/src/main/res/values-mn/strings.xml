@@ -302,10 +302,6 @@
         <item quantity="other">%1$d төсөл</item>
     </plurals>
     <string name="home_main_checkout">үндсэн checkout</string>
-    <plurals name="home_worktree_count">
-        <item quantity="one">%1$d worktree</item>
-        <item quantity="other">%1$d worktree</item>
-    </plurals>
     <plurals name="home_all_worktrees">
         <item quantity="one">Бүх %1$d worktree</item>
         <item quantity="other">Бүх %1$d worktree</item>
@@ -314,13 +310,7 @@
         <item quantity="one">%1$d ажиллаж байна</item>
         <item quantity="other">%1$d ажиллаж байна</item>
     </plurals>
-    <plurals name="home_show_all">
-        <item quantity="one">Бүгдийг харуулах (%1$d)</item>
-        <item quantity="other">Бүгдийг харуулах (%1$d)</item>
-    </plurals>
     <string name="home_show_fewer">Цөөн харуулах</string>
-    <string name="home_show_worktrees">Worktree харуулах: %1$s</string>
-    <string name="home_hide_worktrees">Worktree нуух: %1$s</string>
     <string name="home_reorder_note">Дүрсийг нь өөрчлөхийн тулд төсөл дээр дарна уу. Дарааллыг өөрчлөхийн тулд чирнэ үү. Worktree нь өөрийн төсөлтэй хамт байна.</string>
     <string name="home_session_actions_title">Сессийн үйлдлүүд</string>
     <string name="home_session_actions_rename">Сессийн нэрийг өөрчлөх</string>

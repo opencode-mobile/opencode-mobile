@@ -6,11 +6,8 @@ import Testing
 /// (project, branch and folder names) stays verbatim.
 struct HomeTextTests {
     @Test func countsUseTheCatalogPlurals() {
-        #expect(HomeProjectCopy.worktreeCount(1) == "1 worktree")
-        #expect(HomeProjectCopy.worktreeCount(3) == "3 worktrees")
         #expect(HomeProjectCopy.allWorktrees(3) == "All 3 worktrees")
         #expect(HomeProjectCopy.running(2) == "2 running")
-        #expect(HomeProjectCopy.showAll(7) == "Show all 7")
         #expect(AddProjectFolderItem.countLabel(0).resolved == "Empty")
         #expect(AddProjectFolderItem.countLabel(1).resolved == "1 folder")
         #expect(AddProjectFolderItem.countLabel(4).resolved == "4 folders")

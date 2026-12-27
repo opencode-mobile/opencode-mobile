@@ -306,11 +306,6 @@
         <item quantity="other">%1$d projectes</item>
     </plurals>
     <string name="home_main_checkout">checkout principal</string>
-    <plurals name="home_worktree_count">
-        <item quantity="one">%1$d worktree</item>
-        <item quantity="many">%1$d de worktrees</item>
-        <item quantity="other">%1$d worktrees</item>
-    </plurals>
     <plurals name="home_all_worktrees">
         <item quantity="one">Tot el worktree (%1$d)</item>
         <item quantity="many">Tots els worktrees (%1$d)</item>
@@ -321,14 +316,7 @@
         <item quantity="many">%1$d en execució</item>
         <item quantity="other">%1$d en execució</item>
     </plurals>
-    <plurals name="home_show_all">
-        <item quantity="one">Mostra\'l</item>
-        <item quantity="many">Mostra\'ls tots (%1$d)</item>
-        <item quantity="other">Mostra\'ls tots (%1$d)</item>
-    </plurals>
     <string name="home_show_fewer">Mostra\'n menys</string>
-    <string name="home_show_worktrees">Mostra els worktrees de %1$s</string>
-    <string name="home_hide_worktrees">Amaga els worktrees de %1$s</string>
     <string name="home_reorder_note">Toca un projecte per canviar-ne la icona. Arrossega per reordenar. Els worktrees es queden amb el seu projecte.</string>
     <string name="home_session_actions_title">Accions de la sessió</string>
     <string name="home_session_actions_rename">Canvia el nom de la sessió</string>

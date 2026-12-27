@@ -310,12 +310,6 @@
         <item quantity="other">%1$d projektů</item>
     </plurals>
     <string name="home_main_checkout">hlavní checkout</string>
-    <plurals name="home_worktree_count">
-        <item quantity="one">%1$d worktree</item>
-        <item quantity="few">%1$d worktree</item>
-        <item quantity="many">%1$d worktree</item>
-        <item quantity="other">%1$d worktree</item>
-    </plurals>
     <plurals name="home_all_worktrees">
         <item quantity="one">Všechny worktree: %1$d</item>
         <item quantity="few">Všechny worktree: %1$d</item>
@@ -328,15 +322,7 @@
         <item quantity="many">%1$d běží</item>
         <item quantity="other">%1$d běží</item>
     </plurals>
-    <plurals name="home_show_all">
-        <item quantity="one">Zobrazit vše (%1$d)</item>
-        <item quantity="few">Zobrazit vše (%1$d)</item>
-        <item quantity="many">Zobrazit vše (%1$d)</item>
-        <item quantity="other">Zobrazit vše (%1$d)</item>
-    </plurals>
     <string name="home_show_fewer">Zobrazit méně</string>
-    <string name="home_show_worktrees">Zobrazit worktree projektu %1$s</string>
-    <string name="home_hide_worktrees">Skrýt worktree projektu %1$s</string>
     <string name="home_reorder_note">Klepnutím na projekt změníte jeho ikonu. Přetažením změníte pořadí. Worktree zůstávají u svého projektu.</string>
     <string name="home_session_actions_title">Akce relace</string>
     <string name="home_session_actions_rename">Přejmenovat relaci</string>

@@ -6,8 +6,8 @@ enum SessionListHomeChrome {
         case openCatalog
     }
 
-    /// All (with two or more projects), then each project. Worktrees are reached from the
-    /// picker (`worktreeTabs`), never listed here. No session counts: Home loads a window of
+    /// All (with two or more projects), then each project. Worktree scopes are set
+    /// from the Worktrees screen (`selectedScopeTab`), never listed here. No session counts: Home loads a window of
     /// each project's newest sessions, not all of them.
     static func filterTabs(
         projects: [HomeProject],
@@ -55,32 +55,16 @@ enum SessionListHomeChrome {
         }
     }
 
-    /// Worktrees whose branch the picker and dock show now (#1124): the expanded project's listed
-    /// worktrees while the picker is open, and the selected worktree scope (the dock pill).
+    /// The selected worktree scope's directory, whose branch the dock and picker show now (#1124).
     static func shownBranchDirectories(
         projects: [HomeProject],
-        state: HomeProjectPickerState,
-        pickerShown: Bool,
         selectedFilterId: String,
         worktreesEnabled: Bool = true
     ) -> [String] {
-        guard worktreesEnabled else { return [] }
-        var directories: [String] = []
-        if pickerShown, !state.isEditing {
-            for project in projects where project.hasManyWorktrees && state.isExpanded(project.key) {
-                let limit = HomeProjectPickerState.collapsedWorktreeLimit
-                let listed = project.worktrees.count <= limit || state.showsAll(project.key)
-                    ? project.worktrees
-                    : Array(project.worktrees.prefix(limit))
-                directories += listed.map(\.directory)
-            }
-        }
-        if case let .worktree(_, directory)? = HomeScope.resolve(id: selectedFilterId, projects: projects),
-           !directories.contains(directory)
-        {
-            directories.append(directory)
-        }
-        return directories
+        guard worktreesEnabled,
+              case let .worktree(_, directory)? = HomeScope.resolve(id: selectedFilterId, projects: projects)
+        else { return [] }
+        return [directory]
     }
 
     /// Dock tab of a worktree scope selection, which `filterTabs` does not list. Nil otherwise.

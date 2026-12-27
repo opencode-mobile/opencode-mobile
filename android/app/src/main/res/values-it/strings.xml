@@ -306,11 +306,6 @@
         <item quantity="other">%1$d progetti</item>
     </plurals>
     <string name="home_main_checkout">checkout principale</string>
-    <plurals name="home_worktree_count">
-        <item quantity="one">%1$d worktree</item>
-        <item quantity="many">%1$d di worktree</item>
-        <item quantity="other">%1$d worktree</item>
-    </plurals>
     <plurals name="home_all_worktrees">
         <item quantity="one">Tutti i worktree (%1$d)</item>
         <item quantity="many">Tutti i worktree (%1$d)</item>
@@ -321,14 +316,7 @@
         <item quantity="many">%1$d in esecuzione</item>
         <item quantity="other">%1$d in esecuzione</item>
     </plurals>
-    <plurals name="home_show_all">
-        <item quantity="one">Mostra tutti (%1$d)</item>
-        <item quantity="many">Mostra tutti (%1$d)</item>
-        <item quantity="other">Mostra tutti (%1$d)</item>
-    </plurals>
     <string name="home_show_fewer">Mostra meno</string>
-    <string name="home_show_worktrees">Mostra i worktree di %1$s</string>
-    <string name="home_hide_worktrees">Nascondi i worktree di %1$s</string>
     <string name="home_reorder_note">Tocca un progetto per cambiarne l’icona. Trascina per riordinare. I worktree restano con il loro progetto.</string>
     <string name="home_session_actions_title">Azioni sessione</string>
     <string name="home_session_actions_rename">Rinomina sessione</string>

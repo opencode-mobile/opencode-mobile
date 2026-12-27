@@ -302,10 +302,6 @@
         <item quantity="other">%1$d პროექტი</item>
     </plurals>
     <string name="home_main_checkout">ძირითადი checkout</string>
-    <plurals name="home_worktree_count">
-        <item quantity="one">%1$d worktree</item>
-        <item quantity="other">%1$d worktree</item>
-    </plurals>
     <plurals name="home_all_worktrees">
         <item quantity="one">ყველა %1$d worktree</item>
         <item quantity="other">ყველა %1$d worktree</item>
@@ -314,13 +310,7 @@
         <item quantity="one">%1$d მუშაობს</item>
         <item quantity="other">%1$d მუშაობს</item>
     </plurals>
-    <plurals name="home_show_all">
-        <item quantity="one">ყველას ჩვენება (%1$d)</item>
-        <item quantity="other">ყველას ჩვენება (%1$d)</item>
-    </plurals>
     <string name="home_show_fewer">ნაკლების ჩვენება</string>
-    <string name="home_show_worktrees">%1$s-ის worktree-ების ჩვენება</string>
-    <string name="home_hide_worktrees">%1$s-ის worktree-ების დამალვა</string>
     <string name="home_reorder_note">შეეხეთ პროექტს მისი ხატულის შესაცვლელად. გადაათრიეთ თანმიმდევრობის შესაცვლელად. worktree-ები თავიანთ პროექტთან რჩება.</string>
     <string name="home_session_actions_title">სესიის მოქმედებები</string>
     <string name="home_session_actions_rename">სესიის გადარქმევა</string>

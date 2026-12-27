@@ -109,10 +109,6 @@ nonisolated struct HomeProject: Identifiable, Equatable, Sendable {
 nonisolated enum HomeProjectCopy {
     static var mainCheckout: String { String(localized: "home.main_checkout", defaultValue: "main checkout") }
 
-    static func worktreeCount(_ count: Int) -> String {
-        String(localized: LocalizedStringResource("home.worktree_count", defaultValue: "\(count) worktrees"))
-    }
-
     static func allWorktrees(_ count: Int) -> String {
         String(localized: LocalizedStringResource("home.all_worktrees", defaultValue: "All \(count) worktrees"))
     }
@@ -124,18 +120,6 @@ nonisolated enum HomeProjectCopy {
     static var showFewer: String { String(localized: "home.show_fewer", defaultValue: "Show fewer") }
     static var reorderNote: String {
         String(localized: "home.reorder_note", defaultValue: "Tap a project to change its icon. Drag to reorder. Worktrees stay with their project.")
-    }
-
-    static func showAll(_ count: Int) -> String {
-        String(localized: LocalizedStringResource("home.show_all", defaultValue: "Show all \(count)"))
-    }
-
-    static func showWorktrees(of projectName: String) -> String {
-        String(localized: LocalizedStringResource("home.show_worktrees", defaultValue: "Show worktrees of \(projectName)"))
-    }
-
-    static func hideWorktrees(of projectName: String) -> String {
-        String(localized: LocalizedStringResource("home.hide_worktrees", defaultValue: "Hide worktrees of \(projectName)"))
     }
 
     static func joinedExisting(_ projectName: String) -> String {

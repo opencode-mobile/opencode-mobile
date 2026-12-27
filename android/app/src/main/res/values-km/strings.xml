@@ -298,21 +298,13 @@
         <item quantity="other">%1$d គម្រោង</item>
     </plurals>
     <string name="home_main_checkout">checkout ចម្បង</string>
-    <plurals name="home_worktree_count">
-        <item quantity="other">%1$d worktree</item>
-    </plurals>
     <plurals name="home_all_worktrees">
         <item quantity="other">worktree ទាំង %1$d</item>
     </plurals>
     <plurals name="home_running_count">
         <item quantity="other">%1$d កំពុងដំណើរការ</item>
     </plurals>
-    <plurals name="home_show_all">
-        <item quantity="other">បង្ហាញទាំង %1$d</item>
-    </plurals>
     <string name="home_show_fewer">បង្ហាញតិចជាងនេះ</string>
-    <string name="home_show_worktrees">បង្ហាញ worktree របស់ %1$s</string>
-    <string name="home_hide_worktrees">លាក់ worktree របស់ %1$s</string>
     <string name="home_reorder_note">ប៉ះគម្រោងដើម្បីប្តូររូបតំណាងរបស់វា។ អូសដើម្បីតម្រៀបឡើងវិញ។ worktree នៅជាមួយគម្រោងរបស់វា។</string>
     <string name="home_session_actions_title">សកម្មភាពសម័យ</string>
     <string name="home_session_actions_rename">ប្តូរឈ្មោះសម័យ</string>

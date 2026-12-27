@@ -298,21 +298,13 @@
         <item quantity="other">%1$d proyek</item>
     </plurals>
     <string name="home_main_checkout">checkout utama</string>
-    <plurals name="home_worktree_count">
-        <item quantity="other">%1$d worktree</item>
-    </plurals>
     <plurals name="home_all_worktrees">
         <item quantity="other">Semua %1$d worktree</item>
     </plurals>
     <plurals name="home_running_count">
         <item quantity="other">%1$d berjalan</item>
     </plurals>
-    <plurals name="home_show_all">
-        <item quantity="other">Tampilkan semua %1$d</item>
-    </plurals>
     <string name="home_show_fewer">Tampilkan lebih sedikit</string>
-    <string name="home_show_worktrees">Tampilkan worktree %1$s</string>
-    <string name="home_hide_worktrees">Sembunyikan worktree %1$s</string>
     <string name="home_reorder_note">Ketuk proyek untuk mengubah ikonnya. Seret untuk mengurutkan ulang. Worktree tetap bersama proyeknya.</string>
     <string name="home_session_actions_title">Tindakan sesi</string>
     <string name="home_session_actions_rename">Ganti nama sesi</string>

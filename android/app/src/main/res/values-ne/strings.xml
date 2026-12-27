@@ -302,10 +302,6 @@
         <item quantity="other">%1$d परियोजना</item>
     </plurals>
     <string name="home_main_checkout">मुख्य चेकआउट</string>
-    <plurals name="home_worktree_count">
-        <item quantity="one">%1$d वर्कट्री</item>
-        <item quantity="other">%1$d वर्कट्री</item>
-    </plurals>
     <plurals name="home_all_worktrees">
         <item quantity="one">सबै %1$d वर्कट्री</item>
         <item quantity="other">सबै %1$d वर्कट्री</item>
@@ -314,13 +310,7 @@
         <item quantity="one">%1$d चलिरहेको</item>
         <item quantity="other">%1$d चलिरहेको</item>
     </plurals>
-    <plurals name="home_show_all">
-        <item quantity="one">सबै %1$d देखाउनुहोस्</item>
-        <item quantity="other">सबै %1$d देखाउनुहोस्</item>
-    </plurals>
     <string name="home_show_fewer">कम देखाउनुहोस्</string>
-    <string name="home_show_worktrees">%1$s का वर्कट्रीहरू देखाउनुहोस्</string>
-    <string name="home_hide_worktrees">%1$s का वर्कट्रीहरू लुकाउनुहोस्</string>
     <string name="home_reorder_note">आइकन बदल्न परियोजनामा ट्याप गर्नुहोस्। क्रम बदल्न तान्नुहोस्। वर्कट्रीहरू आफ्नो परियोजनासँगै रहन्छन्।</string>
     <string name="home_session_actions_title">सत्र कार्यहरू</string>
     <string name="home_session_actions_rename">सत्रको नाम बदल्नुहोस्</string>

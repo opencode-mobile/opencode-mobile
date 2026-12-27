@@ -298,21 +298,13 @@
         <item quantity="other">%1$d dự án</item>
     </plurals>
     <string name="home_main_checkout">bản checkout chính</string>
-    <plurals name="home_worktree_count">
-        <item quantity="other">%1$d worktree</item>
-    </plurals>
     <plurals name="home_all_worktrees">
         <item quantity="other">Tất cả %1$d worktree</item>
     </plurals>
     <plurals name="home_running_count">
         <item quantity="other">%1$d đang chạy</item>
     </plurals>
-    <plurals name="home_show_all">
-        <item quantity="other">Hiện tất cả %1$d</item>
-    </plurals>
     <string name="home_show_fewer">Hiện ít hơn</string>
-    <string name="home_show_worktrees">Hiện worktree của %1$s</string>
-    <string name="home_hide_worktrees">Ẩn worktree của %1$s</string>
     <string name="home_reorder_note">Chạm vào một dự án để đổi biểu tượng. Kéo để sắp xếp lại. Worktree luôn đi cùng dự án của chúng.</string>
     <string name="home_session_actions_title">Thao tác với phiên</string>
     <string name="home_session_actions_rename">Đổi tên phiên</string>

@@ -310,12 +310,6 @@
         <item quantity="other">%1$d проєкту</item>
     </plurals>
     <string name="home_main_checkout">основний checkout</string>
-    <plurals name="home_worktree_count">
-        <item quantity="one">%1$d worktree</item>
-        <item quantity="few">%1$d worktree</item>
-        <item quantity="many">%1$d worktree</item>
-        <item quantity="other">%1$d worktree</item>
-    </plurals>
     <plurals name="home_all_worktrees">
         <item quantity="one">Усі %1$d worktree</item>
         <item quantity="few">Усі %1$d worktree</item>
@@ -328,15 +322,7 @@
         <item quantity="many">%1$d працюють</item>
         <item quantity="other">%1$d працюють</item>
     </plurals>
-    <plurals name="home_show_all">
-        <item quantity="one">Показати всі %1$d</item>
-        <item quantity="few">Показати всі %1$d</item>
-        <item quantity="many">Показати всі %1$d</item>
-        <item quantity="other">Показати всі %1$d</item>
-    </plurals>
     <string name="home_show_fewer">Показати менше</string>
-    <string name="home_show_worktrees">Показати worktree для %1$s</string>
-    <string name="home_hide_worktrees">Сховати worktree для %1$s</string>
     <string name="home_reorder_note">Торкніться проєкту, щоб змінити його значок. Перетягніть, щоб змінити порядок. Worktree лишаються зі своїм проєктом.</string>
     <string name="home_session_actions_title">Дії із сесією</string>
     <string name="home_session_actions_rename">Перейменувати сесію</string>

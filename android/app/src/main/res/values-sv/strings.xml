@@ -302,10 +302,6 @@
         <item quantity="other">%1$d projekt</item>
     </plurals>
     <string name="home_main_checkout">huvudcheckout</string>
-    <plurals name="home_worktree_count">
-        <item quantity="one">%1$d worktree</item>
-        <item quantity="other">%1$d worktrees</item>
-    </plurals>
     <plurals name="home_all_worktrees">
         <item quantity="one">Alla %1$d worktree</item>
         <item quantity="other">Alla %1$d worktrees</item>
@@ -314,13 +310,7 @@
         <item quantity="one">%1$d körs</item>
         <item quantity="other">%1$d körs</item>
     </plurals>
-    <plurals name="home_show_all">
-        <item quantity="one">Visa alla %1$d</item>
-        <item quantity="other">Visa alla %1$d</item>
-    </plurals>
     <string name="home_show_fewer">Visa färre</string>
-    <string name="home_show_worktrees">Visa worktrees för %1$s</string>
-    <string name="home_hide_worktrees">Dölj worktrees för %1$s</string>
     <string name="home_reorder_note">Tryck på ett projekt för att byta dess ikon. Dra för att ändra ordning. Worktrees stannar hos sitt projekt.</string>
     <string name="home_session_actions_title">Sessionsåtgärder</string>
     <string name="home_session_actions_rename">Byt namn på session</string>

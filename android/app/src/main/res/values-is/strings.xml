@@ -302,10 +302,6 @@
         <item quantity="other">%1$d verkefni</item>
     </plurals>
     <string name="home_main_checkout">aðalmappa</string>
-    <plurals name="home_worktree_count">
-        <item quantity="one">%1$d worktree</item>
-        <item quantity="other">%1$d worktree</item>
-    </plurals>
     <plurals name="home_all_worktrees">
         <item quantity="one">Öll %1$d worktree</item>
         <item quantity="other">Öll %1$d worktree</item>
@@ -314,13 +310,7 @@
         <item quantity="one">%1$d í gangi</item>
         <item quantity="other">%1$d í gangi</item>
     </plurals>
-    <plurals name="home_show_all">
-        <item quantity="one">Sýna allt (%1$d)</item>
-        <item quantity="other">Sýna allt (%1$d)</item>
-    </plurals>
     <string name="home_show_fewer">Sýna færri</string>
-    <string name="home_show_worktrees">Sýna worktree fyrir %1$s</string>
-    <string name="home_hide_worktrees">Fela worktree fyrir %1$s</string>
     <string name="home_reorder_note">Ýttu á verkefni til að breyta tákni þess. Dragðu til að raða upp á nýtt. Worktree haldast með verkefninu sínu.</string>
     <string name="home_session_actions_title">Aðgerðir lotu</string>
     <string name="home_session_actions_rename">Endurnefna lotu</string>

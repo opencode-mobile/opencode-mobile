@@ -298,21 +298,13 @@
         <item quantity="other">ပရောဂျက် %1$d ခု</item>
     </plurals>
     <string name="home_main_checkout">ပင်မ checkout</string>
-    <plurals name="home_worktree_count">
-        <item quantity="other">worktree %1$d ခု</item>
-    </plurals>
     <plurals name="home_all_worktrees">
         <item quantity="other">worktree %1$d ခုလုံး</item>
     </plurals>
     <plurals name="home_running_count">
         <item quantity="other">%1$d ခု လည်ပတ်နေသည်</item>
     </plurals>
-    <plurals name="home_show_all">
-        <item quantity="other">%1$d ခုလုံး ပြရန်</item>
-    </plurals>
     <string name="home_show_fewer">လျှော့ပြရန်</string>
-    <string name="home_show_worktrees">%1$s ၏ worktree များ ပြရန်</string>
-    <string name="home_hide_worktrees">%1$s ၏ worktree များ ဖျောက်ရန်</string>
     <string name="home_reorder_note">ပရောဂျက်၏ အိုင်ကွန်ကို ပြောင်းရန် တို့ပါ။ အစီအစဉ်ပြန်စီရန် ဆွဲပါ။ worktree များသည် ၎င်းတို့၏ ပရောဂျက်နှင့်အတူ ရှိနေပါမည်။</string>
     <string name="home_session_actions_title">ဆက်ရှင် လုပ်ဆောင်ချက်များ</string>
     <string name="home_session_actions_rename">ဆက်ရှင် အမည်ပြောင်းရန်</string>

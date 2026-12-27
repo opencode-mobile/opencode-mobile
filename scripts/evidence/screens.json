@@ -32,6 +32,26 @@
     "steps": [{ "wait": "Git status check" }, { "tap": "Studio Mac" }],
     "ready": "Manage in Settings"
   },
+  "project-filter": {
+    "about": "Filter by project from the Home dock",
+    "steps": [
+      { "wait": "Git status check" },
+      { "tap": "All projects" }
+    ],
+    "ready": "Filter by project"
+  },
+  "project-filter-worktree": {
+    "about": "Filter by project while Home shows one worktree",
+    "steps": [
+      { "wait": "Git status check" },
+      { "tap": "More options" },
+      { "tap": "Worktrees" },
+      { "tap": "More actions for fix-login" },
+      { "tap": "Show sessions on Home" },
+      { "tap": "web-app, fix-login" }
+    ],
+    "ready": "Filter by project"
+  },
   "settings": {
     "about": "Settings",
     "steps": [{ "tap": "More options" }, { "tap": "Settings" }],

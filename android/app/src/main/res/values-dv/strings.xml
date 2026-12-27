@@ -302,10 +302,6 @@
         <item quantity="other">%1$d ޕްރޮޖެކްޓް</item>
     </plurals>
     <string name="home_main_checkout">މައިގަނޑު ޗެކްއައުޓް</string>
-    <plurals name="home_worktree_count">
-        <item quantity="one">%1$d ވޯކްޓްރީ</item>
-        <item quantity="other">%1$d ވޯކްޓްރީ</item>
-    </plurals>
     <plurals name="home_all_worktrees">
         <item quantity="one">ހުރިހާ %1$d ވޯކްޓްރީ</item>
         <item quantity="other">ހުރިހާ %1$d ވޯކްޓްރީ</item>
@@ -314,13 +310,7 @@
         <item quantity="one">%1$d ދުވަނީ</item>
         <item quantity="other">%1$d ދުވަނީ</item>
     </plurals>
-    <plurals name="home_show_all">
-        <item quantity="one">ހުރިހާ %1$d ދައްކާ</item>
-        <item quantity="other">ހުރިހާ %1$d ދައްކާ</item>
-    </plurals>
     <string name="home_show_fewer">މަދުކޮށް ދައްކާ</string>
-    <string name="home_show_worktrees">%1$s ގެ ވޯކްޓްރީތައް ދައްކާ</string>
-    <string name="home_hide_worktrees">%1$s ގެ ވޯކްޓްރީތައް ފޮރުވާ</string>
     <string name="home_reorder_note">ޕްރޮޖެކްޓެއްގެ އައިކަން ބަދަލުކުރުމަށް އެއަށް ޓެޕްކުރޭ. ތަރުތީބު ބަދަލުކުރުމަށް ދަމާ. ވޯކްޓްރީތައް ހުންނާނީ އޭގެ ޕްރޮޖެކްޓާއެކު.</string>
     <string name="home_session_actions_title">ސެޝަންގެ އެކްޝަންތައް</string>
     <string name="home_session_actions_rename">ސެޝަންގެ ނަން ބަދަލުކުރޭ</string>
