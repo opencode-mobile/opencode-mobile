@@ -10,8 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -91,16 +89,24 @@ private fun DialogPanel(
                 .outsideTap {},
         elevation = style.elevation("elevation"),
     ) {
-        Column(Modifier.padding(DSTheme.space.xl), verticalArrangement = Arrangement.spacedBy(DSTheme.space.sm)) {
-            DSLabel(title, style.text("titleText"), Modifier.fillMaxWidth().semantics { heading() }, align = align)
-            DSLabel(
-                text = body,
-                type = DSTheme.type.body,
-                modifier = Modifier.weight(1f, fill = false).fillMaxWidth().verticalScroll(rememberScrollState()),
-                color = DSTheme.colors.textMuted,
-                align = align,
-            )
-            DialogActions(actions, leadingAction, style.option("actions") == "stack", centered, kind)
+        val space = DSTheme.space
+        val sides = Modifier.padding(horizontal = space.xl)
+        OverlayColumn(
+            head = {
+                DSLabel(
+                    text = title,
+                    type = style.text("titleText"),
+                    modifier = sides.padding(top = space.xl).fillMaxWidth().semantics { heading() },
+                    align = align,
+                )
+            },
+            foot = {
+                Box(sides.padding(top = space.sm, bottom = space.xl)) {
+                    DialogActions(actions, leadingAction, style.option("actions") == "stack", centered, kind)
+                }
+            },
+        ) {
+            DSLabel(body, DSTheme.type.body, sides.padding(top = space.sm).fillMaxWidth(), DSTheme.colors.textMuted, align = align)
         }
     }
 }

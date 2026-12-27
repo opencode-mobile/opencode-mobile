@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CornerSize
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
@@ -20,14 +21,20 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.IntrinsicMeasurable
+import androidx.compose.ui.layout.IntrinsicMeasureScope
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.LayoutModifier
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.constrainWidth
@@ -45,7 +52,6 @@ import dev.opencode.designsystem.draw.rememberDSPress
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.spec.DSTypeRole
 import dev.opencode.designsystem.theme.DSTheme
-import dev.opencode.designsystem.theme.dsShape
 
 enum class DSSegmentedControlWidth { hug, fill }
 
@@ -89,16 +95,19 @@ fun DSSegmentedControl(
     val cells = track == "outline" && indicator == "solid"
     val inset = if (cells || track == "none" || indicator == "underline") DSTheme.space.none else DSTheme.space.xxs
     val fit = remember { SegmentFit() }
-    val outer = if (fit.stacked) minOf(style.radius("radius"), style.size("height") / 2) else style.radius("radius")
+    val radius = style.radius("radius")
+    // Under each other the segments make a shape that is too high for a pill.
+    val stackedRadius = minOf(radius, style.size("height") / 2)
+    val indent = line + inset
     val look =
         SegmentLook(
             fill = segmentFill(indicator, stroke),
-            radius = if (indicator == "underline") 0.dp else (outer - line - inset).coerceAtLeast(0.dp),
+            radius = if (indicator == "underline") 0.dp else (radius - indent).coerceAtLeast(0.dp),
+            stackedRadius = if (indicator == "underline") 0.dp else (stackedRadius - indent).coerceAtLeast(0.dp),
             raised = indicator == "raised",
             underline = indicator == "underline",
             cellLine = if (cells) line else 0.dp,
             text = style.text("text"),
-            stacked = fit.stacked,
         )
     val trackFill =
         DSFill(
@@ -116,9 +125,9 @@ fun DSSegmentedControl(
                 .inputLabel(accessibilityLabel)
                 .then(if (fill) Modifier.fillMaxWidth() else Modifier)
                 .dsDisabled(!press.enabled)
-                .dsContainer(trackFill, dsShape(outer))
+                .dsContainer(trackFill, RoundedCornerShape(fit.corner { if (it) stackedRadius else radius }))
                 .defaultMinSize(minHeight = style.size("height"))
-                .padding(line + inset)
+                .padding(indent)
                 .selectableGroup(),
     ) {
         segments.forEachIndexed { index, segment ->
@@ -139,20 +148,81 @@ fun DSSegmentedControl(
     }
 }
 
-/** How the segments fit, found while they are measured: the padding at their sides in pixels, and whether they are [stacked]. */
+/**
+ * How the segments fit, found while they are measured: the padding at their sides in pixels, and whether they are [stacked]. Only
+ * their own measuring and drawing read it, which come after that, so that nothing has to be composed again.
+ */
 @Stable
 private class SegmentFit {
     var side by mutableIntStateOf(0)
     var stacked by mutableStateOf(false)
+
+    fun corner(radius: (stacked: Boolean) -> Dp): CornerSize = FitCorner(this, radius(false), radius(true))
 }
 
-/** Reads the padding while measuring, so the row can choose it just before. */
-private fun Modifier.sidePadding(side: () -> Int): Modifier =
-    layout { measurable, constraints ->
-        val both = side() * 2
-        val placeable = measurable.measure(constraints.offset(horizontal = -both))
-        layout(constraints.constrainWidth(placeable.width + both), placeable.height) { placeable.placeRelative(side(), 0) }
+/** A corner that is asked for its size when it is drawn. */
+private data class FitCorner(
+    val fit: SegmentFit,
+    val beside: Dp,
+    val stacked: Dp,
+) : CornerSize {
+    override fun toPx(
+        shapeSize: Size,
+        density: Density,
+    ): Float = with(density) { (if (fit.stacked) stacked else beside).toPx() }
+}
+
+/**
+ * The room round a segment's label: a [divider] before it, above it when the segments are stacked, and the padding that the row has
+ * just chosen at its sides. What a segment wants to be is said with the divider and without that padding.
+ */
+private data class SegmentRoom(
+    val fit: SegmentFit,
+    val divider: Dp,
+) : LayoutModifier {
+    override fun MeasureScope.measure(
+        measurable: Measurable,
+        constraints: Constraints,
+    ): MeasureResult {
+        val line = divider.roundToPx()
+        val before = if (fit.stacked) 0 else line
+        val above = if (fit.stacked) line else 0
+        val both = fit.side * 2 + before
+        val placeable = measurable.measure(constraints.offset(horizontal = -both, vertical = -above))
+        return layout(constraints.constrainWidth(placeable.width + both), placeable.height + above) {
+            placeable.placeRelative(before + fit.side, above)
+        }
     }
+
+    override fun IntrinsicMeasureScope.minIntrinsicWidth(
+        measurable: IntrinsicMeasurable,
+        height: Int,
+    ): Int = measurable.minIntrinsicWidth(height) + divider.roundToPx()
+
+    override fun IntrinsicMeasureScope.maxIntrinsicWidth(
+        measurable: IntrinsicMeasurable,
+        height: Int,
+    ): Int = measurable.maxIntrinsicWidth(height) + divider.roundToPx()
+
+    override fun IntrinsicMeasureScope.minIntrinsicHeight(
+        measurable: IntrinsicMeasurable,
+        width: Int,
+    ): Int = heightFor(width, measurable::minIntrinsicHeight)
+
+    override fun IntrinsicMeasureScope.maxIntrinsicHeight(
+        measurable: IntrinsicMeasurable,
+        width: Int,
+    ): Int = heightFor(width, measurable::maxIntrinsicHeight)
+
+    private fun IntrinsicMeasureScope.heightFor(
+        width: Int,
+        height: (Int) -> Int,
+    ): Int {
+        val line = divider.roundToPx()
+        val inside = width - fit.side * 2 - if (fit.stacked) 0 else line
+        return height(inside.coerceAtLeast(0)) + if (fit.stacked) line else 0
+    }
+}
 
 @Composable
 private fun SegmentRow(
@@ -165,12 +235,10 @@ private fun SegmentRow(
     val tight = DSTheme.space.xs
     val touch = DSTheme.size.touch
     Layout(content, modifier) { segments, constraints ->
-        // Both widths hold the padding of the last time.
-        val was = fit.side * 2
         val widths =
             segmentWidths(
-                natural = segments.map { it.maxIntrinsicWidth(Constraints.Infinity) - was },
-                words = segments.map { it.minIntrinsicWidth(Constraints.Infinity) - was },
+                natural = segments.map { it.maxIntrinsicWidth(Constraints.Infinity) },
+                words = segments.map { it.minIntrinsicWidth(Constraints.Infinity) },
                 room = if (constraints.hasBoundedWidth) constraints.maxWidth else null,
                 fill = fill,
                 padding = tight.roundToPx()..most.roundToPx(),
@@ -242,13 +310,12 @@ internal fun segmentWidths(
 private class SegmentLook(
     val fill: DSFill,
     val radius: Dp,
+    val stackedRadius: Dp,
     val raised: Boolean,
     val underline: Boolean,
     /** Width of the line between cells; 0 when segments stand apart. */
     val cellLine: Dp,
     val text: DSTypeRole,
-    /** The segments stand under each other. */
-    val stacked: Boolean,
 )
 
 @Composable
@@ -277,19 +344,23 @@ private fun Segment(
 ) {
     val colors = DSTheme.colors
     val press = rememberDSPress(busy = !takesInput)
-    val round = dsShape(look.radius)
-    val square = CornerSize(0.dp)
-    val shape =
-        if (look.cellLine == 0.dp) {
-            round
-        } else {
-            round.copy(
-                topStart = if (first) round.topStart else square,
-                bottomStart = if (if (look.stacked) last else first) round.bottomStart else square,
-                topEnd = if (if (look.stacked) first else last) round.topEnd else square,
-                bottomEnd = if (last) round.bottomEnd else square,
-            )
+    // Cells share the corners of the track: the first and the last have two each, on other sides once they are stacked.
+    val corner = { beside: Boolean, stacked: Boolean ->
+        fit.corner {
+            when {
+                look.cellLine > 0.dp && !(if (it) stacked else beside) -> 0.dp
+                it -> look.stackedRadius
+                else -> look.radius
+            }
         }
+    }
+    val shape =
+        RoundedCornerShape(
+            topStart = corner(first, first),
+            topEnd = corner(last, first),
+            bottomEnd = corner(last, last),
+            bottomStart = corner(first, last),
+        )
     val fill = if (chosen) look.fill else dsFill("ghost").copy(content = colors.textMuted)
     val elevation = if (chosen && look.raised) DSTheme.elevation.low else DSTheme.elevation.none
     val divider = if (first) 0.dp else look.cellLine
@@ -304,14 +375,13 @@ private fun Segment(
                 .drawWithContent {
                     drawContent()
                     val start = divider.toPx()
-                    val left = if (layoutDirection == LayoutDirection.Rtl && !look.stacked) size.width - start else 0f
-                    val line = if (look.stacked) Size(size.width, start) else Size(start, size.height)
+                    val left = if (layoutDirection == LayoutDirection.Rtl && !fit.stacked) size.width - start else 0f
+                    val line = if (fit.stacked) Size(size.width, start) else Size(start, size.height)
                     if (start > 0f) drawRect(colors.borderStrong, Offset(left, 0f), line)
                     val height = bar.toPx()
                     if (height > 0f) drawRect(colors.primary, Offset(0f, size.height - height), Size(size.width, height))
                 }.dsContainer(fill, shape, elevation, press)
-                .padding(start = if (look.stacked) 0.dp else divider, top = if (look.stacked) divider else 0.dp)
-                .sidePadding { fit.side }
+                .then(SegmentRoom(fit, divider))
                 .padding(vertical = DSTheme.space.xxs),
         contentAlignment = Alignment.Center,
     ) {

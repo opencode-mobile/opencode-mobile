@@ -9,10 +9,15 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -43,6 +48,7 @@ import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsInsetFocusRing
 import dev.opencode.designsystem.draw.dsPressMotion
+import dev.opencode.designsystem.draw.focusShape
 import dev.opencode.designsystem.draw.rememberDSPress
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSComponentStyle
@@ -264,24 +270,40 @@ internal fun circleFill(
 
 /**
  * Puts a badge over the upper end corner of the glyph of [glyphSize] in the middle of the parent Box: on the corner itself,
- * or further [inside], where a count and anything on a Tab Bar goes. It takes no space of its own. A badge that would reach more
- * than [most] above the middle of the glyph grows downwards instead.
+ * or further [inside], where a count and anything on a Tab Bar goes. It takes no space of its own.
  */
 @Composable
 internal fun Modifier.onGlyphCorner(
     glyphSize: Dp,
     inside: Boolean = false,
-    most: Dp = Dp.Infinity,
 ): Modifier {
     val over = DSTheme.space.xs
     val start = if (inside) glyphSize / 4 else glyphSize / 2 - over
     val bottom = if (inside) glyphSize / 10 else over - glyphSize / 2
     return layout { measurable, _ ->
         val badge = measurable.measure(Constraints())
-        val top = bottom.roundToPx() - badge.height
-        layout(0, 0) { badge.placeRelative(start.roundToPx(), if (most == Dp.Infinity) top else maxOf(top, -most.roundToPx())) }
+        layout(0, 0) { badge.placeRelative(start.roundToPx(), bottom.roundToPx() - badge.height) }
     }
 }
+
+/** The focus in a Tab Bar or a Navigation Rail, which goes to the [chosen] place of the one that takes over from the other. */
+@Stable
+internal class DSPlacesFocus {
+    val chosen = FocusRequester()
+    var isInside = false
+        private set
+
+    /** True while the focus is on its way to the other one. What it rests on meanwhile has no claim to it. */
+    var moves = false
+
+    val tracker = Modifier.onFocusChanged { isInside = it.hasFocus }
+}
+
+internal val LocalDSPlacesFocus = staticCompositionLocalOf<DSPlacesFocus?> { null }
+
+@Composable
+internal fun Modifier.chosenPlace(selected: Boolean): Modifier =
+    LocalDSPlacesFocus.current?.takeIf { selected }?.let { focusRequester(it.chosen) } ?: this
 
 /** What a selected tab draws with: [on] by itself, [onSoft] on [soft], [onSolid] on [solid]. */
 internal class SelectedColors(
@@ -345,6 +367,7 @@ internal fun EdgePressable(
         Box(
             modifier =
                 modifier
+                    .focusShape(isControl = enabled)
                     .clickable(press.interactions, indication = null, enabled = enabled, role = role, onClick = onClick)
                     .dsPressMotion(press, none)
                     .dsDisabled(!enabled)

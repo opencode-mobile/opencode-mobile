@@ -1,12 +1,10 @@
 package dev.opencode.designsystem
 
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.gestures.BringIntoViewSpec
 import dev.opencode.designsystem.components.actions.BarLabel
 import dev.opencode.designsystem.components.actions.BarLabels
 import dev.opencode.designsystem.components.actions.droppedLabels
 import dev.opencode.designsystem.components.actions.withRoomForWords
-import dev.opencode.designsystem.components.layout.AboveBars
 import dev.opencode.designsystem.components.navigation.DSTabBarLabels
 import dev.opencode.designsystem.components.navigation.DSTabsWidth
 import dev.opencode.designsystem.components.navigation.DSToolbarPlacement
@@ -19,7 +17,6 @@ import dev.opencode.designsystem.components.overlays.DSBottomSheetDetent
 import dev.opencode.designsystem.components.overlays.DSDialogKind
 import dev.opencode.designsystem.components.overlays.DSMenuItemKind
 import dev.opencode.designsystem.components.overlays.DSTooltipEdge
-import dev.opencode.designsystem.draw.ClearOfEdges
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import kotlin.enums.EnumEntries
@@ -108,21 +105,6 @@ class ChromeVariantsTest {
         assertEquals(listOf(130, 70), listOf(100, 100).withRoomForWords(listOf(130, 60)))
         assertEquals(listOf(90, 140, 70), listOf(100, 100, 100).withRoomForWords(listOf(80, 140, 40)))
         assertEquals(listOf(100, 100), listOf(100, 100).withRoomForWords(listOf(150, 60)))
-    }
-
-    @Test
-    fun `what gets focus scrolls clear of the bars over the page`() {
-        val spec = AboveBars(object : BringIntoViewSpec {}) { 100 }
-        // In a page 500 high of which 400 can be seen.
-        assertEquals(listOf(0f, 50f, 100f), listOf(300f, 350f, 400f).map { spec.calculateScrollDistance(it, 100f, 500f) })
-        assertEquals(-20f, spec.calculateScrollDistance(-20f, 100f, 500f))
-    }
-
-    @Test
-    fun `a focused button in a scrolling group comes in clear of the edges`() {
-        val spec = ClearOfEdges(object : BringIntoViewSpec {}, 20f)
-        // A row 400 wide.
-        assertEquals(listOf(0f, -20f, 0f, 20f), listOf(20f, 0f, 280f, 300f).map { spec.calculateScrollDistance(it, 100f, 400f) })
     }
 
     @Test

@@ -1,6 +1,7 @@
 package dev.opencode.designsystem.components.navigation
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -37,6 +38,7 @@ import androidx.compose.ui.unit.Dp
 import dev.opencode.designsystem.components.layout.LocalDSEdgeInset
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
+import dev.opencode.designsystem.draw.showsFocus
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.dsShape
@@ -94,8 +96,17 @@ fun DSTabs(
                 .fillMaxWidth()
                 // Under the tabs, so the selected one's underline or block covers it.
                 .bottomRule(rule, ruleColor)
-                .then(if (fill) Modifier else Modifier.horizontalScroll(scroll).padding(horizontal = scrollInset))
-                .height(IntrinsicSize.Min)
+                .then(
+                    if (fill) {
+                        Modifier
+                    } else {
+                        Modifier
+                            .horizontalScroll(
+                                scroll,
+                            ).showsFocus(scroll, Orientation.Horizontal)
+                            .padding(horizontal = scrollInset)
+                    },
+                ).height(IntrinsicSize.Min)
                 .padding(vertical = if (pill) space.xs else space.none)
                 .selectableGroup()
                 .semantics { accessibilityLabel?.let { contentDescription = it } },

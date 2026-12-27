@@ -32,6 +32,7 @@ import dev.opencode.designsystem.components.overlays.MenuPanel
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.dsDisabled
+import dev.opencode.designsystem.draw.focusShape
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.LocalDSContentColor
@@ -106,6 +107,7 @@ private fun SelectTrigger(
             modifier
                 .then(named)
                 .fillMaxWidth()
+                .focusShape()
                 .clickable(
                     interactionSource = press.interactions,
                     indication = null,

@@ -42,6 +42,8 @@ import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsFocusRing
 import dev.opencode.designsystem.draw.dsNaturalWidth
 import dev.opencode.designsystem.draw.dsPressMotion
+import dev.opencode.designsystem.draw.focusRingRoom
+import dev.opencode.designsystem.draw.focusShape
 import dev.opencode.designsystem.draw.rememberDSPress
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSTheme
@@ -144,6 +146,7 @@ private fun Half(
                 .zIndex(if (press.focused) 1f else 0f)
                 .fillMaxHeight()
                 .defaultMinSize(minWidth = DSTheme.size.touch)
+                .focusShape(focusRingRoom())
                 .clickable(press.interactions, indication = null, enabled = press.enabled, role = Role.Button, onClick = onClick)
                 .dsFocusRing(press.focused, shape)
                 .drawBehind {
@@ -169,6 +172,7 @@ private fun rememberEither(
         interactions = first.interactions,
         enabled = first.enabled,
         busy = false,
+        loading = false,
         pressed = first.pressed || second.pressed,
         focused = false,
         progress = progress,

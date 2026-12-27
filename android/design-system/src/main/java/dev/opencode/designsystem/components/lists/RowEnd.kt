@@ -2,18 +2,9 @@ package dev.opencode.designsystem.components.lists
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.node.ModifierNodeElement
-import androidx.compose.ui.node.requireLayoutCoordinates
-import androidx.compose.ui.platform.InspectorInfo
-import androidx.compose.ui.relocation.BringIntoViewModifierNode
-import androidx.compose.ui.relocation.bringIntoView
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.toSize
 import dev.opencode.designsystem.components.actions.DSRowButtons
 import dev.opencode.designsystem.theme.DSTheme
 
@@ -75,27 +66,3 @@ internal fun goesBelow(
 ): Boolean = width - button - gap < least
 
 private val LEAST_TEXT = 96.dp
-
-/** When something inside, such as a button that got focus, asks to be scrolled into view, the whole row comes. */
-internal fun Modifier.bringsWholeRow(): Modifier = this then WholeRowElement
-
-private data object WholeRowElement : ModifierNodeElement<WholeRowNode>() {
-    override fun create() = WholeRowNode()
-
-    override fun update(node: WholeRowNode) = Unit
-
-    override fun InspectorInfo.inspectableProperties() {
-        name = "bringsWholeRow"
-    }
-}
-
-private class WholeRowNode :
-    Modifier.Node(),
-    BringIntoViewModifierNode {
-    override suspend fun bringIntoView(
-        childCoordinates: LayoutCoordinates,
-        boundsProvider: () -> Rect?,
-    ) {
-        bringIntoView { if (isAttached) Rect(Offset.Zero, requireLayoutCoordinates().size.toSize()) else null }
-    }
-}

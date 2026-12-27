@@ -19,6 +19,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.semantics.dismiss
 import androidx.compose.ui.semantics.semantics
+import dev.opencode.designsystem.components.layout.LocalDSFocusReturn
 import dev.opencode.designsystem.theme.DSTheme
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
@@ -105,6 +106,7 @@ fun DSSnackbarHost(
         val accessibility = LocalAccessibilityManager.current
         val leaveTime = DSTheme.motion.standard.toLong()
         val held = hovered || focused
+        val back = LocalDSFocusReturn.current
 
         LaunchedEffect(visit.state, held) {
             when (visit.state) {
@@ -133,7 +135,10 @@ fun DSSnackbarHost(
                 message = visit.message,
                 tone = visit.tone,
                 actionLabel = visit.actionLabel,
-                onAction = { visit.leave(acted = true) },
+                onAction = {
+                    if (focused) back?.restore()
+                    visit.leave(acted = true)
+                },
                 pose = if (visit.state == DSSnackbarState.shown) SnackbarPose.shown else SnackbarPose.gone,
                 modifier =
                     Modifier

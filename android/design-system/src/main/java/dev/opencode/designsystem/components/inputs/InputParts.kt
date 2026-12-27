@@ -21,6 +21,7 @@ import dev.opencode.designsystem.draw.DSPress
 import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.draw.dsInsetFocusRing
 import dev.opencode.designsystem.draw.dsPressMotion
+import dev.opencode.designsystem.draw.focusShape
 import dev.opencode.designsystem.draw.rememberDSPress
 import dev.opencode.designsystem.spec.DSElevation
 import dev.opencode.designsystem.theme.DSTheme
@@ -65,13 +66,14 @@ internal fun Modifier.innerPressable(
     elevation: DSElevation = DSTheme.elevation.none,
     role: Role? = Role.Button,
 ): Modifier =
-    clickable(
-        interactionSource = press.interactions,
-        indication = null,
-        enabled = press.takesInput,
-        role = role,
-        onClick = onClick,
-    ).dsPressMotion(press, elevation)
+    focusShape(isControl = press.takesInput)
+        .clickable(
+            interactionSource = press.interactions,
+            indication = null,
+            enabled = press.takesInput,
+            role = role,
+            onClick = onClick,
+        ).dsPressMotion(press, elevation)
         .dsDisabled(!press.enabled)
         .dsInsetFocusRing(press.focused, shape)
 

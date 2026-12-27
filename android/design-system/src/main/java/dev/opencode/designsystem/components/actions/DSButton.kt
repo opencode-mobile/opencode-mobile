@@ -120,7 +120,7 @@ internal fun ButtonBody(
         shape = shape,
         modifier = modifier.then(fillWidth),
         elevation = style.elevation("elevation"),
-        press = rememberDSPress(enabled = enabled, busy = loading),
+        press = rememberDSPress(enabled = enabled, loading = loading),
         joined = joined,
     ) {
         val face: @Composable () -> Unit = {

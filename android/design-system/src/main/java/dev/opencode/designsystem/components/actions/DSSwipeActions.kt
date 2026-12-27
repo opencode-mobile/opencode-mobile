@@ -2,6 +2,7 @@ package dev.opencode.designsystem.components.actions
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -32,10 +33,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.translate
+import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.InputMode
@@ -56,6 +62,7 @@ import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -124,6 +131,12 @@ class DSSwipeActionsState internal constructor(
     internal var committed by mutableStateOf(held != null)
     internal var place: LayoutCoordinates? = null
     internal var focused by mutableStateOf<DSSwipeActionsEdge?>(null)
+
+    /** True while the focus goes on from the row to its first action. */
+    internal var enters by mutableStateOf(false)
+
+    /** The actions of a closed row take no focus, but the focus can go on from one side to the other. */
+    internal fun takesFocus(edge: DSSwipeActionsEdge): Boolean = enters || focused != null || open == edge
 
     /** The side the row is off from now. */
     internal val side: DSSwipeActionsEdge?
@@ -211,10 +224,17 @@ fun DSSwipeActions(
     val speed by rememberUpdatedState(DSTheme.motion.standardSpec<Float>())
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val rowFocus = remember { FocusRequester() }
+    val firstAction = remember { FocusRequester() }
+    val hasActions = leading.isNotEmpty() || trailing.isNotEmpty()
+    val focus = LocalFocusManager.current
     val full by rememberUpdatedState(fullSwipe)
     val sides by rememberUpdatedState(mapOf(DSSwipeActionsEdge.leading to leading, DSSwipeActionsEdge.trailing to trailing))
     OneOpenRow(state) { scope.launch { state.settle(null, speed) } }
-    FollowFocus(state) { scope.launch { state.settle(it, speed) } }
+    FollowFocus(state) { scope.launch { state.settle(it, snap()) } }
+    LaunchedEffect(state, state.open) {
+        // Closed by a finger elsewhere. In touch mode a row takes no focus, and then nothing has it.
+        if (state.open == null && state.focused != null && state.held == null && !rowFocus.requestFocus()) focus.clearFocus()
+    }
 
     fun act(action: DSSwipeAction) {
         if (keyboard && state.focused != null) rowFocus.requestFocus()
@@ -253,13 +273,21 @@ fun DSSwipeActions(
                     Box(
                         Modifier
                             .focusRequester(rowFocus)
-                            .focusGroup()
+                            .focusProperties {
+                                onExit = {
+                                    if (hasActions && requestedFocusDirection == FocusDirection.Next && state.held == null) {
+                                        state.enters = true
+                                        firstAction.requestFocus()
+                                        state.enters = false
+                                    }
+                                }
+                            }.focusGroup()
                             .then(if (off) Modifier.openRow(state, radius) else Modifier),
                         propagateMinConstraints = true,
                     ) { CompositionLocalProvider(LocalDSThing provides thing, LocalDSWideRow provides true, content = row) }
                 },
-                { Side(DSSwipeActionsEdge.leading, leading, state, radius, ::act) },
-                { Side(DSSwipeActionsEdge.trailing, trailing, state, radius, ::act) },
+                { Side(DSSwipeActionsEdge.leading, leading, state, radius, firstAction, ::act) },
+                { Side(DSSwipeActionsEdge.trailing, trailing, state, radius, firstAction.takeIf { leading.isEmpty() }, ::act) },
             ),
         modifier =
             modifier
@@ -361,6 +389,7 @@ private fun Side(
     actions: List<DSSwipeAction>,
     state: DSSwipeActionsState,
     radius: Dp,
+    first: FocusRequester?,
     onAct: (DSSwipeAction) -> Unit,
 ) {
     val style = DSTheme.component("swipeActions")
@@ -391,6 +420,8 @@ private fun Side(
             end = if (leads) hidden else 0.dp,
             modifier =
                 Modifier
+                    .then(if (index == 0 && first != null) Modifier.focusRequester(first) else Modifier)
+                    .focusProperties { canFocus = state.takesFocus(edge) }
                     .onFocusChanged {
                         if (it.isFocused) {
                             state.focused = edge
@@ -403,7 +434,8 @@ private fun Side(
                     .then(
                         if (shows) Modifier.semantics { contentDescription = action.label } else Modifier.clearAndSetSemantics {},
                     ),
-        ) { onAct(action) }
+            // What a closed row covers takes no press either.
+        ) { if (state.open == edge) onAct(action) }
     }
 }
 
@@ -421,7 +453,8 @@ private fun ActionUnder(
     val space = DSTheme.space
     val beside = style.option("label") == "beside"
     val pad = if (beside) space.xl else space.md
-    DSPressable(onClick, fill, shape, modifier, joined = true) {
+    // The ring goes round the part that shows.
+    DSPressable(onClick, fill, shape, modifier, joined = true, ringShape = TuckedShape(shape, start, end)) {
         val whole = @Composable {
             val glyph = @Composable { DSGlyphMark(action.glyph, DSTheme.size.iconMd) }
             val label = @Composable { DSLabel(action.label, style.text("text"), Modifier.clearAndSetSemantics {}, maxLines = 1) }
@@ -440,6 +473,29 @@ private fun ActionUnder(
             }
         }
         FittingAction(pad, start, end, whole) { DSGlyphMark(action.glyph, DSTheme.size.iconMd) }
+    }
+}
+
+/** A [shape] without the parts at its [start] and [end] that lie under something. */
+private data class TuckedShape(
+    val shape: Shape,
+    val start: Dp,
+    val end: Dp,
+) : Shape {
+    override fun createOutline(
+        size: Size,
+        layoutDirection: LayoutDirection,
+        density: Density,
+    ): Outline {
+        val before = with(density) { start.toPx() }
+        val after = with(density) { end.toPx() }
+        val left = if (layoutDirection == LayoutDirection.Ltr) before else after
+        val inner = shape.createOutline(size.copy(width = (size.width - before - after).coerceAtLeast(0f)), layoutDirection, density)
+        return when (inner) {
+            is Outline.Rectangle -> Outline.Rectangle(inner.rect.translate(left, 0f))
+            is Outline.Rounded -> Outline.Rounded(inner.roundRect.translate(Offset(left, 0f)))
+            is Outline.Generic -> inner
+        }
     }
 }
 

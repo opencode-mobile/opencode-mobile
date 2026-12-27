@@ -1,7 +1,5 @@
 package dev.opencode.designsystem.components.actions
 
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -13,13 +11,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.ZeroCornerSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.key
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
@@ -30,7 +25,7 @@ import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import dev.opencode.designsystem.components.layout.LocalDSEdgeInset
-import dev.opencode.designsystem.draw.ClearOfEdges
+import dev.opencode.designsystem.draw.focusRingRoom
 import dev.opencode.designsystem.draw.scrollWithRoom
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSTheme
@@ -104,7 +99,6 @@ fun DSButtonGroup(
 }
 
 /** One line that scrolls. A button that gets focus comes into view clear of the edges. */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ScrollingRow(
     gap: Dp,
@@ -112,15 +106,8 @@ private fun ScrollingRow(
     modifier: Modifier,
     content: @Composable () -> Unit,
 ) {
-    val room = DSTheme.state.focusWidth + DSTheme.state.focusOffset
-    val own = LocalBringIntoViewSpec.current
-    val margin = with(LocalDensity.current) { (room + inset).toPx() }
-    val clear = remember(own, margin) { ClearOfEdges(own, margin) }
-    CompositionLocalProvider(LocalBringIntoViewSpec provides clear) {
-        Row(modifier.scrollWithRoom(room, inset), Arrangement.spacedBy(gap)) {
-            CompositionLocalProvider(LocalBringIntoViewSpec provides own) { content() }
-        }
-    }
+    val room = focusRingRoom()
+    Row(modifier.scrollWithRoom(room, inset, edge = room + inset), Arrangement.spacedBy(gap)) { content() }
 }
 
 @Composable

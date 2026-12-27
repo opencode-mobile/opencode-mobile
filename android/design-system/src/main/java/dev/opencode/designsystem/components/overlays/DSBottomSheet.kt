@@ -22,9 +22,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CornerSize
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -143,35 +141,37 @@ private fun BoxScope.SheetPanel(
                     .outsideTap {},
             elevation = style.elevation("elevation"),
         ) {
-            Column(Modifier.windowInsetsPadding(insets).padding(bottom = stroke)) {
-                SheetHead(
-                    title = title,
-                    held = held,
-                    modifier =
-                        Modifier.draggable(
-                            state = rememberDraggableState { pulled = (pulled + it).coerceAtLeast(0f) },
-                            orientation = Orientation.Vertical,
-                            enabled = inline == null,
-                            onDragStarted = { dragging = true },
-                            onDragStopped = {
-                                dragging = false
-                                if (pulled > height * CLOSE_PART) dismiss()
-                            },
-                        ),
-                )
-                Column(
-                    Modifier
-                        .weight(1f, fill = detent != DSBottomSheetDetent.content)
-                        .fillMaxWidth()
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = space.screen)
-                        .padding(top = space.xs, bottom = space.lg),
-                ) { CompositionLocalProvider(LocalDSFlushRows provides true) { content() } }
-                val foot = Modifier.padding(horizontal = space.screen).padding(top = space.sm, bottom = space.xl)
-                if (leadingAction != null) {
-                    SplitActions(leadingAction, actions, foot)
-                } else if (actions.isNotEmpty()) {
-                    Column(foot, Arrangement.spacedBy(space.sm)) { actions.forEach { OverlayActionButton(it) } }
+            val foot = Modifier.padding(horizontal = space.screen).padding(top = space.sm, bottom = space.xl)
+            OverlayColumn(
+                modifier = Modifier.windowInsetsPadding(insets).padding(bottom = stroke),
+                fills = detent != DSBottomSheetDetent.content,
+                head = {
+                    SheetHead(
+                        title = title,
+                        held = held,
+                        modifier =
+                            Modifier.draggable(
+                                state = rememberDraggableState { pulled = (pulled + it).coerceAtLeast(0f) },
+                                orientation = Orientation.Vertical,
+                                enabled = inline == null,
+                                onDragStarted = { dragging = true },
+                                onDragStopped = {
+                                    dragging = false
+                                    if (pulled > height * CLOSE_PART) dismiss()
+                                },
+                            ),
+                    )
+                },
+                foot = {
+                    if (leadingAction != null) {
+                        SplitActions(leadingAction, actions, foot)
+                    } else if (actions.isNotEmpty()) {
+                        Column(foot, Arrangement.spacedBy(space.sm)) { actions.forEach { OverlayActionButton(it) } }
+                    }
+                },
+            ) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = space.screen).padding(top = space.xs, bottom = space.lg)) {
+                    CompositionLocalProvider(LocalDSFlushRows provides true) { content() }
                 }
             }
         }

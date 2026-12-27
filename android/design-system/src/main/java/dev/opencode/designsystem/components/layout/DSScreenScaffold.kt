@@ -1,11 +1,8 @@
 package dev.opencode.designsystem.components.layout
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
-import androidx.compose.foundation.gestures.BringIntoViewSpec
-import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -28,6 +25,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -40,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -48,6 +48,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.layoutId
@@ -58,6 +59,8 @@ import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
@@ -65,6 +68,10 @@ import androidx.compose.ui.unit.offset
 import dev.opencode.designsystem.components.actions.LocalSwipedRows
 import dev.opencode.designsystem.components.actions.SwipedRows
 import dev.opencode.designsystem.components.actions.closesSwipedRow
+import dev.opencode.designsystem.components.navigation.DSPlacesFocus
+import dev.opencode.designsystem.components.navigation.LocalDSPlacesFocus
+import dev.opencode.designsystem.draw.holdFocus
+import dev.opencode.designsystem.draw.showsFocus
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.LocalDSContentColor
 
@@ -159,10 +166,21 @@ fun DSScreenScaffold(
     BoxWithConstraints(modifier.fillMaxSize()) {
         val room = WindowRoom.of(maxWidth)
         val sided = room != WindowRoom.Compact
+        val places = remember { DSPlacesFocus() }
+        // Asked before the one that goes is gone.
+        val had = remember(sided) { places.isInside.also { places.moves = it } }
+        LaunchedEffect(sided) {
+            if (had) holdFocus({ places.isInside }) { places.chosen.requestFocus() }
+            places.moves = false
+        }
         Row(Modifier.fillMaxSize()) {
             if (sided) {
                 Box(Modifier.fillMaxHeight().semantics { isTraversalGroup = true }) {
-                    CompositionLocalProvider(LocalDSNarrowSide provides (room == WindowRoom.Medium), content = side)
+                    CompositionLocalProvider(
+                        LocalDSNarrowSide provides (room == WindowRoom.Medium),
+                        LocalDSPlacesFocus provides places,
+                        content = side,
+                    )
                 }
             }
             val start = WindowInsets.safeDrawing.only(WindowInsetsSides.Start)
@@ -172,13 +190,12 @@ fun DSScreenScaffold(
                     .then(if (sided) Modifier.consumeWindowInsets(start) else Modifier)
                     .semantics { isTraversalGroup = true },
             ) {
-                CompositionLocalProvider(LocalDSBesideSide provides sided) { body(Modifier) }
+                CompositionLocalProvider(LocalDSBesideSide provides sided, LocalDSPlacesFocus provides places) { body(Modifier) }
             }
         }
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ScaffoldBody(
     modifier: Modifier,
@@ -203,9 +220,12 @@ private fun ScaffoldBody(
     val bottom = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)
     // What a floating bar and a strip cover. Written while measuring them, before the content that reads it is measured.
     val covered = remember { mutableIntStateOf(0) }
+    val corner = remember { CornerControl() }
     val coveredOutside = LocalDSCovered.current
     // Without a Tab Bar to stand beside, a round button is one more thing in the corner.
     val besideSide = LocalDSBesideSide.current
+    // Where the focus was before it went to a message.
+    val back = remember { DSPaneFocus() }
     val inCorner = listOfNotNull(besideBar.takeIf { besideSide }, floating)
     val clear =
         Modifier
@@ -223,16 +243,22 @@ private fun ScaffoldBody(
     }
     val page: @Composable () -> Unit = {
         val inside = clear.bottomRoom { covered.intValue }
+        // What gets focus comes clear of what lies over the page.
+        val over =
+            remember(covered, corner) {
+                { left: Float, right: Float -> covered.intValue + if (corner.covers(left, right)) corner.height else 0 }
+            }
+        val cornerHeight = with(LocalDensity.current) { corner.own.toDp() }
         val margins =
             if (scrolls) {
-                Modifier.verticalScroll(scroll).then(inside).padding(
+                Modifier.verticalScroll(scroll).showsFocus(scroll, covered = over).then(inside).padding(
                     start = padX,
                     end = padX,
                     top = if (topBar == null) space.xl else space.md,
                     // The last item can scroll clear of a floating control.
                     bottom =
                         when {
-                            inCorner.isNotEmpty() -> DSTheme.size.controlLg + space.xxl
+                            inCorner.isNotEmpty() -> maxOf(DSTheme.size.controlLg + space.xxl, cornerHeight + space.xl)
                             strip != null -> space.lg
                             else -> space.xl
                         },
@@ -240,27 +266,17 @@ private fun ScaffoldBody(
             } else {
                 inside.padding(horizontal = padX)
             }
-        // Only for the page's own scrolling. A row inside that scrolls sideways has nothing lying over it.
-        val own = LocalBringIntoViewSpec.current
-        val focusRoom = with(LocalDensity.current) { (space.sm).roundToPx() }
-        val aboveBars = remember(own, focusRoom) { AboveBars(own) { covered.intValue.let { if (it == 0) 0 else it + focusRoom } } }
-        CompositionLocalProvider(LocalBringIntoViewSpec provides aboveBars) {
-            val inner: @Composable ColumnScope.() -> Unit = {
-                CompositionLocalProvider(LocalBringIntoViewSpec provides own) { content() }
-            }
-            val room = Modifier.fillMaxSize().then(margins).keepsFocus(LocalDSPaneFocus.current)
-            if (!scrolls || (placement == DSScreenScaffoldPlacement.top && foot == null)) {
-                Column(room, content = inner)
-            } else {
-                val last = @Composable { CompositionLocalProvider(LocalBringIntoViewSpec provides own) { foot?.invoke() } }
-                PlacedContent(placement, last, room, inner)
-            }
+        val room = Modifier.fillMaxSize().then(margins).keepsFocus(LocalDSPaneFocus.current)
+        if (!scrolls || (placement == DSScreenScaffoldPlacement.top && foot == null)) {
+            Column(room, content = content)
+        } else {
+            PlacedContent(placement, { foot?.invoke() }, room, content)
         }
     }
     val control: @Composable () -> Unit = {
         if (inCorner.isNotEmpty()) {
             Column(
-                clear.padding(start = padX, end = padX, bottom = space.lg),
+                clear.padding(start = padX, end = padX, bottom = space.lg).onMeasured { corner.own = it.height },
                 Arrangement.spacedBy(space.md),
                 Alignment.End,
             ) { inCorner.forEach { it() } }
@@ -276,7 +292,10 @@ private fun ScaffoldBody(
     val notice: @Composable () -> Unit = {
         // A floating control or a strip below already keeps clear of the system bar.
         val inset = if (inCorner.isEmpty() && strip == null) clear else Modifier.consumeWindowInsets(bottom)
-        message?.let { Box(inset.padding(start = padX, end = padX, bottom = space.md)) { it() } }
+        message?.let {
+            val focus = Modifier.focusProperties { onEnter = { back.save() } }.focusGroup()
+            Box(inset.padding(start = padX, end = padX, bottom = space.md).then(focus)) { it() }
+        }
     }
 
     // Below it the same room as below the bar, so the middles of the two line up.
@@ -305,8 +324,10 @@ private fun ScaffoldBody(
     if (wash != null) StatusBarIcons(wash.takeIf { underStatusBar && washShows })
 
     val swiped = remember { SwipedRows() }
+    SideEffect { back.used = true }
     CompositionLocalProvider(
         LocalSwipedRows provides swiped,
+        LocalDSFocusReturn provides back,
         LocalDSScreenColor provides color,
         LocalDSCovered provides { 0 },
         LocalDSWashed provides (wash != null),
@@ -335,6 +356,7 @@ private fun ScaffoldBody(
                     // Not so for a scaffold in a frame, or under something else.
                     .onGloballyPositioned { underStatusBar = it.fillsTop() }
                     .closesSwipedRow(swiped)
+                    .then(back.modifier)
                     .background(color)
                     .topWash(wash, scroll)
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
@@ -362,8 +384,9 @@ private fun ScaffoldBody(
             val docked = if (floats) 0 else footHeight
             covered.intValue = stripHeight + if (docked > 0) 0 else footHeight + outside
             val room = ((if (docked > 0) floor else height) - headHeight - docked).coerceAtLeast(0)
-            val body = pages.map { it.measure(Constraints.fixed(width, room)) }
             val over = controls.map { it.measure(Constraints(maxWidth = width, maxHeight = room)) }
+            corner.isPlaced(over.firstOrNull(), width, padX.roundToPx(), layoutDirection)
+            val body = pages.map { it.measure(Constraints.fixed(width, room)) }
             // The highest of what stands at the bottom.
             val besideTop = beside.maxOfOrNull { (footHeight + it.height) / 2 } ?: 0
             val taken = maxOf(footHeight + stripHeight + (over.maxOfOrNull { it.height } ?: 0), besideTop)
@@ -435,18 +458,41 @@ internal fun DSScreenScaffoldPlacement.places(
     return ContentPlaces(top, last, height)
 }
 
-/** Scrolls what gets focus clear of the [covered] pixels at the bottom, where a floating bar or a strip lies over the page. */
-@OptIn(ExperimentalFoundationApi::class)
-internal class AboveBars(
-    private val own: BringIntoViewSpec,
-    private val covered: () -> Int,
-) : BringIntoViewSpec {
-    override fun calculateScrollDistance(
-        offset: Float,
-        size: Float,
-        containerSize: Float,
-    ): Float = own.calculateScrollDistance(offset, size, (containerSize - covered()).coerceAtLeast(0f))
+/** What stands in the lower end corner, over the page. Written while measuring it, before the page that reads it is measured. */
+@Stable
+internal class CornerControl {
+    /** Its height by itself, and [height] with the room below it. */
+    var own by mutableIntStateOf(0)
+    var height by mutableIntStateOf(0)
+        private set
+    private var left by mutableIntStateOf(0)
+    private var right by mutableIntStateOf(0)
+
+    /** Whether it lies over a part of the page that reaches from [from] to [to]. */
+    fun covers(
+        from: Float,
+        to: Float,
+    ): Boolean = height > 0 && from < right && to > left
+
+    fun isPlaced(
+        control: Placeable?,
+        page: Int,
+        margin: Int,
+        direction: LayoutDirection,
+    ) {
+        height = control?.height ?: 0
+        val wide = control?.width ?: 0
+        left = if (direction == LayoutDirection.Ltr) page - wide + margin else margin
+        right = if (direction == LayoutDirection.Ltr) page - margin else wide - margin
+    }
 }
+
+private fun Modifier.onMeasured(size: (IntSize) -> Unit): Modifier =
+    layout { measurable, constraints ->
+        val content = measurable.measure(constraints)
+        size(IntSize(content.width, content.height))
+        layout(content.width, content.height) { content.place(0, 0) }
+    }
 
 /** Whether this reaches the top of its window from side to side. */
 private fun LayoutCoordinates.fillsTop(): Boolean = positionInRoot() == Offset.Zero && size.width == findRootCoordinates().size.width
@@ -493,6 +539,9 @@ internal class DSPaneFocus {
 
 /** Set by a Split Pane for the content of its list, which gets the focus back when the list shows again. */
 internal val LocalDSPaneFocus = staticCompositionLocalOf<DSPaneFocus?> { null }
+
+/** The focus on a screen, which goes back to where it was when the button of a message has been used. */
+internal val LocalDSFocusReturn = staticCompositionLocalOf<DSPaneFocus?> { null }
 
 @Composable
 private fun Modifier.keepsFocus(focus: DSPaneFocus?): Modifier {

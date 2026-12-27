@@ -14,6 +14,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import dev.opencode.designsystem.draw.DSTone
+import dev.opencode.designsystem.draw.focusRingRoom
+import dev.opencode.designsystem.draw.focusShape
 import dev.opencode.designsystem.theme.DSTheme
 
 enum class DSRadioGroupAxis { stack, row }
@@ -58,7 +60,7 @@ private fun Radio(
         label = label,
         press = press,
         modifier =
-            Modifier.selectable(
+            Modifier.focusShape(focusRingRoom()).selectable(
                 selected = selected,
                 interactionSource = press.interactions,
                 indication = null,

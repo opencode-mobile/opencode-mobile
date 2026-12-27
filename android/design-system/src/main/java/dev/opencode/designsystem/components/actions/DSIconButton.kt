@@ -34,6 +34,9 @@ import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsFocusRing
 import dev.opencode.designsystem.draw.dsPressMotion
+import dev.opencode.designsystem.draw.focusRingRoom
+import dev.opencode.designsystem.draw.focusShape
+import dev.opencode.designsystem.draw.loads
 import dev.opencode.designsystem.draw.outset
 import dev.opencode.designsystem.draw.rememberDSPress
 import dev.opencode.designsystem.spec.DSElevation
@@ -73,7 +76,7 @@ fun DSIconButton(
             onClick = onClick,
             fill = style.iconButtonFill(emphasis),
             side = style.size(if (size == DSIconButtonSize.compact) "sizeCompact" else "sizeLabelled"),
-            press = rememberDSPress(enabled = enabled, busy = loading),
+            press = rememberDSPress(enabled = enabled, loading = loading),
             modifier = modifier,
         ) { IconButtonMark(glyph, glyphSize, size, loading, glyphFill) }
         return
@@ -106,7 +109,7 @@ internal fun SizedIconButton(
         shape = style.shape("radius"),
         side = side,
         elevation = style.elevation("elevation"),
-        press = rememberDSPress(enabled = enabled, busy = loading),
+        press = rememberDSPress(enabled = enabled, loading = loading),
         modifier = (if (hangs) modifier.outset(end = (side - glyphSize) / 2) else modifier).then(GlyphRoom((side - glyphSize) / 2)),
     ) { IconButtonMark(glyph, glyphSize, size, loading, glyphFill) }
 }
@@ -166,13 +169,15 @@ private fun LabelledIconButton(
         modifier =
             modifier
                 .wrapContentSize(Alignment.TopCenter)
+                .focusShape(focusRingRoom())
                 .semantics { contentDescription = label }
+                .loads(press)
                 .clickable(
                     interactionSource = press.interactions,
                     indication = null,
                     enabled = press.enabled && !press.busy,
                     role = Role.Button,
-                    onClick = onClick,
+                    onClick = { if (!press.loading) onClick() },
                 ).then(if (together) motion else Modifier)
                 .dsDisabled(!press.enabled),
         verticalArrangement = Arrangement.spacedBy(style.space("labelGap")),

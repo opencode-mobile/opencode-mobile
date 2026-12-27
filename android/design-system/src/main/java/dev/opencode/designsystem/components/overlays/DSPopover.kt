@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -48,6 +47,8 @@ import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsInsetFocusRing
+import dev.opencode.designsystem.draw.rememberScrollStop
+import dev.opencode.designsystem.draw.verticalScroll
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.dsShape
 
@@ -154,7 +155,8 @@ private fun PopoverPanel(
     val keyboard = LocalInputModeManager.current.inputMode == InputMode.Keyboard
     // With a control in it, the panel is no stop of its own.
     var alone by remember { mutableStateOf(false) }
-    FocusOnOpen(controls) {
+    val stop = rememberScrollStop()
+    FocusOnOpen(controls, stop) {
         alone = true
         withFrameNanos {}
         panel.requestFocus()
@@ -182,7 +184,7 @@ private fun PopoverPanel(
             Modifier
                 .padding(stroke)
                 .clip(dsShape((radius - stroke).coerceAtLeast(0.dp)))
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(stop)
                 .padding((style.space("pad") - stroke).coerceAtLeast(0.dp))
                 .focusRequester(controls)
                 .focusGroup(),

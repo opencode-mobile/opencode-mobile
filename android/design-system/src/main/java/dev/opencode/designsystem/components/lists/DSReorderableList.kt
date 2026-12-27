@@ -90,6 +90,7 @@ import dev.opencode.designsystem.draw.LocalDSThing
 import dev.opencode.designsystem.draw.actionsWith
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsInsetFocusRing
+import dev.opencode.designsystem.draw.focusShape
 import dev.opencode.designsystem.draw.outset
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSComponentStyle
@@ -459,6 +460,7 @@ private fun ReorderRow(
             .fillMaxWidth()
             .zIndex(if (up) 1f else 0f)
             .bringIntoViewRequester(view)
+            .focusShape(isControl = false)
             .onGloballyPositioned {
                 state.tops[index] =
                     it.parentLayoutCoordinates?.let { list -> list.localPositionOf(it, Offset.Zero).y } ?: 0f
@@ -522,6 +524,7 @@ private fun Handle(
         Modifier
             .outset(start = if (atEnd) 0.dp else over, end = if (atEnd) over else 0.dp)
             .size(touch)
+            .focusShape()
             .semantics {
                 contentDescription = label
                 customActions = actions

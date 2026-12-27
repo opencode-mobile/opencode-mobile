@@ -35,6 +35,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
@@ -67,8 +69,10 @@ internal class DSPress(
     val interactions: MutableInteractionSource,
     /** False dims the control and stops input. */
     val enabled: Boolean,
-    /** Stops input without dimming, for example while loading. */
+    /** Stops input without dimming. */
     val busy: Boolean,
+    /** Works on what was asked: it keeps the focus and takes no press. */
+    val loading: Boolean,
     val pressed: Boolean,
     val focused: Boolean,
     private val progress: State<Float>,
@@ -81,6 +85,7 @@ internal class DSPress(
 internal fun rememberDSPress(
     enabled: Boolean = true,
     busy: Boolean = false,
+    loading: Boolean = false,
 ): DSPress {
     val interactions = remember { MutableInteractionSource() }
     val forced = LocalForcedState.current
@@ -88,10 +93,10 @@ internal fun rememberDSPress(
     val hasFocus by interactions.collectIsFocusedAsState()
     val keyboard = LocalInputModeManager.current.inputMode == InputMode.Keyboard
     val held = LocalDSThing.current?.held == true
-    val pressed = enabled && (touched || held || forced == DSInteractionState.pressed)
+    val pressed = enabled && (!busy && !loading && (touched || held) || forced == DSInteractionState.pressed)
     val focused = enabled && (hasFocus && keyboard || forced == DSInteractionState.focused)
     val progress = animateFloatAsState(if (pressed) 1f else 0f, DSTheme.motion.quickSpec(), label = "press")
-    return DSPress(interactions, enabled, busy, pressed, focused, progress)
+    return DSPress(interactions, enabled, busy, loading, pressed, focused, progress)
 }
 
 /**
@@ -147,15 +152,20 @@ internal fun Modifier.dsPressable(
     joined: Boolean = false,
 ): Modifier =
     then(LocalDSThing.current?.modifier ?: Modifier)
+        .focusShape(if (joined) 0.dp else focusRingRoom(), isControl = press.enabled && !press.busy)
+        .loads(press)
         .clickable(
             interactionSource = press.interactions,
             indication = null,
             enabled = press.enabled && !press.busy,
             role = role,
-            onClick = onClick,
+            onClick = { if (!press.loading) onClick() },
         ).dsPressMotion(press, elevation)
         .dsDisabled(!press.enabled)
         .then(if (joined) Modifier else Modifier.dsFocusRing(press.focused, shape))
+
+/** A screen reader hears of a control that is loading that it cannot be pressed now; its spinner says that it is busy. */
+internal fun Modifier.loads(press: DSPress): Modifier = if (press.loading) semantics { disabled() } else this
 
 /** `scale` shrinks the control; `sink` moves it onto its shadow. */
 @Composable

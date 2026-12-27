@@ -104,7 +104,7 @@ fun DSStatusStack(
                 key(notice.id) {
                     Box(Modifier.semantics { collectionItemInfo = CollectionItemInfo(index, 1, 0, 1) }) {
                         val close = remember { closes.getOrPut(notice.id) { FocusRequester() } }
-                        CompositionLocalProvider(LocalDSDismissFocus provides close) {
+                        CompositionLocalProvider(LocalDSDismissFocus provides DismissFocus(close, keepsFocus(list, notice, closed))) {
                             StackedNotice(notice) {
                                 if (keyboard) left = index
                                 notice.onDismiss()
@@ -145,8 +145,20 @@ fun DSStatusStack(
     }
 }
 
-/** Takes the focus of the close button of an Inline Notice inside. */
-internal val LocalDSDismissFocus = staticCompositionLocalOf<FocusRequester?> { null }
+/** Whether a stack still has a button for the focus once the [gone] one is dismissed: another close button, or its own. */
+internal fun keepsFocus(
+    list: List<DSStatusNotice>,
+    gone: DSStatusNotice,
+    closed: Int,
+): Boolean = list.size - 1 > closed || list.any { it.id != gone.id && it.dismissLabel != null }
+
+/** Takes the focus of the [close] button of an Inline Notice inside. When it goes, the stack [hands on][handsOn] the focus or not. */
+internal data class DismissFocus(
+    val close: FocusRequester,
+    val handsOn: Boolean,
+)
+
+internal val LocalDSDismissFocus = staticCompositionLocalOf<DismissFocus?> { null }
 
 private val urgency =
     listOf(

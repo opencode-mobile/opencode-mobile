@@ -3,6 +3,7 @@ package dev.opencode.designsystem.components.lists
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -29,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
@@ -44,9 +46,15 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.requireLayoutCoordinates
+import androidx.compose.ui.node.requireLayoutDirection
+import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.relocation.BringIntoViewModifierNode
+import androidx.compose.ui.relocation.bringIntoView
 import androidx.compose.ui.semantics.CollectionInfo
 import androidx.compose.ui.semantics.CollectionItemInfo
 import androidx.compose.ui.semantics.collectionInfo
@@ -59,6 +67,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.toSize
 import dev.opencode.designsystem.components.data.tabular
 import dev.opencode.designsystem.components.layout.LocalDSScreenColor
 import dev.opencode.designsystem.draw.DSContainer
@@ -68,6 +77,7 @@ import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.DSPressable
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsInsetFocusRing
+import dev.opencode.designsystem.draw.showsFocus
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.spec.DSTypeRole
 import dev.opencode.designsystem.theme.DSTheme
@@ -173,10 +183,15 @@ fun DSTable(
                 look = CellLook(ground, headerFill, line, side(index), if (column.sortable) 0.dp else padY, Alignment.BottomStart),
                 number = column.align == DSTableAlign.number,
                 modifier =
-                    Modifier.atTop(place).edge(index == 0, place, scroll).semantics {
-                        heading()
-                        collectionItemInfo = CollectionItemInfo(0, 1, index, 1)
-                    },
+                    Modifier
+                        .atTop(
+                            place,
+                        ).edge(index == 0, place, scroll)
+                        .clearOfPinned(place, isHeader = true, isFirst = index == 0)
+                        .semantics {
+                            heading()
+                            collectionItemInfo = CollectionItemInfo(0, 1, index, 1)
+                        },
             ) {
                 val color = if (direction == null) DSTheme.colors.textMuted else DSTheme.colors.text
                 if (column.sortable) {
@@ -193,9 +208,15 @@ fun DSTable(
                     look = CellLook(ground, tint, line.takeIf { row < rows.lastIndex }, side(index), padY, Alignment.TopStart),
                     number = column.align == DSTableAlign.number,
                     modifier =
-                        Modifier.edge(index == 0, place, scroll).semantics(mergeDescendants = true) {
-                            collectionItemInfo = CollectionItemInfo(row + 1, 1, index, 1)
-                        },
+                        Modifier
+                            .edge(
+                                index == 0,
+                                place,
+                                scroll,
+                            ).clearOfPinned(place, isHeader = false, isFirst = index == 0)
+                            .semantics(mergeDescendants = true) {
+                                collectionItemInfo = CollectionItemInfo(row + 1, 1, index, 1)
+                            },
                 ) { Words(values.getOrNull(index) ?: DSTableCell(""), rowType, LocalDSContentColor.current) }
             }
         }
@@ -226,6 +247,10 @@ private class TablePlace {
     var over by mutableStateOf(false)
     var pinned by mutableStateOf(false)
     var most = 0f
+
+    /** How much the first column and the header lie over the other cells. */
+    var firstWidth = 0
+    var headHeight = 0
 
     fun follow(table: LayoutCoordinates) {
         val hidden = table.boundsInRoot().top - table.positionInRoot().y
@@ -272,6 +297,64 @@ private fun Modifier.edge(
         drawRect(color, Offset(left, 0f), Size(width.toPx(), size.height))
     }
 }
+
+/**
+ * Brings what has focus in a cell into view clear of what stays: a header with all of its column, and anything else out from under
+ * the header and the first column.
+ */
+private fun Modifier.clearOfPinned(
+    place: TablePlace,
+    isHeader: Boolean,
+    isFirst: Boolean,
+): Modifier = this then ClearOfPinnedElement(place, isHeader, isFirst)
+
+private data class ClearOfPinnedElement(
+    val place: TablePlace,
+    val isHeader: Boolean,
+    val isFirst: Boolean,
+) : ModifierNodeElement<ClearOfPinnedNode>() {
+    override fun create() = ClearOfPinnedNode(place, isHeader, isFirst)
+
+    override fun update(node: ClearOfPinnedNode) {
+        node.place = place
+        node.isHeader = isHeader
+        node.isFirst = isFirst
+    }
+
+    override fun InspectorInfo.inspectableProperties() {
+        name = "clearOfPinned"
+    }
+}
+
+private class ClearOfPinnedNode(
+    var place: TablePlace,
+    var isHeader: Boolean,
+    var isFirst: Boolean,
+) : Modifier.Node(),
+    BringIntoViewModifierNode {
+    override suspend fun bringIntoView(
+        childCoordinates: LayoutCoordinates,
+        boundsProvider: () -> Rect?,
+    ) = bringIntoView {
+        if (!isAttached || !childCoordinates.isAttached) return@bringIntoView null
+        val cell = requireLayoutCoordinates()
+        val shape =
+            if (isHeader) {
+                Rect(Offset.Zero, cell.size.toSize())
+            } else {
+                boundsProvider()?.translate(cell.localPositionOf(childCoordinates, Offset.Zero)) ?: return@bringIntoView null
+            }
+        val beside = if (isFirst) 0 else place.firstWidth
+        shape.andUnder(beside, if (isHeader) 0 else place.headHeight, requireLayoutDirection() == LayoutDirection.Rtl)
+    }
+}
+
+/** This shape with the room that a column [beside] wide at its start and a header [above] high take from it. */
+internal fun Rect.andUnder(
+    beside: Int,
+    above: Int,
+    rtl: Boolean,
+): Rect = Rect(if (rtl) left else left - beside, top - above, if (rtl) right + beside else right, bottom)
 
 /** Opaque, since the header and the first column lie over other cells. */
 @Composable
@@ -381,7 +464,10 @@ private fun Grid(
                 .focusable(interactionSource = interactions)
         }
     Box(Modifier.fillMaxWidth().then(stop).onGloballyPositioned(place::follow)) {
-        Layout(cells, Modifier.fillMaxWidth().horizontalScroll(scroll, enabled = place.over)) { measurables, constraints ->
+        Layout(
+            cells,
+            Modifier.fillMaxWidth().horizontalScroll(scroll, enabled = place.over).showsFocus(scroll, Orientation.Horizontal),
+        ) { measurables, constraints ->
             val count = columns.size
             // The scroll takes the width away; the least it has to be is that of the place.
             val room = constraints.minWidth
@@ -399,12 +485,14 @@ private fun Grid(
             val fitted = tableWidths(wants, textSize, room)
             place.over = fitted.over
             place.pinned = fitted.pinned
+            place.firstWidth = if (fitted.pinned) fitted.each[0] else 0
             val heights =
                 measurables.chunked(count).map { row ->
                     row.withIndex().maxOf { (index, cell) -> cell.minIntrinsicHeight(fitted.each[index]) }
                 }
             val drawn =
                 measurables.mapIndexed { cell, it -> it.measure(Constraints.fixed(fitted.each[cell % count], heights[cell / count])) }
+            place.headHeight = heights.first()
             place.most = (heights.sum() - heights.first() - if (heights.size > 1) heights.last() else 0).toFloat()
             layout(fitted.each.sum().coerceAtLeast(room), heights.sum()) {
                 var y = 0
@@ -461,10 +549,11 @@ internal fun tableWidths(
         val shares = if (natural.sum() <= room) natural else natural.mapIndexed { index, it -> it - narrow[index] }
         return TableWidths(from.withShares(shares, room - from.sum()), over = false, pinned = false)
     }
-    val first = minOf(least(wants[0], LEAST_TEXT), maxOf((room * MOST_FIRST).roundToInt(), wants[0].word))
+    val wished = least(wants[0], LEAST_TEXT)
+    val first = minOf(wished, maxOf((room * MOST_FIRST).roundToInt(), wants[0].word))
     val others = wants.drop(1).map { least(it, ROOMY_TEXT) }
     val pinned = room - first >= textSize * LEAST_BESIDE
-    return TableWidths(listOf(if (pinned) first else minOf(first, room)) + others, over = true, pinned = pinned)
+    return TableWidths(listOf(if (pinned) first else minOf(wished, room)) + others, over = true, pinned = pinned)
 }
 
 /** These widths with [more] given out by [shares], to the last pixel. */

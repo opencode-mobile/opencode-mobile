@@ -32,11 +32,14 @@ internal fun SignInScreen() {
     var password by sample("password") { "paper-lantern" }
     var stay by sample("stay") { true }
     var signingIn by sample("signingIn") { false }
+    var signedIn by sample("signedIn") { false }
     val notices = rememberTapNotices()
     LaunchedEffect(signingIn) {
         if (signingIn) {
             delay(SIGN_IN_TIME)
             signingIn = false
+            // The password was right this time.
+            signedIn = true
             notices.show("Signed in", DSSnackbarTone.success)
         }
     }
@@ -44,7 +47,9 @@ internal fun SignInScreen() {
         DSReadableColumn(width = DSReadableColumnWidth.narrow) {
             ScreenColumn {
                 DSPageHeader("Trail", glyph = DSGlyph.pin, subtitle = "Plan a walk, bring a friend.", size = DSPageHeaderSize.large)
-                DSInlineNotice("That password is not right", body = "Try again or reset it.", tone = DSInlineNoticeTone.danger)
+                if (!signedIn) {
+                    DSInlineNotice("That password is not right", body = "Try again or reset it.", tone = DSInlineNoticeTone.danger)
+                }
                 DSFormField("Email") {
                     DSTextInput(
                         value = email,
@@ -66,7 +71,7 @@ internal fun SignInScreen() {
                         kind = DSTextInputKind.secure,
                         adornment = DSTextInputAdornment.leadingIcon,
                         leadingIcon = DSGlyph.lock,
-                        error = true,
+                        error = !signedIn,
                     )
                 }
                 DSCheckbox(stay, { stay = it }, label = "Keep me signed in")

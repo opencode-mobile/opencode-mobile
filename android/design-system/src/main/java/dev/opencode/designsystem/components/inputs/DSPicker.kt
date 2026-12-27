@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -87,6 +88,7 @@ import dev.opencode.designsystem.draw.dsContainer
 import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsInsetFocusRing
+import dev.opencode.designsystem.draw.focusShape
 import dev.opencode.designsystem.draw.lineHeight
 import dev.opencode.designsystem.draw.outset
 import dev.opencode.designsystem.spec.DSGlyph
@@ -383,7 +385,8 @@ private fun Wheel(
     val press = rememberInputPress(enabled)
     val list = rememberLazyListState(chosen)
     val choose by rememberUpdatedState(onValueChange)
-    val middle = followWheel(list, options, chosen, row) { if (it != chosen) choose(it) }
+    val keyed = remember { mutableStateOf(false) }
+    val middle = followWheel(list, options, chosen, row, keyed) { if (it != chosen) choose(it) }
     val typed = remember { TypedLetters() }
 
     fun go(to: Int): Boolean {
@@ -396,8 +399,14 @@ private fun Wheel(
             .dsDisabled(!press.enabled)
             .onPreviewKeyEvent { event ->
                 val to = options.keyTarget(event.key, chosen) ?: event.letter?.let { typed.find(it, event, options) }
-                to != null && (event.type != KeyEventType.KeyDown || go(to))
-            }.focusable(press.takesInput, press.interactions)
+                if (to != null && event.type == KeyEventType.KeyDown) {
+                    keyed.value = to != chosen
+                    go(to)
+                } else {
+                    to != null
+                }
+            }.focusShape(core = row)
+            .focusable(press.takesInput, press.interactions)
             // After it, or the focus would be cleared too.
             .clearAndSetSemantics {
                 contentDescription = accessibilityLabel
@@ -459,7 +468,8 @@ private fun Wheel(
 
 /**
  * Keeps the [list] and the choice together and returns the option in the middle. A new choice turns the wheel to it; one that
- * comes to rest under the band is [chosen][onRest], and the wheel goes on past an option that cannot be.
+ * comes to rest under the band is [chosen][onRest], and the wheel goes on past an option that cannot be. A [keyed] choice is there
+ * at once.
  */
 @Composable
 private fun followWheel(
@@ -467,6 +477,7 @@ private fun followWheel(
     options: List<DSPickerOption>,
     chosen: Int,
     row: Dp,
+    keyed: MutableState<Boolean>,
     onRest: (Int) -> Unit,
 ): Int {
     val half = with(LocalDensity.current) { row.toPx() / 2 }
@@ -479,7 +490,15 @@ private fun followWheel(
     val rest by rememberUpdatedState(onRest)
     val now by rememberUpdatedState(chosen)
     val choices by rememberUpdatedState(options)
-    LaunchedEffect(list, chosen) { if (middle != chosen || list.firstVisibleItemScrollOffset != 0) list.animateScrollToItem(chosen) }
+    LaunchedEffect(list, chosen) {
+        // The movement is for a finger. What a key chose is in place at once.
+        if (keyed.value) {
+            keyed.value = false
+            list.scrollToItem(chosen)
+        } else if (middle != chosen || list.firstVisibleItemScrollOffset != 0) {
+            list.animateScrollToItem(chosen)
+        }
+    }
     LaunchedEffect(list) {
         var moved = false
         snapshotFlow { list.isScrollInProgress }.collect { moves ->

@@ -18,19 +18,25 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -41,6 +47,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.constrainWidth
@@ -51,6 +58,7 @@ import dev.opencode.designsystem.components.data.DSBadge
 import dev.opencode.designsystem.components.data.DSBadgeKind
 import dev.opencode.designsystem.components.data.DSBadgeTone
 import dev.opencode.designsystem.components.layout.LocalDSNarrowSide
+import dev.opencode.designsystem.components.overlays.OverlayColumn
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSGlyphMark
@@ -59,6 +67,7 @@ import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.dsShape
+import kotlin.math.roundToInt
 
 enum class DSNavigationRailWidth { compact, expanded }
 
@@ -114,12 +123,14 @@ fun DSNavigationRail(
     val drawn = animateDpAsState(whole, DSTheme.motion.standardSpec(), label = "rail width")
     val stroke = style.stroke("stroke")
     val line = DSTheme.colors.border
+    val places = LocalDSPlacesFocus.current ?: remember { DSPlacesFocus() }
     DSContainer(
         fill = DSFill(style.color("fill"), DSTheme.colors.text),
         shape = dsShape(DSTheme.shape.none),
         modifier =
             modifier
                 .fillMaxHeight()
+                .then(places.tracker)
                 .semantics { isTraversalGroup = true }
                 .drawWithContent {
                     drawContent()
@@ -128,31 +139,37 @@ fun DSNavigationRail(
                     if (thick > 0f) drawRect(line, Offset(x, 0f), Size(thick, size.height))
                 },
     ) {
-        Column(
-            Modifier
-                .windowInsetsPadding(sideInsets())
-                .animatedWidth(drawn, whole, expanded)
-                .padding(vertical = space.sm)
-                .padding(end = stroke),
+        var onToggle by remember { mutableStateOf(false) }
+        // A window without room for an expanded rail has no toggle.
+        val left = narrow && onToggle
+        LaunchedEffect(left) { if (left) places.chosen.requestFocus() }
+        OverlayColumn(
+            modifier =
+                Modifier
+                    .windowInsetsPadding(sideInsets())
+                    .animatedWidth(drawn, whole, expanded)
+                    .padding(vertical = space.sm)
+                    .padding(end = stroke),
+            fills = true,
+            head = { header?.let { RailEnd(expanded, it) } },
+            foot = {
+                if (footer != null || toggle != null && !narrow) {
+                    RailEnd(expanded) {
+                        footer?.invoke()
+                        if (toggle != null && !narrow) ToggleButton(toggle, expanded, Modifier.onFocusChanged { onToggle = it.isFocused })
+                    }
+                }
+            },
         ) {
-            header?.let { RailEnd(expanded, it) }
             Column(
                 modifier =
                     Modifier
-                        .weight(1f)
                         .fillMaxWidth()
-                        .verticalScroll(rememberScrollState())
                         .semantics { contentDescription = accessibilityLabel }
                         .selectableGroup()
                         .padding(vertical = space.sm),
                 verticalArrangement = Arrangement.spacedBy(if (expanded) style.space("gap") else maxOf(style.space("gap"), space.xs)),
-            ) { RailItems(items, selected, onSelect, expanded) }
-            if (footer != null || toggle != null && !narrow) {
-                RailEnd(expanded) {
-                    footer?.invoke()
-                    if (toggle != null && !narrow) ToggleButton(toggle, expanded)
-                }
-            }
+            ) { CompositionLocalProvider(LocalDSPlacesFocus provides places) { RailItems(items, selected, onSelect, expanded) } }
         }
     }
 }
@@ -206,11 +223,12 @@ private fun RailEnd(
 private fun ToggleButton(
     toggle: DSNavigationRailToggle,
     expanded: Boolean,
+    modifier: Modifier,
 ) = DSIconButton(
     glyph = DSGlyph.sidebar,
     accessibilityLabel = if (expanded) toggle.showLess else toggle.showAll,
     onClick = { toggle.onWidth(if (expanded) DSNavigationRailWidth.compact else DSNavigationRailWidth.expanded) },
-    modifier = Modifier.semantics { stateDescription = if (expanded) toggle.expanded else toggle.compact },
+    modifier = modifier.semantics { stateDescription = if (expanded) toggle.expanded else toggle.compact },
     emphasis = DSIconButtonEmphasis.tertiary,
 )
 
@@ -271,10 +289,13 @@ private fun RailItem(
             contentColor = content,
             shape = dsShape(if (expanded) radius else minOf(radius, DSTheme.shape.lg)),
             modifier =
-                Modifier.fillMaxWidth().semantics {
-                    this.selected = selected
-                    contentDescription = label
-                },
+                Modifier
+                    .fillMaxWidth()
+                    .chosenPlace(selected)
+                    .semantics {
+                        this.selected = selected
+                        contentDescription = label
+                    },
             role = Role.Tab,
         ) {
             val solid = selected && style.option("selectedGlyph") == "solid"
@@ -321,13 +342,55 @@ private fun NarrowItem(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(space.xxs, Alignment.CenterVertically),
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            DSGlyphMark(item.glyph, glyph, solid = solid)
-            // Never above its own item, where it would lie on the one before.
-            RailBadge(item, tone, Modifier.onGlyphCorner(glyph, inside = true, most = glyph / 2 + space.sm))
-        }
+        GlyphAndBadge(room = space.sm, { DSGlyphMark(item.glyph, glyph, solid = solid) }) { RailBadge(item, tone, Modifier) }
         DSLabel(item.label, DSTheme.type.labelSmall, maxLines = 2, align = TextAlign.Center)
     }
+}
+
+/**
+ * A [glyph] in the middle and a [badge] on its corner. The badge never stands above the item, which has this much [room] over the
+ * glyph: the glyph moves down for a taller one. A badge much larger than the glyph stands past its end.
+ */
+@Composable
+private fun GlyphAndBadge(
+    room: Dp,
+    glyph: @Composable () -> Unit,
+    badge: @Composable () -> Unit,
+) {
+    val gap = DSTheme.space.xxs
+    Layout(listOf(glyph, badge)) { (glyphs, badges), constraints ->
+        val mark = glyphs.first().measure(Constraints())
+        val count = badges.firstOrNull()?.measure(Constraints())
+        val width = constraints.constrainWidth(maxOf(constraints.maxWidth.takeIf { constraints.hasBoundedWidth } ?: 0, mark.width))
+        val place = count?.let { railBadgePlace(mark.width, it.width, it.height, width, room.roundToPx(), gap.roundToPx()) }
+        val down = place?.down ?: 0
+        layout(width, mark.height + down) {
+            mark.placeRelative((width - mark.width) / 2, down)
+            if (place != null) count.placeRelative((width - mark.width) / 2 + place.start, down + place.top)
+        }
+    }
+}
+
+/** How far a glyph moves [down], and where its badge stands from the glyph's upper start corner. */
+internal data class RailBadgePlace(
+    val down: Int,
+    val start: Int,
+    val top: Int,
+)
+
+/** The place of a badge [width] by [height] on a square [glyph] in the middle of an item [across] wide. All in pixels. */
+internal fun railBadgePlace(
+    glyph: Int,
+    width: Int,
+    height: Int,
+    across: Int,
+    room: Int,
+    gap: Int,
+): RailBadgePlace {
+    val top = (glyph * BADGE_FOOT).roundToInt() - height
+    val large = height > glyph * MUCH_LARGER
+    val start = if (large) glyph + gap else (glyph * BADGE_START).roundToInt()
+    return RailBadgePlace((-top - room).coerceAtLeast(0), minOf(start, (across + glyph) / 2 - width), top)
 }
 
 @Composable
@@ -356,3 +419,8 @@ private fun Modifier.edgeBar(color: Color): Modifier {
 
 /** How much of its item's height the bar takes. */
 private const val BAR_PART = 0.6f
+
+// The foot and the start of a badge on a glyph, in parts of the glyph, and how much taller than it a badge is too large to lie on it.
+private const val BADGE_FOOT = 0.6f
+private const val BADGE_START = 0.75f
+private const val MUCH_LARGER = 1.5f

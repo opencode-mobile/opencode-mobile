@@ -124,7 +124,12 @@ fun DSTabBar(
         elevation = style.elevation("elevation"),
     ) {
         Row(
-            modifier = inner.fillMaxWidth().height(IntrinsicSize.Min).selectableGroup(),
+            modifier =
+                inner
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Min)
+                    .then(LocalDSPlacesFocus.current?.tracker ?: Modifier)
+                    .selectableGroup(),
             horizontalArrangement = Arrangement.spacedBy(if (floating) space.xxs else space.none),
         ) {
             items.forEachIndexed { index, item ->
@@ -177,6 +182,7 @@ private fun RowScope.TabBarItem(
             Modifier
                 .weight(1f)
                 .fillMaxHeight()
+                .chosenPlace(selected)
                 .semantics {
                     this.selected = selected
                     contentDescription = label

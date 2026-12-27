@@ -52,6 +52,8 @@ import dev.opencode.designsystem.draw.DSTone
 import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.draw.dsFocusRing
 import dev.opencode.designsystem.draw.dsNaturalWidth
+import dev.opencode.designsystem.draw.focusRingRoom
+import dev.opencode.designsystem.draw.focusShape
 import dev.opencode.designsystem.draw.tone
 import dev.opencode.designsystem.draw.trackThickness
 import dev.opencode.designsystem.theme.DSComponentStyle
@@ -127,7 +129,8 @@ fun DSSlider(
                 .sliderKeys(config.fraction, scale.keyStep) {
                     change(it)
                     finished()
-                }.focusable(interactionSource = press.interactions)
+                }.focusShape(focusRingRoom())
+                .focusable(interactionSource = press.interactions)
                 .sliderDrag(config.thumbWidth, press, { change(it) }, { finished() })
         } else {
             Modifier

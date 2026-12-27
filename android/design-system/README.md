@@ -42,7 +42,10 @@ colour roles. A key the catalogue lacks throws in debug builds.
 | `dsFill(word, tone, stroke): DSFill` | A fill word from the spec, in a `DSTone` |
 | `DSContainer(fill, shape, modifier, elevation) { }` | A filled shape. Draws its shadow and border and sets the content colour |
 | `DSPressable(onClick, fill, shape, modifier, elevation, press, role) { }` | The same, pressable: press behaviour, focus ring, disabled look |
-| `rememberDSPress(enabled, busy)` | The `press` of a control that can be disabled, or `busy` (no input, not dimmed) |
+| `rememberDSPress(enabled, busy, loading)` | The `press` of a control that can be disabled, `busy` (no input, not dimmed) or `loading` (keeps the focus, takes no press) |
+| `Modifier.showsFocus(scroll)` | Right after a scroll modifier: what gets keyboard focus inside is in view at once |
+| `Modifier.focusShape(ring)` | Outside the `clickable` of a control that is not a `DSPressable`: all of its shape comes into view with the focus |
+| `Modifier.verticalScroll(rememberScrollStop())` | The scrolling part of an overlay. The keyboard can stop at it and scroll it when it starts with words |
 | `DSLabel(text, type, modifier, color, underline, maxLines, align)` | All text. Applies the role's font and upper case |
 | `Modifier.dsNaturalWidth()` | First on a row whose label has `weight(1f, fill = false)`, so it also works in a horizontally scrolling parent |
 | `DSGlyphMark(glyph, size, modifier, color)` | An icon inside a component |
@@ -98,8 +101,10 @@ The library holds no text. A word that is shown or spoken, such as "Clear" or
   labels. When they do not fit beside the title, those with a glyph drop their
   label, the primary one last. Then the actions go on a line of their own.
 - `search` puts a `DSSearchField` in the row of a `DSTopBar`, in place of the title.
-- What gets keyboard focus scrolls clear of the floating bars and the strip. For
-  a control inside a `DSListItem` the whole row does.
+- What gets keyboard focus scrolls clear of the floating bars, the strip and the
+  button in the corner. For a control inside a `DSListItem` the whole row does.
+- The focus goes back to where it was after the button of a `message`, and to the
+  chosen place when a resize swaps the Rail and the Tab Bar.
 - `wash` takes a colour that fades out from the top of the screen, such as a
   `DSSamplePicture`'s `sky`. The Top Bar over it has no fill until the page
   scrolls.
@@ -133,6 +138,8 @@ parent instead, for a gallery.
   removes the one that had it, as the `offline` screen does.
 - A row that is swiped or held has those actions for a screen reader too. Do not
   make a gesture the only way to one.
+- An overlay with a head, a foot or both puts them in an `OverlayColumn`. They stay
+  while the middle scrolls, and all of it scrolls when the window is too low.
 - `DSOverlaysWithin(area)` keeps overlays inside a part of the window, for a gallery
   that shows controls over them or a phone screen in a wide window.
 - `DSPullToRefresh` goes round all that the page's `scroll` moves.

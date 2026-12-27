@@ -8,15 +8,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import dev.opencode.designsystem.components.data.DSBadge
 import dev.opencode.designsystem.components.data.DSBadgeKind
 import dev.opencode.designsystem.components.data.DSBadgeTone
 import dev.opencode.designsystem.components.data.DSCharts
 import dev.opencode.designsystem.components.data.DSChartsKind
 import dev.opencode.designsystem.components.data.DSChartsPoint
-import dev.opencode.designsystem.components.data.DSMarkdownSamples
-import dev.opencode.designsystem.components.data.DSRenderedMarkdown
 import dev.opencode.designsystem.components.inputs.DSDateAndTime
 import dev.opencode.designsystem.components.inputs.DSDateAndTimePicker
 import dev.opencode.designsystem.components.inputs.DSDateAndTimePickerKind
@@ -40,6 +37,7 @@ import dev.opencode.designsystem.components.lists.DSTreeRowItem
 import dev.opencode.designsystem.components.lists.DSTreeRowKind
 import dev.opencode.designsystem.playground.Block
 import dev.opencode.designsystem.playground.ComponentSample
+import dev.opencode.designsystem.playground.SampleMarkdown
 import dev.opencode.designsystem.playground.SettingSection
 import dev.opencode.designsystem.playground.SpecimenProps
 import dev.opencode.designsystem.playground.WideSpecimen
@@ -86,11 +84,7 @@ val RecordPages: PageMap =
     )
 
 @Composable
-private fun Markdown(name: String) {
-    val context = LocalContext.current
-    val document = remember(context, name) { DSMarkdownSamples.load(context).getValue(name) }
-    DSRenderedMarkdown(document, "Image", "Copy", "Copied", "Table", onLink = {})
-}
+private fun Markdown(name: String) = SampleMarkdown(name, onLink = {})
 
 @Composable
 private fun Documents() =

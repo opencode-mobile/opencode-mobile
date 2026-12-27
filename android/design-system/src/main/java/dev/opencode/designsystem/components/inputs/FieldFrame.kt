@@ -21,6 +21,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -28,6 +30,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
@@ -38,6 +49,7 @@ import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.overlays.entryField
 import dev.opencode.designsystem.draw.DSGlyphDisc
 import dev.opencode.designsystem.draw.DSGlyphMark
@@ -47,6 +59,8 @@ import dev.opencode.designsystem.draw.dsContainer
 import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsFocusRing
+import dev.opencode.designsystem.draw.focusRingRoom
+import dev.opencode.designsystem.draw.focusShape
 import dev.opencode.designsystem.draw.overlayOpacity
 import dev.opencode.designsystem.draw.rememberDSPress
 import dev.opencode.designsystem.spec.DSColors
@@ -196,6 +210,7 @@ internal fun FieldText(
     val label = accessibilityLabel ?: form?.label
     val hasFocus by press.interactions.collectIsFocusedAsState()
     val focused = press.focused || hasFocus
+    val focus = LocalFocusManager.current
     CompositionLocalProvider(LocalTextSelectionColors provides TextSelectionColors(ink.handle, ink.selection)) {
         BasicTextField(
             value = value,
@@ -203,8 +218,10 @@ internal fun FieldText(
             modifier =
                 modifier
                     .entryField()
+                    .focusShape(if (look.inverse) focusRingRoom() else 0.dp)
                     .fillMaxWidth()
                     .dsDisabled(!press.enabled)
+                    .then(if (lines == null) Modifier else Modifier.tabMovesOn(focus))
                     .semantics { if (wrong) error(message) },
             enabled = press.takesInput,
             readOnly = readOnly,
@@ -244,6 +261,14 @@ internal fun FieldText(
         )
     }
 }
+
+/** Tab leaves a field of several lines as it does any other, or a keyboard could never get out of it. */
+private fun Modifier.tabMovesOn(focus: FocusManager): Modifier =
+    onPreviewKeyEvent { event ->
+        if (event.key != Key.Tab || event.isCtrlPressed || event.isAltPressed) return@onPreviewKeyEvent false
+        if (event.type == KeyEventType.KeyDown) focus.moveFocus(if (event.isShiftPressed) FocusDirection.Previous else FocusDirection.Next)
+        true
+    }
 
 /**
  * Empties a field. It keeps its place while [visible] is false, so the text does not jump. With [enabled] false it is

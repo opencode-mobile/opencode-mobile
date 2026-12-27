@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CornerSize
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -102,33 +101,40 @@ fun DSModal(
         ) {
             val scroll = rememberScrollState()
             val scrolled by remember { derivedStateOf { scroll.value > 0 } }
-            WithSettings("topBar", mapOf("titleAlign" to style.option("titleAlign"), "fill" to "transparent")) {
-                DSTopBar(
-                    title = title,
-                    leading = if (leading == DSModalLeading.back) DSTopBarLeading.back else DSTopBarLeading.close,
-                    onLeading = onDismiss,
-                    leadingLabel = leadingLabel,
-                    actions = listOfNotNull(action),
-                    scrolled = scrolled,
-                )
-            }
             val space = DSTheme.space
             val width = Modifier.widthIn(max = DSTheme.size.touch * MAX_WIDTH_TOUCHES).fillMaxWidth()
-            Box(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll), Alignment.TopCenter) {
-                val foot = if (actions.isEmpty()) Modifier.footRoom(space.xl) else Modifier.padding(bottom = space.xl)
-                Column(width.then(foot).padding(horizontal = space.screen).padding(top = space.md)) {
-                    CompositionLocalProvider(LocalEntryField provides entry) { content() }
+            OverlayColumn(
+                fills = true,
+                scroll = scroll,
+                head = {
+                    WithSettings("topBar", mapOf("titleAlign" to style.option("titleAlign"), "fill" to "transparent")) {
+                        DSTopBar(
+                            title = title,
+                            leading = if (leading == DSModalLeading.back) DSTopBarLeading.back else DSTopBarLeading.close,
+                            onLeading = onDismiss,
+                            leadingLabel = leadingLabel,
+                            actions = listOfNotNull(action),
+                            scrolled = scrolled,
+                        )
+                    }
+                },
+                foot = {
+                    if (actions.isNotEmpty()) {
+                        Box(Modifier.fillMaxWidth(), Alignment.TopCenter) {
+                            Column(
+                                width.footRoom(space.xl).padding(horizontal = space.screen).padding(top = space.sm),
+                                Arrangement.spacedBy(space.sm),
+                            ) { actions.forEach { OverlayActionButton(it) } }
+                        }
+                    }
+                },
+            ) {
+                Box(Modifier.fillMaxWidth(), Alignment.TopCenter) {
+                    val foot = if (actions.isEmpty()) Modifier.footRoom(space.xl) else Modifier.padding(bottom = space.xl)
+                    Column(width.then(foot).padding(horizontal = space.screen).padding(top = space.md)) {
+                        CompositionLocalProvider(LocalEntryField provides entry) { content() }
+                    }
                 }
-            }
-            if (actions.isNotEmpty()) {
-                Column(
-                    width
-                        .align(Alignment.CenterHorizontally)
-                        .footRoom(space.xl)
-                        .padding(horizontal = space.screen)
-                        .padding(top = space.sm),
-                    Arrangement.spacedBy(space.sm),
-                ) { actions.forEach { OverlayActionButton(it) } }
             }
         }
     }

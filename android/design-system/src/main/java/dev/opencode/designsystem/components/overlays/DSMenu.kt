@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -42,6 +41,8 @@ import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.dsFill
+import dev.opencode.designsystem.draw.rememberScrollStop
+import dev.opencode.designsystem.draw.verticalScroll
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
@@ -137,7 +138,7 @@ internal fun MenuPanel(
                 .padding(stroke)
                 .clip(dsShape((radius - stroke).coerceAtLeast(0.dp)))
                 .heightIn(max = window.height * MAX_HEIGHT)
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(rememberScrollStop())
                 .padding(vertical = inset),
         ) {
             var index = 0

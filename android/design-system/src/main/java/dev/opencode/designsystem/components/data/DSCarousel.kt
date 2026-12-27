@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.layout.LocalDSEdgeInset
+import dev.opencode.designsystem.draw.settle
 import dev.opencode.designsystem.theme.DSTheme
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -155,7 +156,10 @@ private fun CarouselRow(
                             view = view.intValue,
                         )
                     }
-                if (place != scroll.value) scroll.animateScrollTo(place, motion.standardSpec())
+                if (place != scroll.value) {
+                    scroll.scrollTo(place)
+                    settle()
+                }
             }
         }
     Layout(

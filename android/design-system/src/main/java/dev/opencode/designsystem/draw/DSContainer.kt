@@ -91,6 +91,7 @@ internal fun DSPressable(
     contentAlignment: Alignment = Alignment.Center,
     clipContent: Boolean = false,
     joined: Boolean = false,
+    ringShape: Shape = shape,
     content: @Composable BoxScope.() -> Unit,
 ) {
     DSContainer(
@@ -103,7 +104,7 @@ internal fun DSPressable(
         clipContent = clipContent,
     ) {
         CompositionLocalProvider(LocalDSThing provides null) { content() }
-        if (joined) Spacer(Modifier.matchParentSize().dsInsetFocusRing(press.focused, shape))
+        if (joined) Spacer(Modifier.matchParentSize().dsInsetFocusRing(press.focused, ringShape))
     }
 }
 

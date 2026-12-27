@@ -49,6 +49,7 @@ import dev.opencode.designsystem.draw.LocalDSThing
 import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsNaturalWidth
+import dev.opencode.designsystem.draw.focusShape
 import dev.opencode.designsystem.draw.outset
 import dev.opencode.designsystem.draw.rememberDSPress
 import dev.opencode.designsystem.spec.DSGlyph
@@ -99,7 +100,7 @@ fun DSListItem(
     val fill = if (mark == "tonal") dsFill("tonal", DSTone.accent) else dsFill("ghost")
     val shape = if (LocalDSInBlock.current) LocalDSRowShape.current else style.shape("selectedRadius")
     val inset = rowInset()
-    val placed = modifier.bringsWholeRow().outset(start = inset.outset, end = inset.outset)
+    val placed = modifier.focusShape(isControl = false).outset(start = inset.outset, end = inset.outset)
     // The control dims itself, so the row dims only what is around it.
     val holdsControl = leading == DSListItemLeading.control || trailing == DSListItemTrailing.control
     val dimmed = Modifier.dsDisabled(!enabled && holdsControl)

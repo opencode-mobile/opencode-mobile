@@ -50,6 +50,7 @@ import dev.opencode.designsystem.components.feedback.animationsAreOff
 import dev.opencode.designsystem.components.overlays.entryField
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.dsDisabled
+import dev.opencode.designsystem.draw.focusShape
 import dev.opencode.designsystem.draw.lineHeight
 import dev.opencode.designsystem.theme.DSTheme
 import kotlinx.coroutines.delay
@@ -98,6 +99,7 @@ fun DSCodeInput(
             modifier =
                 modifier
                     .entryField()
+                    .focusShape()
                     .fillMaxWidth()
                     .dsDisabled(!press.enabled)
                     .semantics {

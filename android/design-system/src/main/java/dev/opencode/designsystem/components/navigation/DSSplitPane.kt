@@ -69,6 +69,7 @@ import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.data.localPercent
 import dev.opencode.designsystem.components.layout.DSPaneFocus
 import dev.opencode.designsystem.components.layout.LocalDSPaneFocus
+import dev.opencode.designsystem.draw.holdFocus
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
 import kotlin.math.abs
@@ -181,18 +182,24 @@ fun DSSplitPane(
         val firstFocus = remember { FocusRequester() }
         val rows = remember { DSPaneFocus() }
         val secondFocus = remember { FocusRequester() }
+        val dividerFocus = remember { FocusRequester() }
+        // Which part has the focus: a pane, or the divider.
+        val inFirst = remember { mutableStateOf(false) }
+        val inside = remember { mutableStateOf(false) }
         MoveFocus(state, stacked, firstFocus, rows, secondFocus)
+        LeaveHidden(state, stacked, { inFirst.value }, { inside.value }, firstFocus, dividerFocus, secondFocus)
         BackHandler(enabled = stacked && second) { state.show(DSSplitPaneSide.primary) }
         Layout(
+            modifier = Modifier.onFocusChanged { inside.value = it.hasFocus },
             contents =
                 listOf(
                     {
                         val hidden = if (stacked) second else state.closed
-                        Pane(0f, firstFocus, hidden, WindowInsetsSides.End.takeIf { !stacked }) {
+                        Pane(0f, firstFocus, hidden, WindowInsetsSides.End.takeIf { !stacked }, { inFirst.value = it }) {
                             CompositionLocalProvider(LocalDSPaneBeside provides false, LocalDSPaneFocus provides rows) { primary(!stacked) }
                         }
                     },
-                    { if (!stacked) Divider(state, all, label, closedLabel) },
+                    { if (!stacked) Divider(state, all, label, closedLabel, dividerFocus) },
                     {
                         val beside = !stacked && !state.closed
                         Pane(2f, secondFocus, stacked && !second, WindowInsetsSides.Start.takeIf { beside }) {
@@ -241,11 +248,13 @@ private fun Pane(
     focus: FocusRequester,
     hidden: Boolean,
     inner: WindowInsetsSides?,
+    onFocus: (Boolean) -> Unit = {},
     content: @Composable () -> Unit,
 ) = Box(
     modifier =
         Modifier
             .fillMaxSize()
+            .onFocusChanged { onFocus(it.hasFocus) }
             .then(if (inner == null) Modifier else Modifier.consumeWindowInsets(WindowInsets.safeDrawing.only(inner)))
             .semantics {
                 isTraversalGroup = true
@@ -282,6 +291,33 @@ private fun MoveFocus(
     }
 }
 
+/**
+ * The focus of a first pane that closes goes to the divider, which brings the pane back. When there is no more room for two, the
+ * focus of the part that goes is taken by the pane that stays.
+ */
+@Composable
+private fun LeaveHidden(
+    state: DSSplitPaneState,
+    stacked: Boolean,
+    inFirst: () -> Boolean,
+    inside: () -> Boolean,
+    first: FocusRequester,
+    divider: FocusRequester,
+    second: FocusRequester,
+) {
+    val input = LocalInputModeManager.current
+    LaunchedEffect(state.closed, stacked) { if (state.closed && !stacked && inFirst()) divider.requestFocus() }
+    // Asked while the divider and both panes are still there.
+    val places = LocalDSPlacesFocus.current
+    val had = remember(stacked) { inside() && places?.moves != true }
+    val hadFirst = remember(stacked) { inFirst() }
+    LaunchedEffect(stacked) {
+        val showsFirst = state.showing == DSSplitPaneSide.primary
+        if (!stacked || !had || hadFirst && showsFirst || input.inputMode != InputMode.Keyboard) return@LaunchedEffect
+        holdFocus({ inside() && inFirst() == showsFirst }) { (if (showsFirst) first else second).requestFocus() }
+    }
+}
+
 /** The line between the panes, in the middle of a strip as wide as a touch. Only the line itself and its handle take a finger. */
 @Composable
 private fun Divider(
@@ -289,6 +325,7 @@ private fun Divider(
     all: Dp,
     label: String,
     closedLabel: String,
+    focus: FocusRequester,
 ) {
     val style = DSTheme.component("splitPane")
     val colors = DSTheme.colors
@@ -343,6 +380,7 @@ private fun Divider(
         modifier =
             Modifier
                 .fillMaxHeight()
+                .focusRequester(focus)
                 .onFocusChanged { focused = it.isFocused }
                 .onKeyEvent {
                     // Letting go of a key that moved it is no key of its own either.

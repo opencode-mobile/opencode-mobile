@@ -59,6 +59,8 @@ import dev.opencode.designsystem.components.actions.DSButtonEmphasis
 import dev.opencode.designsystem.components.actions.DSButtonSize
 import dev.opencode.designsystem.components.actions.DSButtonWidth
 import dev.opencode.designsystem.components.layout.DSSplitRow
+import dev.opencode.designsystem.draw.ScrollStop
+import dev.opencode.designsystem.draw.settle
 import dev.opencode.designsystem.spec.DSMotion
 import dev.opencode.designsystem.theme.DSTheme
 import kotlinx.coroutines.flow.first
@@ -272,10 +274,14 @@ internal fun Modifier.outsideTouch(onTouch: () -> Unit): Modifier {
     }
 }
 
-/** Puts keyboard focus on the first control inside [controls], or calls [onNone] when it has none. A touch leaves it alone. */
+/**
+ * Puts keyboard focus on the first control inside [controls], or on the part that scrolls while its [stop] is on, so that the words
+ * before that control are not passed over. Without any control it calls [onNone]. A touch leaves it alone.
+ */
 @Composable
 internal fun FocusOnOpen(
     controls: FocusRequester,
+    stop: ScrollStop? = null,
     onNone: suspend () -> Unit = {},
 ) {
     val input = LocalInputModeManager.current
@@ -286,6 +292,13 @@ internal fun FocusOnOpen(
         // A new window says that there is a keyboard until it has the focus.
         snapshotFlow { window.isWindowFocused }.first { it }
         if (input.inputMode != InputMode.Keyboard) return@LaunchedEffect
+        // How much there is to scroll is known once all is laid out.
+        if (stop != null) settle()
+        if (stop?.isOn == true && stop.focus.requestFocus()) {
+            // The window may have given its first control the focus before, and scrolled to it.
+            stop.scroll.scrollTo(0)
+            return@LaunchedEffect
+        }
         // A link in a text can take the focus only once the text is laid out.
         repeat(FRAMES_TO_LAY_OUT) {
             if (controls.requestFocus()) return@LaunchedEffect

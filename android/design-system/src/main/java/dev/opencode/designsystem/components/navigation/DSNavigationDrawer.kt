@@ -16,10 +16,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CornerSize
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -47,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.lists.LocalDSFlushRows
 import dev.opencode.designsystem.components.overlays.FocusOnOpen
 import dev.opencode.designsystem.components.overlays.LocalInlineOverlay
+import dev.opencode.designsystem.components.overlays.OverlayColumn
 import dev.opencode.designsystem.components.overlays.OverlayMotion
 import dev.opencode.designsystem.components.overlays.OverlaySpeed
 import dev.opencode.designsystem.components.overlays.OverlayWindow
@@ -86,51 +85,48 @@ fun DSNavigationDrawer(
         Scrim(motion, onDismiss)
         DrawerPanel(open, motion, onDismiss, accessibilityLabel) {
             val space = DSTheme.space
-            // A List Item starts its words where the glyphs of the items below it do.
-            header?.let {
-                Box(Modifier.fillMaxWidth().padding(horizontal = space.lg + space.xs, vertical = space.sm)) {
-                    CompositionLocalProvider(LocalDSFlushRows provides true, content = it)
-                }
-            }
             val focus = remember { FocusRequester() }
             val gap = DSTheme.component("navigationRail").space("gap")
-            Column(
-                modifier =
-                    Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .verticalScroll(rememberScrollState())
-                        .selectableGroup()
-                        .padding(vertical = space.sm),
-                verticalArrangement = Arrangement.spacedBy(space.lg),
-            ) {
-                var from = 0
-                // With nothing chosen the first place takes the focus.
-                val start = if (selected in 0 until sections.sumOf { it.items.size }) selected else 0
-                sections.forEach { section ->
-                    Column(Modifier.semantics { isTraversalGroup = true }, Arrangement.spacedBy(gap)) {
-                        section.title?.let { SectionTitle(it) }
-                        section.items.forEachIndexed { index, item ->
-                            val number = from + index
-                            Box(if (number == start) Modifier.focusRequester(focus) else Modifier) {
-                                RailItems(
-                                    items = listOf(item),
-                                    selected = selected,
-                                    onSelect = {
-                                        onDismiss()
-                                        onSelect(it)
-                                    },
-                                    expanded = true,
-                                    from = number,
-                                    answers = true,
-                                )
-                            }
+            OverlayColumn(
+                fills = true,
+                head = {
+                    // A List Item starts its words where the glyphs of the items below it do.
+                    header?.let {
+                        Box(Modifier.fillMaxWidth().padding(horizontal = space.lg + space.xs, vertical = space.sm)) {
+                            CompositionLocalProvider(LocalDSFlushRows provides true, content = it)
                         }
                     }
-                    from += section.items.size
+                },
+                foot = { footer?.let { Box(Modifier.fillMaxWidth().padding(horizontal = space.lg, vertical = space.sm)) { it() } } },
+            ) {
+                Column(Modifier.fillMaxWidth().selectableGroup().padding(vertical = space.sm), Arrangement.spacedBy(space.lg)) {
+                    var from = 0
+                    // With nothing chosen the first place takes the focus.
+                    val start = if (selected in 0 until sections.sumOf { it.items.size }) selected else 0
+                    sections.forEach { section ->
+                        Column(Modifier.semantics { isTraversalGroup = true }, Arrangement.spacedBy(gap)) {
+                            section.title?.let { SectionTitle(it) }
+                            section.items.forEachIndexed { index, item ->
+                                val number = from + index
+                                Box(if (number == start) Modifier.focusRequester(focus) else Modifier) {
+                                    RailItems(
+                                        items = listOf(item),
+                                        selected = selected,
+                                        onSelect = {
+                                            onDismiss()
+                                            onSelect(it)
+                                        },
+                                        expanded = true,
+                                        from = number,
+                                        answers = true,
+                                    )
+                                }
+                            }
+                        }
+                        from += section.items.size
+                    }
                 }
             }
-            footer?.let { Box(Modifier.fillMaxWidth().padding(horizontal = space.lg, vertical = space.sm)) { it() } }
             FocusOnOpen(focus)
         }
     }

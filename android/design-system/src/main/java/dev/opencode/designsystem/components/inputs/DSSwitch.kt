@@ -29,6 +29,8 @@ import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsFocusRing
 import dev.opencode.designsystem.draw.dsPressMotion
+import dev.opencode.designsystem.draw.focusRingRoom
+import dev.opencode.designsystem.draw.focusShape
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.dsShape
@@ -76,6 +78,7 @@ fun DSSwitch(
     Box(
         modifier
             .inputLabel(accessibilityLabel)
+            .focusShape(focusRingRoom())
             .toggleable(
                 value = on,
                 interactionSource = press.interactions,

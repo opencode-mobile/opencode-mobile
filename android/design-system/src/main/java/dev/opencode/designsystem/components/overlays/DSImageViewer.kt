@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -94,6 +93,8 @@ import dev.opencode.designsystem.components.primitives.DSImageState
 import dev.opencode.designsystem.components.primitives.LocalDSBareImage
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.lineHeight
+import dev.opencode.designsystem.draw.rememberScrollStop
+import dev.opencode.designsystem.draw.verticalScroll
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.WithSettings
@@ -162,6 +163,8 @@ private fun ViewerPanel(
     val pages = rememberPagerState((current - 1).coerceIn(pictures.indices)) { pictures.size }
     val zoom = remember { ViewerZoom(if (starts) TWICE else 1f) }
     var bare by remember { mutableStateOf(false) }
+    // The key that brought the bars back, until it is let go.
+    var shows by remember { mutableStateOf<Key?>(null) }
     var hovered by remember { mutableStateOf(false) }
     var pulled by remember { mutableFloatStateOf(0f) }
     val picture = pictures[pages.currentPage.coerceIn(pictures.indices)]
@@ -173,6 +176,11 @@ private fun ViewerPanel(
 
     fun turn(to: Int) {
         if (to in pictures.indices) scope.launch { pages.animateScrollToPage(to, animationSpec = speed) }
+    }
+
+    // The slide is for a finger and a pointer.
+    fun turnAtOnce(to: Int) {
+        if (to in pictures.indices) scope.launch { pages.scrollToPage(to) }
     }
 
     fun zoomTo(
@@ -211,14 +219,21 @@ private fun ViewerPanel(
                     true
                 }
             }.onPreviewKeyEvent { event ->
+                // A button in a hidden bar takes no press. The key brings the bars back.
+                val unseen = bare && event.key in pressing
                 bare = false
+                if (unseen) shows = event.key
+                if (event.key == shows) {
+                    if (event.type == KeyEventType.KeyUp) shows = null
+                    return@onPreviewKeyEvent true
+                }
                 viewerKey(event, rtl, zoom.view.isZoomed)?.let { does ->
                     if (event.type == KeyEventType.KeyDown) {
                         when (does) {
                             is ViewerKey.Move -> zoom.view = zoom.view.moved(zoom.room, zoom.picture, does.x, does.y)
-                            is ViewerKey.Turn -> turn(pages.targetPage + does.by)
-                            ViewerKey.First -> turn(0)
-                            ViewerKey.Last -> turn(pictures.lastIndex)
+                            is ViewerKey.Turn -> turnAtOnce(pages.targetPage + does.by)
+                            ViewerKey.First -> turnAtOnce(0)
+                            ViewerKey.Last -> turnAtOnce(pictures.lastIndex)
                             ViewerKey.In -> zoomTo(if (zoom.view.isZoomed) zoom.view.zoom * KEY_STEP else TWICE)
                             ViewerKey.Out -> zoomTo(1f)
                         }
@@ -244,9 +259,11 @@ private fun ViewerPanel(
                 }
             }
         }
-        if (hovered && !bare && !zoom.view.isZoomed && LocalInlineOverlay.current == null) {
-            TurnButtons(pages.currentPage, pictures.size, labels, ::turn)
-        }
+        val turns = hovered && !bare && !zoom.view.isZoomed && LocalInlineOverlay.current == null
+        var onTurn by remember { mutableStateOf(false) }
+        val left = !turns && onTurn
+        LaunchedEffect(left) { if (left) focus.requestFocus() }
+        if (turns) TurnButtons(pages.currentPage, pictures.size, labels, Modifier.onFocusChanged { onTurn = it.isFocused }, ::turn)
         Bars(shown = !bare, onFocus = { bare = false }) { bar ->
             Box(bar.align(Alignment.TopCenter).background(colors.bg.copy(alpha = BAR_OPACITY))) {
                 val zoomed = zoom.view.isZoomed
@@ -393,7 +410,7 @@ private fun ViewerFoot(
                 modifier =
                     Modifier
                         .heightIn(max = type.lineHeight() * CAPTION_LINES)
-                        .verticalScroll(rememberScrollState())
+                        .verticalScroll(rememberScrollStop())
                         .then(if (spoken) Modifier else Modifier.clearAndSetSemantics {}),
                 align = TextAlign.Center,
             )
@@ -418,9 +435,10 @@ private fun BoxScope.TurnButtons(
     page: Int,
     count: Int,
     labels: DSImageViewerLabels,
+    modifier: Modifier,
     turn: (Int) -> Unit,
 ) {
-    val side = Modifier.padding(horizontal = DSTheme.space.md)
+    val side = modifier.padding(horizontal = DSTheme.space.md)
     if (page > 0) DSIconButton(DSGlyph.chevronLeft, labels.previous, { turn(page - 1) }, side.align(Alignment.CenterStart))
     if (page < count - 1) DSIconButton(DSGlyph.chevronRight, labels.next, { turn(page + 1) }, side.align(Alignment.CenterEnd))
 }
@@ -660,3 +678,5 @@ private const val CAPTION_LINES = 5
 
 /** Milliseconds in which a second tap makes a double tap. */
 private const val DOUBLE_TAP = 300L
+
+private val pressing = setOf(Key.Enter, Key.NumPadEnter, Key.Spacebar, Key.DirectionCenter)
