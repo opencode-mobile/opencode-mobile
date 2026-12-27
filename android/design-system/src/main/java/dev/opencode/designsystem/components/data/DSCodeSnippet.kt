@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -22,6 +23,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -30,7 +34,13 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSFill
@@ -39,17 +49,25 @@ import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.DSPressable
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsNaturalWidth
+import dev.opencode.designsystem.draw.lineHeight
+import dev.opencode.designsystem.draw.tightLines
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.spec.DSTypeRole
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
+import dev.opencode.designsystem.theme.LocalDSContentColor
 import kotlinx.coroutines.delay
 
 enum class DSCodeSnippetKind { inline, block }
 
+/** What a line of a block is: added, taken away, or about the others. */
+enum class DSCodeSnippetTone { success, danger, muted }
+
 /**
  * A short piece of code or a command. Inline code copies when pressed; a block has a copy button and scrolls sideways
  * when a line is long. Both show that they copied for a moment, or for as long as [copied] is true.
+ *
+ * [tones] colours lines of a block by their place; a line with null, or past the end of the list, is plain.
  *
  * [copyLabel] and [copiedLabel] name the action and its result, such as "Copy" and "Copied".
  */
@@ -61,6 +79,7 @@ fun DSCodeSnippet(
     modifier: Modifier = Modifier,
     kind: DSCodeSnippetKind = DSCodeSnippetKind.inline,
     copied: Boolean = false,
+    tones: List<DSCodeSnippetTone?> = emptyList(),
 ) {
     val style = DSTheme.component("codeSnippet")
     val fill = dsFill(style.option("fill"), stroke = style.stroke("stroke"))
@@ -75,14 +94,17 @@ fun DSCodeSnippet(
                 Row(Modifier.dsNaturalWidth()) {
                     val direction = LocalLayoutDirection.current
                     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                        DSLabel(
-                            text = code,
-                            type = type,
+                        val tops = DSTheme.space.md
+                        BasicText(
+                            text = colouredLines(code, tones),
                             modifier =
                                 Modifier
                                     .weight(1f)
+                                    .lineGrounds(tones, type.lineHeight(), tops)
                                     .horizontalScroll(rememberScrollState())
-                                    .padding(horizontal = DSTheme.space.lg, vertical = DSTheme.space.md),
+                                    .padding(horizontal = DSTheme.space.lg, vertical = tops)
+                                    .tightLines(type.text),
+                            style = type.text.merge(TextStyle(color = LocalDSContentColor.current)),
                         )
                     }
                     CompositionLocalProvider(LocalLayoutDirection provides direction) {
@@ -90,6 +112,55 @@ fun DSCodeSnippet(
                     }
                 }
             }
+    }
+}
+
+@Composable
+private fun colouredLines(
+    code: String,
+    tones: List<DSCodeSnippetTone?>,
+): AnnotatedString {
+    val colors = DSTheme.colors
+    val plain = LocalDSContentColor.current
+    return buildAnnotatedString {
+        code.split('\n').forEachIndexed { index, line ->
+            if (index > 0) append('\n')
+            val color =
+                when (tones.getOrNull(index)) {
+                    DSCodeSnippetTone.success -> colors.success
+                    DSCodeSnippetTone.danger -> colors.danger
+                    DSCodeSnippetTone.muted -> plain.copy(alpha = plain.alpha * MUTED)
+                    null -> null
+                }
+            if (color == null) append(line) else withStyle(SpanStyle(color)) { append(line) }
+        }
+    }
+}
+
+/** The soft colours behind the lines with a tone, from edge to edge, however far the code is scrolled. */
+@Composable
+private fun Modifier.lineGrounds(
+    tones: List<DSCodeSnippetTone?>,
+    line: Dp,
+    top: Dp,
+): Modifier {
+    if (tones.isEmpty()) return this
+    val success = DSTheme.colors.successSoft
+    val danger = DSTheme.colors.dangerSoft
+    return drawBehind {
+        tones.forEachIndexed { index, tone ->
+            val ground =
+                if (tone ==
+                    DSCodeSnippetTone.success
+                ) {
+                    success
+                } else if (tone == DSCodeSnippetTone.danger) {
+                    danger
+                } else {
+                    return@forEachIndexed
+                }
+            drawRect(ground, Offset(0f, (top + line * index).toPx()), Size(size.width, line.toPx()))
+        }
     }
 }
 
@@ -206,6 +277,8 @@ private fun rememberCopy(code: String): CopyAction {
     }
     return action
 }
+
+private const val MUTED = 0.7f
 
 /** How long the copied state stays, in `motion.slow` steps. */
 private const val HOLD_STEPS = 6

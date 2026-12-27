@@ -26,6 +26,7 @@ import dev.opencode.designsystem.components.data.DSCarouselKind
 import dev.opencode.designsystem.components.data.DSCarouselWidth
 import dev.opencode.designsystem.components.data.DSCodeSnippet
 import dev.opencode.designsystem.components.data.DSCodeSnippetKind
+import dev.opencode.designsystem.components.data.DSCodeSnippetTone
 import dev.opencode.designsystem.components.data.DSMediaTile
 import dev.opencode.designsystem.components.data.DSMediaTileAlign
 import dev.opencode.designsystem.components.data.DSMediaTileShape
@@ -299,7 +300,14 @@ private fun Positions() =
     }
 
 @Composable
-private fun SeveralLines() =
+private fun SeveralLines() {
+    Block("tones") {
+        Snippet(
+            "stops:\n-  Fish market\n+  Corner bakery\n   Harbour light",
+            DSCodeSnippetKind.block,
+            tones = listOf(DSCodeSnippetTone.muted, DSCodeSnippetTone.danger, DSCodeSnippetTone.success),
+        )
+    }
     Block("several lines") {
         WideSpecimen("block") {
             Snippet(
@@ -308,6 +316,7 @@ private fun SeveralLines() =
             )
         }
     }
+}
 
 @Composable
 private fun CardButtons() {
@@ -320,6 +329,7 @@ private fun Snippet(
     code: String,
     kind: DSCodeSnippetKind,
     copied: Boolean = false,
+    tones: List<DSCodeSnippetTone?> = emptyList(),
 ) {
-    DSCodeSnippet(code, copyLabel = "Copy", copiedLabel = "Copied", kind = kind, copied = copied)
+    DSCodeSnippet(code, copyLabel = "Copy", copiedLabel = "Copied", kind = kind, copied = copied, tones = tones)
 }

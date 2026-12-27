@@ -247,7 +247,7 @@ private fun linkIcon(
 }
 
 /** One box per line that [range] touches. */
-private fun TextLayoutResult.lineBoxes(range: TextRange): List<Rect> {
+internal fun TextLayoutResult.lineBoxes(range: TextRange): List<Rect> {
     val length = layoutInput.text.length
     if (range.collapsed || range.end > length) return emptyList()
     return (getLineForOffset(range.start)..getLineForOffset(range.end - 1)).mapNotNull { line ->
@@ -257,7 +257,7 @@ private fun TextLayoutResult.lineBoxes(range: TextRange): List<Rect> {
     }
 }
 
-private fun underlined(
+internal fun underlined(
     setting: String,
     pressed: Boolean,
 ): Boolean = setting == "always" || setting == "pressed" && pressed

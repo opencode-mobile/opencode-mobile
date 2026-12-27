@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import dev.opencode.designsystem.components.lists.LocalDSRowGround
 import dev.opencode.designsystem.components.primitives.LocalDSBareImage
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSFill
@@ -82,7 +83,9 @@ fun DSCard(
                 body?.let { DSLabel(it, DSTheme.type.body, color = DSTheme.colors.textMuted) }
                 content?.let {
                     val gap = if (title == null && body == null) DSTheme.space.none else DSTheme.space.xs
-                    Box(Modifier.fillMaxWidth().padding(top = gap).then(if (enabled) Modifier else Modifier.inert())) { it() }
+                    Box(Modifier.fillMaxWidth().padding(top = gap).then(if (enabled) Modifier else Modifier.inert())) {
+                        CompositionLocalProvider(LocalDSRowGround provides fill.background, content = it)
+                    }
                 }
                 actions?.let { CardActions(enabled, it) }
             }

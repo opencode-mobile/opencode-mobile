@@ -5,6 +5,7 @@ import android.view.View
 import android.view.Window
 import android.view.WindowInsetsController
 import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.TweenSpec
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.rememberTransition
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -12,9 +13,13 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -28,7 +33,9 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -40,7 +47,10 @@ import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.width
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
@@ -49,6 +59,7 @@ import dev.opencode.designsystem.components.actions.DSButtonEmphasis
 import dev.opencode.designsystem.components.actions.DSButtonSize
 import dev.opencode.designsystem.components.actions.DSButtonWidth
 import dev.opencode.designsystem.components.layout.DSSplitRow
+import dev.opencode.designsystem.spec.DSMotion
 import dev.opencode.designsystem.theme.DSTheme
 import kotlinx.coroutines.flow.first
 
@@ -91,45 +102,51 @@ internal fun SplitActions(
 }
 
 internal class InlineOverlay(
-    val sheetDragging: Boolean,
+    val dragging: Boolean,
     val viewerZoomed: Boolean,
 )
 
 internal val LocalInlineOverlay = compositionLocalOf<InlineOverlay?> { null }
 
 /**
- * Draws the overlays inside in their parent box, open and at rest, instead of over the window. [sheetDragging] holds a
- * Bottom Sheet as if pulled down, and [viewerZoomed] starts an Image Viewer zoomed in. Open rows of Swipe Actions stay open here
+ * Draws the overlays inside in their parent box, open and at rest, instead of over the window. [dragging] holds a
+ * Bottom Sheet or a Navigation Drawer as if pulled back, and [viewerZoomed] starts an Image Viewer zoomed in. Open rows of Swipe Actions stay open here
  * when the page scrolls. For galleries and captures, not for app code.
  */
 @Composable
 fun DSInlineOverlays(
-    sheetDragging: Boolean = false,
+    dragging: Boolean = false,
     viewerZoomed: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    val inline = remember(sheetDragging, viewerZoomed) { InlineOverlay(sheetDragging, viewerZoomed) }
+    val inline = remember(dragging, viewerZoomed) { InlineOverlay(dragging, viewerZoomed) }
     CompositionLocalProvider(LocalInlineOverlay provides inline, content = content)
 }
 
-private val LocalOverlayTop = compositionLocalOf { 0.dp }
+private val LocalOverlayArea = compositionLocalOf { WHOLE_WINDOW }
+
+private val WHOLE_WINDOW = DpRect(0.dp, 0.dp, Dp.Infinity, Dp.Infinity)
 
 /**
- * Keeps the overlays inside [top] below the top edge of the window, where a gallery has controls of its own over them. Not for app
- * code.
+ * Keeps the overlays inside in this [area] of the window, where a gallery has controls of its own beside them or shows a phone in a
+ * wide window. A right or bottom edge of `Dp.Infinity` is the window's own. Not for app code.
  */
 @Composable
-fun DSOverlaysBelow(
-    top: Dp,
+fun DSOverlaysWithin(
+    area: DpRect,
     content: @Composable () -> Unit,
-) = CompositionLocalProvider(LocalOverlayTop provides top, content = content)
+) = CompositionLocalProvider(LocalOverlayArea provides area, content = content)
 
 /** How far an overlay has come in: 0 gone, 1 there. The easing can overshoot, so the drawing clamps it where it must. */
 internal class OverlayMotion(
     private val progress: State<Float>?,
+    private val scrim: State<Float>? = progress,
 ) {
     val fraction: Float get() = progress?.value ?: 1f
     val opacity: Float get() = fraction.coerceIn(0f, 1f)
+
+    /** How far the scrim has come in, which can be faster than the panel. */
+    val dimmed: Float get() = (scrim?.value ?: 1f).coerceIn(0f, 1f)
 }
 
 /**
@@ -141,6 +158,7 @@ internal fun OverlayWindow(
     open: Boolean,
     onDismiss: () -> Unit,
     duration: OverlaySpeed = OverlaySpeed.Standard,
+    scrim: OverlaySpeed = duration,
     content: @Composable BoxScope.(OverlayMotion) -> Unit,
 ) {
     if (LocalInlineOverlay.current != null) {
@@ -166,21 +184,25 @@ internal fun OverlayWindow(
             window.setDarkSystemBarIcons(!dark)
         }
         val motion = DSTheme.motion
-        val progress =
-            rememberTransition(shown, label = "overlay").animateFloat(
-                transitionSpec = {
-                    when (duration) {
-                        OverlaySpeed.Quick -> motion.quickSpec()
-                        OverlaySpeed.Standard -> motion.standardSpec()
-                        OverlaySpeed.Slow -> motion.slowSpec()
-                    }
-                },
-                label = "overlay",
-            ) { if (it) 1f else 0f }
-        val top = LocalOverlayTop.current
-        val below = if (top > 0.dp) Modifier.padding(top = top).consumeWindowInsets(WindowInsets(top = top)) else Modifier
-        Box(below.fillMaxSize()) { content(remember(progress) { OverlayMotion(progress) }) }
+        val transition = rememberTransition(shown, label = "overlay")
+        val progress = transition.animateFloat({ duration.spec(motion) }, label = "overlay") { if (it) 1f else 0f }
+        val dim = transition.animateFloat({ scrim.spec(motion) }, label = "scrim") { if (it) 1f else 0f }
+        Box(Modifier.within(LocalOverlayArea.current).fillMaxSize()) { content(remember(progress, dim) { OverlayMotion(progress, dim) }) }
     }
+}
+
+@Composable
+private fun Modifier.within(area: DpRect): Modifier {
+    if (area == WHOLE_WINDOW) return this
+    val below = padding(top = area.top).consumeWindowInsets(WindowInsets(top = area.top))
+    if (area.right == Dp.Infinity) return below
+    // A phone in the middle of the window touches none of the system's bars, and has made room for the keyboard already.
+    return fillMaxSize()
+        .absolutePadding(left = area.left, top = area.top)
+        .wrapContentSize(AbsoluteAlignment.TopLeft)
+        .size(area.width, area.height)
+        .consumeWindowInsets(WindowInsets.safeDrawing)
+        .clipToBounds()
 }
 
 /** The window has bars of its own, so it says again which icons read on the app below. */
@@ -196,7 +218,19 @@ private fun Window.setDarkSystemBarIcons(on: Boolean) {
     }
 }
 
-internal enum class OverlaySpeed { Quick, Standard, Slow }
+internal enum class OverlaySpeed {
+    Quick,
+    Standard,
+    Slow,
+    ;
+
+    fun spec(motion: DSMotion): TweenSpec<Float> =
+        when (this) {
+            Quick -> motion.quickSpec()
+            Standard -> motion.standardSpec()
+            Slow -> motion.slowSpec()
+        }
+}
 
 /** Covers the page behind a modal. A tap on it calls [onTap]. */
 @Composable
@@ -205,7 +239,7 @@ internal fun BoxScope.Scrim(
     onTap: () -> Unit,
 ) {
     val color = DSTheme.colors.scrim
-    Box(Modifier.matchParentSize().outsideTap(onTap).drawBehind { drawRect(color, alpha = motion.opacity) })
+    Box(Modifier.matchParentSize().outsideTap(onTap).drawBehind { drawRect(color, alpha = motion.dimmed) })
 }
 
 /** Taps for a layer behind a panel. A screen reader uses the panel's dismiss action or Back instead. */

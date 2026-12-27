@@ -3,14 +3,19 @@ package dev.opencode.designsystem.components.layout
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
@@ -22,6 +27,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -29,8 +36,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -44,6 +54,8 @@ import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.constrainHeight
@@ -71,7 +83,33 @@ internal val LocalDSWashed = staticCompositionLocalOf { false }
 /** The layout id of a bottom bar that floats over the content instead of ending it. */
 internal const val FLOATING_BAR = "floating bar"
 
-enum class DSScreenScaffoldPlacement { top, center, spread }
+/** True beside a scaffold's `side`, where the Tab Bar and a Top Bar's `menu` button give way to it. */
+internal val LocalDSBesideSide = staticCompositionLocalOf { false }
+
+/** True in the `side` of a window with room for a compact Navigation Rail only. */
+internal val LocalDSNarrowSide = staticCompositionLocalOf { false }
+
+/** How many pixels at the bottom of a `fill` content the bars of the scaffold around it lie over. */
+internal val LocalDSCovered = staticCompositionLocalOf<() -> Int> { { 0 } }
+
+/** How much a window has room for: nothing beside the page, a compact Navigation Rail, or an expanded one. */
+internal enum class WindowRoom {
+    Compact,
+    Medium,
+    Expanded,
+    ;
+
+    companion object {
+        fun of(width: Dp): WindowRoom =
+            when {
+                width < 600.dp -> Compact
+                width < 840.dp -> Medium
+                else -> Expanded
+            }
+    }
+}
+
+enum class DSScreenScaffoldPlacement { top, center, spread, fill }
 
 /**
  * A screen's frame. The bars run edge to edge and keep clear of the system bars themselves, as `DSTopBar`, `DSTabBar`
@@ -83,18 +121,23 @@ enum class DSScreenScaffoldPlacement { top, center, spread }
  * [wash] is a colour that fades out from the top edge of the screen, behind the Top Bar and the content, and scrolls with it.
  * Where it is behind the status bar, it decides whether the icons there are black or white.
  *
+ * [side] is a `DSNavigationRail` for the places of the Tab Bar in [bottomBar]. From 600 dp of width on it stands beside everything
+ * else and the Tab Bar is not drawn; [besideBar] then goes to the bottom end corner. What is on the page keeps its state either way.
+ *
  * [placement] says where content stands that is shorter than the page. [foot] is the last part of the content: `spread` puts it
- * against the bottom edge. Both are for content that scrolls.
+ * against the bottom edge. Both are for content that scrolls. `fill` gives the content all the room between the bars, without
+ * margins or scrolling, for one part that brings its own, such as a `DSSplitPane`; what no bar has kept clear of the system bars
+ * is left to it.
  *
  * The content scrolls. Set [scrolls] to false for content that scrolls by itself, such as a lazy list; it then gets the
  * space between the bars, with side margins only. Pass a [scroll] state to tell the Top Bar when the page has scrolled.
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun DSScreenScaffold(
     modifier: Modifier = Modifier,
     topBar: (@Composable () -> Unit)? = null,
     bottomBar: (@Composable () -> Unit)? = null,
+    side: (@Composable () -> Unit)? = null,
     besideBar: (@Composable () -> Unit)? = null,
     floating: (@Composable () -> Unit)? = null,
     strip: (@Composable () -> Unit)? = null,
@@ -106,6 +149,52 @@ fun DSScreenScaffold(
     scroll: ScrollState = rememberScrollState(),
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val body: @Composable (Modifier) -> Unit = {
+        ScaffoldBody(it, topBar, bottomBar, besideBar, floating, strip, message, wash, placement, foot, scrolls, scroll, content)
+    }
+    if (side == null) {
+        body(modifier)
+        return
+    }
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        val room = WindowRoom.of(maxWidth)
+        val sided = room != WindowRoom.Compact
+        Row(Modifier.fillMaxSize()) {
+            if (sided) {
+                Box(Modifier.fillMaxHeight().semantics { isTraversalGroup = true }) {
+                    CompositionLocalProvider(LocalDSNarrowSide provides (room == WindowRoom.Medium), content = side)
+                }
+            }
+            val start = WindowInsets.safeDrawing.only(WindowInsetsSides.Start)
+            Box(
+                Modifier
+                    .weight(1f)
+                    .then(if (sided) Modifier.consumeWindowInsets(start) else Modifier)
+                    .semantics { isTraversalGroup = true },
+            ) {
+                CompositionLocalProvider(LocalDSBesideSide provides sided) { body(Modifier) }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun ScaffoldBody(
+    modifier: Modifier,
+    topBar: (@Composable () -> Unit)?,
+    bottomBar: (@Composable () -> Unit)?,
+    besideBar: (@Composable () -> Unit)?,
+    floating: (@Composable () -> Unit)?,
+    strip: (@Composable () -> Unit)?,
+    message: (@Composable () -> Unit)?,
+    wash: Color?,
+    placement: DSScreenScaffoldPlacement,
+    foot: (@Composable () -> Unit)?,
+    scrolls: Boolean,
+    scroll: ScrollState,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     val style = DSTheme.component("screenScaffold")
     val color = style.color("fill")
     val padX = style.space("padX")
@@ -114,11 +203,24 @@ fun DSScreenScaffold(
     val bottom = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)
     // What a floating bar and a strip cover. Written while measuring them, before the content that reads it is measured.
     val covered = remember { mutableIntStateOf(0) }
+    val coveredOutside = LocalDSCovered.current
+    // Without a Tab Bar to stand beside, a round button is one more thing in the corner.
+    val besideSide = LocalDSBesideSide.current
+    val inCorner = listOfNotNull(besideBar.takeIf { besideSide }, floating)
     val clear =
         Modifier
             .then(if (topBar == null) Modifier.windowInsetsPadding(top) else Modifier.consumeWindowInsets(top))
             .then(if (bottomBar == null) Modifier.windowInsetsPadding(bottom) else Modifier.consumeWindowInsets(bottom))
 
+    val fills: @Composable () -> Unit = {
+        val left =
+            Modifier
+                .then(if (topBar == null) Modifier else Modifier.consumeWindowInsets(top))
+                .then(if (bottomBar == null) Modifier else Modifier.consumeWindowInsets(bottom))
+        CompositionLocalProvider(LocalDSCovered provides { covered.intValue }) {
+            Column(left.fillMaxSize(), content = content)
+        }
+    }
     val page: @Composable () -> Unit = {
         val inside = clear.bottomRoom { covered.intValue }
         val margins =
@@ -130,7 +232,7 @@ fun DSScreenScaffold(
                     // The last item can scroll clear of a floating control.
                     bottom =
                         when {
-                            floating != null -> DSTheme.size.controlLg + space.xxl
+                            inCorner.isNotEmpty() -> DSTheme.size.controlLg + space.xxl
                             strip != null -> space.lg
                             else -> space.xl
                         },
@@ -146,7 +248,7 @@ fun DSScreenScaffold(
             val inner: @Composable ColumnScope.() -> Unit = {
                 CompositionLocalProvider(LocalBringIntoViewSpec provides own) { content() }
             }
-            val room = Modifier.fillMaxSize().then(margins)
+            val room = Modifier.fillMaxSize().then(margins).keepsFocus(LocalDSPaneFocus.current)
             if (!scrolls || (placement == DSScreenScaffoldPlacement.top && foot == null)) {
                 Column(room, content = inner)
             } else {
@@ -156,7 +258,13 @@ fun DSScreenScaffold(
         }
     }
     val control: @Composable () -> Unit = {
-        floating?.let { Box(clear.padding(start = padX, end = padX, bottom = space.lg)) { it() } }
+        if (inCorner.isNotEmpty()) {
+            Column(
+                clear.padding(start = padX, end = padX, bottom = space.lg),
+                Arrangement.spacedBy(space.md),
+                Alignment.End,
+            ) { inCorner.forEach { it() } }
+        }
     }
 
     val player: @Composable () -> Unit = {
@@ -167,14 +275,14 @@ fun DSScreenScaffold(
 
     val notice: @Composable () -> Unit = {
         // A floating control or a strip below already keeps clear of the system bar.
-        val inset = if (floating == null && strip == null) clear else Modifier.consumeWindowInsets(bottom)
+        val inset = if (inCorner.isEmpty() && strip == null) clear else Modifier.consumeWindowInsets(bottom)
         message?.let { Box(inset.padding(start = padX, end = padX, bottom = space.md)) { it() } }
     }
 
     // Below it the same room as below the bar, so the middles of the two line up.
     val barFloats = DSTheme.component("tabBar").option("container") == "floating"
     val button: @Composable () -> Unit = {
-        besideBar?.let {
+        besideBar?.takeIf { !besideSide }?.let {
             Box(
                 Modifier
                     .windowInsetsPadding(WindowInsets.navigationBars)
@@ -200,11 +308,27 @@ fun DSScreenScaffold(
     CompositionLocalProvider(
         LocalSwipedRows provides swiped,
         LocalDSScreenColor provides color,
+        LocalDSCovered provides { 0 },
         LocalDSWashed provides (wash != null),
         LocalDSContentColor provides DSTheme.colors.text,
     ) {
         Layout(
-            contents = listOf(page, topBar ?: {}, bar, button, control, player, notice),
+            contents =
+                listOf(
+                    if (placement ==
+                        DSScreenScaffoldPlacement.fill
+                    ) {
+                        fills
+                    } else {
+                        page
+                    },
+                    topBar ?: {},
+                    bar,
+                    button,
+                    control,
+                    player,
+                    notice,
+                ),
             modifier =
                 modifier
                     .fillMaxSize()
@@ -232,8 +356,12 @@ fun DSScreenScaffold(
             val across = (width - 2 * padX.roundToPx()).coerceAtLeast(0)
             val above = strips.map { it.measure(Constraints(across, across, 0, (height - headHeight - footHeight).coerceAtLeast(0))) }
             val stripHeight = above.maxOfOrNull { it.height + space.sm.roundToPx() } ?: 0
-            covered.intValue = (if (floats) footHeight else 0) + stripHeight
-            val room = (height - headHeight - if (floats) 0 else footHeight).coerceAtLeast(0)
+            // Where the bars stand: above what the scaffold around this one lies over it.
+            val outside = coveredOutside()
+            val floor = height - outside
+            val docked = if (floats) 0 else footHeight
+            covered.intValue = stripHeight + if (docked > 0) 0 else footHeight + outside
+            val room = ((if (docked > 0) floor else height) - headHeight - docked).coerceAtLeast(0)
             val body = pages.map { it.measure(Constraints.fixed(width, room)) }
             val over = controls.map { it.measure(Constraints(maxWidth = width, maxHeight = room)) }
             // The highest of what stands at the bottom.
@@ -242,17 +370,18 @@ fun DSScreenScaffold(
             val messages =
                 notices.map {
                     it.measure(
-                        Constraints(maxWidth = width, maxHeight = (height - headHeight - taken).coerceAtLeast(0)),
+                        Constraints(maxWidth = width, maxHeight = (floor - headHeight - taken).coerceAtLeast(0)),
                     )
                 }
             layout(width, height) {
+                // The first to be placed is the first to get the focus, and still the topmost.
+                head.forEach { it.place(0, 0, zIndex = 1f) }
                 body.forEach { it.place(0, headHeight) }
-                foot.forEach { it.place(0, height - it.height) }
-                beside.forEach { it.placeRelative(width - it.width, height - (footHeight + it.height) / 2) }
-                over.forEach { it.placeRelative(width - it.width, height - footHeight - stripHeight - it.height) }
-                above.forEach { it.place((width - it.width) / 2, height - footHeight - stripHeight) }
-                messages.forEach { it.placeRelative((width - it.width) / 2, height - taken - it.height) }
-                head.forEach { it.place(0, 0) }
+                foot.forEach { it.place(0, floor - it.height) }
+                beside.forEach { it.placeRelative(width - it.width, floor - (footHeight + it.height) / 2) }
+                over.forEach { it.placeRelative(width - it.width, floor - footHeight - stripHeight - it.height) }
+                above.forEach { it.place((width - it.width) / 2, floor - footHeight - stripHeight) }
+                messages.forEach { it.placeRelative((width - it.width) / 2, floor - taken - it.height) }
             }
         }
     }
@@ -342,6 +471,38 @@ private val WASH_HEIGHT = 320.dp
 
 /** Which of the scaffold's parts the strip is. */
 private const val STRIP = 5
+
+/**
+ * Remembers which control in a pane had the focus. A focus group knows only the ones right inside it, so the group is the content
+ * itself, inside of what scrolls it.
+ */
+@Stable
+internal class DSPaneFocus {
+    private val requester = FocusRequester()
+    private var saved = false
+    internal var used = false
+
+    val modifier = Modifier.focusRequester(requester).focusGroup()
+
+    fun save() {
+        saved = used && requester.saveFocusedChild()
+    }
+
+    fun restore(): Boolean = used && saved && requester.restoreFocusedChild()
+}
+
+/** Set by a Split Pane for the content of its list, which gets the focus back when the list shows again. */
+internal val LocalDSPaneFocus = staticCompositionLocalOf<DSPaneFocus?> { null }
+
+@Composable
+private fun Modifier.keepsFocus(focus: DSPaneFocus?): Modifier {
+    if (focus == null) return this
+    DisposableEffect(focus) {
+        focus.used = true
+        onDispose { focus.used = false }
+    }
+    return then(focus.modifier)
+}
 
 /** Leaves [height] free below the content. Read while measuring, so a change needs no new composition. */
 private fun Modifier.bottomRoom(height: () -> Int): Modifier =

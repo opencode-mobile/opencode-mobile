@@ -630,7 +630,8 @@ private suspend fun PointerInputScope.awaitSwipe(
         val edge = if (asked > 0) DSSwipeActionsEdge.leading else DSSwipeActionsEdge.trailing
         now =
             when {
-                !calls.has(edge) -> asked / RESISTS
+                // Nothing to show there, so the row stays where it is.
+                !calls.has(edge) -> 0f
                 calls.full() -> asked.coerceIn(-state.width.toFloat(), state.width.toFloat())
                 else -> resisted(asked, state.widthOf(edge))
             }

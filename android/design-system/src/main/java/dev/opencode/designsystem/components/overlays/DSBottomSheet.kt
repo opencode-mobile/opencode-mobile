@@ -99,8 +99,8 @@ private fun BoxScope.SheetPanel(
     LaunchedEffect(dragging, open) {
         if (!dragging && open) animate(pulled, 0f, animationSpec = slow) { value, _ -> pulled = value.coerceAtLeast(0f) }
     }
-    val held = dragging || inline?.sheetDragging == true
-    val rest = if (inline?.sheetDragging == true) DSTheme.size.controlLg else 0.dp
+    val held = dragging || inline?.dragging == true
+    val rest = if (inline?.dragging == true) DSTheme.size.controlLg else 0.dp
     val insets = if (inline == null) WindowInsets.navigationBars.union(WindowInsets.ime) else WindowInsets(0)
     val half = detent == DSBottomSheetDetent.half
     val dismiss by rememberUpdatedState(onDismiss)

@@ -10,7 +10,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.constrainHeight
 import dev.opencode.designsystem.spec.DSTypeRole
@@ -28,6 +30,8 @@ internal fun DSLabel(
     underline: Boolean = false,
     maxLines: Int = Int.MAX_VALUE,
     align: TextAlign = TextAlign.Unspecified,
+    /** `Ltr` for a number with its sign, `Content` for words that may be one. Otherwise the layout's own. */
+    direction: TextDirection = TextDirection.Unspecified,
 ) {
     BasicText(
         text = type.cased(text),
@@ -37,6 +41,7 @@ internal fun DSLabel(
                 TextStyle(
                     color = color,
                     textAlign = align,
+                    textDirection = direction,
                     textDecoration = if (underline) TextDecoration.Underline else null,
                 ),
             ),
@@ -49,11 +54,11 @@ internal fun DSLabel(
  * Makes text exactly as high as its lines. Where a role's line height is less than the font's own, Compose adds room above
  * the first line and below the last so that nothing can be cut off, which would push the neighbours away.
  */
-private fun Modifier.tightLines(type: TextStyle): Modifier {
+internal fun Modifier.tightLines(type: TextStyle): Modifier {
     if (type.lineHeight.value >= type.fontSize.value * FONT_LINE) return this
     return layout { measurable, constraints ->
         val placeable = measurable.measure(constraints)
-        val line = type.lineHeight.toPx()
+        val line = lineOf(type)
         val lines = (placeable.height / line).toInt().coerceAtLeast(1)
         val height = constraints.constrainHeight((lines * line).roundToInt())
         layout(placeable.width, height) { placeable.place(0, (height - placeable.height) / 2) }
@@ -93,4 +98,10 @@ internal fun DSTypeRole.cased(
 
 /** The height of one line, which grows with the system text size. */
 @Composable
-internal fun DSTypeRole.lineHeight(): Dp = with(LocalDensity.current) { text.lineHeight.toDp() }
+internal fun DSTypeRole.lineHeight(): Dp = with(LocalDensity.current) { lineOf(text).toDp() }
+
+/**
+ * The height of a line in pixels, as Compose draws it: the size of the letters times the role's own proportion. Large text sizes
+ * scale small and large numbers differently, so the line height by itself would come out too low.
+ */
+private fun Density.lineOf(type: TextStyle): Float = type.fontSize.toPx() * type.lineHeight.value / type.fontSize.value

@@ -30,6 +30,9 @@ internal val LocalDSWideRow = staticCompositionLocalOf { false }
 /** True in a Bottom Sheet, where a row outside a List Group lines its content, not its edge, up with the title. */
 internal val LocalDSFlushRows = staticCompositionLocalOf { false }
 
+/** True in a row of another component, such as a Reorderable List, which has the room at the sides itself. */
+internal val LocalDSBareRow = staticCompositionLocalOf { false }
+
 /** How far a row's fill reaches past the row on each side, and how far inside the fill its content starts. */
 @Immutable
 internal class DSRowInset(
@@ -47,12 +50,16 @@ internal class DSRowInset(
  */
 @Composable
 internal fun rowInset(): DSRowInset =
-    rowInset(
-        padX = DSTheme.component("listItem").space("padX"),
-        clear = DSTheme.space.sm,
-        inBlock = LocalDSInBlock.current || LocalDSWideRow.current,
-        flush = LocalDSFlushRows.current && !LocalDSInListGroup.current,
-    )
+    if (LocalDSBareRow.current) {
+        DSRowInset(0.dp, 0.dp)
+    } else {
+        rowInset(
+            padX = DSTheme.component("listItem").space("padX"),
+            clear = DSTheme.space.sm,
+            inBlock = LocalDSInBlock.current || LocalDSWideRow.current,
+            flush = LocalDSFlushRows.current && !LocalDSInListGroup.current,
+        )
+    }
 
 internal fun rowInset(
     padX: Dp,

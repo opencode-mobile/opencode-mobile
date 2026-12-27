@@ -48,6 +48,10 @@ dependencies {
     api(platform(libs.androidx.compose.bom))
     api(libs.androidx.compose.ui)
     api(libs.androidx.compose.foundation)
+    // Only for the system's back, which a Split Pane answers.
+    implementation(libs.androidx.activity.compose)
+    // Only for the system's date and time pickers.
+    implementation(libs.androidx.compose.material3)
     implementation(libs.kotlinx.serialization.json)
 
     testImplementation(libs.junit)

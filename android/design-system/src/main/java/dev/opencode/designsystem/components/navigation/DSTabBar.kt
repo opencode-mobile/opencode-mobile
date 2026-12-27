@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -35,6 +36,7 @@ import dev.opencode.designsystem.components.data.DSBadge
 import dev.opencode.designsystem.components.data.DSBadgeKind
 import dev.opencode.designsystem.components.layout.FLOATING_BAR
 import dev.opencode.designsystem.components.layout.LocalDSBesideBar
+import dev.opencode.designsystem.components.layout.LocalDSBesideSide
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSGlyphMark
@@ -62,7 +64,8 @@ class DSTabBarItem(
 /**
  * Switches between the main places of an app. A docked bar's fill reaches under the system navigation bar. A floating one
  * keeps clear of it and of the screen's edges, and a Screen Scaffold lets the content scroll on under it. The scaffold's
- * `besideBar` button stands beside a floating bar, or on a docked one, whose items then keep clear of it.
+ * `besideBar` button stands beside a floating bar, or on a docked one, whose items then keep clear of it. Beside the scaffold's
+ * `side` it draws nothing.
  */
 @Composable
 fun DSTabBar(
@@ -72,6 +75,11 @@ fun DSTabBar(
     modifier: Modifier = Modifier,
     labels: DSTabBarLabels = DSTabBarLabels.always,
 ) {
+    if (LocalDSBesideSide.current) {
+        // The Navigation Rail has its places. The page still has to scroll clear of the system's bar.
+        Spacer(modifier.layoutId(FLOATING_BAR).windowInsetsPadding(WindowInsets.navigationBars))
+        return
+    }
     val style = DSTheme.component("tabBar")
     val floating = style.option("container") == "floating"
     val stroke = style.stroke("stroke")

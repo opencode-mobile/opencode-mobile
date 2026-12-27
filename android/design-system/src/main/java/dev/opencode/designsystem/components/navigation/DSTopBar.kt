@@ -45,6 +45,7 @@ import dev.opencode.designsystem.components.actions.DSIconButtonEmphasis
 import dev.opencode.designsystem.components.feedback.DSStatusLabelTone
 import dev.opencode.designsystem.components.feedback.StatusDot
 import dev.opencode.designsystem.components.feedback.ink
+import dev.opencode.designsystem.components.layout.LocalDSBesideSide
 import dev.opencode.designsystem.components.layout.LocalDSWashed
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSFill
@@ -64,7 +65,8 @@ enum class DSTopBarLeading { none, back, close, menu }
 /**
  * The bar at the top of a screen. Pass [scrolled] while the content below is off its top: the rule shows and a large
  * title folds into the row, where it shows only if enough of it fits between the sides; a screen reader has it either way.
- * The fill reaches under the status bar.
+ * The fill reaches under the status bar. The `menu` button is not drawn beside a scaffold's `side`, which has it, nor the `back`
+ * button in the second pane of a `DSSplitPane` while the first is beside it.
  *
  * [leadingContent] replaces the button of [leading]. Always pass a [leadingLabel] with that button: it is what a screen
  * reader says for it; it can be an Avatar or a compact Button. [actions] are icon buttons and Buttons with a label. When they
@@ -116,9 +118,9 @@ fun DSTopBar(
     val glyph =
         when (leading) {
             DSTopBarLeading.none -> null
-            DSTopBarLeading.back -> style.backGlyph()
+            DSTopBarLeading.back -> style.backGlyph().takeUnless { LocalDSPaneBeside.current }
             DSTopBarLeading.close -> DSGlyph.close
-            DSTopBarLeading.menu -> DSGlyph.menu
+            DSTopBarLeading.menu -> DSGlyph.menu.takeUnless { LocalDSBesideSide.current }
         }
     // A title may stand closer to a glyph without a circle, since the button has room around it. A Search Field may not.
     val closeGlyph = leadingContent == null && glyph != null && !circled && search == null

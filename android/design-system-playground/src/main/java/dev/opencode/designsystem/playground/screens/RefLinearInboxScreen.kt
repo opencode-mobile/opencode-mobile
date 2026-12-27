@@ -3,7 +3,9 @@ package dev.opencode.designsystem.playground.screens
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import dev.opencode.designsystem.components.actions.DSIconButton
 import dev.opencode.designsystem.components.actions.DSIconButtonEmphasis
+import dev.opencode.designsystem.components.actions.DSIconButtonSize
 import dev.opencode.designsystem.components.actions.DSSwipeAction
 import dev.opencode.designsystem.components.actions.DSSwipeActions
 import dev.opencode.designsystem.components.actions.DSSwipeActionsEdge
@@ -17,18 +19,25 @@ import dev.opencode.designsystem.components.inputs.DSTextArea
 import dev.opencode.designsystem.components.inputs.DSTextInput
 import dev.opencode.designsystem.components.layout.DSEdgeToEdge
 import dev.opencode.designsystem.components.layout.DSEdgeToEdgeKind
+import dev.opencode.designsystem.components.layout.DSSplitRow
 import dev.opencode.designsystem.components.lists.DSListGroup
 import dev.opencode.designsystem.components.lists.DSListItem
 import dev.opencode.designsystem.components.lists.DSListItemLeading
 import dev.opencode.designsystem.components.lists.DSListItemLines
 import dev.opencode.designsystem.components.lists.DSListItemTrailing
 import dev.opencode.designsystem.components.navigation.DSBarAction
+import dev.opencode.designsystem.components.navigation.DSNavigationRail
+import dev.opencode.designsystem.components.navigation.DSNavigationRailItem
+import dev.opencode.designsystem.components.navigation.DSNavigationRailToggle
+import dev.opencode.designsystem.components.navigation.DSNavigationRailWidth
 import dev.opencode.designsystem.components.navigation.DSTabsItem
 import dev.opencode.designsystem.components.overlays.DSModal
 import dev.opencode.designsystem.components.primitives.DSAvatar
 import dev.opencode.designsystem.components.primitives.DSAvatarContent
 import dev.opencode.designsystem.components.primitives.DSAvatarSize
 import dev.opencode.designsystem.components.primitives.DSSamplePicture
+import dev.opencode.designsystem.components.primitives.DSText
+import dev.opencode.designsystem.components.primitives.DSTextRole
 import dev.opencode.designsystem.spec.DSGlyph
 
 /** One line of the inbox, from a person with the sample picture [picture] or from someone with only [initials]. */
@@ -62,6 +71,7 @@ internal fun RefLinearInboxScreen(place: SampleScreenPlace) {
         tabs = listOf(DSTabsItem("Priority"), DSTabsItem("Other")),
         notices = notices,
         onNewIssue = { writing = true },
+        side = { PlanSide() },
     ) {
         DSListGroup {
             updates.forEachIndexed { index, update ->
@@ -87,6 +97,53 @@ internal fun RefLinearInboxScreen(place: SampleScreenPlace) {
             if (label == CREATE) notices.show("Issue created", DSSnackbarTone.success) else notices.demo(label)
         }
     }
+}
+
+private val sideItems =
+    listOf(
+        DSNavigationRailItem(DSGlyph.inbox, "Inbox", badge = 1, accessibilityLabel = "Inbox, 1 new"),
+        DSNavigationRailItem(DSGlyph.focus, "My issues"),
+        DSNavigationRailItem(DSGlyph.pullRequest, "Reviews"),
+        DSNavigationRailItem(DSGlyph.bolt, "Pulse"),
+        DSNavigationRailItem(DSGlyph.star, "Favourites"),
+        DSNavigationRailItem(DSGlyph.send, "Projects"),
+        DSNavigationRailItem(DSGlyph.verified, "Releases"),
+        DSNavigationRailItem(DSGlyph.target, "Initiatives"),
+        DSNavigationRailItem(DSGlyph.grid, "Views"),
+        DSNavigationRailItem(DSGlyph.users, "Teams"),
+        DSNavigationRailItem(DSGlyph.settings, "Settings"),
+        DSNavigationRailItem(DSGlyph.search, "Search"),
+    )
+
+/** The app's sidebar on a wide window. */
+@Composable
+private fun PlanSide() {
+    var width by sample("side") { DSNavigationRailWidth.expanded }
+    DSNavigationRail(
+        items = sideItems,
+        selected = 0,
+        onSelect = tabNotices(sideItems.map { it.label }, selected = 0),
+        accessibilityLabel = "Main",
+        width = width,
+        header = {
+            DSSplitRow(
+                start = {
+                    DSAvatar("TR", size = DSAvatarSize.small, accessibilityLabel = "")
+                    DSText("Trail app", role = DSTextRole.bodyStrong)
+                },
+                end = {
+                    DSIconButton(
+                        DSGlyph.sliders,
+                        "Change the sidebar",
+                        tapNotice("Change the sidebar"),
+                        emphasis = DSIconButtonEmphasis.tertiary,
+                        size = DSIconButtonSize.compact,
+                    )
+                },
+            )
+        },
+        toggle = DSNavigationRailToggle("Show less of the sidebar", "Show all of the sidebar", "Collapsed", "Expanded") { width = it },
+    )
 }
 
 @Composable

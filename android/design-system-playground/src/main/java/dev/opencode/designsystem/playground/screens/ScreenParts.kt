@@ -83,13 +83,13 @@ internal fun tabNotices(
 
 /** The app's tabs, with the one at [selected] open. */
 @Composable
-internal fun TrailTabs(selected: Int) {
-    val items =
-        listOf(
-            DSTabBarItem(DSGlyph.pin, "Routes"),
-            DSTabBarItem(DSGlyph.bookmark, "Saved"),
-            DSTabBarItem(DSGlyph.chart, "Stats", badge = 3, accessibilityLabel = "Stats, 3 new"),
-            DSTabBarItem(DSGlyph.user, "Profile"),
-        )
-    DSTabBar(items, selected, tabNotices(items.map { it.label }, selected))
-}
+internal fun TrailTabs(selected: Int) = DSTabBar(trailPlaces, selected, tabNotices(trailPlaces.map { it.label }, selected))
+
+/** The main places of the app. */
+internal val trailPlaces =
+    listOf(
+        DSTabBarItem(DSGlyph.pin, "Routes"),
+        DSTabBarItem(DSGlyph.bookmark, "Saved"),
+        DSTabBarItem(DSGlyph.chart, "Stats", badge = 3, accessibilityLabel = "Stats, 3 new"),
+        DSTabBarItem(DSGlyph.user, "Profile"),
+    )

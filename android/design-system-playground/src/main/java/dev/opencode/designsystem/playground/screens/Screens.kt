@@ -15,11 +15,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
+import dev.opencode.designsystem.components.data.DSTag
 import dev.opencode.designsystem.components.layout.DSEdgeToEdge
 import dev.opencode.designsystem.components.layout.DSScreenScaffold
 import dev.opencode.designsystem.components.lists.DSListGroup
+import dev.opencode.designsystem.components.lists.DSListItem
+import dev.opencode.designsystem.components.lists.DSListItemLines
+import dev.opencode.designsystem.components.lists.DSListItemTrailing
+import dev.opencode.designsystem.components.primitives.DSIcon
+import dev.opencode.designsystem.components.primitives.DSIconSize
+import dev.opencode.designsystem.components.primitives.DSIconTone
 import dev.opencode.designsystem.components.primitives.DSText
 import dev.opencode.designsystem.components.primitives.DSTextRole
 import dev.opencode.designsystem.components.primitives.DSTextTone
@@ -27,6 +37,7 @@ import dev.opencode.designsystem.playground.LinkRow
 import dev.opencode.designsystem.playground.PageColumn
 import dev.opencode.designsystem.playground.PlaygroundPage
 import dev.opencode.designsystem.playground.pages.ChromeFrame
+import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.spec.DSLibrary
 import dev.opencode.designsystem.theme.DSTheme
 
@@ -46,6 +57,8 @@ class SampleScreen(
     val title: String,
     val summary: String,
     val reference: Boolean = false,
+    /** Whether it has a second form for a wide window. The others are drawn as wide as a phone in any window. */
+    val wide: Boolean = false,
     val content: @Composable (SampleScreenPlace) -> Unit,
 )
 
@@ -55,11 +68,15 @@ val SampleScreens: List<SampleScreen> =
         SampleScreen("signIn", "Sign in", "A form with an error, a notice and two ways in") { SignInScreen() },
         SampleScreen("home", "Routes", "The first tab: search, filters, cards and a list") { HomeScreen(it) },
         SampleScreen("route", "Route detail", "One walk: a picture, numbers, stops and details") { RouteScreen(it) },
-        SampleScreen("stats", "Stats", "Numbers, progress and an empty part") { StatsScreen(it) },
+        SampleScreen("stats", "Stats", "Numbers, charts, progress and an empty part") { StatsScreen(it) },
+        SampleScreen("guide", "Guide", "One long text with everything a text can hold") { GuideScreen(it) },
+        SampleScreen("walks", "Walk log", "A long table with more columns than fit") { WalksScreen(it) },
+        SampleScreen("plan", "Plan a walk", "A day, a time and stops to put in order") { PlanWalkScreen(it) },
         SampleScreen("settings", "Settings", "Every kind of control on one page") { SettingsScreen(it) },
         SampleScreen("offline", "Offline maps", "Rows to swipe and to hold, in a page to pull") { OfflineScreen(it) },
         SampleScreen("photos", "Photos", "A grid of pictures that open one by one") { PhotosScreen(it) },
         SampleScreen("verify", "Enter a code", "One field for a code sent by email") { VerifyScreen(it) },
+        SampleScreen("saved", "Saved", "A list and its page, side by side or one at a time", wide = true) { SavedScreen(it) },
         SampleScreen("overlays", "Overlays", "The route screen with one overlay open") { OverlaysScreen(it) },
         SampleScreen("refLinear", "Project page", "Made for Linear, dark: dense rows under pill tabs", reference = true) {
             RefLinearScreen(it.onBack)
@@ -90,7 +107,13 @@ val SampleScreens: List<SampleScreen> =
         SampleScreen("refLinearIssues", "My issues", "Made for Linear, dark: short groups under a tab with a filter", reference = true) {
             RefLinearIssuesScreen()
         },
-        SampleScreen("refLinearInbox", "Inbox", "Made for Linear, dark: updates in two lines, one swiped open", reference = true) {
+        SampleScreen(
+            "refLinearInbox",
+            "Inbox",
+            "Made for Linear, dark: updates in two lines, one swiped open",
+            reference = true,
+            wide = true,
+        ) {
             RefLinearInboxScreen(it)
         },
         SampleScreen("refWiseRecipients", "Recipients", "Made for Wise, dark: people, and a notice at the foot", reference = true) {
@@ -102,6 +125,12 @@ val SampleScreens: List<SampleScreen> =
         SampleScreen("refWiseCurrency", "Choose a currency", "Made for Wise, light: one choice from a long list", reference = true) {
             RefWiseCurrencyScreen(it)
         },
+        SampleScreen("refLinearHome", "Teams", "Made for Linear, dark: the places of a team in a tree", reference = true) {
+            RefLinearHomeScreen()
+        },
+        SampleScreen("refWiseInterest", "Interest", "Made for Wise, light: an amount over a chart of months", reference = true) {
+            RefWiseInterestScreen(it)
+        },
     )
 
 fun sampleScreen(id: String): SampleScreen? = SampleScreens.firstOrNull { it.id == id }
@@ -112,12 +141,12 @@ fun ScreensList(open: (PlaygroundPage) -> Unit) {
         val (reference, samples) = SampleScreens.partition { it.reference }
         DSListGroup {
             samples.forEach { screen ->
-                row(screen.id) { LinkRow(screen.title, screen.summary) { open(PlaygroundPage.Screen(screen.id)) } }
+                row(screen.id) { ScreenRow(screen, open) }
             }
         }
         DSListGroup(header = "Reference screens") {
             reference.forEach { screen ->
-                row(screen.id) { LinkRow(screen.title, screen.summary) { open(PlaygroundPage.Screen(screen.id)) } }
+                row(screen.id) { ScreenRow(screen, open) }
             }
         }
         DSListGroup(header = "In every style") {
@@ -127,6 +156,49 @@ fun ScreensList(open: (PlaygroundPage) -> Unit) {
         }
     }
 }
+
+@Composable
+private fun ScreenRow(
+    screen: SampleScreen,
+    open: (PlaygroundPage) -> Unit,
+) {
+    val show = { open(PlaygroundPage.Screen(screen.id)) }
+    if (!screen.wide) {
+        LinkRow(screen.title, screen.summary, onClick = show)
+        return
+    }
+    val window =
+        with(LocalDensity.current) {
+            LocalWindowInfo.current.containerSize.width
+                .toDp()
+        }
+    Column {
+        DSListItem(
+            title = screen.title,
+            subtitle = screen.summary,
+            lines = DSListItemLines.two,
+            trailing = DSListItemTrailing.badge,
+            trailingContent = {
+                Row(Modifier, Arrangement.spacedBy(DSTheme.space.sm), Alignment.CenterVertically) {
+                    DSTag("Wide")
+                    DSIcon(DSGlyph.chevronRight, size = DSIconSize.small, tone = DSIconTone.muted)
+                }
+            },
+            onClick = show,
+        )
+        if (window < WIDE_FORM) {
+            DSText(
+                "Its wide form needs a window at least 840 units wide",
+                Modifier.padding(horizontal = DSTheme.space.lg).padding(bottom = DSTheme.space.md),
+                role = DSTextRole.caption,
+                tone = DSTextTone.muted,
+            )
+        }
+    }
+}
+
+/** From here on a screen with a wide form shows it. */
+private val WIDE_FORM = 840.dp
 
 /** The screen of [route] by itself, with what a person did on it in [state]. */
 @Composable

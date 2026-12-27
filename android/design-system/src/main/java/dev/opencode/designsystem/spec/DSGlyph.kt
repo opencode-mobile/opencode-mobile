@@ -96,6 +96,7 @@ enum class DSGlyph {
     zoomIn,
     zoomOut,
     map,
+    sidebar,
 }
 
 /** One glyph in `icons.json`: stroke paths on a square grid. */

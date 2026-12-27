@@ -2,13 +2,14 @@
 # Screenshots of DS Playground pages, one per style and mode.
 #
 # Usage: scripts/design-system/capture-android.sh --out <dir> [--styles a,b] [--modes light,dark] [--tall <dp>] [--width <dp>]
-#          [--rtl] [--controls] [--keyboard] <page>...
+#          [--size phone|wide] [--rtl] [--controls] [--keyboard] <page>...
 #
 # A page is a catalogue id (button), foundations, components, screens, compare, compare:<catalogue id>,
-# screen:<id>, screen:<id>:<overlay> or compare:screen:<id>. The screens are home, route, stats, settings, offline, photos,
-# verify, signIn, overlays, and the reference screens refLinear, refLinearReviews, refLinearIssues, refLinearInbox, refSpotify,
-# refSpotifySearch, refSpotifyHome, refWise, refWiseRecipients, refWiseHome, refWiseCurrency and refHex. The overlays are
-# home:newRoute, home:saved, stats:streak, offline:map, photos:viewer, refLinearInbox:newIssue and those of the screen overlays.
+# screen:<id>, screen:<id>:<overlay> or compare:screen:<id>. The screens are home, route, stats, guide, walks, plan, settings,
+# offline, photos, verify, saved, signIn, overlays, and the reference screens refLinear, refLinearReviews, refLinearIssues, refLinearInbox, refSpotify,
+# refSpotifySearch, refSpotifyHome, refWise, refWiseRecipients, refWiseHome, refWiseCurrency, refWiseInterest, refLinearHome
+# and refHex. The overlays are
+# home:newRoute, home:saved, stats:streak, offline:map, photos:viewer, saved:menu, refLinearInbox:newIssue and those of the screen overlays.
 #
 # Styles default to all in styles/manifest.json, modes to light. Files are named <dir>/android-<page>-<style>-<mode>.png, with
 # ":" in a page written as "-". Compare pages are taken on a wide screen so every style fits; one style is enough for them.
@@ -16,6 +17,9 @@
 #
 # A sample screen is taken alone. With --controls the playground's own bar is above it, as in the app. The keyboard that opens
 # with a form is put away first; --keyboard leaves it there.
+#
+# --size wide takes the wide form of a sample screen that has one, in a window of 1194 by 834 dp, and adds -wide to the file's
+# name after the page. It fails for any other page. --size phone is the default.
 #
 # --tall makes the screen that many dp high, so a long page fits in one picture. <page>@<dp> does it for one page.
 # The device's own screen size comes back afterwards. Pages read left to right, or right to left with --rtl.
@@ -32,15 +36,15 @@ apk="${root}/android/design-system-playground/build/outputs/apk/debug/design-sys
 app="dev.opencode.designsystem.playground"
 
 usage() {
-  sed -n '4,21s/^# \{0,1\}//p' "${BASH_SOURCE[0]}" >&2
+  sed -n '4,25s/^# \{0,1\}//p' "${BASH_SOURCE[0]}" >&2
   exit 2
 }
 
-out="" styles="" modes="light" tall=0 width=0 bare=true keyboard=false direction=ltr on_device=0
+out="" styles="" modes="light" tall=0 width=0 size=phone bare=true keyboard=false direction=ltr on_device=0
 pages=()
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --out | --styles | --modes | --tall | --width)
+    --out | --styles | --modes | --tall | --width | --size)
       [[ $# -ge 2 ]] || usage
       case "$1" in
         --out) out="$2" ;;
@@ -48,6 +52,7 @@ while [[ $# -gt 0 ]]; do
         --modes) modes="$2" ;;
         --tall) tall="$2" ;;
         --width) width="$2" ;;
+        --size) size="$2" ;;
       esac
       shift 2
       ;;
@@ -74,7 +79,22 @@ while [[ $# -gt 0 ]]; do
       ;;
   esac
 done
-[[ -n "${out}" && ${#pages[@]} -gt 0 && "${tall}" =~ ^[0-9]+$ && "${width}" =~ ^[0-9]+$ ]] || usage
+[[ -n "${out}" && ${#pages[@]} -gt 0 && "${tall}" =~ ^[0-9]+$ && "${width}" =~ ^[0-9]+$ && "${size}" =~ ^(phone|wide)$ ]] || usage
+if [[ "${size}" == wide ]]; then
+  # The screens say themselves which of them have a wide form.
+  screens="${root}/android/design-system-playground/src/main/java/dev/opencode/designsystem/playground/screens/Screens.kt"
+  for page in "${pages[@]}"; do
+    id="${page#screen:}"
+    if ! node -e '
+      const [file, page, id] = process.argv.slice(1), code = require("fs").readFileSync(file, "utf8");
+      const own = code.split(/(?=SampleScreen\()/).find((x) => /^SampleScreen\(\s*"(\w+)"/.exec(x)?.[1] === id);
+      process.exit(page.startsWith("screen:") && /wide = true/.test(own ?? "") ? 0 : 1);
+    ' "${screens}" "${page%@*}" "${id%%[:@]*}"; then
+      echo "capture-android: ${page} has no wide form" >&2
+      exit 1
+    fi
+  done
+fi
 if [[ -z "${styles}" ]]; then
   styles="$(node -p 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).styles.join(",")' \
     "${root}/shared/design-system/styles/manifest.json")"
@@ -91,7 +111,7 @@ if [[ "${on_device}" -eq 0 ]]; then
   [[ "${bare}" == true ]] || extra+=(--controls)
   [[ "${keyboard}" == false ]] || extra+=(--keyboard)
   exec "${root}/scripts/with-device.sh" android -- "${BASH_SOURCE[0]}" --on-device ${extra[@]+"${extra[@]}"} \
-    --out "$(cd "${out}" && pwd)" --styles "${styles}" --modes "${modes}" --tall "${tall}" --width "${width}" "${pages[@]}"
+    --out "$(cd "${out}" && pwd)" --styles "${styles}" --modes "${modes}" --tall "${tall}" --width "${width}" --size "${size}" "${pages[@]}"
 fi
 
 # with-device.sh names the shared emulator here, and every adb call below obeys it. Without it adb could pick a phone.
@@ -225,13 +245,15 @@ launch() {
   return 1
 }
 
+suffix=""
+[[ "${size}" == phone ]] || suffix="-wide"
 for entry in "${pages[@]}"; do
   page="${entry%@*}"
   height="${tall}"
   [[ "${entry}" != *@* ]] || height="${entry##*@}"
   case "${page}" in
     compare*) if [[ "${width}" -gt 0 ]]; then sized_screen "${width}" "$((height > 0 ? height : 915))"; else wide_screen; fi ;;
-    *) if [[ "${height}" -gt 0 ]]; then sized_screen 412 "${height}"; else phone_screen; fi ;;
+    *) if [[ "${size}" == wide ]]; then sized_screen 1194 "$((height > 0 ? height : 834))"; elif [[ "${height}" -gt 0 ]]; then sized_screen 412 "${height}"; else phone_screen; fi ;;
   esac
   for style in ${styles//,/ }; do
     for mode in ${modes//,/ }; do
@@ -244,7 +266,7 @@ for entry in "${pages[@]}"; do
         exit 1
       fi
       [[ "${keyboard}" == true ]] || hide_keyboard
-      file="${out}/android-${page//:/-}-${style}-${mode}.png"
+      file="${out}/android-${page//:/-}${suffix}-${style}-${mode}.png"
       adb exec-out screencap -p >"${file}" </dev/null
       echo "${file}"
     done

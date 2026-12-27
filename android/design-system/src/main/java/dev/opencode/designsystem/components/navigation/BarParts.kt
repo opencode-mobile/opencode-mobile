@@ -264,19 +264,22 @@ internal fun circleFill(
 
 /**
  * Puts a badge over the upper end corner of the glyph of [glyphSize] in the middle of the parent Box: on the corner itself,
- * or further [inside], where a count and anything on a Tab Bar goes. It takes no space of its own.
+ * or further [inside], where a count and anything on a Tab Bar goes. It takes no space of its own. A badge that would reach more
+ * than [most] above the middle of the glyph grows downwards instead.
  */
 @Composable
 internal fun Modifier.onGlyphCorner(
     glyphSize: Dp,
     inside: Boolean = false,
+    most: Dp = Dp.Infinity,
 ): Modifier {
     val over = DSTheme.space.xs
     val start = if (inside) glyphSize / 4 else glyphSize / 2 - over
     val bottom = if (inside) glyphSize / 10 else over - glyphSize / 2
     return layout { measurable, _ ->
         val badge = measurable.measure(Constraints())
-        layout(0, 0) { badge.placeRelative(start.roundToPx(), bottom.roundToPx() - badge.height) }
+        val top = bottom.roundToPx() - badge.height
+        layout(0, 0) { badge.placeRelative(start.roundToPx(), if (most == Dp.Infinity) top else maxOf(top, -most.roundToPx())) }
     }
 }
 

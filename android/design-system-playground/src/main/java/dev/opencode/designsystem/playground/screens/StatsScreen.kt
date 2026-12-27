@@ -18,8 +18,6 @@ import dev.opencode.designsystem.components.actions.DSIconButtonEmphasis
 import dev.opencode.designsystem.components.actions.DSIconButtonSize
 import dev.opencode.designsystem.components.actions.DSLink
 import dev.opencode.designsystem.components.data.DSCard
-import dev.opencode.designsystem.components.data.DSStatTile
-import dev.opencode.designsystem.components.data.DSStatTileTrend
 import dev.opencode.designsystem.components.feedback.DSBanner
 import dev.opencode.designsystem.components.feedback.DSBannerAction
 import dev.opencode.designsystem.components.feedback.DSEmptyState
@@ -30,7 +28,6 @@ import dev.opencode.designsystem.components.inputs.DSSegmentedControl
 import dev.opencode.designsystem.components.inputs.DSSegmentedControlWidth
 import dev.opencode.designsystem.components.layout.DSEdgeToEdge
 import dev.opencode.designsystem.components.layout.DSEdgeToEdgeFlush
-import dev.opencode.designsystem.components.layout.DSGrid
 import dev.opencode.designsystem.components.layout.DSSplitRow
 import dev.opencode.designsystem.components.lists.DSListGroup
 import dev.opencode.designsystem.components.lists.DSListItem
@@ -57,25 +54,21 @@ internal fun StatsScreen(place: SampleScreenPlace) {
         ScreenColumn {
             DSEdgeToEdge(flush = DSEdgeToEdgeFlush.top) {
                 DSBanner(
-                    message = "You are 2 walks from your monthly goal.",
+                    message = "You are 3 walks from your monthly goal.",
                     action = DSBannerAction.button,
                     actionLabel = "View goal",
                     onAction = tapNotice("View goal"),
                 )
             }
             DSSegmentedControl(
-                segments = listOf("Week", "Month", "Year").map { DSSegment(it) },
+                segments = statsPeriods.map { DSSegment(it.name) },
                 selected = period,
                 onSelect = { period = it },
                 width = DSSegmentedControlWidth.fill,
                 accessibilityLabel = "Period",
             )
-            DSGrid {
-                DSStatTile("18.4 km", "Distance", trend = DSStatTileTrend.up, delta = "+12%")
-                DSStatTile("5", "Walks")
-                DSStatTile("3 h 40 min", "Moving time")
-                DSStatTile("212 m", "Climb", trend = DSStatTileTrend.down, delta = "-8%")
-            }
+            PeriodTiles(statsPeriods[period])
+            PeriodCharts(statsPeriods[period])
             Goals(place.overlay == "streak")
             Part("Recent") {
                 DSListGroup {

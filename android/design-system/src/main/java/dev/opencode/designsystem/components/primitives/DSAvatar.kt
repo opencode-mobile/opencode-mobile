@@ -15,6 +15,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.Constraints
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSGlyphMark
@@ -95,7 +96,7 @@ fun DSAvatar(
                 )
             picture != null ->
                 Image(picture, contentDescription = null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            else -> DSLabel(initials, type, maxLines = 1)
+            else -> DSLabel(initials, type, maxLines = 1, direction = TextDirection.ContentOrLtr)
         }
     }
 }

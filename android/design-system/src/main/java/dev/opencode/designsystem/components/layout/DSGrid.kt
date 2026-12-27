@@ -11,7 +11,7 @@ import dev.opencode.designsystem.theme.DSTheme
 enum class DSGridColumns { two, three, adaptive }
 
 /**
- * Equal columns; `adaptive` fits as many as the width allows. The items of a row are equally high. It lays out all its
+ * Equal columns; `adaptive` fits as many as the width allows, and the others have fewer where a word would not fit in one. The items of a row are equally high. It lays out all its
  * [items] at once, so it is for a screenful, not for an endless list, and an item cannot be a lazy list.
  */
 @Composable
@@ -26,16 +26,17 @@ fun DSGrid(
         if (measurables.isEmpty()) return@Layout layout(constraints.minWidth, constraints.minHeight) {}
         val gap = space.roundToPx()
         val bounded = constraints.hasBoundedWidth
+        val widest = { measurables.maxOf { it.minIntrinsicWidth(Constraints.Infinity) } }
         val count =
-            when (columns) {
-                DSGridColumns.two -> 2
-                DSGridColumns.three -> 3
-                DSGridColumns.adaptive ->
+            when {
+                columns == DSGridColumns.adaptive ->
                     if (bounded) ((constraints.maxWidth + gap) / (least.roundToPx() + gap)).coerceAtLeast(1) else measurables.size
+                bounded -> fittingColumns(if (columns == DSGridColumns.two) 2 else 3, constraints.maxWidth, gap, widest())
+                else -> if (columns == DSGridColumns.two) 2 else 3
             }
         val cell =
             if (bounded) {
-                ((constraints.maxWidth - gap * (count - 1)) / count).coerceAtLeast(0)
+                columnWidth(count, constraints.maxWidth, gap)
             } else {
                 measurables.maxOf { it.maxIntrinsicWidth(Constraints.Infinity) }
             }
@@ -57,6 +58,20 @@ fun DSGrid(
         }
     }
 }
+
+private fun columnWidth(
+    count: Int,
+    width: Int,
+    gap: Int,
+): Int = ((width - gap * (count - 1)) / count).coerceAtLeast(0)
+
+/** The [most] columns, or as many fewer as it takes for the [widest] word in an item to fit in one. */
+internal fun fittingColumns(
+    most: Int,
+    width: Int,
+    gap: Int,
+    widest: Int,
+): Int = (most downTo 2).firstOrNull { columnWidth(it, width, gap) >= widest } ?: 1
 
 /** The narrowest adaptive column, in rows. */
 private const val ADAPTIVE_ROWS = 2.5f

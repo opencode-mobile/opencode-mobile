@@ -48,6 +48,7 @@ class CatalogCoverageTest {
                 component.style.keys
                     .filter { "\"$it\"" !in code }
                     .map { "${component.id}.$it" }
+                    .filter { it !in drawnBySystem }
             }
         assertNone("no code reads it", missing)
     }
@@ -81,6 +82,8 @@ class CatalogCoverageTest {
                 // The items come in the groups a divider separates.
                 "menu.items" to "sections",
                 "contextMenu.items" to "sections",
+                // A badge belongs to an item, and the drawer's items are the Rail's.
+                "navigationDrawer.badge" to "sections",
             )
 
         /** Files that read the settings of a component handed to them. */
@@ -91,7 +94,11 @@ class CatalogCoverageTest {
                 "meter" to listOf("DSTrack"),
                 "progressBar" to listOf("DSTrack"),
                 "topBar" to listOf("BarParts"),
+                "charts" to listOf("DSTrack"),
             )
+
+        /** What the README of the spec says that Android's own pickers do not let a style choose. */
+        val drawnBySystem = setOf("dateTimePicker.radius", "dateTimePicker.selection", "dateTimePicker.today")
     }
 }
 

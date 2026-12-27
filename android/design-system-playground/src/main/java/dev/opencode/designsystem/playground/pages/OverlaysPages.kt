@@ -47,7 +47,7 @@ val OverlaysPages: PageMap =
                 if (it.state == "closed") {
                     Trigger("Open sheet") { open, close -> SampleSheet(detent, open, close) }
                 } else {
-                    ChromeFrame(height = 460.dp) { DSInlineOverlays(sheetDragging = it.state == "dragging") { SampleSheet(detent) } }
+                    ChromeFrame(height = 460.dp) { DSInlineOverlays(dragging = it.state == "dragging") { SampleSheet(detent) } }
                 }
             },
         "dialog" to

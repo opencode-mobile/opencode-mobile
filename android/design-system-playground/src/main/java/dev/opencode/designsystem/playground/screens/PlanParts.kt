@@ -32,14 +32,18 @@ internal class PlanRow(
     val age: String? = null,
 )
 
-/** A page with a title, tabs and the app's bar at the bottom, where the place at [place] is open. */
+/**
+ * A page with a title, maybe [tabs], and the app's bar at the bottom, where the place at [place] is open. On a wide
+ * window [side] stands in for that bar.
+ */
 @Composable
 internal fun PlanScreen(
     title: String,
     place: Int,
-    tabs: List<DSTabsItem>,
+    tabs: List<DSTabsItem> = emptyList(),
     notices: TapNotices = rememberTapNotices(),
     onNewIssue: () -> Unit = { notices.demo("New issue") },
+    side: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val scroll = rememberScrollState()
@@ -56,18 +60,21 @@ internal fun PlanScreen(
             )
         },
         bottomBar = { PlanTabBar(place) },
+        side = side,
         besideBar = { DSFloatingActionButton(DSGlyph.note, "New note", tapNotice("New note")) },
         scroll = scroll,
         notices = notices,
     ) {
         ScreenColumn {
-            DSEdgeToEdge(kind = DSEdgeToEdgeKind.scroll) {
-                DSTabs(
-                    items = tabs,
-                    selected = 0,
-                    onSelect = tabNotices(tabs.map { it.label }, selected = 0),
-                    accessibilityLabel = title,
-                )
+            if (tabs.isNotEmpty()) {
+                DSEdgeToEdge(kind = DSEdgeToEdgeKind.scroll) {
+                    DSTabs(
+                        items = tabs,
+                        selected = 0,
+                        onSelect = tabNotices(tabs.map { it.label }, selected = 0),
+                        accessibilityLabel = title,
+                    )
+                }
             }
             content()
         }

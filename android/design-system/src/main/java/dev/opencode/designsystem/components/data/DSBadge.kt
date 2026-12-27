@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.DSTone
@@ -60,6 +61,7 @@ fun DSBadge(
                             .widthIn(min = type.lineHeight() + space.xxs * 2 - space.xs * 2),
                     maxLines = 1,
                     align = TextAlign.Center,
+                    direction = TextDirection.Ltr,
                 )
             }
         }

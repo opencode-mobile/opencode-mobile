@@ -244,7 +244,13 @@ private fun SampleScaffold(
         placement = placement,
         foot = if (placement == DSScreenScaffoldPlacement.spread) ({ Cell(notes.last()) }) else null,
         scroll = scroll,
-    ) { if (placement == DSScreenScaffoldPlacement.top) Notes() else Cell(notes.first()) }
+    ) {
+        when (placement) {
+            DSScreenScaffoldPlacement.top -> Notes()
+            DSScreenScaffoldPlacement.fill -> Box(Modifier.verticalScroll(scroll)) { Notes() }
+            else -> Cell(notes.first())
+        }
+    }
 }
 
 private val SCREEN_HEIGHT = 640.dp

@@ -10,11 +10,11 @@ private val pagesByGroup: Map<String, PageMap> =
     mapOf(
         "primitives" to PrimitivesPages,
         "actions" to ActionsPages + SwipePages,
-        "inputs" to InputsPages + EntryPages,
-        "lists" to ListsPages,
-        "data" to DataPages,
+        "inputs" to InputsPages + EntryPages + RecordPages,
+        "lists" to ListsPages + RecordPages,
+        "data" to DataPages + RecordPages,
         "feedback" to FeedbackPages + RefreshPages,
-        "navigation" to NavigationPages + PathPages,
+        "navigation" to NavigationPages + PathPages + SidePages,
         "overlays" to OverlaysPages + PanelPages,
         "layout" to LayoutPages,
     )

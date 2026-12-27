@@ -11,9 +11,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.dismiss
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import dev.opencode.designsystem.components.lists.goesBelow
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
@@ -85,17 +88,47 @@ fun DSBanner(
                 size = DSTheme.size.iconMd,
                 color = if (solid) fill.content else DSTheme.colors.tone(messageTone).ink,
             )
-            DSLabel(message, DSTheme.type.caption, Modifier.weight(1f))
-            when (action) {
-                DSBannerAction.none -> Unit
-                DSBannerAction.button -> BannerButton(actionLabel, onAction, onSolid = solid)
-                DSBannerAction.dismiss ->
-                    DismissButton(
-                        actionLabel,
-                        onAction,
-                        Modifier.outset(vertical = DSTheme.space.sm, end = DSTheme.space.sm),
-                    )
+            if (action == DSBannerAction.button) {
+                MessageAndButton(message, Modifier.weight(1f)) { BannerButton(actionLabel, onAction, onSolid = solid) }
+            } else {
+                DSLabel(message, DSTheme.type.caption, Modifier.weight(1f))
             }
+            if (action == DSBannerAction.dismiss) {
+                DismissButton(actionLabel, onAction, Modifier.outset(vertical = DSTheme.space.sm, end = DSTheme.space.sm))
+            }
+        }
+    }
+}
+
+/**
+ * The [message] with a [button] at its end, or below it where that would leave the message less than its longest word, or less
+ * than two touch sizes.
+ */
+@Composable
+private fun MessageAndButton(
+    message: String,
+    modifier: Modifier,
+    button: @Composable () -> Unit,
+) {
+    val between = DSTheme.space.md
+    val under = DSTheme.space.sm
+    val leastWords = DSTheme.size.touch * 2
+    Layout(contents = listOf({ DSLabel(message, DSTheme.type.caption) }, button), modifier = modifier) { (texts, buttons), constraints ->
+        val gap = between.roundToPx()
+        val width = constraints.maxWidth
+        val words = texts.first()
+        val natural = buttons.first().maxIntrinsicWidth(Constraints.Infinity)
+        val least = maxOf(words.minIntrinsicWidth(Constraints.Infinity), leastWords.roundToPx())
+        val below = goesBelow(width, natural, gap, least)
+        val action = buttons.first().measure(Constraints(maxWidth = width))
+        val text = words.measure(Constraints.fixedWidth(if (below) width else width - action.width - gap))
+        val height = if (below) text.height + under.roundToPx() + action.height else maxOf(text.height, action.height)
+        layout(width, height) {
+            text.placeRelative(0, if (below) 0 else (height - text.height) / 2)
+            action.placeRelative(
+                if (below) 0 else width - action.width,
+                if (below) height - action.height else (height - action.height) / 2,
+            )
         }
     }
 }

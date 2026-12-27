@@ -109,6 +109,18 @@ The library holds no text. A word that is shown or spoken, such as "Clear" or
 - `DSBarAction(anchor = { button -> DSMenu(…) { button() } })` hangs a menu or a
   tooltip on a bar's button.
 
+A wide window gives a screen more than a longer line:
+
+- `side` takes the `DSNavigationRail` that stands in for the Tab Bar from 600
+  units. The scaffold picks between the two by the window's width, and draws the
+  Rail compact below 840. The caller keeps the Rail's `width`, so a person's
+  choice survives a resize.
+- `DSNavigationDrawer` holds the places that do not fit in a Tab Bar. The `menu`
+  button of a Top Bar opens it, and is not drawn beside a `side`.
+- `DSSplitPane` shows a list and what is chosen in it side by side, or one at a
+  time in a narrow window. Its `primary` is told whether both show. A Top Bar in
+  the second pane hides its Back while the first is beside it.
+
 Overlays open in a window of their own. `DSInlineOverlays` draws them in their
 parent instead, for a gallery.
 
@@ -121,8 +133,25 @@ parent instead, for a gallery.
   removes the one that had it, as the `offline` screen does.
 - A row that is swiped or held has those actions for a screen reader too. Do not
   make a gesture the only way to one.
-- `DSOverlaysBelow(top)` keeps overlays clear of controls a gallery shows over them.
+- `DSOverlaysWithin(area)` keeps overlays inside a part of the window, for a gallery
+  that shows controls over them or a phone screen in a wide window.
 - `DSPullToRefresh` goes round all that the page's `scroll` moves.
+
+Records and long text:
+
+- `DSRenderedMarkdown` draws a `DSMarkdownDocument`, a parsed text. An app maps
+  its parser's blocks to the `DSMarkdown…` types, whose names are the same; what it
+  has no type for goes in `Other`. `DSMarkdownSamples` reads the spec's samples.
+- `DSTable` sorts nothing. `onSort` asks for an order, and the caller gives new
+  `rows` and `sort`. The header stays at the top of any page that scrolls it.
+- `DSTreeRow(items, …)` is a whole tree that keeps its open branches itself.
+  `DSTreeRow(title, …)` is one row.
+- `DSReorderableList` calls `onReorder` once, when a row is put down. The caller
+  then gives the `rows` in the new order. All its spoken words are in
+  `DSReorderableListWords`.
+- `DSDateAndTimePicker` is Material 3's own picker, the only use of
+  `androidx.compose.material3` here; nothing of it is in the public API. The spec's
+  README lists the settings it cannot honour. A `DSDay` has no time zone.
 
 ## Add a component
 
@@ -217,7 +246,8 @@ so a long page fits in one picture. The script sets the emulator to left to
 right first; `--rtl` captures right to left and sets it back. It takes the shared
 emulator itself and never touches a connected phone. A sample screen is captured
 alone; `--controls` keeps the playground's bar above it, and `--keyboard` the
-keyboard that a form opens. `--width 412` captures
+keyboard that a form opens. `--size wide` takes the wide form of a screen that has
+one. `--width 412` captures
 Compare as a phone shows it, with two styles that take turns.
 
 The playground opens anywhere with string extras: `page`, `style`, `theme`,

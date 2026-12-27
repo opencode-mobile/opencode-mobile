@@ -71,6 +71,7 @@ internal fun tapNotice(label: String): () -> Unit {
 internal fun SampleScaffold(
     topBar: (@Composable () -> Unit)? = null,
     bottomBar: (@Composable () -> Unit)? = null,
+    side: (@Composable () -> Unit)? = null,
     besideBar: (@Composable () -> Unit)? = null,
     floating: (@Composable () -> Unit)? = null,
     strip: (@Composable () -> Unit)? = null,
@@ -85,6 +86,7 @@ internal fun SampleScaffold(
     DSScreenScaffold(
         topBar = topBar,
         bottomBar = bottomBar,
+        side = side,
         besideBar = besideBar,
         floating = floating,
         strip = strip,
