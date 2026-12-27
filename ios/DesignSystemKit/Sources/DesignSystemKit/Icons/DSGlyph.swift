@@ -6,5 +6,5 @@ public enum DSGlyph: String, CaseIterable, Sendable {
         sliders, filter, grip, externalLink, folder, file, bookmark, send, refresh, grid, list, sun, moon,
         palette, card, pin, phone, camera, mic, play, pause, bolt, shield, chart, inbox, logOut, globe, target, paperclip, stop,
         library, devices, plusCircle, verified, music, pullRequest, pullRequestDraft, compose, focus, chevronsUpDown,
-        note, priority, circle, circleDashed, gift, users, transfer, bank, zoomIn, zoomOut, map
+        note, priority, circle, circleDashed, gift, users, transfer, bank, zoomIn, zoomOut, map, sidebar
 }

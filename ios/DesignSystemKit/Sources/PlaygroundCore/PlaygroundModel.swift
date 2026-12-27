@@ -45,12 +45,15 @@ public final class PlaygroundModel {
     public let startScreenful: Int
     /// `capture-ios.sh` is taking a picture, so sample screens show without the playground's bar.
     public let isCapturing: Bool
+    /// Asks for the window to be wide, for captures on a tablet: `-dsSize wide`.
+    public let wantsLandscape: Bool
 
     public init(arguments: UserDefaults = .standard, library: DSLibrary = .shared) {
         self.library = library
         let style = arguments.string(forKey: "dsStyle").flatMap(library.style) ?? library.defaultStyle
         self.style = style
         isCapturing = arguments.string(forKey: "dsCaptureToken") != nil
+        wantsLandscape = arguments.string(forKey: "dsSize") == "wide"
         themeID = arguments.string(forKey: "dsTheme") ?? style.themes[0].id
         isDark = ["light": false, "dark": true][arguments.string(forKey: "dsMode") ?? ""]
         compare = CompareChoice(current: style.id, styles: library.styles.map(\.id))

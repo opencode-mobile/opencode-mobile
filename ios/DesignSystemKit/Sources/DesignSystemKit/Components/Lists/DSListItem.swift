@@ -28,7 +28,7 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
     private let leading: Leading
     private let trailing: Trailing
     private let controlIsSeparate: Bool
-    private let isSelected: Bool
+    private let isMarkedSelected: Bool
     private let action: (() -> Void)?
     private let leadingContent: LeadingContent
     private let trailingContent: TrailingContent
@@ -37,7 +37,9 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
     @Environment(\.dsGroupCorner) private var groupCorner
     @Environment(\.dsGroupHasEdges) private var groupHasEdges
     @Environment(\.dsSheetMargin) private var sheetMargin
+    @Environment(\.dsPaneIsAlone) private var paneIsAlone
 
+    /// `isSelected` shows in the first pane of a Split Pane only while the second one is beside it.
     /// `titleIcon` marks the title, such as a checked account; its label is read after the title.
     public init(
         _ title: String,
@@ -61,7 +63,7 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
         self.leading = leading
         self.trailing = trailing
         self.controlIsSeparate = controlIsSeparate
-        self.isSelected = isSelected
+        isMarkedSelected = isSelected
         self.action = action
         self.leadingContent = leadingContent()
         self.trailingContent = trailingContent()
@@ -97,6 +99,7 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
         }
     }
 
+    private var isSelected: Bool { isMarkedSelected && !paneIsAlone }
     private var insets: DSRowInsets { DSRowInsets(theme, hasEdges: groupHasEdges) }
     private var holdsControl: Bool { leading == .control || trailing == .control }
     private var shownSubtitle: String? { lines == .one ? nil : subtitle }

@@ -12,7 +12,6 @@ public struct DSBanner: View {
     private let actionLabel: String
     private let onAction: () -> Void
     @Environment(\.dsTheme) private var theme
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     /// `glyph` nil shows the tone's own. `actionLabel` is the button's text, or what VoiceOver says for the
     /// close button. The caller takes the banner away when `onAction` reports a dismissal.
@@ -36,27 +35,18 @@ public struct DSBanner: View {
         let style = theme.component("banner")
         let word = style.fill("fill")
         let fill = theme.fill(word, tone: word == .surface ? .neutral : tone.fillTone, stroke: style.stroke("stroke"))
-        // The button goes under the message when large text leaves no room beside it.
-        let stacks = typeSize.isAccessibilitySize
-        let layout = stacks
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: theme.space.sm))
-            : AnyLayout(HStackLayout(spacing: theme.space.md))
-        layout {
-            HStack(spacing: theme.space.md) {
-                DSIcon(glyph).environment(\.dsContentColor, word == .solid ? fill.content : theme.text(tone.fillTone))
-                Text(message)
-                    .dsTextStyle(theme.type.caption)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                if action == .dismiss {
-                    DSMessageDismiss(label: actionLabel, color: fill.content, action: onAction)
-                        // The button's own room reaches into the message's padding, so the message keeps its height.
-                        .padding(.vertical, -theme.space.sm)
-                        .padding(.trailing, -theme.space.sm)
-                }
+        HStack(spacing: theme.space.md) {
+            DSIcon(glyph).environment(\.dsContentColor, word == .solid ? fill.content : theme.text(tone.fillTone))
+            DSBannerWords(gap: theme.space.md, lineGap: theme.space.sm) {
+                Text(message).dsTextStyle(theme.type.caption)
+                DSLongestWord(message, theme.type.caption)
+                if action == .button { button(on: word == .solid ? fill.content : nil) }
             }
-            if action == .button {
-                button(on: word == .solid ? fill.content : nil)
-                    .fixedSize(horizontal: !stacks, vertical: false)
+            if action == .dismiss {
+                DSMessageDismiss(label: actionLabel, color: fill.content, action: onAction)
+                    // The button's own room reaches into the message's padding, so the message keeps its height.
+                    .padding(.vertical, -theme.space.sm)
+                    .padding(.trailing, -theme.space.sm)
             }
         }
         .padding(.vertical, theme.space.sm)
@@ -80,6 +70,52 @@ public struct DSBanner: View {
             DSMessageButton(label: actionLabel, fill: fill.recoloured(solidContent), padX: style.space("padX"), action: onAction)
         } else {
             DSButton.onMessage(actionLabel, action: onAction)
+        }
+    }
+}
+
+/// The message, the width of its longest word, and a Button. The Button goes below the message, at its start, when the
+/// message would get narrower than that word, or than the least width of words beside a Button.
+struct DSBannerWords: Layout {
+    let gap, lineGap: CGFloat
+
+    private struct Plan {
+        var text, button: CGRect
+        var size: CGSize
+    }
+
+    private func plan(_ subviews: Subviews, width: CGFloat?) -> Plan {
+        let natural = subviews.count > 2 ? subviews[2].sizeThatFits(.unspecified) : nil
+        let width = width.flatMap { $0.isFinite ? $0 : nil } ?? subviews[0].sizeThatFits(.unspecified).width + (natural.map { gap + $0.width } ?? 0)
+        func text(_ room: CGFloat) -> CGSize { CGSize(width: room, height: subviews[0].sizeThatFits(ProposedViewSize(width: room, height: nil)).height) }
+        guard var button = natural else {
+            let text = text(width)
+            return Plan(text: CGRect(origin: .zero, size: text), button: .zero, size: text)
+        }
+        let room = width - gap - button.width
+        if room >= max(DSRowTextAndControl.words, subviews[1].sizeThatFits(.unspecified).width) - 0.01 {
+            let text = text(room), height = max(text.height, button.height)
+            return Plan(
+                text: CGRect(origin: CGPoint(x: 0, y: (height - text.height) / 2), size: text),
+                button: CGRect(origin: CGPoint(x: room + gap, y: (height - button.height) / 2), size: button),
+                size: CGSize(width: width, height: height)
+            )
+        }
+        // Only a button wider than the banner has to wrap inside itself.
+        if button.width > width { button = subviews[2].sizeThatFits(ProposedViewSize(width: width, height: nil)) }
+        let text = text(width)
+        return Plan(
+            text: CGRect(origin: .zero, size: text), button: CGRect(origin: CGPoint(x: 0, y: text.height + lineGap), size: button),
+            size: CGSize(width: width, height: text.height + lineGap + button.height)
+        )
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize { plan(subviews, width: proposal.width).size }
+
+    func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
+        let plan = plan(subviews, width: bounds.width)
+        for (view, frame) in zip(subviews, [plan.text, .zero, plan.button]) {
+            view.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY), proposal: ProposedViewSize(frame.size))
         }
     }
 }

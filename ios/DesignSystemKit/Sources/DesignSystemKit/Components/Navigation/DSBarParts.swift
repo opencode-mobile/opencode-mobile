@@ -160,3 +160,10 @@ extension View {
         environment(\.dsPreviewState, index == 1 ? state : nil)
     }
 }
+
+extension View {
+    /// Moves a bar clear of the buttons iPadOS puts in the top corner of a window that does not fill the screen.
+    @ViewBuilder func dsClearOfWindowControls(_ edges: Edge.Set) -> some View {
+        if #available(iOS 26, macOS 26, *) { containerCornerOffset(edges, sizeToFit: true) } else { self }
+    }
+}

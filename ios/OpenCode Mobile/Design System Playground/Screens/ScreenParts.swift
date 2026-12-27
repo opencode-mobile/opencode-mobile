@@ -77,12 +77,13 @@ struct TrailTabBar: View {
     let place: String
     let notices: ScreenNotices
 
-    var body: some View {
-        DSTabBar([
-            DSTabBarItem(id: "Routes", glyph: .pin, label: "Routes"),
-            DSTabBarItem(id: "Saved", glyph: .bookmark, label: "Saved"),
-            DSTabBarItem(id: "Stats", glyph: .chart, label: "Stats", badge: 3),
-            DSTabBarItem(id: "Profile", glyph: .user, label: "Profile"),
-        ], selection: notices.staying(on: place))
-    }
+    /// A Navigation Rail beside the screen has the same.
+    static let items = [
+        DSTabBarItem(id: "Routes", glyph: .pin, label: "Routes"),
+        DSTabBarItem(id: "Saved", glyph: .bookmark, label: "Saved"),
+        DSTabBarItem(id: "Stats", glyph: .chart, label: "Stats", badge: .count(3, accessibilityLabel: "3 new")),
+        DSTabBarItem(id: "Profile", glyph: .user, label: "Profile"),
+    ]
+
+    var body: some View { DSTabBar(Self.items, selection: notices.staying(on: place)) }
 }

@@ -88,6 +88,7 @@ struct InboxScreen: View {
 
     @State private var opened: String? = Self.updates[1].title
     @State private var isWriting = false
+    @State private var railWidth = DSNavigationRailWidth.expanded
     @State private var notices = ScreenNotices()
 
     var body: some View {
@@ -96,6 +97,8 @@ struct InboxScreen: View {
                 DSTabs(["Priority", "Other"].map { DSTabsItem(id: $0, label: $0) }, selection: notices.staying(on: "Priority"))
             }
             DSListGroup { ForEach(Self.updates, id: \.title) { row($0) } }
+        } side: {
+            rail
         }
         .dsModal(isPresented: $isWriting, title: "Trail app", leadingLabel: "Close", barAction: DSBarAction(.send, label: "Create issue", emphasis: .primary) {
             isWriting = false
@@ -103,6 +106,25 @@ struct InboxScreen: View {
         }) { NewIssueForm(notices: notices) }
         .startsWith("newIssue") { isWriting = true }
     }
+
+    /// The sidebar of the same app in a wide window.
+    private var rail: some View {
+        DSNavigationRail(Self.places, selection: notices.staying(on: "Inbox"), width: $railWidth, toggle: .sample, accessibilityLabel: "Main", header: {
+            DSSplitRow {
+                DSAvatar("TR", size: .small)
+                DSText("Trail app", role: .bodyStrong)
+            } end: {
+                DSIconButton(.sliders, accessibilityLabel: "Change the sidebar", emphasis: .tertiary, size: .compact) { notices.tap("Change the sidebar") }
+            }
+        })
+    }
+
+    private static let places = [
+        DSTabBarItem(id: "Inbox", glyph: .inbox, label: "Inbox", badge: .count(1, accessibilityLabel: "1 new")),
+    ] + [
+        ("My issues", DSGlyph.focus), ("Reviews", .pullRequest), ("Pulse", .bolt), ("Favourites", .star), ("Projects", .send), ("Releases", .verified),
+        ("Initiatives", .target), ("Views", .grid), ("Teams", .users), ("Settings", .settings), ("Search", .search),
+    ].map { DSTabBarItem(id: $0, glyph: $1, label: $0) }
 
     private func row(_ update: Update) -> some View {
         DSSwipeActions(leading: [
@@ -137,12 +159,24 @@ private struct NewIssueForm: View {
 }
 
 /// The bars the screens share. The title is also the selected place of the Tab Bar.
-private struct IssueScaffold<Content: View>: View {
+private struct IssueScaffold<Content: View, Side: View>: View {
     let title: String
     let notices: ScreenNotices
     /// Nil only says what was tapped.
-    var onNew: (() -> Void)?
-    @ViewBuilder let content: Content
+    let onNew: (() -> Void)?
+    let content: Content
+    let side: Side
+
+    init(
+        title: String, notices: ScreenNotices, onNew: (() -> Void)? = nil, @ViewBuilder content: () -> Content,
+        @ViewBuilder side: () -> Side = { EmptyView() }
+    ) {
+        self.title = title
+        self.notices = notices
+        self.onNew = onNew
+        self.content = content()
+        self.side = side()
+    }
 
     var body: some View {
         DSScreenScaffold {
@@ -163,6 +197,8 @@ private struct IssueScaffold<Content: View>: View {
             DSFloatingActionButton(.note, labelContent: "New note") { notices.tap("New note") }
         } floating: {
             DSSnackbarHost(notices.host)
+        } side: {
+            side
         }
     }
 }

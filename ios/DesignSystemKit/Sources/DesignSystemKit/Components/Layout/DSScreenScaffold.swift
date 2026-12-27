@@ -9,10 +9,16 @@ import SwiftUI
 /// `besideTabBar` holds one round button, an icon-only Floating Action Button, beside the Tab Bar in `bottomBar`.
 /// `wash` is a colour that fades from the top of the screen into the page and scrolls with the content.
 /// `placement` says where content stands that is shorter than the page, and `foot` is its last part, which `spread`
-/// puts at the bottom edge. Both are for a page that scrolls.
+/// puts at the bottom edge. Both are for a page that scrolls. `fill` gives the content all the room between the bars,
+/// without padding or scrolling, for one part that brings its own, such as a Split Pane.
 /// `floating` holds a Floating Action Button, or a Snackbar Host, which takes the whole width. `strip` holds
 /// something as wide as the content that stays just above the bottom bar. A Mini Player has its own margins there.
-public struct DSScreenScaffold<Content: View, Foot: View, TopBar: View, BottomBar: View, BesideTabBar: View, Strip: View, Floating: View>: View {
+/// `side` holds a Navigation Rail with the places of the Tab Bar. A window at least 600 wide draws it, beside everything
+/// else and without the Tab Bar; the button of `besideTabBar` then stands in the bottom end corner. A narrower one draws
+/// the Tab Bar only.
+public struct DSScreenScaffold<
+    Content: View, Foot: View, TopBar: View, BottomBar: View, BesideTabBar: View, Strip: View, Floating: View, Side: View
+>: View {
     public typealias Placement = DSScreenScaffoldPlacement
 
     private let scrolls: Bool
@@ -25,6 +31,7 @@ public struct DSScreenScaffold<Content: View, Foot: View, TopBar: View, BottomBa
     private let besideTabBar: BesideTabBar
     private let strip: Strip
     private let floating: Floating
+    private let side: Side
     @State private var isScrolled = false
     @State private var safeBottom: CGFloat = 0
     /// The height between the bars.
@@ -32,6 +39,7 @@ public struct DSScreenScaffold<Content: View, Foot: View, TopBar: View, BottomBa
     /// How far the wash has moved up with the content.
     @State private var washShift: CGFloat = 0
     @Environment(\.dsTheme) private var theme
+    @Environment(\.dsHasSide) private var isBesideSide
 
     /// How far content has to move before it counts as scrolled. More than nothing, so a large title that
     /// collapses does not come back at once.
@@ -48,7 +56,8 @@ public struct DSScreenScaffold<Content: View, Foot: View, TopBar: View, BottomBa
         @ViewBuilder bottomBar: () -> BottomBar = { EmptyView() },
         @ViewBuilder besideTabBar: () -> BesideTabBar = { EmptyView() },
         @ViewBuilder strip: () -> Strip = { EmptyView() },
-        @ViewBuilder floating: () -> Floating = { EmptyView() }
+        @ViewBuilder floating: () -> Floating = { EmptyView() },
+        @ViewBuilder side: () -> Side = { EmptyView() }
     ) {
         self.scrolls = scrolls
         self.placement = placement
@@ -60,35 +69,26 @@ public struct DSScreenScaffold<Content: View, Foot: View, TopBar: View, BottomBa
         self.besideTabBar = besideTabBar()
         self.strip = strip()
         self.floating = floating()
+        self.side = side()
     }
 
     public var body: some View {
         let style = theme.component("screenScaffold")
         let color = style.color("fill")
         let padX = style.space("padX")
-        VStack(spacing: 0) {
-            topBar.environment(\.dsScreenIsScrolled, isScrolled).environment(\.dsScreenHasWash, wash != nil)
-            middle(padX: padX)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .overlay(alignment: .bottomTrailing) {
-                    floating
-                        .environment(\.dsIsInFloatingSlot, true)
-                        .padding(.horizontal, padX)
-                        .padding(.bottom, theme.space.lg)
-                        .accessibilityElement(children: .contain)
-                        // After the content it lies over, and before the bars below.
-                        .accessibilitySortPriority(-1)
-                }
-                .accessibilityElement(children: .contain)
-                .safeAreaInset(edge: .bottom, spacing: 0) {
-                    // A part of the room the page keeps free, so its last part scrolls clear of any height.
-                    VStack(spacing: Strip.self == EmptyView.self ? 0 : theme.space.sm) {
-                        DSStripLayout(margin: padX) { strip }
-                        bottom(padX: padX)
+        Group {
+            if Side.self == EmptyView.self {
+                page(padX: padX, hasSide: false)
+            } else {
+                GeometryReader { area in
+                    let window = DSWindowWidth(area.size.width + area.safeAreaInsets.leading + area.safeAreaInsets.trailing)
+                    HStack(spacing: 0) {
+                        if window != .compact { side.environment(\.dsWindow, window) }
+                        page(padX: padX, hasSide: window != .compact)
                     }
                 }
+            }
         }
-        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { safeBottom = $0 }
         .background {
             color
                 .overlay(alignment: .top) {
@@ -106,9 +106,41 @@ public struct DSScreenScaffold<Content: View, Foot: View, TopBar: View, BottomBa
         .dsTooltipHost()
     }
 
-    @ViewBuilder private func bottom(padX: CGFloat) -> some View {
+    private func page(padX: CGFloat, hasSide: Bool) -> some View {
+        VStack(spacing: 0) {
+            topBar.environment(\.dsScreenIsScrolled, isScrolled).environment(\.dsScreenHasWash, wash != nil)
+            middle(padX: padX, hasSide: hasSide)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .overlay(alignment: .bottomTrailing) {
+                    VStack(alignment: .trailing, spacing: theme.space.md) {
+                        floating
+                        if hasSide { besideTabBar }
+                    }
+                    .environment(\.dsIsInFloatingSlot, true)
+                    .padding(.horizontal, padX)
+                    .padding(.bottom, theme.space.lg)
+                    .accessibilityElement(children: .contain)
+                    // After the content it lies over, and before the bars below.
+                    .accessibilitySortPriority(-1)
+                }
+                .accessibilityElement(children: .contain)
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    // A part of the room the page keeps free, so its last part scrolls clear of any height.
+                    VStack(spacing: Strip.self == EmptyView.self ? 0 : theme.space.sm) {
+                        DSStripLayout(margin: padX) { strip }
+                        bottom(padX: padX, hasSide: hasSide)
+                    }
+                }
+        }
+        .environment(\.dsHasSide, hasSide || isBesideSide)
+        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { safeBottom = $0 }
+    }
+
+    @ViewBuilder private func bottom(padX: CGFloat, hasSide: Bool) -> some View {
         let gap = max(0, theme.space.md - safeBottom)
-        if BesideTabBar.self == EmptyView.self {
+        if hasSide {
+            bottomBar.environment(\.dsHidesTabBar, true)
+        } else if BesideTabBar.self == EmptyView.self {
             bottomBar.environment(\.dsBarPlacement, DSBarPlacement(margin: padX, bottomGap: gap))
         } else {
             switch theme.component("tabBar").option("container", as: DSTabBarContainer.self) {
@@ -127,13 +159,16 @@ public struct DSScreenScaffold<Content: View, Foot: View, TopBar: View, BottomBa
         }
     }
 
-    @ViewBuilder private func middle(padX: CGFloat) -> some View {
-        let column = column
+    @ViewBuilder private func middle(padX: CGFloat, hasSide: Bool) -> some View {
+        let bottomSpace = bottomSpace(hasSide: hasSide)
+        let column = column(bottomSpace: bottomSpace)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, padX)
             .environment(\.dsScreenMargin, padX)
             .environment(\.dsBleed, 0)
-        if scrolls {
+        if placement == .fill {
+            content.environment(\.dsScreenMargin, nil)
+        } else if scrolls {
             ScrollView {
                 column.padding(.top, topSpace).padding(.bottom, bottomSpace)
                     .onGeometryChange(for: CGFloat.self) { -$0.frame(in: .dsScreenScroll).minY } action: { offset in
@@ -150,7 +185,7 @@ public struct DSScreenScaffold<Content: View, Foot: View, TopBar: View, BottomBa
         }
     }
 
-    @ViewBuilder private var column: some View {
+    @ViewBuilder private func column(bottomSpace: CGFloat) -> some View {
         if placement == .top, Foot.self == EmptyView.self {
             VStack(alignment: .leading, spacing: 0) { content }
         } else {
@@ -164,12 +199,24 @@ public struct DSScreenScaffold<Content: View, Foot: View, TopBar: View, BottomBa
     private var topSpace: CGFloat { TopBar.self == EmptyView.self ? theme.space.xl : theme.space.md }
 
     /// The last item can scroll clear of a floating control. A Snackbar goes away by itself.
-    private var bottomSpace: CGFloat {
-        Floating.self == EmptyView.self || Floating.self == DSSnackbarHost.self ? theme.space.xl : theme.size.controlLg + theme.space.xxl
+    private func bottomSpace(hasSide: Bool) -> CGFloat {
+        let hasButton = Floating.self != EmptyView.self && Floating.self != DSSnackbarHost.self || hasSide && BesideTabBar.self != EmptyView.self
+        return hasButton ? theme.size.controlLg + theme.space.xxl : theme.space.xl
     }
 }
 
-public enum DSScreenScaffoldPlacement: String, CaseIterable, Sendable { case top, center, spread }
+public enum DSScreenScaffoldPlacement: String, CaseIterable, Sendable { case top, center, spread, fill }
+
+/// How wide a window is, or the part of it a Screen Scaffold has.
+public enum DSWindowWidth: String, CaseIterable, Sendable {
+    /// Under 600 units.
+    case compact
+    case medium
+    /// From 840 units.
+    case expanded
+
+    public init(_ width: CGFloat) { self = width < 600 ? .compact : width < 840 ? .medium : .expanded }
+}
 
 /// The content and the foot of a page, in `room` when they are shorter. Taller ones start at the top.
 struct DSPlacedColumn: Layout {
@@ -257,6 +304,11 @@ extension EnvironmentValues {
     @Entry var dsBleed: CGFloat = 0
     @Entry var dsBarPlacement = DSBarPlacement()
     @Entry var dsIsInFloatingSlot = false
+    /// The window of the scaffold whose side this is. Nil elsewhere.
+    @Entry var dsWindow: DSWindowWidth?
+    /// Whether a scaffold around draws its side.
+    @Entry var dsHasSide = false
+    @Entry var dsHidesTabBar = false
 }
 
 private extension CoordinateSpaceProtocol where Self == NamedCoordinateSpace {

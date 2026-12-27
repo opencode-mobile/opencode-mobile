@@ -84,6 +84,7 @@ struct CatalogCoverageTests {
         "topBar.size": values(DSTopBar.Size.self), "topBar.leading": values(DSTopBar.Leading.self),
         "pageHeader.size": values(DSPageHeaderSize.self), "pageHeader.icon": values(DSPageHeaderIcon.self),
         "tabBar.labels": values(DSTabBarLabels.self), "tabs.width": values(DSTabsWidth.self),
+        "navigationRail.width": values(DSNavigationRailWidth.self),
         "toolbar.placement": values(DSToolbar.Placement.self),
         "bottomSheet.detent": values(DSBottomSheetDetent.self), "dialog.kind": values(DSDialog.Kind.self),
         "modal.leading": values(DSModalLeading.self),
@@ -120,6 +121,8 @@ struct CatalogCoverageTests {
     /// Content with another name in Swift.
     private static let contentNames = [
         "textInput.value": "text", "textArea.value": "text", "searchField.value": "text", "select.value": "selection",
+        // An item brings its badge.
+        "navigationRail.badge": "items", "navigationDrawer.badge": "sections",
         // An option brings its label and its icon.
         "chips.leadingIcon": "items",
         "carousel.pages": "page", "inlineNotice.dismissible": "isDismissible", "dialog.body": "message", "menu.items": "sections",

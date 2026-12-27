@@ -28,6 +28,8 @@ public struct DSTopBar: View {
     @Environment(\.dsScreenHasWash) private var screenHasWash
     @Environment(\.dsPreviewState) private var previewState
     @Environment(\.dynamicTypeSize) private var textSize
+    @Environment(\.dsHasSide) private var hasSide
+    @Environment(\.dsPaneBack) private var paneBack
 
     /// - Parameters:
     ///   - title: Without one the bar holds only its buttons, for a page with a heading of its own.
@@ -37,7 +39,9 @@ public struct DSTopBar: View {
     ///   - leadingLabel: What VoiceOver reads for the button of the `leading` variant.
     ///   - isScrolled: Whether content has moved under the bar. The large title collapses then. In a Screen
     ///     Scaffold that scrolls, the bar knows by itself.
-    ///   - onLeading: Runs for the button of the `leading` variant.
+    ///   - onLeading: Runs for the button of the `leading` variant. In the second pane of a Split Pane a `back` button
+    ///     goes back to the first one instead, and is there only while the panes are stacked. Beside the side of a Screen
+    ///     Scaffold there is no `menu` button.
     ///   - leadingContent: Takes the place of that button: a compact Button with a label, or an Avatar.
     ///   - actionsContent: Follows `actions`, for compact Buttons with a label.
     ///
@@ -110,6 +114,7 @@ public struct DSTopBar: View {
         }
         .padding(.horizontal, theme.space.screen)
         .padding(.vertical, theme.space.xs)
+        .dsClearOfWindowControls(.leading)
         .padding(.bottom, rule)
         .overlay(alignment: .bottom) {
             Rectangle().fill(theme.colors.border).frame(height: rule).opacity(showsRule ? 1 : 0)
@@ -217,7 +222,7 @@ public struct DSTopBar: View {
             if let leadingContent {
                 leadingContent.environment(\.dsBarButtonHeight, look.circle)
             } else if let glyph = leadingGlyph {
-                DSBarActionButton(DSBarAction(glyph, label: leadingLabel, action: onLeading), look: look).padding(.leading, hang)
+                DSBarActionButton(DSBarAction(glyph, label: leadingLabel, action: leading == .back ? paneBack?.action ?? onLeading : onLeading), look: look).padding(.leading, hang)
             }
         }
         .environment(\.dsBarGlyph, look.glyph)
@@ -245,6 +250,8 @@ public struct DSTopBar: View {
     private var leadingGlyph: DSGlyph? {
         switch leading {
         case .none: nil
+        case .back where paneBack?.isShown == false: nil
+        case .menu where hasSide: nil
         case .back: theme.component("topBar").option("backGlyph", as: BackGlyph.self) == .chevron ? .chevronLeft : .arrowLeft
         case .close: .close
         case .menu: .menu

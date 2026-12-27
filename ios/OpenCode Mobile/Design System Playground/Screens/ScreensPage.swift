@@ -4,7 +4,7 @@ import SwiftUI
 
 /// The sample screens of `shared/design-system/screens.md`, opened with `-dsPage screen:<id>`.
 enum SampleScreen: String, CaseIterable, Identifiable {
-    case signIn, home, route, stats, settings, overlays, offline, photos, verify
+    case signIn, home, route, stats, settings, overlays, offline, photos, verify, saved
     case refLinear, refSpotify, refWise, refHex
     case refSpotifySearch, refSpotifyHome, refLinearReviews, refLinearIssues, refWiseRecipients, refWiseHome
     case refLinearInbox, refWiseCurrency
@@ -18,7 +18,7 @@ enum SampleScreen: String, CaseIterable, Identifiable {
 
     var group: Group {
         switch self {
-        case .signIn, .home, .route, .stats, .settings, .overlays, .offline, .photos, .verify: .samples
+        case .signIn, .home, .route, .stats, .settings, .overlays, .offline, .photos, .verify, .saved: .samples
         default: .reference
         }
     }
@@ -34,6 +34,7 @@ enum SampleScreen: String, CaseIterable, Identifiable {
         case .offline: "Offline maps"
         case .photos: "Photos"
         case .verify: "Enter a code"
+        case .saved: "Saved"
         case .refLinear: "Project page"
         case .refSpotify: "Playlist"
         case .refWise: "Cards"
@@ -60,6 +61,7 @@ enum SampleScreen: String, CaseIterable, Identifiable {
         case .offline: "A path back up, notices in order of urgency, and rows to swipe, hold and pull."
         case .photos: "A grid of pictures that open one by one."
         case .verify: "One field for a code sent by email."
+        case .saved: "A list and its page side by side with a rail, or one at a time over a tab bar."
         case .refLinear: "Made for Linear, dark. Dense plain rows under pill tabs."
         case .refSpotify: "Made for Spotify, dark. A cover, round actions, chips and tracks."
         case .refWise: "Made for Wise, light. One card, three actions and a floating bar."
@@ -74,6 +76,9 @@ enum SampleScreen: String, CaseIterable, Identifiable {
         case .refWiseCurrency: "Made for Wise, light. A large title, a search field and one choice from a long list."
         }
     }
+
+    /// The other screens are drawn at the size of a phone in any window.
+    var hasWideForm: Bool { self == .saved || self == .refLinearInbox }
 
     /// Captures show the overlay as an app opens it, over the window. `start` is that overlay. Without one the
     /// playground's controls choose it, and `front` shows notices over it.
@@ -98,26 +103,52 @@ enum SampleScreen: String, CaseIterable, Identifiable {
         case .offline: OfflineScreen()
         case .photos: PhotosScreen()
         case .verify: VerifyScreen()
+        case .saved: SavedScreen()
         case .refLinearInbox: InboxScreen()
         case .refWiseCurrency: CurrencyScreen()
         }
     }
 }
 
+/// From here on a screen with a wide form shows it, and from `column` on the others stand in the middle.
+private enum WindowRoom {
+    static let wide: CGFloat = 840
+    static let column: CGFloat = 600
+    static let phone = CGSize(width: 402, height: 874)
+}
+
 struct ScreensPage: View {
+    @State private var width: CGFloat = 0
     @Environment(PlaygroundModel.self) private var model
+    @Environment(\.dsTheme) private var theme
 
     var body: some View {
         PageScroll(savedAs: "screens") {
             ForEach(SampleScreen.Group.allCases, id: \.self) { group in
                 DSListGroup(header: group.rawValue) {
-                    ForEach(SampleScreen.allCases.filter { $0.group == group }) { screen in
-                        DSListItem(screen.title, subtitle: screen.summary, lines: .three, trailing: .chevron, action: {
-                            model.open(page: .screen(screen.id))
-                        })
-                    }
+                    ForEach(SampleScreen.allCases.filter { $0.group == group }) { row($0) }
                 }
             }
+        }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+    }
+
+    @ViewBuilder private func row(_ screen: SampleScreen) -> some View {
+        let open = { model.open(page: .screen(screen.id)) }
+        if screen.hasWideForm {
+            VStack(alignment: .leading, spacing: 0) {
+                DSListItem(screen.title, subtitle: screen.summary, lines: .three, trailing: .badge, action: open, trailingContent: {
+                    DSTag("Wide")
+                    DSIcon(.chevronRight, size: .small)
+                })
+                if width < WindowRoom.wide {
+                    DSText("Its wide form needs a window at least 840 units wide.", role: .caption, tone: .muted)
+                        .padding(.horizontal, theme.component("listItem").space("padX"))
+                        .padding(.bottom, theme.component("listItem").space("padY"))
+                }
+            }
+        } else {
+            DSListItem(screen.title, subtitle: screen.summary, lines: .three, trailing: .chevron, action: open)
         }
     }
 }
@@ -131,25 +162,35 @@ struct ScreenPage: View {
 
     /// The notices of what is open on the overlays screen.
     @State private var front = ScreenNotices()
+    @State private var width: CGFloat?
 
     /// A phone on its side: the controls take one line.
     private var isLow: Bool { height == .compact }
 
     var body: some View {
         let screen = SampleScreen(rawValue: id)
-        Group {
-            if let screen {
+        ZStack {
+            if width == nil {
+                Color.clear
+            } else if let screen {
                 let view = screen.view(start: model.isCapturing ? SampleOverlay.picked(in: model) : nil, front: front)
                     // At its end with `@1`.
                     .defaultScrollAnchor(model.startScreenful == 0 ? .topLeading : .bottomLeading)
                     // What a person does on the screen lasts as long as this. A change of style does not touch it.
                     .id(model.screenIdentity)
                 // The controls above stay in use while the screen has something open.
-                if model.isCapturing {
+                if model.isCapturing, !isInColumn(screen) {
                     view
                 } else {
                     view.environment(model)
-                        .dsOverlayHost { bar(screen).environment(model) } front: { frontNotices }
+                        .dsOverlayHost(maxSize: isInColumn(screen) ? WindowRoom.phone : nil) {
+                            if !model.isCapturing { bar(screen).environment(model) }
+                        } front: {
+                            ZStack {
+                                frontNotices
+                                if isInColumn(screen) { edge }
+                            }
+                        }
                         .onChange(of: model.screenIdentity) { front = ScreenNotices() }
                 }
             } else {
@@ -159,7 +200,15 @@ struct ScreenPage: View {
                 }
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .background { theme.colors.bg.ignoresSafeArea() }
+    }
+
+    private func isInColumn(_ screen: SampleScreen) -> Bool { !screen.hasWideForm && width ?? 0 >= WindowRoom.column }
+
+    private var edge: some View {
+        Rectangle().strokeBorder(theme.colors.border, lineWidth: theme.stroke.hairline).allowsHitTesting(false).accessibilityHidden(true)
     }
 
     /// Clear of the panel and the page's bars: high over a sheet, low under a dialog.

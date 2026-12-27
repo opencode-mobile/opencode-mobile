@@ -1,6 +1,7 @@
 import DesignSystemKit
 import PlaygroundCore
 import SwiftUI
+import UIKit
 
 @main
 struct DesignSystemPlaygroundApp: App {
@@ -11,8 +12,26 @@ struct DesignSystemPlaygroundApp: App {
             RootView()
                 .environment(model)
                 .dsTheme(style: model.style, themeID: model.themeID, dark: model.isDark)
-                .task { await CaptureSignal.sendWhenDrawn() }
+                .task {
+                    if model.wantsLandscape { await Landscape.turn() }
+                    await CaptureSignal.sendWhenDrawn()
+                }
         }
+    }
+}
+
+/// `capture-ios.sh --size wide` starts the app with `-dsSize wide`, since `simctl` cannot turn a simulator.
+@MainActor private enum Landscape {
+    /// Asks for it, and waits until the window is wider than it is tall.
+    static func turn() async {
+        guard let scene = UIApplication.shared.connectedScenes.lazy.compactMap({ $0 as? UIWindowScene }).first else { return }
+        scene.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight)) { print("landscape refused: \($0)") }
+        for _ in 0 ..< 50 {
+            if let size = scene.windows.first?.bounds.size, size.width > size.height { break }
+            try? await Task.sleep(for: .milliseconds(100))
+        }
+        // Until the system has stopped turning it.
+        try? await Task.sleep(for: .seconds(1))
     }
 }
 

@@ -18,33 +18,16 @@ struct RouteScreen: View {
     @State private var notices = ScreenNotices()
 
     var body: some View {
-        RoutePage(actions: [
-            share,
-            DSBarAction(.more, label: "More") { open = .menu }
-                .anchoring { $0.dsMenu(isPresented: $open.shows(.menu), sections: menu, dismissLabel: "Close") },
-        ], notices: notices)
-        .dsBottomSheet(isPresented: $open.shows(.bottomSheet), title: RouteOverlays.share, actions: [DSOverlayAction("Done")], dismissLabel: "Close") {
-            RouteOverlays.ShareRows { _ in open = nil }
-        }
-        .dsDialog(
-            isPresented: $open.shows(.dialog), title: RouteOverlays.question, message: RouteOverlays.warning,
-            kind: .destructive, actions: [DSOverlayAction("Cancel"), DSOverlayAction("Delete") { notices.show("Route deleted", actionLabel: "Undo") }]
-        )
+        RoutePage(actions: [share, RouteOverlays.more(open: $open, notices: notices)], notices: notices)
+        .routeOverlays(open: $open, notices: notices)
         .onAppear {
             if start == .snackbar { notices.routeSaved() } else { open = start }
         }
     }
 
     private var share: DSBarAction {
-        let share = DSBarAction(.share, label: "Share") { open = .bottomSheet }
+        let share = RouteOverlays.share(open: $open)
         return start == nil ? share : share.anchoring { $0.dsTooltip("Share route", edge: .below, isPresented: $open.shows(.tooltip)) }
-    }
-
-    /// The dialog waits until the menu has closed itself.
-    private var menu: [[DSMenu.Item]] {
-        RouteOverlays.menu { label in
-            if label == "Delete" { Task { open = .dialog } } else { notices.tap(label) }
-        }
     }
 }
 
@@ -64,7 +47,7 @@ struct OverlaysScreen: View {
             DSBarAction(.more, label: "More") { notices.tap("More") }
                 .anchoring { $0.dsMenu(isPresented: $open.shows(.menu), sections: RouteOverlays.menu { notices.tap($0) }, dismissLabel: "Close") },
         ], notices: notices)
-        .dsBottomSheet(isPresented: $open.shows(.bottomSheet), title: RouteOverlays.share, actions: [DSOverlayAction("Done")], dismissLabel: "Close") {
+        .dsBottomSheet(isPresented: $open.shows(.bottomSheet), title: RouteOverlays.title, actions: [DSOverlayAction("Done")], dismissLabel: "Close") {
             RouteOverlays.ShareRows { front.tap($0) }
         }
         .dsDialog(
@@ -83,9 +66,23 @@ extension SampleOverlay {
     static func picked(in model: PlaygroundModel) -> SampleOverlay { model.overlay.flatMap(SampleOverlay.init) ?? .bottomSheet }
 }
 
-/// What the overlays of the route screen say.
-private enum RouteOverlays {
-    static let share = "Share route"
+extension View {
+    /// What "Share" and "Delete" open.
+    func routeOverlays(open: Binding<SampleOverlay?>, notices: ScreenNotices) -> some View {
+        dsBottomSheet(isPresented: open.shows(.bottomSheet), title: RouteOverlays.title, actions: [DSOverlayAction("Done")], dismissLabel: "Close") {
+            RouteOverlays.ShareRows { _ in open.wrappedValue = nil }
+        }
+        .dsDialog(
+            isPresented: open.shows(.dialog), title: RouteOverlays.question, message: RouteOverlays.warning,
+            kind: .destructive, actions: [DSOverlayAction("Cancel"), DSOverlayAction("Delete") { notices.show("Route deleted", actionLabel: "Undo") }]
+        )
+    }
+}
+
+/// What the overlays of the route screen say, and the buttons that open them.
+@MainActor
+enum RouteOverlays {
+    static let title = "Share route"
     static let question = "Delete this route?"
     static let warning = "Your notes and photos for it are deleted too."
 
@@ -97,6 +94,19 @@ private enum RouteOverlays {
                 DSListItem(title, leading: .icon, action: { onTap(title) }, leadingContent: { DSIcon(glyph) })
             }
         }
+    }
+
+    static func share(open: Binding<SampleOverlay?>) -> DSBarAction {
+        DSBarAction(.share, label: "Share") { open.wrappedValue = .bottomSheet }
+    }
+
+    static func more(open: Binding<SampleOverlay?>, notices: ScreenNotices) -> DSBarAction {
+        // The dialog waits until the menu has closed itself.
+        let sections = menu { label in
+            if label == "Delete" { Task { open.wrappedValue = .dialog } } else { notices.tap(label) }
+        }
+        return DSBarAction(.more, label: "More") { open.wrappedValue = .menu }
+            .anchoring { $0.dsMenu(isPresented: open.shows(.menu), sections: sections, dismissLabel: "Close") }
     }
 
     static func menu(onTap: @escaping (String) -> Void) -> [[DSMenu.Item]] {

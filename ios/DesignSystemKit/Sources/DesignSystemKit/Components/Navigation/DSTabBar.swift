@@ -1,15 +1,24 @@
 import SwiftUI
 
-/// What marks something new in a place of a Tab Bar: a count, which can be written as a plain number, or a dot
-/// with the words VoiceOver reads for it.
+/// What marks something new in a place of a Tab Bar or a Navigation Rail: a count, which can be written as a plain number,
+/// or a dot. The label is what VoiceOver reads for it, such as "3 new"; a count without one reads its number.
 public enum DSTabBarBadge: ExpressibleByIntegerLiteral, Sendable {
-    case count(Int)
+    case count(Int, accessibilityLabel: String? = nil)
     case dot(accessibilityLabel: String)
 
     public init(integerLiteral value: Int) { self = .count(value) }
 }
 
-/// One place of a Tab Bar.
+extension DSTabBarBadge {
+    var spoken: String {
+        switch self {
+        case let .count(count, label): label ?? count.formatted()
+        case let .dot(label): label
+        }
+    }
+}
+
+/// One place of a Tab Bar, a Navigation Rail or a Navigation Drawer.
 public struct DSTabBarItem<ID: Hashable>: Identifiable {
     public let id: ID
     let glyph: DSGlyph
@@ -37,6 +46,7 @@ public struct DSTabBar<ID: Hashable>: View {
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsPreviewState) private var previewState
     @Environment(\.dsBarPlacement) private var placement
+    @Environment(\.dsHidesTabBar) private var isHidden
 
     public init(_ items: [Item], selection: Binding<ID>, labels: Labels = .always) {
         self.items = items
@@ -45,6 +55,11 @@ public struct DSTabBar<ID: Hashable>: View {
     }
 
     public var body: some View {
+        // A Navigation Rail beside the screen holds the same places.
+        if !isHidden { bar }
+    }
+
+    @ViewBuilder private var bar: some View {
         let style = theme.component("tabBar")
         let stroke = style.stroke("stroke")
         let isPadded = style.option("indicator", as: DSTabBarIndicator.self) == .pill
@@ -134,7 +149,7 @@ private struct DSTabBarButton<ID: Hashable>: View {
         }
         .buttonStyle(DSInsetPressableStyle(box: DSBox(fill(indicator, colors), radius: isRound ? radius : theme.shape.none)))
         .accessibilityLabel(item.label)
-        .accessibilityValue(spokenBadge)
+        .accessibilityValue(item.badge?.spoken ?? "")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityShowsLargeContentViewer { Text(item.label) }
     }
@@ -143,7 +158,7 @@ private struct DSTabBarButton<ID: Hashable>: View {
     private func mark(_ badge: DSTabBarBadge) -> some View {
         Group {
             switch badge {
-            case let .count(count): DSBadge(kind: .count, count: count)
+            case let .count(count, _): DSBadge(kind: .count, count: count)
             case .dot: DSBadge()
             }
         }
@@ -151,14 +166,6 @@ private struct DSTabBarButton<ID: Hashable>: View {
         .padding(.leading, theme.size.iconMd * iconScale * 0.75)
         .padding(.bottom, theme.size.iconMd * iconScale * 0.4)
         .accessibilityHidden(true)
-    }
-
-    private var spokenBadge: String {
-        switch item.badge {
-        case let .count(count): count.formatted()
-        case let .dot(label): label
-        case nil: ""
-        }
     }
 
     private func fill(_ indicator: DSTabBarIndicator, _ colors: DSSelectionColors) -> DSFillStyle {

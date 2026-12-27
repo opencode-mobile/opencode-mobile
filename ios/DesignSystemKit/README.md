@@ -142,14 +142,18 @@ DSScreenScaffold {
   `DSEdgeToEdge` takes one part out to the edges; `kind: .scroll` is for rows that scroll sideways, such as Chips,
   Tabs and `DSCarousel`. `.dsScreenInset()` puts the margin back in a page that scrolls by itself.
 - `placement` puts content that is shorter than the page in its middle, or its `foot` at the bottom edge.
+- `placement: .fill` gives one part all the room, without margin or scrolling. It is for a `DSSplitPane`, whose panes
+  are a scaffold each.
 - `scrolls: false` is for content that scrolls by itself.
+- `side` holds a `DSNavigationRail` with the places of the Tab Bar. From 600 units wide it is drawn instead of the Tab
+  Bar, and the button of `besideTabBar` moves to the bottom end corner. The Rail is always compact under 840.
 - `besideTabBar` holds one round button beside the Tab Bar, and `strip` a bar just above it, such as a mini
   player. The page can scroll clear of both.
 - `wash` is a colour that fades out from the top of the screen.
 - `DSTopBar` takes labelled compact Buttons in `leadingContent` and `actionsContent`; icon buttons go in `actions`.
 - Every view in a `DSListGroup`, and every element of a `ForEach` in it, is one row.
-- `.dsMenu`, `.dsBottomSheet`, `.dsDialog`, `.dsModal`, `.dsPopover`, `.dsContextMenu`, `.dsImageViewer` and
-  `.dsTooltip` show an overlay from any view. Tooltips are drawn by the nearest scaffold or `dsTheme`, over
+- `.dsMenu`, `.dsBottomSheet`, `.dsDialog`, `.dsModal`, `.dsPopover`, `.dsContextMenu`, `.dsImageViewer`,
+  `.dsNavigationDrawer` and `.dsTooltip` show an overlay from any view. Tooltips are drawn by the nearest scaffold or `dsTheme`, over
   everything in it.
 - `DSPullToRefresh` goes round the content inside the scaffold, and `DSSwipeActions` round each `DSListItem` of a
   `DSListGroup`. Both keep the gesture's equivalents for the keyboard and VoiceOver to themselves.
@@ -179,6 +183,7 @@ registered for another configuration type, draws the default. `DSSpinner`, `DSSw
 scripts/ios.sh test --app playground   # the library's tests, no simulator
 scripts/ios.sh build --app playground
 scripts/design-system/capture-ios.sh --out <dir> --styles opencode,hex --modes light,dark button button@1 compare:button
+scripts/design-system/capture-ios.sh --out <dir> --size wide screen:saved   # on an iPad simulator on its side
 ```
 
 `button@1` starts one screenful down. The sample screens of `shared/design-system/screens.md` are

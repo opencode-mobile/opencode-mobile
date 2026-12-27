@@ -147,12 +147,8 @@ private struct DSPickerList<Value: Hashable>: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if mark == .check { DSIcon(.check, tone: .accent).opacity(isSelected ? 1 : 0).layoutValue(key: DSPickerRowLayout.Part.self, value: .mark) }
                 if option.leading != nil {
-                    DSWidest {
-                        words(of: option.label, style.text("titleText"))
-                        if let detail = option.detail { words(of: detail, theme.type.caption) }
-                    }
-                    .hidden().accessibilityHidden(true)
-                    .layoutValue(key: DSPickerRowLayout.Part.self, value: .longestWord)
+                    DSLongestWord([(option.label, style.text("titleText"))] + (option.detail.map { [($0, theme.type.caption)] } ?? []))
+                        .layoutValue(key: DSPickerRowLayout.Part.self, value: .longestWord)
                 }
             }
             .padding(.vertical, style.space("padY"))
@@ -170,11 +166,6 @@ private struct DSPickerList<Value: Hashable>: View {
         .disabled(!option.isEnabled)
         .accessibilityLabel([option.label, option.detail].compactMap(\.self).joined(separator: ", "))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
-    }
-
-    /// Only to measure them.
-    private func words(of text: String, _ look: DSTextStyle) -> some View {
-        ForEach(Array(text.dsUnbrokenParts.enumerated()), id: \.offset) { Text($1).dsTextStyle(look).lineLimit(1).fixedSize() }
     }
 }
 
@@ -223,32 +214,6 @@ struct DSPickerRowLayout: Layout {
         place(plan.text, x: bounds.minX + (plan.isStacked ? 0 : plan.leading.map { $0.size.width + gap } ?? 0), middle: middle)
         place(plan.mark, x: bounds.maxX - (plan.mark?.size.width ?? 0), middle: middle)
         for view in subviews where view[Part.self] == .longestWord { view.place(at: bounds.origin, proposal: .zero) }
-    }
-}
-
-/// As wide as the widest of its parts.
-private struct DSWidest: Layout {
-    func sizeThatFits(proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
-        CGSize(width: subviews.map { $0.sizeThatFits(.unspecified).width }.max() ?? 0, height: 0)
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
-        for subview in subviews { subview.place(at: bounds.origin, proposal: .unspecified) }
-    }
-}
-
-extension String {
-    /// The parts between which a line may end, such as words, in any language.
-    var dsUnbrokenParts: [String] {
-        let text = self as CFString, all = CFRange(location: 0, length: CFStringGetLength(text))
-        guard let parts = CFStringTokenizerCreate(nil, text, all, kCFStringTokenizerUnitLineBreak, nil) else { return [self] }
-        var found: [String] = []
-        while !CFStringTokenizerAdvanceToNextToken(parts).isEmpty {
-            let range = CFStringTokenizerGetCurrentTokenRange(parts)
-            let part = (self as NSString).substring(with: NSRange(location: range.location, length: range.length)).trimmingCharacters(in: .whitespacesAndNewlines)
-            if !part.isEmpty { found.append(part) }
-        }
-        return found
     }
 }
 

@@ -37,7 +37,7 @@ enum NavigationPages {
             ], placement: props.variant("placement"), accessibilityLabel: "Page actions")
         },
         "floatingDock": SpecimenPage(extra: [ExtraBlock("over a screen", ExtraItem(isWide: true) { DockFrame() })]) { _ in dock },
-    ]
+    ].merging(wide) { first, _ in first }
 
     private static func crumbs(_ places: [String], isCollapsed: Bool = false) -> some View {
         DSBreadcrumbs(

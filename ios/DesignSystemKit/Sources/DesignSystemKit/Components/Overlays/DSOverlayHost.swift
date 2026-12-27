@@ -9,12 +9,15 @@ public extension View {
     /// `front` goes over whatever is open, in this view's area, such as a Snackbar that must stay in sight.
     ///
     /// The view, the controls and the front get the theme and the system's settings. Give them your own environment objects inside.
+    ///
+    /// `maxSize` keeps this view and its overlays in the middle of a larger area, as on a tablet.
     func dsOverlayHost(
-        @ViewBuilder controls: () -> some View, @ViewBuilder front: () -> some View = { EmptyView() }
-    ) -> some View { DSOverlayHost(controls: controls(), front: front(), content: self) }
+        maxSize: CGSize? = nil, @ViewBuilder controls: () -> some View, @ViewBuilder front: () -> some View = { EmptyView() }
+    ) -> some View { DSOverlayHost(maxSize: maxSize, controls: controls(), front: front(), content: self) }
 }
 
 private struct DSOverlayHost<Controls: View, Front: View, Content: View>: View {
+    let maxSize: CGSize?
     let controls: Controls
     let front: Front
     let content: Content
@@ -33,15 +36,28 @@ private struct DSOverlayHost<Controls: View, Front: View, Content: View>: View {
                         isCovered = $0
                     }
                         .overlay { front }
+                        .modifier(DSHeldSize(maxSize: maxSize))
                 }
             }
             .ignoresSafeArea()
         #else
             VStack(spacing: 0) {
                 controls
-                DSOverlayHostLayers(content: content) { _ in }.overlay { front }
+                DSOverlayHostLayers(content: content) { _ in }.overlay { front }.modifier(DSHeldSize(maxSize: maxSize))
             }
         #endif
+    }
+}
+
+/// Cuts what it keeps small, or an overlay on its way in would show beside it.
+private struct DSHeldSize: ViewModifier {
+    let maxSize: CGSize?
+
+    func body(content: Content) -> some View {
+        content
+            .frame(maxWidth: maxSize?.width ?? .infinity, maxHeight: maxSize?.height ?? .infinity)
+            .clipShape(DSOptionalClip(shape: maxSize == nil ? nil : dsShape(0)))
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 
@@ -82,7 +98,28 @@ extension EnvironmentValues {
     @Entry var dsHasOverlayHost = false
 }
 
+/// Marks the control behind which it lies as the one that gets keyboard focus when its overlay opens.
+struct DSFirstFocus: View {
+    var body: some View {
+        #if os(iOS)
+            DSFirstFocusMark().accessibilityHidden(true)
+        #endif
+    }
+}
+
 #if os(iOS)
+    private struct DSFirstFocusMark: UIViewRepresentable {
+        final class Mark: UIView {}
+
+        func makeUIView(context _: Context) -> Mark {
+            let mark = Mark()
+            mark.isUserInteractionEnabled = false
+            return mark
+        }
+
+        func updateUIView(_: Mark, context _: Context) {}
+    }
+
     /// A part of the window that can move keyboard focus between its own controls.
     ///
     /// UIKit only takes such a request from a view that contains what has focus, and SwiftUI has no call for buttons
@@ -180,13 +217,17 @@ extension EnvironmentValues {
             items(in: view).contains { $0.item === item && $0.place.midY < controlsEnd }
         }
 
-        /// The field the overlay has put the cursor in, or else the first control under the ones above the page. While the
-        /// page is covered it is the overlay's.
+        private static func mark(in view: UIView) -> UIView? {
+            view is DSFirstFocusMark.Mark ? view : view.subviews.lazy.compactMap(mark).first
+        }
+
+        /// The control the overlay has marked, the field it has put the cursor in, or else the first control under the ones
+        /// above the page. While the page is covered it is the overlay's.
         private var firstOverlayItem: (item: any UIFocusItem, place: CGRect)? {
             // One that slides in stands still under the window first.
             let end = view.window?.bounds.maxY ?? 0
             let items = items(in: view).filter { $0.place.minY >= controlsEnd && $0.place.maxY <= end }
-            if let field = Self.editedField(in: view) {
+            if let field = Self.mark(in: view) ?? Self.editedField(in: view) {
                 let middle = field.convert(CGPoint(x: field.bounds.midX, y: field.bounds.midY), to: nil)
                 if let item = items.last(where: { $0.place.contains(middle) && $0.place.height <= field.bounds.height * 2 }) { return item }
             }

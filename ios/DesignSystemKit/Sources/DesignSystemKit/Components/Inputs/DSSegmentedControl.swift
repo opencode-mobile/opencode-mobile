@@ -29,17 +29,29 @@ public struct DSSegmentedControl<Value: Hashable>: View {
     }
 
     public var body: some View {
-        let look = DSSegmentLook(theme)
-        DSEqualColumns(spacing: look.isAttached ? look.line : 0, fillsWidth: width == .fill) {
-            ForEach(Array(segments.enumerated()), id: \.element.id) { index, segment in
-                button(segment, at: index, look)
+        let look = DSSegmentLook(theme), stacked = DSSegmentLook(theme, isStacked: true)
+        DSSegmentsSize(spacing: look.spacing, padding: look.pad + look.line, least: theme.size.touch, fillsWidth: width == .fill) {
+            ViewThatFits(in: .horizontal) {
+                track(look) { DSSegmentColumns(spacing: look.spacing) { buttons(look) } }
+                // Labels that do not fit side by side with their words whole stand under each other.
+                track(stacked) { VStack(spacing: stacked.spacing) { buttons(stacked) } }
             }
+            ForEach(segments) { DSSegmentFace(option: $0, content: content, look: look).padding(.horizontal, theme.space.md) }
+                .hidden().accessibilityHidden(true)
         }
-        .dsTouchGap(horizontal: 0)
-        .padding(look.pad + look.line)
-        .dsBox(DSBox(look.track, radius: look.radius))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(label)
+    }
+
+    private func track(_ look: DSSegmentLook, @ViewBuilder _ segments: () -> some View) -> some View {
+        segments()
+            .dsTouchGap(horizontal: look.isStacked ? .infinity : 0, vertical: look.isStacked ? 0 : .infinity)
+            .padding(look.pad + look.line)
+            .dsBox(DSBox(look.track, radius: look.radius))
+    }
+
+    private func buttons(_ look: DSSegmentLook) -> some View {
+        ForEach(Array(segments.enumerated()), id: \.element.id) { index, segment in button(segment, at: index, look) }
     }
 
     private func button(_ segment: DSInputOption<Value>, at index: Int, _ look: DSSegmentLook) -> some View {
@@ -82,13 +94,16 @@ private struct DSSegmentLook {
     let unselected: DSBox
     /// Solid cells in an outlined track share their edges, like a table row.
     let isAttached: Bool
+    /// The segments stand under each other.
+    let isStacked: Bool
 
-    init(_ theme: DSTheme) {
+    init(_ theme: DSTheme, isStacked: Bool = false) {
         let style = theme.component("segmentedControl")
         let stroke = style.stroke("stroke")
         let kind = style.option("track", as: Track.self)
         indicator = style.option("indicator", as: Indicator.self)
-        radius = style.radius("radius")
+        self.isStacked = isStacked
+        radius = isStacked ? min(style.radius("radius"), style.size("height") / 2) : style.radius("radius")
         text = style.text("text")
         isAttached = kind == .outline && indicator == .solid
         switch kind {
@@ -98,7 +113,7 @@ private struct DSSegmentLook {
         }
         line = track.border == nil ? 0 : track.borderWidth
         pad = kind == .none || isAttached || indicator == .underline ? 0 : theme.space.xxs
-        height = style.size("height") - 2 * (pad + line)
+        height = isStacked ? theme.size.touch : style.size("height") - 2 * (pad + line)
 
         let fill: DSFill = switch indicator {
         case .raised: .raised
@@ -118,13 +133,16 @@ private struct DSSegmentLook {
         unselected = DSBox(quiet, radius: inner)
     }
 
+    var spacing: CGFloat { isAttached ? line : 0 }
+
     /// The corners of an attached cell that touch the track's corners.
     func corners(_ position: DSSegmentPosition) -> UnevenRoundedRectangle {
         let inner = max(0, radius - line)
         let start = position.isFirst ? inner : 0
         let end = position.isLast ? inner : 0
         return UnevenRoundedRectangle(
-            topLeadingRadius: start, bottomLeadingRadius: start, bottomTrailingRadius: end, topTrailingRadius: end,
+            topLeadingRadius: start, bottomLeadingRadius: isStacked ? end : start,
+            bottomTrailingRadius: end, topTrailingRadius: isStacked ? start : end,
             style: dsCornerStyle(inner, in: CGSize(width: CGFloat.infinity, height: height))
         )
     }
@@ -138,20 +156,21 @@ private struct DSSegment<Value: Hashable>: View {
     let look: DSSegmentLook
     let phase: DSControlPhase
     @Environment(\.dsTheme) private var theme
+    @Environment(\.layoutDirection) private var layoutDirection
+
+    private var isRightToLeft: Bool { layoutDirection == .rightToLeft }
 
     var body: some View {
         let box = isSelected ? look.selected : look.unselected
         cell
             .modifier(DSBoxModifier(box: box, isPressed: phase.isPressed))
             .modifier(DSSegmentClip(corners: look.isAttached ? look.corners(position) : nil))
-            .overlay(alignment: .leading) {
+            .overlay(alignment: look.isStacked ? .top : .leading) {
                 if look.isAttached, !position.isFirst {
                     // In the gap before the cell.
-                    HStack(spacing: 0) {
-                        Rectangle().fill(theme.colors.borderStrong).frame(width: look.line)
-                        Spacer(minLength: 0)
-                    }
-                    .padding(.leading, -look.line)
+                    Rectangle().fill(theme.colors.borderStrong)
+                        .frame(width: look.isStacked ? nil : look.line, height: look.isStacked ? look.line : nil)
+                        .offset(x: look.isStacked ? 0 : (isRightToLeft ? look.line : -look.line), y: look.isStacked ? -look.line : 0)
                 }
             }
             .dsFocusRing(radius: box.radius, isFocused: phase.isFocused)
@@ -159,21 +178,119 @@ private struct DSSegment<Value: Hashable>: View {
     }
 
     private var cell: some View {
-        Group {
-            if content == .icon, let icon = option.icon {
-                DSIcon(icon)
-            } else {
-                Text(option.label).dsTextStyle(look.text).multilineTextAlignment(.center)
-            }
+        DSSegmentCell(padding: theme.space.xs, padY: theme.space.xxs, least: CGSize(width: theme.size.touch, height: look.height)) {
+            DSSegmentFace(option: option, content: content, look: look)
+            if content == .label || option.icon == nil { DSLongestWord(option.label, look.text) }
         }
-        .padding(.horizontal, theme.space.md)
-        .padding(.vertical, theme.space.xxs)
-        .frame(minWidth: theme.size.touch, maxWidth: .infinity, minHeight: look.height, maxHeight: .infinity)
         .overlay(alignment: .bottom) {
             if isSelected, look.indicator == .underline {
                 Rectangle().fill(theme.colors.primary).frame(height: theme.stroke.thick)
             }
         }
+    }
+}
+
+private struct DSSegmentFace<Value: Hashable>: View {
+    let option: DSInputOption<Value>
+    let content: DSSegmentedControlContent
+    let look: DSSegmentLook
+
+    var body: some View {
+        if content == .icon, let icon = option.icon {
+            DSIcon(icon)
+        } else {
+            Text(option.label).dsTextStyle(look.text).multilineTextAlignment(.center)
+        }
+    }
+}
+
+/// A label in the middle of its segment, which fills its place and never gets narrower than its longest word.
+private struct DSSegmentCell: Layout {
+    /// The least room beside the label.
+    let padding: CGFloat
+    let padY: CGFloat
+    let least: CGSize
+
+    private func height(_ subviews: Subviews, width: CGFloat) -> CGFloat {
+        max(least.height, subviews[0].sizeThatFits(ProposedViewSize(width: max(0, width - 2 * padding), height: nil)).height + 2 * padY)
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
+        let word = (subviews.count > 1 ? subviews[1] : subviews[0]).sizeThatFits(.unspecified).width
+        let natural = subviews[0].sizeThatFits(.unspecified).width
+        let asked = proposal.width.flatMap { $0.isFinite ? $0 : nil } ?? natural + 2 * padding
+        let width = max(least.width, word + 2 * padding, asked), height = height(subviews, width: width)
+        return CGSize(width: width, height: max(height, proposal.height.flatMap { $0.isFinite ? $0 : nil } ?? 0))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
+        let room = ProposedViewSize(width: max(0, bounds.width - 2 * padding), height: nil)
+        subviews[0].place(at: CGPoint(x: bounds.midX, y: bounds.midY), anchor: .center, proposal: room)
+        for word in subviews.dropFirst() { word.place(at: bounds.origin, proposal: .unspecified) }
+    }
+}
+
+/// Columns that share the whole width. One with a longer word takes what it needs and the
+/// others share the rest. Asked for no width in particular it gives the least it can do with.
+struct DSSegmentColumns: Layout {
+    let spacing: CGFloat
+
+    /// Nil when they do not fit.
+    static func widths(least: [CGFloat], in room: CGFloat) -> [CGFloat]? {
+        guard least.reduce(0, +) <= room + 0.01 else { return nil }
+        var fixed = Set<Int>()
+        while true {
+            let share = (room - fixed.map { least[$0] }.reduce(0, +)) / CGFloat(max(1, least.count - fixed.count))
+            let wider = least.indices.filter { !fixed.contains($0) && least[$0] > share + 0.01 }
+            if wider.isEmpty { return least.indices.map { fixed.contains($0) ? least[$0] : share } }
+            fixed.formUnion(wider)
+        }
+    }
+
+    private func gaps(_ subviews: Subviews) -> CGFloat { spacing * CGFloat(max(0, subviews.count - 1)) }
+    private func least(_ subviews: Subviews) -> [CGFloat] { subviews.map { $0.sizeThatFits(ProposedViewSize(width: 0, height: nil)).width } }
+
+    private func columns(_ subviews: Subviews, width: CGFloat) -> [CGFloat] {
+        let least = least(subviews)
+        return Self.widths(least: least, in: width - gaps(subviews)) ?? least
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
+        let width = proposal.width.flatMap { $0.isFinite ? $0 : nil } ?? least(subviews).reduce(0, +) + gaps(subviews)
+        let heights = zip(subviews, columns(subviews, width: width)).map { $0.sizeThatFits(ProposedViewSize(width: $1, height: nil)).height }
+        return CGSize(width: width, height: heights.max() ?? 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
+        var x = bounds.minX
+        for (view, width) in zip(subviews, columns(subviews, width: bounds.width)) {
+            view.place(at: CGPoint(x: x, y: bounds.minY), proposal: ProposedViewSize(width: width, height: bounds.height))
+            x += width + spacing
+        }
+    }
+}
+
+/// The control, then its labels with their full padding. They say how wide a control wants to be that hugs its content.
+private struct DSSegmentsSize: Layout {
+    let spacing, padding: CGFloat
+    /// The least width of a segment.
+    let least: CGFloat
+    let fillsWidth: Bool
+
+    private func width(_ proposal: CGFloat?, _ subviews: Subviews) -> CGFloat {
+        let count = CGFloat(subviews.count - 1), widest = subviews.dropFirst().map { $0.sizeThatFits(.unspecified).width }.reduce(least, max)
+        let ideal = widest * count + spacing * max(0, count - 1) + 2 * padding
+        guard let proposal, proposal.isFinite else { return ideal }
+        return fillsWidth ? proposal : min(proposal, ideal)
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
+        subviews[0].sizeThatFits(ProposedViewSize(width: width(proposal.width, subviews), height: nil))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
+        subviews[0].place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
+        for label in subviews.dropFirst() { label.place(at: bounds.origin, proposal: .unspecified) }
     }
 }
 

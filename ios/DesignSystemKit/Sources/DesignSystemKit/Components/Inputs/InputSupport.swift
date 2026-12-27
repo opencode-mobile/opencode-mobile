@@ -173,32 +173,3 @@ struct DSInputFlow: Layout {
         return frames
     }
 }
-
-/// Columns as wide as the widest of them, or sharing the whole width.
-struct DSEqualColumns: Layout {
-    let spacing: CGFloat
-    let fillsWidth: Bool
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
-        guard !subviews.isEmpty else { return .zero }
-        let gaps = spacing * CGFloat(subviews.count - 1)
-        let widest = subviews.map { $0.sizeThatFits(.unspecified).width }.max() ?? 0
-        let ideal = widest * CGFloat(subviews.count) + gaps
-        let width = proposal.width.map { fillsWidth ? $0 : min($0, ideal) } ?? ideal
-        guard width.isFinite else { return CGSize(width: ideal, height: height(subviews, column: widest)) }
-        return CGSize(width: width, height: height(subviews, column: (width - gaps) / CGFloat(subviews.count)))
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
-        guard !subviews.isEmpty else { return }
-        let column = (bounds.width - spacing * CGFloat(subviews.count - 1)) / CGFloat(subviews.count)
-        for (index, subview) in subviews.enumerated() {
-            let x = bounds.minX + CGFloat(index) * (column + spacing)
-            subview.place(at: CGPoint(x: x, y: bounds.minY), proposal: ProposedViewSize(width: column, height: bounds.height))
-        }
-    }
-
-    private func height(_ subviews: Subviews, column: CGFloat) -> CGFloat {
-        subviews.map { $0.sizeThatFits(ProposedViewSize(width: max(0, column), height: nil)).height }.max() ?? 0
-    }
-}

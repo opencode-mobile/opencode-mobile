@@ -65,6 +65,8 @@ struct DSOverlayLayer<Panel: View>: View {
     var closesOnDrag = false
     /// With reduced motion the panel is there at once, and does not fade.
     var isInstantWhenReduced = false
+    /// How fast the scrim fades, when that is not the panel's own speed.
+    var scrimSpeed: DSMotion.Speed?
     @ViewBuilder let panel: Panel
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsOverlayPhase) private var phase
@@ -73,7 +75,7 @@ struct DSOverlayLayer<Panel: View>: View {
     var body: some View {
         ZStack(alignment: alignment) {
             if phase != .hidden {
-                scrimLayer.transition(.opacity)
+                scrimLayer.transition(scrimSpeed.map { .opacity.animation(isInstantWhenReduced && reduceMotion ? nil : theme.motion.animation($0)) } ?? .opacity)
                 panel.transition(!reduceMotion ? transition : isInstantWhenReduced ? .identity : .opacity)
             }
             if phase != .still {
@@ -169,6 +171,8 @@ private struct DSOverlayStage<Overlay: View>: View {
     var body: some View {
         overlay()
             .environment(\.dsOverlayPhase, isShown ? .shown : .hidden)
+            // It lies over the panes and the side of the screen that opened it.
+            .environment(\.dsPaneBack, nil).environment(\.dsPaneIsAlone, false).environment(\.dsHasSide, false)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .accessibilityElement(children: .contain)
             .accessibilityAddTraits(isModal ? .isModal : [])

@@ -146,7 +146,7 @@ private struct SampleScaffold: View {
 
     var body: some View {
         DSScreenScaffold(placement: placement, wash: wash) {
-            if placement == .top { SampleNotes() } else { cell("Pack the small tent") }
+            if placement == .top || placement == .fill { SampleNotes() } else { cell("Pack the small tent") }
         } foot: {
             if placement == .spread { cell("Leave the key next door") }
         } topBar: {

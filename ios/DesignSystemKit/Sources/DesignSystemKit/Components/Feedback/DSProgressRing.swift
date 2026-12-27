@@ -12,7 +12,6 @@ public struct DSProgressRing: View {
     private let isComplete: Bool
     @Environment(\.dsTheme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
-    @ScaledMetric private var textScale: CGFloat = 1
 
     /// `value` runs from 0 to 1. A complete task shows a full ring with a check mark.
     public init(value: Double, label: String, size: Size = .medium, isComplete: Bool = false) {
@@ -43,7 +42,8 @@ public struct DSProgressRing: View {
         let style = theme.component("progressRing")
         let stroke = style.stroke("stroke")
         let cap: CGLineCap = style.option("cap", as: Cap.self) == .round ? .round : .butt
-        return ZStack {
+        // As wide as what is inside, when large text needs more than the size has.
+        return DSDialLayout(side: diameter, inset: size == .small ? 0 : stroke + theme.space.xs) {
             Circle().strokeBorder(style.trackColor, lineWidth: stroke)
             if fraction > 0 {
                 Circle()
@@ -53,9 +53,8 @@ public struct DSProgressRing: View {
                     .padding(stroke / 2)
                     .animation(reducesMotion ? nil : theme.motion.animation(.standard), value: fraction)
             }
+            inside(fraction).layoutValue(key: DSDialLayout.IsInside.self, value: true)
         }
-        .frame(width: diameter, height: diameter)
-        .overlay { inside(fraction).padding(.horizontal, size == .small ? 0 : stroke * 2) }
     }
 
     @ViewBuilder private func inside(_ fraction: Double) -> some View {
@@ -66,7 +65,7 @@ public struct DSProgressRing: View {
                 .dsTextStyle(size == .large ? theme.type.heading : theme.type.labelSmall)
                 .foregroundStyle(theme.colors.text)
                 .lineLimit(1)
-                .minimumScaleFactor(0.5)
+                .fixedSize()
         }
     }
 
@@ -78,12 +77,30 @@ public struct DSProgressRing: View {
         }
     }
 
-    /// The sizes with text inside grow with the text.
     private var diameter: CGFloat {
         switch size {
         case .small: theme.size.iconLg
-        case .medium: theme.size.controlLg * textScale
-        case .large: theme.size.controlLg * 2 * textScale
+        case .medium: theme.size.controlLg
+        case .large: theme.size.controlLg * 2
+        }
+    }
+}
+
+/// A square with something in its middle and `inset` round that, at least `side` wide. The other parts fill it.
+private struct DSDialLayout: Layout {
+    struct IsInside: LayoutValueKey { static let defaultValue = false }
+
+    let side, inset: CGFloat
+
+    func sizeThatFits(proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
+        let inside = subviews.filter { $0[IsInside.self] }.map { $0.sizeThatFits(.unspecified) }
+        let length = inside.map { max($0.width, $0.height) + 2 * inset }.reduce(side, max)
+        return CGSize(width: length, height: length)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
+        for view in subviews {
+            view.place(at: CGPoint(x: bounds.midX, y: bounds.midY), anchor: .center, proposal: view[IsInside.self] ? .unspecified : ProposedViewSize(bounds.size))
         }
     }
 }
