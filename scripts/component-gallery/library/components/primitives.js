@@ -87,7 +87,7 @@
     // A picture sits over the initials, so they show while it loads and when it fails.
     render(p, ctx) {
       const s = ctx.settings("avatar");
-      const inside = p.content === "icon" ? ctx.icon(p.glyph, p.size) : `<span ${ctx.look({ text: s.text })}>${esc(p.initials)}</span>`;
+      const inside = p.content === "icon" ? ctx.icon(p.glyph, p.size) : `<span dir="auto" ${ctx.look({ text: s.text })}>${esc(p.initials)}</span>`;
       const picture = p.content === "image" ? `<img src="${esc(pictureUrl(p.source))}" alt="" draggable="false">` : "";
       const avatar = `<span ${ctx.attrs("avatar", p, { fill: s.fill, stroke: s.stroke, radius: s.radius })} role="img" aria-label="${esc(p.accessibilityLabel)}">${inside}${picture}</span>`;
       return p.badge ? `<span class="ds-avatar-badged">${avatar}<span class="ds-avatar-badge">${ctx.render("badge", p.badge)}</span></span>` : avatar;

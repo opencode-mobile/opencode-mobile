@@ -218,6 +218,7 @@
 .ds-codeInput { position: relative; inline-size: 100%; }
 .ds-codeInput-native { position: absolute; z-index: 1; inset: 0; inline-size: 100%; block-size: 100%; border: 0; opacity: 0; cursor: text; }
 .ds-codeInput-cells { display: flex; gap: var(--ds-codeInput-gap); }
+[dir="rtl"] .ds-codeInput-cells { justify-content: flex-end; }
 .ds-codeInput-cell { flex: 1 1 0; justify-content: center; min-inline-size: 0; max-inline-size: calc(var(--ds-field-height) * 1.2); padding: var(--ds-space-xs) 0; font-variant-numeric: tabular-nums; }
 .ds-codeInput[data-set-split="middle"] .ds-codeInput-cell[data-middle] { margin-inline-start: var(--ds-space-md); }
 .ds-codeInput[data-state="focused"] { outline: none; }

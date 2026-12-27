@@ -452,7 +452,7 @@
     return ctx.render("screenScaffold", {
       accessibilityLabel: p.title,
       topBar: ctx.render("topBar", { title: "", leading: "back", actions: [{ glyph: "share", label: "Share" }, { glyph: "more", label: "More" }] }),
-      content: ctx.render("readableColumn", { content: column(ctx, [
+      content: ctx.render("readableColumn", { width: "narrow", content: column(ctx, [
         ctx.render("image", { ratio: "wide", source: p.source, accessibilityLabel: p.title }),
         ctx.render("pageHeader", { eyebrow: "", glyph: "", title: p.title, subtitle: p.subtitle }),
         tags(ctx, p.tags),

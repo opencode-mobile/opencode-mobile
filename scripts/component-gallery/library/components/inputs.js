@@ -384,7 +384,7 @@
   const DOT = "•";
   define({
     id: "codeInput",
-    sample: { value: "246813", accessibilityLabel: "Code" },
+    sample: { state: "filled", value: "246813", accessibilityLabel: "Code" },
     wide: true,
     compare: [{ state: "filled" }, { state: "empty", length: "four" }],
     settings: [{ key: "field", props: { value: "246" } }, { key: "split" }, { key: "gap", values: ["xs", "sm", "md"] }],

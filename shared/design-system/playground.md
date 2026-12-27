@@ -41,7 +41,9 @@ against `bg`, as "4.6 : 1".
 - A component page has the same three sections in the same order everywhere. A
   specimen is one drawing of the component with a caption under it; everything
   its caption does not name is the default: the first value of each variant, the
-  first state, the component's sample content (the web's `sample`).
+  first state, the component's sample content (the web's `sample`). Code Input's
+  variants and settings are drawn `filled` and not in its first state, because
+  empty cells look the same for `digits` and `secure`.
   1. **Variants**: one block per variant axis, in the catalogue's order, headed
      with the axis's name as the catalogue writes it (`emphasis`), one specimen
      per value, in order, captioned with the value. Then the component's extra

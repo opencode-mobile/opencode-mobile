@@ -52,7 +52,7 @@
     compare: [{ kind: "dot" }, { kind: "count" }, { kind: "count", count: 128, tone: "accent" }, { kind: "count", count: 12, tone: "neutral" }],
     render(p, ctx) {
       const s = ctx.settings("badge"), dot = p.kind === "dot";
-      return `<span ${ctx.attrs("badge", p, { fill: "solid", tone: p.tone, stroke: s.stroke, radius: s.radius, text: s.text })}${dot ? ` role="img" aria-label="${esc(p.accessibilityLabel ?? "New")}"` : ""}>${dot ? "" : p.count > MOST ? `${MOST}+` : esc(p.count)}</span>`;
+      return `<span ${ctx.attrs("badge", p, { fill: "solid", tone: p.tone, stroke: s.stroke, radius: s.radius, text: s.text })}${dot ? ` role="img" aria-label="${esc(p.accessibilityLabel ?? "New")}"` : ""}>${dot ? "" : `<span dir="ltr">${p.count > MOST ? `${MOST}+` : esc(p.count)}</span>`}</span>`;
     },
   });
 
@@ -84,7 +84,7 @@
     compare: [{ trend: "up" }, { label: "Stops", value: "7", trend: "down", delta: "2" }],
     render(p, ctx) {
       const s = ctx.settings("statTile"), up = p.trend === "up";
-      const delta = p.trend === "none" || !p.delta ? "" : `<span role="img" aria-label="${up ? "Up" : "Down"} ${esc(p.delta)}" ${ctx.look({ class: "ds-statTile-delta", text: "labelSmall" })}>${ctx.icon(up ? "chevronUp" : "chevronDown", "small")}${esc(p.delta)}</span>`;
+      const delta = p.trend === "none" || !p.delta ? "" : `<span role="img" aria-label="${up ? "Up" : "Down"} ${esc(p.delta)}" ${ctx.look({ class: "ds-statTile-delta", text: "labelSmall" })}>${ctx.icon(up ? "chevronUp" : "chevronDown", "small")}<span dir="auto">${esc(p.delta)}</span></span>`;
       return `<div ${ctx.attrs("statTile", p, { fill: "surface", stroke: s.stroke, radius: s.radius, elevation: s.elevation })}><span ${ctx.look({ class: "ds-statTile-label", text: s.labelText })}>${esc(p.label)}</span>`
         + `<span class="ds-statTile-line"><span ${ctx.look({ class: "ds-statTile-value", text: s.valueText })}>${esc(p.value)}</span>${delta}</span></div>`;
     },

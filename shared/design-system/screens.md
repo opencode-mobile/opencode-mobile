@@ -10,7 +10,7 @@ Ids are used in links and captures as `screen:<id>`.
 
 ## `signIn`: Sign in
 
-Screen Scaffold, no top bar, content centred in a Readable Column.
+Screen Scaffold, no top bar, content centred in a Readable Column, `narrow`.
 
 1. Page Header, `large`, icon `above`: `pin`, title "Trail", subtitle "Plan a walk, bring a friend."
 2. Inline Notice, tone `danger`, title "That password is not right", body "Try again or reset it."
@@ -179,7 +179,7 @@ The first pane is a Screen Scaffold with Top Bar (leading `menu`, title "Saved",
 1. Search Field, placeholder "Search saved routes".
 2. List Group of six List Items, two lines each, leading icon `pin`, the first one selected: "Harbour and back" / "2.9 km, 35 min"; "Hill path" / "5.1 km, 1 h 20 min"; "Canal at dusk" / "3.6 km, 45 min"; "Old town loop" / "6.8 km, 1 h 50 min"; "Lake shore" / "4.4 km, 55 min"; "Lighthouse road" / "7.2 km, 2 h".
 
-The second is a Screen Scaffold with Top Bar (leading `back`, no title, actions Icon Button `share` "Share", Icon Button `more` "More"), content in a Readable Column:
+The second is a Screen Scaffold with Top Bar (leading `back`, no title, actions Icon Button `share` "Share", Icon Button `more` "More"), content in a Readable Column, `narrow`:
 
 1. Image, ratio `wide`, the route's picture.
 2. Page Header, no icon, with the row's title and subtitle.
