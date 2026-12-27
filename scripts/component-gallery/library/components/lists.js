@@ -256,7 +256,7 @@
       // A box that scrolls sideways is a scroller of its own, so the header cannot stick to the page. It is moved along instead.
       const outer = scrollerOf(el), page = outer === document.scrollingElement;
       const follow = () => {
-        const top = page ? 0 : outer.getBoundingClientRect().top, gone = (top - table.getBoundingClientRect().top) / scaleOf(el), most = table.offsetHeight - table.tHead.offsetHeight - (table.tBodies[0].lastElementChild?.offsetHeight ?? 0);
+        const covered = (parseFloat(getComputedStyle(el).getPropertyValue("--ds-pinned-top")) || 0) * (page ? 1 : scaleOf(outer)), top = (page ? 0 : outer.getBoundingClientRect().top) + covered, gone = (top - table.getBoundingClientRect().top) / scaleOf(el), most = table.offsetHeight - table.tHead.offsetHeight - (table.tBodies[0].lastElementChild?.offsetHeight ?? 0);
         el.style.setProperty("--pull", `${el.hasAttribute("data-over") ? Math.max(0, Math.min(gone, most)) : 0}px`);
       };
       measure();

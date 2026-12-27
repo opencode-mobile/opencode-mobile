@@ -1,6 +1,6 @@
 // Feedback and status. Recipe: ../README.md
 (() => {
-  const { define, components, esc } = window.DSLibrary;
+  const { define, components, esc, focus: { leave } } = window.DSLibrary;
 
   /* ---------- Parts shared by the feedback, navigation and overlay groups ---------- */
   let ids = 0;
@@ -120,10 +120,10 @@
   const actionButton = (ctx, label) => (ctx.settings("button").secondaryFill === "soft" ? ctx.withSettings("button", { secondaryFill: "tonal" }) : ctx).render("button", { emphasis: "secondary", size: "compact", label });
   const TONE_GLYPH = { info: "info", success: "success", warning: "warning", danger: "error", neutral: "bell" };
   const dismiss = (ctx, emphasis = "tertiary") => `<span class="ds-dismiss">${ctx.render("iconButton", { emphasis, size: "compact", glyph: "close", accessibilityLabel: "Dismiss" })}</span>`;
-  /** The dismiss button takes the message away. */
   /** A dismissed message stays away when its page is drawn again. */
   const keepDismissed = { read: (el) => el.hidden, write: (el, hidden) => { el.hidden = hidden; } };
-  const dismissable = (el) => el.querySelector(".ds-dismiss button")?.addEventListener("click", () => { el.hidden = true; });
+  /** The dismiss button takes the message away. In a Status Stack that says where focus goes. */
+  const dismissable = (el) => el.querySelector(".ds-dismiss button")?.addEventListener("click", () => { if (!el.closest(".ds-statusStack")) leave(el); el.hidden = true; });
   const urgency = (tone) => `role="${tone === "danger" ? "alert" : "status"}"`;
 
   define({
@@ -171,7 +171,7 @@
       const s = ctx.settings("snackbar");
       const chip = p.tone === "neutral" ? "" : `<span ${ctx.look({ class: "ds-snackbar-chip", fill: "solid", tone: p.tone, radius: "full" })}>${ctx.icon(p.tone === "success" ? "check" : "close", "small")}</span>`;
       const action = p.action === "button" ? `<span class="ds-snackbar-action">${ctx.render("button", { emphasis: "tertiary", size: "compact", label: p.actionLabel })}</span>` : "";
-      const bar = `<div ${ctx.attrs("snackbar", p, { fill: s.fill, stroke: s.stroke, radius: s.radius, elevation: s.elevation })} ${urgency(p.tone)}>${chip}<span ${ctx.look({ class: "ds-snackbar-message", text: "body" })}>${esc(p.message)}</span>${action}</div>`;
+      const bar = `<div ${ctx.attrs("snackbar", p, { fill: s.fill, stroke: s.stroke, radius: s.radius, elevation: s.elevation })} ${urgency(p.tone)}>${chip}<span class="ds-snackbar-words"><span ${ctx.look({ class: "ds-snackbar-message", text: "body" })}>${esc(p.message)}</span>${action}</span></div>`;
       if (p.trigger) return `<div class="ds-snackbar-live">${ctx.render("button", { emphasis: "secondary", label: "Show message" })}<div class="ds-snackbar-float" popover="manual">${bar}</div></div>`;
       return p.framed || p.state !== "shown" ? frame(ctx, `<div class="ds-snackbar-dock">${bar}</div>`, { crop: "bottom" }) : bar;
     },
@@ -181,9 +181,15 @@
       if (!live) return;
       const float = live.querySelector(".ds-snackbar-float");
       let timer;
-      const hide = () => { clearTimeout(timer); if (float.isConnected && float.matches(":popover-open")) float.hidePopover(); };
+      let before;
+      const hide = () => {
+        clearTimeout(timer);
+        if (!float.isConnected || !float.matches(":popover-open")) return;
+        if (float.contains(document.activeElement)) before?.focus({ preventScroll: true }); // Back to where it was.
+        float.hidePopover();
+      };
       const wait = () => { clearTimeout(timer); timer = setTimeout(hide, READING_TIME); };
-      live.querySelector("button").addEventListener("click", () => { document.querySelectorAll(".ds-snackbar-float:popover-open").forEach((x) => x.hidePopover()); float.showPopover(); wait(); });
+      live.querySelector("button").addEventListener("click", (e) => { before = e.currentTarget; document.querySelectorAll(".ds-snackbar-float:popover-open").forEach((x) => x.hidePopover()); float.showPopover(); wait(); });
       el.querySelector(".ds-snackbar-action button")?.addEventListener("click", hide);
       for (const type of ["pointerenter", "focusin"]) el.addEventListener(type, () => clearTimeout(timer));
       for (const type of ["pointerleave", "focusout"]) el.addEventListener(type, wait);
@@ -254,6 +260,7 @@
         const item = e.target.closest(".ds-dismiss button") && items.find((x) => x.contains(e.target));
         if (!item) return;
         const at = items.indexOf(item);
+        if (!left().length) leave(el);
         refresh();
         const next = [...items.slice(at), ...items.slice(0, at).reverse()].find((x) => !x.hidden);
         (next?.querySelector(".ds-dismiss button") ?? (more.hidden ? undefined : button))?.focus();

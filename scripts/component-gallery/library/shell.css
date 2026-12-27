@@ -123,7 +123,7 @@ body { margin: 0; }
 .lib-body > main.lib-compare { padding: 0; }
 /* Columns: the box fills the window under the bar and scrolls both ways, so the names stay at its top. */
 .lib-body > main.lib-compare:has(.lib-columns) { display: flex; flex-direction: column; height: calc(100dvh - var(--bar, 0px)); min-height: 420px; }
-.lib-columns { flex: 1; min-height: 0; display: grid; grid-auto-flow: column; grid-auto-columns: 300px; grid-template-rows: repeat(var(--rows), auto); align-content: start; overflow: auto; border-top: 1px solid var(--ds-color-border); }
+.lib-columns { position: relative; flex: 1; min-height: 0; display: grid; grid-auto-flow: column; grid-auto-columns: 300px; grid-template-rows: repeat(var(--rows), auto); align-content: start; overflow: auto; border-top: 1px solid var(--ds-color-border); }
 .lib-column { display: grid; grid-row: span var(--rows); grid-template: subgrid / minmax(0, 1fr); align-items: start; min-width: 0; padding: 0 var(--ds-space-lg) var(--ds-space-xl); }
 .lib-column-name { position: sticky; top: 0; z-index: 6; display: flex; align-items: baseline; justify-content: space-between; gap: var(--ds-space-sm); margin-inline: calc(var(--ds-space-lg) * -1); padding: 12px var(--ds-space-lg); background: var(--ds-color-bg); border-bottom: 1px solid var(--ds-color-border); }
 .lib-column-name > span { color: var(--ds-color-textMuted); }

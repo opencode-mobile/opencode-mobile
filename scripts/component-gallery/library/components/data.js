@@ -147,7 +147,7 @@
         if (shows(gone)) return;
         const stops = [...items.map((x) => Math.min(most, Math.max(0, place(x) - edge))), most].filter(shows).sort((a, b) => Math.abs(a - gone) - Math.abs(b - gone));
         const to = stops[0] ?? Math.min(most, place(item) - edge);
-        row.scrollTo({ left: getComputedStyle(row).direction === "rtl" ? -to : to, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+        row.scrollTo({ left: getComputedStyle(row).direction === "rtl" ? -to : to, behavior: "instant" }); // Only a finger moves it with an animation.
       });
     },
   });

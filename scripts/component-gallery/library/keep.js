@@ -47,7 +47,8 @@
     if (was.focus >= 0) {
       const el = all(root, FOCUSABLE)[was.focus];
       el?.focus({ preventScroll: true });
-      if (was.caret) el?.setSelectionRange?.(...was.caret);
+      if (el && document.activeElement !== el) window.DSLibrary.focus.gone(el); // The new layout does not show it.
+      else if (was.caret) el?.setSelectionRange?.(...was.caret);
     }
     all(root, SCROLLERS).forEach((el, i) => { if (was.scrollers[i]) writePlace(el, all(el, "[data-ds]"), el.getBoundingClientRect().top, was.scrollers[i]); });
   }

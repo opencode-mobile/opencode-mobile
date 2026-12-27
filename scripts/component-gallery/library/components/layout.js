@@ -49,6 +49,7 @@
           if (rail) window.DSLibrary.components.get("navigationRail").fit(rail, width < WINDOW.expanded);
           el.style.setProperty("--ds-scaffold-side", `${side.offsetWidth}px`);
         };
+        el.addEventListener("ds-gone", (e) => { const to = side.contains(e.target) ? tabs : tabs?.contains(e.target) ? side : undefined, item = to?.checkVisibility() && to.querySelector("[aria-current]"); if (item) { e.preventDefault(); item.focus({ preventScroll: true }); } });
         sort();
         const watch = new ResizeObserver(sort);
         watch.observe(el);

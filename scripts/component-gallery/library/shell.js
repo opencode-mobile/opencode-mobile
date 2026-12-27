@@ -65,11 +65,13 @@
   }
   /** One specimen with its caption, drawn with other `settings` than the style's when it has them. Inverse tones get the inverse surface they are meant for. */
   const specimen = (ctx, id, item) => { try { return drawSpecimen(ctx, id, item); } catch (error) { return `<figure class="lib-specimen" data-wide>${broken([entry(id).title, item.label].filter(Boolean).join(", "), error)}</figure>`; } };
+  /** States that last only as long as a movement. A specimen of one is a picture: nothing in it takes focus or taps. */
+  const FROZEN = ["dragging", "lifted", "pulling", "armed", "committed", "entering", "leaving"];
   function drawSpecimen(ctx, id, { label, make, props = make?.(ctx), settings }) {
     const def = components.get(id), full = window.DSLibrary.withSample(def, props);
     const own = settings && ctx.withSettings(id, settings);
     const wide = typeof def.wide === "function" ? def.wide(full) : def.wide;
-    return `<figure class="lib-specimen" ${wide ? "data-wide" : ""}><div class="lib-specimen-body" ${full.tone === "inverse" ? "data-inverse" : ""}>${own ? own.scope(own.render(id, props)) : ctx.render(id, props)}</div>${label ? `<figcaption data-ds-text="caption">${esc(label)}</figcaption>` : ""}</figure>`;
+    return `<figure class="lib-specimen" ${wide ? "data-wide" : ""}><div class="lib-specimen-body" ${FROZEN.includes(full.state) ? "inert " : ""}${full.tone === "inverse" ? "data-inverse" : ""}>${own ? own.scope(own.render(id, props)) : ctx.render(id, props)}</div>${label ? `<figcaption data-ds-text="caption">${esc(label)}</figcaption>` : ""}</figure>`;
   }
   const specimenRow = (ctx, id, items) => `<div class="lib-specimens">${items.map((i) => specimen(ctx, id, i)).join("")}</div>`;
 
@@ -275,7 +277,7 @@
   const openPanel = (on) => { panelOpen = on; root.firstElementChild.classList.toggle("lib-open", on); root.querySelector("[data-panel]")?.setAttribute("aria-expanded", on); };
   const stuck = () => (root.firstElementChild?.classList.contains("lib-tight") ? root.querySelector(".lib-tools") : root.querySelector(".lib-top"))?.offsetHeight ?? 0;
   /** Everything at the top of the window that the page scrolls under. */
-  const line = () => stuck() + (root.querySelector(".lib-jumps")?.offsetHeight ?? 0);
+  const line = () => stuck() + (root.querySelector(".lib-jumps, .lib-pair")?.offsetHeight ?? 0);
   function fit() {
     const lib = root.firstElementChild, row = lib.querySelector(".lib-tools > .lib-controls");
     if (state.bare) return;
@@ -288,6 +290,9 @@
     openPanel(panelOpen);
     const bar = stuck(), room = innerHeight - bar, tight = innerWidth < BESIDE;
     lib.style.setProperty("--bar", `${bar}px`);
+    lib.style.setProperty("--ds-pinned-top", `${line()}px`);
+    const columns = lib.querySelector(".lib-columns");
+    columns?.style.setProperty("--ds-pinned-top", `${columns.querySelector(".lib-column-name").offsetHeight}px`);
     lib.style.setProperty("--jumps", `${root.querySelector(".lib-jumps")?.offsetHeight ?? 0}px`);
     // The whole phone fits under the bar: drawn smaller on a wide window, less tall on a phone.
     const PHONE = 874, FRAME = 16, around = beside() ? 32 : 72;
@@ -333,7 +338,8 @@
     return columns ? { scroller: columns, root: at, line: names.getBoundingClientRect().bottom } : { scroller: document.scrollingElement, root: at, line: line() };
   }
   const sideways = () => root.querySelector(".lib-columns, .lib-phone-row");
-  function paint({ fresh = false } = {}) {
+  const paint = (how) => window.DSLibrary.focus.redrawing(() => draw(how));
+  function draw({ fresh = false } = {}) {
     const ctx = createContext({ style: state.style, theme: state.theme, mode: resolvedMode() }), key = pageKey(state), same = !fresh && painted === key;
     const wasPair = same ? pair : undefined, nowPair = paired() ? shownStyle() : undefined;
     // The old page is still there, in its old layout. The style it was read in, or the one that is read next, says where the reader is.
@@ -366,7 +372,6 @@
       const row = sideways(), shown = row?.querySelector(`[data-slot="${wasPair}"]`);
       if (shown) row.scrollLeft += shown.getBoundingClientRect().left - row.getBoundingClientRect().left; // From one style to columns: its own column first.
       else if (row) row.scrollLeft = left ?? 0;
-      window.DSLibrary.focus.reveal();
     }
     pair = nowPair;
     // Repainting replaces the control the user is on, so give focus back. The mode button now holds the other value.
@@ -432,7 +437,6 @@
     document.addEventListener("pointercancel", () => end(0), { signal: off.signal });
   });
   systemDark.addEventListener("change", () => { if (state.mode === "system") paint(); });
-  for (const part of [".lib-tools", ".lib-top", ".lib-jumps"]) window.DSLibrary.focus.cover(part);
   document.fonts?.ready.then(() => fit());
   paint();
 })();

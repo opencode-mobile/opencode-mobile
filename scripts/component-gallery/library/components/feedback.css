@@ -114,8 +114,10 @@
 .ds-snackbar[data-state="leaving"] { translate: 0 30%; opacity: 0.3; }
 .ds-snackbar-chip { flex: none; display: grid; place-items: center; inline-size: var(--ds-size-iconLg); block-size: var(--ds-size-iconLg); }
 .ds-snackbar-chip > .ds-glyph { scale: 0.85; }
-.ds-snackbar-message { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.ds-snackbar-action { flex: none; margin-inline-end: calc(var(--ds-space-sm) * -1); }
+/* The action goes under a message that would get narrower than its longest word, or than two touch targets when it is that long. */
+.ds-snackbar-words { flex: 1 1 auto; display: flex; flex-wrap: wrap; align-items: center; column-gap: calc(var(--ds-space-md) + var(--ds-space-sm)); min-width: 0; }
+.ds-snackbar-message { flex: 1 1 min-content; min-inline-size: 0; min-inline-size: calc-size(max-content, min(size, var(--ds-size-touch) * 2)); max-inline-size: 100%; overflow-wrap: break-word; }
+.ds-snackbar-action { flex: none; margin-inline: calc(var(--ds-space-sm) * -1); }
 .ds-root .ds-snackbar-action > .ds-button { color: inherit; padding-inline: var(--ds-space-sm); }
 .ds-snackbar[data-set-fill="surface"] .ds-snackbar-action > .ds-button { color: var(--ds-color-accentText); }
 .ds-snackbar-dock { position: absolute; inset-block-end: var(--ds-space-lg); inset-inline: var(--ds-space-screen); display: grid; justify-items: center; }

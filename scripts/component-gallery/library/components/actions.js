@@ -183,6 +183,8 @@
         el.dataset.state = edge ? "revealed" : "resting";
         put(edge ? width(edge) * (edge === "leading" ? 1 : -1) : 0);
       };
+      /** As `show`, without the slide: only a finger moves the row with an animation. */
+      const showNow = (edge) => { el.toggleAttribute("data-moving", true); show(edge); el.getBoundingClientRect(); el.removeAttribute("data-moving"); };
       const outermost = (edge) => (edge === "leading" ? sides[edge].firstElementChild : sides[edge].lastElementChild);
       const commit = (edge) => { el.dataset.state = "committed"; put(el.offsetWidth * (edge === "leading" ? 1 : -1)); outermost(edge).click(); };
       const isStill = el.dataset.state === "committed";
@@ -219,7 +221,7 @@
       row.addEventListener("click", (e) => { if (swallow || open) { e.preventDefault(); e.stopPropagation(); if (!swallow) show(); } swallow = false; }, { capture: true });
       /** Focus goes back to the row before its actions are gone. */
       const toRow = () => { if (Object.values(sides).some((x) => x.contains(document.activeElement))) controls(row)[0]?.focus(); };
-      for (const side of Object.values(sides)) side.addEventListener("click", () => { if (isStill) return; toRow(); setTimeout(() => { if (el.isConnected) show(); }); });
+      for (const side of Object.values(sides)) side.addEventListener("click", ({ detail }) => { if (isStill) return; toRow(); setTimeout(() => { if (el.isConnected) (detail ? show : showNow)(); }); });
       // With the keyboard the actions come after the row. Tab opens the side that the next one is on and goes to it; leaving, or Escape, puts the row back.
       el.addEventListener("keydown", (e) => {
         if (e.key !== "Tab" || isStill || e.defaultPrevented) return;
@@ -228,13 +230,13 @@
         if (!to || edge === open) return;
         e.preventDefault();
         e.stopPropagation();
-        show(edge);
+        showNow(edge);
         to.focus();
       });
       if (isStill) row.inert = true; // A picture of the end of a swipe: the row is out of sight.
-      row.addEventListener("focusin", (e) => { if (open && e.target.matches(":focus-visible")) show(); }); // All of a row that has focus shows.
-      el.addEventListener("focusout", (e) => { if (open && !from && e.target.closest(".ds-swipeActions-side") && e.relatedTarget && !e.relatedTarget.closest(".ds-swipeActions-action")) show(); });
-      el.addEventListener("keydown", (e) => { if (e.key === "Escape" && open) { e.preventDefault(); toRow(); show(); } });
+      row.addEventListener("focusin", (e) => { if (open && e.target.matches(":focus-visible")) showNow(); }); // All of a row that has focus shows.
+      el.addEventListener("focusout", (e) => { if (open && !from && e.target.closest(".ds-swipeActions-side") && e.relatedTarget && !e.relatedTarget.closest(".ds-swipeActions-action")) showNow(); });
+      el.addEventListener("keydown", (e) => { if (e.key === "Escape" && open) { e.preventDefault(); toRow(); showNow(); } });
       el.swipe = { read: () => (isStill ? undefined : (open ?? "")), write: (edge) => show(sides[edge] ? edge : undefined) };
       // A press anywhere else, or a scroll, closes an open row.
       if (!shuts) {

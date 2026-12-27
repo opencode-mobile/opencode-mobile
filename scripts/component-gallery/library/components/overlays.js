@@ -408,8 +408,9 @@
 
       bigger.addEventListener("click", () => zoomTo(TWICE));
       smaller.addEventListener("click", () => zoomTo(1));
-      get(".ds-imageViewer-previous")?.addEventListener("click", () => turn(at - 1));
-      get(".ds-imageViewer-next")?.addEventListener("click", () => turn(at + 1));
+      const byKey = (e) => (e.detail ? undefined : "instant"); // A key moves nothing with an animation.
+      get(".ds-imageViewer-previous")?.addEventListener("click", (e) => turn(at - 1, byKey(e)));
+      get(".ds-imageViewer-next")?.addEventListener("click", (e) => turn(at + 1, byKey(e)));
       get(".ds-topBar-side:not([data-end]) button").addEventListener("click", (e) => e.currentTarget.dispatchEvent(new CustomEvent("ds-close", { bubbles: true })));
       /** Without its bars the picture has focus, and nothing that is not drawn takes a key. Tab brings them back. */
       const bare = (on) => { if (on) pages.focus(); panel.toggleAttribute("data-bare", on); panel.querySelectorAll(".ds-imageViewer-bar, .ds-imageViewer-foot, .ds-imageViewer-turn").forEach((x) => { x.inert = on; }); };
@@ -417,7 +418,7 @@
       panel.addEventListener("keydown", (e) => {
         const by = { ArrowRight: 1, ArrowLeft: -1 }[e.key], flat = { ArrowRight: [-1, 0], ArrowLeft: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
         if (zoom > 1 && flat) { x += flat[0] * panel.offsetWidth / 4; y += flat[1] * panel.offsetHeight / 4; zoomTo(zoom); }
-        else if (by) turn(at + (rtl() ? -by : by));
+        else if (by) turn(at + (rtl() ? -by : by), "instant");
         else if (e.key === "Home" || e.key === "End") turn(e.key === "Home" ? 0 : list.length - 1);
         else if (e.key === "+" || e.key === "=") zoomTo(zoom === 1 ? TWICE : zoom * 1.5);
         else if (e.key === "-" || e.key === "0") zoomTo(1);

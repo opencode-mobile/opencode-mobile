@@ -179,6 +179,13 @@ against `bg`, as "4.6 : 1".
   only when a person opened it or its screen is the only one on the page.
 - An overlay that opens past the window's edge scrolls the page just enough to
   show it.
+- A specimen of a state that lasts only as long as a movement is a picture:
+  nothing in it takes focus or taps. Those are `dragging`, `lifted`, `pulling`,
+  `armed`, `committed`, `entering` and `leaving`.
+- The playground's own bars follow "Keyboard focus" in README.md too: what has
+  focus comes clear of every bar that stays in place, going back as well as
+  forwards. A change of size keeps the reader's place, also where it changes the
+  layout.
 - A specimen, a screen or a page that cannot be drawn says so in its own place,
   with the reason, and everything round it is still there. The local server
   builds the spec with the current code on every request.

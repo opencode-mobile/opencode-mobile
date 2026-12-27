@@ -143,6 +143,7 @@
 .ds-card .ds-table, .ds-table[data-set-container="card"] { --ground: var(--ds-color-surface); }
 .ds-table[data-density="compact"] { --padY: var(--ds-space-xs); }
 .ds-table[data-set-container="card"] { overflow: clip; }
+.ds-table[data-over] thead th { inset-block-start: 0; }
 .ds-table[data-over] > .ds-table-scroll { overflow-x: auto; overscroll-behavior-x: contain; }
 .ds-root .ds-table-scroll:focus-visible { outline-offset: calc(var(--ds-focus-width) * -1); }
 .ds-table table { inline-size: 100%; border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; }
@@ -150,7 +151,8 @@
 .ds-table[data-measure] table { inline-size: max-content; }
 .ds-table[data-measure] :is(th, td) { white-space: nowrap; min-inline-size: 0; }
 .ds-table :is(th, td)[data-number] { text-align: end; white-space: nowrap; }
-.ds-table thead th { position: sticky; z-index: 1; inset-block-start: 0; translate: 0 var(--pull, 0); vertical-align: bottom; color: var(--ds-color-textMuted); border-block-end: var(--line); }
+/* `--ds-pinned-top` is how much of the top of the scroll area is under a bar, for a page that has one over it. */
+.ds-table thead th { position: sticky; z-index: 1; inset-block-start: var(--ds-pinned-top, 0); translate: 0 var(--pull, 0); vertical-align: bottom; color: var(--ds-color-textMuted); border-block-end: var(--line); }
 .ds-table tbody tr:not(:last-child) > * { border-block-end: var(--line); }
 .ds-table[data-set-header-fill="sunken"] thead th { --tint: var(--ds-color-surfaceSunken); }
 .ds-table[data-set-stripes="rows"] tbody tr:nth-child(even) > * { --tint: var(--ds-color-surfaceSunken); }

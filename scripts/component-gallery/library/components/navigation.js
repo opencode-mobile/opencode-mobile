@@ -299,6 +299,9 @@
       const [primary, divider, secondary] = el.children, rtl = () => (getComputedStyle(el).direction === "rtl" ? -1 : 1);
       const pane = { width: PANE.start, closed: el.dataset.state === "collapsed", opener: undefined };
       const most = () => el.clientWidth - PANE.secondary, held = () => Math.max(PANE.primary, Math.min(pane.width, most()));
+      /** Focus for when its pane or the divider went: the chosen row, or the first control of the pane that shows. */
+      const goOn = () => { const shown = primary.checkVisibility() && !primary.inert ? primary : secondary; (shown.querySelector("[data-chosen]") ?? shown.querySelector("[aria-current], [aria-selected=true]") ?? controls(shown).find((x) => !x.matches('[role="region"]')) ?? controls(shown)[0])?.focus({ preventScroll: true }); };
+      el.addEventListener("ds-gone", (e) => { if (e.target.closest(".ds-splitPane") !== el) return; e.preventDefault(); goOn(); });
       const draw = () => {
         if (!el.clientWidth) return;
         const stacked = most() < PANE.primary, was = el.hasAttribute("data-stacked"), at = held(), had = el.contains(document.activeElement) && document.activeElement;
@@ -307,7 +310,7 @@
         el.style.setProperty("--at", `${at}px`);
         if (pane.closed && !stacked && had && primary.contains(had)) divider.focus(); // Its handle is what brings the pane back.
         primary.inert = pane.closed && !stacked;
-        if (had && stacked !== was && !had.checkVisibility()) { const shown = stacked && el.dataset.showing === "primary" ? primary : secondary; (shown.querySelector("[aria-current], [aria-selected=true]") ?? controls(shown)[0])?.focus({ preventScroll: true }); }
+        if (had && stacked !== was && !had.checkVisibility()) goOn();
         const share = (x) => Math.round((x / el.clientWidth) * 100);
         for (const [key, value] of Object.entries({ valuemin: 0, valuemax: share(most()), valuenow: pane.closed ? 0 : share(at), valuetext: pane.closed ? "Closed" : `${share(at)} percent` })) divider.setAttribute(`aria-${key}`, value);
         if (stacked !== was) el.dispatchEvent(new CustomEvent("ds-stacked", { bubbles: true }));

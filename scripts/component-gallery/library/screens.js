@@ -475,7 +475,8 @@
   const paneOf = (el) => el.querySelector(".ds-splitPane");
   /** The chosen row shows as selected only while its page is beside it. */
   const markPlace = ({ el, state }) => el.querySelectorAll(".ds-splitPane-primary .ds-listGroup .ds-listItem").forEach((x, i) => {
-    const on = i === (state.place ?? 0) && !paneOf(el).hasAttribute("data-stacked"), hit = x.matches("button") ? x : x.querySelector(".ds-listItem-hit");
+    const chosen = i === (state.place ?? 0), on = chosen && !paneOf(el).hasAttribute("data-stacked"), hit = x.matches("button") ? x : x.querySelector(".ds-listItem-hit");
+    hit?.toggleAttribute("data-chosen", chosen); // Where focus goes when the divider goes.
     x.dataset.state = on ? "selected" : "enabled";
     if (on) hit?.setAttribute("aria-current", "true"); else hit?.removeAttribute("aria-current");
   });

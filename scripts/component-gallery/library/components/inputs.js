@@ -459,20 +459,20 @@
       /** `quiet` when it is put back after a repaint, which is no choice of anyone. */
       const mark = (i, quiet) => { if (i === at && rows[i].ariaSelected === "true") return; at = i; rows.forEach((x, n) => { x.ariaSelected = String(n === i); }); wheel.setAttribute("aria-activedescendant", rows[i].id); if (!quiet) el.dispatchEvent(new CustomEvent("ds-pick", { bubbles: true, detail: i })); };
       const go = (i, how = still() ? "instant" : "smooth") => wheel.scrollTo({ top: i * rows[0].offsetHeight, behavior: how });
-      const pick = (i) => { if (free(i)) { mark(i); go(i); } };
+      const pick = (i, how) => { if (free(i)) { mark(i); go(i, how); } };
       /** The nearest option that can be chosen, looking on in the direction of `by` first. */
       const next = (i, by) => { for (let n = i; rows[n]; n += by) if (free(n)) return n; return at; };
       wheel.addEventListener("scroll", () => { clearTimeout(wait); wait = setTimeout(() => { const i = Math.max(0, Math.min(rows.length - 1, Math.round(wheel.scrollTop / rows[0].offsetHeight))); if (free(i)) mark(i); else { const n = next(i, i >= at ? 1 : -1); mark(n); go(n); } }, 80); }, { passive: true });
       wheel.addEventListener("click", (e) => { const i = rows.indexOf(e.target.closest("[role=option]")); if (i >= 0) pick(i); });
       wheel.addEventListener("keydown", (e) => {
         const to = { ArrowDown: () => next(at + 1, 1), ArrowUp: () => next(at - 1, -1), PageDown: () => next(Math.min(rows.length - 1, at + 3), -1), PageUp: () => next(Math.max(0, at - 3), 1), Home: () => next(0, 1), End: () => next(rows.length - 1, -1) }[e.key];
-        if (to) { e.preventDefault(); pick(to()); return; }
+        if (to) { e.preventDefault(); pick(to(), "instant"); return; }
         if (e.key.length !== 1 || e.metaKey || e.ctrlKey) return;
         clearTimeout(typing);
         typing = setTimeout(() => { typed = ""; }, 700);
         typed += e.key.toLowerCase();
         const found = rows.findIndex((x, i) => free(i) && x.textContent.trim().toLowerCase().startsWith(typed));
-        if (found >= 0) { e.preventDefault(); pick(found); }
+        if (found >= 0) { e.preventDefault(); pick(found, "instant"); }
       });
       // Rows change height with the text, and a wheel in a closed overlay has none.
       new ResizeObserver(() => { clearTimeout(wait); go(at, "instant"); }).observe(rows[0]);

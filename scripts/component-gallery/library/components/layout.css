@@ -23,7 +23,7 @@
 .ds-screenScaffold-bottomBar > .ds-tabBar[data-set-container="docked"]:not(:last-child) { padding-block: var(--ds-space-xs); padding-inline-end: var(--beside); }
 .ds-screenScaffold-bottomBar > .ds-tabBar[data-set-container="docked"] + .ds-fab { inline-size: calc(var(--ds-size-controlLg) + var(--ds-space-sm)); margin-inline: calc(var(--beside) * -1) var(--ds-screenScaffold-padX); position: relative; }
 .ds-screenScaffold-middle { display: flex; flex: 1; position: relative; min-block-size: 0; }
-.ds-screenScaffold-content { flex: 1; min-inline-size: 0; overflow-y: auto; padding: var(--ds-space-md) var(--ds-screenScaffold-padX) calc(var(--ds-space-xl) + var(--covered, 0px)); }
+.ds-screenScaffold-content { --ds-pinned-top: 0px; flex: 1; min-inline-size: 0; overflow-y: auto; padding: var(--ds-space-md) var(--ds-screenScaffold-padX) calc(var(--ds-space-xl) + var(--covered, 0px)); }
 .ds-screenScaffold:not(:has(> .ds-screenScaffold-topBar)) > .ds-screenScaffold-middle > .ds-screenScaffold-content { padding-block-start: calc(var(--ds-space-xl) + var(--ds-safe-top, env(safe-area-inset-top, 0px))); }
 .ds-screenScaffold-content:has(+ .ds-screenScaffold-floating) { padding-block-end: calc(max(var(--ds-size-controlLg) + var(--ds-space-xxl), var(--ds-scaffold-floating, 0px) + var(--ds-space-xl)) + var(--covered, 0px)); }
 /* The page already keeps its content off the edge. */
