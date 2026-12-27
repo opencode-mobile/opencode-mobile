@@ -64,6 +64,7 @@ public struct DSCard<Media: View, Content: View, Actions: View>: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .background { if let action { hitArea(action) } }
+        .environment(\.dsCardGround, box.fill.background)
         .modifier(DSBoxModifier(box: box, isPressed: isPressed || previewState == .pressed))
         .dsFocusRing(radius: box.radius, isFocused: isFocused)
         .dsDimsWhenDisabled()

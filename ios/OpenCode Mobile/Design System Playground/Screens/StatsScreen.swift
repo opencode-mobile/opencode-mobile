@@ -2,7 +2,7 @@ import DesignSystemKit
 import SwiftUI
 
 struct StatsScreen: View {
-    @State private var period = "Week"
+    @State private var period = StatsPeriod.week
     @State private var isExplaining = false
     @State private var notices = ScreenNotices()
     @Environment(\.dsTheme) private var theme
@@ -11,20 +11,15 @@ struct StatsScreen: View {
         DSScreenScaffold {
             ScreenColumn {
                 DSEdgeToEdge(flush: .top) {
-                    DSBanner("You are 2 walks from your monthly goal.", tone: .info, action: .button, actionLabel: "View goal") {
+                    DSBanner("You are 3 walks from your monthly goal.", tone: .info, action: .button, actionLabel: "View goal") {
                         notices.tap("View goal")
                     }
                 }
                 DSSegmentedControl(
-                    ["Week", "Month", "Year"].map { DSInputOption($0, label: $0) },
+                    StatsPeriod.allCases.map { DSInputOption($0, label: $0.rawValue) },
                     selection: $period, width: .fill, accessibilityLabel: "Period"
                 )
-                DSGrid {
-                    DSStatTile(value: "18.4 km", label: "Distance", trend: .up, delta: "+12%", deltaAccessibilityLabel: "Up 12%")
-                    DSStatTile(value: "5", label: "Walks")
-                    DSStatTile(value: "3 h 40 min", label: "Moving time")
-                    DSStatTile(value: "212 m", label: "Climb", trend: .down, delta: "-8%", deltaAccessibilityLabel: "Down 8%")
-                }
+                StatsCharts(numbers: period.numbers)
                 goals
                 ScreenGroup {
                     DSSectionHeader("Recent")

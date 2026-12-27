@@ -1,0 +1,129 @@
+import DesignSystemKit
+import PlaygroundCore
+import SwiftUI
+
+extension DataPages {
+    /// The components of the `data` group that draw a set of values or a text.
+    static let documents: [String: SpecimenPage] = ["charts": charts, "renderedMarkdown": renderedMarkdown]
+
+    // MARK: Charts
+
+    private static let charts = SpecimenPage.wide(ownStates: ["empty"], extra: [
+        ExtraBlock("bar, none chosen", ExtraItem(isWide: true) { ChartSample(kind: .bar, chosen: .none) }),
+        ExtraBlock("bar, its value shown", ExtraItem(isWide: true) { ChartSample(kind: .bar, showsValue: true) }),
+        ExtraBlock("bar, many", ExtraItem(isWide: true) { ChartSample(kind: .bar, points: many, chosen: 29) }),
+        ExtraBlock("proportion, more parts than colours", ExtraItem(isWide: true) { ChartSample(kind: .proportion, points: parts) }),
+        ExtraBlock("empty", empty(.sparkline), empty(.bar), empty(.band), empty(.proportion)),
+    ], settings: [
+        ExtraBlock("charts", setting: "color", ["accent", "primary", "text"], isWide: true) {
+            VStack {
+                ChartSample(kind: .sparkline)
+                ChartSample(kind: .bar)
+                ChartSample(kind: .band)
+            }
+        },
+        setting("restColor", ["soft", "primary", "border"], .bar), setting("radius", ["none", "xs", "full"], .bar),
+        ExtraBlock("barEnds", barEnds("top"), barEnds("both")),
+        setting("gap", ["xxs", "sm", "lg"], .bar), setting("stroke", ["thin", "thick"], .sparkline), setting("line", ["straight", "smooth"], .sparkline),
+        setting("area", ["none", "fill"], .sparkline), setting("track", ["slim", "regular", "chunky"], .proportion),
+        setting("parts", ["mixed", "tints"], .proportion),
+    ]) { ChartSample(kind: $0.variant("kind"), isEmpty: $0.state == "empty") }
+
+    private static let many = (0 ..< 30).map { DSChartPoint("\($0 + 1)", value: [3, 0, 5, 2, 4, 1, 6][$0 * 3 % 7]) }
+    private static let parts = ["Path", "Street", "Forest", "Beach", "Bridge", "Steps"].enumerated().map {
+        DSChartPoint($1, value: Double(6 - $0), text: "\(6 - $0) km")
+    }
+
+    private static func empty(_ kind: DSCharts.Kind) -> ExtraItem { ExtraItem(kind.rawValue, isWide: true) { ChartSample(kind: kind, isEmpty: true) } }
+
+    private static func setting(_ setting: String, _ values: [String], _ kind: DSCharts.Kind) -> ExtraBlock {
+        ExtraBlock("charts", setting: setting, values, isWide: true) { ChartSample(kind: kind) }
+    }
+
+    private static func barEnds(_ ends: String) -> ExtraItem {
+        ExtraItem(ends, isWide: true) { ChartSample(kind: .bar).specimenSettings("charts", ["barEnds": ends, "radius": "sm"]) }
+    }
+
+    // MARK: Rendered Markdown
+
+    private static let renderedMarkdown = SpecimenPage.wide(
+        extra: ["headings", "lists", "quote", "code", "table", "links", "plain"].map { name in
+            ExtraBlock(name, ExtraItem(isWide: true) { MarkdownSample(name) })
+        } + [
+            ExtraBlock("direction", ExtraItem("rtl", isWide: true) { MarkdownSample(document: rightToLeft) }),
+        ],
+        settings: [
+            markdown("gap", ["none", "sm", "xl"], "headings"), markdown("headingGap", ["none", "sm", "xl"], "headings"),
+            markdown("itemGap", ["none", "sm", "xl"], "lists"), markdown("indent", ["lg", "xxl"], "lists"), markdown("marker", ["dot", "dash"], "lists"),
+            markdown("markerColor", ["textMuted", "text", "accent"], "lists"), markdown("quote", ["bar", "block"], "quote"),
+            markdown("quoteColor", ["textMuted", "text"], "quote"), markdown("inlineCode", ["tonal", "outline", "plain"], "code"),
+        ]
+    ) { _ in MarkdownSample("default") }
+
+    private static func markdown(_ setting: String, _ values: [String], _ name: String) -> ExtraBlock {
+        ExtraBlock("renderedMarkdown", setting: setting, values, isWide: true) { MarkdownSample(name) }
+    }
+
+    /// A text that brings its own direction. Its code still runs left to right.
+    private static let rightToLeft = DSMarkdownDocument([
+        .heading(level: 2, [.text("على طول الميناء")]),
+        .paragraph([.text("شغّل "), .code("trail sync"), .text(" قبل أن "), .strong([.text("تبدأ")]), .text(".")]),
+        .orderedList(start: 1, [[.text("انزل الدرج")], [.text("اقرع الجرس")]]),
+        .blockquote([.text("عد إذا كان المصباح أحمر.")]),
+        .codeBlock("trail export harbour-wall --format gpx"),
+    ], direction: .rtl)
+}
+
+private struct ChartSample: View {
+    let kind: DSCharts.Kind
+    let points: [DSChartPoint]
+    let chosen: Int?
+    let showsValue: Bool
+
+    /// The sample of the kind, unless there are `points`.
+    init(kind: DSCharts.Kind, points: [DSChartPoint]? = nil, chosen: Int?? = nil, showsValue: Bool = false, isEmpty: Bool = false) {
+        self.kind = kind
+        self.points = isEmpty ? [] : points ?? Self.samples(kind)
+        self.chosen = chosen ?? (kind == .bar || kind == .band ? 5 : nil)
+        self.showsValue = showsValue
+    }
+
+    var body: some View {
+        DSCharts(
+            kind, points: points, chosen: chosen, showsValue: showsValue, highText: kind == .band ? "5.9" : "", lowText: kind == .band ? "3.2" : "",
+            accessibilityLabel: label, summary: "", emptyText: "No walks yet"
+        )
+    }
+
+    private var label: String {
+        switch kind {
+        case .sparkline: "Climb"
+        case .bar: "Distance by day"
+        case .band: "Speed by day"
+        case .proportion: "Ground"
+        }
+    }
+
+    private static let days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+
+    private static func samples(_ kind: DSCharts.Kind) -> [DSChartPoint] {
+        switch kind {
+        case .sparkline: [38, 52, 44, 61, 58, 74, 69, 88].enumerated().map { DSChartPoint("Week \($0 + 1)", value: $1, text: "\(Int($1)) m") }
+        case .bar: zip(days, [5.1, 2.9, 0, 3.6, 2.6, 4.2, nil]).map { day, value in DSChartPoint(day, value: value, text: value.map { "\($0.formatted()) km" } ?? "") }
+        case .band:
+            zip(days, [(3.8, 5.2), (4.1, 5.6), nil, (3.2, 4.9), (3.9, 5.1), (4.3, 5.9), nil]).map { day, speed in
+                DSChartPoint(day, low: speed?.0, high: speed?.1, text: speed.map { "\($0.0) to \($0.1) km/h" } ?? "")
+            }
+        case .proportion: [("Path", 9.2), ("Street", 5.1), ("Forest", 2.8), ("Beach", 1.3)].map { DSChartPoint($0.0, value: $0.1, text: "\($0.1) km") }
+        }
+    }
+}
+
+private struct MarkdownSample: View {
+    let document: DSMarkdownDocument
+
+    init(_ name: String) { document = MarkdownSamples.named(name) }
+    init(document: DSMarkdownDocument) { self.document = document }
+
+    var body: some View { DSRenderedMarkdown(document, imageLabel: "Image", words: .sample) { _ in } }
+}

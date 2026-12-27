@@ -5,6 +5,30 @@ extension View {
     /// button that it has focus, but UIKit does, so this compares places on the screen.
     func dsKeyboardFocus(_ action: @escaping (_ isFocused: Bool) -> Void) -> some View { modifier(DSKeyboardFocusReader(action: action)) }
 
+    /// Makes a control with buttons in it one stop for a keyboard. The stop lies behind them: each button in a view with
+    /// focus takes itself for focused. With Full Keyboard Access every button is a stop of its own instead.
+    func dsKeyStop(_ hasFocus: FocusState<Bool>.Binding, action: @escaping (KeyPress) -> KeyPress.Result) -> some View {
+        background {
+            if !DSFullKeyboardAccess.isOn {
+                Color.clear
+                    .focusable()
+                    .focused(hasFocus)
+                    .focusEffectDisabled()
+                    .onKeyPress(phases: [.down, .repeat], action: action)
+                    .accessibilityHidden(true)
+            }
+        }
+    }
+
+    /// Scrolls the page just far enough to see this view when `isOn` becomes true.
+    @ViewBuilder func dsShowsItself(_ isOn: Bool) -> some View {
+        #if os(iOS)
+            background { DSScrollProbe(isOn: isOn).accessibilityHidden(true) }
+        #else
+            self
+        #endif
+    }
+
     /// Runs `action` for a key while `isOn`. A shortcut works wherever focus is, and also with Full Keyboard Access.
     func dsKeys(_ keys: [DSKey], isOn: Bool = true) -> some View {
         background {
@@ -86,6 +110,30 @@ private struct DSKeyboardFocusReader: ViewModifier {
     #endif
 }
 
+#if os(iOS)
+    private struct DSScrollProbe: UIViewRepresentable {
+        let isOn: Bool
+
+        final class Probe: UIView { var isOn = false }
+
+        func makeUIView(context _: Context) -> Probe {
+            let probe = Probe()
+            probe.isUserInteractionEnabled = false
+            return probe
+        }
+
+        func updateUIView(_ probe: Probe, context _: Context) {
+            defer { probe.isOn = isOn }
+            guard isOn, !probe.isOn else { return }
+            // Once it has its new place.
+            Task { @MainActor in
+                let scroll = sequence(first: probe.superview, next: { $0?.superview }).lazy.compactMap { $0 as? UIScrollView }.first
+                scroll?.scrollRectToVisible(probe.convert(probe.bounds, to: scroll), animated: !UIAccessibility.isReduceMotionEnabled)
+            }
+        }
+    }
+#endif
+
 extension EnvironmentValues {
     /// Whether an overlay in the same host lies over this view.
     @Entry var dsIsCovered = false
@@ -93,7 +141,8 @@ extension EnvironmentValues {
 
 #if os(iOS)
     /// Knows which screen a view is on, of those presented over each other.
-    private struct DSFocusAnchor: UIViewRepresentable {
+    /// Keeps a view of UIKit's at the place of one of SwiftUI's, to find the page or the window it is on.
+    struct DSFocusAnchor: UIViewRepresentable {
         final class Box {
             weak var view: UIView?
 

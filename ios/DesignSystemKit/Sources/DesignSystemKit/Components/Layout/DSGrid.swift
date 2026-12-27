@@ -2,7 +2,8 @@ import SwiftUI
 
 public enum DSGridColumns: String, CaseIterable, Sendable { case two, three, adaptive }
 
-/// Equal columns; `adaptive` fits as many as the width allows. It lays out all its items at once, so it
+/// Equal columns; `adaptive` fits as many as the width allows. `two` and `three` have a column less where a word or a number
+/// in an item needs a wider one, as with large text on a narrow phone. It lays out all its items at once, so it
 /// is for a screenful, not for an endless list.
 public struct DSGrid<Items: View>: View {
     public typealias Columns = DSGridColumns
@@ -33,6 +34,13 @@ struct DSGridLayout: Layout {
     /// The narrowest adaptive column.
     let narrowest: CGFloat
 
+    /// The number of columns for each width that was asked for.
+    typealias Cache = [CGFloat: Int]
+
+    func makeCache(subviews _: Subviews) -> Cache { [:] }
+    func updateCache(_ cache: inout Cache, subviews _: Subviews) { cache = [:] }
+
+    /// Without the columns that go for a wide word.
     func count(width: CGFloat) -> Int {
         switch columns {
         case .two: 2
@@ -41,17 +49,29 @@ struct DSGridLayout: Layout {
         }
     }
 
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
+    private func count(_ subviews: Subviews, width: CGFloat, _ cache: inout Cache) -> Int {
+        let most = count(width: width)
+        guard columns != .adaptive, width > 0 else { return most }
+        if let known = cache[width] { return known }
+        let fitting = (2 ... most).reversed().first { count in
+            let cell = cell(width: width, count: count)
+            return subviews.allSatisfy { $0.sizeThatFits(ProposedViewSize(width: cell, height: nil)).width <= cell + 1 }
+        }
+        cache[width] = fitting ?? 1
+        return fitting ?? 1
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache) -> CGSize {
         let width = proposal.width.flatMap { $0.isFinite ? $0 : nil } ?? naturalWidth(subviews)
-        let heights = heights(subviews, width: width)
+        let heights = heights(subviews, width: width, count: count(subviews, width: width, &cache))
         return CGSize(width: width, height: heights.reduce(0, +) + gap * CGFloat(max(0, heights.count - 1)))
     }
 
-    func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
-        let count = count(width: bounds.width)
-        let cell = cell(width: bounds.width)
+    func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache: inout Cache) {
+        let count = count(subviews, width: bounds.width, &cache)
+        let cell = cell(width: bounds.width, count: count)
         var y = bounds.minY
-        for (row, height) in heights(subviews, width: bounds.width).enumerated() {
+        for (row, height) in heights(subviews, width: bounds.width, count: count).enumerated() {
             for column in 0 ..< count where row * count + column < subviews.count {
                 subviews[row * count + column].place(
                     at: CGPoint(x: bounds.minX + CGFloat(column) * (cell + gap), y: y),
@@ -62,19 +82,15 @@ struct DSGridLayout: Layout {
         }
     }
 
-    private func cell(width: CGFloat) -> CGFloat {
-        let count = CGFloat(count(width: width))
-        return max(0, (width - gap * (count - 1)) / count)
-    }
+    private func cell(width: CGFloat, count: Int) -> CGFloat { max(0, (width - gap * CGFloat(count - 1)) / CGFloat(count)) }
 
     private func naturalWidth(_ subviews: Subviews) -> CGFloat {
         let count = CGFloat(columns == .adaptive ? subviews.count : count(width: 0))
         return (subviews.map { $0.sizeThatFits(.unspecified).width }.max() ?? 0) * count + gap * max(0, count - 1)
     }
 
-    private func heights(_ subviews: Subviews, width: CGFloat) -> [CGFloat] {
-        let count = count(width: width)
-        let proposal = ProposedViewSize(width: cell(width: width), height: nil)
+    private func heights(_ subviews: Subviews, width: CGFloat, count: Int) -> [CGFloat] {
+        let proposal = ProposedViewSize(width: cell(width: width, count: count), height: nil)
         return stride(from: 0, to: subviews.count, by: count).map { start in
             subviews[start ..< min(start + count, subviews.count)].map { $0.sizeThatFits(proposal).height }.max() ?? 0
         }

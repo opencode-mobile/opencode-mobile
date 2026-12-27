@@ -36,6 +36,16 @@ struct LayoutTests {
         #expect(DSGridLayout(columns: .three, gap: 10, narrowest: 100).count(width: 50) == 3)
     }
 
+    @Test @MainActor func aGridHasAColumnLessForAWideItem() throws {
+        func height(_ columns: DSGridColumns, item: CGFloat) throws -> Int {
+            let grid = DSGridLayout(columns: columns, gap: 10, narrowest: 100) { ForEach(0 ..< 6, id: \.self) { _ in Color.red.frame(width: item, height: 20) } }
+            return try picture(grid, width: 320).height
+        }
+        #expect(try height(.three, item: 100) == 50)
+        #expect(try height(.three, item: 120) == 80)
+        #expect(try height(.two, item: 160) == 170)
+    }
+
     @Test func joinedBoxIsSquareOnlyAlongTheJoinedEdge() {
         let rect = CGRect(x: 0, y: 0, width: 100, height: 40)
         let path = DSBoxShape(radius: 999, squareEdges: .trailing).path(in: rect)

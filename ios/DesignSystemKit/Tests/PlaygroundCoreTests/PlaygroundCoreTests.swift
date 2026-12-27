@@ -264,3 +264,35 @@ struct AmountMaskTests {
         #expect(mask.shown("€0.00") == "€0.00")
     }
 }
+
+struct ScreenContentTests {
+    @Test func walksSortByTheirNumbersAndDays() {
+        #expect(WalkLog.sorted(by: 1, isDescending: true).first?.name == "Morning walk")
+        #expect(WalkLog.sorted(by: 1, isDescending: false).first?.name == "North beach")
+        #expect(WalkLog.sorted(by: 2, isDescending: true).first?.name == "Long way home")
+        #expect(WalkLog.sorted(by: 3, isDescending: false).first?.name == "Market round")
+        #expect(WalkLog.sorted(by: 0, isDescending: false).allSatisfy { $0.cells.count == WalkLog.columns.count })
+    }
+
+    @Test func aWalkSaysItsTimeInHours() {
+        let walks = WalkLog.sorted(by: 0, isDescending: false)
+        #expect(walks.first { $0.name == "Hill path" }?.cells == ["Hill path", "9 Jun", "5.1 km", "1 h 20 min", "128 m", "3.8 km/h"])
+        #expect(walks.first { $0.name == "Lighthouse road" }?.cells[3] == "2 h")
+        #expect(WalkLog.total == "16 walks, 77.0 km")
+    }
+
+    @Test func thePlanSaysWhenItStarts() {
+        #expect(PlanWords.start(DSDay(year: 2025, month: 6, day: 14), DSTime(hour: 9, minute: 30)) == "Sat 14 June, 09:30")
+    }
+
+    @Test func theMarkdownSamplesAreRead() throws {
+        #expect(!MarkdownSamples.all.isEmpty)
+        #expect(MarkdownSamples.all.values.allSatisfy { !$0.blocks.isEmpty })
+        #expect(MarkdownSamples.named("no such sample").blocks.isEmpty)
+        let sample = Data(#"{"a":{"document":{"blocks":[{"type":"paragraph","inlines":[{"type":"strong","children":[{"type":"link","destination":"d","children":[{"type":"text","text":"tide table"}]}]}]},{"type":"later","text":"kept"}]}}}"#.utf8)
+        let document = try #require(MarkdownSamples.decode(sample)["a"])
+        #expect(document.blocks.last == .paragraph([.text("kept")]))
+        #expect(MarkdownSamples.label(of: "d", in: document) == "tide table")
+        #expect(MarkdownSamples.label(of: "other", in: document) == "other")
+    }
+}

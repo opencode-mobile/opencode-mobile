@@ -320,14 +320,15 @@ private struct DSPickerWheel<Value: Hashable>: View {
     private func choose(_ index: Int) {
         guard options.indices.contains(index) else { return }
         selection = options[index].value
-        turn(to: index)
+        // The caller can hold on to another choice.
+        turn(to: selection == options[index].value ? index : chosen)
     }
 
     /// Chooses what the wheel has come to rest on, or the nearest option in the direction it turned.
     private func settle() {
         guard let middle, options.indices.contains(middle), middle != chosen else { return }
         if options[middle].isEnabled {
-            selection = options[middle].value
+            choose(middle)
         } else {
             choose(DSPickerTurn.next(from: middle, by: middle >= chosen ? 1 : -1, in: options.map(\.isEnabled), otherwise: chosen))
         }

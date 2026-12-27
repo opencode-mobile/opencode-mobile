@@ -36,6 +36,12 @@ public final class DSLibrary: Sendable {
         glyphs = try read(IconFile.self, "icons.json").drawings()
     }
 
+    /// A file of the spec's samples, such as `markdown`. It is for playgrounds and tests.
+    public static func sample(_ name: String) throws -> Data {
+        guard let file = Bundle.module.url(forResource: "design-system/samples/\(name)", withExtension: "json") else { throw CocoaError(.fileNoSuchFile) }
+        return try Data(contentsOf: file)
+    }
+
     public func style(_ id: String) -> DSStyle? { styles.first { $0.id == id } }
 
     private struct Manifest: Decodable {

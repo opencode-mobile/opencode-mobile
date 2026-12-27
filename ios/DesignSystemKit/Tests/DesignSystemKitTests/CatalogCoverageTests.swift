@@ -5,8 +5,7 @@ import Testing
 /// What the catalogue lists for a built component is in the package: its variant options as enums, its content as
 /// parameters of an initializer and its settings where the component reads them. A failure names what is missing.
 struct CatalogCoverageTests {
-    /// The third wave is planned. Its components have no code yet.
-    private static let built = DSLibrary.shared.catalog.components.filter { $0.wave < 3 }
+    private static let built = DSLibrary.shared.catalog.components
 
     // MARK: Variants
 
@@ -55,7 +54,7 @@ struct CatalogCoverageTests {
         "slider.kind": values(DSSlider.Kind.self),
         "codeInput.length": values(DSCodeInput.Length.self), "codeInput.kind": values(DSCodeInput.Kind.self),
         "picker.kind": values(DSPickerKind.self),
-        "select.shape": values(DSSelectShape.self),
+        "select.shape": values(DSSelectShape.self), "dateTimePicker.kind": values(DSDateAndTimePicker.Kind.self),
         "chips.selection": values(DSChipsSelection.self), "chips.layout": values(DSChipsLayout.self),
         "listItem.lines": values(DSListItemLines.self), "listItem.leading": values(DSListItemLeading.self),
         "listItem.trailing": values(DSListItemTrailing.self),
@@ -64,6 +63,8 @@ struct CatalogCoverageTests {
         "accordion.group": values(DSAccordion.Group.self),
         "featureItem.layout": values(DSFeatureItem.Layout.self),
         "stepList.axis": values(DSStepList.Axis.self),
+        "table.density": values(DSTableDensity.self), "treeRow.kind": values(DSTreeRow.Kind.self),
+        "reorderableList.handleSide": values(DSReorderableListHandleSide.self), "charts.kind": values(DSCharts.Kind.self),
         "card.emphasis": values(DSCardEmphasis.self), "card.media": values(DSCardMedia.self),
         "tag.tone": values(DSTag.Tone.self),
         "badge.kind": values(DSBadge.Kind.self), "badge.tone": values(DSBadge.Tone.self),

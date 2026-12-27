@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// One number with its label and an optional change. It takes its parent's width, and in a Grid the
-/// height of its row.
+/// height of its row. The value breaks between its words and never inside a number.
 public struct DSStatTile: View {
     public enum Trend: String, CaseIterable, Sendable { case none, up, down }
 
@@ -40,6 +40,7 @@ public struct DSStatTile: View {
         .padding(style.space("pad"))
         .frame(maxWidth: .infinity, maxHeight: fillsCell ? .infinity : nil, alignment: .topLeading)
         .dsBox(box)
+        .dsHoldsWords([(value, style.text("valueText")), (label, style.text("labelText"))], padding: style.space("pad"))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
         .accessibilityValue([value, trend == .none ? nil : deltaLabel ?? delta].compactMap(\.self).joined(separator: ", "))

@@ -132,6 +132,11 @@ struct DSRowInsets {
     /// How far the fill reaches out past the row. Inside a card it would leave the card, so the content moves in.
     let outset: CGFloat
 
+    init(content: CGFloat, outset: CGFloat) {
+        self.content = content
+        self.outset = outset
+    }
+
     init(_ theme: DSTheme, hasEdges: Bool) {
         let padding = theme.component("listItem").space("padX")
         content = max(padding, theme.space.sm)

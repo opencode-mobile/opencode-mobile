@@ -9,20 +9,27 @@ import SwiftUI
 /// Both show the copied state for a moment.
 public struct DSCodeSnippet: View {
     public enum Kind: String, CaseIterable, Sendable { case inline, block }
+    /// What a line of a block says about itself, as in a diff.
+    public enum LineTone: String, CaseIterable, Sendable { case success, danger, muted }
 
     private let code: String
     private let kind: Kind
+    private let tones: [LineTone?]
     private let copyLabel: String
     private let copiedLabel: String
     @State private var isCopied: Bool
     @State private var copies = 0
+    /// The width of the block, which a line with a tone fills.
+    @State private var room: CGFloat = 0
     @Environment(\.dsTheme) private var theme
 
-    /// `copyLabel` names the copy action for VoiceOver. `copiedLabel` is spoken, and shown in a block, once
+    /// `tones` belong to the lines of a block by their place. The words of the code should say the same, such as with a
+    /// plus or a minus: a tone is only drawn. `copyLabel` names the copy action for VoiceOver. `copiedLabel` is spoken, and shown in a block, once
     /// it is done. `isCopied` starts in the copied state, which then stays until the first press. For previews.
-    public init(_ code: String, kind: Kind = .inline, copyLabel: String, copiedLabel: String, isCopied: Bool = false) {
+    public init(_ code: String, kind: Kind = .inline, tones: [LineTone?] = [], copyLabel: String, copiedLabel: String, isCopied: Bool = false) {
         self.code = code
         self.kind = kind
+        self.tones = tones
         self.copyLabel = copyLabel
         self.copiedLabel = copiedLabel
         _isCopied = State(initialValue: isCopied)
@@ -67,19 +74,36 @@ public struct DSCodeSnippet: View {
         HStack(alignment: .top, spacing: 0) {
             // A long line scrolls inside the block and never widens the page.
             ScrollView(.horizontal, showsIndicators: false) {
-                Text(code)
-                    .dsTextStyle(theme.type.code)
-                    .fixedSize()
-                    .padding(.horizontal, theme.space.lg)
-                    .padding(.vertical, theme.space.md)
+                Group { if tones.isEmpty { line(code) } else { lines } }.padding(.vertical, theme.space.md)
             }
             .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { room = $0 }
             .environment(\.layoutDirection, .leftToRight)
             .clipShape(dsShape(box.radius))
             copyButton(box)
         }
         .dsBox(box)
         .accessibilityElement(children: .contain)
+    }
+
+    private func line(_ text: String) -> some View {
+        Text(text).dsTextStyle(theme.type.code).fixedSize().padding(.horizontal, theme.space.lg)
+    }
+
+    private var lines: some View {
+        let texts = code.split(separator: "\n", omittingEmptySubsequences: false)
+        return VStack(alignment: .leading, spacing: 0) {
+            ForEach(texts.indices, id: \.self) { index in
+                let tone = tones.indices.contains(index) ? tones[index] : nil
+                // Without words a line would have no height.
+                line(texts[index].isEmpty ? " " : String(texts[index]))
+                    .frame(minWidth: room, maxWidth: .infinity, alignment: .leading)
+                    .modifier(DSToneLine(tone: tone))
+            }
+        }
+        // As wide as the longest one, which the others fill.
+        .fixedSize()
+        .accessibilityElement(children: .combine)
     }
 
     private func copyButton(_ box: DSBox) -> some View {
@@ -106,5 +130,19 @@ public struct DSCodeSnippet: View {
         isCopied = true
         copies += 1
         AccessibilityNotification.Announcement(copiedLabel).post()
+    }
+}
+
+private struct DSToneLine: ViewModifier {
+    let tone: DSCodeSnippet.LineTone?
+    @Environment(\.dsTheme) private var theme
+
+    func body(content: Content) -> some View {
+        switch tone {
+        case nil: content
+        case .muted: content.opacity(0.7)
+        case .success: content.foregroundStyle(theme.colors.success).background(theme.colors.successSoft)
+        case .danger: content.foregroundStyle(theme.colors.danger).background(theme.colors.dangerSoft)
+        }
     }
 }

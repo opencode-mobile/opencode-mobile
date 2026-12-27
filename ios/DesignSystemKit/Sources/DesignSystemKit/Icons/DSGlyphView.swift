@@ -49,3 +49,13 @@ struct DSGlyphView: View {
         }
     }
 }
+
+extension DSTheme {
+    /// A glyph to put between words. `label` is read for it.
+    func glyphImage(_ glyph: DSGlyph, side: CGFloat, color: Color, label: String? = nil) -> Image {
+        let scale = side / DSGlyphDrawing.grid
+        let path = library.glyphs[glyph]?.path.applying(CGAffineTransform(scaleX: scale, y: scale)) ?? Path()
+        let stroke = StrokeStyle(lineWidth: iconStrokeWidth * scale, lineCap: .round, lineJoin: .round)
+        return Image(size: CGSize(width: side, height: side), label: label.map { Text(verbatim: $0) }) { $0.stroke(path, with: .color(color), style: stroke) }
+    }
+}

@@ -160,6 +160,59 @@ struct CurrencyScreen: View {
     }
 }
 
+/// Follows the layout of a balance chart in the Wise app's store pictures.
+struct InterestScreen: View {
+    private enum Period: String, CaseIterable { case half = "6 months", year = "Year" }
+
+    @State private var period = Period.half
+    @State private var notices = ScreenNotices()
+    @Environment(PlaygroundModel.self) private var model
+    @Environment(\.dsTheme) private var theme
+
+    private static let paid = [
+        ("Jul", 0.9), ("Aug", 1.05), ("Sep", 1.2), ("Oct", 1.1), ("Nov", 1.46), ("Dec", 1.7), ("Jan", 2.1), ("Feb", 1.8), ("Mar", 2.64), ("Apr", 2.9),
+        ("May", 3.12), ("Jun", 3.42),
+    ]
+
+    var body: some View {
+        DSScreenScaffold(placement: .spread) {
+            ScreenColumn {
+                VStack(alignment: .leading, spacing: theme.space.xs) {
+                    DSText("Interest in June", tone: .muted)
+                    DSText("3.42 EUR", role: .display)
+                    DSText("0.30 EUR more than in May", tone: .muted)
+                }
+                chart
+                DSSegmentedControl(
+                    Period.allCases.map { DSInputOption($0, label: $0.rawValue) }, selection: $period, width: .fill, accessibilityLabel: "Period"
+                )
+                DSListGroup {
+                    DSKeyValueRow("Rate today", value: "2.14%")
+                    DSKeyValueRow("Paid out", value: "Every month")
+                }
+            }
+        } foot: {
+            DSButton("Add money", width: .fill) { notices.tap("Add money") }
+        } topBar: {
+            DSTopBar(leading: .back, leadingLabel: "Back", actions: [
+                DSBarAction(.info, label: "About interest") { notices.tap("About interest") },
+            ]) { model.open(page: nil) }
+        } floating: {
+            DSSnackbarHost(notices.host)
+        }
+    }
+
+    private var chart: DSCharts {
+        let shown = Self.paid.suffix(period == .half ? 6 : 12)
+        return DSCharts(
+            .bar, points: shown.map { DSChartPoint($0.0, value: $0.1, text: Self.euros($0.1)) }, chosen: shown.count - 1, height: 160,
+            accessibilityLabel: "Interest by month", summary: "\(Self.euros(shown.map(\.1).reduce(0, +))) in \(shown.count) months", emptyText: "No interest yet"
+        )
+    }
+
+    private static func euros(_ amount: Double) -> String { "\(amount.formatted(.number.precision(.fractionLength(2)).locale(Locale(identifier: "en-GB")))) EUR" }
+}
+
 /// A small button that says what it is.
 private struct MoneyButton: View {
     let label: String

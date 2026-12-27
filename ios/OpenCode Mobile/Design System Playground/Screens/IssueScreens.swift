@@ -69,6 +69,42 @@ struct IssuesScreen: View {
     }
 }
 
+/// Follows the layout of the sidebar page in the Linear app.
+struct TeamsScreen: View {
+    @State private var notices = ScreenNotices()
+
+    var body: some View {
+        IssueScaffold(title: "Teams", notices: notices) {
+            tree("Trail", [
+                DSTreeItem(glyph: .send, title: "Projects"), DSTreeItem(glyph: .grid, title: "Views"), DSTreeItem(glyph: .target, title: "Initiatives"),
+            ])
+            tree("Favourites", [
+                DSTreeItem(glyph: .send, title: "Autumn launch"),
+                DSTreeItem(glyph: .folder, title: "Watch", isOpen: true, items: [
+                    DSTreeItem(glyph: .focus, title: "Pairing on its own"), DSTreeItem(glyph: .focus, title: "Pace on the wrist"),
+                ]),
+            ])
+            tree("Your teams", [
+                DSTreeItem(glyph: .folder, tone: .accent, title: "Trail app", isOpen: true, items: Self.places + [
+                    DSTreeItem(glyph: .folder, title: "Archive", items: [DSTreeItem(glyph: .send, title: "Spring launch")]),
+                ]),
+                DSTreeItem(glyph: .folder, tone: .success, title: "Maps", items: Self.places),
+                DSTreeItem(glyph: .folder, tone: .warning, title: "Trail watch", items: Self.places),
+            ])
+        }
+    }
+
+    private static let places = [("Issues", DSGlyph.focus), ("Cycles", .refresh), ("Projects", .send), ("Views", .grid)].map { DSTreeItem(glyph: $1, title: $0) }
+
+    /// Dense: the header sits right on its rows.
+    private func tree(_ title: String, _ items: [DSTreeItem]) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            DSSectionHeader(title)
+            DSTreeRow(items: items, accessibilityLabel: title, words: .sample) { notices.tap($0.title) }
+        }
+    }
+}
+
 /// Follows the layout of the Inbox in the Linear app, with one row swiped open.
 struct InboxScreen: View {
     private struct Update {

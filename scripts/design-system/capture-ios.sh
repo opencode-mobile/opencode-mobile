@@ -7,7 +7,8 @@
 # A page is a catalogue id, foundations, components, screens, compare, compare:<id>, compare:overview:b or
 # screen:<id>, where a screen is signIn, home, route, stats, settings, overlays, offline, photos, verify,
 # refLinear, refSpotify, refWise, refHex, refSpotifySearch, refSpotifyHome, refLinearReviews, refLinearIssues,
-# refWiseRecipients, refWiseHome, refLinearInbox, refWiseCurrency or saved. With an overlay open at the start:
+# refWiseRecipients, refWiseHome, refLinearInbox, refWiseCurrency, saved, guide, walks, plan, refLinearHome or
+# refWiseInterest. With an overlay open at the start:
 # screen:overlays:<bottomSheet|dialog|menu|snackbar|tooltip>, screen:refHex:bottomSheet, screen:home:newRoute,
 # screen:home:saved, screen:stats:streak, screen:offline:map, screen:photos:viewer,
 # screen:refLinearInbox:newIssue or screen:saved:menu. Add @N to start N screenfuls down a long page (button@1). A screen starts at
@@ -18,7 +19,7 @@
 set -euo pipefail
 
 usage() {
-  sed -n 's/^# \{0,1\}//; 5,17p' "${BASH_SOURCE[0]}" >&2
+  sed -n 's/^# \{0,1\}//; 5,18p' "${BASH_SOURCE[0]}" >&2
   exit 2
 }
 

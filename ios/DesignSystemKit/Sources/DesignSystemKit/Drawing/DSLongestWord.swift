@@ -19,6 +19,33 @@ struct DSLongestWord: View {
     }
 }
 
+extension View {
+    /// Never narrower than the longest word of `texts` with `padding` on both sides, also where there is less room. A Grid
+    /// sees that and gives its items wider columns.
+    func dsHoldsWords(_ texts: [(String, DSTextStyle)], padding: CGFloat = 0) -> some View {
+        DSWordRoom {
+            self
+            DSLongestWord(texts).padding(.horizontal, padding)
+        }
+    }
+}
+
+private struct DSWordRoom: Layout {
+    private func proposal(_ proposal: ProposedViewSize, _ subviews: Subviews) -> ProposedViewSize {
+        let least = subviews[1].sizeThatFits(.unspecified).width
+        return ProposedViewSize(width: proposal.width.map { max($0, least) }, height: proposal.height)
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
+        subviews[0].sizeThatFits(self.proposal(proposal, subviews))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
+        subviews[0].place(at: bounds.origin, proposal: self.proposal(ProposedViewSize(width: bounds.width, height: proposal.height), subviews))
+        subviews[1].place(at: bounds.origin, proposal: .unspecified)
+    }
+}
+
 private struct DSWidest: Layout {
     func sizeThatFits(proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
         CGSize(width: subviews.map { $0.sizeThatFits(.unspecified).width }.max() ?? 0, height: 0)

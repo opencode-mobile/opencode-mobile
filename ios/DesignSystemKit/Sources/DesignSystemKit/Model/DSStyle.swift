@@ -113,7 +113,7 @@ public struct DSTextStyle: Decodable, Sendable, Equatable {
         .system(size: scaled ?? size, weight: fontWeight, design: design)
     }
 
-    private var design: Font.Design {
+    var design: Font.Design {
         switch family {
         case .sans: .default
         case .serif: .serif
@@ -122,7 +122,9 @@ public struct DSTextStyle: Decodable, Sendable, Equatable {
         }
     }
 
-    var fontWeight: Font.Weight {
+    var fontWeight: Font.Weight { Self.weight(weight) }
+
+    static func weight(_ weight: Int) -> Font.Weight {
         switch weight {
         case ..<150: .ultraLight
         case ..<250: .thin

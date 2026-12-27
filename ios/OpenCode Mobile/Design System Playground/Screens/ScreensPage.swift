@@ -4,10 +4,10 @@ import SwiftUI
 
 /// The sample screens of `shared/design-system/screens.md`, opened with `-dsPage screen:<id>`.
 enum SampleScreen: String, CaseIterable, Identifiable {
-    case signIn, home, route, stats, settings, overlays, offline, photos, verify, saved
+    case signIn, home, route, stats, guide, walks, plan, settings, overlays, offline, photos, verify, saved
     case refLinear, refSpotify, refWise, refHex
     case refSpotifySearch, refSpotifyHome, refLinearReviews, refLinearIssues, refWiseRecipients, refWiseHome
-    case refLinearInbox, refWiseCurrency
+    case refLinearInbox, refWiseCurrency, refLinearHome, refWiseInterest
 
     enum Group: String, CaseIterable {
         case samples = "Sample screens"
@@ -18,7 +18,7 @@ enum SampleScreen: String, CaseIterable, Identifiable {
 
     var group: Group {
         switch self {
-        case .signIn, .home, .route, .stats, .settings, .overlays, .offline, .photos, .verify, .saved: .samples
+        case .signIn, .home, .route, .stats, .guide, .walks, .plan, .settings, .overlays, .offline, .photos, .verify, .saved: .samples
         default: .reference
         }
     }
@@ -29,6 +29,9 @@ enum SampleScreen: String, CaseIterable, Identifiable {
         case .home: "Routes"
         case .route: "Route detail"
         case .stats: "Stats"
+        case .guide: "Guide"
+        case .walks: "Walk log"
+        case .plan: "Plan a walk"
         case .settings: "Settings"
         case .overlays: "Overlays"
         case .offline: "Offline maps"
@@ -47,6 +50,8 @@ enum SampleScreen: String, CaseIterable, Identifiable {
         case .refWiseHome: "Money home"
         case .refLinearInbox: "Inbox"
         case .refWiseCurrency: "Choose a currency"
+        case .refLinearHome: "Teams"
+        case .refWiseInterest: "Interest"
         }
     }
 
@@ -55,7 +60,10 @@ enum SampleScreen: String, CaseIterable, Identifiable {
         case .signIn: "A form with an error, a notice and two ways in."
         case .home: "The first tab: search, filters, cards and a list."
         case .route: "One walk: a picture, numbers, stops and details."
-        case .stats: "Numbers, progress and an empty part."
+        case .stats: "Numbers, charts, progress and an empty part."
+        case .guide: "One long text, written in Markdown, with everything a text can hold."
+        case .walks: "A long table with more columns than fit. Tap a header to sort by it."
+        case .plan: "A day, a time and stops to put in order."
         case .settings: "Every kind of control on one page."
         case .overlays: "The route screen with one overlay open."
         case .offline: "A path back up, notices in order of urgency, and rows to swipe, hold and pull."
@@ -74,6 +82,8 @@ enum SampleScreen: String, CaseIterable, Identifiable {
         case .refWiseHome: "Made for Wise, dark. A warning, a balance, account cards and an offer."
         case .refLinearInbox: "Made for Linear, dark. Updates in two lines, one of them swiped open."
         case .refWiseCurrency: "Made for Wise, light. A large title, a search field and one choice from a long list."
+        case .refLinearHome: "Made for Linear, dark. The places of a team as a tree that opens and closes."
+        case .refWiseInterest: "Made for Wise, light. An amount over a chart of six months."
         }
     }
 
@@ -88,6 +98,9 @@ enum SampleScreen: String, CaseIterable, Identifiable {
         case .home: HomeScreen()
         case .route: RouteScreen()
         case .stats: StatsScreen()
+        case .guide: GuideScreen()
+        case .walks: WalksScreen()
+        case .plan: PlanScreen()
         case .settings: SettingsScreen()
         case .overlays: if let start { RouteScreen(start: start) } else { OverlaysScreen(front: front) }
         case .refLinear: ProjectScreen()
@@ -106,6 +119,8 @@ enum SampleScreen: String, CaseIterable, Identifiable {
         case .saved: SavedScreen()
         case .refLinearInbox: InboxScreen()
         case .refWiseCurrency: CurrencyScreen()
+        case .refLinearHome: TeamsScreen()
+        case .refWiseInterest: InterestScreen()
         }
     }
 }

@@ -2,7 +2,7 @@ import DesignSystemKit
 import PlaygroundCore
 import SwiftUI
 
-/// Pages of the `lists` group, by catalogue id.
+/// Pages of the `lists` group, by catalogue id. Tables, trees and lists to put in order are in `ListsOrderPages.swift`.
 enum ListsPages {
     static let pages: [String: SpecimenPage] = [
         "listItem": .wide(extra: [together, ownContent]) { ListItemSample(props: $0) },
@@ -27,7 +27,7 @@ enum ListsPages {
         },
         // The state is that of the second step.
         "stepList": .wide { StepsSample(axis: $0.variant("axis"), second: DSStep.State(rawValue: $0.state) ?? .done) },
-    ]
+    ].merging(orders) { first, _ in first }
 
     private static let together = ExtraBlock(
         "together",

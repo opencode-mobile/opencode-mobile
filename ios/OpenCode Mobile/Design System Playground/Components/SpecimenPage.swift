@@ -29,9 +29,9 @@ struct SpecimenPage {
 
     /// For a component that always fills the width.
     static func wide(
-        ownStates: Set<String> = [], extra: [ExtraBlock] = [], settings: [ExtraBlock] = [], @ViewBuilder draw: @escaping (SpecimenProps) -> some View
+        usualState: String? = nil, ownStates: Set<String> = [], extra: [ExtraBlock] = [], settings: [ExtraBlock] = [], @ViewBuilder draw: @escaping (SpecimenProps) -> some View
     ) -> SpecimenPage {
-        SpecimenPage(isWide: { _ in true }, ownStates: ownStates, extra: extra, settings: settings, draw: draw)
+        SpecimenPage(usualState: usualState, isWide: { _ in true }, ownStates: ownStates, extra: extra, settings: settings, draw: draw)
     }
 }
 

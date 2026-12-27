@@ -79,7 +79,7 @@ public struct DSLink: View {
         if isEnabled { words.link = Self.address }
         let link = Text(words).fontWeight(inlineWeight(style)).underline(isUnderlined)
         // A no-break space, so the icon stays with the last word.
-        let icon = trailingIcon.map { Text("\u{A0}\(iconImage($0, color: color))") } ?? Text(verbatim: "")
+        let icon = trailingIcon.map { Text("\u{A0}\(theme.glyphImage($0, side: theme.size.iconSm, color: color))") } ?? Text(verbatim: "")
         return Text("\(Text(verbatim: before))\(link)\(icon)\(Text(verbatim: after))")
             .dsTextStyle(theme.type[sentenceRole])
             .tint(color)
@@ -87,14 +87,6 @@ public struct DSLink: View {
                 action()
                 return .handled
             })
-    }
-
-    private func iconImage(_ glyph: DSGlyph, color: Color) -> Image {
-        let side = theme.size.iconSm
-        let scale = side / DSGlyphDrawing.grid
-        let path = theme.library.glyphs[glyph]?.path.applying(CGAffineTransform(scaleX: scale, y: scale)) ?? Path()
-        let stroke = StrokeStyle(lineWidth: theme.iconStrokeWidth * scale, lineCap: .round, lineJoin: .round)
-        return Image(size: CGSize(width: side, height: side)) { $0.stroke(path, with: .color(color), style: stroke) }
     }
 
     private func color(_ style: DSComponentStyle) -> Color {
@@ -105,6 +97,20 @@ public struct DSLink: View {
     private func inlineWeight(_ style: DSComponentStyle) -> Font.Weight? { emphasis == .quiet ? nil : style.text("text").fontWeight }
 
     private func underline(_ style: DSComponentStyle) -> Underline { emphasis == .quiet ? .none : style.option("underline", as: Underline.self) }
+}
+
+/// How a link in a sentence looks, for text that is put together elsewhere.
+struct DSInlineLinkLook {
+    let color: Color
+    let weight: Int
+    let isUnderlined: Bool
+
+    init(_ theme: DSTheme) {
+        let style = theme.component("link")
+        color = style.color("color")
+        weight = style.text("text").weight
+        isUnderlined = style.option("underline", as: DSLink.Underline.self) == .always
+    }
 }
 
 /// The shared press look without a fill, plus the underline that may depend on the press.

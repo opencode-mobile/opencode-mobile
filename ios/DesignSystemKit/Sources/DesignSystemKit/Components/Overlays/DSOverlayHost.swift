@@ -180,19 +180,34 @@ struct DSFirstFocus: View {
             self.isCovered = isCovered
             holdControls(isCovered)
             guard let opener else { return }
-            target = isCovered ? nil : opener
+            moveFocus(to: isCovered ? nil : opener, in: system)
+        }
+
+        /// What had focus when the second pane of a stacked Split Pane opened.
+        private weak var paneOpener: (any UIFocusItem)?
+
+        /// Focus goes to the first control of the page that opens, and back to what opened it.
+        func paneChanged(toSecondary: Bool) {
+            guard let system = UIFocusSystem.focusSystem(for: self), let focused = system.focusedItem else { return }
+            if toSecondary { paneOpener = focused } else if paneOpener == nil { return }
+            moveFocus(to: toSecondary ? nil : paneOpener, in: system)
+        }
+
+        /// To the first control there is without an `opener`.
+        private func moveFocus(to opener: (any UIFocusItem)?, in system: UIFocusSystem) {
+            target = opener
             move?.cancel()
             move = Task {
                 // What was covered can take focus a few frames later, and what has opened once it stands still.
                 var last: CGRect?
                 for _ in 0 ..< 30 {
                     do { try await Task.sleep(for: .milliseconds(50)) } catch { return }
-                    if isCovered {
+                    if opener == nil {
                         let first = firstOverlayItem
                         if let first, first.place == last { target = first.item }
                         last = first?.place
                     }
-                    if isCovered ? target != nil : opener.canBecomeFocused { break }
+                    if opener?.canBecomeFocused ?? (target != nil) { break }
                 }
                 guard target != nil else { return }
                 system.requestFocusUpdate(to: self)

@@ -17,14 +17,7 @@ private struct DSTextStyleModifier: ViewModifier {
 
     init(style: DSTextStyle) {
         self.style = style
-        // Large text grows less than body text, as the system's own styles do.
-        let reference: Font.TextStyle = switch style.size {
-        case 28...: .largeTitle
-        case 20...: .title2
-        case ..<13: .caption
-        default: .body
-        }
-        _size = ScaledMetric(wrappedValue: style.size, relativeTo: reference)
+        _size = ScaledMetric(wrappedValue: style.size, relativeTo: style.reference)
     }
 
     func body(content: Content) -> some View {
@@ -40,28 +33,72 @@ private struct DSTextStyleModifier: ViewModifier {
     }
 }
 
+extension DSTextStyle {
+    /// The system's style this one grows with. Large text grows less than body text.
+    var reference: Font.TextStyle {
+        switch size {
+        case 28...: .largeTitle
+        case 20...: .title2
+        case ..<13: .caption
+        default: .body
+        }
+    }
+}
+
 /// Half of a line's extra height goes above the letters and half below, as in CSS, so text lines up with
 /// the icons and boxes beside it.
 private struct DSLineHeight: ViewModifier {
     let height: CGFloat
     let fontSize: CGFloat
     let metrics: DSFontMetrics
+    @Environment(\.dsWordBox) private var wordBox
 
     func body(content: Content) -> some View {
         let extra = height - fontSize * (metrics.ascent + metrics.descent)
         if extra >= 0 {
             // The system's exact line height puts all the extra room under the letters.
-            content.dsNaturalLines().lineSpacing(extra).padding(.vertical, extra / 2)
+            boxed(content).dsNaturalLines().lineSpacing(extra).padding(.vertical, extra / 2)
         } else if #available(iOS 26, macOS 26, *) {
             // The system puts the baseline one font size below the top of an exact line; in the middle it is higher.
             let baseline = height / 2 + fontSize * (metrics.ascent - metrics.descent) / 2
             content.lineSpacing(0).lineHeight(.exact(points: height))
-                .textRenderer(DSTightText(rise: fontSize - baseline, overshoot: fontSize / 2))
+                .textRenderer(DSTightText(rise: fontSize - baseline, overshoot: fontSize / 2, box: wordBox))
         } else {
             content.lineSpacing(0).padding(.vertical, extra / 2)
         }
     }
+
+    /// A text renderer costs something, so only text that has words in a box gets one.
+    @ViewBuilder private func boxed(_ content: Content) -> some View {
+        if let wordBox, #available(iOS 18, macOS 15, *) {
+            content.textRenderer(DSTightText(rise: 0, overshoot: fontSize / 2, box: wordBox))
+        } else {
+            content
+        }
+    }
 }
+
+/// A box round some words of a text, such as a piece of code.
+struct DSWordBox: Equatable {
+    let fill, border: Color?
+    let borderWidth, radius: CGFloat
+    /// How far it reaches above and below the letters.
+    let reach: CGFloat
+}
+
+extension EnvironmentValues {
+    /// The box for the words that `dsInWordBox()` marks. Before iOS 18 they have none.
+    @Entry var dsWordBox: DSWordBox?
+}
+
+extension Text {
+    func dsInWordBox() -> Text {
+        if #available(iOS 18, macOS 15, *) { customAttribute(DSInWordBox()) } else { self }
+    }
+}
+
+@available(iOS 18, macOS 15, *)
+private struct DSInWordBox: TextAttribute {}
 
 private extension View {
     /// Drops an exact line height set further out.
@@ -76,6 +113,7 @@ private extension View {
 private struct DSTightText: TextRenderer {
     let rise: CGFloat
     let overshoot: CGFloat
+    let box: DSWordBox?
 
     /// Top and bottom only: padding at the sides moves centred text.
     var displayPadding: EdgeInsets {
@@ -84,7 +122,28 @@ private struct DSTightText: TextRenderer {
 
     func draw(layout: Text.Layout, in context: inout GraphicsContext) {
         context.translateBy(x: 0, y: -rise)
-        for line in layout { context.draw(line) }
+        for line in layout {
+            if let box { for place in Self.boxes(line, reach: box.reach) { draw(box, at: place, in: &context) } }
+            context.draw(line)
+        }
+    }
+
+    private func draw(_ box: DSWordBox, at place: CGRect, in context: inout GraphicsContext) {
+        let shape = dsShape(box.radius)
+        if let fill = box.fill { context.fill(shape.path(in: place), with: .color(fill)) }
+        if let border = box.border { context.stroke(shape.inset(by: box.borderWidth / 2).path(in: place), with: .color(border), lineWidth: box.borderWidth) }
+    }
+
+    /// Where the marked words of a line are. Runs that follow each other share a box.
+    private static func boxes(_ line: Text.Layout.Line, reach: CGFloat) -> [CGRect] {
+        var found: [CGRect] = [], isOpen = false
+        for run in line {
+            defer { isOpen = run[DSInWordBox.self] != nil }
+            guard run[DSInWordBox.self] != nil else { continue }
+            let place = run.typographicBounds.rect.insetBy(dx: 0, dy: -reach)
+            if isOpen, let last = found.last { found[found.count - 1] = last.union(place) } else { found.append(place) }
+        }
+        return found
     }
 }
 

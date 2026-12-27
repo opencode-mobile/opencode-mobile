@@ -18,7 +18,7 @@ extension InputsPages {
         ], settings: [
             ExtraBlock("inputChips", setting: "fill", ["tonal", "outline", "surface", "soft"], isWide: true) { names(friends) },
         ]) { names($0.state == "empty" ? [] : friends, isError: $0.state == "error") },
-        "codeInput": .wide(extra: [
+        "codeInput": .wide(usualState: "filled", extra: [
             ExtraBlock("partly filled", ExtraItem("focused, three of six", isWide: true) { code("246").dsPreviewState(.focused) }),
         ], settings: [
             ExtraBlock("codeInput", setting: "field", ["outlined", "filled", "underlined"], isWide: true) { code("246") },

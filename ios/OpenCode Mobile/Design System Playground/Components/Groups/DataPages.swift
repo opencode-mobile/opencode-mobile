@@ -2,7 +2,7 @@ import DesignSystemKit
 import PlaygroundCore
 import SwiftUI
 
-/// Pages of the `data` group, by catalogue id.
+/// Pages of the `data` group, by catalogue id. Charts and texts are in `DataDocumentPages.swift`.
 enum DataPages {
     static let pages: [String: SpecimenPage] = [
         "card": .wide(extra: [
@@ -65,6 +65,9 @@ enum DataPages {
         ]) { CarouselSample(kind: $0.variant("kind"), itemWidth: .units(160)) },
         "pageIndicator": SpecimenPage(extra: [ExtraBlock("position", position(1), position(3), position(5))]) { _ in dots(2) },
         "codeSnippet": SpecimenPage(isWide: { $0["kind"] == "block" }, extra: [
+            ExtraBlock("tones", ExtraItem(isWide: true) {
+                snippet("stops:\n-  Fish market\n+  Corner bakery\n   Harbour light", .block, tones: [.muted, .danger, .success])
+            }),
             ExtraBlock("several lines", ExtraItem("block", isWide: true) {
                 snippet("""
                 git switch -c new-idea
@@ -73,7 +76,7 @@ enum DataPages {
                 """, .block)
             }),
         ]) { snippet("npm run build", $0.variant("kind"), isCopied: $0.state == "copied") },
-    ]
+    ].merging(documents) { first, _ in first }
 
     private static func tile(
         _ title: String? = "Hill walks", _ caption: String? = "Six easy routes", source: DSImageSource = .sample(.one),
@@ -132,8 +135,8 @@ enum DataPages {
 
     private static func position(_ page: Int) -> ExtraItem { ExtraItem("\(page) of 5") { dots(page) } }
 
-    private static func snippet(_ code: String, _ kind: DSCodeSnippet.Kind, isCopied: Bool = false) -> DSCodeSnippet {
-        DSCodeSnippet(code, kind: kind, copyLabel: "Copy", copiedLabel: "Copied", isCopied: isCopied)
+    private static func snippet(_ code: String, _ kind: DSCodeSnippet.Kind, tones: [DSCodeSnippet.LineTone?] = [], isCopied: Bool = false) -> DSCodeSnippet {
+        DSCodeSnippet(code, kind: kind, tones: tones, copyLabel: "Copy", copiedLabel: "Copied", isCopied: isCopied)
     }
 }
 

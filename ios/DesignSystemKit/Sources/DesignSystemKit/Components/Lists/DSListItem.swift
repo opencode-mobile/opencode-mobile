@@ -38,6 +38,7 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
     @Environment(\.dsGroupHasEdges) private var groupHasEdges
     @Environment(\.dsSheetMargin) private var sheetMargin
     @Environment(\.dsPaneIsAlone) private var paneIsAlone
+    @Environment(\.dsRowIsFlush) private var isFlush
 
     /// `isSelected` shows in the first pane of a Split Pane only while the second one is beside it.
     /// `titleIcon` marks the title, such as a checked account; its label is read after the title.
@@ -72,7 +73,7 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
     public var body: some View {
         let style = theme.component("listItem")
         // Straight in a sheet, a row's text lines up with the sheet's title.
-        let sheetOutset = groupCorner == nil ? min(sheetMargin, style.space("padX")) : 0
+        let sheetOutset = groupCorner == nil && !isFlush ? min(sheetMargin, style.space("padX")) : 0
         shaped(style)
             .padding(.horizontal, -(sheetOutset + insets.outset))
             .preference(key: DSRowReach.self, value: sheetOutset + insets.outset)
@@ -100,7 +101,7 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
     }
 
     private var isSelected: Bool { isMarkedSelected && !paneIsAlone }
-    private var insets: DSRowInsets { DSRowInsets(theme, hasEdges: groupHasEdges) }
+    private var insets: DSRowInsets { isFlush ? DSRowInsets(content: 0, outset: 0) : DSRowInsets(theme, hasEdges: groupHasEdges) }
     private var holdsControl: Bool { leading == .control || trailing == .control }
     private var shownSubtitle: String? { lines == .one ? nil : subtitle }
 

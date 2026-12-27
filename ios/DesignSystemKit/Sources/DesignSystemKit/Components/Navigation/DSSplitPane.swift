@@ -86,6 +86,7 @@ public struct DSSplitPane<Primary: View, Secondary: View>: View {
             .dsKeys(keys(room), isOn: hasAccessFocus && !hasFocus && !isStacked)
             #if os(iOS)
                 .onChange(of: showsSecondary) { if isStacked { opener.changed(toSecondary: showsSecondary) } }
+                .background { DSFocusAnchor(box: opener.anchor).accessibilityHidden(true) }
             #endif
         }
     }
@@ -300,11 +301,13 @@ private struct DSPaneSwipe: ViewModifier {
 }
 
 #if os(iOS)
-    /// Remembers what VoiceOver was on when the second pane opened, and goes back there with the list.
+    /// Remembers what VoiceOver and the keyboard were on when the second pane opened, and goes back there with the list.
     @MainActor private final class DSPaneOpener {
+        let anchor = DSFocusAnchor.Box()
         private weak var element: NSObject?
 
         func changed(toSecondary: Bool) {
+            sequence(first: anchor.view as UIResponder?, next: { $0?.next }).lazy.compactMap { $0 as? DSFocusAreaController }.first?.paneChanged(toSecondary: toSecondary)
             if toSecondary {
                 element = UIAccessibility.focusedElement(using: .notificationVoiceOver) as? NSObject
                 UIAccessibility.post(notification: .screenChanged, argument: nil)

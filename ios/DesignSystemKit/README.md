@@ -102,7 +102,16 @@ The user sees the system's own focus highlight instead of the style's focus ring
 element clear of the bars, but not the whole Card around a button. It also goes by place on the screen, so the leading
 actions of a row in `DSSwipeActions` come before the row, and it keeps Up and Down on a wheel of `DSPicker` for itself:
 Page Up and Page Down then go one option at a time, and Home, End and letters work as ever. `DSFullKeyboardAccess.isOn`
-tells whether it is on.
+tells whether it is on. On the handle of a `DSReorderableList` Page Up, Page Down and the side arrows move the lifted
+row for the same reason, and the system's highlight stays where the row was until focus moves. In a `DSTable`, a
+`DSTreeRow` and a range month each header, row and day is then a stop of its own, and a table scrolls to the header with
+focus. One that scrolls sideways and has no header to sort by cannot be reached with it.
+
+A plain keyboard on an iPad takes all that is in one scroll view for one stop: Tab goes to the next scroll view, and the
+arrow keys go on to the next control where the control with focus does not use them.
+
+`DSDateAndTimePicker` is the system's own control for a day and a time, which draws the chosen day in the text's colour
+and has no setting for its shape or its text. The month of a range is drawn here and follows every setting.
 - `theme.overriding("<id>", ["<setting>": "<word>"])` with `.environment(\.dsTheme, ...)` shows an option the
   current style does not use.
 
@@ -112,6 +121,9 @@ tells whether it is on.
   shorter when neither side has room, as Popover does.
 - `.dsKeyboardFocus { ... }` tells whether keyboard focus is on a view, by its place, and `.dsKeys(_:)` runs an action
   for a key. Both work with Full Keyboard Access. Do not use `.focused` on a button: it hides the button from it.
+- `.dsKeyStop(_:action:)` makes a control with buttons in it one stop for a plain keyboard, and `.dsShowsItself(_:)`
+  scrolls the page to the part the keys have moved to.
+- `.dsHoldsWords(_:padding:)` keeps a view as wide as its longest word. A `DSGrid` sees that and drops a column.
 - `accessibilitySortPriority` counts within the nearest `.accessibilityElement(children: .contain)` around it, and
   beyond the component when it has none. Put the views in the order they are read where you can, and use `zIndex` for
   what lies on top.
@@ -157,6 +169,11 @@ DSScreenScaffold {
   everything in it.
 - `DSPullToRefresh` goes round the content inside the scaffold, and `DSSwipeActions` round each `DSListItem` of a
   `DSListGroup`. Both keep the gesture's equivalents for the keyboard and VoiceOver to themselves.
+- `DSReorderableList` says which row went where; the screen changes its order. `DSTable` asks for a sort the same way.
+- `DSRenderedMarkdown` draws a parsed text and reads no Markdown itself. An app maps what `shared/markdown-core` gives
+  it to `DSMarkdownDocument`, as `MarkdownSamples` does for the playground.
+- Keyboard focus follows a stacked `DSSplitPane` to the page that opens and back to the row inside a `dsOverlayHost`.
+  In a window without one the system decides where it goes.
 
 ### Custom renderers
 
