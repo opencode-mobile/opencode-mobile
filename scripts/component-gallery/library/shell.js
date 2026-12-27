@@ -2,7 +2,7 @@
 // says what they hold and how they behave; the native playgrounds follow the same.
 // The whole page is one style scope, so its own chrome restyles too. Selection lives in the URL hash.
 (() => {
-  const { catalog, icons, manifest, styles, components, screens, renderers, createContext, resolveSettings, settingRows, rendererKey, esc, SCALES, live, keep, mix, contrast, ratioText, findComponents, firstPair, choosePair, pageKey, carryOver, PAIR, parts } = window.DSLibrary;
+  const { catalog, icons, manifest, styles, components, screens, renderers, createContext, resolveSettings, settingRows, rendererKey, esc, SCALES, live, keep, focus, mix, contrast, ratioText, findComponents, firstPair, choosePair, pageKey, carryOver, PAIR, parts } = window.DSLibrary;
   const root = document.getElementById("library"), systemDark = matchMedia("(prefers-color-scheme: dark)");
   const entry = (id) => catalog.components.find((c) => c.id === id);
   const MODES = ["light", "dark", "system"];
@@ -338,12 +338,18 @@
     return columns ? { scroller: columns, root: at, line: names.getBoundingClientRect().bottom } : { scroller: document.scrollingElement, root: at, line: line() };
   }
   const sideways = () => root.querySelector(".lib-columns, .lib-phone-row");
+  /** Where the reader last scrolled the page to, as keep.js reads it. */
+  let place, width = innerWidth, height = innerHeight;
+  const readIn = () => pair ?? state.style;
+  document.addEventListener("scroll", ({ target }) => { if (focus.settled() && innerWidth === width && innerHeight === height && (target === document || target.matches(".lib-columns"))) place = keep.readPage(reading(readIn())); }, { capture: true, passive: true });
   const paint = (how) => window.DSLibrary.focus.redrawing(() => draw(how));
   function draw({ fresh = false } = {}) {
     const ctx = createContext({ style: state.style, theme: state.theme, mode: resolvedMode() }), key = pageKey(state), same = !fresh && painted === key;
     const wasPair = same ? pair : undefined, nowPair = paired() ? shownStyle() : undefined;
     // The old page is still there, in its old layout. The style it was read in, or the one that is read next, says where the reader is.
-    const place = same ? keep.readPage(reading(wasPair ?? nowPair ?? state.style)) : undefined, left = sideways()?.scrollLeft;
+    place = same ? place ?? keep.readPage(reading(wasPair ?? nowPair ?? state.style)) : undefined;
+    focus.settle();
+    const left = sideways()?.scrollLeft;
     if (same) {
       for (const was of kept.values()) was.focus = -1; // Focus is in one place, and not in a style that was put away.
       for (const [name, el] of slots()) kept.set(wasPair ? PAIR : name, keep.read(el));
@@ -418,7 +424,16 @@
   // Crossing a width changes what a page is made of; anything else only changes how it fits.
   const shapeNow = () => [innerWidth >= BESIDE, innerWidth < COLUMNS].join();
   let shape = shapeNow();
-  addEventListener("resize", () => { const now = shapeNow(); if (now === shape) fit(); else { shape = now; paint(); } });
+  addEventListener("resize", () => {
+    const now = shapeNow(), bars = innerWidth === width && matchMedia("(pointer: coarse)").matches; // A phone's browser shows or hides its own bars while the reader scrolls.
+    [width, height] = [innerWidth, innerHeight];
+    if (now !== shape) { shape = now; paint(); return; }
+    if (!bars) focus.settle();
+    fit();
+    if (bars) return;
+    keep.restore(root);
+    if (place) keep.writePage(reading(readIn()), place);
+  });
   // A press shows on the innermost thing that has a pressed look, for at least SEEN ms so a quick tap is seen. The tap itself does not wait.
   // A scroll takes it off at once. The value tells presses apart, so an earlier one does not end a later one.
   const SEEN = 200;

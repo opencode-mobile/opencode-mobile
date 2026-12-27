@@ -86,14 +86,14 @@
 .ds-inlineNotice[data-set-accent="bar"]::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: 0; inline-size: calc(var(--ds-stroke-thick) * 2); background: var(--tone); }
 /* The icon sits on the first line of the title. */
 .ds-inlineNotice > .ds-tone { align-items: center; block-size: 1lh; }
-.ds-inlineNotice-text { flex: 1 1 0; display: grid; gap: var(--ds-space-xxs); min-width: min-content; overflow-wrap: anywhere; }
+.ds-inlineNotice-text { flex: 1 1 0; display: flex; flex-direction: column; gap: var(--ds-space-xxs); max-inline-size: 100%; overflow-wrap: break-word; }
 .ds-inlineNotice-text > :is(.ds-inlineNotice-link, .ds-inlineNotice-button) { overflow-wrap: normal; }
 .ds-inlineNotice .ds-dismiss { --in: calc(var(--ds-space-lg) - var(--ds-space-sm)); position: absolute; margin: 0; inset-block-start: calc(var(--ds-space-md) - var(--ds-space-sm)); inset-inline-end: var(--in); }
 .ds-inlineNotice .ds-dismiss:has(> [data-emphasis="secondary"]) { --in: var(--ds-space-sm); inset-block-start: var(--ds-space-sm); }
 .ds-inlineNotice:has(> .ds-dismiss) { padding-inline-end: calc(var(--ds-space-lg) + var(--ds-iconButton-sizeCompact) - var(--ds-space-sm) + var(--ds-space-md)); min-block-size: calc(var(--ds-iconButton-sizeCompact) + var(--ds-space-sm) * 2); }
 .ds-inlineNotice-body { color: var(--ds-color-text); }
-.ds-inlineNotice-link { margin-block-start: var(--ds-space-xs); justify-self: start; }
-.ds-inlineNotice-button { margin-block-start: var(--ds-space-sm); justify-self: start; }
+.ds-inlineNotice-link { margin-block-start: var(--ds-space-xs); align-self: start; }
+.ds-inlineNotice-button { margin-block-start: var(--ds-space-sm); align-self: start; }
 .ds-inlineNotice-media { flex: none; inline-size: calc(var(--ds-size-controlLg) + var(--ds-space-sm)); }
 .ds-root .ds-inlineNotice-media > .ds-image { border-radius: var(--ds-radius-xs); }
 .ds-notice-link { color: var(--ds-color-accentText); }

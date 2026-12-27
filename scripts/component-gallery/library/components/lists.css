@@ -8,7 +8,7 @@
 .ds-listItem-text { display: grid; grid-template-columns: minmax(0, 1fr); flex: 1; min-width: 0; }
 /* The text beside a labelled Button. Under its least width the Button goes on a line of its own below the text. */
 .ds-listItem-beside { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: var(--ds-space-sm) var(--ds-space-md); min-width: 0; }
-.ds-listItem-beside > .ds-listItem-text { flex: 1 0 var(--words); }
+.ds-listItem-beside > .ds-listItem-text { flex: 1 0 var(--words); max-inline-size: 100%; }
 .ds-listItem-beside > .ds-listItem-trailing { max-width: 100%; }
 .ds-listItem-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ds-listItem-named { display: flex; align-items: center; gap: var(--ds-space-xs); min-width: 0; }
@@ -34,6 +34,16 @@
 .ds-listItem-trailing > .ds-iconButton[data-emphasis="tertiary"] { margin-inline-end: calc((var(--ds-size-iconSm) - var(--ds-iconButton-sizeCompact)) / 2); }
 /* The row is the touch target, so a checkbox in it takes only its own width. */
 .ds-listItem-leading > .ds-choice { min-width: 0; min-height: 0; }
+/* Large text: no word is cut, and what stands round the words gives way before one breaks. */
+.ds-listItem[data-whole] { gap: var(--ds-space-sm) var(--ds-space-md); }
+.ds-listItem[data-whole] .ds-listItem-title { overflow: visible; white-space: normal; text-align: start; overflow-wrap: break-word; }
+.ds-root .ds-listItem[data-whole] .ds-listItem-clamp { display: block; overflow: visible; overflow-wrap: break-word; }
+.ds-listItem:not([data-whole]) wbr { display: none; }
+.ds-listItem[data-measure] .ds-listItem-text { flex: none; inline-size: min-content; max-inline-size: none; grid-template-columns: min-content; }
+.ds-listItem:is([data-up], [data-down]) { flex-wrap: wrap; }
+.ds-listItem[data-up] > .ds-listItem-leading { inline-size: 100%; max-width: none; }
+.ds-listItem[data-down] > .ds-listItem-text { flex-basis: 100%; }
+.ds-listItem[data-down] > .ds-listItem-trailing { margin-inline-start: auto; max-width: 100%; }
 /* Selected */
 .ds-listItem[data-set-selected="tonal"][data-state="selected"] { background-color: var(--ds-color-accentSoft); color: var(--ds-color-onAccentSoft); }
 .ds-listItem[data-set-selected="tonal"][data-state="selected"] :is(.ds-listItem-leading, .ds-listItem-disc, .ds-listItem-trailing, .ds-listItem-subtitle) { color: inherit; }
@@ -59,8 +69,8 @@
 .ds-listGroup[data-set-container="inset"]:not([data-set-separator="gap"]) > .ds-listGroup-rows { padding: var(--ds-space-xs); }
 
 /* Section Header */
-.ds-sectionHeader { --rule: var(--ds-divider-stroke) solid var(--ds-divider-color); display: flex; align-items: center; justify-content: space-between; gap: var(--ds-space-md); padding: var(--ds-space-xs) var(--ds-sectionHeader-padX); }
-.ds-sectionHeader-title { min-width: 0; overflow-wrap: anywhere; }
+.ds-sectionHeader { --rule: var(--ds-divider-stroke) solid var(--ds-divider-color); display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-space-sm) var(--ds-space-md); padding: var(--ds-space-xs) var(--ds-sectionHeader-padX); }
+.ds-sectionHeader-title { flex: 1 1 0; max-inline-size: 100%; overflow-wrap: break-word; }
 .ds-sectionHeader[data-set-color="textMuted"] > .ds-sectionHeader-title { color: var(--ds-color-textMuted); }
 .ds-sectionHeader[data-set-color="text"] > .ds-sectionHeader-title { color: var(--ds-color-text); }
 .ds-sectionHeader[data-set-color="accent"] > .ds-sectionHeader-title { color: var(--ds-color-accentText); }
@@ -82,7 +92,8 @@
 .ds-accordion[data-set-container="card"] { gap: var(--ds-space-sm); --pad: var(--ds-space-lg); }
 .ds-accordion[data-set-container="plain"] > .ds-accordion-item { border-block-end: var(--ds-accordion-stroke) solid var(--ds-color-border); }
 .ds-accordion[data-set-container="plain"] > .ds-accordion-item:first-child { border-block-start: var(--ds-accordion-stroke) solid var(--ds-color-border); }
-.ds-accordion-header { display: flex; align-items: center; justify-content: space-between; gap: var(--ds-space-md); min-height: max(var(--ds-size-row), var(--ds-size-touch)); padding: var(--ds-space-sm) var(--pad); border-radius: var(--ds-accordion-radius); list-style: none; }
+/* A title beside a control: `flex: 1 1 0` with the automatic least width is its longest word, so the control goes below before a word breaks. */
+.ds-accordion-header { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-space-sm) var(--ds-space-md); min-height: max(var(--ds-size-row), var(--ds-size-touch)); padding: var(--ds-space-sm) var(--pad); border-radius: var(--ds-accordion-radius); list-style: none; }
 /* Its fill keeps off the text the way a List Item's does. */
 .ds-accordion[data-set-container="plain"] .ds-accordion-header { margin-inline: calc(var(--bleed) * -1); padding-inline: calc(var(--pad) + var(--bleed)); }
 .ds-accordion-header::-webkit-details-marker { display: none; }
@@ -91,7 +102,8 @@
 .ds-root .ds-accordion[data-set-container="card"] .ds-accordion-header.ds-press[data-ds-press="scale"] { scale: none; }
 .ds-accordion[data-set-container="card"] > .ds-accordion-item { transition: scale var(--ds-motion-quick) var(--ds-motion-easing); }
 .ds-accordion[data-set-container="card"] > .ds-accordion-item:has(> .ds-accordion-header[data-ds-press="scale"]:is(:active, [data-touched], [data-state="pressed"])) { scale: var(--ds-press-scale); }
-.ds-accordion-indicator { display: grid; flex: none; color: var(--ds-color-textMuted); }
+.ds-accordion-header > :first-child { flex: 1 1 0; max-inline-size: 100%; overflow-wrap: break-word; }
+.ds-accordion-indicator { display: grid; flex: none; margin-inline-start: auto; color: var(--ds-color-textMuted); }
 .ds-accordion-indicator > * { grid-area: 1 / 1; transition: rotate var(--ds-motion-standard) var(--ds-motion-easing); }
 .ds-accordion[data-set-indicator="chevron"] [open] > .ds-accordion-header .ds-glyph { rotate: 180deg; }
 .ds-accordion[data-set-indicator="plus"] :not([open]) > .ds-accordion-header .ds-glyph:last-child { visibility: hidden; }

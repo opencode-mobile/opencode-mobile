@@ -21,6 +21,37 @@
     badge: (p, ctx) => ctx.render("badge", { kind: "count", count: p.trailingContent ?? 3 }),
   };
 
+  /**
+   * README.md, "A title beside a control": what stands round `words` gives way before a word in it breaks. A Button with a label wraps
+   * below by itself, at the width this sets; then `data-up` puts what is before the words above them, and `data-down` what is after them below.
+   */
+  function giveWay(row, { before, words, after, least = 0 }) {
+    const [lead, text, end] = [before, words, after].map((x) => row.querySelector(x)), labelled = !!end?.querySelector(":scope > .ds-button:not([data-no-label])");
+    let seen;
+    const measure = () => {
+      const key = `${row.clientWidth}|${row.textContent}`;
+      if (!row.clientWidth || key === seen) return;
+      seen = key;
+      for (const name of ["data-up", "data-down"]) row.removeAttribute(name);
+      row.setAttribute("data-measure", "");
+      const css = getComputedStyle(row), gap = parseFloat(css.columnGap), all = row.clientWidth - parseFloat(css.paddingInlineStart) - parseFloat(css.paddingInlineEnd);
+      const wide = (x) => (x ? Math.ceil(x.getBoundingClientRect().width / (row.getBoundingClientRect().width / row.offsetWidth || 1)) : 0), word = wide(text), taken = (x) => (x ? wide(x) + gap : 0);
+      const need = labelled ? Math.max(word, wide(end)) : word + taken(end);
+      row.removeAttribute("data-measure");
+      if (labelled) text.parentElement.style.setProperty("--words", `${Math.max(least, word)}px`);
+      row.toggleAttribute("data-up", !!lead && all - taken(lead) < need);
+      row.toggleAttribute("data-down", !!end && !labelled && all - (row.hasAttribute("data-up") ? 0 : taken(lead)) < need);
+    };
+    measure();
+    const watch = new ResizeObserver(measure);
+    for (const x of [row, end]) if (x) watch.observe(x);
+    new MutationObserver(measure).observe(row, { subtree: true, childList: true, characterData: true });
+  }
+  window.DSLibrary.giveWay = giveWay;
+
+  /** An address may break after these marks, where it is shown in full. */
+  const soft = (words) => esc(words).replace(/([@./_])(?=\p{L})/gu, "$1<wbr>");
+
   /** The least width of a row's text beside a labelled Button. */
   const WORDS = 96;
   define({
@@ -63,7 +94,7 @@
       const s = ctx.settings("listItem"), holdsControl = p.leading === "control" || p.trailing === "control";
       const tag = holdsControl ? "div" : "button", off = p.state === "disabled" && !holdsControl;
       const slot = (side, html) => (html ? `<span class="ds-listItem-${side}">${html}</span>` : "");
-      const subtitle = p.lines !== "one" && p.subtitle ? `<span class="ds-listItem-subtitle"><span ${ctx.look({ class: "ds-listItem-clamp", text: s.subtitleText })}>${esc(p.subtitle)}</span></span>` : "";
+      const subtitle = p.lines !== "one" && p.subtitle ? `<span class="ds-listItem-subtitle"><span ${ctx.look({ class: "ds-listItem-clamp", text: s.subtitleText })}>${soft(p.subtitle)}</span></span>` : "";
       const hit = p.pressable && holdsControl, title = ctx.look({ class: `ds-listItem-title${hit ? " ds-listItem-hit" : ""}`, text: s.titleText }), current = p.state === "selected" ? ' aria-current="true"' : "";
       const named = (html) => (p.titleIcon ? `<span class="ds-listItem-named">${html}<span class="ds-listItem-mark"${p.titleIconLabel ? ` role="img" aria-label="${esc(p.titleIconLabel)}"` : ""}>${ctx.icon(p.titleIcon, "small", "solid")}</span></span>` : html);
       const trailing = slot("trailing", p.trailingSlot ?? trailingSlot[p.trailing](p, ctx)), beside = /class="ds-button /.test(trailing);
@@ -73,6 +104,9 @@
         + trailing + (beside ? "</span>" : "") + `</${tag}>`;
     },
     attach(element) {
+      const whole = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 > window.DSLibrary.CUT_UP_TO;
+      element.toggleAttribute("data-whole", whole);
+      if (whole) giveWay(element, { before: ":scope > .ds-listItem-leading", words: ".ds-listItem-text", after: ".ds-listItem-trailing", least: WORDS });
       if (element.tagName !== "DIV" || element.querySelector(".ds-listItem-hit")) return;
       const control = element.querySelector(':is([data-leading="control"] > .ds-listItem-leading, [data-trailing="control"] .ds-listItem-trailing) :is(input, button)');
       if (!control) return;

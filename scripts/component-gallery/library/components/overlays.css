@@ -11,7 +11,7 @@
 
 /* So little room between the fixed parts that all of it scrolls. */
 .ds-root [data-rolls] { overflow-y: auto; }
-.ds-root [data-rolls] > :is(.ds-bottomSheet-body, .ds-dialog-body, .ds-modal-body) { flex: none; overflow: visible; }
+.ds-root [data-rolls] > :is(.ds-bottomSheet-body, .ds-dialog-body, .ds-modal-body, .ds-rail-list) { flex: none; overflow: visible; }
 .ds-root [data-rolls]:focus-visible { outline-offset: calc(var(--ds-focus-width) * -1); }
 
 /* Bottom Sheet */

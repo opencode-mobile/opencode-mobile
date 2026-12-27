@@ -218,6 +218,8 @@
   }
 
   window.DSLibrary = {
+    CUT_UP_TO: 1.3, // Above this text size the words of a Media Tile and a List Item are shown in full.
+    CUT_UP_TO: 1.3, // Above this text size the words of a Media Tile and a List Item are shown in full.
     catalog, icons, manifest, styles, components, screens, renderers,
     define, defineRenderer, defineScreen, createContext, resolveSettings, settingRows, resolveFill, rendererKey, solidPath, esc, SCALES, sampleDocument, withSample,
   };

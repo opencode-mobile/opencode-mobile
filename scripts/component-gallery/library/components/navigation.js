@@ -246,7 +246,18 @@
     },
     // A drag towards the edge it came from takes the panel along; past a quarter of its width it closes.
     attach(el) {
-      const dialog = parts.attachModal(el, { light: true, focus: "[aria-current]" }), panel = el.querySelector(".ds-navigationDrawer-panel");
+      const dialog = parts.attachModal(el, { light: true, focus: "[aria-current]" }), panel = el.querySelector(".ds-navigationDrawer-panel"), list = panel.querySelector(":scope > .ds-rail-list");
+      // README.md, "Keyboard focus" 5: with too little room left for the places, the header and the footer scroll with them.
+      const roll = () => {
+        if (!panel.offsetHeight) return;
+        const top = panel.scrollTop, at = list.scrollTop;
+        panel.removeAttribute("data-rolls");
+        panel.toggleAttribute("data-rolls", list.scrollHeight > list.clientHeight + 1 && list.clientHeight < 2 * parseFloat(getComputedStyle(list).getPropertyValue("--ds-size-touch")));
+        if (panel.hasAttribute("data-rolls")) panel.scrollTop = top; else list.scrollTop = at;
+      };
+      roll();
+      const watch = new ResizeObserver(roll);
+      for (const x of [el, ...panel.children]) watch.observe(x);
       if (!dialog && el.dataset.state === "dragging") return;
       const close = () => (dialog ? dialog.close() : el.dispatchEvent(new CustomEvent("ds-close")));
       el.querySelectorAll(".ds-rail-item").forEach((item) => item.addEventListener("click", () => { if (dialog) { choose(el, item); close(); } else if (item.hasAttribute("aria-current")) close(); }));

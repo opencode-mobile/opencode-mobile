@@ -75,6 +75,7 @@
         + `${p.glyph ? ctx.icon(p.glyph) : ""}<span class="ds-selectableCard-text"><span ${ctx.look({ text: "heading" })}>${esc(p.title)}</span>${p.body ? `<span ${ctx.look({ class: "ds-selectableCard-body", text: "body" })}>${esc(p.body)}</span>` : ""}</span>`
         + `${s.selected === "check" ? `<span class="ds-selectableCard-check">${ctx.icon("check", "small")}</span>` : ""}</label>`;
     },
+    attach: (el) => window.DSLibrary.giveWay(el, { before: ":scope > .ds-glyph", words: ".ds-selectableCard-text", after: ".ds-selectableCard-check" }),
   });
 
   /* ---------- Stat Tile ---------- */
@@ -153,8 +154,6 @@
   });
 
   /* ---------- Media Tile ---------- */
-  /** Above this text size a tile's words are shown in full. */
-  const CUT_UP_TO = 1.3;
   define({
     id: "mediaTile",
     sample: { source: "sample:1", title: "Hill walks", caption: "Six easy routes" },
@@ -173,7 +172,7 @@
       const words = line("title", s.titleText, p.title) + line("caption", s.captionText, p.caption);
       return `<button type="button" ${ctx.attrs("mediaTile", p, { press: true })}${s.pictureRadius === "full" ? " data-full" : ""} aria-label="${esc(name)}"${p.state === "disabled" ? " disabled" : ""}>${picture}${words ? `<span class="ds-mediaTile-words">${words}</span>` : ""}</button>`;
     },
-    attach: (el) => el.toggleAttribute("data-whole", parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 > CUT_UP_TO),
+    attach: (el) => el.toggleAttribute("data-whole", parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 > window.DSLibrary.CUT_UP_TO),
   });
 
   /* ---------- Page Indicator ---------- */

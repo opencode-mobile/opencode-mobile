@@ -8,26 +8,39 @@
   const FOCUSABLE = "button, a, input, textarea, summary, [tabindex]";
   const all = (root, selector) => [...root.querySelectorAll(selector)];
 
-  /** Where a scroller is: at an end, or by the part at its top edge, because parts differ in height between styles. */
-  function readPlace({ scrollLeft: left, scrollTop: top, scrollHeight, clientHeight }, parts, line) {
-    const at = parts.findIndex((x) => x.getBoundingClientRect().bottom > line);
-    return { left, top, end: top > 0 && top + clientHeight >= scrollHeight - 2, at, offset: at < 0 ? 0 : parts[at].getBoundingClientRect().top - line };
+  /** How much larger `el` is drawn than it is laid out: a phone can be drawn smaller than it is. */
+  const scaleOf = (el) => (el === document.scrollingElement ? 1 : el.getBoundingClientRect().height / el.offsetHeight || 1);
+  /** Where a scroller is: at an end, or by the innermost part at its top edge, because parts differ in height between styles and widths. */
+  function readPlace(el, parts, line) {
+    const { scrollLeft: left, scrollTop: top, scrollHeight, clientHeight } = el, boxes = parts.map((x) => x.getBoundingClientRect());
+    const over = boxes.findLastIndex((r) => r.height && r.top <= line && r.bottom > line), at = over < 0 ? boxes.findIndex((r) => r.height && r.top > line) : over;
+    return { left, top, room: clientHeight, end: top > 0 && top + clientHeight >= scrollHeight - 2, at, offset: at < 0 ? 0 : (boxes[at].top - line) / scaleOf(el) };
   }
   function writePlace(el, parts, line, was) {
     el.scrollLeft = was.left;
-    if (!was.top) return;
-    if (was.end) { el.scrollTop = el.scrollHeight; return; }
+    if (!was.top) { el.scrollTop = 0; return; }
+    if (was.end && el.clientHeight > was.room * 0.8) { el.scrollTop = el.scrollHeight; return; } // In a much lower window the end is not what they were reading.
     el.scrollTop = was.top;
     const part = parts[was.at];
-    if (part) el.scrollTop += part.getBoundingClientRect().top - line - was.offset;
+    if (part) el.scrollTop += (part.getBoundingClientRect().top - line) / scaleOf(el) - was.offset;
   }
+
+  /*
+   * A layout can be too short to keep the reader's place, and stops at its end. So the place is the one they last scrolled to, not the one
+   * a layout made of it: it stays through any number of changes until they scroll again.
+   */
+  const places = new WeakMap(), inside = (el) => [el, all(el, "[data-ds]"), el.getBoundingClientRect().top];
+  const { settled } = window.DSLibrary.focus;
+  document.addEventListener("scroll", ({ target }) => { if (settled() && target !== document && target.matches(SCROLLERS)) places.set(target, readPlace(...inside(target))); }, { capture: true, passive: true });
+  /** Puts every scroller in `root` back where the reader left it. */
+  const restore = (root) => { for (const el of all(root, SCROLLERS)) if (places.has(el)) writePlace(...inside(el), places.get(el)); };
 
   /** What was done in `root`, which holds the same things in the same order whenever its page is drawn. */
   const read = (root) => ({
     inputs: all(root, "input, textarea").map((x) => ({ value: x.value, checked: x.checked, mixed: x.indeterminate })),
     open: all(root, "details").map((x) => x.open),
     parts: [...components].filter(([, def]) => def.keep).map(([id, def]) => [id, all(root, `[data-ds="${id}"]`).map((el) => def.keep.read(el))]),
-    scrollers: all(root, SCROLLERS).map((el) => (el.scrollTop || el.scrollLeft ? readPlace(el, all(el, "[data-ds]"), el.getBoundingClientRect().top) : undefined)),
+    scrollers: all(root, SCROLLERS).map((el) => places.get(el) ?? (el.scrollTop || el.scrollLeft ? readPlace(...inside(el)) : undefined)),
     focus: all(root, FOCUSABLE).indexOf(document.activeElement),
     caret: root.contains(document.activeElement) && typeof document.activeElement.selectionStart === "number" ? [document.activeElement.selectionStart, document.activeElement.selectionEnd] : undefined,
   });
@@ -50,12 +63,12 @@
       if (el && document.activeElement !== el) window.DSLibrary.focus.gone(el); // The new layout does not show it.
       else if (was.caret) el?.setSelectionRange?.(...was.caret);
     }
-    all(root, SCROLLERS).forEach((el, i) => { if (was.scrollers[i]) writePlace(el, all(el, "[data-ds]"), el.getBoundingClientRect().top, was.scrollers[i]); });
+    all(root, SCROLLERS).forEach((el, i) => { if (was.scrollers[i]) { writePlace(...inside(el), was.scrollers[i]); places.set(el, was.scrollers[i]); } });
   }
 
   /** Where the reader is on the page: `scroller` moves it, `root` holds its parts and `line` is where in the window they start to show. */
   const readPage = ({ scroller, root, line }) => readPlace(scroller, all(root, PAGE_PARTS), line);
   const writePage = ({ scroller, root, line }, was) => writePlace(scroller, all(root, PAGE_PARTS), line, was);
 
-  window.DSLibrary.keep = { read, write, readPage, writePage };
+  window.DSLibrary.keep = { read, write, readPage, writePage, restore };
 })();

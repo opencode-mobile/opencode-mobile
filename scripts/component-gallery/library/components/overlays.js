@@ -419,7 +419,7 @@
         const by = { ArrowRight: 1, ArrowLeft: -1 }[e.key], flat = { ArrowRight: [-1, 0], ArrowLeft: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
         if (zoom > 1 && flat) { x += flat[0] * panel.offsetWidth / 4; y += flat[1] * panel.offsetHeight / 4; zoomTo(zoom); }
         else if (by) turn(at + (rtl() ? -by : by), "instant");
-        else if (e.key === "Home" || e.key === "End") turn(e.key === "Home" ? 0 : list.length - 1);
+        else if (e.key === "Home" || e.key === "End") turn(e.key === "Home" ? 0 : list.length - 1, "instant");
         else if (e.key === "+" || e.key === "=") zoomTo(zoom === 1 ? TWICE : zoom * 1.5);
         else if (e.key === "-" || e.key === "0") zoomTo(1);
         else return;

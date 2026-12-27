@@ -67,6 +67,7 @@
       for (const c of over) {
         const r = c.x.getBoundingClientRect(), pinned = box.contains(c.x);
         if (c.scroller && c.scroller !== box && box.contains(c.scroller)) continue; // It moves along with this one.
+        if (page && c.x.closest(".ds-screenScaffold")?.contains(shape) && !c.scroller) continue; // So does a screen's own bar.
         if (!all && c.scroller && boxes.slice(i + 1).some((o) => o.box === c.scroller)) continue;
         if (c.axis === "y" && el.closest("thead")?.contains(c.x)) continue; // The header itself.
         if (c.axis === "x" ? !(pinned && x && c.x.closest("table") === el.closest("table")) : !(y && r.left < right && r.right > left && (!c.x.closest("table") || c.x.closest("table") === el.closest("table")))) continue;
@@ -93,7 +94,16 @@
     requestAnimationFrame(() => { if (focused() === el) { show(el, keep); note(); } });
   }
   let inView = false, quiet = false, pointed = false;
-  /** Whether any of what has focus can be seen, in the window and in every scroller round it. When the person has scrolled away from it, a change of size does not pull them back. */
+  /** Says that what moves in the next frames is a new layout and not the person: its scroll events, and what is measured again after it. */
+  let settling = 0;
+  function settle() {
+    settling++;
+    let frames = 4;
+    const next = () => { if (--frames) requestAnimationFrame(next); else settling--; };
+    requestAnimationFrame(next);
+  }
+  const settled = () => !settling;
+  /** Whether any of what has focus can be seen, in the window and in every scroller round it. When the person has scrolled away from it, a change of size does not pull them back, also when a layout in between happened to show it. */
   const note = () => {
     const el = focused(), r = el?.getBoundingClientRect();
     inView = !!r && r.bottom > 0 && r.top < innerHeight && scrollersOf(el).slice(0, -1).every(({ box }) => { const at = box.getBoundingClientRect(); return r.bottom > at.top && r.top < at.bottom && r.right > at.left && r.left < at.right; });
@@ -172,7 +182,8 @@
       if (last.el.isConnected && usable(last.el)) { // It is still there. What grew or shrank round it may have pushed it out of sight, without anyone scrolling.
         const was = inView;
         note();
-        if (was && !inView) { inView = true; reveal(); }
+        if (was && !inView) reveal();
+        inView = was;
         return;
       }
       const { el, order } = last;
@@ -182,8 +193,8 @@
     const soon = () => { if (last && !waiting) { waiting = true; requestAnimationFrame(check); } };
     new MutationObserver(soon).observe(document, { subtree: true, childList: true, attributes: true });
     addEventListener("resize", soon);
-    document.addEventListener("scroll", () => requestAnimationFrame(note), { capture: true, passive: true });
-    addEventListener("resize", () => { if (inView) requestAnimationFrame(reveal); });
+    document.addEventListener("scroll", () => { if (settled()) requestAnimationFrame(note); }, { capture: true, passive: true });
+    addEventListener("resize", () => { settle(); if (inView) requestAnimationFrame(reveal); });
   }
-  window.DSLibrary.focus = { cover, reveal, redrawing, controls, scrolls, leave, gone };
+  window.DSLibrary.focus = { cover, reveal, redrawing, controls, scrolls, leave, gone, settle, settled };
 })();
