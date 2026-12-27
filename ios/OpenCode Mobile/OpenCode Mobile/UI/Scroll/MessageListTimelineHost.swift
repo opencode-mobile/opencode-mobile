@@ -24,8 +24,9 @@ where Item.ID == String {
     /// not double-count.
     var bottomOverlayInset: CGFloat = 0
     /// When set, an end-pinned list glides to a new `bottomOverlayInset` on this curve
-    /// instead of its spring: the composer morphing between modes, so the rows keep to its edge.
-    var bottomOverlayAnimation: Animation?
+    /// instead of its spring: the composer morphing between modes or the keyboard moving, so the
+    /// rows keep to the composer's edge.
+    var bottomOverlayCurve: MessageListTimelineInsetCurve?
     /// Extra scroll clearance under the top float stack (todos / review / sync).
     /// Applied via `additionalSafeAreaInsets.top` so the first message rests
     /// below the overlay while content can still scroll under it.
@@ -75,7 +76,7 @@ where Item.ID == String {
         viewController.onNearOldestVisible = onNearOldestVisible
         viewController.isLocalSend = isLocalSend
         viewController.itemContent = itemContent
-        viewController.updateBottomOverlayInset(bottomOverlayInset, animation: bottomOverlayAnimation)
+        viewController.updateBottomOverlayInset(bottomOverlayInset, curve: bottomOverlayCurve)
         viewController.updateTopOverlayInset(topOverlayInset)
         viewController.updateTextScale(context.environment.openCodeTextScale)
         scrollController.attach(viewController)
@@ -254,14 +255,14 @@ where Item.ID == String {
     /// `contentInset.bottom` alone did not expand scroll range here (LLDB).
     /// Subtract inherited system bottom inset so an edge-to-edge host does not
     /// stack the home indicator on top of the measured composer clearance.
-    func updateBottomOverlayInset(_ value: CGFloat, animation: Animation? = nil) {
+    func updateBottomOverlayInset(_ value: CGFloat, curve: MessageListTimelineInsetCurve? = nil) {
         let inset = max(0, value)
         guard abs(bottomOverlayInset - inset) > 0.5 else {
             applyBottomOverlaySafeArea(repinIfNeeded: false)
             return
         }
         bottomOverlayInset = inset
-        applyBottomOverlaySafeArea(repinIfNeeded: true, glideAnimation: animation)
+        applyBottomOverlaySafeArea(repinIfNeeded: true, curve: curve)
     }
 
     override func viewSafeAreaInsetsDidChange() {
@@ -269,7 +270,7 @@ where Item.ID == String {
         applyBottomOverlaySafeArea(repinIfNeeded: false)
     }
 
-    private func applyBottomOverlaySafeArea(repinIfNeeded: Bool, glideAnimation: Animation? = nil) {
+    private func applyBottomOverlaySafeArea(repinIfNeeded: Bool, curve: MessageListTimelineInsetCurve? = nil) {
         guard isViewLoaded else { return }
         let inheritedBottom = max(0, view.safeAreaInsets.bottom - additionalSafeAreaInsets.bottom)
         let inset = max(0, bottomOverlayInset - inheritedBottom)
@@ -285,7 +286,7 @@ where Item.ID == String {
             pendingGlide = PendingGlide(
                 rows: rows,
                 adjustedBottom: collectionView.adjustedContentInset.bottom,
-                animation: glideAnimation
+                curve: curve
             )
         }
         if insetWillChange {
@@ -354,7 +355,7 @@ where Item.ID == String {
         let rows: [GlideRow]
         let adjustedBottom: CGFloat
         /// The curve to glide on; nil uses the inset spring.
-        let animation: Animation?
+        let curve: MessageListTimelineInsetCurve?
     }
 
     private var pendingGlide: PendingGlide?
@@ -365,7 +366,7 @@ where Item.ID == String {
               abs(collectionView.adjustedContentInset.bottom - pending.adjustedBottom) > 0.5
         else { return }
         pendingGlide = nil
-        glideRows(from: pending.rows, animation: pending.animation)
+        glideRows(from: pending.rows, curve: pending.curve)
     }
 
     /// Each visible row's frame in the collection view's viewport, keyed by item, not cell:
@@ -392,7 +393,7 @@ where Item.ID == String {
     /// starts back by the same distance and glides home together. Rows the change scrolled out
     /// glide out as snapshots instead of vanishing. Only transforms move, so the offset,
     /// geometry reports and end-pin logic never see the glide.
-    private func glideRows(from rows: [GlideRow], animation: Animation?) {
+    private func glideRows(from rows: [GlideRow], curve: MessageListTimelineInsetCurve?) {
         // Lay out for the new offset first: until then the visible items are still the old
         // ones, and rows scrolled out would get no stand-in and blink away.
         collectionView.layoutIfNeeded()
@@ -405,8 +406,9 @@ where Item.ID == String {
         let dy = shifts[shifts.count / 2]
         guard abs(dy) > 0.5, abs(dy) < collectionView.bounds.height else { return }
 
-        let moved = collectionView.visibleCells
-        moved.forEach { $0.contentView.transform = CGAffineTransform(translationX: 0, y: dy) }
+        let glide = InsetGlide(cells: collectionView.visibleCells, shift: dy)
+        insetGlide = glide
+        glide.cells.forEach { $0.contentView.transform = CGAffineTransform(translationX: 0, y: dy) }
         let visible = Set(collectionView.indexPathsForVisibleItems)
         let leaving: [UIView] = rows.compactMap { row in
             guard !visible.contains(row.indexPath), let snapshot = row.snapshot else { return nil }
@@ -417,24 +419,22 @@ where Item.ID == String {
         // The inset change arrives inside UIKit's own layout turn, where nested animations
         // can be suppressed. The offsets above are already set (the rows still draw where
         // they were); start the spring from a clean turn.
-        DispatchQueue.main.async {
+        DispatchQueue.main.async { [weak self] in
+            glide.hasStarted = true
             let settle = {
-                moved.forEach { $0.contentView.transform = .identity }
+                glide.cells.forEach { $0.contentView.transform = .identity }
                 leaving.forEach { $0.transform = CGAffineTransform(translationX: 0, y: -dy) }
             }
-            let finish = { leaving.forEach { $0.removeFromSuperview() } }
-            if let animation {
-                if #available(iOS 18.0, *) {
-                    UIView.animate(animation, changes: settle, completion: finish)
-                } else {
-                    UIView.animate(
-                        withDuration: 0.24,
-                        delay: 0,
-                        options: [.curveEaseInOut, .allowUserInteraction, .beginFromCurrentState],
-                        animations: settle,
-                        completion: { _ in finish() }
-                    )
-                }
+            let finish = {
+                leaving.forEach { $0.removeFromSuperview() }
+                if self?.insetGlide === glide { self?.insetGlide = nil }
+            }
+            // Both are layer animations, which a row that joins the glide can copy.
+            if let curve {
+                let animator = curve.makeAnimator()
+                animator.addAnimations(settle)
+                animator.addCompletion { _ in finish() }
+                animator.startAnimation()
                 return
             }
             UIView.animate(
@@ -447,6 +447,53 @@ where Item.ID == String {
                 completion: { _ in finish() }
             )
         }
+    }
+
+    /// The inset glide in flight: the rows it moves, and how far back they started.
+    private final class InsetGlide {
+        var cells: [UICollectionViewCell]
+        let shift: CGFloat
+        /// False until the motion starts, one turn after the rows were put back.
+        var hasStarted = false
+
+        init(cells: [UICollectionViewCell], shift: CGFloat) {
+            self.cells = cells
+            self.shift = shift
+        }
+    }
+
+    private var insetGlide: InsetGlide?
+
+    /// A row displayed during an inset glide takes the same motion. Drawn at its final place it
+    /// sat on, or was covered by, neighbours that were still gliding. Returns false when there
+    /// is no glide to join.
+    private func joinInsetGlide(_ cell: UICollectionViewCell) -> Bool {
+        guard let glide = insetGlide else { return false }
+        let layer = cell.contentView.layer
+        guard glide.hasStarted else {
+            layer.removeAllAnimations()
+            cell.contentView.transform = CGAffineTransform(translationX: 0, y: glide.shift)
+            if !glide.cells.contains(cell) { glide.cells.append(cell) }
+            return true
+        }
+        // The running animations carry their start time, so a copy stays in step with them.
+        let running = glide.cells.lazy
+            .filter { $0 !== cell && $0.window != nil }
+            .map { other -> [(String, CAAnimation)] in
+                let source = other.contentView.layer
+                return (source.animationKeys() ?? []).compactMap { key in
+                    guard let animation = source.animation(forKey: key) as? CAPropertyAnimation,
+                          animation.keyPath?.hasPrefix("transform") == true
+                    else { return nil }
+                    return (key, animation)
+                }
+            }
+            .first { !$0.isEmpty }
+        guard let running else { return false }
+        layer.removeAllAnimations()
+        cell.contentView.transform = .identity
+        running.forEach { layer.add($0.1, forKey: $0.0) }
+        return true
     }
 
     /// A new text size redraws every row and drops the cached heights, which no longer fit.
@@ -1243,7 +1290,6 @@ where Item.ID == String {
         }
 
         let collectionView = MessageListTimelineCollectionView(frame: view.bounds, collectionViewLayout: layout)
-        collectionView.snapsRowResizes = { [weak self] in self?.isSettlingInitialLoad == true }
         collectionView.onDidLayout = { [weak self] in self?.holdEndAfterWidthChange() }
         collectionView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         collectionView.backgroundColor = .clear
@@ -1606,15 +1652,21 @@ where Item.ID == String {
               pendingArrivalIDs.remove(id) != nil
         else {
             // A reused cell may still carry an unfinished arrival.
-            if cell.contentView.alpha < 1 || cell.contentView.transform != .identity {
+            if joinInsetGlide(cell) {
+                cell.contentView.alpha = 1
+            } else if cell.contentView.alpha < 1 || cell.contentView.transform != .identity {
                 cell.contentView.layer.removeAllAnimations()
                 cell.contentView.alpha = 1
                 cell.contentView.transform = .identity
             }
             return
         }
+        // During an inset glide the row moves with its neighbours and only fades in.
+        let joinedGlide = joinInsetGlide(cell)
         cell.contentView.alpha = 0
-        cell.contentView.transform = CGAffineTransform(translationX: 0, y: MessageListTimelineMotion.arrivalRise)
+        if !joinedGlide {
+            cell.contentView.transform = CGAffineTransform(translationX: 0, y: MessageListTimelineMotion.arrivalRise)
+        }
         // willDisplay runs inside the apply's performWithoutAnimation; animate on the next turn.
         DispatchQueue.main.async { [weak self, weak cell] in
             guard let self, let cell else { return }
@@ -1633,7 +1685,7 @@ where Item.ID == String {
                 options: [.curveEaseOut, .allowUserInteraction, .beginFromCurrentState]
             ) {
                 cell.contentView.alpha = 1
-                cell.contentView.transform = .identity
+                if !joinedGlide { cell.contentView.transform = .identity }
             }
         }
     }

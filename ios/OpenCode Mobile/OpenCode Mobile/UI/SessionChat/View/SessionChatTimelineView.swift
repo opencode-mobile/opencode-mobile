@@ -33,7 +33,7 @@ struct SessionChatTimelineViewProps {
     /// Extra bottom inset so the timeline can scroll under a floating composer.
     let bottomOverlayInset: CGFloat
     /// Set while the composer morphs between modes: the end-pinned list follows its edge on this curve.
-    let bottomOverlayAnimation: Animation?
+    let bottomOverlayCurve: MessageListTimelineInsetCurve?
     /// Solid height of the composer scrim, drawn over the list and under the floating pills.
     /// Nil when the composer style has no scrim.
     let composerScrimHeight: CGFloat?
@@ -102,7 +102,7 @@ struct SessionChatTimelineViewProps {
         hideLiveRetryFailures: Bool = false,
         hideRetryCountdown: Bool = false,
         bottomOverlayInset: CGFloat = 0,
-        bottomOverlayAnimation: Animation? = nil,
+        bottomOverlayCurve: MessageListTimelineInsetCurve? = nil,
         composerScrimHeight: CGFloat? = nil,
         activityItems: [SessionChatActivityItem] = [],
         keyboardVisible: Bool = false,
@@ -158,7 +158,7 @@ struct SessionChatTimelineViewProps {
         self.hideLiveRetryFailures = hideLiveRetryFailures
         self.hideRetryCountdown = hideRetryCountdown
         self.bottomOverlayInset = bottomOverlayInset
-        self.bottomOverlayAnimation = bottomOverlayAnimation
+        self.bottomOverlayCurve = bottomOverlayCurve
         self.composerScrimHeight = composerScrimHeight
         self.activityItems = activityItems
         self.keyboardVisible = keyboardVisible
@@ -491,7 +491,7 @@ private struct SessionChatTimelineReadyView: View {
                 onNearOldestVisible: props.onLoadOlder,
                 bottomContentPadding: 0,
                 bottomOverlayInset: listBottomInset,
-                bottomOverlayAnimation: props.bottomOverlayAnimation,
+                bottomOverlayCurve: props.bottomOverlayCurve,
                 topOverlayInset: topOverlayInset,
                 isLocalSend: { $0.row.role == .user && $0.row.isPending }
             ) { item in

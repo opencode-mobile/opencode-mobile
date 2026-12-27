@@ -1634,7 +1634,8 @@ struct OpenCodeSessionComposer: View {
 
     /// How the shell resizes between modes. Chrome that rides on the composer's top
     /// edge (corner pills, the timeline end) moves on the same curve.
-    static let morphAnimation = Animation.easeInOut(duration: 0.24)
+    static let morphCurve = MessageListTimelineInsetCurve.easeInOut(duration: 0.24)
+    static let morphAnimation = morphCurve.animation
 
     /// Send button label. Steer/Queue only describe what Send does while work is running;
     /// an idle session just sends. A shell command always runs now.
