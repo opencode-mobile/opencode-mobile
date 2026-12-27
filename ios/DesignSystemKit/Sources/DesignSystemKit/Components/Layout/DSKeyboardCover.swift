@@ -75,7 +75,10 @@ struct DSStaysUnderKeyboard: PreferenceKey {
 
 extension View {
     /// Takes no input and no focus while the on-screen keyboard of the Screen Scaffold around covers this.
-    func dsUnderKeyboard(_ canBeCovered: Bool = true) -> some View { modifier(DSUnderKeyboard(canBeCovered: canBeCovered)) }
+    /// It is covered when the keyboard hides its middle, or that of its `lowest` part of this height.
+    func dsUnderKeyboard(_ canBeCovered: Bool = true, lowest: CGFloat = .infinity) -> some View {
+        modifier(DSUnderKeyboard(canBeCovered: canBeCovered, lowest: lowest))
+    }
 
     /// Keeps something that is only there for a moment above the on-screen keyboard, `gap` away from it.
     func dsAboveKeyboard(gap: CGFloat) -> some View { modifier(DSAboveKeyboard(gap: gap)) }
@@ -83,6 +86,7 @@ extension View {
 
 private struct DSUnderKeyboard: ViewModifier {
     let canBeCovered: Bool
+    let lowest: CGFloat
     @Environment(\.dsKeyboardTop) private var top
     @State private var middle: CGFloat = 0
 
@@ -91,7 +95,9 @@ private struct DSUnderKeyboard: ViewModifier {
         content
             .dsBusy(isCovered)
             .dsHidesContent(isCovered)
-            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).midY } action: { middle = $0 }
+            .onGeometryChange(for: CGFloat.self) { [lowest] area in
+                area.frame(in: .global).maxY - min(area.size.height, lowest) / 2
+            } action: { middle = $0 }
     }
 }
 

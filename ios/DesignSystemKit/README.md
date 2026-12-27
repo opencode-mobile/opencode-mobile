@@ -153,6 +153,8 @@ setting. The month of a range is drawn here and follows every setting.
 - `DSScreenScaffold` lays its page out as if there were no on-screen keyboard and says how much is covered. A bar that
   stays under the keyboard, as a Tab Bar does, sets the preference `DSStaysUnderKeyboard`; any other `bottomBar` stands on
   the keyboard. `.dsUnderKeyboard()` takes input and focus from what is covered, `.dsAboveKeyboard(gap:)` keeps a message clear.
+  All that is in `floating` is covered, whatever view it is. A `DSSnackbarHost` there only holds the place of its message,
+  which the scaffold draws outside of what is covered.
 - SwiftUI has no rows and columns for VoiceOver in a layout of our own. Each value of a `DSTable` and of a table in
   `DSRenderedMarkdown` therefore reads its row and its column before its words, and links in it stay elements of their own.
 - `accessibilitySortPriority` counts within the nearest `.accessibilityElement(children: .contain)` around it, and

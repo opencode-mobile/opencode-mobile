@@ -14,6 +14,8 @@ public final class DSSnackbarHostState {
     }
 
     private(set) var queue: [Visit] = []
+    /// How tall the message is that a Screen Scaffold draws for a host in its `floating` slot.
+    var height: CGFloat = 0
 
     public init() {}
 
@@ -52,15 +54,49 @@ public extension View {
 /// one with a button stays until it is used or dismissed with the escape gesture.
 public struct DSSnackbarHost: View {
     private let state: DSSnackbarHostState
-    /// Follows the queue, with a pause between two messages for the first one to leave.
-    @State private var shown: DSSnackbarHostState.Visit?
     @Environment(\.dsTheme) private var theme
-    @Environment(\.accessibilityReduceMotion) private var reducesMotion
     @Environment(\.dsIsInFloatingSlot) private var isInSlot
 
     public init(_ state: DSSnackbarHostState) { self.state = state }
 
     public var body: some View {
+        if isInSlot {
+            // Only its place. The scaffold draws the message, outside what the on-screen keyboard makes inert.
+            Color.clear
+                .frame(maxWidth: .infinity)
+                .frame(height: state.height)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+                .anchorPreference(key: DSSlotMessages.self, value: .bounds) { [DSSlotMessage(state: state, place: $0)] }
+        } else {
+            DSSnackbarMessages(state: state)
+                .padding(.horizontal, theme.space.screen)
+                .padding(.vertical, theme.space.lg)
+        }
+    }
+}
+
+/// The host of a message in the `floating` slot of a Screen Scaffold, and its place there.
+struct DSSlotMessage: Identifiable {
+    let state: DSSnackbarHostState
+    let place: Anchor<CGRect>
+    var id: ObjectIdentifier { ObjectIdentifier(state) }
+}
+
+struct DSSlotMessages: PreferenceKey {
+    static var defaultValue: [DSSlotMessage] { [] }
+    static func reduce(value: inout [DSSlotMessage], nextValue: () -> [DSSlotMessage]) { value += nextValue() }
+}
+
+/// The messages of a state, one at a time.
+struct DSSnackbarMessages: View {
+    let state: DSSnackbarHostState
+    /// Follows the queue, with a pause between two messages for the first one to leave.
+    @State private var shown: DSSnackbarHostState.Visit?
+    @Environment(\.dsTheme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
+
+    var body: some View {
         ZStack(alignment: .bottom) {
             if let shown {
                 DSSnackbarVisitView(visit: shown) { state.finish(shown.id, acted: $0) }
@@ -68,9 +104,6 @@ public struct DSSnackbarHost: View {
                     .transition(DSSnackbarTransition(moves: !reducesMotion))
             }
         }
-        // The slot has margins of its own.
-        .padding(.horizontal, isInSlot ? 0 : theme.space.screen)
-        .padding(.vertical, isInSlot ? 0 : theme.space.lg)
         .frame(maxWidth: .infinity)
         .animation(theme.motion.animation(.standard), value: shown?.id)
         .dsAboveKeyboard(gap: theme.space.lg)

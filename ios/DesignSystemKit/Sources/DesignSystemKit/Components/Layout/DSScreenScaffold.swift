@@ -18,7 +18,7 @@ import SwiftUI
 /// the Tab Bar only.
 ///
 /// The on-screen keyboard covers what moves between places or starts something new, which stays where it is and takes no
-/// focus until the keyboard goes: a Tab Bar, `besideTabBar`, `strip`, a Floating Action Button in `floating` and `side`.
+/// focus until the keyboard goes: a Tab Bar, `besideTabBar`, `strip`, `side` and all of `floating` but a `DSSnackbarHost`.
 /// Any other `bottomBar`, such as a Toolbar, stands on the keyboard. The page's room ends there.
 public struct DSScreenScaffold<
     Content: View, Foot: View, TopBar: View, BottomBar: View, BesideTabBar: View, Strip: View, Floating: View, Side: View
@@ -166,6 +166,26 @@ public struct DSScreenScaffold<
             if hasSide { besideTabBar.modifier(DSFloatingPart { sideHeight = $0 }) }
         }
         .environment(\.dsIsInFloatingSlot, true)
+        // Or a control that stands alone would take the frame of the whole slot.
+        .accessibilityElement(children: .contain)
+        // Any control, the app's own too. The lowest one decides.
+        .dsUnderKeyboard(lowest: theme.size.controlLg)
+        // A message is not covered with the controls it stands among.
+        .overlayPreferenceValue(DSSlotMessages.self) { messages in
+            GeometryReader { area in
+                ForEach(messages) { message in
+                    let place = area[message.place]
+                    DSSnackbarMessages(state: message.state)
+                        // As tall as it needs, and its place follows.
+                        .fixedSize(horizontal: false, vertical: true)
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { message.state.height = $0 }
+                        .frame(width: place.width, height: max(0, place.maxY), alignment: .bottom)
+                        .offset(x: place.minX)
+                }
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilitySortPriority(1)
+        }
     }
 
     @ViewBuilder private func bottom(padX: CGFloat, hasSide: Bool) -> some View {

@@ -15,7 +15,6 @@ public struct DSFloatingActionButton: View {
     private let width: Width
     private let action: () -> Void
     @Environment(\.dsTheme) private var theme
-    @Environment(\.dsIsInFloatingSlot) private var isInSlot
 
     public init(
         _ glyph: DSGlyph,
@@ -63,7 +62,6 @@ public struct DSFloatingActionButton: View {
         }
         .buttonStyle(.dsPressable(DSBox(fill, radius: style.radius("radius"), elevation: style.elevation("elevation"))))
         .accessibilityLabel(labelContent)
-        .dsUnderKeyboard(isInSlot)
     }
 
     private func fill(_ style: DSComponentStyle) -> DSFillStyle {

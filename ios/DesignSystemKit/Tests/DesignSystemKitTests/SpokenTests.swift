@@ -11,7 +11,10 @@ import Testing
         var value = ""
     }
 
-    private func elements(_ view: some View) -> [Element] {
+    private func elements(_ view: some View) -> [Element] { reader(view)() }
+
+    /// Reads the elements as they are at each call.
+    private func reader(_ view: some View) -> () -> [Element] {
         // SwiftUI makes the elements only for a screen reader.
         let setter = "accessibilitySetValue:forAttribute:"
         NSApplication.shared.perform(Selector(setter), with: true, with: "AXEnhancedUserInterface")
@@ -27,7 +30,73 @@ import Testing
             let own = (ask("accessibilityRole") as? NSAccessibility.Role).map { Element(role: $0, words: label.isEmpty ? value : label, value: label.isEmpty || label == value ? "" : value) }
             return (own.map { [$0] } ?? []) + (ask("accessibilityChildren") as? [Any] ?? []).flatMap(walk)
         }
-        return walk(host)
+        return {
+            window.contentView?.layoutSubtreeIfNeeded()
+            return walk(host)
+        }
+    }
+
+    /// Waits until the elements are as they should be, for as long as a layout and a transition can take.
+    private func waits(for read: () -> [Element], until isRight: ([Element]) -> Bool) async throws -> Bool {
+        for _ in 0 ..< 200 {
+            if isRight(read()) { return true }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        return false
+    }
+
+    @Observable final class Keyboard { var top: CGFloat? }
+
+    private struct FloatingPage: View {
+        let keyboard: Keyboard
+        let messages: DSSnackbarHostState
+
+        var body: some View {
+            DSScreenScaffold { DSText("Page") } floating: {
+                VStack(alignment: .trailing) {
+                    DSSnackbarHost(messages)
+                    DSButton("Plain") {}
+                    Button("Own") {}
+                }
+            }
+            .frame(height: 800)
+            .environment(\.dsKeyboardTop, keyboard.top)
+        }
+    }
+
+    @Test func aLongMessageHasAllOfItsHeightInTheSlot() async throws {
+        let messages = DSSnackbarHostState(), text = "The path by the river is closed until the water has gone down again"
+        func height(_ text: String) async throws -> CGFloat {
+            let shown = Task { await messages.show(text) }
+            defer { shown.cancel() }
+            let read = reader(FloatingPage(keyboard: Keyboard(), messages: messages).frame(width: 240))
+            #expect(try await waits(for: read) { $0.contains { $0.words == text } && messages.height > 0 })
+            // Settled when two readings are the same.
+            var last: CGFloat = -1
+            _ = try await waits(for: read) { _ in
+                defer { last = messages.height }
+                return last == messages.height
+            }
+            return messages.height
+        }
+        let short = try await height("Saved")
+        #expect(try await waits(for: { [] }) { _ in messages.queue.isEmpty })
+        #expect(try await height(text) > short + 30)
+    }
+
+    @Test func theKeyboardCoversAnyControlThatFloatsButNoMessage() async throws {
+        let keyboard = Keyboard(), messages = DSSnackbarHostState()
+        let read = reader(FloatingPage(keyboard: keyboard, messages: messages))
+        let shown = Task { await messages.show("Saved", actionLabel: "Undo") }
+        func buttons(_ found: [Element]) -> Set<String> { Set(found.filter { $0.role == .button }.map(\.words)) }
+
+        #expect(try await waits(for: read) { buttons($0) == ["Plain", "Own", "Undo"] })
+        keyboard.top = 400
+        #expect(try await waits(for: read) { buttons($0) == ["Undo"] })
+        keyboard.top = nil
+        #expect(try await waits(for: read) { buttons($0) == ["Plain", "Own", "Undo"] })
+        shown.cancel()
+        #expect(try await waits(for: read) { buttons($0) == ["Plain", "Own"] })
     }
 
     @Test func everyValueOfATableIsReadWithItsRowAndItsColumn() {
