@@ -104,7 +104,7 @@
         + trailing + (beside ? "</span>" : "") + `</${tag}>`;
     },
     attach(element) {
-      const whole = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 > window.DSLibrary.CUT_UP_TO;
+      const whole = window.DSLibrary.textScale(element) > window.DSLibrary.CUT_UP_TO;
       element.toggleAttribute("data-whole", whole);
       if (whole) giveWay(element, { before: ":scope > .ds-listItem-leading", words: ".ds-listItem-text", after: ".ds-listItem-trailing", least: WORDS });
       if (element.tagName !== "DIV" || element.querySelector(".ds-listItem-hit")) return;

@@ -88,7 +88,8 @@
       v[`--ds-elevation-${level}-y`] = `${e.y}px`;
     }
     for (const [role, t] of Object.entries(style.typography)) {
-      v[`--ds-text-${role}-font`] = `${t.weight} ${t.size / 16}rem/${t.lineHeight / 16}rem ${FAMILIES[t.family]}`;
+      const at = (units) => `calc(${units / 16}rem * var(--ds-text-scale, 1))`; // The person's text size, times the one a preview is shown in.
+      v[`--ds-text-${role}-font`] = `${t.weight} ${at(t.size)}/${at(t.lineHeight)} ${FAMILIES[t.family]}`;
       v[`--ds-text-${role}-tracking`] = `${t.tracking}em`;
       v[`--ds-text-${role}-case`] = t.case === "upper" ? "uppercase" : "none";
     }
@@ -218,6 +219,8 @@
   }
 
   window.DSLibrary = {
+    /** How much larger than usual text is drawn in `el`. */
+    textScale: (el) => (parseFloat(getComputedStyle(document.documentElement).fontSize) / 16) * (parseFloat(getComputedStyle(el).getPropertyValue("--ds-text-scale")) || 1),
     CUT_UP_TO: 1.3, // Above this text size the words of a Media Tile and a List Item are shown in full.
     CUT_UP_TO: 1.3, // Above this text size the words of a Media Tile and a List Item are shown in full.
     catalog, icons, manifest, styles, components, screens, renderers,

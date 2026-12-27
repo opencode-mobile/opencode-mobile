@@ -93,7 +93,7 @@
     show(el, keep);
     requestAnimationFrame(() => { if (focused() === el) { show(el, keep); note(); } });
   }
-  let inView = false, quiet = false, pointed = false;
+  let stood, inView = false, quiet = false, pointed = false;
   /** Says that what moves in the next frames is a new layout and not the person: its scroll events, and what is measured again after it. */
   let settling = 0;
   function settle() {
@@ -107,6 +107,12 @@
   const note = () => {
     const el = focused(), r = el?.getBoundingClientRect();
     inView = !!r && r.bottom > 0 && r.top < innerHeight && scrollersOf(el).slice(0, -1).every(({ box }) => { const at = box.getBoundingClientRect(); return r.bottom > at.top && r.top < at.bottom && r.right > at.left && r.left < at.right; });
+    stood = el && standing(el);
+  };
+  /** All of `el` between the edges of the window and of every scroller round it, and how far those are scrolled. */
+  const standing = (el) => {
+    const r = el.getBoundingClientRect(), boxes = scrollersOf(el).map(({ box }) => box), fits = (at) => r.top >= at.top && r.bottom <= at.bottom;
+    return { el, whole: fits({ top: 0, bottom: innerHeight }) && boxes.slice(0, -1).every((box) => fits(box.getBoundingClientRect())), scrolled: boxes.map((box) => box.scrollTop).join() };
   };
   /** Runs `redraw`, which puts focus and the scrollers back as they were, without moving anything by itself. What has focus is brought into view after it only when it was in view before. */
   function redrawing(redraw) {
@@ -180,9 +186,10 @@
       const now = document.activeElement;
       if (!last || (now !== document.body && now !== last.el)) return;
       if (last.el.isConnected && usable(last.el)) { // It is still there. What grew or shrank round it may have pushed it out of sight, without anyone scrolling.
-        const was = inView;
+        const was = inView, before = stood, el = focused();
         note();
-        if (was && !inView) reveal();
+        const pushed = settled() && before?.whole && before.el === el && !stood.whole && stood.scrolled === before.scrolled; // Only in part, and not by a scroll or a change of size.
+        if ((was && !inView) || pushed) reveal();
         inView = was;
         return;
       }

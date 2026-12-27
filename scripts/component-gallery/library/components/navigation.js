@@ -172,7 +172,7 @@
   const railData = (ctx) => { const s = ctx.settings("navigationRail"); return ["indicator", "barColor", "restColor", "selectedColor"].map((key) => ` data-rail-${key.toLowerCase()}="${s[key]}"`).join(""); };
   const choose = (el, item) => el.querySelectorAll(".ds-rail-item").forEach((x) => { if (x === item) x.setAttribute("aria-current", "page"); else x.removeAttribute("aria-current"); });
   /** In units. An item's words get more room as the text grows, up to a point. */
-  const RAIL = "--compact:clamp(80px, 5rem, 128px);--expanded:clamp(280px, 17.5rem, 360px)";
+  const RAIL = "--compact:clamp(80px, 5rem * var(--ds-text-scale, 1), 128px);--expanded:clamp(280px, 17.5rem * var(--ds-text-scale, 1), 360px)";
   const railHead = (ctx) => ctx.render("iconButton", { emphasis: "tertiary", glyph: "menu", accessibilityLabel: "Open menu" });
   define({
     id: "navigationRail",

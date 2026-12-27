@@ -247,6 +247,7 @@ first and is the reference for anything not listed here.
 | List Item | `leadingSlot` and `trailingSlot` take an Image, an Icon or a Tag. A leading picture is `controlLg` wide with corners capped at `sm` |
 | Tag, Floating Action Button, Top Bar, Screen Scaffold | A Tag can be icon only, with an accessibility label. An extended Floating Action Button can leave out its glyph. A Top Bar can have no title. A Screen Scaffold takes one round button beside its Tab Bar, floating or docked |
 | Screen Scaffold | The floating slot also takes a strip, such as a mini player. It is as wide as the page's content, or as a Mini Player's `inset` says, and `sm` above the bottom bar, and the page can scroll its last part, and whatever has focus, clear of it. For a List Item or a Card that is the whole row or card, not only the button inside it |
+| Screen Scaffold | **The on-screen keyboard.** What moves between places or starts something new stays where it is, and the keyboard covers it: the Tab Bar, a Mini Player, the round button beside a floating bar and a Floating Action Button. What acts on what is being typed rises with the keyboard: a Toolbar and an overlay's actions stand on top of it, and the page's room ends there, so the scaffold's `foot` moves up too. It is still content and scrolls with it. For rule 2 of "Keyboard focus" the keyboard lies over the scroll area like any other bar, together with what stands on it, so the field being typed in comes clear of both. What is covered takes no focus until the keyboard goes (rule 7). The web's phone frame has no on-screen keyboard and does nothing here |
 | Screen Scaffold | `placement` says where content stands that is shorter than the page. The page's room is what is left inside its own padding, between the bars and clear of a floating Tab Bar. `top` starts at its top. `center` puts the content in its middle. `spread` keeps the content at its top and puts `foot` against its bottom edge, at least `lg` under the content. Content that is taller than the room starts at the top and scrolls in all three, with `foot` `lg` after it at the very end. This is measured again when the content, the window or the text size changes |
 | Screen Scaffold | `foot` is the last part of the content, not a bar: it scrolls with the page and comes last in the reading order. With `top` and `center` it simply follows the content. When it is empty, or its notice was dismissed, it takes no room and no gap |
 | Mini Player | From start to end: the picture, the words, the actions. The strip is a shape of its own with `fill`, `radius`, `stroke` and `elevation`, as wide as its place; the Screen Scaffold keeps it `inset` from the sides of the screen. The picture is square, `pictureSize` wide, `padding` in from the start and cropped as `cover` does. The last action ends `padding` before the end. `gap` stands before and after the words. The title draws in the fill's content colour and the subtitle in `textMuted` (on `inverse`, the content colour at 0.7 opacity), one right under the other |
@@ -442,7 +443,7 @@ moves no page: the finger is already on the thing.
    pointer.
 2. **What lies over a scroll area counts as its edge**: a pinned first column, a
    header that stays, a floating Tab Bar, a Floating Action Button, a Mini
-   Player. The end of a page has room for its last part to come clear of them. A
+   Player, the on-screen keyboard with what stands on it. The end of a page has room for its last part to come clear of them. A
    Snackbar does not count, because it goes by itself. This holds backwards as
    well as forwards: going back, it is the bar at the top that is in the way.
 3. What is larger than the room fills it, from its start. Of a Picker's wheel it
@@ -464,7 +465,7 @@ moves no page: the finger is already on the thing.
    screen reader reads them anyway and needs no such stop.
 7. **What is not drawn cannot have focus**, and takes no key and no tap: an
    action under a closed row, a closed pane, the rows of a closed branch, a bar
-   that is hidden. Before a part that has focus goes, focus moves to what
+   that is hidden or that the on-screen keyboard covers. Before a part that has focus goes, focus moves to what
    brought it or takes its place: the row, the divider, the branch, the button.
    When a Snackbar's action is used, focus goes back to where it was.
 8. **Where nothing takes its place, focus goes to the next control after it in

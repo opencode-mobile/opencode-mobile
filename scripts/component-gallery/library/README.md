@@ -15,7 +15,7 @@ the current app components and is separate.
 | `screens.js`, `screens.css` | Sample screens, registered with `defineScreen` |
 | `live.js` | What taps on the sample screens do: the tap notice, overlays, the back button |
 | `keep.js` | Carries typed text, changed controls, focus and scroll place over a repaint |
-| `shell.js`, `shell.css` | The pages and controls. Adding a component does not touch these |
+| `shell.js`, `shell.css` | The pages and controls: the tool. It has its own look, the `--tool-*` values, and reads nothing of a style; what is shown lies on a `ground()`, the only place where a style's variables exist. Adding a component does not touch these |
 | `spec.mjs`, `check.mjs` | Bundle the spec into one script; render everything and lint component CSS |
 | `library.test.mjs` | Unit tests, run without a browser |
 

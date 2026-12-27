@@ -1,6 +1,6 @@
 // The parts of the library that need no page. Run: npm run gallery:test
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -369,4 +369,29 @@ test("the coverage check names what is missing on either side", () => {
   assert.deepEqual(missing.content.filter((name) => !NAMED_DIFFERENTLY[name]).sort(), ["dialog.picture", "listItem.ribbon"]);
   assert.deepEqual(missing.settings.sort(), ["table.shine", "treeRow.shadow"]);
   assert.ok(unknown.includes("surface.level: inverse") && unknown.includes("dialog.kind: destructive"), unknown.join());
+});
+
+test("the tool draws in the values playground.md lists, and in nothing of a style", () => {
+  const css = readFileSync(join(here, "shell.css"), "utf8"), doc = readFileSync(join(here, "../../../shared/design-system/playground.md"), "utf8");
+  const [light, dark] = [/\n\.lib \{([^}]*)\}/, /\n\.lib\[data-mode="dark"\] \{([^}]*)\}/].map((rule) => new Map([...css.match(rule)[1].matchAll(/--tool-(\w+): ([^;]+);/g)].map((m) => [m[1], m[2]])));
+  const colours = [...doc.matchAll(/^\| `(\w+)` \| `(#\w{6,8})` \| `(#\w{6,8})` \|/gm)], roles = [...doc.matchAll(/^\| `(\w+)` \| (\d+) \/ (\d+) \| (\d+) \|/gm)];
+  assert.deepEqual([colours.length, roles.length], [12, 9]);
+  for (const [, name, day, night] of colours) { assert.equal(light.get(name), day.toLowerCase(), name); assert.equal(dark.get(name), night.toLowerCase(), name); }
+  for (const [, role, size, line, weight] of roles) assert.ok(light.get(role).startsWith(`${weight} ${size / 16}rem/${line / 16}rem`), role);
+  for (const [mode, sheet] of [["light", light], ["dark", dark]]) {
+    const reads = (name, under, least = 4.5) => assert.ok(lib.contrast(sheet.get(name), under) >= least, `${mode} ${name} on ${under}: ${lib.contrast(sheet.get(name), under)}`);
+    for (const under of ["page", "side"]) { for (const name of ["text", "muted", "faint", "danger"]) reads(name, sheet.get(under)); reads("focus", sheet.get(under), 3); }
+    for (const name of ["text", "muted"]) reads(name, sheet.get("raised"));
+    // The edge shows on both of its sides, also where a stage has the page's own colour.
+    const over = (top, under) => `#${[1, 3, 5].map((i) => { const [t, u] = [top, under].map((x) => parseInt(x.slice(i, i + 2), 16)), a = parseInt(top.slice(7), 16) / 255; return Math.round(u + (t - u) * a).toString(16).padStart(2, "0"); }).join("")}`;
+    for (const style of lib.styles) for (const theme of style.themes) { const edge = over(sheet.get("edge"), theme[mode].bg); for (const side of [sheet.get("page"), theme[mode].bg]) assert.ok(lib.contrast(edge, side) >= 1.3, `${style.id} ${theme.id} ${mode} edge ${lib.contrast(edge, side)}`); }
+    // Captions and headings lie on the stage of any theme.
+    for (const style of lib.styles) for (const theme of style.themes) for (const name of ["text", "muted"]) reads(name, theme[mode].bg);
+  }
+});
+
+test("a length that grows with the text grows with the preview's text too", () => {
+  for (const file of ["components", "core"].flatMap((dir) => readdirSync(join(here, dir)).map((name) => join(here, dir, name))).filter((name) => /\.(js|css)$/.test(name))) {
+    for (const [use] of readFileSync(file, "utf8").matchAll(/[\d}]rem\b.{0,28}/g)) assert.match(use, /rem \* var\(--ds-text-scale, 1\)/, file);
+  }
 });

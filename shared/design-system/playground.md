@@ -2,20 +2,149 @@
 
 What the three playgrounds (the web gallery's Library section, the Android app
 and the iOS app) share, so a person who knows one finds the same things in the
-others. The look of each playground's own bars is free; what follows is not.
+others. The playground itself has one look, the same in every style: "The tool's
+own look" below. Where this page names a control of the playground (a
+Select, a Search Field, a Segmented Control, Tabs, a Tag), it says what kind of control
+it is and how it works. It is drawn in the tool's look and is never the library's
+own component.
 
 ## Areas
 
 Foundations, Components, Screens, Compare, in that order.
 
-## Style, theme and mode
+## The tool's own look
 
-- The style, the theme and the mode are each shown by name and each change
-  with one tap: style as Chips, theme as a Select that is hidden when the
-  style has one theme, mode as one button that switches light and dark
-  (`sun` and `moon`). The web labels them "Style", "Theme" and "Mode".
-- Changing any of them keeps the page, its scroll position and everything the
-  person did on it: text typed, controls changed, the overlay that is open.
+The tool is everything that is not being shown: the bars, the controls and
+their panel, the component list and its search, page titles, descriptions,
+headings, captions, the settings table and Compare's names. **It looks the same
+in every style and theme.** Only what is shown changes with them: specimens,
+sample screens, the values on Foundations, Compare's columns.
+
+- **It has no colour.** The tool is neutral: near black in dark mode, white in
+  light mode, so every colour on a page belongs to the style. The only colour it
+  owns is its focus ring. What is selected has a quiet fill and full-strength
+  text, never an accent.
+- **Quiet and compact.** Text is 13, and 500 in weight where something is
+  selected. A button or a menu has nothing round it until it is pointed at. Only
+  a field (the search, a Select on a page) has a line round it.
+- **Mode:** the tool follows the selected mode, so a dark specimen never lies in
+  a white page. "system" follows the system. Its dark colours are its own, not
+  the style's.
+- **A stage** is the only place where a style shows: a panel in the style's own
+  `bg` with the tool's `edge` round it, corners 10 and 24 of padding. All
+  specimens of one group (one option, such as `size`) lie on one stage with their
+  captions, 32 apart in a row and 24 between rows. On a window under 700 units it
+  runs from side to side, with 16 at its sides and the edge above and below only.
+  In Compare a style's column is one stage under its name. A sample screen's
+  frame is its stage.
+- The edge is seen on every theme, at 1.3 : 1 or more against the page and against
+  the stage, also where the two are the same colour.
+- A caption under a specimen is the tool's: `caption` in `muted`. That reads on
+  the `bg` of every theme, at 4.5 : 1 or more, and a new theme has to allow it.
+- The tool draws its own controls. None of them is a component of the library,
+  and none reads a value of the selected style. The library's glyphs are used,
+  at 16 units with a line of 1.5; the chevron of a menu is 12.
+- "Keyboard focus" in README.md holds for the tool as for the library. With a
+  mouse a control is 28 tall. For a finger its target is at least 44, whatever it
+  looks like.
+
+| Colour | Light | Dark | For |
+| --- | --- | --- | --- |
+| `page` | `#FFFFFF` | `#0C0C0D` | The page and the bars |
+| `side` | `#FAFAFA` | `#0C0C0D` | The component list beside a page |
+| `raised` | `#FFFFFF` | `#38383D` | The chosen pill on a track |
+| `text` | `#111113` | `#EDEDEF` | Titles, what is selected |
+| `muted` | `#52525B` | `#A1A1AA` | Descriptions, captions, what is not selected |
+| `faint` | `#6B6B74` | `#85858F` | Group labels, names of options, placeholders |
+| `line` | `#00000014` | `#FFFFFF14` | Lines between parts of the tool |
+| `edge` | `#00000024` | `#FFFFFF2E` | Round a stage and a field |
+| `hover` | `#0000000A` | `#FFFFFF0D` | Under the mouse |
+| `fill` | `#00000012` | `#FFFFFF17` | What is selected or pressed, and a track |
+| `focus` | `#7C3AED` | `#A78BFA` | The focus ring |
+| `danger` | `#B42318` | `#FF9B93` | What could not be drawn |
+
+The last two digits of a value with eight are its opacity.
+
+| Text | Size / line | Weight | For |
+| --- | --- | --- | --- |
+| `display` | 24 / 32 | 600 | A page's title on a window at least 900 units wide |
+| `title` | 20 / 28 | 600 | A page's title on a narrower one |
+| `heading` | 16 / 24 | 600 | A section, a group of the list |
+| `body` | 14 / 20 | 400 | The description under a title |
+| `ui` | 13 / 20 | 400 | Controls, areas, list rows, tables |
+| `strong` | 13 / 20 | 500 | What is selected, a name in a list or over a column |
+| `caption` | 12 / 16 | 400 | Captions, hints |
+| `label` | 12 / 16 | 500 | Group labels, names of values, table headings |
+| `code` | 12 / 16 | 400 | Names of options and settings, in the system's monospaced font |
+
+Text is the system's sans font, without capitals. Corners: 6 for a control and a
+row, 8 for a track, 10 for a stage. Space: 4, 8, 12, 16, 24, 32 and 64, with 40 at
+the sides of a page and 16 on a narrow one. Lines are 1 wide; the mark under the
+current area or section is 2. The focus ring is 2 wide, 2 clear of the shape. The
+bar at the top is 48 tall. Only the chosen pill and the open panel have a shadow.
+
+### In the apps
+
+- The navigation bar, the tab bar with the four areas, the style strip, the
+  component list with its group labels and search field, the Screens list, page
+  headers, the section tabs, option names, captions and the settings table are
+  the tool. They take the colours, the text and the corners above.
+- They may be the platform's own controls (a system bar, a list, a menu, a text
+  field), coloured with these values: `page` behind everything, `line` under a bar
+  and between rows, `text` as the tint, which also marks the selected tab. They
+  are never `DS` components, and the app's own tint or theme does not follow the
+  selected style.
+- Every group of specimens lies on one stage that runs from side to side.
+- A sample screen fills the window under the tool's bar, and all of that is a
+  stage. While the tool's controls show above it, the system's status bar area
+  belongs to them and lies on `page`. When they are hidden, the stage reaches the
+  top of the window, the status bar area included. The control that leaves the
+  screen and the style, mode and Reset controls are the tool, and they lie on
+  `page`.
+- An overlay that a specimen opens is what is shown, not the tool. It is in the
+  selected style, also where it covers the tool.
+- The system's bars follow the selected mode, not the style.
+
+## Style and theme
+
+- A theme is one set of colours **inside a style**, so choosing one is part of
+  choosing the style and never a control beside it. The styles are one Segmented
+  Control: one track, the chosen style a raised pill. The pill carries that
+  style's theme by name with a small chevron, "Hex · Graphite", and opens the
+  themes of that style only.
+- Where the track fills the width of a phone, the theme is a second row on the
+  same track, under the styles: "Hex theme" at the start, "Graphite" with the
+  chevron at the end. It is never above the styles, and never outside the track.
+- A style with one theme shows its name only. There is no disabled menu.
+- Each style remembers the theme it was last shown in: from Hex in Indigo to
+  Linear and back is Hex in Indigo again. A style starts in the first theme of
+  its file. The web remembers for as long as the tab is open.
+- In an address, `theme` belongs to `style`. A theme that the style does not have
+  gives the style's first; an address without one gives the last one used.
+- Foundations lists the themes of the selected style under "Hex themes", each on
+  its own `bg`, to choose from. A style with one theme has no such list.
+
+## The preview
+
+- Mode, text size and direction say how things are shown and hold for every
+  style. They are a group of their own, "Preview", apart from the styles by a
+  line, or on a phone by a heading.
+- Mode is one button that switches light and dark (`sun` and `moon`).
+- **Text size and direction change only what is on a stage**: specimens, sample
+  screens, Compare's columns and Foundations' samples. The tool keeps its own
+  size and stays left to right, because its words are English. Captions are the
+  tool's and keep their size. On a right-to-left stage they stand under their
+  specimens, from the right.
+- The person's own text size (the browser's, or its zoom) makes both larger, the
+  tool and what is shown, and the tool holds up at 200%.
+- What is wider than its stage scrolls sideways inside the stage. The page never
+  does.
+- **In the apps** the text size is the system's setting and makes everything
+  larger, so the playground has no control for it. One that does have such a
+  control changes only what is on a stage, and the same goes for the direction.
+- Changing the style, the theme or the preview keeps the page, its scroll position
+  and everything the person did on it: text typed, controls changed, the overlay
+  that is open.
 - What was done on a page never depends on the window: resizing it or turning
   the phone keeps all of it too.
 - A sample screen has a "Reset" button (`refresh`) beside these controls. It
@@ -23,9 +152,10 @@ Foundations, Components, Screens, Compare, in that order.
 
 ## Foundations
 
-Every colour swatch shows its role name and its value (`#RRGGBB`) and has a
-`border` hairline, so a swatch close to the page colour is still seen. A text
-role (`text`, `textMuted`, `textSubtle`, `accentText`) also shows its contrast
+The title is "Foundations" with the style's name over it. Each block (colour,
+typography, shape and so on) is one stage. Every colour swatch shows its role name
+and its value (`#RRGGBB`) and has the tool's edge round it, so a swatch close to
+the style's `bg` is still seen. A text role (`text`, `textMuted`, `textSubtle`, `accentText`) also shows its contrast
 against `bg`, as "4.6 : 1".
 
 ## Components
@@ -57,33 +187,54 @@ against `bg`, as "4.6 : 1".
      current style's value, what a token step comes to (`md`, "12") and whether
      the style sets it or it is the default. The web then draws every value of
      each setting; the other two need not.
-- Specimens that hug their content flow in rows, `lg` apart; one that fills its
-  width takes a line of its own. A specimen in an `inverse` tone sits on
-  `surfaceInverse`. The page has nothing else: what a component accepts is read
+- Specimens that hug their content flow in rows on the stage of their group; one
+  that fills its width takes a line of its own. A specimen in an `inverse` tone
+  sits on `surfaceInverse`, inside the stage. The page has nothing else: what a component accepts is read
   off the captions. A planned component's page shows its variants, states and
   content as words.
-- Under the title sits a row of jump Chips, "Variants", "States", "Settings",
-  that stays in view while the page scrolls, and a "Compare" button that opens
+- Under the title sits a row of Tabs, "Variants", "States", "Settings", of one
+  family with the areas at the top, that stays in view while the page scrolls and
+  marks the section being read, and a quiet "Compare" button that opens
   Compare on this component.
 - The last specimen can scroll clear of anything that floats over the page.
 
+### Turning the page in the apps
+
+- On Android and iOS a sideways swipe on a component page goes to the next or the
+  previous component, in the order of the component list, group by group,
+  whatever is typed in its search. The page follows the finger. It stops at the
+  first and at the last component.
+- A specimen that scrolls or drags sideways keeps a drag that starts on it, to
+  the end of that drag. Nothing of it is handed on to the page, also not when the
+  specimen is already at its end. A drag that starts anywhere else turns the page.
+- On iOS a drag from the leading edge stays the system's way back.
+- The style, the theme and the mode are kept. Every page starts at its top. Back
+  goes to the list, which shows the component that was seen last.
+- In right-to-left the swipe is mirrored. Sample screens do not turn like this.
+- The swipe is the only way to turn the page: no buttons, no names of the
+  neighbours, no "12 of 91", no keys. The playground is an internal tool, and for
+  whoever cannot swipe the component list is the way to any page. The web has no
+  such thing.
+
 ## Compare
 
-- A window at least 700 units wide shows every style in columns, 300 units
-  each, scrolling sideways, each column's style and theme name staying in view
-  at its top.
+- A window at least 700 units wide shows every style in columns, 280 units or
+  wider, scrolling sideways when they do not fit. Over each stays the style's name
+  and, where the style has several themes, its own choice of theme.
 - A narrower window shows two styles, A and B. One row holds two Selects that
   choose them (A starts as the current style, B as the next in the list) and a
   Segmented Control with the two style names that picks which one is drawn,
-  full width. Where that does not fit on one line, as on a phone, the switch
+  full width, with the theme of the style shown in its pill, or on a second row of
+  the track where the pill has no room for it. Where that does not fit on one line, as on a phone, the switch
   moves to a line of its own below, across the full width, and the Select for
   what is compared may join the other two on the line above it. Switching keeps
   the scroll position, so the same specimen stays under the thumb.
 - What is compared is chosen with a Select: "Overview" or any built component.
   A component shows its page's Variants and States, in the same blocks and with
   the same captions.
-- The current style draws in its current theme, every other style in its first.
-  Mode is shared. Choosing A or B does not change the current style. Choosing
+- Every style draws in the theme it was last shown in. Choosing a theme over a
+  column does not change the current style. Mode, text size and direction are
+  shared. Choosing A or B does not change the current style. Choosing
   the style the other one has swaps the two. Changing the current style with the
   Style control makes it A.
 - In the columns every style keeps its own state. In the narrow window A and B
@@ -101,8 +252,8 @@ against `bg`, as "4.6 : 1".
   chevron and "Notifications" with a Switch; a Card, title "Morning loop",
   body "A flat walk along the river.", Button "Start"; Tags neutral "Draft",
   success "Done", danger "Late"; Snackbar "Route saved", action "Undo".
-- Overview has no captions or headings. Its ten parts are `xl` apart, `lg` in
-  from the edges, and each takes the full width except the two Buttons, the row
+- Overview has no captions or headings. Its ten parts are 24 apart, 16 in from
+  the edges of the stage, and each takes the full width except the two Buttons, the row
   of controls, the Chips and the Tags. In full: the Buttons are regular size,
   `sm` apart; the Text Input sits in a Form Field "Email" with no helper, state
   `filled`, kind `email`, no icon; the Search Field is `empty`; the Checkbox and
@@ -131,13 +282,12 @@ against `bg`, as "4.6 : 1".
   least 840 units wide". There is no control to choose a form: turning the
   tablet or resizing the window does that.
 - A screen with a phone form only is drawn on a window of 600 units or more in
-  a column 402 units wide and at most 874 tall, centred, with a `border`
-  hairline around it, so it is judged at the size it was made for. Its overlays
+  a column 402 units wide and at most 874 tall, centred, with the tool's
+  edge around it, so it is judged at the size it was made for. Its overlays
   stay inside the column.
 - **On the web** a screen with two forms has a control "Size" with "Phone" and
   "Wide". The wide one is a frame of 1194 by 834 units with a status strip of 24,
-  under the page's title and across the page, and the style controls go to the
-  bar at the top. It is scaled down to fit the window in both directions, to half
+  under the page's title and across the page. It is scaled down to fit the window in both directions, to half
   its size at the least. A window under 900 units has no "Size": it shows the
   phone form and says that the wide one needs a window at least 900 units wide.
   Compare styles draws the chosen form for every style, and the Screens page the
@@ -153,19 +303,22 @@ against `bg`, as "4.6 : 1".
 
 ## Web only
 
-- On a window at least 900 units wide the page title and the controls sit in
-  a column beside the phone frame, and the frame is scaled down when needed so
+- The bar at the top is the same on every page: the areas, the styles, the
+  preview. On a window at least 900 units wide a sample screen's title, its
+  overlays, "Reset" and "Compare styles" sit in a column beside the phone frame, and the frame is scaled down when needed so
   the whole phone, with anything a tap shows inside it, fits in the window
   without scrolling.
 - On a narrower window, or when the controls would not fit on one line (large
-  text), they collapse into one labelled "Settings" button that opens them as
-  a panel. On a sample screen the panel also holds "Reset", which closes it, and
-  "Compare styles", and the page shows the screen's title, in the `title`
-  role and without its description, so the phone frame starts high. While the
+  text in the browser), the styles and the preview collapse into one labelled "Settings" button that opens them as
+  a panel. Beside it stand the style, the theme and
+  the mode by name on one line, or the style alone where they do not fit. On a sample screen the panel also holds "Reset", which closes
+  it, and "Compare styles", and the page shows the screen's title, in the tool's `title`
+  and without its description, so the phone frame starts high. While the
   panel is open Tab stays in it and its button, and Escape closes it and returns
   focus to the button.
-- Nothing reaches past the window's edge at 390 units wide and 200% text, page
-  titles use the `title` role under 900 units so they do not break inside a
+- Nothing reaches past the window's edge at 390 units wide, at 200% of the
+  browser's text or of the preview's, page
+  titles use the tool's `title` under 900 units so they do not break inside a
   word, and the bar that stays in view takes at most a quarter of the height.
 - Only the web has "Compare styles" on a sample screen. In the apps, switching
   the style on the screen itself shows the same; Android's Screens page also
@@ -173,7 +326,7 @@ against `bg`, as "4.6 : 1".
   in every style side by side on a window at least 900 units wide. On a narrower
   one it has Compare's A and B, with the phone frame as wide as the window
   allows.
-- Opening a page moves focus to its heading, and a jump Chip moves it to the
+- Opening a page moves focus to its heading, and a section's tab moves it to the
   heading of its section, so the next Tab goes on from there. The phones on the
   Screens page are pictures: nothing in them takes focus. An overlay keeps focus
   only when a person opened it or its screen is the only one on the page.
