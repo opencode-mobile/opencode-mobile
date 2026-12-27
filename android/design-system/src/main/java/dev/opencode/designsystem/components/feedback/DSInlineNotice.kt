@@ -13,6 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -156,6 +157,7 @@ fun DSInlineNotice(
                     modifier =
                         Modifier
                             .align(Alignment.TopEnd)
+                            .then(LocalDSDismissFocus.current?.let { Modifier.focusRequester(it) } ?: Modifier)
                             .padding(
                                 top = if (circled) space.sm else space.md - space.sm,
                                 end = if (circled) space.sm else space.lg - space.sm,

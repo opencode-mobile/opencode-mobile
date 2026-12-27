@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.layout
@@ -19,6 +20,12 @@ internal val LocalDSInListGroup = staticCompositionLocalOf { false }
 
 /** True where a List Group draws a block around its rows, which their fills must stay inside. */
 internal val LocalDSInBlock = staticCompositionLocalOf { false }
+
+/** The fill of the block a List Group draws around its rows. Null without one. */
+internal val LocalDSRowGround = staticCompositionLocalOf<Color?> { null }
+
+/** True inside Swipe Actions, which have the row's outset themselves, so the row is as wide as its place. */
+internal val LocalDSWideRow = staticCompositionLocalOf { false }
 
 /** True in a Bottom Sheet, where a row outside a List Group lines its content, not its edge, up with the title. */
 internal val LocalDSFlushRows = staticCompositionLocalOf { false }
@@ -43,7 +50,7 @@ internal fun rowInset(): DSRowInset =
     rowInset(
         padX = DSTheme.component("listItem").space("padX"),
         clear = DSTheme.space.sm,
-        inBlock = LocalDSInBlock.current,
+        inBlock = LocalDSInBlock.current || LocalDSWideRow.current,
         flush = LocalDSFlushRows.current && !LocalDSInListGroup.current,
     )
 

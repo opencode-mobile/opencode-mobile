@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
@@ -83,7 +85,7 @@ private fun DefaultSpinner(
     config: DSSpinnerConfig,
     modifier: Modifier,
 ) {
-    val turn = rememberTurn()
+    val turn = if (LocalDSStillSpinner.current) STILL else rememberTurn()
     Spacer(
         modifier.size(config.size).drawBehind {
             when (config.kind) {
@@ -94,6 +96,11 @@ private fun DefaultSpinner(
         },
     )
 }
+
+/** True where a spinner waits for the work to start, such as under a page that is being pulled down. */
+internal val LocalDSStillSpinner = staticCompositionLocalOf { false }
+
+private val STILL: State<Float> = mutableFloatStateOf(0f)
 
 /** Runs from 0 to 1 once per motion cycle, for ever. */
 @Composable

@@ -17,25 +17,16 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.InputMode
-import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.onPlaced
-import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -43,13 +34,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
-import androidx.compose.ui.unit.toSize
 import dev.opencode.designsystem.components.navigation.EdgePressable
 import dev.opencode.designsystem.components.primitives.DSDivider
 import dev.opencode.designsystem.draw.DSContainer
@@ -96,76 +82,32 @@ fun DSMenu(
         }
         return
     }
-    var anchorPlace by remember { mutableStateOf<LayoutCoordinates?>(null) }
-    Box(modifier.onGloballyPositioned { anchorPlace = it }, propagateMinConstraints = true) { anchor() }
+    val spot = remember { AnchorSpot() }
+    Box(modifier.marks(spot), propagateMinConstraints = true) { anchor() }
     OverlayWindow(open, onDismiss, OverlaySpeed.Quick) { motion ->
         Box(Modifier.matchParentSize().outsideTap(onDismiss))
-        MenuPlacement(
-            anchor = {
-                anchorPlace?.takeIf { it.isAttached }?.let {
-                    Rect(
-                        it.positionOnScreen(),
-                        it.size.toSize(),
-                    )
-                } ?: Rect(0f, 0f, 0f, 0f)
-            },
+        AnchoredPlacement(
+            spot = spot,
             gap = DSTheme.space.xs,
             margin = DSTheme.space.screen,
             modifier = Modifier.fillMaxSize().graphicsLayer { alpha = motion.opacity }.safeDrawingPadding(),
         ) {
-            val width = anchorPlace?.takeIf { matchAnchorWidth }?.let { with(LocalDensity.current) { it.size.width.toDp() } }
+            val width = spot.bounds?.takeIf { matchAnchorWidth }?.let { with(LocalDensity.current) { it.width.toDp() } }
             MenuPanel(sections, onDismiss, accessibilityLabel, if (width == null) Modifier else Modifier.width(width))
         }
     }
 }
 
-/** Places its one child next to [anchor], given on the screen, and keeps it inside its own bounds. */
-@Composable
-private fun MenuPlacement(
-    anchor: () -> Rect,
-    gap: Dp,
-    margin: Dp,
-    modifier: Modifier,
-    content: @Composable () -> Unit,
-) {
-    var origin by remember { mutableStateOf<IntOffset?>(null) }
-    Layout(
-        content = content,
-        modifier =
-            modifier.onPlaced {
-                val place = it.positionOnScreen()
-                origin = IntOffset(place.x.toInt(), place.y.toInt())
-            },
-    ) { measurables, constraints ->
-        val side = margin.roundToPx()
-        val room = (constraints.maxWidth - 2 * side).coerceAtLeast(0)
-        val panel = measurables.first().measure(Constraints(maxWidth = room, maxHeight = constraints.maxHeight))
-        val width = constraints.maxWidth
-        val height = constraints.maxHeight
-        layout(width, height) {
-            val from = origin ?: return@layout
-            val near = anchor().translate(-from.x.toFloat(), -from.y.toFloat())
-            val space = gap.roundToPx()
-            val below = near.bottom.toInt() + space
-            val above = near.top.toInt() - space - panel.height
-            val y = if (below + panel.height + space > height && above >= 0) above else below
-            val x = if (layoutDirection == LayoutDirection.Rtl) near.right.toInt() - panel.width else near.left.toInt()
-            panel.place(
-                x.coerceIn(side, (width - panel.width - side).coerceAtLeast(side)),
-                y.coerceIn(0, (height - panel.height - space).coerceAtLeast(0)),
-            )
-        }
-    }
-}
-
+/** The rows of a Menu, or of a component that extends it, with the settings of [component]. */
 @Composable
 internal fun MenuPanel(
     sections: List<List<DSMenuItem>>,
     onDismiss: () -> Unit,
     accessibilityLabel: String,
     modifier: Modifier = Modifier,
+    component: String = "menu",
 ) {
-    val style = DSTheme.component("menu")
+    val style = DSTheme.component(component)
     val stroke = style.stroke("stroke")
     val radius = style.radius("radius")
     // Square corners need no room above the first row.

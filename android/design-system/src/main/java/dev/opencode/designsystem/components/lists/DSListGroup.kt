@@ -143,7 +143,9 @@ private fun BlockBox(
             elevation = block.elevation,
         ) {
             // Rows sit inside the border, so a selected row's fill does not run under it.
-            Box(Modifier.padding(block.fill.borderWidth + padding)) { content() }
+            CompositionLocalProvider(LocalDSRowGround provides block.fill.background) {
+                Box(Modifier.padding(block.fill.borderWidth + padding)) { content() }
+            }
         }
     }
 }

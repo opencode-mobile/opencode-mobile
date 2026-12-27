@@ -60,3 +60,8 @@ dependencies {
 
 // Every unit test runs under the network block and isolation guard (android/test-guard).
 apply(from = rootProject.file("gradle/test-guard.gradle.kts"))
+
+// The tests read these files themselves. Without this Gradle would reuse an old result after a change of the spec.
+tasks.withType<Test>().configureEach {
+    inputs.files(listOf("../design-system/src/main/assets").map { fileTree(it) }).withPathSensitivity(PathSensitivity.RELATIVE)
+}

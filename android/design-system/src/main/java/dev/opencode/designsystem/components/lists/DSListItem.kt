@@ -45,6 +45,7 @@ import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.DSPressable
 import dev.opencode.designsystem.draw.DSTone
+import dev.opencode.designsystem.draw.LocalDSThing
 import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsNaturalWidth
@@ -221,7 +222,15 @@ fun DSListItem(
         DSContainer(
             fill = fill,
             shape = shape,
-            modifier = placed.semantics(mergeDescendants = !holdsControl) {}.then(state).dsDisabled(!enabled && !holdsControl),
+            modifier =
+                placed
+                    .then(
+                        LocalDSThing.current?.modifier ?: Modifier,
+                    ).semantics(mergeDescendants = !holdsControl) {}
+                    .then(state)
+                    .dsDisabled(
+                        !enabled && !holdsControl,
+                    ),
         ) { content() }
     } else {
         DSPressable(

@@ -30,7 +30,7 @@ sealed interface PlaygroundPage {
         override val route = "$COMPARE:$SCREEN:$id"
     }
 
-    /** A sample screen by itself; `overlays` takes the overlay to open after another colon. */
+    /** A sample screen by itself; one with overlays takes the one to open after another colon. */
     data class Screen(
         val id: String,
     ) : PlaygroundPage {

@@ -14,10 +14,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import dev.opencode.designsystem.components.overlays.DSOverlaysBelow
 import dev.opencode.designsystem.playground.PlaygroundLook
 import dev.opencode.designsystem.playground.PlaygroundTopBar
 import dev.opencode.designsystem.theme.DSTheme
@@ -25,7 +30,7 @@ import kotlinx.coroutines.delay
 
 /**
  * A sample screen under the playground's own controls. [bare], it is the whole window, so its bars meet the real system
- * bars. [route] is the screen's id, and for `overlays` the overlay to open after a colon.
+ * bars. [route] is the screen's id, and the overlay to open after a colon.
  */
 @Composable
 internal fun SamplePage(
@@ -46,13 +51,14 @@ internal fun SamplePage(
             PlaygroundTopBar(title = null, look, ruled = true, onBack, onReset = state::reset)
         }
     }
+    var barHeight by remember { mutableIntStateOf(0) }
     Column(Modifier.fillMaxSize().background(DSTheme.colors.bg)) {
-        bar()
+        Box(Modifier.onSizeChanged { barHeight = it.height }) { bar() }
         Box(Modifier.weight(1f).consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))) {
-            ScreenPage(route, state, onBack)
+            DSOverlaysBelow(with(LocalDensity.current) { barHeight.toDp() }) { ScreenPage(route, state, onBack) }
         }
     }
-    OverCover(state.cover, bar)
+    OverCover(state.covers.lastOrNull(), bar)
 }
 
 /** Shows the playground's [bar] over an overlay too, so the style can change while one is open. */
@@ -62,13 +68,18 @@ private fun OverCover(
     bar: @Composable () -> Unit,
 ) {
     val leaving = DSTheme.motion.slow.toLong()
-    var over by remember { mutableStateOf<Any?>(null) }
-    LaunchedEffect(cover) {
-        // The overlay still dims the window below on its way out.
-        if (cover == null) delay(leaving)
-        over = cover
-    }
+    var over by remember { mutableStateOf(false) }
+    var window by remember { mutableIntStateOf(0) }
     // A window shows over those opened before it, so another overlay needs a new one. So does another style, which can
     // build the overlay's anchor from other parts and with it open the overlay again.
-    over?.let { key(it, DSTheme.style.id) { OverWindow(OverWindowKind.TopBar) { bar() } } }
+    LaunchedEffect(cover, DSTheme.style.id) {
+        // The overlay still dims the window below on its way out.
+        if (cover == null) delay(leaving) else repeat(FRAMES_TO_OPEN) { withFrameNanos {} }
+        over = cover != null
+        window++
+    }
+    if (over) key(window) { OverWindow(OverWindowKind.TopBar) { bar() } }
 }
+
+/** An overlay that opens again has its window by then. */
+private const val FRAMES_TO_OPEN = 3

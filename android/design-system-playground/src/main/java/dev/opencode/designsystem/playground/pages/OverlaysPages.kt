@@ -148,17 +148,6 @@ private fun OpenMenu(
     }
 }
 
-/** A button that opens the overlay [content] draws. */
-@Composable
-private fun Trigger(
-    label: String,
-    content: @Composable (open: Boolean, close: () -> Unit) -> Unit,
-) {
-    var open by rememberSaveable { mutableStateOf(false) }
-    DSButton(label, { open = true }, emphasis = DSButtonEmphasis.secondary)
-    content(open) { open = false }
-}
-
 @Composable
 private fun SampleSheet(
     detent: DSBottomSheetDetent,

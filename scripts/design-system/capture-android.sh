@@ -2,16 +2,20 @@
 # Screenshots of DS Playground pages, one per style and mode.
 #
 # Usage: scripts/design-system/capture-android.sh --out <dir> [--styles a,b] [--modes light,dark] [--tall <dp>] [--width <dp>]
-#          [--rtl] [--controls] <page>...
+#          [--rtl] [--controls] [--keyboard] <page>...
 #
 # A page is a catalogue id (button), foundations, components, screens, compare, compare:<catalogue id>,
-# screen:<id>, screen:overlays:<overlay> or compare:screen:<id>. The screens are home, route, stats, settings, signIn,
-# overlays, and the reference screens refLinear, refLinearReviews, refLinearIssues, refSpotify, refSpotifySearch, refSpotifyHome,
-# refWise, refWiseRecipients, refWiseHome and refHex. Styles default to all in styles/manifest.json, modes to light. Files are named <dir>/android-<page>-<style>-<mode>.png, with ":" in a page written as "-". Compare pages
-# are taken on a wide screen so every style fits; one style is enough for them. --width takes them as wide as a phone or
-# tablet of that many dp instead.
+# screen:<id>, screen:<id>:<overlay> or compare:screen:<id>. The screens are home, route, stats, settings, offline, photos,
+# verify, signIn, overlays, and the reference screens refLinear, refLinearReviews, refLinearIssues, refLinearInbox, refSpotify,
+# refSpotifySearch, refSpotifyHome, refWise, refWiseRecipients, refWiseHome, refWiseCurrency and refHex. The overlays are
+# home:newRoute, home:saved, stats:streak, offline:map, photos:viewer, refLinearInbox:newIssue and those of the screen overlays.
 #
-# A sample screen is taken alone. With --controls the playground's own bar is above it, as in the app.
+# Styles default to all in styles/manifest.json, modes to light. Files are named <dir>/android-<page>-<style>-<mode>.png, with
+# ":" in a page written as "-". Compare pages are taken on a wide screen so every style fits; one style is enough for them.
+# --width takes them as wide as a phone or tablet of that many dp instead.
+#
+# A sample screen is taken alone. With --controls the playground's own bar is above it, as in the app. The keyboard that opens
+# with a form is put away first; --keyboard leaves it there.
 #
 # --tall makes the screen that many dp high, so a long page fits in one picture. <page>@<dp> does it for one page.
 # The device's own screen size comes back afterwards. Pages read left to right, or right to left with --rtl.
@@ -28,11 +32,11 @@ apk="${root}/android/design-system-playground/build/outputs/apk/debug/design-sys
 app="dev.opencode.designsystem.playground"
 
 usage() {
-  sed -n '4,17s/^# \{0,1\}//p' "${BASH_SOURCE[0]}" >&2
+  sed -n '4,21s/^# \{0,1\}//p' "${BASH_SOURCE[0]}" >&2
   exit 2
 }
 
-out="" styles="" modes="light" tall=0 width=0 bare=true direction=ltr on_device=0
+out="" styles="" modes="light" tall=0 width=0 bare=true keyboard=false direction=ltr on_device=0
 pages=()
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -53,6 +57,10 @@ while [[ $# -gt 0 ]]; do
       ;;
     --controls)
       bare=false
+      shift
+      ;;
+    --keyboard)
+      keyboard=true
       shift
       ;;
     --on-device) # Internal: this script calling itself with the emulator taken.
@@ -81,6 +89,7 @@ if [[ "${on_device}" -eq 0 ]]; then
   extra=()
   [[ "${direction}" == ltr ]] || extra+=(--rtl)
   [[ "${bare}" == true ]] || extra+=(--controls)
+  [[ "${keyboard}" == false ]] || extra+=(--keyboard)
   exec "${root}/scripts/with-device.sh" android -- "${BASH_SOURCE[0]}" --on-device ${extra[@]+"${extra[@]}"} \
     --out "$(cd "${out}" && pwd)" --styles "${styles}" --modes "${modes}" --tall "${tall}" --width "${width}" "${pages[@]}"
 fi
@@ -187,6 +196,12 @@ sized_screen() {
   [[ "${dpi}" -lt 320 ]] || dpi=320
   set_screen "wm size $(($1 * dpi / 160))x$(($2 * dpi / 160)); wm density ${dpi}"
 }
+# Back only puts the keyboard away while there is one.
+hide_keyboard() {
+  [[ "$(on dumpsys input_method)" == *"mInputShown=true"* ]] || return 0
+  on input keyevent KEYCODE_BACK
+  sleep 1
+}
 columns="$(node -p 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).styles.length' \
   "${root}/shared/design-system/styles/manifest.json")"
 
@@ -228,6 +243,7 @@ for entry in "${pages[@]}"; do
         adb logcat -d -b crash -t 40 >&2 </dev/null
         exit 1
       fi
+      [[ "${keyboard}" == true ]] || hide_keyboard
       file="${out}/android-${page//:/-}-${style}-${mode}.png"
       adb exec-out screencap -p >"${file}" </dev/null
       echo "${file}"

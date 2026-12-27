@@ -1,7 +1,7 @@
 package dev.opencode.designsystem.playground.screens
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SampleStateTest {
@@ -17,11 +17,11 @@ class SampleStateTest {
     fun `reset goes back to the first state and starts a new round`() {
         val state = SampleState()
         state.value("saved") { false }.value = true
-        state.cover = "menu"
+        state.covers += "menu"
         val round = state.round
         state.reset()
         assertEquals(false, state.value("saved") { false }.value)
-        assertNull(state.cover)
+        assertTrue(state.covers.isEmpty())
         assertEquals(round + 1, state.round)
     }
 

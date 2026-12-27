@@ -9,13 +9,13 @@ typealias PageMap = Map<String, ComponentSample>
 private val pagesByGroup: Map<String, PageMap> =
     mapOf(
         "primitives" to PrimitivesPages,
-        "actions" to ActionsPages,
-        "inputs" to InputsPages,
+        "actions" to ActionsPages + SwipePages,
+        "inputs" to InputsPages + EntryPages,
         "lists" to ListsPages,
         "data" to DataPages,
-        "feedback" to FeedbackPages,
-        "navigation" to NavigationPages,
-        "overlays" to OverlaysPages,
+        "feedback" to FeedbackPages + RefreshPages,
+        "navigation" to NavigationPages + PathPages,
+        "overlays" to OverlaysPages + PanelPages,
         "layout" to LayoutPages,
     )
 

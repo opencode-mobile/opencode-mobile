@@ -38,6 +38,7 @@ import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.Dp
+import dev.opencode.designsystem.components.overlays.entryField
 import dev.opencode.designsystem.draw.DSGlyphDisc
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
@@ -201,6 +202,7 @@ internal fun FieldText(
             onValueChange = onValueChange,
             modifier =
                 modifier
+                    .entryField()
                     .fillMaxWidth()
                     .dsDisabled(!press.enabled)
                     .semantics { if (wrong) error(message) },
@@ -291,7 +293,7 @@ private fun ClearMark(
 }
 
 /** Upper case one character at a time, so the cursor's place stays the same. */
-private object UpperCase : VisualTransformation {
+internal object UpperCase : VisualTransformation {
     override fun filter(text: AnnotatedString): TransformedText {
         val upper = String(CharArray(text.length) { text[it].uppercaseChar() })
         return TransformedText(AnnotatedString(upper), OffsetMapping.Identity)

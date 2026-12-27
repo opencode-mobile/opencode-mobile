@@ -3,11 +3,20 @@ package dev.opencode.designsystem.playground.screens
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import dev.opencode.designsystem.components.actions.DSIconButton
+import dev.opencode.designsystem.components.actions.DSIconButtonEmphasis
+import dev.opencode.designsystem.components.actions.DSIconButtonSize
+import dev.opencode.designsystem.components.actions.DSLink
 import dev.opencode.designsystem.components.data.DSCard
 import dev.opencode.designsystem.components.data.DSStatTile
 import dev.opencode.designsystem.components.data.DSStatTileTrend
@@ -22,11 +31,14 @@ import dev.opencode.designsystem.components.inputs.DSSegmentedControlWidth
 import dev.opencode.designsystem.components.layout.DSEdgeToEdge
 import dev.opencode.designsystem.components.layout.DSEdgeToEdgeFlush
 import dev.opencode.designsystem.components.layout.DSGrid
+import dev.opencode.designsystem.components.layout.DSSplitRow
 import dev.opencode.designsystem.components.lists.DSListGroup
 import dev.opencode.designsystem.components.lists.DSListItem
 import dev.opencode.designsystem.components.lists.DSListItemLines
 import dev.opencode.designsystem.components.lists.DSListItemTrailing
 import dev.opencode.designsystem.components.navigation.DSTopBar
+import dev.opencode.designsystem.components.overlays.DSPopover
+import dev.opencode.designsystem.components.overlays.DSPopoverAlign
 import dev.opencode.designsystem.components.primitives.DSText
 import dev.opencode.designsystem.components.primitives.DSTextRole
 import dev.opencode.designsystem.components.primitives.DSTextTone
@@ -34,7 +46,7 @@ import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSTheme
 
 @Composable
-internal fun StatsScreen() {
+internal fun StatsScreen(place: SampleScreenPlace) {
     val scroll = rememberScrollState()
     var period by sample("period") { 0 }
     SampleScaffold(
@@ -64,7 +76,7 @@ internal fun StatsScreen() {
                 DSStatTile("3 h 40 min", "Moving time")
                 DSStatTile("212 m", "Climb", trend = DSStatTileTrend.down, delta = "-8%")
             }
-            Goals()
+            Goals(place.overlay == "streak")
             Part("Recent") {
                 DSListGroup {
                     row { RecentWalk("Morning walk", "Today", "4.2 km") }
@@ -84,7 +96,7 @@ internal fun StatsScreen() {
 }
 
 @Composable
-private fun Goals() {
+private fun Goals(startsOpen: Boolean) {
     DSCard {
         Together {
             DSText("Monthly goal", role = DSTextRole.heading, isHeading = true)
@@ -93,16 +105,18 @@ private fun Goals() {
         }
     }
     DSCard {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(DSTheme.space.lg),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            DSProgressRing(0.4f, "40%")
-            Column(verticalArrangement = Arrangement.spacedBy(DSTheme.space.xxs)) {
-                DSText("Weekly streak", role = DSTextRole.heading, isHeading = true)
-                DSText("2 of 5 days", role = DSTextRole.caption, tone = DSTextTone.muted)
-            }
-        }
+        DSSplitRow(
+            start = {
+                Row(horizontalArrangement = Arrangement.spacedBy(DSTheme.space.lg), verticalAlignment = Alignment.CenterVertically) {
+                    DSProgressRing(0.4f, "40%")
+                    Column(verticalArrangement = Arrangement.spacedBy(DSTheme.space.xxs)) {
+                        DSText("Weekly streak", role = DSTextRole.heading, isHeading = true)
+                        DSText("2 of 5 days", role = DSTextRole.caption, tone = DSTextTone.muted)
+                    }
+                }
+            },
+            end = { AboutStreak(startsOpen) },
+        )
     }
 }
 
@@ -119,3 +133,50 @@ private fun RecentWalk(
     trailingValue = length,
     onClick = tapNotice(title),
 )
+
+private const val ABOUT_STREAK = "About the streak"
+
+/** The button on the streak's card and what it opens. */
+@Composable
+private fun AboutStreak(startsOpen: Boolean) {
+    var open by sample("streak") { false }
+    var begun by sample("begun") { false }
+    val spot = remember { BringIntoViewRequester() }
+    LaunchedEffect(Unit) {
+        if (!startsOpen || begun) return@LaunchedEffect
+        begun = true
+        spot.bringIntoView()
+        open = true
+    }
+    val change = tapNotice("Change the goal")
+    Covers("streak".takeIf { open })
+    DSPopover(
+        open = open,
+        onDismiss = { open = false },
+        accessibilityLabel = ABOUT_STREAK,
+        modifier = Modifier.bringIntoViewRequester(spot),
+        align = DSPopoverAlign.end,
+        anchor = {
+            DSIconButton(
+                glyph = DSGlyph.info,
+                accessibilityLabel = ABOUT_STREAK,
+                onClick = { open = true },
+                emphasis = DSIconButtonEmphasis.tertiary,
+                size = DSIconButtonSize.compact,
+            )
+        },
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(DSTheme.space.sm)) {
+            DSText("Weekly streak", role = DSTextRole.bodyStrong)
+            DSText(
+                "Walk on five days of a week to keep it going. A day counts from one kilometre.",
+                role = DSTextRole.caption,
+                tone = DSTextTone.muted,
+            )
+            DSLink("Change the goal", {
+                open = false
+                change()
+            })
+        }
+    }
+}

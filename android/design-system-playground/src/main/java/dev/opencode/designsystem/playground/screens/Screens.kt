@@ -53,10 +53,13 @@ class SampleScreen(
 val SampleScreens: List<SampleScreen> =
     listOf(
         SampleScreen("signIn", "Sign in", "A form with an error, a notice and two ways in") { SignInScreen() },
-        SampleScreen("home", "Routes", "The first tab: search, filters, cards and a list") { HomeScreen() },
+        SampleScreen("home", "Routes", "The first tab: search, filters, cards and a list") { HomeScreen(it) },
         SampleScreen("route", "Route detail", "One walk: a picture, numbers, stops and details") { RouteScreen(it) },
-        SampleScreen("stats", "Stats", "Numbers, progress and an empty part") { StatsScreen() },
+        SampleScreen("stats", "Stats", "Numbers, progress and an empty part") { StatsScreen(it) },
         SampleScreen("settings", "Settings", "Every kind of control on one page") { SettingsScreen(it) },
+        SampleScreen("offline", "Offline maps", "Rows to swipe and to hold, in a page to pull") { OfflineScreen(it) },
+        SampleScreen("photos", "Photos", "A grid of pictures that open one by one") { PhotosScreen(it) },
+        SampleScreen("verify", "Enter a code", "One field for a code sent by email") { VerifyScreen(it) },
         SampleScreen("overlays", "Overlays", "The route screen with one overlay open") { OverlaysScreen(it) },
         SampleScreen("refLinear", "Project page", "Made for Linear, dark: dense rows under pill tabs", reference = true) {
             RefLinearScreen(it.onBack)
@@ -87,11 +90,17 @@ val SampleScreens: List<SampleScreen> =
         SampleScreen("refLinearIssues", "My issues", "Made for Linear, dark: short groups under a tab with a filter", reference = true) {
             RefLinearIssuesScreen()
         },
+        SampleScreen("refLinearInbox", "Inbox", "Made for Linear, dark: updates in two lines, one swiped open", reference = true) {
+            RefLinearInboxScreen(it)
+        },
         SampleScreen("refWiseRecipients", "Recipients", "Made for Wise, dark: people, and a notice at the foot", reference = true) {
             RefWiseRecipientsScreen()
         },
         SampleScreen("refWiseHome", "Money home", "Made for Wise, dark: a balance, account cards and an offer", reference = true) {
             RefWiseHomeScreen()
+        },
+        SampleScreen("refWiseCurrency", "Choose a currency", "Made for Wise, light: one choice from a long list", reference = true) {
+            RefWiseCurrencyScreen(it)
         },
     )
 

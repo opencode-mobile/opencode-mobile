@@ -1,11 +1,12 @@
 package dev.opencode.designsystem.playground.screens
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.MutableState
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -22,8 +23,8 @@ internal class SampleState {
     var round by mutableIntStateOf(0)
         private set
 
-    /** What covers the screen in a window of its own, or null. */
-    var cover: Any? by mutableStateOf(null)
+    /** What covers the screen in windows of their own, the newest last. */
+    val covers = mutableStateListOf<Any>()
 
     /** The value called [name], which is [first] until something changes it. Names are unique on a screen. */
     fun <T> value(
@@ -36,7 +37,7 @@ internal class SampleState {
 
     fun reset() {
         values.clear()
-        cover = null
+        covers.clear()
         round++
     }
 }
@@ -54,5 +55,9 @@ internal fun <T> sample(
 @Composable
 internal fun Covers(overlay: Any?) {
     val state = LocalSampleState.current
-    SideEffect { state.cover = overlay }
+    // A screen can have several of these. One that is closed says nothing about the others.
+    DisposableEffect(state, overlay) {
+        overlay?.let(state.covers::add)
+        onDispose { overlay?.let(state.covers::remove) }
+    }
 }

@@ -102,7 +102,7 @@ internal fun DSPressable(
         contentAlignment = contentAlignment,
         clipContent = clipContent,
     ) {
-        content()
+        CompositionLocalProvider(LocalDSThing provides null) { content() }
         if (joined) Spacer(Modifier.matchParentSize().dsInsetFocusRing(press.focused, shape))
     }
 }

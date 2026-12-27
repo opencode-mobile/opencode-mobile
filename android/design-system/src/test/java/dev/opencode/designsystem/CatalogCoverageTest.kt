@@ -80,6 +80,7 @@ class CatalogCoverageTest {
                 "emptyState.action" to "actionLabel",
                 // The items come in the groups a divider separates.
                 "menu.items" to "sections",
+                "contextMenu.items" to "sections",
             )
 
         /** Files that read the settings of a component handed to them. */

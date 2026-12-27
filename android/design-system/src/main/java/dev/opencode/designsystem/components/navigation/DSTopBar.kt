@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.actions.BarLabels
+import dev.opencode.designsystem.components.actions.DSIconButtonEmphasis
 import dev.opencode.designsystem.components.feedback.DSStatusLabelTone
 import dev.opencode.designsystem.components.feedback.StatusDot
 import dev.opencode.designsystem.components.feedback.ink
@@ -192,7 +193,7 @@ fun DSTopBar(
                     } else if (actions.isEmpty()) {
                         Box(Modifier.padding(end = DSTheme.space.screen))
                     } else {
-                        val end = if (actions.last() is DSBarButton) DSTheme.space.screen else buttonHang(buttons)
+                        val end = if (actions.last().showsItsEdge()) DSTheme.space.screen else buttonHang(buttons)
                         BesideCircles(
                             buttons,
                             labels,
@@ -228,6 +229,13 @@ fun DSTopBar(
 }
 
 internal fun DSComponentStyle.backGlyph(): DSGlyph = if (option("backGlyph") == "chevron") DSGlyph.chevronLeft else DSGlyph.arrowLeft
+
+/** Whether what shows at its end is the edge of a shape, not a glyph with nothing around it. */
+private fun DSBarItem.showsItsEdge(): Boolean =
+    when (this) {
+        is DSBarButton -> true
+        is DSBarAction -> emphasis == DSIconButtonEmphasis.primary || emphasis == DSIconButtonEmphasis.secondary
+    }
 
 /** The outer padding that lines what an icon button shows, its glyph or its circle, up with the page edge. */
 @Composable

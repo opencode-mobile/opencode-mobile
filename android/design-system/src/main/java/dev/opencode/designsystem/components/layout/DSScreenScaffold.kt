@@ -50,6 +50,9 @@ import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
+import dev.opencode.designsystem.components.actions.LocalSwipedRows
+import dev.opencode.designsystem.components.actions.SwipedRows
+import dev.opencode.designsystem.components.actions.closesSwipedRow
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.LocalDSContentColor
 
@@ -193,7 +196,9 @@ fun DSScreenScaffold(
     }
     if (wash != null) StatusBarIcons(wash.takeIf { underStatusBar && washShows })
 
+    val swiped = remember { SwipedRows() }
     CompositionLocalProvider(
+        LocalSwipedRows provides swiped,
         LocalDSScreenColor provides color,
         LocalDSWashed provides (wash != null),
         LocalDSContentColor provides DSTheme.colors.text,
@@ -205,6 +210,7 @@ fun DSScreenScaffold(
                     .fillMaxSize()
                     // Not so for a scaffold in a frame, or under something else.
                     .onGloballyPositioned { underStatusBar = it.fillsTop() }
+                    .closesSwipedRow(swiped)
                     .background(color)
                     .topWash(wash, scroll)
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))

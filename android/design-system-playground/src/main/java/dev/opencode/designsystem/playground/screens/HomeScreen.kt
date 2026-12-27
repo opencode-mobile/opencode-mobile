@@ -15,6 +15,7 @@ import dev.opencode.designsystem.components.data.DSCard
 import dev.opencode.designsystem.components.data.DSCardEmphasis
 import dev.opencode.designsystem.components.data.DSCardMedia
 import dev.opencode.designsystem.components.data.DSTagTone
+import dev.opencode.designsystem.components.feedback.DSSnackbarTone
 import dev.opencode.designsystem.components.inputs.DSChip
 import dev.opencode.designsystem.components.inputs.DSChips
 import dev.opencode.designsystem.components.inputs.DSSearchField
@@ -29,6 +30,8 @@ import dev.opencode.designsystem.components.lists.DSListItemTrailing
 import dev.opencode.designsystem.components.navigation.DSBarAction
 import dev.opencode.designsystem.components.navigation.DSTopBar
 import dev.opencode.designsystem.components.navigation.DSTopBarSize
+import dev.opencode.designsystem.components.overlays.DSMenuItem
+import dev.opencode.designsystem.components.overlays.DSMenuItemKind
 import dev.opencode.designsystem.components.primitives.DSAvatarGroup
 import dev.opencode.designsystem.components.primitives.DSAvatarGroupItem
 import dev.opencode.designsystem.components.primitives.DSText
@@ -38,8 +41,10 @@ import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSTheme
 
 @Composable
-internal fun HomeScreen() {
+internal fun HomeScreen(place: SampleScreenPlace) {
     val scroll = rememberScrollState()
+    val notices = rememberTapNotices()
+    var creating by sample("newRoute") { place.overlay == "newRoute" }
     var query by sample("query") { "" }
     var filter by sample("filter") { setOf(0) }
     SampleScaffold(
@@ -53,9 +58,10 @@ internal fun HomeScreen() {
         },
         bottomBar = { TrailTabs(selected = 0) },
         floating = {
-            DSFloatingActionButton(DSGlyph.plus, "New route", tapNotice("New route"), label = DSFloatingActionButtonLabel.extended)
+            DSFloatingActionButton(DSGlyph.plus, "New route", { creating = true }, label = DSFloatingActionButtonLabel.extended)
         },
         scroll = scroll,
+        notices = notices,
     ) {
         ScreenColumn {
             DSSearchField(query, { query = it }, "Clear", placeholder = "Search routes")
@@ -75,11 +81,18 @@ internal fun HomeScreen() {
             }
             Part("Saved") {
                 DSListGroup {
-                    row { SavedWalk("Harbour and back", "2.9 km, 35 min") }
+                    row { SavedWalk("Harbour and back", "2.9 km, 35 min", startsHeld = place.overlay == "saved") }
                     row { SavedWalk("Hill path", "5.1 km, 1 h 20 min") }
                     row { SavedWalk("Canal at dusk", "3.6 km, 45 min") }
                 }
             }
+        }
+    }
+    Covers("newRoute".takeIf { creating })
+    ScreenPanels(place) {
+        NewRouteModal(creating, { creating = false }) {
+            creating = false
+            notices.show("Route created", DSSnackbarTone.success)
         }
     }
 }
@@ -120,12 +133,26 @@ private fun OldTownCard() =
 private fun SavedWalk(
     title: String,
     detail: String,
-) = DSListItem(
-    title = title,
-    subtitle = detail,
-    lines = DSListItemLines.two,
-    leading = DSListItemLeading.icon,
-    leadingIcon = DSGlyph.pin,
-    trailing = DSListItemTrailing.chevron,
-    onClick = tapNotice(title),
-)
+    startsHeld: Boolean = false,
+) = HeldRow(
+    name = title,
+    startsOpen = startsHeld,
+    sections =
+        listOf(
+            listOf(
+                DSMenuItem("Start walk", DSMenuItemKind.icon, DSGlyph.play, onClick = tapNotice("Start walk")),
+                DSMenuItem("Share", DSMenuItemKind.icon, DSGlyph.share, onClick = tapNotice("Share")),
+            ),
+            listOf(DSMenuItem("Remove", DSMenuItemKind.danger, DSGlyph.trash, onClick = tapNotice("Remove"))),
+        ),
+) {
+    DSListItem(
+        title = title,
+        subtitle = detail,
+        lines = DSListItemLines.two,
+        leading = DSListItemLeading.icon,
+        leadingIcon = DSGlyph.pin,
+        trailing = DSListItemTrailing.chevron,
+        onClick = tapNotice(title),
+    )
+}

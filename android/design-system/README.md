@@ -112,6 +112,18 @@ The library holds no text. A word that is shown or spoken, such as "Clear" or
 Overlays open in a window of their own. `DSInlineOverlays` draws them in their
 parent instead, for a gallery.
 
+- A `DSModal` is a page for one task. Its first text field has the focus when it
+  opens. A touch outside does not close it, since a form could be lost.
+- `DSPopover` and `DSContextMenu` are drawn round what they belong to: the
+  `anchor` or the `target` is the button, row or card itself.
+- `DSSwipeActions` goes round a row, outside a `DSContextMenu`. The scaffold keeps
+  at most one row of a screen open. Give the row back its focus when an action
+  removes the one that had it, as the `offline` screen does.
+- A row that is swiped or held has those actions for a screen reader too. Do not
+  make a gesture the only way to one.
+- `DSOverlaysBelow(top)` keeps overlays clear of controls a gallery shows over them.
+- `DSPullToRefresh` goes round all that the page's `scroll` moves.
+
 ## Add a component
 
 1. `components/<group>/DS<Title>.kt`: the variant enums, with the catalogue's
@@ -204,15 +216,16 @@ scripts/design-system/capture-android.sh --out build/ds --styles opencode,hex --
 so a long page fits in one picture. The script sets the emulator to left to
 right first; `--rtl` captures right to left and sets it back. It takes the shared
 emulator itself and never touches a connected phone. A sample screen is captured
-alone; `--controls` keeps the playground's bar above it. `--width 412` captures
+alone; `--controls` keeps the playground's bar above it, and `--keyboard` the
+keyboard that a form opens. `--width 412` captures
 Compare as a phone shows it, with two styles that take turns.
 
 The playground opens anywhere with string extras: `page`, `style`, `theme`,
 and `mode`. The boolean extra `bare` shows a sample screen without the
 playground's own bar. Pages are a catalogue id,
 `foundations`, `components`, `screens`, `compare`, `compare:<catalogue id>`,
-`screen:<id>`, `compare:screen:<id>`, and `screen:overlays:<overlay>` with
-`bottomSheet`, `dialog`, `menu`, `snackbar` or `tooltip`.
+`screen:<id>`, `compare:screen:<id>`, and `screen:<id>:<overlay>`, which opens an
+overlay of that screen. The head of `capture-android.sh` lists them.
 
 The sample screens of `shared/design-system/screens.md` are in the playground's
 `screens` folder, listed in `Screens.kt`; what several share is in the

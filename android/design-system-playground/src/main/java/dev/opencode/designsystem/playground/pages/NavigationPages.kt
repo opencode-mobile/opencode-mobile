@@ -226,6 +226,9 @@ private fun TopBars() {
             }
         }
     }
+    Block("a danger action at the end") {
+        SampleTopBar(listOf(DSBarAction(DSGlyph.share, "Share") {}, DSBarAction(DSGlyph.trash, "Delete", DSIconButtonEmphasis.danger) {}))
+    }
     Block("labelled Buttons") {
         WideSpecimen("both ends") {
             DSTopBar(

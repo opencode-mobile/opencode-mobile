@@ -7,22 +7,40 @@ import android.view.WindowInsetsController
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.rememberTransition
+import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.changedToDown
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
@@ -32,6 +50,7 @@ import dev.opencode.designsystem.components.actions.DSButtonSize
 import dev.opencode.designsystem.components.actions.DSButtonWidth
 import dev.opencode.designsystem.components.layout.DSSplitRow
 import dev.opencode.designsystem.theme.DSTheme
+import kotlinx.coroutines.flow.first
 
 /**
  * A button in a Bottom Sheet or Dialog. [onClick] closes the overlay itself when it should close. Without an [emphasis] it is
@@ -73,21 +92,37 @@ internal fun SplitActions(
 
 internal class InlineOverlay(
     val sheetDragging: Boolean,
+    val viewerZoomed: Boolean,
 )
 
 internal val LocalInlineOverlay = compositionLocalOf<InlineOverlay?> { null }
 
 /**
  * Draws the overlays inside in their parent box, open and at rest, instead of over the window. [sheetDragging] holds a
- * Bottom Sheet as if pulled down. For galleries and captures, not for app code.
+ * Bottom Sheet as if pulled down, and [viewerZoomed] starts an Image Viewer zoomed in. Open rows of Swipe Actions stay open here
+ * when the page scrolls. For galleries and captures, not for app code.
  */
 @Composable
 fun DSInlineOverlays(
     sheetDragging: Boolean = false,
+    viewerZoomed: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    CompositionLocalProvider(LocalInlineOverlay provides InlineOverlay(sheetDragging), content = content)
+    val inline = remember(sheetDragging, viewerZoomed) { InlineOverlay(sheetDragging, viewerZoomed) }
+    CompositionLocalProvider(LocalInlineOverlay provides inline, content = content)
 }
+
+private val LocalOverlayTop = compositionLocalOf { 0.dp }
+
+/**
+ * Keeps the overlays inside [top] below the top edge of the window, where a gallery has controls of its own over them. Not for app
+ * code.
+ */
+@Composable
+fun DSOverlaysBelow(
+    top: Dp,
+    content: @Composable () -> Unit,
+) = CompositionLocalProvider(LocalOverlayTop provides top, content = content)
 
 /** How far an overlay has come in: 0 gone, 1 there. The easing can overshoot, so the drawing clamps it where it must. */
 internal class OverlayMotion(
@@ -142,7 +177,9 @@ internal fun OverlayWindow(
                 },
                 label = "overlay",
             ) { if (it) 1f else 0f }
-        Box(Modifier.fillMaxSize()) { content(remember(progress) { OverlayMotion(progress) }) }
+        val top = LocalOverlayTop.current
+        val below = if (top > 0.dp) Modifier.padding(top = top).consumeWindowInsets(WindowInsets(top = top)) else Modifier
+        Box(below.fillMaxSize()) { content(remember(progress) { OverlayMotion(progress) }) }
     }
 }
 
@@ -176,4 +213,73 @@ internal fun BoxScope.Scrim(
 internal fun Modifier.outsideTap(onTap: () -> Unit): Modifier {
     val tap by rememberUpdatedState(onTap)
     return pointerInput(Unit) { detectTapGestures { tap() } }
+}
+
+/** Any touch or wheel turn on a layer behind a panel: a tap, or the start of a scroll of the page, which it takes for itself. */
+@Composable
+internal fun Modifier.outsideTouch(onTouch: () -> Unit): Modifier {
+    val touch by rememberUpdatedState(onTouch)
+    return pointerInput(Unit) {
+        awaitEachGesture {
+            val down = awaitPointerEvent()
+            if (down.type == PointerEventType.Scroll) {
+                touch()
+                return@awaitEachGesture
+            }
+            val start = down.changes.firstOrNull { it.changedToDown() } ?: return@awaitEachGesture
+            start.consume()
+            do {
+                val change = awaitPointerEvent().changes.firstOrNull { it.id == start.id } ?: break
+                val moved = (change.position - start.position).getDistance() > viewConfiguration.touchSlop
+                change.consume()
+            } while (change.pressed && !moved)
+            touch()
+        }
+    }
+}
+
+/** Puts keyboard focus on the first control inside [controls], or calls [onNone] when it has none. A touch leaves it alone. */
+@Composable
+internal fun FocusOnOpen(
+    controls: FocusRequester,
+    onNone: suspend () -> Unit = {},
+) {
+    val input = LocalInputModeManager.current
+    val window = LocalWindowInfo.current
+    val inline = LocalInlineOverlay.current != null
+    LaunchedEffect(Unit) {
+        if (inline) return@LaunchedEffect
+        // A new window says that there is a keyboard until it has the focus.
+        snapshotFlow { window.isWindowFocused }.first { it }
+        if (input.inputMode != InputMode.Keyboard) return@LaunchedEffect
+        // A link in a text can take the focus only once the text is laid out.
+        repeat(FRAMES_TO_LAY_OUT) {
+            if (controls.requestFocus()) return@LaunchedEffect
+            withFrameNanos {}
+        }
+        onNone()
+    }
+}
+
+private const val FRAMES_TO_LAY_OUT = 3
+
+/** The first field of a Modal's content, which takes the focus when it opens. */
+@Stable
+internal class EntryField {
+    var first: FocusRequester? = null
+        private set
+
+    fun offer(field: FocusRequester) {
+        if (first == null) first = field
+    }
+}
+
+internal val LocalEntryField = staticCompositionLocalOf<EntryField?> { null }
+
+/** Marks a text field that can be the first one of a Modal. */
+@Composable
+internal fun Modifier.entryField(): Modifier {
+    val entry = LocalEntryField.current ?: return this
+    val own = remember(entry) { FocusRequester().also(entry::offer) }
+    return focusRequester(own)
 }

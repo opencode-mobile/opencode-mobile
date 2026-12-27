@@ -38,6 +38,8 @@ internal fun PlanScreen(
     title: String,
     place: Int,
     tabs: List<DSTabsItem>,
+    notices: TapNotices = rememberTapNotices(),
+    onNewIssue: () -> Unit = { notices.demo("New issue") },
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val scroll = rememberScrollState()
@@ -47,7 +49,7 @@ internal fun PlanScreen(
                 title = title,
                 actions =
                     listOf(
-                        DSBarAction(DSGlyph.compose, "New issue", onClick = tapNotice("New issue")),
+                        DSBarAction(DSGlyph.compose, "New issue", onClick = onNewIssue),
                         DSBarAction(DSGlyph.more, "More", onClick = tapNotice("More")),
                     ),
                 scrolled = scroll.isScrolled(),
@@ -56,6 +58,7 @@ internal fun PlanScreen(
         bottomBar = { PlanTabBar(place) },
         besideBar = { DSFloatingActionButton(DSGlyph.note, "New note", tapNotice("New note")) },
         scroll = scroll,
+        notices = notices,
     ) {
         ScreenColumn {
             DSEdgeToEdge(kind = DSEdgeToEdgeKind.scroll) {

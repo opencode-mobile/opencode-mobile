@@ -87,7 +87,8 @@ internal fun rememberDSPress(
     val touched by interactions.collectShownPress(shortestPress(DSTheme.motion.quick.toLong()))
     val hasFocus by interactions.collectIsFocusedAsState()
     val keyboard = LocalInputModeManager.current.inputMode == InputMode.Keyboard
-    val pressed = enabled && (touched || forced == DSInteractionState.pressed)
+    val held = LocalDSThing.current?.held == true
+    val pressed = enabled && (touched || held || forced == DSInteractionState.pressed)
     val focused = enabled && (hasFocus && keyboard || forced == DSInteractionState.focused)
     val progress = animateFloatAsState(if (pressed) 1f else 0f, DSTheme.motion.quickSpec(), label = "press")
     return DSPress(interactions, enabled, busy, pressed, focused, progress)
@@ -145,13 +146,14 @@ internal fun Modifier.dsPressable(
     role: Role? = Role.Button,
     joined: Boolean = false,
 ): Modifier =
-    clickable(
-        interactionSource = press.interactions,
-        indication = null,
-        enabled = press.enabled && !press.busy,
-        role = role,
-        onClick = onClick,
-    ).dsPressMotion(press, elevation)
+    then(LocalDSThing.current?.modifier ?: Modifier)
+        .clickable(
+            interactionSource = press.interactions,
+            indication = null,
+            enabled = press.enabled && !press.busy,
+            role = role,
+            onClick = onClick,
+        ).dsPressMotion(press, elevation)
         .dsDisabled(!press.enabled)
         .then(if (joined) Modifier else Modifier.dsFocusRing(press.focused, shape))
 
