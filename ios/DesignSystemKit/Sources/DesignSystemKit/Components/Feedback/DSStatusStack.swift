@@ -25,6 +25,8 @@ public struct DSStatusStack: View {
     @State private var ownIsExpanded = false
     /// The notice whose close button VoiceOver goes to, after one before it was dismissed.
     @State private var next: String?
+    /// Whether the keyboard was on the close button that was used last.
+    @State private var hadKeyFocus = false
     /// The notices there were at the last change, in their order.
     @State private var known: [String]?
     @Environment(\.dsTheme) private var theme
@@ -57,7 +59,7 @@ public struct DSStatusStack: View {
             VStack(alignment: isPile ? .center : .leading, spacing: 0) {
                 VStack(spacing: style.space("gap")) {
                     ForEach(shown) { item in
-                        DSStackedNotice(item: item, isNext: next == item.id) { next = nil }
+                        DSStackedNotice(item: item, isNext: next == item.id, hadKeyFocus: $hadKeyFocus) { next = nil }
                     }
                 }
                 .environment(\.dsTheme, noticeTheme(style))
@@ -130,20 +132,46 @@ public struct DSStatusStack: View {
     }
 }
 
-/// A notice that takes VoiceOver to its close button when it is the next one.
+/// A notice that takes VoiceOver and the keyboard to its close button when it is the next one.
 private struct DSStackedNotice: View {
     let item: DSStatusStackNotice
     let isNext: Bool
+    @Binding var hadKeyFocus: Bool
     let onFocus: () -> Void
+    #if os(iOS)
+        @State private var close = DSFocusAnchor.Box()
+    #endif
     @AccessibilityFocusState private var focus: Bool
 
     var body: some View {
         var notice = item.notice
         let _ = notice.stackFocus = $focus
+        #if os(iOS)
+            let _ = notice.close = close
+            let _ = notice.onDismiss = {
+                hadKeyFocus = DSFocusInView.shared.isFocus(in: close.view)
+                item.notice.onDismiss()
+            }
+        #endif
         notice.onChange(of: isNext, initial: true) {
             guard isNext else { return }
             focus = true
+            #if os(iOS)
+                if hadKeyFocus { takeKeyFocus() }
+            #endif
             onFocus()
         }
     }
+
+    #if os(iOS)
+        private func takeKeyFocus() {
+            hadKeyFocus = false
+            Task {
+                // A notice that has just come has its place then.
+                do { try await Task.sleep(for: .milliseconds(100)) } catch { return }
+                guard let view = close.view else { return }
+                DSFocusAreaController.around(view)?.moveFocus(toControlIn: view)
+            }
+        }
+    #endif
 }

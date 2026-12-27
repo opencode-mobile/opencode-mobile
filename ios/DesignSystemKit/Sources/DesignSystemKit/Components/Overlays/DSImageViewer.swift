@@ -179,10 +179,10 @@ public struct DSImageViewer: View {
     @ViewBuilder private var sideButtons: some View {
         if isHovered, showsBars, !zoom.isZoomed, pictures.count > 1 {
             HStack {
-                DSIconButton(.chevronLeft, accessibilityLabel: labels.previous) { turn(by: -1) }
+                DSIconButton(.chevronLeft, accessibilityLabel: labels.previous) { turn(to: current - 1) }
                     .opacity(current == 0 ? 0 : 1).disabled(current == 0)
                 Spacer(minLength: 0)
-                DSIconButton(.chevronRight, accessibilityLabel: labels.next) { turn(by: 1) }
+                DSIconButton(.chevronRight, accessibilityLabel: labels.next) { turn(to: current + 1) }
                     .opacity(current == pictures.count - 1 ? 0 : 1).disabled(current == pictures.count - 1)
             }
             .padding(.horizontal, theme.space.md)
@@ -236,15 +236,17 @@ public struct DSImageViewer: View {
 
     private func animate(_ change: () -> Void) { withAnimation(reducesMotion ? nil : theme.motion.animation(.standard), change) }
 
-    private func turn(by step: Int) { turn(to: current + step) }
+    /// For a key and for VoiceOver.
+    private func turn(by step: Int) { turn(to: current + step, isAtOnce: true) }
 
-    private func turn(to index: Int) {
-        guard pictures.indices.contains(index) else { return animate { slide = 0 } }
-        animate {
-            zoom = DSViewerZoom()
+    private func turn(to index: Int, isAtOnce: Bool = false) {
+        let turn = {
             slide = 0
+            guard pictures.indices.contains(index) else { return }
+            zoom = DSViewerZoom()
             current = index
         }
+        if isAtOnce { turn() } else { animate(turn) }
     }
 
     // MARK: Gestures
@@ -331,7 +333,7 @@ public struct DSImageViewer: View {
         let whole = { animate { zoom = DSViewerZoom() } }
         return [
             arrow(.leftArrow, x: -1, y: 0), arrow(.rightArrow, x: 1, y: 0), arrow(.upArrow, x: 0, y: -1), arrow(.downArrow, x: 0, y: 1),
-            DSKey(.home) { turn(to: 0) }, DSKey(.end) { turn(to: pictures.count - 1) },
+            DSKey(.home) { turn(to: 0, isAtOnce: true) }, DSKey(.end) { turn(to: pictures.count - 1, isAtOnce: true) },
             DSKey("+", action: larger), DSKey("+", modifiers: .shift, action: larger), DSKey("=", action: larger),
             DSKey("-", action: whole), DSKey("0", action: whole), DSKey(.escape, action: onDismiss),
         ]

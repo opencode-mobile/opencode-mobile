@@ -21,6 +21,9 @@ struct DSPressPhase<Content: View>: View {
                 do { try await Task.sleep(until: start + Self.shortest(theme.motion)) } catch { return } // Pressed again.
                 self.start = nil
             }
+            #if os(iOS)
+                .onDisappear { DSFocusInView.shared.controlWent() }
+            #endif
     }
 
     /// Time to fade in and be seen, whatever the style's own timing.

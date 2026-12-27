@@ -109,6 +109,7 @@ public struct DSTabBar<ID: Hashable>: View {
         .animation(theme.motion.animation(.quick), value: selection)
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isTabBar)
+        .dsFocusMark(.places)
     }
 }
 

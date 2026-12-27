@@ -8,6 +8,7 @@ struct ComponentPage: View {
     @State private var scroller = PageScroller()
     @Environment(PlaygroundModel.self) private var model
     @Environment(\.dsTheme) private var theme
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private enum Part: String, CaseIterable { case variants, states, settings }
 
@@ -41,9 +42,25 @@ struct ComponentPage: View {
 
     private func header(_ title: String) -> some View {
         VStack(alignment: .leading, spacing: theme.space.sm) {
-            HStack(spacing: theme.space.sm) {
-                DSText(title, role: .title).accessibilityAddTraits(.isHeader).frame(maxWidth: .infinity, alignment: .leading)
-                DSButton("Compare", emphasis: .secondary, size: .compact) { model.openCompare(on: id) }.fixedSize()
+            let name = DSText(title, role: .title).accessibilityAddTraits(.isHeader)
+            let compare = DSButton("Compare", emphasis: .secondary, size: .compact) { model.openCompare(on: id) }.fixedSize()
+            if typeSize.isAccessibilitySize {
+                // A title beside the button would break inside its words.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: theme.space.sm) {
+                        name.fixedSize().frame(maxWidth: .infinity, alignment: .leading)
+                        compare
+                    }
+                    VStack(alignment: .leading, spacing: theme.space.sm) {
+                        name.fixedSize(horizontal: false, vertical: true)
+                        compare
+                    }
+                }
+            } else {
+                HStack(spacing: theme.space.sm) {
+                    name.frame(maxWidth: .infinity, alignment: .leading)
+                    compare
+                }
             }
             DSChips(Part.allCases.map { DSInputOption($0, label: $0.rawValue.capitalized) }, accessibilityLabel: "Go to") { part in
                 withAnimation(theme.motion.animation(.standard)) { scroller.scroll(to: part.rawValue) }

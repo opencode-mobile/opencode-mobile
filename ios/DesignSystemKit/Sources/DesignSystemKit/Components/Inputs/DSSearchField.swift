@@ -58,7 +58,6 @@ public struct DSSearchField: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .dsInputAccessibility(label: label, placeholder: placeholder)
                 .accessibilityAddTraits(.isSearchField)
-                .accessibilitySortPriority(1)
             if theme.component("searchField").option("clear", as: Clear.self) == .filled {
                 DSFieldClearButton(text: $text, label: clearLabel, color: inverse?.opacity(Self.inverseMuted), discInset: discInset(look)) { isFocused = true }
             } else {
@@ -67,8 +66,8 @@ public struct DSSearchField: View {
         }
         .dsFieldFrame(look, DSFieldStatus(isActive: isFocused || previewState == .focused))
         .dsFieldTap { isFocused = true }
+        // Not a group for VoiceOver: Full Keyboard Access passes over a text field in one.
         .dsDimsWhenDisabled()
-        .accessibilityElement(children: .contain)
     }
 
     /// From the end of the field's content to the edge of the disc, which is `sm` from the end of the field.

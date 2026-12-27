@@ -122,7 +122,7 @@ private struct PlannedSpecimens: View {
         ForEach(items.indices, id: \.self) { index in
             let props = items[index].props
             Specimen(items[index].caption, isWide: page.isWide(props), isInverse: props["tone"] == "inverse") {
-                page.draw(props).modifier(SpecimenState(state: page.ownStates.contains(props.state) ? "" : props.state))
+                page.draw(props).modifier(SpecimenState(state: page.ownStates.contains(props.state) ? "" : props.state)).isPicture(SpecimenState.passing.contains(props.state))
             }
             .pagePart("\(name) \(index)")
         }
@@ -143,6 +143,14 @@ private struct SpecimenState: ViewModifier {
             .dsPreviewState(Self.shown[state])
             .disabled(state == "disabled")
     }
+
+    /// States that last only as long as a movement.
+    static let passing: Set = ["dragging", "lifted", "pulling", "armed", "committed", "entering", "leaving"]
+}
+
+extension View {
+    /// Shows a moment of a movement as a picture: nothing in it takes focus or taps.
+    func isPicture(_ isPicture: Bool = true) -> some View { dsBusy(isPicture).allowsHitTesting(!isPicture) }
 }
 
 /// Specimens under the name of a variant.

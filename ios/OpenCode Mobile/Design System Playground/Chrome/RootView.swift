@@ -12,7 +12,7 @@ struct RootView: View {
     private var isLow: Bool { height == .compact }
 
     var body: some View {
-        if case let .screen(id) = model.page { ScreenPage(id: id).id(id) } else { browser }
+        if case let .screen(id) = model.page { ScreenPage(id: id).id(id) } else { browser.environment(model).dsFocusHost() }
     }
 
     private var browser: some View {

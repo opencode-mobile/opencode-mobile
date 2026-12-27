@@ -171,6 +171,8 @@ private struct DSScrollingTable: View {
     /// first column that stays, and the table scrolls to the one with focus. The headers that sort are stops of their own.
     private func stops(_ stride: CGFloat, pinned: CGFloat) -> some View {
         GeometryReader { area in
+            // How far the header has moved down over the rows, or it would not be above the places for the Up arrow.
+            let down = min(max(0, area.size.height - corner.height * 2), max(0, area.bounds(of: .scrollView(axis: .vertical))?.minY ?? 0))
             let room = max(0, area.size.width - pinned), count = max(1, Int((room / stride).rounded(.up)))
             HStack(spacing: 0) {
                 ForEach(0 ..< count, id: \.self) { _ in
@@ -181,7 +183,7 @@ private struct DSScrollingTable: View {
                         .frame(width: room / CGFloat(count))
                 }
             }
-            .padding(.top, corner.height)
+            .padding(.top, corner.height + down)
             .padding(.leading, pinned)
         }
         .accessibilityHidden(hasVoiceOver)

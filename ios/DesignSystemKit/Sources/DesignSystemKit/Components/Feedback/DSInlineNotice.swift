@@ -21,9 +21,13 @@ public struct DSInlineNotice: View {
     private let isDismissible: Bool
     private let dismissLabel: String
     let onAction: () -> Void
-    let onDismiss: () -> Void
+    var onDismiss: () -> Void
     /// Set by a Status Stack, which announces its notices itself and moves VoiceOver to the close button of the next one.
     var stackFocus: AccessibilityFocusState<Bool>.Binding?
+    #if os(iOS)
+        /// The place of the close button, for a Status Stack that gives it keyboard focus.
+        var close: DSFocusAnchor.Box?
+    #endif
     @DSIconScale private var iconScale
     @Environment(\.dsTheme) private var theme
 
@@ -94,6 +98,9 @@ public struct DSInlineNotice: View {
                     circle: !hasCircle ? nil : isSolid ? fill.content.opacity(Self.circleOnSolid) : theme.fill(.tonal).background, action: onDismiss
                 )
                 .modifier(DSStackFocus(focus: stackFocus))
+                #if os(iOS)
+                    .background { if let close { DSFocusAnchor(box: close).accessibilityHidden(true) } }
+                #endif
                 .layoutValue(key: DSNoticePart.self, value: .close)
             }
         }

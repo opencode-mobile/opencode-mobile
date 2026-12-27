@@ -109,6 +109,7 @@ public struct DSNavigationRail<ID: Hashable, Header: View, Footer: View>: View {
             .dsTouchGap(vertical: gap)
             .padding(.vertical, theme.space.sm)
             .padding(.horizontal, side)
+            .dsFocusMark(.places)
         }
         .scrollBounceBehavior(.basedOnSize)
         // The words of a compact item share its width, so they stop growing before nothing of them is left.

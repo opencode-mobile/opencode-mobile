@@ -78,6 +78,11 @@ public struct DSBanner: View {
 /// message would get narrower than that word, or than the least width of words beside a Button.
 struct DSBannerWords: Layout {
     let gap, lineGap: CGFloat
+    var least = DSRowTextAndControl.words
+    /// For a Snackbar, which is as wide as its words: a message shorter than `least` needs no more than it has.
+    var hugs = false
+    /// How far the Button reaches past the words' own edges, so that its label stands on them.
+    var reach: CGFloat = 0
 
     private struct Plan {
         var text, button: CGRect
@@ -85,28 +90,31 @@ struct DSBannerWords: Layout {
     }
 
     private func plan(_ subviews: Subviews, width: CGFloat?) -> Plan {
-        let natural = subviews.count > 2 ? subviews[2].sizeThatFits(.unspecified) : nil
-        let width = width.flatMap { $0.isFinite ? $0 : nil } ?? subviews[0].sizeThatFits(.unspecified).width + (natural.map { gap + $0.width } ?? 0)
-        func text(_ room: CGFloat) -> CGSize { CGSize(width: room, height: subviews[0].sizeThatFits(ProposedViewSize(width: room, height: nil)).height) }
+        let line = subviews[0].sizeThatFits(.unspecified).width, natural = subviews.count > 2 ? subviews[2].sizeThatFits(.unspecified) : nil
+        let width = width.flatMap { $0.isFinite ? $0 : nil } ?? line + (natural.map { gap + $0.width - reach } ?? 0)
+        func text(_ room: CGFloat) -> CGSize {
+            let size = subviews[0].sizeThatFits(ProposedViewSize(width: room, height: nil))
+            return CGSize(width: hugs ? min(room, size.width) : room, height: size.height)
+        }
         guard var button = natural else {
             let text = text(width)
             return Plan(text: CGRect(origin: .zero, size: text), button: .zero, size: text)
         }
-        let room = width - gap - button.width
-        if room >= max(DSRowTextAndControl.words, subviews[1].sizeThatFits(.unspecified).width) - 0.01 {
+        let room = width - gap - button.width + reach
+        if room >= max(hugs ? min(least, line) : least, subviews[1].sizeThatFits(.unspecified).width) - 0.01 {
             let text = text(room), height = max(text.height, button.height)
             return Plan(
                 text: CGRect(origin: CGPoint(x: 0, y: (height - text.height) / 2), size: text),
-                button: CGRect(origin: CGPoint(x: room + gap, y: (height - button.height) / 2), size: button),
-                size: CGSize(width: width, height: height)
+                button: CGRect(origin: CGPoint(x: text.width + gap, y: (height - button.height) / 2), size: button),
+                size: CGSize(width: text.width + gap + button.width - reach, height: height)
             )
         }
         // Only a button wider than the banner has to wrap inside itself.
-        if button.width > width { button = subviews[2].sizeThatFits(ProposedViewSize(width: width, height: nil)) }
+        if button.width > width + reach { button = subviews[2].sizeThatFits(ProposedViewSize(width: width + reach, height: nil)) }
         let text = text(width)
         return Plan(
-            text: CGRect(origin: .zero, size: text), button: CGRect(origin: CGPoint(x: 0, y: text.height + lineGap), size: button),
-            size: CGSize(width: width, height: text.height + lineGap + button.height)
+            text: CGRect(origin: .zero, size: text), button: CGRect(origin: CGPoint(x: -reach, y: text.height + lineGap), size: button),
+            size: CGSize(width: hugs ? max(text.width, button.width - reach) : width, height: text.height + lineGap + button.height)
         )
     }
 

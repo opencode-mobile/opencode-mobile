@@ -15,7 +15,6 @@ public struct DSSnackbar: View {
     private let tone: Tone
     private let phase: Phase
     @Environment(\.dsTheme) private var theme
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     /// `phase` holds the bar at one end of its movement, for previews.
     public init(
@@ -38,21 +37,12 @@ public struct DSSnackbar: View {
         let style = theme.component("snackbar")
         let word = style.fill("fill")
         let fill = theme.fill(word, stroke: style.stroke("stroke"))
-        // The button goes under the message when large text leaves no room beside it.
-        let stacks = typeSize.isAccessibilitySize
-        let layout = stacks
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: theme.space.sm))
-            : AnyLayout(HStackLayout(spacing: theme.space.md))
-        layout {
-            HStack(spacing: theme.space.md) {
-                if tone != .neutral { chip }
-                Text(message).dsTextStyle(theme.type.body)
-            }
-            .allowsHitTesting(false)
-            if action == .button {
-                button(color: word == .surface ? theme.colors.accentText : fill.content)
-                    .fixedSize(horizontal: !stacks, vertical: false)
-                    .padding(stacks ? .leading : .trailing, -theme.space.sm)
+        HStack(spacing: theme.space.md) {
+            if tone != .neutral { chip.allowsHitTesting(false) }
+            DSBannerWords(gap: theme.space.md, lineGap: theme.space.sm, least: theme.size.touch * 2, hugs: true, reach: theme.space.sm) {
+                Text(message).dsTextStyle(theme.type.body).allowsHitTesting(false)
+                DSLongestWord(message, theme.type.body)
+                if action == .button { button(color: word == .surface ? theme.colors.accentText : fill.content) }
             }
         }
         .padding(.vertical, theme.space.sm)

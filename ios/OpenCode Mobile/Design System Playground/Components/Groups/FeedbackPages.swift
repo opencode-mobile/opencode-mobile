@@ -84,7 +84,7 @@ enum FeedbackPages {
         ]) { StackSample(isExpanded: $0.state == "expanded") },
         "pullToRefresh": .wide(settings: [
             ExtraBlock("pullToRefresh", setting: "placement", ["push", "over"], isWide: true) { PullSample().dsPreviewState(.refreshing) },
-            ExtraBlock("pullToRefresh", setting: "indicator", ["spinner", "arrow"], isWide: true) { PullSample().dsPreviewState(.pulling) },
+            ExtraBlock("pullToRefresh", setting: "indicator", ["spinner", "arrow"], isWide: true) { PullSample().dsPreviewState(.pulling).isPicture() },
             ExtraBlock("pullToRefresh", setting: "color", ["text", "accent"], isWide: true) { PullSample().dsPreviewState(.refreshing) },
             ExtraBlock("elevation", disc("none"), disc("low"), disc("high")),
         ]) { _ in PullSample() },

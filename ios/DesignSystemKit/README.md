@@ -113,8 +113,10 @@ A plain keyboard on an iPad takes all that is in one scroll view for one stop: T
 arrow keys go on to the next control where the control with focus does not use them. It lets nothing take focus from a
 text field, so when the pane of a `DSSplitPane` closes round one, the next arrow key goes to the divider.
 
-`DSDateAndTimePicker` is the system's own control for a day and a time, which draws the chosen day in the text's colour
-and has no setting for its shape or its text. The month of a range is drawn here and follows every setting.
+`DSDateAndTimePicker` is the system's own control for a day and a time. It draws the chosen day as a circle in the text's
+colour with the number in the opposite one, and today, while it is not chosen, with its number in the tint on a pale
+circle of it. When the chosen day is today, the circle is the tint and the number white. Its shape and its text have no
+setting. The month of a range is drawn here and follows every setting.
 - `theme.overriding("<id>", ["<setting>": "<word>"])` with `.environment(\.dsTheme, ...)` shows an option the
   current style does not use.
 
@@ -129,6 +131,11 @@ and has no setting for its shape or its text. The month of a range is drawn here
 - `DSFocusInView` brings all of what gets keyboard focus into view, in every scroll view round it. `dsTheme` starts it, so
   a component does nothing for that. `.dsFocusMark(_:)` tells it what a place alone does not say: `.cover` for what lies
   over a scroll view, `.whole` for a field round its text, `.heart` for the band of a wheel.
+  `.places` and the panes and the divider of a Split Pane have a place of their own for focus when the control in them goes.
+- The system says nothing when the control with focus is removed. `DSFocusInView` notices and moves focus on, so a
+  component that dismisses itself does nothing for it.
+- Do not put `.accessibilityElement(children: .contain)` directly round a text field: it hides the field from Full
+  Keyboard Access.
 - `DSOverlayColumn` holds the title, content and actions of an overlay. The content scrolls, and all of it does when the
   other two leave too little room. `.dsReadsFromTop(_:)` makes the words before the first control stops for the keyboard.
 - `.dsLoading(_:)` on a button takes its press and keeps its focus, which `.disabled` would drop.
@@ -183,6 +190,9 @@ DSScreenScaffold {
 - `DSReorderableList` says which row went where; the screen changes its order. `DSTable` asks for a sort the same way.
 - `DSRenderedMarkdown` draws a parsed text and reads no Markdown itself. An app maps what `shared/markdown-core` gives
   it to `DSMarkdownDocument`, as `MarkdownSamples` does for the playground.
+- Put `.dsFocusHost()` once round the app's root view, or `dsOverlayHost` round a screen, so that keyboard focus goes on
+  when its control goes away: to the next control in reading order, or the one before at the end. Give the view its
+  environment objects inside. UIKit moves focus for no one else.
 - Keyboard focus follows a stacked `DSSplitPane` to the page that opens and back to the row inside a `dsOverlayHost`.
   In a window without one the system decides where it goes.
 

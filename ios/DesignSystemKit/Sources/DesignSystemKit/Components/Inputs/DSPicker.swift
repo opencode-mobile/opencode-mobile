@@ -258,7 +258,7 @@ private struct DSPickerWheel<Value: Hashable>: View {
         }
         .dsDimsWhenDisabled()
         .onAppear { if middle == nil { middle = chosen } }
-        .onChange(of: selection) { if middle != chosen { turn(to: chosen) } }
+        .onChange(of: selection) { if middle != chosen { turn(to: chosen, isAtOnce: isFocused) } }
         // It moved because its rows have another height.
         .onChange(of: height) { Task { middle = chosen } }
         .task(id: middle) {
@@ -280,7 +280,7 @@ private struct DSPickerWheel<Value: Hashable>: View {
         .accessibilityLabel(label)
         .accessibilityValue(options.indices.contains(chosen) ? options[chosen].label : "")
         .accessibilityAdjustableAction { direction in
-            choose(DSPickerTurn.next(from: chosen, by: direction == .increment ? 1 : -1, in: options.map(\.isEnabled)))
+            choose(DSPickerTurn.next(from: chosen, by: direction == .increment ? 1 : -1, in: options.map(\.isEnabled)), isAtOnce: true)
         }
     }
 
@@ -312,13 +312,16 @@ private struct DSPickerWheel<Value: Hashable>: View {
 
     // MARK: Turning
 
-    private func turn(to index: Int) { withAnimation(reducesMotion ? nil : theme.motion.animation(.standard)) { middle = index } }
+    /// The wheel turns for a finger. A key puts it in place.
+    private func turn(to index: Int, isAtOnce: Bool = false) {
+        withAnimation(reducesMotion || isAtOnce ? nil : theme.motion.animation(.standard)) { middle = index }
+    }
 
-    private func choose(_ index: Int) {
+    private func choose(_ index: Int, isAtOnce: Bool = false) {
         guard options.indices.contains(index) else { return }
         selection = options[index].value
         // The caller can hold on to another choice.
-        turn(to: selection == options[index].value ? index : chosen)
+        turn(to: selection == options[index].value ? index : chosen, isAtOnce: isAtOnce)
     }
 
     /// Chooses what the wheel has come to rest on, or the nearest option in the direction it turned.
@@ -334,12 +337,12 @@ private struct DSPickerWheel<Value: Hashable>: View {
     private func step(_ key: KeyEquivalent) {
         let enabled = options.map(\.isEnabled), last = options.count - 1
         switch key {
-        case .downArrow: choose(DSPickerTurn.next(from: chosen, by: 1, in: enabled))
-        case .upArrow: choose(DSPickerTurn.next(from: chosen, by: -1, in: enabled))
-        case .pageDown: choose(DSPickerTurn.page(from: chosen, by: 1, in: enabled, keepsArrows: !DSFullKeyboardAccess.isOn))
-        case .pageUp: choose(DSPickerTurn.page(from: chosen, by: -1, in: enabled, keepsArrows: !DSFullKeyboardAccess.isOn))
-        case .home: choose(DSPickerTurn.nearest(to: 0, by: 1, in: enabled) ?? chosen)
-        case .end: choose(DSPickerTurn.nearest(to: last, by: -1, in: enabled) ?? chosen)
+        case .downArrow: choose(DSPickerTurn.next(from: chosen, by: 1, in: enabled), isAtOnce: true)
+        case .upArrow: choose(DSPickerTurn.next(from: chosen, by: -1, in: enabled), isAtOnce: true)
+        case .pageDown: choose(DSPickerTurn.page(from: chosen, by: 1, in: enabled, keepsArrows: !DSFullKeyboardAccess.isOn), isAtOnce: true)
+        case .pageUp: choose(DSPickerTurn.page(from: chosen, by: -1, in: enabled, keepsArrows: !DSFullKeyboardAccess.isOn), isAtOnce: true)
+        case .home: choose(DSPickerTurn.nearest(to: 0, by: 1, in: enabled) ?? chosen, isAtOnce: true)
+        case .end: choose(DSPickerTurn.nearest(to: last, by: -1, in: enabled) ?? chosen, isAtOnce: true)
         default: break
         }
     }
@@ -352,7 +355,7 @@ private struct DSPickerWheel<Value: Hashable>: View {
             if typed == word { typed = "" }
         }
         guard let index = options.firstIndex(where: { $0.isEnabled && $0.label.lowercased().hasPrefix(word) }) else { return .ignored }
-        choose(index)
+        choose(index, isAtOnce: true)
         return .handled
     }
 }

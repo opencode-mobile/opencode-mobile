@@ -22,6 +22,9 @@ extension View {
                     .focusEffectDisabled()
                     .onKeyPress(phases: [.down, .repeat], action: action)
                     .accessibilityHidden(true)
+                #if os(iOS)
+                    DSFocusMarker(mark: .stop, isCovered: false) { hasFocus.wrappedValue = true }.accessibilityHidden(true)
+                #endif
             }
         }
     }
@@ -64,6 +67,17 @@ extension View {
     }
 }
 
+extension DSFullKeyboardAccess {
+    /// Whether a control has keyboard focus now. Without a keyboard nothing has.
+    static var hasFocus: Bool {
+        #if os(iOS)
+            DSFocusInView.shared.hasFocus
+        #else
+            false
+        #endif
+    }
+}
+
 struct DSKey {
     let key: KeyEquivalent
     var modifiers: EventModifiers = []
@@ -92,7 +106,7 @@ private struct DSKeyboardFocusReader: ViewModifier {
                 .onReceive(NotificationCenter.default.publisher(for: UIFocusSystem.didUpdateNotification)) { note in
                     let update = note.userInfo?[UIFocusSystem.focusUpdateContextUserInfoKey] as? UIFocusUpdateContext
                     // An overlay has its own controls over this place.
-                    let place = isCovered ? nil : update?.nextFocusedItem.flatMap { anchor.isBeside($0) ? Self.place(of: $0) : nil }
+                    let place = isCovered ? nil : update?.nextFocusedItem.flatMap { anchor.isBeside($0) && anchor.scrolls(with: $0) ? Self.place(of: $0) : nil }
                     // Something much wider, such as the row this lies under, has its middle here too.
                     let isInside = place.map { frame.contains(CGPoint(x: $0.midX, y: $0.midY)) && $0.width < frame.width * 1.5 } ?? false
                     guard isInside != isFocused else { return }
@@ -148,6 +162,12 @@ extension EnvironmentValues {
     struct DSFocusAnchor: UIViewRepresentable {
         final class Box {
             weak var view: UIView?
+
+            /// Whether the item is in the scroll area that the view is in, and not in a bar or a Snackbar over it.
+            @MainActor func scrolls(with item: any UIFocusItem) -> Bool {
+                let scroll = sequence(first: view?.superview, next: { $0?.superview }).lazy.compactMap { $0 as? UIScrollView }.first
+                return scroll.map { own in DSFocusInView.around(item).contains { $0 === own } } ?? true
+            }
 
             func isBeside(_ item: any UIFocusEnvironment) -> Bool { Self.screen(of: item) === view.flatMap(Self.screen) }
 

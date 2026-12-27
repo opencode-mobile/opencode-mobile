@@ -141,6 +141,7 @@ public struct DSSwipeActions<Row: View>: View {
             .opacity(isShown ? 1 : 0.001)
             .allowsHitTesting(isShown)
             .dsHidesContent(!isShown && (hasVoiceOver || hasSwitchControl))
+            .dsFocusMark(.actions(isClosed: !isShown))
             .background { measures(edge, list, style) }
         }
     }

@@ -69,7 +69,7 @@ public struct DSCarousel<Page: View>: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(alignment: .top, spacing: gap) {
                     ForEach(0 ..< count, id: \.self) { index in
-                        item(index).accessibilityElement(children: .contain)
+                        item(index).dsFocusMark(.page).accessibilityElement(children: .contain)
                     }
                 }
                 .scrollTargetLayout()

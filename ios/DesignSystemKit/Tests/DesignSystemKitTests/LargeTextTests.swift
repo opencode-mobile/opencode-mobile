@@ -2,7 +2,7 @@ import SwiftUI
 import Testing
 @testable import DesignSystemKit
 
-/// Banner, Segmented Control and Progress Ring where their words need more room than they have.
+/// Banner, Snackbar, List Item, Segmented Control and Progress Ring where their words need more room than they have.
 @MainActor
 struct LargeTextTests {
     private let theme = DSTheme(style: DSLibrary.shared.defaultStyle)
@@ -20,6 +20,42 @@ struct LargeTextTests {
         #expect(try button(in: 300, words: 200) == CGRect(x: 0, y: 28, width: 100, height: 30))
         #expect(try button(in: 207, words: 60).minY == 28)
         #expect(try button(in: 208, words: 60).minY == 0)
+    }
+
+    @Test func aSnackbarsButtonStaysBesideAShortMessage() throws {
+        func button(in width: CGFloat, message: CGFloat, word: CGFloat) throws -> CGRect {
+            try red(picture(DSBannerWords(gap: 12, lineGap: 8, least: 88, hugs: true) {
+                Color.blue.frame(minWidth: word, idealWidth: message, maxWidth: message, minHeight: 20, maxHeight: 20)
+                Color.clear.frame(width: word, height: 0)
+                Color.red.frame(width: 100, height: 30)
+            }, width: width))
+        }
+        #expect(try button(in: 200, message: 300, word: 60).minY == 0)
+        #expect(try button(in: 199, message: 300, word: 60).minY == 28)
+        // A message shorter than that needs no more than it has.
+        #expect(try button(in: 172, message: 60, word: 60).minY == 0)
+        #expect(try button(in: 240, message: 300, word: 130).minY == 28)
+    }
+
+    @Test func aRowMakesRoomSoThatNoWordOfItsTitleBreaks() throws {
+        func row(_ width: CGFloat, word: CGFloat = 100, _ red: DSRowPart.Part) throws -> CGRect {
+            func colour(_ part: DSRowPart.Part) -> Color { part == red ? .red : .blue }
+            return try DesignSystemKitTests.red(picture(DSRowParts(space: theme.space, isTop: false) {
+                colour(.leading).frame(width: 40, height: 40).layoutValue(key: DSRowPart.self, value: .leading)
+                colour(.text).frame(height: 20).layoutValue(key: DSRowPart.self, value: .text)
+                Color.clear.frame(width: word, height: 0).layoutValue(key: DSRowPart.self, value: .word)
+                colour(.trailing).frame(width: 30, height: 10).layoutValue(key: DSRowPart.self, value: .trailing)
+            }, width: width))
+        }
+        let gap = theme.space.md, all = 40 + gap + 100 + gap + 30
+        #expect(try row(all, .text) == CGRect(x: 40 + gap, y: 10, width: 100, height: 20))
+        // First the leading content goes above the text, then what follows goes below it.
+        #expect(try row(all - 1, .leading) == CGRect(x: 0, y: 0, width: 40, height: 40))
+        #expect(try row(all - 1, .text).origin == CGPoint(x: 0, y: 40 + theme.space.sm))
+        #expect(try row(120, .trailing).minY == 40 + theme.space.sm + 20 + theme.space.sm)
+        // Without a word to keep whole, as in a title of one line, all stays beside each other.
+        #expect(try row(120, word: 0, .leading) == CGRect(x: 0, y: 0, width: 40, height: 40))
+        #expect(try row(120, word: 0, .text).minX == 40 + gap)
     }
 
     @Test func aLongLabelTakesItsWidthFromTheOtherSegments() {

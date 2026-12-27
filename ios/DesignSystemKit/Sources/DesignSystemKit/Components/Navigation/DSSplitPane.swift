@@ -72,6 +72,7 @@ public struct DSSplitPane<Primary: View, Secondary: View>: View {
                         .background { DSFocusAnchor(box: opener.first).accessibilityHidden(true) }
                     #endif
                     .modifier(DSHiddenPane(isHidden: isStacked ? showsSecondary : isClosed))
+                    .dsFocusMark(.firstPane(isShown: isStacked ? !showsSecondary : !isClosed))
                 divider(style, room: room, isClosed: isClosed, isStacked: isStacked)
                     .opacity(isStacked ? 0 : 1)
                     .allowsHitTesting(!isStacked)
@@ -80,6 +81,7 @@ public struct DSSplitPane<Primary: View, Secondary: View>: View {
                     .environment(\.dsPreviewState, nil)
                     .environment(\.dsPaneBack, DSPaneBack(isShown: isStacked) { showsSecondary = false })
                     .modifier(DSHiddenPane(isHidden: isStacked && !showsSecondary))
+                    .dsFocusMark(.secondPane(isShown: !isStacked || showsSecondary))
                     .accessibilityAction(.escape) { if isStacked { showsSecondary = false } else if isPresented { dismiss() } }
                     .modifier(DSPaneSwipe(isOn: isStacked && showsSecondary, width: area.size.width, pull: $pull) { showsSecondary = false })
             }
@@ -135,6 +137,7 @@ public struct DSSplitPane<Primary: View, Secondary: View>: View {
                         #if os(iOS)
                             .background { DSFocusAnchor(box: opener.divider).accessibilityHidden(true) }
                         #endif
+                        .dsFocusMark(.divider)
                     if showsHandle { Color.clear.frame(width: theme.size.touch, height: theme.size.touch * 1.5).accessibilityHidden(true) }
                 }
                 .contentShape(DSDividerTarget(

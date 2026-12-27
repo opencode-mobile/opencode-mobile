@@ -49,7 +49,8 @@ public struct DSTabs<ID: Hashable>: View {
                         .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
                         .onAppear { scroll.scrollTo(selection) }
                         .onChange(of: selection) {
-                            withAnimation(theme.motion.animation(.standard)) { scroll.scrollTo(selection) }
+                            // What a key chose has focus already, and is in place at once.
+                            withAnimation(DSFullKeyboardAccess.hasFocus ? nil : theme.motion.animation(.standard)) { scroll.scrollTo(selection) }
                         }
                 }
             }

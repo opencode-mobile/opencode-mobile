@@ -123,6 +123,7 @@ private struct DSSnackbarVisitView: View {
         }
         #if os(iOS)
             .background { DSFocusAnchor(box: anchor).accessibilityHidden(true) }
+            .dsFocusMark(.passing)
             .onReceive(NotificationCenter.default.publisher(for: UIFocusSystem.didUpdateNotification)) {
                 hasKeyFocus = DSFocusInView.isFocus(of: $0, in: anchor.view)
             }

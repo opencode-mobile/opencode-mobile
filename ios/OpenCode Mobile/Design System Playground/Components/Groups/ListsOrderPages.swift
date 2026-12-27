@@ -79,7 +79,7 @@ extension ListsPages {
     }
 
     private static func lifted(_ setting: String, _ values: [String]) -> ExtraBlock {
-        ExtraBlock("reorderableList", setting: setting, values, isWide: true) { StopsSample().dsPreviewState(.pressed) }
+        ExtraBlock("reorderableList", setting: setting, values, isWide: true) { StopsSample().dsPreviewState(.pressed).isPicture() }
     }
 }
 

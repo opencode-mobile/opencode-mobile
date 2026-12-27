@@ -40,9 +40,8 @@ public struct DSFormField<Input: View>: View {
             ))
             note(style.text("helperText"))
         }
+        // Not a group for VoiceOver: Full Keyboard Access passes over a text field in one. The input has the label itself.
         .dsDimsWhenDisabled()
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(label)
     }
 
     private func head(_ style: DSComponentStyle) -> some View {

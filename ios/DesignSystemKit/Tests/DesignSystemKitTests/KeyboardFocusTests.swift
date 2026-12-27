@@ -73,4 +73,33 @@ struct KeyboardFocusTests {
         // Not past the side of its item.
         #expect(badge.place(CGSize(width: 40, height: 40), in: 68).start == 6)
     }
+
+    @Test func theKeysBringACarouselToTheNearestRestThatShowsAllOfAnItem() {
+        func rest(_ page: ClosedRange<CGFloat>, at offset: CGFloat) -> CGFloat? {
+            DSFocusRoom.rest(for: page, at: offset, width: 300, rests: [0, 210, 420, 540])
+        }
+        #expect(rest(210 ... 410, at: 200) == nil)
+        #expect(rest(210 ... 410, at: 0) == 210)
+        #expect(rest(210 ... 410, at: 540) == 210)
+        #expect(rest(630 ... 830, at: 210) == 540)
+        #expect(rest(0 ... 400, at: 210) == nil)
+    }
+
+    @Test func aScreenIsReadPartByPartAndAPageLineByLine() {
+        let rail = CGRect(x: 0, y: 0, width: 80, height: 600), bar = CGRect(x: 80, y: 0, width: 400, height: 50), page = CGRect(x: 80, y: 50, width: 400, height: 550)
+        #expect(DSReadingOrder.of([page, bar, rail]) == [2, 1, 0])
+        #expect(DSReadingOrder.of([rail, bar, page], isRightToLeft: true) == [1, 2, 0])
+        let cells = [CGRect(x: 0, y: 0, width: 90, height: 40), CGRect(x: 0, y: 50, width: 90, height: 40), CGRect(x: 100, y: 0, width: 90, height: 40), CGRect(x: 100, y: 50, width: 90, height: 40)]
+        #expect(DSReadingOrder.of(cells, isSidewaysFirst: false) == [0, 2, 1, 3])
+        #expect(DSReadingOrder.of(cells, isSidewaysFirst: true) == [0, 1, 2, 3])
+        // A button that floats over the page.
+        #expect(DSReadingOrder.of([CGRect(x: 0, y: 0, width: 300, height: 600), CGRect(x: 200, y: 500, width: 80, height: 60)]) == [0, 1])
+    }
+
+    @Test func focusGoesToTheNextControlOrTheOneBeforeAtTheEnd() {
+        #expect(DSReadingOrder.next(before: 2, count: 6) == 3)
+        #expect(DSReadingOrder.next(before: 5, count: 6) == 5)
+        #expect(DSReadingOrder.next(before: nil, count: 6) == 0)
+        #expect(DSReadingOrder.next(before: nil, count: 0) == nil)
+    }
 }

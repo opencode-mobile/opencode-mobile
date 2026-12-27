@@ -238,17 +238,28 @@ struct ScreenPage: View {
         DSDivider()
     }
 
+    private func pageControls(@ViewBuilder middle: () -> some View) -> some View {
+        HStack(spacing: theme.space.xs) {
+            DSIconButton(.arrowLeft, accessibilityLabel: "Back to the playground", emphasis: .tertiary, size: .compact) {
+                model.open(page: nil)
+            }
+            middle()
+            ThemeControls()
+            DSButton("Reset", emphasis: .tertiary, size: .compact, leadingIcon: .refresh) { model.reset() }.fixedSize()
+        }
+    }
+
     private func controls(_ screen: SampleScreen?) -> some View {
         VStack(spacing: theme.space.xs) {
-            HStack(spacing: theme.space.xs) {
-                DSIconButton(.arrowLeft, accessibilityLabel: "Back to the playground", emphasis: .tertiary, size: .compact) {
-                    model.open(page: nil)
+            if isLow {
+                pageControls { StyleChips() }.padding(.horizontal, theme.space.sm)
+            } else {
+                // With large text they are wider than a narrow phone.
+                ViewThatFits(in: .horizontal) {
+                    pageControls { Spacer(minLength: 0) }.padding(.horizontal, theme.space.sm)
+                    ScrollView(.horizontal, showsIndicators: false) { pageControls {}.padding(.horizontal, theme.space.sm) }
                 }
-                if isLow { StyleChips() } else { Spacer(minLength: 0) }
-                ThemeControls()
-                DSButton("Reset", emphasis: .tertiary, size: .compact, leadingIcon: .refresh) { model.reset() }.fixedSize()
             }
-            .padding(.horizontal, theme.space.sm)
             if !isLow { DSEdgeToEdge(kind: .scroll) { StyleChips() }.dsScreenInset() }
             if screen == .overlays {
                 DSEdgeToEdge(kind: .scroll) {

@@ -14,6 +14,18 @@ public extension View {
     func dsOverlayHost(
         maxSize: CGSize? = nil, @ViewBuilder controls: () -> some View, @ViewBuilder front: () -> some View = { EmptyView() }
     ) -> some View { DSOverlayHost(maxSize: maxSize, controls: controls(), front: front(), content: self) }
+
+    /// Lets the components in this view move keyboard focus: to the next control when one goes away, to the divider when a
+    /// pane closes. Put it once round an app's root view. A view with `dsOverlayHost` has it already.
+    ///
+    /// The view gets the theme and the system's settings. Give it your own environment objects inside.
+    @ViewBuilder func dsFocusHost() -> some View {
+        #if os(iOS)
+            DSFocusArea { _ in self }.ignoresSafeArea()
+        #else
+            self
+        #endif
+    }
 }
 
 private struct DSOverlayHost<Controls: View, Front: View, Content: View>: View {
@@ -160,8 +172,8 @@ struct DSFirstFocus: View {
         }
 
         /// The one round a view. Nil in an app without a host.
-        static func around(_ view: UIView?) -> DSFocusAreaController? {
-            sequence(first: view as UIResponder?, next: { $0?.next }).lazy.compactMap { $0 as? DSFocusAreaController }.first
+        static func around(_ view: UIResponder?) -> DSFocusAreaController? {
+            sequence(first: view, next: { $0?.next }).lazy.compactMap { $0 as? DSFocusAreaController }.first
         }
 
         /// What had focus when the first overlay opened, or the control above the page that opened the next one.
@@ -206,11 +218,22 @@ struct DSFirstFocus: View {
             moveFocus(to: before, in: system)
         }
 
+        /// Whether focus is on its way to a control.
+        var isMoving: Bool { move != nil }
+
+        func moveFocus(to item: any UIFocusItem) {
+            guard let system = UIFocusSystem.focusSystem(for: self) else { return }
+            moveFocus(to: item, in: system)
+        }
+
         /// Focus goes to the control in `view`, before the one that has it closes.
         func moveFocus(toControlIn view: UIView) {
             guard let system = UIFocusSystem.focusSystem(for: self) else { return }
             let to = view.convert(view.bounds, to: nil)
-            let found = items(in: self.view).filter { abs($0.place.height - to.height) < 1 && $0.place.contains(CGPoint(x: to.midX, y: to.midY)) }
+            let there = items(in: self.view).filter { $0.place.contains(CGPoint(x: to.midX, y: to.midY)) }
+            var found = there.filter { abs($0.place.height - to.height) < 1 }
+            // A small button is larger for a finger than it is drawn.
+            if found.isEmpty, let least = there.map(\.place.height).min() { found = there.filter { $0.place.height == least } }
             // Full Keyboard Access can only press the one with a label.
             guard let item = (found.first { ($0.item as? NSObject)?.accessibilityLabel != nil } ?? found.first)?.item else { return }
             moveFocus(to: item, in: system)
@@ -232,6 +255,7 @@ struct DSFirstFocus: View {
             target = opener
             move?.cancel()
             move = Task {
+                defer { if !Task.isCancelled { move = nil } }
                 // What was covered can take focus a few frames later, and what has opened once it stands still.
                 var last: CGRect?
                 for turn in 0 ..< 30 {
@@ -247,7 +271,17 @@ struct DSFirstFocus: View {
                 guard target != nil else { return }
                 system.requestFocusUpdate(to: self)
                 system.updateFocusIfNeeded()
+                if system.focusedItem == nil, let target { take(target) }
                 target = nil
+            }
+        }
+
+        /// Without Full Keyboard Access, UIKit gives nothing focus on request once nothing has it.
+        private func take(_ item: any UIFocusItem) {
+            if let field = item as? any UIView & UITextInput {
+                field.becomeFirstResponder()
+            } else if let place = DSFocusInView.place(of: item) {
+                DSFocusInView.shared.take(at: place, in: view.window)
             }
         }
 
@@ -289,11 +323,7 @@ struct DSFirstFocus: View {
         }
 
         private func items(in environment: any UIFocusEnvironment, reach: CGFloat = 0) -> [(item: any UIFocusItem, place: CGRect)] {
-            guard let container = environment.focusItemContainer, let window = view.window else { return [] }
-            let area = window.convert(window.bounds.insetBy(dx: 0, dy: -reach), to: container.coordinateSpace)
-            return container.focusItems(in: area).flatMap { item in
-                (item.canBecomeFocused ? [(item, container.coordinateSpace.convert(item.frame, to: window))] : []) + items(in: item, reach: reach)
-            }
+            DSFocusItems.all(in: environment, of: view.window, reach: reach)
         }
     }
 #endif
