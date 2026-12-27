@@ -206,4 +206,19 @@ class MarkdownNestingTest {
                 else -> plainTextFromMarkdownInlines(listOf(inline))
             }
         }
+
+    @Test
+    fun cutLineWithManyOpeners_closesOnlyTheFirstOfAKind() {
+        assertEquals("*.kt .swift .js*", OpenCodeMarkdownParser.closeMarkersLeftOpen("*.kt *.swift *.js"))
+        assertEquals("*a b ~~c~~*", OpenCodeMarkdownParser.closeMarkersLeftOpen("*a *b ~~c"))
+        assertEquals("a b **c**", OpenCodeMarkdownParser.closeMarkersLeftOpen("[a [b **c"))
+
+        // Enough of them to overflow the stack if each one nested in the last.
+        val count = 20_000
+        for (opener in listOf("*", "**", "_", "~~")) {
+            val repaired = OpenCodeMarkdownParser.closeMarkersLeftOpen("${opener}a ".repeat(count) + "b")
+            assertEquals(opener + "a ".repeat(count) + "b" + opener, repaired)
+        }
+        assertEquals("a ".repeat(count) + "b", OpenCodeMarkdownParser.closeMarkersLeftOpen("[a ".repeat(count) + "b"))
+    }
 }

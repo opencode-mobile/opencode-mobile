@@ -584,14 +584,29 @@ object OpenCodeMarkdownParser {
 
     /**
      * Walks [text] as [parseInlines] does. At the first marker it finds no closer for, closes it
-     * when [closing], else drops it.
+     * and what it contains when [closing]; else drops it and every later one. A marker of a kind
+     * in [open], already open around [text], is dropped too: it cannot nest in itself. So calls
+     * nest no deeper than there are kinds of marker, however many openers the text has.
      */
     private fun closeInlines(
         text: String,
         closing: Boolean,
+        open: Set<String> = emptySet(),
     ): String {
         val emphasis = EmphasisScanner(text)
+        // The text so far without the dropped markers; what follows [copied] is not in it yet.
+        val kept = StringBuilder()
+        var copied = 0
+        var labelsClose = true
         var index = 0
+
+        fun before(end: Int) = kept.toString() + text.substring(copied, end)
+
+        fun drop(length: Int) {
+            kept.append(text, copied, index)
+            index += length
+            copied = index
+        }
         while (index < text.length) {
             when {
                 isEscape(text, index) -> index += 2
@@ -601,9 +616,13 @@ object OpenCodeMarkdownParser {
                         index = end + 1
                     } else if (isLiteralOpener(text, index, 1)) {
                         index += 1
-                    } else {
+                    } else if (text.isBlankFrom(index + 1)) {
+                        return before(index).trimEnd()
+                    } else if (closing) {
                         // Code is not markdown: nothing in it is repaired.
-                        return closeOrDrop(text, index, "`", closing) { it }
+                        return closeOrDrop(before(index), "`", text.substring(index + 1)) { it }
+                    } else {
+                        drop(1)
                     }
                 }
                 text.startsWith("![", index) -> {
@@ -613,14 +632,13 @@ object OpenCodeMarkdownParser {
                         index = closeUrl + 1
                     } else {
                         val alt = if (closeLabel >= 0) text.substring(index + 2, closeLabel) else text.substring(index + 2)
-                        val before = text.substring(0, index)
                         // Only the alt text shows and the image is never loaded, so a cut
                         // destination still gives the same image.
                         return when {
-                            alt.isBlank() -> before.trimEnd()
-                            !closing -> before + alt
-                            closeLabel >= 0 -> "$text)"
-                            else -> "$text]()"
+                            alt.isBlank() -> before(index).trimEnd()
+                            !closing -> before(index) + alt
+                            closeLabel >= 0 -> before(text.length) + ")"
+                            else -> before(text.length) + "]()"
                         }
                     }
                 }
@@ -629,18 +647,16 @@ object OpenCodeMarkdownParser {
                     index = if (close > index + 1) close + 1 else index + 1
                 }
                 text[index] == '[' -> {
-                    val closeLabel = text.indexOf("](", index + 1)
+                    val closeLabel = if (labelsClose) text.indexOf("](", index + 1) else -1
+                    labelsClose = closeLabel >= 0
                     val closeUrl = if (closeLabel >= 0) text.indexOf(')', closeLabel + 2) else -1
                     if (closeUrl >= 0) {
                         index = closeUrl + 1
-                    } else {
+                    } else if (closeLabel >= 0) {
                         // A cut link has no destination to keep: its text shows plain.
-                        val before = text.substring(0, index)
-                        return if (closeLabel >= 0) {
-                            before + text.substring(index + 1, closeLabel)
-                        } else {
-                            before + closeInlines(text.substring(index + 1), closing)
-                        }
+                        return before(index) + text.substring(index + 1, closeLabel)
+                    } else {
+                        drop(1)
                     }
                 }
                 looksLikeBareAutolink(text, index) -> {
@@ -655,15 +671,23 @@ object OpenCodeMarkdownParser {
                         index = end + marker.length
                     } else if (isLiteralOpener(text, index, marker.length)) {
                         index += marker.length
+                    } else if (text.isBlankFrom(index + marker.length)) {
+                        return before(index).trimEnd()
+                    } else if (closing && marker !in open) {
+                        return closeOrDrop(before(index), marker, text.substring(index + marker.length)) {
+                            closeInlines(it, closing = true, open = open + marker)
+                        }
                     } else {
-                        return closeOrDrop(text, index, marker, closing) { closeInlines(it, closing = true) }
+                        drop(marker.length)
                     }
                 }
                 else -> index += 1
             }
         }
-        return text
+        return before(text.length)
     }
+
+    private fun String.isBlankFrom(start: Int): Boolean = (start until length).all { this[it].isWhitespace() }
 
     /**
      * An opener with no closer that is read as text rather than as cut: escaped, or for
@@ -683,25 +707,25 @@ object OpenCodeMarkdownParser {
     }
 
     /**
-     * Closes the [marker] at [index] at the end of [text], after [closeInner] closed what it
-     * contains, when [parseInlines] then pairs the two; else drops the inner openers, then the
-     * marker itself.
+     * [before], [marker] and [inner] with the marker closed at the end, after [closeInner] closed
+     * what it contains, when [parseInlines] then pairs the two; else with the inner openers
+     * dropped, or without the marker itself.
      */
     private fun closeOrDrop(
-        text: String,
-        index: Int,
+        before: String,
         marker: String,
-        closing: Boolean,
+        inner: String,
         closeInner: (String) -> String,
     ): String {
-        val before = text.substring(0, index)
-        val inner = text.substring(index + marker.length)
-        if (inner.isBlank()) return before.trimEnd()
-        if (!closing) return before + closeInlines(inner, closing = false)
         val closedInner = closeInner(inner)
         for (candidateInner in listOf(closedInner, closeInlines(inner, closing = false))) {
             val candidate = before + marker + candidateInner + marker
-            val end = if (marker == "`") candidate.indexOf(marker, index + 1) else EmphasisScanner(candidate).closingMarker(marker, index)
+            val end =
+                if (marker == "`") {
+                    candidate.indexOf(marker, before.length + 1)
+                } else {
+                    EmphasisScanner(candidate).closingMarker(marker, before.length)
+                }
             if (end == candidate.length - marker.length) return candidate
         }
         return before + closedInner
