@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -34,6 +34,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.opencode.mobile.R
+import dev.opencode.mobile.markdown.MarkdownLinkKind
 import dev.opencode.mobile.markdown.MarkdownLinkPreview
 import dev.opencode.mobile.platform.ExternalTarget
 import dev.opencode.mobile.platform.LocalExternalOpener
@@ -46,10 +47,9 @@ import dev.opencode.mobile.ui.icons.OpenCodeIcons
 /** Cards shown before the rest fold behind a "+N more links" row. */
 const val LINK_CARDS_SHOWN_BEFORE_MORE = 3
 
-private val LinkCardShape = RoundedCornerShape(OpenCodeRadius.small + 2.dp)
+private val LinkCardShape = RoundedCornerShape(OpenCodeRadius.small)
 private val LinkCardMinHeight = 48.dp
-private val LinkCardMarkSize = 30.dp
-private val LinkCardIconSize = 16.dp
+private val LinkCardIconSize = 20.dp
 
 /** The cards [links] shows before the more row: all of them when expanded or when few. */
 internal fun linkCardsShown(
@@ -58,8 +58,8 @@ internal fun linkCardsShown(
 ): List<MarkdownLinkPreview> = if (expanded) links else links.take(LINK_CARDS_SHOWN_BEFORE_MORE)
 
 /**
- * Link Cards: one card per web link at the end of a message, title over address, that opens the
- * link outside the app. Past [LINK_CARDS_SHOWN_BEFORE_MORE] cards a "+N more links" row shows the
+ * Link Cards: one card per pull request or issue linked in a message, at its end, that opens it
+ * outside the app. Past [LINK_CARDS_SHOWN_BEFORE_MORE] cards a "+N more links" row shows the
  * rest. Draws nothing for no links.
  */
 @Composable
@@ -98,6 +98,11 @@ private fun LinkCard(
     link: MarkdownLinkPreview,
     onClick: () -> Unit,
 ) {
+    val subtitle =
+        when (link.kind) {
+            MarkdownLinkKind.PullRequest -> stringResource(R.string.component_link_card_pull_request, link.host)
+            MarkdownLinkKind.Issue -> stringResource(R.string.component_link_card_issue, link.host)
+        }
     Row(
         modifier =
             Modifier
@@ -105,73 +110,66 @@ private fun LinkCard(
                 .heightIn(min = LinkCardMinHeight)
                 .clip(LinkCardShape)
                 .background(openCodeColor("background-base"))
-                .border(1.dp, openCodeColor("border-weak-base"), LinkCardShape)
+                .border(1.dp, openCodeColor("markdown-code-border"), LinkCardShape)
                 .clickable(role = Role.Button, onClick = onClick)
                 .clearAndSetSemantics {
                     role = Role.Button
-                    contentDescription = "${link.title}, ${link.displayUrl}"
+                    contentDescription = "${link.title}, $subtitle"
                     onClick {
                         onClick()
                         true
                     }
-                }.padding(horizontal = 12.dp, vertical = 8.dp),
+                }.padding(horizontal = 12.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Box(
-            modifier =
-                Modifier
-                    .size(LinkCardMarkSize)
-                    .clip(OpenCodeSmallShape)
-                    .background(openCodeColor("surface-raised-base")),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = OpenCodeIcons.Link,
-                contentDescription = null,
-                tint = openCodeColor("icon-base"),
-                modifier = Modifier.size(LinkCardIconSize),
-            )
-        }
+        Icon(
+            imageVector =
+                when (link.kind) {
+                    MarkdownLinkKind.PullRequest -> OpenCodeIcons.PullRequest
+                    MarkdownLinkKind.Issue -> OpenCodeIcons.Issue
+                },
+            contentDescription = null,
+            tint = openCodeColor("icon-base"),
+            modifier = Modifier.size(LinkCardIconSize),
+        )
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = link.title,
                 style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Medium,
                 color = openCodeColor("text-strong"),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = link.displayUrl,
+                text = subtitle,
                 style = MaterialTheme.typography.bodySmall,
                 color = openCodeColor("text-weak"),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        Icon(
-            imageVector = OpenCodeIcons.ExternalLink,
-            contentDescription = null,
-            tint = openCodeColor("icon-weak-base"),
-            modifier = Modifier.size(LinkCardIconSize),
-        )
     }
 }
 
 internal val previewLinkCards =
     listOf(
-        MarkdownLinkPreview("https://github.com/example/app/issues/12", "github.com", "example/app #12", "github.com/example/app/issues/12"),
-        MarkdownLinkPreview(
-            "https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events",
-            "developer.mozilla.org",
-            "Server-sent events",
-            "developer.mozilla.org/en-US/docs/Web/API/Server-sent_events",
-        ),
-        MarkdownLinkPreview("http://localhost:4096/doc", "localhost", "localhost", "localhost:4096/doc"),
-        MarkdownLinkPreview("https://example.com/guide", "example.com", "example.com", "example.com/guide"),
-        MarkdownLinkPreview("https://example.org/changelog", "example.org", "Changelog", "example.org/changelog"),
+        previewLinkCard("Close the stream in the background", MarkdownLinkKind.PullRequest, 34),
+        previewLinkCard("example/app #12", MarkdownLinkKind.Issue, 12),
+        previewLinkCard("example/app #13", MarkdownLinkKind.Issue, 13),
+        previewLinkCard("example/app #14", MarkdownLinkKind.Issue, 14),
+        previewLinkCard("example/app #35", MarkdownLinkKind.PullRequest, 35),
     )
+
+private fun previewLinkCard(
+    title: String,
+    kind: MarkdownLinkKind,
+    number: Int,
+): MarkdownLinkPreview {
+    val page = if (kind == MarkdownLinkKind.PullRequest) "pull" else "issues"
+    return MarkdownLinkPreview("https://github.com/example/app/$page/$number", "github.com", title, kind)
+}
 
 @Preview(showBackground = true, name = "Link Cards")
 @Composable

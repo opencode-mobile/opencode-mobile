@@ -1282,7 +1282,7 @@
     <string name="settings_collapse_tool_calls_title">Saml værktøjer i træk</string>
     <string name="settings_collapse_tool_calls_subtitle">Vis værktøjskald i træk som ét opsummeringskort</string>
     <string name="settings_link_cards_title">Linkkort</string>
-    <string name="settings_link_cards_subtitle">Vis et kort for hvert weblink i slutningen af en besked</string>
+    <string name="settings_link_cards_subtitle">Vis et kort i slutningen af en besked for hvert link til en pull request eller et issue</string>
     <string name="settings_timeline_style_title">Tidslinjestil</string>
     <string name="settings_timeline_style_standard_title">Standard</string>
     <string name="settings_timeline_style_standard_subtitle">Værktøjskort og grupper mellem agentens beskeder</string>
@@ -1871,6 +1871,8 @@
     <string name="component_truncation_row_full_message_title">Vis hele beskeden</string>
     <string name="component_truncation_row_full_message_caption">%1$s af %2$s tegn vist</string>
     <string name="component_truncation_row_full_message_hint">Åbner hele beskeden</string>
+    <string name="component_link_card_pull_request">Pull request · %1$s</string>
+    <string name="component_link_card_issue">Issue · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">%1$d link mere</item>
         <item quantity="other">%1$d links mere</item>

@@ -1210,7 +1210,7 @@
     <string name="settings_collapse_tool_calls_title">จัดกลุ่มเครื่องมือที่ต่อเนื่องกัน</string>
     <string name="settings_collapse_tool_calls_subtitle">แสดงการเรียกเครื่องมือที่ต่อเนื่องกันเป็นการ์ดสรุปใบเดียว</string>
     <string name="settings_link_cards_title">การ์ดลิงก์</string>
-    <string name="settings_link_cards_subtitle">แสดงการ์ดสำหรับลิงก์เว็บแต่ละรายการที่ท้ายข้อความ</string>
+    <string name="settings_link_cards_subtitle">แสดงการ์ดสำหรับลิงก์ Pull request และ Issue แต่ละรายการที่ท้ายข้อความ</string>
     <string name="settings_timeline_style_title">รูปแบบไทม์ไลน์</string>
     <string name="settings_timeline_style_standard_title">มาตรฐาน</string>
     <string name="settings_timeline_style_standard_subtitle">การ์ดเครื่องมือและกลุ่มระหว่างข้อความของเอเจนต์</string>
@@ -1771,6 +1771,8 @@
     <string name="component_truncation_row_full_message_title">แสดงข้อความทั้งหมด</string>
     <string name="component_truncation_row_full_message_caption">แสดง %1$s จาก %2$s ตัวอักษร</string>
     <string name="component_truncation_row_full_message_hint">เปิดข้อความทั้งหมด</string>
+    <string name="component_link_card_pull_request">Pull request · %1$s</string>
+    <string name="component_link_card_issue">Issue · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="other">อีก %1$d ลิงก์</item>
     </plurals>

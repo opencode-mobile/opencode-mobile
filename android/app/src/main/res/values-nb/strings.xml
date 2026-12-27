@@ -1282,7 +1282,7 @@
     <string name="settings_collapse_tool_calls_title">Grupper verktøy på rad</string>
     <string name="settings_collapse_tool_calls_subtitle">Vis påfølgende verktøykall som ett sammendragskort</string>
     <string name="settings_link_cards_title">Lenkekort</string>
-    <string name="settings_link_cards_subtitle">Vis et kort for hver nettlenke på slutten av en melding</string>
+    <string name="settings_link_cards_subtitle">Vis et kort på slutten av en melding for hver lenke til en pull request eller et issue</string>
     <string name="settings_timeline_style_title">Tidslinjestil</string>
     <string name="settings_timeline_style_standard_title">Standard</string>
     <string name="settings_timeline_style_standard_subtitle">Verktøykort og grupper mellom agentens meldinger</string>
@@ -1871,6 +1871,8 @@
     <string name="component_truncation_row_full_message_title">Vis hele meldingen</string>
     <string name="component_truncation_row_full_message_caption">%1$s av %2$s tegn vist</string>
     <string name="component_truncation_row_full_message_hint">Åpner hele meldingen</string>
+    <string name="component_link_card_pull_request">Pull request · %1$s</string>
+    <string name="component_link_card_issue">Issue · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">%1$d lenke til</item>
         <item quantity="other">%1$d lenker til</item>

@@ -50,7 +50,7 @@ sealed interface MarkdownBlock {
     @Serializable
     @SerialName("blockquote")
     data class BlockQuote(
-        val inlines: List<MarkdownInline>,
+        val blocks: List<MarkdownBlock>,
     ) : MarkdownBlock
 
     @Serializable
@@ -87,6 +87,8 @@ sealed interface MarkdownBlock {
     data class Table(
         val header: MarkdownTableRow,
         val rows: List<MarkdownTableRow>,
+        /** One per header cell, from the delimiter row. */
+        val alignments: List<MarkdownTableAlignment> = emptyList(),
     ) : MarkdownBlock
 
     @Serializable
@@ -96,8 +98,20 @@ sealed interface MarkdownBlock {
 
 @Serializable
 data class MarkdownListItem(
+    /** The item's first paragraph; empty when it starts with another kind of block. */
     val inlines: List<MarkdownInline>,
+    /** What follows inside the item: nested lists, code, further paragraphs. */
+    val blocks: List<MarkdownBlock> = emptyList(),
+    /** Whether a task item (`- [x]`) is done; null for an ordinary item. */
+    val checked: Boolean? = null,
 )
+
+@Serializable
+enum class MarkdownTableAlignment {
+    Start,
+    Center,
+    End,
+}
 
 @Serializable
 data class MarkdownTableRow(
@@ -126,6 +140,12 @@ sealed interface MarkdownInline {
     @Serializable
     @SerialName("strong")
     data class Strong(
+        val children: List<MarkdownInline>,
+    ) : MarkdownInline
+
+    @Serializable
+    @SerialName("strikethrough")
+    data class Strikethrough(
         val children: List<MarkdownInline>,
     ) : MarkdownInline
 
@@ -251,11 +271,40 @@ object OpenCodeMarkdownParser {
             return MarkdownDocument(sourceHash = stableMarkdownSourceHash(markdown), blocks = emptyList())
         }
 
-        val diagnostics = mutableListOf<MarkdownDiagnostic>()
+        val context = BlockContext(codeHighlighter)
         val lines = markdown.replace("\r\n", "\n").replace('\r', '\n').split('\n')
+        val blocks = parseBlocks(lines, context, depth = 0)
+        return MarkdownDocument(
+            sourceHash = stableMarkdownSourceHash(markdown),
+            blocks = blocks,
+            diagnostics = context.diagnostics.distinct(),
+            direction = markdownTextDirection(blocks),
+            links = markdownLinkPreviews(blocks),
+        )
+    }
+
+    private class BlockContext(
+        val codeHighlighter: OpenCodeCodeHighlighter,
+        val diagnostics: MutableList<MarkdownDiagnostic> = mutableListOf(),
+    ) {
+        fun inlines(text: String): List<MarkdownInline> {
+            val parsed = parseInlines(text)
+            diagnostics += parsed.diagnostics
+            return parsed.inlines
+        }
+    }
+
+    /** The blocks in [lines]; list items and quotes hold their own, parsed the same way. */
+    private fun parseBlocks(
+        lines: List<String>,
+        context: BlockContext,
+        depth: Int,
+    ): List<MarkdownBlock> {
+        if (depth >= MAX_BLOCK_DEPTH) {
+            return listOf(MarkdownBlock.Paragraph(context.inlines(lines.joinToString("\n").trim())))
+        }
         val blocks = mutableListOf<MarkdownBlock>()
         var index = 0
-
         while (index < lines.size) {
             val line = lines[index]
             if (line.isBlank()) {
@@ -263,115 +312,218 @@ object OpenCodeMarkdownParser {
                 continue
             }
 
-            val fenced =
-                parseFence(
-                    lines = lines,
-                    start = index,
-                    codeHighlighter = codeHighlighter,
-                )
-            if (fenced != null) {
-                blocks += fenced.block
-                diagnostics += fenced.diagnostics
-                index = fenced.nextIndex
-                continue
-            }
-
-            val table = parseTable(lines, index, diagnostics)
-            if (table != null) {
-                blocks += table.block
-                index = table.nextIndex
-                continue
-            }
-
-            val heading = headingRegex.find(line)
-            if (heading != null) {
-                val level = heading.groupValues[1].length.coerceIn(1, 6)
-                val content = heading.groupValues[2].trim()
-                val parsed = parseInlines(content)
-                blocks += MarkdownBlock.Heading(level = level, inlines = parsed.inlines)
-                diagnostics += parsed.diagnostics
-                index += 1
-                continue
-            }
-
-            if (thematicBreakRegex.matches(line.trim())) {
-                blocks += MarkdownBlock.ThematicBreak
-                index += 1
-                continue
-            }
-
-            if (line.trimStart().startsWith(">")) {
-                val quoteLines = mutableListOf<String>()
-                while (index < lines.size && lines[index].trimStart().startsWith(">")) {
-                    quoteLines += lines[index].trimStart().removePrefix(">").trimStart()
-                    index += 1
-                }
-                val parsed = parseInlines(quoteLines.joinToString("\n"))
-                blocks += MarkdownBlock.BlockQuote(parsed.inlines)
-                diagnostics += parsed.diagnostics
-                continue
-            }
-
-            val unordered = unorderedRegex.find(line)
-            if (unordered != null) {
-                val items = mutableListOf<MarkdownListItem>()
-                while (index < lines.size) {
-                    val match = unorderedRegex.find(lines[index]) ?: break
-                    val parsed = parseInlines(match.groupValues[1].trim())
-                    items += MarkdownListItem(parsed.inlines)
-                    diagnostics += parsed.diagnostics
-                    index += 1
-                }
-                blocks += MarkdownBlock.BulletList(items)
-                continue
-            }
-
-            val ordered = orderedRegex.find(line)
-            if (ordered != null) {
-                val items = mutableListOf<MarkdownListItem>()
-                val start = ordered.groupValues[1].toIntOrNull() ?: 1
-                while (index < lines.size) {
-                    val match = orderedRegex.find(lines[index]) ?: break
-                    val parsed = parseInlines(match.groupValues[2].trim())
-                    items += MarkdownListItem(parsed.inlines)
-                    diagnostics += parsed.diagnostics
-                    index += 1
-                }
-                blocks += MarkdownBlock.OrderedList(start = start, items = items)
-                continue
-            }
-
-            val paragraphLines = mutableListOf<String>()
-            while (index < lines.size && lines[index].isNotBlank() && !startsBlock(lines, index)) {
-                val paragraphLine = lines[index]
-                if (rawHtmlRegex.containsMatchIn(paragraphLine)) {
-                    diagnostics +=
-                        MarkdownDiagnostic(
-                            MarkdownDiagnosticKind.RawHtmlLiteral,
-                            "Raw HTML was rendered as literal text.",
-                        )
-                }
-                paragraphLines += paragraphLine
-                index += 1
-            }
-            val parsed = parseInlines(paragraphLines.joinToString("\n"))
-            blocks += MarkdownBlock.Paragraph(parsed.inlines)
-            diagnostics += parsed.diagnostics
+            val parsed =
+                parseFence(lines, index, context)
+                    ?: parseTable(lines, index, context)
+                    ?: parseHeading(line, index, context)
+                    ?: parseThematicBreak(line, index)
+                    ?: parseQuote(lines, index, context, depth)
+                    ?: parseList(lines, index, context, depth)
+                    ?: parseParagraph(lines, index, context, depth)
+            blocks += parsed.block
+            index = parsed.nextIndex
         }
+        return blocks
+    }
 
-        return MarkdownDocument(
-            sourceHash = stableMarkdownSourceHash(markdown),
-            blocks = blocks,
-            diagnostics = diagnostics.distinct(),
-            direction = markdownTextDirection(blocks),
-            links = markdownLinkPreviews(blocks),
+    private fun parseHeading(
+        line: String,
+        index: Int,
+        context: BlockContext,
+    ): ParseResult? {
+        val heading = headingRegex.find(line) ?: return null
+        val level = heading.groupValues[1].length.coerceIn(1, 6)
+        val inlines = context.inlines(heading.groupValues[2].trim())
+        return ParseResult(MarkdownBlock.Heading(level = level, inlines = inlines), nextIndex = index + 1)
+    }
+
+    private fun parseThematicBreak(
+        line: String,
+        index: Int,
+    ): ParseResult? =
+        if (isThematicBreak(line)) ParseResult(MarkdownBlock.ThematicBreak, nextIndex = index + 1) else null
+
+    /** Three or more of one of `-`, `*`, `_`, with any spaces between: `---`, `* * *`. */
+    private fun isThematicBreak(line: String): Boolean {
+        val marks = line.filterNot { it.isWhitespace() }
+        return marks.length >= 3 && marks[0] in "-*_" && marks.all { it == marks[0] }
+    }
+
+    private fun parseQuote(
+        lines: List<String>,
+        start: Int,
+        context: BlockContext,
+        depth: Int,
+    ): ParseResult? {
+        if (!lines[start].trimStart().startsWith(">")) return null
+        val content = mutableListOf<String>()
+        var index = start
+        while (index < lines.size && lines[index].trimStart().startsWith(">")) {
+            // One space after the marker belongs to it; more is the content's own indentation.
+            content += lines[index].trimStart().removePrefix(">").removePrefix(" ")
+            index += 1
+        }
+        return ParseResult(MarkdownBlock.BlockQuote(parseBlocks(content, context, depth + 1)), nextIndex = index)
+    }
+
+    private fun parseParagraph(
+        lines: List<String>,
+        start: Int,
+        context: BlockContext,
+        depth: Int,
+    ): ParseResult {
+        val paragraph = mutableListOf<String>()
+        var index = start
+        // The first line is the paragraph's even if it looks like a block no parser took.
+        while (index < lines.size && (index == start || !startsBlock(lines, index))) {
+            val line = lines[index]
+            if (rawHtmlRegex.containsMatchIn(line)) {
+                context.diagnostics +=
+                    MarkdownDiagnostic(
+                        MarkdownDiagnosticKind.RawHtmlLiteral,
+                        "Raw HTML was rendered as literal text.",
+                    )
+            }
+            // In a list item or quote, indentation only places the line in it.
+            paragraph += if (depth > 0) line.trimStart() else line
+            index += 1
+        }
+        return ParseResult(MarkdownBlock.Paragraph(context.inlines(paragraph.joinToString("\n"))), nextIndex = index)
+    }
+
+    /** One list marker line: `- item`, `12. item`. Widths are in columns. */
+    private class ListMarker(
+        val indent: Int,
+        /** The number of an ordered item; null for a bullet. */
+        val number: Int?,
+        val contentOffset: Int,
+        val content: String,
+    )
+
+    private fun listMarker(line: String): ListMarker? {
+        if (isThematicBreak(line)) return null
+        val match = listItemRegex.find(line) ?: return null
+        val (indentation, marker, gap, content) = match.destructured
+        val indent = columns(indentation)
+        val gapWidth = columns(gap).let { if (it > MAX_MARKER_GAP) 1 else it }
+        return ListMarker(
+            indent = indent,
+            number = if (marker.length > 1) marker.dropLast(1).toIntOrNull() ?: 1 else null,
+            contentOffset = indent + marker.length + gapWidth,
+            content = content,
         )
+    }
+
+    /**
+     * A list and everything inside its items. Items may be apart by blank lines. After a blank
+     * line a number that neither continues the count nor repeats the first starts a list of its
+     * own, so it shows as written.
+     */
+    private fun parseList(
+        lines: List<String>,
+        start: Int,
+        context: BlockContext,
+        depth: Int,
+    ): ParseResult? {
+        val first = listMarker(lines[start]) ?: return null
+        val items = mutableListOf<MarkdownListItem>()
+        var marker: ListMarker = first
+        var index = start
+        while (true) {
+            val end = listItemEnd(lines, index, marker)
+            items += parseListItem(marker, lines.subList(index + 1, end), context, depth)
+            index = end
+            var next = end
+            while (next < lines.size && lines[next].isBlank()) next += 1
+            val sibling = lines.getOrNull(next)?.let(::listMarker) ?: break
+            if ((sibling.number == null) != (first.number == null)) break
+            if (next > end && first.number != null && sibling.number != first.number && sibling.number != first.number + items.size) break
+            marker = sibling
+            index = next
+        }
+        val block =
+            if (first.number != null) {
+                MarkdownBlock.OrderedList(start = first.number, items = items)
+            } else {
+                MarkdownBlock.BulletList(items)
+            }
+        return ParseResult(block, nextIndex = index)
+    }
+
+    /**
+     * The line after the last one inside the item that [marker] opens at [start]. A line is
+     * inside when it is indented to the item's text, or by two columns: agents often indent by
+     * two under `1.`. A fence opened inside keeps its lines whatever their indentation.
+     */
+    private fun listItemEnd(
+        lines: List<String>,
+        start: Int,
+        marker: ListMarker,
+    ): Int {
+        val childIndent = minOf(marker.contentOffset, marker.indent + MIN_CHILD_INDENT)
+        var fence = fenceRegex.find(marker.content)?.groupValues?.get(1)
+        var end = start + 1
+        var index = start + 1
+        while (index < lines.size) {
+            val line = lines[index]
+            val opened = fence
+            if (opened != null) {
+                if (line.closesFence(opened)) fence = null
+                end = index + 1
+            } else if (line.isNotBlank()) {
+                if (columns(line.takeWhile { it.isWhitespace() }) < childIndent) break
+                fence = fenceRegex.find(line)?.groupValues?.get(1)
+                end = index + 1
+            }
+            index += 1
+        }
+        return end
+    }
+
+    private fun parseListItem(
+        marker: ListMarker,
+        childLines: List<String>,
+        context: BlockContext,
+        depth: Int,
+    ): MarkdownListItem {
+        val task = taskRegex.find(marker.content)
+        val content = task?.groupValues?.get(2) ?: marker.content
+        // The first child line sets how far all of them move back, so deeper ones stay deeper.
+        val childIndent =
+            childLines.firstOrNull { it.isNotBlank() }?.let { line -> columns(line.takeWhile { it.isWhitespace() }) } ?: 0
+        val dedent = minOf(childIndent, marker.contentOffset)
+        val lines = listOf(if (childLines.isEmpty()) content.trim() else content) + childLines.map { dropIndent(it, dedent) }
+        val blocks = parseBlocks(lines, context, depth + 1)
+        val lead = blocks.firstOrNull() as? MarkdownBlock.Paragraph
+        return MarkdownListItem(
+            inlines = lead?.inlines.orEmpty(),
+            blocks = if (lead != null) blocks.drop(1) else blocks,
+            checked = task?.let { it.groupValues[1] != " " },
+        )
+    }
+
+    /** The columns [whitespace] takes, with tab stops every four. */
+    private fun columns(whitespace: String): Int =
+        whitespace.fold(0) { column, char -> if (char == '\t') column + TAB_STOP - column % TAB_STOP else column + 1 }
+
+    /** [line] without its first [count] columns of whitespace, or all it has when that is less. */
+    private fun dropIndent(
+        line: String,
+        count: Int,
+    ): String {
+        var column = 0
+        var index = 0
+        while (column < count && index < line.length && line[index].isWhitespace()) {
+            column += if (line[index] == '\t') TAB_STOP - column % TAB_STOP else 1
+            index += 1
+        }
+        return " ".repeat((column - count).coerceAtLeast(0)) + line.substring(index)
     }
 
     /**
      * [prefix], the start of a longer text cut part way through its last line, with the inline
      * markers that line leaves open closed, so [parse] renders it as it renders the whole text up
-     * to the cut: bold, italic, inline code, and link and image text or destinations (#1043).
+     * to the cut: bold, italic, strikethrough, inline code, and link and image text or destinations (#1043).
      *
      * A marker is open when this parser finds no closer for it in the prefix; the whole text is
      * taken to close it after the cut. Its closer goes at the end of the prefix, inner markers
@@ -382,8 +534,8 @@ object OpenCodeMarkdownParser {
      * Only the last line's inline markers are repaired, and only as this parser reads them: a
      * last line inside a code fence, a fence line or a table row is returned unchanged; markers
      * in inline code are not markers; an opener after a backslash (`\*`), after a letter or
-     * digit (`snake_case`), or before a space is literal text. Strikethrough is not parsed, so
-     * `~~` stays as it is. An opener on an earlier line of the same paragraph is not closed.
+     * digit (`snake_case`), or before a space is literal text. An opener on an earlier line of
+     * the same paragraph is not closed.
      */
     fun closeMarkersLeftOpen(prefix: String): String {
         val lineStart = prefix.lastIndexOf('\n') + 1
@@ -422,17 +574,11 @@ object OpenCodeMarkdownParser {
 
     /** Where [parse] starts reading inlines in [line], or null when it reads none to repair. */
     private fun inlineContentStart(line: String): Int? {
-        if (line.isBlank() || thematicBreakRegex.matches(line.trim())) return null
+        if (line.isBlank() || isThematicBreak(line)) return null
         if (line.trimStart().startsWith("|")) return null
         headingRegex.find(line)?.let { return it.groups[2]?.range?.first }
-        val trimmed = line.length - line.trimStart().length
-        if (line.startsWith(">", trimmed)) {
-            var start = trimmed + 1
-            while (start < line.length && line[start].isWhitespace()) start += 1
-            return start
-        }
-        unorderedRegex.find(line)?.let { return it.groups[1]?.range?.first }
-        orderedRegex.find(line)?.let { return it.groups[2]?.range?.first }
+        val marker = nestedMarkersRegex.find(line)
+        if (marker != null) return marker.range.last + 1
         return 0
     }
 
@@ -444,9 +590,11 @@ object OpenCodeMarkdownParser {
         text: String,
         closing: Boolean,
     ): String {
+        val emphasis = EmphasisScanner(text)
         var index = 0
         while (index < text.length) {
             when {
+                isEscape(text, index) -> index += 2
                 text[index] == '`' -> {
                     val end = text.indexOf('`', index + 1)
                     if (end > index) {
@@ -498,24 +646,15 @@ object OpenCodeMarkdownParser {
                 looksLikeBareAutolink(text, index) -> {
                     index = matchBareAutolink(text, index)?.endIndex ?: (index + 1)
                 }
-                text.startsWith("**", index) || text.startsWith("__", index) -> {
-                    val marker = text.substring(index, index + 2)
-                    val end = text.indexOf(marker, index + 2)
-                    if (end > index) {
-                        index = end + 2
-                    } else if (isLiteralOpener(text, index, 2)) {
-                        index += 2
-                    } else {
-                        return closeOrDrop(text, index, marker, closing) { closeInlines(it, closing = true) }
-                    }
-                }
-                text[index] == '*' || text[index] == '_' -> {
-                    val marker = text.substring(index, index + 1)
-                    val end = text.indexOf(marker, index + 1)
-                    if (end > index + 1) {
-                        index = end + 1
-                    } else if (isLiteralOpener(text, index, 1)) {
-                        index += 1
+                text[index] in EMPHASIS_CHARS -> {
+                    val marker = emphasis.markerAt(index)
+                    val end = marker?.let { emphasis.closingMarker(it, index) } ?: -1
+                    if (marker == null) {
+                        index = emphasis.runEnd(index)
+                    } else if (end > index) {
+                        index = end + marker.length
+                    } else if (isLiteralOpener(text, index, marker.length)) {
+                        index += marker.length
                     } else {
                         return closeOrDrop(text, index, marker, closing) { closeInlines(it, closing = true) }
                     }
@@ -562,10 +701,103 @@ object OpenCodeMarkdownParser {
         val closedInner = closeInner(inner)
         for (candidateInner in listOf(closedInner, closeInlines(inner, closing = false))) {
             val candidate = before + marker + candidateInner + marker
-            if (candidate.indexOf(marker, index + marker.length) == candidate.length - marker.length) return candidate
+            val end = if (marker == "`") candidate.indexOf(marker, index + 1) else EmphasisScanner(candidate).closingMarker(marker, index)
+            if (end == candidate.length - marker.length) return candidate
         }
         return before + closedInner
     }
+
+    /**
+     * Finds the emphasis markers in one [text] and what closes them. A kind of marker found
+     * unclosed once is not looked for again, so a text of openers is read a bounded number of times.
+     */
+    private class EmphasisScanner(
+        private val text: String,
+    ) {
+        private val unclosed = mutableSetOf<String>()
+
+        /**
+         * The bold, italic or strikethrough marker at [index], the longest that fits; null when
+         * there is none, as in a run too long to be one.
+         */
+        fun markerAt(index: Int): String? {
+            val char = text[index]
+            val run = if (char in EMPHASIS_CHARS) runEnd(index) - index else 0
+            return when {
+                run == 0 || run > MAX_EMPHASIS_RUN -> null
+                char == '~' -> if (run == 2) "~~" else null
+                else -> if (run >= 2) "$char$char" else "$char"
+            }
+        }
+
+        /** Where the run of one repeated character at [index] ends. */
+        fun runEnd(index: Int): Int {
+            var end = index + 1
+            while (end < text.length && text[end] == text[index]) end += 1
+            return end
+        }
+
+        /**
+         * Where the [marker] that closes the one opened at [open] starts, or -1 when the one at
+         * [open] opens nothing. As in CommonMark, an opener has text right after it and a closer
+         * right before it, and an underscore inside a word (`snake_case`) is neither. Markers in
+         * inline code and escaped ones are text. In a run of three, a two-character marker takes
+         * the last two, so `**bold *it***` closes the inner one first.
+         */
+        fun closingMarker(
+            marker: String,
+            open: Int,
+        ): Int {
+            val char = marker[0]
+            val from = open + marker.length
+            if (marker in unclosed || from >= text.length || text[from].isWhitespace()) return -1
+            if (char == '_' && text.getOrNull(open - 1)?.isLetterOrDigit() == true) return -1
+            var codeCanOpen = true
+            // The rest of the opening run closes nothing.
+            var index = if (text[from] == char) runEnd(from) else from
+            while (index < text.length) {
+                when {
+                    isEscape(text, index) -> index += 2
+                    text[index] == '`' && codeCanOpen -> {
+                        val end = text.indexOf('`', index + 1)
+                        if (end < 0) codeCanOpen = false
+                        index = if (end < 0) index + 1 else end + 1
+                    }
+                    text[index] == char -> {
+                        val end = runEnd(index)
+                        if (closes(marker, index, end)) return end - marker.length
+                        index = end
+                    }
+                    else -> index += 1
+                }
+            }
+            unclosed += marker
+            return -1
+        }
+
+        /** Whether the run from [start] to [end] can close [marker]. */
+        private fun closes(
+            marker: String,
+            start: Int,
+            end: Int,
+        ): Boolean {
+            val run = end - start
+            val fits =
+                when {
+                    marker == "~~" -> run == 2
+                    marker.length == 1 -> run == 1 || run == MAX_EMPHASIS_RUN
+                    else -> run == 2 || run == MAX_EMPHASIS_RUN
+                }
+            if (!fits || text[start - 1].isWhitespace()) return false
+            return marker[0] != '_' || text.getOrNull(end)?.isLetterOrDigit() != true
+        }
+    }
+
+    /** A backslash that makes the punctuation after it plain text. */
+    private fun isEscape(
+        text: String,
+        index: Int,
+    ): Boolean = text[index] == '\\' && index + 1 < text.length && text[index + 1] in escapablePunctuation
 
     private fun startsBlock(
         lines: List<String>,
@@ -575,19 +807,20 @@ object OpenCodeMarkdownParser {
         return line.isBlank() ||
             fenceRegex.containsMatchIn(line) ||
             headingRegex.containsMatchIn(line) ||
-            thematicBreakRegex.matches(line.trim()) ||
+            isThematicBreak(line) ||
             line.trimStart().startsWith(">") ||
-            unorderedRegex.containsMatchIn(line) ||
-            orderedRegex.containsMatchIn(line) ||
+            listItemRegex.containsMatchIn(line) ||
             isTableStart(lines, index)
     }
 
     private fun parseFence(
         lines: List<String>,
         start: Int,
-        codeHighlighter: OpenCodeCodeHighlighter,
+        context: BlockContext,
     ): ParseResult? {
+        val codeHighlighter = context.codeHighlighter
         val match = fenceRegex.find(lines[start]) ?: return null
+        val indent = columns(lines[start].takeWhile { it.isWhitespace() })
         val marker = match.groupValues[1]
         val language = match.groupValues[2].trim().takeIf { it.isNotBlank() }?.substringBefore(' ')
         val normalizedLanguage = language?.lowercase()
@@ -598,21 +831,21 @@ object OpenCodeMarkdownParser {
             if (line.closesFence(marker)) {
                 break
             }
-            content += line
+            // An indented fence indents its code with it.
+            content += if (indent > 0) dropIndent(line, indent) else line
             index += 1
         }
         val nextIndex = if (index < lines.size) index + 1 else index
         val code = content.joinToString("\n")
         val syntaxHighlight = codeHighlighter.highlight(normalizedLanguage, code)
-        val diagnostics = mutableListOf<MarkdownDiagnostic>()
         if (normalizedLanguage != null && !codeHighlighter.supportsLanguage(normalizedLanguage)) {
-            diagnostics +=
+            context.diagnostics +=
                 MarkdownDiagnostic(
                     MarkdownDiagnosticKind.UnsupportedLanguage,
                     "No highlighter is registered for '$normalizedLanguage'.",
                 )
         }
-        diagnostics += syntaxHighlight.diagnostics
+        context.diagnostics += syntaxHighlight.diagnostics
 
         val block =
             if (normalizedLanguage == "diff" || normalizedLanguage == "patch") {
@@ -628,11 +861,7 @@ object OpenCodeMarkdownParser {
                     spans = syntaxHighlight.spans,
                 )
             }
-        return ParseResult(
-            block = block,
-            nextIndex = nextIndex,
-            diagnostics = diagnostics,
-        )
+        return ParseResult(block = block, nextIndex = nextIndex)
     }
 
     private fun parseDiffLine(line: String): DiffLine {
@@ -656,41 +885,63 @@ object OpenCodeMarkdownParser {
     private fun parseTable(
         lines: List<String>,
         start: Int,
-        diagnostics: MutableList<MarkdownDiagnostic>,
-    ): TableResult? {
+        context: BlockContext,
+    ): ParseResult? {
         if (!isTableStart(lines, start)) return null
-        val headerCells = splitTableRow(lines[start])
+
+        fun row(line: String) = MarkdownTableRow(splitTableRow(line).map { MarkdownTableCell(context.inlines(it)) })
+
+        val header = row(lines[start])
         val rows = mutableListOf<MarkdownTableRow>()
         var index = start + 2
         while (index < lines.size && lines[index].contains("|") && lines[index].isNotBlank()) {
-            rows += parseTableRow(lines[index], diagnostics)
+            rows += row(lines[index])
             index += 1
         }
-        return TableResult(
+        val delimiters = splitTableRow(lines[start + 1])
+        return ParseResult(
             block =
                 MarkdownBlock.Table(
-                    header = MarkdownTableRow(headerCells.map { MarkdownTableCell(parseInlines(it).inlines) }),
+                    header = header,
                     rows = rows,
+                    alignments = header.cells.indices.map { columnAlignment(delimiters.getOrNull(it).orEmpty()) },
                 ),
             nextIndex = index,
         )
     }
 
-    private fun parseTableRow(
-        line: String,
-        diagnostics: MutableList<MarkdownDiagnostic>,
-    ): MarkdownTableRow {
-        val cells =
-            splitTableRow(line).map { cell ->
-                val parsed = parseInlines(cell)
-                diagnostics += parsed.diagnostics
-                MarkdownTableCell(parsed.inlines)
-            }
-        return MarkdownTableRow(cells)
-    }
+    /** `:---:` centers a column and `---:` ends it; anything else, unfinished too, starts it. */
+    private fun columnAlignment(delimiter: String): MarkdownTableAlignment =
+        when {
+            !delimiter.endsWith(":") || '-' !in delimiter -> MarkdownTableAlignment.Start
+            delimiter.startsWith(":") -> MarkdownTableAlignment.Center
+            else -> MarkdownTableAlignment.End
+        }
 
-    private fun splitTableRow(line: String): List<String> =
-        line.trim().trim('|').split('|').map { it.trim() }
+    /** The cells of [line]; an escaped pipe (`\|`) is text in its cell. */
+    private fun splitTableRow(line: String): List<String> {
+        val row = line.trim().trimStart('|')
+        val cells = mutableListOf<String>()
+        val cell = StringBuilder()
+        var index = 0
+        while (index < row.length) {
+            when {
+                row.startsWith("\\|", index) -> {
+                    cell.append('|')
+                    index += 1
+                }
+                row[index] == '|' -> {
+                    cells += cell.toString().trim()
+                    cell.clear()
+                }
+                else -> cell.append(row[index])
+            }
+            index += 1
+        }
+        // Closing pipes end the last cell instead of opening another.
+        if (cell.isNotBlank() || cells.isEmpty()) cells += cell.toString().trim()
+        return cells
+    }
 
     private fun isTableStart(
         lines: List<String>,
@@ -723,6 +974,7 @@ object OpenCodeMarkdownParser {
         val diagnostics = mutableListOf<MarkdownDiagnostic>()
         val inlines = mutableListOf<MarkdownInline>()
         val buffer = StringBuilder()
+        val emphasis = EmphasisScanner(text)
         var index = 0
 
         fun flushText() {
@@ -738,6 +990,15 @@ object OpenCodeMarkdownParser {
                     flushText()
                     inlines += MarkdownInline.HardBreak
                     index += 3
+                }
+                text.startsWith("\\\n", index) -> {
+                    flushText()
+                    inlines += MarkdownInline.HardBreak
+                    index += 2
+                }
+                isEscape(text, index) -> {
+                    buffer.append(text[index + 1])
+                    index += 2
                 }
                 text[index] == '\n' -> {
                     flushText()
@@ -816,28 +1077,23 @@ object OpenCodeMarkdownParser {
                         index += 1
                     }
                 }
-                text.startsWith("**", index) || text.startsWith("__", index) -> {
-                    val marker = text.substring(index, index + 2)
-                    val end = text.indexOf(marker, index + 2)
-                    if (end > index) {
+                text[index] in EMPHASIS_CHARS -> {
+                    val marker = emphasis.markerAt(index)
+                    val end = marker?.let { emphasis.closingMarker(it, index) } ?: -1
+                    if (marker != null && end > index) {
+                        val children = parseInlines(text.substring(index + marker.length, end)).inlines
                         flushText()
-                        inlines += MarkdownInline.Strong(parseInlines(text.substring(index + 2, end)).inlines)
-                        index = end + 2
+                        inlines +=
+                            when {
+                                marker == "~~" -> MarkdownInline.Strikethrough(children)
+                                marker.length == 2 -> MarkdownInline.Strong(children)
+                                else -> MarkdownInline.Emphasis(children)
+                            }
+                        index = end + marker.length
                     } else {
-                        buffer.append(text[index])
-                        index += 1
-                    }
-                }
-                text[index] == '*' || text[index] == '_' -> {
-                    val marker = text[index]
-                    val end = text.indexOf(marker, index + 1)
-                    if (end > index + 1) {
-                        flushText()
-                        inlines += MarkdownInline.Emphasis(parseInlines(text.substring(index + 1, end)).inlines)
-                        index = end + 1
-                    } else {
-                        buffer.append(text[index])
-                        index += 1
+                        val next = if (marker != null) index + marker.length else emphasis.runEnd(index)
+                        buffer.append(text, index, next)
+                        index = next
                     }
                 }
                 else -> {
@@ -858,22 +1114,30 @@ object OpenCodeMarkdownParser {
     private data class ParseResult(
         val block: MarkdownBlock,
         val nextIndex: Int,
-        val diagnostics: List<MarkdownDiagnostic> = emptyList(),
-    )
-
-    private data class TableResult(
-        val block: MarkdownBlock.Table,
-        val nextIndex: Int,
     )
 
     private val headingRegex = Regex("""^\s*(#{1,6})\s+(.+?)\s*#*\s*$""")
-    private val unorderedRegex = Regex("""^\s*[-*+]\s+(.+)$""")
-    private val orderedRegex = Regex("""^\s*(\d+)[.)]\s+(.+)$""")
+    private val listItemRegex = Regex("""^(\s*)([-*+]|\d+[.)])(\s+)(.+)$""")
+
+    /** `[ ] text` or `[x] text`; alone while the text is still streaming. */
+    private val taskRegex = Regex("""^\[([ xX])](?:\s+(.*))?$""")
+
+    /** The quote, list and task markers a line starts with, nested ones too. */
+    private val nestedMarkersRegex = Regex("""^\s*(?:(?:>|[-*+]\s|\d+[.)]\s)\s*)+(?:\[[ xX]]\s+)?""")
     private val fenceRegex = Regex("""^\s*(```|~~~)\s*([^`]*)$""")
-    private val thematicBreakRegex = Regex("""^\s*(-{3,}|\*{3,}|_{3,})\s*$""")
-    private val tableSeparatorRegex = Regex("""^\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?$""")
+    private val tableSeparatorRegex = Regex("""^\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)+\|?$""")
     private val partialTableSeparatorRegex = Regex("""^\|(\s*:?-*:?\s*\|)*\s*:?-*:?\s*$""")
     private val rawHtmlRegex = Regex("""</?[A-Za-z][^>]*>""")
+    private const val MAX_BLOCK_DEPTH = 12
+    private const val TAB_STOP = 4
+    private const val MIN_CHILD_INDENT = 2
+    private const val MAX_MARKER_GAP = 4
+    private const val EMPHASIS_CHARS = "*_~"
+
+    /** Bold and italic together, `***both***`. */
+    private const val MAX_EMPHASIS_RUN = 3
+    private const val ESCAPABLE = "!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~"
+    private val escapablePunctuation = ESCAPABLE.toSet()
     private val autolinkTrailingPunctuation = setOf('.', ',', ';', ':', '!', '?', ')', ']', '}', '>', '\'', '"')
 
     private fun String.closesFence(marker: String): Boolean {
@@ -928,22 +1192,53 @@ object OpenCodeMarkdownParser {
     )
 }
 
-fun MarkdownDocument.isLikelyExpandable(): Boolean {
-    val visualLines =
-        blocks.sumOf { block ->
+fun MarkdownDocument.isLikelyExpandable(): Boolean =
+    visualLines(blocks) > 6 || blocks.codeBlocks().any { it.code.length > 420 }
+
+private fun visualLines(blocks: List<MarkdownBlock>): Int =
+    blocks.sumOf { block ->
+        when (block) {
+            is MarkdownBlock.CodeBlock -> block.lines.size + 1
+            is MarkdownBlock.DiffBlock -> block.lines.size + 1
+            is MarkdownBlock.Table -> block.rows.size + 2
+            is MarkdownBlock.BulletList -> block.items.sumOf { 1 + visualLines(it.blocks) }
+            is MarkdownBlock.OrderedList -> block.items.sumOf { 1 + visualLines(it.blocks) }
+            is MarkdownBlock.BlockQuote -> 1 + visualLines(block.blocks)
+            is MarkdownBlock.Heading -> 2
+            is MarkdownBlock.Paragraph -> 1
+            MarkdownBlock.ThematicBreak -> 1
+        }
+    }
+
+/** Every code block in reading order, those inside list items and quotes too. */
+fun List<MarkdownBlock>.codeBlocks(): List<MarkdownBlock.CodeBlock> =
+    flatMap { block ->
+        when (block) {
+            is MarkdownBlock.CodeBlock -> listOf(block)
+            is MarkdownBlock.BulletList -> block.items.flatMap { it.blocks.codeBlocks() }
+            is MarkdownBlock.OrderedList -> block.items.flatMap { it.blocks.codeBlocks() }
+            is MarkdownBlock.BlockQuote -> block.blocks.codeBlocks()
+            else -> emptyList()
+        }
+    }
+
+/** The same blocks with each code block replaced; [transform] gets its place in [codeBlocks]. */
+fun List<MarkdownBlock>.mapCodeBlocks(transform: (index: Int, block: MarkdownBlock.CodeBlock) -> MarkdownBlock.CodeBlock): List<MarkdownBlock> {
+    var index = 0
+
+    fun map(blocks: List<MarkdownBlock>): List<MarkdownBlock> {
+        fun items(items: List<MarkdownListItem>) = items.map { it.copy(blocks = map(it.blocks)) }
+        return blocks.map { block ->
             when (block) {
-                is MarkdownBlock.CodeBlock -> block.lines.size + 1
-                is MarkdownBlock.DiffBlock -> block.lines.size + 1
-                is MarkdownBlock.Table -> block.rows.size + 2
-                is MarkdownBlock.BulletList -> block.items.size
-                is MarkdownBlock.OrderedList -> block.items.size
-                is MarkdownBlock.BlockQuote -> 2
-                is MarkdownBlock.Heading -> 2
-                is MarkdownBlock.Paragraph -> 1
-                MarkdownBlock.ThematicBreak -> 1
+                is MarkdownBlock.CodeBlock -> transform(index++, block)
+                is MarkdownBlock.BulletList -> block.copy(items = items(block.items))
+                is MarkdownBlock.OrderedList -> block.copy(items = items(block.items))
+                is MarkdownBlock.BlockQuote -> block.copy(blocks = map(block.blocks))
+                else -> block
             }
         }
-    return visualLines > 6 || blocks.any { it is MarkdownBlock.CodeBlock && it.code.length > 420 }
+    }
+    return map(this)
 }
 
 fun stableMarkdownSourceHash(markdown: String): Int {
@@ -967,6 +1262,7 @@ private fun StringBuilder.appendPlainMarkdownInlines(inlines: List<MarkdownInlin
             is MarkdownInline.Code -> append(inline.code)
             is MarkdownInline.Emphasis -> appendPlainMarkdownInlines(inline.children)
             is MarkdownInline.Strong -> appendPlainMarkdownInlines(inline.children)
+            is MarkdownInline.Strikethrough -> appendPlainMarkdownInlines(inline.children)
             is MarkdownInline.Link -> {
                 val start = length
                 appendPlainMarkdownInlines(inline.children)

@@ -1210,7 +1210,7 @@
     <string name="settings_collapse_tool_calls_title">Kumpulkan alat berturut-turut</string>
     <string name="settings_collapse_tool_calls_subtitle">Tunjukkan panggilan alat berturut-turut sebagai satu kad ringkasan</string>
     <string name="settings_link_cards_title">Kad pautan</string>
-    <string name="settings_link_cards_subtitle">Tunjukkan kad untuk setiap pautan web di hujung mesej</string>
+    <string name="settings_link_cards_subtitle">Tunjukkan kad untuk setiap pautan pull request dan isu di hujung mesej</string>
     <string name="settings_timeline_style_title">Gaya garis masa</string>
     <string name="settings_timeline_style_standard_title">Standard</string>
     <string name="settings_timeline_style_standard_subtitle">Kad alat dan kumpulan di antara mesej ejen</string>
@@ -1771,6 +1771,8 @@
     <string name="component_truncation_row_full_message_title">Tunjuk mesej penuh</string>
     <string name="component_truncation_row_full_message_caption">%1$s daripada %2$s aksara ditunjukkan</string>
     <string name="component_truncation_row_full_message_hint">Membuka keseluruhan mesej</string>
+    <string name="component_link_card_pull_request">Pull request · %1$s</string>
+    <string name="component_link_card_issue">Isu · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="other">%1$d lagi pautan</item>
     </plurals>

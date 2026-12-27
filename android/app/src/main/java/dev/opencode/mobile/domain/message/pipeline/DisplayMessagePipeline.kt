@@ -1,8 +1,9 @@
 package dev.opencode.mobile.domain.message
 
 import dev.opencode.mobile.markdown.CodeSpan
-import dev.opencode.mobile.markdown.MarkdownBlock
 import dev.opencode.mobile.markdown.MarkdownDocument
+import dev.opencode.mobile.markdown.codeBlocks
+import dev.opencode.mobile.markdown.mapCodeBlocks
 import dev.opencode.mobile.markdown.stableMarkdownSourceHash
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -876,17 +877,14 @@ private fun isVisibleToolForStreamingDecoration(tool: MessagePart.Tool): Boolean
 /** Copies stable fence colors onto a newly parsed structure so a growing stream does not flash plain. */
 internal fun MarkdownDocument.carryingCodeSpans(from: MarkdownDocument?): MarkdownDocument {
     if (from == null) return this
-    val previous = from.blocks.filterIsInstance<MarkdownBlock.CodeBlock>()
+    val previous = from.blocks.codeBlocks()
     if (previous.isEmpty()) return this
-    var fence = 0
     var changed = false
     val updated =
-        blocks.map { block ->
-            if (block !is MarkdownBlock.CodeBlock) return@map block
-            val old = previous.getOrNull(fence) ?: return@map block
-            fence += 1
+        blocks.mapCodeBlocks { index, block ->
+            val old = previous.getOrNull(index) ?: return@mapCodeBlocks block
             val carried = carryCodeSpans(oldCode = old.code, oldSpans = old.spans, newCode = block.code)
-            if (carried.isEmpty() || carried == block.spans) return@map block
+            if (carried.isEmpty() || carried == block.spans) return@mapCodeBlocks block
             changed = true
             block.copy(spans = carried)
         }
@@ -905,15 +903,15 @@ internal fun carryCodeSpans(
     return oldSpans.filter { span -> span.start >= 0 && span.end <= limit && span.start < span.end }
 }
 
-internal fun MarkdownDocument.hasCodeFence(): Boolean = blocks.any { it is MarkdownBlock.CodeBlock }
+internal fun MarkdownDocument.hasCodeFence(): Boolean = blocks.codeBlocks().isNotEmpty()
 
 /** A fence the streaming pass still needs to color. Carried spans do not count as uncolored. */
 internal fun MarkdownDocument.hasUncoloredCodeFence(): Boolean =
-    blocks.filterIsInstance<MarkdownBlock.CodeBlock>().any { block -> block.spans.isEmpty() && block.code.isNotEmpty() }
+    blocks.codeBlocks().any { block -> block.spans.isEmpty() && block.code.isNotEmpty() }
 
 internal fun MarkdownDocument.hasSameCodeSpans(other: MarkdownDocument): Boolean {
-    val left = blocks.filterIsInstance<MarkdownBlock.CodeBlock>()
-    val right = other.blocks.filterIsInstance<MarkdownBlock.CodeBlock>()
+    val left = blocks.codeBlocks()
+    val right = other.blocks.codeBlocks()
     if (left.size != right.size) return false
     return left.zip(right).all { (a, b) -> a.code == b.code && a.spans == b.spans }
 }

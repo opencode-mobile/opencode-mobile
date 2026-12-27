@@ -108,7 +108,9 @@ data class MarkdownCodeFence(
 
 data class MarkdownFenceLocator(
     val documentSourceHash: Int,
+    /** The top-level block that is the fence, or the list or quote that holds it. */
     val blockIndex: Int,
+    /** The fence's place among all the document's fences. */
     val fenceIndex: Int,
 )
 
@@ -118,8 +120,8 @@ fun MarkdownDocument.codeFences(
     policyEpoch: Long,
 ): List<MarkdownCodeFence> =
     buildList {
-        blocks.forEachIndexed { blockIndex, block ->
-            if (block is MarkdownBlock.CodeBlock) {
+        blocks.forEachIndexed { blockIndex, topLevel ->
+            listOf(topLevel).codeBlocks().forEach { block ->
                 val fenceIndex = size
                 add(
                     MarkdownCodeFence(
@@ -171,7 +173,7 @@ fun MarkdownDocument.attachTextMateResult(
     if (sourceHash != fence.locator.documentSourceHash) {
         return MarkdownHighlightAttachment.Rejected(MarkdownHighlightAttachment.RejectionReason.DocumentChanged)
     }
-    val block = blocks.getOrNull(fence.locator.blockIndex) as? MarkdownBlock.CodeBlock
+    val block = blocks.codeBlocks().getOrNull(fence.locator.fenceIndex)
         ?: return MarkdownHighlightAttachment.Rejected(MarkdownHighlightAttachment.RejectionReason.FenceMissing)
     if (result.key != fence.key) {
         return MarkdownHighlightAttachment.Rejected(MarkdownHighlightAttachment.RejectionReason.IdentityChanged)
@@ -189,8 +191,6 @@ fun MarkdownDocument.attachTextMateResult(
         return MarkdownHighlightAttachment.Rejected(MarkdownHighlightAttachment.RejectionReason.ResultNotAttachable)
     }
 
-    val updatedBlocks = blocks.toMutableList()
-    updatedBlocks[fence.locator.blockIndex] = block.copy(spans = result.spans)
     val retainedDiagnostics =
         diagnostics.filterNot { diagnostic ->
             diagnostic.kind in
@@ -205,7 +205,10 @@ fun MarkdownDocument.attachTextMateResult(
             // Keep sourceHash stable for fence identity; bump paint identity so
             // platform UI equality notices span upgrades.
             renderTreeVersion = renderTreeVersion + 1,
-            blocks = updatedBlocks,
+            blocks =
+                    blocks.mapCodeBlocks { index, code ->
+                        if (index == fence.locator.fenceIndex) code.copy(spans = result.spans) else code
+                    },
             diagnostics = (retainedDiagnostics + result.diagnostics).distinct(),
         ),
     )

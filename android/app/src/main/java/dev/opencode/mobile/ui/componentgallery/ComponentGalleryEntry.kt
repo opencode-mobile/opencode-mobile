@@ -464,7 +464,7 @@ val ComponentGalleryEntries =
         ComponentGalleryEntry(
             id = ComponentGalleryEntryId.LinkCards,
             title = "Link Cards",
-            description = "One card per web link at the end of a message, with a more row past three.",
+            description = "One card per linked pull request or issue at the end of a message, with a more row past three.",
             category = ComponentGalleryCategory.Chat,
         ),
         ComponentGalleryEntry(

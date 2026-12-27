@@ -1282,7 +1282,7 @@
     <string name="settings_collapse_tool_calls_title">Ardışık araçları grupla</string>
     <string name="settings_collapse_tool_calls_subtitle">Ardışık araç çağrılarını tek bir özet kartında göster</string>
     <string name="settings_link_cards_title">Bağlantı kartları</string>
-    <string name="settings_link_cards_subtitle">Mesajın sonunda her web bağlantısı için bir kart göster</string>
+    <string name="settings_link_cards_subtitle">Mesajın sonunda her pull request ve issue bağlantısı için bir kart göster</string>
     <string name="settings_timeline_style_title">Zaman Akışı Stili</string>
     <string name="settings_timeline_style_standard_title">Standart</string>
     <string name="settings_timeline_style_standard_subtitle">Ajanın mesajları arasında araç kartları ve gruplar</string>
@@ -1871,6 +1871,8 @@
     <string name="component_truncation_row_full_message_title">Mesajın tamamını göster</string>
     <string name="component_truncation_row_full_message_caption">%2$s karakterin %1$s tanesi gösteriliyor</string>
     <string name="component_truncation_row_full_message_hint">Mesajın tamamını açar</string>
+    <string name="component_link_card_pull_request">Pull request · %1$s</string>
+    <string name="component_link_card_issue">Issue · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">%1$d bağlantı daha</item>
         <item quantity="other">%1$d bağlantı daha</item>

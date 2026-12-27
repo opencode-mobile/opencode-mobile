@@ -126384,6 +126384,774 @@
         }
       }
     },
+    "component.link_card.issue" : {
+      "comment" : "Second line of the card for a link to a GitHub issue; the first line is its name. The placeholder is the site, such as github.com.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ጉዳይ · %@"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "بلاغ · %@"
+          }
+        },
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue · %@"
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue · %@"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ইস্যু · %@"
+          }
+        },
+        "bs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue · %@"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Incidència · %@"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue · %@"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue · %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue · %@"
+          }
+        },
+        "dv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue · %@"
+          }
+        },
+        "dz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue · %@"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue · %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue · %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Incidencia · %@"
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue · %@"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ایشو · %@"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue · %@"
+          }
+        },
+        "fo" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mál · %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue · %@"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue · %@"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इश्यू · %@"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue · %@"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue · %@"
+          }
+        },
+        "hy" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Խնդիր · %@"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue · %@"
+          }
+        },
+        "is" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mál · %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue · %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue · %@"
+          }
+        },
+        "ka" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue · %@"
+          }
+        },
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue · %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이슈 · %@"
+          }
+        },
+        "lo" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue · %@"
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Problema · %@"
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pieteikums · %@"
+          }
+        },
+        "mk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue · %@"
+          }
+        },
+        "mn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue · %@"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Isu · %@"
+          }
+        },
+        "my" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue · %@"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue · %@"
+          }
+        },
+        "ne" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस्यु · %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue · %@"
+          }
+        },
+        "pa-Arab" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ایشو · %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zgłoszenie · %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue · %@"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue · %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue · %@"
+          }
+        },
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue · %@"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue · %@"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zadeva · %@"
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue · %@"
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue · %@"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ärende · %@"
+          }
+        },
+        "tg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue · %@"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue · %@"
+          }
+        },
+        "tk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue · %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue · %@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue · %@"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ایشو · %@"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue · %@"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue · %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue · %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue · %@"
+          }
+        }
+      }
+    },
+    "component.link_card.pull_request" : {
+      "comment" : "Second line of the card for a link to a GitHub pull request; the first line is its name. The placeholder is the site, such as github.com.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PR · %@"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "طلب سحب · %@"
+          }
+        },
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull request · %@"
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull request · %@"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "পুল রিকোয়েস্ট · %@"
+          }
+        },
+        "bs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull request · %@"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull request · %@"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull request · %@"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull request · %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull Request · %@"
+          }
+        },
+        "dv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ޕުލް ރިކުއެސްޓް · %@"
+          }
+        },
+        "dz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull request · %@"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull request · %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull request · %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull request · %@"
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull request · %@"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull request · %@"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull request · %@"
+          }
+        },
+        "fo" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull request · %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull request · %@"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull request · %@"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull request · %@"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull request · %@"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull request · %@"
+          }
+        },
+        "hy" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull request · %@"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull request · %@"
+          }
+        },
+        "is" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull request · %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull request · %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プルリクエスト · %@"
+          }
+        },
+        "ka" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull request · %@"
+          }
+        },
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull request · %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull request · %@"
+          }
+        },
+        "lo" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull request · %@"
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PR · %@"
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull request · %@"
+          }
+        },
+        "mk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull request · %@"
+          }
+        },
+        "mn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull request · %@"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull request · %@"
+          }
+        },
+        "my" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull request · %@"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull request · %@"
+          }
+        },
+        "ne" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull request · %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull request · %@"
+          }
+        },
+        "pa-Arab" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "پُل ریکوئسٹ · %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull request · %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull request · %@"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull request · %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull request · %@"
+          }
+        },
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull request · %@"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull request · %@"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull request · %@"
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull request · %@"
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull request · %@"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull request · %@"
+          }
+        },
+        "tg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull request · %@"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull request · %@"
+          }
+        },
+        "tk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull request · %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull request · %@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull request · %@"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "پل ریکویسٹ · %@"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull request · %@"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull request · %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull Request · %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull request · %@"
+          }
+        }
+      }
+    },
     "component.link_cards.more" : {
       "comment" : "Row under a message's first three link cards; a tap shows the rest. The number is how many links are hidden.",
       "extractionState" : "manual",
@@ -630936,385 +631704,385 @@
         "am" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "በመልዕክቱ መጨረሻ ለእያንዳንዱ የድር ሊንክ ካርድ ያሳዩ"
+            "value" : "በመልዕክቱ መጨረሻ ለእያንዳንዱ የPR እና የጉዳይ ሊንክ ካርድ ያሳዩ"
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "عرض بطاقة لكل رابط ويب في نهاية الرسالة"
+            "value" : "عرض بطاقة في نهاية الرسالة لكل رابط إلى طلب سحب أو بلاغ"
           }
         },
         "az" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mesajın sonunda hər veb link üçün kart göstərin"
+            "value" : "Mesajın sonunda hər pull request və issue linki üçün kart göstərin"
           }
         },
         "bg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Показване на карта за всяка уеб връзка в края на съобщението"
+            "value" : "Показване на карта в края на съобщението за всяка връзка към pull request или issue"
           }
         },
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "বার্তার শেষে প্রতিটি ওয়েব লিংকের জন্য একটি কার্ড দেখান"
+            "value" : "বার্তার শেষে লিংক করা প্রতিটি পুল রিকোয়েস্ট ও ইস্যুর জন্য একটি কার্ড দেখান"
           }
         },
         "bs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Prikaži karticu za svaki web link na kraju poruke"
+            "value" : "Prikaži karticu na kraju poruke za svaki link na pull request ili issue"
           }
         },
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mostra una targeta per a cada enllaç web al final del missatge"
+            "value" : "Mostra una targeta al final del missatge per a cada enllaç a una pull request o incidència"
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zobrazovat na konci zprávy kartu pro každý webový odkaz"
+            "value" : "Zobrazovat na konci zprávy kartu pro každý odkaz na pull request nebo issue"
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vis et kort for hvert weblink i slutningen af en besked"
+            "value" : "Vis et kort i slutningen af en besked for hvert link til en pull request eller et issue"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Am Ende einer Nachricht für jeden Weblink eine Karte zeigen"
+            "value" : "Am Ende einer Nachricht für jeden Link zu einem Pull Request oder Issue eine Karte zeigen"
           }
         },
         "dv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "މެސެޖުގެ ނިޔަލުގައި ކޮންމެ ވެބް ލިންކަކަށް ކާޑެއް ދައްކާ"
+            "value" : "މެސެޖުގެ ނިޔަލުގައި ކޮންމެ ޕުލް ރިކުއެސްޓަކާއި issue އެއްގެ ލިންކަކަށް ކާޑެއް ދައްކާ"
           }
         },
         "dz" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "འཕྲིན་གྱི་མཇུག་ལུ་ ཝེབ་འབྲེལ་མཐུད་རེ་རེ་ལུ་ ཤོག་བྱང་རེ་སྟོན།"
+            "value" : "འཕྲིན་གྱི་མཇུག་ལུ་ pull request དང་ issue འབྲེལ་མཐུད་རེ་རེ་ལུ་ ཤོག་བྱང་རེ་སྟོན།"
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Εμφάνιση κάρτας για κάθε σύνδεσμο ιστού στο τέλος του μηνύματος"
+            "value" : "Εμφάνιση κάρτας στο τέλος του μηνύματος για κάθε σύνδεσμο προς pull request ή issue"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Show a card for each web link at the end of a message"
+            "value" : "Show a card for each linked pull request and issue at the end of a message"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mostrar una tarjeta por cada enlace web al final del mensaje"
+            "value" : "Mostrar una tarjeta al final del mensaje por cada enlace a un pull request o una incidencia"
           }
         },
         "et" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Näita sõnumi lõpus iga veebilingi kohta kaarti"
+            "value" : "Näita sõnumi lõpus kaarti iga pull requesti ja issue lingi kohta"
           }
         },
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "نمایش کارت برای هر پیوند وب در انتهای پیام"
+            "value" : "نمایش کارت برای هر pull request و ایشوی پیوندشده در انتهای پیام"
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Näytä viestin lopussa kortti jokaisesta verkkolinkistä"
+            "value" : "Näytä viestin lopussa kortti jokaisesta linkitetystä pull requestista ja issuesta"
           }
         },
         "fo" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vís eitt kort fyri hvørja vevleinkju aftast í boðunum"
+            "value" : "Vís eitt kort aftast í boðunum fyri hvørja leinkju til eitt pull request ella mál"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Afficher une carte pour chaque lien web à la fin du message"
+            "value" : "Afficher une carte à la fin du message pour chaque lien vers une pull request ou une issue"
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "הצג כרטיס לכל קישור אינטרנט בסוף ההודעה"
+            "value" : "הצג בסוף ההודעה כרטיס לכל קישור ל-pull request או ל-issue"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "संदेश के अंत में हर वेब लिंक के लिए एक कार्ड दिखाएँ"
+            "value" : "संदेश के अंत में लिंक किए गए हर pull request और इश्यू के लिए एक कार्ड दिखाएँ"
           }
         },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Prikaži karticu za svaku web-poveznicu na kraju poruke"
+            "value" : "Prikaži karticu na kraju poruke za svaku poveznicu na pull request ili issue"
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kártya megjelenítése az üzenet végén minden webes linkhez"
+            "value" : "Kártya megjelenítése az üzenet végén minden belinkelt pull requesthez és issue-hoz"
           }
         },
         "hy" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Հաղորդագրության վերջում ցուցադրել քարտ յուրաքանչյուր վեբ հղման համար"
+            "value" : "Հաղորդագրության վերջում ցուցադրել քարտ pull request-ի կամ խնդրի յուրաքանչյուր հղման համար"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tampilkan kartu untuk setiap tautan web di akhir pesan"
+            "value" : "Tampilkan kartu untuk setiap tautan pull request dan issue di akhir pesan"
           }
         },
         "is" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sýna spjald fyrir hvern veftengil í lok skilaboða"
+            "value" : "Sýna spjald í lok skilaboða fyrir hvern tengil á pull request eða mál"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mostra una scheda per ogni link web alla fine del messaggio"
+            "value" : "Mostra una scheda alla fine del messaggio per ogni link a una pull request o a una issue"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "メッセージの末尾に各Webリンクのカードを表示します"
+            "value" : "メッセージの末尾に、リンクされた各プルリクエストとIssueのカードを表示します"
           }
         },
         "ka" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "შეტყობინების ბოლოს თითოეული ვებბმულისთვის ბარათის ჩვენება"
+            "value" : "შეტყობინების ბოლოს თითოეული pull request-ისა და issue-ს ბმულისთვის ბარათის ჩვენება"
           }
         },
         "km" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "បង្ហាញកាតសម្រាប់តំណគេហទំព័រនីមួយៗនៅចុងសារ"
+            "value" : "បង្ហាញកាតសម្រាប់តំណ pull request និង issue នីមួយៗនៅចុងសារ"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "메시지 끝에 각 웹 링크를 카드로 표시해요"
+            "value" : "메시지 끝에 링크된 각 Pull request와 이슈를 카드로 표시해요"
           }
         },
         "lo" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ສະແດງບັດສຳລັບແຕ່ລະລິ້ງເວັບຢູ່ທ້າຍຂໍ້ຄວາມ"
+            "value" : "ສະແດງບັດສຳລັບແຕ່ລະລິ້ງ pull request ແລະ issue ຢູ່ທ້າຍຂໍ້ຄວາມ"
           }
         },
         "lt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rodyti kortelę kiekvienai žiniatinklio nuorodai žinutės pabaigoje"
+            "value" : "Rodyti kortelę žinutės pabaigoje kiekvienai nuorodai į PR ar problemą"
           }
         },
         "lv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rādīt kartīti katrai tīmekļa saitei ziņojuma beigās"
+            "value" : "Rādīt kartīti ziņojuma beigās katrai saitei uz pull request vai pieteikumu"
           }
         },
         "mk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Прикажи картичка за секој веб-линк на крајот од пораката"
+            "value" : "Прикажи картичка на крајот од пораката за секој линк до pull request или issue"
           }
         },
         "mn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Мессежийн төгсгөлд веб холбоос бүрт карт харуулах"
+            "value" : "Мессежийн төгсгөлд pull request болон issue-ийн холбоос бүрт карт харуулах"
           }
         },
         "ms" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tunjukkan kad untuk setiap pautan web di hujung mesej"
+            "value" : "Tunjukkan kad untuk setiap pautan pull request dan isu di hujung mesej"
           }
         },
         "my" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "မက်ဆေ့ချ်အဆုံးတွင် ဝဘ်လင့်ခ်တစ်ခုစီအတွက် ကတ်တစ်ခု ပြရန်"
+            "value" : "မက်ဆေ့ချ်အဆုံးတွင် pull request နှင့် issue လင့်ခ်တစ်ခုစီအတွက် ကတ်တစ်ခု ပြရန်"
           }
         },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vis et kort for hver nettlenke på slutten av en melding"
+            "value" : "Vis et kort på slutten av en melding for hver lenke til en pull request eller et issue"
           }
         },
         "ne" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "सन्देशको अन्त्यमा प्रत्येक वेब लिंकका लागि कार्ड देखाउनुहोस्"
+            "value" : "सन्देशको अन्त्यमा लिंक गरिएका प्रत्येक pull request र इस्युका लागि कार्ड देखाउनुहोस्"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toon aan het einde van een bericht een kaart voor elke weblink"
+            "value" : "Toon aan het einde van een bericht een kaart voor elke gelinkte pull request en issue"
           }
         },
         "pa-Arab" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "سنیہے دے اخیر وچ ہر ویب لنک لئی کارڈ وکھاؤ"
+            "value" : "سنیہے دے اخیر وچ ہر لنک کیتی پُل ریکوئسٹ تے ایشو لئی کارڈ وکھاؤ"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pokazuj kartę dla każdego linku na końcu wiadomości"
+            "value" : "Pokazuj na końcu wiadomości kartę dla każdego linku do pull requesta lub zgłoszenia"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mostrar um cartão para cada link da web no fim da mensagem"
+            "value" : "Mostrar um cartão no fim da mensagem para cada link de pull request ou issue"
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Afișează un card pentru fiecare link web la finalul mesajului"
+            "value" : "Afișează un card la finalul mesajului pentru fiecare link către un pull request sau issue"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Показывать карточку для каждой веб-ссылки в конце сообщения"
+            "value" : "Показывать в конце сообщения карточку для каждой ссылки на pull request или issue"
           }
         },
         "si" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "පණිවිඩය අවසානයේ එක් එක් වෙබ් සබැඳිය සඳහා කාඩ්පතක් පෙන්වන්න"
+            "value" : "පණිවිඩය අවසානයේ එක් එක් pull request සහ issue සබැඳිය සඳහා කාඩ්පතක් පෙන්වන්න"
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zobrazovať na konci správy kartu pre každý webový odkaz"
+            "value" : "Zobrazovať na konci správy kartu pre každý odkaz na pull request alebo issue"
           }
         },
         "sl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Na koncu sporočila prikaži kartico za vsako spletno povezavo"
+            "value" : "Na koncu sporočila prikaži kartico za vsako povezavo do pull requesta ali zadeve"
           }
         },
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Shfaq një kartë për çdo lidhje uebi në fund të mesazhit"
+            "value" : "Shfaq një kartë në fund të mesazhit për çdo lidhje drejt një pull request ose issue"
           }
         },
         "sr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Прикажи картицу за сваку веб-везу на крају поруке"
+            "value" : "Прикажи картицу на крају поруке за сваку везу ка pull request-у или issue-у"
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Visa ett kort för varje webblänk i slutet av ett meddelande"
+            "value" : "Visa ett kort i slutet av ett meddelande för varje länk till en pull request eller ett ärende"
           }
         },
         "tg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Дар охири паём барои ҳар пайванди веб корт нишон додан"
+            "value" : "Дар охири паём барои ҳар пайванди pull request ва issue корт нишон додан"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "แสดงการ์ดสำหรับลิงก์เว็บแต่ละรายการที่ท้ายข้อความ"
+            "value" : "แสดงการ์ดสำหรับลิงก์ Pull request และ Issue แต่ละรายการที่ท้ายข้อความ"
           }
         },
         "tk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Habaryň soňunda her web baglanyşygy üçin kart görkeziň"
+            "value" : "Habaryň soňunda her pull request we issue baglanyşygy üçin kart görkeziň"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mesajın sonunda her web bağlantısı için bir kart göster"
+            "value" : "Mesajın sonunda her pull request ve issue bağlantısı için bir kart göster"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Показувати картку для кожного вебпосилання в кінці повідомлення"
+            "value" : "Показувати в кінці повідомлення картку для кожного посилання на pull request або issue"
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "پیغام کے آخر میں ہر ویب لنک کے لیے کارڈ دکھائیں"
+            "value" : "پیغام کے آخر میں ہر لنک کردہ پل ریکویسٹ اور ایشو کے لیے کارڈ دکھائیں"
           }
         },
         "uz" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Xabar oxirida har bir veb-havola uchun karta ko‘rsatish"
+            "value" : "Xabar oxirida har bir pull request va issue havolasi uchun karta ko‘rsatish"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hiện thẻ cho mỗi liên kết web ở cuối tin nhắn"
+            "value" : "Hiện thẻ cho mỗi liên kết đến pull request hoặc issue ở cuối tin nhắn"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在消息末尾为每个网页链接显示一张卡片"
+            "value" : "在消息末尾为每个 Pull Request 和 Issue 链接显示一张卡片"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在訊息結尾為每個網頁連結顯示一張卡片"
+            "value" : "在訊息結尾為每個 Pull request 和 Issue 連結顯示一張卡片"
           }
         }
       }
     },
     "settings.link_cards.title" : {
-      "comment" : "Settings toggle: when on, each web link in a Session Chat message also shows as a tappable card at the end of that message.",
+      "comment" : "Settings toggle: when on, each GitHub pull request or issue linked in a Session Chat message also shows as a tappable card at the end of that message.",
       "extractionState" : "manual",
       "localizations" : {
         "am" : {

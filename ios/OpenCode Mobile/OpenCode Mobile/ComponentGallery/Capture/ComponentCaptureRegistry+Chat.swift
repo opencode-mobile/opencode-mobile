@@ -311,7 +311,7 @@ private extension ComponentCaptureRegistry {
     }
 
     static var renderedMarkdownEntry: ComponentCaptureEntry {
-        let ids = ["assistant", "request", "code", "languages", "rich", "table", "diff"]
+        let ids = ["assistant", "lists", "request", "code", "languages", "rich", "table", "diff"]
         return ComponentCaptureEntry(
             componentID: "rendered-markdown",
             states: ids.map { id in

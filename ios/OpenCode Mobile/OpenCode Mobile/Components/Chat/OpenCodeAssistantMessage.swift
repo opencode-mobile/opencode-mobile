@@ -21,7 +21,7 @@ struct OpenCodeAssistantMessage: View {
                 messageText
             } else {
                 // Link Cards end the message inside its bubble.
-                VStack(alignment: .leading, spacing: 10) {
+                VStack(alignment: .leading, spacing: 12) {
                     messageText
                     OpenCodeLinkCards(links: links)
                 }
@@ -45,12 +45,12 @@ struct OpenCodeAssistantMessage: View {
                 OpenCodeRenderedMarkdown(
                     document: renderedMarkdown,
                     variant: .assistantMessage,
-                    isStreaming: isStreaming
+                    isStreaming: isStreaming,
+                    onAppBackground: presentation == .plain
                 )
             } else {
                 Text(Self.displayText(text))
-                    .openCodeFont(.body)
-                    .lineSpacing(4)
+                    .openCodeProse(.body)
                     .foregroundStyle(OpenCodeColors.textStrong)
             }
         }
@@ -75,7 +75,7 @@ struct OpenCodeAssistantMessage: View {
 
     private static let cornerRadius: CGFloat = 8
     private static let paddingHorizontal: CGFloat = 12
-    private static let paddingVertical: CGFloat = 8
+    private static let paddingVertical: CGFloat = 12
     private static let plainPaddingHorizontal: CGFloat = 4
 }
 
