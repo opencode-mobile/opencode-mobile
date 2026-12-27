@@ -131,10 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile ຖືກລັອກ</string>
     <string name="privacy_cover_unlock">ປົດລັອກ</string>
     <string name="servers_title">ເຊີບເວີ</string>
-    <plurals name="servers_profile_count">
-        <item quantity="other">%1$d ການເຊື່ອມຕໍ່ເຊີບເວີ</item>
-    </plurals>
-    <string name="servers_saved">ບັນທຶກແລ້ວ</string>
     <string name="server_health_title">ສຸຂະພາບເຊີບເວີ</string>
     <string name="server_health_now">ຕອນນີ້</string>
     <string name="server_health_range_hour">1 ຊມ</string>
@@ -195,11 +191,9 @@
     <string name="server_health_status_offline">ອອຟລາຍ</string>
     <string name="server_health_status_auth_failed">ຢືນຢັນບໍ່ສຳເລັດ</string>
     <string name="server_health_status_stopped">ບໍ່ໄດ້ວັດ</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="other">ເວລາເຮັດວຽກ %1$s · ເຊື່ອມຕໍ່ຄືນ %2$d ຄັ້ງມື້ນີ້</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="other">ເຊື່ອມຕໍ່ຄືນ %1$d ຄັ້ງໃນ 24 ຊມ</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">ກຳລັງວັດ…</string>
-    <string name="server_health_details">ລາຍລະອຽດ</string>
     <string name="server_health_open_details">ເປີດສຸຂະພາບເຊີບເວີ</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s ກ່ອນ</string>

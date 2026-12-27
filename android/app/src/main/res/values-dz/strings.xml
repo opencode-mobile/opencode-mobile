@@ -131,10 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile ཟྭ་བཀག་ཡོདཔ་ཨིན།</string>
     <string name="privacy_cover_unlock">ཟྭ་ཕྱེ།</string>
     <string name="servers_title">སར་བར་ཚུ།</string>
-    <plurals name="servers_profile_count">
-        <item quantity="other">སར་བར་འབྲེལ་མཐུད་ཉར་ཚགས་ %1$d</item>
-    </plurals>
-    <string name="servers_saved">ཉར་ཚགས་འབད་ཡོདཔ།</string>
     <string name="server_health_title">སར་བར་གྱི་འཕྲོད་བསྟེན།</string>
     <string name="server_health_now">ད་ལྟ།</string>
     <string name="server_health_range_hour">ཆུ་ཚོད་ ༡</string>
@@ -195,11 +191,9 @@
     <string name="server_health_status_offline">ཐད་ཀར་མེན།</string>
     <string name="server_health_status_auth_failed">ངོ་སྤྲོད་ཕམ་ཡོདཔ།</string>
     <string name="server_health_status_stopped">ཚད་ལེན་མི་འབད་བས།</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="other">ཡུན་གནས་ %1$s · དེ་རིང་ཡང་འབྲེལ་མཐུད་ %2$d</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="other">ཆུ་ཚོད་ ༢༤ ནང་ ཡང་འབྲེལ་མཐུད་ %1$d</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">ཚད་ལེན་དོ…</string>
-    <string name="server_health_details">ཁ་གསལ།</string>
     <string name="server_health_open_details">སར་བར་གྱི་འཕྲོད་བསྟེན་ཁ་ཕྱེ།</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s ཧེ་མ།</string>

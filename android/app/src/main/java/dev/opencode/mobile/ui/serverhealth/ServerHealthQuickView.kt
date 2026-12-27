@@ -8,31 +8,21 @@ import dev.opencode.mobile.domain.serverhealth.ServerHealthReportBuilder
 import dev.opencode.mobile.domain.serverhealth.ServerHealthStore
 import dev.opencode.mobile.domain.text.UiText
 
-/** The active profile's health at a glance, for the Servers page. Uptime and reconnects cover 24 h. */
+/** The active profile's health in one line, for the Servers page. */
 data class ServerHealthQuickView(
     val state: ServerHealthConnectionState,
     val currentPingMs: Int?,
-    val recentPings: List<Int?>,
-    val uptimePercent: Double?,
-    val reconnects: Int,
+    /** Drops over the last 24 hours; null when nothing was measured in them. */
+    val reconnects: Int?,
 ) {
-    val caption: UiText
-        get() {
-            val uptime = uptimePercent ?: return UiText.resource(R.string.server_health_quick_view_measuring)
-            return UiText.plural(
-                R.plurals.server_health_quick_view_summary,
-                reconnects,
-                ServerHealthFormat.percent(uptime),
-                reconnects,
-            )
-        }
+    /** Such as "28 reconnects in 24 h". */
+    val reconnectsLabel: UiText?
+        get() = reconnects?.let { UiText.plural(R.plurals.server_health_quick_view_reconnects, it, it) }
 }
 
 /** What the quick view reads from the store; live state is laid over it separately. */
 data class ServerHealthQuickViewData(
-    val recentPings: List<Int?>,
-    val uptimePercent: Double?,
-    val reconnects: Int,
+    val reconnects: Int?,
 ) {
     fun withLive(
         profileId: String,
@@ -42,8 +32,6 @@ data class ServerHealthQuickViewData(
         return ServerHealthQuickView(
             state = if (isLiveProfile) live.state else ServerHealthConnectionState.Stopped,
             currentPingMs = if (isLiveProfile) live.lastPingMs else null,
-            recentPings = recentPings,
-            uptimePercent = uptimePercent,
             reconnects = reconnects,
         )
     }
@@ -54,15 +42,10 @@ data class ServerHealthQuickViewData(
             profileId: String,
             nowMs: Long,
         ): ServerHealthQuickViewData {
-            val since = nowMs - ServerHealthRange.Day.durationMs
-            val pings = store.pings(profileId, since)
-            val events = store.events(profileId, since)
-            val report = ServerHealthReportBuilder.build(pings, events, nowMs, ServerHealthRange.Day)
-            return ServerHealthQuickViewData(
-                recentPings = ServerHealthReportBuilder.recentPings(pings, nowMs),
-                uptimePercent = report.uptimePercent,
-                reconnects = report.drops,
-            )
+            val events = store.events(profileId, nowMs - ServerHealthRange.Day.durationMs)
+            // Reconnects come from connection events alone, so the day's pings stay unread.
+            val report = ServerHealthReportBuilder.build(emptyList(), events, nowMs, ServerHealthRange.Day)
+            return ServerHealthQuickViewData(reconnects = report.drops.takeIf { report.observedMs > 0 })
         }
     }
 }

@@ -131,11 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile on lukittu</string>
     <string name="privacy_cover_unlock">Avaa lukitus</string>
     <string name="servers_title">Palvelimet</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$d tallennettu palvelinyhteys</item>
-        <item quantity="other">%1$d tallennettua palvelinyhteyttä</item>
-    </plurals>
-    <string name="servers_saved">Tallennetut</string>
     <string name="server_health_title">Palvelimen tila</string>
     <string name="server_health_now">nyt</string>
     <string name="server_health_range_hour">1 t</string>
@@ -197,12 +192,10 @@
     <string name="server_health_status_offline">Offline</string>
     <string name="server_health_status_auth_failed">Todennus epäonnistui</string>
     <string name="server_health_status_stopped">Ei mitata</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">Käyntiaika %1$s · %2$d uudelleenyhdistys tänään</item>
-        <item quantity="other">Käyntiaika %1$s · %2$d uudelleenyhdistystä tänään</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">%1$d uudelleenyhdistys / 24 t</item>
+        <item quantity="other">%1$d uudelleenyhdistystä / 24 t</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">Mitataan…</string>
-    <string name="server_health_details">Tiedot</string>
     <string name="server_health_open_details">Avaa palvelimen tila</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s sitten</string>

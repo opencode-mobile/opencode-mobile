@@ -131,11 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile-ը կողպված է</string>
     <string name="privacy_cover_unlock">Ապակողպել</string>
     <string name="servers_title">Սերվերներ</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$d պահված սերվերի կապ</item>
-        <item quantity="other">%1$d պահված սերվերի կապ</item>
-    </plurals>
-    <string name="servers_saved">Պահպանված</string>
     <string name="server_health_title">Սերվերի վիճակ</string>
     <string name="server_health_now">հիմա</string>
     <string name="server_health_range_hour">1 ժ</string>
@@ -197,12 +192,10 @@
     <string name="server_health_status_offline">Անցանց</string>
     <string name="server_health_status_auth_failed">Նույնականացումը ձախողվեց</string>
     <string name="server_health_status_stopped">Չի չափվում</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">Աշխատանքի տևողություն %1$s · %2$d վերամիացում այսօր</item>
-        <item quantity="other">Աշխատանքի տևողություն %1$s · %2$d վերամիացում այսօր</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">24 ժ-ում %1$d վերամիացում</item>
+        <item quantity="other">24 ժ-ում %1$d վերամիացում</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">Չափվում է…</string>
-    <string name="server_health_details">Մանրամասներ</string>
     <string name="server_health_open_details">Բացել սերվերի վիճակը</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s առաջ</string>

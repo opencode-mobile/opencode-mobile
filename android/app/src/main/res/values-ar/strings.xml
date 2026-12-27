@@ -131,15 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile مقفل</string>
     <string name="privacy_cover_unlock">فتح القفل</string>
     <string name="servers_title">الخوادم</string>
-    <plurals name="servers_profile_count">
-        <item quantity="zero">لا توجد اتصالات خوادم محفوظة</item>
-        <item quantity="one">اتصال خادم محفوظ واحد</item>
-        <item quantity="two">اتصالا خادم محفوظان</item>
-        <item quantity="few">%1$d اتصالات خوادم محفوظة</item>
-        <item quantity="many">%1$d اتصال خادم محفوظًا</item>
-        <item quantity="other">%1$d اتصال خادم محفوظ</item>
-    </plurals>
-    <string name="servers_saved">المحفوظة</string>
     <string name="server_health_title">صحة الخادم</string>
     <string name="server_health_now">الآن</string>
     <string name="server_health_range_hour">1 س</string>
@@ -205,16 +196,14 @@
     <string name="server_health_status_offline">غير متصل</string>
     <string name="server_health_status_auth_failed">فشلت المصادقة</string>
     <string name="server_health_status_stopped">لا يتم القياس</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="zero">وقت التشغيل %1$s · لا توجد إعادات اتصال اليوم</item>
-        <item quantity="one">وقت التشغيل %1$s · إعادة اتصال واحدة اليوم</item>
-        <item quantity="two">وقت التشغيل %1$s · إعادتا اتصال اليوم</item>
-        <item quantity="few">وقت التشغيل %1$s · %2$d إعادات اتصال اليوم</item>
-        <item quantity="many">وقت التشغيل %1$s · %2$d إعادة اتصال اليوم</item>
-        <item quantity="other">وقت التشغيل %1$s · %2$d إعادة اتصال اليوم</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="zero">لا توجد إعادات اتصال خلال 24 س</item>
+        <item quantity="one">إعادة اتصال واحدة خلال 24 س</item>
+        <item quantity="two">إعادتا اتصال خلال 24 س</item>
+        <item quantity="few">%1$d إعادات اتصال خلال 24 س</item>
+        <item quantity="many">%1$d إعادة اتصال خلال 24 س</item>
+        <item quantity="other">%1$d إعادة اتصال خلال 24 س</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">جارٍ القياس…</string>
-    <string name="server_health_details">التفاصيل</string>
     <string name="server_health_open_details">فتح صحة الخادم</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">قبل %1$s</string>

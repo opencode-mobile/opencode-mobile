@@ -131,13 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile заблоковано</string>
     <string name="privacy_cover_unlock">Розблокувати</string>
     <string name="servers_title">Сервери</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$d збережене підключення до сервера</item>
-        <item quantity="few">%1$d збережені підключення до серверів</item>
-        <item quantity="many">%1$d збережених підключень до серверів</item>
-        <item quantity="other">%1$d збереженого підключення до серверів</item>
-    </plurals>
-    <string name="servers_saved">Збережені</string>
     <string name="server_health_title">Стан сервера</string>
     <string name="server_health_now">зараз</string>
     <string name="server_health_range_hour">1 год</string>
@@ -201,14 +194,12 @@
     <string name="server_health_status_offline">Офлайн</string>
     <string name="server_health_status_auth_failed">Помилка автентифікації</string>
     <string name="server_health_status_stopped">Не вимірюється</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">Час роботи %1$s · %2$d перепідключення сьогодні</item>
-        <item quantity="few">Час роботи %1$s · %2$d перепідключення сьогодні</item>
-        <item quantity="many">Час роботи %1$s · %2$d перепідключень сьогодні</item>
-        <item quantity="other">Час роботи %1$s · %2$d перепідключення сьогодні</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">%1$d перепідключення за 24 год</item>
+        <item quantity="few">%1$d перепідключення за 24 год</item>
+        <item quantity="many">%1$d перепідключень за 24 год</item>
+        <item quantity="other">%1$d перепідключення за 24 год</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">Вимірювання…</string>
-    <string name="server_health_details">Докладніше</string>
     <string name="server_health_open_details">Відкрити стан сервера</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s тому</string>

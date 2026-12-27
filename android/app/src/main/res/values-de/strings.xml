@@ -131,11 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile ist gesperrt</string>
     <string name="privacy_cover_unlock">Entsperren</string>
     <string name="servers_title">Server</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$d Serververbindung</item>
-        <item quantity="other">%1$d Serververbindungen</item>
-    </plurals>
-    <string name="servers_saved">Gespeichert</string>
     <string name="server_health_title">Serverstatus</string>
     <string name="server_health_now">jetzt</string>
     <string name="server_health_range_hour">1 Std.</string>
@@ -197,12 +192,10 @@
     <string name="server_health_status_offline">Offline</string>
     <string name="server_health_status_auth_failed">Anmeldung fehlgeschlagen</string>
     <string name="server_health_status_stopped">Keine Messung</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">Betriebszeit %1$s · %2$d Neuverbindung heute</item>
-        <item quantity="other">Betriebszeit %1$s · %2$d Neuverbindungen heute</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">%1$d Neuverbindung in 24 Std.</item>
+        <item quantity="other">%1$d Neuverbindungen in 24 Std.</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">Wird gemessen…</string>
-    <string name="server_health_details">Details</string>
     <string name="server_health_open_details">Serverstatus öffnen</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">vor %1$s</string>

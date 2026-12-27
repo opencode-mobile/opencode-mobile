@@ -131,11 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile लक गरिएको छ</string>
     <string name="privacy_cover_unlock">अनलक गर्नुहोस्</string>
     <string name="servers_title">सर्भरहरू</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$d सुरक्षित सर्भर जडान</item>
-        <item quantity="other">%1$d सुरक्षित सर्भर जडान</item>
-    </plurals>
-    <string name="servers_saved">सुरक्षित</string>
     <string name="server_health_title">सर्भरको स्वास्थ्य</string>
     <string name="server_health_now">अहिले</string>
     <string name="server_health_range_hour">१ घण्टा</string>
@@ -197,12 +192,10 @@
     <string name="server_health_status_offline">अफलाइन</string>
     <string name="server_health_status_auth_failed">प्रमाणीकरण असफल</string>
     <string name="server_health_status_stopped">मापन भइरहेको छैन</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">अपटाइम %1$s · आज %2$d पुनः जडान</item>
-        <item quantity="other">अपटाइम %1$s · आज %2$d पुनः जडान</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">२४ घण्टामा %1$d पुनः जडान</item>
+        <item quantity="other">२४ घण्टामा %1$d पुनः जडान</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">मापन हुँदैछ…</string>
-    <string name="server_health_details">विवरण</string>
     <string name="server_health_open_details">सर्भरको स्वास्थ्य खोल्नुहोस्</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s अघि</string>

@@ -131,11 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile gulplanan</string>
     <string name="privacy_cover_unlock">Gulpy aç</string>
     <string name="servers_title">Serwerler</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$d saklanan serwer birikmesi</item>
-        <item quantity="other">%1$d saklanan serwer birikmesi</item>
-    </plurals>
-    <string name="servers_saved">Saklanan</string>
     <string name="server_health_title">Serweriň ýagdaýy</string>
     <string name="server_health_now">şu wagt</string>
     <string name="server_health_range_hour">1 sag</string>
@@ -197,12 +192,10 @@
     <string name="server_health_status_offline">Oflaýn</string>
     <string name="server_health_status_auth_failed">Tassyklama şowsuz</string>
     <string name="server_health_status_stopped">Ölçelmeýär</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">Işleýiş wagty %1$s · şu gün %2$d täzeden birikme</item>
-        <item quantity="other">Işleýiş wagty %1$s · şu gün %2$d täzeden birikme</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">24 sagatda %1$d täzeden birikme</item>
+        <item quantity="other">24 sagatda %1$d täzeden birikme</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">Ölçelýär…</string>
-    <string name="server_health_details">Jikme-jiklikler</string>
     <string name="server_health_open_details">Serweriň ýagdaýyny açyň</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s öň</string>

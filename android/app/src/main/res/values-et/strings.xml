@@ -131,11 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile on lukustatud</string>
     <string name="privacy_cover_unlock">Ava lukk</string>
     <string name="servers_title">Serverid</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$d salvestatud serveriühendus</item>
-        <item quantity="other">%1$d salvestatud serveriühendust</item>
-    </plurals>
-    <string name="servers_saved">Salvestatud</string>
     <string name="server_health_title">Serveri seisund</string>
     <string name="server_health_now">praegu</string>
     <string name="server_health_range_hour">1 h</string>
@@ -197,12 +192,10 @@
     <string name="server_health_status_offline">Võrguühenduseta</string>
     <string name="server_health_status_auth_failed">Autentimine ebaõnnestus</string>
     <string name="server_health_status_stopped">Ei mõõdeta</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">Tööaeg %1$s · %2$d taasühendus täna</item>
-        <item quantity="other">Tööaeg %1$s · %2$d taasühendust täna</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">%1$d taasühendus 24 h jooksul</item>
+        <item quantity="other">%1$d taasühendust 24 h jooksul</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">Mõõtmine…</string>
-    <string name="server_health_details">Üksikasjad</string>
     <string name="server_health_open_details">Ava serveri seisund</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s tagasi</string>

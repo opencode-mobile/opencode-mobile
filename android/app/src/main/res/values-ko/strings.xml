@@ -131,10 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile 잠김</string>
     <string name="privacy_cover_unlock">잠금 해제</string>
     <string name="servers_title">서버</string>
-    <plurals name="servers_profile_count">
-        <item quantity="other">저장된 서버 연결 %1$d개</item>
-    </plurals>
-    <string name="servers_saved">저장됨</string>
     <string name="server_health_title">서버 상태</string>
     <string name="server_health_now">지금</string>
     <string name="server_health_range_hour">1시간</string>
@@ -195,11 +191,9 @@
     <string name="server_health_status_offline">오프라인</string>
     <string name="server_health_status_auth_failed">인증 실패</string>
     <string name="server_health_status_stopped">측정 안 함</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="other">가동 시간 %1$s · 오늘 재연결 %2$d회</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="other">24시간 동안 재연결 %1$d회</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">측정 중…</string>
-    <string name="server_health_details">자세히</string>
     <string name="server_health_open_details">서버 상태 열기</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s 전</string>

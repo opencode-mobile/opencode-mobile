@@ -131,11 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile kilitli</string>
     <string name="privacy_cover_unlock">Kilidi aç</string>
     <string name="servers_title">Sunucular</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$d kayıtlı sunucu bağlantısı</item>
-        <item quantity="other">%1$d kayıtlı sunucu bağlantısı</item>
-    </plurals>
-    <string name="servers_saved">Kayıtlı</string>
     <string name="server_health_title">Sunucu sağlığı</string>
     <string name="server_health_now">şimdi</string>
     <string name="server_health_range_hour">1 sa</string>
@@ -197,12 +192,10 @@
     <string name="server_health_status_offline">Çevrimdışı</string>
     <string name="server_health_status_auth_failed">Kimlik doğrulama başarısız</string>
     <string name="server_health_status_stopped">Ölçülmüyor</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">Çalışma süresi %1$s · bugün %2$d yeniden bağlanma</item>
-        <item quantity="other">Çalışma süresi %1$s · bugün %2$d yeniden bağlanma</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">24 saatte %1$d yeniden bağlanma</item>
+        <item quantity="other">24 saatte %1$d yeniden bağlanma</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">Ölçülüyor…</string>
-    <string name="server_health_details">Ayrıntılar</string>
     <string name="server_health_open_details">Sunucu sağlığını aç</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s önce</string>

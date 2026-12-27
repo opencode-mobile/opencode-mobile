@@ -8,7 +8,7 @@ final class ServersViewModel {
     var activeId: String?
     /// Server a tap is switching to; further taps wait until it lands.
     private(set) var switchingID: String?
-    /// Server Health summary for the active profile's card; nil without an active profile.
+    /// Server Health summary for the active profile's row; nil without an active profile.
     private(set) var healthQuickView: ServerHealthQuickView?
     /// Set to open Server Health.
     var healthRoute: ServerHealthRoute?
@@ -54,41 +54,28 @@ final class ServersViewModel {
             healthQuickView = nil
             return
         }
-        let summary = await Self.daySummary(store: healthStore, profileID: profileID, nowMs: now())
+        let reconnects = await Self.dayReconnects(store: healthStore, profileID: profileID, nowMs: now())
         guard activeId == profileID else { return }
         let live = healthMonitor.liveStatus
         let isLive = live.profileID == profileID
         healthQuickView = ServerHealthQuickView(
             state: isLive ? live.state : .stopped,
             currentPingMs: isLive ? live.lastPingMs : nil,
-            recentPings: summary.recentPings,
-            uptimePercent: summary.uptimePercent,
-            reconnects: summary.reconnects
+            reconnects: reconnects
         )
     }
 
-    private struct DaySummary: Sendable {
-        let recentPings: [Int?]
-        let uptimePercent: Double?
-        let reconnects: Int
-    }
-
-    /// A day of pings and its report, read and built off the MainActor.
+    /// Drops in the last day, read and counted off the MainActor; nil when nothing was measured.
+    /// They come from connection events alone, so the day's pings stay unread.
     @concurrent
-    private nonisolated static func daySummary(
+    private nonisolated static func dayReconnects(
         store: any ServerHealthStore,
         profileID: String,
         nowMs: Int64
-    ) async -> DaySummary {
-        let since = nowMs - ServerHealthRange.day.durationMs
-        let pings = await store.pings(profileID: profileID, sinceMs: since)
-        let events = await store.events(profileID: profileID, sinceMs: since)
-        let report = ServerHealthReportBuilder.build(pings: pings, events: events, nowMs: nowMs, range: .day)
-        return DaySummary(
-            recentPings: ServerHealthReportBuilder.recentPings(pings, nowMs: nowMs),
-            uptimePercent: report.uptimePercent,
-            reconnects: report.drops
-        )
+    ) async -> Int? {
+        let events = await store.events(profileID: profileID, sinceMs: nowMs - ServerHealthRange.day.durationMs)
+        let report = ServerHealthReportBuilder.build(pings: [], events: events, nowMs: nowMs, range: .day)
+        return report.observedMs > 0 ? report.drops : nil
     }
 
     /// Makes `profileID` the active server, the same switch as a pick in the Home server sheet.
@@ -106,6 +93,11 @@ final class ServersViewModel {
     }
 }
 
+/// The Edit button's empty margin around its icon; stepping out by it lines the icon up with the row's edge.
+private let serversEditIconMargin: CGFloat = 10
+
+/// Every saved server in one list, the active one checked with its health under it. A tap makes a
+/// server active; the pencil opens Edit.
 struct ServersView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var viewModel = ServersViewModel()
@@ -117,62 +109,34 @@ struct ServersView: View {
     var detailControl: OpenCodeSplitPaneDetailControl? = nil
 
     var body: some View {
-        let countLabel = OpenCodeText(LocalizedStringResource(
-            "servers.profile_count",
-            defaultValue: "\(viewModel.profiles.count) Connection Profiles"
-        ))
         VStack(spacing: 0) {
             OpenCodeTopBar(
                 title: "servers.title",
-                subtitle: countLabel,
                 leading: OpenCodeSplitPane.detailLeading(detailControl, back: { dismiss() }),
                 showDivider: true
             )
-            VStack(spacing: 0) {
             ScrollView {
-                VStack(spacing: 8) {
-                    OpenCodeSectionHeader(title: "servers.saved")
+                VStack(spacing: 0) {
                     ForEach(viewModel.profiles, id: \.id) { profile in
-                        let isActive = profile.id == viewModel.activeId
-                        OpenCodeListItem(
-                            title: .verbatim(profile.displayName),
-                            subtitle: .verbatim(ConnectionProfileIdentity.hostLabel(profile.baseURL)),
-                            status: ConnectionProfileListMeta.status(profile, isActive: isActive),
-                            caption: .verbatim(ifPresent: ConnectionProfileListMeta.caption(profile, isActive: isActive)),
-                            style: .card,
-                            startDecorator: .badge(serverBadge(profile)),
-                            // A tap makes the server active; Edit (and Remove inside it) is the trailing button.
-                            action: isActive ? nil : {
-                                Task { await viewModel.switchTo(profileID: profile.id) }
-                            },
-                            trailing: {
-                                OpenCodeButton(
-                                    variant: .iconCircle(
-                                        .edit,
-                                        accessibilityLabel: OpenCodeText(LocalizedStringResource(
-                                            "servers.edit_profile",
-                                            defaultValue: "Edit \(profile.displayName)"
-                                        ))
-                                    ),
-                                    contrast: .low,
-                                    action: { onEditProfile(profile) }
-                                )
-                            },
-                            footer: healthFooter(isActive: isActive, profile: profile)
-                        )
-                        .padding(.horizontal, 16)
+                        serverRow(profile)
                     }
+                    if !viewModel.profiles.isEmpty {
+                        Rectangle()
+                            .fill(OpenCodeColors.borderWeakerBase)
+                            .frame(height: 1)
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 8)
+                    }
+                    OpenCodeListItem(
+                        title: "servers.add",
+                        startDecorator: .iconCircle(.add),
+                        action: onAddServer
+                    )
                 }
-                .padding(.bottom, 88)
+                .padding(.top, 8)
+                .padding(.bottom, 24)
             }
             .openCodeFocusGroup(.vertical)
-            OpenCodeButton(
-                variant: .fullWidthText(title: "servers.add"),
-                action: onAddServer
-            )
-            .padding(.horizontal, 20)
-            .padding(.vertical, 24)
-            }
             .openCodeReadableColumn()
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -188,6 +152,38 @@ struct ServersView: View {
         .onChange(of: refreshToken) { _, _ in
             Task { await viewModel.refresh() }
         }
+    }
+
+    private func serverRow(_ profile: ConnectionProfile) -> some View {
+        let isActive = profile.id == viewModel.activeId
+        return OpenCodeListItem(
+            title: .verbatim(profile.displayName),
+            subtitle: .verbatim(ConnectionProfileIdentity.hostLabel(profile.baseURL)),
+            selected: isActive,
+            subtitleTruncation: .middle,
+            startDecorator: .badge(serverBadge(profile)),
+            action: isActive ? nil : {
+                Task { await viewModel.switchTo(profileID: profile.id) }
+            },
+            trailing: {
+                HStack(spacing: 4) {
+                    if isActive { ActiveServerCheck() }
+                    OpenCodeButton(
+                        variant: .iconCircle(
+                            .edit,
+                            accessibilityLabel: OpenCodeText(LocalizedStringResource(
+                                "servers.edit_profile",
+                                defaultValue: "Edit \(profile.displayName)"
+                            ))
+                        ),
+                        contrast: .text,
+                        action: { onEditProfile(profile) }
+                    )
+                }
+                .padding(.trailing, -serversEditIconMargin)
+            },
+            footer: healthFooter(isActive: isActive, profile: profile)
+        )
     }
 
     /// Server Health summary under the active profile; inactive profiles have none.

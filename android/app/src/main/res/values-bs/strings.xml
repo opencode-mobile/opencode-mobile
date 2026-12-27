@@ -131,12 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile je zaključan</string>
     <string name="privacy_cover_unlock">Otključaj</string>
     <string name="servers_title">Serveri</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$d sačuvana veza</item>
-        <item quantity="few">%1$d sačuvane veze</item>
-        <item quantity="other">%1$d sačuvanih veza</item>
-    </plurals>
-    <string name="servers_saved">Sačuvano</string>
     <string name="server_health_title">Stanje servera</string>
     <string name="server_health_now">sada</string>
     <string name="server_health_range_hour">1 h</string>
@@ -199,13 +193,11 @@
     <string name="server_health_status_offline">Offline</string>
     <string name="server_health_status_auth_failed">Autentifikacija nije uspjela</string>
     <string name="server_health_status_stopped">Ne mjeri se</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">Dostupnost %1$s · %2$d ponovno povezivanje danas</item>
-        <item quantity="few">Dostupnost %1$s · %2$d ponovna povezivanja danas</item>
-        <item quantity="other">Dostupnost %1$s · %2$d ponovnih povezivanja danas</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">%1$d ponovno povezivanje u 24 h</item>
+        <item quantity="few">%1$d ponovna povezivanja u 24 h</item>
+        <item quantity="other">%1$d ponovnih povezivanja u 24 h</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">Mjerenje…</string>
-    <string name="server_health_details">Detalji</string>
     <string name="server_health_open_details">Otvori stanje servera</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">prije %1$s</string>

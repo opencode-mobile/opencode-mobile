@@ -131,10 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile ถูกล็อกอยู่</string>
     <string name="privacy_cover_unlock">ปลดล็อก</string>
     <string name="servers_title">เซิร์ฟเวอร์</string>
-    <plurals name="servers_profile_count">
-        <item quantity="other">การเชื่อมต่อเซิร์ฟเวอร์ที่บันทึกไว้ %1$d รายการ</item>
-    </plurals>
-    <string name="servers_saved">บันทึกแล้ว</string>
     <string name="server_health_title">สถานะเซิร์ฟเวอร์</string>
     <string name="server_health_now">ตอนนี้</string>
     <string name="server_health_range_hour">1 ชม.</string>
@@ -195,11 +191,9 @@
     <string name="server_health_status_offline">ออฟไลน์</string>
     <string name="server_health_status_auth_failed">ยืนยันตัวตนไม่สำเร็จ</string>
     <string name="server_health_status_stopped">ไม่ได้วัด</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="other">เวลาทำงาน %1$s · วันนี้เชื่อมต่อใหม่ %2$d ครั้ง</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="other">เชื่อมต่อใหม่ %1$d ครั้งใน 24 ชม.</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">กำลังวัด…</string>
-    <string name="server_health_details">รายละเอียด</string>
     <string name="server_health_open_details">เปิดสถานะเซิร์ฟเวอร์</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s ที่แล้ว</string>

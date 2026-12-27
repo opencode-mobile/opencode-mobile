@@ -57,6 +57,17 @@
     "steps": [{ "tap": "More options" }, { "tap": "Settings" }],
     "ready": "Appearance"
   },
+  "servers": {
+    "about": "Servers in Settings, with the active server's health",
+    "steps": [
+      { "wait": "Code samples request" },
+      { "tap": "More options" },
+      { "tap": "Settings" },
+      { "tap": "Servers" },
+      { "wait": "Edit Studio Mac" }
+    ],
+    "ready": "Add server"
+  },
   "edit-server": {
     "about": "Edit server for the connected server",
     "steps": [

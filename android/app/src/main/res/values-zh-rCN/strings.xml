@@ -131,10 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile 已锁定</string>
     <string name="privacy_cover_unlock">解锁</string>
     <string name="servers_title">服务器</string>
-    <plurals name="servers_profile_count">
-        <item quantity="other">%1$d 个服务器连接</item>
-    </plurals>
-    <string name="servers_saved">已保存</string>
     <string name="server_health_title">服务器健康状况</string>
     <string name="server_health_now">现在</string>
     <string name="server_health_range_hour">1 小时</string>
@@ -195,11 +191,9 @@
     <string name="server_health_status_offline">离线</string>
     <string name="server_health_status_auth_failed">验证失败</string>
     <string name="server_health_status_stopped">未在测量</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="other">运行时间 %1$s · 今日重新连接 %2$d 次</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="other">24 小时内重新连接 %1$d 次</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">正在测量…</string>
-    <string name="server_health_details">详情</string>
     <string name="server_health_open_details">打开服务器健康状况</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s前</string>

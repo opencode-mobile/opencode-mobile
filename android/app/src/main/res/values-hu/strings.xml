@@ -131,11 +131,6 @@
     <string name="privacy_cover_locked_label">Az OpenCode Mobile zárolva van</string>
     <string name="privacy_cover_unlock">Feloldás</string>
     <string name="servers_title">Kiszolgálók</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$d mentett kiszolgálókapcsolat</item>
-        <item quantity="other">%1$d mentett kiszolgálókapcsolat</item>
-    </plurals>
-    <string name="servers_saved">Mentett</string>
     <string name="server_health_title">Kiszolgáló állapota</string>
     <string name="server_health_now">most</string>
     <string name="server_health_range_hour">1 ó</string>
@@ -197,12 +192,10 @@
     <string name="server_health_status_offline">Offline</string>
     <string name="server_health_status_auth_failed">Hitelesítés sikertelen</string>
     <string name="server_health_status_stopped">Nincs mérés</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">Üzemidő %1$s · %2$d újracsatlakozás ma</item>
-        <item quantity="other">Üzemidő %1$s · %2$d újracsatlakozás ma</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">%1$d újracsatlakozás 24 ó alatt</item>
+        <item quantity="other">%1$d újracsatlakozás 24 ó alatt</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">Mérés…</string>
-    <string name="server_health_details">Részletek</string>
     <string name="server_health_open_details">Kiszolgáló állapotának megnyitása</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s ezelőtt</string>

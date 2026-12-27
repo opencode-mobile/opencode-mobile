@@ -131,11 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile لاک ہے</string>
     <string name="privacy_cover_unlock">ان لاک کریں</string>
     <string name="servers_title">سرورز</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$d محفوظ سرور کنکشن</item>
-        <item quantity="other">%1$d محفوظ سرور کنکشنز</item>
-    </plurals>
-    <string name="servers_saved">محفوظ شدہ</string>
     <string name="server_health_title">سرور کی صحت</string>
     <string name="server_health_now">ابھی</string>
     <string name="server_health_range_hour">1 گھنٹہ</string>
@@ -197,12 +192,10 @@
     <string name="server_health_status_offline">آف لائن</string>
     <string name="server_health_status_auth_failed">تصدیق ناکام</string>
     <string name="server_health_status_stopped">پیمائش نہیں ہو رہی</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">اپ ٹائم %1$s · آج %2$d بار دوبارہ کنکشن</item>
-        <item quantity="other">اپ ٹائم %1$s · آج %2$d بار دوبارہ کنکشن</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">24 گھنٹوں میں %1$d بار دوبارہ کنکشن</item>
+        <item quantity="other">24 گھنٹوں میں %1$d بار دوبارہ کنکشن</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">پیمائش ہو رہی ہے…</string>
-    <string name="server_health_details">تفصیلات</string>
     <string name="server_health_open_details">سرور کی صحت کھولیں</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s پہلے</string>

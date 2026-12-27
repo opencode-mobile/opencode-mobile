@@ -131,11 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile është i kyçur</string>
     <string name="privacy_cover_unlock">Shkyç</string>
     <string name="servers_title">Serverat</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$d lidhje serveri e ruajtur</item>
-        <item quantity="other">%1$d lidhje serveri të ruajtura</item>
-    </plurals>
-    <string name="servers_saved">Të ruajtura</string>
     <string name="server_health_title">Gjendja e serverit</string>
     <string name="server_health_now">tani</string>
     <string name="server_health_range_hour">1 orë</string>
@@ -197,12 +192,10 @@
     <string name="server_health_status_offline">Jashtë linje</string>
     <string name="server_health_status_auth_failed">Vërtetimi dështoi</string>
     <string name="server_health_status_stopped">Nuk po matet</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">Koha e funksionimit %1$s · %2$d rilidhje sot</item>
-        <item quantity="other">Koha e funksionimit %1$s · %2$d rilidhje sot</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">%1$d rilidhje në 24 orë</item>
+        <item quantity="other">%1$d rilidhje në 24 orë</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">Po matet…</string>
-    <string name="server_health_details">Detaje</string>
     <string name="server_health_open_details">Hap gjendjen e serverit</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s më parë</string>
