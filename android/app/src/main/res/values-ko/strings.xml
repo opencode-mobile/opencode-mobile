@@ -272,8 +272,6 @@
     <string name="common_terminal">터미널</string>
     <string name="common_selected">선택됨</string>
     <string name="home_sessions_title">세션</string>
-    <string name="home_servers_sheet_using_now">사용 중</string>
-    <string name="home_servers_sheet_switch_to">다음으로 전환</string>
     <string name="home_servers_sheet_manage">설정에서 관리</string>
     <string name="home_servers_sheet_sign_in_failed">로그인 실패</string>
     <string name="home_servers_sheet_sign_in_failed_hint">서버가 저장된 로그인 정보를 거부했어요.</string>

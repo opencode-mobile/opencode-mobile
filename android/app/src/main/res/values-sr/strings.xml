@@ -278,8 +278,6 @@
     <string name="common_terminal">Терминал</string>
     <string name="common_selected">Изабрано</string>
     <string name="home_sessions_title">Сесије</string>
-    <string name="home_servers_sheet_using_now">У употреби</string>
-    <string name="home_servers_sheet_switch_to">Пребаци на</string>
     <string name="home_servers_sheet_manage">Управљај у Подешавањима</string>
     <string name="home_servers_sheet_sign_in_failed">Пријава није успела</string>
     <string name="home_servers_sheet_sign_in_failed_hint">Сервер је одбио сачувану пријаву.</string>

@@ -275,8 +275,6 @@
     <string name="common_terminal">ٹرمینل</string>
     <string name="common_selected">منتخب شدہ</string>
     <string name="home_sessions_title">سیشنز</string>
-    <string name="home_servers_sheet_using_now">ابھی زیرِ استعمال</string>
-    <string name="home_servers_sheet_switch_to">اس پر جائیں</string>
     <string name="home_servers_sheet_manage">ترتیبات میں منظم کریں</string>
     <string name="home_servers_sheet_sign_in_failed">سائن اِن ناکام</string>
     <string name="home_servers_sheet_sign_in_failed_hint">سرور نے محفوظ سائن اِن مسترد کر دیا۔</string>

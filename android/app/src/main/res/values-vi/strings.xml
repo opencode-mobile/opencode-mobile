@@ -272,8 +272,6 @@
     <string name="common_terminal">Terminal</string>
     <string name="common_selected">Đã chọn</string>
     <string name="home_sessions_title">Phiên</string>
-    <string name="home_servers_sheet_using_now">Đang dùng</string>
-    <string name="home_servers_sheet_switch_to">Chuyển sang</string>
     <string name="home_servers_sheet_manage">Quản lý trong Cài đặt</string>
     <string name="home_servers_sheet_sign_in_failed">Đăng nhập thất bại</string>
     <string name="home_servers_sheet_sign_in_failed_hint">Máy chủ đã từ chối thông tin đăng nhập đã lưu.</string>

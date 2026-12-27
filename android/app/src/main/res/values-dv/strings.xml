@@ -275,8 +275,6 @@
     <string name="common_terminal">ޓާމިނަލް</string>
     <string name="common_selected">ހޮވާފައި</string>
     <string name="home_sessions_title">ސެޝަންތައް</string>
-    <string name="home_servers_sheet_using_now">މިހާރު ބޭނުންކުރަނީ</string>
-    <string name="home_servers_sheet_switch_to">ބަދަލުވާ</string>
     <string name="home_servers_sheet_manage">ސެޓިންގސްގައި މެނޭޖްކުރޭ</string>
     <string name="home_servers_sheet_sign_in_failed">ސައިން-އިން ނުވި</string>
     <string name="home_servers_sheet_sign_in_failed_hint">ސަރވަރު، ރައްކާކުރެވިފައިވާ ސައިން-އިން ގަބޫލެއް ނުކުރި.</string>

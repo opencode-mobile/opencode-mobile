@@ -278,8 +278,6 @@
     <string name="common_terminal">Terminal</string>
     <string name="common_selected">Odabrano</string>
     <string name="home_sessions_title">Sesije</string>
-    <string name="home_servers_sheet_using_now">Trenutno u upotrebi</string>
-    <string name="home_servers_sheet_switch_to">Prebaci na</string>
     <string name="home_servers_sheet_manage">Upravljaj u postavkama</string>
     <string name="home_servers_sheet_sign_in_failed">Prijava nije uspjela</string>
     <string name="home_servers_sheet_sign_in_failed_hint">Poslužitelj je odbio spremljenu prijavu.</string>

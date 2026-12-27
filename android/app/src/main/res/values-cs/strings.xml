@@ -281,8 +281,6 @@
     <string name="common_terminal">Terminál</string>
     <string name="common_selected">Vybráno</string>
     <string name="home_sessions_title">Relace</string>
-    <string name="home_servers_sheet_using_now">Právě používáno</string>
-    <string name="home_servers_sheet_switch_to">Přepnout na</string>
     <string name="home_servers_sheet_manage">Spravovat v Nastavení</string>
     <string name="home_servers_sheet_sign_in_failed">Přihlášení selhalo</string>
     <string name="home_servers_sheet_sign_in_failed_hint">Server odmítl uložené přihlášení.</string>

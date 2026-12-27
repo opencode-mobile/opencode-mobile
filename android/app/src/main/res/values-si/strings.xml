@@ -275,8 +275,6 @@
     <string name="common_terminal">පර්යන්තය</string>
     <string name="common_selected">තෝරා ඇත</string>
     <string name="home_sessions_title">සැසි</string>
-    <string name="home_servers_sheet_using_now">දැන් භාවිතයේ</string>
-    <string name="home_servers_sheet_switch_to">මාරු වන්න</string>
     <string name="home_servers_sheet_manage">සැකසීම්වල කළමනාකරණය කරන්න</string>
     <string name="home_servers_sheet_sign_in_failed">පිවිසීම අසාර්ථකයි</string>
     <string name="home_servers_sheet_sign_in_failed_hint">සේවාදායකය සුරැකි පිවිසුම ප්‍රතික්ෂේප කළේය.</string>

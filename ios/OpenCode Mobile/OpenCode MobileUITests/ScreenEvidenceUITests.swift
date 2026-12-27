@@ -58,6 +58,8 @@ final class ScreenEvidenceUITests: XCTestCase {
         app.launchArguments = [
             "-OPENCODE_STORE_SERVER_URL", plan.serverURL,
             "-OPENCODE_STORE_SERVER_PASSWORD", plan.password,
+            // Long enough to be shortened in a row.
+            "-OPENCODE_STORE_OTHER_SERVER_URL", "https://a1b2c3d4e5f6a7b8.home-server.tunnel.example.com",
             // A seeded app reads as an existing install, which would get the What's new sheet.
             "-whatsNew.lastSeenVersion", "9999.0.0",
         ]

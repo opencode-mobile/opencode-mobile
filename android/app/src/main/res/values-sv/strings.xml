@@ -275,8 +275,6 @@
     <string name="common_terminal">Terminal</string>
     <string name="common_selected">Vald</string>
     <string name="home_sessions_title">Sessioner</string>
-    <string name="home_servers_sheet_using_now">Används nu</string>
-    <string name="home_servers_sheet_switch_to">Byt till</string>
     <string name="home_servers_sheet_manage">Hantera i Inställningar</string>
     <string name="home_servers_sheet_sign_in_failed">Inloggningen misslyckades</string>
     <string name="home_servers_sheet_sign_in_failed_hint">Servern avvisade den sparade inloggningen.</string>

@@ -278,8 +278,6 @@
     <string name="common_terminal">Terminal</string>
     <string name="common_selected">Seleccionado</string>
     <string name="home_sessions_title">Sesiones</string>
-    <string name="home_servers_sheet_using_now">En uso</string>
-    <string name="home_servers_sheet_switch_to">Cambiar a</string>
     <string name="home_servers_sheet_manage">Administrar en Ajustes</string>
     <string name="home_servers_sheet_sign_in_failed">Error de inicio de sesión</string>
     <string name="home_servers_sheet_sign_in_failed_hint">El servidor rechazó las credenciales guardadas.</string>

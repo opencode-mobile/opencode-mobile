@@ -281,8 +281,6 @@
     <string name="common_terminal">Термінал</string>
     <string name="common_selected">Вибрано</string>
     <string name="home_sessions_title">Сесії</string>
-    <string name="home_servers_sheet_using_now">Використовується</string>
-    <string name="home_servers_sheet_switch_to">Перемкнутися на</string>
     <string name="home_servers_sheet_manage">Керувати в налаштуваннях</string>
     <string name="home_servers_sheet_sign_in_failed">Помилка входу</string>
     <string name="home_servers_sheet_sign_in_failed_hint">Сервер відхилив збережені дані входу.</string>

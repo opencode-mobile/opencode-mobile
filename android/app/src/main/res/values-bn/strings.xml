@@ -275,8 +275,6 @@
     <string name="common_terminal">টার্মিনাল</string>
     <string name="common_selected">নির্বাচিত</string>
     <string name="home_sessions_title">সেশন</string>
-    <string name="home_servers_sheet_using_now">এখন ব্যবহার হচ্ছে</string>
-    <string name="home_servers_sheet_switch_to">পরিবর্তন করুন</string>
     <string name="home_servers_sheet_manage">সেটিংসে পরিচালনা করুন</string>
     <string name="home_servers_sheet_sign_in_failed">সাইন-ইন ব্যর্থ</string>
     <string name="home_servers_sheet_sign_in_failed_hint">সার্ভার সংরক্ষিত সাইন-ইন গ্রহণ করেনি।</string>

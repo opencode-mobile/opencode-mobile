@@ -197,6 +197,8 @@ struct OpenCodeListItem<Trailing: View>: View {
     let style: OpenCodeListItemStyle
     /// Standard rows only; compact rows keep their two fixed lines.
     let textFlow: OpenCodeListItemTextFlow
+    /// Where a one-line standard subtitle is cut. `.middle` keeps both ends of a server address.
+    let subtitleTruncation: Text.TruncationMode
     let startDecorator: StartDecorator
     let startDecoratorAction: OpenCodeListItemDecoratorAction?
     let accessory: OpenCodeListItemAccessory?
@@ -230,6 +232,7 @@ struct OpenCodeListItem<Trailing: View>: View {
         enabled: Bool = true,
         style: OpenCodeListItemStyle = .plain,
         textFlow: OpenCodeListItemTextFlow = .singleLine,
+        subtitleTruncation: Text.TruncationMode = .tail,
         startDecorator: StartDecorator = .none,
         startDecoratorAction: OpenCodeListItemDecoratorAction? = nil,
         accessory: OpenCodeListItemAccessory? = nil,
@@ -256,6 +259,7 @@ struct OpenCodeListItem<Trailing: View>: View {
         self.enabled = enabled
         self.style = style
         self.textFlow = textFlow
+        self.subtitleTruncation = subtitleTruncation
         self.startDecorator = startDecorator
         self.startDecoratorAction = startDecoratorAction
         self.accessory = accessory
@@ -577,6 +581,7 @@ struct OpenCodeListItem<Trailing: View>: View {
                         .font(OpenCodeTypography.Style.caption.font(scale: textScale))
                         .foregroundStyle(enabled ? OpenCodeColors.textBase : OpenCodeColors.textWeaker)
                         .lineLimit(textLineLimit)
+                        .truncationMode(subtitleTruncation)
                         .fixedSize(horizontal: false, vertical: textLineLimit == nil)
                 }
 

@@ -275,8 +275,6 @@
     <string name="common_terminal">ٹرمینل</string>
     <string name="common_selected">چُنیا ہویا</string>
     <string name="home_sessions_title">سیشن</string>
-    <string name="home_servers_sheet_using_now">ہُݨ ورتیا جا رہیا اے</string>
-    <string name="home_servers_sheet_switch_to">ایس تے جاؤ</string>
     <string name="home_servers_sheet_manage">ترتیبات وچ سنبھالو</string>
     <string name="home_servers_sheet_sign_in_failed">سائن اِن ناکام</string>
     <string name="home_servers_sheet_sign_in_failed_hint">سرور نے محفوظ سائن اِن رد کر دتا۔</string>

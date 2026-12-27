@@ -275,8 +275,6 @@
     <string name="common_terminal">Terminal</string>
     <string name="common_selected">Valitud</string>
     <string name="home_sessions_title">Seansid</string>
-    <string name="home_servers_sheet_using_now">Praegu kasutusel</string>
-    <string name="home_servers_sheet_switch_to">Vaheta serverile</string>
     <string name="home_servers_sheet_manage">Halda seadetes</string>
     <string name="home_servers_sheet_sign_in_failed">Sisselogimine nurjus</string>
     <string name="home_servers_sheet_sign_in_failed_hint">Server lükkas salvestatud sisselogimise tagasi.</string>

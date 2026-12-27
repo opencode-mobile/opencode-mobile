@@ -328,62 +328,38 @@ struct ProjectListHomeView: View {
                 isPresented: serversSheetBinding,
                 title: "servers.title"
             ) {
-                VStack(alignment: .leading, spacing: 0) {
-                    if let active = viewModel.uiState.servers.active {
-                        OpenCodeSectionHeader(title: "home.servers_sheet.using_now")
-                        OpenCodeListItem(
-                            title: .verbatim(active.displayName),
-                            subtitle: .verbatim(active.baseURL.trimmingCharacters(in: CharacterSet(charactersIn: "/"))),
-                            status: ConnectionProfileListMeta.status(
-                                active,
-                                isActive: true,
-                                signInFailed: viewModel.uiState.activeServerSignInFailed
-                            ),
-                            caption: .verbatim(ifPresent: ConnectionProfileListMeta.caption(active, isActive: true)),
-                            style: .card,
-                            startDecorator: .badge(serverBadge(active), editable: true),
-                            startDecoratorAction: serverIconAction(active),
-                            action: { viewModel.dismissServersSheet() },
-                            footer: viewModel.uiState.activeServerSignInFailed ? AnyView(serversSheetRepairFooter) : nil
-                        )
-                    }
-                    if !viewModel.uiState.servers.others.isEmpty {
-                        OpenCodeSectionHeader(title: "home.servers_sheet.switch_to")
-                        ForEach(viewModel.uiState.servers.others, id: \.id) { profile in
-                            OpenCodeListItem(
-                                title: .verbatim(profile.displayName),
-                                subtitle: .verbatim(ConnectionProfileIdentity.hostLabel(profile.baseURL)),
-                                status: ConnectionProfileListMeta.status(profile, isActive: false),
-                                caption: .verbatim(ifPresent: ConnectionProfileListMeta.caption(profile, isActive: false)),
-                                startDecorator: .badge(serverBadge(profile), editable: true),
-                                startDecoratorAction: serverIconAction(profile),
-                                action: {
-                                    // The screen as it is now stays on top until the next server's
-                                    // Home paints, then fades out over it.
-                                    ServerSwitchSnapshot.shared.capture()
-                                    withAnimation(.easeInOut(duration: 0.18)) {
-                                        viewModel.switchProfile(id: profile.id)
-                                        homeRoutes = []
-                                        selectedSession = nil
-                                    }
-                                }
-                            )
+                HomeServersSheetContent(
+                    servers: viewModel.uiState.servers,
+                    signInFailed: viewModel.uiState.activeServerSignInFailed,
+                    badge: { serverBadge($0) },
+                    onSelectActive: { viewModel.dismissServersSheet() },
+                    onSwitch: { profile in
+                        // The screen as it is now stays on top until the next server's
+                        // Home paints, then fades out over it.
+                        ServerSwitchSnapshot.shared.capture()
+                        withAnimation(.easeInOut(duration: 0.18)) {
+                            viewModel.switchProfile(id: profile.id)
+                            homeRoutes = []
+                            selectedSession = nil
                         }
+                    },
+                    onRepair: {
+                        viewModel.dismissServersSheet()
+                        presentConnectionSetup(mode: .edit)
                     }
-                }
-                .padding(.horizontal, 16)
+                )
             } pinnedBottom: {
-                VStack(spacing: 8) {
-                    OpenCodeButton(variant: .fullWidthText(title: "servers.add")) {
+                HomeServersSheetActions(
+                    onAdd: {
                         viewModel.dismissServersSheet()
                         presentConnectionSetup(mode: .add)
-                    }
-                    OpenCodeButton(variant: .fullWidthText(title: "home.servers_sheet.manage"), contrast: .low) {
+                    },
+                    onManage: {
                         viewModel.dismissServersSheet()
                         settingsInitialDetail = .servers
                         showSettings = true
                     }
-                }
+                )
             }
             .itemIconEditorSheet(model: $iconEditor)
             .openCodeBottomSheet(
@@ -598,18 +574,6 @@ struct ProjectListHomeView: View {
         homeWorktreesSnapshot.sessions
             .filter(\.isRunning)
             .reduce(into: [:]) { counts, session in counts[session.directory, default: 0] += 1 }
-    }
-
-    /// The Servers sheet badge's own tap: edit that server's icon. The rest of the row keeps its action.
-    private func serverIconAction(_ profile: ConnectionProfile) -> OpenCodeListItemDecoratorAction? {
-        guard !profile.id.isEmpty else { return nil }
-        return OpenCodeListItemDecoratorAction(accessibilityLabel: "item_icon.edit") {
-            iconEditor = ItemIconEditorModel(target: .server(
-                profileID: profile.id,
-                name: profile.displayName,
-                host: ConnectionProfileIdentity.hostLabel(profile.baseURL)
-            ))
-        }
     }
 
     /// Filter by project: a project's icon editor, keyed by its primary path on the active server.
@@ -1438,22 +1402,6 @@ struct ProjectListHomeView: View {
                 showProjectPicker = presented
             }
         )
-    }
-
-    /// Under the active server when its sign-in failed: Re-pair opens setup for that server.
-    private var serversSheetRepairFooter: some View {
-        HStack(alignment: .center, spacing: 12) {
-            Text("home.servers_sheet.sign_in_failed_hint")
-                .font(OpenCodeTypography.caption)
-                .foregroundStyle(OpenCodeColors.textBase)
-                .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 0)
-            OpenCodeButton(variant: .compactText(title: "home.servers_sheet.repair")) {
-                viewModel.dismissServersSheet()
-                presentConnectionSetup(mode: .edit)
-            }
-            .accessibilityIdentifier("homeServersRepair")
-        }
     }
 
     private func presentConnectionSetup(mode: ConnectionSetupMode = .first) {

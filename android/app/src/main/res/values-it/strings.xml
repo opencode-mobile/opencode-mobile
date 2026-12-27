@@ -278,8 +278,6 @@
     <string name="common_terminal">Terminale</string>
     <string name="common_selected">Selezionato</string>
     <string name="home_sessions_title">Sessioni</string>
-    <string name="home_servers_sheet_using_now">In uso</string>
-    <string name="home_servers_sheet_switch_to">Passa a</string>
     <string name="home_servers_sheet_manage">Gestisci in Impostazioni</string>
     <string name="home_servers_sheet_sign_in_failed">Accesso non riuscito</string>
     <string name="home_servers_sheet_sign_in_failed_hint">Il server ha rifiutato l\'accesso salvato.</string>

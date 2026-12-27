@@ -275,8 +275,6 @@
     <string name="common_terminal">टर्मिनल</string>
     <string name="common_selected">चयनित</string>
     <string name="home_sessions_title">सेशन</string>
-    <string name="home_servers_sheet_using_now">अभी उपयोग में</string>
-    <string name="home_servers_sheet_switch_to">इस पर स्विच करें</string>
     <string name="home_servers_sheet_manage">सेटिंग्स में प्रबंधित करें</string>
     <string name="home_servers_sheet_sign_in_failed">साइन-इन विफल</string>
     <string name="home_servers_sheet_sign_in_failed_hint">सर्वर ने सहेजा गया साइन-इन अस्वीकार कर दिया।</string>

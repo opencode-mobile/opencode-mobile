@@ -275,8 +275,6 @@
     <string name="common_terminal">Terminal</string>
     <string name="common_selected">Geselecteerd</string>
     <string name="home_sessions_title">Sessies</string>
-    <string name="home_servers_sheet_using_now">In gebruik</string>
-    <string name="home_servers_sheet_switch_to">Overschakelen naar</string>
     <string name="home_servers_sheet_manage">Beheren in Instellingen</string>
     <string name="home_servers_sheet_sign_in_failed">Aanmelden mislukt</string>
     <string name="home_servers_sheet_sign_in_failed_hint">De server heeft de opgeslagen aanmelding geweigerd.</string>

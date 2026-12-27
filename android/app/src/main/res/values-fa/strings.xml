@@ -275,8 +275,6 @@
     <string name="common_terminal">ترمینال</string>
     <string name="common_selected">انتخاب‌شده</string>
     <string name="home_sessions_title">جلسات</string>
-    <string name="home_servers_sheet_using_now">در حال استفاده</string>
-    <string name="home_servers_sheet_switch_to">تغییر به</string>
     <string name="home_servers_sheet_manage">مدیریت در تنظیمات</string>
     <string name="home_servers_sheet_sign_in_failed">ورود ناموفق بود</string>
     <string name="home_servers_sheet_sign_in_failed_hint">سرور ورود ذخیره‌شده را نپذیرفت.</string>

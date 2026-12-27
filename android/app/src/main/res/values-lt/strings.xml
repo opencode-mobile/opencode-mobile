@@ -281,8 +281,6 @@
     <string name="common_terminal">Terminalas</string>
     <string name="common_selected">Pasirinkta</string>
     <string name="home_sessions_title">Sesijos</string>
-    <string name="home_servers_sheet_using_now">Naudojamas dabar</string>
-    <string name="home_servers_sheet_switch_to">Perjungti į</string>
     <string name="home_servers_sheet_manage">Tvarkyti nustatymuose</string>
     <string name="home_servers_sheet_sign_in_failed">Nepavyko prisijungti</string>
     <string name="home_servers_sheet_sign_in_failed_hint">Serveris atmetė išsaugotą prisijungimą.</string>

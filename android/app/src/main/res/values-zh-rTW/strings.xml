@@ -272,8 +272,6 @@
     <string name="common_terminal">終端機</string>
     <string name="common_selected">已選取</string>
     <string name="home_sessions_title">工作階段</string>
-    <string name="home_servers_sheet_using_now">使用中</string>
-    <string name="home_servers_sheet_switch_to">切換至</string>
     <string name="home_servers_sheet_manage">在設定中管理</string>
     <string name="home_servers_sheet_sign_in_failed">登入失敗</string>
     <string name="home_servers_sheet_sign_in_failed_hint">伺服器拒絕了已儲存的登入資訊。</string>

@@ -281,8 +281,6 @@
     <string name="common_terminal">Терминал</string>
     <string name="common_selected">Выбрано</string>
     <string name="home_sessions_title">Сессии</string>
-    <string name="home_servers_sheet_using_now">Используется</string>
-    <string name="home_servers_sheet_switch_to">Переключиться на</string>
     <string name="home_servers_sheet_manage">Управление в настройках</string>
     <string name="home_servers_sheet_sign_in_failed">Ошибка входа</string>
     <string name="home_servers_sheet_sign_in_failed_hint">Сервер отклонил сохранённые данные входа.</string>

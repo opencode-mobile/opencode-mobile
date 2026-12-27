@@ -275,8 +275,6 @@
     <string name="common_terminal">Терминал</string>
     <string name="common_selected">Избрано</string>
     <string name="home_sessions_title">Сесии</string>
-    <string name="home_servers_sheet_using_now">В момента се използва</string>
-    <string name="home_servers_sheet_switch_to">Превключване към</string>
     <string name="home_servers_sheet_manage">Управление в Настройки</string>
     <string name="home_servers_sheet_sign_in_failed">Неуспешен вход</string>
     <string name="home_servers_sheet_sign_in_failed_hint">Сървърът отхвърли запазения вход.</string>

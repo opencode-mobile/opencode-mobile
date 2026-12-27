@@ -272,8 +272,6 @@
     <string name="common_terminal">เทอร์มินัล</string>
     <string name="common_selected">เลือกแล้ว</string>
     <string name="home_sessions_title">เซสชัน</string>
-    <string name="home_servers_sheet_using_now">กำลังใช้</string>
-    <string name="home_servers_sheet_switch_to">สลับไปที่</string>
     <string name="home_servers_sheet_manage">จัดการในการตั้งค่า</string>
     <string name="home_servers_sheet_sign_in_failed">ลงชื่อเข้าใช้ไม่สำเร็จ</string>
     <string name="home_servers_sheet_sign_in_failed_hint">เซิร์ฟเวอร์ปฏิเสธการลงชื่อเข้าใช้ที่บันทึกไว้</string>

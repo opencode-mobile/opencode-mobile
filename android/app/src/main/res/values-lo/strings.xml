@@ -272,8 +272,6 @@
     <string name="common_terminal">Terminal</string>
     <string name="common_selected">ເລືອກແລ້ວ</string>
     <string name="home_sessions_title">ເຊດຊັນ</string>
-    <string name="home_servers_sheet_using_now">ກຳລັງໃຊ້</string>
-    <string name="home_servers_sheet_switch_to">ສະຫຼັບໄປຫາ</string>
     <string name="home_servers_sheet_manage">ຈັດການໃນການຕັ້ງຄ່າ</string>
     <string name="home_servers_sheet_sign_in_failed">ເຂົ້າສູ່ລະບົບບໍ່ສຳເລັດ</string>
     <string name="home_servers_sheet_sign_in_failed_hint">ເຊີບເວີປະຕິເສດການເຂົ້າສູ່ລະບົບທີ່ບັນທຶກໄວ້.</string>
