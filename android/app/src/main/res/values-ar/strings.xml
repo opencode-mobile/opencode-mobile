@@ -287,8 +287,6 @@
     <string name="common_terminal">المحطة الطرفية</string>
     <string name="common_selected">محدد</string>
     <string name="home_sessions_title">الجلسات</string>
-    <string name="home_servers_sheet_using_now">قيد الاستخدام الآن</string>
-    <string name="home_servers_sheet_switch_to">التبديل إلى</string>
     <string name="home_servers_sheet_manage">الإدارة من الإعدادات</string>
     <string name="home_servers_sheet_sign_in_failed">فشل تسجيل الدخول</string>
     <string name="home_servers_sheet_sign_in_failed_hint">رفض الخادم بيانات تسجيل الدخول المحفوظة.</string>

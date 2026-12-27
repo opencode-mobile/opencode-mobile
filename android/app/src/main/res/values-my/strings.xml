@@ -272,8 +272,6 @@
     <string name="common_terminal">တာမီနယ်</string>
     <string name="common_selected">ရွေးထားသည်</string>
     <string name="home_sessions_title">ဆက်ရှင်များ</string>
-    <string name="home_servers_sheet_using_now">ယခု သုံးနေသည်</string>
-    <string name="home_servers_sheet_switch_to">ပြောင်းရန်</string>
     <string name="home_servers_sheet_manage">ဆက်တင်များတွင် စီမံရန်</string>
     <string name="home_servers_sheet_sign_in_failed">လက်မှတ်ထိုးဝင်ခြင်း မအောင်မြင်ပါ</string>
     <string name="home_servers_sheet_sign_in_failed_hint">ဆာဗာက သိမ်းထားသော လက်မှတ်ထိုးဝင်မှုကို ပယ်ချလိုက်သည်။</string>

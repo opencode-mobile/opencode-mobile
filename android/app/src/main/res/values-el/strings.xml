@@ -275,8 +275,6 @@
     <string name="common_terminal">Τερματικό</string>
     <string name="common_selected">Επιλεγμένο</string>
     <string name="home_sessions_title">Συνεδρίες</string>
-    <string name="home_servers_sheet_using_now">Σε χρήση</string>
-    <string name="home_servers_sheet_switch_to">Εναλλαγή σε</string>
     <string name="home_servers_sheet_manage">Διαχείριση στις Ρυθμίσεις</string>
     <string name="home_servers_sheet_sign_in_failed">Αποτυχία σύνδεσης</string>
     <string name="home_servers_sheet_sign_in_failed_hint">Ο διακομιστής απέρριψε τα αποθηκευμένα στοιχεία σύνδεσης.</string>

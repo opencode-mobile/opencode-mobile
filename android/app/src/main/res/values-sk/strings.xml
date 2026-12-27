@@ -281,8 +281,6 @@
     <string name="common_terminal">Terminál</string>
     <string name="common_selected">Vybrané</string>
     <string name="home_sessions_title">Relácie</string>
-    <string name="home_servers_sheet_using_now">Používa sa</string>
-    <string name="home_servers_sheet_switch_to">Prepnúť na</string>
     <string name="home_servers_sheet_manage">Spravovať v Nastaveniach</string>
     <string name="home_servers_sheet_sign_in_failed">Prihlásenie zlyhalo</string>
     <string name="home_servers_sheet_sign_in_failed_hint">Server odmietol uložené prihlásenie.</string>

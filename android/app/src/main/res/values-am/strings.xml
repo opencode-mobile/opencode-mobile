@@ -275,8 +275,6 @@
     <string name="common_terminal">ተርሚናል</string>
     <string name="common_selected">ተመርጧል</string>
     <string name="home_sessions_title">ክፍለ ጊዜዎች</string>
-    <string name="home_servers_sheet_using_now">አሁን በመጠቀም ላይ</string>
-    <string name="home_servers_sheet_switch_to">ወደ ሌላ ቀይር</string>
     <string name="home_servers_sheet_manage">በቅንጅቶች ውስጥ ያስተዳድሩ</string>
     <string name="home_servers_sheet_sign_in_failed">መግባት አልተሳካም</string>
     <string name="home_servers_sheet_sign_in_failed_hint">አገልጋዩ የተቀመጠውን መግቢያ ውድቅ አደረገው።</string>

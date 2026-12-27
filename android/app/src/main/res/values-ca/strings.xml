@@ -278,8 +278,6 @@
     <string name="common_terminal">Terminal</string>
     <string name="common_selected">Seleccionat</string>
     <string name="home_sessions_title">Sessions</string>
-    <string name="home_servers_sheet_using_now">En ús ara</string>
-    <string name="home_servers_sheet_switch_to">Canvia a</string>
     <string name="home_servers_sheet_manage">Gestiona a Configuració</string>
     <string name="home_servers_sheet_sign_in_failed">Error d\'inici de sessió</string>
     <string name="home_servers_sheet_sign_in_failed_hint">El servidor ha rebutjat l\'inici de sessió desat.</string>

@@ -272,8 +272,6 @@
     <string name="common_terminal">Terminal</string>
     <string name="common_selected">Dipilih</string>
     <string name="home_sessions_title">Sesi</string>
-    <string name="home_servers_sheet_using_now">Sedang digunakan</string>
-    <string name="home_servers_sheet_switch_to">Tukar ke</string>
     <string name="home_servers_sheet_manage">Urus dalam Tetapan</string>
     <string name="home_servers_sheet_sign_in_failed">Log masuk gagal</string>
     <string name="home_servers_sheet_sign_in_failed_hint">Pelayan menolak log masuk yang disimpan.</string>

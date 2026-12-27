@@ -278,8 +278,6 @@
     <string name="common_terminal">מסוף</string>
     <string name="common_selected">נבחר</string>
     <string name="home_sessions_title">הפעלות</string>
-    <string name="home_servers_sheet_using_now">בשימוש כעת</string>
-    <string name="home_servers_sheet_switch_to">מעבר אל</string>
     <string name="home_servers_sheet_manage">ניהול בהגדרות</string>
     <string name="home_servers_sheet_sign_in_failed">הכניסה נכשלה</string>
     <string name="home_servers_sheet_sign_in_failed_hint">השרת דחה את פרטי הכניסה השמורים.</string>

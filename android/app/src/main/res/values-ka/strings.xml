@@ -275,8 +275,6 @@
     <string name="common_terminal">ტერმინალი</string>
     <string name="common_selected">არჩეულია</string>
     <string name="home_sessions_title">სესიები</string>
-    <string name="home_servers_sheet_using_now">გამოიყენება ახლა</string>
-    <string name="home_servers_sheet_switch_to">გადართვა</string>
     <string name="home_servers_sheet_manage">მართვა პარამეტრებში</string>
     <string name="home_servers_sheet_sign_in_failed">შესვლა ვერ მოხერხდა</string>
     <string name="home_servers_sheet_sign_in_failed_hint">სერვერმა შენახული შესვლა უარყო.</string>

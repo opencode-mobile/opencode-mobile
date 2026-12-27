@@ -219,6 +219,8 @@ fun OpenCodeListItem(
      * language (`~/Projects/app` stays whole in a right-to-left layout). Pass the plain string.
      */
     subtitleReadsLeftToRight: Boolean = false,
+    /** Where a one-line Standard [subtitle] is cut. MiddleEllipsis keeps both ends of a server address. */
+    subtitleOverflow: TextOverflow = TextOverflow.Ellipsis,
     /** Optional third line under the subtitle, such as a branch. Truncates on its own. */
     detailSegments: List<OpenCodeListItemSubtitleSegment>? = null,
     status: OpenCodeListItemStatus? = null,
@@ -502,7 +504,7 @@ fun OpenCodeListItem(
                                         },
                                     color = if (enabled) textBase else textWeaker,
                                     maxLines = textMaxLines,
-                                    overflow = TextOverflow.Ellipsis,
+                                    overflow = subtitleOverflow,
                                 )
                             }
                             if (!detailSegments.isNullOrEmpty()) {

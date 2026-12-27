@@ -278,8 +278,6 @@
     <string name="common_terminal">Terminal</string>
     <string name="common_selected">Selectat</string>
     <string name="home_sessions_title">Sesiuni</string>
-    <string name="home_servers_sheet_using_now">În uz</string>
-    <string name="home_servers_sheet_switch_to">Comută la</string>
     <string name="home_servers_sheet_manage">Gestionează în Setări</string>
     <string name="home_servers_sheet_sign_in_failed">Autentificare eșuată</string>
     <string name="home_servers_sheet_sign_in_failed_hint">Serverul a respins autentificarea salvată.</string>

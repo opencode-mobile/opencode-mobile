@@ -281,8 +281,6 @@
     <string name="common_terminal">Terminal</string>
     <string name="common_selected">Izbrano</string>
     <string name="home_sessions_title">Seje</string>
-    <string name="home_servers_sheet_using_now">Trenutno v uporabi</string>
-    <string name="home_servers_sheet_switch_to">Preklopi na</string>
     <string name="home_servers_sheet_manage">Upravljaj v nastavitvah</string>
     <string name="home_servers_sheet_sign_in_failed">Prijava ni uspela</string>
     <string name="home_servers_sheet_sign_in_failed_hint">Strežnik je zavrnil shranjeno prijavo.</string>

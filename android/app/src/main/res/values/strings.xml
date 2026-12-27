@@ -343,8 +343,6 @@
     <string name="common_terminal">Terminal</string>
     <string name="common_selected">Selected</string>
     <string name="home_sessions_title">Sessions</string>
-    <string name="home_servers_sheet_using_now">Using now</string>
-    <string name="home_servers_sheet_switch_to">Switch to</string>
     <string name="home_servers_sheet_manage">Manage in Settings</string>
     <string name="home_servers_sheet_sign_in_failed">Sign-in failed</string>
     <string name="home_servers_sheet_sign_in_failed_hint">The server rejected the saved sign-in.</string>

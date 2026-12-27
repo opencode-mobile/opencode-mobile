@@ -275,8 +275,6 @@
     <string name="common_terminal">Terminal</string>
     <string name="common_selected">Seçili</string>
     <string name="home_sessions_title">Oturumlar</string>
-    <string name="home_servers_sheet_using_now">Şu an kullanılıyor</string>
-    <string name="home_servers_sheet_switch_to">Şuna geç</string>
     <string name="home_servers_sheet_manage">Ayarlar\'dan yönet</string>
     <string name="home_servers_sheet_sign_in_failed">Giriş başarısız</string>
     <string name="home_servers_sheet_sign_in_failed_hint">Sunucu kayıtlı girişi reddetti.</string>

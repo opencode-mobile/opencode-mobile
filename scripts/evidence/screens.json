@@ -27,6 +27,11 @@
     ],
     "ready": "Hidden models leave the picker"
   },
+  "servers-sheet": {
+    "about": "Servers sheet from the Home title",
+    "steps": [{ "wait": "Git status check" }, { "tap": "Studio Mac" }],
+    "ready": "Manage in Settings"
+  },
   "settings": {
     "about": "Settings",
     "steps": [{ "tap": "More options" }, { "tap": "Settings" }],

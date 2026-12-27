@@ -272,8 +272,6 @@
     <string name="common_terminal">ស្ថានីយ</string>
     <string name="common_selected">បានជ្រើស</string>
     <string name="home_sessions_title">សម័យ</string>
-    <string name="home_servers_sheet_using_now">កំពុងប្រើ</string>
-    <string name="home_servers_sheet_switch_to">ប្តូរទៅ</string>
     <string name="home_servers_sheet_manage">គ្រប់គ្រងក្នុងការកំណត់</string>
     <string name="home_servers_sheet_sign_in_failed">ការចូលបានបរាជ័យ</string>
     <string name="home_servers_sheet_sign_in_failed_hint">ម៉ាស៊ីនមេបានបដិសេធការចូលដែលបានរក្សាទុក។</string>

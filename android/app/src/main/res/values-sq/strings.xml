@@ -275,8 +275,6 @@
     <string name="common_terminal">Terminali</string>
     <string name="common_selected">E zgjedhur</string>
     <string name="home_sessions_title">Sesionet</string>
-    <string name="home_servers_sheet_using_now">Në përdorim</string>
-    <string name="home_servers_sheet_switch_to">Kalo te</string>
     <string name="home_servers_sheet_manage">Menaxho te Cilësimet</string>
     <string name="home_servers_sheet_sign_in_failed">Hyrja dështoi</string>
     <string name="home_servers_sheet_sign_in_failed_hint">Serveri e refuzoi hyrjen e ruajtur.</string>

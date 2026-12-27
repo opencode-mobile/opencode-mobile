@@ -10,13 +10,17 @@ import dev.opencode.mobile.domain.preferences.AppOnboardingPreferences
 import dev.opencode.mobile.domain.preferences.HomeDisplayPreferences
 import kotlinx.coroutines.runBlocking
 
-/** Replaces the app's servers with one that has [worktrees] on Home, past onboarding and one-time sheets. */
+/**
+ * Replaces the app's servers with one that has [worktrees] on Home, past onboarding and one-time sheets.
+ * [otherServers] are saved too, but never contacted.
+ */
 fun seedConnectionProfile(
     url: String,
     password: String,
     name: String,
     worktrees: List<String>,
     protocol: ServerProtocol = ServerProtocol.V2,
+    otherServers: List<ConnectionProfile> = emptyList(),
 ) {
     val entryPoint =
         EntryPointAccessors.fromApplication(
@@ -26,6 +30,9 @@ fun seedConnectionProfile(
     runBlocking {
         val coordinator = entryPoint.connectionSessionCoordinator()
         coordinator.clearConnectionData()
+        val store = entryPoint.connectionProfileStore()
+        // Saved first, so the server at [url] ends up active.
+        otherServers.forEach { store.saveProfile(it) }
         coordinator.saveProfile(
             ConnectionProfile(
                 baseUrl = url,
@@ -38,7 +45,6 @@ fun seedConnectionProfile(
             ),
             protocol,
         )
-        val store = entryPoint.connectionProfileStore()
         worktrees.forEach { worktree ->
             store.addWorktree(store.activeProfile()?.baseUrl ?: url, worktree)
         }

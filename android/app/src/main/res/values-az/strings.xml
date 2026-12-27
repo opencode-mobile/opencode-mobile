@@ -275,8 +275,6 @@
     <string name="common_terminal">Terminal</string>
     <string name="common_selected">Seçilib</string>
     <string name="home_sessions_title">Sessiyalar</string>
-    <string name="home_servers_sheet_using_now">İndi istifadədə</string>
-    <string name="home_servers_sheet_switch_to">Keçid et</string>
     <string name="home_servers_sheet_manage">Tənzimləmələrdə idarə et</string>
     <string name="home_servers_sheet_sign_in_failed">Giriş alınmadı</string>
     <string name="home_servers_sheet_sign_in_failed_hint">Server saxlanılan girişi rədd etdi.</string>

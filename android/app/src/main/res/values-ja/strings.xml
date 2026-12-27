@@ -272,8 +272,6 @@
     <string name="common_terminal">ターミナル</string>
     <string name="common_selected">選択中</string>
     <string name="home_sessions_title">セッション</string>
-    <string name="home_servers_sheet_using_now">使用中</string>
-    <string name="home_servers_sheet_switch_to">切り替え先</string>
     <string name="home_servers_sheet_manage">設定で管理</string>
     <string name="home_servers_sheet_sign_in_failed">サインイン失敗</string>
     <string name="home_servers_sheet_sign_in_failed_hint">サーバーが保存済みの認証情報を拒否しました。</string>

@@ -278,8 +278,6 @@
     <string name="common_terminal">Terminal</string>
     <string name="common_selected">Sélectionné</string>
     <string name="home_sessions_title">Sessions</string>
-    <string name="home_servers_sheet_using_now">Utilisé actuellement</string>
-    <string name="home_servers_sheet_switch_to">Basculer vers</string>
     <string name="home_servers_sheet_manage">Gérer dans les paramètres</string>
     <string name="home_servers_sheet_sign_in_failed">Échec de connexion</string>
     <string name="home_servers_sheet_sign_in_failed_hint">Le serveur a rejeté les identifiants enregistrés.</string>

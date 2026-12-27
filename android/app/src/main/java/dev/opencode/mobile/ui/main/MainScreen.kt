@@ -1,6 +1,5 @@
 package dev.opencode.mobile.ui.main
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -37,7 +36,6 @@ import dev.opencode.mobile.ProductAnalytics
 import dev.opencode.mobile.ProductPresentedScreenViewEffect
 import dev.opencode.mobile.R
 import dev.opencode.mobile.domain.connection.ConnectionProfile
-import dev.opencode.mobile.domain.connection.ConnectionProfileIdentity
 import dev.opencode.mobile.domain.filesystem.ServerPathPolicy
 import dev.opencode.mobile.domain.home.HomeCompactRowPath
 import dev.opencode.mobile.domain.home.HomeProject
@@ -59,7 +57,6 @@ import dev.opencode.mobile.domain.text.resolve
 import dev.opencode.mobile.domain.time.RelativeTimeFormatting
 import dev.opencode.mobile.theme.OpenCodeTheme
 import dev.opencode.mobile.ui.archived.HomeArchivedMenuEntry
-import dev.opencode.mobile.ui.components.BadgeEditRing
 import dev.opencode.mobile.ui.components.BadgeSubject
 import dev.opencode.mobile.ui.components.BottomSheetEntryDecorator
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheet
@@ -67,18 +64,12 @@ import dev.opencode.mobile.ui.components.OpenCodeBottomSheetEntry
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheetHeaderTextAction
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheetHeight
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheetKeyboard
-import dev.opencode.mobile.ui.components.OpenCodeButton
-import dev.opencode.mobile.ui.components.OpenCodeButtonContrast
-import dev.opencode.mobile.ui.components.OpenCodeButtonVariant
 import dev.opencode.mobile.ui.components.OpenCodeDialog
 import dev.opencode.mobile.ui.components.OpenCodeDialogOption
 import dev.opencode.mobile.ui.components.OpenCodeDialogTextField
 import dev.opencode.mobile.ui.components.OpenCodeEmptyState
 import dev.opencode.mobile.ui.components.OpenCodeEmptyStateAction
-import dev.opencode.mobile.ui.components.OpenCodeListItem
-import dev.opencode.mobile.ui.components.OpenCodeListItemStyle
 import dev.opencode.mobile.ui.components.OpenCodeOverflowMenuEntry
-import dev.opencode.mobile.ui.components.OpenCodeSectionHeader
 import dev.opencode.mobile.ui.components.OpenCodeSessionConnectionStatus
 import dev.opencode.mobile.ui.components.OpenCodeSnackbarHost
 import dev.opencode.mobile.ui.components.refreshPullAxisGuard
@@ -98,15 +89,11 @@ import dev.opencode.mobile.ui.components.SessionListProjectPickerTags
 import dev.opencode.mobile.ui.components.SessionListScopeLoad
 import dev.opencode.mobile.ui.components.SessionListSession
 import dev.opencode.mobile.ui.components.SessionListStatus
-import dev.opencode.mobile.ui.components.StartDecorator
 import dev.opencode.mobile.ui.components.canMarkAsRead
 import dev.opencode.mobile.ui.components.visibleForFilter
-import dev.opencode.mobile.ui.components.resolvedBadge
 import dev.opencode.mobile.ui.components.showsDock
 import dev.opencode.mobile.ui.components.staysInRecentsLabel
 import dev.opencode.mobile.ui.connection.ConnectionOnboardingScreen
-import dev.opencode.mobile.ui.connection.listCaption
-import dev.opencode.mobile.ui.connection.listStatus
 import dev.opencode.mobile.ui.icon.ItemIconEditorSheet
 import dev.opencode.mobile.ui.icon.ItemIconEditorViewModel
 import dev.opencode.mobile.ui.icon.ItemIconTarget
@@ -266,9 +253,6 @@ fun MainScreen(
         onConsumeProjectRemovalSnackbar = viewModel::consumeProjectRemovalSnackbar,
         onTitleClick = viewModel::showServersSheet,
         onDismissServersSheet = viewModel::dismissServersSheet,
-        onEditServerIcon = { profile ->
-            iconEditor.open(ItemIconTarget.Server(profile.id, profile.displayName, ConnectionProfileIdentity.hostLabel(profile.baseUrl)))
-        },
         onEditProjectIcon = { tab ->
             val server = home.servers.active
             val badge = tab.badge
@@ -295,24 +279,6 @@ fun MainScreen(
         onHomeIdleChange = onHomeIdleChange,
     )
     ItemIconEditorSheet(viewModel = iconEditor)
-}
-
-/** A saved server's badge in the Servers sheet; with [onEditIcon] it carries the pencil and opens the icon editor on its own. */
-@Composable
-private fun serverBadgeDecorator(
-    profile: ConnectionProfile,
-    onEditIcon: (() -> Unit)?,
-): StartDecorator.Letter {
-    val badge = resolvedBadge(BadgeSubject.server(profile.id, profile.displayName))
-    return StartDecorator.Letter(
-        glyph = badge.glyph,
-        accent = badge.accent,
-        editable = onEditIcon != null,
-        onEdit = onEditIcon,
-        editLabel = stringResource(R.string.item_icon_edit),
-        // The "Using now" card and the "Switch to" rows both sit on the sheet's surface.
-        editRing = BadgeEditRing.Surface,
-    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -360,8 +326,6 @@ internal fun MainScreen(
     serversChrome: HomeServersChrome = HomeServersChrome(),
     onTitleClick: () -> Unit = {},
     onDismissServersSheet: () -> Unit = {},
-    /** Opens a saved server's icon editor from its badge in the Servers sheet; null hides the pencil. */
-    onEditServerIcon: ((ConnectionProfile) -> Unit)? = null,
     /** Opens a project's icon editor from Filter by project. */
     onEditProjectIcon: ((SessionListFilterTab) -> Unit)? = null,
     onSwitchProfile: (String) -> Unit = {},
@@ -770,73 +734,22 @@ internal fun MainScreen(
         onDismiss = { viewOptionsShown = false },
     )
 
-    OpenCodeBottomSheet(
-        visible = serversChrome.sheetVisible,
-        title = stringResource(R.string.servers_title),
-        onDismissRequest = onDismissServersSheet,
-        pinnedBottom = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OpenCodeButton(
-                    variant = OpenCodeButtonVariant.FullWidthText(stringResource(R.string.servers_add)),
-                    onClick = onAddServerClick,
-                )
-                OpenCodeButton(
-                    variant = OpenCodeButtonVariant.FullWidthText(stringResource(R.string.home_servers_sheet_manage)),
-                    contrast = OpenCodeButtonContrast.Low,
-                    onClick = onManageServersClick,
-                )
+    HomeServersSheet(
+        servers = serversChrome,
+        signInFailed = activeServerSignInFailed(serversChrome.active, liveUpdatesConnectionStatus),
+        onDismiss = onDismissServersSheet,
+        onSwitch = { profile ->
+            // Home as it is now stays on top until the next server's Home paints, then
+            // fades out over it; the still is taken before the switch starts.
+            serverSwitchScope.launch {
+                serverSwitchCrossfade.freeze()
+                onSwitchProfile(profile.id)
             }
         },
-    ) {
-        val active = serversChrome.active
-        val signInFailed = activeServerSignInFailed(active, liveUpdatesConnectionStatus)
-        val repairFooter: (@Composable () -> Unit)? =
-            if (signInFailed) {
-                { ServersSheetRepairFooter(onRepairClick = onRepairServerClick) }
-            } else {
-                null
-            }
-        if (active != null) {
-            OpenCodeSectionHeader(title = stringResource(R.string.home_servers_sheet_using_now))
-            OpenCodeListItem(
-                title = active.displayName,
-                subtitle = active.baseUrl.trimEnd('/'),
-                caption = active.listCaption(isActive = true),
-                status =
-                    active.listStatus(
-                        isActive = true,
-                        activeLabel = stringResource(R.string.servers_status_active),
-                        signInFailedLabel = stringResource(R.string.home_servers_sheet_sign_in_failed).takeIf { signInFailed },
-                    ),
-                style = OpenCodeListItemStyle.Card,
-                startDecorator = serverBadgeDecorator(active, onEditIcon = onEditServerIcon?.let { edit -> { edit(active) } }),
-                onClick = onDismissServersSheet,
-                modifier = Modifier.padding(horizontal = 16.dp),
-                footer = repairFooter,
-            )
-        }
-        if (serversChrome.others.isNotEmpty()) {
-            OpenCodeSectionHeader(title = stringResource(R.string.home_servers_sheet_switch_to))
-            serversChrome.others.forEach { profile ->
-                OpenCodeListItem(
-                    title = profile.displayName,
-                    subtitle = ConnectionProfileIdentity.hostLabel(profile.baseUrl),
-                    caption = profile.listCaption(isActive = false),
-                    status = profile.listStatus(isActive = false, activeLabel = stringResource(R.string.servers_status_active)),
-                    startDecorator = serverBadgeDecorator(profile, onEditIcon = onEditServerIcon?.let { edit -> { edit(profile) } }),
-                    onClick = {
-                        // Home as it is now stays on top until the next server's Home paints, then
-                        // fades out over it; the still is taken before the switch starts.
-                        serverSwitchScope.launch {
-                            serverSwitchCrossfade.freeze()
-                            onSwitchProfile(profile.id)
-                        }
-                    },
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                )
-            }
-        }
-    }
+        onAddClick = onAddServerClick,
+        onManageClick = onManageServersClick,
+        onRepairClick = onRepairServerClick,
+    )
 
     val pendingProjectRemoval = (uiState as? MainScreenUiState.Loaded)?.pendingProjectRemoval
     OpenCodeDialog(

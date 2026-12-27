@@ -272,8 +272,6 @@
     <string name="common_terminal">ཊར་མི་ནཱལ།</string>
     <string name="common_selected">སེལ་ཡོད།</string>
     <string name="home_sessions_title">ལཱ་ཡུན་ཚུ།</string>
-    <string name="home_servers_sheet_using_now">ད་ལྟོ་ལག་ལེན་འཐབ་དོ།</string>
-    <string name="home_servers_sheet_switch_to">ལུ་བརྗེ།</string>
     <string name="home_servers_sheet_manage">སྒྲིག་སྟངས་ཚུ་ནང་འཛིན་སྐྱོང་འབད།</string>
     <string name="home_servers_sheet_sign_in_failed">ནང་འཛུལ་མ་ཚུགས།</string>
     <string name="home_servers_sheet_sign_in_failed_hint">སར་བར་གིས་ཉར་ཚགས་འབད་མི་ནང་འཛུལ་འདི་ངོས་ལེན་མ་འབད།</string>

@@ -281,8 +281,6 @@
     <string name="common_terminal">Terminal</string>
     <string name="common_selected">Wybrano</string>
     <string name="home_sessions_title">Sesje</string>
-    <string name="home_servers_sheet_using_now">W użyciu</string>
-    <string name="home_servers_sheet_switch_to">Przełącz na</string>
     <string name="home_servers_sheet_manage">Zarządzaj w Ustawieniach</string>
     <string name="home_servers_sheet_sign_in_failed">Błąd logowania</string>
     <string name="home_servers_sheet_sign_in_failed_hint">Serwer odrzucił zapisane dane logowania.</string>

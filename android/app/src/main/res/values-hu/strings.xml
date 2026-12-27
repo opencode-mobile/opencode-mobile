@@ -275,8 +275,6 @@
     <string name="common_terminal">Terminál</string>
     <string name="common_selected">Kiválasztva</string>
     <string name="home_sessions_title">Munkamenetek</string>
-    <string name="home_servers_sheet_using_now">Jelenleg használt</string>
-    <string name="home_servers_sheet_switch_to">Váltás erre</string>
     <string name="home_servers_sheet_manage">Kezelés a Beállításokban</string>
     <string name="home_servers_sheet_sign_in_failed">Sikertelen bejelentkezés</string>
     <string name="home_servers_sheet_sign_in_failed_hint">A kiszolgáló elutasította a mentett bejelentkezést.</string>

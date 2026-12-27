@@ -275,8 +275,6 @@
     <string name="common_terminal">Терминал</string>
     <string name="common_selected">Избрано</string>
     <string name="home_sessions_title">Сесии</string>
-    <string name="home_servers_sheet_using_now">Во употреба</string>
-    <string name="home_servers_sheet_switch_to">Префрли на</string>
     <string name="home_servers_sheet_manage">Управувај во Поставки</string>
     <string name="home_servers_sheet_sign_in_failed">Најавата не успеа</string>
     <string name="home_servers_sheet_sign_in_failed_hint">Серверот ја отфрли зачуваната најава.</string>

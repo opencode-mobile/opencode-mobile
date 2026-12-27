@@ -278,8 +278,6 @@
     <string name="common_terminal">Terminālis</string>
     <string name="common_selected">Izvēlēts</string>
     <string name="home_sessions_title">Sesijas</string>
-    <string name="home_servers_sheet_using_now">Tiek izmantots</string>
-    <string name="home_servers_sheet_switch_to">Pārslēgties uz</string>
     <string name="home_servers_sheet_manage">Pārvaldīt iestatījumos</string>
     <string name="home_servers_sheet_sign_in_failed">Pieteikšanās neizdevās</string>
     <string name="home_servers_sheet_sign_in_failed_hint">Serveris noraidīja saglabāto pieteikšanos.</string>

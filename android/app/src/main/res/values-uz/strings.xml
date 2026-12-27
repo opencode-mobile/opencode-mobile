@@ -275,8 +275,6 @@
     <string name="common_terminal">Terminal</string>
     <string name="common_selected">Tanlangan</string>
     <string name="home_sessions_title">Seanslar</string>
-    <string name="home_servers_sheet_using_now">Hozir ishlatilmoqda</string>
-    <string name="home_servers_sheet_switch_to">Boshqasiga o‘tish</string>
     <string name="home_servers_sheet_manage">Sozlamalarda boshqarish</string>
     <string name="home_servers_sheet_sign_in_failed">Kirish muvaffaqiyatsiz</string>
     <string name="home_servers_sheet_sign_in_failed_hint">Server saqlangan kirish ma’lumotlarini rad etdi.</string>

@@ -13,6 +13,8 @@ import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import dev.opencode.mobile.MainActivity
+import dev.opencode.mobile.domain.connection.ConnectionProfile
+import dev.opencode.mobile.domain.connection.ServerProtocol
 import dev.opencode.mobile.domain.preferences.SessionChatDisplayPreferences
 import dev.opencode.mobile.domain.preferences.SessionChatTimelineStyle
 import dev.opencode.mobile.harness.seedConnectionProfile
@@ -76,7 +78,24 @@ class ScreenEvidenceTest {
         serverUrl: String,
         password: String,
     ) {
-        seedConnectionProfile(url = serverUrl, password = password, name = "Studio Mac", worktrees = WORKTREES)
+        seedConnectionProfile(
+            url = serverUrl,
+            password = password,
+            name = "Studio Mac",
+            worktrees = WORKTREES,
+            otherServers =
+                listOf(
+                    ConnectionProfile(
+                        // Long enough to be shortened in a row.
+                        baseUrl = "https://a1b2c3d4e5f6a7b8.home-server.tunnel.example.com",
+                        username = "opencode",
+                        password = password,
+                        serverProtocol = ServerProtocol.V2,
+                        id = "home-server",
+                        name = "Home server",
+                    ),
+                ),
+        )
         // A fresh install starts on Activity Card; the seeded profile would otherwise read as an existing install.
         SessionChatDisplayPreferences.updateTimelineStyle(SessionChatTimelineStyle.ActivityCard)
     }

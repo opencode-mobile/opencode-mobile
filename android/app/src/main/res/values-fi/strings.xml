@@ -275,8 +275,6 @@
     <string name="common_terminal">Terminaali</string>
     <string name="common_selected">Valittu</string>
     <string name="home_sessions_title">Istunnot</string>
-    <string name="home_servers_sheet_using_now">Käytössä nyt</string>
-    <string name="home_servers_sheet_switch_to">Vaihda palvelimeen</string>
     <string name="home_servers_sheet_manage">Hallitse asetuksissa</string>
     <string name="home_servers_sheet_sign_in_failed">Kirjautuminen epäonnistui</string>
     <string name="home_servers_sheet_sign_in_failed_hint">Palvelin hylkäsi tallennetun kirjautumisen.</string>

@@ -11,6 +11,11 @@ enum StoreScreenshotLaunchEnvironment {
         value(forKey: "OPENCODE_STORE_SERVER_PASSWORD") ?? "store-screenshots"
     }
 
+    /// A second saved server that is never contacted, for screens that list servers.
+    static var otherServerURL: String? {
+        value(forKey: "OPENCODE_STORE_OTHER_SERVER_URL")
+    }
+
     static var isEnabled: Bool { serverURL != nil }
 
     /// `XCUIApplication.launchEnvironment` is dropped when the scheme uses
@@ -88,8 +93,19 @@ enum StoreScreenshotSeeder {
             name: "Studio Mac"
         )
         do {
-            try await Container.shared.connectionSessionCoordinator().saveProfile(profile)
             let store = Container.shared.connectionProfileStore()
+            if let otherURL = StoreScreenshotLaunchEnvironment.otherServerURL {
+                // Saved first, so the fixture server ends up active.
+                try await store.saveProfile(ConnectionProfile(
+                    baseURL: otherURL,
+                    username: ConnectionProfile.defaultUsername,
+                    password: StoreScreenshotLaunchEnvironment.serverPassword,
+                    serverProtocol: .v2,
+                    id: "home-server",
+                    name: "Home server"
+                ))
+            }
+            try await Container.shared.connectionSessionCoordinator().saveProfile(profile)
             var saved = await store.activeProfile() ?? profile
             saved.password = profile.password
             if !saved.id.isEmpty {
