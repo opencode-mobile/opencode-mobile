@@ -286,13 +286,20 @@ struct ScreenContentTests {
     }
 
     @Test func theMarkdownSamplesAreRead() throws {
-        #expect(!MarkdownSamples.all.isEmpty)
-        #expect(MarkdownSamples.all.values.allSatisfy { !$0.blocks.isEmpty })
-        #expect(MarkdownSamples.named("no such sample").blocks.isEmpty)
+        let all = try MarkdownSamples.all.get()
+        #expect(!all.isEmpty)
+        #expect(all.values.allSatisfy { !$0.blocks.isEmpty })
         let sample = Data(#"{"a":{"document":{"blocks":[{"type":"paragraph","inlines":[{"type":"strong","children":[{"type":"link","destination":"d","children":[{"type":"text","text":"tide table"}]}]}]},{"type":"later","text":"kept"}]}}}"#.utf8)
         let document = try #require(MarkdownSamples.decode(sample)["a"])
         #expect(document.blocks.last == .paragraph([.text("kept")]))
         #expect(MarkdownSamples.label(of: "d", in: document) == "tide table")
         #expect(MarkdownSamples.label(of: "other", in: document) == "other")
+    }
+
+    @Test func aSampleThatIsMissingSaysSoInItsOwnPlace() {
+        #expect(throws: MarkdownSamples.Missing(reason: "The spec has no sample \"none\".")) { try MarkdownSamples.named("none").get() }
+        let unread = MarkdownSamples.named("guide", in: .failure(CocoaError(.fileNoSuchFile)))
+        guard case let .failure(missing) = unread else { Issue.record("It has no samples to draw"); return }
+        #expect(missing.reason.hasPrefix("The samples cannot be read"))
     }
 }

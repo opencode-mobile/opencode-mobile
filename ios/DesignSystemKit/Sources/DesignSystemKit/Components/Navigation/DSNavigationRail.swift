@@ -191,7 +191,10 @@ struct DSNavigationItem<ID: Hashable>: View {
         let icon = DSIcon(item.glyph, fill: isSelected ? style.option("selectedGlyph", as: DSIcon.Fill.self) : .outline)
         if isCompact {
             VStack(spacing: theme.space.xxs) {
-                icon.overlay(alignment: .topLeading) { badge.modifier(DSCornerBadge(icon: theme.size.iconMd * iconScale, reach: theme.space.sm)) }
+                DSCornerBadge(icon: theme.size.iconMd * iconScale, above: theme.space.sm, beside: theme.space.xxs, gap: theme.space.xxs) {
+                    icon
+                    badge
+                }
                 Text(item.label).dsTextStyle(theme.type.labelSmall).lineLimit(2).multilineTextAlignment(.center)
             }
             .padding(.vertical, theme.space.sm)
@@ -224,13 +227,30 @@ struct DSNavigationItem<ID: Hashable>: View {
     }
 }
 
-/// Puts a badge on the top trailing corner of an icon. It rises at most `reach` over the icon, and a larger one grows down.
-private struct DSCornerBadge: ViewModifier {
-    let icon, reach: CGFloat
+/// An icon, and a badge on its top trailing corner. The icon moves down for one that is taller than the room over it, and
+/// one that is much larger stands beside the icon.
+struct DSCornerBadge: Layout {
+    /// The side of the icon, the room of its item over it and at its sides, and what is between it and a large badge.
+    let icon, above, beside, gap: CGFloat
 
-    func body(content: Content) -> some View {
-        content
-            .alignmentGuide(.top) { -max(-reach, icon * 0.6 - $0.height) }
-            .alignmentGuide(.leading) { _ in -icon * 0.75 }
+    /// How far the icon moves down for a badge, and where the badge starts, from the start of the icon.
+    func place(_ badge: CGSize, in width: CGFloat) -> (down: CGFloat, start: CGFloat) {
+        let start = badge.height > icon * 1.5 ? icon + gap : icon * 0.75
+        // It stays in its item.
+        return (max(0, badge.height - icon * 0.6 - above), min(start, (width + beside * 2 + icon) / 2 - badge.width))
+    }
+
+    private func badge(_ subviews: Subviews) -> CGSize { subviews.count > 1 ? subviews[1].sizeThatFits(.unspecified) : .zero }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
+        let width = proposal.width.flatMap { $0.isFinite ? $0 : nil } ?? icon
+        return CGSize(width: width, height: icon + place(badge(subviews), in: width).down)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
+        let badge = badge(subviews), place = place(badge, in: bounds.width), start = bounds.midX - icon / 2, top = bounds.minY + place.down
+        subviews[0].place(at: CGPoint(x: start, y: top), proposal: ProposedViewSize(width: icon, height: icon))
+        guard subviews.count > 1 else { return }
+        subviews[1].place(at: CGPoint(x: start + place.start, y: top + icon * 0.6 - badge.height), proposal: .unspecified)
     }
 }

@@ -69,6 +69,7 @@ private struct DSThemeModifier: ViewModifier {
         let theme = DSTheme(style: style, themeID: themeID, dark: isDark)
         content
             .dsTooltipHost()
+            .dsKeepsFocusInView(theme)
             .foregroundStyle(theme.colors.text)
             .tint(theme.colors.accent)
             .environment(\.dsTheme, theme)

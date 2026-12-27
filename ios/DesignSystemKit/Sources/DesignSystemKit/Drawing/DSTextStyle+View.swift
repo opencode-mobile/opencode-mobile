@@ -13,14 +13,16 @@ public extension View {
 
 private struct DSTextStyleModifier: ViewModifier {
     private let style: DSTextStyle
-    @ScaledMetric private var size: CGFloat
+    @ScaledMetric private var scaled: CGFloat
+    @Environment(\.dsTextFit) private var fit
 
     init(style: DSTextStyle) {
         self.style = style
-        _size = ScaledMetric(wrappedValue: style.size, relativeTo: style.reference)
+        _scaled = ScaledMetric(wrappedValue: style.size, relativeTo: style.reference)
     }
 
     func body(content: Content) -> some View {
+        let size = scaled * fit
         content
             .font(style.font(size: size))
             .tracking(style.tracking * size)
@@ -31,6 +33,11 @@ private struct DSTextStyleModifier: ViewModifier {
                 metrics: style.family.metrics
             ))
     }
+}
+
+extension EnvironmentValues {
+    /// Of the size text has: how much of it there is room for.
+    @Entry var dsTextFit: CGFloat = 1
 }
 
 extension DSTextStyle {

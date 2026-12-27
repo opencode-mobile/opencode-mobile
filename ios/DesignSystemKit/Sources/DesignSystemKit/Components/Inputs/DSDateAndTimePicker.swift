@@ -246,7 +246,7 @@ private struct DSRangeMonth: View {
         VStack(spacing: theme.space.xs) {
             head
             ZStack {
-                grid.opacity(isChoosing ? 0 : 1).dsBusy(isChoosing).accessibilityHidden(isChoosing)
+                grid.opacity(isChoosing ? 0 : 1).dsBusy(isChoosing).dsHidesContent(isChoosing)
                 if isChoosing { wheels }
             }
         }
@@ -293,7 +293,7 @@ private struct DSRangeMonth: View {
         }
         .opacity(isChoosing ? 0 : 1)
         .dsBusy(isChoosing)
-        .accessibilityHidden(isChoosing)
+        .dsHidesContent(isChoosing)
     }
 
     private func turn(_ glyph: DSGlyph, _ label: String, by months: Int) -> some View {
@@ -314,8 +314,6 @@ private struct DSRangeMonth: View {
             month: month, value: value, end: end, limits: limits, today: today, cursor: hasFocus ? cursor ?? start : nil, locale: locale, todayLabel: words.today,
             style: theme.type.body, choose: choose
         )
-        // From here on two digits are wider than a column of a narrow phone.
-        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         .dsKeyStop($hasFocus, action: press)
     }
 
@@ -411,7 +409,12 @@ private struct DSMonthGrid: View {
     let todayLabel: String
     let choose: (DSDay) -> Void
     /// The height of a line of `body`.
-    @ScaledMetric private var line: CGFloat
+    @ScaledMetric private var fullLine: CGFloat
+    @State private var width: CGFloat = 0
+    /// Of two digits, at the size of the text.
+    @State private var number: CGFloat = 0
+    /// Of the widest weekday, at the size of the text.
+    @State private var weekday: CGFloat = 0
     @Environment(\.dsTheme) private var theme
 
     private enum Selection: String, CaseIterable { case fill, outline }
@@ -431,7 +434,7 @@ private struct DSMonthGrid: View {
         self.locale = locale
         self.todayLabel = todayLabel
         self.choose = choose
-        _line = ScaledMetric(wrappedValue: style.lineHeight, relativeTo: style.reference)
+        _fullLine = ScaledMetric(wrappedValue: style.lineHeight, relativeTo: style.reference)
     }
 
     var body: some View {
@@ -441,24 +444,42 @@ private struct DSMonthGrid: View {
                 ForEach(0 ..< 7, id: \.self) { index in
                     let day = first.adding(days: index)
                     Text(day.formatted(locale) { $0.weekday(.narrow) }).dsTextStyle(theme.type.labelSmall)
-                        .lineLimit(1).minimumScaleFactor(0.5)
+                        .lineLimit(1).fixedSize()
                         .foregroundStyle(theme.colors.textMuted)
                         .frame(maxWidth: .infinity)
                         .accessibilityLabel(day.formatted(locale) { $0.weekday(.wide) })
                 }
             }
+            .environment(\.dsTextFit, DSMonthFit.scale(number: weekday, column: column, pad: theme.space.xs))
             .padding(.vertical, theme.space.xs)
             ForEach(0 ..< 6, id: \.self) { week in
                 HStack(spacing: 0) {
                     ForEach(0 ..< 7, id: \.self) { index in
                         let day = first.adding(days: week * 7 + index)
-                        if day.isInMonth(of: month) { self.day(day) } else { Color.clear.frame(height: height).accessibilityHidden(true) }
+                        if day.isInMonth(of: month) { self.day(day).environment(\.dsTextFit, fit) } else { Color.clear.frame(height: height).accessibilityHidden(true) }
                     }
                 }
             }
         }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .background {
+            // Every number of two digits is as wide.
+            Text(28.formatted(.number.locale(locale).grouping(.never))).dsTextStyle(theme.type.body).fontWeight(.bold).monospacedDigit().fixedSize().hidden()
+                .accessibilityHidden(true)
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { number = $0 }
+            ZStack {
+                ForEach(0 ..< 7, id: \.self) { index in
+                    Text(first.adding(days: index).formatted(locale) { $0.weekday(.narrow) }).dsTextStyle(theme.type.labelSmall).fixedSize()
+                }
+            }
+            .hidden().accessibilityHidden(true)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { weekday = $0 }
+        }
     }
 
+    private var column: CGFloat { width / 7 }
+    private var fit: CGFloat { DSMonthFit.scale(number: number, column: column, pad: theme.space.xs) }
+    private var line: CGFloat { fullLine * fit }
     private var height: CGFloat { max(theme.size.touch, line + theme.space.sm) }
     /// Of the shape of a day: as big as the digits need.
     private var side: CGFloat { min(height, max(theme.size.controlMd, line + theme.space.xs)) }
@@ -479,7 +500,8 @@ private struct DSMonthGrid: View {
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
-                .frame(maxWidth: side, minHeight: side, maxHeight: side)
+                // Two ends of a range beside each other stay two shapes.
+                .frame(maxWidth: width > 0 ? min(side, column - theme.space.xxs) : side, minHeight: side, maxHeight: side)
                 .overlay(alignment: .bottom) {
                     if isToday, look == .dot { Circle().frame(width: theme.space.xs, height: theme.space.xs).padding(.bottom, theme.space.xs).accessibilityHidden(true) }
                 }
@@ -500,6 +522,14 @@ private struct DSMonthGrid: View {
                 .accessibilityHidden(true)
             }
         }
+    }
+}
+
+/// The numbers of a month grow with the text until one of two digits, with `pad` at both sides, fills its column.
+enum DSMonthFit {
+    static func scale(number: CGFloat, column: CGFloat, pad: CGFloat) -> CGFloat {
+        guard number > 0, column > pad * 2 else { return 1 }
+        return min(1, (column - pad * 2) / number)
     }
 }
 

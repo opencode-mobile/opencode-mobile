@@ -98,17 +98,20 @@ A key the component does not have stops a debug build.
 - `.dsPreviewState(.pressed)` and `.focused` show a state in the playground.
 
 **Known platform limits.** With Full Keyboard Access, SwiftUI does not tell a button that it has keyboard focus.
-The user sees the system's own focus highlight instead of the style's focus ring. The system scrolls the focused
-element clear of the bars, but not the whole Card around a button. It also goes by place on the screen, so the leading
-actions of a row in `DSSwipeActions` come before the row, and it keeps Up and Down on a wheel of `DSPicker` for itself:
+The user sees the system's own focus highlight instead of the style's focus ring. It goes by place on the screen, so the
+leading actions of a row in `DSSwipeActions` come before the row. No key reaches a closed row that could open it, so its
+actions can have focus while it is closed: the row opens for the focus, and Return on a closed one only opens it. It keeps Up and Down on a wheel of `DSPicker` for itself:
 Page Up and Page Down then go one option at a time, and Home, End and letters work as ever. `DSFullKeyboardAccess.isOn`
 tells whether it is on. On the handle of a `DSReorderableList` Page Up, Page Down and the side arrows move the lifted
 row for the same reason, and the system's highlight stays where the row was until focus moves. In a `DSTable`, a
 `DSTreeRow` and a range month each header, row and day is then a stop of its own, and a table scrolls to the header with
-focus. One that scrolls sideways and has no header to sort by cannot be reached with it.
+focus, clear of the first column. The system passes no arrow keys on to a view, so a table that scrolls sideways also has
+places a step apart along its rows: the arrows move focus over them and the table follows. An overlay has such places over
+the words before its first control when that is out of sight.
 
 A plain keyboard on an iPad takes all that is in one scroll view for one stop: Tab goes to the next scroll view, and the
-arrow keys go on to the next control where the control with focus does not use them.
+arrow keys go on to the next control where the control with focus does not use them. It lets nothing take focus from a
+text field, so when the pane of a `DSSplitPane` closes round one, the next arrow key goes to the divider.
 
 `DSDateAndTimePicker` is the system's own control for a day and a time, which draws the chosen day in the text's colour
 and has no setting for its shape or its text. The month of a range is drawn here and follows every setting.
@@ -123,6 +126,14 @@ and has no setting for its shape or its text. The month of a range is drawn here
   for a key. Both work with Full Keyboard Access. Do not use `.focused` on a button: it hides the button from it.
 - `.dsKeyStop(_:action:)` makes a control with buttons in it one stop for a plain keyboard, and `.dsShowsItself(_:)`
   scrolls the page to the part the keys have moved to.
+- `DSFocusInView` brings all of what gets keyboard focus into view, in every scroll view round it. `dsTheme` starts it, so
+  a component does nothing for that. `.dsFocusMark(_:)` tells it what a place alone does not say: `.cover` for what lies
+  over a scroll view, `.whole` for a field round its text, `.heart` for the band of a wheel.
+- `DSOverlayColumn` holds the title, content and actions of an overlay. The content scrolls, and all of it does when the
+  other two leave too little room. `.dsReadsFromTop(_:)` makes the words before the first control stops for the keyboard.
+- `.dsLoading(_:)` on a button takes its press and keeps its focus, which `.disabled` would drop.
+- `.dsHidesContent(_:)` hides a view that holds others. `.accessibilityHidden(false)` would bring out the Dividers in it,
+  and Full Keyboard Access stops at each.
 - `.dsHoldsWords(_:padding:)` keeps a view as wide as its longest word. A `DSGrid` sees that and drops a column.
 - `accessibilitySortPriority` counts within the nearest `.accessibilityElement(children: .contain)` around it, and
   beyond the component when it has none. Put the views in the order they are read where you can, and use `zIndex` for

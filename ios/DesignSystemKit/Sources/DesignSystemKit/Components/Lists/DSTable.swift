@@ -100,7 +100,7 @@ public struct DSTable: View {
         // The first one that fits.
         ViewThatFits(in: .horizontal) {
             table
-            DSScrollingTable(table: table)
+            DSScrollingTable(table: table, label: label)
         }
         .padding(isCard ? stroke : 0)
         // Always a box, so another style finds the table at the same place across.
@@ -113,34 +113,42 @@ public struct DSTable: View {
 /// A table that is wider than its place.
 private struct DSScrollingTable: View {
     let table: DSTableContent
+    let label: String
+    /// The size of the first header.
+    @State private var corner = CGSize.zero
     @State private var width: CGFloat = 0
     @State private var content: CGFloat = 0
+    /// The width of the first column while it stays, and the size of the text.
+    @State private var first: CGFloat = 0
+    @State private var textSize: CGFloat = 0
     /// How many steps a key has moved it.
     @State private var step = 0
     @FocusState private var hasFocus: Bool
     @Environment(\.dsTheme) private var theme
     @Environment(\.layoutDirection) private var layoutDirection
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
+    @Environment(\.accessibilityVoiceOverEnabled) private var hasVoiceOver
 
     /// Of the width: the most the first column takes.
-    private static let first: CGFloat = 0.45
+    private static let share: CGFloat = 0.45
 
     var body: some View {
         let stride = theme.size.touch * 2
+        let stays = DSTableWidths.firstStays(first, in: width, textSize: textSize), pinned = stays ? corner.width : 0
         ScrollViewReader { reader in
             ScrollView(.horizontal, showsIndicators: false) {
-                table.scrolling(firstAtMost: width > 0 ? width * Self.first : nil)
+                table.scrolling(DSTableRoom(
+                    width: width, share: Self.share, stays: stays, onFirst: { first = $0 }, onTextSize: { textSize = $0 }, onHeader: { corner = $0 }
+                ))
                     .background(alignment: .leading) {
                         // Places for the keys to go to.
                         GeometryReader { area in
-                            HStack(spacing: 0) {
-                                ForEach(0 ... steps(area.size.width, stride), id: \.self) { index in
-                                    Color.clear.frame(width: min(stride, max(0, area.size.width - CGFloat(index) * stride))).id(index)
-                                }
-                            }
+                            let places = DSTableWidths.places(content: area.size.width, width: width, stride: stride)
+                            HStack(spacing: 0) { ForEach(places.indices, id: \.self) { Color.clear.frame(width: places[$0]).id($0) } }
                         }
                         .accessibilityHidden(true)
                     }
+                    .background(alignment: .leading) { if DSFullKeyboardAccess.isOn { stops(stride, pinned: pinned) } }
                     .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { content = $0 }
             }
             .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
@@ -159,14 +167,41 @@ private struct DSScrollingTable: View {
         }
     }
 
-    /// How many steps there are until the end shows.
-    private func steps(_ content: CGFloat, _ stride: CGFloat) -> Int { max(0, Int(((content - width) / stride).rounded(.up))) }
+    /// Full Keyboard Access keeps the arrow keys to move focus with. So the rows have places for it, a step apart beside the
+    /// first column that stays, and the table scrolls to the one with focus. The headers that sort are stops of their own.
+    private func stops(_ stride: CGFloat, pinned: CGFloat) -> some View {
+        GeometryReader { area in
+            let room = max(0, area.size.width - pinned), count = max(1, Int((room / stride).rounded(.up)))
+            HStack(spacing: 0) {
+                ForEach(0 ..< count, id: \.self) { _ in
+                    Color.clear
+                        .accessibilityElement()
+                        .accessibilityLabel(label)
+                        .accessibilityRespondsToUserInteraction(true)
+                        .frame(width: room / CGFloat(count))
+                }
+            }
+            .padding(.top, corner.height)
+            .padding(.leading, pinned)
+        }
+        .accessibilityHidden(hasVoiceOver)
+    }
 
     private func move(_ isRight: Bool, _ reader: ScrollViewProxy, _ stride: CGFloat) {
-        let last = steps(content, stride)
+        let last = DSTableWidths.places(content: content, width: width, stride: stride).count - 1
         step = min(last, max(0, step + (isRight == (layoutDirection == .leftToRight) ? 1 : -1)))
         withAnimation(reducesMotion ? nil : theme.motion.animation(.standard)) { reader.scrollTo(step, anchor: step == last ? .trailing : .leading) }
     }
+}
+
+/// What a table knows of the scroll area it lies in, and what it tells it.
+private struct DSTableRoom {
+    let width: CGFloat
+    /// Of the width: the most the first column takes while it stays.
+    let share: CGFloat
+    let stays: Bool
+    let onFirst, onTextSize: (CGFloat) -> Void
+    let onHeader: (CGSize) -> Void
 }
 
 /// The header and the rows.
@@ -181,9 +216,9 @@ private struct DSTableContent: View {
     let density: DSTableDensity
     let sortLabels: [DSTableSort.Direction: String]
     let onSort: (DSTableSort) -> Void
-    /// Whether it lies in a scroll view of its own, and how wide its first column can be there.
-    private var scrolls = false
-    private var firstAtMost: CGFloat?
+    /// The scroll area of its own. Nil for a table that fits.
+    private var room: DSTableRoom?
+    @State private var firstWidth: CGFloat = 0
     @State private var height: CGFloat = 0
     @State private var headerHeight: CGFloat = 0
     @State private var lastHeight: CGFloat = 0
@@ -205,17 +240,21 @@ private struct DSTableContent: View {
         self.onSort = onSort
     }
 
-    func scrolling(firstAtMost: CGFloat?) -> DSTableContent {
+    func scrolling(_ room: DSTableRoom) -> DSTableContent {
         var copy = self
-        copy.scrolls = true
-        copy.firstAtMost = firstAtMost
+        copy.room = room
         return copy
     }
+
+    /// Whether the first column stays at the start edge.
+    private var firstStays: Bool { room?.stays ?? false }
 
     var body: some View {
         let style = theme.component("table"), look = look(style)
         DSTableLayout(
-            isNumber: columns.map { $0.align == .number }, rowCount: rows.count + 1, pads: columns.indices.map(look.pad), roomy: scrolls, firstAtMost: firstAtMost
+            isNumber: columns.map { $0.align == .number }, rowCount: rows.count + 1, pads: columns.indices.map(look.pad), roomy: room != nil,
+            // One that stays leaves room for the others, and one that scrolls away has all of the width.
+            firstAtMost: room.flatMap { $0.width > 0 ? $0.width * ($0.stays ? $0.share : 1) : nil }, pinnedAtMost: room.flatMap { $0.width > 0 ? $0.width * $0.share : nil }
         ) {
             ForEach(columns.indices, id: \.self) { column in header(column, look) }
             ForEach(rows.indices, id: \.self) { row in
@@ -223,9 +262,16 @@ private struct DSTableContent: View {
             }
             ForEach(columns.indices, id: \.self) { column in measure(column, style) }
             // As wide as the text is tall, for the least widths.
-            Color.clear.modifier(DSTextSize(style: style.text("text"))).layoutValue(key: DSTablePart.self, value: .textSize)
+            Color.clear.modifier(DSTextSize(style: style.text("text")))
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { room?.onTextSize($0) }
+                .layoutValue(key: DSTablePart.self, value: .textSize)
+            // As wide as the first column would be if it stayed.
+            Color.clear.frame(height: 0).accessibilityHidden(true)
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { room?.onFirst($0) }
+                .layoutValue(key: DSTablePart.self, value: .pinned)
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
+        .dsFocusMark(.covered(top: headerHeight, leading: firstStays ? firstWidth : 0))
     }
 
     private struct Look {
@@ -292,9 +338,15 @@ private struct DSTableContent: View {
         .background { if look.hasHeaderFill { theme.colors.surfaceSunken } }
         .background(look.ground)
         .overlay(alignment: .bottom) { line(look) }
-        .overlay(alignment: .trailing) { if column == 0, scrolls { edge } }
-        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { if column == 0 { headerHeight = $0 } }
-        .modifier(DSTablePlace(staysAtStart: scrolls && column == 0, headerRoom: max(0, height - headerHeight - lastHeight), isRightToLeft: layoutDirection == .rightToLeft))
+        .overlay(alignment: .trailing) { if column == 0, firstStays { edge } }
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { size in
+            guard column == 0 else { return }
+            headerHeight = size.height
+            firstWidth = size.width
+            room?.onHeader(size)
+        }
+        .dsFocusMark(.header(isFirst: column == 0 && firstStays))
+        .modifier(DSTablePlace(staysAtStart: firstStays && column == 0, headerRoom: max(0, height - headerHeight - lastHeight), isRightToLeft: layoutDirection == .rightToLeft))
         .zIndex(column == 0 ? 3 : 2)
         .layoutValue(key: DSTablePart.self, value: .cell(row: 0, column: column))
     }
@@ -316,9 +368,9 @@ private struct DSTableContent: View {
             .background { if look.hasStripes, !row.isMultiple(of: 2) { theme.colors.surfaceSunken } }
             .background(look.ground)
             .overlay(alignment: .bottom) { if !isLast { line(look) } }
-            .overlay(alignment: .trailing) { if column == 0, scrolls { edge } }
+            .overlay(alignment: .trailing) { if column == 0, firstStays { edge } }
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { if column == 0, isLast { lastHeight = $0 } }
-            .modifier(DSTablePlace(staysAtStart: scrolls && column == 0, headerRoom: nil, isRightToLeft: layoutDirection == .rightToLeft))
+            .modifier(DSTablePlace(staysAtStart: firstStays && column == 0, headerRoom: nil, isRightToLeft: layoutDirection == .rightToLeft))
             .zIndex(column == 0 ? 1 : 0)
             .layoutValue(key: DSTablePart.self, value: .cell(row: row + 1, column: column))
     }
@@ -397,7 +449,7 @@ private struct DSTextSize: ViewModifier {
 }
 
 private enum DSTablePart: LayoutValueKey {
-    case cell(row: Int, column: Int), word(column: Int), textSize, none
+    case cell(row: Int, column: Int), word(column: Int), textSize, pinned, none
     static let defaultValue = DSTablePart.none
 }
 
@@ -407,10 +459,11 @@ private struct DSTableLayout: Layout {
     let pads: [(leading: CGFloat, trailing: CGFloat)]
     /// Whether it scrolls anyway, so words get more room.
     let roomy: Bool
-    let firstAtMost: CGFloat?
+    let firstAtMost, pinnedAtMost: CGFloat?
 
     struct Cache {
         var natural: [CGFloat]?
+        var pinned: CGFloat = 0
         var least: [CGFloat] = []
         var heights: [CGFloat: [CGFloat]] = [:]
     }
@@ -429,7 +482,7 @@ private struct DSTableLayout: Layout {
                 if row == 0 { headers[column] = width }
             case let .word(column): words[column] = view.sizeThatFits(.unspecified).width + pads[column].leading + pads[column].trailing
             case .textSize: size = view.sizeThatFits(.unspecified).width
-            case .none: break
+            case .pinned, .none: break
             }
         }
         cache.natural = natural
@@ -440,7 +493,10 @@ private struct DSTableLayout: Layout {
                 roomy: roomy && column > 0
             )
         }
-        if let firstAtMost, !cache.least.isEmpty { cache.least[0] = min(cache.least[0], firstAtMost) }
+        guard let first = cache.least.first else { return }
+        cache.pinned = min(first, pinnedAtMost ?? first)
+        // Away from the edge it is as wide as its words need.
+        if let firstAtMost { cache.least[0] = min(firstAtMost == pinnedAtMost ? first : natural[0], firstAtMost) }
     }
 
     private func widths(_ width: CGFloat?, _ subviews: Subviews, _ cache: inout Cache) -> [CGFloat] {
@@ -470,6 +526,7 @@ private struct DSTableLayout: Layout {
         let widths = widths(bounds.width, subviews, &cache), heights = heights(widths, subviews, &cache)
         func start(_ index: Int, _ lengths: [CGFloat]) -> CGFloat { lengths.prefix(index).reduce(0, +) }
         for view in subviews {
+            if case .pinned = view[DSTablePart.self] { view.place(at: bounds.origin, proposal: ProposedViewSize(width: cache.pinned, height: 0)); continue }
             guard case let .cell(row, column) = view[DSTablePart.self] else { view.place(at: bounds.origin, proposal: .unspecified); continue }
             view.place(
                 at: CGPoint(x: bounds.minX + start(column, widths), y: bounds.minY + start(row, heights)),
@@ -483,6 +540,16 @@ private struct DSTableLayout: Layout {
 enum DSTableWidths {
     /// Times the text size: what a column of words gets at least, and what it gets in a table that scrolls anyway.
     private static let words: CGFloat = 6, roomyWords: CGFloat = 10
+    /// Times the text size: what a first column that stays has to leave beside it.
+    private static let beside: CGFloat = 8
+
+    /// The widths of the places a key goes to in a table that scrolls. The last one reaches to the end, where it is shown.
+    static func places(content: CGFloat, width: CGFloat, stride: CGFloat) -> [CGFloat] {
+        let steps = max(0, Int(((content - width) / stride).rounded(.up)))
+        return Array(repeating: stride, count: steps) + [max(0, content - CGFloat(steps) * stride)]
+    }
+
+    static func firstStays(_ first: CGFloat, in width: CGFloat, textSize: CGFloat) -> Bool { width - first >= beside * textSize }
 
     /// Never narrower than a word, and no wider than its longest line.
     static func least(natural: CGFloat, longestWord: CGFloat, pads: CGFloat, textSize: CGFloat, roomy: Bool) -> CGFloat {

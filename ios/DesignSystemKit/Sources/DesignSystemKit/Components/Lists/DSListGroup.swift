@@ -55,31 +55,28 @@ public struct DSListGroup: View {
     }
 
     /// Separators between the rows, and the container around them or around each one.
-    @ViewBuilder private var block: some View {
+    /// The same views in every style, so a row keeps its state and the keyboard's focus when the style changes.
+    private var block: some View {
         let style = theme.component("listGroup")
         let container = style.option("container", as: Container.self)
         let separator = style.option("separator", as: Separator.self)
         let box = box(container, style)
         // The radius inside the border.
         let corner = box.map { max(0, $0.radius - $0.fill.borderWidth) } ?? 0
-        if separator == .gap {
-            VStack(spacing: theme.space.xs) {
-                ForEach(rows.indices, id: \.self) { index in
-                    row(index, corner: corner, hasEdges: box != nil).coordinateSpace(.dsRowBlock).modifier(DSGroupBox(box: box))
-                }
+        // Each row is a block of its own.
+        let isApart = separator == .gap
+        return VStack(spacing: isApart ? theme.space.xs : 0) {
+            ForEach(rows.indices, id: \.self) { index in
+                if separator == .divider, index > 0 { DSDivider() }
+                row(index, corner: corner, hasEdges: box != nil)
+                    .coordinateSpace(isApart ? .dsRowBlock : .named("dsRowInBlock"))
+                    .modifier(DSGroupBox(box: isApart ? box : nil))
             }
-        } else {
-            VStack(spacing: 0) {
-                ForEach(rows.indices, id: \.self) { index in
-                    if separator == .divider, index > 0 { DSDivider() }
-                    row(index, corner: corner, hasEdges: box != nil)
-                }
-            }
-            .coordinateSpace(.dsRowBlock)
-            // An inset block holds its rows off its own edge.
-            .padding(container == .inset ? theme.space.xs : 0)
-            .modifier(DSGroupBox(box: box))
         }
+        .coordinateSpace(isApart ? .named("dsRowsApart") : .dsRowBlock)
+        // An inset block holds its rows off its own edge.
+        .padding(container == .inset && !isApart ? theme.space.xs : 0)
+        .modifier(DSGroupBox(box: isApart ? nil : box))
     }
 
     private func box(_ container: Container, _ style: DSComponentStyle) -> DSBox? {
@@ -108,12 +105,15 @@ public struct DSListGroup: View {
     }
 }
 
-/// The container with its content inside the border, or nothing.
-private struct DSGroupBox: ViewModifier {
+/// The container with its content inside the border, or nothing. The content stays the same view with and without one, so
+/// a change of style does not take the keyboard's focus from it.
+struct DSGroupBox: ViewModifier {
     let box: DSBox?
+    @Environment(\.dsTheme) private var theme
+    @Environment(\.dsContentColor) private var contentColor
 
     func body(content: Content) -> some View {
-        if let box { content.padding(box.fill.borderWidth).dsBox(box) } else { content }
+        content.padding(box?.fill.borderWidth ?? 0).dsBox(box ?? DSBox(.plain(contentColor ?? theme.colors.text), radius: 0))
     }
 }
 

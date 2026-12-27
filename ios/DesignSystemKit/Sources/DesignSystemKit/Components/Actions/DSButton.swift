@@ -46,7 +46,7 @@ public struct DSButton: View {
     public var body: some View {
         let style = theme.component("button")
         let iconSize: DSIcon.Size = size == .regular ? .medium : .small
-        Button(action: action) {
+        Button { if !isLoading { action() } } label: {
             let height = size == .compact ? barHeight ?? style.size("heightCompact") : style.size("height")
             let words = HStack(spacing: theme.space.sm) {
                 if let leadingIcon { DSIcon(leadingIcon, size: iconSize) }
@@ -76,7 +76,7 @@ public struct DSButton: View {
             }
         }
         .buttonStyle(.dsPressable(box(style)))
-        .dsBusy(isLoading)
+        .dsLoading(isLoading)
         .accessibilityLabel(label)
         .layoutValue(key: DSHasLabel.self, value: true)
         .layoutValue(key: DSLabelDrop.self, value: leadingIcon ?? trailingIcon == nil ? nil : emphasis == .primary ? .last : .first)

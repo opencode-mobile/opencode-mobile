@@ -100,6 +100,12 @@ public extension View {
     func dsBusy(_ isBusy: Bool) -> some View { modifier(DSBusyModifier(isBusy: isBusy)) }
 }
 
+extension View {
+    /// For a button that is waiting. It keeps keyboard focus, which a disabled one would lose, shows no press and is read out
+    /// as in progress. The button itself leaves its action out.
+    func dsLoading(_ isLoading: Bool) -> some View { modifier(DSLoadingModifier(isLoading: isLoading)) }
+}
+
 private struct DSFocusRingModifier: ViewModifier {
     let radius: CGFloat
     let squareEdges: Edge.Set
@@ -131,6 +137,29 @@ private struct DSDisabledModifier: ViewModifier {
             .environment(\.dsSkipsDimming, skips || !isEnabled)
             .compositingGroup()
             .opacity(isEnabled || skips ? 1 : theme.state.disabledOpacity)
+    }
+}
+
+private struct DSLoadingModifier: ViewModifier {
+    let isLoading: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .overlay {
+                // A touch goes no further: not to the button, and not to a row under it.
+                if isLoading { Color.clear.contentShape(Rectangle()).onTapGesture {}.accessibilityHidden(true) }
+            }
+            .accessibilityValue(isLoading ? Self.word : "")
+            .onChange(of: isLoading) { if isLoading { AccessibilityNotification.Announcement(Self.word).post() } }
+    }
+
+    /// The system's own words for it, in its language: the library has none.
+    private static var word: String {
+        #if os(iOS)
+            UIActivityIndicatorView(style: .medium).accessibilityLabel ?? ""
+        #else
+            ""
+        #endif
     }
 }
 

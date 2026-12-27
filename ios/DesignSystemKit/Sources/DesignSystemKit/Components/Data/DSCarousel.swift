@@ -78,6 +78,7 @@ public struct DSCarousel<Page: View>: View {
                     row = $0
                 }
                 .padding(.vertical, ring)
+                .dsFocusMark(.restsItself)
             }
             .contentMargins(.horizontal, margin, for: .scrollContent)
             .scrollTargetBehavior(.viewAligned)

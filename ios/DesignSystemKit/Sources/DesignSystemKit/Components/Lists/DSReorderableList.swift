@@ -166,6 +166,7 @@ public struct DSReorderableList<Item: Identifiable, Row: View>: View {
         }
         .padding(.horizontal, theme.space.sm)
         .dsBox(box)
+        .dsFocusMark(.whole)
         .padding(.horizontal, -theme.space.sm)
         .animation(theme.motion.animation(.quick), value: isLifted)
         .accessibilityElement(children: .contain)

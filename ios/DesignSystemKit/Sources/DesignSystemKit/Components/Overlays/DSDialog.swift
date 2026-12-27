@@ -14,6 +14,8 @@ public struct DSDialog: View {
     private let actions: [DSOverlayAction]
     private let dismissLabel: String?
     private let onDismiss: () -> Void
+    /// Of the area it is in.
+    @State private var height: CGFloat = 0
     @Environment(\.dsTheme) private var theme
 
     /// - Parameters:
@@ -53,27 +55,23 @@ public struct DSDialog: View {
         ) {
             panel(style, isCentered: style.option("align", as: Align.self) == .center)
         }
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
     }
 
     private func panel(_ style: DSComponentStyle, isCentered: Bool) -> some View {
         let alignment: Alignment = isCentered ? .center : .leading
-        return VStack(alignment: alignment.horizontal, spacing: theme.space.sm) {
+        return DSOverlayColumn(room: max(0, height - (theme.space.xl + theme.space.screen) * 2), label: title, hugs: true) {
             Text(title)
                 .dsTextStyle(style.text("titleText"))
-                .fixedSize(horizontal: false, vertical: true)
-                .layoutPriority(1)
                 .accessibilityAddTraits(.isHeader)
-            DSHug(fillsWidth: true) {
-                ScrollView {
-                    DSText(message, tone: .muted).frame(maxWidth: .infinity, alignment: alignment)
-                }
-                .scrollBounceBehavior(.basedOnSize)
-            }
+                .frame(maxWidth: .infinity, alignment: alignment)
+                .padding(.bottom, theme.space.sm)
+        } content: {
+            DSText(message, tone: .muted).frame(maxWidth: .infinity, alignment: alignment)
+        } foot: {
             buttons(style, isCentered: isCentered)
                 .dsTouchGap(horizontal: theme.space.md, vertical: theme.space.md)
-                .padding(.top, theme.space.md)
-                .fixedSize(horizontal: false, vertical: true)
-                .layoutPriority(1)
+                .padding(.top, theme.space.md + theme.space.sm)
         }
         .multilineTextAlignment(isCentered ? .center : .leading)
         .padding(theme.space.xl)

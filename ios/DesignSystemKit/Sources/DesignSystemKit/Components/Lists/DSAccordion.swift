@@ -78,25 +78,15 @@ public struct DSAccordion: View {
     public var body: some View {
         let style = theme.component("accordion")
         let stroke = style.stroke("stroke")
-        switch style.option("container", as: Container.self) {
-        case .card:
-            let box = DSBox(theme.fill(.surface, stroke: stroke), radius: style.radius("radius"))
-            VStack(spacing: theme.space.sm) {
-                ForEach(items) { item in
-                    section(item, style, insets: (theme.space.lg, 0), radius: max(0, box.radius - stroke))
-                        .padding(stroke)
-                        .dsBox(box)
-                }
-            }
-        case .plain:
-            // The text starts where a List Item's does.
-            let insets = DSRowInsets(theme, hasEdges: false)
-            VStack(spacing: 0) {
-                line(stroke)
-                ForEach(items) { item in
-                    section(item, style, insets: (insets.content, insets.outset), radius: style.radius("radius"))
-                    line(stroke)
-                }
+        let isCard = style.option("container", as: Container.self) == .card, radius = style.radius("radius")
+        // Without cards the text starts where a List Item's does.
+        let insets = DSRowInsets(theme, hasEdges: false)
+        VStack(spacing: isCard ? theme.space.sm : 0) {
+            if !isCard { line(stroke) }
+            ForEach(items) { item in
+                section(item, style, insets: isCard ? (theme.space.lg, 0) : (insets.content, insets.outset), radius: isCard ? max(0, radius - stroke) : radius)
+                    .modifier(DSGroupBox(box: isCard ? DSBox(theme.fill(.surface, stroke: stroke), radius: radius) : nil))
+                if !isCard { line(stroke) }
             }
         }
     }

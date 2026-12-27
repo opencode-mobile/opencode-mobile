@@ -97,12 +97,12 @@ private struct DSPickerList<Value: Hashable>: View {
         .accessibilityLabel(label)
     }
 
-    @ViewBuilder private func rows(_ options: [DSPickerOption<Value>], isFirst: Bool, _ style: DSComponentStyle) -> some View {
+    private func rows(_ options: [DSPickerOption<Value>], isFirst: Bool, _ style: DSComponentStyle) -> some View {
         let isCard = style.option("container", as: Container.self) == .card
         let isDivided = style.option("separator", as: Separator.self) == .divider
         let line = isCard ? theme.component("listGroup").stroke("stroke") : 0
         let radius = style.radius("radius")
-        let list = VStack(spacing: 0) {
+        return VStack(spacing: 0) {
             ForEach(options.indices, id: \.self) { index in
                 if isDivided, index > 0 { DSDivider() }
                 row(options[index], corners: isCard ? corners(index, of: options.count) : [], radius: max(0, radius - line), isCard: isCard, style)
@@ -111,11 +111,7 @@ private struct DSPickerList<Value: Hashable>: View {
             }
         }
         .dsTouchGap(vertical: 0)
-        if isCard {
-            list.padding(line).dsBox(DSBox(theme.fill(.surface, stroke: line), radius: radius))
-        } else {
-            list
-        }
+        .modifier(DSGroupBox(box: isCard ? DSBox(theme.fill(.surface, stroke: line), radius: radius) : nil))
     }
 
     /// The edges of a card's row that are square, where it meets the next one.
@@ -244,6 +240,7 @@ private struct DSPickerWheel<Value: Hashable>: View {
                 ForEach(options.indices, id: \.self) { index in row(index, height: height, mark, style) }
             }
             .scrollTargetLayout()
+            .dsFocusMark(.restsItself)
         }
         .contentMargins(.vertical, (Self.shown - 1) / 2 * height, for: .scrollContent)
         .scrollTargetBehavior(.viewAligned)
@@ -254,7 +251,7 @@ private struct DSPickerWheel<Value: Hashable>: View {
                 .init(color: .clear, location: 0), .init(color: .black, location: 0.35), .init(color: .black, location: 0.65), .init(color: .clear, location: 1),
             ], startPoint: .top, endPoint: .bottom)
         }
-        .background { band(mark, style).frame(height: height) }
+        .background { band(mark, style).frame(height: height).dsFocusMark(.heart) }
         .background {
             Text(verbatim: " ").dsTextStyle(style.text("titleText")).hidden().accessibilityHidden(true)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { line = $0 }

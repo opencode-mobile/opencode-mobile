@@ -147,6 +147,7 @@ private struct DSPopoverPanel<Content: View>: View {
         DSHug(maxWidth: theme.size.touch * 7) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) { content() }.fixedSize(horizontal: false, vertical: true).padding(style.space("pad"))
+                    .dsReadsFromTop(label)
             }
             .scrollBounceBehavior(.basedOnSize)
         }

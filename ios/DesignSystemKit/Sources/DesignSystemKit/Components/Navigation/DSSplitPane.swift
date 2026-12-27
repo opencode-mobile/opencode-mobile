@@ -68,6 +68,9 @@ public struct DSSplitPane<Primary: View, Secondary: View>: View {
                 primary
                     .environment(\.dsPreviewState, nil)
                     .environment(\.dsPaneIsAlone, isStacked)
+                    #if os(iOS)
+                        .background { DSFocusAnchor(box: opener.first).accessibilityHidden(true) }
+                    #endif
                     .modifier(DSHiddenPane(isHidden: isStacked ? showsSecondary : isClosed))
                 divider(style, room: room, isClosed: isClosed, isStacked: isStacked)
                     .opacity(isStacked ? 0 : 1)
@@ -85,6 +88,7 @@ public struct DSSplitPane<Primary: View, Secondary: View>: View {
             .animation(reducesMotion || !isStacked ? nil : theme.motion.animation(.standard), value: showsSecondary)
             .dsKeys(keys(room), isOn: hasAccessFocus && !hasFocus && !isStacked)
             #if os(iOS)
+                .onChange(of: isClosed) { if isClosed { opener.closes() } }
                 .onChange(of: showsSecondary) { if isStacked { opener.changed(toSecondary: showsSecondary) } }
                 .background { DSFocusAnchor(box: opener.anchor).accessibilityHidden(true) }
             #endif
@@ -128,6 +132,9 @@ public struct DSSplitPane<Primary: View, Secondary: View>: View {
                         .accessibilityAdjustableAction { adjust($0, room) }
                         .accessibilityAction { toggle() }
                         .accessibilityHidden(isStacked)
+                        #if os(iOS)
+                            .background { DSFocusAnchor(box: opener.divider).accessibilityHidden(true) }
+                        #endif
                     if showsHandle { Color.clear.frame(width: theme.size.touch, height: theme.size.touch * 1.5).accessibilityHidden(true) }
                 }
                 .contentShape(DSDividerTarget(
@@ -156,6 +163,10 @@ public struct DSSplitPane<Primary: View, Secondary: View>: View {
 
     private func setClosed(_ isClosed: Bool) {
         guard isClosed != self.isClosed else { return }
+        #if os(iOS)
+            // While the pane still has it.
+            if isClosed { opener.closes() }
+        #endif
         withAnimation(reducesMotion ? nil : theme.motion.animation(.standard)) {
             if let isCollapsed { isCollapsed.wrappedValue = isClosed } else { ownCollapsed = isClosed }
         }
@@ -257,7 +268,7 @@ private struct DSPaneLayout: Layout {
 private struct DSHiddenPane: ViewModifier {
     let isHidden: Bool
 
-    func body(content: Content) -> some View { content.dsBusy(isHidden).accessibilityHidden(isHidden) }
+    func body(content: Content) -> some View { content.dsBusy(isHidden).dsHidesContent(isHidden) }
 }
 
 /// The line with some room on both sides and the handle's larger place on it. Shapes are mirrored by the system.
@@ -303,11 +314,18 @@ private struct DSPaneSwipe: ViewModifier {
 #if os(iOS)
     /// Remembers what VoiceOver and the keyboard were on when the second pane opened, and goes back there with the list.
     @MainActor private final class DSPaneOpener {
-        let anchor = DSFocusAnchor.Box()
+        let anchor = DSFocusAnchor.Box(), divider = DSFocusAnchor.Box(), first = DSFocusAnchor.Box()
         private weak var element: NSObject?
 
+        /// Its divider is what brings the first pane back. A plain keyboard can only be in a field there. The system lets
+        /// nothing take focus from one, and the next arrow key goes to the divider.
+        func closes() {
+            guard let divider = divider.view, DSFocusInView.shared.isFocus(in: first.view) else { return }
+            DSFocusAreaController.around(anchor.view)?.moveFocus(toControlIn: divider)
+        }
+
         func changed(toSecondary: Bool) {
-            sequence(first: anchor.view as UIResponder?, next: { $0?.next }).lazy.compactMap { $0 as? DSFocusAreaController }.first?.paneChanged(toSecondary: toSecondary)
+            DSFocusAreaController.around(anchor.view)?.paneChanged(toSecondary: toSecondary)
             if toSecondary {
                 element = UIAccessibility.focusedElement(using: .notificationVoiceOver) as? NSObject
                 UIAccessibility.post(notification: .screenChanged, argument: nil)

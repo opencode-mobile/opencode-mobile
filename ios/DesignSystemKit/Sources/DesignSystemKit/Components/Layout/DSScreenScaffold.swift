@@ -36,6 +36,9 @@ public struct DSScreenScaffold<
     @State private var safeBottom: CGFloat = 0
     /// The height between the bars.
     @State private var room: CGFloat = 0
+    /// With large text the floating buttons are taller than usual.
+    @State private var floatingHeight: CGFloat = 0
+    @State private var sideHeight: CGFloat = 0
     /// How far the wash has moved up with the content.
     @State private var washShift: CGFloat = 0
     @Environment(\.dsTheme) private var theme
@@ -113,8 +116,9 @@ public struct DSScreenScaffold<
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .overlay(alignment: .bottomTrailing) {
                     VStack(alignment: .trailing, spacing: theme.space.md) {
-                        floating
-                        if hasSide { besideTabBar }
+                        // A Snackbar goes away by itself.
+                        if Floating.self == DSSnackbarHost.self { floating } else { floating.modifier(DSFloatingPart { floatingHeight = $0 }) }
+                        if hasSide { besideTabBar.modifier(DSFloatingPart { sideHeight = $0 }) }
                     }
                     .environment(\.dsIsInFloatingSlot, true)
                     .padding(.horizontal, padX)
@@ -143,19 +147,14 @@ public struct DSScreenScaffold<
         } else if BesideTabBar.self == EmptyView.self {
             bottomBar.environment(\.dsBarPlacement, DSBarPlacement(margin: padX, bottomGap: gap))
         } else {
-            switch theme.component("tabBar").option("container", as: DSTabBarContainer.self) {
-            case .floating:
-                HStack(spacing: theme.space.sm) {
-                    bottomBar.environment(\.dsBarPlacement, DSBarPlacement(margin: padX, trailing: 0))
-                    besideTabBar.padding(.trailing, padX)
-                }
-                .padding(.bottom, gap)
-            case .docked:
-                let button = theme.size.controlLg + theme.space.sm
-                bottomBar
-                    .environment(\.dsBarPlacement, DSBarPlacement(margin: padX, trailing: button + theme.space.sm + padX))
-                    .overlay(alignment: .trailing) { besideTabBar.padding(.trailing, padX) }
+            let floats = theme.component("tabBar").option("container", as: DSTabBarContainer.self) == .floating
+            // Over a docked bar, which keeps this much free under it.
+            let room = theme.size.controlLg + theme.space.sm * 2 + padX
+            DSBarWithButton(gap: floats ? theme.space.sm : nil) {
+                bottomBar.environment(\.dsBarPlacement, DSBarPlacement(margin: padX, trailing: floats ? 0 : room))
+                besideTabBar.padding(.trailing, padX)
             }
+            .padding(.bottom, floats ? gap : 0)
         }
     }
 
@@ -201,7 +200,30 @@ public struct DSScreenScaffold<
     /// The last item can scroll clear of a floating control. A Snackbar goes away by itself.
     private func bottomSpace(hasSide: Bool) -> CGFloat {
         let hasButton = Floating.self != EmptyView.self && Floating.self != DSSnackbarHost.self || hasSide && BesideTabBar.self != EmptyView.self
-        return hasButton ? theme.size.controlLg + theme.space.xxl : theme.space.xl
+        guard hasButton else { return theme.space.xl }
+        let height = floatingHeight + (hasSide ? sideHeight + (floatingHeight > 0 && sideHeight > 0 ? theme.space.md : 0) : 0)
+        return max(theme.size.controlLg + theme.space.xxl, height + theme.space.lg + theme.space.xl)
+    }
+}
+
+/// A Tab Bar and the button at its end: beside it with a `gap`, over it without one.
+private struct DSBarWithButton: Layout {
+    let gap: CGFloat?
+
+    private func bar(_ width: CGFloat?, _ subviews: Subviews) -> ProposedViewSize {
+        let button = subviews.dropFirst().first?.sizeThatFits(.unspecified).width ?? 0
+        return ProposedViewSize(width: width.map { max(0, $0 - (gap.map { $0 + button } ?? 0)) }, height: nil)
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
+        guard let first = subviews.first else { return .zero }
+        let size = first.sizeThatFits(bar(proposal.width, subviews)), button = subviews.dropFirst().first?.sizeThatFits(.unspecified) ?? .zero
+        return CGSize(width: proposal.width ?? size.width + (gap.map { $0 + button.width } ?? 0), height: gap == nil ? size.height : max(size.height, button.height))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
+        subviews.first?.place(at: CGPoint(x: bounds.minX, y: bounds.midY), anchor: .leading, proposal: bar(bounds.width, subviews))
+        subviews.dropFirst().first?.place(at: CGPoint(x: bounds.maxX, y: bounds.midY), anchor: .trailing, proposal: .unspecified)
     }
 }
 
@@ -271,6 +293,15 @@ private struct DSStripLayout: Layout {
 
     private func room(for subview: LayoutSubview, width: CGFloat?) -> ProposedViewSize {
         ProposedViewSize(width: width.map { max(0, $0 - 2 * (subview[DSStripMargin.self] ?? margin)) }, height: nil)
+    }
+}
+
+/// A button over the content.
+private struct DSFloatingPart: ViewModifier {
+    let onHeight: (CGFloat) -> Void
+
+    func body(content: Content) -> some View {
+        content.dsFocusMark(.cover).onGeometryChange(for: CGFloat.self) { $0.size.height } action: { onHeight($0) }
     }
 }
 

@@ -50,14 +50,14 @@ public struct DSIconButton: View {
         Group {
             if placement == .below { labelled } else { plain }
         }
-        .dsBusy(isLoading)
+        .dsLoading(isLoading)
         .accessibilityLabel(label)
     }
 
     private var plain: some View {
         let style = theme.component("iconButton")
         let side = cell?.side ?? barLook?.circle ?? style.size(size == .regular ? "size" : "sizeCompact")
-        let button = Button(action: action) { face.dsIconFrame(side) }
+        let button = Button(action: press) { face.dsIconFrame(side) }
         return Group {
             // The cells of a capsule touch, so a focus ring stays inside its own.
             if barLook?.isInCapsule == true {
@@ -79,7 +79,7 @@ public struct DSIconButton: View {
         case .accent: theme.colors.accentText
         }
         let side = style.size(size == .regular ? "sizeLabelled" : "sizeCompact") * iconScale
-        return Button(action: action) { DSSquareInPlace(side: side) { face } }
+        return Button(action: press) { DSSquareInPlace(side: side) { face } }
             .buttonStyle(DSLabelledShapeStyle(
                 box: box(style), gap: style.space("labelGap"),
                 words: Text(label).dsTextStyle(style.text("labelText")).foregroundStyle(color)
@@ -87,6 +87,8 @@ public struct DSIconButton: View {
             // In the middle of a Grid cell, at its top.
             .frame(maxWidth: fillsCell ? .infinity : nil, maxHeight: fillsCell ? .infinity : nil, alignment: .top)
     }
+
+    private func press() { if !isLoading { action() } }
 
     private var glyphSize: DSIcon.Size { barLook?.glyph ?? (size == .regular ? .medium : .small) }
 

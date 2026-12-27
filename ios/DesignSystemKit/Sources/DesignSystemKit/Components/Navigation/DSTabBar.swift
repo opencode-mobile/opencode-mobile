@@ -59,34 +59,35 @@ public struct DSTabBar<ID: Hashable>: View {
         if !isHidden { bar }
     }
 
-    @ViewBuilder private var bar: some View {
+    /// The same views in every style, so an item keeps the keyboard's focus when the style changes.
+    private var bar: some View {
         let style = theme.component("tabBar")
         let stroke = style.stroke("stroke")
         let isPadded = style.option("indicator", as: DSTabBarIndicator.self) == .pill
-        switch style.option("container", as: DSTabBarContainer.self) {
-        case .floating:
-            row(style, spacing: theme.space.xxs)
-                .padding(theme.space.xs + stroke)
-                .dsBox(DSBox(fill(style, stroke: stroke), radius: style.radius("radius"), elevation: style.elevation("elevation")))
-                .padding(.leading, placement.margin)
-                .padding(.trailing, placement.trailing ?? placement.margin)
-                .padding(.bottom, placement.bottomGap)
-        case .docked:
-            row(style, spacing: 0)
-                .padding(isPadded ? theme.space.xs : 0)
-                // The bar runs on under a button beside its items.
-                .padding(.vertical, placement.trailing != nil && !isPadded ? theme.space.xs : 0)
-                .padding(.trailing, placement.trailing.map { $0 - (isPadded ? theme.space.xs : 0) } ?? 0)
-                .padding(.top, stroke)
-                .overlay(alignment: .top) {
+        let floats = style.option("container", as: DSTabBarContainer.self) == .floating
+        let padding = isPadded ? theme.space.xs : 0, floating = DSBox(fill(style, stroke: stroke), radius: style.radius("radius"), elevation: style.elevation("elevation"))
+        return row(style, spacing: floats ? theme.space.xxs : 0)
+            .padding(floats ? theme.space.xs : padding)
+            // A docked bar runs on under a button beside its items.
+            .padding(.vertical, !floats && placement.trailing != nil && !isPadded ? theme.space.xs : 0)
+            .padding(.trailing, floats ? 0 : placement.trailing.map { $0 - padding } ?? 0)
+            .padding(.top, floats ? 0 : stroke)
+            .modifier(DSGroupBox(box: floats ? floating : nil))
+            .overlay(alignment: .top) {
+                if !floats {
                     Rectangle().fill(theme.colors.border).frame(height: stroke).ignoresSafeArea(edges: .horizontal).accessibilityHidden(true)
                 }
-                // One shape out to the edges of the screen, or its shadow would show under the items.
-                .background {
+            }
+            // One shape out to the edges of the screen, or its shadow would show under the items.
+            .background {
+                if !floats {
                     Color.clear.dsBox(DSBox(fill(style), radius: theme.shape.none, elevation: style.elevation("elevation")))
                         .ignoresSafeArea(edges: [.bottom, .horizontal])
                 }
-        }
+            }
+            .padding(.leading, floats ? placement.margin : 0)
+            .padding(.trailing, floats ? placement.trailing ?? placement.margin : 0)
+            .padding(.bottom, floats ? placement.bottomGap : 0)
     }
 
     private func fill(_ style: DSComponentStyle, stroke: CGFloat = 0) -> DSFillStyle {

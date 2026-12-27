@@ -58,7 +58,7 @@ public struct DSBottomSheet<Content: View>: View {
                 onEscape: onDismiss,
                 dismissLabel: dismissLabel
             ) {
-                panel(style)
+                panel(style, room: height(in: area.size.height) ?? max(0, area.size.height - theme.space.xl))
                     .frame(height: height(in: area.size.height))
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { panelHeight = $0 }
                     .padding(.bottom, overhang)
@@ -88,14 +88,19 @@ public struct DSBottomSheet<Content: View>: View {
         }
     }
 
-    private func panel(_ style: DSComponentStyle) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            head(style).layoutPriority(1)
-            Group {
-                if detent == .content { DSHug(fillsWidth: true) { scroller } } else { scroller }
-            }
-            .environment(\.dsPreviewState, nil)
-            if !actions.isEmpty || leadingAction != nil { buttons.layoutPriority(1).environment(\.dsPreviewState, nil) }
+    private func panel(_ style: DSComponentStyle, room: CGFloat) -> some View {
+        DSOverlayColumn(room: room, label: title, hugs: detent == .content) {
+            head(style)
+        } content: {
+            VStack(alignment: .leading, spacing: 0) { content }
+                .environment(\.dsSheetMargin, theme.space.screen)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, theme.space.xs)
+                .padding(.horizontal, theme.space.screen)
+                .padding(.bottom, theme.space.lg)
+                .environment(\.dsPreviewState, nil)
+        } foot: {
+            if !actions.isEmpty || leadingAction != nil { buttons.environment(\.dsPreviewState, nil) }
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .contain)
@@ -118,7 +123,6 @@ public struct DSBottomSheet<Content: View>: View {
         .padding(.top, hasGrabber ? theme.space.sm : theme.space.lg)
         .padding(.horizontal, theme.space.screen)
         .padding(.bottom, theme.space.md)
-        .fixedSize(horizontal: false, vertical: true)
         .contentShape(Rectangle())
         // Dragging the head is for a finger, so the keyboard does not stop there.
         .accessibilityRespondsToUserInteraction(false)
@@ -127,18 +131,6 @@ public struct DSBottomSheet<Content: View>: View {
             guard !isTouched, !isClosing else { return }
             withAnimation(theme.motion.animation(.standard)) { drag = nil }
         }
-    }
-
-    private var scroller: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) { content }
-                .environment(\.dsSheetMargin, theme.space.screen)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.top, theme.space.xs)
-                .padding(.horizontal, theme.space.screen)
-                .padding(.bottom, theme.space.lg)
-        }
-        .scrollBounceBehavior(.basedOnSize)
     }
 
     private var buttons: some View {
@@ -152,7 +144,6 @@ public struct DSBottomSheet<Content: View>: View {
         .padding(.top, theme.space.sm)
         .padding(.horizontal, theme.space.screen)
         .padding(.bottom, theme.space.xl)
-        .fixedSize(horizontal: false, vertical: true)
     }
 
     // MARK: Dragging

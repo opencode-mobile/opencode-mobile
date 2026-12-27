@@ -8,8 +8,11 @@ struct GuideScreen: View {
 
     var body: some View {
         DSScreenScaffold {
-            let guide = MarkdownSamples.named("guide")
-            DSRenderedMarkdown(guide, imageLabel: "Image", words: .sample) { notices.tap(MarkdownSamples.label(of: $0, in: guide)) }
+            switch MarkdownSamples.named("guide") {
+            case let .success(guide):
+                DSRenderedMarkdown(guide, imageLabel: "Image", words: .sample) { notices.tap(MarkdownSamples.label(of: $0, in: guide)) }
+            case let .failure(missing): DSText(missing.reason, tone: .danger)
+            }
         } topBar: {
             DSTopBar("Guide", leading: .back, leadingLabel: "Back", actions: [
                 DSBarAction(.share, label: "Share") { notices.tap("Share") },

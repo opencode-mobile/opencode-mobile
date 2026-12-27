@@ -99,6 +99,10 @@ private struct DSSnackbarVisitView: View {
     @Environment(\.dsTheme) private var theme
     @Environment(\.accessibilityVoiceOverEnabled) private var hasVoiceOver
     @State private var isHovered = false
+    #if os(iOS)
+        @State private var anchor = DSFocusAnchor.Box()
+        @State private var hasKeyFocus = false
+    #endif
     @AccessibilityFocusState private var isRead: Bool
 
     /// To read a short message. No style changes how fast people read.
@@ -110,7 +114,19 @@ private struct DSSnackbarVisitView: View {
             tone: visit.tone,
             action: visit.actionLabel == nil ? .none : .button,
             actionLabel: visit.actionLabel ?? ""
-        ) { leave(true) }
+        ) {
+            #if os(iOS)
+                // Focus goes back to where it was before the button that is about to go.
+                DSFocusAreaController.around(anchor.view)?.returnFocus(from: anchor.view)
+            #endif
+            leave(true)
+        }
+        #if os(iOS)
+            .background { DSFocusAnchor(box: anchor).accessibilityHidden(true) }
+            .onReceive(NotificationCenter.default.publisher(for: UIFocusSystem.didUpdateNotification)) {
+                hasKeyFocus = DSFocusInView.isFocus(of: $0, in: anchor.view)
+            }
+        #endif
             .onHover { isHovered = $0 }
             .accessibilityFocused($isRead)
             .accessibilityAction(.escape) { leave(false) }
@@ -123,6 +139,9 @@ private struct DSSnackbarVisitView: View {
     }
 
     private var isHeld: Bool {
-        isHovered || isRead || (hasVoiceOver && visit.actionLabel != nil)
+        #if os(iOS)
+            if hasKeyFocus { return true }
+        #endif
+        return isHovered || isRead || (hasVoiceOver && visit.actionLabel != nil)
     }
 }

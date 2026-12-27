@@ -65,6 +65,7 @@ public struct DSImageViewer: View {
     @Environment(\.dsOverlayPhase) private var phase
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var hasVoiceOver
+    @Environment(\.accessibilitySwitchControlEnabled) private var hasSwitchControl
     @Environment(\.layoutDirection) private var layoutDirection
 
     private enum Drag { case turn, fall, move(from: CGSize), nothing }
@@ -126,8 +127,8 @@ public struct DSImageViewer: View {
         }
     }
 
-    /// Focus on one of their buttons brings them back, and VoiceOver always finds them.
-    private var showsBars: Bool { !areBarsHidden || !focusedBars.isEmpty || hasVoiceOver }
+    /// Focus on one of their buttons brings them back, and VoiceOver and Switch Control always find them.
+    private var showsBars: Bool { !areBarsHidden || !focusedBars.isEmpty || hasVoiceOver || hasSwitchControl }
 
     // MARK: Bars
 

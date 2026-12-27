@@ -47,12 +47,16 @@ public struct DSSwipeActions<Row: View>: View {
     @State private var bare: [Edge: CGFloat] = [:]
     /// The action the keyboard is on.
     @State private var focused: FocusedAction?
+    #if os(iOS)
+        @State private var anchor = DSFocusAnchor.Box()
+    #endif
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsPreviewState) private var previewState
     @Environment(\.dsScreenColor) private var screenColor
     @Environment(\.dsRowGround) private var rowGround
     @Environment(\.dsGroupHasEdges) private var groupHasEdges
     @Environment(\.accessibilityVoiceOverEnabled) private var hasVoiceOver
+    @Environment(\.accessibilitySwitchControlEnabled) private var hasSwitchControl
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
     @Environment(\.dsSwipeStaysOpen) private var staysOpen
 
@@ -103,9 +107,12 @@ public struct DSSwipeActions<Row: View>: View {
         }
         .mask { DSSwipeClip(isOn: shown != nil) }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        #if os(iOS)
+            .background { DSFocusAnchor(box: anchor).accessibilityHidden(true) }
+        #endif
         .modifier(DSSwipeGesture(onMove: move, onEnd: release, onCancel: { settle(at: revealed) }))
         .modifier(DSSwipeCloser(isOpen: revealed != nil && previewState != .committed && !staysOpen, isFocused: focused != nil) { reveal(nil) })
-        .dsKeys([DSKey(.escape) { reveal(nil) }], isOn: revealed != nil && focused != nil)
+        .dsKeys([DSKey(.escape) { close(returnsFocus: true) }], isOn: revealed != nil && focused != nil)
         .padding(.horizontal, -reach)
         .accessibilityElement(children: .contain)
         .preference(key: DSRowReach.self, value: reach)
@@ -129,10 +136,11 @@ public struct DSSwipeActions<Row: View>: View {
                 }
             }
             .clipShape(DSBoxShape(radius: radius, squareEdges: edge == .leading ? .trailing : .leading))
-            // Not drawn under a closed row, but there for the keyboard. VoiceOver has the row's own actions instead.
+            // Not drawn under a closed row, but there for Full Keyboard Access: it passes no key on that could open the row, so
+            // the row opens for the focus itself. VoiceOver and Switch Control have the row's own actions instead.
             .opacity(isShown ? 1 : 0.001)
             .allowsHitTesting(isShown)
-            .accessibilityHidden(hasVoiceOver && !isShown)
+            .dsHidesContent(!isShown && (hasVoiceOver || hasSwitchControl))
             .background { measures(edge, list, style) }
         }
     }
@@ -141,17 +149,20 @@ public struct DSSwipeActions<Row: View>: View {
     private func focusChanged(to hasFocus: Bool, at place: FocusedAction) {
         if hasFocus {
             focused = place
-            if revealed != place.edge { reveal(place.edge) }
+            if revealed != place.edge { settle(at: place.edge, isAtOnce: true) }
         } else if focused == place {
             focused = nil
-            reveal(nil)
+            settle(at: nil, isAtOnce: true)
         }
     }
 
     private func action(_ item: DSSwipeAction, isBare: Bool, tuck: CGFloat, edge: Edge, _ style: DSComponentStyle) -> some View {
         Button {
+            // Focus can still be on an action of a closed row, which then only opens.
+            guard revealed == edge else { return settle(at: edge, isAtOnce: focused != nil) }
+            let hadFocus = focused != nil
             item.action()
-            reveal(nil)
+            close(returnsFocus: hadFocus)
         } label: {
             DSSwipeActionFace(action: item, isBare: isBare)
                 .padding(edge == .leading ? .trailing : .leading, tuck)
@@ -159,6 +170,8 @@ public struct DSSwipeActions<Row: View>: View {
         }
         .buttonStyle(DSInsetPressableStyle(box: DSBox(fill(item.tone, style), radius: 0, clipsContent: true)))
         .dsPreviewState(nil)
+        // The ring goes round the part that shows.
+        .contentShape(.accessibility, DSUntucked(tuck: tuck, isAtStart: edge == .trailing))
         .accessibilityLabel(item.label)
     }
 
@@ -212,8 +225,18 @@ public struct DSSwipeActions<Row: View>: View {
         settle(at: edge)
     }
 
-    private func settle(at edge: Edge?) {
-        withAnimation(reducesMotion ? nil : theme.motion.animation(.standard)) {
+    /// With focus on the row, which has just lost it to an action.
+    private func close(returnsFocus: Bool) {
+        settle(at: nil, isAtOnce: returnsFocus)
+        #if os(iOS)
+            guard returnsFocus, let view = anchor.view else { return }
+            DSFocusAreaController.around(view)?.moveFocus(to: view.convert(view.bounds, to: nil))
+        #endif
+    }
+
+    /// `isAtOnce` is for a key.
+    private func settle(at edge: Edge?, isAtOnce: Bool = false) {
+        withAnimation(reducesMotion || isAtOnce ? nil : theme.motion.animation(.standard)) {
             drag = nil
             committed = nil
             if let external { external.wrappedValue = edge } else { ownRevealed = edge }
@@ -303,6 +326,16 @@ private struct DSSwipeActionFace: View {
         .padding(.horizontal, label == .beside ? theme.space.xl : theme.space.md)
         .padding(.vertical, theme.space.xs)
         .frame(minWidth: theme.size.touch * 1.5)
+    }
+}
+
+/// An action without the part that lies under the row's rounded corners.
+private struct DSUntucked: Shape {
+    let tuck: CGFloat
+    let isAtStart: Bool
+
+    func path(in rect: CGRect) -> Path {
+        Path(CGRect(x: rect.minX + (isAtStart ? tuck : 0), y: rect.minY, width: max(0, rect.width - tuck), height: rect.height))
     }
 }
 

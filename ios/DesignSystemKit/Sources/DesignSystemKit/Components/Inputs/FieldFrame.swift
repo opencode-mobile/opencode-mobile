@@ -101,6 +101,7 @@ private struct DSFieldFrame: ViewModifier {
                 if look.field == .inverse { Color.clear.dsFocusRing(radius: look.radius, isFocused: status.isActive).allowsHitTesting(false) }
             }
             .dsAnimates(.quick, value: status.isActive)
+            .dsFocusMark(.whole)
     }
 
     private var fill: DSFillStyle {

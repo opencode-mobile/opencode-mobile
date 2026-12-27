@@ -1,6 +1,12 @@
 import SwiftUI
 
 extension View {
+    /// `accessibilityHidden` for a view that holds others. With `false` that one brings out what is hidden inside, such as a
+    /// Divider, which Full Keyboard Access then stops at.
+    @ViewBuilder func dsHidesContent(_ isHidden: Bool) -> some View {
+        if #available(iOS 18, macOS 15, *) { accessibilityHidden(true, isEnabled: isHidden) } else { accessibilityHidden(isHidden) }
+    }
+
     /// Whether keyboard focus is on this view or on something in it. With Full Keyboard Access SwiftUI does not tell a
     /// button that it has focus, but UIKit does, so this compares places on the screen.
     func dsKeyboardFocus(_ action: @escaping (_ isFocused: Bool) -> Void) -> some View { modifier(DSKeyboardFocusReader(action: action)) }
@@ -20,7 +26,8 @@ extension View {
         }
     }
 
-    /// Scrolls the page just far enough to see this view when `isOn` becomes true.
+    /// Scrolls the page just far enough to see this view when `isOn` becomes true. For a part that only looks as if it has
+    /// focus: what the system gives focus to comes into view by itself, see `DSFocusInView`.
     @ViewBuilder func dsShowsItself(_ isOn: Bool) -> some View {
         #if os(iOS)
             background { DSScrollProbe(isOn: isOn).accessibilityHidden(true) }
@@ -126,10 +133,7 @@ private struct DSKeyboardFocusReader: ViewModifier {
             defer { probe.isOn = isOn }
             guard isOn, !probe.isOn else { return }
             // Once it has its new place.
-            Task { @MainActor in
-                let scroll = sequence(first: probe.superview, next: { $0?.superview }).lazy.compactMap { $0 as? UIScrollView }.first
-                scroll?.scrollRectToVisible(probe.convert(probe.bounds, to: scroll), animated: !UIAccessibility.isReduceMotionEnabled)
-            }
+            Task { @MainActor in DSFocusInView.shared.show(probe) }
         }
     }
 #endif
@@ -140,13 +144,12 @@ extension EnvironmentValues {
 }
 
 #if os(iOS)
-    /// Knows which screen a view is on, of those presented over each other.
     /// Keeps a view of UIKit's at the place of one of SwiftUI's, to find the page or the window it is on.
     struct DSFocusAnchor: UIViewRepresentable {
         final class Box {
             weak var view: UIView?
 
-            func isBeside(_ item: any UIFocusItem) -> Bool { Self.screen(of: item) === view.flatMap(Self.screen) }
+            func isBeside(_ item: any UIFocusEnvironment) -> Bool { Self.screen(of: item) === view.flatMap(Self.screen) }
 
             private static func screen(of environment: any UIFocusEnvironment) -> UIViewController? {
                 var found: UIViewController?

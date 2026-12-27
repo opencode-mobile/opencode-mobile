@@ -29,7 +29,7 @@ private struct DSOverlayHost<Controls: View, Front: View, Content: View>: View {
             DSFocusArea { focus in
                 VStack(spacing: 0) {
                     VStack(spacing: 0) { controls }
-                        .accessibilityHidden(isCovered)
+                        .dsHidesContent(isCovered)
                         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { focus.controlsEnd = $0 }
                     DSOverlayHostLayers(content: content) {
                         focus.overlaysChanged(isCovered: $0)
@@ -72,7 +72,7 @@ private struct DSOverlayHostLayers<Content: View>: View {
             .environment(\.dsHasOverlayHost, true)
             .environment(\.dsIsCovered, isCovered)
             .dsBusy(isCovered)
-            .accessibilityHidden(isCovered)
+            .dsHidesContent(isCovered)
             .overlayPreferenceValue(DSHostedOverlays.self) { overlays in
                 ZStack { ForEach(overlays) { $0.view } }
                     .onChange(of: overlays.map(\.id)) {
@@ -159,6 +159,11 @@ struct DSFirstFocus: View {
             return area.map { place.y < $0.controlsEnd } ?? false
         }
 
+        /// The one round a view. Nil in an app without a host.
+        static func around(_ view: UIView?) -> DSFocusAreaController? {
+            sequence(first: view as UIResponder?, next: { $0?.next }).lazy.compactMap { $0 as? DSFocusAreaController }.first
+        }
+
         /// What had focus when the first overlay opened, or the control above the page that opened the next one.
         private weak var opener: (any UIFocusItem)?
         /// Where focus goes when UIKit asks this area.
@@ -193,6 +198,35 @@ struct DSFirstFocus: View {
             moveFocus(to: toSecondary ? nil : paneOpener, in: system)
         }
 
+        /// Focus goes back to what had it before it came to a control in `view`.
+        func returnFocus(from view: UIView?) {
+            guard let view, let system = UIFocusSystem.focusSystem(for: self), let focused = system.focusedItem, let before = DSFocusInView.shared.before,
+                  items(in: self.view).contains(where: { $0.item === focused && view.convert(view.bounds, to: nil).contains(CGPoint(x: $0.place.midX, y: $0.place.midY)) })
+            else { return }
+            moveFocus(to: before, in: system)
+        }
+
+        /// Focus goes to the control in `view`, before the one that has it closes.
+        func moveFocus(toControlIn view: UIView) {
+            guard let system = UIFocusSystem.focusSystem(for: self) else { return }
+            let to = view.convert(view.bounds, to: nil)
+            let found = items(in: self.view).filter { abs($0.place.height - to.height) < 1 && $0.place.contains(CGPoint(x: to.midX, y: to.midY)) }
+            // Full Keyboard Access can only press the one with a label.
+            guard let item = (found.first { ($0.item as? NSObject)?.accessibilityLabel != nil } ?? found.first)?.item else { return }
+            moveFocus(to: item, in: system)
+        }
+
+        /// Focus goes to the control that is about at `place` in the window.
+        func moveFocus(to place: CGRect) {
+            guard let system = UIFocusSystem.focusSystem(for: self), system.focusedItem != nil else { return }
+            func shared(_ other: CGRect) -> CGFloat {
+                let common = place.intersection(other)
+                return common.isNull ? 0 : common.width * common.height / max(place.width * place.height, other.width * other.height)
+            }
+            guard let best = items(in: view).max(by: { shared($0.place) < shared($1.place) }), shared(best.place) > 0.5 else { return }
+            moveFocus(to: best.item, in: system)
+        }
+
         /// To the first control there is without an `opener`.
         private func moveFocus(to opener: (any UIFocusItem)?, in system: UIFocusSystem) {
             target = opener
@@ -200,10 +234,11 @@ struct DSFirstFocus: View {
             move = Task {
                 // What was covered can take focus a few frames later, and what has opened once it stands still.
                 var last: CGRect?
-                for _ in 0 ..< 30 {
+                for turn in 0 ..< 30 {
                     do { try await Task.sleep(for: .milliseconds(50)) } catch { return }
                     if opener == nil {
-                        let first = firstOverlayItem
+                        // After a while it moves no more, and has its first control further down, where it scrolls.
+                        let first = firstOverlayItem(isInSight: turn < 10)
                         if let first, first.place == last { target = first.item }
                         last = first?.place
                     }
@@ -238,10 +273,10 @@ struct DSFirstFocus: View {
 
         /// The control the overlay has marked, the field it has put the cursor in, or else the first control under the ones
         /// above the page. While the page is covered it is the overlay's.
-        private var firstOverlayItem: (item: any UIFocusItem, place: CGRect)? {
+        private func firstOverlayItem(isInSight: Bool) -> (item: any UIFocusItem, place: CGRect)? {
             // One that slides in stands still under the window first.
             let end = view.window?.bounds.maxY ?? 0
-            let items = items(in: view).filter { $0.place.minY >= controlsEnd && $0.place.maxY <= end }
+            let items = items(in: view, reach: isInSight ? 0 : 4000).filter { $0.place.minY >= controlsEnd && (!isInSight || $0.place.maxY <= end) }
             if let field = Self.mark(in: view) ?? Self.editedField(in: view) {
                 let middle = field.convert(CGPoint(x: field.bounds.midX, y: field.bounds.midY), to: nil)
                 if let item = items.last(where: { $0.place.contains(middle) && $0.place.height <= field.bounds.height * 2 }) { return item }
@@ -253,11 +288,11 @@ struct DSFirstFocus: View {
             }
         }
 
-        private func items(in environment: any UIFocusEnvironment) -> [(item: any UIFocusItem, place: CGRect)] {
+        private func items(in environment: any UIFocusEnvironment, reach: CGFloat = 0) -> [(item: any UIFocusItem, place: CGRect)] {
             guard let container = environment.focusItemContainer, let window = view.window else { return [] }
-            let area = window.convert(window.bounds, to: container.coordinateSpace)
+            let area = window.convert(window.bounds.insetBy(dx: 0, dy: -reach), to: container.coordinateSpace)
             return container.focusItems(in: area).flatMap { item in
-                (item.canBecomeFocused ? [(item, container.coordinateSpace.convert(item.frame, to: window))] : []) + items(in: item)
+                (item.canBecomeFocused ? [(item, container.coordinateSpace.convert(item.frame, to: window))] : []) + items(in: item, reach: reach)
             }
         }
     }

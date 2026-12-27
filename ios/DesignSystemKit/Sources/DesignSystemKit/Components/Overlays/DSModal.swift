@@ -49,26 +49,27 @@ public struct DSModal<Content: View, Action: View>: View {
         GeometryReader { area in
             // The card runs on below the edge, so only its top corners show.
             let overhang = area.safeAreaInsets.bottom + style.radius("radius").rounded(.up)
+            let above = isCard ? max(0, theme.space.xl - area.safeAreaInsets.top) : 0
             DSOverlayLayer(
                 scrim: theme.colors.scrim, alignment: .bottom, transition: .move(edge: .bottom).combined(with: .offset(y: overhang + area.safeAreaInsets.top)),
                 onTapOutside: nil, onEscape: onDismiss, isInstantWhenReduced: true
             ) {
                 // One tree for both, so what is typed stays when the style changes.
-                panel(style, top: isCard ? theme.space.sm : 0)
+                panel(style, top: isCard ? theme.space.sm : 0, room: max(0, area.size.height - above))
                     .padding(.bottom, isCard ? overhang : 0)
                     .background { fill.ignoresSafeArea(edges: isCard ? [] : .all) }
                     .clipShape(DSOptionalClip(shape: isCard ? dsShape(style.radius("radius")) : nil))
                     .padding(.bottom, isCard ? -overhang : 0)
                     .frame(maxWidth: isCard ? widest : .infinity)
-                    .padding(.top, isCard ? max(0, theme.space.xl - area.safeAreaInsets.top) : 0)
+                    .padding(.top, above)
             }
         }
     }
 
     private var widest: CGFloat { theme.size.touch * 14 }
 
-    private func panel(_ style: DSComponentStyle, top: CGFloat) -> some View {
-        VStack(spacing: 0) {
+    private func panel(_ style: DSComponentStyle, top: CGFloat, room: CGFloat) -> some View {
+        DSOverlayColumn(room: room, label: title, hugs: false) {
             DSTopBar(
                 title, leading: leading == .close ? .close : .back, leadingLabel: leadingLabel, actions: barAction.map { [$0] } ?? [],
                 onLeading: onDismiss, actionsContent: { action }
@@ -76,22 +77,20 @@ public struct DSModal<Content: View, Action: View>: View {
             .environment(\.dsTheme, theme.overriding("topBar", ["fill": "transparent", "titleAlign": style.option("titleAlign")]))
             .environment(\.dsScreenIsScrolled, false)
             .padding(.top, top)
-            .layoutPriority(1)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) { content }
-                    .frame(maxWidth: widest, alignment: .leading)
-                    .padding(.top, theme.space.md)
-                    .padding(.horizontal, theme.space.screen)
-                    .padding(.bottom, theme.space.xl)
-                    .frame(maxWidth: .infinity)
-                    .environment(\.dsScreenMargin, theme.space.screen)
-                    .environment(\.dsBleed, 0)
-            }
-            .scrollBounceBehavior(.basedOnSize)
-            .scrollDismissesKeyboard(.interactively)
-            .background { if phase == .shown { DSFirstFieldFocus() } }
-            if !actions.isEmpty { buttons.layoutPriority(1) }
+        } content: {
+            VStack(alignment: .leading, spacing: 0) { content }
+                .frame(maxWidth: widest, alignment: .leading)
+                .padding(.top, theme.space.md)
+                .padding(.horizontal, theme.space.screen)
+                .padding(.bottom, theme.space.xl)
+                .frame(maxWidth: .infinity)
+                .environment(\.dsScreenMargin, theme.space.screen)
+                .environment(\.dsBleed, 0)
+                .background { if phase == .shown { DSFirstFieldFocus() } }
+        } foot: {
+            if !actions.isEmpty { buttons.frame(maxWidth: .infinity) }
         }
+        .scrollDismissesKeyboard(.interactively)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(title)
@@ -105,7 +104,6 @@ public struct DSModal<Content: View, Action: View>: View {
         .padding(.top, theme.space.sm)
         .padding(.horizontal, theme.space.screen)
         .padding(.bottom, theme.space.xl)
-        .fixedSize(horizontal: false, vertical: true)
     }
 }
 

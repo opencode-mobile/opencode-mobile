@@ -3,11 +3,21 @@ import Foundation
 
 /// The sample texts of the spec, each with the document the apps' parser makes of it.
 public enum MarkdownSamples {
-    public static let all: [String: DSMarkdownDocument] = {
-        do { return try decode(DSLibrary.sample("markdown")) } catch { fatalError("Playground: cannot read the Markdown samples: \(error)") }
-    }()
+    /// A sample that cannot be drawn says why, in its own place.
+    public struct Missing: Error, Equatable {
+        public let reason: String
+    }
 
-    public static func named(_ name: String) -> DSMarkdownDocument { all[name] ?? DSMarkdownDocument([]) }
+    static let all = Result { try decode(DSLibrary.sample("markdown")) }
+
+    public static func named(_ name: String) -> Result<DSMarkdownDocument, Missing> { named(name, in: all) }
+
+    static func named(_ name: String, in samples: Result<[String: DSMarkdownDocument], any Error>) -> Result<DSMarkdownDocument, Missing> {
+        switch samples {
+        case let .success(all): all[name].map { .success($0) } ?? .failure(Missing(reason: "The spec has no sample \"\(name)\"."))
+        case let .failure(error): .failure(Missing(reason: "The samples cannot be read: \(error.localizedDescription)"))
+        }
+    }
 
     /// The words of the link to `destination`.
     public static func label(of destination: String, in document: DSMarkdownDocument) -> String {

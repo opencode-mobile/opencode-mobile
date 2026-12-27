@@ -120,10 +120,15 @@ private struct ChartSample: View {
 }
 
 private struct MarkdownSample: View {
-    let document: DSMarkdownDocument
+    let document: Result<DSMarkdownDocument, MarkdownSamples.Missing>
 
     init(_ name: String) { document = MarkdownSamples.named(name) }
-    init(document: DSMarkdownDocument) { self.document = document }
+    init(document: DSMarkdownDocument) { self.document = .success(document) }
 
-    var body: some View { DSRenderedMarkdown(document, imageLabel: "Image", words: .sample) { _ in } }
+    var body: some View {
+        switch document {
+        case let .success(document): DSRenderedMarkdown(document, imageLabel: "Image", words: .sample) { _ in }
+        case let .failure(missing): DSText(missing.reason, tone: .danger)
+        }
+    }
 }
