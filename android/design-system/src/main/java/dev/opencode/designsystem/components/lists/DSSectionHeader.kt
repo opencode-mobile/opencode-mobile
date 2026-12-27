@@ -1,18 +1,16 @@
 package dev.opencode.designsystem.components.lists
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.actions.DSLink
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.dsNaturalWidth
@@ -35,7 +33,7 @@ fun DSSectionHeader(
     val linked = action == DSSectionHeaderAction.link && actionContent != null
     Column(modifier.fillMaxWidth()) {
         if (rule == "above") Rule()
-        Row(
+        TitleRow(
             modifier =
                 Modifier
                     .dsNaturalWidth()
@@ -45,13 +43,13 @@ fun DSSectionHeader(
                         top = if (rule == "above") DSTheme.space.sm else DSTheme.space.xs,
                         bottom = if (rule == "below") DSTheme.space.sm else DSTheme.space.xs,
                     ),
-            horizontalArrangement = Arrangement.spacedBy(DSTheme.space.md),
-            verticalAlignment = Alignment.CenterVertically,
+            leastBesideButton = { 0.dp },
+            end = { if (linked) DSLink(actionContent, onAction) },
         ) {
             DSLabel(
                 text = title,
                 type = style.text("text"),
-                modifier = Modifier.weight(1f).semantics { heading() },
+                modifier = Modifier.semantics { heading() },
                 color =
                     when (style.option("color")) {
                         "accent" -> colors.accentText
@@ -59,7 +57,6 @@ fun DSSectionHeader(
                         else -> colors.textMuted
                     },
             )
-            if (linked) DSLink(actionContent, onAction)
         }
         if (rule == "below") Rule()
     }

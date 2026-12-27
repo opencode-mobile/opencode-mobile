@@ -45,6 +45,7 @@ import dev.opencode.designsystem.components.primitives.DSTextRole
 import dev.opencode.designsystem.draw.DSInteractionState
 import dev.opencode.designsystem.playground.Block
 import dev.opencode.designsystem.playground.ComponentSample
+import dev.opencode.designsystem.playground.Picture
 import dev.opencode.designsystem.playground.SettingSection
 import dev.opencode.designsystem.playground.WideSpecimen
 import dev.opencode.designsystem.spec.DSGlyph
@@ -237,7 +238,7 @@ private fun PaneColumn(content: @Composable () -> Unit) =
 @Composable
 private fun PaneSettings() {
     SettingSection("splitPane", "handle") { SamplePanes("resting") }
-    SettingSection("splitPane", "activeColor") { SamplePanes("dragging") }
+    SettingSection("splitPane", "activeColor") { Picture("dragging") { SamplePanes("dragging") } }
 }
 
 private const val RAIL_ROWS = 8

@@ -8,10 +8,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ProvidableCompositionLocal
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -24,16 +24,16 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.actions.DSRowButtons
 import dev.opencode.designsystem.components.actions.LocalDSRowButtons
 import dev.opencode.designsystem.components.actions.LocalDSRowEnd
@@ -53,6 +53,7 @@ import dev.opencode.designsystem.draw.focusShape
 import dev.opencode.designsystem.draw.outset
 import dev.opencode.designsystem.draw.rememberDSPress
 import dev.opencode.designsystem.spec.DSGlyph
+import dev.opencode.designsystem.spec.DSTypeRole
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.LocalDSContentColor
@@ -69,6 +70,8 @@ enum class DSListItemTrailing { none, chevron, value, control, badge }
  * goes in [leadingContent] or [trailingContent]. Those also take an Image, an Icon or two, or a Tag in place of what the
  * variant draws; a leading picture becomes a small thumbnail. A compact Button or an Icon Button in [trailingContent] is a
  * target of its own. A Button with a label goes below the text when there is no room for it beside it.
+ *
+ * Over 130% text the title and the subtitle are not cut short, and what stands beside them gives way to their longest word.
  *
  * [titleIcon] is a small mark after the title that always shows, and [titleIconLabel] says what it means.
  *
@@ -100,7 +103,7 @@ fun DSListItem(
     val fill = if (mark == "tonal") dsFill("tonal", DSTone.accent) else dsFill("ghost")
     val shape = if (LocalDSInBlock.current) LocalDSRowShape.current else style.shape("selectedRadius")
     val inset = rowInset()
-    val placed = modifier.focusShape(isControl = false).outset(start = inset.outset, end = inset.outset)
+    val placed = modifier.focusShape(isControl = false, isChosen = selected).outset(start = inset.outset, end = inset.outset)
     // The control dims itself, so the row dims only what is around it.
     val holdsControl = leading == DSListItemLeading.control || trailing == DSListItemTrailing.control
     val dimmed = Modifier.dsDisabled(!enabled && holdsControl)
@@ -116,11 +119,12 @@ fun DSListItem(
             checked?.let { toggleableState = ToggleableState(it) }
         }
 
-    // The width inside the row. Written while measuring it, before the end that reads it is measured.
-    val inside = remember { mutableIntStateOf(Constraints.Infinity) }
+    // An ellipsis would hide most of the words at a large text size, and nothing else on the row says them.
+    val whole = LocalDensity.current.fontScale > CUT_UP_TO
+    val top = lines == DSListItemLines.three
     val buttons = remember { DSRowButtons() }
     val content: @Composable () -> Unit = {
-        Row(
+        TitleRow(
             modifier =
                 Modifier
                     .dsNaturalWidth()
@@ -128,94 +132,66 @@ fun DSListItem(
                     .fillMaxWidth()
                     .heightIn(min = maxOf(style.size("minHeight"), DSTheme.size.touch))
                     .padding(horizontal = inset.padding, vertical = style.space("padY"))
-                    .layout { measurable, constraints ->
-                        inside.intValue = constraints.maxWidth
-                        val row = measurable.measure(constraints)
-                        layout(row.width, row.height) { row.place(0, 0) }
-                    },
-            horizontalArrangement = Arrangement.spacedBy(DSTheme.space.md),
-            verticalAlignment = if (lines == DSListItemLines.three) Alignment.Top else Alignment.CenterVertically,
-        ) {
-            Side(
-                LocalDSThumbnail,
-                // Two icons stand closer than other things do.
-                if (leading == DSListItemLeading.icon) DSTheme.space.xs else DSTheme.space.sm,
-                if (ownLeading) own else quiet,
-                if (leading ==
-                    DSListItemLeading.control
+                    .wrapContentHeight(if (top) Alignment.Top else Alignment.CenterVertically),
+            showsWhole = whole,
+            leastBesideButton = {
+                when {
+                    buttons.any -> TEXT_BESIDE_BUTTON
+                    whole && buttons.links -> 0.dp
+                    else -> null
+                }
+            },
+            mostEnd = MOST_SIDE,
+            beforeOnTop = top,
+            textOnTop = top,
+            endOnTop = top,
+            before = {
+                Side(
+                    LocalDSThumbnail,
+                    // Two icons stand closer than other things do.
+                    if (leading == DSListItemLeading.icon) DSTheme.space.xs else DSTheme.space.sm,
+                    if (ownLeading) own else quiet,
+                    if (leading == DSListItemLeading.control) Modifier.controlSide(checked) else dimmed,
                 ) {
-                    Modifier.atMostHalfWidth().controlSide(checked)
-                } else {
-                    Modifier.atMostHalfWidth().then(dimmed)
-                },
-            ) {
-                when (leading) {
-                    DSListItemLeading.none -> null
-                    DSListItemLeading.icon -> leadingIcon?.let { { LeadingIcon(it, iconFill) } } ?: leadingContent
-                    DSListItemLeading.avatar, DSListItemLeading.control -> leadingContent
+                    when (leading) {
+                        DSListItemLeading.none -> null
+                        DSListItemLeading.icon -> leadingIcon?.let { { LeadingIcon(it, iconFill) } } ?: leadingContent
+                        DSListItemLeading.avatar, DSListItemLeading.control -> leadingContent
+                    }
+                }
+            },
+            end = {
+                CompositionLocalProvider(LocalDSRowButtons provides buttons) {
+                    Side(
+                        LocalDSRowEnd,
+                        DSTheme.space.sm,
+                        if (ownTrailing) own else quiet,
+                        if (trailing == DSListItemTrailing.control) Modifier.controlSide(checked) else dimmed,
+                    ) {
+                        when (trailing) {
+                            DSListItemTrailing.none -> null
+                            DSListItemTrailing.chevron -> {
+                                { DSGlyphMark(DSGlyph.chevronRight, DSTheme.size.iconSm) }
+                            }
+                            DSListItemTrailing.value ->
+                                trailingValue?.let { { DSLabel(it, style.text("subtitleText")) } } ?: trailingContent
+                            DSListItemTrailing.control, DSListItemTrailing.badge -> trailingContent
+                        }
+                    }
+                }
+            },
+        ) {
+            Column(dimmed) {
+                TitleAndIcon(title, style.text("titleText"), titleColor(mark, fill), whole, titleIcon, titleIconLabel)
+                if (subtitle != null && lines != DSListItemLines.one) {
+                    val type = style.text("subtitleText")
+                    if (whole) {
+                        AddressLabel(subtitle, type, quiet)
+                    } else {
+                        DSLabel(subtitle, type, color = quiet, maxLines = if (top) 2 else 1)
+                    }
                 }
             }
-            TextAndEnd(
-                buttons = buttons,
-                rowWidth = { inside.intValue },
-                top = lines == DSListItemLines.three,
-                modifier = Modifier.weight(1f),
-                text = {
-                    Column(dimmed) {
-                        val titleLabel: @Composable (Modifier) -> Unit = {
-                            DSLabel(title, style.text("titleText"), it, color = titleColor(mark, fill), maxLines = 1)
-                        }
-                        if (titleIcon == null) {
-                            titleLabel(Modifier)
-                        } else {
-                            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(DSTheme.space.xs), Alignment.CenterVertically) {
-                                titleLabel(Modifier.weight(1f, fill = false))
-                                DSGlyphMark(
-                                    glyph = titleIcon,
-                                    size = DSTheme.size.iconSm,
-                                    color = DSTheme.colors.accentText,
-                                    accessibilityLabel = titleIconLabel,
-                                    solid = true,
-                                )
-                            }
-                        }
-                        if (subtitle != null && lines != DSListItemLines.one) {
-                            DSLabel(
-                                text = subtitle,
-                                type = style.text("subtitleText"),
-                                color = quiet,
-                                maxLines = if (lines == DSListItemLines.three) 2 else 1,
-                            )
-                        }
-                    }
-                },
-                end = {
-                    CompositionLocalProvider(LocalDSRowButtons provides buttons) {
-                        Side(
-                            LocalDSRowEnd,
-                            DSTheme.space.sm,
-                            if (ownTrailing) own else quiet,
-                            if (trailing ==
-                                DSListItemTrailing.control
-                            ) {
-                                Modifier.controlSide(checked)
-                            } else {
-                                dimmed
-                            },
-                        ) {
-                            when (trailing) {
-                                DSListItemTrailing.none -> null
-                                DSListItemTrailing.chevron -> {
-                                    { DSGlyphMark(DSGlyph.chevronRight, DSTheme.size.iconSm) }
-                                }
-                                DSListItemTrailing.value ->
-                                    trailingValue?.let { { DSLabel(it, style.text("subtitleText")) } } ?: trailingContent
-                                DSListItemTrailing.control, DSListItemTrailing.badge -> trailingContent
-                            }
-                        }
-                    }
-                },
-            )
         }
     }
 
@@ -247,6 +223,27 @@ fun DSListItem(
                     else -> Role.Switch
                 },
         ) { content() }
+    }
+}
+
+/** The [title], on one line unless it shows [whole], and the small mark after it, which keeps its room. */
+@Composable
+private fun TitleAndIcon(
+    title: String,
+    type: DSTypeRole,
+    color: Color,
+    whole: Boolean,
+    icon: DSGlyph?,
+    iconLabel: String?,
+) {
+    val lines = if (whole) Int.MAX_VALUE else 1
+    if (icon == null) {
+        DSLabel(title, type, color = color, maxLines = lines)
+        return
+    }
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(DSTheme.space.xs), Alignment.CenterVertically) {
+        DSLabel(title, type, Modifier.weight(1f, fill = false), color = color, maxLines = lines)
+        DSGlyphMark(icon, DSTheme.size.iconSm, color = DSTheme.colors.accentText, accessibilityLabel = iconLabel, solid = true)
     }
 }
 
@@ -332,3 +329,9 @@ private fun Modifier.selectedMark(
         else -> this
     }
 }
+
+/** Up to this text size the title and the subtitle are cut short, over it they show whole. */
+private const val CUT_UP_TO = 1.3f
+
+/** What stands before the text or after it takes at most this much of the row. */
+private const val MOST_SIDE = 0.5f

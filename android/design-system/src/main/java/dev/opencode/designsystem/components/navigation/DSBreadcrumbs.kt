@@ -34,6 +34,7 @@ import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.DSPressable
 import dev.opencode.designsystem.draw.cased
+import dev.opencode.designsystem.draw.claimFocus
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSComponentStyle
@@ -72,6 +73,7 @@ fun DSBreadcrumbs(
         val leaves = remember(short) { focused }
         LaunchedEffect(short) {
             if (leaves == null || leaves == 0) return@LaunchedEffect
+            claimFocus()
             if (short) more.requestFocus() else places[1].requestFocus()
         }
         Row(Modifier.heightIn(min = DSTheme.size.controlSm), verticalAlignment = Alignment.CenterVertically) {

@@ -14,6 +14,7 @@ import dev.opencode.designsystem.components.data.slopes
 import dev.opencode.designsystem.components.data.sparkDots
 import dev.opencode.designsystem.components.data.valuePlace
 import dev.opencode.designsystem.components.inputs.DSDay
+import dev.opencode.designsystem.components.inputs.dialScale
 import dev.opencode.designsystem.components.inputs.onStep
 import dev.opencode.designsystem.components.inputs.toDay
 import dev.opencode.designsystem.components.inputs.toMillis
@@ -277,5 +278,14 @@ class RecordsTest {
         assertNull(document.direction)
         assertEquals("one", (document.blocks[0] as DSMarkdownBlock.Other).text)
         assertEquals("x", ((document.blocks[1] as DSMarkdownBlock.Paragraph).inlines[0] as DSMarkdownInline.Other).text)
+    }
+
+    @Test
+    fun `a dial grows with the text, and gives way to fields where it has no room`() {
+        assertEquals(1f, dialScale(room = 1.2f, text = 1f))
+        assertEquals(0.97f, dialScale(room = 0.97f, text = 1f))
+        assertEquals(1.5f, dialScale(room = 2f, text = 1.95f)!!, 0.001f)
+        assertEquals(null, dialScale(room = 0.89f, text = 1f))
+        assertEquals(null, dialScale(room = 1.4f, text = 2f))
     }
 }

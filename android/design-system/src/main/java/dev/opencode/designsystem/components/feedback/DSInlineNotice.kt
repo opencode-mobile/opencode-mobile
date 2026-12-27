@@ -9,24 +9,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.dismiss
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
@@ -89,13 +82,7 @@ fun DSInlineNotice(
     val closes = dismissible || action == DSInlineNoticeAction.dismiss
     val closeLabel = if (dismissible) dismissLabel else actionLabel
     val inStack = LocalDSDismissFocus.current
-    val focus = LocalFocusManager.current
-    var hasFocus by remember { mutableStateOf(false) }
-    val onClose = {
-        // The focus goes on to what comes next before the button goes. A stack hands it to its next notice.
-        if (closes && hasFocus && inStack?.handsOn != true) focus.moveFocus(FocusDirection.Next)
-        if (dismissible) onDismiss() else onAction()
-    }
+    val onClose = if (dismissible) onDismiss else onAction
     val closeSide = DSTheme.component("iconButton").size("sizeCompact")
     val barWidth = DSTheme.stroke.thick * 2
     val barred = accent == "bar"
@@ -171,8 +158,7 @@ fun DSInlineNotice(
                     modifier =
                         Modifier
                             .align(Alignment.TopEnd)
-                            .then(inStack?.let { Modifier.focusRequester(it.close) } ?: Modifier)
-                            .onFocusChanged { hasFocus = it.hasFocus }
+                            .then(inStack?.let { Modifier.focusRequester(it) } ?: Modifier)
                             .padding(
                                 top = if (circled) space.sm else space.md - space.sm,
                                 end = if (circled) space.sm else space.lg - space.sm,
@@ -234,7 +220,7 @@ private fun NoticeMark(
 }
 
 /**
- * The [mark] with the text beside it, or above the text when the longest word of the [action] would not fit beside it. The
+ * The [mark] with the text beside it, or above the text when the longest word of the text or of the [action] would not fit beside it. The
  * parent's end padding already leaves the close button's room.
  */
 @Composable
@@ -247,11 +233,11 @@ private fun NoticeLayout(
     val space = DSTheme.space
     Layout(contents = listOf(mark, words, action), modifier = modifier) { (marks, lines, actions), constraints ->
         val pic = marks.firstOrNull()?.measure(Constraints())
-        val least = actions.firstOrNull()?.minIntrinsicWidth(Constraints.Infinity) ?: 0
+        val least = (lines + actions).maxOfOrNull { it.minIntrinsicWidth(Constraints.Infinity) } ?: 0
         val aside = if (pic == null) 0 else pic.width + space.md.roundToPx()
         val above = pic != null && aside + least > constraints.maxWidth
         val startX = if (above) 0 else aside
-        val startY = if (above && pic != null) pic.height + space.sm.roundToPx() else 0
+        val startY = if (above) pic.height + space.sm.roundToPx() else 0
         val room = Constraints(maxWidth = (constraints.maxWidth - startX).coerceAtLeast(0))
         val text = (lines + actions).map { it.measure(room) }
         val gap = space.xxs.roundToPx()

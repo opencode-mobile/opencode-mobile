@@ -3,7 +3,6 @@ package dev.opencode.designsystem.components.data
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -17,6 +16,8 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.opencode.designsystem.components.lists.AddressLabel
+import dev.opencode.designsystem.components.lists.TitleRow
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSGlyphMark
@@ -66,27 +67,30 @@ fun DSSelectableCard(
         role = Role.RadioButton,
         contentAlignment = Alignment.TopStart,
     ) {
-        Row(
+        TitleRow(
             modifier =
                 Modifier
                     .dsNaturalWidth()
                     .defaultMinSize(minHeight = DSTheme.size.touch)
                     .padding(style.space("pad")),
-            horizontalArrangement = Arrangement.spacedBy(DSTheme.space.md),
-        ) {
-            glyph?.let {
-                // Centred on the title's first line.
-                Box(Modifier.height(heading.lineHeight()), contentAlignment = Alignment.Center) {
-                    DSGlyphMark(it, DSTheme.size.iconMd)
+            beforeOnTop = true,
+            textOnTop = true,
+            before = {
+                glyph?.let {
+                    // Centred on the title's first line.
+                    Box(Modifier.height(heading.lineHeight()), contentAlignment = Alignment.Center) {
+                        DSGlyphMark(it, DSTheme.size.iconMd)
+                    }
                 }
-            }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(DSTheme.space.xxs)) {
+            },
+            end = { if (look == "check") CheckMark(selected, selectedStroke) },
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(DSTheme.space.xxs)) {
                 DSLabel(title, heading)
                 body?.let {
-                    DSLabel(it, DSTheme.type.body, color = if (filled) LocalDSContentColor.current else DSTheme.colors.textMuted)
+                    AddressLabel(it, DSTheme.type.body, if (filled) LocalDSContentColor.current else DSTheme.colors.textMuted)
                 }
             }
-            if (look == "check") CheckMark(selected, selectedStroke, Modifier.align(Alignment.CenterVertically))
         }
     }
 }
@@ -96,7 +100,6 @@ fun DSSelectableCard(
 private fun CheckMark(
     selected: Boolean,
     stroke: Dp,
-    modifier: Modifier,
 ) {
     val colors = DSTheme.colors
     val fill =
@@ -108,7 +111,7 @@ private fun CheckMark(
     DSContainer(
         fill = fill,
         shape = dsShape(DSTheme.shape.full),
-        modifier = modifier.size(DSTheme.size.iconMd + DSTheme.space.sm),
+        modifier = Modifier.size(DSTheme.size.iconMd + DSTheme.space.sm),
         contentAlignment = Alignment.Center,
     ) {
         if (selected) DSGlyphMark(DSGlyph.check, DSTheme.size.iconSm)

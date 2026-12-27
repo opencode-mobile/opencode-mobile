@@ -35,7 +35,7 @@ internal fun DSLabel(
 ) {
     BasicText(
         text = type.cased(text),
-        modifier = modifier.tightLines(type.text),
+        modifier = modifier.readable(text).tightLines(type.text),
         style =
             type.text.merge(
                 TextStyle(

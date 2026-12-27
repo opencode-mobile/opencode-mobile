@@ -14,7 +14,11 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
+import dev.opencode.designsystem.components.lists.goesBelow
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
@@ -112,15 +116,63 @@ internal fun SnackbarBar(
                     }
                 }
             }
-            DSLabel(message, DSTheme.type.body, Modifier.weight(1f, fill = false))
-            actionLabel?.let { label ->
-                val content = if (word == "surface") DSTheme.colors.accentText else fill.content
-                val tertiary = dsFill(DSTheme.component("button").option("tertiaryFill")).copy(content = content)
-                MessageButton(label, onAction, tertiary, padX = space.sm, modifier = actionModifier.outset(end = space.sm))
+            MessageAndAction(message, inset = space.sm, modifier = Modifier.weight(1f, fill = false)) {
+                actionLabel?.let { label ->
+                    val content = if (word == "surface") DSTheme.colors.accentText else fill.content
+                    val tertiary = dsFill(DSTheme.component("button").option("tertiaryFill")).copy(content = content)
+                    MessageButton(label, onAction, tertiary, padX = space.sm, modifier = actionModifier.outset(end = space.sm))
+                }
             }
         }
     }
 }
+
+/**
+ * The [message] with its [action] at the end, or on a line below where the message would be left less than [leastMessage]. There
+ * the action's label, which is [inset] from its edge, starts under the message.
+ */
+@Composable
+private fun MessageAndAction(
+    message: String,
+    inset: Dp,
+    modifier: Modifier,
+    action: @Composable () -> Unit,
+) {
+    val between = DSTheme.space.md
+    val roomy = DSTheme.size.touch * 2
+    Layout(contents = listOf({ DSLabel(message, DSTheme.type.body) }, action), modifier = modifier) { (texts, actions), constraints ->
+        val gap = between.roundToPx()
+        val words = texts.first()
+        val side = actions.firstOrNull()
+        val natural = side?.maxIntrinsicWidth(Constraints.Infinity) ?: 0
+        val whole = words.maxIntrinsicWidth(Constraints.Infinity)
+        val least = leastMessage(words.minIntrinsicWidth(Constraints.Infinity), whole, roomy.roundToPx())
+        val below = side != null && constraints.hasBoundedWidth && goesBelow(constraints.maxWidth, natural, gap, least)
+        val edge = if (below) inset.roundToPx() else 0
+        val button = side?.measure(Constraints(maxWidth = constraints.maxWidth.plusInset(edge)))
+        val taken = if (button == null || below) 0 else button.width + gap
+        val text = words.measure(Constraints(maxWidth = constraints.maxWidth.plusInset(-taken).coerceAtLeast(0)))
+        val height = if (below) text.height + (button?.height ?: 0) else maxOf(text.height, button?.height ?: 0)
+        layout(if (below) maxOf(text.width, (button?.width ?: 0) - edge) else text.width + taken, height) {
+            text.placeRelative(0, if (below) 0 else (height - text.height) / 2)
+            if (below) {
+                button?.placeRelative(-edge, height - button.height)
+            } else {
+                button?.placeRelative(text.width + gap, (height - button.height) / 2)
+            }
+        }
+    }
+}
+
+/** This and [more], unless it is endless. */
+private fun Int.plusInset(more: Int): Int = if (this == Constraints.Infinity) this else this + more
+
+/** How narrow a message as wide as [whole] may get beside its action: its longest [word], or [roomy] when it is that long. */
+internal fun leastMessage(
+    word: Int,
+    whole: Int,
+    roomy: Int,
+): Int = maxOf(word, minOf(whole, roomy))
 
 /**
  * Fades the bar as one picture, so its shadow does not show through its fill. A plain alpha layer would cut that shadow

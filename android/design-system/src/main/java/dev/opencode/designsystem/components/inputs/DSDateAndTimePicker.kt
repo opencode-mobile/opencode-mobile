@@ -3,6 +3,7 @@
 package dev.opencode.designsystem.components.inputs
 
 import android.text.format.DateFormat
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -19,7 +20,11 @@ import androidx.compose.material3.DateRangePickerState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.SelectableDates
+import androidx.compose.material3.TimeInput
+import androidx.compose.material3.TimeInputColors
+import androidx.compose.material3.TimeInputDefaults
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TimePickerColors
 import androidx.compose.material3.TimePickerDefaults
@@ -31,12 +36,15 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -51,6 +59,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.draw.dsDisabled
+import dev.opencode.designsystem.draw.settle
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
 import kotlinx.coroutines.delay
@@ -91,7 +100,8 @@ data class DSDateAndTime(
  *
  * [min] and [max] are the first and the last day that can be chosen, and [today] is a day in the month that shows while there is
  * no [value]. The minutes land on multiples of [minuteStep]. First weekday, names and digits follow [locale], or the system's when
- * it is null, and then also the system's own setting for 12 or 24 hours.
+ * it is null, and then also the system's own setting for 12 or 24 hours. Where the clock's dial has no room for its numbers at the
+ * person's text size, the time is typed instead.
  */
 @Composable
 fun DSDateAndTimePicker(
@@ -137,7 +147,7 @@ fun DSDateAndTimePicker(
             }
             if (hasTime) {
                 val clock = if (locale == null) DateFormat.is24HourFormat(LocalContext.current) else locale.has24Hours()
-                TimeOfDay(time ?: DSTime(0, 0), minuteStep, clock, style.timeColors()) { change(latest.copy(time = it)) }
+                TimeOfDay(time ?: DSTime(0, 0), minuteStep, clock, style.timeColors(), fieldColors()) { change(latest.copy(time = it)) }
             }
         }
     }
@@ -236,10 +246,14 @@ private fun TimeOfDay(
     step: Int,
     is24Hour: Boolean,
     colors: TimePickerColors,
+    fields: TimeInputColors,
     onChange: (DSTime) -> Unit,
 ) {
     val state = remember(is24Hour) { TimePickerState(time.hour, time.minute, is24Hour) }
-    LaunchedEffect(state, time) {
+    var typing by remember { mutableStateOf(false) }
+    LaunchedEffect(state, time, typing) {
+        // A number that is not typed to its end yet stays as it is.
+        if (typing) return@LaunchedEffect
         if (state.hour != time.hour) state.hour = time.hour
         if (state.minute != time.minute) state.minute = time.minute
     }
@@ -247,16 +261,52 @@ private fun TimeOfDay(
         snapshotFlow { DSTime(state.hour, state.minute) }.drop(1).collectLatest { picked ->
             val landed = picked.copy(minute = picked.minute.onStep(step))
             // The hand follows the finger over every minute, and goes to the nearest one of the step once it rests.
-            if (landed != picked) {
+            if (landed != picked && !typing) {
                 delay(REST)
                 state.minute = landed.minute
             }
             onChange(landed)
         }
     }
-    AsWideAs(CLOCK_WIDTH) {
-        TimePicker(state, Modifier.requiredWidth(CLOCK_WIDTH), colors = colors, layoutType = TimePickerLayoutType.Vertical)
+    BoxWithConstraints(Modifier.fillMaxWidth(), Alignment.TopCenter) {
+        val own = LocalDensity.current
+        val dial = dialScale(maxWidth / CLOCK_WIDTH, own.fontScale)
+        if (dial == null) {
+            // The fields ask for the focus as soon as they show, which would open the keyboard over a page nobody has touched.
+            var opened by remember { mutableStateOf(false) }
+            LaunchedEffect(Unit) {
+                settle()
+                opened = true
+            }
+            AsWideAs(CLOCK_WIDTH) {
+                TimeInput(
+                    state = state,
+                    modifier =
+                        Modifier
+                            .onFocusChanged { typing = it.hasFocus }
+                            .focusProperties { onEnter = { if (!opened) cancelFocusChange() } }
+                            .focusGroup(),
+                    colors = fields,
+                )
+            }
+        } else {
+            CompositionLocalProvider(LocalDensity provides Density(own.density * dial, own.fontScale)) {
+                TimePicker(state, Modifier.requiredWidth(CLOCK_WIDTH), colors = colors, layoutType = TimePickerLayoutType.Vertical)
+            }
+        }
     }
+}
+
+/**
+ * How large the system's dial is drawn in a place that has [room] for it, in dials, and with text of this size, or null when its
+ * numbers would run into each other and into the hand. Then the time is typed, in the system's own fields.
+ */
+internal fun dialScale(
+    room: Float,
+    text: Float,
+): Float? {
+    val least = maxOf(SMALLEST_DIAL, text / LARGEST_DIAL_TEXT)
+    return if (room < least) null else least.coerceIn(minOf(1f, room), room)
 }
 
 /** The system's pickers have one size. In a narrower place, or with text too large for them, they are drawn smaller. */
@@ -363,6 +413,29 @@ private fun DSComponentStyle.timeColors(): TimePickerColors {
     )
 }
 
+@Composable
+private fun fieldColors(): TimeInputColors {
+    val colors = DSTheme.colors
+    return TimeInputDefaults.colors(
+        containerColor = Color.Transparent,
+        periodSelectorBorderColor = colors.borderStrong,
+        periodSelectorSelectedContainerColor = colors.accentSoft,
+        periodSelectorContainerColor = Color.Transparent,
+        periodSelectorSelectedContentColor = colors.onAccentSoft,
+        periodSelectorContentColor = colors.textMuted,
+        timeTextFieldColors =
+            OutlinedTextFieldDefaults.colors(
+                focusedTextColor = colors.onAccentSoft,
+                unfocusedTextColor = colors.text,
+                focusedContainerColor = colors.accentSoft,
+                unfocusedContainerColor = colors.surfaceSunken,
+                cursorColor = colors.accentText,
+                focusedBorderColor = colors.focus,
+                unfocusedBorderColor = Color.Transparent,
+            ),
+    )
+}
+
 /** Takes no finger and no keyboard. */
 private fun Modifier.unreachable(): Modifier =
     focusProperties { onEnter = { cancelFocusChange() } }
@@ -420,6 +493,10 @@ private val RANGE_HEIGHT = 420.dp
 
 /** The largest text that the system's circles and boxes hold. */
 private const val LARGEST_TEXT = 1.5f
+
+/** The largest text that the numbers of the dial hold, in a dial of its own size, and the smallest that a dial is drawn. */
+private const val LARGEST_DIAL_TEXT = 1.3f
+private const val SMALLEST_DIAL = 0.9f
 
 /** How long the hand rests before it goes to a minute of the step, in milliseconds. */
 private const val REST = 350L

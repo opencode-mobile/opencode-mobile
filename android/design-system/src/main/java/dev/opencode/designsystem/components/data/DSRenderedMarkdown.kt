@@ -73,8 +73,10 @@ import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.cased
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.focusRingColor
+import dev.opencode.designsystem.draw.focusShape
 import dev.opencode.designsystem.draw.lineHeight
 import dev.opencode.designsystem.draw.overlayOpacity
+import dev.opencode.designsystem.draw.readable
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.spec.DSTypeRole
 import dev.opencode.designsystem.theme.DSComponentStyle
@@ -321,35 +323,38 @@ private fun Words(
     BasicText(
         text = text,
         modifier =
-            modifier.drawWithContent {
-                val drawn = layout
-                if (drawn != null && code != "plain") {
-                    drawn.layoutInput.text
-                        .getStringAnnotations(CODE, 0, drawn.layoutInput.text.length)
-                        .flatMap { drawn.lineBoxes(TextRange(it.start, it.end)) }
-                        .forEach { line ->
-                            val box = Rect(line.left - pad.toPx() / 2, line.top, line.right + pad.toPx() / 2, line.bottom)
-                            val round = CornerRadius(corner.toPx())
-                            if (code == "tonal") {
-                                drawRoundRect(sunken, box.topLeft, box.size, round)
-                            } else {
-                                drawRoundRect(border, box.topLeft, box.size, round, Stroke(hairline.toPx()))
+            modifier
+                .focusShape(isControl = text.hasLinkAnnotations(0, text.length))
+                .readable(text.text)
+                .drawWithContent {
+                    val drawn = layout
+                    if (drawn != null && code != "plain") {
+                        drawn.layoutInput.text
+                            .getStringAnnotations(CODE, 0, drawn.layoutInput.text.length)
+                            .flatMap { drawn.lineBoxes(TextRange(it.start, it.end)) }
+                            .forEach { line ->
+                                val box = Rect(line.left - pad.toPx() / 2, line.top, line.right + pad.toPx() / 2, line.bottom)
+                                val round = CornerRadius(corner.toPx())
+                                if (code == "tonal") {
+                                    drawRoundRect(sunken, box.topLeft, box.size, round)
+                                } else {
+                                    drawRoundRect(border, box.topLeft, box.size, round, Stroke(hairline.toPx()))
+                                }
                             }
-                        }
-                }
-                drawContent()
-                if (drawn == null || !keyboard) return@drawWithContent
-                val width = state.focusWidth.toPx()
-                val grow = state.focusOffset.toPx() + width / 2
-                val radius = if (corner.value > 0f) corner.toPx() + grow else 0f
-                // The text draws a focused link in a style that shows nothing, which says where the ring goes.
-                drawn.layoutInput.text.spanStyles.filter { it.item.background == FOCUSED }.forEach { span ->
-                    drawn.lineBoxes(TextRange(span.start, span.end)).forEach { line ->
-                        val box = line.inflate(grow)
-                        drawRoundRect(ring, box.topLeft, box.size, CornerRadius(radius), Stroke(width))
                     }
-                }
-            },
+                    drawContent()
+                    if (drawn == null || !keyboard) return@drawWithContent
+                    val width = state.focusWidth.toPx()
+                    val grow = state.focusOffset.toPx() + width / 2
+                    val radius = if (corner.value > 0f) corner.toPx() + grow else 0f
+                    // The text draws a focused link in a style that shows nothing, which says where the ring goes.
+                    drawn.layoutInput.text.spanStyles.filter { it.item.background == FOCUSED }.forEach { span ->
+                        drawn.lineBoxes(TextRange(span.start, span.end)).forEach { line ->
+                            val box = line.inflate(grow)
+                            drawRoundRect(ring, box.topLeft, box.size, CornerRadius(radius), Stroke(width))
+                        }
+                    }
+                },
         style = type.text.merge(TextStyle(color = LocalDSContentColor.current)),
         onTextLayout = { layout = it },
         inlineContent = mapOf(PICTURE to InlineTextContent(pictures) { DSGlyphMark(DSGlyph.image, icon, color = muted) }),

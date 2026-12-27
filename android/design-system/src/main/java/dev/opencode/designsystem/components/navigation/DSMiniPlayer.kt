@@ -49,6 +49,7 @@ import dev.opencode.designsystem.draw.DSInteractionState
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.DSPressable
 import dev.opencode.designsystem.draw.DSTone
+import dev.opencode.designsystem.draw.claimFocus
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.outset
 import dev.opencode.designsystem.draw.rememberDSPress
@@ -199,7 +200,10 @@ private fun Actions(
     val main = remember { FocusRequester() }
     LaunchedEffect(shown, actions.size) {
         snapshotFlow { shown.count }.collect { count ->
-            if (shown.focused in (count - 1).coerceAtLeast(0) until actions.lastIndex) main.requestFocus()
+            if (shown.focused in (count - 1).coerceAtLeast(0) until actions.lastIndex) {
+                claimFocus()
+                main.requestFocus()
+            }
         }
     }
     actions.forEachIndexed { index, action ->

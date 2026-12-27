@@ -36,8 +36,13 @@ internal class ScrollKeeper(
     private var held: HeldBlock<KeptBlock>? = null
     private var place = -1
 
+    /** Where the page went by itself, which is no new place. */
+    private var own = -1
+
     /** Notes what is at the top now. */
     fun hold() {
+        if (scroll.value == own) return
+        own = -1
         held = heldBlock(tops(), scroll.value)
         place = held?.let { blocks.indexOf(it.block) } ?: -1
     }
@@ -48,7 +53,9 @@ internal class ScrollKeeper(
         val tops = tops()
         // A page drawn anew, in the other layout of a comparison, has the same blocks in the same order.
         val top = tops[was.block] ?: tops[blocks.getOrNull(place)] ?: return
-        scroll.scrollTo(top + was.past)
+        val to = (top + was.past).coerceIn(0, scroll.maxValue)
+        own = to
+        scroll.scrollTo(to)
     }
 
     /** Where each block starts, from the start of the page's first block. */
@@ -77,11 +84,12 @@ internal fun <T> heldBlock(
 
 internal val LocalScrollKeeper = compositionLocalOf<ScrollKeeper?> { null }
 
-/** Holds the page of [scroll] in place across changes of [look] and of the window's width. */
+/** Holds the page of [scroll] in place across changes of [look], and of the window's [width] where the library does not. */
 @Composable
 internal fun rememberScrollKeeper(
     scroll: ScrollState,
     look: Any,
+    width: Boolean = false,
 ): ScrollKeeper {
     val keeper = remember(scroll) { ScrollKeeper(scroll) }
     LaunchedEffect(keeper) {
@@ -92,7 +100,7 @@ internal fun rememberScrollKeeper(
             moving = moves
         }
     }
-    LaunchedEffect(keeper, look, LocalWindowInfo.current.containerSize.width) {
+    LaunchedEffect(keeper, look, if (width) LocalWindowInfo.current.containerSize.width else 0) {
         // Once the page is laid out anew.
         withFrameNanos {}
         keeper.restore()

@@ -69,6 +69,9 @@ import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.data.localPercent
 import dev.opencode.designsystem.components.layout.DSPaneFocus
 import dev.opencode.designsystem.components.layout.LocalDSPaneFocus
+import dev.opencode.designsystem.draw.ChosenRow
+import dev.opencode.designsystem.draw.claimFocus
+import dev.opencode.designsystem.draw.focusShape
 import dev.opencode.designsystem.draw.holdFocus
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
@@ -181,13 +184,14 @@ fun DSSplitPane(
         val slid = animateFloatAsState(if (second) 1f else 0f, speed, label = "panes")
         val firstFocus = remember { FocusRequester() }
         val rows = remember { DSPaneFocus() }
+        val chosen = remember { ChosenRow() }
         val secondFocus = remember { FocusRequester() }
         val dividerFocus = remember { FocusRequester() }
         // Which part has the focus: a pane, or the divider.
         val inFirst = remember { mutableStateOf(false) }
         val inside = remember { mutableStateOf(false) }
         MoveFocus(state, stacked, firstFocus, rows, secondFocus)
-        LeaveHidden(state, stacked, { inFirst.value }, { inside.value }, firstFocus, dividerFocus, secondFocus)
+        LeaveHidden(state, stacked, { inFirst.value }, { inside.value }, firstFocus, chosen, dividerFocus, secondFocus)
         BackHandler(enabled = stacked && second) { state.show(DSSplitPaneSide.primary) }
         Layout(
             modifier = Modifier.onFocusChanged { inside.value = it.hasFocus },
@@ -195,7 +199,7 @@ fun DSSplitPane(
                 listOf(
                     {
                         val hidden = if (stacked) second else state.closed
-                        Pane(0f, firstFocus, hidden, WindowInsetsSides.End.takeIf { !stacked }, { inFirst.value = it }) {
+                        Pane(0f, firstFocus, hidden, WindowInsetsSides.End.takeIf { !stacked }, chosen, { inFirst.value = it }) {
                             CompositionLocalProvider(LocalDSPaneBeside provides false, LocalDSPaneFocus provides rows) { primary(!stacked) }
                         }
                     },
@@ -248,6 +252,7 @@ private fun Pane(
     focus: FocusRequester,
     hidden: Boolean,
     inner: WindowInsetsSides?,
+    chosen: ChosenRow? = null,
     onFocus: (Boolean) -> Unit = {},
     content: @Composable () -> Unit,
 ) = Box(
@@ -260,6 +265,7 @@ private fun Pane(
                 isTraversalGroup = true
                 traversalIndex = place
             }.focusRequester(focus)
+            .then(chosen?.modifier ?: Modifier)
             .focusProperties { onEnter = { if (hidden) cancelFocusChange() } }
             .focusGroup(),
     propagateMinConstraints = true,
@@ -293,7 +299,7 @@ private fun MoveFocus(
 
 /**
  * The focus of a first pane that closes goes to the divider, which brings the pane back. When there is no more room for two, the
- * focus of the part that goes is taken by the pane that stays.
+ * focus of the part that goes is taken by the pane that stays: by the chosen row of the list, or by the first control of the other.
  */
 @Composable
 private fun LeaveHidden(
@@ -302,19 +308,33 @@ private fun LeaveHidden(
     inFirst: () -> Boolean,
     inside: () -> Boolean,
     first: FocusRequester,
+    chosen: ChosenRow,
     divider: FocusRequester,
     second: FocusRequester,
 ) {
     val input = LocalInputModeManager.current
-    LaunchedEffect(state.closed, stacked) { if (state.closed && !stacked && inFirst()) divider.requestFocus() }
+    LaunchedEffect(state.closed, stacked) {
+        if (state.closed && !stacked && inFirst()) {
+            claimFocus()
+            divider.requestFocus()
+        }
+    }
     // Asked while the divider and both panes are still there.
     val places = LocalDSPlacesFocus.current
     val had = remember(stacked) { inside() && places?.moves != true }
     val hadFirst = remember(stacked) { inFirst() }
+    // A list marks its choice only while the other pane is beside it.
+    val row = remember(stacked) { if (stacked) chosen.find() else null }
     LaunchedEffect(stacked) {
         val showsFirst = state.showing == DSSplitPaneSide.primary
         if (!stacked || !had || hadFirst && showsFirst || input.inputMode != InputMode.Keyboard) return@LaunchedEffect
-        holdFocus({ inside() && inFirst() == showsFirst }) { (if (showsFirst) first else second).requestFocus() }
+        holdFocus({ inside() && inFirst() == showsFirst && (!showsFirst || row?.isAttached != true || row.hasFocus) }) {
+            if (!showsFirst) {
+                second.requestFocus()
+            } else if (row?.focus() != true) {
+                first.requestFocus()
+            }
+        }
     }
 }
 
@@ -398,7 +418,8 @@ private fun Divider(
                         state.closed = !state.closed
                         true
                     }
-                }.focusable()
+                }.focusShape()
+                .focusable()
                 .drawBehind {
                     val middle = size.width / 2
                     val line = if (active) thick.toPx() else stroke.toPx()

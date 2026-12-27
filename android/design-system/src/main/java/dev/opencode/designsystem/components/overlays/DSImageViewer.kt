@@ -92,6 +92,7 @@ import dev.opencode.designsystem.components.primitives.DSImageRatio
 import dev.opencode.designsystem.components.primitives.DSImageState
 import dev.opencode.designsystem.components.primitives.LocalDSBareImage
 import dev.opencode.designsystem.draw.DSLabel
+import dev.opencode.designsystem.draw.claimFocus
 import dev.opencode.designsystem.draw.lineHeight
 import dev.opencode.designsystem.draw.rememberScrollStop
 import dev.opencode.designsystem.draw.verticalScroll
@@ -262,7 +263,12 @@ private fun ViewerPanel(
         val turns = hovered && !bare && !zoom.view.isZoomed && LocalInlineOverlay.current == null
         var onTurn by remember { mutableStateOf(false) }
         val left = !turns && onTurn
-        LaunchedEffect(left) { if (left) focus.requestFocus() }
+        LaunchedEffect(left) {
+            if (left) {
+                claimFocus()
+                focus.requestFocus()
+            }
+        }
         if (turns) TurnButtons(pages.currentPage, pictures.size, labels, Modifier.onFocusChanged { onTurn = it.isFocused }, ::turn)
         Bars(shown = !bare, onFocus = { bare = false }) { bar ->
             Box(bar.align(Alignment.TopCenter).background(colors.bg.copy(alpha = BAR_OPACITY))) {

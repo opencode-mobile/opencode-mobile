@@ -12,10 +12,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.onConsumedWindowInsetsChanged
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -34,6 +36,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -70,7 +73,10 @@ import dev.opencode.designsystem.components.actions.SwipedRows
 import dev.opencode.designsystem.components.actions.closesSwipedRow
 import dev.opencode.designsystem.components.navigation.DSPlacesFocus
 import dev.opencode.designsystem.components.navigation.LocalDSPlacesFocus
+import dev.opencode.designsystem.draw.ScrollStop
 import dev.opencode.designsystem.draw.holdFocus
+import dev.opencode.designsystem.draw.passesFocusOn
+import dev.opencode.designsystem.draw.scrollsWithKeys
 import dev.opencode.designsystem.draw.showsFocus
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.LocalDSContentColor
@@ -160,10 +166,10 @@ fun DSScreenScaffold(
         ScaffoldBody(it, topBar, bottomBar, besideBar, floating, strip, message, wash, placement, foot, scrolls, scroll, content)
     }
     if (side == null) {
-        body(modifier)
+        body(modifier.passesFocusOn())
         return
     }
-    BoxWithConstraints(modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier.passesFocusOn().fillMaxSize()) {
         val room = WindowRoom.of(maxWidth)
         val sided = room != WindowRoom.Compact
         val places = remember { DSPlacesFocus() }
@@ -221,6 +227,9 @@ private fun ScaffoldBody(
     // What a floating bar and a strip cover. Written while measuring them, before the content that reads it is measured.
     val covered = remember { mutableIntStateOf(0) }
     val corner = remember { CornerControl() }
+    val stop = remember(scroll) { ScrollStop(scroll, onlyAsked = true) }
+    val bars = remember { SystemBars() }
+    bars.Follow(hasTop = topBar != null, hasBottom = bottomBar != null)
     val coveredOutside = LocalDSCovered.current
     // Without a Tab Bar to stand beside, a round button is one more thing in the corner.
     val besideSide = LocalDSBesideSide.current
@@ -245,13 +254,15 @@ private fun ScaffoldBody(
         val inside = clear.bottomRoom { covered.intValue }
         // What gets focus comes clear of what lies over the page.
         val over =
-            remember(covered, corner) {
-                { left: Float, right: Float -> covered.intValue + if (corner.covers(left, right)) corner.height else 0 }
+            remember(covered, corner, bars) {
+                { left: Float, right: Float ->
+                    maxOf(covered.intValue, bars.bottom) + if (corner.covers(left, right)) corner.height else 0
+                }
             }
         val cornerHeight = with(LocalDensity.current) { corner.own.toDp() }
         val margins =
             if (scrolls) {
-                Modifier.verticalScroll(scroll).showsFocus(scroll, covered = over).then(inside).padding(
+                Modifier.verticalScroll(scroll).showsFocus(scroll, stop = stop, above = { bars.top }, covered = over).then(inside).padding(
                     start = padX,
                     end = padX,
                     top = if (topBar == null) space.xl else space.md,
@@ -333,22 +344,18 @@ private fun ScaffoldBody(
         LocalDSWashed provides (wash != null),
         LocalDSContentColor provides DSTheme.colors.text,
     ) {
+        // The parts are in reading order, by which the focus goes on from what is taken away.
         Layout(
             contents =
                 listOf(
-                    if (placement ==
-                        DSScreenScaffoldPlacement.fill
-                    ) {
-                        fills
-                    } else {
-                        page
-                    },
                     topBar ?: {},
+                    if (placement == DSScreenScaffoldPlacement.fill) fills else page,
                     bar,
                     button,
                     control,
                     player,
                     notice,
+                    { if (scrolls) Box(Modifier.scrollsWithKeys(stop)) },
                 ),
             modifier =
                 modifier
@@ -361,11 +368,11 @@ private fun ScaffoldBody(
                     .topWash(wash, scroll)
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
                     // Lifts a bottom bar and a floating control over the keyboard, and ends the content there.
-                    .imePadding(),
+                    .imePadding()
+                    .onConsumedWindowInsetsChanged { bars.used = it },
         ) { parts, constraints ->
-            val (pages, tops, bottoms, buttons, controls) = parts
-            val strips = parts[STRIP]
-            val notices = parts.last()
+            val (tops, pages, bottoms, buttons, controls) = parts
+            val (strips, notices, spots) = parts.drop(STRIP)
             val width = constraints.maxWidth
             val height = constraints.maxHeight
             val loose = Constraints(minWidth = width, maxWidth = width, maxHeight = height)
@@ -396,6 +403,7 @@ private fun ScaffoldBody(
                         Constraints(maxWidth = width, maxHeight = (floor - headHeight - taken).coerceAtLeast(0)),
                     )
                 }
+            val spot = spots.map { it.measure(Constraints.fixed(width, room)) }
             layout(width, height) {
                 // The first to be placed is the first to get the focus, and still the topmost.
                 head.forEach { it.place(0, 0, zIndex = 1f) }
@@ -405,6 +413,7 @@ private fun ScaffoldBody(
                 over.forEach { it.placeRelative(width - it.width, floor - footHeight - stripHeight - it.height) }
                 above.forEach { it.place((width - it.width) / 2, floor - footHeight - stripHeight) }
                 messages.forEach { it.placeRelative((width - it.width) / 2, floor - taken - it.height) }
+                spot.forEach { it.place(0, headHeight) }
             }
         }
     }
@@ -484,6 +493,32 @@ internal class CornerControl {
         val wide = control?.width ?: 0
         left = if (direction == LayoutDirection.Ltr) page - wide + margin else margin
         right = if (direction == LayoutDirection.Ltr) page - margin else wide - margin
+    }
+}
+
+/** How much the system's own bars lie over a page that has no bar of its own there. The page scrolls under them. */
+@Stable
+private class SystemBars {
+    /** What something round the scaffold has made room for already. */
+    var used by mutableStateOf(WindowInsets(0))
+    var top by mutableIntStateOf(0)
+        private set
+    var bottom by mutableIntStateOf(0)
+        private set
+
+    @Composable
+    fun Follow(
+        hasTop: Boolean,
+        hasBottom: Boolean,
+    ) {
+        val left = WindowInsets.safeDrawing.exclude(used)
+        val density = LocalDensity.current
+        LaunchedEffect(left, density, hasTop, hasBottom) {
+            snapshotFlow { left.getTop(density) to left.getBottom(density) }.collect { (above, below) ->
+                top = if (hasTop) 0 else above
+                bottom = if (hasBottom) 0 else below
+            }
+        }
     }
 }
 

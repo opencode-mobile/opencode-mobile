@@ -8,12 +8,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
@@ -153,19 +153,16 @@ private fun Section(
                 },
             press = rememberDSPress(enabled = item.enabled),
         ) {
-            Row(
+            TitleRow(
                 modifier =
                     Modifier
                         .dsNaturalWidth()
                         .fillMaxWidth()
                         .heightIn(min = maxOf(DSTheme.size.row, DSTheme.size.touch))
-                        .padding(horizontal = inset.padding, vertical = DSTheme.space.sm),
-                horizontalArrangement = Arrangement.spacedBy(DSTheme.space.md),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                DSLabel(item.title, DSTheme.type.bodyStrong, Modifier.weight(1f))
-                Indicator(open)
-            }
+                        .padding(horizontal = inset.padding, vertical = DSTheme.space.sm)
+                        .wrapContentHeight(),
+                end = { Indicator(open) },
+            ) { DSLabel(item.title, DSTheme.type.bodyStrong) }
         }
         AnimatedVisibility(
             visible = open,

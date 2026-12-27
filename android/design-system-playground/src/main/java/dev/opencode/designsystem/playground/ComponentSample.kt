@@ -117,10 +117,12 @@ private fun Drawn(
 ) {
     val held = DSInteractionState.entries.firstOrNull { it.name == props.state } ?: DSInteractionState.enabled
     val drawn: @Composable () -> Unit = {
-        if (held == DSInteractionState.enabled || sample.holdsStates) {
-            sample.draw(props)
-        } else {
-            DSForcedState(held) { sample.draw(props) }
+        Picture(props.state) {
+            if (held == DSInteractionState.enabled || sample.holdsStates) {
+                sample.draw(props)
+            } else {
+                DSForcedState(held) { sample.draw(props) }
+            }
         }
     }
     if (props.variants["tone"] == "inverse") {

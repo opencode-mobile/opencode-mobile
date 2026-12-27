@@ -14,6 +14,7 @@ import dev.opencode.designsystem.components.feedback.DSSnackbarHostState
 import dev.opencode.designsystem.components.feedback.DSSnackbarState
 import dev.opencode.designsystem.components.feedback.DSSnackbarTone
 import dev.opencode.designsystem.components.feedback.DSStatusLabelTone
+import dev.opencode.designsystem.components.feedback.leastMessage
 import dev.opencode.designsystem.components.feedback.progressFraction
 import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runCurrent
@@ -89,4 +90,11 @@ class FeedbackVariantsTest {
             ?.get(variant),
         entries.map { it.name },
     )
+
+    @Test
+    fun `a message beside its action keeps its longest word, and two touches when it is that long`() {
+        assertEquals(96, leastMessage(word = 60, whole = 400, roomy = 96))
+        assertEquals(130, leastMessage(word = 130, whole = 400, roomy = 96))
+        assertEquals(50, leastMessage(word = 50, whole = 50, roomy = 96))
+    }
 }

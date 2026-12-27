@@ -9,7 +9,10 @@ import dev.opencode.designsystem.components.lists.DSListItemTrailing
 import dev.opencode.designsystem.components.lists.DSSectionHeaderAction
 import dev.opencode.designsystem.components.lists.DSStepListAxis
 import dev.opencode.designsystem.components.lists.DSStepState
+import dev.opencode.designsystem.components.lists.RowPlaces
+import dev.opencode.designsystem.components.lists.breakingAddresses
 import dev.opencode.designsystem.components.lists.goesBelow
+import dev.opencode.designsystem.components.lists.rowPlaces
 import dev.opencode.designsystem.components.lists.toggled
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -49,6 +52,47 @@ class ListsVariantsTest {
     @Test
     fun `a row's button goes below when it would leave the text less than its least width`() {
         assertEquals(listOf(false, true), listOf(192, 193).map { goesBelow(width = 300, button = it, gap = 12, least = 96) })
+    }
+
+    @Test
+    fun `what stands round a title gives way in order until its longest word fits`() {
+        fun chevron(word: Int) = rowPlaces(width = 300, before = 40, end = 20, gap = 12, word = word)
+        assertEquals(RowPlaces(), chevron(216))
+        assertEquals(RowPlaces(beforeIsAbove = true), chevron(217))
+        assertEquals(RowPlaces(beforeIsAbove = true), chevron(268))
+        assertEquals(RowPlaces(beforeIsAbove = true, endIsBelow = true), chevron(269))
+    }
+
+    @Test
+    fun `a button with a label gives way first`() {
+        fun button(
+            wide: Int,
+            word: Int,
+        ) = rowPlaces(width = 300, before = 40, end = wide, gap = 12, word = word, leastBesideButton = 96)
+        assertEquals(RowPlaces(), button(140, 0))
+        assertEquals(RowPlaces(endIsBelow = true), button(141, 0))
+        assertEquals(RowPlaces(endIsBelow = true), button(100, 200))
+        assertEquals(RowPlaces(beforeIsAbove = true, endIsBelow = true), button(100, 260))
+    }
+
+    @Test
+    fun `a button below a title stays on one line, and what is before the text makes room for it`() {
+        fun link(wide: Int) = rowPlaces(300, before = 40, end = wide, gap = 12, word = 200, leastBesideButton = 0, buttonBelow = wide)
+        assertEquals(RowPlaces(), link(36))
+        assertEquals(RowPlaces(endIsBelow = true), link(248))
+        assertEquals(RowPlaces(beforeIsAbove = true, endIsBelow = true), link(249))
+    }
+
+    @Test
+    fun `an address breaks after its marks, and a number does not`() {
+        assertEquals("sam@\u200Bexample.\u200Bcom", "sam@example.com".breakingAddresses())
+        assertEquals("trail:/\u200Broute_\u200Bone", "trail:/route_one".breakingAddresses())
+        assertEquals("4.2 km. Then home.", "4.2 km. Then home.".breakingAddresses())
+    }
+
+    @Test
+    fun `nothing beside a title leaves nothing to move`() {
+        assertEquals(RowPlaces(), rowPlaces(width = 300, before = 0, end = 0, gap = 12, word = 400))
     }
 
     private fun assertVariant(

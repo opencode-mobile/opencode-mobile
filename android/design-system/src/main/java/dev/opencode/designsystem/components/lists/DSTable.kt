@@ -77,6 +77,8 @@ import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.DSPressable
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsInsetFocusRing
+import dev.opencode.designsystem.draw.focusRingRoom
+import dev.opencode.designsystem.draw.outset
 import dev.opencode.designsystem.draw.showsFocus
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.spec.DSTypeRole
@@ -228,7 +230,7 @@ fun DSTable(
         }
     val table: @Composable () -> Unit = {
         val size = with(LocalDensity.current) { rowType.text.fontSize.toPx() }
-        Grid(columns, side, size, place, scroll, cells)
+        Grid(columns, side, size, place, scroll, if (flush) focusRingRoom() else 0.dp, cells)
     }
     if (card) {
         DSContainer(dsFill("surface", stroke = stroke), style.shape("radius"), described, clipContent = true) { table() }
@@ -363,23 +365,35 @@ private fun Cell(
     number: Boolean,
     modifier: Modifier,
     content: @Composable () -> Unit,
-) = Box(
-    modifier =
-        modifier
-            .background(look.ground)
-            .background(look.tint)
-            .drawBehind {
-                val line = look.line ?: return@drawBehind
-                val high = line.stroke.toPx()
-                if (high > 0f) drawRect(line.color, Offset(0f, size.height - high), Size(size.width, high))
-            }.padding(start = look.sides.start, end = look.sides.end, top = look.padY, bottom = look.padY + (look.line?.stroke ?: 0.dp)),
-    contentAlignment =
-        when {
-            !number -> look.stands
-            look.stands == Alignment.TopStart -> Alignment.TopEnd
-            else -> Alignment.BottomEnd
-        },
-) { content() }
+) {
+    val ringRoom = focusRingRoom()
+    Box(
+        modifier =
+            modifier
+                .drawBehind {
+                    // Also over the ring's room beside it, or other columns would show there as they pass under the first.
+                    val beside = if (look.sides.start == 0.dp) ringRoom.toPx() * 2 else 0f
+                    val left = if (layoutDirection == LayoutDirection.Ltr) -beside else 0f
+                    drawRect(look.ground, Offset(left, 0f), Size(size.width + beside, size.height))
+                }.background(look.tint)
+                .drawBehind {
+                    val line = look.line ?: return@drawBehind
+                    val high = line.stroke.toPx()
+                    if (high > 0f) drawRect(line.color, Offset(0f, size.height - high), Size(size.width, high))
+                }.padding(
+                    start = look.sides.start,
+                    end = look.sides.end,
+                    top = look.padY,
+                    bottom = look.padY + (look.line?.stroke ?: 0.dp),
+                ),
+        contentAlignment =
+            when {
+                !number -> look.stands
+                look.stands == Alignment.TopStart -> Alignment.TopEnd
+                else -> Alignment.BottomEnd
+            },
+    ) { content() }
+}
 
 @Composable
 private fun Words(
@@ -406,24 +420,33 @@ private fun SortButton(
     direction: DSTableDirection?,
     state: String,
     onClick: () -> Unit,
-) = DSPressable(
-    onClick = onClick,
-    fill = DSFill(Color.Transparent, color),
-    shape = dsShape(DSTheme.shape.xs),
-    modifier = Modifier.semantics { if (state.isNotEmpty()) stateDescription = state },
-    joined = true,
 ) {
-    Row(Modifier.heightIn(min = DSTheme.size.touch), Arrangement.spacedBy(DSTheme.space.xs), Alignment.CenterVertically) {
-        val glyph =
-            when (direction) {
-                null -> DSGlyph.chevronsUpDown
-                DSTableDirection.ascending -> DSGlyph.chevronUp
-                DSTableDirection.descending -> DSGlyph.chevronDown
-            }
-        // The glyph is on the side away from the column's edge.
-        if (column.align == DSTableAlign.number) DSGlyphMark(glyph, DSTheme.size.iconSm)
-        Box(Modifier.weight(1f, fill = false)) { Words(column.header, type, color) }
-        if (column.align != DSTableAlign.number) DSGlyphMark(glyph, DSTheme.size.iconSm)
+    // At its sides the ring stands clear of the words, in the cell's own room. Above and below it stays in the header, which can
+    // lie right under a bar.
+    val room = focusRingRoom()
+    DSPressable(
+        onClick = onClick,
+        fill = DSFill(Color.Transparent, color),
+        shape = dsShape(DSTheme.shape.xs),
+        modifier = Modifier.outset(start = room, end = room).semantics { if (state.isNotEmpty()) stateDescription = state },
+        joined = true,
+    ) {
+        Row(
+            Modifier.heightIn(min = DSTheme.size.touch).padding(room),
+            Arrangement.spacedBy(DSTheme.space.xs),
+            Alignment.CenterVertically,
+        ) {
+            val glyph =
+                when (direction) {
+                    null -> DSGlyph.chevronsUpDown
+                    DSTableDirection.ascending -> DSGlyph.chevronUp
+                    DSTableDirection.descending -> DSGlyph.chevronDown
+                }
+            // The glyph is on the side away from the column's edge.
+            if (column.align == DSTableAlign.number) DSGlyphMark(glyph, DSTheme.size.iconSm)
+            Box(Modifier.weight(1f, fill = false)) { Words(column.header, type, color) }
+            if (column.align != DSTableAlign.number) DSGlyphMark(glyph, DSTheme.size.iconSm)
+        }
     }
 }
 
@@ -434,6 +457,8 @@ private fun Grid(
     textSize: Float,
     place: TablePlace,
     scroll: ScrollState,
+    /** Kept free at both sides for the ring round a heading that stands on the table's edge. */
+    ringRoom: Dp,
     cells: @Composable () -> Unit,
 ) {
     val interactions = remember { MutableInteractionSource() }
@@ -466,7 +491,12 @@ private fun Grid(
     Box(Modifier.fillMaxWidth().then(stop).onGloballyPositioned(place::follow)) {
         Layout(
             cells,
-            Modifier.fillMaxWidth().horizontalScroll(scroll, enabled = place.over).showsFocus(scroll, Orientation.Horizontal),
+            Modifier
+                .fillMaxWidth()
+                .outset(start = ringRoom, end = ringRoom)
+                .horizontalScroll(scroll, enabled = place.over)
+                .showsFocus(scroll, Orientation.Horizontal, edge = ringRoom)
+                .padding(horizontal = ringRoom),
         ) { measurables, constraints ->
             val count = columns.size
             // The scroll takes the width away; the least it has to be is that of the place.

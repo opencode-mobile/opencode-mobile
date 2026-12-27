@@ -47,6 +47,8 @@ import dev.opencode.designsystem.draw.LocalDSOnSolid
 import dev.opencode.designsystem.draw.cased
 import dev.opencode.designsystem.draw.dsNaturalWidth
 import dev.opencode.designsystem.draw.focusRingColor
+import dev.opencode.designsystem.draw.focusRingRoom
+import dev.opencode.designsystem.draw.focusShape
 import dev.opencode.designsystem.draw.overlayOpacity
 import dev.opencode.designsystem.draw.rememberDSPress
 import dev.opencode.designsystem.spec.DSGlyph
@@ -78,6 +80,7 @@ fun DSLink(
     enabled: Boolean = true,
     visited: Boolean = false,
 ) {
+    LocalDSRowButtons.current?.NoteLink()
     val style = DSTheme.component("link")
     val quiet = emphasis == DSLinkEmphasis.quiet
     val onSolid = LocalDSOnSolid.current
@@ -212,6 +215,7 @@ private fun InlineLink(
         text = text,
         modifier =
             modifier
+                .focusShape(focusRingRoom(), isControl = enabled)
                 .onFocusChanged { hasFocus = it.hasFocus }
                 .drawWithContent {
                     drawContent()

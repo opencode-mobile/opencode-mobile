@@ -60,6 +60,7 @@ import dev.opencode.designsystem.components.actions.DSButtonSize
 import dev.opencode.designsystem.components.actions.DSButtonWidth
 import dev.opencode.designsystem.components.layout.DSSplitRow
 import dev.opencode.designsystem.draw.ScrollStop
+import dev.opencode.designsystem.draw.passesFocusOn
 import dev.opencode.designsystem.draw.settle
 import dev.opencode.designsystem.spec.DSMotion
 import dev.opencode.designsystem.theme.DSTheme
@@ -189,7 +190,9 @@ internal fun OverlayWindow(
         val transition = rememberTransition(shown, label = "overlay")
         val progress = transition.animateFloat({ duration.spec(motion) }, label = "overlay") { if (it) 1f else 0f }
         val dim = transition.animateFloat({ scrim.spec(motion) }, label = "scrim") { if (it) 1f else 0f }
-        Box(Modifier.within(LocalOverlayArea.current).fillMaxSize()) { content(remember(progress, dim) { OverlayMotion(progress, dim) }) }
+        Box(Modifier.passesFocusOn().within(LocalOverlayArea.current).fillMaxSize()) {
+            content(remember(progress, dim) { OverlayMotion(progress, dim) })
+        }
     }
 }
 

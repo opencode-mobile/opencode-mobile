@@ -1,60 +1,140 @@
 package dev.opencode.designsystem.components.lists
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import dev.opencode.designsystem.components.actions.DSRowButtons
+import dev.opencode.designsystem.draw.DSLabel
+import dev.opencode.designsystem.spec.DSTypeRole
 import dev.opencode.designsystem.theme.DSTheme
 
 /**
- * A row's [text] with what stands at its [end]. The end takes at most half of the row, [rowWidth] wide. A Button with a label
- * takes all it needs instead, and goes below the text when that would leave the text less than [LEAST_TEXT].
+ * A row's [text] with what stands [before] it and at its [end]. "No word of a title breaks" in the spec's README: when the text
+ * [showsWhole], these give way until its longest word fits, as [rowPlaces] says. A Button with a label or a link
+ * goes first, and stands below at the start of the text and not at the end edge. [leastBesideButton] says that the end is one, and
+ * how much it leaves the text at the least.
+ *
+ * What stands before the text or after it takes at most [mostEnd] of the row, a Button all it needs.
  */
 @Composable
-internal fun TextAndEnd(
-    buttons: DSRowButtons,
-    rowWidth: () -> Int,
-    top: Boolean,
-    modifier: Modifier,
+internal fun TitleRow(
+    modifier: Modifier = Modifier,
+    showsWhole: Boolean = true,
+    leastBesideButton: () -> Dp? = { null },
+    mostEnd: Float = 1f,
+    beforeOnTop: Boolean = false,
+    textOnTop: Boolean = false,
+    endOnTop: Boolean = false,
+    before: @Composable () -> Unit = {},
+    end: @Composable () -> Unit = {},
     text: @Composable () -> Unit,
-    end: @Composable () -> Unit,
 ) {
     val between = DSTheme.space.md
     val under = DSTheme.space.sm
-    Layout(contents = listOf(text, end), modifier = modifier) { (texts, ends), constraints ->
+    Layout(contents = listOf(before, text, end), modifier = modifier) { (befores, texts, ends), constraints ->
         val gap = between.roundToPx()
+        val apart = under.roundToPx()
+        val leastText = leastBesideButton()
+        val button = leastText != null
+        val bounded = constraints.hasBoundedWidth
+        val width = constraints.maxWidth
+        val most = if (bounded) (width * mostEnd).toInt() else width
         val words = texts.first()
         val side = ends.firstOrNull()
-        val width = constraints.maxWidth
-        val natural = side?.maxIntrinsicWidth(Constraints.Infinity) ?: 0
-        val below = side != null && buttons.any && constraints.hasBoundedWidth && goesBelow(width, natural, gap, LEAST_TEXT.roundToPx())
-        val most =
-            when {
-                !constraints.hasBoundedWidth || below || buttons.any -> width
-                else -> minOf(width, if (rowWidth() == Constraints.Infinity) width / 2 else rowWidth() / 2)
-            }
-        val last = side?.measure(Constraints(maxWidth = most))
-        val taken = if (last == null || below) 0 else last.width + gap
-        val first =
-            if (constraints.hasBoundedWidth) {
-                words.measure(Constraints.fixedWidth((width - taken).coerceAtLeast(0)))
+        val lead = befores.firstOrNull()?.measure(Constraints(maxWidth = most))
+        val natural = side?.maxIntrinsicWidth(Constraints.Infinity)?.coerceAtMost(if (button) width else most) ?: 0
+        val places =
+            if (bounded) {
+                rowPlaces(
+                    width = width,
+                    before = lead?.width ?: 0,
+                    end = natural,
+                    gap = gap,
+                    word = if (showsWhole) words.minIntrinsicWidth(Constraints.Infinity) else 0,
+                    leastBesideButton = leastText?.roundToPx(),
+                    buttonBelow = if (showsWhole) natural else 0,
+                )
             } else {
-                words.measure(Constraints())
+                RowPlaces()
             }
-        val all = if (constraints.hasBoundedWidth) width else first.width + taken
-        val height = if (below && last != null) first.height + under.roundToPx() + last.height else maxOf(first.height, last?.height ?: 0)
+        val startX = if (lead == null || places.beforeIsAbove) 0 else lead.width + gap
+        val last =
+            side?.measure(
+                Constraints(
+                    maxWidth =
+                        if (places.endIsBelow) {
+                            width - startX
+                        } else if (button) {
+                            width
+                        } else {
+                            most
+                        },
+                ),
+            )
+        val taken = if (last == null || places.endIsBelow) 0 else last.width + gap
+        val body = words.measure(if (bounded) Constraints.fixedWidth((width - startX - taken).coerceAtLeast(0)) else Constraints())
+        val all = if (bounded) width else startX + body.width + taken
+
+        val head = if (lead != null && places.beforeIsAbove) lead.height + apart else 0
+        val foot = if (last != null && places.endIsBelow) apart + last.height else 0
+        val besideEnd = if (last == null || places.endIsBelow) 0 else last.height
+        val line = maxOf(body.height, besideEnd)
+        val height = maxOf(head + line + foot, if (places.beforeIsAbove) 0 else lead?.height ?: 0)
+        // What is left when only the thing before the text is tall.
+        val top = if (textOnTop) 0 else (height - head - line - foot) / 2
+
+        fun middle(
+            own: Int,
+            room: Int,
+            onTop: Boolean,
+        ) = if (onTop) 0 else (room - own) / 2
         layout(all, height) {
-            if (below) {
-                first.placeRelative(0, 0)
-                last?.placeRelative(0, height - last.height)
-            } else {
-                first.placeRelative(0, if (top) 0 else (height - first.height) / 2)
-                last?.placeRelative(all - last.width, if (top) 0 else (height - last.height) / 2)
+            lead?.placeRelative(0, if (places.beforeIsAbove) 0 else middle(lead.height, height, beforeOnTop))
+            body.placeRelative(startX, head + top + middle(body.height, line, textOnTop))
+            last?.let {
+                if (places.endIsBelow) {
+                    it.placeRelative(if (button) startX else all - it.width, head + top + line + apart)
+                } else {
+                    it.placeRelative(all - it.width, head + top + middle(it.height, line, endOnTop))
+                }
             }
         }
     }
+}
+
+/** What has given way to the words of a row. */
+internal data class RowPlaces(
+    val beforeIsAbove: Boolean = false,
+    val endIsBelow: Boolean = false,
+)
+
+/**
+ * What gives way in a row [width] wide so that its longest [word] fits: first a Button with a label or a link, for which
+ * [leastBesideButton] is given and which needs [buttonBelow] under the text to stay on one line, then what stands [before] the text, last whatever else is at its [end].
+ */
+internal fun rowPlaces(
+    width: Int,
+    before: Int,
+    end: Int,
+    gap: Int,
+    word: Int,
+    leastBesideButton: Int? = null,
+    buttonBelow: Int = 0,
+): RowPlaces {
+    val lead = if (before > 0) before + gap else 0
+    val last = if (end > 0) end + gap else 0
+    val buttonGoes = leastBesideButton != null && end > 0 && width - lead - last < maxOf(word, leastBesideButton)
+    val beside = if (buttonGoes) 0 else last
+    val leadGoes = before > 0 && width - lead - beside < if (buttonGoes) maxOf(word, buttonBelow) else word
+    val endGoes = buttonGoes || end > 0 && width - (if (leadGoes) 0 else lead) - beside < word
+    return RowPlaces(leadGoes, endGoes)
 }
 
 /** Whether a Button this wide would leave the text of a row [width] wide less than [least]. */
@@ -65,4 +145,25 @@ internal fun goesBelow(
     least: Int,
 ): Boolean = width - button - gap < least
 
-private val LEAST_TEXT = 96.dp
+/**
+ * An address in these words may break after its marks, so that it counts as several words. A sign without width goes after each
+ * that a letter follows.
+ */
+internal fun String.breakingAddresses(): String = replace(addressMark, "$1\u200B")
+
+private val addressMark = Regex("([@./_])(?=\\p{L})")
+
+/** Text whose [words] may break inside an address, and which a screen reader and a test still know by the words themselves. */
+@Composable
+internal fun AddressLabel(
+    words: String,
+    type: DSTypeRole,
+    color: Color,
+) {
+    val breaking = remember(words) { words.breakingAddresses() }
+    val spoken = if (breaking == words) Modifier else Modifier.clearAndSetSemantics { text = AnnotatedString(words) }
+    DSLabel(breaking, type, spoken, color)
+}
+
+/** What a Button with a label leaves the text of a List Item. */
+internal val TEXT_BESIDE_BUTTON = 96.dp

@@ -45,6 +45,10 @@ colour roles. A key the catalogue lacks throws in debug builds.
 | `rememberDSPress(enabled, busy, loading)` | The `press` of a control that can be disabled, `busy` (no input, not dimmed) or `loading` (keeps the focus, takes no press) |
 | `Modifier.showsFocus(scroll)` | Right after a scroll modifier: what gets keyboard focus inside is in view at once |
 | `Modifier.focusShape(ring)` | Outside the `clickable` of a control that is not a `DSPressable`: all of its shape comes into view with the focus |
+| `Modifier.passesFocusOn()` | Round a screen or an overlay, as `DSScreenScaffold` and the overlays have it: when a control with the focus goes, the next one gets it, or the one before the last |
+| `claimFocus()` | Before `requestFocus()` in a component that sends the focus of what goes to a place of its own choice |
+| `Modifier.readable(words)` | On text that `DSLabel` does not draw: a page keeps it in place through a change of size |
+| `TitleRow(before, end) { }` | A title that shows in full beside something. What stands round it gives way before a word of it breaks |
 | `Modifier.verticalScroll(rememberScrollStop())` | The scrolling part of an overlay. The keyboard can stop at it and scroll it when it starts with words |
 | `DSLabel(text, type, modifier, color, underline, maxLines, align)` | All text. Applies the role's font and upper case |
 | `Modifier.dsNaturalWidth()` | First on a row whose label has `weight(1f, fill = false)`, so it also works in a horizontally scrolling parent |
@@ -105,6 +109,8 @@ The library holds no text. A word that is shown or spoken, such as "Clear" or
   button in the corner. For a control inside a `DSListItem` the whole row does.
 - The focus goes back to where it was after the button of a `message`, and to the
   chosen place when a resize swaps the Rail and the Tab Bar.
+- A page keeps what the reader sees at its top through a change of size, and comes
+  back to it in the first size. Only their own scrolling makes a new place.
 - `wash` takes a colour that fades out from the top of the screen, such as a
   `DSSamplePicture`'s `sky`. The Top Bar over it has no fill until the page
   scrolls.
@@ -158,7 +164,9 @@ Records and long text:
   `DSReorderableListWords`.
 - `DSDateAndTimePicker` is Material 3's own picker, the only use of
   `androidx.compose.material3` here; nothing of it is in the public API. The spec's
-  README lists the settings it cannot honour. A `DSDay` has no time zone.
+  README lists the settings it cannot honour. A `DSDay` has no time zone. The
+  clock's dial needs a place 288 wide at up to 130% text, 332 at 150% and 443 at
+  200%; at most a tenth less at normal text. With less room the time is typed.
 
 ## Add a component
 

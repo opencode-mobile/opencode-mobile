@@ -38,6 +38,7 @@ import dev.opencode.designsystem.components.actions.DSButtonEmphasis
 import dev.opencode.designsystem.components.actions.DSButtonSize
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSTone
+import dev.opencode.designsystem.draw.claimFocus
 import dev.opencode.designsystem.draw.outset
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
@@ -90,7 +91,11 @@ fun DSStatusStack(
         left = null
         val next = (shown.drop(from) + shown.take(from).asReversed()).firstOrNull { it.dismissLabel != null }
         val spot = next?.let { closes[it.id] } ?: button.takeIf { rest > 0 }
-        spot?.requestFocus()
+        // After the last one the screen says where the focus goes on.
+        if (spot != null) {
+            claimFocus()
+            spot.requestFocus()
+        }
     }
     Column(modifier.fillMaxWidth()) {
         Column(
@@ -104,7 +109,7 @@ fun DSStatusStack(
                 key(notice.id) {
                     Box(Modifier.semantics { collectionItemInfo = CollectionItemInfo(index, 1, 0, 1) }) {
                         val close = remember { closes.getOrPut(notice.id) { FocusRequester() } }
-                        CompositionLocalProvider(LocalDSDismissFocus provides DismissFocus(close, keepsFocus(list, notice, closed))) {
+                        CompositionLocalProvider(LocalDSDismissFocus provides close) {
                             StackedNotice(notice) {
                                 if (keyboard) left = index
                                 notice.onDismiss()
@@ -145,20 +150,8 @@ fun DSStatusStack(
     }
 }
 
-/** Whether a stack still has a button for the focus once the [gone] one is dismissed: another close button, or its own. */
-internal fun keepsFocus(
-    list: List<DSStatusNotice>,
-    gone: DSStatusNotice,
-    closed: Int,
-): Boolean = list.size - 1 > closed || list.any { it.id != gone.id && it.dismissLabel != null }
-
-/** Takes the focus of the [close] button of an Inline Notice inside. When it goes, the stack [hands on][handsOn] the focus or not. */
-internal data class DismissFocus(
-    val close: FocusRequester,
-    val handsOn: Boolean,
-)
-
-internal val LocalDSDismissFocus = staticCompositionLocalOf<DismissFocus?> { null }
+/** Takes the focus of the close button of an Inline Notice inside a stack. */
+internal val LocalDSDismissFocus = staticCompositionLocalOf<FocusRequester?> { null }
 
 private val urgency =
     listOf(

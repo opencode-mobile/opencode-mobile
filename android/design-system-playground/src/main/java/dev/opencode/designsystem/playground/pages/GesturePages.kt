@@ -29,6 +29,7 @@ import dev.opencode.designsystem.components.navigation.DSTopBar
 import dev.opencode.designsystem.components.overlays.DSInlineOverlays
 import dev.opencode.designsystem.playground.Block
 import dev.opencode.designsystem.playground.ComponentSample
+import dev.opencode.designsystem.playground.Picture
 import dev.opencode.designsystem.playground.SettingSection
 import dev.opencode.designsystem.playground.SpecimenProps
 import dev.opencode.designsystem.playground.WideSpecimen
@@ -153,7 +154,7 @@ private fun PullFrame(
 @Composable
 private fun PullSettings() {
     SettingSection("pullToRefresh", "placement") { PulledPage("refreshing") }
-    SettingSection("pullToRefresh", "indicator") { PulledPage("pulling") }
+    SettingSection("pullToRefresh", "indicator") { Picture("pulling") { PulledPage("pulling") } }
     SettingSection("pullToRefresh", "color") { PulledPage("refreshing") }
     SettingSection("pullToRefresh", "elevation", values = listOf("none", "low", "high"), with = mapOf("placement" to "over")) {
         PulledPage("refreshing")

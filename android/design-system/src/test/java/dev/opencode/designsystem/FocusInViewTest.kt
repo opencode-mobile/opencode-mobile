@@ -1,15 +1,17 @@
 package dev.opencode.designsystem
 
 import androidx.compose.ui.geometry.Rect
-import dev.opencode.designsystem.components.feedback.DSStatusNotice
-import dev.opencode.designsystem.components.feedback.keepsFocus
 import dev.opencode.designsystem.components.layout.CornerControl
 import dev.opencode.designsystem.components.lists.andUnder
 import dev.opencode.designsystem.components.navigation.RailBadgePlace
 import dev.opencode.designsystem.components.navigation.railBadgePlace
 import dev.opencode.designsystem.components.overlays.BodyRoom
 import dev.opencode.designsystem.components.overlays.bodyRoom
+import dev.opencode.designsystem.draw.Lines
 import dev.opencode.designsystem.draw.missing
+import dev.opencode.designsystem.draw.nextInOrder
+import dev.opencode.designsystem.draw.readAt
+import dev.opencode.designsystem.draw.scrollBackTo
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -62,13 +64,25 @@ class FocusInViewTest {
     }
 
     @Test
-    fun `a stack keeps the focus while it has another button`() {
-        val fixed = DSStatusNotice(id = 1, title = "No connection")
-        val maps = DSStatusNotice(id = 2, title = "Storage is almost full", dismissLabel = "Dismiss")
-        val saved = DSStatusNotice(id = 3, title = "Saved", dismissLabel = "Dismiss")
-        assertEquals(true, keepsFocus(listOf(maps, saved), gone = maps, closed = 2))
-        assertEquals(false, keepsFocus(listOf(fixed, maps), gone = maps, closed = 2))
-        assertEquals(true, keepsFocus(listOf(fixed, maps, DSStatusNotice(id = 4, title = "Offline")), gone = maps, closed = 1))
-        assertEquals(false, keepsFocus(listOf(maps), gone = maps, closed = 1))
+    fun `the focus of what goes is taken by what comes next, or by what came before after the last`() {
+        val left = listOf("back", "search", "row", "save")
+        assertEquals(listOf("row", "save", "search", "back"), nextInOrder(left, from = 2))
+        assertEquals(listOf("save", "row", "search", "back"), nextInOrder(left, from = 4))
+        assertEquals(left, nextInOrder(left, from = 0))
+    }
+
+    @Test
+    fun `a page remembers the words at its top`() {
+        val page = listOf("title" to Lines(0f, 40f), "beside" to Lines(210f, 230f), "body" to Lines(100f, 220f), "end" to Lines(300f, 320f))
+        val read = readAt(page, top = 150f)
+        assertEquals(listOf("body", "beside", "end"), read.map { it.first })
+        assertEquals(Lines(-50f, 70f), read.first().second)
+    }
+
+    @Test
+    fun `the words at the top come back to where they were`() {
+        assertEquals(480, scrollBackTo(was = Lines(20f, 40f), now = Lines(500f, 520f)))
+        // Scrolled past a quarter of a text that now has twice the lines.
+        assertEquals(550, scrollBackTo(was = Lines(-25f, 75f), now = Lines(500f, 700f)))
     }
 }

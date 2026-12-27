@@ -64,6 +64,7 @@ import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.DSPressable
 import dev.opencode.designsystem.draw.DSTone
+import dev.opencode.designsystem.draw.claimFocus
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.outset
 import dev.opencode.designsystem.draw.tone
@@ -190,7 +191,9 @@ internal class TreeState {
 
     fun go(path: String) {
         current = path
-        if (requesters[path] != null) requester(path).requestFocus()
+        if (requesters[path] == null) return
+        claimFocus()
+        requester(path).requestFocus()
     }
 
     /** The rows that can be seen, from the top. */

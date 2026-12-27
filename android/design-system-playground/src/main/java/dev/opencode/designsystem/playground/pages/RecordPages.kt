@@ -37,6 +37,7 @@ import dev.opencode.designsystem.components.lists.DSTreeRowItem
 import dev.opencode.designsystem.components.lists.DSTreeRowKind
 import dev.opencode.designsystem.playground.Block
 import dev.opencode.designsystem.playground.ComponentSample
+import dev.opencode.designsystem.playground.Picture
 import dev.opencode.designsystem.playground.SampleMarkdown
 import dev.opencode.designsystem.playground.SettingSection
 import dev.opencode.designsystem.playground.SpecimenProps
@@ -346,7 +347,7 @@ private fun TwoLines() =
 @Composable
 private fun ReorderSettings() {
     listOf("handle", "separator").forEach { key -> SettingSection("reorderableList", key) { Stops() } }
-    val lifted = @Composable { Stops(lifted = 1) }
+    val lifted = @Composable { Picture("lifted") { Stops(lifted = 1) } }
     listOf("liftFill", "place").forEach { key -> SettingSection("reorderableList", key, content = lifted) }
     SettingSection("reorderableList", "liftElevation", values = listOf("none", "low", "high"), content = lifted)
     SettingSection("reorderableList", "liftStroke", values = listOf("none", "thin", "thick"), content = lifted)

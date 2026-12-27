@@ -79,7 +79,7 @@ internal fun ComparePage(
     // Both layouts draw from these. Movable content has the same keys for its state wherever it is, so a copy fits both.
     val pages = remember(picked) { ComparedPages { movableContentOf<DSComponentSpec?> { Compared(it) } } }
     val scroll = rememberScrollState()
-    val keeper = rememberScrollKeeper(scroll, "${choice.shown} ${look.key}")
+    val keeper = rememberScrollKeeper(scroll, "${choice.shown} ${look.key}", width = true)
     DSEdgeToEdge(Modifier.fillMaxSize()) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             if (maxWidth >= WIDE) {
