@@ -28,7 +28,7 @@ struct ProjectListHomeView: View {
     /// The Recent window picker, opened from an empty Recent (#1217).
     @State private var showRecentWindowPicker = false
     /// Expanded project, Show all and Edit in the project picker; reset on every open.
-    @State private var projectPickerState = HomeProjectPickerState()
+    @State private var isEditingProjectPicker = false
     @State private var homeDisplayPreferences = HomeDisplayPreferences.shared
     /// Each server keeps its own project scope: a server with one project must not narrow the
     /// next server's Home to that project, and switching back restores where the user was.
@@ -287,12 +287,11 @@ struct ProjectListHomeView: View {
                 isPresented: projectPickerBinding,
                 title: "home.filter_sheet.title",
                 trailingAction: projectPickerEditAction,
-                height: .half,
                 keyboard: .keep
             ) {
                 SessionListProjectPickerRows(
                     rows: projectPickerRows,
-                    isEditing: projectPickerState.isEditing,
+                    isEditing: isEditingProjectPicker,
                     onSelect: { filterId in
                         ProductAnalytics.logUserAction(
                             screenId: ProductAnalytics.Screen.homeFilterProjectPicker,
@@ -300,16 +299,6 @@ struct ProjectListHomeView: View {
                         )
                         selectedSessionFilterId = filterId
                         showProjectPicker = false
-                    },
-                    onToggleExpanded: { projectKey in
-                        withAnimation(.easeInOut(duration: 0.2)) {
-                            projectPickerState.toggleExpanded(projectKey)
-                        }
-                    },
-                    onToggleShowAll: { projectKey in
-                        withAnimation(.easeInOut(duration: 0.2)) {
-                            projectPickerState.toggleShowAll(projectKey)
-                        }
                     },
                     onRemoveProject: { projectKey in
                         viewModel.requestRemoveProject(worktree: projectKey)
@@ -1361,18 +1350,24 @@ struct ProjectListHomeView: View {
 
     private var projectPickerRows: [HomeProjectPickerRow] {
         let projects = viewModel.uiState.projects
+        let tabs = homeFilterTabs(projects: projects)
         return HomeProjectPickerRow.rows(
-            tabs: homeFilterTabs(projects: projects),
-            projects: projects,
-            state: projectPickerState,
-            worktreesEnabled: homeDisplayPreferences.showsWorktrees
+            tabs: tabs,
+            selectedId: selectedSessionFilterId,
+            selectedScopeTab: SessionListHomeChrome.selectedScopeTab(
+                selectedId: selectedSessionFilterId,
+                tabs: tabs,
+                projects: projects,
+                worktreesEnabled: homeDisplayPreferences.showsWorktrees
+            ),
+            isEditing: isEditingProjectPicker
         )
     }
 
     /// Edit / Done in the picker header. Reordering needs two projects; with fewer it stays
     /// visible but disabled.
     private var projectPickerEditAction: OpenCodeBottomSheetHeaderAction {
-        let editing = projectPickerState.isEditing
+        let editing = isEditingProjectPicker
         return OpenCodeBottomSheetHeaderAction(
             text: editing ? "common.done" : "common.edit",
             enabled: editing || viewModel.uiState.projects.count >= 2,
@@ -1380,7 +1375,7 @@ struct ProjectListHomeView: View {
             accessibilityIdentifier: "projectPickerEditButton",
             action: {
                 withAnimation(.easeInOut(duration: 0.2)) {
-                    projectPickerState.setEditing(!editing)
+                    isEditingProjectPicker = !editing
                 }
             }
         )
@@ -1397,7 +1392,7 @@ struct ProjectListHomeView: View {
                     )
                 }
                 if presented, !showProjectPicker {
-                    resetProjectPickerState()
+                    isEditingProjectPicker = false
                 }
                 showProjectPicker = presented
             }
@@ -1484,15 +1479,6 @@ struct ProjectListHomeView: View {
                 presentation: ProductAnalytics.Presentation.embedded
             )
         }
-    }
-
-    /// The picker opens collapsed, or on the selected worktree's project.
-    private func resetProjectPickerState() {
-        projectPickerState = HomeProjectPickerState.initial(
-            selectedScopeId: selectedSessionFilterId,
-            projects: viewModel.uiState.projects,
-            worktreesEnabled: homeDisplayPreferences.showsWorktrees
-        )
     }
 
     /// All sessions, pushed from Recents or search (#1217, #1336). Reads Home's data, with its own filter.
@@ -1625,7 +1611,7 @@ struct ProjectListHomeView: View {
                     presentation: ProductAnalytics.Presentation.sheet,
                     trigger: ProductAnalytics.Trigger.present
                 )
-                resetProjectPickerState()
+                isEditingProjectPicker = false
                 showProjectPicker = true
             },
             onFilterSelected: { filterId in
@@ -1692,8 +1678,6 @@ struct ProjectListHomeView: View {
         .onChange(
             of: SessionListHomeChrome.shownBranchDirectories(
                 projects: projects,
-                state: projectPickerState,
-                pickerShown: showProjectPicker,
                 selectedFilterId: selectedFilterId,
                 worktreesEnabled: worktreesEnabled
             ),

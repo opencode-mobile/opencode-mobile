@@ -306,11 +306,6 @@
         <item quantity="other">%1$d פרויקטים</item>
     </plurals>
     <string name="home_main_checkout">עותק ראשי</string>
-    <plurals name="home_worktree_count">
-        <item quantity="one">worktree אחד</item>
-        <item quantity="two">%1$d worktrees</item>
-        <item quantity="other">%1$d worktrees</item>
-    </plurals>
     <plurals name="home_all_worktrees">
         <item quantity="one">worktree אחד</item>
         <item quantity="two">כל %1$d ה-worktrees</item>
@@ -321,14 +316,7 @@
         <item quantity="two">%1$d פועלות</item>
         <item quantity="other">%1$d פועלות</item>
     </plurals>
-    <plurals name="home_show_all">
-        <item quantity="one">הצג הכול (%1$d)</item>
-        <item quantity="two">הצג הכול (%1$d)</item>
-        <item quantity="other">הצג הכול (%1$d)</item>
-    </plurals>
     <string name="home_show_fewer">הצג פחות</string>
-    <string name="home_show_worktrees">הצג את ה-worktrees של %1$s</string>
-    <string name="home_hide_worktrees">הסתר את ה-worktrees של %1$s</string>
     <string name="home_reorder_note">הקש על פרויקט כדי לשנות את הסמל שלו. גרור כדי לשנות את הסדר. ה-worktrees נשארים עם הפרויקט שלהם.</string>
     <string name="home_session_actions_title">פעולות על ההפעלה</string>
     <string name="home_session_actions_rename">שנה שם להפעלה</string>

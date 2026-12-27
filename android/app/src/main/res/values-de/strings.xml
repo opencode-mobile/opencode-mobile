@@ -302,10 +302,6 @@
         <item quantity="other">%1$d Projekte</item>
     </plurals>
     <string name="home_main_checkout">Haupt-Checkout</string>
-    <plurals name="home_worktree_count">
-        <item quantity="one">%1$d Worktree</item>
-        <item quantity="other">%1$d Worktrees</item>
-    </plurals>
     <plurals name="home_all_worktrees">
         <item quantity="one">%1$d Worktree</item>
         <item quantity="other">Alle %1$d Worktrees</item>
@@ -314,13 +310,7 @@
         <item quantity="one">%1$d läuft</item>
         <item quantity="other">%1$d laufen</item>
     </plurals>
-    <plurals name="home_show_all">
-        <item quantity="one">Alle anzeigen (%1$d)</item>
-        <item quantity="other">Alle anzeigen (%1$d)</item>
-    </plurals>
     <string name="home_show_fewer">Weniger anzeigen</string>
-    <string name="home_show_worktrees">Worktrees von %1$s anzeigen</string>
-    <string name="home_hide_worktrees">Worktrees von %1$s ausblenden</string>
     <string name="home_reorder_note">Tippe auf ein Projekt, um sein Symbol zu ändern. Zum Sortieren ziehen. Worktrees bleiben bei ihrem Projekt.</string>
     <string name="home_session_actions_title">Sitzungsaktionen</string>
     <string name="home_session_actions_rename">Sitzung umbenennen</string>

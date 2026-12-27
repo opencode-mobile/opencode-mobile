@@ -310,12 +310,6 @@
         <item quantity="other">%1$d projektov</item>
     </plurals>
     <string name="home_main_checkout">glavni checkout</string>
-    <plurals name="home_worktree_count">
-        <item quantity="one">%1$d worktree</item>
-        <item quantity="two">%1$d worktree-a</item>
-        <item quantity="few">%1$d worktree-i</item>
-        <item quantity="other">%1$d worktree-ov</item>
-    </plurals>
     <plurals name="home_all_worktrees">
         <item quantity="one">Vsi %1$d worktree</item>
         <item quantity="two">Vsa %1$d worktree-a</item>
@@ -328,15 +322,7 @@
         <item quantity="few">%1$d tečejo</item>
         <item quantity="other">%1$d teče</item>
     </plurals>
-    <plurals name="home_show_all">
-        <item quantity="one">Pokaži vse (%1$d)</item>
-        <item quantity="two">Pokaži vse (%1$d)</item>
-        <item quantity="few">Pokaži vse (%1$d)</item>
-        <item quantity="other">Pokaži vse (%1$d)</item>
-    </plurals>
     <string name="home_show_fewer">Pokaži manj</string>
-    <string name="home_show_worktrees">Pokaži worktree-e za %1$s</string>
-    <string name="home_hide_worktrees">Skrij worktree-e za %1$s</string>
     <string name="home_reorder_note">Tapnite projekt, da spremenite njegovo ikono. Povlecite za preurejanje. Worktree-i ostanejo pri svojem projektu.</string>
     <string name="home_session_actions_title">Dejanja seje</string>
     <string name="home_session_actions_rename">Preimenuj sejo</string>

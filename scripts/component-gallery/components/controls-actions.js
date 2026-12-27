@@ -75,9 +75,6 @@
 
   const actionPill = (p, ctx = Kit.ctx) => `<button class="${cx("apill float c-fp-chrome press", p.pressed && "is-pressed")}" ${chromeStyle(ctx)}${p.disabled ? " disabled" : ""}>${I("arrow_downward", 16)}<span>Scroll to end</span></button>`;
 
-  const expandPill = (p, ctx = Kit.ctx) => `<button class="${cx("c-expand", isAndroid(ctx) && "press", p.expanded && "open")}" data-expand aria-expanded="${!!p.expanded}"${p.disabled ? " disabled" : ""}><span>${esc(p.title)}</span>${I("keyboard_arrow_down", isAndroid(ctx) ? 16 : 14)}</button>`;
-  // Both native capture suites file these under Action Pill.
-  const EXPAND_CAPTURES = [["Expand, collapsed", {}], ["Expand, open", { expanded: true }], ["Expand, disabled", { disabled: true }]];
 
   /* ---------- Action tile ---------- */
   const tileBadge = (p) => {
@@ -294,16 +291,6 @@
       ],
       tokens: [["actionPill.minHeight", 36], ["actionPill.paddingHorizontal", 14], ["actionPill.paddingVertical", 8], ["actionPill.iconSize", 16], ["actionPill.iconSpacing", 6], ["actionPill.shadowElevation", "4, Android"], ["actionPill.disabled", "iOS 0.72 opacity, Android fill 0.7"], ["type", "type.button"]],
       source: { ios: "Components/Input/OpenCodeActionPill.swift", android: "ui/components/input/OpenCodeActionPill.kt" }, render: actionPill },
-
-    { id: "expand-pill", align: "center",
-      params: [text("title", "3 worktrees"), bool("expanded"), bool("disabled")],
-      states: [["Collapsed", {}], ["Expanded", { expanded: true }], ["Disabled", { disabled: true }]],
-      nativeStates: { ios: EXPAND_CAPTURES, android: EXPAND_CAPTURES },
-      sheet: [{ title: "States, tap to expand", kind: "rows", items: [["Collapsed", {}], ["Expanded", { expanded: true }], ["Disabled", { disabled: true }]] }],
-      tokens: [["padding", "iOS 10 × 4 · Android 10 start, 6 end, 4 vertical"], ["minHeight", "Android 28"], ["icon", "iOS 14, gap 4 · Android 16, gap 2"], ["fill", "text-strong, iOS 0.10, disabled 0.05 · Android 0.08, disabled 0.04"], ["text", "iOS text-strong, disabled text-weaker · Android text-base, disabled text-weak"], ["type", "13, iOS semibold · Android medium"], ["press", "Android ripple"]],
-      spec: "## Intent\nA small capsule on a row that shows or hides the rows nested under it, such as a project's worktrees.\n\n## Public API\n- `title`, expanded, enabled, accessibility label, action.\n- iOS has it as a design-system component. Android builds the same pill inside the session list, as `SessionListWorktreesPill`.\n\n## Behavior\n- It is its own tap target inside the row.\n- The chevron turns over while expanded.\n- Disabled keeps it visible and ignores taps.",
-      source: { ios: "Components/Input/OpenCodeExpandPill.swift", android: "ui/components/chrome/OpenCodeSessionListDock.kt" }, render: expandPill,
-      mount: (stage) => once(stage, "[data-expand]:not([disabled])", (el) => el.addEventListener("click", () => { const o = el.classList.toggle("open"); el.setAttribute("aria-expanded", o); })) },
 
     { id: "action-tile", doc: "action-tile", align: "stretch", pad: true,
       params: [sel("icon", ["add", "terminal", "plug", "widgets", "settings"]), text("label", "New"), sel("badge", ["none", "success", "warning", "error", "neutral"]), sel("count", ["", "2", "12", "120"], "", "count"), bool("disabled"), bool("pressed")],

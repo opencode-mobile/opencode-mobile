@@ -302,10 +302,6 @@
         <item quantity="other">%1$d projekt</item>
     </plurals>
     <string name="home_main_checkout">fő checkout</string>
-    <plurals name="home_worktree_count">
-        <item quantity="one">%1$d worktree</item>
-        <item quantity="other">%1$d worktree</item>
-    </plurals>
     <plurals name="home_all_worktrees">
         <item quantity="one">Az összes worktree (%1$d)</item>
         <item quantity="other">Az összes worktree (%1$d)</item>
@@ -314,13 +310,7 @@
         <item quantity="one">%1$d fut</item>
         <item quantity="other">%1$d fut</item>
     </plurals>
-    <plurals name="home_show_all">
-        <item quantity="one">Az összes (%1$d) megjelenítése</item>
-        <item quantity="other">Az összes (%1$d) megjelenítése</item>
-    </plurals>
     <string name="home_show_fewer">Kevesebb megjelenítése</string>
-    <string name="home_show_worktrees">%1$s worktree-jeinek megjelenítése</string>
-    <string name="home_hide_worktrees">%1$s worktree-jeinek elrejtése</string>
     <string name="home_reorder_note">Koppints egy projektre az ikonja módosításához. Húzással átrendezheted. A worktree-k a projektjükkel maradnak.</string>
     <string name="home_session_actions_title">Munkamenet műveletei</string>
     <string name="home_session_actions_rename">Munkamenet átnevezése</string>

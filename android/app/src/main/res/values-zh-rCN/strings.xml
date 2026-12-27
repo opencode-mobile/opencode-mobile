@@ -298,21 +298,13 @@
         <item quantity="other">%1$d 个项目</item>
     </plurals>
     <string name="home_main_checkout">主 worktree</string>
-    <plurals name="home_worktree_count">
-        <item quantity="other">%1$d 个 worktree</item>
-    </plurals>
     <plurals name="home_all_worktrees">
         <item quantity="other">全部 %1$d 个 worktree</item>
     </plurals>
     <plurals name="home_running_count">
         <item quantity="other">%1$d 个运行中</item>
     </plurals>
-    <plurals name="home_show_all">
-        <item quantity="other">显示全部 %1$d 个</item>
-    </plurals>
     <string name="home_show_fewer">收起</string>
-    <string name="home_show_worktrees">显示 %1$s 的 worktree</string>
-    <string name="home_hide_worktrees">隐藏 %1$s 的 worktree</string>
     <string name="home_reorder_note">轻点项目可更改其图标。拖动可重新排序。worktree 会跟随其项目。</string>
     <string name="home_session_actions_title">会话操作</string>
     <string name="home_session_actions_rename">重命名会话</string>

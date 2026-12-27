@@ -302,10 +302,6 @@
         <item quantity="other">ව්‍යාපෘති %1$d</item>
     </plurals>
     <string name="home_main_checkout">ප්‍රධාන checkout</string>
-    <plurals name="home_worktree_count">
-        <item quantity="one">worktree %1$d</item>
-        <item quantity="other">worktree %1$d</item>
-    </plurals>
     <plurals name="home_all_worktrees">
         <item quantity="one">සියලු worktree %1$d</item>
         <item quantity="other">සියලු worktree %1$d</item>
@@ -314,13 +310,7 @@
         <item quantity="one">%1$d ක්‍රියාත්මකයි</item>
         <item quantity="other">%1$d ක්‍රියාත්මකයි</item>
     </plurals>
-    <plurals name="home_show_all">
-        <item quantity="one">සියල්ල %1$d පෙන්වන්න</item>
-        <item quantity="other">සියල්ල %1$d පෙන්වන්න</item>
-    </plurals>
     <string name="home_show_fewer">අඩුවෙන් පෙන්වන්න</string>
-    <string name="home_show_worktrees">%1$s හි worktree පෙන්වන්න</string>
-    <string name="home_hide_worktrees">%1$s හි worktree සඟවන්න</string>
     <string name="home_reorder_note">අයිකනය වෙනස් කිරීමට ව්‍යාපෘතියක් තට්ටු කරන්න. නැවත පිළිවෙළ කිරීමට ඇදගෙන යන්න. Worktree ඒවායේ ව්‍යාපෘතිය සමඟම පවතී.</string>
     <string name="home_session_actions_title">සැසි ක්‍රියා</string>
     <string name="home_session_actions_rename">සැසිය නැවත නම් කරන්න</string>

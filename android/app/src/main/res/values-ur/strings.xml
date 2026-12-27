@@ -302,10 +302,6 @@
         <item quantity="other">%1$d پروجیکٹس</item>
     </plurals>
     <string name="home_main_checkout">مرکزی چیک آؤٹ</string>
-    <plurals name="home_worktree_count">
-        <item quantity="one">%1$d ورک ٹری</item>
-        <item quantity="other">%1$d ورک ٹریز</item>
-    </plurals>
     <plurals name="home_all_worktrees">
         <item quantity="one">تمام %1$d ورک ٹری</item>
         <item quantity="other">تمام %1$d ورک ٹریز</item>
@@ -314,13 +310,7 @@
         <item quantity="one">%1$d چل رہا ہے</item>
         <item quantity="other">%1$d چل رہے ہیں</item>
     </plurals>
-    <plurals name="home_show_all">
-        <item quantity="one">تمام %1$d دکھائیں</item>
-        <item quantity="other">تمام %1$d دکھائیں</item>
-    </plurals>
     <string name="home_show_fewer">کم دکھائیں</string>
-    <string name="home_show_worktrees">%1$s کے ورک ٹریز دکھائیں</string>
-    <string name="home_hide_worktrees">%1$s کے ورک ٹریز چھپائیں</string>
     <string name="home_reorder_note">پروجیکٹ کا آئیکن بدلنے کے لیے اس پر ٹیپ کریں۔ ترتیب بدلنے کے لیے گھسیٹیں۔ ورک ٹریز اپنے پروجیکٹ کے ساتھ رہتے ہیں۔</string>
     <string name="home_session_actions_title">سیشن کی کارروائیاں</string>
     <string name="home_session_actions_rename">سیشن کا نام تبدیل کریں</string>

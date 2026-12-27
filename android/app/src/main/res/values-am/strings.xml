@@ -302,10 +302,6 @@
         <item quantity="other">%1$d ፕሮጀክቶች</item>
     </plurals>
     <string name="home_main_checkout">ዋና checkout</string>
-    <plurals name="home_worktree_count">
-        <item quantity="one">%1$d worktree</item>
-        <item quantity="other">%1$d worktrees</item>
-    </plurals>
     <plurals name="home_all_worktrees">
         <item quantity="one">ሁሉም %1$d worktree</item>
         <item quantity="other">ሁሉም %1$d worktrees</item>
@@ -314,13 +310,7 @@
         <item quantity="one">%1$d በማሄድ ላይ</item>
         <item quantity="other">%1$d በማሄድ ላይ</item>
     </plurals>
-    <plurals name="home_show_all">
-        <item quantity="one">ሁሉንም %1$d አሳይ</item>
-        <item quantity="other">ሁሉንም %1$d አሳይ</item>
-    </plurals>
     <string name="home_show_fewer">ያነሱ አሳይ</string>
-    <string name="home_show_worktrees">የ%1$s worktrees አሳይ</string>
-    <string name="home_hide_worktrees">የ%1$s worktrees ደብቅ</string>
     <string name="home_reorder_note">አዶውን ለመቀየር ፕሮጀክትን ይንኩ። ለማስተካከል ይጎትቱ። Worktrees ከፕሮጀክታቸው ጋር ይቆያሉ።</string>
     <string name="home_session_actions_title">የክፍለ ጊዜ እርምጃዎች</string>
     <string name="home_session_actions_rename">የክፍለ ጊዜ ስም ይቀይሩ</string>

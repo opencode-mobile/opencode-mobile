@@ -306,11 +306,6 @@
         <item quantity="other">%1$d projekti</item>
     </plurals>
     <string name="home_main_checkout">galvenā darba kopija</string>
-    <plurals name="home_worktree_count">
-        <item quantity="zero">%1$d worktree</item>
-        <item quantity="one">%1$d worktree</item>
-        <item quantity="other">%1$d worktree</item>
-    </plurals>
     <plurals name="home_all_worktrees">
         <item quantity="zero">Visi %1$d worktree</item>
         <item quantity="one">Visi %1$d worktree</item>
@@ -321,14 +316,7 @@
         <item quantity="one">%1$d darbojas</item>
         <item quantity="other">%1$d darbojas</item>
     </plurals>
-    <plurals name="home_show_all">
-        <item quantity="zero">Rādīt visus %1$d</item>
-        <item quantity="one">Rādīt visus %1$d</item>
-        <item quantity="other">Rādīt visus %1$d</item>
-    </plurals>
     <string name="home_show_fewer">Rādīt mazāk</string>
-    <string name="home_show_worktrees">Rādīt %1$s worktree</string>
-    <string name="home_hide_worktrees">Paslēpt %1$s worktree</string>
     <string name="home_reorder_note">Pieskaries projektam, lai mainītu tā ikonu. Velc, lai mainītu secību. Worktree paliek pie sava projekta.</string>
     <string name="home_session_actions_title">Sesijas darbības</string>
     <string name="home_session_actions_rename">Pārdēvēt sesiju</string>

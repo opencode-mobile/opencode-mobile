@@ -302,10 +302,6 @@
         <item quantity="other">%1$d έργα</item>
     </plurals>
     <string name="home_main_checkout">κύριο checkout</string>
-    <plurals name="home_worktree_count">
-        <item quantity="one">%1$d worktree</item>
-        <item quantity="other">%1$d worktrees</item>
-    </plurals>
     <plurals name="home_all_worktrees">
         <item quantity="one">Το %1$d worktree</item>
         <item quantity="other">Όλα τα %1$d worktrees</item>
@@ -314,13 +310,7 @@
         <item quantity="one">%1$d σε εκτέλεση</item>
         <item quantity="other">%1$d σε εκτέλεση</item>
     </plurals>
-    <plurals name="home_show_all">
-        <item quantity="one">Εμφάνιση όλων (%1$d)</item>
-        <item quantity="other">Εμφάνιση όλων (%1$d)</item>
-    </plurals>
     <string name="home_show_fewer">Εμφάνιση λιγότερων</string>
-    <string name="home_show_worktrees">Εμφάνιση worktrees του %1$s</string>
-    <string name="home_hide_worktrees">Απόκρυψη worktrees του %1$s</string>
     <string name="home_reorder_note">Πατήστε ένα έργο για να αλλάξετε το εικονίδιό του. Σύρετε για αναδιάταξη. Τα worktrees μένουν με το έργο τους.</string>
     <string name="home_session_actions_title">Ενέργειες συνεδρίας</string>
     <string name="home_session_actions_rename">Μετονομασία συνεδρίας</string>

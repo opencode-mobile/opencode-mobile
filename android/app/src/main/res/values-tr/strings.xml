@@ -302,10 +302,6 @@
         <item quantity="other">%1$d proje</item>
     </plurals>
     <string name="home_main_checkout">ana checkout</string>
-    <plurals name="home_worktree_count">
-        <item quantity="one">%1$d worktree</item>
-        <item quantity="other">%1$d worktree</item>
-    </plurals>
     <plurals name="home_all_worktrees">
         <item quantity="one">Tüm %1$d worktree</item>
         <item quantity="other">Tüm %1$d worktree</item>
@@ -314,13 +310,7 @@
         <item quantity="one">%1$d çalışıyor</item>
         <item quantity="other">%1$d çalışıyor</item>
     </plurals>
-    <plurals name="home_show_all">
-        <item quantity="one">Tümünü göster (%1$d)</item>
-        <item quantity="other">Tümünü göster (%1$d)</item>
-    </plurals>
     <string name="home_show_fewer">Daha az göster</string>
-    <string name="home_show_worktrees">%1$s worktree\'lerini göster</string>
-    <string name="home_hide_worktrees">%1$s worktree\'lerini gizle</string>
     <string name="home_reorder_note">Simgesini değiştirmek için bir projeye dokun. Sıralamak için sürükle. Worktree\'ler kendi projeleriyle kalır.</string>
     <string name="home_session_actions_title">Oturum eylemleri</string>
     <string name="home_session_actions_rename">Oturumu yeniden adlandır</string>

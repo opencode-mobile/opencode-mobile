@@ -302,10 +302,6 @@
         <item quantity="other">%1$d taslama</item>
     </plurals>
     <string name="home_main_checkout">esasy checkout</string>
-    <plurals name="home_worktree_count">
-        <item quantity="one">%1$d worktree</item>
-        <item quantity="other">%1$d worktree</item>
-    </plurals>
     <plurals name="home_all_worktrees">
         <item quantity="one">Ähli %1$d worktree</item>
         <item quantity="other">Ähli %1$d worktree</item>
@@ -314,13 +310,7 @@
         <item quantity="one">%1$d işleýär</item>
         <item quantity="other">%1$d işleýär</item>
     </plurals>
-    <plurals name="home_show_all">
-        <item quantity="one">Hemmesini görkez (%1$d)</item>
-        <item quantity="other">Hemmesini görkez (%1$d)</item>
-    </plurals>
     <string name="home_show_fewer">Azrak görkez</string>
-    <string name="home_show_worktrees">%1$s worktree-lerini görkez</string>
-    <string name="home_hide_worktrees">%1$s worktree-lerini gizle</string>
     <string name="home_reorder_note">Nyşanyny üýtgetmek üçin taslama basyň. Tertibini üýtgetmek üçin süýräň. Worktree-ler öz taslamasy bilen galýar.</string>
     <string name="home_session_actions_title">Sessiýa amallary</string>
     <string name="home_session_actions_rename">Sessiýanyň adyny üýtget</string>

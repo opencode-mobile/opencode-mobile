@@ -274,8 +274,8 @@ html[data-platform=android] .sl-lock { font-size: calc(11px * var(--ts, 1)); fon
 .sl-pick { display: flex; align-items: center; }
 .sl-pick > .c-li { flex: 1; }
 .sl-pick-end { flex: none; padding-right: 16px; display: inline-flex; }
+.sl-pick-check { color: var(--text-interactive-base); }
 .sl-grip { flex: none; width: 28px; margin-left: 8px; display: grid; place-items: center; color: var(--icon-base); }
 html[data-platform=android] .sl-grip { width: 40px; margin-left: 4px; }
-.sl-tree { padding-left: 28px; }
 .sl-fade { position: absolute; left: 0; right: 0; bottom: 0; height: 176px; pointer-events: none; background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--background-base) 70%, transparent) 16px); }
 .sl-screen > .sl-dock-wrap { position: absolute; left: 0; right: 0; bottom: 0; }

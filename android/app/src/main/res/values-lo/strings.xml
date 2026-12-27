@@ -298,21 +298,13 @@
         <item quantity="other">%1$d ໂຄງການ</item>
     </plurals>
     <string name="home_main_checkout">checkout ຫຼັກ</string>
-    <plurals name="home_worktree_count">
-        <item quantity="other">%1$d worktree</item>
-    </plurals>
     <plurals name="home_all_worktrees">
         <item quantity="other">ທັງໝົດ %1$d worktree</item>
     </plurals>
     <plurals name="home_running_count">
         <item quantity="other">ກຳລັງແລ່ນ %1$d</item>
     </plurals>
-    <plurals name="home_show_all">
-        <item quantity="other">ສະແດງທັງໝົດ %1$d</item>
-    </plurals>
     <string name="home_show_fewer">ສະແດງໜ້ອຍລົງ</string>
-    <string name="home_show_worktrees">ສະແດງ worktree ຂອງ %1$s</string>
-    <string name="home_hide_worktrees">ເຊື່ອງ worktree ຂອງ %1$s</string>
     <string name="home_reorder_note">ແຕະໂຄງການເພື່ອປ່ຽນໄອຄອນ. ລາກເພື່ອຈັດລຽງໃໝ່. Worktree ຢູ່ກັບໂຄງການຂອງມັນ.</string>
     <string name="home_session_actions_title">ການດຳເນີນການເຊດຊັນ</string>
     <string name="home_session_actions_rename">ປ່ຽນຊື່ເຊດຊັນ</string>

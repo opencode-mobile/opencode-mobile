@@ -302,10 +302,6 @@
         <item quantity="other">%1$d پروجیکٹ</item>
     </plurals>
     <string name="home_main_checkout">مین چیک آؤٹ</string>
-    <plurals name="home_worktree_count">
-        <item quantity="one">%1$d worktree</item>
-        <item quantity="other">%1$d worktree</item>
-    </plurals>
     <plurals name="home_all_worktrees">
         <item quantity="one">سارے %1$d worktree</item>
         <item quantity="other">سارے %1$d worktree</item>
@@ -314,13 +310,7 @@
         <item quantity="one">%1$d چل رہیا اے</item>
         <item quantity="other">%1$d چل رہے نیں</item>
     </plurals>
-    <plurals name="home_show_all">
-        <item quantity="one">سارے %1$d وکھاؤ</item>
-        <item quantity="other">سارے %1$d وکھاؤ</item>
-    </plurals>
     <string name="home_show_fewer">گھٹ وکھاؤ</string>
-    <string name="home_show_worktrees">%1$s دے worktree وکھاؤ</string>
-    <string name="home_hide_worktrees">%1$s دے worktree لکاؤ</string>
     <string name="home_reorder_note">پروجیکٹ دا آئیکن بدلن لئی اوہدے تے ٹیپ کرو۔ ترتیب بدلن لئی گھسیٹو۔ worktree اپنے پروجیکٹ نال ای رہندے نیں۔</string>
     <string name="home_session_actions_title">سیشن دے ایکشن</string>
     <string name="home_session_actions_rename">سیشن دا ناں بدلو</string>

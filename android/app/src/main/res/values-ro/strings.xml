@@ -306,11 +306,6 @@
         <item quantity="other">%1$d de proiecte</item>
     </plurals>
     <string name="home_main_checkout">checkout principal</string>
-    <plurals name="home_worktree_count">
-        <item quantity="one">%1$d worktree</item>
-        <item quantity="few">%1$d worktree-uri</item>
-        <item quantity="other">%1$d de worktree-uri</item>
-    </plurals>
     <plurals name="home_all_worktrees">
         <item quantity="one">Singurul worktree</item>
         <item quantity="few">Toate cele %1$d worktree-uri</item>
@@ -321,14 +316,7 @@
         <item quantity="few">%1$d în rulare</item>
         <item quantity="other">%1$d în rulare</item>
     </plurals>
-    <plurals name="home_show_all">
-        <item quantity="one">Arată %1$d</item>
-        <item quantity="few">Arată toate %1$d</item>
-        <item quantity="other">Arată toate %1$d</item>
-    </plurals>
     <string name="home_show_fewer">Arată mai puține</string>
-    <string name="home_show_worktrees">Arată worktree-urile proiectului %1$s</string>
-    <string name="home_hide_worktrees">Ascunde worktree-urile proiectului %1$s</string>
     <string name="home_reorder_note">Atinge un proiect ca să-i schimbi pictograma. Trage pentru a reordona. Worktree-urile rămân cu proiectul lor.</string>
     <string name="home_session_actions_title">Acțiuni pentru sesiune</string>
     <string name="home_session_actions_rename">Redenumește sesiunea</string>

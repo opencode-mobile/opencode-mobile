@@ -310,12 +310,6 @@
         <item quantity="other">%1$d projektu</item>
     </plurals>
     <string name="home_main_checkout">główny checkout</string>
-    <plurals name="home_worktree_count">
-        <item quantity="one">%1$d worktree</item>
-        <item quantity="few">%1$d worktree</item>
-        <item quantity="many">%1$d worktree</item>
-        <item quantity="other">%1$d worktree</item>
-    </plurals>
     <plurals name="home_all_worktrees">
         <item quantity="one">Wszystkie %1$d worktree</item>
         <item quantity="few">Wszystkie %1$d worktree</item>
@@ -328,15 +322,7 @@
         <item quantity="many">%1$d w toku</item>
         <item quantity="other">%1$d w toku</item>
     </plurals>
-    <plurals name="home_show_all">
-        <item quantity="one">Pokaż wszystkie (%1$d)</item>
-        <item quantity="few">Pokaż wszystkie (%1$d)</item>
-        <item quantity="many">Pokaż wszystkie (%1$d)</item>
-        <item quantity="other">Pokaż wszystkie (%1$d)</item>
-    </plurals>
     <string name="home_show_fewer">Pokaż mniej</string>
-    <string name="home_show_worktrees">Pokaż worktree projektu %1$s</string>
-    <string name="home_hide_worktrees">Ukryj worktree projektu %1$s</string>
     <string name="home_reorder_note">Stuknij projekt, aby zmienić jego ikonę. Przeciągnij, aby zmienić kolejność. Worktree zostają przy swoim projekcie.</string>
     <string name="home_session_actions_title">Akcje sesji</string>
     <string name="home_session_actions_rename">Zmień nazwę sesji</string>

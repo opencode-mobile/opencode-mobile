@@ -298,21 +298,13 @@
         <item quantity="other">ལས་གཞི་ %1$d</item>
     </plurals>
     <string name="home_main_checkout">main checkout</string>
-    <plurals name="home_worktree_count">
-        <item quantity="other">worktree %1$d</item>
-    </plurals>
     <plurals name="home_all_worktrees">
         <item quantity="other">worktree ཆ་མཉམ་ %1$d</item>
     </plurals>
     <plurals name="home_running_count">
         <item quantity="other">%1$d གཡོག་བཀོལ་དོ།</item>
     </plurals>
-    <plurals name="home_show_all">
-        <item quantity="other">%1$d ཆ་མཉམ་སྟོན།</item>
-    </plurals>
     <string name="home_show_fewer">ཉུང་སུ་སྟོན།</string>
-    <string name="home_show_worktrees">%1$s གི་ worktree ཚུ་སྟོན།</string>
-    <string name="home_hide_worktrees">%1$s གི་ worktree ཚུ་སྦ།</string>
     <string name="home_reorder_note">ལས་གཞི་ཅིག་གི་ངོ་རྟགས་སོར་ནི་ལུ་ དེ་ལུ་ཨེབ། གོ་རིམ་སླར་སྒྲིག་ལུ་འདྲུད། Worktree ཚུ་རང་གི་ལས་གཞི་དང་མཉམ་ལུས་འོང་།</string>
     <string name="home_session_actions_title">ལཱ་ཡུན་གྱི་བྱ་བ།</string>
     <string name="home_session_actions_rename">ལཱ་ཡུན་མིང་བསྒྱུར།</string>

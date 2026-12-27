@@ -302,10 +302,6 @@
         <item quantity="other">%1$d layihə</item>
     </plurals>
     <string name="home_main_checkout">əsas checkout</string>
-    <plurals name="home_worktree_count">
-        <item quantity="one">%1$d worktree</item>
-        <item quantity="other">%1$d worktree</item>
-    </plurals>
     <plurals name="home_all_worktrees">
         <item quantity="one">Bütün %1$d worktree</item>
         <item quantity="other">Bütün %1$d worktree</item>
@@ -314,13 +310,7 @@
         <item quantity="one">%1$d işləyir</item>
         <item quantity="other">%1$d işləyir</item>
     </plurals>
-    <plurals name="home_show_all">
-        <item quantity="one">Hamısını göstər (%1$d)</item>
-        <item quantity="other">Hamısını göstər (%1$d)</item>
-    </plurals>
     <string name="home_show_fewer">Daha az göstər</string>
-    <string name="home_show_worktrees">%1$s worktree-lərini göstər</string>
-    <string name="home_hide_worktrees">%1$s worktree-lərini gizlət</string>
     <string name="home_reorder_note">İkonasını dəyişmək üçün layihəyə toxunun. Sıranı dəyişmək üçün sürüşdürün. Worktree-lər layihəsi ilə qalır.</string>
     <string name="home_session_actions_title">Sessiya əməliyyatları</string>
     <string name="home_session_actions_rename">Sessiyanın adını dəyiş</string>

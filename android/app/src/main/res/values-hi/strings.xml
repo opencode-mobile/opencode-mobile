@@ -302,10 +302,6 @@
         <item quantity="other">%1$d प्रोजेक्ट</item>
     </plurals>
     <string name="home_main_checkout">मुख्य चेकआउट</string>
-    <plurals name="home_worktree_count">
-        <item quantity="one">%1$d worktree</item>
-        <item quantity="other">%1$d worktree</item>
-    </plurals>
     <plurals name="home_all_worktrees">
         <item quantity="one">सभी %1$d worktree</item>
         <item quantity="other">सभी %1$d worktree</item>
@@ -314,13 +310,7 @@
         <item quantity="one">%1$d चल रहा है</item>
         <item quantity="other">%1$d चल रहे हैं</item>
     </plurals>
-    <plurals name="home_show_all">
-        <item quantity="one">सभी %1$d दिखाएँ</item>
-        <item quantity="other">सभी %1$d दिखाएँ</item>
-    </plurals>
     <string name="home_show_fewer">कम दिखाएँ</string>
-    <string name="home_show_worktrees">%1$s के worktree दिखाएँ</string>
-    <string name="home_hide_worktrees">%1$s के worktree छिपाएँ</string>
     <string name="home_reorder_note">आइकन बदलने के लिए किसी प्रोजेक्ट पर टैप करें। क्रम बदलने के लिए खींचें। worktree अपने प्रोजेक्ट के साथ रहते हैं।</string>
     <string name="home_session_actions_title">सेशन कार्रवाइयाँ</string>
     <string name="home_session_actions_rename">सेशन का नाम बदलें</string>

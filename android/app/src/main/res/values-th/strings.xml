@@ -298,21 +298,13 @@
         <item quantity="other">%1$d โปรเจกต์</item>
     </plurals>
     <string name="home_main_checkout">checkout หลัก</string>
-    <plurals name="home_worktree_count">
-        <item quantity="other">%1$d worktree</item>
-    </plurals>
     <plurals name="home_all_worktrees">
         <item quantity="other">worktree ทั้งหมด %1$d รายการ</item>
     </plurals>
     <plurals name="home_running_count">
         <item quantity="other">กำลังทำงาน %1$d</item>
     </plurals>
-    <plurals name="home_show_all">
-        <item quantity="other">แสดงทั้งหมด %1$d</item>
-    </plurals>
     <string name="home_show_fewer">แสดงน้อยลง</string>
-    <string name="home_show_worktrees">แสดง worktree ของ %1$s</string>
-    <string name="home_hide_worktrees">ซ่อน worktree ของ %1$s</string>
     <string name="home_reorder_note">แตะโปรเจกต์เพื่อเปลี่ยนไอคอน ลากเพื่อจัดลำดับใหม่ worktree จะอยู่กับโปรเจกต์ของตัวเอง</string>
     <string name="home_session_actions_title">การดำเนินการกับเซสชัน</string>
     <string name="home_session_actions_rename">เปลี่ยนชื่อเซสชัน</string>

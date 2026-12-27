@@ -302,10 +302,6 @@
         <item quantity="other">%1$d проекта</item>
     </plurals>
     <string name="home_main_checkout">основен checkout</string>
-    <plurals name="home_worktree_count">
-        <item quantity="one">%1$d worktree</item>
-        <item quantity="other">%1$d worktree</item>
-    </plurals>
     <plurals name="home_all_worktrees">
         <item quantity="one">Всички %1$d worktree</item>
         <item quantity="other">Всички %1$d worktree</item>
@@ -314,13 +310,7 @@
         <item quantity="one">%1$d работи</item>
         <item quantity="other">%1$d работят</item>
     </plurals>
-    <plurals name="home_show_all">
-        <item quantity="one">Показване на всички %1$d</item>
-        <item quantity="other">Показване на всички %1$d</item>
-    </plurals>
     <string name="home_show_fewer">Показване на по-малко</string>
-    <string name="home_show_worktrees">Показване на worktree на %1$s</string>
-    <string name="home_hide_worktrees">Скриване на worktree на %1$s</string>
     <string name="home_reorder_note">Докоснете проект, за да смените иконата му. Плъзнете, за да пренаредите. Worktree остават заедно с проекта си.</string>
     <string name="home_session_actions_title">Действия със сесията</string>
     <string name="home_session_actions_rename">Преименуване на сесията</string>

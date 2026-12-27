@@ -310,12 +310,6 @@
         <item quantity="other">%1$d projektų</item>
     </plurals>
     <string name="home_main_checkout">pagrindinis checkout</string>
-    <plurals name="home_worktree_count">
-        <item quantity="one">%1$d worktree</item>
-        <item quantity="few">%1$d worktree</item>
-        <item quantity="many">%1$d worktree</item>
-        <item quantity="other">%1$d worktree</item>
-    </plurals>
     <plurals name="home_all_worktrees">
         <item quantity="one">Visi %1$d worktree</item>
         <item quantity="few">Visi %1$d worktree</item>
@@ -328,15 +322,7 @@
         <item quantity="many">%1$d vykdomos</item>
         <item quantity="other">%1$d vykdomų</item>
     </plurals>
-    <plurals name="home_show_all">
-        <item quantity="one">Rodyti visus %1$d</item>
-        <item quantity="few">Rodyti visus %1$d</item>
-        <item quantity="many">Rodyti visus %1$d</item>
-        <item quantity="other">Rodyti visus %1$d</item>
-    </plurals>
     <string name="home_show_fewer">Rodyti mažiau</string>
-    <string name="home_show_worktrees">Rodyti %1$s worktree</string>
-    <string name="home_hide_worktrees">Slėpti %1$s worktree</string>
     <string name="home_reorder_note">Bakstelėkite projektą, kad pakeistumėte jo piktogramą. Vilkite, kad pakeistumėte tvarką. Worktree lieka su savo projektu.</string>
     <string name="home_session_actions_title">Sesijos veiksmai</string>
     <string name="home_session_actions_rename">Pervardyti sesiją</string>

@@ -302,10 +302,6 @@
         <item quantity="other">%1$d prosjekter</item>
     </plurals>
     <string name="home_main_checkout">hovedkopi</string>
-    <plurals name="home_worktree_count">
-        <item quantity="one">%1$d worktree</item>
-        <item quantity="other">%1$d worktrees</item>
-    </plurals>
     <plurals name="home_all_worktrees">
         <item quantity="one">Alle %1$d worktree</item>
         <item quantity="other">Alle %1$d worktrees</item>
@@ -314,13 +310,7 @@
         <item quantity="one">%1$d kjører</item>
         <item quantity="other">%1$d kjører</item>
     </plurals>
-    <plurals name="home_show_all">
-        <item quantity="one">Vis alle %1$d</item>
-        <item quantity="other">Vis alle %1$d</item>
-    </plurals>
     <string name="home_show_fewer">Vis færre</string>
-    <string name="home_show_worktrees">Vis worktrees for %1$s</string>
-    <string name="home_hide_worktrees">Skjul worktrees for %1$s</string>
     <string name="home_reorder_note">Trykk på et prosjekt for å endre ikonet. Dra for å endre rekkefølge. Worktrees følger prosjektet sitt.</string>
     <string name="home_session_actions_title">Sesjonshandlinger</string>
     <string name="home_session_actions_rename">Gi sesjonen nytt navn</string>

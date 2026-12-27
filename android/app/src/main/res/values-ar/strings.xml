@@ -318,14 +318,6 @@
         <item quantity="other">%1$d مشروع</item>
     </plurals>
     <string name="home_main_checkout">النسخة الرئيسية</string>
-    <plurals name="home_worktree_count">
-        <item quantity="zero">لا توجد أشجار عمل</item>
-        <item quantity="one">شجرة عمل واحدة</item>
-        <item quantity="two">شجرتا عمل</item>
-        <item quantity="few">%1$d أشجار عمل</item>
-        <item quantity="many">%1$d شجرة عمل</item>
-        <item quantity="other">%1$d شجرة عمل</item>
-    </plurals>
     <plurals name="home_all_worktrees">
         <item quantity="zero">كل أشجار العمل (%1$d)</item>
         <item quantity="one">شجرة العمل الوحيدة</item>
@@ -342,17 +334,7 @@
         <item quantity="many">%1$d قيد التشغيل</item>
         <item quantity="other">%1$d قيد التشغيل</item>
     </plurals>
-    <plurals name="home_show_all">
-        <item quantity="zero">عرض الكل (%1$d)</item>
-        <item quantity="one">عرض الكل (%1$d)</item>
-        <item quantity="two">عرض الكل (%1$d)</item>
-        <item quantity="few">عرض الكل (%1$d)</item>
-        <item quantity="many">عرض الكل (%1$d)</item>
-        <item quantity="other">عرض الكل (%1$d)</item>
-    </plurals>
     <string name="home_show_fewer">عرض أقل</string>
-    <string name="home_show_worktrees">إظهار أشجار العمل في %1$s</string>
-    <string name="home_hide_worktrees">إخفاء أشجار العمل في %1$s</string>
     <string name="home_reorder_note">اضغط على مشروع لتغيير أيقونته. اسحب لإعادة الترتيب. تبقى أشجار العمل مع مشروعها.</string>
     <string name="home_session_actions_title">إجراءات الجلسة</string>
     <string name="home_session_actions_rename">إعادة تسمية الجلسة</string>

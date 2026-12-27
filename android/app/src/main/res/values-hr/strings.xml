@@ -306,11 +306,6 @@
         <item quantity="other">%1$d projekata</item>
     </plurals>
     <string name="home_main_checkout">glavni checkout</string>
-    <plurals name="home_worktree_count">
-        <item quantity="one">%1$d worktree</item>
-        <item quantity="few">%1$d worktreea</item>
-        <item quantity="other">%1$d worktreeova</item>
-    </plurals>
     <plurals name="home_all_worktrees">
         <item quantity="one">Svih %1$d worktree</item>
         <item quantity="few">Svih %1$d worktreea</item>
@@ -321,14 +316,7 @@
         <item quantity="few">%1$d aktivno</item>
         <item quantity="other">%1$d aktivno</item>
     </plurals>
-    <plurals name="home_show_all">
-        <item quantity="one">Prikaži svih %1$d</item>
-        <item quantity="few">Prikaži svih %1$d</item>
-        <item quantity="other">Prikaži svih %1$d</item>
-    </plurals>
     <string name="home_show_fewer">Prikaži manje</string>
-    <string name="home_show_worktrees">Prikaži worktreeove projekta %1$s</string>
-    <string name="home_hide_worktrees">Sakrij worktreeove projekta %1$s</string>
     <string name="home_reorder_note">Dodirni projekt da promijeniš njegovu ikonu. Povuci za promjenu redoslijeda. Worktreeovi ostaju uz svoj projekt.</string>
     <string name="home_session_actions_title">Radnje sesije</string>
     <string name="home_session_actions_rename">Preimenuj sesiju</string>
