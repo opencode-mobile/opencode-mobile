@@ -136,6 +136,12 @@
 /* A swipe that will do the outermost action gives it all the room. */
 .ds-swipeActions[data-state="committed"] [data-edge="leading"] > :not(:first-child), .ds-swipeActions[data-state="committed"] [data-edge="trailing"] > :not(:last-child) { display: none; }
 .ds-root .ds-swipeActions-action:focus-visible { outline-offset: calc(var(--ds-focus-width) * -2); }
+/* The action next to the row reaches under it, so its ring goes round the part that shows. */
+.ds-swipeActions-side > .ds-swipeActions-action { position: relative; }
+.ds-root :is([data-edge="leading"] > .ds-swipeActions-action:last-child, [data-edge="trailing"] > .ds-swipeActions-action:first-child):focus-visible { outline-color: transparent; }
+:is([data-edge="leading"] > .ds-swipeActions-action:last-child, [data-edge="trailing"] > .ds-swipeActions-action:first-child):focus-visible::after { content: ""; position: absolute; inset: 0; outline: var(--ds-focus-width) solid var(--ds-focusRing-color); outline-offset: calc(var(--ds-focus-width) * -2); }
+[data-edge="leading"] > .ds-swipeActions-action:last-child:focus-visible::after { inset-inline-end: var(--tuck); }
+[data-edge="trailing"] > .ds-swipeActions-action:first-child:focus-visible::after { inset-inline-start: var(--tuck); }
 .ds-root .ds-swipeActions[data-moving] > * { transition: none; }
 
 @media (prefers-reduced-motion: reduce) { .ds-root .ds-swipeActions > * { transition: none; } }

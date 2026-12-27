@@ -552,12 +552,22 @@
       const changed = () => el.dispatchEvent(new CustomEvent("ds-change", { bubbles: true, detail: { value: st.value, end: st.end, time: time() } }));
       el.addEventListener("ds-pick", (e) => { e.stopPropagation(); changed(); });
       if (!grid) return;
+      /** The numbers grow with the text until the widest one, with `xs` at both sides, fills its column. */
+      const fit = () => {
+        const day = grid.querySelector("[data-day]"), cell = day?.clientWidth;
+        if (!cell) return;
+        grid.style.removeProperty("--fit");
+        const words = document.createRange(), scale = day.getBoundingClientRect().width / day.offsetWidth || 1, most = Math.max(...[...grid.querySelectorAll("[data-day] > span")].map((x) => { words.selectNodeContents(x); return words.getBoundingClientRect().width / scale; }));
+        const room = cell - 2 * parseFloat(getComputedStyle(grid).getPropertyValue("--ds-space-xs"));
+        if (most > room) grid.style.setProperty("--fit", (room / most).toFixed(4));
+      };
       const paint = (refocus) => {
         st.focus = focusDay(st);
         grid.innerHTML = monthRows(st, st.look);
+        fit();
         if (title.textContent !== monthTitle(st)) { title.textContent = monthTitle(st); if (!wheels) said.textContent = monthTitle(st); }
         const first = `${st.month.slice(0, 7)}-01`, edge = { "-1": st.min && shift(first, -1) < st.min, 1: st.max && shiftMonth(first, 1) > st.max };
-        for (const by of [-1, 1]) { const b = el.querySelector(`[data-by="${by}"] > button`); if (!st.off) { b.toggleAttribute("disabled", !!edge[by]); if (edge[by]) b.ariaDisabled = "true"; else b.removeAttribute("aria-disabled"); } }
+        for (const by of [-1, 1]) { const b = el.querySelector(`[data-by="${by}"] > button`); if (!st.off) { if (edge[by] && b === document.activeElement) opener.focus(); b.toggleAttribute("disabled", !!edge[by]); if (edge[by]) b.ariaDisabled = "true"; else b.removeAttribute("aria-disabled"); } }
         if (refocus) grid.querySelector('[tabindex="0"]')?.focus();
       };
       const go = (iso) => { st.focus = st.min && iso < st.min ? st.min : st.max && iso > st.max ? st.max : iso; st.month = st.focus; paint(true); };
@@ -601,6 +611,7 @@
         if (e.key === "Enter") grid.querySelector('[tabindex="0"]')?.focus(); else opener.focus();
       });
       paint(false);
+      new ResizeObserver(fit).observe(grid);
       el.querySelectorAll("[data-by]").forEach((x) => x.addEventListener("click", () => { st.month = shiftMonth(`${st.month.slice(0, 7)}-01`, +x.dataset.by); st.focus = undefined; paint(false); }));
       grid.addEventListener("click", (e) => { const day = e.target.closest("[data-day]"); if (day) choose(day.dataset.day); });
       grid.addEventListener("keydown", (e) => {

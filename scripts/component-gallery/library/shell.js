@@ -37,6 +37,11 @@
   const link = (page, html, name = "") => `<a class="${name}" href="${esc(hash({ page, only: "", view: "" }))}"${state.page === page ? ' aria-current="page"' : ""}>${html}</a>`;
   const resolvedMode = () => (state.mode === "system" ? (systemDark.matches ? "dark" : "light") : state.mode);
 
+  /* ---------- What cannot be drawn ---------- */
+  /** Says in place of one specimen, screen or page why it is not there. Everything round it is still drawn. */
+  const broken = (what, error) => { console.error(`${what} could not be drawn`, error); return `<div class="lib-broken" role="alert"><b data-ds-text="bodyStrong">${esc(what)} could not be drawn</b><p data-ds-text="caption">${esc(error.message)}</p></div>`; };
+  const guarded = (what, draw) => { try { return draw(); } catch (error) { return broken(what, error); } };
+
   /* ---------- Shared page parts ---------- */
   /** A page heading takes focus when the page opens. At a compact width it is smaller, so large text does not break it inside a word. */
   const h1 = (title) => `<h1 tabindex="-1" data-ds-text="${innerWidth < BESIDE ? "title" : "display"}">${esc(title)}</h1>`;
@@ -59,8 +64,9 @@
     };
   }
   /** One specimen with its caption, drawn with other `settings` than the style's when it has them. Inverse tones get the inverse surface they are meant for. */
-  function specimen(ctx, id, { label, make, props = make?.(ctx), settings }) {
-    const def = components.get(id), full = { ...def.sample, ...props };
+  const specimen = (ctx, id, item) => { try { return drawSpecimen(ctx, id, item); } catch (error) { return `<figure class="lib-specimen" data-wide>${broken([entry(id).title, item.label].filter(Boolean).join(", "), error)}</figure>`; } };
+  function drawSpecimen(ctx, id, { label, make, props = make?.(ctx), settings }) {
+    const def = components.get(id), full = window.DSLibrary.withSample(def, props);
     const own = settings && ctx.withSettings(id, settings);
     const wide = typeof def.wide === "function" ? def.wide(full) : def.wide;
     return `<figure class="lib-specimen" ${wide ? "data-wide" : ""}><div class="lib-specimen-body" ${full.tone === "inverse" ? "data-inverse" : ""}>${own ? own.scope(own.render(id, props)) : ctx.render(id, props)}</div>${label ? `<figcaption data-ds-text="caption">${esc(label)}</figcaption>` : ""}</figure>`;
@@ -197,8 +203,11 @@
     const name = state.page === "screens-compare" ? (paired() ? PAIR : ctx.style.id) : s.id;
     if (!memories.has(name)) memories.set(name, { state: {}, overlay: s.overlays?.[state.view] && state.view }); // A link may name an overlay that a tap would open.
     const memory = memories.get(name);
-    frames.push({ ctx, memory, on: s.on, overlays: s.overlays, held: s.held, resume: s.resume });
-    return s.render(ctx, state.view, memory.state);
+    try {
+      const html = s.render(ctx, state.view, memory.state);
+      frames.push({ ctx, memory, on: s.on, overlays: s.overlays, held: s.held, resume: s.resume });
+      return html;
+    } catch (error) { return broken(s.title, error); } // It has no `.screen`, so live() has nothing to bring to life.
   };
   const phone = (ctx, s, attrs = "") => `<div class="lib-phone"${wide(s.id) ? " data-wide" : ""}${attrs}${state.full && !s.fixed ? " data-full" : ""}>${drawScreen(ctx, s)}</div>`;
   /** The switch between the forms of a screen that has two, or why there is none here. */
@@ -240,6 +249,7 @@
     if (p.startsWith("screen:")) return screenPage(ctx, screens.get(p.slice(7)));
     return componentPage(ctx, p);
   }
+  const pageName = () => entry(state.page)?.title ?? screens.get(state.page.slice(7))?.title ?? "This page";
   const chips = (key, list, chosen, label = key) => `<div class="lib-chips" role="group" aria-label="${esc(label)}">${list.map(([v, l]) => `<button type="button" class="lib-chip" data-control="${key}" data-value="${v}" aria-pressed="${chosen === v}">${esc(l)}</button>`).join("")}</div>`;
   /** Style, theme and mode by name, then what only the web has: text size and direction. */
   function controls(ctx, more = "") {
@@ -310,7 +320,7 @@
   }
 
   /** Runs each component's own behaviour in `el`, itself included. */
-  const attachAll = (el) => { for (const [id, def] of components) if (def.attach) [...(el.matches(`[data-ds="${id}"]`) ? [el] : []), ...el.querySelectorAll(`[data-ds="${id}"]`)].forEach((x) => def.attach(x)); };
+  const attachAll = (el) => { for (const [id, def] of components) if (def.attach) [...(el.matches(`[data-ds="${id}"]`) ? [el] : []), ...el.querySelectorAll(`[data-ds="${id}"]`)].forEach((x) => { try { def.attach(x); } catch (error) { reportError(error); } }); }; // One that fails leaves the others alive, and still counts as an error.
 
   /** What was done in each slot of the page, by its name. Two paints with the same key show the same page, so it stays, in any layout. */
   let kept = new Map();
@@ -342,7 +352,7 @@
     document.documentElement.style.fontSize = `${state.text}%`; // Type is in rem, so this is the user's text size.
     frames = [];
     const phoneAlone = state.page.startsWith("screen:") && state.bare, kind = phoneAlone ? `lib-bare-screen${wide() ? " lib-bare-wide" : ""}` : state.page.startsWith("screen:") && wide() ? "lib-wide" : beside() ? "lib-beside" : state.page === "compare" || paired() ? "lib-compare" : "";
-    root.innerHTML = ctx.scope(`${state.bare ? "" : topOf(ctx)}<div class="lib-body">${!state.bare && entry(state.page) ? sidebar() : ""}<main class="lib-page ${kind}"${phoneAlone && state.full && !screens.get(state.page.slice(7)).fixed ? " data-full" : ""}>${pageOf(ctx)}</main></div>`, `lib ${state.bare ? "lib-bare" : ""}`);
+    root.innerHTML = ctx.scope(`${state.bare ? "" : topOf(ctx)}<div class="lib-body">${!state.bare && entry(state.page) ? sidebar() : ""}<main class="lib-page ${kind}"${phoneAlone && state.full && !screens.get(state.page.slice(7)).fixed ? " data-full" : ""}>${guarded(pageName(), () => pageOf(ctx))}</main></div>`, `lib ${state.bare ? "lib-bare" : ""}`);
     root.querySelectorAll(".screen > .ds-screenScaffold").forEach((el, i) => { el.insertAdjacentHTML("afterend", STATUS_BAR); washStatus(el, el.nextElementSibling, frames[i].ctx); });
     if (root.querySelector(".lib-side")) root.querySelector(".lib-side").scrollTop = side;
     fit();
@@ -356,6 +366,7 @@
       const row = sideways(), shown = row?.querySelector(`[data-slot="${wasPair}"]`);
       if (shown) row.scrollLeft += shown.getBoundingClientRect().left - row.getBoundingClientRect().left; // From one style to columns: its own column first.
       else if (row) row.scrollLeft = left ?? 0;
+      window.DSLibrary.focus.reveal();
     }
     pair = nowPair;
     // Repainting replaces the control the user is on, so give focus back. The mode button now holds the other value.
@@ -421,6 +432,7 @@
     document.addEventListener("pointercancel", () => end(0), { signal: off.signal });
   });
   systemDark.addEventListener("change", () => { if (state.mode === "system") paint(); });
+  for (const part of [".lib-tools", ".lib-top", ".lib-jumps"]) window.DSLibrary.focus.cover(part);
   document.fonts?.ready.then(() => fit());
   paint();
 })();

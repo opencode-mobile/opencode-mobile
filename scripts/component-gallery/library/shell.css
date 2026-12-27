@@ -191,3 +191,9 @@ body { margin: 0; }
 /* What is under the strip draws its own top: the side, and the bar of each pane. */
 .ds-screenScaffold[data-placement="fill"] + .lib-status, .ds-screenScaffold[data-window]:not([data-window="compact"]) + .lib-status { background: none; }
 .lib-status:is(.lib-phone[data-wide] *, .lib-bare-wide *) { font-size: 13px; padding-inline: 20px; }
+
+/* In place of a specimen, a screen or a page that could not be drawn. */
+.lib-broken { display: grid; gap: var(--ds-space-xs); padding: var(--ds-space-lg); border: var(--ds-stroke-thin) solid var(--ds-color-danger); border-radius: var(--ds-radius-sm); color: var(--ds-color-text); overflow-wrap: anywhere; }
+.lib-broken > b { color: var(--ds-color-danger); }
+.lib-broken > p { margin: 0; }
+.lib-phone > .lib-broken { margin: calc(var(--ds-space-xxl) * 2) var(--ds-space-lg); }

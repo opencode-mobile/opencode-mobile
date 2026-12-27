@@ -284,9 +284,10 @@
 .ds-date-grid { font-variant-numeric: tabular-nums; }
 .ds-date-grid > [role="row"] { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
 .ds-date-names { color: var(--ds-color-textMuted); text-align: center; padding-block: var(--ds-space-xs); }
-.ds-date-day { display: grid; place-items: center; isolation: isolate; block-size: max(var(--ds-size-touch), 1lh + var(--ds-space-sm)); }
+/* --fit is under 1 when the text is too large for seven columns. Lines get lower with it, so a shape stays near as wide as tall. */
+.ds-date-day { display: grid; place-items: center; isolation: isolate; font-size: calc(100% * var(--fit, 1)); line-height: calc(1lh * var(--fit, 1)); block-size: max(var(--ds-size-touch), 1lh + var(--ds-space-sm)); }
 .ds-date-grid > [role="row"] > span[role="gridcell"] { block-size: max(var(--ds-size-touch), 1lh + var(--ds-space-sm)); }
-.ds-date-day > span { display: grid; place-items: center; position: relative; box-sizing: border-box; inline-size: min(100%, max(var(--ds-size-controlMd), 1lh + var(--ds-space-xs))); block-size: max(var(--ds-size-controlMd), 1lh + var(--ds-space-xs)); max-block-size: 100%; border-radius: var(--ds-dateTimePicker-radius); }
+.ds-date-day > span { display: grid; place-items: center; position: relative; box-sizing: border-box; inline-size: min(100% - var(--ds-space-xxs), max(var(--ds-size-controlMd), 1lh + var(--ds-space-xs))); block-size: max(var(--ds-size-controlMd), 1lh + var(--ds-space-xs)); max-block-size: 100%; border-radius: var(--ds-dateTimePicker-radius); }
 /* The press and the ring belong to the shape. */
 .ds-root .ds-date-day.ds-press:is([data-touched], :active) { background-image: none; }
 .ds-date-day:is([data-touched], :active) > span { background-image: linear-gradient(var(--ds-press-overlay), var(--ds-press-overlay)); }

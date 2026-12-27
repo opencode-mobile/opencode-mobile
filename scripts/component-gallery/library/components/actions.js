@@ -1,9 +1,11 @@
 // Actions. Recipe: ../README.md
 (() => {
-  const { define, esc } = window.DSLibrary;
+  const { define, esc, focus: { controls } } = window.DSLibrary;
 
   const busy = (p) => (p.state === "loading" ? ' aria-busy="true"' : "");
-  const off = (p) => (p.state === "disabled" || p.state === "loading" ? " disabled" : "");
+  /** One that is loading keeps keyboard focus, so it only refuses presses. */
+  const off = (p) => (p.state === "disabled" ? " disabled" : p.state === "loading" ? ' aria-disabled="true"' : "");
+  if (window.document) document.addEventListener("click", (e) => { if (e.target.closest?.(':is(.ds-button, .ds-iconButton)[aria-busy="true"]')) { e.preventDefault(); e.stopImmediatePropagation(); } }, { capture: true });
 
   define({
     id: "button",
@@ -61,8 +63,6 @@
       const same = scrolls ? { size: "compact" } : p.distribution === "fill" ? { width: "fill" } : {};
       return `<div ${ctx.attrs("buttonGroup", p)} role="group" aria-label="${esc(p.accessibilityLabel)}">${p.buttons.map((b) => ctx.render("button", { ...b, ...same })).join("")}</div>`;
     },
-    // A Button at the edge that gets keyboard focus comes all the way in. A browser leaves one that shows in part where it is.
-    attach: (el) => { if (el.dataset.layout === "scroll") el.addEventListener("focusin", ({ target }) => { if (target.matches(":focus-visible")) target.scrollIntoView({ block: "nearest", inline: "nearest" }); }); },
   });
 
   define({
@@ -173,6 +173,7 @@
         x = to;
         const edge = to > 0 ? "leading" : to < 0 ? "trailing" : "";
         if (edge) el.dataset.open = edge; else delete el.dataset.open;
+        for (const [name, side] of Object.entries(sides)) side.inert = name !== edge; // What is under the row takes no focus, no tap and no key.
         el.style.setProperty("--out", `${Math.abs(to)}px`);
         row.style.translate = to ? `${to * (rtl() ? -1 : 1)}px` : "";
       };
@@ -188,6 +189,7 @@
       if (isStill) { const edge = sides.leading ? "leading" : "trailing"; new ResizeObserver(() => { if (el.dataset.state === "committed") put(el.offsetWidth * (edge === "leading" ? 1 : -1)); }).observe(el); }
       else if (el.dataset.state === "revealed") open = sides[el.dataset.edge] ? el.dataset.edge : Object.keys(sides)[0];
       new ResizeObserver(() => { if (open && !from) show(open); }).observe(el);
+      put(0);
 
       row.addEventListener("pointerdown", (e) => { if (e.button) return; swallow = false; from = { x: e.clientX, y: e.clientY, at: x, on: false, id: e.pointerId, time: e.timeStamp }; });
       row.addEventListener("pointermove", (e) => {
@@ -215,13 +217,24 @@
       row.addEventListener("pointercancel", end);
       // The end of a swipe is not a tap, and a tap on an open row only closes it.
       row.addEventListener("click", (e) => { if (swallow || open) { e.preventDefault(); e.stopPropagation(); if (!swallow) show(); } swallow = false; }, { capture: true });
-      for (const side of Object.values(sides)) {
-        // Reaching an action with the keyboard shows it; leaving, or Escape, puts the row back.
-        side.addEventListener("focusin", (e) => { if (e.target.matches(":focus-visible") && open !== side.dataset.edge) show(side.dataset.edge); });
-        side.addEventListener("click", () => { if (!isStill) setTimeout(() => { if (el.isConnected) show(); }); });
-      }
-      el.addEventListener("focusout", (e) => { if (open && e.target.closest(".ds-swipeActions-side") && e.relatedTarget && !el.contains(e.relatedTarget)) show(); });
-      el.addEventListener("keydown", (e) => { if (e.key === "Escape" && open) { e.preventDefault(); show(); row.querySelector("button")?.focus(); } });
+      /** Focus goes back to the row before its actions are gone. */
+      const toRow = () => { if (Object.values(sides).some((x) => x.contains(document.activeElement))) controls(row)[0]?.focus(); };
+      for (const side of Object.values(sides)) side.addEventListener("click", () => { if (isStill) return; toRow(); setTimeout(() => { if (el.isConnected) show(); }); });
+      // With the keyboard the actions come after the row. Tab opens the side that the next one is on and goes to it; leaving, or Escape, puts the row back.
+      el.addEventListener("keydown", (e) => {
+        if (e.key !== "Tab" || isStill || e.defaultPrevented) return;
+        const actions = Object.values(sides).flatMap((x) => [...x.children]), at = actions.indexOf(e.target.closest(".ds-swipeActions-action")), last = controls(row).at(-1);
+        const to = at >= 0 ? actions[at + (e.shiftKey ? -1 : 1)] : !e.shiftKey && e.target === last ? actions[0] : undefined, edge = to?.parentElement.dataset.edge;
+        if (!to || edge === open) return;
+        e.preventDefault();
+        e.stopPropagation();
+        show(edge);
+        to.focus();
+      });
+      if (isStill) row.inert = true; // A picture of the end of a swipe: the row is out of sight.
+      row.addEventListener("focusin", (e) => { if (open && e.target.matches(":focus-visible")) show(); }); // All of a row that has focus shows.
+      el.addEventListener("focusout", (e) => { if (open && !from && e.target.closest(".ds-swipeActions-side") && e.relatedTarget && !e.relatedTarget.closest(".ds-swipeActions-action")) show(); });
+      el.addEventListener("keydown", (e) => { if (e.key === "Escape" && open) { e.preventDefault(); toRow(); show(); } });
       el.swipe = { read: () => (isStill ? undefined : (open ?? "")), write: (edge) => show(sides[edge] ? edge : undefined) };
       // A press anywhere else, or a scroll, closes an open row.
       if (!shuts) {

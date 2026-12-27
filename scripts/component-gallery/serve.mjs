@@ -4,8 +4,8 @@ import { execFileSync } from "node:child_process";
 import { createReadStream, existsSync, readFileSync, statSync, watch } from "node:fs";
 import { createServer } from "node:http";
 import { dirname, extname, join, normalize, sep } from "node:path";
-import { fileURLToPath } from "node:url";
-import { SPEC_PATH, specScript } from "./library/spec.mjs";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { SPEC_PATH } from "./library/spec.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "../..");
@@ -14,6 +14,9 @@ const isStatic = process.env.GALLERY_STATIC === "1";
 const port = Number(process.env.PORT ?? 4600);
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".md": "text/markdown", ".png": "image/png", ".json": "application/json" };
 const clients = new Set();
+/** The code that builds the spec, read again when its file has changed: a server that keeps the old one sends new pages a spec without what they need. */
+const builder = join(here, "library/spec.mjs");
+const freshSpec = async () => (await import(`${pathToFileURL(builder)}?${statSync(builder).mtimeMs}`)).specScript(root);
 const reloadScript = '<script>new EventSource("/__reload").onmessage = () => location.reload();</script>';
 
 if (!isStatic) execFileSync(process.execPath, [join(here, "build.mjs")], { stdio: "inherit" });
@@ -26,7 +29,7 @@ const reload = (_event, file) => {
 };
 if (!isStatic) for (const folder of [here, join(root, "shared/design-system")]) watch(folder, { recursive: true }, reload);
 
-createServer((req, res) => {
+createServer(async (req, res) => {
   let path;
   try { path = decodeURIComponent(new URL(req.url, "http://localhost").pathname); } catch { res.writeHead(400); res.end(); return; }
   if (path === "/__reload") {
@@ -37,8 +40,8 @@ createServer((req, res) => {
   }
   if (path === "/library") { res.writeHead(302, { location: "/library/" }); res.end(); return; }
   if (path === `/${SPEC_PATH}`) {
-    // Read on every request, so an edit to the spec shows without a rebuild.
-    try { const script = specScript(root); res.writeHead(200, { "content-type": "text/javascript", "cache-control": "no-store" }); res.end(script); } catch (error) { console.error(error.message); res.writeHead(500); res.end(); }
+    // Built on every request, so an edit to the spec shows without a rebuild or a restart.
+    try { const script = await freshSpec(); res.writeHead(200, { "content-type": "text/javascript", "cache-control": "no-store" }); res.end(script); } catch (error) { console.error(error.message); res.writeHead(500); res.end(); }
     return;
   }
   const file = normalize(join(here, path.endsWith("/") ? `${path}index.html` : path));

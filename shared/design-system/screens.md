@@ -252,8 +252,8 @@ captures show. From there:
 7. A List Item that holds a button of its own (a track's "More") is two
    targets: the row and the button each show their own pressed state.
 8. Everything a person did on a screen survives a change of style, theme or
-   mode: text typed, controls changed, the selected track, an open overlay and
-   the scroll position. The playground's "Reset" button, or leaving the
+   mode: text typed, controls changed, the selected track, an open overlay, what
+   opened it, keyboard focus and the scroll position. The playground's "Reset" button, or leaving the
    screen, puts it back in the first state.
 9. On `overlays` the modal overlays keep keyboard focus inside and close with
    Escape or the system's back, as everywhere. "Reset", or picking an overlay in
@@ -270,7 +270,7 @@ These screens do more than the tap notice; one that is not listed does not:
 
 | Screen | What happens |
 | --- | --- |
-| `signIn` | "Sign in" shows its `loading` state for 1.5 seconds, then a Snackbar, tone `success`, "Signed in" |
+| `signIn` | "Sign in" shows its `loading` state for 1.5 seconds, then a Snackbar, tone `success`, "Signed in". The Inline Notice goes then, the password field is `filled` in place of `error` with what was typed still in it, and keyboard focus stays on "Sign in" throughout |
 | `home` | "Save" on the first Card becomes "Saved" with a leading `check`, and back again. "New route" opens the Modal `newRoute`; its "Create route" closes it and shows a Snackbar, tone `success`, "Route created". The rows under "Saved" have the Context Menu `saved` |
 | `stats` | "Week", "Month" and "Year" change the tiles and the charts, and keyboard focus stays on the control. "About the streak" opens the Popover `streak`; its link closes it and shows the tap notice |
 | `walks` | A tap on a header sorts by it, ascending first and then the other way. The table keeps its place across |

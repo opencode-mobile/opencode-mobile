@@ -20,7 +20,7 @@ export function webCoverage(edit = () => {}) {
   const groups = readdirSync(join(here, "components")).map((f) => `components/${f}`);
   vm.runInContext(specScript(join(here, "../../..")), sandbox);
   edit(sandbox.DS_SPEC.catalog);
-  for (const file of ["core/runtime.js", "core/logic.js", "core/markdown.js", ...groups.filter((f) => f.endsWith(".js")), "screens.js"]) vm.runInContext(read(file), sandbox, { filename: file });
+  for (const file of ["core/runtime.js", "core/logic.js", "core/markdown.js", "core/focus.js", ...groups.filter((f) => f.endsWith(".js")), "screens.js"]) vm.runInContext(read(file), sandbox, { filename: file });
   const sheets = ["core/base.css", ...groups.filter((f) => f.endsWith(".css"))].map(read).join("\n").replace(/\/\*[\s\S]*?\*\//g, "");
   const selectors = [...sheets.matchAll(/([^{}]+)\{/g)].map((m) => m[1]);
   const { catalog, components, screens, styles, createContext, settingRows } = sandbox.DSLibrary;

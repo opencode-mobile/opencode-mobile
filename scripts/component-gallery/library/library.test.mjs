@@ -14,7 +14,8 @@ sandbox.window = sandbox;
 sandbox.structuredClone = structuredClone;
 vm.createContext(sandbox);
 vm.runInContext(specScript(join(here, "../../..")), sandbox);
-for (const file of ["core/runtime.js", "core/logic.js", "core/markdown.js", ...["primitives", "actions", "inputs", "lists", "data", "feedback", "navigation", "overlays", "layout"].map((x) => `components/${x}.js`), "screens.js"]) vm.runInContext(readFileSync(join(here, file), "utf8"), sandbox, { filename: file });
+const FILES = ["core/runtime.js", "core/logic.js", "core/markdown.js", "core/focus.js", ...["primitives", "actions", "inputs", "lists", "data", "feedback", "navigation", "overlays", "layout"].map((x) => `components/${x}.js`), "screens.js"];
+for (const file of FILES) vm.runInContext(readFileSync(join(here, file), "utf8"), sandbox, { filename: file });
 const lib = sandbox.DSLibrary, plain = (x) => JSON.parse(JSON.stringify(x));
 const ctx = (style = "linear") => lib.createContext({ style });
 
@@ -47,6 +48,26 @@ test("sample:1 to sample:6 are three drawings in two colourings each, the even o
   const readme = readFileSync(join(here, "../../../shared/design-system/README.md"), "utf8");
   for (const d of shapes.flatMap((s) => s.split(",").slice(1))) assert.ok(readme.includes(`\`${d}\``), `README.md lacks ${d}`);
   for (const other of ["sample:7", "sample:0", "https://example.com/a.png"]) assert.equal(lib.pictureUrl(other), other);
+});
+
+test("a spec without its samples takes down the specimens that need them, and nothing else", () => {
+  const old = { console: { ...console, error() {} }, structuredClone };
+  old.window = old;
+  vm.createContext(old);
+  vm.runInContext(`${specScript(join(here, "../../.."))}delete DS_SPEC.samples;`, old);
+  for (const file of FILES) vm.runInContext(readFileSync(join(here, file), "utf8"), old, { filename: file });
+  const { components, screens, catalog, createContext, withSample } = old.DSLibrary, c = createContext({ style: "wise" });
+  assert.equal(components.size, catalog.components.length);
+  assert.equal(screens.size, lib.screens.size);
+  const missing = /no sample "\w+"/;
+  assert.throws(() => c.render("renderedMarkdown"), missing);
+  for (const { items } of components.get("renderedMarkdown").extra) assert.throws(() => withSample(components.get("renderedMarkdown"), items[0].props) && c.render("renderedMarkdown", items[0].props), missing);
+  for (const [id, screen] of screens) if (id === "guide") assert.throws(() => screen.render(c), missing); else assert.match(screen.render(c), /ds-screenScaffold/, id);
+  assert.match(c.render("renderedMarkdown", { document: lib.markdown("Still **drawn**.") }), /<strong>drawn<\/strong>/); // One that brings its own needs no sample.
+});
+
+test("a loading button can keep focus and is not disabled", () => {
+  for (const id of ["button", "iconButton"]) { const html = ctx().render(id, { state: "loading" }); assert.match(html, /aria-busy="true"/); assert.match(html, /aria-disabled="true"/); assert.doesNotMatch(html, / disabled/); }
 });
 
 test("search finds built components by title", () => {

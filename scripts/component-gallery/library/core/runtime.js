@@ -1,7 +1,8 @@
 // The style runtime: registry, setting resolution, CSS variables and the helpers every component draws with.
 // Components never read the spec themselves; they get a ctx bound to one style, theme and mode.
 (() => {
-  const { catalog, icons, manifest, styles } = window.DS_SPEC;
+  if (!window.DS_SPEC) { const page = window.document?.getElementById("library"); if (page) page.textContent = "The design system did not load. Is shared/design-system readable, and is its JSON valid?"; throw new Error("No DS_SPEC: assets/design-system.js did not load"); }
+  const { catalog, icons, manifest, styles, samples } = window.DS_SPEC;
   const byId = new Map(catalog.components.map((c) => [c.id, c]));
   const glyphs = new Map(icons.glyphs.map((g) => [g.id, g]));
   const SCALES = { radius: "shape", space: "spacing", size: "size", stroke: "stroke" };
@@ -28,6 +29,12 @@
     const [r, g, b, a = 255] = hex.slice(1).match(/../g).map((x) => parseInt(x, 16));
     return `rgba(${r}, ${g}, ${b}, ${+((a / 255) * opacity).toFixed(4)})`;
   };
+
+  /** A sample document of samples/markdown.json. Only what draws it fails when it is not there. */
+  const sampleDocument = (name) => { const found = samples?.[name]?.document; if (!found) throw new Error(`The spec that was served has no sample "${name}". The server may be older than these pages: restart it, or build again.`); return found; };
+
+  /** `props`, and from the component's sample what they leave out. That is read only where it is used, since one that is missing throws. */
+  const withSample = (def, props = {}) => ({ ...Object.fromEntries(Object.keys(def.sample ?? {}).filter((key) => !(key in props)).map((key) => [key, def.sample[key]])), ...props });
 
   /* ---------- Registry ---------- */
   const components = new Map(), renderers = new Map(), screens = new Map();
@@ -190,7 +197,7 @@
       const def = components.get(id), c = byId.get(id);
       if (!def) throw new Error(`Not built yet: ${id}`);
       const defaults = Object.fromEntries(Object.entries(c.variants).map(([k, values]) => [k, values[0]]));
-      return def.render({ ...defaults, state: c.states[0], ...def.sample, ...props }, ctx);
+      return def.render({ ...defaults, state: c.states[0], ...withSample(def, props) }, ctx);
     }
 
     /** Lay out HTML strings in a column or a wrapping row, with a spacing step between them. */
@@ -212,6 +219,6 @@
 
   window.DSLibrary = {
     catalog, icons, manifest, styles, components, screens, renderers,
-    define, defineRenderer, defineScreen, createContext, resolveSettings, settingRows, resolveFill, rendererKey, solidPath, esc, SCALES,
+    define, defineRenderer, defineScreen, createContext, resolveSettings, settingRows, resolveFill, rendererKey, solidPath, esc, SCALES, sampleDocument, withSample,
   };
 })();

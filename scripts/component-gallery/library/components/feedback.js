@@ -33,7 +33,7 @@
   /** Keeps Tab inside an open modal: it goes round the controls of `host`, which in a menu are its items. */
   const trap = (host, e) => {
     if (e.key !== "Tab") return;
-    const items = [...host.querySelectorAll('button, a[href], input, textarea, select, [tabindex="0"]')].filter((x) => !x.disabled && x.getAttribute("aria-disabled") !== "true" && (x.tabIndex >= 0 || x.closest('[role="menu"]')) && x.getClientRects().length);
+    const items = [...host.querySelectorAll('button, a[href], input, textarea, select, [tabindex="0"]')].filter((x) => !x.disabled && (x.getAttribute("aria-disabled") !== "true" || x.ariaBusy === "true") && (x.tabIndex >= 0 || x.closest('[role="menu"]')) && !x.closest("[inert]") && x.checkVisibility({ visibilityProperty: true }));
     const at = items.indexOf(document.activeElement), next = items[(at + (e.shiftKey ? (at < 0 ? 0 : -1) : 1) + items.length) % items.length];
     e.preventDefault();
     next?.focus();

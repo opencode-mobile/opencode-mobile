@@ -26,13 +26,22 @@
 
   /* ---------- What taps do ---------- */
   const signInButton = (ctx, state) => ({ label: "Sign in", ...(state.busyUntil ? { state: "loading" } : {}) });
+  const passwordField = (ctx, state) => ctx.render("formField", { label: "Password", requirement: "required", helper: "At least 10 characters", input: ctx.render("textInput", { kind: "secure", adornment: "leadingIcon", leadingIcon: "lock", state: state.signedIn ? "filled" : "error" }) });
   /** Waits out the rest of the loading time, also after the screen was drawn again. */
   const finishSignIn = ({ el, ctx, state, swap, say }) => {
     if (!state.busyUntil) return;
     setTimeout(() => {
       if (!el.isConnected) return;
       delete state.busyUntil;
+      state.signedIn = true;
       swap(el.querySelector('.ds-button[aria-busy="true"]'), ctx.render("button", { width: "fill", ...signInButton(ctx, state) }));
+      // The password was right this time, so what said otherwise goes. What was typed stays.
+      const field = el.querySelector('.ds-formField:has([type="password"])'), typed = field.querySelector("input").value, had = field.contains(document.activeElement);
+      const next = swap(field, passwordField(ctx, state)).querySelector("input");
+      next.value = typed;
+      if (had) next.focus({ preventScroll: true });
+      el.querySelector(".ds-inlineNotice")?.remove();
+      window.DSLibrary.focus.reveal();
       say("Signed in", { tone: "success" });
     }, Math.max(0, state.busyUntil - Date.now()));
   };
@@ -84,9 +93,9 @@
     render: (ctx, view, state = {}) => screen(ctx, {
       content: ctx.render("readableColumn", { width: "narrow", content: column(ctx, [
         ctx.render("pageHeader", { size: "large", eyebrow: "", glyph: "pin", title: "Trail", subtitle: "Plan a walk, bring a friend." }),
-        ctx.render("inlineNotice", { tone: "danger", title: "That password is not right", body: "Try again or reset it." }),
+        ...(state.signedIn ? [] : [ctx.render("inlineNotice", { tone: "danger", title: "That password is not right", body: "Try again or reset it." })]),
         ctx.render("formField", { label: "Email", helper: "", input: ctx.render("textInput", { kind: "email", adornment: "leadingIcon", leadingIcon: "mail", state: "filled", value: "sam@example.com" }) }),
-        ctx.render("formField", { label: "Password", requirement: "required", helper: "At least 10 characters", input: ctx.render("textInput", { kind: "secure", adornment: "leadingIcon", leadingIcon: "lock", state: "error" }) }),
+        passwordField(ctx, state),
         ctx.render("checkbox", { state: "checked", label: "Keep me signed in" }),
         ctx.render("buttonGroup", { axis: "stack", distribution: "fill", accessibilityLabel: "Sign in", buttons: [signInButton(ctx, state), { label: "Continue with a passkey", emphasis: "secondary", leadingIcon: "globe" }] }),
         ctx.render("link", { placement: "standalone", label: "Forgot your password?" }),
@@ -245,7 +254,7 @@
     summary: "One long text, written in Markdown, with everything a text can hold.",
     render: (ctx) => screen(ctx, {
       topBar: ctx.render("topBar", { title: "Guide", leading: "back", actions: [{ glyph: "share", label: "Share" }] }),
-      content: ctx.render("renderedMarkdown", { document: window.DS_SPEC.samples.guide.document, imageLabel: "Image" }),
+      content: ctx.render("renderedMarkdown", { document: window.DSLibrary.sampleDocument("guide"), imageLabel: "Image" }),
     }),
   });
 

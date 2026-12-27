@@ -318,19 +318,20 @@
   });
 
   /* ---------- Rendered Markdown ---------- */
-  const SAMPLES = window.DS_SPEC.samples, DIFF_TONES = { Added: "success", Deleted: "danger", Header: "muted" };
+  /** Read when it is drawn, so that a missing sample takes down its own specimen only. */
+  const sampled = (name) => ({ get document() { return window.DSLibrary.sampleDocument(name); } }), DIFF_TONES = { Added: "success", Deleted: "danger", Header: "muted" };
   define({
     id: "renderedMarkdown",
     wide: true,
-    sample: { document: SAMPLES.default.document, imageLabel: "Image" },
-    extra: ["headings", "lists", "quote", "code", "table", "links", "plain"].map((title) => ({ title, items: [{ label: "", props: { document: SAMPLES[title].document } }] })),
-    compare: [{ document: SAMPLES.guide.document }],
+    sample: Object.assign(sampled("default"), { imageLabel: "Image" }),
+    extra: ["headings", "lists", "quote", "code", "table", "links", "plain"].map((title) => ({ title, items: [{ label: "", props: sampled(title) }] })),
+    compare: [sampled("guide")],
     settings: [
-      ...["gap", "headingGap", "itemGap"].map((key) => ({ key, values: ["none", "sm", "xl"], props: { document: SAMPLES.headings.document } })).map((x) => (x.key === "itemGap" ? { ...x, props: { document: SAMPLES.lists.document } } : x)),
-      { key: "indent", values: ["lg", "xxl"], props: { document: SAMPLES.lists.document } },
-      { key: "marker", props: { document: SAMPLES.lists.document } }, { key: "markerColor", props: { document: SAMPLES.lists.document } },
-      { key: "quote", props: { document: SAMPLES.quote.document } }, { key: "quoteColor", props: { document: SAMPLES.quote.document } },
-      { key: "inlineCode", props: { document: SAMPLES.code.document } },
+      ...["gap", "headingGap", "itemGap"].map((key) => ({ key, values: ["none", "sm", "xl"], props: sampled("headings") })).map((x) => (x.key === "itemGap" ? { ...x, props: sampled("lists") } : x)),
+      { key: "indent", values: ["lg", "xxl"], props: sampled("lists") },
+      { key: "marker", props: sampled("lists") }, { key: "markerColor", props: sampled("lists") },
+      { key: "quote", props: sampled("quote") }, { key: "quoteColor", props: sampled("quote") },
+      { key: "inlineCode", props: sampled("code") },
     ],
     // `document` is what core/markdown.js, or shared/markdown-core, makes of a text. A tap on a link sends `ds-link` with its
     // address and opens nothing. A picture is its words with a mark, since the address of one is not even in the document.

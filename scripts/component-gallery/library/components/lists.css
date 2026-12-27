@@ -157,12 +157,15 @@
 /* On the page's own ground the words keep to the page's text edge. */
 .ds-table[data-set-container="plain"][data-set-stripes="none"][data-set-header-fill="none"] tr > :first-child { padding-inline-start: 0; }
 .ds-table[data-set-container="plain"][data-set-stripes="none"][data-set-header-fill="none"] tr > :last-child { padding-inline-end: 0; }
-.ds-table[data-over] tr > :first-child { position: sticky; z-index: 1; inset-inline-start: 0; max-inline-size: var(--first); border-inline-end: var(--ds-stroke-hairline) solid transparent; }
-.ds-table[data-over] thead tr > :first-child { z-index: 2; }
-.ds-table[data-moved] tr > :first-child { border-inline-end-color: var(--ds-color-border); }
+.ds-table[data-over] tr > :first-child { max-inline-size: var(--first); }
+.ds-table[data-over]:not([data-loose]) tr > :first-child { position: sticky; z-index: 1; inset-inline-start: 0; border-inline-end: var(--ds-stroke-hairline) solid transparent; }
+.ds-table[data-over]:not([data-loose]) thead tr > :first-child { z-index: 2; }
+.ds-table[data-moved]:not([data-loose]) tr > :first-child { border-inline-end-color: var(--ds-color-border); }
 /* A header that sorts is a target of full height, which its button fills. */
 .ds-table th:has(> .ds-table-sort) { block-size: var(--ds-size-touch); padding-block: 0; vertical-align: middle; }
 .ds-table-sort { display: flex; align-items: center; min-block-size: var(--ds-size-touch); gap: var(--ds-space-xs); border-radius: var(--ds-radius-xs); font: inherit; letter-spacing: inherit; text-transform: inherit; }
+/* At the table's edge there is no room outside it. */
+.ds-root .ds-table-sort:focus-visible { outline-offset: calc(var(--ds-focus-width) * -1); }
 .ds-table [data-number] > .ds-table-sort { flex-direction: row-reverse; margin-inline-start: auto; }
 .ds-table [aria-sort] { color: var(--ds-color-text); }
 

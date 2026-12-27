@@ -2,8 +2,11 @@
 // `closed` (or `hidden`) draws the trigger, which opens the real overlay in the browser's top layer. Every other
 // state draws the open overlay in a phone-sized frame, or bare inside its positioned parent with framed: false.
 (() => {
-  const { define, esc, parts } = window.DSLibrary;
+  const { define, esc, parts, focus: { scrolls } } = window.DSLibrary;
   const { uid, frame, rove, trap, meet, hold, still } = parts;
+  /** The part of each overlay that scrolls when there is not room for all of it. */
+  const BODY = ".ds-bottomSheet-body, .ds-dialog-body, .ds-modal-body, .ds-popover-body";
+  const measureBody = (host) => host.querySelector(BODY)?.measure?.();
 
   const trigger = (ctx, label) => ctx.render("button", { emphasis: "secondary", label });
   /** A modal: the same scrim and panel in a frame, bare, or in a native <dialog> behind a trigger. */
@@ -22,9 +25,11 @@
   };
   /** Buttons inside `.ds-overlay-actions` close, and so does a `ds-close` event; Escape and the return of focus come with <dialog>. */
   function attachModal(el, { light, focus }) {
+    const body = el.querySelector(BODY);
+    if (body) scrolls(body, el.querySelector('[role="heading"]')?.textContent);
     const dialog = el.querySelector(":scope > dialog");
     if (!dialog) return;
-    el.querySelector(":scope > .ds-button").addEventListener("click", () => { dialog.showModal(); if (focus) dialog.querySelector(focus)?.focus(); });
+    el.querySelector(":scope > .ds-button").addEventListener("click", () => { dialog.showModal(); measureBody(dialog); if (focus) dialog.querySelector(focus)?.focus(); });
     dialog.addEventListener("click", (e) => { if (e.target.closest(".ds-overlay-actions button") || (light && e.target.matches(".ds-scrim"))) dialog.close(); });
     dialog.addEventListener("ds-close", () => dialog.close());
     dialog.addEventListener("keydown", (e) => trap(dialog, e));
@@ -246,12 +251,13 @@
       return open ? frame(ctx, "", { crop: "strip", page: `<div class="ds-popover-stage">${both}</div>` }) : both;
     },
     attach(el) {
+      scrolls(el.querySelector(".ds-popover-body"), el.querySelector(".ds-popover-panel").getAttribute("aria-label"));
       const pop = el.querySelector(":scope > .ds-popover-panel[popover]"), button = el.querySelector(":scope > button");
       if (!pop || !button) return;
       button.popoverTargetElement = pop;
-      attachPopover(button, pop, { how: { ...el.dataset, margin: SCREEN(pop) }, open: () => (pop.querySelector("button, a, input") ?? pop).focus() });
+      attachPopover(button, pop, { how: { ...el.dataset, margin: SCREEN(pop) }, open: () => { measureBody(pop); (pop.querySelector('button, a, input, [tabindex="0"]') ?? pop).focus(); } });
     },
-    settle: (el, anchor, within) => place(anchor, el.querySelector(".ds-popover-panel"), { ...el.dataset, within, margin: SCREEN(el) }),
+    settle: (el, anchor, within) => { place(anchor, el.querySelector(".ds-popover-panel"), { ...el.dataset, within, margin: SCREEN(el) }); measureBody(el); },
   });
   const SCREEN = (el) => parseFloat(getComputedStyle(el).getPropertyValue("--ds-space-screen"));
 
@@ -331,6 +337,7 @@
         bigger.hidden = zoom > 1;
         smaller.hidden = zoom === 1;
         if (had) (zoom > 1 ? smaller : bigger).focus();
+        if (zoom > 1 && document.activeElement?.matches(".ds-imageViewer-turn")) pages.focus(); // The arrows go while a picture is zoomed.
       };
       /** Zooms on a point of the page, measured from its middle, and keeps the picture over it. */
       const zoomTo = (to, px = 0, py = 0) => {
@@ -393,7 +400,7 @@
         if (was.moved || e.type === "pointercancel") return;
         clearTimeout(timer);
         if (Date.now() - tap < 300) { tap = 0; zoomTo(zoom > 1 ? 1 : TWICE, last[0], last[1]); }
-        else { tap = Date.now(); timer = setTimeout(() => panel.toggleAttribute("data-bare"), 300); }
+        else { tap = Date.now(); timer = setTimeout(() => bare(!panel.hasAttribute("data-bare")), 300); }
       };
       pages.addEventListener("pointermove", move);
       for (const type of ["pointerup", "pointercancel"]) document.addEventListener(type, function end(e) { if (!pages.isConnected) return document.removeEventListener(type, end); up(e); });
@@ -404,7 +411,9 @@
       get(".ds-imageViewer-previous")?.addEventListener("click", () => turn(at - 1));
       get(".ds-imageViewer-next")?.addEventListener("click", () => turn(at + 1));
       get(".ds-topBar-side:not([data-end]) button").addEventListener("click", (e) => e.currentTarget.dispatchEvent(new CustomEvent("ds-close", { bubbles: true })));
-      panel.addEventListener("focusin", (e) => { if (e.target !== pages) panel.removeAttribute("data-bare"); });
+      /** Without its bars the picture has focus, and nothing that is not drawn takes a key. Tab brings them back. */
+      const bare = (on) => { if (on) pages.focus(); panel.toggleAttribute("data-bare", on); panel.querySelectorAll(".ds-imageViewer-bar, .ds-imageViewer-foot, .ds-imageViewer-turn").forEach((x) => { x.inert = on; }); };
+      panel.addEventListener("keydown", (e) => { if (e.key === "Tab") bare(false); }, { capture: true });
       panel.addEventListener("keydown", (e) => {
         const by = { ArrowRight: 1, ArrowLeft: -1 }[e.key], flat = { ArrowRight: [-1, 0], ArrowLeft: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
         if (zoom > 1 && flat) { x += flat[0] * panel.offsetWidth / 4; y += flat[1] * panel.offsetHeight / 4; zoomTo(zoom); }

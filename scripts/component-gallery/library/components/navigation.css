@@ -221,8 +221,9 @@
 .ds-rail-item:not([aria-current]) .ds-glyph-fill { display: none; }
 .ds-rail-icon { flex: none; position: relative; display: inline-flex; }
 .ds-rail-label { flex: 1; min-inline-size: 0; overflow-wrap: break-word; }
-/* On the corner of the glyph, but never above its own item: large text grows it downwards. */
-.ds-rail-dot { display: none; position: absolute; inset-block: calc(var(--ds-space-sm) * -1) 40%; inset-inline-start: 75%; align-items: safe flex-end; }
+/* On the corner of the glyph, or clear of it when it is much larger. One too tall for the room above moves the glyph down, not itself. */
+.ds-rail-dot { display: none; position: absolute; inset-block-end: 40%; inset-inline-start: var(--badge-at, 75%); }
+[data-width="compact"] > .ds-rail-list .ds-rail-icon:has(.ds-badge) { margin-block-start: var(--badge-over, 0px); }
 .ds-rail-end { flex: none; display: inline-flex; }
 /* Compact: the label under the glyph. */
 [data-width="compact"] > .ds-rail-list > .ds-rail-item { flex-direction: column; justify-content: center; gap: var(--ds-space-xxs); min-block-size: var(--ds-size-row); padding: var(--ds-space-sm) var(--ds-space-xxs); text-align: center; }

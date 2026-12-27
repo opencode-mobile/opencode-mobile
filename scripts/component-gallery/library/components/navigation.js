@@ -1,6 +1,6 @@
 // Navigation. Recipe: ../README.md
 (() => {
-  const { define, esc, parts, components } = window.DSLibrary;
+  const { define, esc, parts, components, focus: { controls } } = window.DSLibrary;
   const { uid, optional, frame, rove, meet } = parts;
 
   const iconButton = (ctx, a, emphasis = "tertiary") => ctx.render("iconButton", { emphasis: a.emphasis ?? emphasis, size: "compact", glyph: a.glyph, accessibilityLabel: a.label, state: a.state ?? (a.disabled ? "disabled" : "enabled") });
@@ -194,6 +194,18 @@
     },
     attach(el) {
       el.querySelectorAll(".ds-rail-item").forEach((item) => item.addEventListener("click", () => { if (asked(item)) choose(el, item); }));
+      // A badge has room above the glyph, and one much larger than it covers none of it. It stays inside its item.
+      const lift = () => {
+        for (const icon of el.querySelectorAll(".ds-rail-icon")) {
+          const badge = icon.querySelector(".ds-badge"), item = icon.parentElement;
+          if (!badge?.offsetHeight) continue;
+          const large = badge.offsetHeight > icon.offsetHeight * 1.5, at = large ? icon.offsetWidth + parseFloat(getComputedStyle(el).getPropertyValue("--ds-space-xxs")) : icon.offsetWidth * 0.75;
+          icon.style.setProperty("--badge-at", `${Math.min(at, (item.offsetWidth + icon.offsetWidth) / 2 - badge.offsetWidth)}px`);
+          icon.style.setProperty("--badge-over", `${Math.max(0, badge.offsetHeight - icon.offsetHeight * 0.6 - parseFloat(getComputedStyle(item).paddingBlockStart))}px`);
+        }
+      };
+      lift();
+      new ResizeObserver(lift).observe(el);
       el.querySelector(".ds-rail-toggle > button")?.addEventListener("click", () => { el.dataset.moves = ""; el.dataset.wish = el.dataset.width === "compact" ? "expanded" : "compact"; this.fit(el); });
       this.fit(el);
     },
@@ -201,6 +213,7 @@
     fit(el, narrow = el.hasAttribute("data-narrow")) {
       el.toggleAttribute("data-narrow", narrow);
       const width = narrow ? "compact" : el.dataset.wish, button = el.querySelector(".ds-rail-toggle > button");
+      if (narrow && button && button === document.activeElement) (el.querySelector("[aria-current]") ?? el.querySelector(".ds-rail-item")).focus(); // A narrow window has no toggle.
       el.dataset.width = width;
       for (const label of el.querySelectorAll(".ds-rail-label")) label.dataset.dsText = width === "compact" ? "labelSmall" : label.dataset.role;
       button?.setAttribute("aria-expanded", width === "expanded");
@@ -288,11 +301,13 @@
       const most = () => el.clientWidth - PANE.secondary, held = () => Math.max(PANE.primary, Math.min(pane.width, most()));
       const draw = () => {
         if (!el.clientWidth) return;
-        const stacked = most() < PANE.primary, was = el.hasAttribute("data-stacked"), at = held();
+        const stacked = most() < PANE.primary, was = el.hasAttribute("data-stacked"), at = held(), had = el.contains(document.activeElement) && document.activeElement;
         el.toggleAttribute("data-stacked", stacked);
         el.toggleAttribute("data-closed", pane.closed && !stacked);
         el.style.setProperty("--at", `${at}px`);
+        if (pane.closed && !stacked && had && primary.contains(had)) divider.focus(); // Its handle is what brings the pane back.
         primary.inert = pane.closed && !stacked;
+        if (had && stacked !== was && !had.checkVisibility()) { const shown = stacked && el.dataset.showing === "primary" ? primary : secondary; (shown.querySelector("[aria-current], [aria-selected=true]") ?? controls(shown)[0])?.focus({ preventScroll: true }); }
         const share = (x) => Math.round((x / el.clientWidth) * 100);
         for (const [key, value] of Object.entries({ valuemin: 0, valuemax: share(most()), valuenow: pane.closed ? 0 : share(at), valuetext: pane.closed ? "Closed" : `${share(at)} percent` })) divider.setAttribute(`aria-${key}`, value);
         if (stacked !== was) el.dispatchEvent(new CustomEvent("ds-stacked", { bubbles: true }));

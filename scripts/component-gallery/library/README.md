@@ -9,6 +9,7 @@ the current app components and is separate.
 | `core/runtime.js` | `window.DSLibrary`: registry, setting resolution, CSS variables, `ctx` helpers |
 | `core/logic.js` | Decisions that need no page: contrast, component search, the A and B styles of Compare and what each keeps |
 | `core/markdown.js` | Reads the Markdown of `shared/markdown-core` into the same blocks, for the gallery and for `samples/markdown.json` |
+| `core/focus.js` | Keeps what has keyboard focus in view: `cover()` for a part that lies over a scroll area, `scrolls()` for the content of an overlay, `controls()` for what takes focus |
 | `core/base.css` | Typography, fill, press, focus, disabled and glyph rules every component shares |
 | `components/<group>.js`, `.css` | The components of one catalogue group, and any custom renderers for them |
 | `screens.js`, `screens.css` | Sample screens, registered with `defineScreen` |

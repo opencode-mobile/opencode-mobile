@@ -9,6 +9,11 @@
 @starting-style { .ds-overlay[open] > .ds-scrim { opacity: 0; } }
 :root:has(.ds-overlay[open]) { overflow: hidden; }
 
+/* So little room between the fixed parts that all of it scrolls. */
+.ds-root [data-rolls] { overflow-y: auto; }
+.ds-root [data-rolls] > :is(.ds-bottomSheet-body, .ds-dialog-body, .ds-modal-body) { flex: none; overflow: visible; }
+.ds-root [data-rolls]:focus-visible { outline-offset: calc(var(--ds-focus-width) * -1); }
+
 /* Bottom Sheet */
 .ds-bottomSheet-panel { position: absolute; inset-block-end: 0; inset-inline: 0; display: flex; flex-direction: column; max-inline-size: calc(var(--ds-size-touch) * 12); max-block-size: calc(100% - var(--ds-space-xl)); margin-inline: auto; transition: translate var(--ds-motion-slow) var(--ds-motion-easing); }
 .ds-root .ds-bottomSheet-panel { border-block-end-width: 0; border-end-start-radius: 0; border-end-end-radius: 0; }
@@ -40,10 +45,10 @@
 @starting-style { .ds-overlay[open] > .ds-dialog-panel { opacity: 0; translate: 0 var(--ds-space-md); } }
 
 /* Menu. The panel keeps its shadow and corners; the items scroll inside it. */
-.ds-menu-panel { inline-size: max-content; min-inline-size: calc(var(--ds-size-touch) * 4.5); max-inline-size: calc(100% - var(--ds-space-screen) * 2); }
-.ds-menu-items { max-block-size: 60vh; overflow: hidden auto; border-radius: calc(var(--ds-menu-radius) - var(--ds-menu-stroke)); padding-block: min(var(--ds-space-xs), var(--ds-menu-radius)); }
+.ds-menu-panel { display: flex; flex-direction: column; inline-size: max-content; min-inline-size: calc(var(--ds-size-touch) * 4.5); max-inline-size: calc(100% - var(--ds-space-screen) * 2); }
+.ds-menu-items { min-block-size: 0; max-block-size: 60vh; overflow: hidden auto; border-radius: calc(var(--ds-menu-radius) - var(--ds-menu-stroke)); padding-block: min(var(--ds-space-xs), var(--ds-menu-radius)); }
 .ds-menu-panel[popover] { position: fixed; inset: auto; margin: var(--ds-space-xs) 0; padding: 0; overflow: visible; transition: opacity var(--ds-motion-quick) var(--ds-motion-easing), display var(--ds-motion-quick) allow-discrete, overlay var(--ds-motion-quick) allow-discrete; }
-.ds-menu-panel[popover]:not(:popover-open) { opacity: 0; }
+.ds-menu-panel[popover]:not(:popover-open) { display: none; opacity: 0; }
 @starting-style { .ds-menu-panel[popover]:popover-open { opacity: 0; } }
 .ds-menu-still { position: absolute; inset: 0; }
 .ds-menu-still > .ds-menu-panel { position: absolute; inset-block-start: calc(var(--ds-safe-top, 0px) + var(--ds-size-controlLg) + var(--ds-space-lg)); inset-inline-end: var(--ds-space-screen); }
@@ -89,6 +94,7 @@
 .ds-popover-panel { --tip: var(--ds-space-md); position: relative; display: flex; flex-direction: column; inline-size: max-content; max-inline-size: min(calc(100vw - var(--ds-space-screen) * 2), calc(var(--ds-size-touch) * 7)); }
 .ds-anchored > .ds-popover-panel { max-inline-size: min(calc(100% - var(--ds-space-screen) * 2), calc(var(--ds-size-touch) * 7)); }
 .ds-popover[data-set-arrow="true"] .ds-popover-panel { margin-block: var(--ds-space-md); }
+.ds-root :is(.ds-bottomSheet-body, .ds-dialog-body, .ds-modal-body, .ds-popover-body):focus-visible { outline-offset: calc(var(--ds-focus-width) * -1); }
 .ds-popover-body { min-block-size: 0; overflow: hidden auto; padding: var(--ds-popover-pad); overflow-wrap: anywhere; }
 /* A square on its corner, half of it behind the panel's edge, with the panel's own line on its two free sides. */
 .ds-popover-arrow { position: absolute; inline-size: var(--tip); block-size: var(--tip); left: clamp(var(--ds-popover-radius), calc(var(--at, 50%) - var(--tip) / 2), calc(100% - var(--ds-popover-radius) - var(--tip))); background: inherit; border: 0 solid var(--ds-box-line); rotate: 45deg; }

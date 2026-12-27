@@ -39,7 +39,7 @@
 .ds-root :focus { outline: none; }
 .ds-root :is(:focus-visible, [data-state="focused"]) { outline: var(--ds-focus-width) solid var(--ds-focusRing-color); outline-offset: var(--ds-focus-offset); }
 .ds-root [aria-disabled="true"] { opacity: var(--ds-disabled-opacity); pointer-events: none; }
-.ds-root [aria-disabled="true"] [aria-disabled="true"] { opacity: 1; }
+.ds-root [aria-disabled="true"] [aria-disabled="true"], .ds-root [aria-disabled="true"][aria-busy="true"] { opacity: 1; }
 
 /* Glyphs */
 .ds-glyph { display: block; flex: none; width: var(--ds-size-iconMd); height: var(--ds-size-iconMd); fill: none; stroke: currentColor; stroke-width: var(--ds-icon-stroke); stroke-linecap: round; stroke-linejoin: round; }

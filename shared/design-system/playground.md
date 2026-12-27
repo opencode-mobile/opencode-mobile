@@ -179,3 +179,6 @@ against `bg`, as "4.6 : 1".
   only when a person opened it or its screen is the only one on the page.
 - An overlay that opens past the window's edge scrolls the page just enough to
   show it.
+- A specimen, a screen or a page that cannot be drawn says so in its own place,
+  with the reason, and everything round it is still there. The local server
+  builds the spec with the current code on every request.

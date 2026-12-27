@@ -41,9 +41,11 @@
     attach(el) {
       const side = el.querySelector(":scope > .ds-screenScaffold-side");
       if (side) {
-        const rail = side.querySelector(".ds-navigationRail"), sort = () => {
+        const rail = side.querySelector(".ds-navigationRail"), tabs = el.querySelector(":scope > .ds-screenScaffold-bottomBar > .ds-tabBar"), sort = () => {
           const width = el.clientWidth;
+          const had = [side, tabs].find((x) => x?.contains(document.activeElement));
           el.dataset.window = width < WINDOW.medium ? "compact" : width < WINDOW.expanded ? "medium" : "expanded";
+          if (had && !had.checkVisibility()) (had === side ? tabs : side)?.querySelector("[aria-current]")?.focus(); // The Rail and the Tab Bar take each other's place, and focus with it.
           if (rail) window.DSLibrary.components.get("navigationRail").fit(rail, width < WINDOW.expanded);
           el.style.setProperty("--ds-scaffold-side", `${side.offsetWidth}px`);
         };
@@ -58,8 +60,6 @@
         const room = content.scrollHeight - content.clientHeight > (bar.querySelector(".ds-topBar-large")?.offsetHeight ?? 0);
         bar.dataset.state = content.scrollTop > 0 && (room || bar.dataset.state === "scrolled") ? "scrolled" : "resting";
       });
-      // A row is focused through the button inside it. All of the row has to come clear of the bars.
-      content.addEventListener("focusin", ({ target }) => { if (target.matches(":is(.ds-listItem-hit, .ds-card-hit):focus-visible")) target.closest(".ds-listItem, .ds-card").scrollIntoView({ block: "nearest", inline: "nearest" }); });
       const wash = el.querySelector(":scope > .ds-screenScaffold-wash");
       if (wash) content.addEventListener("scroll", () => { wash.style.translate = `0 ${-content.scrollTop}px`; });
       const floating = el.querySelector(":scope > .ds-screenScaffold-middle > .ds-screenScaffold-floating");

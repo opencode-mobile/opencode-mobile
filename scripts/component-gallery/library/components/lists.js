@@ -234,7 +234,7 @@
     attach(el) {
       const box = el.firstElementChild, table = box.firstElementChild, heads = [...table.tHead.rows[0].cells];
       /** Words in a column get at least this many times the text size, or their longest line when that is less. A word is never broken for it. */
-      const LEAST = 6, ROOMY = 10, FIRST = 0.45;
+      const LEAST = 6, ROOMY = 10, FIRST = 0.45, BESIDE = 8;
       const measure = () => {
         if (!el.clientWidth) return;
         el.setAttribute("data-measure", "");
@@ -244,9 +244,12 @@
         least(LEAST);
         el.style.setProperty("--first", "none");
         el.removeAttribute("data-over");
+        el.removeAttribute("data-loose");
         const over = table.offsetWidth > box.clientWidth + 1;
         el.toggleAttribute("data-over", over);
         if (over) { least(ROOMY); el.style.setProperty("--first", `${Math.round(box.clientWidth * FIRST)}px`); } // It scrolls anyway, so words get more room.
+        // The first column stays while it leaves at least BESIDE times the text size for the others.
+        if (over && box.clientWidth - heads[0].offsetWidth < size * BESIDE) { el.setAttribute("data-loose", ""); el.style.setProperty("--first", `${box.clientWidth}px`); }
         if (over) box.tabIndex = 0; else box.removeAttribute("tabindex");
         follow();
       };
@@ -459,7 +462,7 @@
           e.preventDefault();
           if (!list[to] || to === at) return;
           put(item, to);
-          item.scrollIntoView({ block: "nearest" });
+          window.DSLibrary.focus.reveal();
           tell("moved", item);
         }
       });
