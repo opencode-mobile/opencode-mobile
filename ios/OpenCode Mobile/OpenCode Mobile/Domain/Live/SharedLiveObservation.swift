@@ -6,6 +6,8 @@ nonisolated final class SharedLiveObservation<Value: Sendable>: @unchecked Senda
     private var upstreamTask: Task<Void, Never>?
     private var stopTask: Task<Void, Never>?
     private var lastValue: Value?
+    /// The upstream run that published `lastValue`.
+    private var lastValueGeneration: UInt64 = 0
     private var upstreamGeneration: UInt64 = 0
     private var isFinished = false
     private let makeUpstream: (@escaping @Sendable (Value) -> Void) -> Task<Void, Never>
@@ -49,6 +51,16 @@ nonisolated final class SharedLiveObservation<Value: Sendable>: @unchecked Senda
         for continuation in conts {
             continuation.finish()
         }
+    }
+
+    /// The value the running upstream last published, for a first paint that cannot wait for
+    /// `stream()`. Nil once the upstream stopped, and after a restart until it publishes again:
+    /// what an earlier run left behind may be out of date.
+    var currentValue: Value? {
+        lock.lock()
+        defer { lock.unlock() }
+        guard !isFinished, upstreamTask != nil, lastValueGeneration == upstreamGeneration else { return nil }
+        return lastValue
     }
 
     /// - Parameter includeLastValue: When false, skip the buffered last value so
@@ -121,7 +133,7 @@ nonisolated final class SharedLiveObservation<Value: Sendable>: @unchecked Senda
         upstreamGeneration &+= 1
         let generation = upstreamGeneration
         let upstream = makeUpstream { [weak self] value in
-            self?.publish(value)
+            self?.publish(value, generation: generation)
         }
         upstreamTask = Task { [weak self] in
             await withTaskCancellationHandler {
@@ -142,9 +154,10 @@ nonisolated final class SharedLiveObservation<Value: Sendable>: @unchecked Senda
         lock.unlock()
     }
 
-    private func publish(_ value: Value) {
+    private func publish(_ value: Value, generation: UInt64) {
         lock.lock()
         lastValue = value
+        lastValueGeneration = generation
         let conts = Array(continuations.values)
         lock.unlock()
         for continuation in conts {

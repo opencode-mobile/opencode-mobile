@@ -119,6 +119,12 @@ final class SessionInfo {
             }
         }
         loadArchiveState()
+        // Home usually observes this directory already. Show a running turn on the first frame:
+        // waiting for the stream paints it as idle, and the live card then moves the timeline.
+        if let snapshot = sessionStatusLiveStore.currentActivity(directory: worktree), snapshot.seeded {
+            applyActivitySnapshot(snapshot)
+            notifyChange()
+        }
         observationTask = Task {
             async let statusLoop: Void = info.observeActivity()
             async let connectionLoop: Void = info.observeConnectionState()
@@ -366,24 +372,7 @@ final class SessionInfo {
     private func observeActivity() async {
         for _ in 0...Self.statusResubscribeLimit {
             for await snapshot in sessionStatusLiveStore.observeActivity(directory: worktree) {
-                let activity = snapshot.entries[state.sessionID]?.activity
-                OpenCodeLog.sessionChat.debug(
-                    "live status session=\(self.state.sessionID) seeded=\(snapshot.seeded) activity=\(activity?.logName ?? "-")"
-                )
-                DiagnosticLog.debug(
-                    .session,
-                    "live status session=\(state.sessionID) seeded=\(snapshot.seeded)"
-                )
-                let card = snapshot.seeded ? activity?.retryCard : nil
-                var isRetrying = false
-                if snapshot.seeded, case .retrying = activity { isRetrying = true }
-                state.applyStatus(
-                    authoritative: snapshot.chatStatus(for: state.sessionID),
-                    hasResolved: snapshot.seeded,
-                    retryCard: card,
-                    isRetrying: isRetrying
-                )
-                state.busySessionIDs = Set(snapshot.entries.keys.filter { snapshot.isBusy(for: $0) })
+                applyActivitySnapshot(snapshot)
                 notifyChange()
             }
             if Task.isCancelled { return }
@@ -393,6 +382,27 @@ final class SessionInfo {
             .session,
             "live status gave up resubscribing session=\(state.sessionID) after \(Self.statusResubscribeLimit) rounds"
         )
+    }
+
+    private func applyActivitySnapshot(_ snapshot: SessionActivitySnapshot) {
+        let activity = snapshot.entries[state.sessionID]?.activity
+        OpenCodeLog.sessionChat.debug(
+            "live status session=\(self.state.sessionID) seeded=\(snapshot.seeded) activity=\(activity?.logName ?? "-")"
+        )
+        DiagnosticLog.debug(
+            .session,
+            "live status session=\(state.sessionID) seeded=\(snapshot.seeded)"
+        )
+        let card = snapshot.seeded ? activity?.retryCard : nil
+        var isRetrying = false
+        if snapshot.seeded, case .retrying = activity { isRetrying = true }
+        state.applyStatus(
+            authoritative: snapshot.chatStatus(for: state.sessionID),
+            hasResolved: snapshot.seeded,
+            retryCard: card,
+            isRetrying: isRetrying
+        )
+        state.busySessionIDs = Set(snapshot.entries.keys.filter { snapshot.isBusy(for: $0) })
     }
 
     private func observeConnectionState() async {
