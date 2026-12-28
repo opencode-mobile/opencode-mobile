@@ -58,6 +58,7 @@
   },
   "motion": { "quick": 100, "standard": 250, "slow": 350, "easing": [0.25, 0.46, 0.45, 0.94], "pressScale": 0.97 },
   "state": { "press": "scale", "pressedOverlay": 0.15, "disabledOpacity": 0.4, "focusWidth": 2, "focusOffset": 2, "solidBorder": "fill" },
+  "between": { "button": { "textMini": 14.5 }, "fab": { "size": 47 } },
   "components": {
     "surface": { "radius": "lg", "stroke": "hairline", "elevation": "none" },
     "divider": { "stroke": "hairline", "line": "solid", "color": "border", "inset": "none" },

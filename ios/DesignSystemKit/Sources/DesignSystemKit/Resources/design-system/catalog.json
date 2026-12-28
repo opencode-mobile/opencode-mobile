@@ -121,6 +121,7 @@
       "states": ["enabled", "pressed", "focused", "disabled", "loading"],
       "content": ["label", "leadingIcon", "trailingIcon", "leadingDot"],
       "looks": ["quiet", "strong", "accent", "onPicture"],
+      "between": { "heightCompact": ["controlSm", "controlLg"], "textMini": ["labelSmall", "label"] },
       "style": {
         "radius": { "type": "radius", "default": "sm" },
         "height": { "type": "size", "default": "controlLg" },
@@ -189,6 +190,7 @@
       "variants": { "size": ["regular", "small"], "label": ["icon", "extended"], "width": ["hug", "fill"] },
       "states": ["enabled", "pressed", "focused", "disabled"],
       "content": ["glyph", "label"],
+      "between": { "size": ["controlMd", 64] },
       "style": {
         "radius": { "type": "radius", "default": "lg" },
         "elevation": { "type": "elevation", "default": "mid" },
@@ -342,6 +344,7 @@
       "variants": { "kind": ["continuous", "stepped"] },
       "states": ["enabled", "dragging", "focused", "disabled"],
       "content": ["value", "range", "steps"],
+      "between": { "thumb": [4, "iconLg"] },
       "style": {
         "track": { "options": ["slim", "regular", "chunky"], "default": "slim" },
         "radius": { "type": "radius", "default": "full" },

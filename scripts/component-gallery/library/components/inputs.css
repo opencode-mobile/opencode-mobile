@@ -270,8 +270,8 @@
 .ds-root :is(.ds-chip:has(:checked), .ds-select[data-filled="true"] > .ds-chip) { background-color: var(--ds-on-bg); color: var(--ds-on-fg); border-color: var(--ds-on-line); border-width: max(var(--ds-box-stroke), var(--ds-chips-stroke), var(--ds-on-stroke), var(--ds-chips-selectedStroke)); }
 
 /* ---------- Slider ---------- */
-.ds-slider { position: relative; display: grid; align-items: center; width: 100%; min-height: var(--ds-size-touch); --size: var(--ds-size-iconLg); --thumb: var(--size); --rest: var(--ds-color-borderStrong); }
-.ds-slider[data-set-thumb-size="small"] { --size: var(--ds-thumb-small); }
+.ds-slider { position: relative; display: grid; align-items: center; width: 100%; min-height: var(--ds-size-touch); --size: var(--ds-slider-thumb, var(--ds-size-iconLg)); --thumb: var(--size); --rest: var(--ds-color-borderStrong); }
+.ds-slider[data-set-thumb-size="small"] { --size: var(--ds-slider-thumb, var(--ds-thumb-small)); }
 .ds-slider[data-set-track-color="border"] { --rest: var(--ds-color-border); }
 .ds-slider[data-set-track-color="sunken"] { --rest: var(--ds-color-surfaceSunken); }
 /* Where a value sits on the track. Each part works it out, because a tick has its own --ds-at. */

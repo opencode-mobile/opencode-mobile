@@ -7,6 +7,9 @@
 /* For a line of small text. A bar and the actions of a panel have no such line, and draw it as a compact one. */
 .ds-button[data-size="mini"] { min-height: var(--ds-button-heightMini); padding: var(--ds-space-xxs) var(--ds-space-sm); }
 .ds-button[data-size="mini"] > .ds-button-content { gap: var(--ds-space-xs); }
+/* A style may set these words between two roles. The glyph keeps its size to them. */
+.ds-button[data-size="mini"] { font: var(--ds-button-textMini, var(--ds-text-labelSmall-font)); letter-spacing: var(--ds-button-textMini-tracking, var(--ds-text-labelSmall-tracking)); }
+.ds-button[data-size="mini"] .ds-glyph { width: var(--ds-button-textMini-glyph, var(--ds-units-12)); height: var(--ds-button-textMini-glyph, var(--ds-units-12)); }
 :is(.ds-button, .ds-iconButton)[data-size="mini"] .ds-spinner { width: var(--ds-units-12); height: var(--ds-units-12); }
 :is(.ds-topBar, .ds-toolbar, .ds-dialog-actions, .ds-bottomSheet-actions) .ds-button[data-size="mini"] { min-height: var(--ds-button-heightCompact); padding: var(--ds-space-xs) var(--ds-button-padX); font: var(--usual); }
 :is(.ds-topBar, .ds-toolbar, .ds-dialog-actions, .ds-bottomSheet-actions) .ds-button[data-size="mini"] .ds-glyph { width: var(--ds-size-iconSm); height: var(--ds-size-iconSm); }
@@ -99,7 +102,7 @@
 .ds-splitButton-menu[aria-expanded="true"] > .ds-glyph { rotate: 180deg; }
 
 /* Floating Action Button */
-.ds-fab { display: inline-flex; align-items: center; justify-content: center; gap: var(--ds-space-sm); flex: none; max-inline-size: 100%; min-block-size: calc(var(--ds-size-controlLg) + var(--ds-space-sm)); min-inline-size: calc(var(--ds-size-controlLg) + var(--ds-space-sm)); }
+.ds-fab { display: inline-flex; align-items: center; justify-content: center; gap: var(--ds-space-sm); flex: none; max-inline-size: 100%; --side: var(--ds-fab-size, calc(var(--ds-size-controlLg) + var(--ds-space-sm))); min-block-size: var(--side); min-inline-size: var(--side); }
 .ds-fab[data-size="small"] { min-block-size: var(--ds-size-controlMd); min-inline-size: var(--ds-size-controlMd); }
 .ds-fab[data-label="extended"] { padding-block: var(--ds-space-xs); padding-inline: var(--ds-space-lg) var(--ds-space-xl); }
 .ds-fab[data-size="small"][data-label="extended"] { padding-inline: var(--ds-space-md) var(--ds-space-lg); }

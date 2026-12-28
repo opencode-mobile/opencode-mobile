@@ -140,6 +140,18 @@
   const accepts = ({ spec }) => (spec.type && spec.type !== "material" ? `${spec.type} step` : (spec.options ?? catalog.settingTypes.material).join(", "));
 
   /* ---------- CSS variables ---------- */
+  /** README, "Sizes between two steps": the variables of one component's sizes. Words take their line and tracking from between the same two roles. A look's sizes stand under its name and are skipped here. */
+  function betweenVars(style, id, sizes = {}) {
+    const v = {}, at = (n) => `calc(${n / 16}rem * var(--ds-text-scale, 1))`;
+    for (const [key, units] of Object.entries(sizes)) {
+      if (typeof units === "object") continue;
+      const [from, to] = byId.get(id).between[key].map((end) => style.typography[end]);
+      if (!from) { v[`--ds-${id}-${key}`] = `${units}px`; continue; }
+      const part = (units - from.size) / (to.size - from.size), mix = (name) => +(from[name] + (to[name] - from[name]) * part).toFixed(4);
+      Object.assign(v, { [`--ds-${id}-${key}`]: `${from.weight} ${at(units)}/${at(mix("lineHeight"))} ${FAMILIES[from.family]}`, [`--ds-${id}-${key}-tracking`]: `${mix("tracking")}em`, [`--ds-${id}-${key}-glyph`]: `${Math.round(12 * units / from.size)}px` });
+    }
+    return v;
+  }
   function styleVars(style, colors) {
     const v = {};
     for (const [role, value] of Object.entries(colors)) v[`--ds-color-${role}`] = value;
@@ -191,6 +203,7 @@
       if (spec.type && !["text", "material"].includes(spec.type)) v[`--ds-${id}-${key}`] = `var(--ds-${spec.type}-${value})`;
       else if (key === "track" && TRACKS[value]) v[`--ds-${id}-track`] = `var(--ds-track-${value})`;
     }
+    for (const id of Object.keys(style.between ?? {})) Object.assign(v, betweenVars(style, id, style.between[id]));
     return v;
   }
 
@@ -286,6 +299,7 @@
       const settings = resolved(id), vars = { ...options.vars };
       // The steps a look may change are on the element itself, on each one of a component that has such looks, so that none passes to one inside another.
       for (const key of new Set(looksOf(style, id).flatMap(([, values]) => Object.keys(values)))) { const { value, spec } = settings[key]; if (spec.type && !["text", "material"].includes(spec.type)) vars[`--ds-${id}-${key}`] = `var(--ds-${spec.type}-${value})`; }
+      if (worn?.id === id) Object.assign(vars, betweenVars(style, id, style.between?.[id]?.[worn.name]));
       for (const [key, { value, spec }] of Object.entries(settings)) {
         if (spec.options) data[`data-set-${kebab(key)}`] = value;
         else if (spec.type === "material") data[`data-set-${kebab(key)}`] = materialOf(id, key); // Says what is asked for. Whether it is drawn is on the surface itself, as ds-glass.

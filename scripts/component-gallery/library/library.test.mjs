@@ -841,3 +841,14 @@ test("joined fields keep their own labels and errors, and one box", () => {
   assert.equal(html.match(/class="ds-fieldGroup-rail" aria-hidden="true"/g).length, 2);
   assert.ok(!ctx("bolt").render("fieldGroup", { state: "disabled" }).includes("Weekend trip"));
 });
+
+test("a size between two steps reaches the control it names, and a style without one has none", () => {
+  const linear = ctx("linear").vars, plainStyle = ctx("opencode").vars;
+  assert.equal(linear["--ds-fab-size"], "47px");
+  assert.equal(ctx("spotify").vars["--ds-slider-thumb"], "9px");
+  assert.match(ctx("reddit").render("button", { size: "compact", look: "reddit.filter" }), /--ds-button-heightCompact:36px/);
+  assert.doesNotMatch(ctx("reddit").render("button", { size: "compact" }), /heightCompact:36px/);
+  assert.match(linear["--ds-button-textMini"], /^500 calc\(0\.90625rem \* var\(--ds-text-scale, 1\)\)\/calc\(/);
+  assert.equal(linear["--ds-button-textMini-glyph"], "15px");
+  for (const name of ["--ds-fab-size", "--ds-slider-thumb", "--ds-button-textMini"]) assert.equal(name in plainStyle, false, name);
+});

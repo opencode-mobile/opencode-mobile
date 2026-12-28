@@ -105,6 +105,9 @@ function check() {
     if (new Set(c.looks).size < c.looks.length) errors.push(`catalog: ${c.id} lists a look twice`);
     if (!Object.keys(c.style).length || c.variants.look || c.content.includes("look")) errors.push(`catalog: ${c.id} cannot take looks: it has no settings, or a variant or content called look`);
   }
+  for (const c of catalog.components) for (const [key, ends] of Object.entries(c.between ?? {})) {
+    if (ends.length !== 2 || !ends.every((end) => typeof end === "number" || types.size.includes(end) || types.text.includes(end))) errors.push(`catalog: ${c.id}.between.${key} needs two steps or numbers`);
+  }
   for (const c of catalog.components) if (c.extends && !byId.has(c.extends)) errors.push(`catalog: ${c.id} extends unknown ${c.extends}`);
 
   /** A component's settings, its parent's included. */
@@ -171,6 +174,16 @@ function check() {
         if (!setting && value === "glass") at(`${component}.${key} cannot be glass: ${component} does not float over the page`);
         else if (!setting) at(`${component}.${key} is not a setting of that component`);
         else if (!(setting.type ? types[setting.type] : setting.options).includes(value)) at(`${component}.${key} cannot be ${value}`);
+      }
+    }
+    // Sizes between two steps: README, "Sizes between two steps".
+    for (const [component, sizes] of Object.entries(style.between ?? {})) {
+      for (const [key, units, name] of Object.entries(sizes).flatMap(([key, value]) => (typeof value === "object" ? Object.entries(value).map((size) => [...size, key]) : [[key, value]]))) {
+        if (name && !style.looks?.[component]?.[name]) at(`between has ${component} look ${name}, which the style does not define`);
+        const ends = byId.get(component)?.between?.[key];
+        if (!ends) { at(`between has ${component}.${key}, which the catalogue does not name`); continue; }
+        const [from, to] = ends.map((end) => (typeof end === "number" ? end : style.size?.[end] ?? style.typography?.[end]?.size));
+        if (typeof units !== "number" || !(units > from && units < to)) at(`between ${component}.${key} is ${units}, and has to lie between ${from} and ${to} (${ends.join(", ")})`);
       }
     }
     // Named looks: README, "Named looks". Each sets only what the component's settings allow.

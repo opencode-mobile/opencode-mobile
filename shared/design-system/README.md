@@ -175,6 +175,33 @@ has it, `needs` is looked at with the look's values in place, and variants, stat
 **In a bar, on a notice, on glass.** Where a reading says that the surroundings colour a part (a `tertiary` glyph in a Toolbar, a button on a solid
 Inline Notice), they still do. The one exception is a Top Bar: "Top Bar" below. On glass a look is what the default would be there.
 
+### Sizes between two steps
+
+A scale has few steps, and now and then an app has one control whose size lies
+between two of them. A style says so in `between`, next to `components`:
+
+```json
+"between": { "button": { "textMini": 14.5, "reddit.filter": { "heightCompact": 36 } } }
+```
+
+A size under the name of a look counts only where an instance names that look,
+and the style has to define it. The catalogue names the controls that take such a size, under `between` of the
+component, each with the two ends it has to lie between. An end is a step or a
+number of units. `check` refuses a size at or past an end, and any name that is
+not in the catalogue. No other size can be set this way, and a screen cannot
+set one.
+
+| Name | What it is | Without it |
+|---|---|---|
+| `button.heightCompact` | The least height of `size: compact` | the setting of that name |
+| `button.textMini` | The words of `size: mini`. Line height and tracking lie as far between the two roles, weight and family are those of the smaller one, and the glyph grows with the words, from 12 units | `labelSmall` |
+| `fab.size` | The side of a `regular` button that does not fill the width | `controlLg` and `sm` |
+| `slider.thumb` | The thumb, whatever `thumbSize` says | `thumbSize` |
+
+The size is only what is drawn. What can be touched is still at least `touch`,
+and words still grow with the person's text size. A renderer that does not know `between`
+draws the last column.
+
 ### Words that mean the same everywhere
 
 Fills:
