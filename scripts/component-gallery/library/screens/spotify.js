@@ -165,7 +165,8 @@
     summary: "Made for Spotify, dark. One large cover, how far the song is and the buttons to play it.",
     render: (ctx, view, state = {}) => screen(ctx, {
       look: "roomy",
-      wash: tint(ctx, "#365C54", "#C4DAD3"),
+      wash: tint(ctx, "#4F7D76", "#C4DAD3"),
+      washReach: "page",
       topBar: ctx.render("topBar", { look: "small", leadingContent: plain(ctx, "app.down", "Close the player", "compact"), title: "Rainy Kitchen", subtitle: "Side two, third song", actions: [{ glyph: "moreVertical", label: "More" }] }),
       content: blocks(ctx, [
         `<div class="screen-spotify-cover">${ctx.render("image", { look: "large", source: LIGHTHOUSE_COVER, ratio: "square", accessibilityLabel: "Cover" })}</div>`,

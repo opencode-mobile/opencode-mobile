@@ -432,7 +432,7 @@ Screen Scaffold, no top bar, a Tab Bar (Home `home` selected, Find `search`, She
 
 View in `spotify`, dark. Drawn on the web only. Follows the layout of the player in the Spotify mobile app. The layout follows a picture of the app, which shows only the head of the last card.
 
-Screen Scaffold, look `roomy`, `wash` `#365C54`, in light mode `#C4DAD3`, since words stand on it. Top Bar, look `small`, with the subtitle over the title: Icon Button compact, a wide chevron of the screen's own, "Close the player" in the leading place, title "Rainy Kitchen", subtitle "Side two, third song", action `moreVertical` "More". No bottom bar. Parts are `xl` apart, the lines of part 2 `sm`.
+Screen Scaffold, look `roomy`, `wash` `#4F7D76`, in light mode `#C4DAD3`, `washReach` `page`, since words stand on it. Top Bar, look `small`, with the subtitle over the title: Icon Button compact, a wide chevron of the screen's own, "Close the player" in the leading place, title "Rainy Kitchen", subtitle "Side two, third song", action `moreVertical` "More". No bottom bar. Parts are `xl` apart, the lines of part 2 `sm`.
 
 1. Image, look `large`, ratio `square`: a drawing of our own, a lighthouse before a low moon, with `xxl` and `lg` more room above it and `xxl` and `sm` below.
 2. Four lines:
