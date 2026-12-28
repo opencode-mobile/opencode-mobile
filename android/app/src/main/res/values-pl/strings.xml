@@ -1030,6 +1030,12 @@
         <item quantity="many">Użyto %1$d narzędzi</item>
         <item quantity="other">Użyto %1$d narzędzia</item>
     </plurals>
+    <plurals name="timeline_minimal_thought_count">
+        <item quantity="one">Przemyślano %1$d raz</item>
+        <item quantity="few">Przemyślano %1$d razy</item>
+        <item quantity="many">Przemyślano %1$d razy</item>
+        <item quantity="other">Przemyślano %1$d raza</item>
+    </plurals>
     <string name="timeline_minimal_child_running">%1$s: %2$s</string>
     <string name="timeline_explore_title">Przeszukano — %1$s</string>
     <string name="timeline_list_separator">%1$s · %2$s</string>

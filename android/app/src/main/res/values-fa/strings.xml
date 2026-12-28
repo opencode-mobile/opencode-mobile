@@ -916,6 +916,10 @@
         <item quantity="one">از %1$d ابزار استفاده شد</item>
         <item quantity="other">از %1$d ابزار استفاده شد</item>
     </plurals>
+    <plurals name="timeline_minimal_thought_count">
+        <item quantity="one">%1$d بار فکر کرد</item>
+        <item quantity="other">%1$d بار فکر کرد</item>
+    </plurals>
     <string name="timeline_minimal_child_running">‏%1$s: %2$s</string>
     <string name="timeline_explore_title">کاوش‌شده — %1$s</string>
     <string name="timeline_list_separator">‏%1$s · %2$s</string>

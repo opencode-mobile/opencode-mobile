@@ -916,6 +916,10 @@
         <item quantity="one">%1$d टुल प्रयोग गरियो</item>
         <item quantity="other">%1$d टुल प्रयोग गरिए</item>
     </plurals>
+    <plurals name="timeline_minimal_thought_count">
+        <item quantity="one">%1$d पटक सोचियो</item>
+        <item quantity="other">%1$d पटक सोचियो</item>
+    </plurals>
     <string name="timeline_minimal_child_running">%1$s: %2$s</string>
     <string name="timeline_explore_title">अन्वेषण गरियो — %1$s</string>
     <string name="timeline_list_separator">%1$s · %2$s</string>

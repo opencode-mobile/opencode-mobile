@@ -377,6 +377,7 @@
   "timeline-minimal": {
     "about": "The Minimal timeline with a step running, in the Session Chat Playground",
     "steps": [
+      { "wait": "Code samples request" },
       { "tap": "More options" },
       { "tap": "Settings" },
       { "scroll": "About" },
@@ -397,6 +398,7 @@
   "timeline-minimal-agents": {
     "about": "The Minimal timeline with subagents running, in the Session Chat Playground",
     "steps": [
+      { "wait": "Code samples request" },
       { "tap": "More options" },
       { "tap": "Settings" },
       { "scroll": "About" },
@@ -417,6 +419,7 @@
   "timeline-minimal-finished": {
     "about": "Finished runs in the Minimal timeline, one with a failed step, in the Session Chat Playground",
     "steps": [
+      { "wait": "Code samples request" },
       { "tap": "More options" },
       { "tap": "Settings" },
       { "scroll": "About" },
@@ -429,16 +432,17 @@
       { "tap": "Minimal" },
       {
         "scrollUp": {
-          "ios": "Edited totals.ts · Ran 2 commands",
+          "ios": "Edited 1 file · Ran 2 commands",
           "android": "Check the totals, then plan the remaining work."
         }
       }
     ],
-    "ready": "Edited totals.ts · Ran 2 commands"
+    "ready": "Edited 1 file · Ran 2 commands"
   },
   "timeline-minimal-sheet": {
     "about": "The activity sheet a Minimal line opens, in the Session Chat Playground",
     "steps": [
+      { "wait": "Code samples request" },
       { "tap": "More options" },
       { "tap": "Settings" },
       { "scroll": "About" },
@@ -451,11 +455,11 @@
       { "tap": "Minimal" },
       {
         "scrollUp": {
-          "ios": "Edited totals.ts · Ran 2 commands",
+          "ios": "Edited 1 file · Ran 2 commands",
           "android": "Check the totals, then plan the remaining work."
         }
       },
-      { "tap": "Edited totals.ts · Ran 2 commands" }
+      { "tap": "Edited 1 file · Ran 2 commands" }
     ],
     "ready": "Ran npm run lint"
   }

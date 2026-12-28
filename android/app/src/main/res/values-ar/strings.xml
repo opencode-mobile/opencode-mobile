@@ -1144,6 +1144,14 @@
         <item quantity="many">تم استخدام %1$d أداة</item>
         <item quantity="other">تم استخدام %1$d أداة</item>
     </plurals>
+    <plurals name="timeline_minimal_thought_count">
+        <item quantity="zero">لم يتم التفكير</item>
+        <item quantity="one">تم التفكير مرة واحدة</item>
+        <item quantity="two">تم التفكير مرتين</item>
+        <item quantity="few">تم التفكير %1$d مرات</item>
+        <item quantity="many">تم التفكير %1$d مرة</item>
+        <item quantity="other">تم التفكير %1$d مرة</item>
+    </plurals>
     <string name="timeline_minimal_child_running">‏%1$s: %2$s</string>
     <string name="timeline_explore_title">تم الاستكشاف — %1$s</string>
     <string name="timeline_list_separator">‏%1$s · %2$s</string>

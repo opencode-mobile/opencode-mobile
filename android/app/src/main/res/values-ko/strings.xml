@@ -859,6 +859,9 @@
     <plurals name="timeline_minimal_used_tools_count">
         <item quantity="other">도구 %1$d개 사용함</item>
     </plurals>
+    <plurals name="timeline_minimal_thought_count">
+        <item quantity="other">%1$d회 생각함</item>
+    </plurals>
     <string name="timeline_minimal_child_running">%1$s: %2$s</string>
     <string name="timeline_explore_title">탐색함 — %1$s</string>
     <string name="timeline_list_separator">%1$s · %2$s</string>

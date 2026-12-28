@@ -859,6 +859,9 @@
     <plurals name="timeline_minimal_used_tools_count">
         <item quantity="other">已使用 %1$d 個工具</item>
     </plurals>
+    <plurals name="timeline_minimal_thought_count">
+        <item quantity="other">已思考 %1$d 次</item>
+    </plurals>
     <string name="timeline_minimal_child_running">%1$s：%2$s</string>
     <string name="timeline_explore_title">已探索 — %1$s</string>
     <string name="timeline_list_separator">%1$s · %2$s</string>

@@ -916,6 +916,10 @@
         <item quantity="one">U përdor %1$d mjet</item>
         <item quantity="other">U përdorën %1$d mjete</item>
     </plurals>
+    <plurals name="timeline_minimal_thought_count">
+        <item quantity="one">Mendoi %1$d herë</item>
+        <item quantity="other">Mendoi %1$d herë</item>
+    </plurals>
     <string name="timeline_minimal_child_running">%1$s: %2$s</string>
     <string name="timeline_explore_title">Eksploroi — %1$s</string>
     <string name="timeline_list_separator">%1$s · %2$s</string>

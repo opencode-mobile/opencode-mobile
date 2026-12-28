@@ -973,6 +973,11 @@
         <item quantity="many">S\'han utilitzat %1$d d\'eines</item>
         <item quantity="other">S\'han utilitzat %1$d eines</item>
     </plurals>
+    <plurals name="timeline_minimal_thought_count">
+        <item quantity="one">Ha pensat %1$d vegada</item>
+        <item quantity="many">Ha pensat %1$d de vegades</item>
+        <item quantity="other">Ha pensat %1$d vegades</item>
+    </plurals>
     <string name="timeline_minimal_child_running">%1$s: %2$s</string>
     <string name="timeline_explore_title">Explorat — %1$s</string>
     <string name="timeline_list_separator">%1$s · %2$s</string>

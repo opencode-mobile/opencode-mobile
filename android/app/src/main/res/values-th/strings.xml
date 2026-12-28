@@ -859,6 +859,9 @@
     <plurals name="timeline_minimal_used_tools_count">
         <item quantity="other">ใช้ %1$d เครื่องมือแล้ว</item>
     </plurals>
+    <plurals name="timeline_minimal_thought_count">
+        <item quantity="other">คิดแล้ว %1$d ครั้ง</item>
+    </plurals>
     <string name="timeline_minimal_child_running">%1$s: %2$s</string>
     <string name="timeline_explore_title">สำรวจแล้ว — %1$s</string>
     <string name="timeline_list_separator">%1$s · %2$s</string>

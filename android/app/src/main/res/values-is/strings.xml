@@ -916,6 +916,10 @@
         <item quantity="one">Notaði %1$d verkfæri</item>
         <item quantity="other">Notaði %1$d verkfæri</item>
     </plurals>
+    <plurals name="timeline_minimal_thought_count">
+        <item quantity="one">Hugsaði %1$d sinni</item>
+        <item quantity="other">Hugsaði %1$d sinnum</item>
+    </plurals>
     <string name="timeline_minimal_child_running">%1$s: %2$s</string>
     <string name="timeline_explore_title">Kannaði — %1$s</string>
     <string name="timeline_list_separator">%1$s · %2$s</string>

@@ -99,12 +99,17 @@ struct SessionChatMinimalLine: Equatable {
         steps.count { $0.status == .failed && !$0.isInterrupted }
     }
 
-    /// `Edited 2 files · Ran 2 commands · Read orders.json`: edits, commands, agents, reads,
-    /// searches, fetches, then other tools. One item shows its name, several their count.
-    /// Thoughts only show when there is nothing else.
+    /// `Edited 2 files · Ran 1 command · Thought 3 times`: edits, commands, agents, reads,
+    /// searches, fetches, other tools, then thoughts. A run that did several things counts each,
+    /// so one long command cannot push the rest off the line. A run that did one thing names it,
+    /// `Read orders.json`, and leaves its thoughts out.
     static func summary(_ steps: [SessionChatStep]) -> TimelineText {
         let groups = Dictionary(grouping: steps.filter { $0.kind != .thought }, by: Group.init)
-        let parts = Group.allCases.compactMap { group in groups[group].map(group.phrase) }
+        let thoughts = steps.count { $0.kind == .thought }
+        if groups.count == 1, let (group, only) = groups.first, let name = group.name(only) { return name }
+        var parts = Group.allCases.compactMap { group in groups[group].map(group.count) }
+        if parts.isEmpty, thoughts <= 1 { return .app("tool.title.thought", "Thought") }
+        if thoughts > 0 { parts.append(.app("timeline.minimal.thought_count", "Thought \(thoughts) times")) }
         return TimelineText.joined(parts) ?? .app("tool.title.thought", "Thought")
     }
 
@@ -124,40 +129,38 @@ struct SessionChatMinimalLine: Equatable {
             }
         }
 
-        func phrase(_ steps: [SessionChatStep]) -> TimelineText {
+        /// What the group did by name, `Read orders.json`; nil when it did several things, or the
+        /// server sent no name.
+        func name(_ steps: [SessionChatStep]) -> TimelineText? {
             switch self {
             case .edit:
-                let files = Files(steps)
-                guard let name = files.onlyName else { return .app("timeline.minimal.edited_count", "Edited \(files.count) files") }
-                return .app("timeline.minimal.edited_named", "Edited \(name)")
+                return Files(steps).onlyName.map { .app("timeline.minimal.edited_named", "Edited \($0)") }
             case .read:
-                let files = Files(steps)
-                guard let name = files.onlyName else { return .app("timeline.minimal.read_count", "Read \(files.count) files") }
-                return .app("timeline.minimal.read_named", "Read \(name)")
-            case .command:
-                // A command's settled title already reads "Ran ./gradlew test".
-                if steps.count == 1 { return steps[0].settledTitle }
-                return .app("timeline.minimal.ran_count", "Ran \(steps.count) commands")
+                return Files(steps).onlyName.map { .app("timeline.minimal.read_named", "Read \($0)") }
+            case .command, .other:
+                // The settled title already says it: "Ran ./gradlew test", "Skill feature".
+                return steps.count == 1 ? steps[0].settledTitle : nil
             case .agent:
-                if steps.count == 1 {
-                    let name = steps[0].agentDisplayName
-                    return .app("timeline.minimal.used_named", "Used \(name)")
-                }
-                return .app("timeline.minimal.used_agents_count", "Used \(steps.count) agents")
+                guard steps.count == 1 else { return nil }
+                let name = steps[0].agentDisplayName
+                return .app("timeline.minimal.used_named", "Used \(name)")
             case .search:
-                guard let name = Self.onlyName(steps) else {
-                    return .app("timeline.minimal.searched_count", "Searched \(steps.count) times")
-                }
-                return .app("timeline.minimal.searched_named", "Searched \(name)")
+                return Self.onlyName(steps).map { .app("timeline.minimal.searched_named", "Searched \($0)") }
             case .fetch:
-                guard let name = Self.onlyName(steps) else {
-                    return .app("timeline.minimal.fetched_count", "Fetched \(steps.count) pages")
-                }
-                return .app("timeline.minimal.fetched_named", "Fetched \(name)")
-            case .other:
-                // A skill, a question or an MCP tool: its own title says what it was.
-                if steps.count == 1 { return steps[0].settledTitle }
-                return .app("timeline.minimal.used_tools_count", "Used \(steps.count) tools")
+                return Self.onlyName(steps).map { .app("timeline.minimal.fetched_named", "Fetched \($0)") }
+            }
+        }
+
+        /// How much the group did: `Read 3 files`.
+        func count(_ steps: [SessionChatStep]) -> TimelineText {
+            switch self {
+            case .edit: .app("timeline.minimal.edited_count", "Edited \(Files(steps).count) files")
+            case .command: .app("timeline.minimal.ran_count", "Ran \(steps.count) commands")
+            case .agent: .app("timeline.minimal.used_agents_count", "Used \(steps.count) agents")
+            case .read: .app("timeline.minimal.read_count", "Read \(Files(steps).count) files")
+            case .search: .app("timeline.minimal.searched_count", "Searched \(steps.count) times")
+            case .fetch: .app("timeline.minimal.fetched_count", "Fetched \(steps.count) pages")
+            case .other: .app("timeline.minimal.used_tools_count", "Used \(steps.count) tools")
             }
         }
 

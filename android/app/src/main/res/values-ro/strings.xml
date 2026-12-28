@@ -973,6 +973,11 @@
         <item quantity="few">S-au folosit %1$d instrumente</item>
         <item quantity="other">S-au folosit %1$d de instrumente</item>
     </plurals>
+    <plurals name="timeline_minimal_thought_count">
+        <item quantity="one">S-a gândit %1$d dată</item>
+        <item quantity="few">S-a gândit de %1$d ori</item>
+        <item quantity="other">S-a gândit de %1$d de ori</item>
+    </plurals>
     <string name="timeline_minimal_child_running">%1$s: %2$s</string>
     <string name="timeline_explore_title">Explorat — %1$s</string>
     <string name="timeline_list_separator">%1$s · %2$s</string>

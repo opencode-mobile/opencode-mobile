@@ -973,6 +973,11 @@
         <item quantity="two">השתמש ב-%1$d כלים</item>
         <item quantity="other">השתמש ב-%1$d כלים</item>
     </plurals>
+    <plurals name="timeline_minimal_thought_count">
+        <item quantity="one">חשב פעם אחת</item>
+        <item quantity="two">חשב פעמיים</item>
+        <item quantity="other">חשב %1$d פעמים</item>
+    </plurals>
     <string name="timeline_minimal_child_running">‏%1$s: %2$s</string>
     <string name="timeline_explore_title">סרק — %1$s</string>
     <string name="timeline_list_separator">‏%1$s · %2$s</string>

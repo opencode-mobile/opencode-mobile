@@ -1044,6 +1044,11 @@
         <item quantity="one">Used %1$d tool</item>
         <item quantity="other">Used %1$d tools</item>
     </plurals>
+    <!-- Part of the Minimal timeline's one-line summary of what the agent did, such as "Ran 2 commands · Thought 3 times". Past tense of think. %1$d is how many times the AI agent stopped to think. -->
+    <plurals name="timeline_minimal_thought_count">
+        <item quantity="one">Thought %1$d time</item>
+        <item quantity="other">Thought %1$d times</item>
+    </plurals>
     <!-- Minimal timeline line for a subagent that is still running. %1$s is its name, %2$s what it is doing now, such as "Explore: Searching roundTotal". -->
     <string name="timeline_minimal_child_running">%1$s: %2$s</string>
     <!-- %1$s is a list of counts, such as 4 reads · 2 greps. -->
