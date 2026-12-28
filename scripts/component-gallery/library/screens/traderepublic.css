@@ -1,7 +1,4 @@
-/* Trade Republic: parts that stay over the page, as wide as its content. */
-.ds-screenScaffold-floating:has(> .screen-pair) { inset-inline: var(--ds-screenScaffold-padX); padding-block-end: var(--ds-safe-bottom, 0px); }
-.screen-traderepublic-find { display: flex; align-items: center; gap: var(--ds-space-md); }
-.screen-traderepublic-find > .ds-searchField { flex: 1; }
+/* Trade Republic: a notice in the middle. */
 .screen-traderepublic-news { display: grid; justify-items: center; }
 /* A small line in a row, and the drawn blocks. */
 .screen-traderepublic-line { flex: none; inline-size: var(--ds-size-controlMd); }

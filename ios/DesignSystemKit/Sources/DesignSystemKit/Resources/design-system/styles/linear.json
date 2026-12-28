@@ -131,7 +131,7 @@
     "breadcrumbs": { "separator": "chevron", "text": "caption" },
     "toolbar": { "fill": "bg", "stroke": "none", "elevation": "none" },
     "floatingDock": { "radius": "full", "fill": "surface", "stroke": "hairline", "elevation": "mid" },
-    "bottomSheet": { "radius": "xl", "grabber": "none", "stroke": "hairline", "elevation": "high", "titleText": "heading" },
+    "bottomSheet": { "radius": "xl", "grabber": "none", "stroke": "hairline", "elevation": "high", "titleText": "heading", "inset": "lg" },
     "dialog": { "radius": "xl", "stroke": "hairline", "elevation": "high", "align": "start", "actions": "row", "titleText": "heading" },
     "modal": { "cover": "card", "radius": "xl", "fill": "surface", "titleAlign": "center" },
     "menu": { "radius": "xl", "stroke": "hairline", "elevation": "high", "itemHeight": "touch", "text": "body" },

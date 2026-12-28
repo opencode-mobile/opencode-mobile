@@ -16,7 +16,3 @@
 /* A drawing on nothing. */
 .ds-root .screen-wise-drawing > .ds-image { background: none; }
 .ds-listItem-leading > .screen-wise-drawing { inline-size: var(--ds-size-controlLg); }
-/* A dock in the middle of the bottom edge, clear of the home indicator. */
-.ds-screenScaffold-floating:has(> .screen-wise-dock) { inset-inline: var(--ds-screenScaffold-padX); inset-block-end: calc(var(--ds-space-lg) + var(--ds-safe-bottom, env(safe-area-inset-bottom, 0px))); pointer-events: none; }
-.screen-wise-dock { display: grid; justify-items: center; }
-.screen-wise-dock > .ds-floatingDock { pointer-events: auto; }

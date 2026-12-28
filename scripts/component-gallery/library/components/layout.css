@@ -40,7 +40,7 @@
 .ds-root .ds-screenScaffold-bottomBar > .ds-tabBar[data-set-container="docked"].ds-glass + .ds-fab.ds-ground[aria-disabled="true"] { opacity: var(--ds-disabled-opacity); }
 .ds-root .ds-screenScaffold-bottomBar > .ds-tabBar[data-set-container="docked"].ds-glass + .ds-fab.ds-ground[aria-disabled="true"] > * { opacity: 1; }
 .ds-screenScaffold-middle { display: flex; flex: 1; position: relative; min-block-size: 0; }
-.ds-screenScaffold-content { --ds-pinned-top: 0px; flex: 1; min-inline-size: 0; overflow-y: auto; padding: var(--ds-space-md) var(--ds-screenScaffold-padX) calc(var(--ds-space-xl) + var(--covered, 0px) + var(--faded, 0px)); }
+.ds-screenScaffold-content { --ds-pinned-top: 0px; flex: 1; min-inline-size: 0; overflow: hidden auto; padding: var(--ds-space-md) var(--ds-screenScaffold-padX) calc(var(--ds-space-xl) + var(--covered, 0px) + var(--faded, 0px)); }
 .ds-screenScaffold:not(:has(> .ds-screenScaffold-topBar)) > .ds-screenScaffold-middle > .ds-screenScaffold-content { padding-block-start: calc(var(--ds-space-xl) + var(--ds-safe-top, env(safe-area-inset-top, 0px))); }
 .ds-screenScaffold-content:has(+ .ds-screenScaffold-floating) { padding-block-end: calc(max(var(--ds-size-controlLg) + var(--ds-space-xxl), var(--ds-scaffold-floating, 0px) + var(--ds-space-xl), var(--faded, 0px) + var(--ds-space-xl)) + var(--covered, 0px)); }
 /* The page already keeps its content off the edge. */
@@ -93,9 +93,9 @@
 :is(.ds-screenScaffold-floatingBar, .ds-screenScaffold-floatingTop) > .ds-button[data-no-label] .ds-button-content > span { position: absolute; white-space: nowrap; clip-path: inset(50%); }
 :is(.ds-screenScaffold-floatingBar, .ds-screenScaffold-floatingTop) > .ds-button[data-no-label] .ds-glyph ~ .ds-glyph { display: none; }
 /* The page passes under these, so a fill that is see-through elsewhere lets nothing through here. */
-:is(.ds-screenScaffold-floatingStart, .ds-screenScaffold-floatingCenter, .ds-screenScaffold-floatingBar, .ds-screenScaffold-floatingTop) > :not(.ds-glass, .ds-ground) { --ds-color-surface: var(--ds-opaque-surface); --ds-color-surfaceRaised: var(--ds-opaque-surfaceRaised); --ds-color-surfaceSunken: var(--ds-opaque-surfaceSunken); }
+:is(.ds-screenScaffold-floating, .ds-screenScaffold-floatingStart, .ds-screenScaffold-floatingCenter, .ds-screenScaffold-floatingBar, .ds-screenScaffold-floatingTop) > :not(.ds-glass, .ds-ground) { --ds-color-surface: var(--ds-opaque-surface); --ds-color-surfaceRaised: var(--ds-opaque-surfaceRaised); --ds-color-surfaceSunken: var(--ds-opaque-surfaceSunken); }
 /* One without any fill has the page's. */
-.ds-root :is(.ds-screenScaffold-floatingStart, .ds-screenScaffold-floatingCenter, .ds-screenScaffold-floatingBar, .ds-screenScaffold-floatingTop) > .ds-field:is([data-set-field="underlined"], [data-state="readOnly"]), .ds-root :is(.ds-screenScaffold-floatingStart, .ds-screenScaffold-floatingCenter, .ds-screenScaffold-floatingBar, .ds-screenScaffold-floatingTop) :is(.ds-button, .ds-iconButton)[data-set-secondary-fill="outline"][data-emphasis="secondary"] { background-color: var(--ds-color-bg); }
+.ds-root :is(.ds-screenScaffold-floating, .ds-screenScaffold-floatingStart, .ds-screenScaffold-floatingCenter, .ds-screenScaffold-floatingBar, .ds-screenScaffold-floatingTop) > .ds-field:is([data-set-field="underlined"], [data-state="readOnly"]), .ds-root :is(.ds-screenScaffold-floating, .ds-screenScaffold-floatingStart, .ds-screenScaffold-floatingCenter, .ds-screenScaffold-floatingBar, .ds-screenScaffold-floatingTop) :is(.ds-button, .ds-iconButton)[data-set-secondary-fill="outline"][data-emphasis="secondary"] { background-color: var(--ds-color-bg); }
 /* A round button that holds on to the side of the screen. */
 .ds-screenScaffold[data-floating-edge="attached"] > .ds-screenScaffold-middle > .ds-screenScaffold-floating:has(> .ds-fab) { inset-inline-end: 0; }
 .ds-screenScaffold[data-floating-edge="attached"] > .ds-screenScaffold-middle > .ds-screenScaffold-floats > :is(.ds-screenScaffold-floating, .ds-screenScaffold-floatingStart):has(> .ds-fab) { padding-inline: 0; }

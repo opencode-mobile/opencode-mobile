@@ -307,7 +307,7 @@ These screens do more than the tap notice; one that is not listed does not:
 | `refSpotifyHome` | The Mini Player's play button changes to `pause` and back; a tap on the strip itself shows the tap notice "Now playing · demo" |
 | `refSpotifyMix`, `refSpotifyLiked` | The play buttons of the page and of the Mini Player change to `pause` and back together; a tap on the strip itself shows the tap notice "Now playing · demo". On `refSpotifyLiked`, "Close the moods" removes the row of chips over the list |
 | `refSpotifyPlaying` | The play button changes to `pause` and back. "Saved" becomes "Save" and back |
-| `refSpotifyCreate` | The sheet is open from the start. A tap beside it closes it, and so does a row, with the tap notice. "Make" in the Tab Bar opens it again |
+| `refSpotifyCreate` | The sheet is open from the start and the Tab Bar stays in use. A tap beside it closes it, and so does a row or another tab, with the tap notice. "Make" in the Tab Bar opens it, or closes it when it is open |
 | `refRedditActivity` | "Leave it" removes the question. "Hide what is further away" folds the last section and becomes "Show what is further away", and back |
 | `refLinearHome` | A row with rows under it opens and closes; any other shows the tap notice |
 | `refLinearIssue` | "Note something else" opens the Bottom Sheet of `refLinearProperties`; a tap outside closes it, and a tap on anything in it closes it and shows the tap notice |
@@ -446,7 +446,7 @@ Screen Scaffold, look `roomy`, `wash` `#365C54`, in light mode `#C4DAD3`, since 
 
 View in `spotify`, dark. Drawn on the web only. Follows the layout of the page of saved songs in the Spotify mobile app. The layout follows a picture of the app.
 
-Screen Scaffold, `wash` `#2C3F95`, in light mode `#C9D1F7`. Top Bar, size `large`, leading `back`, title "Kept for Winter", subtitle "Six hours of music". The Tab Bar of `refSpotifyMix` with Shelf selected. In the floating slot the Mini Player of `refSpotifySearch` with progress 0.94 and, `lg` above it, a row that runs to the end edge of the screen: Icon Button primary compact `close` "Close the moods" and a scrolling Button Group of primary Buttons "Drizzle", "Slow", "Brass Band", "Trains", "Kitchen". They are Buttons and not Chips because the list would show through Chips. Parts are `lg` apart.
+Screen Scaffold, `wash` `#2C3F95`, in light mode `#C9D1F7`. Top Bar, size `large`, leading `back`, an Icon Button secondary with the look `onPicture`, title "Kept for Winter", subtitle "Six hours of music". The Tab Bar of `refSpotifyMix` with Shelf selected. In `floating` the Mini Player of `refSpotifySearch` with progress 0.94, and over it in `floatingBar`: Icon Button primary compact `close` "Close the moods" and a scrolling Button Group of primary Buttons "Drizzle", "Slow", "Brass Band", "Trains", "Kitchen". They are Buttons and not Chips because the list would show through Chips. Parts are `lg` apart.
 
 1. Split Row, `glyphEdge` `start`, `endGap` `none`: Icon Button tertiary, look `strong`, `downloadCircle` "Download"; Icon Button tertiary, look `strong`, `shuffle` "Shuffle" and the play button of `refSpotify`.
 2. Edge to Edge, `scroll`: Chips, selection `multiple`, scrolling, each with a leading icon: "Favourites" `star`, "By mood" `sliders` selected, "Long ones" `clock`, "Played at home" `home`, "With words" `note`.
@@ -461,7 +461,7 @@ Screen Scaffold with Top Bar (Avatar small, picture `sample:5`, "Robin", in the 
 1. Split Row, `glyphEdge` `end`: Button tertiary compact `chevronsUpDown` "My own order"; Icon Button tertiary compact `grid` "Show as a grid".
 2. Plain List Group of nine List Items, two lines, with a leading Image, or an Avatar large for an artist: "Kept for Winter", "Lanterns", "Lamplight Mix", "Rainy Kitchen", "Harbour Hours", "Lark", "Slow Trains", "Paper Harbour", "Fog Signal".
 
-Over it, open from the start, a Bottom Sheet, detent `content`, title "Make something", without actions. Its content is a plain List Group of List Items, two lines, each with a leading Avatar large with an icon: "Song diary" / "One song a day and a line about why" `note`; "Swap box" / "Leave a song, take a song" `gift`; "Road music" / "As long as the drive, to the minute" `clock`; "Letter in songs" / "Six songs that say it for you" `mail`; "Lullaby" / "Gets quieter until it stops" `music`.
+Over it, open from the start, a Bottom Sheet, `edge` `aboveBar`, detent `content`, title "Make something", without actions. Its content is a plain List Group of List Items, two lines, each with a leading Avatar large with an icon: "Song diary" / "One song a day and a line about why" `note`; "Swap box" / "Leave a song, take a song" `gift`; "Road music" / "As long as the drive, to the minute" `clock`; "Letter in songs" / "Six songs that say it for you" `mail`; "Lullaby" / "Gets quieter until it stops" `music`.
 
 ### `refLinearReviews`: Checks
 
@@ -544,7 +544,7 @@ The Top Bar and the bottom bar of `refLinearReviews`, with the title "Crews" and
 
 View in `linear`, dark. Drawn on the web only. Follows the layout of an issue in the Linear mobile app.
 
-Screen Scaffold with Top Bar (leading `back`, no title, action Icon Button `more` "More"). In its `floating` slot, as wide as the content, `md` apart: Floating Action Button `focus`, icon only; Floating Action Button, extended, `fill`, no glyph, "Say what you think"; Floating Action Button `compose`, icon only. A Bottom Fade lies on the end of the page under them.
+Screen Scaffold with Top Bar (leading `back`, no title, action Icon Button `more` "More"). In `floatingBar`: Floating Action Button `focus`, icon only; Floating Action Button, extended, `fill`, no glyph, "Say what you think"; Floating Action Button `compose`, icon only. A Bottom Fade lies on the end of the page under them.
 
 1. Page Header: eyebrow "TR-84" and a title of two lines.
 2. List Item, one line: Text body muted "Part of" and an Icon `verified` accent before the title.
@@ -555,7 +555,7 @@ Screen Scaffold with Top Bar (leading `back`, no title, action Icon Button `more
 
 View in `linear`, dark. Drawn on the web only. Follows the layout of the sheet over an issue in the Linear mobile app, where the sheet stands clear of every edge and has a close button.
 
-`refLinearIssue` under an open Bottom Sheet, detent `content`, title "At a glance", no actions. Its content, `lg` apart:
+`refLinearIssue` under an open Bottom Sheet, `edge` `floating`, detent `content`, title "At a glance", `headEnd` an Icon Button `close` "Close", no actions. Its content, `lg` apart:
 
 1. A plain List Group of four List Items, one line, with a leading Icon: "Next up" `circle`, "Soon" `priority`, "Odile" with a tiny Avatar, "No day picked yet" `calendar`, muted.
 2. Section Header "What it touches", `sm` over a Flow Layout of three Buttons, compact, secondary, `circle`, and an Icon Button `plus`, compact, secondary.
@@ -566,7 +566,7 @@ View in `linear`, dark. Drawn on the web only. Follows the layout of the sheet o
 
 View in `linear`, dark. Drawn on the web only. Follows the layout of the assistant in the Linear mobile app, which is a card over the page with a field of glass.
 
-Screen Scaffold with Top Bar (look `small`, leading `close`, title "Rain", actions Icon Button `history` "Earlier talks", Icon Button `plus` "New talk"). At the bottom an empty Text Input, placeholder "And then?".
+`refLinearIssue` under an open Modal, leading `close`, title "Rain", `headEnd` Icon Button `history` "Earlier talks" and Icon Button `plus` "New talk", no actions. In its `foot` an empty Text Input, placeholder "And then?".
 
 Chat Thread, `start` `top`, label "Rain", with two Chat Messages:
 
@@ -607,7 +607,7 @@ View in `wise`, dark. Follows the layout of a consent question in the Wise mobil
 
 View in `wise`, dark. Follows the layout of a page in the Wise mobile app that introduces something new. Drawn on the web only.
 
-1. Top Bar with `back` and no title.
+1. Top Bar with `back`, secondary with the look `accent`, and no title.
 2. A drawing on nothing, `wide`; Text display, centred.
 3. Four Feature Items without a body, `xl` apart.
 4. Toolbar with a Button Group, `fill`, of one primary Button.
@@ -625,11 +625,11 @@ View in `wise`, dark. Follows the layout of a travel page in the Wise mobile app
 
 View in `wise`, dark. Follows the layout of a page about one pot of money in the Wise mobile app. Drawn on the web only. What is under the dock is cut off in the picture and unverified.
 
-1. Top Bar with `back` and a primary compact Button with a trailing `plus`, on a `wash`.
+1. Top Bar with `back`, secondary with the look `accent`, and a primary compact Button with a trailing `plus`, on a `wash`.
 2. A pressable Surface, `sunken`, with a label and `plusCircle`, tucked behind the page, which has round top corners, laid out by the screen.
 3. Centred: an Avatar, tiny, with the name of the account; Text display with the amount; a secondary compact Button, look `quiet`.
 4. Card with a List Item and a drawing; Text caption; Card with a heading and one line; Card with a heading and three List Items, look `disc`, with a chevron.
-5. In the scaffold's `floating` slot, in the middle: a Floating Dock with four actions. The app names them, fills the dock in its green and lets it take the width.
+5. In `floatingCenter` a Floating Dock with four actions. The app names them, fills the dock in its green and lets it take the width.
 
 ### `refRedditFeed`: Discussion feed
 
@@ -703,16 +703,15 @@ Screen Scaffold with the Tab Bar (Start `home` selected, Trips `receipt`, Me `us
 
 View in `bolt`, light. Drawn on the web only. Follows the layout of the ride choice of the Bolt mobile app.
 
-A drawn map fills a Screen Scaffold, placement `fill`. Over it an open Bottom Sheet, detent `content`, title "Four cars close by", one action "Ask for a Wren".
+A drawn map fills a Screen Scaffold, placement `fill`. Over it an open Bottom Sheet, detent `content`, title "Four cars close by", in its `foot` a List Item with how to pay and, at its end, an Icon Button primary `match` `calendarClock`, and one action "Ask for a Wren".
 
-1. Four List Items, three lines: a square Image of a drawn vehicle, title, subtitle, Text heading with the price at the end. The first is selected. Dividers, inset `start`, between the others.
-2. An Edge to Edge Divider and a List Item with how to pay and, at its end, an Icon Button primary `match` `calendarClock`.
+Its content: four List Items, three lines: a square Image of a drawn vehicle, title, subtitle, Text heading with the price at the end. The first is selected. Dividers, inset `start`, between the others.
 
 ### `refBoltRide`: Car on its way
 
 View in `bolt`, light. Drawn on the web only. Follows the parts of the ride in progress of the Bolt mobile app; no picture of it was seen.
 
-The map of `refBoltChoose`. At its top a raised Surface with a Split Row: Status Label, Icon `arrowRight`, Text caption; at the end an Icon Button `plus`. At its bottom a raised Surface with a grabber, drawn by the screen, that stays over the map without a scrim. The two scroll as one over the map, a region named "The trip, over the map", when they do not both fit:
+The map of `refBoltChoose`. In `floatingTop` a raised Surface with a Split Row: Status Label, Icon `arrowRight`, Text caption; at the end an Icon Button `plus`. At its bottom a raised Surface with a grabber, drawn by the screen, that stays over the map without a scrim. It scrolls over the map and under the Surface at the top, in a region named "The trip, over the map", when it does not fit:
 
 1. Split Row: Text display "Here in 4 min" over Text caption; at the end a wide Image of the car.
 2. List Item with the driver: Avatar large, title icon `star`, subtitle, Tag with the plate.
@@ -743,7 +742,7 @@ Screen Scaffold, look `roomy`, with a large Top Bar, "Me", without actions, and 
 
 View in `bolt`, light. Drawn on the web only. Follows a picture of the route entry of the Bolt mobile app.
 
-Screen Scaffold, look `roomy`, with a Top Bar, leading `close`, "Crossing".
+Screen Scaffold, look `roomy`, with a Top Bar, leading `close`, a button with the look `bolt.bare`, "Crossing".
 
 1. Two Text Inputs, leading icons `circle` and `pin`, the first filled, the second focused and empty; after each an Icon Button, tertiary: `plus` "Add a stop", `swap` "Turn the trip around".
 2. A List Group, look `ruled`, of seven List Items, look `plain`, two lines, with a leading icon and a trailing value that says how far it is.
@@ -752,7 +751,7 @@ Screen Scaffold, look `roomy`, with a Top Bar, leading `close`, "Crossing".
 
 View in `traderepublic`, dark. Drawn on the web only. Follows a picture of the first page of the Trade Republic mobile app, from the top to the first rows of the list.
 
-Screen Scaffold without bars. In its `floating` slot a Button Group, `fill`, as wide as the content: "Find a shop" `search`, "Swap jars" `swap`. The parts are `xl` apart.
+Screen Scaffold without bars. In `floatingBar` a Button Group, `fill`: "Find a shop" `search`, "Swap jars" `swap`. The parts are `xl` apart.
 
 1. In the middle a Button, compact, secondary, look `quiet`, `gift`, with a piece of news.
 2. Split Row: Tabs, look `title`, "Shelf" selected and "Purse"; at the end a small Avatar.
@@ -769,7 +768,7 @@ View in `traderepublic`, light. Drawn on the web only. The part down to the char
 1. Split Row: small Avatar; at the end an Icon Button `plus`, secondary, compact.
 2. Stat Tile, Tabs and Charts as on `refTradeRepublicHome`.
 3. Sections: "Yours" with Key Value Rows; "In numbers" with a Grid of two of Stat Tiles; "Who they are" with Text body muted.
-4. In the `floating` slot a Button Group, `fill`: "Buy", "Sell".
+4. In `floatingBar` a Button Group, `fill`: "Buy", "Sell".
 
 ### `refTradeRepublicLog`: In and out
 
@@ -783,7 +782,7 @@ View in `traderepublic`, light. Drawn on the web only. Follows the layout of an 
 
 View in `traderepublic`, dark. Drawn on the web only. Follows a picture of the page for finding things in the Trade Republic mobile app; what the last cards hold is partly covered there and unverified.
 
-Screen Scaffold without bars. In its `floating` slot, as wide as the content, a Search Field, "Try soup", and an Icon Button `filter`, secondary, over a Bottom Fade.
+Screen Scaffold without bars. In `floatingBar` a Search Field, "Try soup", and an Icon Button `filter`, secondary, over a Bottom Fade.
 
 1. Page Header with a title only. Edge to Edge, `scroll`: Chips, single selection, scrolling: "Harbour" selected, "Hills", "Odd ones".
 2. Edge to Edge, `scroll`: Carousel, `peek`, items 140 wide: Text caption muted over Text caption and a change.
@@ -818,7 +817,7 @@ View in `zalando`, light. Follows the layout of the first tab in the Zalando mob
 2. A maker with a tertiary Button, a muted line, a wide Image, a Carousel, `peek`, 108 wide, of Picture Overlays, mode `theme`, each a tall Image with a compact heart Icon Button, look `onPicture`, at `topEnd`, and a Split Row with two Texts and a `more` button.
 3. Two columns of uneven height, laid out by the screen: Images with an Avatar and a caption or a Text label under them, and a tonal Card that holds an Image.
 
-Screen Scaffold, look `tight`. Floating Action Button, `small`, `sparkles`. Tab Bar without labels: `home`, `search`, `heart` with a count, `bag`, `user`.
+Screen Scaffold, look `tight`, `floatingEdge` `attached`. In `floatingStart` a Floating Action Button, `small`, `sparkles`. Tab Bar without labels: `home`, `search`, `heart` with a count, `bag`, `user`.
 
 ### `refZalandoFind`: Where to look
 
@@ -847,11 +846,13 @@ View in `zalando`, light. Follows the layout of the third tab in the Zalando mob
 2. Section Header; Grid of two with one bundle: a tonal Card around one large Image and three small ones, laid out by the screen, with Text label and caption under it.
 3. Page Section, ground `subtle`: Text title, Text body, and a Carousel, `peek`, 176 wide, of three bundles.
 
-Screen Scaffold, look `roomy`. Floating Action Button, `small`, `extended`, `grid`. The same Tab Bar, `heart` selected.
+Screen Scaffold, look `roomy`. In `floatingCenter` a Floating Action Button, `small`, `extended`, `grid`. The same Tab Bar, `heart` selected.
 
 ### `refZalandoAccount`: What hangs here
 
 View in `zalando`, light. Follows the layout of the last tab in the Zalando mobile app. Drawn on the web only.
+
+Screen Scaffold, look `roomy`.
 
 1. Tonal Card with a line of Text and a Tag, look `plain`, Text heading, Text caption, and a `chevronRight` button. The app fills this card with a gradient of its orange.
 2. Text display.
@@ -870,7 +871,7 @@ View in `zalando`, light. Drawn on the web only. No picture except of the size f
 4. Inline Notice, neutral; Select, `field`, empty; a List Item about delivery; Accordion, `multiple`, with three parts; a Carousel of things that go with it.
 5. Toolbar with Button `fill` "Add to bag" and an Icon Button `heart`.
 
-Overlay `sizes`: a Bottom Sheet with a Picker, `list`, in which the sizes of which none are left are disabled.
+Overlay `sizes`: a Bottom Sheet with a `close` button in its head and a Picker, `list`, in which the sizes of which none are left are disabled.
 
 ### `refZalandoGrid`: Things to buy
 
@@ -880,4 +881,4 @@ View in `zalando`, light. Drawn on the web only. No picture; unverified.
 2. Scrolling Chips, `multiple`.
 3. Grid of two with six things for sale, as in the last Carousel of `refZalandoItem`.
 
-Overlay `filters`: a full Bottom Sheet with Chips for order, size and colour, a Slider for the highest price, a Switch, and two actions.
+Overlay `filters`: a full Bottom Sheet with a `close` button in its head, Chips for order, size and colour, a Slider for the highest price, a Switch, and two actions.

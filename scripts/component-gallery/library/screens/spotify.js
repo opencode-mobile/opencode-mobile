@@ -169,19 +169,20 @@
   });
 
   const MOODS = ["Drizzle", "Slow", "Brass Band", "Trains", "Kitchen"];
-  const closeMoods = (screen) => { screen.state.moods = false; screen.el.querySelector(".screen-spotify-over-player").remove(); screen.refocus(); };
+  const closeMoods = (screen) => { screen.state.moods = false; screen.el.querySelector(".ds-screenScaffold-floatingBar").remove(); screen.refocus(); };
   defineScreen({
     id: "refSpotifyLiked",
     on: { Play: playBoth, Pause: playBoth, "Close the moods": closeMoods, ...openPlayer },
     title: "Saved songs",
     summary: "Made for Spotify, dark. A tinted top, tracks, and a row of moods that floats over the list.",
     render(ctx, view, state = {}) {
-      const moods = `<div class="screen-spotify-over-player">${ctx.render("iconButton", { emphasis: "primary", size: "compact", glyph: "close", accessibilityLabel: "Close the moods" })}${ctx.render("buttonGroup", { layout: "scroll", accessibilityLabel: "Moods", buttons: MOODS.map((label) => ({ label })) })}</div>`; // Chips let the list show through them; primary Buttons are solid in every style.
+      const moods = ctx.render("iconButton", { emphasis: "primary", size: "compact", glyph: "close", accessibilityLabel: "Close the moods" }) + ctx.render("buttonGroup", { layout: "scroll", accessibilityLabel: "Moods", buttons: MOODS.map((label) => ({ label })) }); // Chips let the list show through them; primary Buttons are solid in every style.
       return screen(ctx, {
         wash: tint(ctx, "#2C3F95", "#C9D1F7"),
-        topBar: ctx.render("topBar", { size: "large", leading: "back", title: "Kept for Winter", subtitle: "Six hours of music", actions: [] }),
+        topBar: ctx.render("topBar", { size: "large", leading: "back", leadingAction: { emphasis: "secondary", look: "onPicture" }, title: "Kept for Winter", subtitle: "Six hours of music", actions: [] }),
         bottomBar: musicTabs(ctx, 2),
-        floating: (state.moods === false ? "" : moods) + player(ctx, state, 0.94),
+        floating: player(ctx, state, 0.94),
+        floatingBar: state.moods === false ? "" : moods,
         content: column(ctx, [
           split(ctx, [clear(ctx, "downloadCircle", "Download")], [clear(ctx, "shuffle", "Shuffle"), playButton(ctx, state)], { glyphEdge: "start", endGap: "none" }),
           tools(ctx, "Show", [["Favourites", "star"], ["By mood", "sliders"], ["Long ones", "clock"], ["Played at home", "home"], ["With words", "note"]], { selection: "multiple", selected: [1] }),
@@ -193,7 +194,7 @@
 
   /** A jar of buttons, for what is kept. */
   const JAR_COVER = drawing(64, 64, '<path fill="#E9C46A" d="M0 0h64v64H0z"/><path fill="#FFF6DD" d="M20 22h24q4 4 4 10v16q0 6-6 6H22q-6 0-6-6V32q0-6 4-10z"/><path fill="#7A4B2A" d="M19 14h26v7H19z"/><circle cx="25" cy="46" r="5" fill="#E4572E"/><circle cx="37" cy="47" r="5" fill="#2F6F62"/><circle cx="31" cy="38" r="5" fill="#5B4B8A"/>');
-  const createSheet = (ctx) => ctx.render("bottomSheet", { state: "open", framed: false, title: "Make something", actions: [], content: rows(ctx, [["Song diary", "One song a day and a line about why", "note"], ["Swap box", "Leave a song, take a song", "gift"], ["Road music", "As long as the drive, to the minute", "clock"], ["Letter in songs", "Six songs that say it for you", "mail"], ["Lullaby", "Gets quieter until it stops", "music"]].map(([title, subtitle, glyph]) => ({ title, subtitle, pressable: true, lines: "two", leadingSlot: ctx.render("avatar", { size: "large", content: "icon", glyph, accessibilityLabel: "" }) }))) });
+  const createSheet = (ctx) => ctx.render("bottomSheet", { state: "open", framed: false, edge: "aboveBar", title: "Make something", actions: [], content: rows(ctx, [["Song diary", "One song a day and a line about why", "note"], ["Swap box", "Leave a song, take a song", "gift"], ["Road music", "As long as the drive, to the minute", "clock"], ["Letter in songs", "Six songs that say it for you", "mail"], ["Lullaby", "Gets quieter until it stops", "music"]].map(([title, subtitle, glyph]) => ({ title, subtitle, pressable: true, lines: "two", leadingSlot: ctx.render("avatar", { size: "large", content: "icon", glyph, accessibilityLabel: "" }) }))) });
   defineScreen({
     id: "refSpotifyCreate",
     on: { Make: (screen) => screen.open("create") },
@@ -201,7 +202,7 @@
     // The sheet is open from the start. live.js leaves such a one open whatever is tapped, so a tap beside it or on a row closes it here.
     resume: (screen) => { const sheet = screen.state.closed ? null : screen.el.querySelector(":scope > .ds-bottomSheet"); sheet?.addEventListener("click", (e) => { if (!e.target.closest(".ds-bottomSheet-head")) screen.close(); }); },
     title: "Things to make",
-    summary: "Made for Spotify, dark. Five things to make, over the person's shelf.",
+    summary: "Made for Spotify, dark. Five things to make, in a panel over the shelf that leaves the bar in use.",
     render(ctx, view, state = {}) {
       const kept = ([title, subtitle, look]) => ({ title, subtitle, pressable: true, lines: "two", leadingSize: "large", leadingSlot: look.initials ? ctx.render("avatar", { size: "xl", accessibilityLabel: "", ...look }) : cover(ctx, look.source, "Cover") });
       return screen(ctx, {

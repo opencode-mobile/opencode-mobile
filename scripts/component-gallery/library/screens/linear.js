@@ -144,11 +144,11 @@
       ]) }),
       ctx.render("renderedMarkdown", { document: ISSUE }),
     ]) + ctx.render("bottomFade"),
-    floating: `<div class="screen-linear-comment">${ctx.render("fab", { label: "icon", glyph: "focus", labelContent: "Ask about this alert" })}${ctx.render("fab", { label: "extended", width: "fill", glyph: "", labelContent: "Say what you think" })}${ctx.render("fab", { label: "icon", glyph: "compose", labelContent: "Rewrite this page" })}</div>`,
+    floatingBar: ctx.render("fab", { label: "icon", glyph: "focus", labelContent: "Ask about this alert" }) + ctx.render("fab", { label: "extended", width: "fill", glyph: "", labelContent: "Say what you think" }) + ctx.render("fab", { label: "icon", glyph: "compose", labelContent: "Rewrite this page" }),
   }, over);
   const properties = (ctx) => {
     const line = (glyph, title, tone = "default") => ({ title, leadingSlot: mark(ctx, glyph, tone) }), empty = (leadingContent, title) => ({ title, tone: "muted", leading: "icon", leadingContent });
-    return ctx.render("bottomSheet", { state: "open", framed: false, title: "At a glance", actions: [], content: column(ctx, [
+    return ctx.render("bottomSheet", { state: "open", framed: false, edge: "floating", title: "At a glance", headEnd: [{ glyph: "close", label: "Close" }], actions: [], content: column(ctx, [
       rows(ctx, [line("circle", "Next up"), line("priority", "Soon"), { title: "Odile", leadingSlot: ctx.render("avatar", { size: "tiny", content: "image", source: "sample:5", initials: "O", accessibilityLabel: "" }) }, empty("calendar", "No day picked yet")]),
       group(ctx, [ctx.render("sectionHeader", { title: "What it touches" }), ctx.render("flowLayout", { items: [...["Rain", "Wrist", "Bells"].map((label) => pill(ctx, label, "circle")), quick(ctx, "plus", "Name one more", "secondary")] })]),
       dense(ctx, "Where it belongs", [{ ...line("mobile", "Trail watch", "accent"), pressable: true, trailing: "control", trailingContent: quick(ctx, "chevronRight", "Open Trail watch", "secondary") }, empty("circleDashed", "Not in a season yet")]),
@@ -166,21 +166,22 @@
   defineScreen({
     id: "refLinearProperties",
     title: "A task at a glance",
-    summary: "Made for Linear, dark. A sheet over a task: rows with icons, short words as pills, and what is still empty in grey.",
+    summary: "Made for Linear, dark. A sheet that floats over a task, with a close button: rows with icons, short words as pills, and what is still empty in grey.",
     fixed: true, // The sheet stands over one phone height of the page.
     render: (ctx) => issuePage(ctx, properties(ctx)),
   });
   defineScreen({
     id: "refLinearChat",
     title: "Ask the assistant",
-    summary: "Made for Linear, dark. A question, a plain answer with three small actions, and a field to go on.",
-    render: (ctx) => screen(ctx, {
-      topBar: ctx.render("topBar", { look: "small", leading: "close", title: "Rain", actions: [{ glyph: "history", label: "Earlier talks" }, { glyph: "plus", label: "New talk" }] }),
+    summary: "Made for Linear, dark. A page over the task: a question, a plain answer with three small actions, and a field at its foot to go on.",
+    fixed: true, // The page stands over one phone height of the task.
+    render: (ctx) => issuePage(ctx, ctx.render("modal", {
+      state: "open", framed: false, leading: "close", title: "Rain", headEnd: [{ glyph: "history", label: "Earlier talks" }, { glyph: "plus", label: "New talk" }], actions: [],
       content: ctx.render("chatThread", { start: "top", accessibilityLabel: "Rain", items: [
         { kind: "sent", text: "Will we stay dry?" },
         { kind: "reply", text: "Until about two. After that the hut by the weir is the closest roof.", actions: [["thumbsUp", "Good answer"], ["thumbsDown", "Bad answer"], ["copy", "Copy the answer"]].map(([glyph, label]) => ({ glyph, label, look: "quiet" })) },
       ] }),
-      bottomBar: `<div class="screen-linear-reply">${ctx.render("textInput", { state: "empty", placeholder: "And then?", accessibilityLabel: "Your next question" })}</div>`,
-    }),
+      foot: ctx.render("textInput", { state: "empty", placeholder: "And then?", accessibilityLabel: "Your next question" }),
+    })),
   });
 })();

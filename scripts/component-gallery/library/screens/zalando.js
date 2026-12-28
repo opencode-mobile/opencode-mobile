@@ -42,7 +42,8 @@
       return screen(ctx, {
         look: "tight",
         bottomBar: shopTabs(ctx, 0),
-        floating: ctx.render("fab", { size: "small", glyph: "sparkles", labelContent: "Ask for advice" }),
+        floatingEdge: "attached",
+        floatingStart: ctx.render("fab", { size: "small", glyph: "sparkles", labelContent: "Ask for advice" }),
         content: ctx.stack([
           group(ctx, [
             split(ctx, [text(ctx, "title", "Fresh off the rail")], [ctx.render("button", { size: "compact", emphasis: "secondary", leadingIcon: "star", label: "Regular" }), quiet(ctx, "bell", "News")], { glyphEdge: "end" }),
@@ -84,7 +85,7 @@
     render: (ctx) => screen(ctx, {
       look: "roomy",
       bottomBar: shopTabs(ctx, 2),
-      floating: ctx.render("fab", { size: "small", label: "extended", glyph: "grid", labelContent: "Tie a bundle" }),
+      floatingCenter: ctx.render("fab", { size: "small", label: "extended", glyph: "grid", labelContent: "Tie a bundle" }),
       content: ctx.stack([
         group(ctx, [split(ctx, [group(ctx, [text(ctx, "title", "Kept"), text(ctx, "caption", "14 things", "muted")], "none")], [quiet(ctx, "chevronRight", "All that you kept")], { glyphEdge: "end" }), mosaic(ctx, [WARES[0], WARES[1], WARES[2], WARES[4], WARES[3]], "kept")]),
         section(ctx, "Your bundles", [ctx.render("grid", { columns: "two", items: [board(ctx, [WARES[3], WARES[2], WARES[4], WARES[1]], "For the ferry", "9 things")] })]),
@@ -140,7 +141,7 @@
 
   const SIZES = [["34", "None left"], ["36", ""], ["38", "Your usual size"], ["40", "Two left"], ["42", "None left"], ["44", ""]];
   const LOOKS = [["Chestnut", "#7a4b2c", "#4c2c18"], ["Moss", "#56663f", "#333f24"], ["Night", "#2f3440", "#171a21"], ["Brick", "#a23b2a", "#6d2419"]];
-  const sizeSheet = (ctx) => ctx.render("bottomSheet", { state: "open", framed: false, title: "Pick a size", content: ctx.render("picker", { accessibilityLabel: "Size", value: 2, options: SIZES.map(([label, detail]) => ({ label, detail, disabled: detail === "None left" })) }), actions: [{ label: "Take 38" }] });
+  const sizeSheet = (ctx) => ctx.render("bottomSheet", { state: "open", framed: false, title: "Pick a size", headEnd: [{ glyph: "close", label: "Close" }], content: ctx.render("picker", { accessibilityLabel: "Size", value: 2, options: SIZES.map(([label, detail]) => ({ label, detail, disabled: detail === "None left" })) }), actions: [{ label: "Take 38" }] });
   const pictureViewer = (ctx) => ctx.render("imageViewer", { state: "open", framed: false, title: "Long coat", current: 1, pictures: LOOKS.slice(0, 3).map(([name, a, b]) => ({ source: coat(a, b), label: `Long coat, ${name}` })) });
   defineScreen({
     id: "refZalandoItem",
@@ -165,7 +166,7 @@
   });
 
   const goods = (ctx, list) => ctx.render("grid", { columns: "two", items: list.map((x) => wares(ctx, x)) });
-  const filterSheet = (ctx) => ctx.render("bottomSheet", { state: "open", framed: false, detent: "full", title: "Narrow it down", actions: [{ label: "Show 48 things" }, { label: "Start over", emphasis: "tertiary" }], content: column(ctx, [
+  const filterSheet = (ctx) => ctx.render("bottomSheet", { state: "open", framed: false, detent: "full", title: "Narrow it down", headEnd: [{ glyph: "close", label: "Close" }], actions: [{ label: "Show 48 things" }, { label: "Start over", emphasis: "tertiary" }], content: column(ctx, [
     group(ctx, [text(ctx, "bodyStrong", "Order"), ctx.render("chips", { selection: "single", layout: "wrap", selected: [0], accessibilityLabel: "Order", items: ["Most loved", "Newest", "Low price first"].map((label) => ({ label })) })]),
     group(ctx, [text(ctx, "bodyStrong", "Size"), ctx.render("chips", { selection: "multiple", layout: "wrap", selected: [1, 2], accessibilityLabel: "Size", items: SIZES.map(([label]) => ({ label })) })]),
     group(ctx, [text(ctx, "bodyStrong", "Colour"), ctx.render("chips", { selection: "multiple", layout: "wrap", selected: [0], accessibilityLabel: "Colour", items: ["Brown", "Green", "Blue", "Red", "Ochre"].map((label) => ({ label })) })]),

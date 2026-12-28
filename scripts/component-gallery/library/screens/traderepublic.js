@@ -31,7 +31,7 @@
   /** The width of a carousel item that holds words. It grows with the text size, up to the width of the page. */
   const grown = (units) => `min(100%, calc(${units / 16}rem * var(--ds-text-scale, 1)))`;
   /** Two large buttons that stay over the page. */
-  const pairOver = (ctx, name, buttons) => `<div class="screen-pair">${ctx.render("buttonGroup", { distribution: "fill", accessibilityLabel: name, buttons })}</div>`;
+  const pairOver = (ctx, name, buttons) => ctx.render("buttonGroup", { distribution: "fill", accessibilityLabel: name, buttons });
   const figures = (ctx, list) => rows(ctx, list.map(([key, value]) => ({ key, value })));
   /** A line beside or over a few words. It says nothing the words do not. */
   const smallLine = (ctx, seed, up) => `<div class="screen-traderepublic-line" aria-hidden="true">${ctx.render("charts", { kind: "sparkline", height: 20, accessibilityLabel: "", points: wander(seed, up ? 5 : -5, 24).map((value) => ({ label: "", value, text: "" })) })}</div>`;
@@ -68,7 +68,7 @@
         split(ctx, [text(ctx, "bodyStrong", "On the shelf")], [since(ctx, state)]),
         shelf(ctx, state),
       ], "xl"),
-      floating: lookAndMove(ctx),
+      floatingBar: lookAndMove(ctx),
     }),
   });
 
@@ -87,7 +87,7 @@
         section(ctx, "In numbers", [ctx.render("grid", { columns: "two", items: [["€ 1.9bn", "Size"], ["17.2", "Price to profit"], ["1.4%", "Yearly payout"], ["€ 71.10", "Highest this year"]].map(([value, label]) => ctx.render("statTile", { value, label, trend: "none", delta: "" })) })]),
         section(ctx, "Who they are", [text(ctx, "body", "A family workshop by the dunes that grew into the largest maker of kites in the north.", "muted")]),
       ], "xl"),
-      floating: pairOver(ctx, "Kestrel Kites", [{ label: "Buy", trailingIcon: "plus" }, { label: "Sell", trailingIcon: "minus" }]),
+      floatingBar: pairOver(ctx, "Kestrel Kites", [{ label: "Buy", trailingIcon: "plus" }, { label: "Sell", trailingIcon: "minus" }]),
     }),
   });
 
@@ -136,7 +136,7 @@
         section(ctx, "Workshops and boats", [blocks(ctx, "Workshops and boats")]),
         section(ctx, "Odd ones", [carousel(ctx, grown(264), "Odd ones", [["Kestrel Kites", KITE, true, "64%", "36%"], ["Oddfellow Bakeries", LOAF, false, "28%", "72%"]].map(([name, source, up, more, less], i) => ctx.render("card", { emphasis: "tonal", title: "", body: "", content: group(ctx, [split(ctx, [logo(ctx, source), text(ctx, "bodyStrong", name)], [smallLine(ctx, 71 + i, up)]), split(ctx, [text(ctx, "caption", "Rain", "muted"), text(ctx, "caption", less)], [text(ctx, "caption", more), text(ctx, "caption", "Sun", "muted")])], "lg") })))]),
       ], "xl") + ctx.render("bottomFade"),
-      floating: `<div class="screen-pair screen-traderepublic-find">${ctx.render("searchField", { state: "empty", placeholder: "Try soup", accessibilityLabel: "Search" })}${ctx.render("iconButton", { emphasis: "secondary", glyph: "filter", accessibilityLabel: "Filter" })}</div>`,
+      floatingBar: ctx.render("searchField", { state: "empty", placeholder: "Try soup", accessibilityLabel: "Search" }) + ctx.render("iconButton", { emphasis: "secondary", glyph: "filter", accessibilityLabel: "Filter" }),
     }),
   });
 
@@ -160,7 +160,7 @@
           ]),
           section(ctx, "In the back room", [rows(ctx, [service("phone", "Harbour desk", "Odd questions welcome", "accent"), service("file", "Recipes", "Soup, bread and one cake"), service("folder", "Old maps", "Drawn before the bridge"), service("settings", "Workshop", "Clamps, glue and string")])]),
         ], "xl"),
-        floating: lookAndMove(ctx),
+        floatingBar: lookAndMove(ctx),
       });
     },
   });

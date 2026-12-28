@@ -30,6 +30,11 @@
 .ds-root .ds-topBar[data-set-action-fill="tonal"] .ds-topBar-side .ds-iconButton { width: var(--ds-topBar-actionSize); height: var(--ds-topBar-actionSize); border-radius: var(--ds-radius-full); }
 .ds-root .ds-topBar[data-set-action-fill="tonal"] .ds-topBar-side .ds-iconButton:not([data-emphasis="primary"], [data-look]) { background-color: var(--ds-color-surfaceSunken); border: var(--ds-topBar-actionStroke) solid var(--ds-color-border); }
 .ds-root .ds-topBar[data-set-action-fill="tonal"] .ds-topBar-side .ds-iconButton:not([data-emphasis="primary"], [data-emphasis="danger"], [data-look]) { color: var(--ds-color-text); }
+/* One with a look stands by its own shape: a disc on the edge, and a bare one with its glyph there. */
+.ds-topBar-side:not([data-end]):has(> .ds-iconButton[data-look]:is([data-emphasis="primary"], [data-emphasis="secondary"]):first-child) { margin-inline-start: 0; }
+.ds-topBar[data-set-action-fill="tonal"] .ds-topBar-side { --bare: calc((var(--glyph) - var(--ds-topBar-actionSize)) / 2); }
+.ds-topBar[data-set-action-fill="tonal"] .ds-topBar-side:not([data-end]):has(> .ds-iconButton[data-look]:is([data-emphasis="tertiary"], [data-emphasis="danger"]):first-child) { margin-inline-start: var(--bare); }
+.ds-topBar[data-set-action-fill="tonal"] .ds-topBar-side[data-end]:has(> .ds-iconButton[data-look]:is([data-emphasis="tertiary"], [data-emphasis="danger"]):last-child) { margin-inline-end: var(--bare); }
 .ds-topBar[data-set-action-glyph="iconMd"] .ds-topBar-side { --glyph: var(--ds-size-iconMd); }
 .ds-topBar[data-set-action-glyph="iconLg"] .ds-topBar-side { --glyph: var(--ds-size-iconLg); }
 .ds-topBar:is([data-set-action-fill="tonal"], [data-set-action-glyph="iconMd"], [data-set-action-glyph="iconLg"]) .ds-iconButton > .ds-glyph { width: var(--glyph); height: var(--glyph); }

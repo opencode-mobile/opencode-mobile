@@ -171,7 +171,7 @@
     title: "Before the first lantern",
     summary: "Made for Wise, dark. A drawing, a loud title, four steps and one button that stays in place.",
     render: (ctx) => screen(ctx, {
-      topBar: ctx.render("topBar", { title: "", leading: "back", actions: [] }),
+      topBar: ctx.render("topBar", { title: "", leading: "back", leadingAction: { emphasis: "secondary", look: "accent" }, actions: [] }),
       bottomBar: ctx.render("toolbar", { accessibilityLabel: "Begin", content: ctx.render("buttonGroup", { distribution: "fill", accessibilityLabel: "Begin", buttons: [{ label: "Fold one" }] }) }),
       content: ctx.stack([
         `<div class="screen-wise-drawing">${ctx.render("image", { source: LANTERNS, ratio: "wide", fit: "contain", accessibilityLabel: "Three paper lanterns over the water" })}</div>`,
@@ -216,8 +216,8 @@
       const habit = ([leadingContent, title, subtitle]) => ctx.render("listItem", { look: "disc", lines: "three", leading: "icon", leadingContent, title, subtitle, trailing: "chevron" });
       return screen(ctx, {
         wash: ctx.colors.surfaceRaised,
-        topBar: ctx.render("topBar", { title: "", leading: "back", actions: [small(ctx, "Pocket", "primary", { trailingIcon: "plus" })] }),
-        floating: `<div class="screen-wise-dock">${ctx.render("floatingDock", { accessibilityLabel: "Boat fund", actions: [["plus", "Put in"], ["lock", "Lock up"], ["users", "Split it"], ["chart", "Look back"]].map(([glyph, label]) => ({ glyph, label })) })}</div>`,
+        topBar: ctx.render("topBar", { title: "", leading: "back", leadingAction: { emphasis: "secondary", look: "accent" }, actions: [small(ctx, "Pocket", "primary", { trailingIcon: "plus" })] }),
+        floatingCenter: ctx.render("floatingDock", { accessibilityLabel: "Boat fund", actions: [["plus", "Put in"], ["lock", "Lock up"], ["users", "Split it"], ["chart", "Look back"]].map(([glyph, label]) => ({ glyph, label })) }),
         content: wide(ctx, `<div class="screen-wise-behind">${ctx.render("surface", { level: "sunken", pressable: true, content: middle(row(ctx, [text(ctx, "bodyStrong", "Share the key"), ctx.render("icon", { glyph: "plusCircle" })])) })}</div>${rising(ctx, column(ctx, [
           middle(group(ctx, [
             row(ctx, [ctx.render("avatar", { size: "tiny", initials: "B", accessibilityLabel: "" }), text(ctx, "body", "Boat fund")]),

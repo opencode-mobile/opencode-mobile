@@ -87,7 +87,7 @@
       const place = (glyph, title, subtitle, far) => ({ look: "plain", lines: "two", title, subtitle, leading: "icon", leadingContent: glyph, trailing: "value", trailingContent: far });
       return screen(ctx, {
         look: "roomy",
-        topBar: ctx.render("topBar", { leading: "close", title: "Crossing", actions: [] }),
+        topBar: ctx.render("topBar", { leading: "close", leadingAction: { look: "bolt.bare" }, title: "Crossing", actions: [] }),
         content: column(ctx, [
           group(ctx, [
             end({ state: "filled", leadingIcon: "circle", value: "Mill Hill 27", accessibilityLabel: "First pier" }, "plus", "Add a stop"),
@@ -103,14 +103,13 @@
   defineScreen({
     id: "refBoltChoose",
     title: "Choose a car",
-    summary: "Made for Bolt, light. A sheet over a map with four cars, each with its price, how to pay and one large button.",
+    summary: "Made for Bolt, light. A sheet over a map with four cars, each with its price, and under them, always in view, how to pay and one large button.",
     render: (ctx) => screen(ctx, { placement: "fill", content: streets(ctx, "Map of the way from Mill Hill to the museum") }, ctx.render("bottomSheet", {
       state: "open", framed: false, title: "Four cars close by",
       content: group(ctx, [
         ...CARS.flatMap(([title, subtitle, price, source], i) => [...(i > 1 ? [ctx.render("divider", { inset: "start" })] : []), ctx.render("listItem", { look: "bolt.trip", lines: "three", leadingSize: "wide", state: i ? "enabled" : "selected", title, subtitle, leadingSlot: picture(ctx, source), trailingSlot: text(ctx, "heading", price) })]),
-        wide(ctx, ctx.render("divider")),
-        ctx.render("listItem", { lines: "two", leading: "icon", leadingContent: "card", title: "Blue card", subtitle: "For the choir", trailing: "control", pressable: true, trailingContent: ctx.render("iconButton", { emphasis: "primary", size: "match", glyph: "calendarClock", accessibilityLabel: "Choose a time" }) }),
       ], "sm"),
+      foot: ctx.render("listItem", { lines: "two", leading: "icon", leadingContent: "card", title: "Blue card", subtitle: "For the choir", trailing: "control", pressable: true, trailingContent: ctx.render("iconButton", { emphasis: "primary", size: "match", glyph: "calendarClock", accessibilityLabel: "Choose a time" }) }),
       actions: [{ label: "Ask for a Wren" }],
     })),
   });
@@ -119,7 +118,7 @@
     id: "refBoltRide",
     title: "Car on its way",
     summary: "Made for Bolt, light. A map, and a panel over it with the car, the driver, what you can do and the stops.",
-    render: (ctx) => screen(ctx, { placement: "fill", content: `${streets(ctx, "Map with the car two streets away")}<div class="screen-bolt-ride" role="region" tabindex="0" aria-label="The trip, over the map"><div class="screen-overMap">${ctx.render("surface", { level: "raised", content: split(ctx, [ctx.render("statusLabel", { tone: "success", label: "Mill Hill 27" }), ctx.render("icon", { glyph: "arrowRight", size: "small", tone: "muted" }), text(ctx, "caption", "Lantern Museum")], [quick(ctx, "plus", "Add a stop")], { glyphEdge: "end" }) })}</div>${restingSheet(ctx, column(ctx, [
+    render: (ctx) => screen(ctx, { placement: "fill", floatingTop: ctx.render("surface", { level: "raised", content: split(ctx, [ctx.render("statusLabel", { tone: "success", label: "Mill Hill 27" }), ctx.render("icon", { glyph: "arrowRight", size: "small", tone: "muted" }), text(ctx, "caption", "Lantern Museum")], [quick(ctx, "plus", "Add a stop")], { glyphEdge: "end" }) }), content: `${streets(ctx, "Map with the car two streets away")}<div class="screen-bolt-ride" role="region" tabindex="0" aria-label="The trip, over the map">${restingSheet(ctx, column(ctx, [
       split(ctx, [group(ctx, [text(ctx, "display", "Here in 4 min"), text(ctx, "caption", "Wait by the green gate", "muted")], "xs")], [`<div class="screen-car">${ctx.render("image", { source: vehicle("#dfe4e2"), ratio: "wide", fit: "contain", accessibilityLabel: "A pale grey car" })}</div>`]),
       ctx.render("listItem", { lines: "two", title: "Odile", titleIcon: "star", titleIconLabel: "Well liked", subtitle: "Grey Wren, 4.9 of 5", leadingSlot: ctx.render("avatar", { size: "large", content: "image", source: "sample:5", initials: "", accessibilityLabel: "" }), trailingSlot: ctx.render("tag", { label: "FJ 204 K" }) }),
       ctx.render("grid", { columns: "three", items: [["phone", "Call"], ["send", "Write"], ["shield", "Safety"]].map(([glyph, accessibilityLabel]) => ctx.render("iconButton", { label: "below", emphasis: "secondary", glyph, accessibilityLabel })) }),
