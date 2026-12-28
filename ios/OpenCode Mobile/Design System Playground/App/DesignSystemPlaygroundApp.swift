@@ -7,6 +7,8 @@ import UIKit
 struct DesignSystemPlaygroundApp: App {
     @State private var model = PlaygroundModel(isBuilt: { PageRegistry.pages[$0] != nil })
 
+    init() { PlaygroundGlyphs.register() }
+
     var body: some Scene {
         WindowGroup {
             RootView()

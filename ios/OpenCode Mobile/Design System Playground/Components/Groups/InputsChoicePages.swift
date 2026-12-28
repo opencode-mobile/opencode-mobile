@@ -44,6 +44,11 @@ extension InputsPages {
         },
         "chips": .wide(extra: [
             ExtraBlock("leading", ExtraItem("scroll", isWide: true) { LedChips() }, ExtraItem("wrap", isWide: true) { LedChips(layout: .wrap) }),
+            ExtraBlock("size: mini, wrap", ExtraItem("two lines", isWide: true) {
+                InputDemo(String?.some("Quiet")) {
+                    DSChips(ChipsSample.filters + ChipsSample.more, selection: $0, layout: .wrap, size: .mini, accessibilityLabel: "Filters")
+                }
+            }),
         ], settings: [
             ExtraBlock("chips", setting: "fill", ["outline", "tonal", "surface", "ghost"], isWide: true) { LedChips(isLed: false) },
             ExtraBlock("chips", setting: "selectedFill", ["solid", "tonal", "outline", "neutral"], isWide: true) { LedChips(isLed: false) },
@@ -83,6 +88,7 @@ private struct LedChips: View {
 struct ChipsSample: View {
     let props: SpecimenProps
 
+    static let more = ["Open all year", "Dogs welcome", "Showers", "Near a station"].map { DSInputOption($0) }
     static let filters = [
         DSInputOption("Quiet", icon: .moon), DSInputOption("Near water"), DSInputOption("Garden", icon: .sun),
         DSInputOption("Workshop"), DSInputOption("Late"),
@@ -93,14 +99,14 @@ struct ChipsSample: View {
         switch props["selection"] {
         case "single":
             InputDemo(String?.some(isSelected ? "Quiet" : "Near water")) {
-                DSChips(Self.filters, selection: $0, layout: layout, accessibilityLabel: "Filters")
+                DSChips(Self.filters, selection: $0, layout: layout, size: props.variant("size"), accessibilityLabel: "Filters")
             }
         case "multiple":
             InputDemo(Set(["Near water", "Garden"] + (isSelected ? ["Quiet"] : []))) {
-                DSChips(Self.filters, selection: $0, layout: layout, accessibilityLabel: "Filters")
+                DSChips(Self.filters, selection: $0, layout: layout, size: props.variant("size"), accessibilityLabel: "Filters")
             }
         default:
-            DSChips(Self.filters, layout: layout, accessibilityLabel: "Filters") { _ in }
+            DSChips(Self.filters, layout: layout, size: props.variant("size"), accessibilityLabel: "Filters") { _ in }
         }
     }
 }

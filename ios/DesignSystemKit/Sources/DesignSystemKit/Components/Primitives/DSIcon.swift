@@ -12,6 +12,10 @@ public struct DSIcon: View {
     private let tone: Tone
     private let fill: Fill
     private let label: String?
+    /// Set by a component whose glyph is none of the three sizes.
+    var side: CGFloat?
+    /// The glyph of a `mini` part.
+    static let miniSide: CGFloat = 12
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsContentColor) private var contentColor
     @Environment(\.dsIsChosenOnGlass) private var isChosenOnGlass
@@ -26,7 +30,7 @@ public struct DSIcon: View {
     }
 
     public var body: some View {
-        DSGlyphView(glyph: glyph, size: size.length(theme) * scale, isSolid: fill == .solid || isChosenOnGlass)
+        DSGlyphView(glyph: glyph, size: (side ?? size.length(theme)) * scale, isSolid: fill == .solid || isChosenOnGlass)
             .foregroundStyle(color)
             .dsDimsWhenDisabled()
             .accessibilityElement()
@@ -46,6 +50,14 @@ public struct DSIcon: View {
         case .info: theme.content(.info, .glyph)
         case .inverse: theme.colors.textInverse
         }
+    }
+}
+
+extension DSIcon {
+    func sized(_ side: CGFloat?) -> DSIcon {
+        var copy = self
+        copy.side = side
+        return copy
     }
 }
 

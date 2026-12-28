@@ -74,7 +74,16 @@ enum ActionsPages {
             ExtraItem("leadingIcon") { DSButton("Continue", leadingIcon: .plus) {} },
             ExtraItem("trailingIcon") { DSButton("Continue", emphasis: .secondary, trailingIcon: .arrowRight) {} }
         ),
+        ExtraBlock("all sizes", ExtraItem(isWide: true) {
+            DSFlowLayout {
+                ForEach([DSButton.Size.regular, .medium, .compact, .mini], id: \.self) { DSButton($0.rawValue.capitalized, size: $0, leadingIcon: .plus) {} }
+            }
+        }),
     ], settings: [
+        ExtraBlock("button", setting: "secondaryColor", ["text", "textMuted", "accent"]) {
+            DSButton("Continue", emphasis: .secondary, leadingIcon: .plus) {}.specimenSettings("button", ["secondaryFill": "outline"])
+        },
+        ExtraBlock("button", setting: "tertiaryColor", ["text", "textMuted", "accent"]) { DSButton("Continue", emphasis: .tertiary, leadingIcon: .plus) {} },
         ExtraBlock("secondaryFill: soft", ExtraItem {
             DSButton("Continue", emphasis: .secondary, leadingIcon: .plus) {}.specimenSettings("button", ["secondaryFill": "soft"])
         }),
@@ -102,6 +111,19 @@ enum ActionsPages {
             labelled("compact", size: .compact), labelled("pressed", state: .pressed), labelled("loading", .primary, isLoading: true),
             labelled("focused", state: .focused)
         ),
+        ExtraBlock("all sizes", ExtraItem {
+            HStack(spacing: 16) {
+                ForEach([DSIconButton.Size.large, .regular, .compact, .mini], id: \.self) { DSIconButton(.play, glyphFill: .solid, accessibilityLabel: "Play", size: $0) {} }
+            }
+        }),
+        ExtraBlock("match, beside a regular Button", ExtraItem {
+            HStack(spacing: 8) {
+                DSButton("Set off") {}
+                DSIconButton(.bookmark, accessibilityLabel: "Bookmark", size: .match) {}
+            }
+        }),
+        ExtraBlock("badge, badgePlace: top", marked(.top)),
+        ExtraBlock("badge, badgePlace: bottom", marked(.bottom)),
         ExtraBlock("label: below, in a Grid", ExtraItem(isWide: true) {
             DSGrid(columns: .three) {
                 DSIconButton(.camera, accessibilityLabel: "Scan", emphasis: .secondary, label: .below) {}
@@ -119,12 +141,30 @@ enum ActionsPages {
             DSIconButton(.plus, accessibilityLabel: "Add", emphasis: .secondary, label: .below) {}
         },
         ExtraBlock("iconButton", setting: "secondaryColor", ["text", "accent"]) { DSIconButton(.plus, accessibilityLabel: "Add", emphasis: .secondary) {} },
-        ExtraBlock("iconButton", setting: "tertiaryColor", ["text", "textMuted"]) { DSIconButton(.more, accessibilityLabel: "More", emphasis: .tertiary) {} },
+        ExtraBlock("iconButton", setting: "tertiaryColor", ["text", "textMuted", "accent"]) { DSIconButton(.more, accessibilityLabel: "More", emphasis: .tertiary) {} },
     ]) { props in
         DSIconButton(
             .plus, accessibilityLabel: "Add", emphasis: props.variant("emphasis"), size: props.variant("size"), label: props.variant("label"),
+            badge: props["badgePlace"] == "bottom" ? DSBadge(accessibilityLabel: "New") : nil, badgePlace: props.variant("badgePlace"),
             isLoading: props.state == "loading"
         ) {}
+    }
+
+    private static func marked(_ place: DSBadgePlace) -> ExtraItem {
+        ExtraItem("secondary, tertiary, compact tertiary") {
+            VStack(alignment: .leading, spacing: 16) {
+                ForEach(0 ..< 3) { row in
+                    HStack(spacing: 24) {
+                        ForEach(SampleBadges.all.indices, id: \.self) {
+                            DSIconButton(
+                                .bell, accessibilityLabel: "Notices", emphasis: row == 0 ? .secondary : .tertiary, size: row == 2 ? .compact : .regular,
+                                badge: SampleBadges.all[$0], badgePlace: place
+                            ) {}
+                        }
+                    }
+                }
+            }
+        }
     }
 
     private static var pair: [DSButtonGroupItem] { [DSButtonGroupItem("Save") {}, DSButtonGroupItem("Discard", emphasis: .secondary) {}] }

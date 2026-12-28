@@ -99,7 +99,7 @@ struct MusicHomeScreen: View {
         ("Good Things", nil), ("Fern and Fox II", .four), ("Paper Harbour", .five), ("Two Stops Early Again", .one),
     ]
     private static let fresh: [(DSSamplePicture, String)] = [
-        (.three, "Fern and Fox and Lark share a kettle"), (.four, "For peeling potatoes, and one more for the tea"),
+        (.three, "Fern and Fox and Lark share a kettle"), (.four, "For peeling and for tea"),
         (.two, "Three quiet ones for naps"),
     ]
 
@@ -127,13 +127,12 @@ struct MusicHomeScreen: View {
                         DSButton("Light it", size: .compact) { notices.tap("Light it") }.padding(.top, theme.space.lg)
                     }
                     .multilineTextAlignment(.center)
-                    .padding(.vertical, theme.space.xxl)
-                    .padding(.horizontal, theme.space.lg)
-                    .frame(maxWidth: .infinity, minHeight: 220)
+                    .padding(.vertical, theme.space.xxl - theme.space.lg)
+                    .frame(maxWidth: .infinity, minHeight: 220 - theme.space.lg * 2)
                 }
                 ScreenGroup {
-                    DSSectionHeader("For a slow Sunday")
-                    TileRow(width: 164, label: "For a slow Sunday", count: Self.fresh.count) { index in
+                    DSSectionHeader("Slow Sunday")
+                    TileRow(width: 164, label: "Slow Sunday", count: Self.fresh.count) { index in
                         let (picture, caption) = Self.fresh[index]
                         return DSMediaTile(.sample(picture), caption: caption) { notices.tap(caption) }
                     }

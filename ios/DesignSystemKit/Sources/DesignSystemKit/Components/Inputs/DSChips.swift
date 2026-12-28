@@ -4,11 +4,13 @@ import SwiftUI
 public struct DSChips<Value: Hashable>: View {
     public typealias Selection = DSChipsSelection
     public typealias Layout = DSChipsLayout
+    public typealias Size = DSChipsSize
 
     private let items: [DSInputOption<Value>]
     private let selection: Selection
     private let selected: Set<Value>
     private let layout: Layout
+    private let size: Size
     private let look: DSChipsLook?
     private let label: String
     private let leading: AnyView?
@@ -20,38 +22,39 @@ public struct DSChips<Value: Hashable>: View {
     /// Exactly one chip selected, or none yet. `leading` is one component before the first chip, such as a small Avatar.
     /// It scrolls and wraps with the chips and is not one of the choices.
     public init(
-        _ items: [DSInputOption<Value>], selection: Binding<Value?>, layout: Layout = .scroll, look: DSChipsLook? = nil, accessibilityLabel: String,
+        _ items: [DSInputOption<Value>], selection: Binding<Value?>, layout: Layout = .scroll, size: Size = .regular, look: DSChipsLook? = nil, accessibilityLabel: String,
         @ViewBuilder leading: () -> some View = { EmptyView() }
     ) {
-        self.init(items, .single, selection.wrappedValue.map { [$0] } ?? [], layout, look, accessibilityLabel, leading()) { selection.wrappedValue = $0 }
+        self.init(items, .single, selection.wrappedValue.map { [$0] } ?? [], layout, size, look, accessibilityLabel, leading()) { selection.wrappedValue = $0 }
     }
 
     /// Any number of chips selected.
     public init(
-        _ items: [DSInputOption<Value>], selection: Binding<Set<Value>>, layout: Layout = .scroll, look: DSChipsLook? = nil, accessibilityLabel: String,
+        _ items: [DSInputOption<Value>], selection: Binding<Set<Value>>, layout: Layout = .scroll, size: Size = .regular, look: DSChipsLook? = nil, accessibilityLabel: String,
         @ViewBuilder leading: () -> some View = { EmptyView() }
     ) {
-        self.init(items, .multiple, selection.wrappedValue, layout, look, accessibilityLabel, leading()) {
+        self.init(items, .multiple, selection.wrappedValue, layout, size, look, accessibilityLabel, leading()) {
             selection.wrappedValue.formSymmetricDifference([$0])
         }
     }
 
     /// Chips that start an action.
     public init(
-        _ items: [DSInputOption<Value>], layout: Layout = .scroll, look: DSChipsLook? = nil, accessibilityLabel: String, action: @escaping (Value) -> Void,
+        _ items: [DSInputOption<Value>], layout: Layout = .scroll, size: Size = .regular, look: DSChipsLook? = nil, accessibilityLabel: String, action: @escaping (Value) -> Void,
         @ViewBuilder leading: () -> some View = { EmptyView() }
     ) {
-        self.init(items, .none, [], layout, look, accessibilityLabel, leading(), action)
+        self.init(items, .none, [], layout, size, look, accessibilityLabel, leading(), action)
     }
 
     private init(
         _ items: [DSInputOption<Value>], _ selection: Selection, _ selected: Set<Value>,
-        _ layout: Layout, _ look: DSChipsLook?, _ label: String, _ leading: some View, _ onTap: @escaping (Value) -> Void
+        _ layout: Layout, _ size: Size, _ look: DSChipsLook?, _ label: String, _ leading: some View, _ onTap: @escaping (Value) -> Void
     ) {
         self.items = items
         self.selection = selection
         self.selected = selected
         self.layout = layout
+        self.size = size
         self.look = look
         self.label = label
         self.leading = leading is EmptyView ? nil : AnyView(leading)
@@ -60,13 +63,13 @@ public struct DSChips<Value: Hashable>: View {
 
     public var body: some View {
         let style = theme.component("chips", look: look)
-        let gap = style.space("gap")
+        let gap = size == .mini ? theme.space.xs : style.space("gap")
         Group {
             switch layout {
             case .wrap: flow(style, gap: gap)
             case .scroll:
                 // Room for the focus ring and the touch area, which the scroll view would cut off.
-                let room = max(theme.state.focusWidth + theme.state.focusOffset, (theme.size.touch - style.size("height")) / 2)
+                let room = max(theme.state.focusWidth + theme.state.focusOffset, (theme.size.touch - style.size(size == .mini ? "heightMini" : "height")) / 2)
                 ScrollViewReader { scroll in
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: style.space("leadingGap")) {
@@ -81,7 +84,7 @@ public struct DSChips<Value: Hashable>: View {
                 }
             }
         }
-        .dsTouchGap(horizontal: gap, vertical: layout == .wrap ? gap : .infinity)
+        .dsTouchGap(horizontal: gap, vertical: layout == .wrap ? lineGap(gap) : .infinity)
         .accessibilityElement(children: .contain)
     }
 
@@ -91,7 +94,7 @@ public struct DSChips<Value: Hashable>: View {
     @ViewBuilder private func flow(_ style: DSComponentStyle, gap: CGFloat) -> some View {
         if let leading {
             // The flow keeps a place for the leading part, which is drawn over it and so stays out of the group.
-            group(DSInputFlow(spacing: gap, lineSpacing: gap, isCentered: true) {
+            group(DSInputFlow(spacing: gap, lineSpacing: lineGap(gap), isCentered: true) {
                 leading.hidden().disabled(true).accessibilityHidden(true)
                     .layoutValue(key: DSInputFlowGap.self, value: style.space("leadingGap"))
                     .anchorPreference(key: DSChipsLeadingPlace.self, value: .bounds) { $0 }
@@ -101,7 +104,7 @@ public struct DSChips<Value: Hashable>: View {
                 GeometryReader { area in
                     if let place {
                         let frame = area[place]
-                        leading.dsTouchGap(horizontal: style.space("leadingGap"), vertical: gap)
+                        leading.dsTouchGap(horizontal: style.space("leadingGap"), vertical: lineGap(gap))
                             .frame(width: frame.width, height: frame.height)
                             // Always first on the first line, so it starts where the line does, also from right to left.
                             .padding(.top, frame.minY)
@@ -110,9 +113,11 @@ public struct DSChips<Value: Hashable>: View {
                 .accessibilitySortPriority(1)
             }
         } else {
-            group(DSInputFlow(spacing: gap, lineSpacing: gap) { chips(style) })
+            group(DSInputFlow(spacing: gap, lineSpacing: lineGap(gap)) { chips(style) })
         }
     }
+
+    private func lineGap(_ gap: CGFloat) -> CGFloat { size == .mini ? theme.space.sm : gap }
 
     private static var row: String { "dsChipsRow" }
 
@@ -127,11 +132,11 @@ public struct DSChips<Value: Hashable>: View {
             let isSelected = selected.contains(item.value)
             Button { onTap(item.value) } label: {
                 HStack(spacing: theme.space.xs) {
-                    if let icon = item.icon { DSIcon(icon, size: .small) }
+                    if let icon = item.icon { DSIcon(icon, size: .small).sized(size == .mini ? DSIcon.miniSide : nil) }
                     // A row that scrolls has room for all of the words. Beside an icon a rounded width would cut them.
-                    Text(item.label).dsTextStyle(style.text("text")).lineLimit(1).fixedSize(horizontal: layout == .scroll, vertical: false)
+                    Text(item.label).dsTextStyle(size == .mini ? theme.type.labelSmall : style.text("text")).lineLimit(1).fixedSize(horizontal: layout == .scroll, vertical: false)
                 }
-                .dsChipPadding(style)
+                .dsChipPadding(style, size)
             }
             .buttonStyle(.dsPressable(theme.chipBox(style, isSelected: isSelected)))
             .environment(\.dsIsChosenOnGlass, isSelected && theme.isOnGlass && style.option("selectedFill") == "outline")
@@ -151,6 +156,8 @@ private struct DSChipsLeadingPlace: PreferenceKey {
 
 public enum DSChipsSelection: String, CaseIterable, Sendable { case single, multiple, none }
 public enum DSChipsLayout: String, CaseIterable, Sendable { case scroll, wrap }
+/// `mini` is for a line of small text. One row has one size.
+public enum DSChipsSize: String, CaseIterable, Sendable { case regular, mini }
 
 /// Select's `chip` shape uses these too.
 extension DSTheme {
@@ -171,16 +178,19 @@ extension DSTheme {
 }
 
 extension View {
-    func dsChipPadding(_ style: DSComponentStyle) -> some View { modifier(DSChipPadding(height: style.size("height"))) }
+    func dsChipPadding(_ style: DSComponentStyle, _ size: DSChipsSize = .regular) -> some View {
+        modifier(DSChipPadding(height: style.size(size == .mini ? "heightMini" : "height"), isMini: size == .mini))
+    }
 }
 
 private struct DSChipPadding: ViewModifier {
     let height: CGFloat
+    let isMini: Bool
     @Environment(\.dsTheme) private var theme
 
     func body(content: Content) -> some View {
         content
-            .padding(.horizontal, theme.space.md)
+            .padding(.horizontal, isMini ? theme.space.sm : theme.space.md)
             .padding(.vertical, theme.space.xxs)
             .frame(minHeight: height)
     }

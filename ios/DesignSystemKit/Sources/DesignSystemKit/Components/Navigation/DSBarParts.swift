@@ -8,10 +8,13 @@ public struct DSBarAction {
     let isEnabled: Bool
     let hasBadge: Bool
     let look: DSIconButtonLook?
+    let badge: DSBadge?
+    let badgePlace: DSBadgePlace
     let action: () -> Void
     private(set) var decorate: (AnyView) -> AnyView = { $0 }
 
     /// `label` is what VoiceOver reads. `hasBadge` puts a dot on the icon; say what is new in `label`.
+    /// `badge` is a count, a dot or a glyph as on an Icon Button.
     /// With a `look` that the style defines, a Top Bar draws the action as its emphasis and that look say, and not as its own settings do.
     public init(
         _ glyph: DSGlyph,
@@ -20,6 +23,8 @@ public struct DSBarAction {
         isEnabled: Bool = true,
         hasBadge: Bool = false,
         look: DSIconButtonLook? = nil,
+        badge: DSBadge? = nil,
+        badgePlace: DSBadgePlace = .top,
         action: @escaping () -> Void
     ) {
         self.glyph = glyph
@@ -28,6 +33,8 @@ public struct DSBarAction {
         self.isEnabled = isEnabled
         self.hasBadge = hasBadge
         self.look = look
+        self.badge = badge
+        self.badgePlace = badgePlace
         self.action = action
     }
 
@@ -71,7 +78,7 @@ struct DSBarActionButton: View {
     }
 
     private var button: DSIconButton {
-        var button = DSIconButton(action.glyph, accessibilityLabel: action.label, emphasis: action.emphasis, size: .compact, look: action.look, action: action.action)
+        var button = DSIconButton(action.glyph, accessibilityLabel: action.label, emphasis: action.emphasis, size: .compact, look: action.look, badge: action.badge, badgePlace: action.badgePlace, action: action.action)
         button.barLook = look
         if action.hasBadge { button.badgeOffset = badgeOffset }
         return button
@@ -133,9 +140,10 @@ extension DSFillStyle {
 /// shape, where the container cannot cut it off.
 struct DSInsetPressableStyle: ButtonStyle {
     let box: DSBox
+    var mark: DSCornerMark?
 
     func makeBody(configuration: Configuration) -> some View {
-        DSPressPhase(isPressed: configuration.isPressed) { DSInsetPressableBody(box: box, label: configuration.label, isPressed: $0) }
+        DSPressPhase(isPressed: configuration.isPressed) { DSInsetPressableBody(box: box, label: configuration.label, isPressed: $0, mark: mark) }
     }
 }
 
@@ -143,13 +151,14 @@ private struct DSInsetPressableBody<Label: View>: View {
     let box: DSBox
     let label: Label
     let isPressed: Bool
+    let mark: DSCornerMark?
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsPreviewState) private var previewState
     @Environment(\.isFocused) private var isFocused
 
     var body: some View {
         label
-            .modifier(DSBoxModifier(box: box, isPressed: isPressed))
+            .modifier(DSBoxModifier(box: box, isPressed: isPressed, mark: mark))
             .overlay {
                 if isFocused || previewState == .focused {
                     DSBoxShape(radius: box.radius, squareEdges: box.squareEdges)

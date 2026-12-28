@@ -4,7 +4,7 @@ import SwiftUI
 public struct DSTag: View {
     public enum Tone: String, CaseIterable, Sendable { case neutral, accent, success, warning, danger, info }
 
-    private let label: String
+    let label: String
     private let tone: Tone
     private let leadingIcon: DSGlyph?
     private let isIconOnly: Bool
@@ -30,19 +30,29 @@ public struct DSTag: View {
 
     public var body: some View {
         let style = theme.component("tag", look: look)
-        let fill = theme.fill(style.fill("fill"), tone: DSTone(rawValue: tone.rawValue) ?? .neutral, stroke: style.stroke("stroke"))
+        let isBare = style.option("fill") == "ghost"
         TagFrame(isSquare: isIconOnly) {
             HStack(spacing: theme.space.xs) {
                 if let leadingIcon { LineHighGlyph(glyph: leadingIcon) }
                 if !isIconOnly { Text(label) }
             }
             .dsTextStyle(style.text("text"))
-            .padding(.horizontal, isIconOnly ? 0 : theme.space.sm)
-            .padding(.vertical, theme.space.xxs)
+            .padding(.horizontal, isIconOnly || isBare ? 0 : theme.space.sm)
+            .padding(.vertical, isBare ? 0 : theme.space.xxs)
         }
-        .dsBox(DSBox(fill, radius: style.radius("radius")))
+        .dsBox(DSBox(fill(style), radius: style.radius("radius")))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
+    }
+
+    /// `neutral` and `ghost` leave the word in the colour of its tone.
+    private func fill(_ style: DSComponentStyle) -> DSFillStyle {
+        let tone = DSTone(rawValue: tone.rawValue) ?? .neutral, stroke = style.stroke("stroke")
+        return switch style.option("fill") {
+        case "neutral": theme.fill(.sunken, stroke: stroke).withContent(theme.content(tone.textRole, .word))
+        case "ghost": .plain(theme.content(tone.textRole, .word))
+        default: theme.fill(style.fill("fill"), tone: tone, stroke: stroke)
+        }
     }
 }
 

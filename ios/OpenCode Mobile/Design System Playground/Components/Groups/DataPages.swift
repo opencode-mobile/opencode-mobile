@@ -32,7 +32,7 @@ enum DataPages {
             ExtraBlock("count tones", countTone(.danger), countTone(.accent), countTone(.neutral), countTone(.info)),
         ]) { props in
             let kind: DSBadge.Kind = props.variant("kind")
-            DSBadge(kind: kind, tone: props.variant("tone"), count: 3, accessibilityLabel: kind == .dot ? "New" : nil)
+            DSBadge(kind: kind, tone: props.variant("tone"), count: 3, glyph: .plus, accessibilityLabel: kind == .count ? nil : "New")
         },
         "statTile": SpecimenPage { props in
             let trend: DSStatTile.Trend = props.variant("trend")
@@ -80,9 +80,10 @@ enum DataPages {
 
     private static func tile(
         _ title: String? = "Hill walks", _ caption: String? = "Six easy routes", source: DSImageSource = .sample(.one),
-        shape: DSMediaTile.Shape = .square, align: DSMediaTile.Align = .start, label: String? = nil
+        shape: DSMediaTile.Shape = .square, align: DSMediaTile.Align = .start, label: String? = nil,
+        badge: (any DSPartBadge)? = nil, place: DSBadgePlace = .top
     ) -> some View {
-        DSMediaTile(source, title: title, caption: caption, shape: shape, align: align, accessibilityLabel: label) {}.specimenWidth(rows: 2.5)
+        DSMediaTile(source, title: title, caption: caption, shape: shape, align: align, accessibilityLabel: label, badge: badge, badgePlace: place) {}.specimenWidth(rows: 2.5)
     }
 
     private static let mediaTile = SpecimenPage(extra: [
@@ -92,6 +93,7 @@ enum DataPages {
             ExtraItem("caption") { tile(nil, "Quiet routes for a rainy week, chosen for you") },
             ExtraItem("none") { tile(nil, nil, label: "Hills under a low sun") }
         ),
+        ExtraBlock("badge", marked(.square, .top), marked(.square, .bottom), marked(.wide, .top), marked(.circle, .top), marked(.circle, .bottom)),
         ExtraBlock("long words", ExtraItem {
             tile(
                 "Every walk that ends at a harbour with a late ferry home", "From places you follow, plus a few picks for you and your friends",
@@ -103,7 +105,16 @@ enum DataPages {
     ], settings: [
         ExtraBlock("mediaTile", setting: "pictureRadius", ["none", "sm", "lg"]) { tile() },
         ExtraBlock("mediaTile", setting: "titleLines", ["one", "two"]) { tile("Every walk that ends at a harbour") },
-    ]) { tile(shape: $0.variant("shape"), align: $0.variant("align")) }
+    ]) { tile(shape: $0.variant("shape"), align: $0.variant("align"), badge: $0["badgePlace"] == "bottom" ? DSBadge(accessibilityLabel: "New") : nil, place: $0.variant("badgePlace")) }
+
+    private static func marked(_ shape: DSMediaTile.Shape, _ place: DSBadgePlace) -> ExtraItem {
+        ExtraItem("\(shape.rawValue), \(place.rawValue)", isWide: true) {
+            DSFlowLayout {
+                ForEach(SampleBadges.all.indices, id: \.self) { DSMediaTile(.sample(.one), title: "Hill walks", shape: shape, badge: SampleBadges.all[$0], badgePlace: place) {}.frame(width: 110) }
+                if shape != .circle { DSMediaTile(.sample(.one), title: "Hill walks", shape: shape, badge: DSTag("New", tone: .accent), badgePlace: place) {}.frame(width: 110) }
+            }
+        }
+    }
 
     private static let cabin = (title: "Cabin by the lake", body: "Sleeps four, with a stove and a small boat.")
 
@@ -119,6 +130,10 @@ enum DataPages {
             ExtraItem("warning") { DSTag(icon: .clock, tone: .warning, accessibilityLabel: "Running late") },
             ExtraItem("danger") { DSTag(icon: .close, tone: .danger, accessibilityLabel: "Cancelled") }
         ),
+    ], settings: [
+        ExtraBlock("tag", setting: "fill", ["tonal", "outline", "solid", "neutral", "ghost"], isWide: true) {
+            DSFlowLayout { ForEach(DSTag.Tone.allCases, id: \.self) { DSTag($0.rawValue.capitalized, tone: $0) } }
+        },
     ]) { DSTag("Draft", tone: $0.variant("tone")) }
 
     private static func count(_ count: Int) -> ExtraItem { ExtraItem(count.formatted()) { DSBadge(kind: .count, count: count) } }

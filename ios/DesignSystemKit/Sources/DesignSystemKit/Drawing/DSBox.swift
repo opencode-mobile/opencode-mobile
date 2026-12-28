@@ -92,6 +92,8 @@ struct DSBoxModifier: ViewModifier {
     let isPressed: Bool
     /// False for a part of a control that shrinks as a whole.
     var scales = true
+    /// It lies over the box's own line, and is part of its glass, which would cover it.
+    var mark: DSCornerMark?
     @Environment(\.dsTheme) private var theme
 
     func body(content: Content) -> some View {
@@ -123,6 +125,7 @@ struct DSBoxModifier: ViewModifier {
                         .accessibilityHidden(true)
                 }
             }
+            .dsBadge(mark)
             // Outside the clip, which would cut off its rim.
             .dsGlass(box.glass, fill: box.glassFill, in: shape)
             .dsShadow(sinks ? .none : elevation, shape)

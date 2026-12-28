@@ -4,9 +4,10 @@ import SwiftUI
 /// behaviour, the disabled opacity, the focus ring and the smallest touch target.
 public struct DSPressableStyle: ButtonStyle {
     let box: DSBox
+    var mark: DSCornerMark?
 
     public func makeBody(configuration: Configuration) -> some View {
-        DSPressPhase(isPressed: configuration.isPressed) { DSPressableBody(box: box, label: configuration.label, isPressed: $0) }
+        DSPressPhase(isPressed: configuration.isPressed) { DSPressableBody(box: box, label: configuration.label, isPressed: $0, mark: mark) }
     }
 }
 
@@ -18,13 +19,14 @@ struct DSPressableBody<Label: View>: View {
     let box: DSBox
     let label: Label
     let isPressed: Bool
+    var mark: DSCornerMark?
     @Environment(\.dsTheme) private var theme
     @Environment(\.isFocused) private var isFocused
 
     var body: some View {
         label
             .dsDimsWhenDisabled(box.isGlass)
-            .modifier(DSBoxModifier(box: box, isPressed: isPressed))
+            .modifier(DSBoxModifier(box: box, isPressed: isPressed, mark: mark))
             .dsFocusRing(radius: box.radius, squareEdges: box.squareEdges, isFocused: isFocused)
             .dsDimsWhenDisabled(!box.isGlass)
             .dsTouchTarget()

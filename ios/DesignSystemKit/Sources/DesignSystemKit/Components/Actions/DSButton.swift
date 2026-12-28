@@ -3,12 +3,13 @@ import SwiftUI
 /// Starts an action.
 public struct DSButton: View {
     public enum Emphasis: String, CaseIterable, Sendable { case primary, secondary, tertiary, danger }
-    public enum Size: String, CaseIterable, Sendable { case regular, compact }
+    /// `medium` differs from `regular` in its height only. `mini` is for a line of small text; a bar draws it as `compact`.
+    public enum Size: String, CaseIterable, Sendable { case regular, compact, medium, mini }
     public enum Width: String, CaseIterable, Sendable { case hug, fill }
 
     private let label: String
     private let emphasis: Emphasis
-    private let size: Size
+    private let ownSize: Size
     private let width: Width
     private let leadingIcon: DSGlyph?
     private let trailingIcon: DSGlyph?
@@ -22,6 +23,8 @@ public struct DSButton: View {
     var isOnMessage = false
     @Environment(\.dsBarGlyph) private var barGlyph
     @Environment(\.dsBarButtonHeight) private var barHeight
+    @Environment(\.dsKeepsGlyphColor) private var isInBar
+    @Environment(\.dsContentColor) private var contentColor
     @Environment(\.dsTheme) private var theme
 
     public init(
@@ -37,7 +40,7 @@ public struct DSButton: View {
     ) {
         self.label = label
         self.emphasis = emphasis
-        self.size = size
+        ownSize = size
         self.width = width
         self.leadingIcon = leadingIcon
         self.trailingIcon = trailingIcon
@@ -46,26 +49,40 @@ public struct DSButton: View {
         self.action = action
     }
 
+    /// The size it is drawn in.
+    private var size: Size { ownSize == .mini && isInBar ? .compact : ownSize }
+
+    private func height(_ style: DSComponentStyle) -> CGFloat {
+        switch size {
+        case .regular: style.size("height")
+        case .compact: barHeight ?? style.size("heightCompact")
+        case .medium: style.size("heightMedium")
+        case .mini: style.size("heightMini")
+        }
+    }
+
     public var body: some View {
         let style = theme.component("button", look: look)
-        let iconSize: DSIcon.Size = size == .regular ? .medium : .small
+        let isMini = size == .mini
+        let iconSize: DSIcon.Size = size == .regular || size == .medium ? .medium : .small
+        let text = isMini ? theme.type.labelSmall : style.text("text")
         Button { if !isLoading { action() } } label: {
-            let height = size == .compact ? barHeight ?? style.size("heightCompact") : style.size("height")
-            let words = HStack(spacing: theme.space.sm) {
+            let height = height(style)
+            let words = HStack(spacing: isMini ? theme.space.xs : theme.space.sm) {
                 if let leadingIcon { icon(leadingIcon, iconSize) }
                 DSWholeWords {
-                    Text(label).dsTextStyle(style.text("text")).multilineTextAlignment(.center)
+                    Text(label).dsTextStyle(text).multilineTextAlignment(.center)
                     ForEach(Array(label.split(whereSeparator: \.isWhitespace).enumerated()), id: \.offset) {
-                        Text($1).dsTextStyle(style.text("text")).hidden().accessibilityHidden(true)
+                        Text($1).dsTextStyle(text).hidden().accessibilityHidden(true)
                     }
                 }
                 // First in line for room: otherwise the row offers the words only half of it, and they break.
                 if let trailingIcon { icon(trailingIcon, iconSize).layoutPriority(1) }
             }
             .opacity(isLoading ? 0 : 1)
-            .overlay { if isLoading { DSSpinner(size: size == .regular ? .medium : .small) } }
-            .padding(.horizontal, style.space("padX"))
-            .padding(.vertical, theme.space.xs)
+            .overlay { if isLoading { DSSpinner(size: iconSize == .medium ? .medium : .small) } }
+            .padding(.horizontal, isMini ? theme.space.sm : style.space("padX"))
+            .padding(.vertical, isMini ? theme.space.xxs : theme.space.xs)
             .frame(maxWidth: width == .fill ? .infinity : nil, minHeight: height, maxHeight: fillsHeight ? .infinity : nil)
             if let barGlyph, let glyph = leadingIcon ?? trailingIcon {
                 DSDroppedLabel {
@@ -88,10 +105,11 @@ public struct DSButton: View {
 
     /// The glyph beside the label. On glass it stays red where the words of a destructive button without a fill are `text`.
     @ViewBuilder private func icon(_ glyph: DSGlyph, _ size: DSIcon.Size) -> some View {
+        let side = self.size == .mini ? DSIcon.miniSide : nil
         if emphasis == .danger, theme.isOnGlass, theme.component("button", look: look).fill("dangerFill") == .outline {
-            DSIcon(glyph, size: size).environment(\.dsContentColor, theme.content(.dangerText, .glyphBesideItsWord))
+            DSIcon(glyph, size: size).sized(side).environment(\.dsContentColor, theme.content(.dangerText, .glyphBesideItsWord))
         } else {
-            DSIcon(glyph, size: size)
+            DSIcon(glyph, size: size).sized(side)
         }
     }
 
@@ -100,12 +118,18 @@ public struct DSButton: View {
         return isOnMessage && fill == .soft ? .tonal : fill
     }
 
+    /// The words and glyphs in the colour of a setting. On a message, on an inverse ground and on glass the surroundings decide.
+    private func inked(_ fill: DSFillStyle, _ style: DSComponentStyle, _ key: String, counts: Bool = true) -> DSFillStyle {
+        guard counts, style.option(key) != "text", !isOnMessage, !theme.isOnGlass, contentColor != theme.colors.textInverse else { return fill }
+        return fill.withContent(style.color(key))
+    }
+
     private func box(_ style: DSComponentStyle) -> DSBox {
         let stroke = style.stroke("stroke")
         let fill = switch emphasis {
         case .primary: theme.fill(style.fill("primaryFill"), tone: style.tone("primaryColor"), stroke: stroke)
-        case .secondary: theme.fill(secondaryFill(style), stroke: stroke)
-        case .tertiary: theme.fill(style.fill("tertiaryFill"))
+        case .secondary: inked(theme.fill(secondaryFill(style), stroke: stroke), style, "secondaryColor", counts: secondaryFill(style) != .soft)
+        case .tertiary: inked(theme.fill(style.fill("tertiaryFill")), style, "tertiaryColor")
         case .danger: theme.fill(style.fill("dangerFill"), tone: .danger, stroke: stroke)
         }
         var box = DSBox(fill, radius: style.radius("radius"), elevation: style.elevation("elevation"))

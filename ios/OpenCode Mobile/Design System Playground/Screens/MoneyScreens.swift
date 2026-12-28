@@ -88,7 +88,7 @@ struct MoneyHomeScreen: View {
                 DSAvatar("RO", size: .medium, accessibilityLabel: "Robin Oakes", badge: DSBadge())
             }, actionsContent: {
                 MoneyButton("Invite friends", emphasis: .primary, notices: notices)
-                DSButton("Start new", emphasis: .secondary, size: .compact, trailingIcon: .plus) { notices.tap("Start new") }
+                DSButton("New", emphasis: .secondary, size: .compact, trailingIcon: .plus) { notices.tap("New") }
             })
         }
     }

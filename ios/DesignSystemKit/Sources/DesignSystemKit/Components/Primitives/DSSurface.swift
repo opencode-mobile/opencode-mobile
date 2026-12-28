@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The container shape other components sit on. With an action it is pressable. It adds no padding.
+/// The container shape other components sit on. With an action it is pressable. The style's `pad` is round the content.
 public struct DSSurface<Content: View>: View {
     public typealias Level = DSSurfaceLevel
 
@@ -23,10 +23,15 @@ public struct DSSurface<Content: View>: View {
 
     public var body: some View {
         if let action {
-            Button(action: action) { content }.buttonStyle(.dsPressable(box))
+            Button(action: action) { padded }.buttonStyle(.dsPressable(box))
         } else {
-            content.dsBox(box)
+            padded.dsBox(box)
         }
+    }
+
+    /// Without content it is as large as its place, and has no padding.
+    @ViewBuilder private var padded: some View {
+        if Content.self == EmptyView.self { Color.clear } else { content.padding(theme.component("surface", look: look).space("pad")) }
     }
 
     private var box: DSBox {

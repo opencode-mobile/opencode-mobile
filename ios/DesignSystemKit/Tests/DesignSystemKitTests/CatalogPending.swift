@@ -11,20 +11,6 @@ enum CatalogPending {
         "pageSection",
     ]
     static let options: Set<String> = [
-        "avatar.size: mini",
-        "avatar.size: xl",
-        "avatar.size: xxl",
-        "avatar.badgePlace: top",
-        "avatar.badgePlace: bottom",
-        "button.size: medium",
-        "button.size: mini",
-        "iconButton.size: mini",
-        "iconButton.size: match",
-        "iconButton.size: large",
-        "iconButton.badgePlace: top",
-        "iconButton.badgePlace: bottom",
-        "chips.size: regular",
-        "chips.size: mini",
         "listItem.leadingSize: regular",
         "listItem.leadingSize: large",
         "listItem.leadingSize: wide",
@@ -34,9 +20,6 @@ enum CatalogPending {
         "listItem.tone: danger",
         "listItem.toneOf: title",
         "listItem.toneOf: row",
-        "badge.kind: glyph",
-        "mediaTile.badgePlace: top",
-        "mediaTile.badgePlace: bottom",
         "carousel.indicator: below",
         "carousel.indicator: over",
         "bottomSheet.edge: attached",
@@ -46,12 +29,9 @@ enum CatalogPending {
         "screenScaffold.floatingEdge: attached",
     ]
     static let content: Set<String> = [
-        "iconButton.badge",
         "actionTile.trailing",
         "textInput.trailing",
         "searchField.trailing",
-        "badge.glyph",
-        "mediaTile.badge",
         "bottomSheet.headStart",
         "bottomSheet.headEnd",
         "bottomSheet.foot",
@@ -63,15 +43,8 @@ enum CatalogPending {
         "screenScaffold.floatingTop",
     ]
     static let settings: Set<String> = [
-        "surface.pad",
-        "button.secondaryColor",
-        "button.tertiaryColor",
-        "button.heightMini",
-        "button.heightMedium",
-        "iconButton.sizeMini",
         "textInput.trailingRule",
         "searchField.trailingRule",
-        "chips.heightMini",
         "listItem.iconRadius",
         "listItem.leadingColumn",
         "listItem.leadingGlyph",
@@ -91,9 +64,6 @@ enum CatalogPending {
     /// New words of a setting that is read already.
     static let settingValues: Set<String> = [
         "listItem.iconContainer: solid",
-        "iconButton.tertiaryColor: accent",
-        "tag.fill: neutral",
-        "tag.fill: ghost",
     ]
     /// Owed too, but no test can see it. Whoever draws it takes it off by hand.
     static let byHand: Set<String> = [

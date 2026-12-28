@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// A count or a dot that marks something new. A dot is hidden from VoiceOver unless it has a label.
+/// A count, a dot or a glyph that marks something new. A dot and a glyph are hidden from VoiceOver without a label.
 public struct DSBadge: View {
-    public enum Kind: String, CaseIterable, Sendable { case dot, count }
+    public enum Kind: String, CaseIterable, Sendable { case dot, count, glyph }
     public enum Tone: String, CaseIterable, Sendable { case danger, accent, neutral, info }
 
     /// Higher counts show as "99+".
@@ -11,14 +11,16 @@ public struct DSBadge: View {
     private let kind: Kind
     private let tone: Tone
     private let count: Int
-    private let label: String?
+    private let glyph: DSGlyph
+    let label: String?
     @Environment(\.dsTheme) private var theme
     @Environment(\.locale) private var locale
 
-    public init(kind: Kind = .dot, tone: Tone = .danger, count: Int = 0, accessibilityLabel: String? = nil) {
+    public init(kind: Kind = .dot, tone: Tone = .danger, count: Int = 0, glyph: DSGlyph = .check, accessibilityLabel: String? = nil) {
         self.kind = kind
         self.tone = tone
         self.count = count
+        self.glyph = glyph
         label = accessibilityLabel
     }
 
@@ -26,11 +28,11 @@ public struct DSBadge: View {
         let style = theme.component("badge")
         let stroke = style.stroke("stroke")
         content(style, stroke: stroke)
-            .dsBox(DSBox(theme.fill(.solid, tone: fillTone, stroke: stroke), radius: style.radius("radius")))
+            .dsBox(DSBox(theme.fill(.solid, tone: fillTone, stroke: stroke), radius: kind == .glyph ? theme.shape.full : style.radius("radius")))
             .transformPreference(DSHoldsWords.self) { $0 = false }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(label ?? Self.text(count, locale: locale))
-            .accessibilityHidden(kind == .dot && label == nil)
+            .accessibilityLabel(label ?? (kind == .count ? Self.text(count, locale: locale) : ""))
+            .accessibilityHidden(kind != .count && label == nil)
     }
 
     static func text(_ count: Int, locale: Locale) -> String {
@@ -44,6 +46,10 @@ public struct DSBadge: View {
             // The border goes around the dot, so the dot keeps its size.
             let side = theme.space.sm + stroke * 2
             Color.clear.frame(width: side, height: side)
+        case .glyph:
+            // It does not grow with the text.
+            let side = theme.size.iconSm + theme.space.xxs * 2
+            DSGlyphView(glyph: glyph, size: DSIcon.miniSide).frame(width: side, height: side)
         case .count:
             AtLeastSquare {
                 Text(Self.text(count, locale: locale))

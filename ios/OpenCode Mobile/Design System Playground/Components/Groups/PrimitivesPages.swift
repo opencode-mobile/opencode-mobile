@@ -9,7 +9,7 @@ enum PrimitivesPages {
         "icon": icon,
         "surface": SpecimenPage { props in
             DSSurface(level: props.variant("level"), corner: props.variant("corner"), action: props.state == "pressed" ? {} : nil) {
-                SurfaceSample(text: "Content")
+                DSText("Content")
             }
         },
         "divider": SpecimenPage(isWide: { $0["axis"] == "horizontal" }) { DividerSample(axis: $0.variant("axis"), inset: $0.variant("inset")) },
@@ -23,8 +23,27 @@ enum PrimitivesPages {
     ]
 
     private static let icon = SpecimenPage(extra: [
-        ExtraBlock("fill: solid", solid(.home), solid(.bell), solid(.pin), solid(.lock), solid(.play)),
+        ExtraBlock("fill: solid", solid(.home), solid(.bell), solid(.pin), solid(.lock), solid(.play), solid(.seal)),
+        ExtraBlock("a glyph of the app's own", ownGlyph(.small), ownGlyph(.medium), ownGlyph(.large)),
+        ExtraBlock("made of filled areas", ExtraItem("app.playground.drop") {
+            HStack(spacing: 12) {
+                ForEach(DSIcon.Size.allCases, id: \.self) { DSIcon(PlaygroundGlyphs.drop, size: $0) }
+                DSIcon(PlaygroundGlyphs.drop, size: .large, tone: .accent)
+            }
+        }),
     ]) { DSIcon(.check, size: $0.variant("size"), tone: $0.variant("tone"), fill: $0.variant("fill")) }
+
+    /// Beside one of the library's.
+    private static func ownGlyph(_ size: DSIcon.Size) -> ExtraItem {
+        ExtraItem(size.rawValue) {
+            HStack(spacing: 12) {
+                ForEach([DSGlyph.pin, PlaygroundGlyphs.tent], id: \.self) { glyph in
+                    DSIcon(glyph, size: size, tone: .muted)
+                    DSIcon(glyph, size: size, tone: .accent, fill: .solid)
+                }
+            }
+        }
+    }
 
     private static func solid(_ glyph: DSGlyph) -> ExtraItem {
         ExtraItem(glyph.rawValue) { DSIcon(glyph, size: .large, fill: .solid) }
@@ -50,8 +69,8 @@ enum PrimitivesPages {
     }
 
     private static let avatar = SpecimenPage(extra: [
-        ExtraBlock("size, icon", face(.small, .icon), face(.medium, .icon), face(.large, .icon)),
-        ExtraBlock("size, image", face(.small, .image), face(.medium, .image), face(.large, .image)),
+        ExtraBlock("size, icon", face(.small, .icon), face(.medium, .icon), face(.large, .icon), face(.tiny, .icon), face(.mini, .icon), face(.xl, .icon), face(.xxl, .icon)),
+        ExtraBlock("size, image", face(.small, .image), face(.medium, .image), face(.large, .image), face(.tiny, .image), face(.mini, .image), face(.xl, .image), face(.xxl, .image)),
         ExtraBlock(
             "badge",
             ExtraItem("dot") { DSAvatar("MO", accessibilityLabel: "Sample person", badge: DSBadge()) },
@@ -62,14 +81,30 @@ enum PrimitivesPages {
                 )
             }
         ),
-    ]) { person($0.variant("size"), $0.variant("content")) }
+        ExtraBlock("badgePlace: top", marked(.top)),
+        ExtraBlock("badgePlace: bottom", marked(.bottom)),
+    ]) { person($0.variant("size"), $0.variant("content"), badgePlace: $0.variant("badgePlace")) }
+
+    private static func marked(_ place: DSBadgePlace) -> ExtraItem {
+        ExtraItem("small, large, xxl") {
+            VStack(alignment: .leading, spacing: 16) {
+                ForEach([DSAvatar.Size.small, .large, .xxl], id: \.self) { size in
+                    HStack(spacing: 24) {
+                        ForEach(SampleBadges.all.indices, id: \.self) {
+                            DSAvatar("MO", size: size, accessibilityLabel: "Sample person", badge: SampleBadges.all[$0], badgePlace: place)
+                        }
+                    }
+                }
+            }
+        }
+    }
 
     private static func face(_ size: DSAvatar.Size, _ content: DSAvatar.Content) -> ExtraItem {
         ExtraItem(size.rawValue) { person(size, content) }
     }
 
-    private static func person(_ size: DSAvatar.Size, _ content: DSAvatar.Content) -> DSAvatar {
-        DSAvatar("MO", size: size, content: content, source: .sample(.one), accessibilityLabel: "Sample person")
+    private static func person(_ size: DSAvatar.Size, _ content: DSAvatar.Content, badgePlace: DSBadgePlace = .top) -> DSAvatar {
+        DSAvatar("MO", size: size, content: content, source: .sample(.one), accessibilityLabel: "Sample person", badge: badgePlace == .bottom ? DSBadge(accessibilityLabel: "New") : nil, badgePlace: badgePlace)
     }
 
     private static let avatarGroup = SpecimenPage(extra: [
@@ -99,16 +134,9 @@ enum PrimitivesPages {
             ExtraItem("button") { DSFocusRing { DSButton("Continue") {} } },
             ExtraItem("iconButton") { DSFocusRing { DSIconButton(.plus, accessibilityLabel: "Add", emphasis: .primary) {} } },
             ExtraItem("link") { DSFocusRing { DSLink("Read the guide") {} } },
-            ExtraItem("surface") { DSFocusRing { DSSurface(action: {}) { SurfaceSample(text: "Pressable surface") } } }
+            ExtraItem("surface") { DSFocusRing { DSSurface(action: {}) { DSText("Pressable surface") } } }
         ),
     ]) { _ in DSFocusRing { DSButton("Continue") {} } }
-}
-
-private struct SurfaceSample: View {
-    let text: String
-    @Environment(\.dsTheme) private var theme
-
-    var body: some View { DSText(text).padding(theme.space.lg) }
 }
 
 private struct DividerSample: View {

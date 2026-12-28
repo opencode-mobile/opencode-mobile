@@ -3,8 +3,10 @@ import SwiftUI
 /// A person or thing as initials, an icon or a picture. The initials also show while the picture loads
 /// or when it fails. Hidden from VoiceOver unless it has a label, for use next to the name.
 public struct DSAvatar: View {
-    /// `tiny` stands beside a line of small text. It shows one initial and no badge.
-    public enum Size: String, CaseIterable, Sendable { case small, medium, large, tiny }
+    /// `tiny` stands beside a line of small text. It shows one initial and no badge. `mini` stands in a line of captions: a picture or a glyph,
+    /// never letters, and no badge. `xl` and `xxl` are for the head of a page.
+    public enum Size: String, CaseIterable, Sendable { case small, medium, large, tiny, mini, xl, xxl }
+    public typealias BadgePlace = DSBadgePlace
     public enum Content: String, CaseIterable, Sendable { case initials, icon, image }
 
     private let initials: String
@@ -14,9 +16,10 @@ public struct DSAvatar: View {
     private let source: DSImageSource?
     private let label: String?
     private let badge: DSBadge?
+    private let badgePlace: BadgePlace
     @Environment(\.dsTheme) private var theme
 
-    /// `badge` marks something new on the edge of the avatar. It says so to VoiceOver when it has a label.
+    /// `badge` marks something new on the edge of the avatar. VoiceOver says its label after that of the avatar.
     public init(
         _ initials: String,
         size: Size = .small,
@@ -24,7 +27,8 @@ public struct DSAvatar: View {
         glyph: DSGlyph = .user,
         source: DSImageSource? = nil,
         accessibilityLabel: String? = nil,
-        badge: DSBadge? = nil
+        badge: DSBadge? = nil,
+        badgePlace: BadgePlace = .top
     ) {
         self.initials = initials
         self.size = size
@@ -33,6 +37,7 @@ public struct DSAvatar: View {
         self.source = source
         label = accessibilityLabel
         self.badge = badge
+        self.badgePlace = badgePlace
     }
 
     public var body: some View {
@@ -42,20 +47,19 @@ public struct DSAvatar: View {
             .frame(width: side, height: side)
             .dsBox(DSBox(fill, radius: style.radius("radius"), clipsContent: true))
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(label ?? "")
+            .accessibilityLabel([label, shownBadge?.label].compactMap(\.self).joined(separator: ", "))
             .accessibilityAddTraits(.isImage)
-            .accessibilityHidden(label == nil)
-            .overlay(alignment: .topTrailing) {
-                // Its centre is on the circle's edge, half way to the corner. In no room at all it is centred on that point.
-                let inset = side / 2 * (1 - 0.5.squareRoot())
-                if size != .tiny { badge?.fixedSize().frame(width: 0, height: 0).padding(.top, inset).padding(.trailing, inset) }
-            }
+            .accessibilityHidden(label == nil && shownBadge?.label == nil)
+            // Where the edge of a round one is, in every style.
+            .dsBadge(shownBadge, DSBadgeSpot(kind: .edge(radius: side / 2), place: badgePlace))
     }
+
+    private var shownBadge: DSBadge? { [.tiny, .mini].contains(size) ? nil : badge }
 
     @ViewBuilder private func inside(_ style: DSComponentStyle) -> some View {
         switch content {
         case .initials: initialsText(style)
-        case .icon: DSIcon(glyph, size: iconSize).environment(\.dsHoldsIconSize, true)
+        case .icon: icon(glyph)
         case .image:
             DSImageLoader(source: source ?? .loading) { phase in
                 if case let .loaded(image) = phase {
@@ -67,10 +71,26 @@ public struct DSAvatar: View {
         }
     }
 
-    private func initialsText(_ style: DSComponentStyle) -> some View {
-        let words = size == .tiny ? String(initials.prefix(1)) : initials
-        return Text(words).dsTextStyle(size == .tiny ? theme.type.labelSmall : style.text("text")).lineLimit(1).minimumScaleFactor(0.5)
-            .environment(\.dsLargestText, side * Self.fit(words.count))
+    private func icon(_ glyph: DSGlyph) -> some View {
+        DSIcon(glyph, size: iconSize).sized(size == .mini ? DSIcon.miniSide : nil).environment(\.dsHoldsIconSize, true)
+    }
+
+    @ViewBuilder private func initialsText(_ style: DSComponentStyle) -> some View {
+        if size == .mini {
+            icon(.user)
+        } else {
+            let words = size == .tiny ? String(initials.prefix(1)) : initials
+            Text(words).dsTextStyle(text(style)).lineLimit(1).minimumScaleFactor(0.5).environment(\.dsLargestText, side * Self.fit(words.count))
+        }
+    }
+
+    private func text(_ style: DSComponentStyle) -> DSTextStyle {
+        switch size {
+        case .tiny: theme.type.labelSmall
+        case .xl: style.text("text").sized(as: theme.type.title)
+        case .xxl: style.text("text").sized(as: theme.type.display)
+        case .small, .medium, .large, .mini: style.text("text")
+        }
     }
 
     /// How much of the avatar's width one em may take. The avatar does not grow with the text size.
@@ -89,14 +109,17 @@ public struct DSAvatar: View {
         case .medium: theme.size.controlMd
         case .large: theme.size.controlLg
         case .tiny: theme.size.iconMd
+        case .mini: 16
+        case .xl: 64
+        case .xxl: 88
         }
     }
 
     private var iconSize: DSIcon.Size {
         switch size {
-        case .small, .tiny: .small
+        case .small, .tiny, .mini: .small
         case .medium: .medium
-        case .large: .large
+        case .large, .xl, .xxl: .large
         }
     }
 }

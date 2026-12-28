@@ -19,7 +19,7 @@ struct CardsScreen: View {
                     DSGrid(columns: .three) {
                         action(.grid, "See code")
                         action(.card, "Card number")
-                        action(.lock, "Put on hold")
+                        action(.lock, "Pause")
                     }
                 }
                 ScreenGroup {
@@ -59,10 +59,9 @@ struct CardsScreen: View {
                     DSText("ROBIN OAKES", role: .label, tone: .inverse)
                 }
                 // The chip.
-                DSSurface(level: .raised, corner: .xs) { Color.clear.frame(width: 40, height: 30) }
+                DSSurface(level: .raised, corner: .xs) {}.frame(width: 40, height: 30)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(theme.space.lg)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .aspectRatio(1.586, contentMode: .fit)

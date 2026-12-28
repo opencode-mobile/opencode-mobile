@@ -40,6 +40,7 @@ struct ComponentPage: View {
             section(.variants) { VariantSpecimens(component: component, page: page) }
             section(.states) { StateSpecimens(component: component, page: page) }
             section(.settings) {
+                if !component.looks.isEmpty { LookSpecimens(component: component) }
                 SettingsTable(id: id).toolMargins()
                 ExtraSpecimens(name: "setting", blocks: page.settings)
             }

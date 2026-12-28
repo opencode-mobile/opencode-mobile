@@ -15,7 +15,8 @@ struct GroundTests {
 
     /// In Linear dark and in Wise's Green dark `surfaceSunken` lets something through.
     @Test func aSunkenSurfaceInARaisedOneHasTheColourItHasOnThePage() throws {
-        for theme in try [theme("linear"), theme("wise", "green")] {
+        // Without padding, so that both lie in the same place.
+        for theme in try [theme("linear"), theme("wise", "green")].map({ $0.overriding("surface", ["pad": "none"]) }) {
             #expect(theme.grounds.colors.surfaceSunken != theme.colors.surfaceSunken, "\(theme.style.id): the case is there")
             func inner(_ level: DSSurfaceLevel) throws -> CGImage {
                 // Its corners show what is round it, so they are left out.

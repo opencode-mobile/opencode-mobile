@@ -4,7 +4,9 @@ import SwiftUI
 public struct DSIconButton: View {
     /// `danger` is a tertiary button whose glyph is in the danger colour.
     public enum Emphasis: String, CaseIterable, Sendable { case primary, secondary, tertiary, danger }
-    public enum Size: String, CaseIterable, Sendable { case regular, compact }
+    /// `match` is as high as a regular Button, to stand beside one. `large` is for the one main action of a page.
+    public enum Size: String, CaseIterable, Sendable { case regular, compact, mini, match, large }
+    public typealias BadgePlace = DSBadgePlace
     /// `below` also draws the accessibility label, under the button's shape.
     public enum Label: String, CaseIterable, Sendable { case hidden, below }
     private enum LabelTone: String, CaseIterable { case `default`, muted, accent }
@@ -16,6 +18,8 @@ public struct DSIconButton: View {
     private let size: Size
     private let placement: Label
     private let look: DSIconButtonLook?
+    private let badge: DSBadge?
+    private let badgePlace: BadgePlace
     private let isLoading: Bool
     private let action: () -> Void
     /// Set by a bar, which has settings of its own for its buttons.
@@ -30,8 +34,11 @@ public struct DSIconButton: View {
     @Environment(\.dsKeepsGlyphColor) private var keepsGlyphColor
     @Environment(\.dsEndsRow) private var endsRow
     @Environment(\.dsFillsCell) private var fillsCell
+    @Environment(\.dsTouchReach) private var touchReach
     @DSIconScale private var iconScale
+    @DSTextScale private var lineHeight
 
+    /// `badge` marks something new on the button. VoiceOver says its label after that of the button.
     public init(
         _ glyph: DSGlyph,
         glyphFill: DSIcon.Fill = .outline,
@@ -40,6 +47,8 @@ public struct DSIconButton: View {
         size: Size = .regular,
         label placement: Label = .hidden,
         look: DSIconButtonLook? = nil,
+        badge: DSBadge? = nil,
+        badgePlace: BadgePlace = .top,
         isLoading: Bool = false,
         action: @escaping () -> Void
     ) {
@@ -50,6 +59,8 @@ public struct DSIconButton: View {
         self.size = size
         self.placement = placement
         self.look = look
+        self.badge = badge
+        self.badgePlace = badgePlace
         self.isLoading = isLoading
         self.action = action
     }
@@ -58,8 +69,23 @@ public struct DSIconButton: View {
         Group {
             if placement == .below { labelled } else { plain }
         }
+        // Its shape does not grow with the text, and neither does what is in it.
+        .transformEnvironment(\.dsHoldsIconSize) { if size == .large, barLook == nil { $0 = true } }
         .dsLoading(isLoading)
-        .accessibilityLabel(label)
+        .accessibilityLabel([label, badge?.label].compactMap(\.self).joined(separator: ", "))
+    }
+
+    /// The width of the shape at the usual text size, and whether it grows with the text.
+    private func side(_ style: DSComponentStyle) -> (length: CGFloat, grows: Bool) {
+        if let side = cell?.side ?? barLook?.circle { return (side, true) }
+        return switch size {
+        case .regular: (style.size(placement == .below ? "sizeLabelled" : "size"), true)
+        case .compact: (style.size("sizeCompact"), true)
+        case .mini: (style.size("sizeMini"), true)
+        // The Button grows with its label, which grows more slowly than an icon.
+        case .match: (max(theme.component("button").size("height"), lineHeight(theme.component("button").text("text")) + theme.space.xs * 2), false)
+        case .large: (64, false)
+        }
     }
 
     private var style: DSComponentStyle { theme.component("iconButton", look: look) }
@@ -68,21 +94,22 @@ public struct DSIconButton: View {
 
     private var plain: some View {
         let style = style
-        let side = cell?.side ?? barLook?.circle ?? style.size(size == .regular ? "size" : "sizeCompact")
+        let (length, grows) = side(style), box = box(style), side = grows ? length * iconScale : length
         let button = Button(action: press) {
-            face.dsIconFrame(side).overlay { if let badgeOffset { DSBadge().offset(badgeOffset).allowsHitTesting(false) } }
+            face.frame(width: side, height: side)
+                .overlay { if let badgeOffset { DSBadge().offset(badgeOffset).allowsHitTesting(false) } }
         }
         return Group {
             // The cells of a capsule touch, so a focus ring stays inside its own.
             if barLook?.isInCapsule == true {
-                button.buttonStyle(DSInsetPressableStyle(box: box(style)))
+                button.buttonStyle(DSInsetPressableStyle(box: box, mark: mark(box, side: side)))
             } else {
-                button.buttonStyle(.dsPressable(box(style)))
+                button.buttonStyle(DSPressableStyle(box: box, mark: mark(box, side: side)))
             }
         }
         // At the end of a row the glyph, not its empty frame, lines up with the row's edge.
-        .padding(.trailing, endsRow && (emphasis == .tertiary || emphasis == .danger) ? (glyphSize.length(theme) - side) / 2 : 0)
-        .layoutValue(key: DSGlyphInset.self, value: (side - glyphSize.length(theme)) / 2 * iconScale)
+        .padding(.trailing, endsRow && (emphasis == .tertiary || emphasis == .danger) ? (glyphLength - length) / 2 : 0)
+        .layoutValue(key: DSGlyphInset.self, value: (side - glyphLength * glyphScale) / 2)
     }
 
     private var labelled: some View {
@@ -92,10 +119,10 @@ public struct DSIconButton: View {
         case .muted: theme.colors.textMuted
         case .accent: theme.colors.accentText
         }
-        let side = style.size(size == .regular ? "sizeLabelled" : "sizeCompact") * iconScale
+        let (length, grows) = side(style), box = box(style), side = grows ? length * iconScale : length
         return Button(action: press) { DSSquareInPlace(side: side) { face } }
             .buttonStyle(DSLabelledShapeStyle(
-                box: box(style), gap: style.space("labelGap"),
+                box: box, mark: mark(box, side: side), gap: style.space("labelGap"),
                 words: Text(label).dsTextStyle(style.text("labelText")).foregroundStyle(color)
             ))
             // In the middle of a Grid cell, at its top.
@@ -104,11 +131,35 @@ public struct DSIconButton: View {
 
     private func press() { if !isLoading { action() } }
 
-    private var glyphSize: DSIcon.Size { barLook?.glyph ?? (size == .regular ? .medium : .small) }
+    private var glyphSize: DSIcon.Size {
+        if let barLook { return barLook.glyph }
+        return switch size {
+        case .regular, .match: .medium
+        case .compact, .mini: .small
+        case .large: .large
+        }
+    }
+
+    private var glyphScale: CGFloat { size == .large && barLook == nil ? 1 : iconScale }
+    private var isMini: Bool { size == .mini && barLook == nil }
+    private var glyphLength: CGFloat { isMini ? DSIcon.miniSide : glyphSize.length(theme) }
+
+    private func mark(_ box: DSBox, side: CGFloat) -> DSCornerMark? { badge.map { DSCornerMark(badge: $0, spot: spot(box, side: side)) } }
+
+    /// On the edge of the button's shape, or on the corner of the glyph of a bare one. That one stays in the button's touch area,
+    /// and in the cell of a capsule in the cell.
+    private func spot(_ box: DSBox, side: CGFloat) -> DSBadgeSpot {
+        if box.isGlass || box.fill.background != nil || box.fill.border != nil { return DSBadgeSpot(kind: .edge(radius: box.radius), place: badgePlace) }
+        let grown = max(0, (theme.size.touch - side) / 2), isCell = barLook?.isInCapsule == true
+        return DSBadgeSpot(
+            kind: .glyph(glyphLength * glyphScale), place: badgePlace,
+            reach: isCell ? .zero : CGSize(width: min(grown, touchReach.width), height: min(grown, touchReach.height))
+        )
+    }
 
     private var face: some View {
         ZStack {
-            if isLoading { DSSpinner(size: glyphSize == .small ? .small : .medium) } else { DSIcon(glyph, size: glyphSize, fill: glyphFill) }
+            if isLoading { DSSpinner(size: glyphSize == .small ? .small : .medium) } else { DSIcon(glyph, size: glyphSize, fill: glyphFill).sized(isMini ? DSIcon.miniSide : nil) }
         }
     }
 
@@ -162,18 +213,20 @@ private struct DSSquareInPlace: Layout {
 /// A shape with words under it as one button. Only the shape shows the press tint and the focus ring.
 private struct DSLabelledShapeStyle<Words: View>: ButtonStyle {
     let box: DSBox
+    let mark: DSCornerMark?
     let gap: CGFloat
     let words: Words
 
     func makeBody(configuration: Configuration) -> some View {
         DSPressPhase(isPressed: configuration.isPressed) {
-            DSLabelledShape(box: box, gap: gap, words: words, shape: configuration.label, isPressed: $0)
+            DSLabelledShape(box: box, mark: mark, gap: gap, words: words, shape: configuration.label, isPressed: $0)
         }
     }
 }
 
 private struct DSLabelledShape<Words: View, Shape: View>: View {
     let box: DSBox
+    let mark: DSCornerMark?
     let gap: CGFloat
     let words: Words
     let shape: Shape
@@ -184,7 +237,7 @@ private struct DSLabelledShape<Words: View, Shape: View>: View {
     var body: some View {
         VStack(spacing: gap) {
             shape
-                .modifier(DSBoxModifier(box: box, isPressed: isPressed, scales: false))
+                .modifier(DSBoxModifier(box: box, isPressed: isPressed, scales: false, mark: mark))
                 .dsFocusRing(radius: box.radius, isFocused: isFocused)
             words.multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
         }
