@@ -36,6 +36,8 @@
 .ds-bottomSheet-titleRow > [data-place="end"] { grid-area: end; margin-inline-start: var(--ds-space-xs); }
 .ds-bottomSheet-titleRow[data-under] { grid-template: "start . end" minmax(var(--ds-size-touch), auto) "title title title" auto / auto minmax(0, 1fr) auto; }
 /* What stays in view under the content. */
+/* No title, grabber or button above it: the content starts the panel. */
+.ds-root .ds-bottomSheet-body[data-first] { padding-block-start: var(--ds-space-sm); }
 .ds-bottomSheet-foot { flex: none; padding: var(--ds-space-sm) var(--ds-bottomSheet-padX) 0; }
 .ds-bottomSheet-foot[data-last] { padding-block-end: var(--ds-space-xl); }
 .ds-bottomSheet-foot:has(> .ds-listItem) { padding-inline: max(0px, calc(var(--ds-bottomSheet-padX) - var(--ds-listItem-padX))); }

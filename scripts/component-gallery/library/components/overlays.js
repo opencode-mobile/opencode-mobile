@@ -16,7 +16,7 @@
   /** A modal: the same scrim and panel in a frame, bare, or in a native <dialog> behind a trigger. */
   function modal(id, p, ctx, label, panel) {
     const inside = `<div class="ds-scrim"></div>${panel}`;
-    if (p.state === "closed") return `<div ${ctx.attrs(id, p)}>${trigger(ctx, label)}<dialog class="ds-overlay" aria-label="${esc(p.title)}">${inside}</dialog></div>`;
+    if (p.state === "closed") return `<div ${ctx.attrs(id, p)}>${trigger(ctx, label)}<dialog class="ds-overlay" aria-label="${esc(p.title || p.accessibilityLabel)}">${inside}</dialog></div>`;
     const open = `<div ${ctx.attrs(id, p, { class: "ds-overlay-still" })}>${inside}</div>`;
     return p.framed === false ? open : frame(ctx, open);
   }
@@ -91,7 +91,7 @@
   /** The title goes on a line of its own, under the buttons, when a word of it would break beside them. */
   function fitTitle(el) {
     const row = el.querySelector(".ds-bottomSheet-titleRow"), title = row?.querySelector("[role=heading]");
-    if (!row) return;
+    if (!title) return;
     const measure = () => {
       if (!row.offsetWidth) return;
       row.removeAttribute("data-under");
@@ -151,8 +151,10 @@
       const s = ctx.settings("bottomSheet");
       const content = p.content ?? ctx.stack([["Nearest first", "By walking time"], ["Newest first", "By the day you saved it"], ["By name", "A to Z"]].flatMap(([a, b], i) => [i ? ctx.render("divider") : "", ctx.stack([ctx.render("text", { role: "body", text: a }), ctx.render("text", { role: "caption", tone: "muted", text: b })], { gap: "xxs" })]).filter(Boolean), { gap: "md" });
       const actions = p.leadingAction ? split(ctx, p.leadingAction, p.actions ?? []) : (p.actions ?? []).map((a) => ctx.render("button", { width: "fill", label: a.label, emphasis: a.emphasis ?? "primary" })).join("");
-      const title = `<span ${ctx.look({ text: s.titleText })} role="heading" aria-level="2">${esc(p.title)}</span>`, sides = headed(ctx, p.headStart, "start") + headed(ctx, p.headEnd, "end");
-      const panel = `<div ${ctx.look({ class: "ds-bottomSheet-panel", ground: true, fill: "raised", stroke: s.stroke, radius: s.radius, elevation: s.elevation, glass: ctx.glass("bottomSheet") })}><div class="ds-bottomSheet-head">${s.grabber === "bar" ? '<i class="ds-bottomSheet-grabber"></i>' : ""}${sides ? `<div class="ds-bottomSheet-titleRow">${title}${sides}</div>` : title}</div><div class="ds-bottomSheet-body">${content}</div>${footed("bottomSheet", p.foot, actions)}${actions ? `<div class="ds-overlay-actions ds-bottomSheet-actions">${actions}</div>` : ""}</div>`;
+      const title = p.title ? `<span ${ctx.look({ text: s.titleText })} role="heading" aria-level="2">${esc(p.title)}</span>` : "", sides = headed(ctx, p.headStart, "start") + headed(ctx, p.headEnd, "end");
+      // Without a title the panel is named by `accessibilityLabel`, and without anything in it there is no head.
+      const bar = s.grabber === "bar" ? '<i class="ds-bottomSheet-grabber"></i>' : "", head = title || sides || bar ? `<div class="ds-bottomSheet-head">${bar}${sides ? `<div class="ds-bottomSheet-titleRow">${title}${sides}</div>` : title}</div>` : "", name = p.title || !p.accessibilityLabel || p.state === "closed" ? "" : ` role="dialog" aria-label="${esc(p.accessibilityLabel)}"`;
+      const panel = `<div ${ctx.look({ class: "ds-bottomSheet-panel", ground: true, fill: "raised", stroke: s.stroke, radius: s.radius, elevation: s.elevation, glass: ctx.glass("bottomSheet") })}${name}>${head}<div class="ds-bottomSheet-body"${head ? "" : " data-first"}>${content}</div>${footed("bottomSheet", p.foot, actions)}${actions ? `<div class="ds-overlay-actions ds-bottomSheet-actions">${actions}</div>` : ""}</div>`;
       if (p.edge !== "aboveBar" || p.framed === false || p.state === "closed") return modal("bottomSheet", p, ctx, "Open sheet", panel);
       const page = ctx.render("screenScaffold", { topBar: ctx.render("topBar", { title: "Places", actions: [] }), content: trigger(ctx, "Open sheet"), bottomBar: ctx.render("tabBar") });
       return `<div class="ds-frame"><div class="ds-frame-screen ds-bottomSheet-stage">${page}${modal("bottomSheet", { ...p, framed: false }, ctx, "", panel)}</div></div>`;
@@ -166,6 +168,7 @@
       let from = null, moved = 0;
       const drag = (y) => { moved = Math.max(0, y); panel.style.translate = `0 ${moved}px`; };
       const end = (close) => { if (from === null) return; from = null; el.dataset.state = "closed"; panel.style.translate = ""; if (close && moved > panel.offsetHeight / 4) dialog.close(); };
+      if (!head) return;
       head.addEventListener("pointerdown", (e) => { if (e.target.closest("button")) return; from = e.clientY; moved = 0; head.setPointerCapture(e.pointerId); el.dataset.state = "dragging"; });
       head.addEventListener("pointermove", (e) => { if (from !== null) drag(e.clientY - from); });
       head.addEventListener("pointerup", () => end(true));

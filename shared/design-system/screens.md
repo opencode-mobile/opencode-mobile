@@ -461,7 +461,7 @@ Screen Scaffold, look `tight`, with Top Bar (look `spotify.shelf`: `titleText` `
 1. Split Row, `glyphEdge` `end`: Button tertiary compact, a glyph of the screen's own (a line between two arrows), "My own order"; Icon Button tertiary compact `grid` "Show as a grid".
 2. Plain List Group of nine List Items, two lines, with a leading Image, or an Avatar large for an artist: "Kept for Winter", "Lanterns", "Lamplight Mix", "Rainy Kitchen", "Harbour Hours", "Lark", "Slow Trains", "Paper Harbour", "Fog Signal".
 
-Over it, open from the start, a Bottom Sheet, look `spotify.menu` (`grabber` `none`), `edge` `aboveBar`, detent `content`, title "Make something", without actions. Its content is a plain List Group of List Items, look `strong`, two lines, each with a leading Avatar large with an icon: "Song diary" / "One song a day and a line about why" `note`; "Swap box" / "Leave a song, take a song" `gift`; "Road music" / "As long as the drive, to the minute" `clock`; "Letter in songs" / "Six songs that say it for you" `mail`; "Lullaby" / "Gets quieter until it stops" `music`.
+Over it, open from the start, a Bottom Sheet, look `spotify.menu` (`grabber` `none`), `edge` `aboveBar`, detent `content`, without a title or actions, named "Make something". Its content is a plain List Group of List Items, look `strong`, two lines, each with a leading Avatar large with an icon: "Song diary" / "One song a day and a line about why" `note`; "Swap box" / "Leave a song, take a song" `gift`; "Road music" / "As long as the drive, to the minute" `clock`; "Letter in songs" / "Six songs that say it for you" `mail`; "Lullaby" / "Gets quieter until it stops" `music`.
 
 ### `refLinearReviews`: Checks
 
