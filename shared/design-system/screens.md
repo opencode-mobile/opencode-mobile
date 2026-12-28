@@ -592,8 +592,8 @@ Screen Scaffold with Top Bar (leading `back`, no title, action Icon Button `info
 
 View in `wise`, dark. Follows the layout of a tab in the Wise mobile app. Drawn on the web only.
 
-1. Top Bar, `large`, without buttons.
-2. Chips, `single`, look `wise.ways`, three, the first chosen.
+1. Top Bar, `large`, without buttons, `sm` lower than the scaffold puts it.
+2. Chips, `single`, look `wise.ways`, three, the first chosen, `md` closer to the bar than a page starts.
 3. Six Cards, `plain`, each around one List Item, look `wise.offer`, of three lines with a chevron. Its leading Avatar, large, with an outline, holds a glyph and, `bottom`, an accent Badge with a `plus`. The Cards have the look `quiet`: dashed, without a fill.
 
 The Tab Bar of `refWiseRecipients`, "In & out" selected.

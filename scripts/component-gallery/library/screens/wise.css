@@ -15,6 +15,9 @@
 .screen-wise-rise { position: relative; margin-block-start: calc(-1 * var(--ds-space-xl)); padding: var(--ds-space-xl) var(--ds-screenScaffold-padX) 0; border-radius: var(--ds-radius-xl) var(--ds-radius-xl) 0 0; background: var(--ds-color-bg); }
 .screen-wise-behind { padding-inline: calc(var(--ds-screenScaffold-padX) + var(--ds-space-xs)); }
 .screen-wise-behind > .ds-surface { padding-block: var(--ds-space-xl) calc(var(--ds-space-xl) + var(--ds-space-xl)); }
+/* A large title a little lower in its bar, and what follows close under it. */
+.ds-screenScaffold:has(.screen-wise-higher) > .ds-screenScaffold-topBar > .ds-topBar { margin-block-start: var(--ds-space-sm); }
+.screen-wise-higher { margin-block-start: calc(var(--ds-space-md) * -1); }
 /* A drawing on nothing. */
 .ds-root .screen-wise-drawing > .ds-image { background: none; }
 .screen-wise-drawing[data-small] { inline-size: calc(var(--ds-size-touch) * 6); max-inline-size: 100%; margin-inline: auto; }
