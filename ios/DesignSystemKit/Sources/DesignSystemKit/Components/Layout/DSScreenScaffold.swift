@@ -53,6 +53,9 @@ public struct DSScreenScaffold<
     @State private var barStays = false
     /// How far the wash has moved up with the content.
     @State private var washShift: CGFloat = 0
+    /// The page with the bars of the system, and how much the one at the top takes of it.
+    @State private var window = CGSize.zero
+    @State private var safeTop: CGFloat = 0
     @Environment(\.dsTheme) private var theme
     @DSGlassReader private var glassRoom
     @Environment(\.dsHasSide) private var isBesideSide
@@ -131,6 +134,11 @@ public struct DSScreenScaffold<
             topBar.environment(\.dsScreenIsScrolled, isScrolled).environment(\.dsScreenHasWash, wash != nil)
             middle(padX: padX, bottomSpace: bottomSpace(hasSide: hasSide, covered: covered, gap: gap))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .environment(\.dsPageRoom, DSPageRoom(window: window, top: TopBar.self == EmptyView.self ? safeTop : 0, padding: scrolls ? topSpace : 0))
+                // The bar of a Media Header, over the page and before it in reading order.
+                .overlayPreferenceValue(DSPinnedBar.self, alignment: .top) { bar in
+                    bar?.view.dsFocusMark(.cover).accessibilityElement(children: .contain).accessibilitySortPriority(1)
+                }
                 .accessibilityElement(children: .contain)
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     // A part of the room the page keeps free, so its last part scrolls clear of any height.
@@ -159,6 +167,10 @@ public struct DSScreenScaffold<
         }
         .environment(\.dsHasSide, hasSide || isBesideSide)
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { safeBottom = $0 }
+        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { safeTop = $0 }
+        .onGeometryChange(for: CGSize.self) { area in
+            CGSize(width: area.size.width, height: area.size.height + area.safeAreaInsets.top + area.safeAreaInsets.bottom)
+        } action: { window = $0 }
         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { safeEnd = $0 }
     }
 
@@ -436,6 +448,26 @@ extension EnvironmentValues {
     @Entry var dsHidesTabBar = false
 }
 
-private extension CoordinateSpaceProtocol where Self == NamedCoordinateSpace {
+/// What a part of a page needs to know to reach the top of the screen.
+struct DSPageRoom: Equatable {
+    /// The page, up to all edges of the screen.
+    var window: CGSize
+    /// What the status bar covers of the page, and the page's own padding under it.
+    var top, padding: CGFloat
+}
+
+extension EnvironmentValues {
+    /// Nil outside the content of a Screen Scaffold.
+    @Entry var dsPageRoom: DSPageRoom?
+}
+
+/// A bar that a part of the page keeps at its top.
+struct DSPinnedBar: PreferenceKey {
+    struct Bar { let view: AnyView }
+    static var defaultValue: Bar? { nil }
+    static func reduce(value: inout Bar?, nextValue: () -> Bar?) { value = value ?? nextValue() }
+}
+
+extension CoordinateSpaceProtocol where Self == NamedCoordinateSpace {
     static var dsScreenScroll: NamedCoordinateSpace { .named("dsScreenScroll") }
 }

@@ -38,6 +38,13 @@ public struct DSBarAction {
         self.action = action
     }
 
+    /// The same action as a `secondary` button.
+    var quiet: DSBarAction {
+        var copy = DSBarAction(glyph, label: label, emphasis: .secondary, isEnabled: isEnabled, hasBadge: hasBadge, look: look, badge: badge, badgePlace: badgePlace, action: action)
+        copy.decorate = decorate
+        return copy
+    }
+
     /// Adds something to the button that needs its place on screen, such as `dsMenu` or `dsTooltip`.
     public func anchoring(@ViewBuilder _ decorate: @escaping (AnyView) -> some View) -> DSBarAction {
         var copy = self
@@ -57,6 +64,8 @@ struct DSBarButtonLook {
     var isInCapsule = false
     /// The circle is glass.
     var isGlass = false
+    /// The bar lies on a picture, so every button has a disc of its own there.
+    var isOnPicture = false
 }
 
 /// A bar action as a compact Icon Button.

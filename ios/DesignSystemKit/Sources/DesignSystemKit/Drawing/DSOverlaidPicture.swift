@@ -15,6 +15,8 @@ struct DSOverlaidPicture<Picture: View, Words: View>: View {
     var topRow: CGFloat = 0
     /// How far words under the picture stand in from its sides.
     var outside: CGFloat = 0
+    /// The corners of a page that rises over the end of the picture by as much.
+    var pageRadius: CGFloat = 0
     /// Top start, top end, bottom start and bottom end.
     var corners: [AnyView?] = []
     var hasWords = true
@@ -53,6 +55,9 @@ struct DSOverlaidPicture<Picture: View, Words: View>: View {
                 .accessibilitySortPriority(9)
                 .layoutValue(key: DSOverlaidPart.self, value: .words)
             }
+            if pageRadius > 0 {
+                DSRisingPage(radius: pageRadius).accessibilityHidden(true).allowsHitTesting(false).layoutValue(key: DSOverlaidPart.self, value: .page)
+            }
             if let action {
                 Button(action: action) { Color.clear }
                     .buttonStyle(.dsPressable(DSBox(theme.fill(.ghost), radius: radius)))
@@ -86,22 +91,37 @@ struct DSOverlaidPicture<Picture: View, Words: View>: View {
     }
 }
 
+private struct DSRisingPage: View {
+    let radius: CGFloat
+    @Environment(\.dsTheme) private var theme
+    @Environment(\.dsScreenColor) private var screenColor
+
+    var body: some View {
+        UnevenRoundedRectangle(topLeadingRadius: radius, topTrailingRadius: radius, style: .continuous)
+            .fill(screenColor ?? theme.colors.bg)
+            .frame(height: radius)
+    }
+}
+
 /// The colours of what stands on a picture, and a fill under each part of it.
 struct DSOnPicture: ViewModifier {
     let isDark: Bool
+    /// False for something that has left its picture, without being another view.
+    var isOn = true
     @Environment(\.dsTheme) private var around
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.dsContentColor) private var contentColor
 
     func body(content: Content) -> some View {
-        let isDark = isDark || around.isDark
-        let theme = isDark == around.isDark ? around.offGlass : DSTheme(style: around.style, themeID: around.colorTheme.id, dark: isDark, library: around.library)
+        let isDark = isDark && isOn || around.isDark
+        let theme = !isOn ? around : isDark == around.isDark ? around.offGlass : DSTheme(style: around.style, themeID: around.colorTheme.id, dark: isDark, library: around.library)
         content
             .foregroundStyle(theme.colors.text)
             .tint(theme.colors.accent)
             .environment(\.dsTheme, theme)
-            .environment(\.dsContentColor, nil)
+            .environment(\.dsContentColor, isOn ? nil : contentColor)
             .environment(\.colorScheme, isDark ? .dark : scheme)
-            .environment(\.dsOver, .picture)
+            .environment(\.dsOver, isOn ? .picture : nil)
     }
 }
 
@@ -165,7 +185,7 @@ private struct DSPictureShade: View {
 // MARK: Places
 
 private struct DSOverlaidPart: LayoutValueKey {
-    enum Part: Equatable { case picture, shade, words, press, corner(Int), indicator }
+    enum Part: Equatable { case picture, shade, words, page, press, corner(Int), indicator }
     static let defaultValue = Part.picture
 }
 
@@ -248,6 +268,7 @@ private struct DSOverlaidLayout: Layout {
             part(which, subviews)?.place(at: CGPoint(x: bounds.minX + x, y: bounds.minY + y), anchor: anchor, proposal: ProposedViewSize(width: width, height: height))
         }
         place(.picture, x: 0, y: 0, width: width, height: height)
+        place(.page, x: 0, y: height, .bottomLeading, width: width, height: nil)
         place(.press, x: 0, y: 0, width: width, height: plan.size.height)
         for (index, size) in plan.corners {
             let isEnd = index % 2 == 1, isBottom = index > 1

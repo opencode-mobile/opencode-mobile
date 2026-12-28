@@ -115,6 +115,7 @@ enum LookSamples {
                 actions: [DSBarAction(.more, label: "More") {}]
             )
         },
+        "mediaHeader": LookSample(isWide: true) { name, _ in MediaSample(height: .short, look: name.map(DSMediaHeaderLook.own)) },
         "tabs": LookSample(isWide: true) { name, _ in
             InputDemo("Route") {
                 DSTabs(["Route", "Notes"].map { DSTabsItem(id: $0, label: $0) }, selection: $0, look: name.map(DSTabsLook.own))

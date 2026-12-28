@@ -91,7 +91,7 @@ public struct DSIconButton: View {
 
     private var style: DSComponentStyle { theme.component("iconButton", look: look ?? (over == .picture ? .onPicture : nil)) }
     /// In a Top Bar a look of its own takes the place of the bar's settings, all but the sizes. In any other bar the bar decides.
-    private var hasOwnLook: Bool { barGlyph != nil && theme.defines(look, of: "iconButton") }
+    private var hasOwnLook: Bool { barLook?.isOnPicture == true || barGlyph != nil && theme.defines(look, of: "iconButton") }
 
     private var plain: some View {
         let style = style

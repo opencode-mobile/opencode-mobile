@@ -6,6 +6,7 @@ import SwiftUI
 enum NavigationPages {
     static let pages: [String: SpecimenPage] = [
         "topBar": topBar,
+        "mediaHeader": mediaHeader,
         "tabBar": .wide(extra: [ExtraBlock("badge", ExtraItem("a count and a dot", isWide: true) { TabBarSample(labels: .always, hasDot: true, selection: "home") })], settings: [
             ExtraBlock(glass: "tabBar", needs: ["container": "floating", "fill": "surface"], isWide: true) { TabBarSample(labels: .always, selection: "home") },
             ExtraBlock("tabBar", setting: "restWeight", ["same", "regular"], isWide: true) { TabBarSample(labels: .always, selection: "home") },
@@ -115,6 +116,12 @@ enum NavigationPages {
             ExtraItem("with a back button", isWide: true) { bar("Weekend trip", subtitle: "Three stops", leading: .back) },
             ExtraItem("a long title", isWide: true) { bar("A very long title that cannot fit on one line of a phone", leading: .close) }
         ),
+        ExtraBlock("one action with a look", ExtraItem("among tonal ones", isWide: true) {
+            DSTopBar("Harbour walk", leading: .back, leadingLabel: "Back", actions: [
+                DSBarAction(.search, label: "Search") {}, DSBarAction(.share, label: "Share") {}, DSBarAction(.plus, label: "Add", emphasis: .secondary, look: .strong) {},
+            ])
+            .specimenSettings("topBar", ["actionFill": "tonal"])
+        }),
         ExtraBlock(
             "status",
             ExtraItem("neutral", isWide: true) { bar("Paused", status: .neutral) },
@@ -199,6 +206,11 @@ enum NavigationPages {
         ExtraBlock("topBar", setting: "searchFill", ["same", "raised"], isWide: true) {
             InputDemo("harbour") { DSTopBar(search: search($0), leading: .back, leadingLabel: "Back", below: { kinds }) }
         },
+        ExtraBlock("topBar", setting: "subtitlePlace", ["below", "above"], isWide: true) { bar("Harbour walk", subtitle: "Playing next") },
+        ExtraBlock("topBar", setting: "subtitleText", ["caption", "labelSmall", "body"], isWide: true) { bar("Harbour walk", subtitle: "Playing next") },
+        ExtraBlock("ruleAbove, with a rule", ExtraItem(isWide: true) {
+            bar("Harbour walk").specimenSettings("topBar", ["rule": "thin", "ruleAlways": "true", "ruleAbove": "true"])
+        }),
     ]) { bar("Weekend trip", size: $0.variant("size"), leading: $0.variant("leading"), isScrolled: $0.state == "scrolled") }
 
     private static var kinds: some View {

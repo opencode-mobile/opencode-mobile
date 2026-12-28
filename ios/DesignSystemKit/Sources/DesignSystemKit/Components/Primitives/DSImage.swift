@@ -18,6 +18,7 @@ public struct DSImage: View {
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsIsCardMedia) private var isCardMedia
     @Environment(\.dsLeadsRow) private var leadsRow
+    @Environment(\.dsFillsFrame) private var fillsFrame
 
     /// `cornerCap` keeps a small picture from looking round: its corners are the style's, up to that step.
     public init(
@@ -65,7 +66,9 @@ public struct DSImage: View {
     }
 
     @ViewBuilder private func framed(_ phase: DSImagePhase) -> some View {
-        if let aspect {
+        if fillsFrame {
+            Color.clear.overlay { inside(phase) }
+        } else if let aspect {
             Color.clear.aspectRatio(aspect, contentMode: .fit).overlay { inside(phase) }
         } else if case .loaded = phase {
             inside(phase).frame(maxWidth: .infinity)
@@ -78,7 +81,7 @@ public struct DSImage: View {
         switch phase {
         case let .loaded(image):
             // Clipping hides what `cover` cuts off but leaves it touchable, over whatever is beside the picture.
-            image.resizable().aspectRatio(contentMode: fit == .cover && aspect != nil ? .fill : .fit).allowsHitTesting(false)
+            image.resizable().aspectRatio(contentMode: fit == .cover && (aspect != nil || fillsFrame) ? .fill : .fit).allowsHitTesting(false)
         case .loading: DSPulse { DSIcon(placeholder, size: .large, tone: .muted) }
         case .failed: DSIcon(.warning, size: .large, tone: .danger)
         }
@@ -97,4 +100,6 @@ public struct DSImage: View {
 extension EnvironmentValues {
     /// Set by a Card on the picture at its top.
     @Entry var dsIsCardMedia = false
+    /// Set by a Media Header, which decides itself how tall its picture is.
+    @Entry var dsFillsFrame = false
 }

@@ -10,6 +10,10 @@ public struct DSTopBar: View {
     private enum ActionGlyph: String, CaseIterable { case auto, iconMd, iconLg }
     private enum ActionGroup: String, CaseIterable { case separate, joined }
     private enum BackGlyph: String, CaseIterable { case arrow, chevron }
+    private enum SubtitlePlace: String, CaseIterable { case below, above }
+
+    /// Set by a Media Header, whose title is on the page.
+    enum Media { case onPicture, scrolled }
 
     private let title: String?
     private let subtitle: String?
@@ -25,6 +29,7 @@ public struct DSTopBar: View {
     private let leadingContent: AnyView?
     private let actionsContent: AnyView?
     private let below: AnyView?
+    var media: Media?
     @Environment(\.dsTheme) private var theme
     @DSGlassReader private var glassRoom
     @Environment(\.dsScreenIsScrolled) private var screenIsScrolled
@@ -91,7 +96,8 @@ public struct DSTopBar: View {
     public var body: some View {
         let align = style.option("titleAlign", as: TitleAlign.self)
         let rule = style.stroke("rule")
-        let showsRule = isScrolled || style.option("ruleAlways") == "true"
+        let showsRule = !isOnPicture && (isScrolled || style.option("ruleAlways") == "true")
+        let ruleAbove = style.option("ruleAbove") == "true" ? rule : 0
         let showsLargeTitle = size == .large && !isScrolled && title != nil && search == nil
         let look = rowLook(isCentered: align == .center)
         VStack(spacing: 0) {
@@ -103,13 +109,17 @@ public struct DSTopBar: View {
             below?.padding(.vertical, theme.space.sm).frame(maxWidth: .infinity, alignment: .leading).dsScreenInset(pageMargin)
         }
         .padding(.bottom, rule)
-        .overlay(alignment: .bottom) {
-            Rectangle().fill(theme.colors.border).frame(height: rule).opacity(showsRule ? 1 : 0)
-                .ignoresSafeArea(edges: .horizontal).accessibilityHidden(true)
-        }
+        .padding(.top, ruleAbove)
+        .overlay(alignment: .bottom) { line(rule, isShown: showsRule) }
+        .overlay(alignment: .top) { line(ruleAbove, isShown: showsRule) }
         .background(background(style), ignoresSafeAreaEdges: [.top, .horizontal])
         .animation(theme.motion.animation(.quick), value: isScrolled)
         .accessibilityElement(children: .contain)
+    }
+
+    private func line(_ rule: CGFloat, isShown: Bool) -> some View {
+        Rectangle().fill(theme.colors.border).frame(height: rule).opacity(isShown ? 1 : 0)
+            .ignoresSafeArea(edges: .horizontal).accessibilityHidden(true)
     }
 
     private func row(_ style: DSComponentStyle, look: DSTopBarRow.Look, align: TitleAlign, showsLargeTitle: Bool) -> some View {
@@ -122,8 +132,8 @@ public struct DSTopBar: View {
                     search.environment(\.dynamicTypeSize, textSize).accessibilitySortPriority(2)
                 } else if title != nil {
                     smallTitles(style.text("titleText"), align: align)
-                        .opacity(showsLargeTitle ? 0 : 1)
-                        .accessibilityHidden(showsLargeTitle)
+                        .opacity(showsLargeTitle || isOnPicture ? 0 : 1)
+                        .accessibilityHidden(showsLargeTitle || media != nil)
                 }
                 trailingSide.accessibilitySortPriority(search == nil ? 0 : 1)
                 if search != nil {
@@ -146,11 +156,15 @@ public struct DSTopBar: View {
         }
     }
 
-    private var isScrolled: Bool { isMarkedScrolled || screenIsScrolled }
+    private var isScrolled: Bool { media.map { $0 == .scrolled } ?? (isMarkedScrolled || screenIsScrolled) }
+    private var isOnPicture: Bool { media == .onPicture }
 
     private func background(_ style: DSComponentStyle) -> Color {
         if search != nil, style.option("searchFill") == "raised" { return theme.grounds.colors.surfaceRaised }
         return switch style.option("fill", as: Fill.self) {
+        case _ where isOnPicture: .clear
+        // The page passes under it.
+        case .transparent where media != nil: theme.colors.bg
         case _ where screenHasWash && !isScrolled: .clear
         case .bg: theme.colors.bg
         case .surface: theme.grounds.colors.surface
@@ -198,19 +212,24 @@ public struct DSTopBar: View {
     }
 
     private func titles(_ text: DSTextStyle, align: TitleAlign, isLarge: Bool) -> some View {
-        VStack(alignment: align == .center ? .center : .leading, spacing: 0) {
+        let small = subtitle.map { Text($0).dsTextStyle(style.text("subtitleText")).foregroundStyle(theme.colors.textMuted).lineLimit(isLarge ? nil : 1) }
+        let isAbove = !isLarge && style.option("subtitlePlace", as: SubtitlePlace.self) == .above
+        return VStack(alignment: align == .center ? .center : .leading, spacing: 0) {
+            if isAbove, title != nil { small }
             if let title {
                 DSTopBarTitle(title: title, text: text, status: status)
                     // A state is worth reading whole.
                     .lineLimit(isLarge ? nil : status == nil ? 1 : 2)
+                    .accessibilitySortPriority(isAbove ? 1 : 0)
             }
-            if let subtitle, title != nil { DSText(subtitle, role: .caption, tone: .muted).lineLimit(isLarge ? nil : 1) }
+            if !isAbove, title != nil { small }
         }
+        .modifier(DSContained(isOn: isAbove && subtitle != nil))
         .multilineTextAlignment(align == .center ? .center : .leading)
         .foregroundStyle(theme.colors.text)
     }
 
-    private var hasCircles: Bool { style.option("actionFill", as: ActionFill.self) == .tonal }
+    private var hasCircles: Bool { isOnPicture || style.option("actionFill", as: ActionFill.self) == .tonal }
 
     private var look: DSBarButtonLook {
         let glyph: DSIcon.Size = switch style.option("actionGlyph", as: ActionGlyph.self) {
@@ -218,7 +237,7 @@ public struct DSTopBar: View {
         case .iconMd: .medium
         case .iconLg: .large
         }
-        return DSBarButtonLook(circle: hasCircles ? style.size("actionSize") : nil, stroke: style.stroke("actionStroke"), glyph: glyph, isGlass: style.isGlass("actionMaterial", in: glassRoom))
+        return DSBarButtonLook(circle: hasCircles ? style.size("actionSize") : nil, stroke: style.stroke("actionStroke"), glyph: glyph, isGlass: !isOnPicture && style.isGlass("actionMaterial", in: glassRoom), isOnPicture: isOnPicture)
     }
 
     /// Moves a plain icon button out so its glyph, not its empty frame, lines up with the page edge. The
@@ -227,7 +246,7 @@ public struct DSTopBar: View {
     private var bareHang: CGFloat { (look.glyph.length(theme) - (look.circle ?? theme.component("iconButton").size("sizeCompact"))) / 2 }
 
     /// Drawn as its own look says, and not as this bar's settings.
-    private func hasOwnLook(_ action: DSBarAction) -> Bool { theme.defines(action.look, of: "iconButton") }
+    private func hasOwnLook(_ action: DSBarAction) -> Bool { isOnPicture || theme.defines(action.look, of: "iconButton") }
 
     private func rowLook(isCentered: Bool) -> DSTopBarRow.Look {
         let hasLabels = leadingContent != nil || actionsContent != nil
@@ -245,7 +264,7 @@ public struct DSTopBar: View {
             if let leadingContent {
                 leadingContent.environment(\.dsBarButtonHeight, look.circle)
             } else if let glyph = leadingGlyph {
-                DSBarActionButton(DSBarAction(glyph, label: leadingLabel, action: leading == .back ? paneBack?.action ?? onLeading : onLeading), look: look).padding(.leading, hang)
+                DSBarActionButton(DSBarAction(glyph, label: leadingLabel, emphasis: isOnPicture ? .secondary : .tertiary, action: leading == .back ? paneBack?.action ?? onLeading : onLeading), look: look).padding(.leading, hang)
             }
         }
         .environment(\.dsBarGlyph, look.glyph)
@@ -260,7 +279,7 @@ public struct DSTopBar: View {
                 if index == joined.first {
                     capsule(joined)
                 } else if !joined.contains(index) {
-                    let action = actions[index]
+                    let action = isOnPicture ? actions[index].quiet : actions[index]
                     let hangs = index == actions.count - 1 && actionsContent == nil && [.tertiary, .danger].contains(action.emphasis)
                     DSBarActionButton(action, look: look).padding(.trailing, hangs ? hasOwnLook(action) ? bareHang : hang : 0)
                 }
@@ -287,7 +306,7 @@ public struct DSTopBar: View {
     /// The places of the actions that share a capsule. A primary action and one with a look of its own stand out, and one
     /// action alone is a plain circle.
     private var joinedActions: [Int] {
-        guard hasCircles, style.option("actionGroup", as: ActionGroup.self) == .joined else { return [] }
+        guard hasCircles, !isOnPicture, style.option("actionGroup", as: ActionGroup.self) == .joined else { return [] }
         let quiet = actions.indices.filter { actions[$0].emphasis != .primary && !hasOwnLook(actions[$0]) }
         return quiet.count > 1 ? quiet : []
     }
@@ -303,6 +322,12 @@ public struct DSTopBar: View {
         .dsTouchGap(horizontal: 0)
         .dsBox(DSBox(theme.fill(.sunken, stroke: look.stroke), radius: theme.shape.full).glass(look.isGlass, holds: .glyphs))
     }
+}
+
+/// Keeps the parts together, so that their order for VoiceOver counts among them only.
+private struct DSContained: ViewModifier {
+    let isOn: Bool
+    func body(content: Content) -> some View { if isOn { content.accessibilityElement(children: .contain) } else { content } }
 }
 
 /// The title, after the dot of its state when it has one.
