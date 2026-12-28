@@ -1870,6 +1870,15 @@
     <string name="component_activity_sheet_working_count">กำลังทำงาน %1$d</string>
     <string name="session_list_status_retrying">กำลังลองอีกครั้ง</string>
     <string name="component_attachment_remove">นำ %1$s ออก</string>
+    <string name="component_composer_attachments_show_all">ดูทั้งหมด</string>
+    <plurals name="component_composer_attachments_show_all_count">
+        <item quantity="other">ดูทั้งหมด ไฟล์แนบ %1$d รายการ</item>
+    </plurals>
+    <plurals name="component_composer_attachments_count">
+        <item quantity="other">ไฟล์แนบ %1$d รายการ</item>
+    </plurals>
+    <string name="component_composer_attachments_remove_all">นำออกทั้งหมด</string>
+    <string name="component_composer_attachments_remove_all_title">นำไฟล์แนบทั้งหมดออกหรือไม่</string>
     <string name="component_composer_send_steer">ส่งแบบชี้นำ</string>
     <string name="component_composer_next_permission">คำขอสิทธิ์ถัดไป</string>
     <string name="session_list_dock_project_filter">ตัวกรองโปรเจกต์</string>

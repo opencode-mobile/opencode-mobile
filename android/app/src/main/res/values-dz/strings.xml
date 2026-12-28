@@ -1870,6 +1870,15 @@
     <string name="component_activity_sheet_working_count">ལཱ་འབད་བའི་སྐབས་ %1$d</string>
     <string name="session_list_status_retrying">ལོག་ཚོད་ལྟ་དོ།</string>
     <string name="component_attachment_remove">%1$s བཏོན་གཏང་།</string>
+    <string name="component_composer_attachments_show_all">ཆ་མཉམ་སྟོན།</string>
+    <plurals name="component_composer_attachments_show_all_count">
+        <item quantity="other">ཆ་མཉམ་སྟོན། སྦྲགས་ཡིག་ %1$d</item>
+    </plurals>
+    <plurals name="component_composer_attachments_count">
+        <item quantity="other">སྦྲགས་ཡིག་ %1$d</item>
+    </plurals>
+    <string name="component_composer_attachments_remove_all">ཆ་མཉམ་བཏོན་གཏང་།</string>
+    <string name="component_composer_attachments_remove_all_title">སྦྲགས་ཡིག་ཆ་མཉམ་བཏོན་གཏང་ནི་ཨིན་ན?</string>
     <string name="component_composer_send_steer">ཁ་སྒྱུར་སྦེ་གཏང་།</string>
     <string name="component_composer_next_permission">ཤུལ་མའི་གནང་བའི་ཞུ་བ།</string>
     <string name="session_list_dock_project_filter">ལས་གཞི་འཚག་ཆས།</string>

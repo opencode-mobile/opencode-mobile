@@ -1980,6 +1980,17 @@
     <string name="component_activity_sheet_working_count">Työskentelee %1$d</string>
     <string name="session_list_status_retrying">Yritetään uudelleen</string>
     <string name="component_attachment_remove">Poista %1$s</string>
+    <string name="component_composer_attachments_show_all">Näytä kaikki</string>
+    <plurals name="component_composer_attachments_show_all_count">
+        <item quantity="one">Näytä kaikki, %1$d liite</item>
+        <item quantity="other">Näytä kaikki, %1$d liitettä</item>
+    </plurals>
+    <plurals name="component_composer_attachments_count">
+        <item quantity="one">%1$d liite</item>
+        <item quantity="other">%1$d liitettä</item>
+    </plurals>
+    <string name="component_composer_attachments_remove_all">Poista kaikki</string>
+    <string name="component_composer_attachments_remove_all_title">Poistetaanko kaikki liitteet?</string>
     <string name="component_composer_send_steer">Lähetä ohjauksena</string>
     <string name="component_composer_next_permission">Seuraava käyttöoikeuspyyntö</string>
     <string name="session_list_dock_project_filter">Projektisuodatin</string>

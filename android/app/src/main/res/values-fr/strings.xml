@@ -2090,6 +2090,19 @@
     <string name="component_activity_sheet_working_count">Travail en cours (%1$d)</string>
     <string name="session_list_status_retrying">Nouvelle tentative</string>
     <string name="component_attachment_remove">Retirer %1$s</string>
+    <string name="component_composer_attachments_show_all">Tout voir</string>
+    <plurals name="component_composer_attachments_show_all_count">
+        <item quantity="one">Tout voir, %1$d pièce jointe</item>
+        <item quantity="many">Tout voir, %1$d de pièces jointes</item>
+        <item quantity="other">Tout voir, %1$d pièces jointes</item>
+    </plurals>
+    <plurals name="component_composer_attachments_count">
+        <item quantity="one">%1$d pièce jointe</item>
+        <item quantity="many">%1$d de pièces jointes</item>
+        <item quantity="other">%1$d pièces jointes</item>
+    </plurals>
+    <string name="component_composer_attachments_remove_all">Tout retirer</string>
+    <string name="component_composer_attachments_remove_all_title">Retirer toutes les pièces jointes ?</string>
     <string name="component_composer_send_steer">Envoyer en mode Orienter</string>
     <string name="component_composer_next_permission">Demande d’autorisation suivante</string>
     <string name="session_list_dock_project_filter">Filtre de projet</string>

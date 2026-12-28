@@ -2200,6 +2200,21 @@
     <string name="component_activity_sheet_working_count">У роботі: %1$d</string>
     <string name="session_list_status_retrying">Повторна спроба</string>
     <string name="component_attachment_remove">Видалити %1$s</string>
+    <string name="component_composer_attachments_show_all">Показати всі</string>
+    <plurals name="component_composer_attachments_show_all_count">
+        <item quantity="one">Показати всі, %1$d вкладення</item>
+        <item quantity="few">Показати всі, %1$d вкладення</item>
+        <item quantity="many">Показати всі, %1$d вкладень</item>
+        <item quantity="other">Показати всі, %1$d вкладення</item>
+    </plurals>
+    <plurals name="component_composer_attachments_count">
+        <item quantity="one">%1$d вкладення</item>
+        <item quantity="few">%1$d вкладення</item>
+        <item quantity="many">%1$d вкладень</item>
+        <item quantity="other">%1$d вкладення</item>
+    </plurals>
+    <string name="component_composer_attachments_remove_all">Видалити всі</string>
+    <string name="component_composer_attachments_remove_all_title">Видалити всі вкладення?</string>
     <string name="component_composer_send_steer">Надіслати як спрямування</string>
     <string name="component_composer_next_permission">Наступний запит на дозвіл</string>
     <string name="session_list_dock_project_filter">Фільтр проєктів</string>

@@ -2157,6 +2157,8 @@ struct SessionChatView: View {
             }
         case let .removeAttachment(id):
             viewModel.removeAttachment(id: id)
+        case .removeAllAttachments:
+            viewModel.removeAllAttachments()
         case let .pasteAttachments(providers):
             attachItemProviders(providers, source: .paste)
         case .cancelRevert:
@@ -2287,7 +2289,11 @@ struct SessionChatView: View {
     }
 
     private func attachmentPresentation(_ attachment: Attachment) -> OpenCodeAttachmentPresentation {
-        AttachmentPresentationMapper.presentation(from: attachment)
+        AttachmentPresentationMapper.presentation(
+            from: attachment,
+            loader: viewModel.attachmentImageLoader,
+            directory: boundSession.directory ?? boundSession.worktree
+        )
     }
 
 

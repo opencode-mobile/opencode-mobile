@@ -1,4 +1,3 @@
-import Combine
 import SwiftUI
 import Testing
 import UIKit
@@ -6,20 +5,42 @@ import UIKit
 
 @MainActor
 struct OpenCodeComposerAttachmentTrayTests {
-    private func visible(_ count: Int) -> CGFloat {
-        let content = CGFloat(48 * count + 8 * (count - 1))
-        return ComposerAttachmentTrayRules.visibleHeight(contentHeight: content, count: count, spacing: 8)
+    private func visible(_ spans: [Int]) -> Int {
+        ComposerAttachmentTileRules.visibleCount(spans: spans, columns: 5)
     }
 
-    @Test func upToTwoAttachments_showInFull() {
-        #expect(visible(1) == 48)
-        #expect(visible(2) == 104)
+    @Test func attachmentsThatFit_allShow() {
+        #expect(visible([1]) == 1)
+        #expect(visible([1, 1, 1, 1, 1]) == 5)
+        #expect(visible([1, 2, 1, 1]) == 4)
     }
 
-    @Test func moreAttachments_stopAtTwoAndAHalfRows() {
-        #expect(visible(3) == 136)
-        #expect(visible(14) == 136)
-        #expect(visible(100) == 136)
+    @Test func moreAttachments_leaveRoomForShowAll() {
+        #expect(visible([1, 1, 1, 1, 1, 1]) == 4)
+        #expect(visible([1, 2, 1, 1, 1]) == 3)
+        #expect(visible([2, 2, 2]) == 2)
+        #expect(visible([1, 2, 2, 1]) == 2)
+        #expect(visible(Array(repeating: 1, count: 100)) == 4)
+    }
+
+    @Test(arguments: [272, 342, 364, 700] as [CGFloat]) func tilesFillTheRow(width: CGFloat) {
+        let columns = ComposerAttachmentTileRules.columns(width: width)
+        let row = ComposerAttachmentTileRules.tileWidth(width, columns: columns) * CGFloat(columns)
+            + ComposerAttachmentTileRules.spacing * CGFloat(columns - 1)
+        #expect(abs(row - width) < 0.01)
+    }
+
+    @Test func wideComposers_showMoreColumns() {
+        #expect(ComposerAttachmentTileRules.columns(width: 272) == 5)
+        #expect(ComposerAttachmentTileRules.columns(width: 364) == 5)
+        #expect(ComposerAttachmentTileRules.columns(width: 700) == 9)
+    }
+
+    @Test func removingTheViewedPicture_showsTheOneThatTakesItsPlace() {
+        let ids = ["a", "b", "c"]
+        #expect(ComposerAttachmentReviewState.viewedID(afterRemoving: "a", from: ids) == "b")
+        #expect(ComposerAttachmentReviewState.viewedID(afterRemoving: "c", from: ids) == "b")
+        #expect(ComposerAttachmentReviewState.viewedID(afterRemoving: "a", from: ["a"]) == nil)
     }
 
     private func composer(count: Int, text: String = "") -> some View {
@@ -50,13 +71,13 @@ struct OpenCodeComposerAttachmentTrayTests {
     }
 
     @Test func manyAttachments_doNotGrowTheComposer() {
-        let three = composerHeight(count: 3, offered: 800)
-        #expect(three > composerHeight(count: 2, offered: 800))
-        #expect(abs(composerHeight(count: 30, offered: 800) - three) < 1)
+        let one = composerHeight(count: 1, offered: 800)
+        #expect(one > composerHeight(count: 0, offered: 800))
+        #expect(abs(composerHeight(count: 30, offered: 800) - one) < 1)
     }
 
     @Test func shortScreen_shrinksTheAttachmentsFirst() {
-        let offered = composerHeight(count: 0, offered: 800) + 60
+        let offered = composerHeight(count: 0, offered: 800) + 40
         #expect(composerHeight(count: 14, offered: offered) <= offered + 0.5)
     }
 
@@ -64,83 +85,22 @@ struct OpenCodeComposerAttachmentTrayTests {
     @Test(arguments: ["", "1\n2\n3\n4\n5\n6\n7"])
     func shortScreen_leavesTheTextFieldItsHeight(text: String) throws {
         let withoutAttachments = composerHeight(count: 0, text: text, offered: 800)
-        let roomy = try measured(count: 14, text: text, offered: 800)
-        let tight = try measured(count: 14, text: text, offered: withoutAttachments + 60)
-        #expect(roomy.field > 0)
-        #expect(abs(tight.field - roomy.field) < 1, "field \(tight.field), was \(roomy.field)")
-        #expect(tight.tray < roomy.tray - 1, "tray \(tight.tray), was \(roomy.tray)")
+        let roomy = try fieldHeight(count: 14, text: text, offered: 800)
+        let tight = try fieldHeight(count: 14, text: text, offered: withoutAttachments + 40)
+        #expect(roomy > 0)
+        #expect(abs(tight - roomy) < 1, "field \(tight), was \(roomy)")
     }
 
-    private func measured(count: Int, text: String, offered height: CGFloat) throws -> (field: CGFloat, tray: CGFloat) {
+    private func fieldHeight(count: Int, text: String, offered height: CGFloat) throws -> CGFloat {
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: height))
         window.rootViewController = UIHostingController(rootView: composer(count: count, text: text))
         window.isHidden = false
         defer { window.isHidden = true }
         window.layoutIfNeeded()
-        let scrollViews = Self.scrollViews(in: window)
-        let field = try #require(scrollViews.first { $0 is UITextView })
-        // The model chips scroll too, but sideways.
-        let tray = try #require(scrollViews.first { !($0 is UITextView) && $0.contentSize.height > 500 })
-        return (field.bounds.height, tray.bounds.height)
-    }
-
-    /// Follows the scroll itself: how long the animation takes depends on how busy the machine is.
-    @Test(.timeLimit(.minutes(1))) func manyAttachments_scrollAndFollowANewOne() async throws {
-        let model = TrayModel(count: 14)
-        // Without a scene SwiftUI never runs the scroll animation.
-        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
-        let window = UIWindow(windowScene: scene)
-        window.frame = CGRect(x: 0, y: 0, width: 390, height: 800)
-        window.rootViewController = UIHostingController(rootView: TrayHost(model: model))
-        window.isHidden = false
-        defer { window.isHidden = true }
-        window.layoutIfNeeded()
-
-        let scrollView = try #require(Self.scrollViews(in: window).first)
-        #expect(scrollView.isScrollEnabled)
-        #expect(scrollView.contentSize.height > scrollView.bounds.height * 3)
-        #expect(scrollView.contentOffset.y < 1)
-
-        model.count = 15
-        // Buffered: the publisher's own `values` drops a change that lands between two reads, and
-        // the last one is the one that matters.
-        let (offsets, continuation) = AsyncStream.makeStream(of: CGPoint.self)
-        let observation = scrollView.publisher(for: \.contentOffset).sink { continuation.yield($0) }
-        defer { observation.cancel() }
-        for await _ in offsets where Self.isAtEnd(scrollView) {
-            break
-        }
-        #expect(Self.isAtEnd(scrollView))
-    }
-
-    private static func isAtEnd(_ scrollView: UIScrollView) -> Bool {
-        scrollView.contentOffset.y > 0
-            && abs(scrollView.contentOffset.y + scrollView.bounds.height - scrollView.contentSize.height) < 1
+        return try #require(Self.scrollViews(in: window).first { $0 is UITextView }).bounds.height
     }
 
     private static func scrollViews(in view: UIView) -> [UIScrollView] {
         (view as? UIScrollView).map { [$0] } ?? view.subviews.flatMap(scrollViews(in:))
-    }
-}
-
-@Observable @MainActor
-private final class TrayModel {
-    var count: Int
-
-    init(count: Int) {
-        self.count = count
-    }
-}
-
-private struct TrayHost: View {
-    let model: TrayModel
-
-    var body: some View {
-        OpenCodeComposerAttachmentTray(
-            attachments: (0 ..< model.count).map {
-                OpenCodeAttachmentPresentation(id: "\($0)", filename: "shot-\($0).png", variant: .image)
-            },
-            onRemove: { _ in }
-        )
     }
 }

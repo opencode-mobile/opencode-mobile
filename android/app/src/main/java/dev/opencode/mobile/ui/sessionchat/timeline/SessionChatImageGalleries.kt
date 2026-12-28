@@ -9,6 +9,7 @@ import dev.opencode.mobile.domain.message.ToolImageThumbnails
 import dev.opencode.mobile.ui.components.OpenCodeAttachmentImageSource
 import dev.opencode.mobile.ui.components.OpenCodeGalleryImage
 import dev.opencode.mobile.ui.components.OpenCodeGalleryImageLoader
+import dev.opencode.mobile.ui.components.readLocalImage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -232,6 +233,7 @@ class SessionChatGalleryImageLoader(
                 is OpenCodeAttachmentImageSource.ServerPath -> serverLoader(imageSource)
                 is OpenCodeAttachmentImageSource.DataUrl ->
                     withContext(Dispatchers.Default) { AttachmentDataUrl.decode(imageSource.dataUrl, imageSource.mime) }
+                is OpenCodeAttachmentImageSource.LocalFile -> readLocalImage(imageSource.path)
                 null -> {
                     val loader = fullImageLoader ?: error("full image unavailable here")
                     val messageId = source.messageId ?: error("image has no message")

@@ -1980,6 +1980,17 @@
     <string name="component_activity_sheet_working_count">در حال کار %1$d</string>
     <string name="session_list_status_retrying">در حال تلاش دوباره</string>
     <string name="component_attachment_remove">حذف %1$s</string>
+    <string name="component_composer_attachments_show_all">نمایش همه</string>
+    <plurals name="component_composer_attachments_show_all_count">
+        <item quantity="one">نمایش همه، %1$d پیوست</item>
+        <item quantity="other">نمایش همه، %1$d پیوست</item>
+    </plurals>
+    <plurals name="component_composer_attachments_count">
+        <item quantity="one">%1$d پیوست</item>
+        <item quantity="other">%1$d پیوست</item>
+    </plurals>
+    <string name="component_composer_attachments_remove_all">حذف همه</string>
+    <string name="component_composer_attachments_remove_all_title">همه‌ی پیوست‌ها حذف شود؟</string>
     <string name="component_composer_send_steer">ارسال برای هدایت</string>
     <string name="component_composer_next_permission">درخواست مجوز بعدی</string>
     <string name="session_list_dock_project_filter">فیلتر پروژه</string>

@@ -2090,6 +2090,19 @@
     <string name="component_activity_sheet_working_count">עובד %1$d</string>
     <string name="session_list_status_retrying">מנסה שוב</string>
     <string name="component_attachment_remove">הסר את %1$s</string>
+    <string name="component_composer_attachments_show_all">הצג הכול</string>
+    <plurals name="component_composer_attachments_show_all_count">
+        <item quantity="one">הצג הכול, קובץ מצורף אחד</item>
+        <item quantity="two">הצג הכול, %1$d קבצים מצורפים</item>
+        <item quantity="other">הצג הכול, %1$d קבצים מצורפים</item>
+    </plurals>
+    <plurals name="component_composer_attachments_count">
+        <item quantity="one">קובץ מצורף אחד</item>
+        <item quantity="two">%1$d קבצים מצורפים</item>
+        <item quantity="other">%1$d קבצים מצורפים</item>
+    </plurals>
+    <string name="component_composer_attachments_remove_all">הסר הכול</string>
+    <string name="component_composer_attachments_remove_all_title">להסיר את כל הקבצים המצורפים?</string>
     <string name="component_composer_send_steer">שלח כהכוונה</string>
     <string name="component_composer_next_permission">בקשת ההרשאה הבאה</string>
     <string name="session_list_dock_project_filter">סינון פרויקטים</string>

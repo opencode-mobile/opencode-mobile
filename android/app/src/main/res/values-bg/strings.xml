@@ -1980,6 +1980,17 @@
     <string name="component_activity_sheet_working_count">В работа %1$d</string>
     <string name="session_list_status_retrying">Повторен опит</string>
     <string name="component_attachment_remove">Премахване на %1$s</string>
+    <string name="component_composer_attachments_show_all">Всички</string>
+    <plurals name="component_composer_attachments_show_all_count">
+        <item quantity="one">Показване на всички, %1$d прикачен файл</item>
+        <item quantity="other">Показване на всички, %1$d прикачени файла</item>
+    </plurals>
+    <plurals name="component_composer_attachments_count">
+        <item quantity="one">%1$d прикачен файл</item>
+        <item quantity="other">%1$d прикачени файла</item>
+    </plurals>
+    <string name="component_composer_attachments_remove_all">Премахване на всички</string>
+    <string name="component_composer_attachments_remove_all_title">Да се премахнат ли всички прикачени файлове?</string>
     <string name="component_composer_send_steer">Изпрати като насочване</string>
     <string name="component_composer_next_permission">Следваща заявка за разрешение</string>
     <string name="session_list_dock_project_filter">Филтър по проект</string>

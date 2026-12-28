@@ -2200,6 +2200,21 @@
     <string name="component_activity_sheet_working_count">Pracuje %1$d</string>
     <string name="session_list_status_retrying">Ponawianie</string>
     <string name="component_attachment_remove">Usuń: %1$s</string>
+    <string name="component_composer_attachments_show_all">Pokaż wszystkie</string>
+    <plurals name="component_composer_attachments_show_all_count">
+        <item quantity="one">Pokaż wszystkie, %1$d załącznik</item>
+        <item quantity="few">Pokaż wszystkie, %1$d załączniki</item>
+        <item quantity="many">Pokaż wszystkie, %1$d załączników</item>
+        <item quantity="other">Pokaż wszystkie, %1$d załącznika</item>
+    </plurals>
+    <plurals name="component_composer_attachments_count">
+        <item quantity="one">%1$d załącznik</item>
+        <item quantity="few">%1$d załączniki</item>
+        <item quantity="many">%1$d załączników</item>
+        <item quantity="other">%1$d załącznika</item>
+    </plurals>
+    <string name="component_composer_attachments_remove_all">Usuń wszystkie</string>
+    <string name="component_composer_attachments_remove_all_title">Usunąć wszystkie załączniki?</string>
     <string name="component_composer_send_steer">Wyślij jako sterowanie</string>
     <string name="component_composer_next_permission">Następna prośba o uprawnienie</string>
     <string name="session_list_dock_project_filter">Filtr projektów</string>

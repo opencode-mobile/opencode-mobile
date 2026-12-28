@@ -2200,6 +2200,21 @@
     <string name="component_activity_sheet_working_count">Dirba %1$d</string>
     <string name="session_list_status_retrying">Bandoma dar kartą</string>
     <string name="component_attachment_remove">Pašalinti %1$s</string>
+    <string name="component_composer_attachments_show_all">Rodyti visus</string>
+    <plurals name="component_composer_attachments_show_all_count">
+        <item quantity="one">Rodyti visus, %1$d priedas</item>
+        <item quantity="few">Rodyti visus, %1$d priedai</item>
+        <item quantity="many">Rodyti visus, %1$d priedo</item>
+        <item quantity="other">Rodyti visus, %1$d priedų</item>
+    </plurals>
+    <plurals name="component_composer_attachments_count">
+        <item quantity="one">%1$d priedas</item>
+        <item quantity="few">%1$d priedai</item>
+        <item quantity="many">%1$d priedo</item>
+        <item quantity="other">%1$d priedų</item>
+    </plurals>
+    <string name="component_composer_attachments_remove_all">Pašalinti visus</string>
+    <string name="component_composer_attachments_remove_all_title">Pašalinti visus priedus?</string>
     <string name="component_composer_send_steer">Siųsti kaip nukreipimą</string>
     <string name="component_composer_next_permission">Kitas leidimo prašymas</string>
     <string name="session_list_dock_project_filter">Projektų filtras</string>

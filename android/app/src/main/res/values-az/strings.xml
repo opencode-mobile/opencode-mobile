@@ -1980,6 +1980,17 @@
     <string name="component_activity_sheet_working_count">İşləyir: %1$d</string>
     <string name="session_list_status_retrying">Yenidən cəhd edilir</string>
     <string name="component_attachment_remove">%1$s faylını çıxar</string>
+    <string name="component_composer_attachments_show_all">Hamısını göstər</string>
+    <plurals name="component_composer_attachments_show_all_count">
+        <item quantity="one">Hamısını göstər, %1$d qoşma</item>
+        <item quantity="other">Hamısını göstər, %1$d qoşma</item>
+    </plurals>
+    <plurals name="component_composer_attachments_count">
+        <item quantity="one">%1$d qoşma</item>
+        <item quantity="other">%1$d qoşma</item>
+    </plurals>
+    <string name="component_composer_attachments_remove_all">Hamısını çıxar</string>
+    <string name="component_composer_attachments_remove_all_title">Bütün qoşmalar çıxarılsın?</string>
     <string name="component_composer_send_steer">İstiqamətləndirmə kimi göndər</string>
     <string name="component_composer_next_permission">Növbəti icazə sorğusu</string>
     <string name="session_list_dock_project_filter">Layihə filtri</string>

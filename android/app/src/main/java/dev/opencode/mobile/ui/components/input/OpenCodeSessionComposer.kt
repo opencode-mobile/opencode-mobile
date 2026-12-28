@@ -303,6 +303,9 @@ sealed interface OpenCodeSessionComposerAction {
         val id: String,
     ) : OpenCodeSessionComposerAction
 
+    /** Every attachment goes; the composer has already asked for confirmation. */
+    data object RemoveAllAttachments : OpenCodeSessionComposerAction
+
     /** An image or file was pasted into the prompt; only sent while [OpenCodeSessionComposerState.Prompt.attachEnabled]. */
     data class PasteContent(
         val content: OpenCodeComposerPastedContent,
@@ -832,6 +835,16 @@ private fun ColumnScope.PromptEntryContent(
         focus.attachPromptInput()
         onDispose { focus.detachPromptInput() }
     }
+    val attachmentReview = rememberComposerAttachmentReview()
+    val removeAttachment: (String) -> Unit = { onAction(OpenCodeSessionComposerAction.RemoveAttachment(it)) }
+    OpenCodeComposerAttachmentReview(
+        state = attachmentReview,
+        attachments = state.attachments,
+        addEnabled = state.attachEnabled,
+        onAdd = { onAction(OpenCodeSessionComposerAction.Attach) },
+        onRemove = removeAttachment,
+        onRemoveAll = { onAction(OpenCodeSessionComposerAction.RemoveAllAttachments) },
+    )
     if (state.showPendingRevert || state.attachments.isNotEmpty()) {
         Column(
             // The text field and the action rows measure first; the attachments take what is left.
@@ -844,7 +857,9 @@ private fun ColumnScope.PromptEntryContent(
             if (state.attachments.isNotEmpty()) {
                 OpenCodeComposerAttachmentTray(
                     attachments = state.attachments,
-                    onRemove = { onAction(OpenCodeSessionComposerAction.RemoveAttachment(it)) },
+                    onOpen = attachmentReview::view,
+                    onShowAll = attachmentReview::showAll,
+                    onRemove = removeAttachment,
                     modifier = Modifier.weight(1f, fill = false),
                 )
             }

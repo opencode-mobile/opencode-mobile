@@ -354,6 +354,8 @@ enum OpenCodeSessionComposerAction {
     case attach
     case openCommands
     case removeAttachment(String)
+    /// Every attachment goes; the composer has already asked for confirmation.
+    case removeAllAttachments
     /// An image or file was pasted into the prompt; only sent while the prompt's `attachEnabled`.
     case pasteAttachments([NSItemProvider])
     case cancelRevert
@@ -458,6 +460,8 @@ struct OpenCodeSessionComposer: View {
     @State private var focusWasInPrompt = false
     /// ↑ / ↓ prompt recall.
     @State private var historyBrowser = OpenCodePromptHistoryBrowser()
+    /// The "Show all" sheet and picture viewer over the prompt's attachments.
+    @State private var attachmentReview = ComposerAttachmentReviewState()
     @Environment(\.layoutDirection) private var layoutDirection
 
     init(
@@ -745,9 +749,12 @@ struct OpenCodeSessionComposer: View {
                         pendingRevertChip
                     }
                     if !prompt.attachments.isEmpty {
-                        OpenCodeComposerAttachmentTray(attachments: prompt.attachments) { id in
-                            onAction(.removeAttachment(id))
-                        }
+                        OpenCodeComposerAttachmentTray(
+                            attachments: prompt.attachments,
+                            onOpen: { attachmentReview.viewedID = $0 },
+                            onShowAll: { attachmentReview.allShown = true },
+                            onRemove: { onAction(.removeAttachment($0)) }
+                        )
                     }
                 }
             }
@@ -799,6 +806,14 @@ struct OpenCodeSessionComposer: View {
             )
             .padding(.horizontal, 4)
             .padding(.vertical, 4)
+            .composerAttachmentReview(
+                $attachmentReview,
+                attachments: prompt.attachments,
+                addEnabled: prompt.attachEnabled,
+                onAdd: { onAction(.attach) },
+                onRemove: { onAction(.removeAttachment($0)) },
+                onRemoveAll: { onAction(.removeAllAttachments) }
+            )
 
             if let footnote = prompt.footnote {
                 Text(footnote.text)

@@ -232,6 +232,21 @@
     ],
     "ready": "Glass unavailable"
   },
+  "composer-attachments-few": {
+    "about": "The composer with three attachments, one uploading, in the Component Gallery",
+    "steps": [
+      { "tap": "More options" },
+      { "tap": "Settings" },
+      { "scroll": "About" },
+      { "tap": "About" },
+      { "tap": "Developer Tools" },
+      { "tap": "Component Gallery" },
+      { "scroll": "Session Composer" },
+      { "tap": "Session Composer" },
+      { "tap": "Attachments" }
+    ],
+    "ready": "Remove requirements.pdf"
+  },
   "composer-attachments": {
     "about": "The composer with 14 attachments, in the Component Gallery",
     "steps": [
@@ -245,7 +260,23 @@
       { "tap": "Session Composer" },
       { "tap": "Many files" }
     ],
-    "ready": "screenshot-1.png"
+    "ready": "Show all, 14 attachments"
+  },
+  "composer-attachments-all": {
+    "about": "The sheet with all 14 attachments, in the Component Gallery",
+    "steps": [
+      { "tap": "More options" },
+      { "tap": "Settings" },
+      { "scroll": "About" },
+      { "tap": "About" },
+      { "tap": "Developer Tools" },
+      { "tap": "Component Gallery" },
+      { "scroll": "Session Composer" },
+      { "tap": "Session Composer" },
+      { "tap": "Many files" },
+      { "tap": "Show all, 14 attachments" }
+    ],
+    "ready": "Remove all"
   },
   "search-input": {
     "about": "Text Input as a search field with text, in the Component Gallery",

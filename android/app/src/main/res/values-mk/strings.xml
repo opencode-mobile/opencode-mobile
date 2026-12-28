@@ -1980,6 +1980,17 @@
     <string name="component_activity_sheet_working_count">Работи %1$d</string>
     <string name="session_list_status_retrying">Повторен обид</string>
     <string name="component_attachment_remove">Отстрани %1$s</string>
+    <string name="component_composer_attachments_show_all">Прикажи сè</string>
+    <plurals name="component_composer_attachments_show_all_count">
+        <item quantity="one">Прикажи сè, %1$d прилог</item>
+        <item quantity="other">Прикажи сè, %1$d прилози</item>
+    </plurals>
+    <plurals name="component_composer_attachments_count">
+        <item quantity="one">%1$d прилог</item>
+        <item quantity="other">%1$d прилози</item>
+    </plurals>
+    <string name="component_composer_attachments_remove_all">Отстрани сè</string>
+    <string name="component_composer_attachments_remove_all_title">Да се отстранат ли сите прилози?</string>
     <string name="component_composer_send_steer">Испрати како насочување</string>
     <string name="component_composer_next_permission">Следно барање за дозвола</string>
     <string name="session_list_dock_project_filter">Филтер за проекти</string>

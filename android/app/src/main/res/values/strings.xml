@@ -2347,6 +2347,22 @@
     <string name="session_list_status_retrying">Retrying</string>
     <!-- %1$s is the file name. -->
     <string name="component_attachment_remove">Remove %1$s</string>
+    <!-- On a very small tile in the message composer, under "+11": opens every attachment. Keep it as short as possible, two short words at most. -->
+    <string name="component_composer_attachments_show_all">Show all</string>
+    <!-- Accessibility label of that tile. %1$d is the number of files attached to the message. -->
+    <plurals name="component_composer_attachments_show_all_count">
+        <item quantity="one">Show all, %1$d attachment</item>
+        <item quantity="other">Show all, %1$d attachments</item>
+    </plurals>
+    <!-- Title of the sheet with every file attached to the message being written. -->
+    <plurals name="component_composer_attachments_count">
+        <item quantity="one">%1$d attachment</item>
+        <item quantity="other">%1$d attachments</item>
+    </plurals>
+    <!-- Button in the title row of that sheet, and the confirming button of the dialog it opens. Keep it short. -->
+    <string name="component_composer_attachments_remove_all">Remove all</string>
+    <!-- Title of the dialog that confirms removing every attachment from the message being written. -->
+    <string name="component_composer_attachments_remove_all_title">Remove all attachments?</string>
     <string name="component_composer_send_steer">Send as Steer</string>
     <string name="component_composer_next_permission">Next permission request</string>
     <string name="session_list_dock_project_filter">Project filter</string>

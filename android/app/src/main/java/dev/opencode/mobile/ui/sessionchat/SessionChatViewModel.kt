@@ -1116,6 +1116,11 @@ class SessionChatViewModel
             composer.removeAttachment(id)
         }
 
+        fun removeAllAttachments() {
+            logAction(ProductAnalytics.Action.COMPOSER_REMOVE_ALL_ATTACHMENTS)
+            composer.removeAllAttachments()
+        }
+
         fun reportAttachmentError(rejection: AttachmentRejection) {
             composer.reportAttachmentError(rejection)
         }

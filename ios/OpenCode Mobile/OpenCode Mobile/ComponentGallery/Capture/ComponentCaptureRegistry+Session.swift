@@ -35,6 +35,7 @@ private extension ComponentCaptureRegistry {
             ("mentions", .mentions),
             ("active", .active),
             ("attachments", .attachments),
+            ("many-attachments", .manyAttachments),
             ("revert", .revert),
             ("shell", .shell),
             ("btw", .sideQuestion),

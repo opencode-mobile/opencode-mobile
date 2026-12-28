@@ -1980,6 +1980,17 @@
     <string name="component_activity_sheet_working_count">Ажиллаж байна %1$d</string>
     <string name="session_list_status_retrying">Дахин оролдож байна</string>
     <string name="component_attachment_remove">Хасах: %1$s</string>
+    <string name="component_composer_attachments_show_all">Бүгдийг үзэх</string>
+    <plurals name="component_composer_attachments_show_all_count">
+        <item quantity="one">Бүгдийг үзэх, %1$d хавсралт</item>
+        <item quantity="other">Бүгдийг үзэх, %1$d хавсралт</item>
+    </plurals>
+    <plurals name="component_composer_attachments_count">
+        <item quantity="one">%1$d хавсралт</item>
+        <item quantity="other">%1$d хавсралт</item>
+    </plurals>
+    <string name="component_composer_attachments_remove_all">Бүгдийг хасах</string>
+    <string name="component_composer_attachments_remove_all_title">Бүх хавсралтыг хасах уу?</string>
     <string name="component_composer_send_steer">Чиглүүлэх байдлаар илгээх</string>
     <string name="component_composer_next_permission">Дараагийн зөвшөөрлийн хүсэлт</string>
     <string name="session_list_dock_project_filter">Төслийн шүүлтүүр</string>

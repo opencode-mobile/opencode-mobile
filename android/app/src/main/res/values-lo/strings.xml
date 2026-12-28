@@ -1870,6 +1870,15 @@
     <string name="component_activity_sheet_working_count">ກຳລັງເຮັດວຽກ %1$d</string>
     <string name="session_list_status_retrying">ກຳລັງລອງໃໝ່</string>
     <string name="component_attachment_remove">ລຶບ %1$s</string>
+    <string name="component_composer_attachments_show_all">ເບິ່ງທັງໝົດ</string>
+    <plurals name="component_composer_attachments_show_all_count">
+        <item quantity="other">ເບິ່ງທັງໝົດ, %1$d ໄຟລ໌ແນບ</item>
+    </plurals>
+    <plurals name="component_composer_attachments_count">
+        <item quantity="other">%1$d ໄຟລ໌ແນບ</item>
+    </plurals>
+    <string name="component_composer_attachments_remove_all">ລຶບທັງໝົດ</string>
+    <string name="component_composer_attachments_remove_all_title">ລຶບໄຟລ໌ແນບທັງໝົດບໍ?</string>
     <string name="component_composer_send_steer">ສົ່ງເປັນການຊີ້ນຳ</string>
     <string name="component_composer_next_permission">ຄຳຂໍອະນຸຍາດຖັດໄປ</string>
     <string name="session_list_dock_project_filter">ຕົວກັ່ນຕອງໂຄງການ</string>

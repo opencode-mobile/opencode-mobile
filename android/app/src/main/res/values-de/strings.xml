@@ -1980,6 +1980,17 @@
     <string name="component_activity_sheet_working_count">Arbeitet %1$d</string>
     <string name="session_list_status_retrying">Neuer Versuch</string>
     <string name="component_attachment_remove">%1$s entfernen</string>
+    <string name="component_composer_attachments_show_all">Alle zeigen</string>
+    <plurals name="component_composer_attachments_show_all_count">
+        <item quantity="one">Alle zeigen, %1$d Anhang</item>
+        <item quantity="other">Alle zeigen, %1$d Anhänge</item>
+    </plurals>
+    <plurals name="component_composer_attachments_count">
+        <item quantity="one">%1$d Anhang</item>
+        <item quantity="other">%1$d Anhänge</item>
+    </plurals>
+    <string name="component_composer_attachments_remove_all">Alle entfernen</string>
+    <string name="component_composer_attachments_remove_all_title">Alle Anhänge entfernen?</string>
     <string name="component_composer_send_steer">Senden (Steuern)</string>
     <string name="component_composer_next_permission">Nächste Berechtigungsanfrage</string>
     <string name="session_list_dock_project_filter">Projektfilter</string>

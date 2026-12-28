@@ -1980,6 +1980,17 @@
     <string name="component_activity_sheet_working_count">Bezig %1$d</string>
     <string name="session_list_status_retrying">Nieuwe poging</string>
     <string name="component_attachment_remove">%1$s verwijderen</string>
+    <string name="component_composer_attachments_show_all">Alles tonen</string>
+    <plurals name="component_composer_attachments_show_all_count">
+        <item quantity="one">Alles tonen, %1$d bijlage</item>
+        <item quantity="other">Alles tonen, %1$d bijlagen</item>
+    </plurals>
+    <plurals name="component_composer_attachments_count">
+        <item quantity="one">%1$d bijlage</item>
+        <item quantity="other">%1$d bijlagen</item>
+    </plurals>
+    <string name="component_composer_attachments_remove_all">Alles verwijderen</string>
+    <string name="component_composer_attachments_remove_all_title">Alle bijlagen verwijderen?</string>
     <string name="component_composer_send_steer">Verzenden als bijsturing</string>
     <string name="component_composer_next_permission">Volgend toestemmingsverzoek</string>
     <string name="session_list_dock_project_filter">Projectfilter</string>

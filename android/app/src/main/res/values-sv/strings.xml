@@ -1980,6 +1980,17 @@
     <string name="component_activity_sheet_working_count">Arbetar %1$d</string>
     <string name="session_list_status_retrying">Försöker igen</string>
     <string name="component_attachment_remove">Ta bort %1$s</string>
+    <string name="component_composer_attachments_show_all">Visa alla</string>
+    <plurals name="component_composer_attachments_show_all_count">
+        <item quantity="one">Visa alla, %1$d bilaga</item>
+        <item quantity="other">Visa alla, %1$d bilagor</item>
+    </plurals>
+    <plurals name="component_composer_attachments_count">
+        <item quantity="one">%1$d bilaga</item>
+        <item quantity="other">%1$d bilagor</item>
+    </plurals>
+    <string name="component_composer_attachments_remove_all">Ta bort alla</string>
+    <string name="component_composer_attachments_remove_all_title">Ta bort alla bilagor?</string>
     <string name="component_composer_send_steer">Skicka som styrning</string>
     <string name="component_composer_next_permission">Nästa behörighetsbegäran</string>
     <string name="session_list_dock_project_filter">Projektfilter</string>

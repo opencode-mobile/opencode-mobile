@@ -1980,6 +1980,17 @@
     <string name="component_activity_sheet_working_count">काम गर्दैछ %1$d</string>
     <string name="session_list_status_retrying">फेरि प्रयास गर्दै</string>
     <string name="component_attachment_remove">%1$s हटाउनुहोस्</string>
+    <string name="component_composer_attachments_show_all">सबै हेर्नुहोस्</string>
+    <plurals name="component_composer_attachments_show_all_count">
+        <item quantity="one">सबै हेर्नुहोस्, %1$d संलग्नक</item>
+        <item quantity="other">सबै हेर्नुहोस्, %1$d संलग्नक</item>
+    </plurals>
+    <plurals name="component_composer_attachments_count">
+        <item quantity="one">%1$d संलग्नक</item>
+        <item quantity="other">%1$d संलग्नक</item>
+    </plurals>
+    <string name="component_composer_attachments_remove_all">सबै हटाउनुहोस्</string>
+    <string name="component_composer_attachments_remove_all_title">सबै संलग्नक हटाउने?</string>
     <string name="component_composer_send_steer">दिशा दिएर पठाउनुहोस्</string>
     <string name="component_composer_next_permission">अर्को अनुमति अनुरोध</string>
     <string name="session_list_dock_project_filter">परियोजना फिल्टर</string>

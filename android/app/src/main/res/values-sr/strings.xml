@@ -2090,6 +2090,19 @@
     <string name="component_activity_sheet_working_count">Рад %1$d</string>
     <string name="session_list_status_retrying">Поновни покушај</string>
     <string name="component_attachment_remove">Уклони %1$s</string>
+    <string name="component_composer_attachments_show_all">Прикажи све</string>
+    <plurals name="component_composer_attachments_show_all_count">
+        <item quantity="one">Прикажи све, %1$d прилог</item>
+        <item quantity="few">Прикажи све, %1$d прилога</item>
+        <item quantity="other">Прикажи све, %1$d прилога</item>
+    </plurals>
+    <plurals name="component_composer_attachments_count">
+        <item quantity="one">%1$d прилог</item>
+        <item quantity="few">%1$d прилога</item>
+        <item quantity="other">%1$d прилога</item>
+    </plurals>
+    <string name="component_composer_attachments_remove_all">Уклони све</string>
+    <string name="component_composer_attachments_remove_all_title">Уклонити све прилоге?</string>
     <string name="component_composer_send_steer">Пошаљи као „Усмери“</string>
     <string name="component_composer_next_permission">Следећи захтев за дозволу</string>
     <string name="session_list_dock_project_filter">Филтер пројеката</string>

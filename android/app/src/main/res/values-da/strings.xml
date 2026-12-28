@@ -1980,6 +1980,17 @@
     <string name="component_activity_sheet_working_count">Arbejder %1$d</string>
     <string name="session_list_status_retrying">Prøver igen</string>
     <string name="component_attachment_remove">Fjern %1$s</string>
+    <string name="component_composer_attachments_show_all">Vis alle</string>
+    <plurals name="component_composer_attachments_show_all_count">
+        <item quantity="one">Vis alle, %1$d vedhæftning</item>
+        <item quantity="other">Vis alle, %1$d vedhæftninger</item>
+    </plurals>
+    <plurals name="component_composer_attachments_count">
+        <item quantity="one">%1$d vedhæftning</item>
+        <item quantity="other">%1$d vedhæftninger</item>
+    </plurals>
+    <string name="component_composer_attachments_remove_all">Fjern alle</string>
+    <string name="component_composer_attachments_remove_all_title">Fjern alle vedhæftninger?</string>
     <string name="component_composer_send_steer">Send som Styr</string>
     <string name="component_composer_next_permission">Næste tilladelsesanmodning</string>
     <string name="session_list_dock_project_filter">Projektfilter</string>

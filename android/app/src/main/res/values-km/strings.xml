@@ -1870,6 +1870,15 @@
     <string name="component_activity_sheet_working_count">កំពុងធ្វើការ %1$d</string>
     <string name="session_list_status_retrying">កំពុងព្យាយាមម្តងទៀត</string>
     <string name="component_attachment_remove">ដក %1$s ចេញ</string>
+    <string name="component_composer_attachments_show_all">មើលទាំងអស់</string>
+    <plurals name="component_composer_attachments_show_all_count">
+        <item quantity="other">មើលទាំងអស់ ឯកសារភ្ជាប់ %1$d</item>
+    </plurals>
+    <plurals name="component_composer_attachments_count">
+        <item quantity="other">ឯកសារភ្ជាប់ %1$d</item>
+    </plurals>
+    <string name="component_composer_attachments_remove_all">ដកចេញទាំងអស់</string>
+    <string name="component_composer_attachments_remove_all_title">ដកឯកសារភ្ជាប់ទាំងអស់ចេញ?</string>
     <string name="component_composer_send_steer">ផ្ញើជាការណែនាំ</string>
     <string name="component_composer_next_permission">សំណើសុំការអនុញ្ញាតបន្ទាប់</string>
     <string name="session_list_dock_project_filter">តម្រងគម្រោង</string>

@@ -2200,6 +2200,21 @@
     <string name="component_activity_sheet_working_count">Pracuje se (%1$d)</string>
     <string name="session_list_status_retrying">Opakování</string>
     <string name="component_attachment_remove">Odebrat %1$s</string>
+    <string name="component_composer_attachments_show_all">Zobrazit vše</string>
+    <plurals name="component_composer_attachments_show_all_count">
+        <item quantity="one">Zobrazit vše, %1$d příloha</item>
+        <item quantity="few">Zobrazit vše, %1$d přílohy</item>
+        <item quantity="many">Zobrazit vše, %1$d přílohy</item>
+        <item quantity="other">Zobrazit vše, %1$d příloh</item>
+    </plurals>
+    <plurals name="component_composer_attachments_count">
+        <item quantity="one">%1$d příloha</item>
+        <item quantity="few">%1$d přílohy</item>
+        <item quantity="many">%1$d přílohy</item>
+        <item quantity="other">%1$d příloh</item>
+    </plurals>
+    <string name="component_composer_attachments_remove_all">Odebrat vše</string>
+    <string name="component_composer_attachments_remove_all_title">Odebrat všechny přílohy?</string>
     <string name="component_composer_send_steer">Odeslat jako nasměrování</string>
     <string name="component_composer_next_permission">Další žádost o oprávnění</string>
     <string name="session_list_dock_project_filter">Filtr projektů</string>

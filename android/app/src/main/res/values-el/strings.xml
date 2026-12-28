@@ -1980,6 +1980,17 @@
     <string name="component_activity_sheet_working_count">Σε εξέλιξη · βήματα: %1$d</string>
     <string name="session_list_status_retrying">Επανάληψη</string>
     <string name="component_attachment_remove">Αφαίρεση του %1$s</string>
+    <string name="component_composer_attachments_show_all">Εμφάνιση όλων</string>
+    <plurals name="component_composer_attachments_show_all_count">
+        <item quantity="one">Εμφάνιση όλων, %1$d συνημμένο</item>
+        <item quantity="other">Εμφάνιση όλων, %1$d συνημμένα</item>
+    </plurals>
+    <plurals name="component_composer_attachments_count">
+        <item quantity="one">%1$d συνημμένο</item>
+        <item quantity="other">%1$d συνημμένα</item>
+    </plurals>
+    <string name="component_composer_attachments_remove_all">Αφαίρεση όλων</string>
+    <string name="component_composer_attachments_remove_all_title">Αφαίρεση όλων των συνημμένων;</string>
     <string name="component_composer_send_steer">Αποστολή ως Καθοδήγηση</string>
     <string name="component_composer_next_permission">Επόμενο αίτημα άδειας</string>
     <string name="session_list_dock_project_filter">Φίλτρο έργου</string>

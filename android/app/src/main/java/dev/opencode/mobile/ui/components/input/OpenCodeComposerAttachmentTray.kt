@@ -1,87 +1,104 @@
 package dev.opencode.mobile.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.unit.dp
-import kotlin.math.roundToInt
+import dev.opencode.mobile.R
 
-/** How much of the prompt's attachment list shows before it scrolls. */
-internal object ComposerAttachmentTrayRules {
-    /** The half row shows that the list goes on. */
-    const val MAX_VISIBLE_ROWS = 2.5f
+/** How the composer's one row of attachment tiles is divided. Widths are in dp. */
+internal object ComposerAttachmentTileRules {
+    const val SPACING = 8f
+    const val PREFERRED_TILE = 64f
+
+    /** Narrow phones get smaller tiles rather than fewer. */
+    const val MIN_COLUMNS = 5
+
+    fun columns(width: Float): Int = ((width + SPACING) / (PREFERRED_TILE + SPACING)).toInt().coerceAtLeast(MIN_COLUMNS)
+
+    /** Width of a tile that spans [span] of [columns]; the row always fills [width]. */
+    fun tileWidth(
+        width: Float,
+        columns: Int,
+        span: Int = 1,
+    ): Float {
+        val column = (width - SPACING * (columns - 1)) / columns
+        return (column * span + SPACING * (span - 1)).coerceAtLeast(0f)
+    }
+
+    /** A picture is one column; a file takes two, so its name can be read. */
+    fun span(variant: OpenCodeAttachmentVariant): Int = if (variant == OpenCodeAttachmentVariant.Image) 1 else 2
 
     /**
-     * Height of the list for [count] equal rows that are [contentHeight] tall together, with
-     * [spacing] between them. Taken from the measured rows, so it follows the text size.
+     * How many of the attachments with these [spans] show: all of them when they fit, else as many
+     * as fit beside the "Show all" tile, which takes the columns that are left.
      */
-    fun visibleHeight(
-        contentHeight: Int,
-        count: Int,
-        spacing: Int,
+    fun visibleCount(
+        spans: List<Int>,
+        columns: Int,
     ): Int {
-        if (count <= MAX_VISIBLE_ROWS) return contentHeight
-        val rowHeight = (contentHeight - spacing * (count - 1)) / count.toFloat()
-        val fullRows = MAX_VISIBLE_ROWS.toInt()
-        return (rowHeight * MAX_VISIBLE_ROWS + spacing * fullRows).roundToInt().coerceAtMost(contentHeight)
+        if (spans.sum() <= columns) return spans.size
+        var used = 0
+        return spans.takeWhile { span ->
+            used += span
+            used < columns
+        }.size
     }
 }
 
 /**
- * The prompt's attachments: a list that scrolls past [ComposerAttachmentTrayRules.MAX_VISIBLE_ROWS]
- * rows, and shrinks further when offered less, so the text field and Send always stay on screen.
+ * The prompt's attachments in one row of tiles, whatever their number: a few show in full, and
+ * past that the last tile is "+N, Show all". Offered less height than a tile, the row gets
+ * shorter, so the text field and Send always stay on screen.
  */
 @Composable
 internal fun OpenCodeComposerAttachmentTray(
     attachments: List<OpenCodeAttachmentPresentation>,
+    onOpen: (String) -> Unit,
+    onShowAll: () -> Unit,
     onRemove: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val scrollState = rememberScrollState()
-    var shownCount by remember { mutableIntStateOf(attachments.size) }
-    LaunchedEffect(attachments.size) {
-        val added = attachments.size > shownCount
-        shownCount = attachments.size
-        if (added) {
-            // The new row is measured in this frame; its scroll range is known in the next one.
-            withFrameNanos {}
-            scrollState.animateScrollTo(scrollState.maxValue)
-        }
-    }
-    Column(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .layout { measurable, constraints ->
-                    val visible =
-                        ComposerAttachmentTrayRules.visibleHeight(
-                            contentHeight = measurable.maxIntrinsicHeight(constraints.maxWidth),
-                            count = attachments.size,
-                            spacing = RowSpacing.roundToPx(),
-                        )
-                    val maxHeight = visible.coerceIn(constraints.minHeight, constraints.maxHeight)
-                    val placeable = measurable.measure(constraints.copy(maxHeight = maxHeight))
-                    layout(placeable.width, placeable.height) { placeable.place(0, 0) }
-                }.testTag("sessionComposerAttachments")
-                .verticalScroll(scrollState),
-        verticalArrangement = Arrangement.spacedBy(RowSpacing),
-    ) {
-        attachments.forEach { attachment ->
-            OpenCodeAttachmentChip(attachment = attachment, onRemove = onRemove)
+    BoxWithConstraints(modifier.fillMaxWidth().testTag("sessionComposerAttachments")) {
+        val width = maxWidth.value
+        val columns = ComposerAttachmentTileRules.columns(width)
+        val spans = attachments.map { ComposerAttachmentTileRules.span(it.variant) }
+        val visible = ComposerAttachmentTileRules.visibleCount(spans, columns)
+        val height = minOf(ComposerAttachmentTileRules.tileWidth(width, columns).dp, maxHeight)
+        Row(horizontalArrangement = Arrangement.spacedBy(ComposerAttachmentTileRules.SPACING.dp)) {
+            attachments.take(visible).forEachIndexed { index, attachment ->
+                key(attachment.id) {
+                    ComposerAttachmentTile(
+                        attachment = attachment,
+                        label = ComposerAttachmentTileLabel.Name,
+                        onOpen = onOpen,
+                        onRemove = onRemove,
+                        modifier = Modifier.size(ComposerAttachmentTileRules.tileWidth(width, columns, spans[index]).dp, height),
+                    )
+                }
+            }
+            if (visible < attachments.size) {
+                val left = columns - spans.take(visible).sum()
+                ComposerAttachmentOverflowTile(
+                    next = attachments[visible],
+                    hiddenCount = attachments.size - visible,
+                    description =
+                        pluralStringResource(
+                            R.plurals.component_composer_attachments_show_all_count,
+                            attachments.size,
+                            attachments.size,
+                        ),
+                    onClick = onShowAll,
+                    modifier = Modifier.size(ComposerAttachmentTileRules.tileWidth(width, columns, left).dp, height),
+                )
+            }
         }
     }
 }
-
-private val RowSpacing = 8.dp

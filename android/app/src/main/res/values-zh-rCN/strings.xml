@@ -1870,6 +1870,15 @@
     <string name="component_activity_sheet_working_count">工作中 %1$d</string>
     <string name="session_list_status_retrying">重试中</string>
     <string name="component_attachment_remove">移除 %1$s</string>
+    <string name="component_composer_attachments_show_all">显示全部</string>
+    <plurals name="component_composer_attachments_show_all_count">
+        <item quantity="other">显示全部，%1$d 个附件</item>
+    </plurals>
+    <plurals name="component_composer_attachments_count">
+        <item quantity="other">%1$d 个附件</item>
+    </plurals>
+    <string name="component_composer_attachments_remove_all">全部移除</string>
+    <string name="component_composer_attachments_remove_all_title">移除所有附件？</string>
     <string name="component_composer_send_steer">以引导方式发送</string>
     <string name="component_composer_next_permission">下一个权限请求</string>
     <string name="session_list_dock_project_filter">项目筛选</string>

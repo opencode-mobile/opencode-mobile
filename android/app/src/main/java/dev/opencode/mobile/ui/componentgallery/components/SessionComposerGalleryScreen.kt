@@ -24,7 +24,6 @@ import androidx.compose.ui.unit.dp
 import dev.opencode.mobile.domain.command.ComposerShellCommand
 import dev.opencode.mobile.domain.featureflags.SessionComposerStyle
 import dev.opencode.mobile.ui.components.OpenCodeAttachmentPresentation
-import dev.opencode.mobile.ui.components.OpenCodeAttachmentVariant
 import dev.opencode.mobile.ui.components.OpenCodeButton
 import dev.opencode.mobile.ui.components.OpenCodeButtonContrast
 import dev.opencode.mobile.ui.components.OpenCodeButtonVariant
@@ -40,11 +39,11 @@ private enum class SessionComposerGalleryScenario(
 ) {
     Empty("Empty"),
     Prompt("Prompt"),
+    Attachments("Attachments"),
     ManyAttachments("Many files"),
     SpeechModel("Mic, model 42%"),
     Mentions("Mentions"),
     Active("Active"),
-    Attachments("Attachments"),
     Revert("Revert"),
     Shell("Shell"),
     SideQuestion("/btw"),
@@ -133,34 +132,9 @@ fun SessionComposerGalleryScreen(modifier: Modifier = Modifier) {
                     showStop = true,
                 )
             SessionComposerGalleryScenario.Attachments ->
-                promptState(
-                    text = "",
-                    attachments =
-                        listOf(
-                            OpenCodeAttachmentPresentation(
-                                id = "pdf",
-                                filename = "requirements.pdf",
-                                variant = OpenCodeAttachmentVariant.Pdf,
-                            ),
-                            OpenCodeAttachmentPresentation(
-                                id = "text",
-                                filename = "notes.md",
-                                variant = OpenCodeAttachmentVariant.Text,
-                            ),
-                        ),
-                )
+                promptState(text = "", attachments = fewAttachments)
             SessionComposerGalleryScenario.ManyAttachments ->
-                promptState(
-                    text = draftText,
-                    attachments =
-                        (1..14).map { index ->
-                            OpenCodeAttachmentPresentation(
-                                id = "file-$index",
-                                filename = "screenshot-$index.png",
-                                variant = OpenCodeAttachmentVariant.Image,
-                            )
-                        },
-                )
+                promptState(text = draftText, attachments = manyAttachments)
             SessionComposerGalleryScenario.Revert ->
                 promptState(
                     text = "Add a dark mode toggle to Settings",
@@ -553,6 +527,7 @@ private val OpenCodeSessionComposerAction.label: String
             OpenCodeSessionComposerAction.Attach -> "Attach"
             OpenCodeSessionComposerAction.OpenCommands -> "Open commands"
             is OpenCodeSessionComposerAction.RemoveAttachment -> "Remove attachment"
+            OpenCodeSessionComposerAction.RemoveAllAttachments -> "Remove all attachments"
             is OpenCodeSessionComposerAction.PasteContent -> "Paste attachment"
             OpenCodeSessionComposerAction.CancelRevert -> "Cancel revert"
             OpenCodeSessionComposerAction.ExitShellMode -> "Exit shell mode"

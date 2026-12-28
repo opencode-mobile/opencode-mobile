@@ -2200,6 +2200,21 @@
     <string name="component_activity_sheet_working_count">V teku: %1$d</string>
     <string name="session_list_status_retrying">Ponovni poskus</string>
     <string name="component_attachment_remove">Odstrani %1$s</string>
+    <string name="component_composer_attachments_show_all">Pokaži vse</string>
+    <plurals name="component_composer_attachments_show_all_count">
+        <item quantity="one">Pokaži vse, %1$d priloga</item>
+        <item quantity="two">Pokaži vse, %1$d prilogi</item>
+        <item quantity="few">Pokaži vse, %1$d priloge</item>
+        <item quantity="other">Pokaži vse, %1$d prilog</item>
+    </plurals>
+    <plurals name="component_composer_attachments_count">
+        <item quantity="one">%1$d priloga</item>
+        <item quantity="two">%1$d prilogi</item>
+        <item quantity="few">%1$d priloge</item>
+        <item quantity="other">%1$d prilog</item>
+    </plurals>
+    <string name="component_composer_attachments_remove_all">Odstrani vse</string>
+    <string name="component_composer_attachments_remove_all_title">Odstranim vse priloge?</string>
     <string name="component_composer_send_steer">Pošlji kot Usmeri</string>
     <string name="component_composer_next_permission">Naslednja zahteva za dovoljenje</string>
     <string name="session_list_dock_project_filter">Filter projektov</string>

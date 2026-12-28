@@ -29,6 +29,8 @@ struct OpenCodeAttachmentPresentation: Identifiable {
     let detail: String?
     /// Fraction (0...1) of an upload in flight. The chip shows it as its detail line and a hairline.
     let uploadFraction: Double?
+    /// Loads the full picture for the viewer; `image` is only a small preview.
+    let imageSource: OpenCodeImageSource?
 
     init(
         id: String,
@@ -36,7 +38,8 @@ struct OpenCodeAttachmentPresentation: Identifiable {
         variant: OpenCodeAttachmentVariant,
         image: UIImage? = nil,
         detail: String? = nil,
-        uploadFraction: Double? = nil
+        uploadFraction: Double? = nil,
+        imageSource: OpenCodeImageSource? = nil
     ) {
         self.id = id
         self.filename = filename
@@ -44,6 +47,7 @@ struct OpenCodeAttachmentPresentation: Identifiable {
         self.image = image
         self.detail = detail
         self.uploadFraction = uploadFraction
+        self.imageSource = imageSource
     }
 
     var detailLabel: String {

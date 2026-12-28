@@ -2090,6 +2090,19 @@
     <string name="component_activity_sheet_working_count">Rad u toku (%1$d)</string>
     <string name="session_list_status_retrying">Ponovni pokušaj</string>
     <string name="component_attachment_remove">Ukloni %1$s</string>
+    <string name="component_composer_attachments_show_all">Prikaži sve</string>
+    <plurals name="component_composer_attachments_show_all_count">
+        <item quantity="one">Prikaži sve, %1$d prilog</item>
+        <item quantity="few">Prikaži sve, %1$d priloga</item>
+        <item quantity="other">Prikaži sve, %1$d priloga</item>
+    </plurals>
+    <plurals name="component_composer_attachments_count">
+        <item quantity="one">%1$d prilog</item>
+        <item quantity="few">%1$d priloga</item>
+        <item quantity="other">%1$d priloga</item>
+    </plurals>
+    <string name="component_composer_attachments_remove_all">Ukloni sve</string>
+    <string name="component_composer_attachments_remove_all_title">Ukloniti sve priloge?</string>
     <string name="component_composer_send_steer">Pošalji kao usmjeravanje</string>
     <string name="component_composer_next_permission">Sljedeći zahtjev za dozvolu</string>
     <string name="session_list_dock_project_filter">Filter projekata</string>
