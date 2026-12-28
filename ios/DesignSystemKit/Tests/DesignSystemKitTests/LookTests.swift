@@ -70,6 +70,29 @@ struct LookTests {
         }
     }
 
+    /// A style may use a word that this library does not draw yet. It draws the default then, and a debug build does not stop.
+    @Test func shippedStylesDrawWithWordsThatAreAhead() throws {
+        for shipped in DSLibrary.shared.styles {
+            let theme = DSTheme(style: shipped)
+            func look(_ id: String) -> [String?] { [nil] + theme.looks(of: id) }
+            func draws(_ view: some View, _ what: String) throws { #expect(try picture(view, width: 300, theme: theme).height > 0, "\(shipped.id) \(what)") }
+            for name in look("topBar") { try draws(DSTopBar("Trip", leading: .back, leadingLabel: "Back", look: name.map { .own($0) }), "topBar \(name ?? "")") }
+            for name in look("button") { try draws(DSButton("Go", look: name.map { .own($0) }) {}, "button \(name ?? "")") }
+            for name in look("iconButton") {
+                try draws(HStack {
+                    DSIconButton(.plus, accessibilityLabel: "", emphasis: .secondary, look: name.map { .own($0) }) {}
+                    DSIconButton(.plus, accessibilityLabel: "", emphasis: .tertiary, look: name.map { .own($0) }) {}
+                }, "iconButton \(name ?? "")")
+            }
+            for name in look("listItem") { try draws(DSListItem("Seats", trailing: .chevron, look: name.map { .own($0) }), "listItem \(name ?? "")") }
+            for name in look("chips") { try draws(DSChips([DSInputOption("Quiet"), DSInputOption("Garden")], selection: .constant("Quiet"), layout: .wrap, look: name.map { .own($0) }, accessibilityLabel: ""), "chips \(name ?? "")") }
+            for name in look("tabs") { try draws(DSTabs([DSTabsItem(id: 0, label: "Shelf"), DSTabsItem(id: 1, label: "Purse")], selection: .constant(0), width: .fill, look: name.map { .own($0) }), "tabs \(name ?? "")") }
+            try draws(DSFloatingDock([DSBarAction(.more, label: "More") {}]), "floatingDock")
+            try draws(DSAvatar("MO"), "avatar")
+            try draws(DSSlider(value: .constant(0.5), accessibilityLabel: ""), "slider")
+        }
+    }
+
     @Test func eachComponentDrawsItsLook() throws {
         func check(_ id: String, _ settings: [String: String], _ draw: (Bool) -> some View) throws {
             let theme = try theme([id: ["own.x": settings]])

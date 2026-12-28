@@ -63,7 +63,7 @@ public struct DSComponentStyle: Sendable {
         where Option.RawValue == String
     {
         let word = option(key)
-        guard let option = Option(rawValue: word) else {
+        guard let option = Option(rawValue: word) ?? notDrawnYet(key).flatMap(Option.init(rawValue:)) else {
             assertionFailure("Design system: \(id).\(key) is \"\(word)\", which \(Option.self) does not have")
             return Option.allCases.first!
         }
@@ -78,9 +78,16 @@ public struct DSComponentStyle: Sendable {
 
     private func step<Step: RawRepresentable>(_ key: String, _: Step.Type) -> Step? where Step.RawValue == String {
         guard let word = resolve(key)?.value else { return nil }
-        let step = Step(rawValue: word)
+        let step = Step(rawValue: word) ?? notDrawnYet(key).flatMap(Step.init(rawValue:))
         assert(step != nil, "Design system: \(id).\(key) is \"\(word)\", which is not a \(Step.self)")
         return step
+    }
+
+    /// The default of a setting whose word the catalogue has. A word can be there before this library draws it, and is then drawn as the default.
+    /// Nil for a word that the catalogue does not have, which is a mistake.
+    private func notDrawnYet(_ key: String) -> String? {
+        guard let resolved = resolve(key), resolved.setting.options?.contains(resolved.value) == true else { return nil }
+        return resolved.setting.default
     }
 
     /// The resolution order of the spec: the look, style override, the parent's override, default, the parent's default. A setting that

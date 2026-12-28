@@ -206,6 +206,12 @@ class SettingLooksTest {
     }
 
     @Test
+    fun `a fill that is not drawn yet is a surface and does not stop a debug build`() {
+        val fills = listOf("subtle", "primary", "muted", "link").map { word -> look("button") { dsFill(word, DSTone.neutral) } }
+        assertEquals(listOf(colors.surface), fills.map { it.background }.distinct())
+    }
+
+    @Test
     fun `a soft secondary button is tonal inside a message`() {
         assertEquals(DSFill(colors.accentSoft, colors.onAccentSoft, colors.border), look("button") { dsFill("soft", DSTone.neutral) })
         val words = listOf(false, true).map { inside -> look("button", "secondaryFill" to "soft") { it.secondaryButtonFill(inside) } }
