@@ -92,7 +92,7 @@
             ctx.render("grid", { columns: "two", items: [["Night Ferry Demo", "sample:6"], ["Pocket Finds", "sample:1"], ["Slow Trains", "sample:2"], ["Low Tide Club", "sample:3"], ["Good Things"], ["Fern and Fox II", "sample:4"], ["Paper Harbour", "sample:5"], ["Two Stops Early Again", "sample:1"]].map(shortcut) }),
           ]),
           ctx.render("surface", { level: "sunken", corner: "lg", content: `<div class="screen-breath" style="--tall:220px">${group(ctx, [text(ctx, "display", "One song, one lamp", "accent"), text(ctx, "body", "Put both in the window and see who waves.", "accent"), ctx.render("button", { size: "compact", label: "Light it" })])}</div>` }),
-          section(ctx, "For a slow Sunday", [carousel(ctx, 164, "For a slow Sunday", [["sample:3", "Fern and Fox and Lark share a kettle"], ["sample:4", "For peeling potatoes, and one more for the tea"], ["sample:2", "Three quiet ones for naps"]].map(([source, caption]) => tile(ctx, { source, caption })))]),
+          section(ctx, "Slow Sunday", [carousel(ctx, 164, "Slow Sunday", [["sample:3", "Fern and Fox and Lark share a kettle"], ["sample:4", "For peeling and for tea"], ["sample:2", "Three quiet ones for naps"]].map(([source, caption]) => tile(ctx, { source, caption })))]),
         ]),
       });
     },

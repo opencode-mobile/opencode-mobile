@@ -363,7 +363,7 @@ Screen Scaffold with Top Bar (size `large`, title "Wallet", action Floating Acti
 
 1. Surface, level `inverse`, corner `md`, centred, 85% of the content width, in a bank card's proportions (1.586 to 1), drawn as an invented payment card. On its top line a Split Row: Icon `card` (large, inverse tone) and Text heading inverse "Trail". Half way down, at the start: a Surface, level `raised`, corner `xs`, 40 by 30 units, with no content (the chip; `sunken` is see-through in some styles and would not show). On its bottom line, at the start: Text label inverse "ROBIN OAKES".
 2. A centred row, gap `lg`: Text bodyStrong "Plastic card" and Text bodyStrong "•••• 2718".
-3. Grid of three, centred, 90% of the content width, of Icon Buttons primary, `label` `below`: `grid` "See code", `card` "Card number", `lock` "Put on hold".
+3. Grid of three, centred, 90% of the content width, of Icon Buttons primary, `label` `below`: `grid` "See code", `card` "Card number", `lock` "Pause".
 4. Section Header "Look after it".
 5. Plain List Group with one List Item: "Where it may be used", leading icon `settings`, trailing chevron.
 
@@ -413,8 +413,8 @@ Screen Scaffold, no top bar; the same Tab Bar with Home selected; the same Mini 
 1. Edge to Edge, `scroll`: Chips, single selection, scrolling, with `leading` Avatar small, picture `sample:5`, accessibility label "Robin": "Now" (selected), "Quiet", "Outdoors", "With Robin".
 2. Grid of two of Action Tiles, layout `inline`, no caption, each with a picture: "Night Ferry Demo" `sample:6`; "Pocket Finds" `sample:1`; "Slow Trains" `sample:2`; "Low Tide Club" `sample:3`; "Good Things" (no picture: glyph `heart`, solid); "Fern and Fox II" `sample:4`; "Paper Harbour" `sample:5`; "Two Stops Early Again" `sample:1`.
 3. Surface, level `sunken`, corner `lg`, at least 220 units tall, its content centred both ways, `sm` apart, with at least `xxl` of space above and below it: Text display in the accent tone "One song, one lamp"; Text body in the accent tone "Put both in the window and see who waves."; `lg` further down, Button primary compact "Light it".
-4. Section Header "For a slow Sunday".
-5. Edge to Edge, `scroll`: Carousel, `peek`, items 164 units wide, Media Tiles with a caption and no title: `sample:3` "Fern and Fox and Lark share a kettle"; `sample:4` "For peeling potatoes, and one more for the tea"; `sample:2` "Three quiet ones for naps".
+4. Section Header "Slow Sunday".
+5. Edge to Edge, `scroll`: Carousel, `peek`, items 164 units wide, Media Tiles with a caption and no title: `sample:3` "Fern and Fox and Lark share a kettle"; `sample:4` "For peeling and for tea"; `sample:2` "Three quiet ones for naps".
 
 ### `refSpotifyMix`: Evening mix
 
@@ -499,7 +499,7 @@ Screen Scaffold with Top Bar (size `large`, title "People", leading content Butt
 
 View in `wise`, dark. Follows the layout of the first tab in the Wise mobile app.
 
-Screen Scaffold with Top Bar (no title; leading content Avatar medium, initials "RO", accessibility label "Robin Oakes", with a Badge dot in the danger tone; actions Button primary compact "Invite friends" and Button secondary compact, trailing icon `plus`, "Start new") and the same Tab Bar with Today selected.
+Screen Scaffold with Top Bar (no title; leading content Avatar medium, initials "RO", accessibility label "Robin Oakes", with a Badge dot in the danger tone; actions Button primary compact "Invite friends" and Button secondary compact, trailing icon `plus`, "New") and the same Tab Bar with Today selected.
 
 1. Inline Notice, tone `danger`, emphasis `solid`: title "Your Trail account is paused.", body "One detail about you is still open.", action button "Finish setting up".
 2. Text body muted "All together"; `xs` under it one line, `sm` apart: Text heading "128.40 EUR", then Icon Buttons secondary compact `eyeOff` "Hide the sum" and `chart` "Trends".

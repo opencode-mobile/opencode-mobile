@@ -18,7 +18,7 @@
         content: ctx.stack([
           inset("85%", ctx.render("surface", { level: "inverse", corner: "md", content: payCard(ctx) })),
           center(row(ctx, [text(ctx, "bodyStrong", "Plastic card"), text(ctx, "bodyStrong", "•••• 2718")], "lg")),
-          inset("90%", ctx.render("grid", { columns: "three", items: [["grid", "See code"], ["card", "Card number"], ["lock", "Put on hold"]].map(action) })),
+          inset("90%", ctx.render("grid", { columns: "three", items: [["grid", "See code"], ["card", "Card number"], ["lock", "Pause"]].map(action) })),
           section(ctx, "Look after it", [rows(ctx, [{ title: "Where it may be used", leading: "icon", leadingContent: "settings", trailing: "chevron" }])]),
         ], { gap: "xxl" }),
       });
@@ -69,7 +69,7 @@
     render(ctx, view, state = {}) {
       const account = ([name, amount]) => ctx.render("card", { emphasis: "plain", title: "", body: "", content: `<div class="screen-wallet">${split(ctx, [text(ctx, "heading", name)], [ctx.render("icon", { glyph: "chevronRight", size: "small", tone: "muted" })])}${rows(ctx, [{ title: state.hidden ? HIDDEN : amount, leading: "icon", leadingSlot: ctx.render("icon", { glyph: "globe" }), trailing: "chevron" }])}${small(ctx, "Bank numbers", "secondary", { leadingIcon: "bank" })}</div>` });
       return screen(ctx, {
-        topBar: ctx.render("topBar", { title: "", leadingContent: ctx.render("avatar", { size: "medium", initials: "RO", accessibilityLabel: "Robin Oakes", badge: { kind: "dot", tone: "danger" } }), actions: [small(ctx, "Invite friends", "primary"), small(ctx, "Start new", "secondary", { trailingIcon: "plus" })] }),
+        topBar: ctx.render("topBar", { title: "", leadingContent: ctx.render("avatar", { size: "medium", initials: "RO", accessibilityLabel: "Robin Oakes", badge: { kind: "dot", tone: "danger" } }), actions: [small(ctx, "Invite friends", "primary"), small(ctx, "New", "secondary", { trailingIcon: "plus" })] }),
         bottomBar: moneyTabs(ctx, 0),
         content: column(ctx, [
           ctx.render("inlineNotice", { tone: "danger", emphasis: "solid", title: "Your Trail account is paused.", body: "One detail about you is still open.", action: "button", actionLabel: "Finish setting up" }),
