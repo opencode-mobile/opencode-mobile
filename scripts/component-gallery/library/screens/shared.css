@@ -3,7 +3,7 @@
 .screen-inset { inline-size: var(--part); margin-inline: auto; }
 .screen-inset > .ds-surface { aspect-ratio: 1.586; }
 /* What live.js adds: a Snackbar above the bottom of the screen, over any overlay. */
-.live-dock { position: absolute; inset-block-end: calc(var(--above) + var(--ds-space-md)); inset-inline: var(--ds-screenScaffold-padX, var(--ds-space-screen)); display: grid; justify-items: center; pointer-events: none; }
+.live-dock { position: absolute; z-index: 5; inset-block-end: calc(var(--above) + var(--ds-space-md)); inset-inline: var(--ds-screenScaffold-padX, var(--ds-space-screen)); display: grid; justify-items: center; pointer-events: none; }
 /* Only its button takes taps, so the row under a notice still works. */
 .live-dock .ds-snackbar :is(button, a) { pointer-events: auto; }
 .live-saying .ds-screenScaffold-floating > .ds-snackbar { visibility: hidden; }

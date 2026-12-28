@@ -59,6 +59,48 @@
 /* A Mini Player is a strip over the bottom bar, and the page's end scrolls clear of it. */
 .ds-screenScaffold-floating:has(> .ds-miniPlayer) { inset-inline: var(--ds-miniPlayer-inset); inset-block-end: calc(var(--ds-space-sm) + var(--covered, 0px)); }
 .ds-screenScaffold-content:has(+ .ds-screenScaffold-floating > .ds-miniPlayer) { --over: calc(var(--covered, 0px) + max(var(--faded, 0px), var(--ds-scaffold-floating, 0px) + var(--ds-space-sm))); padding-block-end: calc(var(--over) + var(--ds-space-lg)); scroll-padding-block-end: calc(var(--over) + var(--ds-space-sm)); }
+/* More floating places than the end corner. From the bottom edge up: a strip, the row, then the corners and the middle on one line. The places take no taps; what stands in them does. */
+.ds-screenScaffold-floats { --edge: var(--ds-screenScaffold-padX); --base: calc(var(--ds-space-lg) + var(--covered, 0px) + var(--clear, 0px)); position: absolute; inset-inline: 0; inset-block-end: max(var(--base), var(--typed, 0px)); display: grid; grid-template-columns: minmax(auto, 1fr) auto minmax(auto, 1fr); align-items: end; pointer-events: none; }
+.ds-screenScaffold-floats > * > * { pointer-events: auto; }
+.ds-screenScaffold-floats > * { position: static; grid-row: 3; min-inline-size: 0; }
+.ds-screenScaffold-floats > .ds-screenScaffold-floatingStart { grid-column: 1; justify-self: start; padding-inline-start: var(--edge); }
+.ds-screenScaffold-floats > .ds-screenScaffold-floatingCenter { grid-column: 2; padding-inline: var(--ds-space-sm); }
+.ds-screenScaffold-floats[data-center-above] > .ds-screenScaffold-floatingCenter { grid-row: 2; grid-column: 1 / -1; justify-self: center; max-inline-size: 100%; margin-block-end: var(--ds-space-sm); padding-inline: var(--edge); }
+.ds-screenScaffold-floats > .ds-screenScaffold-floating { grid-column: 3; justify-self: end; padding-inline-end: var(--edge); }
+.ds-screenScaffold-floats > .ds-screenScaffold-floating:has(> .ds-snackbar) { grid-row: 1; grid-column: 1 / -1; justify-self: stretch; margin-block-end: var(--ds-space-sm); padding-inline: var(--edge); }
+.ds-screenScaffold-floats > .ds-screenScaffold-floating:has(> .ds-miniPlayer) { grid-row: 5; grid-column: 1 / -1; justify-self: stretch; margin-block-start: var(--ds-space-sm); padding-inline: var(--ds-miniPlayer-inset); }
+.ds-screenScaffold-floats:has(> .ds-screenScaffold-floating > .ds-miniPlayer) { --base: calc(var(--ds-space-sm) + var(--covered, 0px) + var(--clear, 0px)); }
+.ds-screenScaffold-floats > .ds-screenScaffold-floatingBar { grid-row: 4; grid-column: 1 / -1; padding-inline: var(--edge); }
+.ds-screenScaffold-floats > :is(.ds-screenScaffold-floatingStart, .ds-screenScaffold-floating) ~ .ds-screenScaffold-floatingBar, .ds-screenScaffold-floats > .ds-screenScaffold-floatingCenter ~ .ds-screenScaffold-floatingBar { margin-block-start: var(--ds-space-sm); }
+.ds-screenScaffold-floats > .ds-screenScaffold-floating:has(> .ds-miniPlayer):first-child ~ .ds-screenScaffold-floatingBar { margin-block-start: 0; }
+/* Clear of the home indicator where no bar has taken that room, and of the keyboard when something is typed here. */
+.ds-screenScaffold:not(:has(> .ds-screenScaffold-bottomBar)) > .ds-screenScaffold-middle, .ds-screenScaffold[data-window]:not([data-window="compact"]) > .ds-screenScaffold-middle { --clear: var(--ds-safe-bottom, env(safe-area-inset-bottom, 0px)); }
+.ds-screenScaffold:is(:not(:has(> .ds-screenScaffold-bottomBar)), :has(> .ds-screenScaffold-bottomBar > .ds-tabBar[data-set-container="floating"])) > .ds-screenScaffold-middle > .ds-screenScaffold-floats:has(> .ds-screenScaffold-floatingBar :is(input, textarea)) { --typed: calc(env(keyboard-inset-height, 0px) + var(--ds-space-sm)); }
+.ds-screenScaffold:has(> .ds-screenScaffold-bottomBar > .ds-tabBar:is([data-set-fill="fade"], [data-set-behind="fade"])) > .ds-screenScaffold-middle > .ds-screenScaffold-floats { z-index: 2; }
+.ds-screenScaffold-content:has(+ .ds-screenScaffold-floats) { --over: calc(var(--covered, 0px) + var(--clear, 0px) + max(var(--faded, 0px), var(--ds-scaffold-floating, 0px) + var(--ds-space-lg))); padding-block-end: calc(var(--over) + var(--ds-space-lg)); scroll-padding-block-end: calc(var(--over) + var(--ds-space-sm)); }
+/* The two rows. A field, a button that fills and a row that scrolls take the room the others leave. */
+.ds-screenScaffold-floatingTop { position: absolute; z-index: 1; inset-inline: 0; inset-block-start: calc(var(--ds-space-sm) + var(--clear-top, 0px)); padding-inline: var(--ds-screenScaffold-padX); pointer-events: none; }
+.ds-screenScaffold-floatingTop > * { pointer-events: auto; }
+.ds-screenScaffold:not(:has(> .ds-screenScaffold-topBar)) > .ds-screenScaffold-middle { --clear-top: var(--ds-safe-top, env(safe-area-inset-top, 0px)); }
+.ds-screenScaffold-floatingTop + .ds-screenScaffold-content.ds-screenScaffold-content { --top: calc(var(--clear-top, 0px) + var(--ds-scaffold-top, 0px) + 2 * var(--ds-space-sm)); scroll-padding-block-start: var(--top); }
+.ds-screenScaffold:not([data-placement="fill"]) > .ds-screenScaffold-middle > .ds-screenScaffold-floatingTop + .ds-screenScaffold-content.ds-screenScaffold-content { padding-block-start: calc(var(--top) + var(--ds-space-sm)); }
+:is(.ds-screenScaffold-floatingBar, .ds-screenScaffold-floatingTop) { display: flex; align-items: center; gap: var(--ds-space-sm); }
+:is(.ds-screenScaffold-floatingBar, .ds-screenScaffold-floatingTop) > * { flex: none; max-inline-size: 100%; }
+:is(.ds-screenScaffold-floatingBar, .ds-screenScaffold-floatingTop) > :is(.ds-field, .ds-searchField, .ds-surface, [data-width="fill"], .ds-buttonGroup:is([data-distribution="fill"], [data-layout="scroll"]), .ds-chips[data-layout="scroll"]) { flex: 1 1 0; min-inline-size: 0; }
+:is(.ds-screenScaffold-floatingBar, .ds-screenScaffold-floatingTop) > :is(.ds-buttonGroup, .ds-chips)[data-layout="scroll"] { margin-inline: 0; padding-inline: 0; }
+/* A Button that dropped its label is as wide as it is tall. The label stays for a screen reader. */
+:is(.ds-screenScaffold-floatingBar, .ds-screenScaffold-floatingTop) > .ds-button[data-no-label] { aspect-ratio: 1; padding: 0; }
+:is(.ds-screenScaffold-floatingBar, .ds-screenScaffold-floatingTop) > .ds-button[data-no-label] .ds-button-content > span { position: absolute; white-space: nowrap; clip-path: inset(50%); }
+:is(.ds-screenScaffold-floatingBar, .ds-screenScaffold-floatingTop) > .ds-button[data-no-label] .ds-glyph ~ .ds-glyph { display: none; }
+/* The page passes under these, so a fill that is see-through elsewhere lets nothing through here. */
+:is(.ds-screenScaffold-floatingStart, .ds-screenScaffold-floatingCenter, .ds-screenScaffold-floatingBar, .ds-screenScaffold-floatingTop) > :not(.ds-glass, .ds-ground) { --ds-color-surface: var(--ds-opaque-surface); --ds-color-surfaceRaised: var(--ds-opaque-surfaceRaised); --ds-color-surfaceSunken: var(--ds-opaque-surfaceSunken); }
+/* One without any fill has the page's. */
+.ds-root :is(.ds-screenScaffold-floatingStart, .ds-screenScaffold-floatingCenter, .ds-screenScaffold-floatingBar, .ds-screenScaffold-floatingTop) > .ds-field:is([data-set-field="underlined"], [data-state="readOnly"]), .ds-root :is(.ds-screenScaffold-floatingStart, .ds-screenScaffold-floatingCenter, .ds-screenScaffold-floatingBar, .ds-screenScaffold-floatingTop) :is(.ds-button, .ds-iconButton)[data-set-secondary-fill="outline"][data-emphasis="secondary"] { background-color: var(--ds-color-bg); }
+/* A round button that holds on to the side of the screen. */
+.ds-screenScaffold[data-floating-edge="attached"] > .ds-screenScaffold-middle > .ds-screenScaffold-floating:has(> .ds-fab) { inset-inline-end: 0; }
+.ds-screenScaffold[data-floating-edge="attached"] > .ds-screenScaffold-middle > .ds-screenScaffold-floats > :is(.ds-screenScaffold-floating, .ds-screenScaffold-floatingStart):has(> .ds-fab) { padding-inline: 0; }
+.ds-root .ds-screenScaffold[data-floating-edge="attached"] .ds-screenScaffold-floating > .ds-fab { border-start-end-radius: 0; border-end-end-radius: 0; }
+.ds-root .ds-screenScaffold[data-floating-edge="attached"] .ds-screenScaffold-floatingStart > .ds-fab { border-start-start-radius: 0; border-end-start-radius: 0; }
 /* A side stands beside everything else from top to bottom, and takes the place of the Tab Bar. In a compact window it is not there. */
 .ds-screenScaffold-side { display: none; position: absolute; z-index: 2; inset-block: 0; inset-inline-start: 0; padding-inline-start: env(safe-area-inset-left, 0px); }
 .ds-screenScaffold[data-window]:not([data-window="compact"]) { padding-inline-start: var(--ds-scaffold-side, 0px); }

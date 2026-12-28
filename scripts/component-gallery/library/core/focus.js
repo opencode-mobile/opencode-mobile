@@ -12,6 +12,8 @@
   /** Says that `selector` lies over what scrolls without being pinned by its CSS: `y` for a bar or a button, `x` for a column. */
   const cover = (selector, axis = "y") => { covers.push({ selector, axis }); };
   cover(".ds-screenScaffold-floating > *");
+  cover(".ds-screenScaffold-floats > :not(.ds-screenScaffold-floating) > *");
+  cover(".ds-screenScaffold-floatingTop > *");
   cover(".ds-screenScaffold-bottomBar > *");
   cover(".ds-table thead th");
 
@@ -203,7 +205,7 @@
    * top or it has none: otherwise the words before that could not be reached with a keyboard. The arrows scroll it.
    */
   function scrolls(body, label) {
-    const panel = body.parentElement, fixed = !!panel.querySelector(":scope > .ds-overlay-actions"), more = (x) => x.scrollHeight > x.clientHeight + 1;
+    const panel = body.parentElement, fixed = !!panel.querySelector(":scope > :is(.ds-overlay-actions, .ds-overlay-foot)"), more = (x) => x.scrollHeight > x.clientHeight + 1;
     const free = (x) => { if (x !== document.activeElement) for (const name of ["tabindex", "role", "aria-label"]) x.removeAttribute(name); };
     const measure = () => {
       if (!body.offsetWidth) return;

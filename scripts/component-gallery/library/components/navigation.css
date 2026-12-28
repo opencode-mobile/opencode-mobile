@@ -6,12 +6,16 @@
 :is(:is(.ds-tabBar, .ds-tabs)[data-set-selected-color="primary"], [data-rail-selectedcolor="primary"]) { --on: var(--ds-ink-primary); --mark: var(--ds-color-primary); --on-soft: var(--ds-ink-primary); --solid: var(--ds-color-primary); --on-solid: var(--ds-color-onPrimary); }
 
 /* Top Bar */
-.ds-topBar { --rule: transparent; padding: var(--ds-space-xs) var(--ds-space-screen); border-block-end: var(--ds-topBar-rule) solid var(--rule); transition: border-color var(--ds-motion-quick) var(--ds-motion-easing); }
+.ds-topBar { --rule: transparent; padding: var(--ds-space-xs) var(--ds-screenScaffold-padX); border-block-end: var(--ds-topBar-rule) solid var(--rule); transition: border-color var(--ds-motion-quick) var(--ds-motion-easing); }
 .ds-topBar[data-set-fill="bg"] { background: var(--ds-color-bg); }
 .ds-topBar[data-set-fill="surface"] { background: var(--ds-ground-surface); }
 .ds-topBar[data-set-fill="transparent"] { background: transparent; }
 .ds-topBar[data-search][data-set-search-fill="raised"] { background: var(--ds-ground-surfaceRaised); }
 .ds-topBar:is([data-state="scrolled"], [data-set-rule-always="true"]) { --rule: var(--ds-color-border); }
+/* The same line over the row, under the status bar. */
+.ds-topBar[data-set-rule-above="true"] { border-block-start: var(--ds-topBar-rule) solid var(--rule); }
+/* Actions drawn as this bar's in the head of a sheet, without the bar. */
+.ds-topBar-loose { padding: 0; border: 0; background: none; }
 .ds-topBar-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; min-block-size: var(--ds-size-controlLg); }
 .ds-topBar-side { display: flex; align-items: center; gap: var(--ds-space-xs); }
 /* Plain icon buttons line their glyph up with the page edge. */
@@ -24,8 +28,8 @@
 .ds-topBar[data-set-action-fill="tonal"] .ds-topBar-side { --glyph: var(--ds-size-iconMd); --hang: 0px; gap: var(--ds-space-sm); }
 .ds-topBar[data-set-action-fill="tonal"] .ds-topBar-side:not([data-end]):has(> .ds-iconButton) { margin-inline-end: var(--ds-space-sm); }
 .ds-root .ds-topBar[data-set-action-fill="tonal"] .ds-topBar-side .ds-iconButton { width: var(--ds-topBar-actionSize); height: var(--ds-topBar-actionSize); border-radius: var(--ds-radius-full); }
-.ds-root .ds-topBar[data-set-action-fill="tonal"] .ds-topBar-side .ds-iconButton:not([data-emphasis="primary"]) { background-color: var(--ds-color-surfaceSunken); border: var(--ds-topBar-actionStroke) solid var(--ds-color-border); }
-.ds-root .ds-topBar[data-set-action-fill="tonal"] .ds-topBar-side .ds-iconButton:not([data-emphasis="primary"], [data-emphasis="danger"]) { color: var(--ds-color-text); }
+.ds-root .ds-topBar[data-set-action-fill="tonal"] .ds-topBar-side .ds-iconButton:not([data-emphasis="primary"], [data-look]) { background-color: var(--ds-color-surfaceSunken); border: var(--ds-topBar-actionStroke) solid var(--ds-color-border); }
+.ds-root .ds-topBar[data-set-action-fill="tonal"] .ds-topBar-side .ds-iconButton:not([data-emphasis="primary"], [data-emphasis="danger"], [data-look]) { color: var(--ds-color-text); }
 .ds-topBar[data-set-action-glyph="iconMd"] .ds-topBar-side { --glyph: var(--ds-size-iconMd); }
 .ds-topBar[data-set-action-glyph="iconLg"] .ds-topBar-side { --glyph: var(--ds-size-iconLg); }
 .ds-topBar:is([data-set-action-fill="tonal"], [data-set-action-glyph="iconMd"], [data-set-action-glyph="iconLg"]) .ds-iconButton > .ds-glyph { width: var(--glyph); height: var(--glyph); }
@@ -34,16 +38,16 @@
 .ds-topBar-side[data-end]:has(> .ds-topBar-group) { margin-inline-start: var(--ds-space-sm); }
 .ds-root .ds-topBar[data-set-action-group="joined"] .ds-topBar-side .ds-topBar-group .ds-iconButton { background-color: transparent; border-width: 0; }
 /* Glass is each circle, or the capsule, and never the bar. base.css says how it looks. The class twice, to win over the solid circle above. */
-.ds-root .ds-topBar.ds-topBar-glass .ds-topBar-side :is(.ds-iconButton:not([data-emphasis="primary"], .ds-topBar-group *), .ds-topBar-group) { position: relative; background-color: var(--ds-glass-surfaceSunken); border-color: transparent; box-shadow: none; backdrop-filter: var(--ds-glass-blur); }
-.ds-topBar-glass .ds-topBar-side :is(.ds-iconButton:not([data-emphasis="primary"], .ds-topBar-group *), .ds-topBar-group)::after { content: ""; position: absolute; inset: calc(var(--ds-topBar-actionStroke) * -1); border: var(--ds-stroke-hairline) solid var(--ds-glass-rim); border-radius: inherit; pointer-events: none; }
+.ds-root .ds-topBar.ds-topBar-glass .ds-topBar-side :is(.ds-iconButton:not([data-emphasis="primary"], [data-look], .ds-topBar-group *), .ds-topBar-group) { position: relative; background-color: var(--ds-glass-surfaceSunken); border-color: transparent; box-shadow: none; backdrop-filter: var(--ds-glass-blur); }
+.ds-topBar-glass .ds-topBar-side :is(.ds-iconButton:not([data-emphasis="primary"], [data-look], .ds-topBar-group *), .ds-topBar-group)::after { content: ""; position: absolute; inset: calc(var(--ds-topBar-actionStroke) * -1); border: var(--ds-stroke-hairline) solid var(--ds-glass-rim); border-radius: inherit; pointer-events: none; }
 .ds-topBar-glass .ds-topBar-side .ds-topBar-group::after { inset: 0; }
 /* Disabled: as base.css has it for every glass surface. */
-.ds-root .ds-topBar-glass .ds-topBar-side .ds-iconButton[aria-disabled="true"]:not([data-emphasis="primary"], .ds-topBar-group *) { opacity: 1; }
-.ds-root .ds-topBar-glass .ds-topBar-side .ds-iconButton[aria-disabled="true"]:not([data-emphasis="primary"], .ds-topBar-group *, [aria-busy="true"]) > * { opacity: var(--ds-disabled-opacity); }
+.ds-root .ds-topBar-glass .ds-topBar-side .ds-iconButton[aria-disabled="true"]:not([data-emphasis="primary"], [data-look], .ds-topBar-group *) { opacity: 1; }
+.ds-root .ds-topBar-glass .ds-topBar-side .ds-iconButton[aria-disabled="true"]:not([data-emphasis="primary"], [data-look], .ds-topBar-group *, [aria-busy="true"]) > * { opacity: var(--ds-disabled-opacity); }
 /* In a glass surface they are washes. */
 @scope (.ds-glass) to (:scope :is(.ds-overlay, .ds-overlay-still, .ds-anchored, .ds-select-menu, .ds-snackbar, [popover])) {
-  :scope .ds-topBar.ds-topBar.ds-topBar .ds-topBar-side :is(.ds-iconButton:not([data-emphasis="primary"], .ds-topBar-group *), .ds-topBar-group) { background-color: var(--ds-color-surfaceSunken); border-color: transparent; box-shadow: none; backdrop-filter: none; }
-  :scope .ds-topBar.ds-topBar.ds-topBar .ds-topBar-side :is(.ds-iconButton:not([data-emphasis="primary"], .ds-topBar-group *), .ds-topBar-group)::after { content: none; }
+  :scope .ds-topBar.ds-topBar.ds-topBar .ds-topBar-side :is(.ds-iconButton:not([data-emphasis="primary"], [data-look], .ds-topBar-group *), .ds-topBar-group) { background-color: var(--ds-color-surfaceSunken); border-color: transparent; box-shadow: none; backdrop-filter: none; }
+  :scope .ds-topBar.ds-topBar.ds-topBar .ds-topBar-side :is(.ds-iconButton:not([data-emphasis="primary"], [data-look], .ds-topBar-group *), .ds-topBar-group)::after { content: none; }
 }
 .ds-root .ds-topBar-group .ds-iconButton:is(:focus-visible, [data-state="focused"]) { outline-offset: calc(var(--ds-focus-width) * -1); }
 /* Buttons with a label keep their own look and stand level with the circles. What does not fit wraps. */
@@ -73,7 +77,7 @@
 .ds-root .ds-topBar .ds-topBar-row:has(> .ds-topBar-search) > .ds-topBar-side:not([data-end]) { margin-inline-end: 0; }
 .ds-root .ds-topBar .ds-topBar-row:has(> .ds-topBar-search) > .ds-topBar-side[data-end] { margin-inline-start: 0; }
 /* One part under the row. A row that scrolls runs to both edges of the bar, as in an Edge to Edge, and starts on the page's edge. */
-.ds-topBar-below { margin-block-start: var(--ds-space-sm); margin-inline: calc(var(--ds-screenScaffold-padX) - var(--ds-space-screen)); padding-block-end: max(0px, calc(var(--ds-space-sm) - var(--ds-space-xs))); }
+.ds-topBar-below { margin-block-start: var(--ds-space-sm); padding-block-end: max(0px, calc(var(--ds-space-sm) - var(--ds-space-xs))); }
 .ds-topBar-below > .ds-chips[data-layout="scroll"] { margin-inline: calc(var(--ds-screenScaffold-padX) * -1); padding-inline: var(--ds-screenScaffold-padX); }
 .ds-topBar-below > .ds-buttonGroup[data-layout="scroll"] { margin-inline: calc(var(--ds-screenScaffold-padX) * -1); padding-inline: var(--ds-screenScaffold-padX); scroll-padding-inline: var(--ds-screenScaffold-padX); }
 .ds-topBar-below > .ds-tabs > .ds-tabs-list { margin-inline: calc(var(--ds-screenScaffold-padX) * -1); padding-inline: var(--ds-screenScaffold-padX); }
@@ -94,6 +98,8 @@
 .ds-topBar-status > i { display: inline-block; inline-size: var(--ds-space-sm); block-size: var(--ds-space-sm); margin-inline-end: var(--ds-space-sm); vertical-align: middle; border-radius: var(--ds-radius-full); background: var(--mark); }
 .ds-topBar-status[data-tone="working"] > i { animation: ds-pulse calc(var(--ds-motion-slow) * 5) infinite; }
 .ds-topBar-subtitle { color: var(--ds-ink-textMuted); }
+/* It is read after the title all the same. */
+.ds-topBar[data-set-subtitle-place="above"] .ds-topBar-small > .ds-topBar-subtitle { order: -1; }
 .ds-topBar[data-set-title-align="center"] .ds-topBar-row { grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr); }
 .ds-topBar[data-set-title-align="center"] .ds-topBar-title { text-align: center; }
 .ds-topBar[data-set-title-align="center"] .ds-topBar-side[data-end] { justify-content: flex-end; }

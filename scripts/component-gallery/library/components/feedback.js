@@ -30,10 +30,10 @@
       onMove?.(next);
     });
   };
-  /** Keeps Tab inside an open modal: it goes round the controls of `host`, which in a menu are its items. */
-  const trap = (host, e) => {
+  /** Keeps Tab inside an open modal: it goes round the controls of `host`, which in a menu are its items, and then those of `more`, such as a bar that stays in use. */
+  const trap = (host, e, more) => {
     if (e.key !== "Tab") return;
-    const items = [...host.querySelectorAll(window.DSLibrary.focus.FOCUSABLE)].filter((x) => !x.disabled && (x.getAttribute("aria-disabled") !== "true" || x.ariaBusy === "true") && (x.tabIndex >= 0 || x.closest('[role="menu"]')) && !x.closest("[inert]") && x.checkVisibility({ visibilityProperty: true }));
+    const items = [host, more].flatMap((part) => [...(part?.querySelectorAll(window.DSLibrary.focus.FOCUSABLE) ?? [])]).filter((x) => !x.disabled && (x.getAttribute("aria-disabled") !== "true" || x.ariaBusy === "true") && (x.tabIndex >= 0 || x.closest('[role="menu"]')) && !x.closest("[inert]") && x.checkVisibility({ visibilityProperty: true }));
     const at = items.indexOf(document.activeElement), next = items[(at + (e.shiftKey ? (at < 0 ? 0 : -1) : 1) + items.length) % items.length];
     e.preventDefault();
     next?.focus();

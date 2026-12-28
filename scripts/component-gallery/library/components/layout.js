@@ -13,13 +13,42 @@
   /** The widths from which a screen has a side, and from which that may be expanded. */
   const WINDOW = { medium: 600, expanded: 840 };
 
+  /** The places along the bottom edge beside the end corner, in reading order. */
+  const FLOATS = ["floatingStart", "floatingCenter", "floating", "floatingBar"];
+  /** The width a field in a floating row needs before a Button beside it may keep its label. */
+  const FIELD = 160;
+  /** Drops the labels of the Buttons in a floating row, from the end, until its field has room. One without a glyph keeps its label. */
+  const fitRow = (row) => {
+    const field = row.querySelector(":scope > :is(.ds-field, .ds-searchField)"), buttons = [...row.querySelectorAll(":scope > .ds-button")];
+    for (const x of buttons) x.removeAttribute("data-no-label");
+    if (field) for (const x of buttons.filter((x) => x.querySelector(".ds-glyph")).reverse()) { if (field.offsetWidth >= FIELD) break; x.toggleAttribute("data-no-label", true); }
+  };
+  /** The middle place goes above the corners when the three do not fit on one line. */
+  const fitLine = (floats) => {
+    const css = getComputedStyle(floats), step = parseFloat(css.getPropertyValue("--ds-space-sm")), [start, center, end] = ["Start", "Center", ""].map((x) => floats.querySelector(`:scope > .ds-screenScaffold-floating${x}`));
+    const wide = (x) => (x && !x.querySelector(":scope > :is(.ds-miniPlayer, .ds-snackbar)") ? Math.max(0, ...[...x.children].map((y) => y.offsetWidth)) + step : 0);
+    floats.toggleAttribute("data-center-above", !!center && wide(start) + wide(center) + wide(end) - step > floats.clientWidth - 2 * parseFloat(css.getPropertyValue("--ds-screenScaffold-padX")));
+  };
+  const round = (ctx, glyph, labelContent) => ctx.render("fab", { label: "icon", size: "small", glyph, labelContent });
+  const finder = (ctx) => ctx.render("searchField", { state: "empty", placeholder: "Find a thing", accessibilityLabel: "Find a thing" });
+  const FLOATING = [
+    ["floatingStart", (ctx) => ({ floatingStart: round(ctx, "compose", "Ask a friend") })],
+    ["floatingCenter", (ctx) => ({ floatingCenter: ctx.render("fab", { size: "small", label: "extended", glyph: "grid", labelContent: "Tie a bundle" }) })],
+    ["floatingBar, a field between two round buttons", (ctx) => ({ floatingBar: round(ctx, "filter", "Filter") + finder(ctx) + round(ctx, "plus", "Add item") })],
+    ["floatingBar, a field and a Button", (ctx) => ({ floatingBar: finder(ctx) + ctx.render("button", { emphasis: "secondary", leadingIcon: "filter", label: "Only what is missing" }) })],
+    ["floatingTop", (ctx) => ({ floatingTop: ctx.render("surface", { level: "raised", content: text(ctx, "label", "Two days to go") }) })],
+    ["all together", (ctx) => ({ floatingTop: finder(ctx), floatingStart: round(ctx, "compose", "Ask a friend"), floatingCenter: round(ctx, "grid", "Tie a bundle"), floating: round(ctx, "plus", "Add item"), floatingBar: ctx.render("buttonGroup", { distribution: "fill", accessibilityLabel: "List", buttons: [{ label: "Share" }, { label: "Print", emphasis: "secondary" }] }) })],
+    ["attached, both corners", (ctx) => ({ floatingEdge: "attached", floatingStart: round(ctx, "compose", "Ask a friend"), floating: round(ctx, "plus", "Add item") })],
+  ];
   define({
     id: "screenScaffold",
     wide: true,
-    extra: [{ title: "wash", items: [{ label: "", props: { wash: "#2B2D5B" } }] }],
+    extra: [{ title: "wash", items: [{ label: "", props: { wash: "#2B2D5B" } }] }, { title: "floating places", items: FLOATING.map(([label, make]) => ({ label, make: (ctx) => ({ floating: "", ...make(ctx) }) })) }],
     // Slots are HTML. The top and bottom bars run edge to edge and bring their own padding; content gets padX.
     // `foot` is the content's last part, which `placement: spread` puts at the bottom edge.
     // `wash` is a colour that fades down from the top edge, behind everything, and scrolls away with the content.
+    // `floating` is the end corner of the bottom edge, `floatingStart` the start corner and `floatingCenter` its middle. `floatingBar` is a row over it,
+    // `floatingTop` one under the top bar. They draw nothing themselves.
     // With no `content` it draws a sample screen. The specimen's phone shape comes from layout.css, not from the component.
     render(p, ctx) {
       const fill = p.placement === "fill";
@@ -33,8 +62,10 @@
       };
       const placed = (p.placement === "top" || p.placement === "fill") && !slots.foot ? slots.content : `<div class="ds-screenScaffold-place"><div>${slots.content}</div>${slots.foot ? `<div>${slots.foot}</div>` : ""}</div>`;
       const slot = (name) => (slots[name] ? `<div class="ds-screenScaffold-${name}">${slots[name]}</div>` : "");
+      // The end corner alone stands as it always did. With another place filled, all of them are laid out together.
+      const floats = FLOATS.some((name) => name !== "floating" && slots[name]) ? `<div class="ds-screenScaffold-floats">${FLOATS.map(slot).join("")}</div>` : slot("floating");
       const wash = p.wash ? `<div class="ds-screenScaffold-wash" style="--wash:${esc(p.wash)};height:${WASH}px" aria-hidden="true"></div>` : "";
-      return `<div ${ctx.attrs("screenScaffold", p)}>${wash}${slot("side")}${slot("topBar")}<div class="ds-screenScaffold-middle"><div class="ds-screenScaffold-content" ${fill ? 'tabindex="-1"' : `tabindex="0" role="region" aria-label="${esc(p.accessibilityLabel ?? "Content")}"`}>${placed}</div>${slot("floating")}</div>${slot("bottomBar")}</div>`;
+      return `<div ${ctx.attrs("screenScaffold", p)}>${wash}${slot("side")}${slot("topBar")}<div class="ds-screenScaffold-middle">${slot("floatingTop")}<div class="ds-screenScaffold-content" ${fill ? 'tabindex="-1"' : `tabindex="0" role="region" aria-label="${esc(p.accessibilityLabel ?? "Content")}"`}>${placed}</div>${floats}</div>${slot("bottomBar")}</div>`;
     },
     // Tells the top bar when content is under it, and the content how much of it a floating bottom bar and what floats above it cover.
     // With a `side` it also says how wide it is, which decides between the side and the Tab Bar.
@@ -63,8 +94,10 @@
       });
       const wash = el.querySelector(":scope > .ds-screenScaffold-wash");
       if (wash) content.addEventListener("scroll", () => { wash.style.translate = `0 ${-content.scrollTop}px`; });
-      const floating = el.querySelector(":scope > .ds-screenScaffold-middle > .ds-screenScaffold-floating");
-      for (const [part, name] of [[bottom, "bar"], [floating, "floating"]]) {
+      const floating = el.querySelector(":scope > .ds-screenScaffold-middle > :is(.ds-screenScaffold-floating, .ds-screenScaffold-floats)"), top = el.querySelector(":scope > .ds-screenScaffold-middle > .ds-screenScaffold-floatingTop");
+      for (const row of [top, floating?.querySelector(":scope > .ds-screenScaffold-floatingBar")]) if (row) { fitRow(row); new ResizeObserver(() => fitRow(row)).observe(row); }
+      if (floating?.matches(".ds-screenScaffold-floats")) { fitLine(floating); const watch = new ResizeObserver(() => fitLine(floating)); for (const x of [floating, ...floating.querySelectorAll(":scope > * > *")]) watch.observe(x); }
+      for (const [part, name] of [[bottom, "bar"], [floating, "floating"], [top, "top"]]) {
         if (!part) continue;
         const measure = () => el.style.setProperty(`--ds-scaffold-${name}`, `${part.offsetHeight}px`);
         measure(); // The observer first reports a frame later, after the page was already laid out with a guess.

@@ -518,7 +518,7 @@ test("the washes on glass are the ones that are checked, and do not add up", () 
   assert.match(inMost, /--ds-wash-selected: transparent; --ds-press-overlay: transparent/, "nothing in what is selected or pressed draws any");
 });
 test("a danger action in a Top Bar on glass has the colour glass gives a glyph without its word, single and joined", () => {
-  const shapes = '.ds-topBar-glass .ds-topBar-side :is(.ds-iconButton:not([data-emphasis="primary"], .ds-topBar-group *), .ds-topBar-group)';
+  const shapes = '.ds-topBar-glass .ds-topBar-side :is(.ds-iconButton:not([data-emphasis="primary"], [data-look], .ds-topBar-group *), .ds-topBar-group)';
   assert.ok(sheet("core/base.css").includes(`.ds-glass, ${shapes} { `), "the circle, or the capsule and the cells in it, take the inks of glass");
   assert.ok(sheet("components/navigation.css").includes(`.ds-root .ds-topBar${shapes} { position: relative; background-color: var(--ds-glass-surfaceSunken);`), "and win over the fill of a solid circle");
   const bar = (material, actionGroup) => drawnWith("topBar", { actionMaterial: material, actionFill: "tonal", actionGroup }, { title: "Trip", actions: [{ glyph: "trash", label: "Delete", emphasis: "danger" }, { glyph: "more", label: "More" }] });
@@ -589,6 +589,39 @@ test("behind a floating Tab Bar that asks for it the page fades into the scaffol
   assert.match(rules, /scroll-padding-block-end: calc\(var\(--covered, 0px\) \+ var\(--faded, 0px\)/);
   assert.doesNotMatch(rules.match(/\.ds-screenScaffold-floating \{([^}]*)\}/)[1], /--faded/, "what floats keeps its place over the bar");
 });
+test("the end corner of a scaffold stands alone as before, and other floating places share one layer in reading order", () => {
+  const ctx = lib.createContext({ style: "opencode" }), draw = (slots) => ctx.render("screenScaffold", { content: "<p>Page</p>", ...slots });
+  assert.doesNotMatch(draw({ floating: "<b>end</b>" }), /ds-screenScaffold-floats/);
+  assert.doesNotMatch(draw({}), /ds-screenScaffold-float/);
+  const all = draw({ floatingBar: "<b>row</b>", floating: "<b>end</b>", floatingCenter: "<b>middle</b>", floatingStart: "<b>start</b>", floatingTop: "<b>top</b>" });
+  assert.deepEqual(all.match(/<b>\w+<\/b>|<p>/g), ["<b>top</b>", "<p>", "<b>start</b>", "<b>middle</b>", "<b>end</b>", "<b>row</b>"]);
+});
+
+test("a sheet's title is read before the buttons in its head, which are drawn as a Top Bar's and never of glass", () => {
+  const props = { state: "open", framed: false, actions: [{ label: "Done" }] };
+  const plain = lib.createContext({ style: "linear" }).render("bottomSheet", props);
+  assert.doesNotMatch(plain, /ds-topBar|ds-overlay-foot|titleRow/);
+  const html = lib.createContext({ style: "linear" }).render("bottomSheet", { ...props, headStart: [{ glyph: "arrowLeft", label: "Back" }], headEnd: [{ glyph: "close", label: "Close" }], foot: "<p>Foot</p>" });
+  const order = ['role="heading"', 'aria-label="Back"', 'aria-label="Close"', "ds-bottomSheet-body", "<p>Foot</p>", "ds-bottomSheet-actions"].map((x) => html.indexOf(x));
+  assert.ok(order.every((at, i) => at > (order[i - 1] ?? 0)), order.join());
+  assert.doesNotMatch(html, /ds-topBar-glass/);
+  assert.equal(html.match(/data-closes/g).length, 1, "only the cross closes");
+});
+
+test("a Modal's headEnd takes the place of its action", () => {
+  const html = lib.createContext({ style: "linear" }).render("modal", { state: "open", framed: false, action: { label: "Save" }, headEnd: [{ glyph: "clock", label: "Earlier" }, { glyph: "plus", label: "New" }], foot: "<p>Foot</p>", actions: [] });
+  assert.doesNotMatch(html, />Save</);
+  assert.match(html, /aria-label="Earlier"[\s\S]*aria-label="New"[\s\S]*ds-modal-foot" data-last><p>Foot/);
+  assert.doesNotMatch(html, /ds-topBar-glass/);
+});
+
+test("one action of a Top Bar has a look only where the style defines it, and then stands outside the capsule", () => {
+  const bar = (style, look) => lib.createContext({ style }).render("topBar", { title: "Trip", actions: [{ glyph: "search", label: "Search" }, { glyph: "share", label: "Share" }, { glyph: "more", label: "More", look }] });
+  assert.match(bar("spotify", "onPicture"), /data-look[^>]*aria-label="More"|aria-label="More"[^>]*data-look/);
+  assert.doesNotMatch(bar("spotify", "nobody"), /data-look/);
+  assert.equal(bar("opencode", "onPicture"), bar("opencode", undefined));
+});
+
 test("what is below a Top Bar's row comes after it, and there is nothing without it", () => {
   const html = ctx().render("topBar", { size: "large", below: "<b>here</b>" });
   assert.ok(html.indexOf("ds-topBar-row") < html.indexOf('<div class="ds-topBar-below"><b>here</b></div>'));

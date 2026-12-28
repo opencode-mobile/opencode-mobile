@@ -6,11 +6,11 @@
   const OWN_STATE = ["switch", "checkbox", "radioGroup", "segmentedControl", "slider", "stepper", "select", "accordion", "textInput", "textArea", "searchField", "codeSnippet", "inputChips", "picker"].map((id) => `[data-ds="${id}"]`).join() + ', [data-ds="chips"]:not([data-selection="none"]), .ds-statusStack-more, .ds-statusStack .ds-dismiss, .ds-rail-toggle, .ds-tree-row[aria-expanded], .ds-reorder-handle, .ds-table-sort, [data-ds="dateTimePicker"], [data-own]';
   const NOTICE_TIME = 2500, ACTION_TIME = 5000;
 
-  const { trap, hold } = window.DSLibrary.parts, { reveal: showFocus } = window.DSLibrary.focus;
+  const { trap, hold, barUnder, firstPastHead } = window.DSLibrary.parts, { reveal: showFocus } = window.DSLibrary.focus;
 
   /** Open overlays of every live screen, the last one on top. A page drawn again leaves its old ones behind, which are no longer connected. */
   let opened = [];
-  const within = (o) => o.host.contains(document.activeElement);
+  const within = (o) => o.host.contains(document.activeElement) || !!o.bar?.contains(document.activeElement);
   const top = () => (opened = opened.filter((o) => o.host.isConnected)).findLast((o) => !(o.passive || o.host.closest("[data-echo]")) || within(o));
   // Escape closes from wherever focus is, and Tab stays inside once focus is there. A passive overlay is only on show, as one of several
   // screens on a page: Escape closes it from inside, and Tab passes through.
@@ -19,7 +19,7 @@
     if (!over || e.defaultPrevented || document.querySelector("dialog[open], :popover-open")) return;
     if (e.key === "Escape") { e.preventDefault(); over.close(); return; }
     const inside = opened.find(within);
-    if (inside && !inside.passive) trap(inside.host, e);
+    if (inside && !inside.passive) trap(inside.host, e, inside.bar);
   });
 
   /** The words on something, or its accessibility label when it shows none. */
@@ -72,7 +72,7 @@
     const say = (message, { tone = "neutral", action } = {}, quiet = false) => {
       hush(true);
       if (!quiet) told([message, { tone, action }]);
-      const inWay = [...el.querySelectorAll(".ds-screenScaffold-bottomBar, .ds-screenScaffold-floating > :is(.ds-fab, .ds-miniPlayer), .ds-bottomSheet-panel")].filter((x) => !x.closest("[inert]")).filter((x) => x.offsetParent !== null).map((x) => x.getBoundingClientRect().top); // An overlay on its way out is inert, and a wide window has no bar.
+      const inWay = [...el.querySelectorAll(".ds-screenScaffold-bottomBar, .ds-screenScaffold-floating > :is(.ds-fab, .ds-miniPlayer), .ds-screenScaffold-floats > * > *, .ds-bottomSheet-panel")].filter((x) => !x.closest("[inert]")).filter((x) => x.offsetParent !== null).map((x) => x.getBoundingClientRect().top); // An overlay on its way out is inert, and a wide window has no bar.
       const bottom = el.getBoundingClientRect().bottom, gap = inWay.length ? (bottom - Math.min(...inWay)) / scale() : step("--ds-safe-bottom");
       const below = (bottom - innerHeight) / scale(); // A phone taller than the window ends out of sight.
       dock = html(`<div class="live-dock" style="--above:${Math.round(Math.max(gap, below))}px">${ctx.render("snackbar", { tone, message, ...(action ? { action: "button", actionLabel: action } : {}) })}</div>`);
@@ -91,11 +91,11 @@
     /* ---------- Overlays ---------- */
     const move = (from, reverse) => {
       const parts = [[".ds-scrim", { opacity: 0 }, "standard"], [".ds-navigationDrawer-panel", { translate: `${getComputedStyle(el).direction === "rtl" ? 100 : -100}% 0` }, "slow"], [".ds-bottomSheet-panel", { translate: "0 100%" }, "slow"], [".ds-modal-panel", { translate: "0 100%" }, "slow"], [".ds-dialog-panel, .ds-imageViewer-panel", { opacity: 0 }, "standard"], [".ds-popover-panel, .ds-contextMenu-lift", { opacity: 0 }, "quick"], [".ds-menu-panel", { opacity: 0 }, "quick"]];
-      return Promise.all(still() ? [] : parts.flatMap(([selector, away, motion]) => [...from.querySelectorAll(selector)].map((x) => x.animate([away, {}], { duration: step(`--ds-motion-${motion}`), easing: "ease-out", direction: reverse ? "reverse" : "normal", fill: "backwards" }).finished.catch(() => {}))));
+      return Promise.all(still() ? [] : parts.flatMap(([selector, away, motion]) => [...from.querySelectorAll(selector)].map((x) => x.animate([x.closest('.ds-bottomSheet:is([data-edge="floating"], [data-edge="aboveBar"])') ? { translate: "0 130%" } : away, {}], { duration: step(`--ds-motion-${motion}`), easing: "ease-out", direction: reverse ? "reverse" : "normal", fill: "backwards" }).finished.catch(() => {}))));
     };
     const PANELS = ".ds-navigationDrawer-panel, .ds-bottomSheet-panel, .ds-dialog-panel, .ds-menu-panel, .ds-modal-panel, .ds-popover-panel, .ds-imageViewer-panel";
     /** Where focus goes in an overlay: to the safe answer, the first field of a form, or the first thing there is. */
-    const first = (panel) => panel.querySelector('.ds-dialog-actions .ds-button[data-emphasis="secondary"]') ?? panel.querySelector(".ds-popover-body[tabindex]") ?? panel.querySelector(".ds-modal-body .ds-field-control") ?? panel.querySelector(".ds-rail-item[aria-current]") ?? panel.querySelector("button.ds-listItem, button, a") ?? panel;
+    const first = (panel) => panel.querySelector('.ds-dialog-actions .ds-button[data-emphasis="secondary"]') ?? panel.querySelector(".ds-popover-body[tabindex]") ?? panel.querySelector(".ds-modal-body .ds-field-control") ?? panel.querySelector(".ds-rail-item[aria-current]") ?? (panel.querySelector(".ds-topBar-loose") ? firstPastHead(panel) : panel.querySelector("button.ds-listItem, button, a")) ?? panel;
     /** What an overlay stands next to, by the name of its button. */
     const find = (name) => [...scaffold.querySelectorAll("button")].find((b) => nameOf(b) === name);
     /** What opened an overlay, by its place on the page and its name, for when the page is drawn again. */
@@ -105,7 +105,7 @@
     /** Closes the open overlay. Focus returns to what opened it unless another one opens. */
     const close = (refocus = true) => {
       if (!overlay) return;
-      const { host, opener, drawn, anchor } = overlay;
+      const { host, opener, drawn, anchor, dimmed } = overlay;
       anchor?.removeAttribute("data-held");
       opened = opened.filter((o) => o !== overlay);
       overlay = undefined;
@@ -113,17 +113,19 @@
       if (drawn) memory.state.closed = true;
       host.inert = true;
       move(host, true).then(() => host.remove());
-      for (const x of under) x.inert = false;
+      for (const x of dimmed) x.inert = false;
       if (refocus) (opener?.isConnected && opener.checkVisibility() ? opener : el.querySelector(".ds-screenScaffold-content"))?.focus({ preventScroll: true });
     };
     /** Makes `host` the open overlay: what is under it is out of reach, and its title names it. */
     const show = (host, rest) => {
       const panel = host.querySelector(PANELS), title = panel.matches(".ds-navigationDrawer-panel") ? panel.getAttribute("aria-label") : panel.querySelector('[role="heading"]')?.textContent;
-      overlay = { host, close, on: {}, ...rest };
+      // A sheet over the Tab Bar leaves that in use. The rest of the screen is out of reach as under any other.
+      const bar = barUnder(host), dimmed = bar ? [...under.slice(1), ...[...scaffold.children].filter((x) => x !== bar)] : under;
+      overlay = { host, close, on: {}, bar, dimmed, ...rest };
       opened.push(overlay);
       host.tabIndex = -1; // A tap on its bare parts, or on the scrim, keeps focus inside.
-      if (title) { host.setAttribute("role", panel.matches(".ds-dialog-panel") ? "alertdialog" : "dialog"); host.setAttribute("aria-modal", "true"); host.setAttribute("aria-label", title); }
-      for (const x of under) x.inert = true;
+      if (title) { host.setAttribute("role", panel.matches(".ds-dialog-panel") ? "alertdialog" : "dialog"); if (!bar) host.setAttribute("aria-modal", "true"); host.setAttribute("aria-label", title); }
+      for (const x of dimmed) x.inert = true;
       return panel;
     };
     /** Scrolls the page just enough to show `panel`, on a phone that does not fit in the window. */
@@ -184,9 +186,11 @@
     el.addEventListener("ds-select", (e) => e.preventDefault());
     el.addEventListener("click", (e) => {
       const target = e.target.closest("button, a");
+      // On the bar under a sheet: it closes, and the item goes where it goes. The one that opened the sheet, and the current one, only close it.
+      if (target && overlay?.bar?.contains(target)) { close(false); if (on[nameOf(target)]) return; }
       if (!target || !el.contains(target) || target.closest(OWN_STATE) || target.closest('[aria-disabled="true"], [aria-busy="true"], .ds-tabBar-item[aria-current], .ds-rail-item[aria-current], .ds-tabs-item[aria-selected="true"]')) return;
       const name = nameOf(target), inOverlay = overlay?.host.contains(target);
-      if (target.closest(".ds-topBar-side:not([data-end])") && name === "Back") return leave();
+      if (!inOverlay && target.closest(".ds-topBar-side:not([data-end])") && name === "Back") return leave();
       const does = (inOverlay ? overlay.on : on)[name] ?? (!inOverlay && target.closest(".ds-listItem-hit") ? on.row : undefined);
       if (does) return does(screen, target);
       if (inOverlay && !overlay.drawn) close();
@@ -194,8 +198,8 @@
     });
 
     // An overlay the screen was drawn with. The page's own control opens it, so taps in it only show the notice.
-    const drawn = el.querySelector(":scope > :is(.ds-bottomSheet, .ds-dialog, .ds-menu)");
-    if (drawn) show(drawn, { drawn: true, passive: !alone });
+    const drawn = el.querySelector(":scope > :is(.ds-bottomSheet, .ds-dialog, .ds-menu, .ds-modal)");
+    if (drawn) { show(drawn, { drawn: true, passive: !alone }); drawn.addEventListener("ds-close", () => close()); }
     if (memory.overlay) open(memory.overlay, true);
     resume?.(screen);
     return { say, hush };

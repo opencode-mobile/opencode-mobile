@@ -3,7 +3,7 @@
 // state draws the open overlay in a phone-sized frame, or bare inside its positioned parent with framed: false.
 (() => {
   const { define, esc, parts, focus: { scrolls } } = window.DSLibrary;
-  const { uid, frame, rove, trap, meet, hold, still } = parts;
+  const { uid, frame, rove, trap, meet, hold, still } = parts, { controls } = window.DSLibrary.focus;
   /** Moves focus into what just opened, but not on the side of a comparison that only follows the other one. */
   const enter = (el) => { if (!el?.closest("[data-echo], [data-quiet]")) el?.focus(); };
   /** Two sides of a comparison are both open, and a modal dialog would put the other one out of reach. The one that follows opens without taking focus. */
@@ -27,13 +27,24 @@
     const button = (a, emphasis) => ctx.render("button", { size: "compact", label: a.label, emphasis: a.emphasis ?? emphasis });
     return ctx.render("splitRow", { start: [button(leading, "secondary")], end: actions.map((a) => button(a, "primary")) });
   };
+  /** What has a place of its own in the head or the foot of a sheet. `actions` are { glyph, label, emphasis, look }, or one { label } for a Button. One that shows `close` closes. */
+  const headed = (ctx, actions, place) => {
+    if (!actions?.length) return "";
+    const drawn = parts.headActions(ctx, actions.map((a) => (a.glyph || typeof a === "string" ? a : ctx.render("button", { size: "compact", label: a.label, emphasis: a.emphasis ?? "secondary" }))), place);
+    let n = -1;
+    return drawn.replaceAll("<button", () => (actions[++n]?.glyph === "close" ? "<button data-closes data-own" : "<button"));
+  };
+  const footed = (id, foot, actions) => (foot ? `<div class="ds-overlay-foot ds-${id}-foot"${actions ? "" : " data-last"}>${foot}</div>` : "");
+  /** Where focus starts in a sheet with buttons in its head: past them, unless there is nothing else. */
+  parts.firstPastHead = (panel) => { const all = controls(panel); return all.find((x) => !x.closest(".ds-topBar-loose")) ?? all[0]; };
   /** Buttons inside `.ds-overlay-actions` close, and so does a `ds-close` event; Escape and the return of focus come with <dialog>. */
   function attachModal(el, { light, focus }) {
     const body = el.querySelector(BODY);
     if (body) scrolls(body, el.querySelector('[role="heading"]')?.textContent);
+    for (const x of el.querySelectorAll("[data-closes]")) x.addEventListener("click", () => x.dispatchEvent(new CustomEvent("ds-close", { bubbles: true })));
     const dialog = el.querySelector(":scope > dialog");
     if (!dialog) return;
-    el.querySelector(":scope > .ds-button").addEventListener("click", () => { openDialog(dialog); measureBody(dialog); if (focus) enter(dialog.querySelector(focus)); });
+    el.querySelector(":scope > .ds-button").addEventListener("click", () => { openDialog(dialog); measureBody(dialog); if (focus) enter(dialog.querySelector(focus)); else if (dialog.querySelector(".ds-topBar-loose")) enter(parts.firstPastHead(dialog)); });
     dialog.addEventListener("click", (e) => { if (e.target.closest(".ds-overlay-actions button") || (light && e.target.matches(".ds-scrim"))) dialog.close(); });
     dialog.addEventListener("ds-close", () => dialog.close());
     dialog.addEventListener("keydown", (e) => trap(dialog, e));
@@ -75,30 +86,87 @@
   }
 
   /* ---------- Bottom Sheet ---------- */
+  const CLOSE = { glyph: "close", label: "Close" };
+  const choice = (ctx) => ctx.render("listItem", { title: "Also what is closed today", trailing: "control", trailingContent: ctx.render("switch", { accessibilityLabel: "Also what is closed today" }) });
+  /** The title goes on a line of its own, under the buttons, when a word of it would break beside them. */
+  function fitTitle(el) {
+    const row = el.querySelector(".ds-bottomSheet-titleRow"), title = row?.querySelector("[role=heading]");
+    if (!row) return;
+    const measure = () => {
+      if (!row.offsetWidth) return;
+      row.removeAttribute("data-under");
+      title.style.overflowWrap = "normal";
+      row.toggleAttribute("data-under", title.scrollWidth > title.clientWidth + 1);
+      title.style.overflowWrap = "";
+    };
+    measure();
+    new ResizeObserver(measure).observe(row);
+  }
+  /** The bar of the screen that an `aboveBar` sheet lies on, while it is there. */
+  parts.barUnder = (el) => { const bar = el.dataset.edge === "aboveBar" ? el.parentElement?.querySelector(":scope > .ds-screenScaffold > .ds-screenScaffold-bottomBar") : undefined; return bar?.querySelector(":scope > .ds-tabBar")?.checkVisibility() ? bar : undefined; };
+  /** Puts an `aboveBar` sheet over that bar and says which kind it is: a docked bar ends the scrim, a floating one stands on it. */
+  function overBar(el) {
+    const host = el.parentElement;
+    if (el.dataset.edge !== "aboveBar" || !host) return;
+    const measure = () => {
+      if (!el.isConnected) { watch.disconnect(); if (!host.querySelector(':scope > .ds-bottomSheet[data-edge="aboveBar"]')) host.classList.remove("ds-bottomSheet-host"); return; }
+      const bar = parts.barUnder(el), tabs = bar?.querySelector(":scope > .ds-tabBar"), scale = host.getBoundingClientRect().height / host.offsetHeight || 1;
+      host.classList.toggle("ds-bottomSheet-host", !!bar);
+      if (!bar) { delete el.dataset.bar; return; }
+      el.dataset.bar = tabs.dataset.setContainer;
+      const top = Math.min(...[...bar.children].map((x) => x.getBoundingClientRect().top));
+      el.style.setProperty("--bar-height", `${(host.getBoundingClientRect().bottom - top) / scale}px`);
+    };
+    const watch = new ResizeObserver(measure), bar = host.querySelector(":scope > .ds-screenScaffold > .ds-screenScaffold-bottomBar");
+    measure();
+    for (const x of [host, el, bar]) if (x) watch.observe(x);
+    // On the component's page there is no screen that opens and closes it.
+    if (!host.matches(".ds-bottomSheet-stage")) return;
+    const show = (open) => { el.hidden = !open; };
+    el.addEventListener("ds-close", () => { show(false); host.querySelector(".ds-screenScaffold-content button").focus(); });
+    el.querySelector(".ds-scrim").addEventListener("click", () => show(false));
+    bar.addEventListener("click", (e) => { if (e.target.closest("button")) show(false); });
+    host.querySelector(".ds-screenScaffold-content button").addEventListener("click", () => { show(true); enter(parts.firstPastHead(el)); });
+  }
   const RESET = { leadingAction: { label: "Reset", emphasis: "danger" }, actions: [{ label: "Cancel", emphasis: "secondary" }, { label: "Apply" }] };
   define({
     id: "bottomSheet",
     sample: { title: "Sort places", actions: [{ label: "Done" }] },
     compare: [{ state: "open" }],
     settings: [{ key: "material", props: { state: "open" } }],
-    extra: [{ title: "leadingAction", items: [{ label: "", props: { state: "open", ...RESET } }] }],
+    extra: [
+      { title: "leadingAction", items: [{ label: "", props: { state: "open", ...RESET } }] },
+      { title: "head and foot", items: [
+        { label: "a close button", props: { state: "open", actions: [], headEnd: [CLOSE] } },
+        { label: "both ends", props: { state: "open", headStart: [{ glyph: "arrowLeft", label: "Back" }], headEnd: [{ glyph: "search", label: "Search" }, CLOSE] } },
+        { label: "a long title", props: { state: "open", title: "Everything within walking distance of the lighthouse", actions: [], headEnd: [CLOSE] } },
+        { label: "a row over the actions", make: (ctx) => ({ state: "open", foot: choice(ctx) }) },
+        { label: "try it", make: (ctx) => ({ headEnd: [CLOSE], foot: choice(ctx) }) },
+      ] },
+      { title: "edge, with a bar that works", items: [{ label: "aboveBar", props: { edge: "aboveBar", state: "open", actions: [], headEnd: [CLOSE] } }] },
+    ],
     // `content` is HTML. actions: [{ label, emphasis }]. `leadingAction` is one more of them, for the start of their row.
+    // `headStart` and `headEnd` are lists of actions as a Top Bar takes them, `foot` HTML that stays in view under the content.
     render(p, ctx) {
       const s = ctx.settings("bottomSheet");
       const content = p.content ?? ctx.stack([["Nearest first", "By walking time"], ["Newest first", "By the day you saved it"], ["By name", "A to Z"]].flatMap(([a, b], i) => [i ? ctx.render("divider") : "", ctx.stack([ctx.render("text", { role: "body", text: a }), ctx.render("text", { role: "caption", tone: "muted", text: b })], { gap: "xxs" })]).filter(Boolean), { gap: "md" });
       const actions = p.leadingAction ? split(ctx, p.leadingAction, p.actions ?? []) : (p.actions ?? []).map((a) => ctx.render("button", { width: "fill", label: a.label, emphasis: a.emphasis ?? "primary" })).join("");
-      const panel = `<div ${ctx.look({ class: "ds-bottomSheet-panel", ground: true, fill: "raised", stroke: s.stroke, radius: s.radius, elevation: s.elevation, glass: ctx.glass("bottomSheet") })}><div class="ds-bottomSheet-head">${s.grabber === "bar" ? '<i class="ds-bottomSheet-grabber"></i>' : ""}<span ${ctx.look({ text: s.titleText })} role="heading" aria-level="2">${esc(p.title)}</span></div><div class="ds-bottomSheet-body">${content}</div>${actions ? `<div class="ds-overlay-actions ds-bottomSheet-actions">${actions}</div>` : ""}</div>`;
-      return modal("bottomSheet", p, ctx, "Open sheet", panel);
+      const title = `<span ${ctx.look({ text: s.titleText })} role="heading" aria-level="2">${esc(p.title)}</span>`, sides = headed(ctx, p.headStart, "start") + headed(ctx, p.headEnd, "end");
+      const panel = `<div ${ctx.look({ class: "ds-bottomSheet-panel", ground: true, fill: "raised", stroke: s.stroke, radius: s.radius, elevation: s.elevation, glass: ctx.glass("bottomSheet") })}><div class="ds-bottomSheet-head">${s.grabber === "bar" ? '<i class="ds-bottomSheet-grabber"></i>' : ""}${sides ? `<div class="ds-bottomSheet-titleRow">${title}${sides}</div>` : title}</div><div class="ds-bottomSheet-body">${content}</div>${footed("bottomSheet", p.foot, actions)}${actions ? `<div class="ds-overlay-actions ds-bottomSheet-actions">${actions}</div>` : ""}</div>`;
+      if (p.edge !== "aboveBar" || p.framed === false || p.state === "closed") return modal("bottomSheet", p, ctx, "Open sheet", panel);
+      const page = ctx.render("screenScaffold", { topBar: ctx.render("topBar", { title: "Places", actions: [] }), content: trigger(ctx, "Open sheet"), bottomBar: ctx.render("tabBar") });
+      return `<div class="ds-frame"><div class="ds-frame-screen ds-bottomSheet-stage">${page}${modal("bottomSheet", { ...p, framed: false }, ctx, "", panel)}</div></div>`;
     },
     // The head drags the sheet; past a quarter of its height it closes.
     attach(el) {
       const dialog = attachModal(el, { light: true });
-      if (!dialog) return;
+      fitTitle(el);
+      if (!dialog) { overBar(el); return; }
       const panel = dialog.querySelector(".ds-bottomSheet-panel"), head = dialog.querySelector(".ds-bottomSheet-head");
       let from = null, moved = 0;
       const drag = (y) => { moved = Math.max(0, y); panel.style.translate = `0 ${moved}px`; };
       const end = (close) => { if (from === null) return; from = null; el.dataset.state = "closed"; panel.style.translate = ""; if (close && moved > panel.offsetHeight / 4) dialog.close(); };
-      head.addEventListener("pointerdown", (e) => { from = e.clientY; moved = 0; head.setPointerCapture(e.pointerId); el.dataset.state = "dragging"; });
+      head.addEventListener("pointerdown", (e) => { if (e.target.closest("button")) return; from = e.clientY; moved = 0; head.setPointerCapture(e.pointerId); el.dataset.state = "dragging"; });
       head.addEventListener("pointermove", (e) => { if (from !== null) drag(e.clientY - from); });
       head.addEventListener("pointerup", () => end(true));
       head.addEventListener("pointercancel", () => end(false));
@@ -221,13 +289,18 @@
     sample: { title: "New trip", actions: [{ label: "Create trip" }] },
     compare: [{ state: "open" }],
     settings: [{ key: "cover", props: { state: "open" } }, { key: "fill", props: { state: "open" } }, { key: "titleAlign", props: { state: "open", action: { label: "Save" }, actions: [] } }],
-    extra: [{ title: "action", items: [{ label: "a Button", props: { state: "open", action: { label: "Save" }, actions: [] } }, { label: "an Icon Button", props: { state: "open", action: { glyph: "send", label: "Send" }, actions: [] } }] }],
+    extra: [{ title: "action", items: [{ label: "a Button", props: { state: "open", action: { label: "Save" }, actions: [] } }, { label: "an Icon Button", props: { state: "open", action: { glyph: "send", label: "Send" }, actions: [] } }] }, { title: "head and foot", items: [
+      { label: "two actions in the head", props: { state: "open", headEnd: [{ glyph: "clock", label: "Earlier trips" }, { glyph: "plus", label: "Another trip" }], actions: [] } },
+      { label: "a field at the foot", make: (ctx) => ({ state: "open", content: ctx.render("text", { role: "body", text: "Who is coming along?" }), foot: ctx.render("textInput", { state: "empty", placeholder: "Write a name", accessibilityLabel: "Name" }), actions: [] }) },
+      { label: "a row over the actions", make: (ctx) => ({ state: "open", foot: choice(ctx) }) },
+    ] }],
     // `content` is HTML. `action` is one { label, emphasis } or { glyph, label } at the end of the bar. `actions` stand at the foot, as a Bottom Sheet's.
+    // `headEnd`, up to three of them, takes the place of `action`, and `foot` is HTML that stays in view under the content.
     render(p, ctx) {
-      const s = ctx.settings("modal"), bar = ctx.withSettings("topBar", { titleAlign: s.titleAlign, fill: "transparent" }), a = p.action;
+      const s = ctx.settings("modal"), many = p.headEnd?.length, bar = ctx.withSettings("topBar", { titleAlign: s.titleAlign, fill: "transparent", ...(many ? { actionMaterial: "solid" } : {}) }), a = p.action;
       const action = a && (a.glyph ? { emphasis: "secondary", ...a } : ctx.render("button", { size: "compact", label: a.label, emphasis: a.emphasis ?? "primary" }));
       const actions = (p.actions ?? []).map((x) => ctx.render("button", { width: "fill", label: x.label, emphasis: x.emphasis ?? "primary" })).join("");
-      const panel = `<div class="ds-modal-panel"${s.cover === "full" ? " data-covers" : ""}><div class="ds-modal-bar">${bar.render("topBar", { leading: p.leading, title: p.title, actions: action ? [action] : [] })}</div><div class="ds-modal-body">${p.content ?? tripForm(ctx)}</div>${actions ? `<div class="ds-overlay-actions ds-modal-actions">${actions}</div>` : ""}</div>`;
+      const panel = `<div class="ds-modal-panel"${s.cover === "full" ? " data-covers" : ""}><div class="ds-modal-bar">${bar.render("topBar", { leading: p.leading, title: p.title, actions: many ? p.headEnd.map((x) => (x.glyph || typeof x === "string" ? x : ctx.render("button", { size: "compact", label: x.label, emphasis: x.emphasis ?? "secondary" }))) : action ? [action] : [] })}</div><div class="ds-modal-body">${p.content ?? tripForm(ctx)}</div>${footed("modal", p.foot, actions)}${actions ? `<div class="ds-overlay-actions ds-modal-actions">${actions}</div>` : ""}</div>`;
       return modal("modal", p, ctx, "New trip", panel);
     },
     attach(el) {
