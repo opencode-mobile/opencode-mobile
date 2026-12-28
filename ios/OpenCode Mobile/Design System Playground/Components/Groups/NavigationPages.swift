@@ -6,7 +6,11 @@ import SwiftUI
 enum NavigationPages {
     static let pages: [String: SpecimenPage] = [
         "topBar": topBar,
-        "tabBar": .wide(extra: [ExtraBlock("badge", ExtraItem("a count and a dot", isWide: true) { TabBarSample(labels: .always, hasDot: true, selection: "home") })]) {
+        "tabBar": .wide(extra: [ExtraBlock("badge", ExtraItem("a count and a dot", isWide: true) { TabBarSample(labels: .always, hasDot: true, selection: "home") })], settings: [
+            ExtraBlock(glass: "tabBar", needs: ["container": "floating", "fill": "surface"], isWide: true) { TabBarSample(labels: .always, selection: "home") },
+            ExtraBlock("tabBar", setting: "restWeight", ["same", "regular"], isWide: true) { TabBarSample(labels: .always, selection: "home") },
+            ExtraBlock("tabBar", setting: "badgeTone", ["danger", "accent", "neutral", "info"], isWide: true) { TabBarSample(labels: .always, selection: "home") },
+        ]) {
             TabBarSample(labels: $0.variant("labels"), selection: $0.state == "selected" ? "inbox" : "home")
         },
         "tabs": .wide(ownStates: ["disabled"], extra: [
@@ -30,14 +34,22 @@ enum NavigationPages {
             ),
         ]) { crumbs(["Trips", "Northern coast", "Harbour towns", "Old harbour"], isCollapsed: $0.state == "collapsed") },
         "pageHeader": pageHeader,
-        "toolbar": SpecimenPage(isWide: { $0["placement"] != "inline" }) { props in
-            DSToolbar([
-                DSBarAction(.share, label: "Share") {}, DSBarAction(.edit, label: "Edit") {}, DSBarAction(.copy, label: "Copy") {},
-                DSBarAction(.bookmark, label: "Save", isEnabled: false) {}, DSBarAction(.trash, label: "Delete") {},
-            ], placement: props.variant("placement"), accessibilityLabel: "Page actions")
-        },
-        "floatingDock": SpecimenPage(extra: [ExtraBlock("over a screen", ExtraItem(isWide: true) { DockFrame() })]) { _ in dock },
+        "toolbar": SpecimenPage(isWide: { $0["placement"] != "inline" }, settings: [
+            ExtraBlock(glass: "toolbar", isWide: true) { toolbar(.bottom) },
+        ]) { toolbar($0.variant("placement")) },
+        "floatingDock": SpecimenPage(extra: [ExtraBlock("over a screen", ExtraItem(isWide: true) { DockFrame() })], settings: [
+            ExtraBlock(glass: "floatingDock", needs: ["fill": "surface"]) { dock.overBackdrop("floatingDock") },
+        ]) { _ in dock.overBackdrop("floatingDock") },
     ].merging(wide) { first, _ in first }
+
+    /// One in the page is never glass.
+    @ViewBuilder private static func toolbar(_ placement: DSToolbar.Placement) -> some View {
+        let bar = DSToolbar([
+            DSBarAction(.share, label: "Share") {}, DSBarAction(.edit, label: "Edit") {}, DSBarAction(.copy, label: "Copy") {},
+            DSBarAction(.bookmark, label: "Save", isEnabled: false) {}, DSBarAction(.trash, label: "Delete") {},
+        ], placement: placement, accessibilityLabel: "Page actions")
+        if placement == .bottom { bar.overBackdrop("toolbar", isWide: true) } else { bar }
+    }
 
     private static func crumbs(_ places: [String], isCollapsed: Bool = false) -> some View {
         DSBreadcrumbs(
@@ -82,6 +94,7 @@ enum NavigationPages {
             PlayerSample(title: "The long way round the lighthouse", subtitle: "Slow Radio from the Northern Islands")
         }),
     ], settings: [
+        ExtraBlock(glass: "miniPlayer", needs: ["fill": "raised"], isWide: true) { PlayerSample() },
         ExtraBlock("miniPlayer", setting: "fill", ["raised", "surface", "sunken", "inverse"], isWide: true) { PlayerSample() },
         ExtraBlock("miniPlayer", setting: "pictureSize", ["controlSm", "controlMd", "controlLg"], isWide: true) { PlayerSample() },
         ExtraBlock("miniPlayer", setting: "progress", ["inset", "bottom", "top"], isWide: true) { PlayerSample() },
@@ -170,11 +183,29 @@ enum NavigationPages {
             }
         ),
         ExtraBlock(
+            "below",
+            ExtraItem("under a search", isWide: true) {
+                InputDemo("harbour") { DSTopBar(search: search($0), leading: .back, leadingLabel: "Back", below: { kinds }) }
+            },
+            ExtraItem("under a title", isWide: true) { DSTopBar("Places", leading: .back, leadingLabel: "Back", below: { kinds }) }
+        ),
+        ExtraBlock(
             "scroll it",
             ExtraItem("regular", isWide: true) { ScrollingTopBar(size: .regular, leading: .back) },
             ExtraItem("large", isWide: true) { ScrollingTopBar(size: .large, subtitle: "Three stops") }
         ),
+    ], settings: [
+        ExtraBlock(glass: "topBar", key: "actionMaterial", needs: ["actionFill": "tonal"], isWide: true) { bar("Weekend trip", leading: .back) },
+        ExtraBlock("topBar", setting: "searchFill", ["same", "raised"], isWide: true) {
+            InputDemo("harbour") { DSTopBar(search: search($0), leading: .back, leadingLabel: "Back", below: { kinds }) }
+        },
     ]) { bar("Weekend trip", size: $0.variant("size"), leading: $0.variant("leading"), isScrolled: $0.state == "scrolled") }
+
+    private static var kinds: some View {
+        DSEdgeToEdge(kind: .scroll) {
+            DSChips(["Places", "Walks", "People", "Photos", "Timetables"].map { DSInputOption($0, label: $0) }, accessibilityLabel: "Kinds of result") { _ in }
+        }
+    }
 
     private static func search(_ text: Binding<String>, tone: DSSearchField.Tone = .default, icon: DSSearchField.Icon = .search) -> DSSearchField {
         DSSearchField(text: text, placeholder: "Search places", clearLabel: "Clear", tone: tone, icon: icon)
@@ -232,6 +263,7 @@ private struct PlayerSample: View {
             actions: others.map { DSMiniPlayerAction($0 == "Add" ? .plusCircle : .devices, label: $0) {} }
                 + [DSMiniPlayerAction(isPlaying ? .pause : .play, glyphFill: .solid, label: isPlaying ? "Pause" : "Play") { isPlaying.toggle() }]
         ) {}
+            .overBackdrop("miniPlayer", isWide: true)
     }
 }
 
@@ -247,6 +279,7 @@ private struct TabBarSample: View {
             DSTabBarItem(id: "plans", glyph: .calendar, label: "Plans", badge: hasDot ? .dot(accessibilityLabel: "New") : nil),
             DSTabBarItem(id: "profile", glyph: .user, label: "Profile"),
         ], selection: $selection, labels: labels)
+            .overBackdrop("tabBar", isWide: true)
     }
 }
 

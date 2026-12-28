@@ -12,6 +12,7 @@ struct DesignSystemPlaygroundApp: App {
             RootView()
                 .environment(model)
                 .dsTheme(style: model.style, themeID: model.themeID, dark: model.isDark)
+                .dsWithoutGlass(model.hidesGlass)
                 .task {
                     if model.wantsLandscape { await Landscape.turn() }
                     await CaptureSignal.sendWhenDrawn()

@@ -9,6 +9,7 @@ struct MusicSearchScreen: View {
     @State private var isPlaying = false
     @State private var notices = ScreenNotices()
     @Environment(PlaygroundModel.self) private var model
+    @Environment(\.dsTheme) private var theme
 
     private static let kinds = ["Artists", "Playlists", "Genres & Moods", "Songs", "Albums"]
     private static let featuring: [(DSSamplePicture, String)] = [
@@ -18,32 +19,18 @@ struct MusicSearchScreen: View {
 
     var body: some View {
         MusicScaffold(place: "Search", isPlaying: $isPlaying, notices: notices) {
-            ScreenBlocks {
+            // A part with a header is closer to the one before it.
+            VStack(alignment: .leading, spacing: theme.space.md) {
+                DSListGroup { artist("Low Tide Club") { face("L", .six) } }
                 ScreenColumn {
-                    DSEdgeToEdge(kind: .scroll) {
-                        DSChips(Self.kinds.map { DSInputOption($0, label: $0) }, accessibilityLabel: "Kinds of result") { notices.tap($0) }
+                    ScreenGroup {
+                        DSSectionHeader("Featuring Low Tide Club")
+                        TileRow(width: 122, label: "Featuring Low Tide Club", count: Self.featuring.count) { index in
+                            let (picture, title) = Self.featuring[index]
+                            return DSMediaTile(.sample(picture), title: title) { notices.tap(title) }
+                        }
                     }
-                    DSListGroup { artist("Low Tide Club") { face("L", .six) } }
-                }
-                ScreenGroup {
-                    DSSectionHeader("Featuring Low Tide Club")
-                    TileRow(width: 122, label: "Featuring Low Tide Club", count: Self.featuring.count) { index in
-                        let (picture, title) = Self.featuring[index]
-                        return DSMediaTile(.sample(picture), title: title) { notices.tap(title) }
-                    }
-                }
-                DSListGroup {
-                    artist("Lanterns") { DSAvatar("L", size: .large) }
-                    artist("Lark") { face("L", .four) }
-                    DSListItem(
-                        "Weekly Finds", subtitle: "Playlist · Made for you", lines: .two, leading: .avatar, trailing: .control,
-                        controlIsSeparate: true, action: { notices.tap("Weekly Finds") }
-                    ) { DSImage(.sample(.one)) } trailingContent: {
-                        DSIconButton(.plusCircle, accessibilityLabel: "Add", emphasis: .tertiary, size: .compact) { notices.tap("Add") }
-                    }
-                    DSListItem("Long winter?", subtitle: "Genre", lines: .two, leading: .avatar, action: { notices.tap("Long winter?") }, leadingContent: {
-                        DSImage(.sample(.six))
-                    })
+                    results
                 }
                 ScreenGroup {
                     DSSectionHeader("Music videos")
@@ -56,8 +43,29 @@ struct MusicSearchScreen: View {
         } topBar: {
             DSTopBar(
                 search: DSSearchField(text: $query, placeholder: "Search", clearLabel: "Clear", tone: .quiet, icon: .none),
-                leading: .back, leadingLabel: "Back", onLeading: { model.open(page: nil) }
+                leading: .back, leadingLabel: "Back", onLeading: { model.open(page: nil) },
+                below: {
+                    DSEdgeToEdge(kind: .scroll) {
+                        DSChips(Self.kinds.map { DSInputOption($0, label: $0) }, accessibilityLabel: "Kinds of result") { notices.tap($0) }
+                    }
+                }
             )
+        }
+    }
+
+    private var results: some View {
+        DSListGroup {
+            artist("Lanterns") { DSAvatar("L", size: .large) }
+            artist("Lark") { face("L", .four) }
+            DSListItem(
+                "Weekly Finds", subtitle: "Playlist · Made for you", lines: .two, leading: .avatar, trailing: .control,
+                controlIsSeparate: true, action: { notices.tap("Weekly Finds") }
+            ) { DSImage(.sample(.one)) } trailingContent: {
+                DSIconButton(.plusCircle, accessibilityLabel: "Add", emphasis: .tertiary, size: .compact) { notices.tap("Add") }
+            }
+            DSListItem("Long winter?", subtitle: "Genre", lines: .two, leading: .avatar, action: { notices.tap("Long winter?") }, leadingContent: {
+                DSImage(.sample(.six))
+            })
         }
     }
 

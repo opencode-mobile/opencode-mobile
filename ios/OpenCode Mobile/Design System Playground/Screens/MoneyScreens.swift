@@ -97,7 +97,7 @@ struct MoneyHomeScreen: View {
         VStack(alignment: .leading, spacing: theme.space.xs) {
             DSText("Total balance", tone: .muted)
             HStack(spacing: theme.space.sm) {
-                DSText(mask.shown("128.40 EUR"), role: .title)
+                DSText(mask.shown("128.40 EUR"), role: .heading)
                     .accessibilityLabel(mask.isOn ? "Balance hidden" : "128.40 EUR")
                 DSIconButton(
                     mask.isOn ? .eye : .eyeOff, accessibilityLabel: mask.isOn ? "Show balance" : "Hide balance", emphasis: .secondary,
@@ -112,8 +112,12 @@ struct MoneyHomeScreen: View {
         let shown = mask.shown(amount)
         return DSCard(content: {
             ScreenGroup {
+                DSSplitRow {
+                    DSText(name, role: .heading)
+                } end: {
+                    DSIcon(.chevronRight, size: .small, tone: .muted)
+                }
                 DSListGroup {
-                    DSListItem(name, trailing: .chevron, action: { notices.tap(name) })
                     // As content of its own, so it has no ring round it in this style.
                     DSListItem(
                         shown, leading: .avatar, trailing: .chevron,

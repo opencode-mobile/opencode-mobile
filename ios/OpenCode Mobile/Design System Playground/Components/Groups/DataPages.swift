@@ -29,7 +29,7 @@ enum DataPages {
         "tag": tag,
         "badge": SpecimenPage(extra: [
             ExtraBlock("counts", count(1), count(24), count(128)),
-            ExtraBlock("count tones", countTone(.danger), countTone(.accent), countTone(.neutral)),
+            ExtraBlock("count tones", countTone(.danger), countTone(.accent), countTone(.neutral), countTone(.info)),
         ]) { props in
             let kind: DSBadge.Kind = props.variant("kind")
             DSBadge(kind: kind, tone: props.variant("tone"), count: 3, accessibilityLabel: kind == .dot ? "New" : nil)

@@ -20,12 +20,12 @@ struct PlaylistScreen: View {
                 ScreenGroup {
                     DSText("Slow Trains", role: .title)
                     HStack(spacing: theme.space.sm) {
-                        DSAvatar("RO", size: .small, content: .image, source: .sample(.five), accessibilityLabel: "Robin")
-                        DSText("Robin", role: .bodyStrong)
+                        DSAvatar("RO", size: .tiny, content: .image, source: .sample(.five), accessibilityLabel: "Robin")
+                        DSText("Robin", role: .label)
                     }
                     HStack(spacing: theme.space.sm) {
                         DSIcon(.globe, size: .small, tone: .muted)
-                        DSText("1h 52m", tone: .muted)
+                        DSText("1h 52m", role: .caption, tone: .muted)
                     }
                 }
                 actions

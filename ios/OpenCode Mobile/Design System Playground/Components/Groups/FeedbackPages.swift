@@ -109,12 +109,14 @@ enum FeedbackPages {
             SnackbarFrame { DSSnackbar("Moved to the archive", action: .button, actionLabel: "Undo") }
         }),
         ExtraBlock("open it", ExtraItem(isWide: true) { LiveSnackbar() }),
+    ], settings: [
+        ExtraBlock(glass: "snackbar", needs: ["fill": "surface"]) { DSSnackbar("Moved to the archive", action: .button, actionLabel: "Undo").overBackdrop("snackbar") },
     ]) { props in
         let phase = DSSnackbar.Phase(rawValue: props.state) ?? .shown
         let bar = DSSnackbar(
             "Moved to the archive", tone: props.variant("tone"), action: props.variant("action"), actionLabel: "Undo", phase: phase
         )
-        if phase == .shown { bar } else { SnackbarFrame { bar } }
+        if phase == .shown { bar.overBackdrop("snackbar") } else { SnackbarFrame { bar } }
     }
 }
 

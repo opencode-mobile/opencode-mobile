@@ -26,21 +26,17 @@ enum ActionsPages {
         "fab": SpecimenPage(isWide: { $0["width"] == "fill" }, extra: [
             ExtraBlock(
                 "small, extended",
-                ExtraItem { DSFloatingActionButton(.plus, labelContent: "New note", size: .small, label: .extended) {} },
-                ExtraItem("no glyph") { DSFloatingActionButton("New note", size: .small) {} }
+                ExtraItem { fab(size: .small, label: .extended) },
+                ExtraItem("no glyph") { DSFloatingActionButton("New note", size: .small) {}.overBackdrop("fab") }
             ),
             ExtraBlock(
                 "extended, fill",
-                ExtraItem("regular", isWide: true) { DSFloatingActionButton(.plus, labelContent: "New note", label: .extended, width: .fill) {} },
-                ExtraItem("small", isWide: true) {
-                    DSFloatingActionButton(.plus, labelContent: "New note", size: .small, label: .extended, width: .fill) {}
-                }
+                ExtraItem("regular", isWide: true) { fab(label: .extended, width: .fill) },
+                ExtraItem("small", isWide: true) { fab(size: .small, label: .extended, width: .fill) }
             ),
-        ]) {
-            DSFloatingActionButton(
-                .plus, labelContent: "New note", size: $0.variant("size"), label: $0.variant("label"), width: $0.variant("width")
-            ) {}
-        },
+        ], settings: [
+            ExtraBlock(glass: "fab", needs: ["color": "surface"]) { fab() },
+        ]) { fab(size: $0.variant("size"), label: $0.variant("label"), width: $0.variant("width")) },
         "link": link,
         "swipeActions": swipeActions,
         "actionTile": SpecimenPage(extra: [
@@ -65,6 +61,12 @@ enum ActionsPages {
                 .specimenWidth(rows: props["layout"] == "stacked" ? 2.6 : 4)
         },
     ]
+
+    private static func fab(
+        size: DSFloatingActionButton.Size = .regular, label: DSFloatingActionButton.Label = .icon, width: DSFloatingActionButton.Width = .hug
+    ) -> some View {
+        DSFloatingActionButton(.plus, labelContent: "New note", size: size, label: label, width: width) {}.overBackdrop("fab", isWide: width == .fill)
+    }
 
     private static let button = SpecimenPage(isWide: { $0["width"] == "fill" }, extra: [
         ExtraBlock(
@@ -116,6 +118,8 @@ enum ActionsPages {
         ExtraBlock("iconButton", setting: "labelTone", ["default", "muted", "accent"]) {
             DSIconButton(.plus, accessibilityLabel: "Add", emphasis: .secondary, label: .below) {}
         },
+        ExtraBlock("iconButton", setting: "secondaryColor", ["text", "accent"]) { DSIconButton(.plus, accessibilityLabel: "Add", emphasis: .secondary) {} },
+        ExtraBlock("iconButton", setting: "tertiaryColor", ["text", "textMuted"]) { DSIconButton(.more, accessibilityLabel: "More", emphasis: .tertiary) {} },
     ]) { props in
         DSIconButton(
             .plus, accessibilityLabel: "Add", emphasis: props.variant("emphasis"), size: props.variant("size"), label: props.variant("label"),

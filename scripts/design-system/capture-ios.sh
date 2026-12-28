@@ -2,7 +2,7 @@
 # Screenshot pages of the iOS design system playground, one file per page, style and mode:
 # <dir>/ios-<page>-<style>-<mode>.png. Build first: scripts/ios.sh build --app playground
 #
-# Usage: scripts/design-system/capture-ios.sh --out <dir> [--styles a,b] [--modes light,dark] [--size phone|wide] <page>...
+# Usage: scripts/design-system/capture-ios.sh --out <dir> [--styles a,b] [--modes light,dark] [--size phone|wide] [--no-glass] <page>...
 #
 # A page is a catalogue id, foundations, components, screens, compare, compare:<id>, compare:overview:b or
 # screen:<id>, where a screen is signIn, home, route, stats, settings, overlays, offline, photos, verify,
@@ -16,10 +16,12 @@
 # Default styles: all in the manifest. Default modes: light.
 # --size wide draws the wide form of saved and refLinearInbox on an 11-inch iPad on its side, with "-wide" after the
 # screen's name in the file name. That simulator is created when it is missing. Default size: phone.
+# --no-glass draws every glass surface as its fallback, as iOS before 26 does, with "-fallback" after the page's name in
+# the file name.
 set -euo pipefail
 
 usage() {
-  sed -n 's/^# \{0,1\}//; 5,18p' "${BASH_SOURCE[0]}" >&2
+  sed -n 's/^# \{0,1\}//; 5,20p' "${BASH_SOURCE[0]}" >&2
   exit 2
 }
 
@@ -49,8 +51,8 @@ prepare_wide() {
 
 # Runs inside with-device.sh, which sets SIMULATOR_UDID.
 capture() {
-  local out="$1" styles="$2" modes="$3" size="$4" container ready token file name page style mode
-  shift 4
+  local out="$1" styles="$2" modes="$3" size="$4" glass="$5" container ready token file name page style mode
+  shift 5
   work="$(mktemp -d)"
   trap 'rm -rf "${work}"; xcrun simctl status_bar "${SIMULATOR_UDID}" clear >/dev/null 2>&1 || true' EXIT
   if [[ "${size}" == "wide" ]]; then prepare_wide; fi
@@ -66,9 +68,10 @@ capture() {
         token="${page}-${style}-${mode}-${RANDOM}"
         name="${page//:/-}"
         if [[ "${size}" == "wide" ]]; then name="$(sed -E 's/^(screen-[A-Za-z]+)/\1-wide/' <<<"${name}")"; fi
+        if [[ "${glass}" == "off" ]]; then name="${name}-fallback"; fi
         file="${out}/ios-${name}-${style}-${mode}.png"
         xcrun simctl launch --terminate-running-process "${SIMULATOR_UDID}" "${bundle_id}" \
-          -dsPage "${page}" -dsStyle "${style}" -dsMode "${mode}" -dsSize "${size}" -dsCaptureToken "${token}" >/dev/null
+          -dsPage "${page}" -dsStyle "${style}" -dsMode "${mode}" -dsSize "${size}" -dsGlass "${glass}" -dsCaptureToken "${token}" >/dev/null
         for _ in $(seq 150); do
           [[ "$(cat "${ready}" 2>/dev/null || true)" == "${token}" ]] && break
           sleep 0.2
@@ -97,8 +100,13 @@ if [[ "${1:-}" == "--on-device" ]]; then
   exit 0
 fi
 
-out="" styles="" modes="light" size="phone"
+out="" styles="" modes="light" size="phone" glass="on"
 while [[ "${1:-}" == --* ]]; do
+  if [[ "$1" == "--no-glass" ]]; then
+    glass="off"
+    shift
+    continue
+  fi
   [[ $# -ge 2 ]] || usage
   case "$1" in
     --out) out="$2" ;;
@@ -150,4 +158,4 @@ if [[ "${size}" == "wide" ]]; then
     xcrun simctl create "${OPENCODE_AGENT_SIMULATOR}" ${runtime} >/dev/null
   fi
 fi
-exec "${repo_root}/scripts/with-device.sh" ios -- "${BASH_SOURCE[0]}" --on-device "${out}" "${styles}" "${modes}" "${size}" "$@"
+exec "${repo_root}/scripts/with-device.sh" ios -- "${BASH_SOURCE[0]}" --on-device "${out}" "${styles}" "${modes}" "${size}" "${glass}" "$@"

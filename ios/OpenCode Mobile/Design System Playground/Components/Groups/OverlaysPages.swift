@@ -15,6 +15,10 @@ enum OverlaysPages {
                     ) { SheetSample() }
                 }
             }),
+        ], settings: [
+            ExtraBlock(glass: "bottomSheet", isWide: true) {
+                OverlayFrame { DSBottomSheet("Sort places", actions: [DSOverlayAction("Done")], dismissLabel: "Close") { SheetSample() } }
+            },
         ]) { props in
             let detent: DSBottomSheetDetent = props.variant("detent")
             if props.state == "closed" {
@@ -37,6 +41,8 @@ enum OverlaysPages {
         // Pressed and disabled are the second item's.
         "menu": SpecimenPage(isWide: { $0.state != "closed" }, ownStates: ["disabled"], extra: [
             ExtraBlock("open, by item", openMenu(.plain), openMenu(.icon), openMenu(.checked), openMenu(.danger)),
+        ], settings: [
+            ExtraBlock(glass: "menu", isWide: true) { MenuFrame { MenuSample(variant: .icon).menu } },
         ]) { props in
             let item: DSMenu.Item.Variant = props.variant("item")
             if props.state == "closed" {

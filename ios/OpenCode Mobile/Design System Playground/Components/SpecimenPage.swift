@@ -50,6 +50,14 @@ struct ExtraBlock {
         title = setting
         items = values.map { value in ExtraItem(value, isWide: isWide) { draw().specimenSettings(component, [setting: value]) } }
     }
+
+    /// The component solid and as glass, with the other settings that glass works with.
+    init(glass component: String, key: String = "material", needs: [String: String] = [:], isWide: Bool = false, @ViewBuilder draw: @escaping () -> some View) {
+        title = ([key] + needs.sorted { $0.key < $1.key }.map { "\($0.key): \($0.value)" }).joined(separator: ", ")
+        items = ["solid", "glass"].map { value in
+            ExtraItem(value, isWide: isWide) { draw().specimenSettings(component, needs.merging([key: value]) { own, _ in own }) }
+        }
+    }
 }
 
 struct ExtraItem {
