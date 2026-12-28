@@ -166,7 +166,7 @@ class StoreScreenshotTest {
         }
         waitForText(SESSION_CODE)
         waitForText(RUNNING)
-        waitForText(LIVE)
+        assertTrue("Home never went live", device.wait(Until.hasObject(By.desc(LIVE)), TIMEOUT_MS))
         dismissWhatsNewIfShown()
         settle()
     }
@@ -351,7 +351,7 @@ class StoreScreenshotTest {
         const val SESSION_CODE = "Code samples request"
         const val SESSION_PERMISSION = "Showing app permission dialog"
         const val RUNNING = "Running"
-        const val LIVE = "live"
+        const val LIVE = "Live updates live"
         const val COMPOSER_HINT = "Ask anything..."
         const val CODE_BLOCK_BEFORE = "Here is a variant-first button primitive"
         const val CODE_BLOCK_AFTER = "Should this also expose an IconCircle variant"

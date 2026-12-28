@@ -76,6 +76,7 @@ import dev.opencode.mobile.ui.components.OpenCodeStatusStack
 import dev.opencode.mobile.ui.components.OpenCodeStatusStackReveal
 import dev.opencode.mobile.ui.components.OpenCodeTopBar
 import dev.opencode.mobile.ui.components.OpenCodeTopBarAction
+import dev.opencode.mobile.ui.components.OpenCodeTopBarActionStyle
 import dev.opencode.mobile.ui.components.OpenCodeTopBarOverflowHost
 import dev.opencode.mobile.ui.components.OpenCodeTopBarSubtitleAccessory
 import dev.opencode.mobile.ui.components.SessionList
@@ -546,9 +547,10 @@ internal fun MainScreen(
                         title = serversChrome.title.resolve(),
                         onTitleClick = if (serversChrome.isSwitcher) onTitleClick else null,
                         titleMenuExpanded = serversChrome.sheetVisible,
+                        actionStyle = OpenCodeTopBarActionStyle.Quiet,
                         subtitleAccessory =
                             if (showsLiveUpdatesStatus(uiState)) {
-                                OpenCodeTopBarSubtitleAccessory.StatusDot(
+                                OpenCodeTopBarSubtitleAccessory.QuietStatus(
                                     liveUpdatesConnectionStatus.toOpenCodeSessionConnectionStatus(),
                                 )
                             } else {

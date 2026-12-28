@@ -42,6 +42,15 @@
     "steps": [{ "wait": "Git status check" }, { "tap": "Studio Mac" }],
     "ready": "Manage in Settings"
   },
+  "home-offline": {
+    "about": "Home after switching to a server that cannot be reached",
+    "steps": [
+      { "wait": "Git status check" },
+      { "tap": "Studio Mac" },
+      { "tap": "Home server" }
+    ],
+    "ready": { "ios": "Home server, Live updates offline", "android": "Live updates offline" }
+  },
   "project-filter": {
     "about": "Filter by project from the Home dock",
     "steps": [
