@@ -207,7 +207,7 @@
       });
       const end = (e) => {
         if (!from || e.pointerId !== from.id) return;
-        const was = from, edge = x > 0 ? "leading" : "trailing", fast = Math.abs(e.clientX - was.x) / Math.max(1, e.timeStamp - was.time) > 0.5, further = Math.abs(x) > Math.abs(was.at);
+        const was = from, edge = x > 0 ? "leading" : "trailing", fast = Math.abs(e.clientX - was.x) / Math.max(1, e.timeStamp - was.time) > 0.5, further = x * was.at < 0 || Math.abs(x) > Math.abs(was.at); // Through closed to the other side is further, not back.
         from = undefined;
         el.removeAttribute("data-moving");
         if (!was.on) return;
