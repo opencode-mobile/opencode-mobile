@@ -40,6 +40,7 @@ public struct DSDateAndTimePicker: View {
     private let words: DSDateAndTimePickerWords?
     @Environment(\.dsTheme) private var theme
     @Environment(\.locale) private var pageLocale
+    @Environment(\.isEnabled) private var isEnabled
 
     /// A `date`, a `time` or a `dateTime`.
     ///
@@ -93,6 +94,26 @@ public struct DSDateAndTimePicker: View {
         }
         .frame(maxWidth: theme.size.touch * 9)
         .dsDimsWhenDisabled()
+        // The system's picker keeps its month and its wheels adjustable for VoiceOver while it is disabled.
+        .dsHidesContent(!isEnabled)
+        .background {
+            if !isEnabled { Color.clear.accessibilityElement().accessibilityLabel(label).accessibilityValue(spoken(locale)) }
+        }
+    }
+
+    /// The value in words, for the one element of a disabled picker.
+    func spoken(_ locale: Locale) -> String {
+        let calendar = DSDay.calendar(locale)
+        func day(_ day: DSDay) -> String { day.formatted(locale) { $0.day().month(.wide).year() } }
+        let hour = DSTimeWheel.date(time).formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: locale, calendar: calendar, timeZone: .gmt))
+        switch kind {
+        case .date: return day(value)
+        case .time: return hour
+        case .dateTime: return "\(day(value)), \(hour)"
+        case .range:
+            guard let end, end > value else { return day(value) }
+            return (value.date ..< end.date).formatted(Date.IntervalFormatStyle(locale: locale, calendar: calendar, timeZone: .gmt).day().month(.wide).year())
+        }
     }
 
     private func day(_ locale: Locale) -> some View {

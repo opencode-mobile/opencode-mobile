@@ -45,6 +45,21 @@ import Testing
         return false
     }
 
+    @Test func aDisabledDateAndTimePickerIsOneElementWithItsValue() {
+        let day = DSDay(year: 2025, month: 6, day: 14), last = DSDay(year: 2025, month: 6, day: 19), time = DSTime(hour: 9, minute: 30), locale = Locale(identifier: "en-GB")
+        // AppKit leaves out the value of an element without a role, so its words are asked for by themselves.
+        func read(_ picker: DSDateAndTimePicker) -> [String] { elements(picker.disabled(true)).map(\.words).filter { !$0.isEmpty } }
+        for (kind, value) in [(DSDateAndTimePicker.Kind.date, "14 June 2025"), (.time, "9:30"), (.dateTime, "14 June 2025, 9:30")] {
+            let picker = DSDateAndTimePicker(value: .constant(day), time: .constant(time), kind: kind, locale: locale, accessibilityLabel: "Day")
+            #expect(read(picker) == ["Day"])
+            #expect(picker.spoken(locale) == value)
+        }
+        let words = DSDateAndTimePickerWords(previousMonth: "Previous", nextMonth: "Next", month: "Month", year: "Year", today: "today", expanded: "open", collapsed: "closed")
+        let picker = DSDateAndTimePicker(value: .constant(day), end: .constant(last), locale: locale, accessibilityLabel: "Days", words: words)
+        #expect(read(picker) == ["Days"])
+        #expect(picker.spoken(locale).contains("14") && picker.spoken(locale).contains("19 June 2025"))
+    }
+
     @Observable final class Keyboard { var top: CGFloat? }
 
     private struct FloatingPage: View {

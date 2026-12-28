@@ -25,6 +25,14 @@ struct GestureTests {
         #expect(swipe(to: 70, from: 160) == .close)
     }
 
+    @Test func anOpenRowGoesThroughClosedToTheOtherSide() {
+        for side: CGFloat in [1, -1] {
+            #expect(swipe(to: -20 * side, from: 160 * side, speed: 501) == .open)
+            #expect(swipe(to: -20 * side, from: 160 * side, speed: 100) == .close)
+            #expect(swipe(to: -81 * side, from: 160 * side, speed: 100) == .open)
+        }
+    }
+
     @Test func onlyAFullSwipePastSixtyPercentActs() {
         #expect(swipe(to: 241) == .open)
         #expect(swipe(to: 240, isFull: true) == .open)

@@ -78,6 +78,29 @@ struct CompareChoiceTests {
         #expect(text(choice, "hex") == "two")
     }
 
+    /// Also a range whose end is still to be chosen.
+    @Test func daysAndTimesStayAcrossTheTwoForms() {
+        let first = DSDay(year: 2025, month: 6, day: 14), chosen = DSDay(year: 2025, month: 7, day: 2), nine = DSTime(hour: 9, minute: 30), late = DSTime(hour: 21, minute: 5)
+        for startsWide in [true, false] {
+            for end in [chosen, nil] {
+                var choice = CompareChoice(current: "opencode", styles: styles)
+                choice.isWide = startsWide
+                let store = choice.store(of: "opencode")
+                #expect(store.value(at: "end", initial: DSDay?.some(first)) == first)
+                store.set(chosen, at: "day")
+                store.set(end, at: "end")
+                store.set(late, at: "time")
+                for _ in 0 ..< 2 {
+                    choice.isWide.toggle()
+                    let store = choice.store(of: "opencode")
+                    #expect(store.value(at: "day", initial: first) == chosen)
+                    #expect(store.value(at: "end", initial: DSDay?.some(first)) == end)
+                    #expect(store.value(at: "time", initial: nine) == late)
+                }
+            }
+        }
+    }
+
     @Test func anotherSubjectStartsAgain() {
         var choice = CompareChoice(current: "opencode", styles: styles)
         choice.store(of: "opencode").set("typed", at: "email")
