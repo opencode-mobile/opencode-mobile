@@ -151,18 +151,16 @@
     summary: "Made for Wise, dark. A question, what each answer means, and two answers.",
     render: (ctx) => screen(ctx, {
       topBar: ctx.render("topBar", { title: "", actions: [] }),
-      placement: "spread",
-      content: ctx.stack([
+      content: ctx.stack([ctx.stack([
         ctx.render("pageHeader", { eyebrow: "", glyph: "", title: "May we count your steps on the coast path from now on, day and night?", subtitle: "Steps tell us which stretch wears out first. We add them up once a week and never look at who walked, or at what hour they did." }),
         ctx.stack([
           answer(ctx, "With your steps", [features(ctx, [["map", "Holes are filled sooner", "The crew goes where most feet have been, often before the rain does. You can stop counting on any day."]])]),
           answer(ctx, "Without them", [features(ctx, [["calendar", "We look twice a year", "Someone walks the whole path in spring and in autumn, with a notebook, and may miss a hole or two."]])]),
         ], { gap: "xl" }),
-      ], { gap: "lg" }),
-      foot: ctx.stack([
-        middle(ctx.render("link", { before: "The long answer is in the ", label: "path notes", after: "." })),
+      ], { gap: "lg" }), ctx.stack([
+        `<div class="screen-wise-note">${middle(ctx.render("link", { before: "The long answer is in the ", label: "path notes", after: "." }))}</div>`,
         ctx.stack([ctx.render("button", { width: "fill", label: "Count mine" }), ctx.render("button", { width: "fill", label: "Rather not", emphasis: "tertiary", look: "accent" })], { gap: "lg" }),
-      ], { gap: "xl" }),
+      ], { gap: "xl" })], { gap: "xl" }),
     }),
   });
 

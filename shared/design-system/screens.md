@@ -604,7 +604,7 @@ View in `wise`, dark. Follows the layout of a consent question in the Wise mobil
 
 1. Page Header with a title and a subtitle, under an empty Top Bar.
 2. Twice a Section Header and, `xl` below it, a Feature Item.
-3. The scaffold's `foot`: a sentence with an inline Link, centred, and, `xl` below it, a primary and a tertiary Button, look `accent`, both `fill` and `lg` apart.
+3. Right after them, not at the foot of the screen: a sentence with an inline Link, centred, and, `xl` and `sm` below it, a primary and a tertiary Button, look `accent`, both `fill` and `lg` apart.
 
 ### `refWiseIntro`: Before the first lantern
 
