@@ -71,7 +71,7 @@ internal fun RefSpotifySearchScreen(onBack: () -> Unit) {
             DSListGroup { row { Artist("Low Tide Club", picture = 6, followed = true) } }
             ScreenColumn {
                 Part("Around Low Tide Club") {
-                    val covers = listOf("Harbour Hours" to 3, "Low Tide Club Demos" to 5, "Slow Trains" to 2)
+                    val covers = listOf("Harbour Hours" to 3, "Low Tide Club Live" to 5, "Slow Trains" to 2)
                     PageCarousel(
                         label = "Around Low Tide Club",
                         width = DSCarouselWidth.Fixed(122.dp),
