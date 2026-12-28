@@ -11,6 +11,21 @@ public extension View {
     func dsTextStyle(_ style: DSTextStyle) -> some View { modifier(DSTextStyleModifier(style: style)) }
 }
 
+extension View {
+    /// The colour of a title in `style`, where that is stronger than the text's. Goes on the words themselves, inside any other colour.
+    func dsTitleInk(_ style: DSTextStyle) -> some View { modifier(DSTitleInk(isTitle: style.isTitle)) }
+}
+
+private struct DSTitleInk: ViewModifier {
+    let isTitle: Bool
+    @Environment(\.dsTheme) private var theme
+    @Environment(\.dsContentColor) private var contentColor
+
+    func body(content: Content) -> some View {
+        if isTitle, let ink = theme.titleInk(on: contentColor) { content.foregroundStyle(ink) } else { content }
+    }
+}
+
 private struct DSTextStyleModifier: ViewModifier {
     private let style: DSTextStyle
     @ScaledMetric private var scaled: CGFloat

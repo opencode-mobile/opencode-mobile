@@ -39,6 +39,7 @@ public struct DSEmptyState: View {
         VStack(alignment: isCentered ? .center : .leading, spacing: theme.space.sm) {
             icon(style.option("iconContainer", as: IconContainer.self)).padding(.bottom, theme.space.xs)
             Text(title)
+                .dsTitleInk(style.text("titleText"))
                 .dsTextStyle(style.text("titleText"))
                 .foregroundStyle(theme.colors.text)
                 .accessibilityAddTraits(.isHeader)

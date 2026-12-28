@@ -382,7 +382,7 @@ private struct DSTopBarTitle: View {
     @Environment(\.dsTheme) private var theme
 
     var body: some View {
-        let words = Text(title).dsTextStyle(text).accessibilityAddTraits(.isHeader)
+        let words = Text(title).dsTitleInk(text).dsTextStyle(text).accessibilityAddTraits(.isHeader)
         if let status {
             HStack(alignment: .firstTextBaseline, spacing: theme.space.sm) {
                 // A title has no pill round it, so a style with pills shows the dot.

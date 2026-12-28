@@ -3,7 +3,7 @@ import SwiftUI
 /// One glyph from the icon set, tinted by a colour role. It grows with the text size. Hidden from VoiceOver unless it has a label.
 public struct DSIcon: View {
     public enum Size: String, CaseIterable, Sendable { case small, medium, large }
-    public enum Tone: String, CaseIterable, Sendable { case `default`, muted, accent, success, warning, danger, info, inverse }
+    public enum Tone: String, CaseIterable, Sendable { case `default`, muted, accent, success, warning, danger, info, inverse, faint, link }
     /// `solid` fills a glyph that still reads when filled. Any other glyph stays an outline.
     public enum Fill: String, CaseIterable, Sendable { case outline, solid }
 
@@ -52,6 +52,8 @@ public struct DSIcon: View {
         case .danger: theme.content(.dangerText, .glyph)
         case .info: theme.content(.info, .glyph)
         case .inverse: theme.colors.textInverse
+        case .faint: theme.colors.textFaint
+        case .link: theme.colors.link
         }
     }
 }

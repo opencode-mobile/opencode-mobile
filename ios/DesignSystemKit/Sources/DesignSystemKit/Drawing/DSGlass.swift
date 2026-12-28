@@ -186,7 +186,7 @@ extension DSTheme {
         let fill = colors.text.opacity(wash.adding(.plain))
         var changes: [DSColorRole: Color] = [.surface: fill, .surfaceRaised: fill, .surfaceSunken: fill]
         // Roles that are only for words and glyphs. The others are fills too: `content(_:_:)` tells them apart.
-        for role in [DSColorRole.textMuted, .textSubtle, .accentText] { changes[role] = colors[role.onGlass(.word)] }
+        for role in [DSColorRole.textStrong, .textSoft, .textMuted, .textSubtle, .textFaint, .accentText, .link] { changes[role] = colors[role.onGlass(.word)] }
         return with(colors: colors.replacing(changes), wash: wash)
     }
 

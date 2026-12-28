@@ -35,7 +35,7 @@ public struct DSStyle: Decodable, Sendable, Identifiable {
         guard !themes.isEmpty else {
             throw DecodingError.dataCorruptedError(forKey: .themes, in: container, debugDescription: "a style needs a theme")
         }
-        typography = try container.decode(DSScale<DSTextRole, DSTextStyle>.self, forKey: .typography)
+        typography = try container.decode(DSScale<DSTextRole, DSTextStyle>.self, forKey: .typography).mapSteps { $0.isTitle ? $1.asTitle : $1 }
         shape = try container.decode(DSScale<DSRadiusStep, CGFloat>.self, forKey: .shape)
         spacing = try container.decode(DSScale<DSSpaceStep, CGFloat>.self, forKey: .spacing)
         size = try container.decode(DSScale<DSSizeStep, CGFloat>.self, forKey: .size)
@@ -141,9 +141,19 @@ public struct DSTextStyle: Decodable, Sendable, Equatable {
     /// In em.
     public let tracking: CGFloat
     public let `case`: Case
+    /// Whether it is one of the large roles, whose words draw in `textStrong`.
+    private(set) var isTitle = false
+
+    private enum CodingKeys: String, CodingKey { case family, size, weight, lineHeight, tracking, `case` }
+
+    var asTitle: DSTextStyle {
+        var copy = self
+        copy.isTitle = true
+        return copy
+    }
 
     func weighing(_ weight: Int) -> DSTextStyle {
-        DSTextStyle(family: family, size: size, weight: weight, lineHeight: lineHeight, tracking: tracking, case: `case`)
+        DSTextStyle(family: family, size: size, weight: weight, lineHeight: lineHeight, tracking: tracking, case: `case`, isTitle: isTitle)
     }
 
     /// As far from this one to `other` as `size` lies between their sizes. Weight and family stay.

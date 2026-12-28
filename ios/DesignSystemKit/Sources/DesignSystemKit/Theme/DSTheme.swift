@@ -82,12 +82,19 @@ public struct DSTheme: Equatable, Sendable {
     /// neutral control has no fill of its own: only a ground inside, such as a Table, has the colours of the page.
     func inked(_ color: Color) -> DSTheme {
         var changes: [DSColorRole: Color] = [:]
-        for role in [DSColorRole.text, .textMuted, .textSubtle, .accentText, .dangerText] { changes[role] = color }
+        for role in [DSColorRole.text, .textStrong, .textSoft, .textMuted, .textSubtle, .textFaint, .accentText, .link, .dangerText] { changes[role] = color }
         for role in [DSColorRole.border, .borderStrong, .borderControl] { changes[role] = color.opacity(0.4) }
         for role in [DSColorRole.surface, .surfaceRaised, .surfaceSunken] { changes[role] = .clear }
         var copy = with(colors: marks.replacing(changes), wash: nil)
         copy.ink = color
         return copy
+    }
+
+    /// The colour of a title on what has `content` as its colour: "Strong titles" in the spec. On a fill, on glass and in a button it keeps that
+    /// colour. Nil where a title is no stronger than the text round it.
+    func titleInk(on content: Color?) -> Color? {
+        guard !isOnGlass, ink == nil, marks.textStrong != marks.text, content == nil || content == colors.text else { return nil }
+        return colors.textStrong
     }
 
     /// The same theme for a ground of its own on a coloured one.

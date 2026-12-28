@@ -3,7 +3,9 @@ import SwiftUI
 /// A run of text in one typography role.
 public struct DSText: View {
     public typealias Role = DSTextRole
-    public enum Tone: String, CaseIterable, Sendable { case `default`, muted, subtle, accent, danger, inverse }
+    /// `soft` is for long reading, `strong` for a title in any role, `link` for words that lead somewhere. `faint` is for a unit or a mark
+    /// beside a value, never for words that say something found nowhere else.
+    public enum Tone: String, CaseIterable, Sendable { case `default`, muted, subtle, accent, danger, inverse, soft, faint, strong, link }
 
     private let text: String
     private let role: Role
@@ -26,12 +28,16 @@ public struct DSText: View {
 
     private var color: Color {
         switch tone {
-        case .default: contentColor ?? theme.colors.text
+        case .default: (theme.type[role].isTitle ? theme.titleInk(on: contentColor) : nil) ?? contentColor ?? theme.colors.text
         case .muted: theme.colors.textMuted
         case .subtle: theme.colors.textSubtle
         case .accent: theme.colors.accentText
         case .danger: theme.content(.dangerText, .word)
         case .inverse: theme.colors.textInverse
+        case .soft: theme.colors.textSoft
+        case .faint: theme.colors.textFaint
+        case .strong: theme.titleInk(on: contentColor) ?? contentColor ?? theme.colors.text
+        case .link: theme.colors.link
         }
     }
 }

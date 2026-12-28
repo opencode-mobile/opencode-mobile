@@ -21,6 +21,8 @@ public enum DSColorRole: String, DSToken {
 public enum DSTextRole: String, DSToken {
     case display, title, heading, body, bodyStrong, label, labelSmall, caption, overline, code
     case displayLarge, figure, bodyTight, micro
+
+    var isTitle: Bool { [.displayLarge, .display, .figure, .title, .heading].contains(self) }
 }
 
 public enum DSRadiusStep: String, DSToken { case none, xs, sm, md, lg, xl, full }
@@ -52,6 +54,8 @@ public struct DSScale<Step: DSToken, Value: Sendable>: Sendable {
 
     public subscript(step: Step) -> Value { values[step]! }
 
+    func mapSteps(_ transform: (Step, Value) -> Value) -> DSScale { DSScale(values: Dictionary(uniqueKeysWithValues: values.map { ($0, transform($0, $1)) })) }
+
     func replacing(_ changes: [Step: Value]) -> DSScale { DSScale(values: values.merging(changes) { $1 }) }
 
     func mapValues<T: Sendable>(_ transform: (Value) -> T) -> DSScale<Step, T> {
@@ -76,12 +80,20 @@ extension DSScale: Decodable where Value: Decodable {
 public extension DSScale where Step == DSColorRole {
     var bg: Value { self[.bg] }
     var bgSubtle: Value { self[.bgSubtle] }
+    /// A ground darker than the page: a band between posts, a field in a dark bar.
+    var bgDeep: Value { self[.bgDeep] }
     var surface: Value { self[.surface] }
     var surfaceRaised: Value { self[.surfaceRaised] }
     var surfaceSunken: Value { self[.surfaceSunken] }
     var surfaceInverse: Value { self[.surfaceInverse] }
     var text: Value { self[.text] }
+    /// Titles, in an app whose titles are stronger than its text. A title takes it by itself.
+    var textStrong: Value { self[.textStrong] }
+    /// Long reading text, a little softer than a title.
+    var textSoft: Value { self[.textSoft] }
     var textMuted: Value { self[.textMuted] }
+    /// Only for what is not content: a placeholder, a mark beside something stronger.
+    var textFaint: Value { self[.textFaint] }
     var textSubtle: Value { self[.textSubtle] }
     var textDisabled: Value { self[.textDisabled] }
     var textInverse: Value { self[.textInverse] }
@@ -97,6 +109,11 @@ public extension DSScale where Step == DSColorRole {
     var onAccentSoft: Value { self[.onAccentSoft] }
     /// Accent text and icons on `bg` or a surface. `accent` itself is a fill colour.
     var accentText: Value { self[.accentText] }
+    /// Words that lead somewhere, in an app whose accent is no colour.
+    var link: Value { self[.link] }
+    /// The solid fill of what is chosen.
+    var selection: Value { self[.selection] }
+    var onSelection: Value { self[.onSelection] }
     var success: Value { self[.success] }
     var onSuccess: Value { self[.onSuccess] }
     var successSoft: Value { self[.successSoft] }

@@ -62,6 +62,7 @@ public struct DSDialog: View {
         let alignment: Alignment = isCentered ? .center : .leading
         return DSOverlayColumn(room: max(0, height - (theme.space.xl + theme.space.screen) * 2), label: title, hugs: true) {
             Text(title)
+                .dsTitleInk(style.text("titleText"))
                 .dsTextStyle(style.text("titleText"))
                 .accessibilityAddTraits(.isHeader)
                 .frame(maxWidth: .infinity, alignment: alignment)

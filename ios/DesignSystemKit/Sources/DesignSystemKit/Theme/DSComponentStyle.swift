@@ -30,6 +30,8 @@ public struct DSComponentStyle: Sendable {
     public func size(_ key: String) -> CGFloat { step(key, DSSizeStep.self).map { theme.size[$0] } ?? 0 }
     /// Nil where the setting has the word `other` and names no size.
     func size(_ key: String, or other: String) -> CGFloat? { option(key) == other ? nil : size(key) }
+    /// The size of a glyph. `iconXl` is a third larger than `iconLg`, for a chevron or an arrow, whose drawing fills little of its box.
+    func glyphSize(_ key: String) -> CGFloat { option(key) == "iconXl" ? theme.size.iconLg * 4 / 3 : size(key) }
     public func text(_ key: String) -> DSTextStyle { theme.type[step(key, DSTextRole.self) ?? .body] }
     /// The size between two steps that the style gives a control the catalogue names, in units at the usual text size. Nil without one, and
     /// the control is then what its setting says. That of the look goes first, then a step the look sets.

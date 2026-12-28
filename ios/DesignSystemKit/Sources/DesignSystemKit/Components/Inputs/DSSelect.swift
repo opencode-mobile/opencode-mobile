@@ -104,7 +104,7 @@ private struct DSSelectTrigger: View {
         return HStack(spacing: theme.space.sm) {
             Text(text)
                 .dsTextStyle(look.text)
-                .foregroundStyle(isFilled ? theme.colors.text : theme.colors.textMuted)
+                .foregroundStyle(isFilled ? theme.colors.text : theme.colors.textFaint)
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .leading)
             DSSelectIndicator().foregroundStyle(theme.colors.textMuted)

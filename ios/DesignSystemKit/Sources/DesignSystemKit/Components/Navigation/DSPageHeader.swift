@@ -54,7 +54,7 @@ public struct DSPageHeader<Content: View>: View {
                         .overlay { mark(glyph, style) }
                         .accessibilityHidden(true)
                 }
-                line(title, titleText, theme.colors.text)
+                line(title, titleText, theme.titleInk(on: nil).flatMap { titleText.isTitle ? $0 : nil } ?? theme.colors.text)
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityHeading(.h1)
             }

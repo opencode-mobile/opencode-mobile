@@ -226,5 +226,5 @@ struct DSFieldClearButton: View {
 }
 
 extension DSTheme {
-    func placeholder(_ text: String, color: Color? = nil) -> Text { Text(text).foregroundStyle(color ?? colors.textMuted) }
+    func placeholder(_ text: String, color: Color? = nil) -> Text { Text(text).foregroundStyle(color ?? colors.textFaint) }
 }

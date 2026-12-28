@@ -47,7 +47,7 @@ public struct DSStatTile: View {
     }
 
     @ViewBuilder private func numbers(_ style: DSComponentStyle) -> some View {
-        Text(value).dsTextStyle(style.text("valueText"))
+        Text(value).dsTitleInk(style.text("valueText")).dsTextStyle(style.text("valueText"))
         if let delta, trend != .none {
             let role: DSColorRole = trend == .up ? .success : .dangerText
             let drop = theme.size.iconSm * iconScale / 2

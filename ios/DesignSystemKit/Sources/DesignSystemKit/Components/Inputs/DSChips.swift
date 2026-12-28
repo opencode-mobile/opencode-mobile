@@ -168,7 +168,7 @@ extension DSTheme {
             case "neutral": selected(fill(.sunken))
             // The line may be round every chip.
             case "outline": selectedByInk(fill(.outline, tone: .accent, stroke: stroke))
-            default: fill(style.fill("selectedFill"), tone: .accent, stroke: stroke)
+            default: fill(style.fill("selectedFill"), tone: .selection, stroke: stroke)
             }
         } else {
             style.option("fill") == "ghost" ? .plain(colors.textMuted) : fill(style.fill("fill"), stroke: stroke)

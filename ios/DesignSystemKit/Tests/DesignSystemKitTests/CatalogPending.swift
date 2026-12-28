@@ -6,16 +6,11 @@ enum CatalogPending {
         "fieldGroup",
     ]
     static let options: Set<String> = [
-        "text.tone: soft",
         "screenScaffold.washReach: regular",
         "screenScaffold.washReach: short",
         "screenScaffold.washReach: page",
         "button.words: shown",
         "button.words: hidden",
-        "text.tone: faint",
-        "text.tone: strong",
-        "text.tone: link",
-        "icon.tone: faint",
         "listItem.tone: faint",
         "listItem.tone: link",
         "mediaTile.badgePlace: topStart",
@@ -24,7 +19,6 @@ enum CatalogPending {
         "screenScaffold.startPlace: corner",
         "screenScaffold.startPlace: side",
         "avatarGroup.size: tiny",
-        "icon.tone: link",
         "listItem.toneOf: whole",
     ]
     static let content: Set<String> = [
