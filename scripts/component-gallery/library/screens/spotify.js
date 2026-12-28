@@ -8,6 +8,7 @@
   defineGlyph("app.down", { paths: ["m3 8 9 8 9-8"] });
   defineGlyph("app.shelf", { solid: true, filled: [2], paths: ["M4 3.5v17", "M10 3.5v17", "M15.5 3.8 21 7v13.5h-5.5z"] });
   defineGlyph("app.saved", { solid: true, shape: true, filled: [0, 1], paths: ["M12 1.5a10.5 10.5 0 1 0 0 21a10.5 10.5 0 1 0 0-21z", "M6.9 12.3 10.7 16.1 17.4 9.4 15.8 7.8 10.7 12.9 8.5 10.7z"] });
+  defineGlyph("app.filter", { paths: ["M2.5 7H5", "M5 7a3 3 0 1 0 6 0a3 3 0 1 0-6 0", "M11 7h10.5", "M2.5 17H13", "M13 17a3 3 0 1 0 6 0a3 3 0 1 0-6 0", "M19 17h2.5"] });
 
   const playButton = (ctx, state) => ctx.render("iconButton", { emphasis: "primary", glyphFill: "solid", ...(state.playing ? { glyph: "pause", accessibilityLabel: "Pause" } : { glyph: "play", accessibilityLabel: "Play" }) });
   const play = (screen, button) => { screen.state.playing = !screen.state.playing; screen.swap(button, playButton(screen.ctx, screen.state)); };
@@ -203,7 +204,7 @@
         content: column(ctx, [
           split(ctx, [plain(ctx, "downloadCircle", "Download")], [plain(ctx, "shuffle", "Shuffle"), playButton(ctx, state)], { glyphEdge: "start", endGap: "none" }),
           group(ctx, [
-            tools(ctx, "Show", [["Favourites", "star"], ["By mood", "sliders"], ["Long ones", "clock"], ["Played at home", "home"], ["With words", "note"]], { selection: "multiple", selected: [1], look: "action" }),
+            tools(ctx, "Show", [["Favourites", "star"], ["By mood", "app.filter"], ["Long ones", "clock"], ["Played at home", "home"], ["With words", "note"]], { selection: "multiple", selected: [1], look: "action" }),
             rows(ctx, [["Night Ferry", "Low Tide Club", "sample:6"], ["Kettle Weather", "The Slow Lamps", LIGHTHOUSE_COVER], ["Platform Nine", "THE LAST BUS", "sample:3"], ["Two Stops Early", "Fern and Fox", "sample:1"], ["Fog Signal", "Paper Harbour", "sample:4"], ["Small Brass", "Lanterns", "sample:5"], ["Harbour Hours", "Low Tide Club", "sample:2"], ["Wet Boots", "Lanterns", "sample:3"]].map(song(ctx))),
           ], "md"),
         ]),
