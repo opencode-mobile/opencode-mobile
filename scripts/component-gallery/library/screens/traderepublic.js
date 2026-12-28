@@ -40,7 +40,7 @@
   const NEWS = "Lantern week: no fees until Sunday";
   const notice = (ctx) => `<div class="screen-traderepublic-news">${ctx.render("button", { size: "compact", emphasis: "secondary", look: "quiet", leadingIcon: "gift", label: NEWS })}</div>`;
   /** The names of the two pages. On the page about the person neither is chosen. */
-  const pages = (ctx, first) => split(ctx, [ctx.render("tabs", { look: "title", width: "scroll", selected: first ? 0 : -1, accessibilityLabel: "Pages", items: [{ label: "Shelf" }, { label: "Purse" }] })], [ctx.render("avatar", { size: "small", initials: "O", accessibilityLabel: "Odile" })]);
+  const pages = (ctx, first) => split(ctx, [ctx.render("tabs", { look: "title", width: "scroll", selected: first ? 0 : -1, accessibilityLabel: "Pages", items: [{ label: "Shelf" }, { label: "Purse" }] })], [ctx.render("avatar", { ...(first ? { look: "quiet" } : {}), size: "small", initials: "O", accessibilityLabel: "Odile" })]);
   const lookAndMove = (ctx) => pairOver(ctx, "What to do", [{ label: "Find a shop", trailingIcon: "search" }, { label: "Swap jars", trailingIcon: "swap" }]);
   const SHELF = [["Kestrel Kites", "€ 2,310.40", KITE, true, "6.02%", "0.31%"], ["Oddfellow Bakeries", "€ 1,874.15", LOAF, false, "1.37%", "0.22%"], ["Tidewater Ferries", "€ 1,102.90", WAVE, true, "0.48%", "1.05%"], ["Hundred Shops", "€ 3,124.62", TILE, true, "3.75%", "0.09%"]];
   const shelf = (ctx, state) => rows(ctx, SHELF.map(([title, worth, source, up, year, day], i) => holding(ctx, [title, worth, source, up, state.today ? day : year], i)));
@@ -146,16 +146,16 @@
     summary: "Made for Trade Republic, dark. A name, three small cards in a row, and a short list of odds and ends.",
     render: (ctx) => {
       const small = (label, content) => ctx.render("card", { look: "quiet", emphasis: "plain", title: "", body: "", content: group(ctx, [text(ctx, "bodyStrong", label, "muted"), content], "xs") });
-      const service = (glyph, title, subtitle, tone = "default") => ({ look: "traderepublic.entry", lines: "two", tone, toneOf: "row", title, subtitle, leadingSlot: ctx.render("avatar", { size: "tiny", content: "icon", glyph, accessibilityLabel: "" }) });
+      const service = (glyph, title, subtitle, tone = "default") => ({ look: "traderepublic.entry", lines: "two", tone, toneOf: "whole", title, subtitle, leadingSlot: ctx.render("avatar", { ...(tone === "link" ? { look: "traderepublic.help" } : {}), size: "tiny", content: "icon", glyph, accessibilityLabel: "" }) });
       return screen(ctx, {
         content: group(ctx, [
           notice(ctx),
           pages(ctx, false),
           ctx.render("pageHeader", { eyebrow: "Just you", glyph: "", title: "Odile Marsh", subtitle: "" }),
           carousel(ctx, grown(128), "Yours", [
-            small("Rowing with", ctx.render("avatarGroup", { size: "tiny", avatars: [{ initials: "O", name: "Odile" }, { content: "icon", glyph: "plus", name: "Add someone" }] })),
+            small("Rowing with", ctx.render("avatarGroup", { size: "tiny", avatars: [{ initials: "O", name: "Odile" }, { look: "quiet", content: "icon", glyph: "plus", name: "Add someone" }] })),
             small("Next supper", text(ctx, "bodyStrong", "Pea soup")),
-            small("Postcards", ctx.render("avatar", { size: "tiny", content: "icon", glyph: "mail", accessibilityLabel: "" })),
+            small("Postcards", ctx.render("avatar", { look: "quiet", size: "tiny", content: "icon", glyph: "mail", accessibilityLabel: "" })),
           ], { heights: "equal", itemHeight: 103 }),
           section(ctx, "In the back room", [rows(ctx, [service("phone", "Harbour desk", "Odd questions welcome", "link"), service("file", "Recipes", "Soup, bread and one cake"), service("folder", "Old maps", "Drawn before the bridge"), service("settings", "Workshop", "Clamps, glue and string")])]),
         ], "xl"),

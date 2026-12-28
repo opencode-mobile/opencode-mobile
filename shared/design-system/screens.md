@@ -561,7 +561,7 @@ View in `linear`, dark. Drawn on the web only. Follows the layout of the sheet o
 
 1. A plain List Group of four List Items, look `roomy` as all rows of the sheet, one line, with a leading Icon: "Next up" `circle`, "Soon" `priority`, "Odile" with a tiny Avatar, "No day picked yet" `calendar`, `faint` with its glyph.
 2. Section Header "What it touches", `sm` over a Flow Layout of four Buttons, compact, secondary, each with a `leadingDot` in its own colour ("Rain", "Ferries", "Bells", "Wrist"), and an Icon Button `plus`, compact, secondary.
-3. Section Header "Where it belongs" with no gap to its rows: "Trail watch" `mobile` accent, with an Icon Button `chevronRight`, compact, secondary, at the end; "Not in a season yet" `circleDashed`, `faint`.
+3. Section Header "Where it belongs" with no gap to its rows: "Trail watch" `mobile` accent, look `tight`, with an Icon Button `chevronRight`, compact, secondary, at the end; "Not in a season yet" `circleDashed`, `faint`.
 4. Section Header "Goes with", same rows: "Tie it to another page" `plus`, `faint`.
 5. Section Header "Close to this", same rows: "Umbrella count at the start" and "Dry places on the map", `circle`.
 
@@ -757,7 +757,7 @@ View in `traderepublic`, dark. Drawn on the web only. Follows a picture of the f
 Screen Scaffold without bars. In `floatingBar` a Button Group, `fill`: "Find a shop" `search`, "Swap jars" `swap`. The parts are `xl` apart.
 
 1. In the middle a Button, compact, secondary, look `quiet`, `gift`, with a piece of news.
-2. Split Row: Tabs, look `title`, "Shelf" selected and "Purse"; at the end a small Avatar.
+2. Split Row: Tabs, look `title`, "Shelf" selected and "Purse"; at the end a small Avatar, look `quiet`. On `refTradeRepublicProfile`, where neither is chosen, the Avatar has no look.
 3. Text bodyStrong muted over Text title with the total and its change, a solid Icon `triangleUp` and Text bodyStrong. Tabs with five ranges, "Week" to "Ever", "Year" selected. Charts `sparkline`, 144 tall, which follows the chosen range.
 4. Edge to Edge, `scroll`: Carousel, `peek`, items 184 wide: Text caption muted over a mini Avatar, Text caption and a change.
 5. Carousel, `peek`, items as wide as the page, of three Cards, `tonal`: Text bodyStrong with an Icon `chevronRight`, small, over a Page Indicator that says which of the three it is; at the end an Icon Button `close`, compact, tertiary.
@@ -800,8 +800,8 @@ View in `traderepublic`, dark. Drawn on the web only. Follows a picture of the p
 The scaffold, the buttons and items 1 and 2 of `refTradeRepublicHome`, with neither page chosen.
 
 1. Page Header: eyebrow "Just you", title "Odile Marsh".
-2. Edge to Edge, `scroll`: Carousel, `peek`, items 128 wide and all 103 tall, of three Cards, look `quiet`, plain: Text bodyStrong muted over a tiny Avatar Group, Text bodyStrong, or a tiny Avatar `mail`.
-3. Section "In the back room": a plain List Group of four List Items, look `traderepublic.entry`, two lines, with a leading tiny Avatar: `phone`, `file`, `folder`, `settings`. The first has the tone `link`.
+2. Edge to Edge, `scroll`: Carousel, `peek`, items 128 wide and all 103 tall, of three Cards, look `quiet`, plain: Text bodyStrong muted over a tiny Avatar Group, its second Avatar with the look `quiet`, Text bodyStrong, or a tiny Avatar `mail`, look `quiet`.
+3. Section "In the back room": a plain List Group of four List Items, look `traderepublic.entry`, two lines, with a leading tiny Avatar: `phone`, `file`, `folder`, `settings`. The first has the tone `link` as a whole, and its Avatar the look `traderepublic.help`.
 
 ### `refTradeRepublicPin`: Unlock with a code
 
