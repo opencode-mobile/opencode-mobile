@@ -40,6 +40,9 @@
 .ds-root .ds-topBar-glass:not(.ds-glass *) .ds-topBar-side :is(.ds-iconButton:not([data-emphasis="primary"], .ds-topBar-group *), .ds-topBar-group) { position: relative; background-color: var(--ds-glass-surfaceSunken); border-color: transparent; box-shadow: none; backdrop-filter: var(--ds-glass-blur); }
 .ds-topBar-glass:not(.ds-glass *) .ds-topBar-side :is(.ds-iconButton:not([data-emphasis="primary"], .ds-topBar-group *), .ds-topBar-group)::after { content: ""; position: absolute; inset: calc(var(--ds-topBar-actionStroke) * -1); border: var(--ds-stroke-hairline) solid var(--ds-glass-rim); border-radius: inherit; pointer-events: none; }
 .ds-topBar-glass:not(.ds-glass *) .ds-topBar-side .ds-topBar-group::after { inset: 0; }
+/* Disabled: as base.css has it for every glass surface. */
+.ds-root .ds-topBar-glass:not(.ds-glass *) .ds-topBar-side .ds-iconButton[aria-disabled="true"]:not([data-emphasis="primary"], .ds-topBar-group *) { opacity: 1; }
+.ds-root .ds-topBar-glass:not(.ds-glass *) .ds-topBar-side .ds-iconButton[aria-disabled="true"]:not([data-emphasis="primary"], .ds-topBar-group *, [aria-busy="true"]) > * { opacity: var(--ds-disabled-opacity); }
 .ds-root .ds-glass .ds-topBar .ds-topBar-side :is(.ds-iconButton, .ds-topBar-group) { border-color: transparent; box-shadow: none; }
 .ds-root .ds-topBar-group .ds-iconButton:is(:focus-visible, [data-state="focused"]) { outline-offset: calc(var(--ds-focus-width) * -1); }
 /* The dot sits on the corner of the glyph, not of the button around it. */

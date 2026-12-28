@@ -50,6 +50,9 @@
 .ds-root :is(:focus-visible, [data-state="focused"]) { outline: var(--ds-focus-width) solid var(--ds-focusRing-color); outline-offset: var(--ds-focus-offset); }
 .ds-root [aria-disabled="true"] { opacity: var(--ds-disabled-opacity); pointer-events: none; }
 .ds-root [aria-disabled="true"] [aria-disabled="true"], .ds-root [aria-disabled="true"][aria-busy="true"] { opacity: 1; }
+/* Disabled glass: the surface keeps its strength, so that what is behind it does not show through, and only what stands on it fades. */
+.ds-root .ds-glass[aria-disabled="true"]:not(.ds-glass :not([popover])) { opacity: 1; }
+.ds-root .ds-glass[aria-disabled="true"]:not(.ds-glass :not([popover]), [aria-busy="true"]) > * { opacity: var(--ds-disabled-opacity); }
 
 /* Glyphs */
 .ds-glyph { display: block; flex: none; width: var(--ds-size-iconMd); height: var(--ds-size-iconMd); fill: none; stroke: currentColor; stroke-width: var(--ds-icon-stroke); stroke-linecap: round; stroke-linejoin: round; }

@@ -502,6 +502,9 @@ style that sets glass when `text`, `textMuted` or `accentText` is under it there
   over a Tab Bar, is not inside it and may be glass.
 - **Press and focus** are the style's own, on the whole shape. The system's
   interactive glass is not used.
+- **Disabled.** A disabled glass surface keeps its fill, blur, rim and shadow at full
+  strength, and only what stands on it is drawn at `disabledOpacity`; otherwise the page would show through
+  sharply. A disabled part inside a glass surface, and a disabled fallback, fade as a whole, as everywhere.
 - **Neighbours are one group.** The Tab Bar and the round button beside it, and
   all the shapes on one line of a Top Bar, are drawn as one group, so that they
   blur the same picture and may flow together while they move. At rest each keeps
