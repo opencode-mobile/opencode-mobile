@@ -366,18 +366,18 @@ View in `hex`, theme Graphite, light. Follows the layout of Hex Code's home scre
 
 Screen Scaffold with Top Bar (title "Needs input", `status` `warning`, no leading button, actions Icon Button `target` "Goal", Icon Button `settings` "Settings") and a bottom Toolbar holding Icon Button tertiary `paperclip` "Attach", Floating Action Button extended, width `fill`, `mic`, "Hold to talk", and Icon Button danger `stop`, solid, "Stop"; `placement` `center`. The content is one column, parts 1 to 3 `lg` apart and the rest `xl`.
 
-1. Text caption subtle "Waiting for you · Login screen rewrite".
+1. Text caption muted "Waiting for you · Login screen rewrite".
 2. Text display "The auth tests need a clean database. Waiting for your approval."
 3. Text body muted "Next: Then run the auth tests."
 4. Meter, kind `segments`, label "4 of 4 · Auth tests", value 0.75, `segments` 4, `valueText` empty.
-5. Split Row, `endGap` `tight`. Start: Status Label success "1 running", then Link standalone, `quiet`, "Details", trailing icon `chevronRight`. End: Icon `refresh` (small, muted) and Text code subtle "now".
+5. Split Row, `endGap` `tight`. Start: Status Label success "1 running", then Link standalone, `quiet`, "Details", trailing icon `chevronRight`. End: Icon `refresh` (small, muted) and Text code muted "now".
 6. Inline Notice, tone `warning`, title "Approval needed", body "bun run db:reset, bun test auth", action link "Review".
 
 The overlay is a Bottom Sheet, detent `content`, title "Permission requested", `leadingAction` "Deny" (danger), actions "Always" (secondary) and "Allow once" (primary). Its content, parts `sm` apart:
 
 1. Text body muted "Run a command".
 2. Code Snippet, block, two lines: `bun run db:reset` and `bun test auth`.
-3. Text caption subtle "Always allows bun * in this project, from now on."
+3. Text caption muted "Always allows bun * in this project, from now on."
 4. Action Tile, layout `inline`, `mic`, "Say what to do instead", no caption.
 
 ### `refSpotifySearch`: Search results
