@@ -858,14 +858,12 @@ Screen Scaffold, look `roomy`; the page starts `md` higher than the scaffold put
 
 View in `zalando`, light. Follows the layout of the last tab in the Zalando mobile app. Drawn on the web only.
 
-Screen Scaffold, look `roomy`.
-
 1. Tonal Card, look `zalando.level`, `md` nearer to both edges than the page, with a line of Text and a Tag, look `plain`, Text heading, Text caption, and a `chevronRight` button. The app fills this card with a gradient of its orange.
 2. Text display.
 3. In one line, laid out by the screen: Chips, `single`, three, the second chosen; a vertical Divider, look `zalando.between`; a secondary Button, look `zalando.plain`.
 4. A Section Header with `band` `sunken`, and a plain List Group of seven rows with a glyph and a chevron, one with a Tag, look `quiet`.
 
-Screen Scaffold, look `roomy`. The same Tab Bar, `user` selected.
+Screen Scaffold, look `roomy`; the page starts `sm` higher than the scaffold puts it. The same Tab Bar, `user` selected.
 
 ### `refZalandoItem`: One coat
 
