@@ -81,6 +81,8 @@ struct CatalogCoverageTests {
         "mediaTile.badgePlace": values(DSMediaTile.BadgePlace.self),
         "carousel.kind": values(DSCarouselKind.self),
         "codeSnippet.kind": values(DSCodeSnippet.Kind.self),
+        "chatMessage.kind": values(DSChatMessageKind.self), "chatMessage.group": values(DSChatMessageGroup.self),
+        "chatThread.start": values(DSChatThreadStart.self),
         "spinner.size": values(DSSpinner.Size.self), "spinner.tone": values(DSSpinner.Tone.self),
         "progressBar.kind": values(DSProgressBar.Kind.self), "progressBar.tone": values(DSProgressBar.Tone.self),
         "progressRing.size": values(DSProgressRing.Size.self),

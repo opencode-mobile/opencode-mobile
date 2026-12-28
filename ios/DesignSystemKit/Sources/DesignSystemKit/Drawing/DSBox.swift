@@ -13,6 +13,8 @@ public struct DSBox: Sendable {
     public let clipsContent: Bool
     /// Edges whose corners are square, where the box joins its neighbour.
     public var squareEdges: Edge.Set = []
+    /// Corners that differ, such as those of a bubble in a group. They take the place of `radius`.
+    var corners: RectangleCornerRadii?
     /// False for a box that floats over a page and lets a tap through to it.
     public let takesTaps: Bool
     /// Drawn as the system's glass. The room for the line stays, so nothing moves.
@@ -97,7 +99,7 @@ struct DSBoxModifier: ViewModifier {
     @Environment(\.dsTheme) private var theme
 
     func body(content: Content) -> some View {
-        let shape = DSBoxShape(radius: box.radius, squareEdges: box.squareEdges)
+        let shape = DSBoxShape(radius: box.radius, squareEdges: box.squareEdges, corners: box.corners)
         let box = theme.settled(box), rest = theme.inside(box)
         let elevation = theme.isWash(box.fill.background) ? .none : box.elevation
         let sinks = isPressed && theme.state.press == .sink && !elevation.isNone

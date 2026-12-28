@@ -193,6 +193,7 @@ extension DSTheme {
     /// The same theme for what stands in `box`. A wash there is not drawn a second time, and what has a fill of its own is
     /// no glass any more.
     func inside(_ box: DSBox, isPressed: Bool = false) -> DSTheme {
+        if ink != nil, let background = box.fill.background, background != .clear { return offInk }
         guard box.isGlass || isOnGlass else { return self }
         let glass = onGlass, background = box.isGlass ? nil : box.fill.background, kind = glass.washKind(background)
         if !box.isGlass, box.ground != nil || background != nil && kind == nil { return offGlass }

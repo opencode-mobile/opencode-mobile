@@ -4,11 +4,14 @@ import SwiftUI
 public struct DSBoxShape: InsettableShape {
     let radius: CGFloat
     var squareEdges: Edge.Set = []
+    /// Takes the place of `radius` where the corners differ.
+    var corners: RectangleCornerRadii?
     private var inset: CGFloat = 0
 
-    init(radius: CGFloat, squareEdges: Edge.Set = []) {
+    init(radius: CGFloat, squareEdges: Edge.Set = [], corners: RectangleCornerRadii? = nil) {
         self.radius = radius
         self.squareEdges = squareEdges
+        self.corners = corners
     }
 
     public func inset(by amount: CGFloat) -> DSBoxShape {
@@ -19,6 +22,9 @@ public struct DSBoxShape: InsettableShape {
 
     /// Leading is the left side here; SwiftUI mirrors shapes in right-to-left layouts.
     public func path(in rect: CGRect) -> Path {
+        if let corners {
+            return UnevenRoundedRectangle(cornerRadii: corners, style: .continuous).inset(by: inset).path(in: rect)
+        }
         let round = max(0, min(radius, rect.width / 2, rect.height / 2))
         let style = dsCornerStyle(round, in: rect.size)
         guard !squareEdges.isEmpty else {

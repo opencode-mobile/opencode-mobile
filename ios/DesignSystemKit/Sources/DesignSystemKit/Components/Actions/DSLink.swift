@@ -110,7 +110,7 @@ struct DSInlineLinkLook {
         let style = theme.component("link")
         color = style.color("color")
         weight = style.text("text").weight
-        isUnderlined = theme.isOnGlass || style.option("underline", as: DSLink.Underline.self) == .always
+        isUnderlined = theme.isOnGlass || theme.ink != nil || style.option("underline", as: DSLink.Underline.self) == .always
     }
 }
 

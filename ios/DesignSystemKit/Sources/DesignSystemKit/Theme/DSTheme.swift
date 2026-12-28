@@ -15,6 +15,9 @@ public struct DSTheme: Equatable, Sendable {
     /// The wash that what is drawn with this theme already has under it on glass. Nil where it does not stand on glass.
     private(set) var wash: DSGlassWash?
 
+    /// The one colour of all words and glyphs on a coloured ground, such as an accent bubble. Nil on any other.
+    private(set) var ink: Color?
+
     /// Whether this is the theme of what stands inside a surface of glass.
     var isOnGlass: Bool { wash != nil }
 
@@ -64,15 +67,34 @@ public struct DSTheme: Equatable, Sendable {
         var copy = self
         copy.colors = colors
         copy.wash = wash
+        copy.ink = nil
         return copy
     }
 
+    /// The same theme for what stands on a coloured ground whose content has `color`. A line is that colour, fainter, and a
+    /// neutral control has no fill of its own: only a ground inside, such as a Table, has the colours of the page.
+    func inked(_ color: Color) -> DSTheme {
+        var changes: [DSColorRole: Color] = [:]
+        for role in [DSColorRole.text, .textMuted, .textSubtle, .accentText, .dangerText] { changes[role] = color }
+        for role in [DSColorRole.border, .borderStrong, .borderControl] { changes[role] = color.opacity(0.4) }
+        for role in [DSColorRole.surface, .surfaceRaised, .surfaceSunken] { changes[role] = .clear }
+        var copy = with(colors: marks.replacing(changes), wash: nil)
+        copy.ink = color
+        return copy
+    }
+
+    /// The same theme for a ground of its own on a coloured one.
+    var offInk: DSTheme { ink == nil ? self : with(colors: marks, wash: nil) }
+
     /// The same theme for the fill of a ground, which other components stand on: "A see-through ground" in the spec. It is opaque,
     /// or the same colour would come out differently at every depth. A control's own fill stays as the style has it.
-    var grounds: DSTheme { isOnGlass || opaque.isEmpty ? self : with(colors: colors.replacing(opaque), wash: nil) }
+    var grounds: DSTheme {
+        if ink != nil { return offInk.grounds }
+        return isOnGlass || opaque.isEmpty ? self : with(colors: colors.replacing(opaque), wash: nil)
+    }
 
     public static func == (lhs: DSTheme, rhs: DSTheme) -> Bool {
-        lhs.style.id == rhs.style.id && lhs.colorTheme.id == rhs.colorTheme.id && lhs.isDark == rhs.isDark && lhs.wash == rhs.wash
+        lhs.style.id == rhs.style.id && lhs.colorTheme.id == rhs.colorTheme.id && lhs.isDark == rhs.isDark && lhs.wash == rhs.wash && lhs.ink == rhs.ink
             && lhs.style.components == rhs.style.components && lhs.style.looks == rhs.style.looks
     }
 }

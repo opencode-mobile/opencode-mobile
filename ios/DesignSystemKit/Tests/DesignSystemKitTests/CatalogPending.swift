@@ -3,8 +3,6 @@
 /// still owes. The web and Android have lists of their own.
 enum CatalogPending {
     static let components: Set<String> = [
-        "chatMessage",
-        "chatThread",
         "clampedContent",
         "pictureOverlay",
         "mediaHeader",

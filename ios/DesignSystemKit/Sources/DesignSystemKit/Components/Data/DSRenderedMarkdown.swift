@@ -78,10 +78,12 @@ public struct DSRenderedMarkdown: View {
     private enum Marker: String, CaseIterable { case dot, dash }
     private enum Quote: String, CaseIterable { case bar, block }
 
-    private let document: DSMarkdownDocument
+    let document: DSMarkdownDocument
     private let imageLabel: String
     private let words: DSMarkdownWords
     private let onLink: (String) -> Void
+    /// As wide as its words, for a bubble. Otherwise it fills the width it is given.
+    var hugs = false
     @Environment(\.dsTheme) private var theme
     @Environment(\.layoutDirection) private var layoutDirection
 
@@ -101,7 +103,7 @@ public struct DSRenderedMarkdown: View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(blocks.indices, id: \.self) { index in
                 block(blocks[index], style)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .frame(maxWidth: hugs ? nil : .infinity, alignment: .leading)
                     .padding(.top, index == 0 ? 0 : gap(blocks[index - 1], blocks[index], style))
             }
         }
@@ -139,10 +141,11 @@ public struct DSRenderedMarkdown: View {
         case let .orderedList(start, items):
             list(items, style) { Text(verbatim: "\((start + $0).formatted(.number.grouping(.never))).").monospacedDigit() }
         case let .blockquote(inlines): quote(inlines, style)
-        case let .codeBlock(code): snippet(code)
-        case let .diffBlock(lines): snippet(lines.map(\.text).joined(separator: "\n"), tones: lines.map(\.tone))
+        case let .codeBlock(code): snippet(code).modifier(DSOwnGround())
+        case let .diffBlock(lines): snippet(lines.map(\.text).joined(separator: "\n"), tones: lines.map(\.tone)).modifier(DSOwnGround())
         case let .table(header, rows):
             DSTable(columns: header.map { DSTableColumn(cell($0, "headerText")) }, rows: rows.map { $0.map { cell($0, "text") } }, accessibilityLabel: words.table)
+                .modifier(DSOwnGround())
         case .thematicBreak: DSDivider()
         }
     }
@@ -153,7 +156,7 @@ public struct DSRenderedMarkdown: View {
 
     private func list(_ items: [[DSMarkdownInline]], _ style: DSComponentStyle, @ViewBuilder marker: @escaping (Int) -> some View) -> some View {
         let text = style.text("text"), color = style.color("markerColor")
-        return DSMarkedLines(indent: style.space("indent"), gap: style.space("itemGap")) {
+        return DSMarkedLines(indent: style.space("indent"), gap: style.space("itemGap"), hugs: hugs) {
             ForEach(items.indices, id: \.self) { index in
                 marker(index).dsTextStyle(text).foregroundStyle(color).fixedSize().padding(.trailing, theme.space.xs)
                 line(items[index], text)
@@ -166,7 +169,8 @@ public struct DSRenderedMarkdown: View {
     private func quote(_ inlines: [DSMarkdownInline], _ style: DSComponentStyle) -> some View {
         let words = line(inlines, style.text("text")), color = style.color("quoteColor")
         return Group {
-            switch style.option("quote", as: Quote.self) {
+            // A block has a ground, which has no place on a coloured one.
+            switch theme.ink == nil ? style.option("quote", as: Quote.self) : .bar {
             case .bar:
                 words.padding(.leading, theme.space.md + theme.stroke.thin * 3)
                     .foregroundStyle(color)
@@ -193,6 +197,42 @@ public struct DSRenderedMarkdown: View {
     }
 }
 
+extension DSMarkdownDocument {
+    /// Whether a part of it scrolls sideways or fills its line, so that it takes all the width it may have.
+    var isWide: Bool {
+        blocks.contains {
+            switch $0 {
+            case .codeBlock, .diffBlock, .table, .thematicBreak: true
+            default: false
+            }
+        }
+    }
+
+    /// The words outside code blocks and tables, which break nowhere else than between two of them.
+    var words: String {
+        blocks.map {
+            switch $0 {
+            case let .heading(_, inlines), let .paragraph(inlines), let .blockquote(inlines): inlines.plain
+            case let .bulletList(items), let .orderedList(_, items): items.map(\.plain).joined(separator: " ")
+            case .codeBlock, .diffBlock, .table, .thematicBreak: ""
+            }
+        }.joined(separator: " ")
+    }
+}
+
+/// On a coloured ground a code block and a table have one of their own, in the page's colours.
+private struct DSOwnGround: ViewModifier {
+    @Environment(\.dsTheme) private var theme
+    @Environment(\.dsContentColor) private var contentColor
+
+    func body(content: Content) -> some View {
+        let isOn = theme.ink != nil
+        content
+            .environment(\.dsContentColor, isOn ? nil : contentColor)
+            .environment(\.dsTheme, isOn ? theme.offInk.overriding("codeSnippet", ["fill": "surface"]).overriding("table", ["container": "card"]) : theme)
+    }
+}
+
 private extension DSMarkdownBlock.DiffLine {
     var text: String {
         switch self {
@@ -213,6 +253,7 @@ private extension DSMarkdownBlock.DiffLine {
 /// Markers with a line beside each. The column of the markers is as wide as the widest needs.
 private struct DSMarkedLines: Layout {
     let indent, gap: CGFloat
+    var hugs = false
 
     private func column(_ subviews: Subviews) -> CGFloat {
         stride(from: 0, to: subviews.count, by: 2).map { subviews[$0].sizeThatFits(.unspecified).width }.reduce(indent, max)
@@ -224,7 +265,8 @@ private struct DSMarkedLines: Layout {
         let column = column(subviews), line = line(proposal.width, column)
         let sizes = stride(from: 1, to: subviews.count, by: 2).map { subviews[$0].sizeThatFits(line) }
         let height = sizes.map(\.height).reduce(0, +) + gap * CGFloat(max(0, sizes.count - 1))
-        return CGSize(width: proposal.width ?? column + (sizes.map(\.width).max() ?? 0), height: height)
+        let own = column + (sizes.map(\.width).max() ?? 0)
+        return CGSize(width: hugs ? min(own, proposal.width ?? own) : proposal.width ?? own, height: height)
     }
 
     func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
@@ -280,7 +322,7 @@ private struct DSMarkdownLine: View {
             })
     }
 
-    private var codeLook: CodeLook { theme.component("renderedMarkdown").option("inlineCode", as: CodeLook.self) }
+    private var codeLook: CodeLook { theme.ink != nil ? .plain : theme.component("renderedMarkdown").option("inlineCode", as: CodeLook.self) }
 
     private var wordBox: DSWordBox? {
         switch codeLook {
