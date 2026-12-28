@@ -44,7 +44,7 @@
     "overline": { "family": "sans", "size": 14.5, "weight": 500, "lineHeight": 19, "tracking": -0.01, "case": "none" },
     "code": { "family": "mono", "size": 14, "weight": 400, "lineHeight": 22, "tracking": 0, "case": "none" }
   },
-  "shape": { "none": 0, "xs": 6, "sm": 10, "md": 16, "lg": 20, "xl": 28, "full": 999 },
+  "shape": { "none": 0, "xs": 6, "sm": 10, "md": 16, "lg": 20, "xl": 34, "full": 999 },
   "spacing": { "none": 0, "xxs": 2, "xs": 4, "sm": 8, "md": 12, "lg": 16, "xl": 22, "xxl": 28, "screen": 20 },
   "size": { "controlSm": 36, "controlMd": 36, "controlLg": 48, "touch": 44, "row": 47, "iconSm": 14, "iconMd": 20, "iconLg": 24 },
   "icon": { "strokeWidth": 2 },
@@ -76,6 +76,7 @@
     "pullToRefresh": { "placement": "push", "indicator": "spinner" },
     "inputChips": { "fill": "surface", "stroke": "hairline", "gap": "sm" },
     "textInput": { "field": "filled", "radius": "xl", "stroke": "hairline", "focusStroke": "thin", "height": "controlLg", "padX": "lg", "text": "body" },
+    "textArea": { "radius": "lg" },
     "searchField": { "field": "filled", "radius": "full", "stroke": "hairline", "height": "touch", "quietHeight": "touch" },
     "formField": { "labelText": "overline", "helperText": "caption", "gap": "sm" },
     "switch": { "radius": "full", "stroke": "none", "onColor": "accent", "thumb": "inset" },
