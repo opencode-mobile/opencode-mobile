@@ -65,6 +65,20 @@ struct GlassTests {
         #expect(try !differ(picture(menu, theme: theme), picture(menu, theme: theme.overriding("menu", ["material": "glass"]))))
     }
 
+    @Test func aBoxOfGlassKeepsItsFillForTheLayerOnTheGlass() {
+        let box = DSBox(theme.fill(.raised, stroke: 3), radius: 12)
+        #expect(box.glass(true).glassFill == theme.colors.surfaceRaised)
+        #expect(box.glass(false).glassFill == nil && box.glass(false).fill.background == theme.colors.surfaceRaised)
+    }
+
+    @Test func theLayerOnTheGlassIsTheFillAndLetsTheRestThrough() throws {
+        // Over black, a white fill shows as much as it covers.
+        let layer = DSSeeThroughFill(fill: .white, shape: Rectangle()).frame(width: 20, height: 20)
+        let white = try picture(layer.background(.black), theme: theme)
+        let expected = try picture(Color(white: DSSeeThroughFill<Rectangle>.opacity).frame(width: 20, height: 20), theme: theme)
+        #expect(try !differ(white, expected))
+    }
+
     @Test func aBoxOfGlassHasNothingOfItsOwnAndKeepsItsRoom() {
         let box = DSBox(theme.fill(.raised, stroke: 3), radius: 12, elevation: theme.elevation.mid), glass = box.glass(true)
         #expect(glass.isGlass && glass.fill.background == nil && glass.fill.border == nil && glass.elevation.isNone)

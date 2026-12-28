@@ -70,9 +70,13 @@ extension View {
     /// The system's regular glass under this view, with its own rim and shadow. The view has to be part of the glass: in a
     /// group the system draws all glass over everything else, so glass in a background would blur what stands on it.
     /// Nil is for a surface that never is glass. One that may be keeps its identity when `isGlass` changes.
-    @ViewBuilder func dsGlass(_ isGlass: Bool?, in shape: some Shape) -> some View {
+    /// - Parameter fill: The surface's own fill, which lies see-through between the glass and this view.
+    @ViewBuilder func dsGlass(_ isGlass: Bool?, fill: Color?, in shape: some Shape) -> some View {
         #if os(iOS)
-            if #available(iOS 26, *), let isGlass { glassEffect(isGlass ? .regular : .identity, in: shape) } else { self }
+            if #available(iOS 26, *), let isGlass {
+                background { if isGlass, let fill { DSSeeThroughFill(fill: fill, shape: shape) } }
+                    .glassEffect(isGlass ? .regular : .identity, in: shape)
+            } else { self }
         #else
             self
         #endif
@@ -80,6 +84,27 @@ extension View {
 
     /// For glass that lies behind a view as its background: a group of its own keeps it there.
     func dsGlassStaysBehind() -> some View { dsGlassGroup(gap: 0) }
+}
+
+/// The system's glass alone lets so much through that muted and accent text on it is hard to read over a strong colour.
+/// Not a tint of the glass: that turns nearly black in dark mode, and in light mode it takes the rim away.
+struct DSSeeThroughFill<S: Shape>: View {
+    /// The lowest at which small text reaches a contrast of 4.5 over the playground's backdrop, but for muted and accent
+    /// text on a fill that leaves it little more than that by itself. From 0.9 on hardly anything shows through.
+    static var opacity: Double { 0.8 }
+
+    let fill: Color
+    let shape: S
+    @Environment(\.dsTheme) private var theme
+
+    var body: some View {
+        // A fill that is see-through itself lies over the page's colour first.
+        shape.fill(theme.colors.bg).overlay { shape.fill(fill) }
+            .compositingGroup()
+            .opacity(Self.opacity)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
 }
 
 extension DSTheme {

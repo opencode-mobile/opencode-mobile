@@ -19,6 +19,8 @@ public struct DSBox: Sendable {
     var isGlass: Bool { glass == true }
     /// Nil for a box that never is glass.
     private(set) var glass: Bool?
+    /// What lies see-through on the glass: the fill the box has as its fallback.
+    private(set) var glassFill: Color?
 
     public init(_ fill: DSFillStyle, radius: CGFloat, elevation: DSElevation = .none, clipsContent: Bool = false, takesTaps: Bool = true) {
         self.fill = fill
@@ -28,10 +30,11 @@ public struct DSBox: Sendable {
         self.takesTaps = takesTaps
     }
 
-    /// This box as glass, without a fill, a line or a shadow of its own, or the same box as its fallback.
+    /// This box as glass, with its fill see-through and without a line or a shadow of its own, or the same box as its fallback.
     func glass(_ isGlass: Bool) -> DSBox {
         var box = self
         box.glass = isGlass
+        box.glassFill = isGlass ? fill.background : nil
         if isGlass { (box.fill.background, box.fill.border, box.elevation) = (nil, nil, .none) }
         return box
     }
@@ -97,7 +100,7 @@ struct DSBoxModifier: ViewModifier {
                 }
             }
             // Outside the clip, which would cut off its rim.
-            .dsGlass(box.glass, in: shape)
+            .dsGlass(box.glass, fill: box.glassFill, in: shape)
             .dsShadow(sinks ? .none : elevation, shape)
             .offset(x: sinks ? elevation.x : 0, y: sinks ? elevation.y : 0)
             .scaleEffect(isPressed && scales ? theme.pressScale : 1)
