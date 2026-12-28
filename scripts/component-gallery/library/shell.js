@@ -3,7 +3,7 @@
 // The page is the tool and has one look, shell.css. Only what is shown on a `ground` is in the selected style,
   // and only it takes the text size and the direction. Selection lives in the URL hash.
 (() => {
-  const { catalog, icons, manifest, styles, components, screens, renderers, createContext, resolveSettings, settingRows, rendererKey, esc, SCALES, live, keep, focus, mix, contrast, ratioText, findComponents, firstPair, choosePair, pageKey, carryOver, PAIR, parts } = window.DSLibrary;
+  const { catalog, icons, manifest, styles, components, screens, renderers, createContext, resolveSettings, settingRows, tokenValue, accepts, rendererKey, esc, SCALES, live, keep, focus, mix, contrast, ratioText, findComponents, lessGlass, firstPair, choosePair, pageKey, carryOver, PAIR, parts } = window.DSLibrary;
   const root = document.getElementById("library"), systemDark = matchMedia("(prefers-color-scheme: dark)");
   const entry = (id) => catalog.components.find((c) => c.id === id);
   const MODES = ["light", "dark", "system"];
@@ -92,20 +92,17 @@
     const def = components.get(id), full = window.DSLibrary.withSample(def, props);
     const own = settings && ctx.withSettings(id, settings);
     const wide = typeof def.wide === "function" ? def.wide(full) : def.wide;
-    return `<figure class="lib-specimen" ${wide ? "data-wide" : ""}><div class="lib-specimen-body" ${FROZEN.includes(full.state) ? "inert " : ""}${full.tone === "inverse" ? "data-inverse" : ""}>${own ? own.scope(own.render(id, props)) : ctx.render(id, props)}</div>${label ? `<figcaption data-tool-text="caption">${esc(label)}</figcaption>` : ""}</figure>`;
+    const behind = overBackdrop(own ?? ctx, id, full);
+    return `<figure class="lib-specimen" ${wide ? "data-wide" : ""}><div class="lib-specimen-body" ${behind ? "data-behind " : ""}${FROZEN.includes(full.state) ? "inert " : ""}${full.tone === "inverse" ? "data-inverse" : ""}>${behind ? BEHIND : ""}${own ? own.scope(own.render(id, props)) : ctx.render(id, props)}</div>${label ? `<figcaption data-tool-text="caption">${esc(label)}</figcaption>` : ""}</figure>`;
   }
+  /** What lies behind a specimen that is asked to be glass. An overlay over a sample page has that page, and in a Top Bar the shapes lie on the bar. */
+  const BEHIND = `<div class="lib-behind" aria-hidden="true">${[100, 80, 60].map((width, i) => `<b style="inline-size:${width}%;margin-block-start:calc(var(--step) * ${i})"></b>`).join("")}<i></i><i></i></div>`;
+  const overBackdrop = (ctx, id, p) => ctx.materialOf(id) === "glass" && entry(id).group !== "overlays" && !p.framed && !p.trigger && p.placement !== "inline" && !FROZEN.includes(p.state);
   const specimenRow = (ctx, id, items) => `<div class="lib-specimens">${items.map((i) => specimen(ctx, id, i)).join("")}</div>`;
 
   /* ---------- Component page ---------- */
-  function tokenValue(ctx, { value, spec }) {
-    if (!spec.type) return "";
-    if (spec.type === "color") return `<i class="lib-dot" style="background:${ctx.colors[value]}"></i> ${ctx.colors[value]}`;
-    if (spec.type === "text") { const t = ctx.style.typography[value]; return `${t.family} ${t.size}/${t.lineHeight}, ${t.weight}`; }
-    if (spec.type === "elevation") { const e = ctx.style.elevation[value]; return e.opacity ? `${e.x} ${e.y} blur ${e.blur}, ${e.opacity}` : "no shadow"; }
-    return `${ctx.style[SCALES[spec.type]][value]}`;
-  }
   function settingsTable(ctx, id) {
-    const rows = Object.entries(resolveSettings(ctx.style, id)).map(([key, s]) => [code(key), `<b>${esc(s.value)}</b>`, tokenValue(ctx, s), esc(s.from), esc(s.spec.type ? `${s.spec.type} step` : s.spec.options.join(", ")) + (s.spec.note ? `<br>${esc(s.spec.note)}` : "")]);
+    const rows = Object.entries(resolveSettings(ctx.style, id)).map(([key, s]) => [code(key), `<b>${esc(s.value)}</b>`, tokenValue(ctx, s), esc(s.from), esc(accepts(s)) + (s.spec.note ? `<br>${esc(s.spec.note)}` : "")]);
     const renderer = rendererKey(ctx.style, id);
     if (renderer) rows.push([code("renderer"), `<b>${esc(renderer)}</b>`, "", "style", renderers.has(renderer) ? "custom drawing" : "not on the web yet, default drawing used"]);
     return rows.length ? table(["Setting", "Value", "Resolves to", "From", "Accepts"], rows) : "<p>This component reads no settings of its own.</p>";
@@ -513,6 +510,7 @@
     document.addEventListener("pointerup", () => end(SEEN), { signal: off.signal });
     document.addEventListener("pointercancel", () => end(0), { signal: off.signal });
   });
+  lessGlass.addEventListener("change", () => paint());
   systemDark.addEventListener("change", () => { if (state.mode === "system") paint(); });
   document.fonts?.ready.then(() => fit());
   paint();

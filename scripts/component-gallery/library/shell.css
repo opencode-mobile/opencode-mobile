@@ -170,6 +170,14 @@ body { margin: 0; }
 .lib-specimen { display: grid; grid-template-columns: minmax(0, auto); gap: 8px; justify-items: start; min-width: 0; max-width: 100%; }
 .lib-specimen-body { display: grid; grid-template-columns: minmax(0, 1fr); max-width: 100%; }
 .lib-specimen[data-wide], .lib-specimen[data-wide] > .lib-specimen-body { width: 100%; }
+/* Something to see behind glass: playground.md, "Behind glass there is something to see". */
+.lib-specimen-body[data-behind] { position: relative; isolation: isolate; padding: 24px; }
+.lib-specimen-body[data-behind] > .ds-root { background: none; } /* One with other settings brings its own ground, which would hide it. */
+.lib-behind { --bar: var(--ds-space-sm); --step: calc(var(--bar) + var(--ds-space-md)); --ink: var(--ds-color-textSubtle); position: absolute; z-index: -1; inset: 0; overflow: hidden; pointer-events: none; }
+.lib-behind > b { position: absolute; inset-block: 0; inset-inline-start: 0; background: repeating-linear-gradient(var(--ink) 0 var(--bar), transparent var(--bar) calc(var(--step) * 3)); }
+.lib-behind > i { position: absolute; inset-block-start: calc(50% - var(--ds-size-controlLg) / 2); inline-size: var(--ds-size-controlLg); block-size: var(--ds-size-controlLg); border-radius: var(--ds-radius-full); }
+.lib-behind > i:nth-last-of-type(2) { inset-inline-start: min(40px, calc(50% - var(--ds-size-controlLg))); background: var(--ds-color-accent); }
+.lib-behind > i:last-of-type { inset-inline-end: min(40px, calc(50% - var(--ds-size-controlLg))); background: var(--ds-color-warning); }
 .lib-specimen-body[data-inverse] { padding: var(--ds-space-md); background: var(--ds-color-surfaceInverse); border-radius: var(--ds-radius-md); }
 /* On a narrow window it runs from side to side, so a specimen has the width it has on a phone. */
 @media (max-width: 699px) { .lib-stage { margin-inline: -16px; padding-inline: 16px; border-inline: 0; border-radius: 0; } }
@@ -286,6 +294,7 @@ body { margin: 0; }
 .lib-status { position: absolute; inset: 0 0 auto; display: flex; align-items: center; justify-content: space-between; height: var(--ds-safe-top); padding-inline: 40px 30px; background: var(--ds-color-bg); color: var(--ds-color-text); font: 600 16px/1 system-ui, sans-serif; pointer-events: none; }
 .ds-screenScaffold[data-set-fill="bgSubtle"]:not(:has(> .ds-screenScaffold-topBar > .ds-topBar[data-set-fill="bg"])) + .lib-status { background: var(--ds-color-bgSubtle); }
 .ds-screenScaffold:has(> .ds-screenScaffold-topBar > .ds-topBar[data-set-fill="surface"]) + .lib-status { background: var(--ds-color-surface); }
+.ds-screenScaffold:has(> .ds-screenScaffold-topBar > .ds-topBar[data-search][data-set-search-fill="raised"]) + .lib-status { background: var(--ds-color-surfaceRaised); }
 [data-covers] > .lib-status { z-index: 2; background: none; }
 .lib-status > svg { width: 72px; height: 13px; fill: currentColor; }
 .lib-status-case { fill: none; stroke: currentColor; opacity: .45; }
