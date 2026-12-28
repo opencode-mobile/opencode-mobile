@@ -199,7 +199,7 @@
           ]))], { gap: "none" }),
           ctx.stack([ctx.render("grid", { columns: "three", items: [["pin", "Huts near by"], ["plus", "Put some in", "primary"], ["users", "Share a bill"]].map(action) }), ctx.render("divider", { look: "strong" })], { gap: "xl" }),
           ctx.stack([features(ctx, [["moon", "Pack a torch", "The north path has no lamps, and it is dark by six."]]),
-          group(ctx, [...[features(ctx, [["clock", "The last boat leaves at nine", "It does not wait. Whoever misses it gets soup and a bunk from the harbour master."]])], ctx.render("link", { placement: "standalone", label: "See every sailing" })])], { gap: "xl" }),
+          group(ctx, [...[features(ctx, [["clock", "The last boat leaves at nine, from the pier by the old lighthouse", "It does not wait. Whoever misses it gets soup and a bunk from the harbour master."]])], ctx.render("link", { placement: "standalone", label: "See every sailing" })])], { gap: "xl" }),
         ], { gap: "xxl" }),
       });
     },
