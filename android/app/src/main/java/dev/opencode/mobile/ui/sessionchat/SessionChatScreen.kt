@@ -6,7 +6,6 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -183,6 +182,7 @@ import dev.opencode.mobile.ui.sessionchat.view.NewSessionDraftSheets
 import dev.opencode.mobile.ui.sessionchat.view.NewSessionDraftTags
 import dev.opencode.mobile.ui.sessionchat.view.RunSessionInCard
 import dev.opencode.mobile.ui.sessionchat.view.SessionChatBackgroundWorkSheet
+import dev.opencode.mobile.ui.sessionchat.view.SessionChatCornerSlotsLayout
 import dev.opencode.mobile.ui.sessionchat.view.SessionChatGoalSheet
 import dev.opencode.mobile.ui.sessionchat.view.SessionChatMcpServersSheetContent
 import dev.opencode.mobile.ui.sessionchat.view.SessionChatMessageActionsSheet
@@ -384,15 +384,9 @@ private fun SessionChatScreenBody(
         } else {
             0.dp
         }
-    // A shown snackbar floats above the composer; lift the end-pinned last row
-    // over it so the row keeps the same end gap instead of sitting under the card.
+    // A shown snackbar covers the pills and the last row for a moment; the timeline never moves
+    // for it. The height only stacks the dictation notice above it.
     var snackbarOverlayHeight by remember { mutableStateOf(0.dp) }
-    var dictationSnackbarHeight by remember { mutableStateOf(0.dp) }
-    val animatedSnackbarOverlayHeight by animateDpAsState(
-        targetValue = snackbarOverlayHeight + dictationSnackbarHeight,
-        animationSpec = tween(durationMillis = 200),
-        label = SNACKBAR_INSET_ANIMATION_LABEL,
-    )
     val sessionCreated = !OptimisticSessionCreate.isPlaceholder(uiState.sessionId)
     // New session before its first send (#1004): nothing exists on the server yet.
     val drafting = uiState.newSessionDraft != null
@@ -1105,9 +1099,9 @@ private fun SessionChatScreenBody(
                                 hideLiveRetryFailures = uiState.retryCard != null,
                                 hideRetryCountdown = uiState.isRetrying,
                                 noticeModelNames = noticeModelNames,
-                                // Composer (+ shown snackbar) + 16 end-pin gap; Scroll to end
+                                // Composer + 16 end-pin gap; Scroll to end
                                 // uses this as-is (no extra scrollToEndPillBottomPadding).
-                                bottomOverlayInset = timelineBottomInset + animatedSnackbarOverlayHeight,
+                                bottomOverlayInset = timelineBottomInset,
                                 composerStyle = composerStyle,
                                 composerHeight = composerOverlayHeight,
                                 activityItems =
@@ -1269,6 +1263,7 @@ private fun SessionChatScreenBody(
                             .align(Alignment.BottomCenter)
                             .padding(bottom = composerOverlayHeight),
                     onHeightChange = { snackbarOverlayHeight = it },
+                    bottomMargin = SessionChatCornerSlotsLayout.GapAboveComposer,
                 )
                 // Dictation notices have their own snackbar, stacked above the other one, so Undo never
                 // waits behind another message and no other message replaces it.
@@ -1280,7 +1275,7 @@ private fun SessionChatScreenBody(
                         Modifier
                             .align(Alignment.BottomCenter)
                             .padding(bottom = composerOverlayHeight + snackbarOverlayHeight),
-                    onHeightChange = { dictationSnackbarHeight = it },
+                    bottomMargin = SessionChatCornerSlotsLayout.GapAboveComposer,
                 )
 
                 Column(
@@ -2174,9 +2169,6 @@ private fun SessionStatusBar(
 
 /** Temporarily off: bar currently only shows context usage. */
 private const val ShowsSessionStatusBar = false
-
-/** Animation label for tooling; not shown to users. */
-private const val SNACKBAR_INSET_ANIMATION_LABEL = "sessionChatSnackbarInset"
 
 private fun logChatAction(actionId: String) {
     ProductAnalytics.logUserAction(

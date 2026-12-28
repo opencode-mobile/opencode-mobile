@@ -64,7 +64,7 @@ internal object SessionChatCornerSlotsLayout {
     val HorizontalPadding = 16.dp
     val Spacing = 8.dp
 
-    /** Gap between the composer (or a shown snackbar) and the pill row. */
+    /** Gap between the composer and the pill row, or a snackbar shown over it. */
     val GapAboveComposer = 8.dp
     private val PillHeight = 36.dp
 

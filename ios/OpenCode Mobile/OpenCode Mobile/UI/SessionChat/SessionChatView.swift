@@ -65,9 +65,6 @@ struct SessionChatView: View {
     @State private var composerHeightKind: SessionChatComposerKind?
     /// True while the timeline takes a morphing composer height on the composer's curve.
     @State private var composerMorphing = false
-    /// A shown snackbar floats above the composer; the timeline lifts its
-    /// end-pinned last row over it so the row keeps the same end gap.
-    @State private var snackbarOverlayHeight: CGFloat = 0
     @State private var bottomSafeAreaInset: CGFloat = 0
     /// Keyboard overlap reported by `keyboardOverlapPadding`. Zero when hidden.
     @State private var keyboardOverlap: CGFloat = 0
@@ -451,7 +448,6 @@ struct SessionChatView: View {
                     // keyboardOverlapPadding already lifts this area above the keyboard;
                     // adding the overlap again pushed the card under the header.
                     bottomInset: sessionChatTimelineBottomInset(composerOverlayHeight)
-                        + snackbarOverlayHeight
                         + composerHomeIndicatorLift,
                     onOpenRow: { kind in draftSheet = kind }
                 )
@@ -486,11 +482,9 @@ struct SessionChatView: View {
                         break
                     }
                 },
-                onHeightChange: { height in
-                    guard abs(snackbarOverlayHeight - height) > 0.5 else { return }
-                    snackbarOverlayHeight = height
-                }
+                bottomMargin: SessionChatCornerSlotsLayout.gapAboveComposer
             )
+            // Covers the pills and the last row for a moment; the timeline never moves for it.
             // Sit just above the measured composer, like Android; 168 only
             // covers the first frame before the composer reports its height.
             .padding(.bottom, (composerOverlayHeight > 0 ? composerOverlayHeight : 168) + composerHomeIndicatorLift)
@@ -601,7 +595,6 @@ struct SessionChatView: View {
             isChildSession: session.parentID != nil,
             layout: SessionChatTimelinePane.Layout(
                 bottomOverlayInset: sessionChatTimelineBottomInset(composerOverlayHeight)
-                    + snackbarOverlayHeight
                     + composerHomeIndicatorLift
                     + keyboardOverlap,
                 bottomOverlayCurve: composerMorphing
