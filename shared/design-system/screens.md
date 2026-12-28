@@ -23,7 +23,7 @@ order in the file is the order within a group. "Screens" in `playground.md` says
 | Wise | `refWise`, `refWiseRecipients`, `refWiseHome`, `refWiseCurrency`, `refWiseInterest`; `refWisePayments`, `refWiseConsent`, `refWiseIntro`, `refWiseGuide`, `refWiseAccount` (web only) |
 | Reddit | `refRedditFeed`, `refRedditThread`, `refRedditSearch` (web only) |
 | Bolt | `refBoltHome`, `refBoltChoose`, `refBoltRide` (web only) |
-| Trade Republic | `refTradeRepublicHome`, `refTradeRepublicItem`, `refTradeRepublicLog` (web only) |
+| Trade Republic | `refTradeRepublicHome`, `refTradeRepublicItem`, `refTradeRepublicLog`, `refTradeRepublicBrowse`, `refTradeRepublicProfile`, `refTradeRepublicPin` (web only) |
 | Zalando | `refZalandoHome`, `refZalandoFind`, `refZalandoList`, `refZalandoItem` (web only) |
 
 ## `signIn`: Sign in
@@ -310,6 +310,8 @@ These screens do more than the tap notice; one that is not listed does not:
 | `refSpotifyCreate` | The sheet is open from the start. A tap beside it closes it, and so does a row, with the tap notice. "Create" in the Tab Bar opens it again |
 | `refLinearHome` | A row with rows under it opens and closes; any other shows the tap notice |
 | `refLinearIssue` | "Add a property" opens the Bottom Sheet of `refLinearProperties`; a tap outside closes it, and a tap on anything in it closes it and shows the tap notice |
+| `refTradeRepublicHome` | A range changes the line. "This year" becomes "Today" and back, and with it the changes in the list |
+| `refTradeRepublicPin` | The keys type into the Code Input and take its last digit away; the fourth digit shows a Snackbar, tone `success`, "Unlocked" |
 | `refWiseInterest` | "6 months" and "Year" change the chart |
 | `refWiseRecipients` | The notice's close button removes it |
 | `refWiseHome` | The Page Indicator follows the Carousel. The `info` notice's close button removes it. "Hide balance" changes every amount on the page, the total and those in the account cards, to "••••" and itself to `eye` "Show balance", and back |
@@ -690,14 +692,17 @@ The map of `refBoltChoose`. At its top a raised Surface with a Split Row: Status
 
 ### `refTradeRepublicHome`: What you own
 
-View in `traderepublic`, light. Drawn on the web only. Follows the layout of the portfolio home of the Trade Republic mobile app.
+View in `traderepublic`, dark. Drawn on the web only. Follows a picture of the wealth home of the Trade Republic mobile app, from the top to the first rows of the list.
 
-Screen Scaffold without bars. In its `floating` slot a Button Group, `fill`, as wide as the content: "Look around" `search`, "Move" `chevronsUpDown`.
+Screen Scaffold without bars. In its `floating` slot a Button Group, `fill`, as wide as the content: "Look around" `search`, "Move" `chevronsUpDown`. The parts are `xl` apart.
 
-1. Split Row: Text title "Shelf" and Text title muted "Purse"; at the end a small Avatar.
-2. Stat Tile, trend `up`. Tabs with five ranges. Charts `sparkline`, 200 tall, which follows the chosen range.
-3. Split Row: Text bodyStrong; at the end a Select, shape `chip`.
-4. A plain List Group of four List Items, two lines, with a small Avatar and, at the end, a chevron Icon and a Status Label in the colour of the sign.
+1. In the middle a Button, compact, secondary, `gift`, with a piece of news.
+2. Split Row: Text title "Shelf" and Text title muted "Purse"; at the end a small Avatar.
+3. Stat Tile, trend `up`. Tabs with five ranges. Charts `sparkline`, 200 tall, which follows the chosen range.
+4. Edge to Edge, `scroll`: Carousel, `peek`, items 184 wide: Text caption muted over a tiny Avatar, Text caption and a change.
+5. Status Stack, collapsed, of three neutral Inline Notices, `gift`, each with a dismiss button.
+6. Split Row: Text bodyStrong; at the end a Button, compact, tertiary, "This year" with `chevronDown`.
+7. A plain List Group of four List Items, two lines, with a small Avatar and, at the end, a Charts `sparkline`, 20 tall and `controlMd` wide, and a change: a chevron Icon and a Status Label in the colour of the sign.
 
 ### `refTradeRepublicItem`: One company
 
@@ -715,6 +720,37 @@ View in `traderepublic`, light. Drawn on the web only. Follows the layout of an 
 1. Page Header with a title and a subtitle.
 2. A plain List Group: a List Item with a Status Label, success, and three Key Value Rows.
 3. Section Header "Drops", action "All"; List Items, two lines, with a large Icon and Text bodyStrong with the amount, muted while it is still to come.
+
+### `refTradeRepublicBrowse`: Look around
+
+View in `traderepublic`, dark. Drawn on the web only. Follows a picture of the browse page of the Trade Republic mobile app; what the last cards hold is partly covered there and unverified.
+
+Screen Scaffold without bars. In its `floating` slot, as wide as the content, a Search Field, "Shops, boats, jars", and an Icon Button `filter`, secondary, over a Bottom Fade.
+
+1. Page Header with a title only. Edge to Edge, `scroll`: Chips, single selection, scrolling: "Today" selected, "Weather", "Bold".
+2. Edge to Edge, `scroll`: Carousel, `peek`, items 140 wide: Text caption muted over Text caption and a change.
+3. Section "Much talked about": a Carousel, `peek`, items 112 wide, of Cards, `tonal`, each with a tiny Avatar, a small Charts `sparkline`, Text bodyStrong and a change.
+4. Section "Workshops and boats": nine blocks sized by worth and coloured by their change, drawn by the screen.
+5. Section "Bold": a Carousel, `peek`, items 264 wide, of Cards, `tonal`, with two Split Rows.
+
+### `refTradeRepublicProfile`: You and your papers
+
+View in `traderepublic`, dark. Drawn on the web only. Follows a picture of the profile of the Trade Republic mobile app.
+
+The scaffold, the buttons and items 1 and 2 of `refTradeRepublicHome`, with both page names muted.
+
+1. Page Header: eyebrow "Just you", title "Odile Marsh".
+2. Edge to Edge, `scroll`: Carousel, `peek`, items 132 wide, of three Cards, `tonal`: Text bodyStrong muted over an Avatar Group, Text bodyStrong, or a large Icon `mail`, muted.
+3. Section "Papers and help": a plain List Group of four List Items, two lines, with a large Icon, `solid` where the glyph can be: `phone` info, `file`, `folder`, `settings`.
+
+### `refTradeRepublicPin`: Unlock with a code
+
+View in `traderepublic`, dark. Drawn on the web only. Follows a picture of the code entry of the Trade Republic mobile app.
+
+Screen Scaffold without bars, placement `spread`.
+
+1. Page Header with a title only. `xxl` under it, in the middle, a Code Input, `four`, `secure`, two digits filled, and a Link, standalone, quiet, "Use your long password" `chevronRight`.
+2. At the bottom edge, `lg` apart: Text caption muted with an inline Link "help you in"; a Grid of three with ten Buttons, tertiary, `fill`, and an Icon Button `arrowLeft`, tertiary, "Take back the last digit"; an Icon Button `chevronLeft`, secondary, "Back".
 
 ### `refZalandoHome`: Shop feed
 

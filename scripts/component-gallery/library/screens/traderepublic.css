@@ -1,2 +1,16 @@
-/* Trade Republic: two buttons that stay over the page, as wide as its content. */
-.ds-screenScaffold-floating:has(> .screen-pair) { inset-inline: var(--ds-screenScaffold-padX); }
+/* Trade Republic: parts that stay over the page, as wide as its content. */
+.ds-screenScaffold-floating:has(> .screen-pair) { inset-inline: var(--ds-screenScaffold-padX); padding-block-end: var(--ds-safe-bottom, 0px); }
+.screen-traderepublic-find { display: flex; align-items: center; gap: var(--ds-space-md); }
+.screen-traderepublic-find > .ds-searchField { flex: 1; }
+.screen-traderepublic-news { display: grid; justify-items: center; }
+/* A small line in a row, and the drawn blocks. */
+.screen-traderepublic-line { flex: none; inline-size: var(--ds-size-controlMd); }
+.screen-traderepublic-blocks { display: block; inline-size: 100%; }
+.screen-traderepublic-blocks text { font: var(--ds-text-overline-font); letter-spacing: 0; }
+.screen-traderepublic-blocks text { fill: var(--ds-color-text); }
+.screen-traderepublic-blocks .up > rect { fill: color-mix(in srgb, var(--ds-color-success) 60%, var(--ds-color-bg)); }
+.screen-traderepublic-blocks .down > rect { fill: color-mix(in srgb, var(--ds-color-danger) 60%, var(--ds-color-bg)); }
+/* The code in the middle, and the glyph of the last key under the digits. */
+.screen-traderepublic-code { display: grid; justify-items: center; gap: var(--ds-space-xl); }
+.screen-traderepublic-code .ds-codeInput-cells { justify-content: center; }
+.screen-traderepublic-back { display: grid; place-items: center; block-size: 100%; }
