@@ -127,6 +127,7 @@
     },
     "iconButton": {
       "quiet": { "tertiaryColor": "textMuted" },
+      "bolt.bare": { "tertiaryColor": "text" },
       "onPicture": { "secondaryFill": "surface" }
     },
     "listItem": {
