@@ -8,8 +8,8 @@
 .screen-spotify-header > .ds-image + div { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: var(--ds-space-xl); padding: calc(var(--ds-space-sm) + var(--ds-safe-top, env(safe-area-inset-top, 0px))) var(--ds-space-screen) var(--ds-space-sm); background: linear-gradient(transparent 40%, var(--ds-color-bg)); }
 /* The drawn status bar of the gallery has a ground of its own, which would cover the picture. */
 .ds-screenScaffold:has(.screen-spotify-header) + .lib-status { background: none; }
-/* Five buttons spread over the width. */
-.screen-spotify-transport { display: flex; align-items: center; justify-content: space-between; }
+/* Five buttons spread over the width, in the same order in every language: playback does not turn round. */
+.screen-spotify-transport { direction: ltr; display: flex; align-items: center; justify-content: space-between; }
 /* A row that floats over the list, on top of the Mini Player, to the edge of the screen. */
 .screen-spotify-over-player { display: flex; align-items: center; gap: var(--ds-space-md); margin: 0 calc(-1 * var(--ds-miniPlayer-inset)) var(--ds-space-lg); padding-inline-start: var(--ds-screenScaffold-padX); overflow: hidden; }
 .screen-spotify-over-player > .ds-buttonGroup { flex: 1; min-inline-size: 0; margin-inline: 0; padding-inline: 0 var(--ds-screenScaffold-padX); }
