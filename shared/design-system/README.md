@@ -477,23 +477,33 @@ style that sets glass when `text`, `textMuted` or `accentText` is under it there
 
 | | Glass | Goes to the fallback |
 | --- | --- | --- |
-| iOS 26 and later | The system's regular glass in the component's own shape. No fill, `stroke` or `elevation` of the component: glass brings its rim and its shadow | Reduce Transparency, Increase Contrast |
+| iOS 26 and later | The system's regular glass in the component's own shape, and the see-through fill between the glass and the content: at 60% on a Tab Bar, Floating Dock, Toolbar, Floating Action Button and the Top Bar's buttons, at 80% on a Mini Player, Snackbar, Menu, Context Menu, Popover and Bottom Sheet. No `stroke` or `elevation` of the component: glass brings its rim and its shadow. Docked glass runs on `lg` past the bottom of the screen, so its rim does not show there | Reduce Transparency, Increase Contrast |
 | iOS before 26 | None | Always |
 | Web | The see-through fill at 84%, over what is behind it blurred by 20 units and at 160% saturation; the rim; the component's `elevation`, which a browser draws outside the shape only | `prefers-reduced-transparency: reduce`, `prefers-contrast: more`, `forced-colors: active`, no `backdrop-filter` |
 | Android | The see-through fill at 92%, without blur; the rim; no shadow, since it would show through the fill | The system's contrast setting (Android 14 and later) at medium or high |
 
 - **The see-through fill** is the component's own fill, first laid over `bg` when
-  it is see-through itself, and then drawn at the opacity above.
+  it is see-through itself, and then drawn at the opacity the table gives for the
+  platform. It differs because what lies under it does: the system's glass on iOS, a
+  blur on the web, the page itself on Android. iOS has two, the lower one where the
+  content is glyphs and short labels, the higher one where there is text to read.
 - **How well it reads on the web.** The 84% was measured over the playground's
   backdrop, which is the hardest content the tool draws and not every page there
   can be. In OpenCode and Linear, light and dark, the worst pixel leaves small
   `textMuted` and `accentText` at about 4.2 to 1 and `text` above 8. A style is
   not held to 4.5 on glass, since what lies under it can be anything.
+- **How well it reads on iOS.** Measured over the same backdrop on iOS 27.2 simulators,
+  at the worst pixel. At 60% `text` stays above 7 to 1. A `textMuted` label there can fall
+  to about 3.4 in dark, so a style with a glass Tab Bar does better with `restColor: text`;
+  no style here has the other. At 80% small `accentText` and `textMuted` reach about 4.5,
+  except `textMuted` on OpenCode's dark Popover, at about 3.9, where the solid fill gives
+  4.8. Here too a style is not held to 4.5 on glass: the fallback is where that is guaranteed.
 - **The rim** is a `hairline` in `text` at 10%, inside the shape. It takes the
   place of the component's `stroke`, also when that is `none`. An edge that lies on
   the screen's edge has none: a docked Tab Bar or Toolbar has its rim at the top only, a
   Bottom Sheet has none at the bottom.
-- **No tint.** Glass has no colour setting. A button that needs a colour is solid.
+- **No tint.** Glass has no colour setting, and on iOS the system's glass is not tinted:
+  the see-through fill is a layer on it. A button that needs a colour is solid.
 - **Text and icons** have the colours they have on the fallback.
 - **No glass on glass.** Whatever stands inside a glass surface is drawn on it as a
   wash. A `tonal`, `surface`, `raised` or `sunken` fill, the disc or capsule of a
