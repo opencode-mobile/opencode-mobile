@@ -380,7 +380,7 @@
   /** Puts the phone's status bar on a drawn screen. */
   const dress = (scaffold, { ctx }) => { scaffold.insertAdjacentHTML("afterend", STATUS_BAR); washStatus(scaffold, scaffold.nextElementSibling, ctx); };
   /** Makes a drawn screen react. */
-  const enliven = (el, frame) => live(el, { ...frame, alone: frames.length === 1 || comparing(), attach: attachAll, leave: () => { location.hash = hash({ page: "screens", view: "" }); }, told: (said) => pairing?.told(frame, said) });
+  const enliven = (el, frame) => live(el, { ...frame, alone: frames.length === 1, attach: attachAll, leave: () => { location.hash = hash({ page: "screens", view: "" }); }, told: (said) => pairing?.told(frame, said) });
   /** Holds the two sides on the page together. */
   function join() {
     const screenIn = (el) => el.querySelector(":scope > .screen"), drawnTwice = frames.length === 2;
