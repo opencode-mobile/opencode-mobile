@@ -1,6 +1,5 @@
 package dev.opencode.designsystem
 
-import dev.opencode.designsystem.components.data.heldRow
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.data.BubbleCorners
 import dev.opencode.designsystem.components.data.DSChatMessageGroup
@@ -18,6 +17,7 @@ import dev.opencode.designsystem.components.data.avatarGoesAbove
 import dev.opencode.designsystem.components.data.bubbleCorners
 import dev.opencode.designsystem.components.data.bubbleWidth
 import dev.opencode.designsystem.components.data.chatGroups
+import dev.opencode.designsystem.components.data.heldRow
 import dev.opencode.designsystem.components.data.joins
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
