@@ -106,7 +106,7 @@ internal fun roleOnGlass(
     destructive: Boolean = false,
 ): String = if (mark == DSMark.glyph && destructive) role else "text"
 
-/** True in an item that takes something away. */
+/** True beside a word that says something is taken away, as in a destructive item of a Menu. */
 internal val LocalDSDestructive = staticCompositionLocalOf { false }
 
 /** [color], or what a [mark] that has it is drawn in on glass. */

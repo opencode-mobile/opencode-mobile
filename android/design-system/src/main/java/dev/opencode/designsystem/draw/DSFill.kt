@@ -66,7 +66,7 @@ internal data class DSFill(
     val borderWidth: Dp = 0.dp,
     val underline: Boolean = false,
     val material: DSFillMaterial = DSFillMaterial.solid,
-    /** What stands on it takes something away, see [roleOnGlass]. */
+    /** It holds a word that says something is taken away, so the glyph beside it stays red: see [roleOnGlass]. */
     val destructive: Boolean = false,
 ) {
     /** Faded glass would show the page behind it sharply, so there only what stands on it fades. */
@@ -93,9 +93,9 @@ internal fun dsFill(
     return if (LocalDSGlassPlace.current != DSGlassPlace.outside && isSurface(word, tone)) fill.wash(colors) else fill
 }
 
-/** This fill for a glyph that takes something away. */
+/** This fill for a danger glyph that stands alone. It is not [DSFill.destructive]: no word beside it says the same, so on glass it is `text`. */
 @Composable
-internal fun DSFill.forDanger(): DSFill = copy(content = DSTheme.colors.dangerText, destructive = true)
+internal fun DSFill.forDanger(): DSFill = copy(content = DSTheme.colors.dangerText)
 
 /** Whether [word] is one of the surface colours, not a colour of its own. */
 private fun isSurface(

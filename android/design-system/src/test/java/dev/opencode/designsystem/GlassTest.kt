@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.actions.DSIconButtonEmphasis
+import dev.opencode.designsystem.components.actions.iconButtonFill
 import dev.opencode.designsystem.components.inputs.choiceFill
 import dev.opencode.designsystem.components.navigation.circleFill
 import dev.opencode.designsystem.components.navigation.selectedColors
@@ -135,13 +136,35 @@ class GlassTest {
         val red =
             inside {
                 var result = Color.Unspecified
-                OnFill(dsFill("ghost").forDanger()) {
+                OnFill(dsFill("ghost").forDanger().copy(destructive = true)) {
                     check(LocalDSDestructive.current)
                     result = inkOnGlass(colors.dangerText, DSMark.glyph)
                 }
                 result
             }
         assertEquals(colors.dangerText, red)
+    }
+
+    @Test
+    fun `a danger icon button is text on glass, by itself, in a dock and in a top bar`() {
+        val red =
+            listOf<@Composable () -> DSFill>(
+                { DSTheme.component("iconButton").iconButtonFill(DSIconButtonEmphasis.danger) },
+                { dsFill("ghost").forDanger() },
+                { circleFill(DSIconButtonEmphasis.danger, 1.dp) },
+            )
+        red.forEach { fill ->
+            val glyph =
+                inside {
+                    var result = Color.Unspecified
+                    OnFill(fill()) { result = inkOnGlass(LocalDSContentColor.current, DSMark.glyph) }
+                    result
+                }
+            assertEquals(colors.text, glyph)
+        }
+        // Off glass it is red.
+        val plain = look("iconButton") { it.iconButtonFill(DSIconButtonEmphasis.danger) }
+        assertEquals(colors.dangerText, plain.content)
     }
 
     @Test

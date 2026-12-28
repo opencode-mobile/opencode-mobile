@@ -105,7 +105,7 @@ class SettingLooksTest {
         val lined = look("topBar", solid) { circleFill(DSIconButtonEmphasis.tertiary, 1.dp) }
         assertEquals(DSFill(colors.surfaceSunken, colors.text, colors.border, 1.dp), lined)
         val danger = look("topBar", solid) { circleFill(DSIconButtonEmphasis.danger, 1.dp) }
-        assertEquals(DSFill(colors.surfaceSunken, colors.dangerText, colors.border, 1.dp, destructive = true), danger)
+        assertEquals(DSFill(colors.surfaceSunken, colors.dangerText, colors.border, 1.dp), danger)
         assertEquals(0.dp, look("topBar", solid) { circleFill(DSIconButtonEmphasis.primary, 1.dp) }.borderWidth)
         assertEquals(strokes.thin, look("topBar", "actionFill" to "tonal", "actionStroke" to "thin") { it.barButtonLook() }.stroke)
         // A ghost action has no shape to line.
