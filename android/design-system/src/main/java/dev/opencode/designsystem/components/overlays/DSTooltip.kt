@@ -45,8 +45,9 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import dev.opencode.designsystem.draw.DSContainer
+import dev.opencode.designsystem.draw.DSGlassPlace
 import dev.opencode.designsystem.draw.DSLabel
-import dev.opencode.designsystem.draw.LocalDSInGlass
+import dev.opencode.designsystem.draw.LocalDSGlassPlace
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.theme.DSTheme
 import kotlinx.coroutines.delay
@@ -142,7 +143,7 @@ private fun TipPopup(
     Popup(popupPositionProvider = remember(edge, gap) { TipPosition(edge, gap) }) {
         val motion = DSTheme.motion
         val opacity by rememberTransition(visible, "tooltip").animateFloat({ motion.quickSpec() }, "opacity") { if (it) 1f else 0f }
-        CompositionLocalProvider(LocalDSInGlass provides false) {
+        CompositionLocalProvider(LocalDSGlassPlace provides DSGlassPlace.outside) {
             Tip(
                 text = text,
                 modifier =

@@ -14,12 +14,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.autoSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -107,7 +108,9 @@ fun DSTreeRow(
     modifier: Modifier = Modifier,
     placeLabel: (level: Int, place: Int, of: Int) -> String = { _, _, _ -> "" },
 ) {
-    val state = rememberSaveable(saver = TreeState.Saver) { TreeState() }
+    val changed = rememberSaveable { mutableStateOf(emptyMap<String, Boolean>()) }
+    val current = rememberSaveable(stateSaver = autoSaver()) { mutableStateOf("") }
+    val state = remember(changed, current) { TreeState(changed, current) }
     val shown = state.shown(items)
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     if (shown.none { it.path == state.current }) {
@@ -156,13 +159,16 @@ internal class TreePlace(
 )
 
 @Stable
-internal class TreeState {
+internal class TreeState(
     /** The branches a person opened or closed, by path. The others are as the caller said. */
-    private val changed = mutableStateMapOf<String, Boolean>()
+    changed: MutableState<Map<String, Boolean>> = mutableStateOf(emptyMap()),
+    current: MutableState<String> = mutableStateOf(""),
+) {
+    private var changed by changed
     private val requesters = mutableMapOf<String, FocusRequester>()
 
     /** The one row that the Tab key reaches. */
-    var current by mutableStateOf("")
+    var current by current
     var focused = false
     private var typed = ""
     private var typedAt = 0L
@@ -176,7 +182,7 @@ internal class TreeState {
         path: String,
         open: Boolean,
     ) {
-        changed[path] = open
+        changed = changed + (path to open)
         // What had the focus is gone with the branch.
         if (!open && current.startsWith("$path$STEP")) {
             if (focused) {
@@ -272,17 +278,6 @@ internal class TreeState {
     companion object {
         const val STEP = '\u001F'
         private const val TYPING = 700L
-
-        val Saver =
-            listSaver<TreeState, Any>(
-                save = { state -> listOf(state.current) + state.changed.flatMap { listOf(it.key, it.value) } },
-                restore = { saved ->
-                    TreeState().apply {
-                        current = saved.first() as String
-                        saved.drop(1).chunked(2).forEach { (path, open) -> changed[path as String] = open as Boolean }
-                    }
-                },
-            )
     }
 }
 

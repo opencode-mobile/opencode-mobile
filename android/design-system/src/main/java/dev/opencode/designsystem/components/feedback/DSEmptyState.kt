@@ -78,7 +78,7 @@ private fun EmptyStateGlyph(
     val size = DSTheme.size.iconLg
     val below = Modifier.padding(bottom = DSTheme.space.xs)
     if (container == "none") {
-        DSGlyphMark(glyph, size, below, color = if (failed) DSTheme.colors.danger else DSTheme.colors.textMuted)
+        DSGlyphMark(glyph, size, below, color = if (failed) DSTheme.colors.dangerText else DSTheme.colors.textMuted)
     } else {
         DSContainer(
             fill = dsFill(container, if (failed) DSTone.danger else DSTone.neutral),

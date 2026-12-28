@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,6 +31,7 @@ import dev.opencode.designsystem.components.overlays.LocalInlineOverlay
 import dev.opencode.designsystem.components.overlays.MenuPanel
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
+import dev.opencode.designsystem.draw.InField
 import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.draw.focusShape
 import dev.opencode.designsystem.spec.DSGlyph
@@ -52,7 +53,7 @@ fun DSSelect(
     error: Boolean = false,
     accessibilityLabel: String? = null,
 ) {
-    var open by remember { mutableStateOf(false) }
+    var open by rememberSaveable { mutableStateOf(false) }
     val field = shape == DSSelectShape.field
     val fillWidth = if (field) Modifier.fillMaxWidth() else Modifier
     val name = accessibilityLabel ?: LocalFormField.current?.label ?: placeholder
@@ -121,14 +122,16 @@ private fun SelectTrigger(
         horizontalArrangement = Arrangement.spacedBy(DSTheme.space.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        DSLabel(
-            text = value ?: placeholder,
-            type = style.text("text"),
-            modifier = Modifier.weight(1f),
-            color = if (value == null) colors.textMuted else colors.text,
-            maxLines = 1,
-        )
-        SelectIndicator(indicator, colors.textMuted)
+        InField {
+            DSLabel(
+                text = value ?: placeholder,
+                type = style.text("text"),
+                modifier = Modifier.weight(1f),
+                color = if (value == null) colors.textMuted else colors.text,
+                maxLines = 1,
+            )
+            SelectIndicator(indicator, colors.textMuted)
+        }
     }
 }
 

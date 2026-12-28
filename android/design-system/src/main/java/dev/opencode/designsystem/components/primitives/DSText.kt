@@ -52,7 +52,7 @@ fun DSText(
                 DSTextTone.muted -> colors.textMuted
                 DSTextTone.subtle -> colors.textSubtle
                 DSTextTone.accent -> colors.accentText
-                DSTextTone.danger -> colors.danger
+                DSTextTone.danger -> colors.dangerText
                 DSTextTone.inverse -> colors.textInverse
             },
         maxLines = maxLines,

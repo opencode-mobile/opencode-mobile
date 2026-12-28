@@ -44,19 +44,20 @@ import dev.opencode.designsystem.draw.DSForcedState
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSInteractionState
 import dev.opencode.designsystem.draw.DSTone
+import dev.opencode.designsystem.draw.OnFill
 import dev.opencode.designsystem.draw.dsContainer
 import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsInsetFocusRing
 import dev.opencode.designsystem.draw.dsPressMotion
 import dev.opencode.designsystem.draw.focusShape
+import dev.opencode.designsystem.draw.forDanger
 import dev.opencode.designsystem.draw.materialFill
 import dev.opencode.designsystem.draw.onGlass
 import dev.opencode.designsystem.draw.rememberDSPress
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
-import dev.opencode.designsystem.theme.LocalDSContentColor
 import dev.opencode.designsystem.theme.dsShape
 
 /** What a Top Bar has at its end: a [DSBarAction] or a [DSBarButton]. */
@@ -251,7 +252,7 @@ internal fun BarActionButton(
 /** One action of a capsule, which has the fill and the line for all of them. */
 @Composable
 private fun capsuleFill(emphasis: DSIconButtonEmphasis): DSFill =
-    if (emphasis == DSIconButtonEmphasis.danger) dsFill("ghost").copy(content = DSTheme.colors.danger) else dsFill("ghost")
+    if (emphasis == DSIconButtonEmphasis.danger) dsFill("ghost").forDanger() else dsFill("ghost")
 
 /** A `primary` action keeps its own colour in the circle; the others are tonal, with a line [stroke] wide inside their edge, or glass. */
 @Composable
@@ -263,7 +264,7 @@ internal fun circleFill(
         dsFill("solid", DSTone.of(DSTheme.component("iconButton").option("primaryColor")))
     } else {
         val shape = DSTheme.component("topBar").materialFill("actionMaterial", dsFill("sunken", stroke = stroke))
-        if (emphasis == DSIconButtonEmphasis.danger) shape.copy(content = DSTheme.colors.danger) else shape
+        if (emphasis == DSIconButtonEmphasis.danger) shape.forDanger() else shape
     }
 
 /**
@@ -357,12 +358,14 @@ internal fun EdgePressable(
     enabled: Boolean = true,
     role: Role? = Role.Button,
     contentAlignment: Alignment = Alignment.Center,
+    destructive: Boolean = false,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val forced = LocalForcedItem.current?.takeIf { it.index == index }
     val item: @Composable () -> Unit = {
         val press = rememberDSPress(enabled = enabled)
         val none = DSTheme.elevation.none
+        val fill = DSFill(background, contentColor, destructive = destructive)
         Box(
             modifier =
                 modifier
@@ -370,11 +373,11 @@ internal fun EdgePressable(
                     .clickable(press.interactions, indication = null, enabled = enabled, role = role, onClick = onClick)
                     .dsPressMotion(press, none)
                     .dsDisabled(!enabled)
-                    .dsContainer(DSFill(background, contentColor), shape, none, press)
+                    .dsContainer(fill, shape, none, press)
                     .dsInsetFocusRing(press.focused, shape),
             contentAlignment = contentAlignment,
         ) {
-            CompositionLocalProvider(LocalDSContentColor provides contentColor) { content() }
+            OnFill(fill) { content() }
         }
     }
     if (forced == null) item() else DSForcedState(forced.state, item)

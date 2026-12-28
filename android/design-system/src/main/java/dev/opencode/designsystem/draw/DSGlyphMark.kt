@@ -39,6 +39,7 @@ internal fun DSGlyphMark(
 ) {
     val spec = DSTheme.style.icons.getValue(glyph.name)
     val filled = solid && spec.solid
+    val ink = inkOnGlass(color, DSMark.glyph)
     val stroke = Stroke(lineWidth?.times(GRID) ?: DSTheme.iconStrokeWidth, cap = StrokeCap.Round, join = StrokeJoin.Round)
     val label =
         if (accessibilityLabel == null) {
@@ -55,8 +56,8 @@ internal fun DSGlyphMark(
             val flip = if (spec.mirror && layoutDirection == LayoutDirection.Rtl) -1f else 1f
             scale(scaleX = flip, scaleY = 1f) {
                 scale(unit, pivot = Offset.Zero) {
-                    if (filled) drawPath(spec.solidPath, color)
-                    drawPath(spec.path, color, style = stroke)
+                    if (filled) drawPath(spec.solidPath, ink)
+                    drawPath(spec.path, ink, style = stroke)
                 }
             }
         },
@@ -72,10 +73,11 @@ internal fun DSGlyphDisc(
 ) {
     val spec = DSTheme.style.icons.getValue(glyph.name)
     val stroke = Stroke(DSTheme.iconStrokeWidth, cap = StrokeCap.Round, join = StrokeJoin.Round)
+    val ink = inkOnGlass(color, DSMark.glyph)
     Spacer(
         // The cut must reach only the disc, so the two are drawn apart from the rest.
         Modifier.size(size).graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawBehind {
-            drawCircle(color)
+            drawCircle(ink)
             scale(this.size.minDimension / GRID, pivot = Offset.Zero) {
                 drawPath(spec.path, Color.Black, style = stroke, blendMode = BlendMode.Clear)
             }

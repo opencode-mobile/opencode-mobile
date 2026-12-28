@@ -47,6 +47,7 @@ import dev.opencode.designsystem.components.actions.LocalDSOnBar
 import dev.opencode.designsystem.components.feedback.DSStatusLabelTone
 import dev.opencode.designsystem.components.feedback.StatusDot
 import dev.opencode.designsystem.components.feedback.ink
+import dev.opencode.designsystem.components.feedback.line
 import dev.opencode.designsystem.components.layout.LocalDSBesideSide
 import dev.opencode.designsystem.components.layout.LocalDSWashed
 import dev.opencode.designsystem.draw.DSContainer
@@ -355,7 +356,7 @@ private fun BarTitle(
                 Row(horizontalArrangement = Arrangement.spacedBy(DSTheme.space.sm)) {
                     if (DSTheme.component("statusLabel").option("marker") != "none") {
                         // In the middle of the first line.
-                        Box(Modifier.height(type.lineHeight()), contentAlignment = Alignment.Center) { StatusDot(status, ink) }
+                        Box(Modifier.height(type.lineHeight()), contentAlignment = Alignment.Center) { StatusDot(status, status.line()) }
                     }
                     DSLabel(it, type, heading, color = ink, maxLines = maxLines, align = align)
                 }

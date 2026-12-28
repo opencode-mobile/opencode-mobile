@@ -84,6 +84,7 @@ import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.DSPressable
 import dev.opencode.designsystem.draw.DSTone
+import dev.opencode.designsystem.draw.OnFill
 import dev.opencode.designsystem.draw.dsContainer
 import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.draw.dsFill
@@ -468,7 +469,10 @@ private fun Wheel(
                             if (press.takesInput) detectTapGestures { if (options[index].enabled) choose(index) }
                         }.padding(horizontal = DSTheme.space.lg),
                     Alignment.Center,
-                ) { DSLabel(options[index].label, type, color = color, maxLines = 1, align = TextAlign.Center) }
+                ) {
+                    val words = @Composable { DSLabel(options[index].label, type, color = color, maxLines = 1, align = TextAlign.Center) }
+                    if (on) OnFill(style.bandFill(), words) else words()
+                }
             }
         }
     }

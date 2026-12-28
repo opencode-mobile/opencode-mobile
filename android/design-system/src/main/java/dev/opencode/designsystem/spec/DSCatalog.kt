@@ -8,6 +8,8 @@ import kotlinx.serialization.Serializable
 @Serializable
 class DSCatalog(
     val settingTypes: Map<String, List<String>> = emptyMap(),
+    /** The role that takes the place of one a theme leaves out. */
+    val colorFallback: Map<String, String> = emptyMap(),
     val groups: List<DSCatalogGroup>,
     val components: List<DSComponentSpec>,
 ) {

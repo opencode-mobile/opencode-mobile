@@ -36,6 +36,7 @@ import dev.opencode.designsystem.draw.dsFocusRing
 import dev.opencode.designsystem.draw.dsPressMotion
 import dev.opencode.designsystem.draw.focusRingRoom
 import dev.opencode.designsystem.draw.focusShape
+import dev.opencode.designsystem.draw.forDanger
 import dev.opencode.designsystem.draw.loads
 import dev.opencode.designsystem.draw.outset
 import dev.opencode.designsystem.draw.rememberDSPress
@@ -140,7 +141,7 @@ internal fun DSComponentStyle.iconButtonFill(emphasis: DSIconButtonEmphasis): DS
             val content = if (LocalDSOnBar.current) DSTheme.colors.text else color("tertiaryColor")
             dsFill("ghost").copy(content = content)
         }
-        DSIconButtonEmphasis.danger -> dsFill("ghost").copy(content = DSTheme.colors.danger)
+        DSIconButtonEmphasis.danger -> dsFill("ghost").forDanger()
     }
 
 @Composable

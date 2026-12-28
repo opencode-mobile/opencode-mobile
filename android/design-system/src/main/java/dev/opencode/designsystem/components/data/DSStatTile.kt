@@ -140,7 +140,7 @@ private fun Delta(
     text: String,
     accessibilityLabel: String?,
 ) {
-    val color = if (up) DSTheme.colors.success else DSTheme.colors.danger
+    val color = if (up) DSTheme.colors.success else DSTheme.colors.dangerText
     val label = accessibilityLabel?.let { Modifier.clearAndSetSemantics { contentDescription = it } } ?: Modifier
     Row(label, verticalAlignment = Alignment.CenterVertically) {
         DSGlyphMark(if (up) DSGlyph.chevronUp else DSGlyph.chevronDown, DSTheme.size.iconSm, color = color)

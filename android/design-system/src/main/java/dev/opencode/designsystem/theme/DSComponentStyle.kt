@@ -22,6 +22,7 @@ class DSComponentStyle internal constructor(
     val id: String,
     private val style: DSStyle,
     private val colors: DSColors,
+    internal val refusesGlass: Boolean = false,
 ) {
     private val settings = style.settings(id).associateBy { it.key }
 
@@ -63,12 +64,18 @@ class DSComponentStyle internal constructor(
     /** An options setting whose words are `true` and `false`. */
     fun flag(key: String): Boolean = option(key) == "true"
 
-    /** Whether the `material` setting [key] is `glass` and the settings that it needs have values it works with. */
-    fun asksForGlass(key: String): Boolean {
+    /**
+     * Whether the `material` setting [key] is `glass` and the settings that it needs have values it works with. One that stands
+     * [inPage], as an `inline` Toolbar does, floats over nothing and is solid.
+     */
+    fun asksForGlass(
+        key: String,
+        inPage: Boolean = false,
+    ): Boolean {
         val asked = value(key) ?: return false
         val spec = settings.getValue(key).spec
         if (spec.type != "material") return fail("$id.$key is ${spec.type ?: "an option"}, not material") ?: false
-        return asked == "glass" && spec.needs.all { (needed, values) -> value(needed) in values }
+        return !inPage && asked == "glass" && spec.needs.all { (needed, values) -> value(needed) in values }
     }
 
     private fun <T : Any> token(

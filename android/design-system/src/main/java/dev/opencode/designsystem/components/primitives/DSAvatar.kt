@@ -104,8 +104,10 @@ fun DSAvatar(
     }
 }
 
-/** The first character, whole. */
-internal fun String.firstLetter(): String = if (isEmpty()) this else take(offsetByCodePoints(0, 1))
+/** The first character as a person sees it: a letter with its accents, or an emoji joined from several. */
+internal fun String.firstLetter(): String = CHARACTER.find(this)?.value.orEmpty()
+
+private val CHARACTER = Regex("\\X")
 
 /** Puts the middle of what is inside on a circle's edge at 45 degrees, towards the top end corner. */
 private fun Modifier.onAvatarEdge(): Modifier =

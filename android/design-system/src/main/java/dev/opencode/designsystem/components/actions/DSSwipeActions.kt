@@ -18,13 +18,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -117,10 +117,10 @@ class DSSwipeActionsState internal constructor(
     open: DSSwipeActionsEdge?,
     /** Holds the row as if swiped so far that letting go would do the outermost action. */
     internal val held: DSSwipeActionsEdge? = null,
+    private val kept: MutableState<DSSwipeActionsEdge?> = mutableStateOf(open),
 ) {
     /** The side whose actions show, or null while the row is closed. */
-    var open: DSSwipeActionsEdge? by mutableStateOf(open)
-        private set
+    val open: DSSwipeActionsEdge? get() = kept.value
 
     /** True while the row follows a finger or moves by itself. Otherwise it stands where [open] says, at any width. */
     private var moves by mutableStateOf(false)
@@ -175,7 +175,7 @@ class DSSwipeActionsState internal constructor(
     ) {
         val from = shiftNow()
         committed = false
-        open = edge
+        kept.value = edge
         if (!moves) {
             shift.snapTo(from)
             moves = true
@@ -193,14 +193,8 @@ fun rememberDSSwipeActionsState(
     open: DSSwipeActionsEdge? = null,
     committed: Boolean = false,
 ): DSSwipeActionsState {
-    val saver =
-        Saver<DSSwipeActionsState, String>(
-            save = { it.open?.name.orEmpty() },
-            restore = { name ->
-                DSSwipeActionsState(DSSwipeActionsEdge.entries.firstOrNull { it.name == name }, open.takeIf { committed })
-            },
-        )
-    return rememberSaveable(saver = saver) { DSSwipeActionsState(open, open.takeIf { committed }) }
+    val kept = rememberSaveable { mutableStateOf(open) }
+    return remember(kept) { DSSwipeActionsState(open, open.takeIf { committed }, kept) }
 }
 
 /**

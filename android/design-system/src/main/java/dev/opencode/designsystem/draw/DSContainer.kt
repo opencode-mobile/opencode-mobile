@@ -19,7 +19,6 @@ import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.spec.DSElevation
 import dev.opencode.designsystem.spec.DSPressStyle
 import dev.opencode.designsystem.theme.DSTheme
-import dev.opencode.designsystem.theme.LocalDSContentColor
 
 /** Shadow, background, pressed tint and border, in that order. Pass an [elevation] that went through [DSFill.shadow]. */
 @Composable
@@ -72,10 +71,7 @@ internal fun DSContainer(
                 .dsDisabled(fill.staysWhenDisabled && press?.enabled == false),
         contentAlignment = contentAlignment,
     ) {
-        CompositionLocalProvider(
-            LocalDSContentColor provides fill.content,
-            LocalDSInGlass provides (LocalDSInGlass.current || fill.material == DSFillMaterial.glass),
-        ) { content() }
+        OnFill(fill) { content() }
     }
 }
 

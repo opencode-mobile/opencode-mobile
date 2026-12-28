@@ -22,11 +22,13 @@ import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableFloatState
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -94,29 +96,53 @@ class DSSplitPaneState internal constructor(
     showing: DSSplitPaneSide = DSSplitPaneSide.primary,
     /** Draws the divider as if a finger were on it. */
     internal val held: Boolean = false,
+    private val keptWidth: MutableFloatState = mutableFloatStateOf(width.value),
+    private val keptClosed: MutableState<Boolean> = mutableStateOf(closed),
+    private val keptShowing: MutableState<DSSplitPaneSide> = mutableStateOf(showing),
 ) {
+    /** Where the divider is under a finger, until it lets go: the width, and whether that puts the first pane away. */
+    private var dragged by mutableStateOf<Pair<Dp, Boolean>?>(null)
+
     /** The width a person chose for the first pane. It can get less in a narrow window. */
-    internal var width by mutableStateOf(width)
+    internal val width: Dp get() = dragged?.first ?: keptWidth.floatValue.dp
 
     /** Whether the first pane is put away. That says nothing where one pane shows at a time. */
-    var closed: Boolean by mutableStateOf(closed)
-        internal set
+    var closed: Boolean
+        get() = dragged?.second ?: keptClosed.value
+        internal set(value) {
+            keptClosed.value = value
+        }
 
     /** The pane that shows where there is room for one. */
-    var showing: DSSplitPaneSide by mutableStateOf(showing)
-        private set
+    val showing: DSSplitPaneSide get() = keptShowing.value
 
     /** Shows the second pane when something was chosen in the first, or the first one again. It changes nothing while both show. */
     fun show(side: DSSplitPaneSide) {
-        showing = side
+        keptShowing.value = side
     }
 
     internal fun moveTo(
         width: Dp,
         all: Dp,
     ) {
-        closed = false
-        this.width = PaneWidths.held(width, all)
+        keptClosed.value = false
+        keptWidth.floatValue = PaneWidths.held(width, all).value
+    }
+
+    /** A finger has pulled the divider to [width]. */
+    internal fun drag(
+        width: Dp,
+        all: Dp,
+    ) {
+        val away = width < PaneWidths.LEAST_FIRST / 2
+        dragged = (if (away) this.width else PaneWidths.held(width, all)) to away
+    }
+
+    internal fun letGo() {
+        val (width, closed) = dragged ?: return
+        keptWidth.floatValue = width.value
+        keptClosed.value = closed
+        dragged = null
     }
 }
 
@@ -126,14 +152,12 @@ fun rememberDSSplitPaneState(
     closed: Boolean = false,
     dragging: Boolean = false,
 ): DSSplitPaneState {
-    val saver =
-        listSaver<DSSplitPaneState, Any>(
-            save = { listOf(it.width.value, it.closed, it.showing.name) },
-            restore = { (width, closed, showing) ->
-                DSSplitPaneState((width as Float).dp, closed as Boolean, DSSplitPaneSide.valueOf(showing as String), dragging)
-            },
-        )
-    return rememberSaveable(saver = saver) { DSSplitPaneState(closed = closed, held = dragging) }
+    val width = rememberSaveable { mutableFloatStateOf(PaneWidths.START.value) }
+    val away = rememberSaveable { mutableStateOf(closed) }
+    val showing = rememberSaveable { mutableStateOf(DSSplitPaneSide.primary) }
+    return remember(width, away, showing) {
+        DSSplitPaneState(held = dragging, keptWidth = width, keptClosed = away, keptShowing = showing)
+    }
 }
 
 /** The widths of the two panes. */
@@ -392,9 +416,12 @@ private fun Divider(
                 reading = reading,
                 onMove = { to ->
                     dragging = true
-                    if (to < PaneWidths.LEAST_FIRST / 2) state.closed = true else state.moveTo(to, all)
+                    state.drag(to, all)
                 },
-                onEnd = { dragging = false },
+                onEnd = {
+                    dragging = false
+                    state.letGo()
+                },
                 onTap = { if (state.closed) state.closed = false },
             )
         }

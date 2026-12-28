@@ -16,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -81,7 +82,8 @@ fun DSCarousel(
     val gap = DSTheme.component("carousel").space("gap")
     val width = if (kind == DSCarouselKind.paged) DSCarouselWidth.Share(1f) else itemWidth
     val scroll = rememberScrollState()
-    var first by rememberSaveable { mutableIntStateOf(0) }
+    // Kept with a saver of its own, so that a gallery that shares states leaves it: it says how far this one is scrolled.
+    var first by rememberSaveable(saver = Saver({ it.intValue }, ::mutableIntStateOf)) { mutableIntStateOf(0) }
     val step = remember { mutableIntStateOf(0) }
     val changed by rememberUpdatedState(onFirstChange)
     LaunchedEffect(scroll, pages.size) {

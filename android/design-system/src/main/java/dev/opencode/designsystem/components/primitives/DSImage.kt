@@ -113,7 +113,7 @@ fun DSImage(
                     modifier = Modifier.matchParentSize(),
                     contentScale = if (fit == DSImageFit.cover) ContentScale.Crop else ContentScale.Fit,
                 )
-            state == DSImageState.failed -> DSGlyphMark(DSGlyph.warning, DSTheme.size.iconLg, color = DSTheme.colors.danger)
+            state == DSImageState.failed -> DSGlyphMark(DSGlyph.warning, DSTheme.size.iconLg, color = DSTheme.colors.dangerText)
             else -> {
                 val pulse = rememberPulse()
                 DSGlyphMark(

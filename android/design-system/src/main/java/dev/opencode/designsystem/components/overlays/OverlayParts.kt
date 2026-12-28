@@ -1,9 +1,11 @@
 package dev.opencode.designsystem.components.overlays
 
+import android.graphics.Region
 import android.os.Build
 import android.view.View
 import android.view.Window
 import android.view.WindowInsetsController
+import android.view.WindowManager
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.TweenSpec
 import androidx.compose.animation.core.animateFloat
@@ -32,6 +34,7 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
@@ -62,7 +65,8 @@ import dev.opencode.designsystem.components.actions.DSButtonEmphasis
 import dev.opencode.designsystem.components.actions.DSButtonSize
 import dev.opencode.designsystem.components.actions.DSButtonWidth
 import dev.opencode.designsystem.components.layout.DSSplitRow
-import dev.opencode.designsystem.draw.LocalDSInGlass
+import dev.opencode.designsystem.draw.DSGlassPlace
+import dev.opencode.designsystem.draw.LocalDSGlassPlace
 import dev.opencode.designsystem.draw.ScrollStop
 import dev.opencode.designsystem.draw.passesFocusOn
 import dev.opencode.designsystem.draw.settle
@@ -132,17 +136,22 @@ fun DSInlineOverlays(
 
 private val LocalOverlayArea = compositionLocalOf { WHOLE_WINDOW }
 
+/** Whether something beside the area has overlays of its own that are open at the same time. */
+private val LocalOverlayShares = compositionLocalOf { false }
+
 private val WHOLE_WINDOW = DpRect(0.dp, 0.dp, Dp.Infinity, Dp.Infinity)
 
 /**
  * Keeps the overlays inside in this [area] of the window, where a gallery has controls of its own beside them or shows a phone in a
- * wide window. A right or bottom edge of `Dp.Infinity` is the window's own. Not for app code.
+ * wide window. A right or bottom edge of `Dp.Infinity` is the window's own. With [shares], a touch outside the area goes to the
+ * overlay under it, which another area has open. Not for app code.
  */
 @Composable
 fun DSOverlaysWithin(
     area: DpRect,
+    shares: Boolean = false,
     content: @Composable () -> Unit,
-) = CompositionLocalProvider(LocalOverlayArea provides area, content = content)
+) = CompositionLocalProvider(LocalOverlayArea provides area, LocalOverlayShares provides shares, content = content)
 
 /** How far an overlay has come in: 0 gone, 1 there. The easing can overshoot, so the drawing clamps it where it must. */
 internal class OverlayMotion(
@@ -169,7 +178,13 @@ internal fun OverlayWindow(
     content: @Composable BoxScope.(OverlayMotion) -> Unit,
 ) {
     if (LocalInlineOverlay.current != null) {
-        if (open) Box(Modifier.fillMaxSize()) { CompositionLocalProvider(LocalDSInGlass provides false) { content(OverlayMotion(null)) } }
+        if (open) {
+            Box(Modifier.fillMaxSize()) {
+                CompositionLocalProvider(LocalDSGlassPlace provides DSGlassPlace.outside) {
+                    content(OverlayMotion(null))
+                }
+            }
+        }
         return
     }
     val shown = remember { MutableTransitionState(false) }
@@ -177,6 +192,8 @@ internal fun OverlayWindow(
     if (!shown.currentState && !shown.targetState) return
 
     val dark = DSTheme.isDark
+    // The window would keep the state inside it by itself, apart from the page it belongs to.
+    val registry = LocalSaveableStateRegistry.current
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(dismissOnClickOutside = false, usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
@@ -190,14 +207,35 @@ internal fun OverlayWindow(
             window.setWindowAnimations(0)
             window.setDarkSystemBarIcons(!dark)
         }
+        if (LocalOverlayShares.current) TouchesOnlyIn(LocalOverlayArea.current, view, window)
         val motion = DSTheme.motion
         val transition = rememberTransition(shown, label = "overlay")
         val progress = transition.animateFloat({ duration.spec(motion) }, label = "overlay") { if (it) 1f else 0f }
         val dim = transition.animateFloat({ scrim.spec(motion) }, label = "scrim") { if (it) 1f else 0f }
         Box(Modifier.passesFocusOn().within(LocalOverlayArea.current).fillMaxSize()) {
             // Over a glass surface is not inside it.
-            CompositionLocalProvider(LocalDSInGlass provides false) { content(remember(progress, dim) { OverlayMotion(progress, dim) }) }
+            CompositionLocalProvider(LocalDSGlassPlace provides DSGlassPlace.outside, LocalSaveableStateRegistry provides registry) {
+                content(remember(progress, dim) { OverlayMotion(progress, dim) })
+            }
         }
+    }
+}
+
+/** Lets touches outside the [area] through to the window below. Before Android 13 the topmost window takes them all. */
+@Composable
+private fun TouchesOnlyIn(
+    area: DpRect,
+    view: View,
+    window: Window?,
+) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || window == null) return
+    val region =
+        with(LocalDensity.current) { Region(area.left.roundToPx(), area.top.roundToPx(), area.right.roundToPx(), area.bottom.roundToPx()) }
+    LaunchedEffect(view, window, region) {
+        window.addFlags(WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL)
+        // The view has a surface once it is drawn.
+        while (view.rootSurfaceControl == null) withFrameNanos {}
+        view.rootSurfaceControl?.setTouchableRegion(region)
     }
 }
 

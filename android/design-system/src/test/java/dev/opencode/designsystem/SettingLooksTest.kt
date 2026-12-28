@@ -48,10 +48,14 @@ import dev.opencode.designsystem.components.primitives.firstLetter
 import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSTone
 import dev.opencode.designsystem.draw.dsFill
+import dev.opencode.designsystem.draw.fill
+import dev.opencode.designsystem.draw.tone
 import dev.opencode.designsystem.spec.DSGlyph
+import dev.opencode.designsystem.spec.DSSolidBorder
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -72,11 +76,36 @@ class SettingLooksTest {
     }
 
     @Test
+    fun `red words have a role of their own and what is painted keeps danger`() {
+        val opencode = bundledLibrary().style("opencode")
+        val red = opencode.themes.first { it.id == "phosphor" }.dark
+        assertNotEquals(red.danger, red.dangerText)
+
+        fun fill(word: String) = red.fill(word, DSTone.danger, 1.dp, opencode.stroke, DSSolidBorder.fill)
+        assertEquals(listOf(red.danger, red.onDanger), fill("solid").run { listOf(background, content) })
+        assertEquals(listOf(red.dangerSoft, red.dangerText), fill("tonal").run { listOf(background, content) })
+        assertEquals(listOf(red.danger, red.dangerText), fill("outline").run { listOf(border, content) })
+        assertEquals(red.dangerText, fill("ghost").content)
+        assertEquals(red.danger, red.tone(DSTone.danger).line)
+    }
+
+    @Test
+    fun `a theme without a red for words uses its danger`() {
+        val light =
+            bundledLibrary()
+                .style("linear")
+                .themes
+                .first()
+                .light
+        assertEquals(light.danger, light.dangerText)
+    }
+
+    @Test
     fun `a top bar lines its circles but not a primary one, and keeps danger red`() {
         val lined = look("topBar", solid) { circleFill(DSIconButtonEmphasis.tertiary, 1.dp) }
         assertEquals(DSFill(colors.surfaceSunken, colors.text, colors.border, 1.dp), lined)
         val danger = look("topBar", solid) { circleFill(DSIconButtonEmphasis.danger, 1.dp) }
-        assertEquals(DSFill(colors.surfaceSunken, colors.danger, colors.border, 1.dp), danger)
+        assertEquals(DSFill(colors.surfaceSunken, colors.dangerText, colors.border, 1.dp, destructive = true), danger)
         assertEquals(0.dp, look("topBar", solid) { circleFill(DSIconButtonEmphasis.primary, 1.dp) }.borderWidth)
         assertEquals(strokes.thin, look("topBar", "actionFill" to "tonal", "actionStroke" to "thin") { it.barButtonLook() }.stroke)
         // A ghost action has no shape to line.
@@ -290,7 +319,11 @@ class SettingLooksTest {
     }
 
     @Test
-    fun `a tiny avatar shows one whole character`() = assertEquals(listOf("", "R", "🚶"), listOf("", "RO", "🚶A").map { it.firstLetter() })
+    fun `a tiny avatar shows one whole character`() =
+        assertEquals(
+            listOf("", "R", "🚶", "E\u0301", "👩\u200D👧"),
+            listOf("", "RO", "🚶A", "E\u0301A", "👩\u200D👧B").map { it.firstLetter() },
+        )
 
     @Test
     fun `a row's fill keeps clear of its text`() {

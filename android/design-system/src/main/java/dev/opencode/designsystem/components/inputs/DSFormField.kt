@@ -57,7 +57,7 @@ fun DSFormField(
                         "*",
                         labelText,
                         Modifier.clearAndSetSemantics { requirementLabel?.let { contentDescription = it } },
-                        colors.danger,
+                        colors.dangerText,
                     )
                 }
             }
@@ -68,7 +68,7 @@ fun DSFormField(
         CompositionLocalProvider(LocalFormField provides FormFieldInfo(label, error, enabled)) { input() }
         val note = error ?: helper
         if (note != null) {
-            val color = if (error == null) colors.textMuted else colors.danger
+            val color = if (error == null) colors.textMuted else colors.dangerText
             Row(horizontalArrangement = Arrangement.spacedBy(DSTheme.space.xs)) {
                 if (error != null) {
                     Box(

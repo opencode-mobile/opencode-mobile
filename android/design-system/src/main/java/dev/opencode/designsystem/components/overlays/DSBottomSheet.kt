@@ -5,8 +5,8 @@ import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsets
@@ -35,16 +35,25 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.dismiss
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.lists.LocalDSFlushRows
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSFill
+import dev.opencode.designsystem.draw.DSFillMaterial
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.materialFill
@@ -90,7 +99,6 @@ private fun BoxScope.SheetPanel(
     val space = DSTheme.space
     val stroke = style.stroke("stroke")
     val fill = style.materialFill("material", dsFill("raised", stroke = stroke))
-    val line = fill.borderWidth
     val flat = CornerSize(0.dp)
     var height by remember { mutableIntStateOf(0) }
     var pulled by remember { mutableFloatStateOf(0f) }
@@ -106,7 +114,7 @@ private fun BoxScope.SheetPanel(
     val half = detent == DSBottomSheetDetent.half
     val dismiss by rememberUpdatedState(onDismiss)
 
-    Box(
+    BoxWithConstraints(
         modifier =
             Modifier
                 .fillMaxSize()
@@ -114,14 +122,19 @@ private fun BoxScope.SheetPanel(
                 .padding(top = if (half) space.none else space.xl),
         contentAlignment = Alignment.BottomCenter,
     ) {
+        val widest = DSTheme.size.touch * MAX_WIDTH_TOUCHES
+        // An edge that touches the screen's has no rim.
+        val rimOnTop = fill.material == DSFillMaterial.glass && maxWidth <= widest
+        val line = if (rimOnTop) 0.dp else fill.borderWidth
+        val radius = style.radius("radius")
         DSContainer(
-            fill = fill,
+            fill = if (rimOnTop) fill.copy(borderWidth = 0.dp) else fill,
             shape = style.shape("radius").copy(bottomStart = flat, bottomEnd = flat),
             modifier =
                 Modifier
                     // The border goes round the top and the sides; its bottom line lies below the screen.
                     .offset(y = line)
-                    .widthIn(max = DSTheme.size.touch * MAX_WIDTH_TOUCHES)
+                    .widthIn(max = widest)
                     .fillMaxWidth()
                     .then(
                         when (detent) {
@@ -141,7 +154,8 @@ private fun BoxScope.SheetPanel(
                         }
                     }
                     // Taps on the panel must not reach the scrim.
-                    .outsideTap {},
+                    .outsideTap {}
+                    .then(if (rimOnTop) Modifier.topRim(fill.border, fill.borderWidth, radius) else Modifier),
             elevation = style.elevation("elevation"),
         ) {
             val foot = Modifier.padding(horizontal = space.screen).padding(top = space.sm, bottom = space.xl)
@@ -180,6 +194,27 @@ private fun BoxScope.SheetPanel(
         }
     }
 }
+
+/** A line [width] wide inside the top edge and round its corners, which ends where the sides begin. */
+private fun Modifier.topRim(
+    color: Color,
+    width: Dp,
+    radius: Dp,
+): Modifier =
+    drawWithContent {
+        drawContent()
+        val line = width.toPx()
+        val round = radius.toPx().coerceIn(line, maxOf(line, size.width / 2))
+        clipRect(bottom = round) {
+            drawRoundRect(
+                color = color,
+                topLeft = Offset(line / 2, line / 2),
+                size = Size(size.width - line, size.height + round),
+                cornerRadius = CornerRadius((radius.toPx() - line / 2).coerceAtLeast(0f)),
+                style = Stroke(line),
+            )
+        }
+    }
 
 @Composable
 private fun SheetHead(

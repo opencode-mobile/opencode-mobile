@@ -20,7 +20,7 @@ internal fun libraryWith(
     DSLibrary.parse { path ->
         val text = File("src/main/assets/design-system/$path").readText()
         when (path) {
-            "catalog.json" -> catalog
+            "catalog.json" -> catalog.replaceFirst("{", """{ "colorFallback": { "dangerText": "danger" },""")
             "styles/manifest.json" -> """{ "default": "opencode", "styles": ["opencode"], "unknown": 1 }"""
             "styles/opencode.json" ->
                 text.substringBeforeLast("\"components\"") +

@@ -42,7 +42,7 @@ fun DSIcon(
                 DSIconTone.accent -> colors.accentText
                 DSIconTone.success -> colors.success
                 DSIconTone.warning -> colors.warning
-                DSIconTone.danger -> colors.danger
+                DSIconTone.danger -> colors.dangerText
                 DSIconTone.info -> colors.info
                 DSIconTone.inverse -> colors.textInverse
             },

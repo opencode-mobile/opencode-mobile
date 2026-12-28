@@ -11,17 +11,27 @@ import dev.opencode.designsystem.components.navigation.circleFill
 import dev.opencode.designsystem.components.navigation.selectedColors
 import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSFillMaterial
+import dev.opencode.designsystem.draw.DSGlassPlace
+import dev.opencode.designsystem.draw.DSMark
 import dev.opencode.designsystem.draw.DSTone
-import dev.opencode.designsystem.draw.LocalDSInGlass
+import dev.opencode.designsystem.draw.LocalDSDestructive
+import dev.opencode.designsystem.draw.LocalDSGlassPlace
 import dev.opencode.designsystem.draw.LocalDSMoreContrast
+import dev.opencode.designsystem.draw.OnFill
 import dev.opencode.designsystem.draw.dsFill
-import dev.opencode.designsystem.draw.isGlass
+import dev.opencode.designsystem.draw.forDanger
+import dev.opencode.designsystem.draw.inkOnGlass
 import dev.opencode.designsystem.draw.isMoreContrast
+import dev.opencode.designsystem.draw.material
 import dev.opencode.designsystem.draw.materialFill
 import dev.opencode.designsystem.draw.onGlass
+import dev.opencode.designsystem.draw.onOwnGround
+import dev.opencode.designsystem.draw.placeInside
+import dev.opencode.designsystem.draw.roleOnGlass
 import dev.opencode.designsystem.draw.selected
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
+import dev.opencode.designsystem.theme.LocalDSContentColor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -32,37 +42,136 @@ class GlassTest {
     private val style = sampleStyle()
     private val colors = style.themes.first().light
 
+    private val glass = "material" to "glass"
+
+    private fun made(
+        component: String,
+        vararg settings: Pair<String, String>,
+        place: DSGlassPlace = DSGlassPlace.outside,
+        moreContrast: Boolean = false,
+        inPage: Boolean = false,
+    ) = look(component, *settings) { it.material("material", place, moreContrast, inPage) }
+
     private fun isGlass(
         component: String,
         vararg settings: Pair<String, String>,
-        inGlass: Boolean = false,
-        moreContrast: Boolean = false,
-    ) = look(component, *settings) { it.isGlass("material", inGlass, moreContrast) }
+    ) = made(component, *settings) == DSFillMaterial.glass
 
-    // One test for each line of "When it is drawn". The fifth, that the platform can draw it, always holds on Android.
+    // One test for each step of "When it is drawn".
 
     @Test
-    fun `1 - only a setting that says glass draws it`() {
-        assertTrue(isGlass("menu", "material" to "glass"))
-        assertFalse(isGlass("menu", "material" to "solid"))
-    }
-
-    @Test
-    fun `2 - the settings the catalogue names have a value that it works with`() {
-        val glass = "material" to "glass"
+    fun `1 - only a setting that says glass draws it, with the values it needs and in the right place`() {
+        assertEquals(listOf(true, false), listOf(glass, "material" to "solid").map { isGlass("menu", it) })
         assertEquals(listOf(true, false), listOf("surface", "accent").map { isGlass("fab", glass, "color" to it) })
         assertEquals(listOf(true, true, false), listOf("surface", "bg", "fade").map { isGlass("tabBar", glass, "fill" to it) })
         assertEquals(listOf(true, false), listOf("raised", "inverse").map { isGlass("miniPlayer", glass, "fill" to it) })
+        assertEquals(DSFillMaterial.glass, made("toolbar", glass))
+        assertEquals(DSFillMaterial.solid, made("toolbar", glass, inPage = true))
     }
 
     @Test
-    fun `3 - it is not drawn inside another glass surface`() = assertFalse(isGlass("menu", "material" to "glass", inGlass = true))
+    fun `2 and 3 - inside glass it is a wash, whatever its own material says`() {
+        val inside = listOf(DSGlassPlace.onGlass, DSGlassPlace.onOwnFill)
+        inside.forEach { place ->
+            assertEquals(DSFillMaterial.wash, made("menu", glass, place = place))
+            assertEquals(DSFillMaterial.wash, made("toolbar", "material" to "solid", place = place, inPage = true, moreContrast = true))
+        }
+    }
 
     @Test
-    fun `4 - it is not drawn for someone who asks for more contrast`() {
-        assertFalse(isGlass("menu", "material" to "glass", moreContrast = true))
+    fun `4 - it is the fallback where it cannot be read`() {
+        val wise = bundledLibrary().style("wise").withSettings(mapOf("menu" to mapOf(glass), "fab" to mapOf(glass, "color" to "surface")))
+
+        fun made(
+            component: String,
+            theme: String,
+            dark: Boolean,
+        ): DSFillMaterial {
+            var result = DSFillMaterial.wash
+            compose {
+                DSTheme(wise, theme, dark) { result = DSTheme.component(component).material("material", DSGlassPlace.outside, false) }
+            }
+            return result
+        }
+        assertEquals(DSFillMaterial.solid, made("menu", "green", dark = true))
+        assertEquals(DSFillMaterial.glass, made("menu", "green", dark = false))
+        assertEquals(DSFillMaterial.glass, made("menu", wise.themes.first { it.id != "green" }.id, dark = true))
+        // Refused on the other platforms only.
+        assertEquals(DSFillMaterial.glass, made("fab", "green", dark = true))
+    }
+
+    @Test
+    fun `5 - it is the fallback for someone who asks for more contrast`() {
+        assertEquals(DSFillMaterial.solid, made("menu", glass, moreContrast = true))
         assertEquals(listOf(false, false, true, true), listOf(-1f, 0f, 0.5f, 1f).map { isMoreContrast(it) })
     }
+
+    @Test
+    fun `on glass every word and every glyph is text, except the glyph of a destructive item`() {
+        listOf("text", "textMuted", "textSubtle", "accentText", "dangerText").forEach { role ->
+            DSMark.entries.forEach { assertEquals("text", roleOnGlass(role, it)) }
+        }
+        assertEquals("text", roleOnGlass("dangerText", DSMark.word, destructive = true))
+        assertEquals("dangerText", roleOnGlass("dangerText", DSMark.glyph, destructive = true))
+    }
+
+    @Test
+    fun `only what stands on the glass itself or on a wash changes its colour`() {
+        val muted = colors.textMuted
+        assertEquals(muted, look("menu") { inkOnGlass(muted, DSMark.word) })
+        assertEquals(colors.text, inside { inkOnGlass(muted, DSMark.word) })
+        assertEquals(colors.text, onFill { dsFill("tonal") })
+        assertEquals(colors.text, onFill { dsFill("ghost") })
+        assertEquals(colors.text, onFill { DSFill(onGlass(colors.surfaceSunken, selected = true), muted) })
+        listOf("solid", "soft", "inverse").forEach { word -> assertEquals(word, muted, onFill { dsFill(word) }) }
+        assertEquals(muted, onFill { dsFill("tonal", DSTone.danger) })
+        // The fallback is the component's own again.
+        val fallback = material("menu", "raised").copy(material = DSFillMaterial.solid)
+        assertEquals(DSGlassPlace.outside, fallback.placeInside(DSGlassPlace.outside, colors))
+    }
+
+    @Test
+    fun `a destructive item keeps its red glyph on glass`() {
+        val red =
+            inside {
+                var result = Color.Unspecified
+                OnFill(dsFill("ghost").forDanger()) {
+                    check(LocalDSDestructive.current)
+                    result = inkOnGlass(colors.dangerText, DSMark.glyph)
+                }
+                result
+            }
+        assertEquals(colors.dangerText, red)
+    }
+
+    @Test
+    fun `a danger button without a fill of its own keeps its red glyph on glass, and its word is text`() {
+        val (word, glyph) =
+            inside {
+                var marks = Color.Unspecified to Color.Unspecified
+                OnFill(dsFill("ghost", DSTone.danger).copy(destructive = true)) {
+                    val content = LocalDSContentColor.current
+                    marks = inkOnGlass(content, DSMark.word) to inkOnGlass(content, DSMark.glyph)
+                }
+                marks
+            }
+        assertEquals(listOf(colors.text, colors.dangerText), listOf(word, glyph))
+    }
+
+    @Test
+    fun `a field inside glass keeps a solid ground`() {
+        assertEquals(colors.surface, inside { onOwnGround(colors.surface) })
+        assertEquals(colors.bg, inside { onOwnGround(Color.Transparent) })
+        assertEquals(Color.Transparent, look("textInput") { onOwnGround(Color.Transparent) })
+    }
+
+    /** What a muted word is drawn in on [fill], which is itself on glass. */
+    private fun onFill(fill: @Composable () -> DSFill): Color =
+        inside {
+            var result = Color.Unspecified
+            OnFill(fill()) { result = inkOnGlass(colors.textMuted, DSMark.word) }
+            result
+        }
 
     @Test
     fun `a context menu takes the menu's material`() {
@@ -133,9 +242,18 @@ class GlassTest {
     }
 
     @Test
-    fun `inside glass an empty checkbox or radio keeps its line`() {
-        val empty = inside { choiceFill(on = false, solid = true, tone = DSTone.accent, line = 2.dp) }
-        assertEquals(DSFill(colors.text.copy(alpha = 0.06f), colors.text, colors.borderStrong, 2.dp), empty)
+    fun `inside glass an empty checkbox or radio keeps its solid fill and its line`() {
+        val own = DSFill(colors.surface, colors.text, colors.borderStrong, 2.dp)
+        assertEquals(own, inside { choiceFill(on = false, solid = true, tone = DSTone.accent, line = 2.dp) })
+        assertEquals(own, look("checkbox") { choiceFill(on = false, solid = true, tone = DSTone.accent, line = 2.dp) })
+        // One that only shows a mark when it is on does not lose its ground with that.
+        assertEquals(colors.surface, inside { choiceFill(on = true, solid = false, tone = DSTone.accent, line = 2.dp) }.background)
+    }
+
+    @Test
+    fun `a see-through ground is laid over the page's colour inside glass`() {
+        val faint = colors.text.copy(alpha = 0.04f)
+        assertEquals(faint.compositeOver(colors.bg), inside { onOwnGround(faint) })
     }
 
     @Test
@@ -154,7 +272,7 @@ class GlassTest {
             }
         val expected = listOf(DSFillMaterial.solid, DSFillMaterial.glass, DSFillMaterial.glass, DSFillMaterial.glass)
         assertEquals(expected, fills.map { it.material })
-        assertEquals(colors.danger, fills.last().content)
+        assertEquals(colors.dangerText, fills.last().content)
         val ghost = look("topBar", "actionFill" to "ghost", "actionMaterial" to "glass") { it.asksForGlass("actionMaterial") }
         assertFalse(ghost)
     }
@@ -184,7 +302,10 @@ class GlassTest {
     private fun <T> inside(read: @Composable () -> T): T {
         val results = mutableListOf<T>()
         look("surface") {
-            CompositionLocalProvider(LocalDSInGlass provides true, LocalDSMoreContrast provides false) { results += read() }
+            CompositionLocalProvider(LocalDSGlassPlace provides DSGlassPlace.onGlass, LocalDSMoreContrast provides false) {
+                results +=
+                    read()
+            }
         }
         return results.single()
     }

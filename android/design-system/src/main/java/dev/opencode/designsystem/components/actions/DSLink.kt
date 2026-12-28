@@ -42,6 +42,7 @@ import dev.opencode.designsystem.components.primitives.DSTextRole
 import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
+import dev.opencode.designsystem.draw.DSMark
 import dev.opencode.designsystem.draw.DSPressable
 import dev.opencode.designsystem.draw.LocalDSOnSolid
 import dev.opencode.designsystem.draw.cased
@@ -49,6 +50,7 @@ import dev.opencode.designsystem.draw.dsNaturalWidth
 import dev.opencode.designsystem.draw.focusRingColor
 import dev.opencode.designsystem.draw.focusRingRoom
 import dev.opencode.designsystem.draw.focusShape
+import dev.opencode.designsystem.draw.inkOnGlass
 import dev.opencode.designsystem.draw.overlayOpacity
 import dev.opencode.designsystem.draw.rememberDSPress
 import dev.opencode.designsystem.spec.DSGlyph
@@ -84,13 +86,14 @@ fun DSLink(
     val style = DSTheme.component("link")
     val quiet = emphasis == DSLinkEmphasis.quiet
     val onSolid = LocalDSOnSolid.current
-    val color =
+    val own =
         when {
             onSolid != null -> onSolid
             visited || quiet -> DSTheme.colors.textMuted
             style.option("color") == "text" -> DSTheme.colors.text
             else -> DSTheme.colors.accentText
         }
+    val color = inkOnGlass(own, DSMark.word)
     when (placement) {
         DSLinkPlacement.standalone -> StandaloneLink(label, onClick, modifier, color, quiet, trailingIcon, enabled)
         DSLinkPlacement.inline ->
@@ -228,7 +231,7 @@ private fun InlineLink(
                         drawRoundRect(ring, box.topLeft, box.size, CornerRadius(radius), Stroke(width))
                     }
                 },
-        style = type.text.merge(TextStyle(color = LocalDSContentColor.current)),
+        style = type.text.merge(TextStyle(color = inkOnGlass(LocalDSContentColor.current, DSMark.word))),
         onTextLayout = { layout = it },
         inlineContent =
             trailingIcon?.let { glyph -> mapOf(ICON to linkIcon(glyph, shown.color)) }.orEmpty(),

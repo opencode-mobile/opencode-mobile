@@ -110,6 +110,8 @@ object DSTheme {
     @Composable
     fun component(id: String): DSComponentStyle {
         val values = LocalDSTheme.current
-        return remember(values, id) { DSComponentStyle(id, values.style, values.colors) }
+        return remember(values, id) {
+            DSComponentStyle(id, values.style, values.colors, values.style.refusesGlass(id, values.colorTheme.id, values.dark))
+        }
     }
 }

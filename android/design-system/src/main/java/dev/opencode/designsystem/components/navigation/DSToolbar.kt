@@ -86,9 +86,8 @@ private fun ToolbarBar(
     val stroke = style.stroke("stroke")
     val surface = dsFill("surface", stroke = if (inline) stroke else DSTheme.stroke.none)
     val own = if (style.option("fill") == "bg") surface.copy(background = DSTheme.colors.bg) else surface
-    // One in the page is always solid.
-    val fill = if (inline) own else style.materialFill("material", own)
-    LocalDSBottomBarKind.current?.NoteOver(!inline && style.asksForGlass("material"))
+    val fill = style.materialFill("material", own, inPage = inline)
+    LocalDSBottomBarKind.current?.NoteOver(style.asksForGlass("material", inPage = inline))
     DSContainer(
         fill = if (inline) fill else fill.copy(borderWidth = 0.dp),
         shape = if (inline) DSTheme.component("surface").shape("radius") else dsShape(DSTheme.shape.none),

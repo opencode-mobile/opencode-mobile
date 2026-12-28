@@ -27,7 +27,9 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.opencode.designsystem.draw.DSMark
 import dev.opencode.designsystem.draw.DSRendered
+import dev.opencode.designsystem.draw.inkOnGlass
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.LocalDSContentColor
 import kotlin.math.PI
@@ -64,11 +66,14 @@ fun DSSpinner(
                     DSSpinnerSize.large -> DSTheme.size.iconLg
                 },
             color =
-                when (tone) {
-                    DSSpinnerTone.default -> LocalDSContentColor.current
-                    DSSpinnerTone.accent -> DSTheme.colors.accentText
-                    DSSpinnerTone.inverse -> DSTheme.colors.textInverse
-                },
+                inkOnGlass(
+                    when (tone) {
+                        DSSpinnerTone.default -> LocalDSContentColor.current
+                        DSSpinnerTone.accent -> DSTheme.colors.accentText
+                        DSSpinnerTone.inverse -> DSTheme.colors.textInverse
+                    },
+                    DSMark.glyph,
+                ),
             kind = style.option("kind"),
             stroke = style.stroke("stroke"),
         )

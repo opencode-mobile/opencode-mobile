@@ -40,10 +40,11 @@ class DSLibrary internal constructor(
         fun parse(read: (String) -> String): DSLibrary {
             val catalog = json.decodeFromString<DSCatalog>(read("catalog.json"))
             val icons = json.decodeFromString<DSIconFile>(read("icons.json")).glyphs.associateBy { it.id }
+            val glass = json.decodeFromString<DSGlassFile>(read("glass.json"))
             val manifest = json.decodeFromString<Manifest>(read("styles/manifest.json"))
             val styles =
                 manifest.styles.map { id ->
-                    json.decodeFromString<DSStyleFile>(read("styles/$id.json")).toStyle(catalog, icons)
+                    json.decodeFromString<DSStyleFile>(read("styles/$id.json")).toStyle(catalog, icons, glass)
                 }
             return DSLibrary(catalog, styles, styles.firstOrNull { it.id == manifest.default } ?: styles.first())
         }

@@ -151,7 +151,7 @@ private fun Modifier.stepSemantics(
 private fun titleColor(state: DSStepState): Color =
     when (state) {
         DSStepState.upcoming -> DSTheme.colors.textMuted
-        DSStepState.failed -> DSTheme.colors.danger
+        DSStepState.failed -> DSTheme.colors.dangerText
         DSStepState.done, DSStepState.current -> DSTheme.colors.text
     }
 

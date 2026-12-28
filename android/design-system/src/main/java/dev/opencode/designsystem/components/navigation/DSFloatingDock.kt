@@ -18,6 +18,7 @@ import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSPressable
 import dev.opencode.designsystem.draw.DSTone
 import dev.opencode.designsystem.draw.dsFill
+import dev.opencode.designsystem.draw.forDanger
 import dev.opencode.designsystem.draw.materialFill
 import dev.opencode.designsystem.draw.rememberDSPress
 import dev.opencode.designsystem.theme.DSTheme
@@ -64,7 +65,7 @@ private fun DockButton(
             }
             DSIconButtonEmphasis.secondary -> style.iconButtonFill(action.emphasis)
             DSIconButtonEmphasis.tertiary -> dsFill("ghost").copy(content = if (inverse) colors.textInverse else colors.text)
-            DSIconButtonEmphasis.danger -> dsFill("ghost").copy(content = colors.danger)
+            DSIconButtonEmphasis.danger -> dsFill("ghost").forDanger()
         }
     val button = @Composable {
         DSPressable(

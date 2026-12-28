@@ -55,6 +55,9 @@ class DSColors internal constructor(
     val onWarning = step("onWarning")
     val warningSoft = step("warningSoft")
     val danger = step("danger")
+
+    /** Red as text or icon; [danger] is what is painted. */
+    val dangerText = step("dangerText")
     val onDanger = step("onDanger")
     val dangerSoft = step("dangerSoft")
     val info = step("info")

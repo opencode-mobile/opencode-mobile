@@ -21,6 +21,7 @@ class DSStyle internal constructor(
     val catalog: DSCatalog,
     internal val icons: Map<String, DSIconSpec>,
     private val components: Map<String, Map<String, String>>,
+    private val glass: DSGlassFile,
 ) {
     /** The theme with this id, or the style's first one. */
     fun theme(id: String?): DSColorTheme = themes.firstOrNull { it.id == id } ?: themes.first()
@@ -70,7 +71,15 @@ class DSStyle internal constructor(
             catalog = catalog,
             icons = icons,
             components = components + changes.mapValues { (component, settings) -> components[component].orEmpty() + settings },
+            glass = glass,
         )
+
+    /** Whether glass cannot be read here on [componentId], whatever the style asks for, so that it is drawn solid. */
+    fun refusesGlass(
+        componentId: String,
+        themeId: String,
+        dark: Boolean,
+    ): Boolean = glass.refuses(id, themeId, dark, componentId)
 
     /** The custom drawing this style names for the component. Not inherited: a renderer draws one configuration. */
     fun renderer(componentId: String): String? = components[componentId]?.get(RENDERER)

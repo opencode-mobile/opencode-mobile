@@ -55,13 +55,14 @@ import dev.opencode.designsystem.draw.DSGlyphDisc
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.DSPress
+import dev.opencode.designsystem.draw.InField
 import dev.opencode.designsystem.draw.dsContainer
 import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsFocusRing
 import dev.opencode.designsystem.draw.focusRingRoom
 import dev.opencode.designsystem.draw.focusShape
-import dev.opencode.designsystem.draw.onGlass
+import dev.opencode.designsystem.draw.onOwnGround
 import dev.opencode.designsystem.draw.overlayOpacity
 import dev.opencode.designsystem.draw.rememberDSPress
 import dev.opencode.designsystem.spec.DSColors
@@ -139,12 +140,7 @@ internal fun Modifier.fieldFrame(
 ): Modifier {
     val colors = DSTheme.colors
     val thin = DSTheme.stroke.thin
-    val background =
-        when {
-            readOnly || look.underlined -> Color.Transparent
-            look.inverse -> look.background(colors)
-            else -> onGlass(look.background(colors))
-        }
+    val background = onOwnGround(if (readOnly) Color.Transparent else look.background(colors))
     val line =
         when {
             isError -> colors.danger
@@ -252,14 +248,16 @@ internal fun FieldText(
                     contentAlignment = Alignment.CenterStart,
                     propagateMinConstraints = true,
                 ) {
-                    arrange { place ->
-                        // Merged into the field, the way a label inside it would be; a content description would hide the value.
-                        val named = if (label == null) Modifier else Modifier.semantics { text = AnnotatedString(label) }
-                        Box(place.then(named), contentAlignment = if (lines == null) Alignment.CenterStart else Alignment.TopStart) {
-                            if (value.isEmpty() && placeholder != null) {
-                                DSLabel(placeholder, type, color = ink.placeholder, maxLines = lines?.last ?: 1)
+                    InField {
+                        arrange { place ->
+                            // Merged into the field, the way a label inside it would be; a content description would hide the value.
+                            val named = if (label == null) Modifier else Modifier.semantics { text = AnnotatedString(label) }
+                            Box(place.then(named), contentAlignment = if (lines == null) Alignment.CenterStart else Alignment.TopStart) {
+                                if (value.isEmpty() && placeholder != null) {
+                                    DSLabel(placeholder, type, color = ink.placeholder, maxLines = lines?.last ?: 1)
+                                }
+                                editable()
                             }
-                            editable()
                         }
                     }
                 }

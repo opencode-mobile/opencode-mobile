@@ -78,6 +78,7 @@ fun DSInlineNotice(
     val solid = emphasis == DSInlineNoticeEmphasis.solid
     val fill = style.noticeFill(messageTone, solid)
     val ink = if (solid) fill.content else DSTheme.colors.tone(messageTone).ink
+    val line = if (solid) fill.content else DSTheme.colors.tone(messageTone).line
     val accent = style.option("accent")
     val closes = dismissible || action == DSInlineNoticeAction.dismiss
     val closeLabel = if (dismissible) dismissLabel else actionLabel
@@ -92,7 +93,7 @@ fun DSInlineNotice(
                 val width = barWidth.toPx()
                 val edge = fill.borderWidth.toPx()
                 val left = if (layoutDirection == LayoutDirection.Rtl) size.width - width - edge else edge
-                drawRect(ink, Offset(left, 0f), Size(width, size.height))
+                drawRect(line, Offset(left, 0f), Size(width, size.height))
             }
         } else {
             Modifier

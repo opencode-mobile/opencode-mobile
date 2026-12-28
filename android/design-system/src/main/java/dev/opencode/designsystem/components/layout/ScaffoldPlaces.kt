@@ -11,7 +11,8 @@ import androidx.compose.runtime.staticCompositionLocalOf
 /**
  * Where the parts of a Screen Scaffold stand in a window [height] high, in pixels from its top. "The on-screen keyboard" in the
  * spec's reading: what moves between places or starts something new stays, and the [keyboard] covers it. A bar that acts on what is
- * typed [rises] with it, and the page ends there. [outside] is what the scaffold round this one lies over it.
+ * typed [rises] with it, and the page ends there. [outside] is what the scaffold round this one lies over it. [fade] is how far above
+ * the bar the page begins to fade out behind it, 0 when it does not.
  */
 internal class ScaffoldPlaces(
     private val height: Int,
@@ -22,6 +23,7 @@ internal class ScaffoldPlaces(
     private val keyboard: Int,
     private val floats: Boolean,
     private val rises: Boolean,
+    fade: Int = 0,
 ) {
     private val floor = height - outside
 
@@ -38,9 +40,12 @@ internal class ScaffoldPlaces(
     val pageEnd: Int = if (isDocked) minOf(height - keyboard, bar) else height - keyboard
     val page: Int = (pageEnd - head).coerceAtLeast(0)
 
+    /** Where the page begins to fade out. */
+    val fade: Int = barAtRest - fade
+
     /** The top of the strip with the gap over it, and what lies over the page from there, or from a bar that has gone up with the keyboard. */
     val strip: Int = barAtRest - strip
-    val covered: Int = (pageEnd - if (rises) minOf(this.strip, bar) else this.strip).coerceAtLeast(0)
+    val covered: Int = (pageEnd - if (rises) minOf(this.strip, bar) else minOf(this.strip, this.fade)).coerceAtLeast(0)
 
     /** The room that a control in the corner has, with a keyboard or without. */
     val corner: Int = ((if (isDocked) barAtRest else height) - head).coerceAtLeast(0)
@@ -60,6 +65,7 @@ internal class ScaffoldPlaces(
 internal class BottomBarKind {
     private var staying by mutableIntStateOf(0)
     private var floating by mutableIntStateOf(0)
+    private var fading by mutableIntStateOf(0)
 
     /** It leads to places, so that the keyboard covers it. */
     val stays: Boolean get() = staying > 0
@@ -67,16 +73,23 @@ internal class BottomBarKind {
     /** It lies over the page and does not end it. */
     val floats: Boolean get() = floating > 0
 
+    /** The page fades out behind it. */
+    val fadesBehind: Boolean get() = fading > 0
+
     @Composable
-    fun NotePlaces(floats: Boolean) =
-        DisposableEffect(this, floats) {
-            staying++
-            if (floats) floating++
-            onDispose {
-                staying--
-                if (floats) floating--
-            }
+    fun NotePlaces(
+        floats: Boolean,
+        fadesBehind: Boolean = false,
+    ) = DisposableEffect(this, floats, fadesBehind) {
+        staying++
+        if (floats) floating++
+        if (fadesBehind) fading++
+        onDispose {
+            staying--
+            if (floats) floating--
+            if (fadesBehind) fading--
         }
+    }
 
     /** For a bar that does not lead to places. */
     @Composable

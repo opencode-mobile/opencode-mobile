@@ -39,7 +39,7 @@ internal fun DSLabel(
         style =
             type.text.merge(
                 TextStyle(
-                    color = color,
+                    color = inkOnGlass(color, DSMark.word),
                     textAlign = align,
                     textDirection = direction,
                     textDecoration = if (underline) TextDecoration.Underline else null,

@@ -23,11 +23,12 @@ import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSPress
 import dev.opencode.designsystem.draw.DSTone
+import dev.opencode.designsystem.draw.OnFill
 import dev.opencode.designsystem.draw.dsContainer
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsFocusRing
 import dev.opencode.designsystem.draw.dsPressMotion
-import dev.opencode.designsystem.draw.onGlass
+import dev.opencode.designsystem.draw.onOwnGround
 import dev.opencode.designsystem.draw.tone
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSTheme
@@ -91,7 +92,10 @@ fun DSCheckbox(
     }
 }
 
-/** The fill of a checkbox or radio. [solid] fills the whole mark when it is on; otherwise only its line takes the tone. */
+/**
+ * The fill of a checkbox or radio. [solid] fills the whole mark when it is on; otherwise only its line takes the tone. Without a fill of
+ * the tone it keeps its ground inside glass, as a field does, since a box that glass shows through can hardly be seen.
+ */
 @Composable
 internal fun choiceFill(
     on: Boolean,
@@ -100,11 +104,11 @@ internal fun choiceFill(
     line: Dp,
 ): DSFill {
     val colors = DSTheme.colors
-    val ink = colors.tone(tone).ink
+    val tones = colors.tone(tone)
     return when {
-        !on -> DSFill(onGlass(colors.surface), colors.text, colors.borderStrong, line)
+        !on -> DSFill(onOwnGround(colors.surface), colors.text, colors.borderStrong, line)
         solid -> dsFill("solid", tone, line)
-        else -> DSFill(onGlass(colors.surface), ink, ink, line)
+        else -> DSFill(onOwnGround(colors.surface), tones.ink, tones.line, line)
     }
 }
 
@@ -130,7 +134,7 @@ internal fun ChoiceMark(
                 .size(outer)
                 .padding(line),
         contentAlignment = Alignment.Center,
-    ) { content(outer - line * 2) }
+    ) { OnFill(fill) { content(outer - line * 2) } }
 }
 
 private fun DrawScope.dash(

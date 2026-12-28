@@ -69,7 +69,7 @@ class DSTabBarItem(
 /**
  * Switches between the main places of an app. A docked bar's fill reaches under the system navigation bar. A floating one
  * keeps clear of it and of the screen's edges, and a Screen Scaffold lets the content scroll on under it, as it does under a glass bar
- * and one that the page fades out behind. The scaffold's
+ * and one that the page fades out behind, docked or floating. The scaffold's
  * `besideBar` button stands beside a floating bar, or on a docked one, whose items then keep clear of it. Beside the scaffold's
  * `side` it draws nothing.
  */
@@ -93,7 +93,11 @@ fun DSTabBar(
     val kind = LocalDSBottomBarKind.current
     // Outside a scaffold there is no page behind the bar, and what stands above it stays as it is.
     val reach = if (kind == null) DSTheme.space.none else DSTheme.size.touch * 2
-    kind?.NotePlaces(floats = floating || fades || style.asksForGlass("material"))
+    kind?.NotePlaces(
+        floats = floating || fades || style.asksForGlass("material"),
+        // The scaffold draws it, since it reaches under everything that stands at the bottom.
+        fadesBehind = floating && style.option("behind") == "fade",
+    )
     val stroke = if (fades) DSTheme.stroke.none else style.stroke("stroke")
     val inset = style.space("inset")
     val fill = style.barFill(if (floating) stroke else DSTheme.stroke.none)

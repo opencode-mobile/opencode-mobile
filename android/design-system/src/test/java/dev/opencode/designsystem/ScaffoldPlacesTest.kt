@@ -1,6 +1,8 @@
 package dev.opencode.designsystem
 
+import androidx.compose.ui.graphics.Color
 import dev.opencode.designsystem.components.layout.ScaffoldPlaces
+import dev.opencode.designsystem.components.layout.fadeBehindStops
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -15,7 +17,8 @@ class ScaffoldPlacesTest {
         floats: Boolean = false,
         rises: Boolean = false,
         outside: Int = 0,
-    ) = ScaffoldPlaces(1000, head = 100, foot, strip, outside, keyboard, floats, rises)
+        fade: Int = 0,
+    ) = ScaffoldPlaces(1000, head = 100, foot, strip, outside, keyboard, floats, rises, fade)
 
     @Test
     fun `the keyboard covers a tab bar with a player and a button, and the page has their room`() {
@@ -81,5 +84,23 @@ class ScaffoldPlacesTest {
         assertEquals(listOf(500, 80, 520), listOf(open.page, open.covered, open.bar))
         assertEquals(520, open.message(900))
         assertEquals(0, open.over(70))
+    }
+
+    @Test
+    fun `what the page fades out behind is counted from where the fade begins`() {
+        val faded = places(floats = true, fade = 32)
+        assertEquals(listOf(900, 112, 888, 920), listOf(faded.page, faded.covered, faded.fade, faded.bar))
+        // A player over the bar reaches higher.
+        assertEquals(140, places(strip = 60, floats = true, fade = 32).covered)
+        val open = places(keyboard = 400, floats = true, fade = 32)
+        assertEquals(listOf(500, 0), listOf(open.page, open.covered))
+        assertTrue(open.hides(open.bar))
+    }
+
+    @Test
+    fun `the fade is clear above the bar, nearly full at its edge and full at the bottom`() {
+        val stops = fadeBehindStops(Color.Red, 0.25f)
+        assertEquals(listOf(0f, 0.25f, 1f), stops.map { it.first })
+        assertEquals(listOf(Color.Red.copy(alpha = 0f), Color.Red.copy(alpha = 0.9f), Color.Red), stops.map { it.second })
     }
 }

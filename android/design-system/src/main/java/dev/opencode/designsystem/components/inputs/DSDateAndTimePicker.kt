@@ -61,9 +61,12 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.opencode.designsystem.draw.DSMark
 import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.draw.focusShape
+import dev.opencode.designsystem.draw.inkOnGlass
 import dev.opencode.designsystem.draw.onGlass
+import dev.opencode.designsystem.draw.onOwnGround
 import dev.opencode.designsystem.draw.settle
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
@@ -391,7 +394,7 @@ private fun PickerTheme(
             onPrimary = style.onMain(),
             surface = colors.surface,
             onSurface = colors.text,
-            onSurfaceVariant = colors.textMuted,
+            onSurfaceVariant = inkOnGlass(colors.textMuted, DSMark.word),
             surfaceVariant = colors.surfaceSunken,
             surfaceContainerHigh = colors.surface,
             surfaceContainerHighest = colors.surfaceSunken,
@@ -428,17 +431,17 @@ private fun DSComponentStyle.dayColors(): DatePickerColors {
     val soft = option("rangeFill") == "accentSoft"
     return DatePickerDefaults.colors(
         containerColor = Color.Transparent,
-        weekdayContentColor = colors.textMuted,
+        weekdayContentColor = inkOnGlass(colors.textMuted, DSMark.word),
         subheadContentColor = colors.text,
         navigationContentColor = colors.text,
         yearContentColor = colors.text,
-        currentYearContentColor = line,
+        currentYearContentColor = inkOnGlass(line, DSMark.word),
         selectedYearContentColor = onMain(),
         selectedYearContainerColor = main(),
         dayContentColor = colors.text,
         selectedDayContentColor = onMain(),
         selectedDayContainerColor = main(),
-        todayContentColor = line,
+        todayContentColor = inkOnGlass(line, DSMark.word),
         todayDateBorderColor = line,
         dayInSelectionRangeContainerColor = if (soft) colors.accentSoft else onGlass(colors.surfaceSunken),
         dayInSelectionRangeContentColor = if (soft) colors.onAccentSoft else colors.text,
@@ -459,7 +462,7 @@ private fun DSComponentStyle.timeColors(): TimePickerColors {
         periodSelectorSelectedContainerColor = colors.accentSoft,
         periodSelectorContainerColor = Color.Transparent,
         periodSelectorSelectedContentColor = colors.onAccentSoft,
-        periodSelectorContentColor = colors.textMuted,
+        periodSelectorContentColor = inkOnGlass(colors.textMuted, DSMark.word),
         timeSelectorSelectedContainerColor = colors.accentSoft,
         timeSelectorContainerColor = onGlass(colors.surfaceSunken),
         timeSelectorSelectedContentColor = colors.onAccentSoft,
@@ -476,13 +479,13 @@ private fun fieldColors(): TimeInputColors {
         periodSelectorSelectedContainerColor = colors.accentSoft,
         periodSelectorContainerColor = Color.Transparent,
         periodSelectorSelectedContentColor = colors.onAccentSoft,
-        periodSelectorContentColor = colors.textMuted,
+        periodSelectorContentColor = inkOnGlass(colors.textMuted, DSMark.word),
         timeTextFieldColors =
             OutlinedTextFieldDefaults.colors(
                 focusedTextColor = colors.onAccentSoft,
                 unfocusedTextColor = colors.text,
                 focusedContainerColor = colors.accentSoft,
-                unfocusedContainerColor = onGlass(colors.surfaceSunken),
+                unfocusedContainerColor = onOwnGround(colors.surfaceSunken),
                 cursorColor = colors.accentText,
                 focusedBorderColor = colors.focus,
                 unfocusedBorderColor = Color.Transparent,

@@ -72,6 +72,7 @@ import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.DSPress
+import dev.opencode.designsystem.draw.InField
 import dev.opencode.designsystem.draw.dsContainer
 import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.draw.dsFill
@@ -156,50 +157,53 @@ fun DSInputChips(
             .padding(start = if (tokens.isEmpty()) sides else min(sides, pad.coerceAtLeast(space.xs)), end = sides),
         Alignment.CenterStart,
     ) {
-        ChipLines(style.space("gap"), space.xs, DSTheme.size.touch * LEAST_TEXT_TOUCHES) {
-            tokens.forEachIndexed { index, token ->
-                keyed(token.label) {
-                    ForcedStateFor(false) {
-                        Token(
-                            token = token,
-                            removeLabel = removeLabel(token.label),
-                            enabled = press.takesInput,
-                            chosen = index == chosen,
-                            focus = focusOf(index),
-                            modifier = Modifier.semantics { collectionItemInfo = CollectionItemInfo(index, 1, 0, 1) },
-                            onKey = { key ->
-                                when (key) {
-                                    Key.Backspace, Key.Delete -> remove(index)
-                                    if (rtl) Key.DirectionLeft else Key.DirectionRight -> focusOf(index + 1).requestFocus()
-                                    if (rtl) Key.DirectionRight else Key.DirectionLeft -> if (index > 0) focusOf(index - 1).requestFocus()
-                                    else -> return@Token false
-                                }
-                                true
-                            },
-                        ) { remove(index) }
+        val (back, onwards) = listOf(Key.DirectionLeft, Key.DirectionRight).let { if (rtl) it.reversed() else it }
+        InField {
+            ChipLines(style.space("gap"), space.xs, DSTheme.size.touch * LEAST_TEXT_TOUCHES) {
+                tokens.forEachIndexed { index, token ->
+                    keyed(token.label) {
+                        ForcedStateFor(false) {
+                            Token(
+                                token = token,
+                                removeLabel = removeLabel(token.label),
+                                enabled = press.takesInput,
+                                chosen = index == chosen,
+                                focus = focusOf(index),
+                                modifier = Modifier.semantics { collectionItemInfo = CollectionItemInfo(index, 1, 0, 1) },
+                                onKey = { key ->
+                                    when (key) {
+                                        Key.Backspace, Key.Delete -> remove(index)
+                                        onwards -> focusOf(index + 1).requestFocus()
+                                        back -> if (index > 0) focusOf(index - 1).requestFocus()
+                                        else -> return@Token false
+                                    }
+                                    true
+                                },
+                            ) { remove(index) }
+                        }
                     }
                 }
+                TypedText(
+                    value = value,
+                    onValueChange = { if (',' in it) add(it) else onValueChange(it) },
+                    placeholder = placeholder,
+                    look = look,
+                    press = press,
+                    label = label,
+                    error = if (wrong) form?.error.orEmpty() else null,
+                    modifier =
+                        Modifier
+                            .entryField()
+                            .focusRequester(field)
+                            .defaultMinSize(minHeight = height)
+                            .padding(start = if (tokens.isEmpty()) 0.dp else space.xs),
+                    onDone = { add(value) },
+                    onLeave = { if (value.isNotBlank()) add(value) },
+                    choice = chosen?.let { removeLabel(tokens[it].label) },
+                    onStep = ::choose,
+                    onEdit = { choice = null },
+                )
             }
-            TypedText(
-                value = value,
-                onValueChange = { if (',' in it) add(it) else onValueChange(it) },
-                placeholder = placeholder,
-                look = look,
-                press = press,
-                label = label,
-                error = if (wrong) form?.error.orEmpty() else null,
-                modifier =
-                    Modifier
-                        .entryField()
-                        .focusRequester(field)
-                        .defaultMinSize(minHeight = height)
-                        .padding(start = if (tokens.isEmpty()) 0.dp else space.xs),
-                onDone = { add(value) },
-                onLeave = { if (value.isNotBlank()) add(value) },
-                choice = chosen?.let { removeLabel(tokens[it].label) },
-                onStep = ::choose,
-                onEdit = { choice = null },
-            )
         }
     }
 }

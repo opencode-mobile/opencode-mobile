@@ -32,7 +32,7 @@ internal enum class DSTone {
     }
 }
 
-/** A tone's colours: [solid] with [onSolid] on it, [soft] with [onSoft] on it, and [ink] for text and lines. */
+/** A tone's colours: [solid] with [onSolid] on it, [soft] with [onSoft] on it, [ink] for words and glyphs, and [line] for what is painted. */
 @Immutable
 internal class DSToneColors(
     val solid: Color,
@@ -40,6 +40,7 @@ internal class DSToneColors(
     val soft: Color,
     val onSoft: Color,
     val ink: Color,
+    val line: Color = ink,
 )
 
 internal fun DSColors.tone(tone: DSTone): DSToneColors =
@@ -49,7 +50,7 @@ internal fun DSColors.tone(tone: DSTone): DSToneColors =
         DSTone.accent -> DSToneColors(accent, onAccent, accentSoft, onAccentSoft, accentText)
         DSTone.success -> DSToneColors(success, onSuccess, successSoft, success, success)
         DSTone.warning -> DSToneColors(warning, onWarning, warningSoft, warning, warning)
-        DSTone.danger -> DSToneColors(danger, onDanger, dangerSoft, danger, danger)
+        DSTone.danger -> DSToneColors(danger, onDanger, dangerSoft, dangerText, dangerText, danger)
         DSTone.info -> DSToneColors(info, onInfo, infoSoft, info, info)
     }
 
@@ -65,6 +66,8 @@ internal data class DSFill(
     val borderWidth: Dp = 0.dp,
     val underline: Boolean = false,
     val material: DSFillMaterial = DSFillMaterial.solid,
+    /** What stands on it takes something away, see [roleOnGlass]. */
+    val destructive: Boolean = false,
 ) {
     /** Faded glass would show the page behind it sharply, so there only what stands on it fades. */
     val staysWhenDisabled: Boolean get() = material == DSFillMaterial.glass
@@ -87,8 +90,12 @@ internal fun dsFill(
 ): DSFill {
     val colors = DSTheme.colors
     val fill = colors.fill(word, tone, stroke, DSTheme.stroke, DSTheme.state.solidBorder)
-    return if (LocalDSInGlass.current && isSurface(word, tone)) fill.wash(colors) else fill
+    return if (LocalDSGlassPlace.current != DSGlassPlace.outside && isSurface(word, tone)) fill.wash(colors) else fill
 }
+
+/** This fill for a glyph that takes something away. */
+@Composable
+internal fun DSFill.forDanger(): DSFill = copy(content = DSTheme.colors.dangerText, destructive = true)
 
 /** Whether [word] is one of the surface colours, not a colour of its own. */
 private fun isSurface(
@@ -120,12 +127,12 @@ internal fun DSColors.fill(
             DSFill(
                 background = Color.Transparent,
                 content = colors.ink,
-                border = if (tone == DSTone.neutral) borderStrong else colors.ink,
+                border = if (tone == DSTone.neutral) borderStrong else colors.line,
                 borderWidth = max(stroke, strokes.thin),
             )
         "surface" -> DSFill(surface, text, border, stroke)
         "raised" -> DSFill(surfaceRaised, text, border, stroke)
-        "ghost" -> DSFill(Color.Transparent, if (tone == DSTone.accent) accentText else text)
+        "ghost" -> DSFill(Color.Transparent, colors.ink)
         "underline" -> DSFill(Color.Transparent, text, underline = true)
         "sunken" -> DSFill(surfaceSunken, text, border, stroke)
         "inverse" -> DSFill(surfaceInverse, textInverse, border, stroke)

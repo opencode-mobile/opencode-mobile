@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -75,7 +76,8 @@ import dev.opencode.designsystem.components.actions.SwipedRows
 import dev.opencode.designsystem.components.actions.closesSwipedRow
 import dev.opencode.designsystem.components.navigation.DSPlacesFocus
 import dev.opencode.designsystem.components.navigation.LocalDSPlacesFocus
-import dev.opencode.designsystem.draw.LocalDSInGlass
+import dev.opencode.designsystem.draw.DSGlassPlace
+import dev.opencode.designsystem.draw.LocalDSGlassPlace
 import dev.opencode.designsystem.draw.ScrollStop
 import dev.opencode.designsystem.draw.holdFocus
 import dev.opencode.designsystem.draw.isGlassHere
@@ -324,7 +326,8 @@ private fun ScaffoldBody(
     val tabBar = DSTheme.component("tabBar")
     val barFloats = tabBar.option("container") == "floating"
     val aside = if (barFloats) tabBar.space("inset") else padX
-    val onGlass = LocalDSInGlass.current || !barFloats && tabBar.isGlassHere("material")
+    val place = LocalDSGlassPlace.current
+    val besidePlace = if (!barFloats && tabBar.isGlassHere("material")) DSGlassPlace.onGlass else place
     val button: @Composable () -> Unit = {
         besideBar?.takeIf { !besideSide }?.let {
             Box(
@@ -333,7 +336,7 @@ private fun ScaffoldBody(
                     .padding(end = aside, bottom = if (barFloats) space.md else space.none),
             ) {
                 // On a docked bar it stands inside the bar's glass.
-                CompositionLocalProvider(LocalDSInGlass provides onGlass, content = it)
+                CompositionLocalProvider(LocalDSGlassPlace provides besidePlace, content = it)
             }
         }
     }
@@ -381,6 +384,7 @@ private fun ScaffoldBody(
                     player,
                     notice,
                     { if (scrolls) Box(Modifier.scrollsWithKeys(stop)) },
+                    { if (kind.fadesBehind) Spacer(Modifier.fadesBehindBar(color, space.xxl)) },
                 ),
             modifier =
                 modifier
@@ -395,7 +399,7 @@ private fun ScaffoldBody(
                     .onConsumedWindowInsetsChanged { bars.used = it },
         ) { parts, constraints ->
             val (tops, pages, bottoms, buttons, controls) = parts
-            val (strips, notices, spots) = parts.drop(STRIP)
+            val (strips, notices, spots, fades) = parts.drop(STRIP)
             val width = constraints.maxWidth
             val height = constraints.maxHeight
             val loose = Constraints(minWidth = width, maxWidth = width, maxHeight = height)
@@ -417,6 +421,7 @@ private fun ScaffoldBody(
                     keyboard = (ime.getBottom(this) - bars.used.getBottom(this)).coerceIn(0, height),
                     floats = kind.floats,
                     rises = footHeight > 0 && !kind.stays,
+                    fade = if (kind.fadesBehind) space.xxl.roundToPx() else 0,
                 )
             covered.intValue = places.covered
             val over = controls.map { it.measure(Constraints(maxWidth = width, maxHeight = places.corner)) }
@@ -428,11 +433,13 @@ private fun ScaffoldBody(
             val lowest = places.message(minOf(places.strip - overHeight, besideTop))
             val messages =
                 notices.map { it.measure(Constraints(maxWidth = width, maxHeight = (lowest - headHeight).coerceAtLeast(0))) }
+            val fade = fades.map { it.measure(Constraints.fixed(width, (height - places.fade).coerceAtLeast(0))) }
             val spot = spots.map { it.measure(Constraints.fixed(width, places.page)) }
             layout(width, height) {
                 // The first to be placed is the first to get the focus, and still the topmost.
                 head.forEach { it.place(0, 0, zIndex = 1f) }
                 body.forEach { it.place(0, headHeight) }
+                if (!places.hides(places.bar)) fade.forEach { it.place(0, places.fade) }
                 // What the keyboard covers is not placed, so that nothing in it can have the focus.
                 if (!kind.stays || !places.hides(places.bar)) foot.forEach { it.place(0, places.bar) }
                 if (!places.hides(besideTop)) beside.forEach { it.placeRelative(width - it.width, besideTop) }
@@ -577,6 +584,33 @@ private fun Modifier.topWash(
             onDrawBehind { translate(top = -scroll.value.toFloat()) { drawRect(fade, size = Size(size.width, reach)) } }
         }
     }
+
+/**
+ * The page fading out to [color] behind a floating bar, from [above] over the bar down to the bottom of the screen. It has no
+ * semantics and takes no taps.
+ */
+private fun Modifier.fadesBehindBar(
+    color: Color,
+    above: Dp,
+): Modifier =
+    drawWithCache {
+        val fade = Brush.verticalGradient(*fadeBehindStops(color, above.toPx() / size.height.coerceAtLeast(1f)))
+        onDrawBehind { drawRect(fade) }
+    }
+
+/** Clear to nearly all of [color] in a straight line until [edge], the bar's top edge, and in another one to all of it. */
+internal fun fadeBehindStops(
+    color: Color,
+    edge: Float,
+): Array<Pair<Float, Color>> =
+    arrayOf(
+        0f to color.copy(alpha = 0f),
+        edge.coerceAtMost(1f) to color.copy(alpha = color.alpha * AT_BAR),
+        1f to color,
+    )
+
+/** How much of the page is gone at the top edge of a floating bar. */
+private const val AT_BAR = 0.9f
 
 private val WASH_HEIGHT = 320.dp
 

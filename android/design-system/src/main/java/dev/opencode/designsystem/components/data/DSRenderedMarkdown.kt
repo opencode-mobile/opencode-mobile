@@ -70,10 +70,12 @@ import dev.opencode.designsystem.components.primitives.DSDivider
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
+import dev.opencode.designsystem.draw.DSMark
 import dev.opencode.designsystem.draw.cased
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.focusRingColor
 import dev.opencode.designsystem.draw.focusShape
+import dev.opencode.designsystem.draw.inkOnGlass
 import dev.opencode.designsystem.draw.lineHeight
 import dev.opencode.designsystem.draw.onGlass
 import dev.opencode.designsystem.draw.overlayOpacity
@@ -359,7 +361,7 @@ private fun Words(
                         }
                     }
                 },
-        style = type.text.merge(TextStyle(color = LocalDSContentColor.current)),
+        style = type.text.merge(TextStyle(color = inkOnGlass(LocalDSContentColor.current, DSMark.word))),
         onTextLayout = { layout = it },
         inlineContent = mapOf(PICTURE to InlineTextContent(pictures) { DSGlyphMark(DSGlyph.image, icon, color = muted) }),
     )
@@ -396,7 +398,7 @@ private fun inlineLooks(
 ): InlineLooks {
     val link = DSTheme.component("link")
     val colors = DSTheme.colors
-    val color = if (link.option("color") == "text") colors.text else colors.accentText
+    val color = inkOnGlass(if (link.option("color") == "text") colors.text else colors.accentText, DSMark.word)
     val code = DSTheme.type.code.text
     val body = DSTheme.type.body.text
     val own = type.text.fontWeight ?: FontWeight.Normal
@@ -423,7 +425,7 @@ private fun inlineLooks(
             ),
         codeRoom = SpanStyle(letterSpacing = pad),
         link = TextLinkStyles(rest, focusedStyle = SpanStyle(background = FOCUSED), pressedStyle = held),
-        muted = SpanStyle(color = colors.textMuted),
+        muted = SpanStyle(color = inkOnGlass(colors.textMuted, DSMark.word)),
     )
 }
 

@@ -107,7 +107,7 @@ internal fun ButtonBody(
             DSButtonEmphasis.primary -> dsFill(style.option("primaryFill"), DSTone.of(style.option("primaryColor")), stroke)
             DSButtonEmphasis.secondary -> dsFill(style.secondaryButtonFill(inMessage), DSTone.neutral, stroke)
             DSButtonEmphasis.tertiary -> dsFill(style.option("tertiaryFill"), DSTone.neutral, stroke)
-            DSButtonEmphasis.danger -> dsFill(style.option("dangerFill"), DSTone.danger, stroke)
+            DSButtonEmphasis.danger -> dsFill(style.option("dangerFill"), DSTone.danger, stroke).copy(destructive = true)
         }
     val compact = size == DSButtonSize.compact
     val iconSize = if (compact) DSTheme.size.iconSm else DSTheme.size.iconMd

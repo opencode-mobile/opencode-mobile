@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -20,9 +21,11 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import dev.opencode.designsystem.components.lists.goesBelow
 import dev.opencode.designsystem.draw.DSContainer
+import dev.opencode.designsystem.draw.DSGlassPlace
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.DSTone
+import dev.opencode.designsystem.draw.LocalDSGlassPlace
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsNaturalWidth
 import dev.opencode.designsystem.draw.materialFill
@@ -80,7 +83,7 @@ internal fun SnackbarBar(
     pose: SnackbarPose,
     modifier: Modifier = Modifier,
     actionModifier: Modifier = Modifier,
-) {
+) = CompositionLocalProvider(LocalDSGlassPlace provides DSGlassPlace.outside) {
     val style = DSTheme.component("snackbar")
     val space = DSTheme.space
     val messageTone = DSTone.of(tone.name)

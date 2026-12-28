@@ -45,6 +45,7 @@ import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.DSTone
+import dev.opencode.designsystem.draw.OnFill
 import dev.opencode.designsystem.draw.dsContainer
 import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.draw.dsFill
@@ -387,10 +388,12 @@ private fun Segment(
                 .padding(vertical = DSTheme.space.xxs),
         contentAlignment = Alignment.Center,
     ) {
-        if (icon && segment.glyph != null) {
-            DSGlyphMark(segment.glyph, DSTheme.size.iconMd, color = fill.content)
-        } else {
-            DSLabel(segment.label, look.text, color = fill.content, align = TextAlign.Center)
+        OnFill(fill) {
+            if (icon && segment.glyph != null) {
+                DSGlyphMark(segment.glyph, DSTheme.size.iconMd)
+            } else {
+                DSLabel(segment.label, look.text, align = TextAlign.Center)
+            }
         }
     }
 }

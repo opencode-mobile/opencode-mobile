@@ -49,6 +49,7 @@ import dev.opencode.designsystem.components.data.tabular
 import dev.opencode.designsystem.components.feedback.animationsAreOff
 import dev.opencode.designsystem.components.overlays.entryField
 import dev.opencode.designsystem.draw.DSLabel
+import dev.opencode.designsystem.draw.InField
 import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.draw.focusShape
 import dev.opencode.designsystem.draw.lineHeight
@@ -178,7 +179,7 @@ private fun Cells(
             ) {
                 val digit = shown.getOrNull(index)
                 // An empty one is as tall as the others.
-                DSLabel(digit?.toString() ?: " ", type, color = DSTheme.colors.text, maxLines = 1)
+                InField { DSLabel(digit?.toString() ?: " ", type, color = DSTheme.colors.text, maxLines = 1) }
                 if (digit == null && index == here) Caret(type.lineHeight(), blinks, shown)
             }
         }

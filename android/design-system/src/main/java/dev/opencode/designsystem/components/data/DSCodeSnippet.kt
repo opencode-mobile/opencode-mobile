@@ -45,9 +45,11 @@ import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
+import dev.opencode.designsystem.draw.DSMark
 import dev.opencode.designsystem.draw.DSPressable
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsNaturalWidth
+import dev.opencode.designsystem.draw.inkOnGlass
 import dev.opencode.designsystem.draw.lineHeight
 import dev.opencode.designsystem.draw.scrollsAcross
 import dev.opencode.designsystem.draw.tightLines
@@ -104,7 +106,7 @@ fun DSCodeSnippet(
                                     .scrollsAcross(rememberScrollState())
                                     .padding(horizontal = DSTheme.space.lg, vertical = tops)
                                     .tightLines(type.text),
-                            style = type.text.merge(TextStyle(color = LocalDSContentColor.current)),
+                            style = type.text.merge(TextStyle(color = inkOnGlass(LocalDSContentColor.current, DSMark.word))),
                         )
                     }
                     CompositionLocalProvider(LocalLayoutDirection provides direction) {
@@ -121,14 +123,14 @@ private fun colouredLines(
     tones: List<DSCodeSnippetTone?>,
 ): AnnotatedString {
     val colors = DSTheme.colors
-    val plain = LocalDSContentColor.current
+    val plain = inkOnGlass(LocalDSContentColor.current, DSMark.word)
     return buildAnnotatedString {
         code.split('\n').forEachIndexed { index, line ->
             if (index > 0) append('\n')
             val color =
                 when (tones.getOrNull(index)) {
                     DSCodeSnippetTone.success -> colors.success
-                    DSCodeSnippetTone.danger -> colors.danger
+                    DSCodeSnippetTone.danger -> colors.dangerText
                     DSCodeSnippetTone.muted -> plain.copy(alpha = plain.alpha * MUTED)
                     null -> null
                 }

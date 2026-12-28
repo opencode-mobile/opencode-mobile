@@ -81,12 +81,13 @@ internal class DSStyleFile(
     fun toStyle(
         catalog: DSCatalog,
         icons: Map<String, DSIconSpec>,
+        glass: DSGlassFile,
     ): DSStyle =
         DSStyle(
             id = id,
             name = name,
             blurb = blurb,
-            themes = themes.map { DSColorTheme(it.id, it.name, colors(it.light), colors(it.dark)) },
+            themes = themes.map { DSColorTheme(it.id, it.name, colors(it.light, catalog), colors(it.dark, catalog)) },
             type = DSTypography(typography.mapValues { (_, role) -> role.toRole() }),
             shape = DSShapes(shape.mapValues { it.value.dp }),
             space = DSSpacing(spacing.mapValues { it.value.dp }),
@@ -107,9 +108,16 @@ internal class DSStyleFile(
             catalog = catalog,
             icons = icons,
             components = components,
+            glass = glass,
         )
 
-    private fun colors(roles: Map<String, String>) = DSColors(roles.mapValues { parseColor(it.value) })
+    private fun colors(
+        roles: Map<String, String>,
+        catalog: DSCatalog,
+    ): DSColors {
+        val left = catalog.colorFallback.filter { (role, other) -> role !in roles && other in roles }.mapValues { roles.getValue(it.value) }
+        return DSColors((roles + left).mapValues { parseColor(it.value) })
+    }
 
     private fun TypeRole.toRole() =
         DSTypeRole(
@@ -131,6 +139,27 @@ internal class DSStyleFile(
             family = family,
             uppercase = case == "upper",
         )
+}
+
+/** `glass.json`: where glass is refused, by style, theme, mode and component, and on which platforms. */
+@Serializable
+internal class DSGlassFile(
+    private val refused: Map<String, Map<String, Map<String, Map<String, List<String>>>>> = emptyMap(),
+) {
+    fun refuses(
+        style: String,
+        theme: String,
+        dark: Boolean,
+        component: String,
+    ): Boolean {
+        val mode = if (dark) "dark" else "light"
+        return "android" in
+            refused[style]
+                ?.get(theme)
+                ?.get(mode)
+                ?.get(component)
+                .orEmpty()
+    }
 }
 
 /** `#RRGGBB` or `#RRGGBBAA`. */

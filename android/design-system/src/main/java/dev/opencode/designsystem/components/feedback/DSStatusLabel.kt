@@ -57,7 +57,7 @@ fun DSStatusLabel(
                 horizontalArrangement = Arrangement.spacedBy(space.sm),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                StatusDot(tone, ink)
+                StatusDot(tone, tone.line())
                 DSLabel(label, type)
             }
     }
@@ -69,6 +69,10 @@ private val DSStatusLabelTone.spec: DSTone
 /** The colour of the state on the page. */
 @Composable
 internal fun DSStatusLabelTone.ink(): Color = if (spec == DSTone.neutral) DSTheme.colors.textMuted else DSTheme.colors.tone(spec).ink
+
+/** The same for a dot. */
+@Composable
+internal fun DSStatusLabelTone.line(): Color = if (spec == DSTone.neutral) DSTheme.colors.textMuted else DSTheme.colors.tone(spec).line
 
 /** The marker of a state in [color]; `working` pulses. */
 @Composable

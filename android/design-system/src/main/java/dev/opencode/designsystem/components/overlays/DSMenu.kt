@@ -176,11 +176,12 @@ private fun MenuRow(
         index = index,
         onClick = onClick,
         background = Color.Transparent,
-        contentColor = if (item.item == DSMenuItemKind.danger) colors.danger else colors.text,
+        contentColor = if (item.item == DSMenuItemKind.danger) colors.dangerText else colors.text,
         shape = dsShape(DSTheme.shape.none),
         modifier = modifier.fillMaxWidth().then(if (choice) Modifier.semantics { selected = item.checked } else Modifier),
         enabled = item.enabled,
         role = if (choice) Role.RadioButton else Role.Button,
+        destructive = item.item == DSMenuItemKind.danger,
     ) {
         Row(
             modifier =

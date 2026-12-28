@@ -43,7 +43,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.draw.DSLabel
+import dev.opencode.designsystem.draw.DSMark
 import dev.opencode.designsystem.draw.cased
+import dev.opencode.designsystem.draw.inkOnGlass
 import dev.opencode.designsystem.draw.lineHeight
 import dev.opencode.designsystem.draw.trackThickness
 import dev.opencode.designsystem.theme.DSComponentStyle
@@ -298,7 +300,7 @@ private fun Columns(
     val hairline = DSTheme.stroke.hairline
     val zero = DSTheme.stroke.thick
     val shares = remember(points, band) { shares(points, band) }
-    val plain = type.text.merge(TextStyle(color = colors.textMuted))
+    val plain = type.text.merge(TextStyle(color = inkOnGlass(colors.textMuted, DSMark.word)))
     val strong = plain.copy(color = colors.text)
     Spacer(
         Modifier.fillMaxWidth().height(above + height + near + type.lineHeight()).drawWithCache {
