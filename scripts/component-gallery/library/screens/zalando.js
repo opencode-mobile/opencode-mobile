@@ -53,7 +53,7 @@
         bottomBar: shopTabs(ctx, 0),
         floatingEdge: "attached",
         startPlace: "side",
-        floatingStart: ctx.render("fab", { size: "small", glyph: "sparkles", labelContent: "Ask for advice" }),
+        floatingStart: ctx.render("fab", { glyph: "sparkles", labelContent: "Ask for advice" }),
         content: higher(ctx.stack([
           group(ctx, [
             split(ctx, [text(ctx, "title", "Fresh off the rail")], [ctx.render("button", { size: "mini", emphasis: "secondary", leadingIcon: "star", label: "Regular" }), quiet(ctx, "bell", "News")], { glyphEdge: "end" }),

@@ -821,7 +821,7 @@ View in `zalando`, light. Follows the layout of the first tab in the Zalando mob
 3. A Surface, `sunken`, with three tall Images held like cards, the middle one in front, laid out by the screen.
 4. Two columns of uneven height, laid out by the screen: Images with an Avatar and a caption or a Text label under them, and a tonal Card that holds an Image.
 
-Screen Scaffold, look `tight`, `floatingEdge` `attached`, `startPlace` `side`; the page starts `md` higher than the scaffold puts it. In `floatingStart` a Floating Action Button, `small`, `sparkles`. Tab Bar without labels: `home`, `search`, `heart` with a count, `bag`, `user`.
+Screen Scaffold, look `tight`, `floatingEdge` `attached`, `startPlace` `side`; the page starts `md` higher than the scaffold puts it. In `floatingStart` a Floating Action Button, `sparkles`. Tab Bar without labels: `home`, `search`, `heart` with a count, `bag`, `user`.
 
 ### `refZalandoFind`: Where to look
 
