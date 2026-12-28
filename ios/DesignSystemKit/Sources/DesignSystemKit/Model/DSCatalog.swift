@@ -58,13 +58,15 @@ public struct DSCatalogComponent: Decodable, Sendable, Identifiable {
     public let content: [String]
     /// The common names of its looks. Empty for a component without any.
     public let looks: [String]
+    /// The controls that a style may give a size between two steps, each with the two ends it has to lie between.
+    let between: [String: [DSBetweenEnd]]
     /// The component's own settings, without its parent's, by key.
     public let settings: [String: DSSetting]
     /// The keys of `settings` in the catalogue's order.
     public private(set) var settingKeys: [String]
 
     private enum CodingKeys: String, CodingKey {
-        case id, title, group, wave, summary, extends, variants, states, content, looks, style
+        case id, title, group, wave, summary, extends, variants, states, content, looks, style, between
     }
 
     public init(from decoder: any Decoder) throws {
@@ -81,6 +83,7 @@ public struct DSCatalogComponent: Decodable, Sendable, Identifiable {
         states = try container.decodeIfPresent([String].self, forKey: .states) ?? []
         content = try container.decodeIfPresent([String].self, forKey: .content) ?? []
         looks = try container.decodeIfPresent([String].self, forKey: .looks) ?? []
+        between = try container.decodeIfPresent([String: [DSBetweenEnd]].self, forKey: .between) ?? [:]
         settings = try container.decodeIfPresent([String: DSSetting].self, forKey: .style) ?? [:]
         settingKeys = settings.keys.sorted()
     }
@@ -89,6 +92,16 @@ public struct DSCatalogComponent: Decodable, Sendable, Identifiable {
         func place(_ name: String, in order: [String]) -> Int { order.firstIndex(of: name) ?? order.count }
         variants.sort { place($0.id, in: names) < place($1.id, in: names) }
         settingKeys.sort { place($0, in: keys) < place($1, in: keys) }
+    }
+}
+
+/// An end of a size between two: a step of a scale, or units.
+enum DSBetweenEnd: Decodable, Sendable, Equatable {
+    case step(String), units(CGFloat)
+
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        if let units = try? container.decode(CGFloat.self) { self = .units(units) } else { self = try .step(container.decode(String.self)) }
     }
 }
 

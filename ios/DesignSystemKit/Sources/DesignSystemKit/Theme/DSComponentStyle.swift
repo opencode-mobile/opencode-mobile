@@ -31,6 +31,29 @@ public struct DSComponentStyle: Sendable {
     /// Nil where the setting has the word `other` and names no size.
     func size(_ key: String, or other: String) -> CGFloat? { option(key) == other ? nil : size(key) }
     public func text(_ key: String) -> DSTextStyle { theme.type[step(key, DSTextRole.self) ?? .body] }
+    /// The size between two steps that the style gives a control the catalogue names, in units at the usual text size. Nil without one, and
+    /// the control is then what its setting says. That of the look goes first, then a step the look sets.
+    public func between(_ key: String) -> CGFloat? {
+        assert(lineage.contains { $0.between[key] != nil }, "Design system: \(id).\(key) takes no size between two steps")
+        let sizes = theme.style.between[id]
+        if let look, theme.style.looks[id]?[look] != nil {
+            if let units = sizes?.looks[look]?[key] { return units }
+            if theme.style.looks[id]?[look]?[key] != nil { return nil }
+        }
+        return sizes?.sizes[key]
+    }
+
+    /// Words of a size between two roles, and how much larger than the smaller role they are.
+    func betweenText(_ key: String) -> (style: DSTextStyle, growth: CGFloat)? {
+        let ends = lineage.lazy.compactMap { $0.between[key] }.first ?? []
+        let roles = ends.compactMap { end -> DSTextStyle? in
+            guard case let .step(name) = end else { return nil }
+            return DSTextRole(rawValue: name).map { theme.type[$0] }
+        }
+        guard let units = between(key), roles.count == 2 else { return nil }
+        return (roles[0].reaching(units, towards: roles[1]), units / roles[0].size)
+    }
+
     /// For `type: color` settings and for options that name a colour role. Where `text` is one of the
     /// options the colour is for content, so `accent` gives `accentText`.
     public func color(_ key: String) -> Color {

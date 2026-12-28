@@ -125,7 +125,7 @@ public struct DSChatThread: View {
                 ZStack {
                     if isLoadingEarlier { DSSpinner() } else if let earlier { DSButton(earlier.label, emphasis: .tertiary, size: .compact, action: earlier.action) }
                 }
-                .frame(maxWidth: .infinity, minHeight: theme.component("button").size("heightCompact"))
+                .frame(maxWidth: .infinity, minHeight: theme.component("button").between("heightCompact") ?? theme.component("button").size("heightCompact"))
             }
             ForEach(items.indices, id: \.self) { index in
                 let item = items[index]

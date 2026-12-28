@@ -83,7 +83,8 @@ public struct DSSlider: View {
     private func configuration(_ style: DSComponentStyle) -> DSSliderConfiguration {
         let thumb = style.option("thumb", as: DSSliderConfiguration.Thumb.self)
         let stroke = style.stroke("stroke")
-        let thumbLength = style.option("thumbSize", as: ThumbSize.self) == .small ? Self.smallThumb : theme.size.iconLg
+        let own = style.between("thumb")
+        let thumbLength = own ?? (style.option("thumbSize", as: ThumbSize.self) == .small ? Self.smallThumb : theme.size.iconLg)
         let trackColor = switch style.option("trackColor", as: TrackColor.self) {
         case .strong: theme.colors.borderStrong
         case .border: theme.colors.border
@@ -101,6 +102,8 @@ public struct DSSlider: View {
             thumb: thumb,
             thumbWidth: thumb == .bar ? DSTrack.slim.thickness + 2 * stroke : thumbLength,
             thumbLength: thumbLength,
+            // On a small one the gap would be nearly as large as the thumb.
+            thumbGap: own.map { $0 < Self.smallThumb } == true ? 0 : theme.space.xxs,
             stroke: stroke
         )
     }
@@ -140,6 +143,8 @@ public struct DSSliderConfiguration: Sendable {
     public let thumbWidth: CGFloat
     /// The size of the thumb across the track. A round or square one is as wide.
     public let thumbLength: CGFloat
+    /// The room in the colour of the page round a thumb without a border.
+    public let thumbGap: CGFloat
     public let stroke: CGFloat
 }
 
@@ -211,7 +216,7 @@ private struct DefaultSlider: View {
 
     private var thumb: some View {
         let radius = thumbRadius
-        let gap = theme.space.xxs
+        let gap = configuration.thumbGap
         return dsShape(radius)
             .fill(configuration.fill.background ?? .clear)
             .overlay {
@@ -219,7 +224,7 @@ private struct DefaultSlider: View {
             }
             .background {
                 // Without a border, a gap in the page colour separates the thumb from its track.
-                if configuration.stroke == 0 { dsShape(radius == 0 ? 0 : radius + gap).fill(theme.colors.bg).padding(-gap) }
+                if configuration.stroke == 0, gap > 0 { dsShape(radius == 0 ? 0 : radius + gap).fill(theme.colors.bg).padding(-gap) }
             }
             .frame(height: configuration.thumbLength)
             .dsFocusRing(radius: radius, isFocused: configuration.isFocused)

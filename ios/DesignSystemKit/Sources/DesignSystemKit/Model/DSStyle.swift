@@ -19,9 +19,11 @@ public struct DSStyle: Decodable, Sendable, Identifiable {
     public internal(set) var components: [String: [String: String]]
     /// The named looks per component id: the settings each changes.
     public internal(set) var looks: [String: [String: [String: String]]]
+    /// Sizes between two steps, per component id: "Sizes between two steps" in the spec.
+    var between: [String: DSBetweenSizes]
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, blurb, themes, typography, shape, spacing, size, stroke, icon, elevation, motion, state, components, looks
+        case id, name, blurb, themes, typography, shape, spacing, size, stroke, icon, elevation, motion, state, components, looks, between
     }
 
     public init(from decoder: any Decoder) throws {
@@ -44,6 +46,7 @@ public struct DSStyle: Decodable, Sendable, Identifiable {
         state = try container.decode(DSStateStyle.self, forKey: .state)
         components = try container.decodeIfPresent([String: DSOverrides].self, forKey: .components)?.mapValues(\.values) ?? [:]
         looks = try container.decodeIfPresent([String: [String: DSOverrides]].self, forKey: .looks)?.mapValues { $0.mapValues(\.values) } ?? [:]
+        between = try container.decodeIfPresent([String: DSBetweenSizes].self, forKey: .between) ?? [:]
     }
 }
 
@@ -58,6 +61,28 @@ private struct DSOverrides: Decodable {
             values[key.stringValue] = try? container.decode(String.self, forKey: key)
         }
         self.values = values
+    }
+}
+
+/// The sizes a style gives the named controls of one component, for the default and for some of its looks.
+struct DSBetweenSizes: Decodable, Sendable, Equatable {
+    var sizes: [String: CGFloat] = [:]
+    var looks: [String: [String: CGFloat]] = [:]
+
+    init(_ sizes: [String: CGFloat] = [:], looks: [String: [String: CGFloat]] = [:]) {
+        self.sizes = sizes
+        self.looks = looks
+    }
+
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: DSCodingKey.self)
+        for key in container.allKeys {
+            if let units = try? container.decode(CGFloat.self, forKey: key) {
+                sizes[key.stringValue] = units
+            } else {
+                looks[key.stringValue] = try container.decode([String: CGFloat].self, forKey: key)
+            }
+        }
     }
 }
 
@@ -119,6 +144,16 @@ public struct DSTextStyle: Decodable, Sendable, Equatable {
 
     func weighing(_ weight: Int) -> DSTextStyle {
         DSTextStyle(family: family, size: size, weight: weight, lineHeight: lineHeight, tracking: tracking, case: `case`)
+    }
+
+    /// As far from this one to `other` as `size` lies between their sizes. Weight and family stay.
+    func reaching(_ size: CGFloat, towards other: DSTextStyle) -> DSTextStyle {
+        guard other.size != self.size else { return self }
+        let part = (size - self.size) / (other.size - self.size)
+        return DSTextStyle(
+            family: family, size: size, weight: weight, lineHeight: lineHeight + (other.lineHeight - lineHeight) * part,
+            tracking: tracking + (other.tracking - tracking) * part, case: `case`
+        )
     }
 
     /// This one as large as another.

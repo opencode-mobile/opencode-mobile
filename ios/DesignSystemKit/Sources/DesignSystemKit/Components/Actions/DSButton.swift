@@ -56,7 +56,7 @@ public struct DSButton: View {
     private func height(_ style: DSComponentStyle) -> CGFloat {
         let height = switch size {
         case .regular: style.size("height")
-        case .compact: barHeight ?? style.size("heightCompact")
+        case .compact: barHeight ?? style.between("heightCompact") ?? style.size("heightCompact")
         case .medium: style.size("heightMedium")
         case .mini: style.size("heightMini")
         }
@@ -69,12 +69,13 @@ public struct DSButton: View {
         let style = theme.component("button", look: look ?? (over == .picture ? .onPicture : nil))
         let isMini = size == .mini
         let iconSize: DSIcon.Size = size == .regular || size == .medium ? .medium : .small
-        let text = isMini ? theme.type.labelSmall : style.text("text")
+        let glyphSide = isMini ? miniGlyph(style) : nil
+        let text = isMini ? style.betweenText("textMini")?.style ?? theme.type.labelSmall : style.text("text")
         let padX = isMini ? theme.space.sm : style.space("padX"), box = box(style), tall = height(style)
         DSButtonOrRoom { if !isLoading { action() } } label: {
             let height = tall
             let words = HStack(spacing: isMini ? theme.space.xs : theme.space.sm) {
-                if let leadingIcon { icon(leadingIcon, iconSize) }
+                if let leadingIcon { icon(leadingIcon, iconSize, glyphSide) }
                 DSWholeWords {
                     Text(label).dsTextStyle(text).multilineTextAlignment(.center)
                     ForEach(Array(label.split(whereSeparator: \.isWhitespace).enumerated()), id: \.offset) {
@@ -82,7 +83,7 @@ public struct DSButton: View {
                     }
                 }
                 // First in line for room: otherwise the row offers the words only half of it, and they break.
-                if let trailingIcon { icon(trailingIcon, iconSize).layoutPriority(1) }
+                if let trailingIcon { icon(trailingIcon, iconSize, glyphSide).layoutPriority(1) }
             }
             .opacity(isLoading ? 0 : 1)
             .overlay { if isLoading { DSSpinner(size: iconSize == .medium ? .medium : .small) } }
@@ -90,11 +91,11 @@ public struct DSButton: View {
             .padding(.vertical, isMini ? theme.space.xxs : theme.space.xs)
             .frame(maxWidth: width == .fill ? .infinity : nil, minHeight: height, maxHeight: fillsHeight ? .infinity : nil)
             if endPlace != nil, let glyph = leadingIcon ?? trailingIcon {
-                let side = isMini ? DSIcon.miniSide : iconSize.length(theme)
+                let side = glyphSide ?? iconSize.length(theme)
                 DSDroppedLabel {
                     words
                     // A bare one keeps the word's padding after it, so that either ends where the text would.
-                    icon(glyph, iconSize).opacity(isLoading ? 0 : 1)
+                    icon(glyph, iconSize, glyphSide).opacity(isLoading ? 0 : 1)
                         .overlay { if isLoading { DSSpinner(size: .small) } }
                         .frame(minWidth: box.fill.isBare ? nil : height, minHeight: height)
                         .padding(.leading, box.fill.isBare ? max(0, (height - side) / 2) : 0)
@@ -121,9 +122,11 @@ public struct DSButton: View {
         .layoutValue(key: DSLabelDrop.self, value: leadingIcon ?? trailingIcon == nil ? nil : emphasis == .primary ? .last : .first)
     }
 
+    /// The glyph of a `mini` one keeps its size to the words.
+    private func miniGlyph(_ style: DSComponentStyle) -> CGFloat { (DSIcon.miniSide * (style.betweenText("textMini")?.growth ?? 1)).rounded() }
+
     /// The glyph beside the label. On glass it stays red where the words of a destructive button without a fill are `text`.
-    @ViewBuilder private func icon(_ glyph: DSGlyph, _ size: DSIcon.Size) -> some View {
-        let side = self.size == .mini ? DSIcon.miniSide : nil
+    @ViewBuilder private func icon(_ glyph: DSGlyph, _ size: DSIcon.Size, _ side: CGFloat?) -> some View {
         if emphasis == .danger, theme.isOnGlass, theme.component("button", look: look).fill("dangerFill") == .outline {
             DSIcon(glyph, size: size).sized(side).environment(\.dsContentColor, theme.content(.dangerText, .glyphBesideItsWord))
         } else {

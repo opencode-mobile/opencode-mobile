@@ -63,6 +63,13 @@ public struct DSTheme: Equatable, Sendable {
         return copy
     }
 
+    /// The same theme with sizes between two steps for one component. For tests.
+    func sizing(_ component: String, _ sizes: [String: CGFloat], looks: [String: [String: CGFloat]] = [:]) -> DSTheme {
+        var copy = self
+        copy.style.between[component] = DSBetweenSizes(sizes, looks: looks)
+        return copy
+    }
+
     func with(colors: DSScale<DSColorRole, Color>, wash: DSGlassWash?) -> DSTheme {
         var copy = self
         copy.colors = colors
@@ -96,6 +103,7 @@ public struct DSTheme: Equatable, Sendable {
     public static func == (lhs: DSTheme, rhs: DSTheme) -> Bool {
         lhs.style.id == rhs.style.id && lhs.colorTheme.id == rhs.colorTheme.id && lhs.isDark == rhs.isDark && lhs.wash == rhs.wash && lhs.ink == rhs.ink
             && lhs.style.components == rhs.style.components && lhs.style.looks == rhs.style.looks
+            && lhs.style.between == rhs.style.between
     }
 }
 

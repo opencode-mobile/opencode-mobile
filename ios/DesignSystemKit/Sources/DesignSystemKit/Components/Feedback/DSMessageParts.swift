@@ -67,7 +67,7 @@ struct DSMessageButton: View {
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, padX)
                 .padding(.vertical, theme.space.xs)
-                .frame(minHeight: style.size("heightCompact"))
+                .frame(minHeight: style.between("heightCompact") ?? style.size("heightCompact"))
         }
         .buttonStyle(.dsPressable(DSBox(fill, radius: style.radius("radius"))))
     }
