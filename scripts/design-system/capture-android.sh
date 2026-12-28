@@ -4,16 +4,15 @@
 # Usage: scripts/design-system/capture-android.sh --out <dir> [--styles a,b] [--modes light,dark] [--tall <dp>] [--width <dp>]
 #          [--size phone|wide] [--rtl] [--contrast] [--controls] [--keyboard] <page>...
 #
-# A page is a catalogue id (button), foundations, components, screens, compare, compare:<catalogue id>,
-# screen:<id>, screen:<id>:<overlay> or compare:screen:<id>. The screens are home, route, stats, guide, walks, plan, settings,
-# offline, photos, verify, saved, signIn, overlays, and the reference screens refLinear, refLinearReviews, refLinearIssues, refLinearInbox, refSpotify,
-# refSpotifySearch, refSpotifyHome, refWise, refWiseRecipients, refWiseHome, refWiseCurrency, refWiseInterest, refLinearHome
-# and refHex. The overlays are
-# home:newRoute, home:saved, stats:streak, offline:map, photos:viewer, saved:menu, refLinearInbox:newIssue and those of the screen overlays.
+# A page is a catalogue id (button), foundations, components, screens, screens:<group>, compare, compare:<catalogue id>,
+# screen:<id> or screen:<id>:<overlay>. The screens and their groups are in shared/design-system/screens.json; a screen that is
+# drawn on the web only stops the script. The overlays are home:newRoute, home:saved, stats:streak, offline:map, photos:viewer,
+# saved:menu, refLinearInbox:newIssue and those of the screen overlays.
 #
 # Styles default to all in styles/manifest.json, modes to light. Files are named <dir>/android-<page>-<style>-<mode>.png, with
-# ":" in a page written as "-". Compare pages are taken on a wide screen so every style fits; one style is enough for them.
-# --width takes them as wide as a phone or tablet of that many dp instead.
+# ":" in a page written as "-". A compare page shows the style and the one after it.
+#
+# --width takes a page in a window that many dp wide. From 700 dp a compare page has both styles side by side.
 #
 # A sample screen is taken alone. With --controls the playground's own bar is above it, as in the app. The keyboard that opens
 # with a form is put away first; --keyboard leaves it there.
@@ -39,7 +38,7 @@ apk="${root}/android/design-system-playground/build/outputs/apk/debug/design-sys
 app="dev.opencode.designsystem.playground"
 
 usage() {
-  sed -n '4,28s/^# \{0,1\}//p' "${BASH_SOURCE[0]}" >&2
+  sed -n '4,30s/^# \{0,1\}//p' "${BASH_SOURCE[0]}" >&2
   exit 2
 }
 
@@ -87,21 +86,19 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 [[ -n "${out}" && ${#pages[@]} -gt 0 && "${tall}" =~ ^[0-9]+$ && "${width}" =~ ^[0-9]+$ && "${size}" =~ ^(phone|wide)$ ]] || usage
-if [[ "${size}" == wide ]]; then
-  # The screens say themselves which of them have a wide form.
-  screens="${root}/android/design-system-playground/src/main/java/dev/opencode/designsystem/playground/screens/Screens.kt"
-  for page in "${pages[@]}"; do
-    id="${page#screen:}"
-    if ! node -e '
-      const [file, page, id] = process.argv.slice(1), code = require("fs").readFileSync(file, "utf8");
-      const own = code.split(/(?=SampleScreen\()/).find((x) => /^SampleScreen\(\s*"(\w+)"/.exec(x)?.[1] === id);
-      process.exit(page.startsWith("screen:") && /wide = true/.test(own ?? "") ? 0 : 1);
-    ' "${screens}" "${page%@*}" "${id%%[:@]*}"; then
-      echo "capture-android: ${page} has no wide form" >&2
-      exit 1
-    fi
-  done
-fi
+node -e '
+  const [file, size, ...pages] = process.argv.slice(1);
+  const { screens } = JSON.parse(require("fs").readFileSync(file, "utf8"));
+  const stop = (why) => { console.error(`capture-android: ${why}`); process.exit(1); };
+  for (const page of pages.map((entry) => entry.split("@")[0])) {
+    const [area, id] = page.split(":");
+    const screen = area === "screen" ? screens.find((one) => one.id === id) : undefined;
+    if (area === "screen" && !screen) stop(`there is no screen ${id}`);
+    if (screen?.webOnly) stop(`${id} is drawn on the web only`);
+    if (area === "screens" && id && !screens.some((one) => one.group === id)) stop(`there is no group ${id}`);
+    if (size === "wide" && !screen?.wide) stop(`${page} has no wide form`);
+  }
+' "${root}/shared/design-system/screens.json" "${size}" "${pages[@]}"
 if [[ -z "${styles}" ]]; then
   styles="$(node -p 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).styles.join(",")' \
     "${root}/shared/design-system/styles/manifest.json")"
@@ -236,17 +233,6 @@ hide_keyboard() {
   on input keyevent KEYCODE_BACK
   sleep 1
 }
-columns="$(node -p 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).styles.length' \
-  "${root}/shared/design-system/styles/manifest.json")"
-
-# Room for every style side by side.
-wide_screen() {
-  case "${page}" in
-    compare:screen:*) sized_screen $((columns * 392)) 1010 ;; # ScreenCompare's column width.
-    *) sized_screen $((columns * 300)) "$((height > 0 ? height : 1100))" ;; # ComparePage's column width.
-  esac
-}
-
 # -S starts afresh, -W waits for the first frame.
 launch() {
   local attempt result=""
@@ -266,10 +252,15 @@ for entry in "${pages[@]}"; do
   page="${entry%@*}"
   height="${tall}"
   [[ "${entry}" != *@* ]] || height="${entry##*@}"
-  case "${page}" in
-    compare*) if [[ "${width}" -gt 0 ]]; then sized_screen "${width}" "$((height > 0 ? height : 915))"; else wide_screen; fi ;;
-    *) if [[ "${size}" == wide ]]; then sized_screen 1194 "$((height > 0 ? height : 834))"; elif [[ "${height}" -gt 0 ]]; then sized_screen 412 "${height}"; else phone_screen; fi ;;
-  esac
+  if [[ "${size}" == wide ]]; then
+    sized_screen 1194 "$((height > 0 ? height : 834))"
+  elif [[ "${width}" -gt 0 ]]; then
+    sized_screen "${width}" "$((height > 0 ? height : 915))"
+  elif [[ "${height}" -gt 0 ]]; then
+    sized_screen 412 "${height}"
+  else
+    phone_screen
+  fi
   for style in ${styles//,/ }; do
     for mode in ${modes//,/ }; do
       launch "${page}" "${style}" "${mode}"
