@@ -42,7 +42,10 @@ import dev.opencode.designsystem.theme.DSTheme
 val OverlaysPages: PageMap =
     mapOf(
         "bottomSheet" to
-            ComponentSample(extra = { Block("leadingAction") { Framed { LedSheet() } } }) {
+            ComponentSample(
+                extra = { Block("leadingAction") { Framed { LedSheet() } } },
+                settings = { SettingSection("bottomSheet", "material") { Framed { SampleSheet(DSBottomSheetDetent.content) } } },
+            ) {
                 val detent = it.variant<DSBottomSheetDetent>("detent")
                 if (it.state == "closed") {
                     Trigger("Open sheet") { open, close -> SampleSheet(detent, open, close) }
@@ -60,7 +63,11 @@ val OverlaysPages: PageMap =
                 }
             },
         "menu" to
-            ComponentSample(holdsStates = true, extra = { OpenMenus() }) {
+            ComponentSample(
+                holdsStates = true,
+                extra = { OpenMenus() },
+                settings = { SettingSection("menu", "material") { OpenMenu(DSMenuItemKind.icon) } },
+            ) {
                 val item = it.variant<DSMenuItemKind>("item")
                 when (it.state) {
                     "closed" -> SampleMenu(item)

@@ -28,6 +28,7 @@ import dev.opencode.designsystem.components.feedback.DSInlineNoticeTone
 import dev.opencode.designsystem.components.feedback.DSProgressBar
 import dev.opencode.designsystem.components.feedback.DSProgressRing
 import dev.opencode.designsystem.components.feedback.DSSnackbar
+import dev.opencode.designsystem.components.feedback.DSSnackbarAction
 import dev.opencode.designsystem.components.feedback.DSSnackbarHost
 import dev.opencode.designsystem.components.feedback.DSSnackbarHostState
 import dev.opencode.designsystem.components.feedback.DSSnackbarState
@@ -40,6 +41,7 @@ import dev.opencode.designsystem.components.primitives.DSSurface
 import dev.opencode.designsystem.components.primitives.DSText
 import dev.opencode.designsystem.playground.Block
 import dev.opencode.designsystem.playground.ComponentSample
+import dev.opencode.designsystem.playground.SettingSection
 import dev.opencode.designsystem.playground.SpecimenProps
 import dev.opencode.designsystem.playground.WideSpecimen
 import dev.opencode.designsystem.theme.DSTheme
@@ -67,7 +69,15 @@ val FeedbackPages: PageMap =
             ComponentSample(wide, extra = { Notices() }) { SampleNotice(it.variant("tone"), it.variant("action"), it.variant("emphasis")) },
         "banner" to ComponentSample(wide) { SampleBanner(it.variant("tone"), it.variant("action")) },
         "snackbar" to
-            ComponentSample(state = "shown", extra = { OverAScreen() }) {
+            ComponentSample(
+                state = "shown",
+                extra = { OverAScreen() },
+                settings = {
+                    SettingSection("snackbar", "material") {
+                        DSSnackbar("Moved to the archive", action = DSSnackbarAction.button, actionLabel = "Undo")
+                    }
+                },
+            ) {
                 // Room for how far down the bar is drawn at the ends of its movement.
                 val room = if (it.state == "shown") DSTheme.space.none else DSTheme.size.controlMd
                 DSSnackbar(

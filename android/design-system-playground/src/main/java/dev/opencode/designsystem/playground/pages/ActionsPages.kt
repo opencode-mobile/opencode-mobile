@@ -151,7 +151,14 @@ private fun LabelledButton(
 ) = DSIconButton(glyph, label, {}, emphasis = emphasis, size = size, loading = loading, label = DSIconButtonLabel.below)
 
 @Composable
-private fun IconButtonSettings() = SettingSection("iconButton", "labelTone") { LabelledButton() }
+private fun IconButtonSettings() {
+    SettingSection("iconButton", "labelTone") { LabelledButton() }
+    SettingSection(
+        "iconButton",
+        "secondaryColor",
+    ) { DSIconButton(DSGlyph.heart, "Favourite", {}, emphasis = DSIconButtonEmphasis.secondary) }
+    SettingSection("iconButton", "tertiaryColor") { DSIconButton(DSGlyph.heart, "Favourite", {}, emphasis = DSIconButtonEmphasis.tertiary) }
+}
 
 @Composable
 private fun SolidIconButtons() =
@@ -233,7 +240,8 @@ private fun ExtendedButtons() {
 }
 
 @Composable
-private fun FabSettings() = SettingSection("fab", "color") { DSFloatingActionButton(DSGlyph.plus, "New note", {}) }
+private fun FabSettings() =
+    listOf("color", "material").forEach { key -> SettingSection("fab", key) { DSFloatingActionButton(DSGlyph.plus, "New note", {}) } }
 
 @Composable
 private fun Links() {

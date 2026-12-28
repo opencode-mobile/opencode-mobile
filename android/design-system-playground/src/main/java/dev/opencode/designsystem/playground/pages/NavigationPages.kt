@@ -19,13 +19,20 @@ import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.actions.DSButton
 import dev.opencode.designsystem.components.actions.DSButtonEmphasis
 import dev.opencode.designsystem.components.actions.DSButtonSize
+import dev.opencode.designsystem.components.actions.DSFloatingActionButton
 import dev.opencode.designsystem.components.actions.DSIconButtonEmphasis
 import dev.opencode.designsystem.components.data.DSBadge
 import dev.opencode.designsystem.components.feedback.DSStatusLabel
 import dev.opencode.designsystem.components.feedback.DSStatusLabelTone
+import dev.opencode.designsystem.components.inputs.DSChip
+import dev.opencode.designsystem.components.inputs.DSChips
+import dev.opencode.designsystem.components.inputs.DSChipsSelection
 import dev.opencode.designsystem.components.inputs.DSSearchField
 import dev.opencode.designsystem.components.inputs.DSSearchFieldIcon
 import dev.opencode.designsystem.components.inputs.DSSearchFieldTone
+import dev.opencode.designsystem.components.layout.DSEdgeToEdge
+import dev.opencode.designsystem.components.layout.DSEdgeToEdgeKind
+import dev.opencode.designsystem.components.layout.DSScreenScaffold
 import dev.opencode.designsystem.components.navigation.DSBarAction
 import dev.opencode.designsystem.components.navigation.DSBarButton
 import dev.opencode.designsystem.components.navigation.DSBarItem
@@ -54,6 +61,7 @@ import dev.opencode.designsystem.components.primitives.DSText
 import dev.opencode.designsystem.draw.DSInteractionState
 import dev.opencode.designsystem.playground.Block
 import dev.opencode.designsystem.playground.ComponentSample
+import dev.opencode.designsystem.playground.OnBackdrop
 import dev.opencode.designsystem.playground.SettingSection
 import dev.opencode.designsystem.playground.SpecimenProps
 import dev.opencode.designsystem.playground.WideSpecimen
@@ -89,7 +97,7 @@ val NavigationPages: PageMap =
                 SecondItem(it.state) { SampleTabs(it.variant("width"), if (it.state == "selected") 1 else 0, disabled = !it.enabled) }
             },
         "toolbar" to
-            ComponentSample({ it["placement"] != "inline" }) {
+            ComponentSample({ it["placement"] != "inline" }, settings = { ToolbarSettings() }) {
                 // The bar that floats in the page is too short for all of them on a narrow phone.
                 val placement = it.variant<DSToolbarPlacement>("placement")
                 DSToolbar(
@@ -101,7 +109,9 @@ val NavigationPages: PageMap =
         "miniPlayer" to
             ComponentSample(wide, extra = { MiniPlayers() }, settings = { MiniPlayerSettings() }) { SamplePlayer() },
         "floatingDock" to
-            ComponentSample(extra = { DockOverAScreen() }) { DSFloatingDock(dockActions, accessibilityLabel = "Quick actions") },
+            ComponentSample(extra = { DockOverAScreen() }, settings = { SettingSection("floatingDock", "material") { SampleDock() } }) {
+                SampleDock()
+            },
     )
 
 @Composable
@@ -154,13 +164,13 @@ private fun MiniPlayers() {
         WideSpecimen("two") { SamplePlayer(actions = listOf(playerActions[1], pause)) }
     }
     Block("long words") {
-        SamplePlayer(title = "The long way round the lighthouse", subtitle = "Slow Radio from the Northern Islands")
+        OnBackdrop { SamplePlayer(title = "The long way round the lighthouse", subtitle = "Slow Radio from the Northern Islands") }
     }
 }
 
 @Composable
 private fun MiniPlayerSettings() {
-    SettingSection("miniPlayer", "fill") { SamplePlayer() }
+    listOf("fill", "material").forEach { key -> SettingSection("miniPlayer", key) { SamplePlayer() } }
     SettingSection("miniPlayer", "pictureSize", values = listOf("controlSm", "controlMd", "controlLg")) { SamplePlayer() }
     listOf("progress", "progressTrack", "progressColor").forEach { key -> SettingSection("miniPlayer", key) { SamplePlayer() } }
 }
@@ -180,6 +190,7 @@ private fun SearchTopBar(
     tone: DSSearchFieldTone = DSSearchFieldTone.default,
     icon: DSSearchFieldIcon = DSSearchFieldIcon.search,
     actions: List<DSBarItem> = emptyList(),
+    below: (@Composable () -> Unit)? = null,
 ) {
     var value by rememberSaveable { mutableStateOf(initial) }
     DSTopBar(
@@ -188,6 +199,7 @@ private fun SearchTopBar(
         leadingLabel = "Back",
         actions = actions,
         search = { DSSearchField(value, { value = it }, "Clear", placeholder = "Search places", tone = tone, icon = icon) },
+        below = below,
     )
 }
 
@@ -281,8 +293,23 @@ private fun TopBars() {
         WideSpecimen("search, quiet, no icon, with a value") { SearchTopBar("harbour", DSSearchFieldTone.quiet, DSSearchFieldIcon.none) }
         WideSpecimen("search with an action") { SearchTopBar("", actions = listOf(DSBarButton("Filter", leadingIcon = DSGlyph.filter) {})) }
     }
+    Block("below") {
+        WideSpecimen("under a search") { SearchTopBar("", below = { KindsOfPlace() }) }
+        WideSpecimen("under a title") { DSTopBar("Places", actions = barActions, below = { KindsOfPlace() }) }
+    }
     Block("scroll it") { DSTopBarSize.entries.forEach { size -> WideSpecimen(size.name) { ScrollingTopBar(size) } } }
 }
+
+@Composable
+private fun KindsOfPlace() =
+    DSEdgeToEdge(kind = DSEdgeToEdgeKind.scroll) {
+        DSChips(
+            items = listOf("Harbours", "Lighthouses", "Beaches", "Gardens", "Mills").map { DSChip(it) },
+            onPress = {},
+            selection = DSChipsSelection.none,
+            accessibilityLabel = "Kinds of place",
+        )
+    }
 
 @Composable
 private fun InviteButton() =
@@ -333,6 +360,12 @@ private fun TopBarSettings() {
             SampleTopBar()
         }
     }
+    listOf("separate", "joined").forEach { group ->
+        SettingSection("topBar", "actionMaterial", hint = "With $group tonal actions.", with = tonal + ("actionGroup" to group)) {
+            SampleTopBar(barActions + addAction)
+        }
+    }
+    SettingSection("topBar", "searchFill") { SearchTopBar("", below = { KindsOfPlace() }) }
     SettingSection("topBar", "backGlyph") { SampleTopBar() }
 }
 
@@ -340,9 +373,47 @@ private val addAction = DSBarAction(DSGlyph.plus, "Add", DSIconButtonEmphasis.pr
 
 @Composable
 private fun TabBarSettings() {
-    SettingSection("tabBar", "fill") { SampleTabBar() }
-    SettingSection("tabBar", "selectedGlyph") { SampleTabBar() }
+    SettingSection("tabBar", "fill", hint = "Docked, over a screen.", with = mapOf("container" to "docked"), overAPage = true) {
+        BarOnAScreen()
+    }
+    SettingSection("tabBar", "material") { SampleTabBar() }
+    SettingSection("tabBar", "material", hint = "Docked, over a screen.", with = mapOf("container" to "docked"), overAPage = true) {
+        BarOnAScreen()
+    }
+    listOf("selectedGlyph", "glyphSize", "restColor", "restWeight", "badgeTone").forEach { key ->
+        SettingSection("tabBar", key) { SampleTabBar() }
+    }
+    val floating = mapOf("container" to "floating")
+    SettingSection("tabBar", "inset", hint = "Floating, with a round button.", listOf("sm", "screen", "xxl"), floating, overAPage = true) {
+        BarOnAScreen(true)
+    }
+    SettingSection("tabBar", "besideGap", hint = "Floating, with a round button.", listOf("xs", "sm", "lg"), floating, overAPage = true) {
+        BarOnAScreen(true)
+    }
 }
+
+/** The bar where it belongs, with a page to scroll under it. */
+@Composable
+private fun BarOnAScreen(withButton: Boolean = false) =
+    ChromeFrame(height = 300.dp, page = {}) {
+        DSScreenScaffold(
+            bottomBar = { SampleTabBar() },
+            besideBar = if (withButton) ({ DSFloatingActionButton(DSGlyph.plus, "New note", {}) }) else null,
+        ) { repeat(3) { SampleRows() } }
+    }
+
+@Composable
+private fun ToolbarSettings() {
+    SettingSection("toolbar", "material") { DSToolbar(edits, accessibilityLabel = "Page actions") }
+    SettingSection("toolbar", "material", hint = "Over a screen.", overAPage = true) {
+        ChromeFrame(height = 300.dp, page = {}) {
+            DSScreenScaffold(bottomBar = { DSToolbar(edits, accessibilityLabel = "Page actions") }) { repeat(3) { SampleRows() } }
+        }
+    }
+}
+
+@Composable
+private fun SampleDock() = DSFloatingDock(dockActions, accessibilityLabel = "Quick actions")
 
 @Composable
 private fun SampleTabs(

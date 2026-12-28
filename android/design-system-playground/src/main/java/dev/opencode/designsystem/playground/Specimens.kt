@@ -30,7 +30,8 @@ internal fun SpecimenRow(specimens: @Composable () -> Unit) {
 
 /**
  * A [Block] with [content] once for each value of one setting, whatever the current style picks. The values are the setting's options, or
- * [values] for a token. [with] sets other settings of the component that the one shown needs, such as `thumb`.
+ * [values] for a token. [with] sets other settings of the component that the one shown needs, such as `thumb`; what the catalogue says
+ * that it needs is set already. [overAPage], the [content] brings what is behind the component.
  */
 @Composable
 internal fun SettingSection(
@@ -39,19 +40,22 @@ internal fun SettingSection(
     hint: String? = null,
     values: List<String>? = null,
     with: Map<String, String> = emptyMap(),
+    overAPage: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val style = DSTheme.style
-    val shown =
-        values ?: style
-            .settings(component)
-            .first { it.key == key }
-            .spec.options
+    val settings = style.settings(component)
+    val spec = settings.first { it.key == key }.spec
+    val shown = values ?: spec.options.ifEmpty { style.catalog.settingTypes[spec.type].orEmpty() }
+    val needed = spec.needs.filter { (name, fits) -> settings.first { it.key == name }.value !in fits }.mapValues { it.value.first() }
     Block("setting: $key", hint) {
         shown.forEach { value ->
-            Specimen(value, Modifier.fillMaxWidth()) {
-                val changed = remember(style, value) { style.withSettings(mapOf(component to with + (key to value))) }
-                DSTheme(changed, DSTheme.colorTheme.id, DSTheme.isDark, content)
+            // The backdrop follows the setting shown here, not the style around.
+            Shows(null) {
+                Specimen(value, Modifier.fillMaxWidth()) {
+                    val changed = remember(style, value) { style.withSettings(mapOf(component to needed + with + (key to value))) }
+                    DSTheme(changed, DSTheme.colorTheme.id, DSTheme.isDark) { OnBackdrop(component.takeUnless { overAPage }, content) }
+                }
             }
         }
     }
@@ -65,7 +69,7 @@ internal fun Specimen(
     content: @Composable () -> Unit,
 ) {
     Column(modifier.keptInView(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        content()
+        OnBackdrop(content = content)
         ToolText(name, style = ToolType.caption, color = Tool.colors.muted)
     }
 }

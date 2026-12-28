@@ -34,6 +34,7 @@ import dev.opencode.designsystem.components.primitives.DSAvatarContent
 import dev.opencode.designsystem.components.primitives.DSAvatarSize
 import dev.opencode.designsystem.components.primitives.DSImage
 import dev.opencode.designsystem.spec.DSGlyph
+import dev.opencode.designsystem.theme.DSTheme
 
 /** Search results, made for Spotify in dark. */
 @Composable
@@ -58,26 +59,27 @@ internal fun RefSpotifySearchScreen(onBack: () -> Unit) {
                         icon = DSSearchFieldIcon.none,
                     )
                 },
+                below = { KindsOfResult() },
             )
         },
         bottomBar = { MusicTabBar(selected = 1) },
         strip = { MusicPlayer() },
         scroll = scroll,
     ) {
-        Groups {
+        // A part with a title stands closer to the one before it than the others.
+        Groups(DSTheme.space.md) {
+            DSListGroup { row { Artist("Low Tide Club", picture = 6, followed = true) } }
             ScreenColumn {
-                KindsOfResult()
-                DSListGroup { row { Artist("Low Tide Club", picture = 6, followed = true) } }
+                Part("Featuring Low Tide Club") {
+                    val covers = listOf("Harbour Hours" to 3, "Low Tide Club Radio" to 5, "Slow Trains" to 2)
+                    PageCarousel(
+                        label = "Featuring Low Tide Club",
+                        width = DSCarouselWidth.Fixed(122.dp),
+                        pages = covers.map { (name, source) -> { DSMediaTile(picture(source), tapNotice(name), title = name) } },
+                    )
+                }
+                Results()
             }
-            Part("Featuring Low Tide Club") {
-                val covers = listOf("Harbour Hours" to 3, "Low Tide Club Radio" to 5, "Slow Trains" to 2)
-                PageCarousel(
-                    label = "Featuring Low Tide Club",
-                    width = DSCarouselWidth.Fixed(122.dp),
-                    pages = covers.map { (name, source) -> { DSMediaTile(picture(source), tapNotice(name), title = name) } },
-                )
-            }
-            Results()
             Part("Music videos") {
                 val videos = listOf("Slow Trains, music video" to 2, "Harbour Hours, music video" to 3)
                 PageCarousel(

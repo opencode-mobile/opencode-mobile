@@ -75,11 +75,11 @@ internal fun VariantsSection(
     sample: ComponentSample,
     modifier: Modifier = Modifier,
 ) = PageSection("Variants", modifier) {
-    if (spec.variants.isEmpty()) Stage { Specimens(listOf("default" to spec.specimenProps(sample)), sample) }
+    if (spec.variants.isEmpty()) Stage { Specimens(spec, listOf("default" to spec.specimenProps(sample)), sample) }
     spec.variants.forEach { (axis, values) ->
-        Block(axis) { Specimens(values.map { it to spec.specimenProps(sample, axis to it) }, sample) }
+        Block(axis) { Specimens(spec, values.map { it to spec.specimenProps(sample, axis to it) }, sample) }
     }
-    sample.extra?.invoke()
+    Shows(spec.id) { sample.extra?.invoke() }
 }
 
 /** One specimen per state, in the catalogue's order. */
@@ -92,13 +92,14 @@ internal fun StatesSection(
     if (spec.states.isEmpty()) {
         ToolText("This component has one look.", Modifier.toolSides(), ToolType.caption, Tool.colors.muted)
     } else {
-        Stage { Specimens(spec.states.map { it to spec.specimenProps(sample, state = it) }, sample) }
+        Stage { Specimens(spec, spec.states.map { it to spec.specimenProps(sample, state = it) }, sample) }
     }
 }
 
 /** Specimens that hug their content flow in rows; a wide one takes a line. */
 @Composable
 private fun Specimens(
+    spec: DSComponentSpec,
     specimens: List<Pair<String, SpecimenProps>>,
     sample: ComponentSample,
 ) {
@@ -112,13 +113,16 @@ private fun Specimens(
     Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
         lines.forEach { line ->
             if (sample.wide(line.first().second)) {
-                line.forEach { (name, props) -> WideSpecimen(name) { Drawn(props, sample) } }
+                line.forEach { (name, props) -> Shows(spec.floating(props)) { WideSpecimen(name) { Drawn(props, sample) } } }
             } else {
-                SpecimenRow { line.forEach { (name, props) -> Specimen(name) { Drawn(props, sample) } } }
+                SpecimenRow { line.forEach { (name, props) -> Shows(spec.floating(props)) { Specimen(name) { Drawn(props, sample) } } } }
             }
         }
     }
 }
+
+/** The component's id, unless it stands in the page here and does not float over it. */
+private fun DSComponentSpec.floating(props: SpecimenProps): String? = id.takeIf { props.variants["placement"] != "inline" }
 
 @Composable
 private fun Drawn(

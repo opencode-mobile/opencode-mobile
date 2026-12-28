@@ -28,6 +28,7 @@ import dev.opencode.designsystem.components.feedback.DSInlineNoticeEmphasis
 import dev.opencode.designsystem.components.feedback.DSInlineNoticeTone
 import dev.opencode.designsystem.components.layout.DSEdgeToEdge
 import dev.opencode.designsystem.components.layout.DSEdgeToEdgeKind
+import dev.opencode.designsystem.components.layout.DSSplitRow
 import dev.opencode.designsystem.components.lists.DSListGroup
 import dev.opencode.designsystem.components.lists.DSListItem
 import dev.opencode.designsystem.components.lists.DSListItemLeading
@@ -38,6 +39,7 @@ import dev.opencode.designsystem.components.primitives.DSAvatar
 import dev.opencode.designsystem.components.primitives.DSAvatarSize
 import dev.opencode.designsystem.components.primitives.DSIcon
 import dev.opencode.designsystem.components.primitives.DSIconSize
+import dev.opencode.designsystem.components.primitives.DSIconTone
 import dev.opencode.designsystem.components.primitives.DSText
 import dev.opencode.designsystem.components.primitives.DSTextRole
 import dev.opencode.designsystem.components.primitives.DSTextTone
@@ -96,7 +98,7 @@ private fun Balance(
 ) = Column(verticalArrangement = Arrangement.spacedBy(DSTheme.space.xs)) {
     DSText("Total balance", tone = DSTextTone.muted)
     Line {
-        DSText(if (hidden) HIDDEN else "128.40 EUR", role = DSTextRole.title)
+        DSText(if (hidden) HIDDEN else "128.40 EUR", role = DSTextRole.heading)
         RoundButton(if (hidden) DSGlyph.eye else DSGlyph.eyeOff, if (hidden) "Show balance" else "Hide balance", onHide)
         RoundButton(DSGlyph.chart, "Insights", tapNotice("Insights"))
     }
@@ -151,8 +153,11 @@ private fun Account(
         modifier = Modifier.fillMaxWidth().padding(top = DSTheme.space.xxl),
         verticalArrangement = Arrangement.spacedBy(DSTheme.space.sm),
     ) {
+        DSSplitRow(
+            start = { DSText(name, role = DSTextRole.heading) },
+            end = { DSIcon(DSGlyph.chevronRight, size = DSIconSize.small, tone = DSIconTone.muted) },
+        )
         DSListGroup {
-            row { DSListItem(name, trailing = DSListItemTrailing.chevron, onClick = tapNotice(name)) }
             row {
                 DSListItem(
                     title = amount,

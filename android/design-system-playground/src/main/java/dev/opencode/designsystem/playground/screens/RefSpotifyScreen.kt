@@ -21,6 +21,7 @@ import dev.opencode.designsystem.components.lists.DSListItemLines
 import dev.opencode.designsystem.components.lists.DSListItemTrailing
 import dev.opencode.designsystem.components.primitives.DSAvatar
 import dev.opencode.designsystem.components.primitives.DSAvatarContent
+import dev.opencode.designsystem.components.primitives.DSAvatarSize
 import dev.opencode.designsystem.components.primitives.DSIcon
 import dev.opencode.designsystem.components.primitives.DSIconFill
 import dev.opencode.designsystem.components.primitives.DSIconSize
@@ -73,12 +74,18 @@ internal fun RefSpotifyScreen() {
             Together {
                 DSText("Slow Trains", role = DSTextRole.title, isHeading = true)
                 Line {
-                    DSAvatar("RO", content = DSAvatarContent.image, source = picture(5), accessibilityLabel = "Robin")
-                    DSText("Robin", role = DSTextRole.bodyStrong)
+                    DSAvatar(
+                        "RO",
+                        size = DSAvatarSize.tiny,
+                        content = DSAvatarContent.image,
+                        source = picture(5),
+                        accessibilityLabel = "Robin",
+                    )
+                    DSText("Robin", role = DSTextRole.label)
                 }
                 Line {
                     DSIcon(DSGlyph.globe, size = DSIconSize.small, tone = DSIconTone.muted)
-                    DSText("1h 52m", tone = DSTextTone.muted)
+                    DSText("1h 52m", role = DSTextRole.caption, tone = DSTextTone.muted)
                 }
             }
             PlaylistActions()

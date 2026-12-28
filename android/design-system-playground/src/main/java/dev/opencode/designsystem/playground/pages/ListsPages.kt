@@ -59,7 +59,9 @@ val ListsPages: PageMap =
             },
         "listGroup" to ComponentSample(wide, extra = { ValueRows() }) { TripGroup() },
         "sectionHeader" to
-            ComponentSample(wide) { DSSectionHeader("This week", action = it.variant("action"), actionContent = "See all") },
+            ComponentSample(wide, settings = { SettingSection("sectionHeader", "color") { DSSectionHeader("This week") } }) {
+                DSSectionHeader("This week", action = it.variant("action"), actionContent = "See all")
+            },
         "keyValueRow" to
             ComponentSample(wide, extra = { LongValues() }) { DSKeyValueRow("Departure", "Friday 9:40", layout = it.variant("layout")) },
         "accordion" to
@@ -229,6 +231,7 @@ private fun MoreButton() = DSIconButton(DSGlyph.more, "More", {}, emphasis = DSI
 @Composable
 private fun ListItemSettings() {
     SettingSection("listItem", "selected") { ReminderRow(selected = true) }
+    SettingSection("listItem", "valueColor") { DSListItem("Tickets", trailing = DSListItemTrailing.value, trailingValue = "2 booked") }
     SettingSection(
         component = "listItem",
         key = "selectedRadius",

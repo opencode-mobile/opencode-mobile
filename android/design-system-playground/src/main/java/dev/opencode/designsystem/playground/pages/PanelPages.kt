@@ -50,6 +50,7 @@ import dev.opencode.designsystem.components.primitives.DSSamplePicture
 import dev.opencode.designsystem.components.primitives.DSText
 import dev.opencode.designsystem.components.primitives.DSTextRole
 import dev.opencode.designsystem.components.primitives.DSTextTone
+import dev.opencode.designsystem.playground.BackdropPage
 import dev.opencode.designsystem.playground.Block
 import dev.opencode.designsystem.playground.ComponentSample
 import dev.opencode.designsystem.playground.SettingSection
@@ -75,7 +76,7 @@ internal val PanelPages: PageMap =
                 if (it.state == "closed") StreakPopover(edge, align) else OpenPopover(edge, align)
             },
         "contextMenu" to
-            ComponentSample({ it.state == "closed" }, settings = { SettingSection("contextMenu", "lift") { OpenContextMenu() } }) {
+            ComponentSample({ it.state == "closed" }, settings = { ContextMenuSettings() }) {
                 if (it.state == "closed") WalkMenu() else OpenContextMenu()
             },
         "imageViewer" to
@@ -187,7 +188,10 @@ private fun StreakPopover(
 private fun OpenPopover(
     edge: DSPopoverEdge,
     align: DSPopoverAlign,
-) = ChromeFrame(height = 250.dp.withText(), page = {}) {
+) = ChromeFrame(
+    height = 250.dp.withText(),
+    page = { if (DSTheme.component("popover").asksForGlass("material")) BackdropPage() },
+) {
     Box(Modifier.fillMaxWidth().align(Alignment.Center).padding(horizontal = DSTheme.space.screen), Alignment.Center) {
         DSInlineOverlays { StreakPopover(edge, align, held = true) }
     }
@@ -195,6 +199,7 @@ private fun OpenPopover(
 
 @Composable
 private fun PopoverSettings() {
+    SettingSection("popover", "material") { OpenPopover(DSPopoverEdge.below, DSPopoverAlign.start) }
     SettingSection("popover", "arrow") { OpenPopover(DSPopoverEdge.below, DSPopoverAlign.start) }
     SettingSection(
         "popover",
@@ -249,6 +254,9 @@ private fun OpenContextMenu() =
             }
         },
     ) { DSInlineOverlays { WalkMenu(Modifier.padding(top = DSTheme.size.row + DSTheme.space.md), held = true) } }
+
+@Composable
+private fun ContextMenuSettings() = listOf("lift", "material").forEach { key -> SettingSection("contextMenu", key) { OpenContextMenu() } }
 
 // ---------- Image Viewer ----------
 

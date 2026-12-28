@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import dev.opencode.designsystem.components.navigation.DSMiniPlayer
 import dev.opencode.designsystem.components.navigation.DSMiniPlayerAction
 import dev.opencode.designsystem.components.navigation.DSTabBar
@@ -50,7 +51,9 @@ internal fun MusicPlayer() {
     )
 }
 
-/** Parts in groups: `lg` apart inside a [ScreenColumn], and the groups `xl`. */
+/** Parts in groups: `lg` apart inside a [ScreenColumn], and the groups [gap]. */
 @Composable
-internal fun Groups(content: @Composable ColumnScope.() -> Unit) =
-    Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(DSTheme.space.xl), content = content)
+internal fun Groups(
+    gap: Dp = DSTheme.space.xl,
+    content: @Composable ColumnScope.() -> Unit,
+) = Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(gap), content = content)
