@@ -15,5 +15,4 @@
 .screen-traderepublic-blocks .down > rect { fill: color-mix(in srgb, var(--ds-color-danger) 60%, var(--ds-color-bg)); }
 /* The code in the middle, and the glyph of the last key under the digits. */
 .screen-traderepublic-code { display: grid; justify-items: center; gap: var(--ds-space-xl); }
-.screen-traderepublic-code .ds-codeInput-cells { justify-content: center; }
 .screen-traderepublic-back { display: grid; place-items: center; block-size: 100%; }
