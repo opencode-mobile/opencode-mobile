@@ -23,7 +23,9 @@ public struct DSTopBar: View {
     private let onLeading: () -> Void
     private let leadingContent: AnyView?
     private let actionsContent: AnyView?
+    private let below: AnyView?
     @Environment(\.dsTheme) private var theme
+    @DSGlassReader private var glassRoom
     @Environment(\.dsScreenIsScrolled) private var screenIsScrolled
     @Environment(\.dsScreenHasWash) private var screenHasWash
     @Environment(\.dsPreviewState) private var previewState
@@ -44,11 +46,12 @@ public struct DSTopBar: View {
     ///     Scaffold there is no `menu` button.
     ///   - leadingContent: Takes the place of that button: a compact Button with a label, or an Avatar.
     ///   - actionsContent: Follows `actions`, for compact Buttons with a label.
+    ///   - below: One part under the row that stays with the bar, such as Chips under a `search`.
     ///
     /// When the bar's buttons do not fit on one line, those with a glyph drop their label, from the end and a primary
     /// one last. A regular title counts with at least its start, and a `search` with a width to type in. If that is not
     /// enough, the actions wrap to a line of their own while a label is left.
-    public init<LeadingContent: View, ActionsContent: View>(
+    public init<LeadingContent: View, ActionsContent: View, Below: View>(
         _ title: String? = nil,
         subtitle: String? = nil,
         status: DSStatusLabel.Tone? = nil,
@@ -60,7 +63,8 @@ public struct DSTopBar: View {
         actions: [DSBarAction] = [],
         onLeading: @escaping () -> Void = {},
         @ViewBuilder leadingContent: () -> LeadingContent = { EmptyView() },
-        @ViewBuilder actionsContent: () -> ActionsContent = { EmptyView() }
+        @ViewBuilder actionsContent: () -> ActionsContent = { EmptyView() },
+        @ViewBuilder below: () -> Below = { EmptyView() }
     ) {
         self.title = title
         self.subtitle = subtitle
@@ -74,6 +78,7 @@ public struct DSTopBar: View {
         self.onLeading = onLeading
         self.leadingContent = LeadingContent.self == EmptyView.self ? nil : AnyView(leadingContent())
         self.actionsContent = ActionsContent.self == EmptyView.self ? nil : AnyView(actionsContent())
+        self.below = Below.self == EmptyView.self ? nil : AnyView(below())
     }
 
     public var body: some View {
@@ -82,8 +87,28 @@ public struct DSTopBar: View {
         let rule = style.stroke("rule")
         let showsRule = isScrolled || style.option("ruleAlways") == "true"
         let showsLargeTitle = size == .large && !isScrolled && title != nil && search == nil
+        let look = rowLook(isCentered: align == .center)
         VStack(spacing: 0) {
-            DSTopBarRow(look: rowLook(isCentered: align == .center)) {
+            row(style, look: look, align: align, showsLargeTitle: showsLargeTitle)
+                .padding(.horizontal, theme.space.screen)
+                .padding(.top, theme.space.xs)
+                .padding(.bottom, below == nil ? theme.space.xs : 0)
+                .dsClearOfWindowControls(.leading)
+            below?.padding(.vertical, theme.space.sm).frame(maxWidth: .infinity, alignment: .leading).dsScreenInset()
+        }
+        .padding(.bottom, rule)
+        .overlay(alignment: .bottom) {
+            Rectangle().fill(theme.colors.border).frame(height: rule).opacity(showsRule ? 1 : 0)
+                .ignoresSafeArea(edges: .horizontal).accessibilityHidden(true)
+        }
+        .background(background(style), ignoresSafeAreaEdges: [.top, .horizontal])
+        .animation(theme.motion.animation(.quick), value: isScrolled)
+        .accessibilityElement(children: .contain)
+    }
+
+    private func row(_ style: DSComponentStyle, look: DSTopBarRow.Look, align: TitleAlign, showsLargeTitle: Bool) -> some View {
+        VStack(spacing: 0) {
+            DSTopBarRow(look: look) {
                 // A short field lies lower than the buttons, which would be read first by their place.
                 leadingSide.accessibilitySortPriority(search == nil ? 0 : 3)
                 if let search {
@@ -104,6 +129,7 @@ public struct DSTopBar: View {
             .frame(minHeight: theme.size.controlLg)
             // Larger icons would leave the title no room.
             .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+            .dsGlassGroup(gap: look.gap)
             if showsLargeTitle {
                 titles(style.text("largeTitleText"), align: align, isLarge: true)
                     .frame(maxWidth: .infinity, alignment: align == .center ? .center : .leading)
@@ -112,23 +138,13 @@ public struct DSTopBar: View {
                     .transition(.opacity)
             }
         }
-        .padding(.horizontal, theme.space.screen)
-        .padding(.vertical, theme.space.xs)
-        .dsClearOfWindowControls(.leading)
-        .padding(.bottom, rule)
-        .overlay(alignment: .bottom) {
-            Rectangle().fill(theme.colors.border).frame(height: rule).opacity(showsRule ? 1 : 0)
-                .ignoresSafeArea(edges: .horizontal).accessibilityHidden(true)
-        }
-        .background(background(style.option("fill", as: Fill.self)), ignoresSafeAreaEdges: [.top, .horizontal])
-        .animation(theme.motion.animation(.quick), value: isScrolled)
-        .accessibilityElement(children: .contain)
     }
 
     private var isScrolled: Bool { isMarkedScrolled || screenIsScrolled }
 
-    private func background(_ fill: Fill) -> Color {
-        switch fill {
+    private func background(_ style: DSComponentStyle) -> Color {
+        if search != nil, style.option("searchFill") == "raised" { return theme.colors.surfaceRaised }
+        return switch style.option("fill", as: Fill.self) {
         case _ where screenHasWash && !isScrolled: .clear
         case .bg: theme.colors.bg
         case .surface: theme.colors.surface
@@ -197,7 +213,7 @@ public struct DSTopBar: View {
         case .iconMd: .medium
         case .iconLg: .large
         }
-        return DSBarButtonLook(circle: hasCircles ? style.size("actionSize") : nil, stroke: style.stroke("actionStroke"), glyph: glyph)
+        return DSBarButtonLook(circle: hasCircles ? style.size("actionSize") : nil, stroke: style.stroke("actionStroke"), glyph: glyph, isGlass: style.isGlass("actionMaterial", in: glassRoom))
     }
 
     /// Moves a plain icon button out so its glyph, not its empty frame, lines up with the page edge. The
@@ -226,6 +242,7 @@ public struct DSTopBar: View {
             }
         }
         .environment(\.dsBarGlyph, look.glyph)
+        .environment(\.dsKeepsGlyphColor, true)
         .layoutValue(key: DSTopBarSide.self, value: .leading)
     }
 
@@ -243,6 +260,7 @@ public struct DSTopBar: View {
             actionsContent.environment(\.dsBarButtonHeight, look.circle)
         }
         .environment(\.dsBarGlyph, look.glyph)
+        .environment(\.dsKeepsGlyphColor, true)
         .dsTouchGap(horizontal: hasCircles || actionsContent != nil ? theme.space.sm : theme.space.xs)
         .layoutValue(key: DSTopBarSide.self, value: .trailing)
     }
@@ -275,7 +293,7 @@ public struct DSTopBar: View {
             }
         }
         .dsTouchGap(horizontal: 0)
-        .dsBox(DSBox(theme.fill(.sunken, stroke: look.stroke), radius: theme.shape.full))
+        .dsBox(DSBox(theme.fill(.sunken, stroke: look.stroke), radius: theme.shape.full).glass(look.isGlass))
     }
 }
 

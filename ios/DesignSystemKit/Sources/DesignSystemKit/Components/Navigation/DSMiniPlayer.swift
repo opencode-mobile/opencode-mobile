@@ -35,6 +35,7 @@ public struct DSMiniPlayer: View {
     @State private var isPressed = false
     @State private var isFocused = false
     @Environment(\.dsTheme) private var theme
+    @DSGlassReader private var glassRoom
 
     /// The least width of the words.
     private static let words: CGFloat = 96
@@ -67,7 +68,7 @@ public struct DSMiniPlayer: View {
     public var body: some View {
         let style = theme.component("miniPlayer")
         let fill = theme.fill(self.fill(style), stroke: style.stroke("stroke"))
-        let box = DSBox(fill, radius: style.radius("radius"), elevation: style.elevation("elevation"))
+        let box = DSBox(fill, radius: style.radius("radius"), elevation: style.elevation("elevation")).glass(style.isGlass("material", in: glassRoom))
         let padding = style.space("padding")
         DSPressPhase(isPressed: isPressed) { isPressed in
             ViewThatFits(in: .horizontal) {
@@ -82,7 +83,7 @@ public struct DSMiniPlayer: View {
             .modifier(MiniPlayerProgress(bar: bar(style), alignment: place(style) == .top ? .top : .bottom, box: box, inset: place(style) == .inset ? padding : nil))
             .modifier(DSBoxModifier(box: box, isPressed: isPressed))
             .dsFocusRing(radius: box.radius, isFocused: isFocused)
-            .dsDimsWhenDisabled()
+            .dsDimsWhenDisabled(isGlass: box.isGlass)
             .animation(theme.motion.animation(.quick), value: isPressed)
         }
         .accessibilityElement(children: .contain)

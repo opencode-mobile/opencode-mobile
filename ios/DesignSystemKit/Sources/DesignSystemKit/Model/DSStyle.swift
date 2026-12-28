@@ -108,6 +108,10 @@ public struct DSTextStyle: Decodable, Sendable, Equatable {
     public let tracking: CGFloat
     public let `case`: Case
 
+    func weighing(_ weight: Int) -> DSTextStyle {
+        DSTextStyle(family: family, size: size, weight: weight, lineHeight: lineHeight, tracking: tracking, case: `case`)
+    }
+
     /// The font at `size`, or at a size already scaled for Dynamic Type.
     public func font(size scaled: CGFloat? = nil) -> Font {
         .system(size: scaled ?? size, weight: fontWeight, design: design)

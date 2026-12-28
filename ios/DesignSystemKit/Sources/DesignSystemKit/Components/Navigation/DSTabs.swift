@@ -88,7 +88,7 @@ public struct DSTabs<ID: Hashable>: View {
             }
                 .padding(.horizontal, width == .fill ? theme.space.xs : style.space("padX"))
                 .frame(maxWidth: width == .fill ? .infinity : nil, minHeight: indicator == .pill ? theme.size.controlMd : theme.size.touch)
-                // Between label and icon, as tall as the pill.
+                // Between label and icon.
                 .overlayPreferenceValue(DSTabsMark.self) { icon in
                     if indicator == .pill, let icon { DSTabsMarkLine(icon: icon) }
                 }
@@ -111,14 +111,15 @@ private struct DSTabsMarkLine: View {
     let icon: Anchor<CGRect>
     @Environment(\.dsTheme) private var theme
     @Environment(\.layoutDirection) private var direction
+    @DSIconScale private var iconScale
 
     var body: some View {
         GeometryReader { area in
-            let place = area[icon]
+            let place = area[icon], height = theme.size.iconMd * iconScale
             Rectangle()
                 .fill(theme.colors.borderStrong)
-                .frame(width: theme.stroke.hairline, height: area.size.height)
-                .offset(x: (direction == .rightToLeft ? area.size.width - place.maxX : place.minX) - theme.space.sm)
+                .frame(width: theme.stroke.hairline, height: height)
+                .offset(x: (direction == .rightToLeft ? area.size.width - place.maxX : place.minX) - theme.space.sm, y: (area.size.height - height) / 2)
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)

@@ -25,7 +25,7 @@ public extension DSTheme {
     /// `stroke` is the component's stroke setting; the fill decides whether and in which colour it is drawn.
     func fill(_ fill: DSFill, tone: DSTone = .neutral, stroke width: CGFloat = 0) -> DSFillStyle {
         func bordered(_ background: Color, _ content: Color) -> DSFillStyle {
-            DSFillStyle(background: background, content: content, border: width > 0 ? colors.border : nil, borderWidth: width)
+            DSFillStyle(background: background, content: content, border: width > 0 && !isWash(background) ? colors.border : nil, borderWidth: width)
         }
         switch fill {
         case .solid:

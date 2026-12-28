@@ -52,6 +52,8 @@ public final class PlaygroundModel {
     public let isCapturing: Bool
     /// Asks for the window to be wide, for captures on a tablet: `-dsSize wide`.
     public let wantsLandscape: Bool
+    /// Draws glass as a system without it does, for captures of the fallback: `-dsGlass off`.
+    public let hidesGlass: Bool
 
     public init(arguments: UserDefaults = .standard, library: DSLibrary = .shared, isBuilt: (String) -> Bool = { _ in true }) {
         self.library = library
@@ -62,6 +64,7 @@ public final class PlaygroundModel {
         themes = theme.map { [style.id: $0.id] } ?? [:]
         isCapturing = arguments.string(forKey: "dsCaptureToken") != nil
         wantsLandscape = arguments.string(forKey: "dsSize") == "wide"
+        hidesGlass = arguments.string(forKey: "dsGlass") == "off"
         isDark = ["light": false, "dark": true][arguments.string(forKey: "dsMode") ?? ""]
         compare = CompareChoice(current: style.id, styles: library.styles.map(\.id))
 

@@ -166,6 +166,7 @@ struct ListsTests {
             VStack {
                 DSListItem("Morning walk", isSelected: true, action: {})
                 DSListItem("Morning walk", subtitle: "Along the river", lines: .two, leading: .icon, action: {}) { DSIcon(.star) }
+                DSListItem("Distance", trailing: .value, trailingContent: { Text("4 km") })
             }
         case "listGroup":
             DSListGroup(header: "Weekend trip", footer: "Shared") {

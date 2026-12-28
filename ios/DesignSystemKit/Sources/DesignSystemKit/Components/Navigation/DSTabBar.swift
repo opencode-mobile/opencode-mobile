@@ -44,6 +44,7 @@ public struct DSTabBar<ID: Hashable>: View {
     @Binding private var selection: ID
     private let labels: Labels
     @Environment(\.dsTheme) private var theme
+    @DSGlassReader private var glassRoom
     @Environment(\.dsPreviewState) private var previewState
     @Environment(\.dsBarPlacement) private var placement
     @Environment(\.dsHidesTabBar) private var isHidden
@@ -65,23 +66,29 @@ public struct DSTabBar<ID: Hashable>: View {
         let stroke = style.stroke("stroke")
         let isPadded = style.option("indicator", as: DSTabBarIndicator.self) == .pill
         let floats = style.option("container", as: DSTabBarContainer.self) == .floating
-        let padding = isPadded ? theme.space.xs : 0, floating = DSBox(fill(style, stroke: stroke), radius: style.radius("radius"), elevation: style.elevation("elevation"))
+        let fades = theme.tabBarFades, isGlass = style.isGlass("material", in: glassRoom)
+        let padding = isPadded ? theme.space.xs : 0
+        let floating = DSBox(fill(style, stroke: stroke), radius: style.radius("radius"), elevation: style.elevation("elevation")).glass(isGlass)
         return row(style, spacing: floats ? theme.space.xxs : 0)
+            .dsOnGlass(isGlass)
             .padding(floats ? theme.space.xs : padding)
             // A docked bar runs on under a button beside its items.
             .padding(.vertical, !floats && placement.trailing != nil && !isPadded ? theme.space.xs : 0)
             .padding(.trailing, floats ? 0 : placement.trailing.map { $0 - padding } ?? 0)
-            .padding(.top, floats ? 0 : stroke)
+            .padding(.top, floats || fades ? 0 : stroke)
             .modifier(DSGroupBox(box: floats ? floating : nil))
             .overlay(alignment: .top) {
-                if !floats {
+                if !floats, !fades, !isGlass, !theme.isOnGlass {
                     Rectangle().fill(theme.colors.border).frame(height: stroke).ignoresSafeArea(edges: .horizontal).accessibilityHidden(true)
                 }
             }
             // One shape out to the edges of the screen, or its shadow would show under the items.
             .background {
-                if !floats {
-                    Color.clear.dsBox(DSBox(fill(style), radius: theme.shape.none, elevation: style.elevation("elevation")))
+                if fades {
+                    DSTabBarFade()
+                } else if !floats {
+                    Color.clear.dsBox(DSBox(fill(style), radius: theme.shape.none, elevation: style.elevation("elevation")).glass(isGlass))
+                        .dsGlassStaysBehind()
                         .ignoresSafeArea(edges: [.bottom, .horizontal])
                 }
             }
@@ -92,7 +99,7 @@ public struct DSTabBar<ID: Hashable>: View {
 
     private func fill(_ style: DSComponentStyle, stroke: CGFloat = 0) -> DSFillStyle {
         var fill = theme.fill(.surface, stroke: stroke)
-        fill.background = style.color("fill")
+        if !theme.isOnGlass { fill.background = style.option("fill", as: DSTabBarFill.self) == .surface ? theme.colors.surface : theme.colors.bg }
         return fill
     }
 
@@ -115,6 +122,38 @@ public struct DSTabBar<ID: Hashable>: View {
 
 private enum DSTabBarIndicator: String, CaseIterable { case none, pill, bar, block }
 enum DSTabBarContainer: String, CaseIterable { case docked, floating }
+private enum DSTabBarFill: String, CaseIterable { case surface, bg, fade }
+private enum DSTabBarGlyphSize: String, CaseIterable { case iconMd, iconLg }
+private enum DSTabBarRestWeight: String, CaseIterable { case same, regular }
+
+extension DSTheme {
+    /// Whether the page fades out behind the Tab Bar. A floating one has a fill of its own.
+    var tabBarFades: Bool {
+        let style = component("tabBar")
+        return style.option("fill", as: DSTabBarFill.self) == .fade && style.option("container", as: DSTabBarContainer.self) == .docked
+    }
+}
+
+/// The page's end behind a bar without a fill: nothing above the bar, most of it at the bar's edge and all of it at the
+/// bottom of the screen.
+private struct DSTabBarFade: View {
+    @Environment(\.dsTheme) private var theme
+
+    var body: some View {
+        let reach = theme.size.touch * 2, color = theme.colors.bgSubtle
+        GeometryReader { area in
+            LinearGradient(stops: [
+                Gradient.Stop(color: color.opacity(0), location: 0),
+                Gradient.Stop(color: color.opacity(0.8), location: min(1, reach / max(1, area.size.height))),
+                Gradient.Stop(color: color, location: 1),
+            ], startPoint: .top, endPoint: .bottom)
+        }
+        .padding(.top, -reach)
+        .ignoresSafeArea(edges: [.bottom, .horizontal])
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
 
 private struct DSTabBarButton<ID: Hashable>: View {
     let item: DSTabBarItem<ID>
@@ -133,12 +172,12 @@ private struct DSTabBarButton<ID: Hashable>: View {
         let isRound = indicator == .pill || style.option("container", as: DSTabBarContainer.self) == .floating
         Button(action: action) {
             VStack(spacing: theme.space.xxs) {
-                DSIcon(item.glyph, fill: isSelected ? style.option("selectedGlyph", as: DSIcon.Fill.self) : .outline)
+                DSIcon(item.glyph, size: glyphSize, fill: isSelected ? style.option("selectedGlyph", as: DSIcon.Fill.self) : .outline)
                     .overlay(alignment: .bottomLeading) {
                         if let badge = item.badge { mark(badge) }
                     }
                 if labels == .always || labels == .selected && isSelected {
-                    Text(item.label).dsTextStyle(style.text("text")).lineLimit(1)
+                    label(style.text("text"), isQuiet: !isSelected && style.option("restWeight", as: DSTabBarRestWeight.self) == .regular)
                 }
             }
             .padding(theme.space.xs)
@@ -156,22 +195,31 @@ private struct DSTabBarButton<ID: Hashable>: View {
         .accessibilityShowsLargeContentViewer { Text(item.label) }
     }
 
+    private var glyphSize: DSIcon.Size { style.option("glyphSize", as: DSTabBarGlyphSize.self) == .iconLg ? .large : .medium }
+
+    /// A quiet label takes the room of the bolder one, so nothing moves when it is selected.
+    private func label(_ text: DSTextStyle, isQuiet: Bool) -> some View {
+        Text(item.label).dsTextStyle(text).lineLimit(1).opacity(isQuiet ? 0 : 1)
+            .overlay { if isQuiet { Text(item.label).dsTextStyle(text.weighing(400)).lineLimit(1) } }
+    }
+
     /// Hangs off the icon's top trailing corner without covering the middle of the glyph.
     private func mark(_ badge: DSTabBarBadge) -> some View {
-        Group {
+        let tone = style.option("badgeTone", as: DSBadge.Tone.self), side = glyphSize.length(theme) * iconScale
+        return Group {
             switch badge {
-            case let .count(count, _): DSBadge(kind: .count, count: count)
-            case .dot: DSBadge()
+            case let .count(count, _): DSBadge(kind: .count, tone: tone, count: count)
+            case .dot: DSBadge(tone: tone)
             }
         }
         .fixedSize()
-        .padding(.leading, theme.size.iconMd * iconScale * 0.75)
-        .padding(.bottom, theme.size.iconMd * iconScale * 0.4)
+        .padding(.leading, side * 0.75)
+        .padding(.bottom, side * 0.4)
         .accessibilityHidden(true)
     }
 
     private func fill(_ indicator: DSTabBarIndicator, _ colors: DSSelectionColors) -> DSFillStyle {
-        guard isSelected else { return .plain(theme.colors.textMuted) }
+        guard isSelected else { return .plain(style.color("restColor")) }
         return switch indicator {
         case .none, .bar: .plain(colors.line)
         case .pill: colors.pill

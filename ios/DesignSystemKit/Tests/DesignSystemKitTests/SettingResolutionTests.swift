@@ -69,6 +69,7 @@ struct SettingResolutionTests {
                     let allowed: [String] = switch resolved.setting.type {
                     case "radius": DSRadiusStep.allCases.map(\.rawValue)
                     case "stroke": DSStrokeStep.allCases.map(\.rawValue)
+                    case "material": DSMaterial.allCases.map(\.rawValue)
                     case "elevation": DSElevationLevel.allCases.map(\.rawValue)
                     case "space": DSSpaceStep.allCases.map(\.rawValue)
                     case "size": DSSizeStep.allCases.map(\.rawValue)

@@ -5,6 +5,7 @@ public struct DSFloatingDock: View {
     private let actions: [DSBarAction]
     private let label: String?
     @Environment(\.dsTheme) private var theme
+    @DSGlassReader private var glassRoom
 
     public init(_ actions: [DSBarAction], accessibilityLabel: String? = nil) {
         self.actions = actions
@@ -21,7 +22,7 @@ public struct DSFloatingDock: View {
         }
         .dsTouchGap(horizontal: theme.space.sm)
         .padding(theme.space.sm + stroke)
-        .dsBox(DSBox(fill, radius: style.radius("radius"), elevation: style.elevation("elevation")))
+        .dsBox(DSBox(fill, radius: style.radius("radius"), elevation: style.elevation("elevation")).glass(style.isGlass("material", in: glassRoom)))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(label ?? "")
     }

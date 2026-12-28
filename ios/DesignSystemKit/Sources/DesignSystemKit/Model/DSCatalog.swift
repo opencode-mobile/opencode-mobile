@@ -92,4 +92,6 @@ public struct DSSetting: Decodable, Sendable {
     public let options: [String]?
     public let `default`: String
     public let note: String?
+    /// Other settings of the component, and the values with which this one works.
+    public let needs: [String: [String]]?
 }

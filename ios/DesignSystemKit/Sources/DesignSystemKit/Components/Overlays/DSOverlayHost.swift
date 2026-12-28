@@ -155,6 +155,7 @@ struct DSFirstFocus: View {
                 controller.rootView = AnyView(content(controller)
                     .environment(\.dsTheme, outer.dsTheme)
                     .environment(\.colorScheme, outer.colorScheme)
+                    .environment(\.dsDrawsGlass, outer.dsDrawsGlass)
                     .environment(\.dynamicTypeSize, outer.dynamicTypeSize)
                     .environment(\.layoutDirection, outer.layoutDirection)
                     .environment(\.locale, outer.locale)

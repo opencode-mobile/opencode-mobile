@@ -53,6 +53,7 @@ public struct DSScreenScaffold<
     /// How far the wash has moved up with the content.
     @State private var washShift: CGFloat = 0
     @Environment(\.dsTheme) private var theme
+    @DSGlassReader private var glassRoom
     @Environment(\.dsHasSide) private var isBesideSide
 
     /// How far content has to move before it counts as scrolled. More than nothing, so a large title that
@@ -146,6 +147,8 @@ public struct DSScreenScaffold<
                             }
                             // The bar's own fill goes on under the keyboard, which has round corners.
                             .safeAreaPadding(.bottom, barStays ? 0 : covered)
+                            // The page fades out under what floats too.
+                            .zIndex(theme.tabBarFades ? -1 : 0)
                     }
                 }
         }
@@ -190,18 +193,21 @@ public struct DSScreenScaffold<
 
     @ViewBuilder private func bottom(padX: CGFloat, hasSide: Bool) -> some View {
         let gap = max(0, theme.space.md - safeBottom)
+        let tabBar = theme.component("tabBar"), floats = tabBar.option("container", as: DSTabBarContainer.self) == .floating
+        let inset = floats ? tabBar.space("inset") : padX, besideGap = tabBar.space("besideGap")
         if hasSide {
             bottomBar.environment(\.dsHidesTabBar, true)
         } else if BesideTabBar.self == EmptyView.self {
-            bottomBar.environment(\.dsBarPlacement, DSBarPlacement(margin: padX, bottomGap: gap))
+            bottomBar.environment(\.dsBarPlacement, DSBarPlacement(margin: inset, bottomGap: gap))
         } else {
-            let floats = theme.component("tabBar").option("container", as: DSTabBarContainer.self) == .floating
             // Over a docked bar, which keeps this much free under it.
             let room = theme.size.controlLg + theme.space.sm * 2 + padX
-            DSBarWithButton(gap: floats ? theme.space.sm : nil) {
-                bottomBar.environment(\.dsBarPlacement, DSBarPlacement(margin: padX, trailing: floats ? 0 : room))
-                besideTabBar.padding(.trailing, padX)
+            DSBarWithButton(gap: floats ? besideGap : nil) {
+                bottomBar.environment(\.dsBarPlacement, DSBarPlacement(margin: inset, trailing: floats ? 0 : room))
+                // It lies on a docked bar.
+                besideTabBar.padding(.trailing, inset).dsOnGlass(!floats && tabBar.isGlass("material", in: glassRoom))
             }
+            .dsGlassGroup(gap: besideGap)
             .padding(.bottom, floats ? gap : 0)
         }
     }

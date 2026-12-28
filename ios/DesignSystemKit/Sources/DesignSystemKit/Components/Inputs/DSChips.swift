@@ -154,7 +154,7 @@ extension DSTheme {
     func chipBox(_ style: DSComponentStyle, isSelected: Bool) -> DSBox {
         let stroke = style.stroke("stroke")
         let look: DSFillStyle = if isSelected {
-            style.option("selectedFill") == "neutral" ? fill(.sunken) : fill(style.fill("selectedFill"), tone: .accent, stroke: stroke)
+            style.option("selectedFill") == "neutral" ? selected(fill(.sunken)) : fill(style.fill("selectedFill"), tone: .accent, stroke: stroke)
         } else {
             style.option("fill") == "ghost" ? .plain(colors.textMuted) : fill(style.fill("fill"), stroke: stroke)
         }

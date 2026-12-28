@@ -19,7 +19,17 @@ public struct DSAvatarGroupItem {
 
 /// A few people or things in one line, read as one. Of more than four, the last place counts the rest.
 public struct DSAvatarGroup: View {
-    public typealias Size = DSAvatar.Size
+    public enum Size: String, CaseIterable, Sendable {
+        case small, medium, large
+
+        fileprivate var avatar: DSAvatar.Size {
+            switch self {
+            case .small: .small
+            case .medium: .medium
+            case .large: .large
+            }
+        }
+    }
 
     private let avatars: [DSAvatarGroupItem]
     private let size: Size
@@ -41,9 +51,9 @@ public struct DSAvatarGroup: View {
         HStack(spacing: theme.component("avatarGroup").space("gap")) {
             ForEach(shown.indices, id: \.self) { index in
                 let item = shown[index]
-                DSAvatar(item.initials, size: size, content: item.content, glyph: item.glyph, source: item.source)
+                DSAvatar(item.initials, size: size.avatar, content: item.content, glyph: item.glyph, source: item.source)
             }
-            if shown.count < avatars.count { DSAvatar("+\(min(Self.highestCount, avatars.count - shown.count))", size: size) }
+            if shown.count < avatars.count { DSAvatar("+\(min(Self.highestCount, avatars.count - shown.count))", size: size.avatar) }
         }
         .fixedSize()
         // The line cannot wrap, so it does not grow with the text either.

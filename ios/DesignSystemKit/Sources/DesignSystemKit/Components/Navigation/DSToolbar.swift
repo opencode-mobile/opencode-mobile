@@ -10,6 +10,7 @@ public struct DSToolbar: View {
     private let actions: [DSBarAction]
     private let content: AnyView?
     @Environment(\.dsTheme) private var theme
+    @DSGlassReader private var glassRoom
 
     public init(_ actions: [DSBarAction], placement: Placement = .bottom, accessibilityLabel: String? = nil) {
         self.actions = actions
@@ -31,7 +32,8 @@ public struct DSToolbar: View {
         let stroke = style.stroke("stroke")
         let elevation = style.elevation("elevation")
         let isInline = placement == .inline
-        let background = style.option("fill", as: Fill.self) == .bg ? theme.colors.bg : theme.colors.surface
+        let isGlass = style.isGlass("material", isInPlace: !isInline, in: glassRoom)
+        let background = theme.isOnGlass ? theme.colors.surface : style.option("fill", as: Fill.self) == .bg ? theme.colors.bg : theme.colors.surface
         let row = HStack(spacing: theme.space.xs) {
             ForEach(actions.indices, id: \.self) { index in
                 DSBarActionButton(actions[index]).frame(maxWidth: isInline ? nil : .infinity)
@@ -49,6 +51,8 @@ public struct DSToolbar: View {
         .padding(.horizontal, isInline ? theme.space.xs : content == nil ? theme.space.sm : theme.space.screen)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(label ?? "")
+        .environment(\.dsKeepsGlyphColor, true)
+        .dsOnGlass(isGlass)
 
         if isInline {
             row.padding(stroke)
@@ -58,11 +62,12 @@ public struct DSToolbar: View {
             row.padding(.top, stroke)
                 .frame(maxWidth: .infinity, minHeight: theme.size.controlLg)
                 .overlay(alignment: .top) {
-                    Rectangle().fill(theme.colors.border).frame(height: stroke).ignoresSafeArea(edges: .horizontal).accessibilityHidden(true)
+                    Rectangle().fill(theme.colors.border).frame(height: stroke).opacity(isGlass || theme.isOnGlass ? 0 : 1).ignoresSafeArea(edges: .horizontal).accessibilityHidden(true)
                 }
                 // One shape out to the edges of the screen, or its shadow would show under the buttons.
                 .background {
-                    Color.clear.dsBox(DSBox(fill(background, 0), radius: theme.shape.none, elevation: elevation))
+                    Color.clear.dsBox(DSBox(fill(background, 0), radius: theme.shape.none, elevation: elevation).glass(isGlass))
+                        .dsGlassStaysBehind()
                         .ignoresSafeArea(edges: [.bottom, .horizontal])
                 }
         }

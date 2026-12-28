@@ -36,7 +36,8 @@ struct FeedbackTests {
     @Test(arguments: ["progressBar", "progressRing", "inlineNotice", "banner", "snackbar", "emptyState", "statusLabel"])
     func everySettingChangesTheDrawing(id: String) throws {
         let component = try #require(DSLibrary.shared.catalog.component(id))
-        for (key, setting) in component.settings {
+        // Glass is the system's, and these tests run without it.
+        for (key, setting) in component.settings where setting.type != "material" {
             let words: [String]
             switch setting.type {
             case "stroke": words = ["none", "thick"]

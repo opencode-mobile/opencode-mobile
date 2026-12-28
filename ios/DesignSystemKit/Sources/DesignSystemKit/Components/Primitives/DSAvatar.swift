@@ -3,7 +3,8 @@ import SwiftUI
 /// A person or thing as initials, an icon or a picture. The initials also show while the picture loads
 /// or when it fails. Hidden from VoiceOver unless it has a label, for use next to the name.
 public struct DSAvatar: View {
-    public enum Size: String, CaseIterable, Sendable { case small, medium, large }
+    /// `tiny` stands beside a line of small text. It shows one initial and no badge.
+    public enum Size: String, CaseIterable, Sendable { case small, medium, large, tiny }
     public enum Content: String, CaseIterable, Sendable { case initials, icon, image }
 
     private let initials: String
@@ -50,7 +51,7 @@ public struct DSAvatar: View {
             .overlay(alignment: .topTrailing) {
                 // Its centre is on the circle's edge, half way to the corner. In no room at all it is centred on that point.
                 let inset = side / 2 * (1 - 0.5.squareRoot())
-                badge?.fixedSize().frame(width: 0, height: 0).padding(.top, inset).padding(.trailing, inset)
+                if size != .tiny { badge?.fixedSize().frame(width: 0, height: 0).padding(.top, inset).padding(.trailing, inset) }
             }
     }
 
@@ -70,7 +71,7 @@ public struct DSAvatar: View {
     }
 
     private func initialsText(_ style: DSComponentStyle) -> some View {
-        Text(initials).dsTextStyle(style.text("text")).lineLimit(1).minimumScaleFactor(0.5)
+        Text(size == .tiny ? String(initials.prefix(1)) : initials).dsTextStyle(size == .tiny ? theme.type.labelSmall : style.text("text")).lineLimit(1).minimumScaleFactor(0.5)
     }
 
     private var side: CGFloat {
@@ -78,12 +79,13 @@ public struct DSAvatar: View {
         case .small: theme.size.controlSm
         case .medium: theme.size.controlMd
         case .large: theme.size.controlLg
+        case .tiny: theme.size.iconMd
         }
     }
 
     private var iconSize: DSIcon.Size {
         switch size {
-        case .small: .small
+        case .small, .tiny: .small
         case .medium: .medium
         case .large: .large
         }

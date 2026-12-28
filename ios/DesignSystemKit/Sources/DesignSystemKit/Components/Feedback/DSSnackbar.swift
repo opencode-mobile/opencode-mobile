@@ -15,6 +15,7 @@ public struct DSSnackbar: View {
     private let tone: Tone
     private let phase: Phase
     @Environment(\.dsTheme) private var theme
+    @DSGlassReader private var glassRoom
 
     /// `phase` holds the bar at one end of its movement, for previews.
     public init(
@@ -48,7 +49,7 @@ public struct DSSnackbar: View {
         .padding(.vertical, theme.space.sm)
         .padding(.horizontal, theme.space.lg)
         .frame(minHeight: theme.size.controlLg)
-        .dsBox(DSBox(fill, radius: style.radius("radius"), elevation: style.elevation("elevation"), takesTaps: false))
+        .dsBox(DSBox(fill, radius: style.radius("radius"), elevation: style.elevation("elevation"), takesTaps: false).glass(style.isGlass("material", in: glassRoom)))
         .accessibilityElement(children: .contain)
         .modifier(DSSnackbarPosition(phase: phase))
     }
@@ -71,6 +72,8 @@ public struct DSSnackbar: View {
 struct DSSnackbarPosition: ViewModifier {
     let shift: CGFloat
     let opacity: Double
+    @Environment(\.dsTheme) private var theme
+    @DSGlassReader private var glassRoom
 
     init(shift: CGFloat, opacity: Double) {
         self.shift = shift
@@ -87,7 +90,7 @@ struct DSSnackbarPosition: ViewModifier {
 
     func body(content: Content) -> some View {
         // One layer, or the shadow shows through a fading bar.
-        content.compositingGroup().visualEffect { [shift, opacity] view, proxy in
+        content.dsLayer(isGlass: theme.component("snackbar").isGlass("material", in: glassRoom)).visualEffect { [shift, opacity] view, proxy in
             view.offset(y: proxy.size.height * shift).opacity(opacity)
         }
     }

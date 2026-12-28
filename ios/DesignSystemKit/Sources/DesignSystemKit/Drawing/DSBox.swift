@@ -6,15 +6,19 @@ public func dsShape(_ radius: CGFloat) -> DSBoxShape { DSBoxShape(radius: radius
 /// A component's container: fill, border, corner radius and shadow. Only a filled box has a shadow,
 /// so an `outline`, `ghost` or `underline` fill drops the elevation.
 public struct DSBox: Sendable {
-    public let fill: DSFillStyle
+    public private(set) var fill: DSFillStyle
     public let radius: CGFloat
-    public let elevation: DSElevation
+    public private(set) var elevation: DSElevation
     /// Cuts the content to the shape, for rows and pictures that touch the edge.
     public let clipsContent: Bool
     /// Edges whose corners are square, where the box joins its neighbour.
     public var squareEdges: Edge.Set = []
     /// False for a box that floats over a page and lets a tap through to it.
     public let takesTaps: Bool
+    /// Drawn as the system's glass. The room for the line stays, so nothing moves.
+    var isGlass: Bool { glass == true }
+    /// Nil for a box that never is glass.
+    private(set) var glass: Bool?
 
     public init(_ fill: DSFillStyle, radius: CGFloat, elevation: DSElevation = .none, clipsContent: Bool = false, takesTaps: Bool = true) {
         self.fill = fill
@@ -22,6 +26,14 @@ public struct DSBox: Sendable {
         self.elevation = fill.background == nil ? .none : elevation
         self.clipsContent = clipsContent
         self.takesTaps = takesTaps
+    }
+
+    /// This box as glass, without a fill, a line or a shadow of its own, or the same box as its fallback.
+    func glass(_ isGlass: Bool) -> DSBox {
+        var box = self
+        box.glass = isGlass
+        if isGlass { (box.fill.background, box.fill.border, box.elevation) = (nil, nil, .none) }
+        return box
     }
 }
 
@@ -61,12 +73,13 @@ struct DSBoxModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         let shape = DSBoxShape(radius: box.radius, squareEdges: box.squareEdges)
-        let press = theme.state.press
-        let sinks = isPressed && press == .sink && !box.elevation.isNone
+        let elevation = theme.isWash(box.fill.background) ? .none : box.elevation
+        let sinks = isPressed && theme.state.press == .sink && !elevation.isNone
         content
             .underline(box.fill.isUnderlined)
             .foregroundStyle(box.fill.content)
             .environment(\.dsContentColor, box.fill.content)
+            .dsOnGlass(box.isGlass)
             .background {
                 ZStack {
                     if let background = box.fill.background { shape.fill(background) }
@@ -83,8 +96,10 @@ struct DSBoxModifier: ViewModifier {
                         .accessibilityHidden(true)
                 }
             }
-            .dsShadow(sinks ? .none : box.elevation, shape)
-            .offset(x: sinks ? box.elevation.x : 0, y: sinks ? box.elevation.y : 0)
+            // Outside the clip, which would cut off its rim.
+            .dsGlass(box.glass, in: shape)
+            .dsShadow(sinks ? .none : elevation, shape)
+            .offset(x: sinks ? elevation.x : 0, y: sinks ? elevation.y : 0)
             .scaleEffect(isPressed && scales ? theme.pressScale : 1)
     }
 

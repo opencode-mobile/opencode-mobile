@@ -42,6 +42,8 @@ public struct DSScale<Step: DSToken, Value: Sendable>: Sendable {
 
     public subscript(step: Step) -> Value { values[step]! }
 
+    func replacing(_ changes: [Step: Value]) -> DSScale { DSScale(values: values.merging(changes) { $1 }) }
+
     func mapValues<T: Sendable>(_ transform: (Value) -> T) -> DSScale<Step, T> {
         DSScale<Step, T>(values: values.mapValues(transform))
     }

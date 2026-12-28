@@ -22,6 +22,7 @@ public struct DSIconButton: View {
     /// Set by a strip, whose buttons all have one size and the colour of what it is filled with.
     var cell: (side: CGFloat, color: Color)?
     @Environment(\.dsTheme) private var theme
+    @Environment(\.dsKeepsGlyphColor) private var keepsGlyphColor
     @Environment(\.dsEndsRow) private var endsRow
     @Environment(\.dsFillsCell) private var fillsCell
     @DSIconScale private var iconScale
@@ -102,8 +103,9 @@ public struct DSIconButton: View {
         let stroke = style.stroke("stroke")
         let fill = switch emphasis {
         case .primary: theme.fill(.solid, tone: style.tone("primaryColor"), stroke: stroke)
-        case .secondary: theme.fill(style.fill("secondaryFill"), stroke: stroke)
-        case .tertiary: theme.fill(.ghost)
+        case .secondary: theme.fill(style.fill("secondaryFill"), stroke: stroke).withContent(style.color("secondaryColor"))
+        // In a bar it has the bar's own colour.
+        case .tertiary: barLook != nil || keepsGlyphColor ? theme.fill(.ghost) : theme.fill(.ghost).recoloured(style.color("tertiaryColor"))
         case .danger: theme.fill(.ghost).recoloured(theme.colors.danger)
         }
         if let barLook, barLook.circle != nil {
@@ -111,11 +113,16 @@ public struct DSIconButton: View {
             var circle = barLook.isInCapsule ? theme.fill(.ghost) : theme.fill(.sunken, stroke: barLook.stroke)
             if emphasis == .primary { circle = fill }
             if emphasis == .danger { circle.content = fill.content }
-            return DSBox(circle, radius: theme.shape.full)
+            return DSBox(circle, radius: theme.shape.full).glass(barLook.isGlass && !barLook.isInCapsule && emphasis != .primary)
         }
         if let cell { return DSBox(.plain(cell.color), radius: style.radius("radius")) }
         return DSBox(fill, radius: style.radius("radius"), elevation: style.elevation("elevation"))
     }
+}
+
+extension EnvironmentValues {
+    /// Set by a bar that takes buttons of the screen's own: a quiet glyph keeps the colour of the bar's content.
+    @Entry var dsKeepsGlyphColor = false
 }
 
 /// How far a button's glyph is from the side of its shape, for a row that lines up the glyph with its edge.

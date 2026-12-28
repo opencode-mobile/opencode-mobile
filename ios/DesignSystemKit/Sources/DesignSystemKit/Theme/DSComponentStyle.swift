@@ -76,13 +76,15 @@ public struct DSComponentStyle: Sendable {
         return step
     }
 
-    /// The resolution order of the spec: style override, the parent's override, default, the parent's default.
+    /// The resolution order of the spec: style override, the parent's override, default, the parent's default. A setting that
+    /// does not work with the others it needs counts as its default.
     private func resolve(_ key: String) -> DSResolvedSetting? {
         guard let setting = lineage.lazy.compactMap({ $0.settings[key] }).first else {
             assertionFailure("Design system: \(id) has no setting \"\(key)\" in the catalogue")
             return nil
         }
-        for entry in lineage {
+        let works = (setting.needs ?? [:]).allSatisfy { key, values in resolve(key).map { values.contains($0.value) } ?? false }
+        for entry in lineage where works {
             if let value = theme.style.components[entry.id]?[key] {
                 return DSResolvedSetting(key: key, value: value, setting: setting, source: entry.id == id ? .style : .parentStyle)
             }

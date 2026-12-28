@@ -124,7 +124,7 @@ private struct DSSegmentLook {
         let inner = isAttached || indicator == .underline ? 0 : max(0, radius - line - pad)
         // Solid segments have no border of their own: the track draws the lines.
         selected = DSBox(
-            theme.fill(fill, tone: .primary, stroke: indicator == .solid ? 0 : stroke),
+            theme.selected(theme.fill(fill, tone: .primary, stroke: indicator == .solid ? 0 : stroke)),
             radius: inner,
             elevation: indicator == .raised ? theme.elevation.low : .none
         )

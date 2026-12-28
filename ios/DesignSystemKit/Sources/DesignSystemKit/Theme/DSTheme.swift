@@ -7,7 +7,9 @@ public struct DSTheme: Equatable, Sendable {
     public private(set) var style: DSStyle
     public let colorTheme: DSColorTheme
     public let isDark: Bool
-    public let colors: DSScale<DSColorRole, Color>
+    public private(set) var colors: DSScale<DSColorRole, Color>
+    /// Whether this is the theme of what stands inside a surface of glass.
+    private(set) var isOnGlass = false
 
     /// `themeID` falls back to the style's first theme.
     public init(style: DSStyle, themeID: String? = nil, dark: Bool = false, library: DSLibrary = .shared) {
@@ -39,8 +41,15 @@ public struct DSTheme: Equatable, Sendable {
         return copy
     }
 
+    func with(colors: DSScale<DSColorRole, Color>, isOnGlass: Bool) -> DSTheme {
+        var copy = self
+        copy.colors = colors
+        copy.isOnGlass = isOnGlass
+        return copy
+    }
+
     public static func == (lhs: DSTheme, rhs: DSTheme) -> Bool {
-        lhs.style.id == rhs.style.id && lhs.colorTheme.id == rhs.colorTheme.id && lhs.isDark == rhs.isDark
+        lhs.style.id == rhs.style.id && lhs.colorTheme.id == rhs.colorTheme.id && lhs.isDark == rhs.isDark && lhs.isOnGlass == rhs.isOnGlass
             && lhs.style.components == rhs.style.components
     }
 }

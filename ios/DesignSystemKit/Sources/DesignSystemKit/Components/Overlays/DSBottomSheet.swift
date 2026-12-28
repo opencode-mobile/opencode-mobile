@@ -20,6 +20,7 @@ public struct DSBottomSheet<Content: View>: View {
     @State private var isClosing = false
     @State private var panelHeight: CGFloat = 0
     @Environment(\.dsTheme) private var theme
+    @DSGlassReader private var glassRoom
     @Environment(\.dsPreviewState) private var previewState
     @Environment(\.dsOverlayPhase) private var phase
 
@@ -76,7 +77,7 @@ public struct DSBottomSheet<Content: View>: View {
             theme.fill(.raised, stroke: style.stroke("stroke")),
             radius: style.radius("radius"),
             elevation: style.elevation("elevation")
-        )
+        ).glass(style.isGlass("material", in: glassRoom))
     }
 
     /// Nil lets the content decide.

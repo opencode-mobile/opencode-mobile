@@ -74,6 +74,12 @@ struct DSMessageButton: View {
 }
 
 extension DSFillStyle {
+    func withContent(_ color: Color) -> DSFillStyle {
+        var copy = self
+        copy.content = color
+        return copy
+    }
+
     /// A see-through fill with its content, and its border when it has one, in another colour.
     func recoloured(_ color: Color) -> DSFillStyle {
         guard background == nil else { return self }

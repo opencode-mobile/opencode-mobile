@@ -41,6 +41,7 @@ public struct DSMenu: View {
     /// Whose settings it draws with: its own, or those of a component that extends it.
     var component = "menu"
     @Environment(\.dsTheme) private var theme
+    @DSGlassReader private var glassRoom
     @Environment(\.dsPreviewState) private var previewState
 
     /// Sections are divided by a line.
@@ -71,7 +72,8 @@ public struct DSMenu: View {
             .scrollBounceBehavior(.basedOnSize)
         }
         .padding(stroke)
-        .dsBox(DSBox(theme.fill(.raised, stroke: stroke), radius: radius, elevation: style.elevation("elevation"), clipsContent: true))
+        .dsBox(DSBox(theme.fill(.raised, stroke: stroke), radius: radius, elevation: style.elevation("elevation"), clipsContent: true)
+            .glass(style.isGlass("material", in: glassRoom)))
         .accessibilityElement(children: .contain)
     }
 

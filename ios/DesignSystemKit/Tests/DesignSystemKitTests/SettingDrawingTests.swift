@@ -7,7 +7,9 @@ import Testing
 @MainActor
 struct SettingDrawingTests {
     @Test(arguments: [
-        ("topBar", "actionFill"), ("topBar", "actionGlyph"), ("topBar", "backGlyph"), ("tabBar", "fill"), ("fab", "color"), ("searchField", "field"), ("searchField", "clear"), ("switch", "thumbColor"),
+        ("topBar", "actionFill"), ("topBar", "actionGlyph"), ("topBar", "backGlyph"), ("tabBar", "fill"), ("tabBar", "glyphSize"), ("tabBar", "restColor"), ("tabBar", "restWeight"), ("tabBar", "badgeTone"),
+        ("topBar", "searchFill"), ("iconButton", "secondaryColor"), ("iconButton", "tertiaryColor"), ("listItem", "valueColor"), ("sectionHeader", "color"),
+        ("fab", "color"), ("searchField", "field"), ("searchField", "clear"), ("switch", "thumbColor"),
         ("slider", "thumbSize"), ("slider", "trackColor"), ("chips", "fill"), ("chips", "selectedFill"),
     ])
     func everyWordDrawsDifferently(id: String, key: String) throws {
@@ -50,9 +52,20 @@ struct SettingDrawingTests {
 
     @ViewBuilder private func specimen(_ id: String) -> some View {
         switch id {
-        case "topBar": DSTopBar("Trip", leading: .back, leadingLabel: "Back", actions: [DSBarAction(.more, label: "More") {}])
+        case "topBar":
+            VStack {
+                DSTopBar("Trip", leading: .back, leadingLabel: "Back", actions: [DSBarAction(.more, label: "More") {}])
+                DSTopBar(search: DSSearchField(text: .constant("harbour"), placeholder: "Search", clearLabel: "Clear"))
+            }
+        case "iconButton":
+            HStack {
+                DSIconButton(.plus, accessibilityLabel: "Add") {}
+                DSIconButton(.more, accessibilityLabel: "More", emphasis: .tertiary) {}
+            }
+        case "listItem": DSListItem("Seats", trailing: .value, trailingContent: { Text("21") })
+        case "sectionHeader": DSSectionHeader("This week")
         case "tabBar":
-            DSTabBar([DSTabBarItem(id: 0, glyph: .home, label: "Home"), DSTabBarItem(id: 1, glyph: .user, label: "Profile")], selection: .constant(0))
+            DSTabBar([DSTabBarItem(id: 0, glyph: .home, label: "Home"), DSTabBarItem(id: 1, glyph: .user, label: "Profile", badge: 3)], selection: .constant(0))
         case "fab": DSFloatingActionButton(.plus, labelContent: "New note") {}
         case "searchField": DSSearchField(text: .constant("harbour"), placeholder: "Search", clearLabel: "Clear")
         case "switch":

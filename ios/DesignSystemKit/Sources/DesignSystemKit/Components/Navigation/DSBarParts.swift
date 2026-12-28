@@ -44,6 +44,8 @@ struct DSBarButtonLook {
     var glyph = DSIcon.Size.small
     /// The button is a cell of a capsule, which has the fill. Its circle shows only its state.
     var isInCapsule = false
+    /// The circle is glass.
+    var isGlass = false
 }
 
 /// A bar action as a compact Icon Button.
@@ -95,7 +97,7 @@ struct DSSelectionColors {
         switch word {
         case .text:
             line = theme.colors.text
-            pill = theme.fill(.tonal)
+            pill = theme.selected(theme.fill(.tonal))
             block = theme.fill(.inverse)
         case .accent:
             line = theme.colors.accentText
@@ -103,7 +105,7 @@ struct DSSelectionColors {
             block = theme.fill(.solid, tone: .accent)
         case .primary:
             line = theme.colors.primary
-            var soft = theme.fill(.tonal)
+            var soft = theme.selected(theme.fill(.tonal))
             soft.content = theme.colors.primary
             pill = soft
             block = theme.fill(.solid, tone: .primary)

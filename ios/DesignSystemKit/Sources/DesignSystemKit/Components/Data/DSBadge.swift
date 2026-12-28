@@ -3,7 +3,7 @@ import SwiftUI
 /// A count or a dot that marks something new. A dot is hidden from VoiceOver unless it has a label.
 public struct DSBadge: View {
     public enum Kind: String, CaseIterable, Sendable { case dot, count }
-    public enum Tone: String, CaseIterable, Sendable { case danger, accent, neutral }
+    public enum Tone: String, CaseIterable, Sendable { case danger, accent, neutral, info }
 
     /// Higher counts show as "99+".
     static let highestCount = 99
@@ -61,6 +61,7 @@ public struct DSBadge: View {
         case .danger: .danger
         case .accent: .accent
         case .neutral: .neutral
+        case .info: .info
         }
     }
 }

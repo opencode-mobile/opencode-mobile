@@ -135,7 +135,7 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
             case .none: EmptyView()
             case .control: control(quiet).environment(\.dsEndsRow, true).layoutValue(key: DSRowPart.self, value: .control)
             case .chevron: slot(DSIcon(.chevronRight, size: .small), quiet)
-            case .value: slot(trailingContent.dsTextStyle(style.text("subtitleText")).lineLimit(titleLimit), quiet)
+            case .value: slot(trailingContent.dsTextStyle(style.text("subtitleText")).lineLimit(titleLimit), chrome.selection == .tonal ? quiet : style.color("valueColor"))
             case .badge: slot(trailingContent, quiet)
             }
         }

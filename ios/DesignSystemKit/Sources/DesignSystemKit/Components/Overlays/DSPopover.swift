@@ -138,9 +138,11 @@ private struct DSPopoverPanel<Content: View>: View {
     let space: CoordinateSpace
     @ViewBuilder let content: () -> Content
     @Environment(\.dsTheme) private var theme
+    @DSGlassReader private var glassRoom
     @Environment(\.layoutDirection) private var layoutDirection
 
     var body: some View {
+        let isGlass = theme.component("popover").isGlass("material", in: glassRoom)
         let style = theme.component("popover")
         let fill = theme.fill(.raised, stroke: style.stroke("stroke"))
         let radius = style.radius("radius")
@@ -154,15 +156,20 @@ private struct DSPopoverPanel<Content: View>: View {
         .clipShape(dsShape(radius))
         .foregroundStyle(fill.content)
         .environment(\.dsContentColor, fill.content)
+        .dsOnGlass(isGlass)
         .background {
             GeometryReader { panel in
                 let shape = DSPopoverShape(radius: radius, tip: tip(panel.frame(in: space)))
-                ZStack {
-                    if let background = fill.background { shape.fill(background) }
-                    // Half of a line twice as wide, so it lies inside the edge.
-                    if let border = fill.border { shape.stroke(border, lineWidth: fill.borderWidth * 2).clipShape(shape) }
+                if isGlass {
+                    Color.clear.dsGlass(true, in: shape).dsGlassStaysBehind()
+                } else {
+                    ZStack {
+                        if let background = fill.background { shape.fill(background) }
+                        // Half of a line twice as wide, so it lies inside the edge.
+                        if let border = fill.border { shape.stroke(border, lineWidth: fill.borderWidth * 2).clipShape(shape) }
+                    }
+                    .dsShadow(style.elevation("elevation"), shape)
                 }
-                .dsShadow(style.elevation("elevation"), shape)
             }
             .accessibilityHidden(true)
         }
