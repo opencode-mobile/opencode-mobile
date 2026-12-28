@@ -422,7 +422,7 @@ View in `spotify`, dark. Drawn on the web only. Follows the layout of a list mad
 
 Screen Scaffold, no top bar, a Tab Bar (Home `home` selected, Find `search`, Shelf `library`, Make `plus`), and the Mini Player of `refSpotifySearch` with progress 0. Parts are `lg` apart.
 
-1. Media Header, height `regular`, `titlePlace` `over`: a drawing of our own (paper lanterns at night), leading `back`, action `moreVertical` "More", title "Lamplight Mix", no subtitle.
+1. Media Header, height `regular`, `titlePlace` `over`: a drawing of our own (paper lanterns at night), leading `back`, action `moreVertical` "More", title "Lamplight Mix", no subtitle. The style's `foot` lets the picture run out into the page.
 2. `sm` apart: Text caption muted "Quiet songs for the walk home. Bring a coat."; a row with Avatar tiny, icon `music`, and Text label muted "Picked for Robin"; Text caption muted "1h 47m".
 3. Split Row, `startGap` and `endGap` `none`. Start: Image `sample:3`, ratio `tall`, 32 units wide, "Preview", then Icon Buttons tertiary `plusCircle` "Add", `downloadCircle` "Download", `share` "Share". End: Icon Buttons tertiary `sliders` "Sound", `shuffle` "Shuffle", and the play button of `refSpotify`.
 4. Edge to Edge, `scroll`: Chips, look `action`, selection `none`, scrolling, each with a leading icon: "Longer" `plus`, "Softer" `sliders`, "Song words" `note`, "Stop at ten" `clock`, "Surprise me" `sparkles`.
@@ -616,7 +616,7 @@ View in `wise`, dark. Follows the layout of a page in the Wise mobile app that i
 
 View in `wise`, dark. Follows the layout of a travel page in the Wise mobile app. Drawn on the web only. The end of the page is cut off in the picture and unverified.
 
-1. Media Header, height `regular`, `titlePlace` `over`: `sample:2`, leading `back`, an Avatar, `xl`, with a picture, title "Heron Isle", subtitle "Three days on". The app has the three in the middle, the smaller line first. The style's `pageRadius` rounds the page over the foot of the picture.
+1. Media Header, height `regular`, `titlePlace` `over`: `sample:2`, leading `back`, an Avatar, `xl`, with a picture, title "Heron Isle", subtitle "Three days on". The style puts the three in the middle, the subtitle over the title, and its `pageRadius` rounds the page over the foot of the picture.
 2. The page itself: a Select, `chip`; a muted line with an `info` button; Text title with the amount; a Grid of three Icon Buttons with labels, the middle one primary; a Divider; two Feature Items and a Link.
 
 `back` leaves the screen.
@@ -879,6 +879,6 @@ View in `zalando`, light. Drawn on the web only. No picture; unverified.
 
 1. Top Bar with `back`, a title, a subtitle, `sliders`, which opens the filters, and `search`.
 2. Scrolling Chips, `multiple`.
-3. Grid of two with six things for sale, as in the last Carousel of `refZalandoItem`.
+3. Grid of two with six things for sale, as in the last Carousel of `refZalandoItem`: each a Picture Overlay, mode `theme`, around a tall Image on nothing, with a compact heart Icon Button, secondary, look `onPicture`, at `topEnd` and, when it is reduced, a Tag, `danger`, at `bottomStart`; under it Text label with the maker, Text caption with the name and the price, with what it was when it is reduced.
 
 Overlay `filters`: a full Bottom Sheet with a `close` button in its head, Chips for order, size and colour, a Slider for the highest price, a Switch, and two actions.
