@@ -1,6 +1,6 @@
 (() => {
   const { defineScreen, screenParts } = window.DSLibrary;
-  const { screen, column, group, row, text, section, scrolling, wide, split, rows, shutOnly, drawing } = screenParts;
+  const { screen, column, group, row, text, section, scrolling, wide, split, rows, shutOnly, drawing, onPicture } = screenParts;
 
   /* ---------- Zalando ---------- */
   // Four screens of a fashion shop: a feed, where to look, a grid of things and one thing. The garments are drawn, on nothing.
@@ -16,8 +16,6 @@
   const drawn = (ctx, source, accessibilityLabel = "", ratio = "tall") => ctx.render("image", { source, ratio, fit: "contain", accessibilityLabel });
   /** A picture with a round button in its corner and a flag at its foot. */
   const pictured = (image, corner = "", flag = "") => `<div class="screen-over">${image}${corner ? `<span class="on-end">${corner}</span>` : ""}${flag ? `<span class="on-foot">${flag}</span>` : ""}</div>`;
-  /** Words and buttons over a picture take the dark colours, whatever the mode. */
-  const onPicture = (ctx, draw) => { const night = ctx.inMode("dark"); return night.scope(draw(night)); };
   const price = (ctx, now, was, role = "label") => (was ? row(ctx, [text(ctx, role, now, "danger"), `<s class="screen-was">${text(ctx, "overline", was, "muted")}</s>`], "xs") : text(ctx, role, now));
   /** One thing for sale. The library has no such card: this is Image, Icon Button, Tag and four Texts. */
   const wares = (ctx, { maker, name, now, was, off, art, kept }) => group(ctx, [pictured(drawn(ctx, art, name), heart(ctx, name, kept), off ? ctx.render("tag", { tone: "danger", label: off }) : ""), group(ctx, [text(ctx, "label", maker), text(ctx, "caption", name), price(ctx, now, was)], "none")], "xs");

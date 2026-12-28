@@ -20,7 +20,7 @@ order in the file is the order within a group. "Screens" in `playground.md` says
 | Hex | `refHex` |
 | Linear | `refLinear`, `refLinearReviews`, `refLinearIssues`, `refLinearInbox`, `refLinearHome`; web only: `refLinearIssue`, `refLinearProperties`, `refLinearChat` |
 | Spotify | `refSpotify`, `refSpotifySearch`, `refSpotifyHome` |
-| Wise | `refWise`, `refWiseRecipients`, `refWiseHome`, `refWiseCurrency`, `refWiseInterest` |
+| Wise | `refWise`, `refWiseRecipients`, `refWiseHome`, `refWiseCurrency`, `refWiseInterest`; `refWisePayments`, `refWiseConsent`, `refWiseIntro`, `refWiseGuide`, `refWiseAccount` (web only) |
 | Reddit | `refRedditFeed`, `refRedditThread`, `refRedditSearch` (web only) |
 | Bolt | `refBoltHome`, `refBoltChoose`, `refBoltRide` (web only) |
 | Trade Republic | `refTradeRepublicHome`, `refTradeRepublicItem`, `refTradeRepublicLog` (web only) |
@@ -529,6 +529,52 @@ Screen Scaffold with Top Bar (leading `back`, no title, action Icon Button `info
 3. Segmented Control, width `fill`, label "Period": "6 months" selected, "Year".
 4. List Group of Key Value Rows: "Rate today" / "2.14%"; "Paid out" / "Every month".
 5. The scaffold's `foot`: Button primary, width `fill`, "Add money".
+
+### `refWisePayments`: Ways to pay
+
+View in `wise`, dark. Follows the layout of the Payments tab in the Wise mobile app. Drawn on the web only.
+
+1. Top Bar, `large`, without buttons.
+2. Chips, `single`, three, the first chosen.
+3. Six Cards, `plain`, each around one List Item of three lines with a chevron. Its leading Avatar, large, holds a glyph and an accent dot. The app has a dashed outline, a ring round the glyph and a small plus in place of the dot.
+
+The Tab Bar of the other Wise screens, Payments selected.
+
+### `refWiseConsent`: Ask before counting
+
+View in `wise`, dark. Follows the layout of a consent question in the Wise mobile app. Drawn on the web only.
+
+1. Page Header with a title and a subtitle, under an empty Top Bar.
+2. Twice a Section Header and, `xl` below it, a Feature Item.
+3. The scaffold's `foot`: a sentence with an inline Link, centred, and a Button Group, `stack` and `fill`, with a primary and a tertiary Button.
+
+### `refWiseIntro`: Before the first lantern
+
+View in `wise`, dark. Follows the layout of the page that introduces money requests in the Wise mobile app. Drawn on the web only.
+
+1. Top Bar with `back` and no title.
+2. A drawing on nothing, `wide`; Text display, centred.
+3. Four Feature Items without a body, `xl` apart.
+4. Toolbar with a Button Group, `fill`, of one primary Button.
+
+### `refWiseGuide`: Island guide
+
+View in `wise`, dark. Follows the layout of a spending guide in the Wise mobile app. Drawn on the web only. The end of the page is cut off in the picture and unverified.
+
+1. A square Image up to the top edge of the screen, laid out by the screen. On it a round `back` button in the light colours and, in the dark colours, an Avatar with a picture, Text heading and Text display.
+2. The page itself, with round top corners, over the foot of the picture, laid out by the screen: a Select, `chip`; a muted line with an `info` button; Text title with the amount; a Grid of three Icon Buttons with labels, the middle one primary; a Divider; two Feature Items and a Link.
+
+`back` leaves the screen.
+
+### `refWiseAccount`: Boat fund
+
+View in `wise`, dark. Follows the layout of an account page in the Wise mobile app. Drawn on the web only. What is under the dock is cut off in the picture and unverified.
+
+1. Top Bar with `back` and a primary compact Button with a trailing `plus`, on a `wash`.
+2. A pressable Surface, `sunken`, with a label and `plusCircle`, tucked behind the page, which has round top corners as on `refWiseGuide`.
+3. Centred: an Avatar, tiny, with the name of the account; Text display with the amount; a secondary compact Button.
+4. Card with a List Item and a drawing; Text caption; Card with a heading and one line; Card with a heading and three List Items with a chevron.
+5. In the scaffold's `floating` slot, in the middle: a Floating Dock with four actions. The app names them, fills the dock in its green and lets it take the width.
 
 ### `refRedditFeed`: Discussion feed
 

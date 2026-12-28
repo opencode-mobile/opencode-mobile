@@ -48,5 +48,9 @@
   /* ---------- Bolt ---------- */
   const drawing = (w, h, body) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}">${body}</svg>`)}`;
 
-  window.DSLibrary.screenParts = Object.freeze({ screen, column, group, row, text, section, wide, scrolling, split, rows, shutOnly, periodControl, followPeriod, inset, tile, carousel, quick, drawing });
+  /* ---------- Zalando, Wise ---------- */
+  /** Words and buttons over a picture take the dark colours, whatever the mode. */
+  const onPicture = (ctx, draw) => { const night = ctx.inMode("dark"); return night.scope(draw(night)); };
+
+  window.DSLibrary.screenParts = Object.freeze({ screen, column, group, row, text, section, wide, scrolling, split, rows, shutOnly, periodControl, followPeriod, inset, tile, carousel, quick, drawing, onPicture });
 })();
