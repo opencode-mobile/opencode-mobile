@@ -49,6 +49,7 @@ struct SettingsTable: View {
 
     private func detail(_ setting: DSResolvedSetting) -> String {
         let source = switch setting.source {
+        case .look: "set by the look"
         case .style: "set by the style"
         case .parentStyle: "set by the style on the parent"
         case .default: "default"

@@ -16,6 +16,7 @@ public struct DSTopBar: View {
     private let status: DSStatusLabel.Tone?
     private let search: DSSearchField?
     private let size: Size
+    private let ownLook: DSTopBarLook?
     private let leading: Leading
     private let leadingLabel: String
     private let isMarkedScrolled: Bool
@@ -32,6 +33,7 @@ public struct DSTopBar: View {
     @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.dsHasSide) private var hasSide
     @Environment(\.dsPaneBack) private var paneBack
+    @Environment(\.dsPageMargin) private var pageMargin
 
     /// - Parameters:
     ///   - title: Without one the bar holds only its buttons, for a page with a heading of its own.
@@ -41,6 +43,7 @@ public struct DSTopBar: View {
     ///   - leadingLabel: What VoiceOver reads for the button of the `leading` variant.
     ///   - isScrolled: Whether content has moved under the bar. The large title collapses then. In a Screen
     ///     Scaffold that scrolls, the bar knows by itself.
+    ///   - actions: One with a `look` that the style defines is drawn as its emphasis and that look say.
     ///   - onLeading: Runs for the button of the `leading` variant. In the second pane of a Split Pane a `back` button
     ///     goes back to the first one instead, and is there only while the panes are stacked. Beside the side of a Screen
     ///     Scaffold there is no `menu` button.
@@ -60,6 +63,7 @@ public struct DSTopBar: View {
         leading: Leading = .none,
         leadingLabel: String = "",
         isScrolled: Bool = false,
+        look: DSTopBarLook? = nil,
         actions: [DSBarAction] = [],
         onLeading: @escaping () -> Void = {},
         @ViewBuilder leadingContent: () -> LeadingContent = { EmptyView() },
@@ -71,6 +75,7 @@ public struct DSTopBar: View {
         self.status = status
         self.search = search
         self.size = size
+        ownLook = look
         self.leading = leading
         self.leadingLabel = leadingLabel
         isMarkedScrolled = isScrolled
@@ -81,8 +86,9 @@ public struct DSTopBar: View {
         self.below = Below.self == EmptyView.self ? nil : AnyView(below())
     }
 
+    private var style: DSComponentStyle { theme.component("topBar", look: ownLook) }
+
     public var body: some View {
-        let style = theme.component("topBar")
         let align = style.option("titleAlign", as: TitleAlign.self)
         let rule = style.stroke("rule")
         let showsRule = isScrolled || style.option("ruleAlways") == "true"
@@ -90,11 +96,11 @@ public struct DSTopBar: View {
         let look = rowLook(isCentered: align == .center)
         VStack(spacing: 0) {
             row(style, look: look, align: align, showsLargeTitle: showsLargeTitle)
-                .padding(.horizontal, theme.space.screen)
+                .padding(.horizontal, pageMargin ?? theme.space.screen)
                 .padding(.top, theme.space.xs)
                 .padding(.bottom, below == nil ? theme.space.xs : 0)
                 .dsClearOfWindowControls(.leading)
-            below?.padding(.vertical, theme.space.sm).frame(maxWidth: .infinity, alignment: .leading).dsScreenInset()
+            below?.padding(.vertical, theme.space.sm).frame(maxWidth: .infinity, alignment: .leading).dsScreenInset(pageMargin)
         }
         .padding(.bottom, rule)
         .overlay(alignment: .bottom) {
@@ -204,10 +210,9 @@ public struct DSTopBar: View {
         .foregroundStyle(theme.colors.text)
     }
 
-    private var hasCircles: Bool { theme.component("topBar").option("actionFill", as: ActionFill.self) == .tonal }
+    private var hasCircles: Bool { style.option("actionFill", as: ActionFill.self) == .tonal }
 
     private var look: DSBarButtonLook {
-        let style = theme.component("topBar")
         let glyph: DSIcon.Size = switch style.option("actionGlyph", as: ActionGlyph.self) {
         case .auto: hasCircles ? .medium : .small
         case .iconMd: .medium
@@ -218,9 +223,11 @@ public struct DSTopBar: View {
 
     /// Moves a plain icon button out so its glyph, not its empty frame, lines up with the page edge. The
     /// edge of a circle is visible and stays on it.
-    private var hang: CGFloat {
-        hasCircles ? 0 : (look.glyph.length(theme) - theme.component("iconButton").size("sizeCompact")) / 2
-    }
+    private var hang: CGFloat { hasCircles ? 0 : bareHang }
+    private var bareHang: CGFloat { (look.glyph.length(theme) - (look.circle ?? theme.component("iconButton").size("sizeCompact"))) / 2 }
+
+    /// Drawn as its own look says, and not as this bar's settings.
+    private func hasOwnLook(_ action: DSBarAction) -> Bool { theme.defines(action.look, of: "iconButton") }
 
     private func rowLook(isCentered: Bool) -> DSTopBarRow.Look {
         let hasLabels = leadingContent != nil || actionsContent != nil
@@ -253,8 +260,9 @@ public struct DSTopBar: View {
                 if index == joined.first {
                     capsule(joined)
                 } else if !joined.contains(index) {
-                    let hangs = index == actions.count - 1 && actionsContent == nil && [.tertiary, .danger].contains(actions[index].emphasis)
-                    DSBarActionButton(actions[index], look: look).padding(.trailing, hangs ? hang : 0)
+                    let action = actions[index]
+                    let hangs = index == actions.count - 1 && actionsContent == nil && [.tertiary, .danger].contains(action.emphasis)
+                    DSBarActionButton(action, look: look).padding(.trailing, hangs ? hasOwnLook(action) ? bareHang : hang : 0)
                 }
             }
             actionsContent.environment(\.dsBarButtonHeight, look.circle)
@@ -270,17 +278,17 @@ public struct DSTopBar: View {
         case .none: nil
         case .back where paneBack?.isShown == false: nil
         case .menu where hasSide: nil
-        case .back: theme.component("topBar").option("backGlyph", as: BackGlyph.self) == .chevron ? .chevronLeft : .arrowLeft
+        case .back: style.option("backGlyph", as: BackGlyph.self) == .chevron ? .chevronLeft : .arrowLeft
         case .close: .close
         case .menu: .menu
         }
     }
 
-    /// The places of the actions that share a capsule. A primary action stands out on its own, and one
+    /// The places of the actions that share a capsule. A primary action and one with a look of its own stand out, and one
     /// action alone is a plain circle.
     private var joinedActions: [Int] {
-        guard hasCircles, theme.component("topBar").option("actionGroup", as: ActionGroup.self) == .joined else { return [] }
-        let quiet = actions.indices.filter { actions[$0].emphasis != .primary }
+        guard hasCircles, style.option("actionGroup", as: ActionGroup.self) == .joined else { return [] }
+        let quiet = actions.indices.filter { actions[$0].emphasis != .primary && !hasOwnLook(actions[$0]) }
         return quiet.count > 1 ? quiet : []
     }
 

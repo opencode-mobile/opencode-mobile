@@ -41,8 +41,17 @@ public struct DSTheme: Equatable, Sendable {
     public var state: DSStateStyle { style.state }
     public var iconStrokeWidth: CGFloat { style.icon.strokeWidth }
 
-    /// The resolved settings of a component, by catalogue id.
-    public func component(_ id: String) -> DSComponentStyle { DSComponentStyle(id: id, theme: self) }
+    /// The resolved settings of a component, by catalogue id. A `look` that the style does not define changes nothing.
+    public func component(_ id: String, look: (any DSLook)? = nil) -> DSComponentStyle { DSComponentStyle(id: id, theme: self, look: look?.name) }
+
+    /// The looks the style defines for a component: the common names in the catalogue's order, then the style's own.
+    public func looks(of id: String) -> [String] {
+        let defined = library.catalog.lineage(id).compactMap { style.looks[$0.id] }.reduce(into: Set<String>()) { $0.formUnion($1.keys) }
+        let common = library.catalog.lineage(id).flatMap(\.looks).filter(defined.contains)
+        return common + defined.subtracting(common).sorted()
+    }
+
+    func defines(_ look: (any DSLook)?, of id: String) -> Bool { look.map { looks(of: id).contains($0.name) } ?? false }
 
     /// The same theme with some settings of one component replaced. For tests and the playground.
     public func overriding(_ component: String, _ settings: [String: String]) -> DSTheme {
@@ -64,7 +73,7 @@ public struct DSTheme: Equatable, Sendable {
 
     public static func == (lhs: DSTheme, rhs: DSTheme) -> Bool {
         lhs.style.id == rhs.style.id && lhs.colorTheme.id == rhs.colorTheme.id && lhs.isDark == rhs.isDark && lhs.wash == rhs.wash
-            && lhs.style.components == rhs.style.components
+            && lhs.style.components == rhs.style.components && lhs.style.looks == rhs.style.looks
     }
 }
 

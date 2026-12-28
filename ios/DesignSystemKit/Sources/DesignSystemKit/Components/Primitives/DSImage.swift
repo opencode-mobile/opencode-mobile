@@ -10,6 +10,7 @@ public struct DSImage: View {
     private let fit: Fit
     private let ratio: Ratio
     private let placeholder: DSGlyph
+    private let look: DSImageLook?
     private let label: String?
     /// Set by a component that has corners of its own for its picture.
     var corners: CGFloat?
@@ -25,6 +26,7 @@ public struct DSImage: View {
         ratio: Ratio = .square,
         placeholder: DSGlyph = .image,
         cornerCap: DSRadiusStep? = nil,
+        look: DSImageLook? = nil,
         accessibilityLabel: String? = nil
     ) {
         self.source = source
@@ -32,11 +34,12 @@ public struct DSImage: View {
         self.ratio = ratio
         self.placeholder = placeholder
         self.cornerCap = cornerCap
+        self.look = look
         label = accessibilityLabel
     }
 
     public var body: some View {
-        let style = theme.component("image")
+        let style = theme.component("image", look: look)
         DSImageLoader(source: source) { framed($0) }
             // The card already draws the outline around its picture.
             .dsBox(DSBox(

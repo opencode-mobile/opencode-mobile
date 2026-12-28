@@ -8,25 +8,28 @@ public struct DSTag: View {
     private let tone: Tone
     private let leadingIcon: DSGlyph?
     private let isIconOnly: Bool
+    private let look: DSTagLook?
     @Environment(\.dsTheme) private var theme
 
-    public init(_ label: String, tone: Tone = .neutral, leadingIcon: DSGlyph? = nil) {
+    public init(_ label: String, tone: Tone = .neutral, leadingIcon: DSGlyph? = nil, look: DSTagLook? = nil) {
         self.label = label
         self.tone = tone
         self.leadingIcon = leadingIcon
         isIconOnly = false
+        self.look = look
     }
 
     /// Only an icon, in a mark as high as a tag with text. VoiceOver reads the label.
-    public init(icon: DSGlyph, tone: Tone = .neutral, accessibilityLabel: String) {
+    public init(icon: DSGlyph, tone: Tone = .neutral, look: DSTagLook? = nil, accessibilityLabel: String) {
         label = accessibilityLabel
         self.tone = tone
         leadingIcon = icon
         isIconOnly = true
+        self.look = look
     }
 
     public var body: some View {
-        let style = theme.component("tag")
+        let style = theme.component("tag", look: look)
         let fill = theme.fill(style.fill("fill"), tone: DSTone(rawValue: tone.rawValue) ?? .neutral, stroke: style.stroke("stroke"))
         TagFrame(isSquare: isIconOnly) {
             HStack(spacing: theme.space.xs) {

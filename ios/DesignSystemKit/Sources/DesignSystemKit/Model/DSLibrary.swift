@@ -53,6 +53,13 @@ public final class DSLibrary: Sendable {
         return try Data(contentsOf: file)
     }
 
+    /// Nil for a glyph of the app's own that nobody registered, which is a mistake of the caller.
+    func drawing(of glyph: DSGlyph) -> DSGlyphDrawing? {
+        let drawing = glyphs[glyph] ?? glyph.ownDrawing
+        assert(drawing != nil, "Design system: no glyph \"\(glyph.rawValue)\". An app registers its own with DSGlyph.register")
+        return drawing
+    }
+
     public func style(_ id: String) -> DSStyle? { styles.first { $0.id == id } }
 
     private struct Manifest: Decodable {

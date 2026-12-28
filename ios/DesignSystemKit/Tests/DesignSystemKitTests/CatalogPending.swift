@@ -97,8 +97,6 @@ enum CatalogPending {
     ]
     /// Owed too, but no test can see it. Whoever draws it takes it off by hand.
     static let byHand: Set<String> = [
-        "looks",
-        "a glyph of the app's own",
     ]
 
     /// The options of a variant, or the words of a setting, that are drawn: `drawn(values, of: "badge.kind")`.

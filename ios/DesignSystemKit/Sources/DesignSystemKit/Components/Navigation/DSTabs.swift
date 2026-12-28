@@ -27,18 +27,20 @@ public struct DSTabs<ID: Hashable>: View {
     private let items: [Item]
     @Binding private var selection: ID
     private let width: Width
+    private let look: DSTabsLook?
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsPreviewState) private var previewState
     @Environment(\.dsBleed) private var bleed
 
-    public init(_ items: [Item], selection: Binding<ID>, width: Width = .scroll) {
+    public init(_ items: [Item], selection: Binding<ID>, width: Width = .scroll, look: DSTabsLook? = nil) {
         self.items = items
         _selection = selection
         self.width = width
+        self.look = look
     }
 
     public var body: some View {
-        let style = theme.component("tabs")
+        let style = theme.component("tabs", look: look)
         let indicator = style.option("indicator", as: Indicator.self)
         Group {
             switch width {

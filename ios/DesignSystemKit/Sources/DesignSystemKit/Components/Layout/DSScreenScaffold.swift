@@ -27,6 +27,7 @@ public struct DSScreenScaffold<
 
     private let scrolls: Bool
     private let placement: Placement
+    private let look: DSScreenScaffoldLook?
     private let wash: Color?
     private let content: Content
     private let foot: Foot
@@ -65,6 +66,7 @@ public struct DSScreenScaffold<
         scrolls: Bool = true,
         placement: Placement = .top,
         wash: Color? = nil,
+        look: DSScreenScaffoldLook? = nil,
         @ViewBuilder content: () -> Content,
         @ViewBuilder foot: () -> Foot = { EmptyView() },
         @ViewBuilder topBar: () -> TopBar = { EmptyView() },
@@ -77,6 +79,7 @@ public struct DSScreenScaffold<
         self.scrolls = scrolls
         self.placement = placement
         self.wash = wash
+        self.look = look
         self.content = content()
         self.foot = foot()
         self.topBar = topBar()
@@ -88,7 +91,7 @@ public struct DSScreenScaffold<
     }
 
     public var body: some View {
-        let style = theme.component("screenScaffold")
+        let style = theme.component("screenScaffold", look: look)
         let color = style.color("fill")
         let padX = style.space("padX")
         DSKeyboardReader { covered in
@@ -118,6 +121,7 @@ public struct DSScreenScaffold<
                 .ignoresSafeArea()
         }
         .environment(\.dsScreenColor, color)
+        .environment(\.dsPageMargin, theme.defines(look, of: "screenScaffold") ? padX : nil)
         .dsTooltipHost()
     }
 
@@ -272,9 +276,10 @@ private struct DSPageFade: View {
     /// Above the bar.
     let reach: CGFloat
     @Environment(\.dsTheme) private var theme
+    @Environment(\.dsScreenColor) private var screenColor
 
     var body: some View {
-        let color = theme.component("screenScaffold").color("fill"), most = color.opacity(0.9)
+        let color = screenColor ?? theme.component("screenScaffold").color("fill"), most = color.opacity(0.9)
         VStack(spacing: 0) {
             LinearGradient(colors: [color.opacity(0), most], startPoint: .top, endPoint: .bottom).frame(height: reach)
             LinearGradient(colors: [most, color], startPoint: .top, endPoint: .bottom)
@@ -390,9 +395,10 @@ private struct DSFloatingPart: ViewModifier {
 private struct DSScreenInset: ViewModifier {
     let own: CGFloat?
     @Environment(\.dsTheme) private var theme
+    @Environment(\.dsPageMargin) private var pageMargin
 
     func body(content: Content) -> some View {
-        let margin = own ?? theme.component("screenScaffold").space("padX")
+        let margin = own ?? pageMargin ?? theme.component("screenScaffold").space("padX")
         content
             .environment(\.dsBleed, 0)
             .environment(\.dsScreenMargin, margin)
@@ -416,6 +422,8 @@ extension EnvironmentValues {
     @Entry var dsScreenHasWash = false
     /// The page margin of the scaffold around. Nil outside its content.
     @Entry var dsScreenMargin: CGFloat?
+    /// The page margin of a scaffold whose look has one of its own, also for its bars. Nil for the style's.
+    @Entry var dsPageMargin: CGFloat?
     /// How far this view reaches past the page margin. Scrolling content keeps that much inside.
     @Entry var dsBleed: CGFloat = 0
     @Entry var dsBarPlacement = DSBarPlacement()

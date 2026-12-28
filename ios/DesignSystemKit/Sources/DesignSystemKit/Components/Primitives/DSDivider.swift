@@ -8,15 +8,17 @@ public struct DSDivider: View {
 
     private let axis: Axis
     private let inset: Inset
+    private let look: DSDividerLook?
     @Environment(\.dsTheme) private var theme
 
-    public init(axis: Axis = .horizontal, inset: Inset = .none) {
+    public init(axis: Axis = .horizontal, inset: Inset = .none, look: DSDividerLook? = nil) {
         self.axis = axis
         self.inset = inset
+        self.look = look
     }
 
     public var body: some View {
-        let style = theme.component("divider")
+        let style = theme.component("divider", look: look)
         let width = style.stroke("stroke")
         let distance = style.space("inset")
         let isHorizontal = axis == .horizontal

@@ -6,6 +6,7 @@ public struct DSButtonGroupItem {
     let emphasis: DSButton.Emphasis
     let leadingIcon: DSGlyph?
     let trailingIcon: DSGlyph?
+    let look: DSButtonLook?
     let isLoading: Bool
     let isEnabled: Bool
     let action: () -> Void
@@ -15,6 +16,7 @@ public struct DSButtonGroupItem {
         emphasis: DSButton.Emphasis = .primary,
         leadingIcon: DSGlyph? = nil,
         trailingIcon: DSGlyph? = nil,
+        look: DSButtonLook? = nil,
         isLoading: Bool = false,
         isEnabled: Bool = true,
         action: @escaping () -> Void
@@ -23,6 +25,7 @@ public struct DSButtonGroupItem {
         self.emphasis = emphasis
         self.leadingIcon = leadingIcon
         self.trailingIcon = trailingIcon
+        self.look = look
         self.isLoading = isLoading
         self.isEnabled = isEnabled
         self.action = action
@@ -114,6 +117,7 @@ public struct DSButtonGroup: View {
             width: stretches ? .fill : .hug,
             leadingIcon: item.leadingIcon,
             trailingIcon: item.trailingIcon,
+            look: item.look,
             isLoading: item.isLoading,
             action: item.action
         )

@@ -12,6 +12,7 @@ public struct DSButton: View {
     private let width: Width
     private let leadingIcon: DSGlyph?
     private let trailingIcon: DSGlyph?
+    private let look: DSButtonLook?
     private let isLoading: Bool
     private let action: () -> Void
     /// Set by a Button Group: the corners that meet a neighbour, and whether to take the row's height.
@@ -30,6 +31,7 @@ public struct DSButton: View {
         width: Width = .hug,
         leadingIcon: DSGlyph? = nil,
         trailingIcon: DSGlyph? = nil,
+        look: DSButtonLook? = nil,
         isLoading: Bool = false,
         action: @escaping () -> Void
     ) {
@@ -39,12 +41,13 @@ public struct DSButton: View {
         self.width = width
         self.leadingIcon = leadingIcon
         self.trailingIcon = trailingIcon
+        self.look = look
         self.isLoading = isLoading
         self.action = action
     }
 
     public var body: some View {
-        let style = theme.component("button")
+        let style = theme.component("button", look: look)
         let iconSize: DSIcon.Size = size == .regular ? .medium : .small
         Button { if !isLoading { action() } } label: {
             let height = size == .compact ? barHeight ?? style.size("heightCompact") : style.size("height")
@@ -85,7 +88,7 @@ public struct DSButton: View {
 
     /// The glyph beside the label. On glass it stays red where the words of a destructive button without a fill are `text`.
     @ViewBuilder private func icon(_ glyph: DSGlyph, _ size: DSIcon.Size) -> some View {
-        if emphasis == .danger, theme.isOnGlass, theme.component("button").fill("dangerFill") == .outline {
+        if emphasis == .danger, theme.isOnGlass, theme.component("button", look: look).fill("dangerFill") == .outline {
             DSIcon(glyph, size: size).environment(\.dsContentColor, theme.content(.dangerText, .glyphBesideItsWord))
         } else {
             DSIcon(glyph, size: size)

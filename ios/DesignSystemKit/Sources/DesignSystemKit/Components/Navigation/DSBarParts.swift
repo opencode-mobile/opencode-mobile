@@ -7,16 +7,19 @@ public struct DSBarAction {
     let emphasis: DSIconButton.Emphasis
     let isEnabled: Bool
     let hasBadge: Bool
+    let look: DSIconButtonLook?
     let action: () -> Void
     private(set) var decorate: (AnyView) -> AnyView = { $0 }
 
     /// `label` is what VoiceOver reads. `hasBadge` puts a dot on the icon; say what is new in `label`.
+    /// With a `look` that the style defines, a Top Bar draws the action as its emphasis and that look say, and not as its own settings do.
     public init(
         _ glyph: DSGlyph,
         label: String,
         emphasis: DSIconButton.Emphasis = .tertiary,
         isEnabled: Bool = true,
         hasBadge: Bool = false,
+        look: DSIconButtonLook? = nil,
         action: @escaping () -> Void
     ) {
         self.glyph = glyph
@@ -24,6 +27,7 @@ public struct DSBarAction {
         self.emphasis = emphasis
         self.isEnabled = isEnabled
         self.hasBadge = hasBadge
+        self.look = look
         self.action = action
     }
 
@@ -67,7 +71,7 @@ struct DSBarActionButton: View {
     }
 
     private var button: DSIconButton {
-        var button = DSIconButton(action.glyph, accessibilityLabel: action.label, emphasis: action.emphasis, size: .compact, action: action.action)
+        var button = DSIconButton(action.glyph, accessibilityLabel: action.label, emphasis: action.emphasis, size: .compact, look: action.look, action: action.action)
         button.barLook = look
         if action.hasBadge { button.badgeOffset = badgeOffset }
         return button

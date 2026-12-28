@@ -6,9 +6,12 @@ public struct DSComponentStyle: Sendable {
     public let id: String
     private let theme: DSTheme
     private let lineage: [DSCatalogComponent]
+    /// The name the instance asks for.
+    private let look: String?
 
-    init(id: String, theme: DSTheme) {
+    init(id: String, theme: DSTheme, look: String? = nil) {
         self.id = id
+        self.look = look
         self.theme = theme
         lineage = theme.library.catalog.lineage(id)
         assert(!lineage.isEmpty, "Design system: no component \"\(id)\" in the catalogue")
@@ -78,7 +81,7 @@ public struct DSComponentStyle: Sendable {
         return step
     }
 
-    /// The resolution order of the spec: style override, the parent's override, default, the parent's default. A setting that
+    /// The resolution order of the spec: the look, style override, the parent's override, default, the parent's default. A setting that
     /// does not work with the others it needs counts as its default.
     private func resolve(_ key: String) -> DSResolvedSetting? {
         guard let setting = lineage.lazy.compactMap({ $0.settings[key] }).first else {
@@ -86,6 +89,11 @@ public struct DSComponentStyle: Sendable {
             return nil
         }
         let works = (setting.needs ?? [:]).allSatisfy { key, values in resolve(key).map { values.contains($0.value) } ?? false }
+        if works, let look {
+            for entry in lineage {
+                if let value = theme.style.looks[entry.id]?[look]?[key] { return DSResolvedSetting(key: key, value: value, setting: setting, source: .look) }
+            }
+        }
         for entry in lineage where works {
             if let value = theme.style.components[entry.id]?[key] {
                 return DSResolvedSetting(key: key, value: value, setting: setting, source: entry.id == id ? .style : .parentStyle)
@@ -98,7 +106,7 @@ public struct DSComponentStyle: Sendable {
 
 /// A setting with the word it has in the current style, and where that word came from.
 public struct DSResolvedSetting: Sendable, Identifiable {
-    public enum Source: Sendable { case style, parentStyle, `default`, parentDefault }
+    public enum Source: Sendable { case look, style, parentStyle, `default`, parentDefault }
 
     public let key: String
     public let value: String

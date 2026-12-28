@@ -8,13 +8,15 @@ public struct DSSurface<Content: View>: View {
 
     private let level: Level
     private let corner: Corner
+    private let look: DSSurfaceLook?
     private let action: (() -> Void)?
     private let content: Content
     @Environment(\.dsTheme) private var theme
 
-    public init(level: Level = .base, corner: Corner = .style, action: (() -> Void)? = nil, @ViewBuilder content: () -> Content) {
+    public init(level: Level = .base, corner: Corner = .style, look: DSSurfaceLook? = nil, action: (() -> Void)? = nil, @ViewBuilder content: () -> Content) {
         self.level = level
         self.corner = corner
+        self.look = look
         self.action = action
         self.content = content()
     }
@@ -28,7 +30,7 @@ public struct DSSurface<Content: View>: View {
     }
 
     private var box: DSBox {
-        let style = theme.component("surface")
+        let style = theme.component("surface", look: look)
         let fill: DSFill = switch level {
         case .base: .surface
         case .raised: .raised

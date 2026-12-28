@@ -15,6 +15,7 @@ public struct DSIconButton: View {
     private let emphasis: Emphasis
     private let size: Size
     private let placement: Label
+    private let look: DSIconButtonLook?
     private let isLoading: Bool
     private let action: () -> Void
     /// Set by a bar, which has settings of its own for its buttons.
@@ -25,6 +26,7 @@ public struct DSIconButton: View {
     /// would cover it.
     var badgeOffset: CGSize?
     @Environment(\.dsTheme) private var theme
+    @Environment(\.dsBarGlyph) private var barGlyph
     @Environment(\.dsKeepsGlyphColor) private var keepsGlyphColor
     @Environment(\.dsEndsRow) private var endsRow
     @Environment(\.dsFillsCell) private var fillsCell
@@ -37,6 +39,7 @@ public struct DSIconButton: View {
         emphasis: Emphasis = .secondary,
         size: Size = .regular,
         label placement: Label = .hidden,
+        look: DSIconButtonLook? = nil,
         isLoading: Bool = false,
         action: @escaping () -> Void
     ) {
@@ -46,6 +49,7 @@ public struct DSIconButton: View {
         self.emphasis = emphasis
         self.size = size
         self.placement = placement
+        self.look = look
         self.isLoading = isLoading
         self.action = action
     }
@@ -58,8 +62,12 @@ public struct DSIconButton: View {
         .accessibilityLabel(label)
     }
 
+    private var style: DSComponentStyle { theme.component("iconButton", look: look) }
+    /// In a Top Bar a look of its own takes the place of the bar's settings, all but the sizes. In any other bar the bar decides.
+    private var hasOwnLook: Bool { barGlyph != nil && theme.defines(look, of: "iconButton") }
+
     private var plain: some View {
-        let style = theme.component("iconButton")
+        let style = style
         let side = cell?.side ?? barLook?.circle ?? style.size(size == .regular ? "size" : "sizeCompact")
         let button = Button(action: press) {
             face.dsIconFrame(side).overlay { if let badgeOffset { DSBadge().offset(badgeOffset).allowsHitTesting(false) } }
@@ -78,7 +86,7 @@ public struct DSIconButton: View {
     }
 
     private var labelled: some View {
-        let style = theme.component("iconButton")
+        let style = style
         let color = switch style.option("labelTone", as: LabelTone.self) {
         case .default: theme.colors.text
         case .muted: theme.colors.textMuted
@@ -107,15 +115,15 @@ public struct DSIconButton: View {
     private func box(_ style: DSComponentStyle) -> DSBox {
         let stroke = style.stroke("stroke")
         // A button of a Top Bar is the glass itself, so it does not stand on any.
-        let inside = barLook?.isGlass == true ? theme.onGlass : theme
+        let inside = !hasOwnLook && barLook?.isGlass == true ? theme.onGlass : theme
         let fill = switch emphasis {
         case .primary: theme.fill(.solid, tone: style.tone("primaryColor"), stroke: stroke)
         case .secondary: theme.fill(style.fill("secondaryFill"), stroke: stroke).withContent(style.color("secondaryColor"))
         // In a bar it has the bar's own colour.
-        case .tertiary: barLook != nil || keepsGlyphColor ? theme.fill(.ghost) : theme.fill(.ghost).recoloured(style.color("tertiaryColor"))
+        case .tertiary: !hasOwnLook && (barLook != nil || keepsGlyphColor) ? theme.fill(.ghost) : theme.fill(.ghost).recoloured(style.color("tertiaryColor"))
         case .danger: theme.fill(.ghost).recoloured(inside.content(.dangerText, placement == .below ? .glyphBesideItsWord : .glyph))
         }
-        if let barLook, barLook.circle != nil {
+        if !hasOwnLook, let barLook, barLook.circle != nil {
             // A primary action keeps its colour, or it would no longer stand out. In a capsule the capsule has the fill.
             var circle = barLook.isInCapsule ? theme.fill(.ghost) : theme.fill(.sunken, stroke: barLook.stroke)
             if emphasis == .primary { circle = fill }

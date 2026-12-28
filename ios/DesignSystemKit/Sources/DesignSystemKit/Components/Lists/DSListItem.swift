@@ -27,6 +27,7 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
     private let lines: Lines
     private let leading: Leading
     private let trailing: Trailing
+    private let look: DSListItemLook?
     private let controlIsSeparate: Bool
     private let isMarkedSelected: Bool
     private let action: (() -> Void)?
@@ -50,6 +51,7 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
         lines: Lines = .one,
         leading: Leading = .none,
         trailing: Trailing = .none,
+        look: DSListItemLook? = nil,
         controlIsSeparate: Bool = false,
         isSelected: Bool = false,
         action: (() -> Void)? = nil,
@@ -63,6 +65,7 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
         self.lines = lines
         self.leading = leading
         self.trailing = trailing
+        self.look = look
         self.controlIsSeparate = controlIsSeparate
         isMarkedSelected = isSelected
         self.action = action
@@ -71,7 +74,7 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
     }
 
     public var body: some View {
-        let style = theme.component("listItem")
+        let style = theme.component("listItem", look: look)
         // Straight in a sheet, a row's text lines up with the sheet's title.
         let sheetOutset = groupCorner == nil && !isFlush ? min(sheetMargin, style.space("padX")) : 0
         shaped(style)
@@ -101,7 +104,7 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
     }
 
     private var isSelected: Bool { isMarkedSelected && !paneIsAlone }
-    private var insets: DSRowInsets { isFlush ? DSRowInsets(content: 0, outset: 0) : DSRowInsets(theme, hasEdges: groupHasEdges) }
+    private var insets: DSRowInsets { isFlush ? DSRowInsets(content: 0, outset: 0) : DSRowInsets(theme, look: look, hasEdges: groupHasEdges) }
     private var holdsControl: Bool { leading == .control || trailing == .control }
     private var shownSubtitle: String? { lines == .one ? nil : subtitle }
 

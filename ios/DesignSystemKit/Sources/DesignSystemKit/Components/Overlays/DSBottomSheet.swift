@@ -8,6 +8,7 @@ public struct DSBottomSheet<Content: View>: View {
 
     private let title: String
     private let detent: Detent
+    private let look: DSBottomSheetLook?
     private let leadingAction: DSOverlayAction?
     private let actions: [DSOverlayAction]
     private let dismissLabel: String?
@@ -31,6 +32,7 @@ public struct DSBottomSheet<Content: View>: View {
     public init(
         _ title: String,
         detent: Detent = .content,
+        look: DSBottomSheetLook? = nil,
         leadingAction: DSOverlayAction? = nil,
         actions: [DSOverlayAction] = [],
         dismissLabel: String? = nil,
@@ -39,6 +41,7 @@ public struct DSBottomSheet<Content: View>: View {
     ) {
         self.title = title
         self.detent = detent
+        self.look = look
         self.leadingAction = leadingAction
         self.actions = actions
         self.dismissLabel = dismissLabel
@@ -47,7 +50,7 @@ public struct DSBottomSheet<Content: View>: View {
     }
 
     public var body: some View {
-        let style = theme.component("bottomSheet")
+        let style = theme.component("bottomSheet", look: look)
         GeometryReader { area in
             // The panel runs on below the edge, so only its top corners and border show.
             let overhang = area.safeAreaInsets.bottom + style.radius("radius").rounded(.up) + style.stroke("stroke")
@@ -178,6 +181,7 @@ public extension View {
         isPresented: Binding<Bool>,
         title: String,
         detent: DSBottomSheetDetent = .content,
+        look: DSBottomSheetLook? = nil,
         leadingAction: DSOverlayAction? = nil,
         actions: [DSOverlayAction] = [],
         dismissLabel: String? = nil,
@@ -185,7 +189,7 @@ public extension View {
     ) -> some View {
         modifier(DSOverlayPresenter(isPresented: isPresented, speed: .slow) {
             DSBottomSheet(
-                title, detent: detent, leadingAction: leadingAction, actions: actions, dismissLabel: dismissLabel,
+                title, detent: detent, look: look, leadingAction: leadingAction, actions: actions, dismissLabel: dismissLabel,
                 onDismiss: { isPresented.wrappedValue = false }, content: content
             )
         })

@@ -22,6 +22,7 @@ public struct DSInputChips: View {
     private let outerValue: Binding<String>?
     private let placeholder: String
     private let isError: Bool
+    private let look: DSChipsLook?
     private let label: String?
     private let removeLabel: (String) -> String
     @State private var ownValue = ""
@@ -39,6 +40,7 @@ public struct DSInputChips: View {
         value: Binding<String>? = nil,
         placeholder: String = "",
         isError: Bool = false,
+        look: DSChipsLook? = nil,
         accessibilityLabel: String? = nil,
         removeLabel: @escaping (_ name: String) -> String
     ) {
@@ -46,12 +48,13 @@ public struct DSInputChips: View {
         outerValue = value
         self.placeholder = placeholder
         self.isError = isError
+        self.look = look
         label = accessibilityLabel
         self.removeLabel = removeLabel
     }
 
     public var body: some View {
-        let style = theme.component("inputChips")
+        let style = theme.component("inputChips", look: look)
         let field = DSFieldLook(input: theme.component("textInput"))
         let padY = max(theme.space.xs, (field.height - style.size("height")) / 2)
         let padX = field.field == .underlined ? 0 : field.padX

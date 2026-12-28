@@ -55,13 +55,15 @@ public struct DSCatalogComponent: Decodable, Sendable, Identifiable {
     public private(set) var variants: [Variant]
     public let states: [String]
     public let content: [String]
+    /// The common names of its looks. Empty for a component without any.
+    public let looks: [String]
     /// The component's own settings, without its parent's, by key.
     public let settings: [String: DSSetting]
     /// The keys of `settings` in the catalogue's order.
     public private(set) var settingKeys: [String]
 
     private enum CodingKeys: String, CodingKey {
-        case id, title, group, wave, summary, extends, variants, states, content, style
+        case id, title, group, wave, summary, extends, variants, states, content, looks, style
     }
 
     public init(from decoder: any Decoder) throws {
@@ -77,6 +79,7 @@ public struct DSCatalogComponent: Decodable, Sendable, Identifiable {
             .sorted { $0.id < $1.id }
         states = try container.decodeIfPresent([String].self, forKey: .states) ?? []
         content = try container.decodeIfPresent([String].self, forKey: .content) ?? []
+        looks = try container.decodeIfPresent([String].self, forKey: .looks) ?? []
         settings = try container.decodeIfPresent([String: DSSetting].self, forKey: .style) ?? [:]
         settingKeys = settings.keys.sorted()
     }

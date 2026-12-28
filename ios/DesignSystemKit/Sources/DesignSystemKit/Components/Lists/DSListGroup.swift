@@ -31,12 +31,14 @@ public struct DSListGroup: View {
 
     private let header: String?
     private let footer: String?
+    private let look: DSListGroupLook?
     private let rows: [DSListRow]
     @Environment(\.dsTheme) private var theme
 
-    public init(header: String? = nil, footer: String? = nil, @DSListRowBuilder rows: () -> [DSListRow]) {
+    public init(header: String? = nil, footer: String? = nil, look: DSListGroupLook? = nil, @DSListRowBuilder rows: () -> [DSListRow]) {
         self.header = header
         self.footer = footer
+        self.look = look
         self.rows = rows()
     }
 
@@ -57,7 +59,7 @@ public struct DSListGroup: View {
     /// Separators between the rows, and the container around them or around each one.
     /// The same views in every style, so a row keeps its state and the keyboard's focus when the style changes.
     private var block: some View {
-        let style = theme.component("listGroup")
+        let style = theme.component("listGroup", look: look)
         let container = style.option("container", as: Container.self)
         let separator = style.option("separator", as: Separator.self)
         let box = box(container, style)
@@ -97,7 +99,7 @@ public struct DSListGroup: View {
     }
 
     private var ground: Color? {
-        switch theme.component("listGroup").option("container", as: Container.self) {
+        switch theme.component("listGroup", look: look).option("container", as: Container.self) {
         case .card: theme.grounds.colors.surface
         case .inset: theme.grounds.colors.surfaceSunken
         case .plain: nil
@@ -137,8 +139,8 @@ struct DSRowInsets {
         self.outset = outset
     }
 
-    init(_ theme: DSTheme, hasEdges: Bool) {
-        let padding = theme.component("listItem").space("padX")
+    init(_ theme: DSTheme, look: DSListItemLook? = nil, hasEdges: Bool) {
+        let padding = theme.component("listItem", look: look).space("padX")
         content = max(padding, theme.space.sm)
         outset = hasEdges ? 0 : content - padding
     }

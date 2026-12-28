@@ -9,6 +9,7 @@ public struct DSSplitButton: View {
     private let emphasis: Emphasis
     private let menuGlyph: DSGlyph
     private let menuLabel: String
+    private let look: DSButtonLook?
     @Binding private var isMenuOpen: Bool
     private let action: () -> Void
     @State private var isMainPressed = false
@@ -24,6 +25,7 @@ public struct DSSplitButton: View {
         emphasis: Emphasis = .primary,
         menuGlyph: DSGlyph = .chevronDown,
         menuAccessibilityLabel: String,
+        look: DSButtonLook? = nil,
         isMenuOpen: Binding<Bool>,
         action: @escaping () -> Void
     ) {
@@ -31,12 +33,13 @@ public struct DSSplitButton: View {
         self.emphasis = emphasis
         self.menuGlyph = menuGlyph
         menuLabel = menuAccessibilityLabel
+        self.look = look
         _isMenuOpen = isMenuOpen
         self.action = action
     }
 
     public var body: some View {
-        let style = theme.component("splitButton")
+        let style = theme.component("splitButton", look: look)
         let box = box(style)
         let isPressed = isMainPressed || isMenuPressed || previewState == .pressed
         HStack(spacing: 0) {

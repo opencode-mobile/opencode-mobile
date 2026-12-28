@@ -9,9 +9,11 @@ struct DSGlyphDrawing: Sendable {
     let solidPath: Path?
     /// Points the other way in right-to-left layouts.
     let mirrors: Bool
+    /// Made of filled areas: `solidPath` is all of it, and it has no lines.
+    let isShape: Bool
 
     /// `filled` are the places in `paths` of those a solid icon fills.
-    init(paths: [String], filled: [Int]?, mirrors: Bool) throws {
+    init(paths: [String], filled: [Int]?, mirrors: Bool, isShape: Bool = false) throws {
         func joined(_ paths: [String]) throws -> Path {
             var path = Path()
             for data in paths { try path.addPath(DSPathParser.path(data)) }
@@ -20,7 +22,25 @@ struct DSGlyphDrawing: Sendable {
         path = try joined(paths)
         solidPath = try filled.map { places in try joined(places.filter(paths.indices.contains).map { paths[$0] }) }
         self.mirrors = mirrors
+        self.isShape = isShape
     }
+
+    /// The glyph with `side` as its height and lines `width` thick on its grid, in the current foreground style.
+    @ViewBuilder func view(side: CGFloat, line width: CGFloat, isSolid: Bool) -> some View {
+        let scale = side / Self.grid
+        let zoom = CGAffineTransform(scaleX: scale, y: scale)
+        ZStack {
+            if isSolid || isShape, let solidPath { solidPath.applying(zoom).fill(style: FillStyle(eoFill: true)) }
+            if !isShape { path.applying(zoom).stroke(style: Self.stroke(width * scale)) }
+        }
+        .frame(width: side, height: side)
+        // SwiftUI mirrors every shape in right-to-left layouts; only marked glyphs may flip.
+        .environment(\.layoutDirection, .leftToRight)
+        .flipsForRightToLeftLayoutDirection(mirrors)
+        .accessibilityHidden(true)
+    }
+
+    static func stroke(_ width: CGFloat) -> StrokeStyle { StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round) }
 }
 
 /// A glyph in the current foreground colour. Components use it inside themselves; apps use `DSIcon`.
@@ -32,20 +52,10 @@ struct DSGlyphView: View {
     @Environment(\.dsTheme) private var theme
 
     var body: some View {
-        if let drawing = theme.library.glyphs[glyph] {
-            let scale = size / DSGlyphDrawing.grid
-            let zoom = CGAffineTransform(scaleX: scale, y: scale)
-            drawing.path
-                .applying(zoom)
-                .stroke(style: StrokeStyle(lineWidth: theme.iconStrokeWidth * scale, lineCap: .round, lineJoin: .round))
-                .background {
-                    if isSolid, let solid = drawing.solidPath { solid.applying(zoom).fill(style: FillStyle(eoFill: true)) }
-                }
-                .frame(width: size, height: size)
-                // SwiftUI mirrors every shape in right-to-left layouts; only marked glyphs may flip.
-                .environment(\.layoutDirection, .leftToRight)
-                .flipsForRightToLeftLayoutDirection(drawing.mirrors)
-                .accessibilityHidden(true)
+        if let drawing = theme.library.drawing(of: glyph) {
+            drawing.view(side: size, line: theme.iconStrokeWidth, isSolid: isSolid)
+        } else {
+            Color.clear.frame(width: size, height: size).accessibilityHidden(true)
         }
     }
 }
@@ -63,16 +73,7 @@ public struct DSPlainGlyph: View {
     }
 
     public var body: some View {
-        if let drawing = DSLibrary.shared.glyphs[glyph] {
-            let scale = side / DSGlyphDrawing.grid
-            drawing.path
-                .applying(CGAffineTransform(scaleX: scale, y: scale))
-                .stroke(style: StrokeStyle(lineWidth: line, lineCap: .round, lineJoin: .round))
-                .frame(width: side, height: side)
-                .environment(\.layoutDirection, .leftToRight)
-                .flipsForRightToLeftLayoutDirection(drawing.mirrors)
-                .accessibilityHidden(true)
-        }
+        DSLibrary.shared.drawing(of: glyph)?.view(side: side, line: line, isSolid: false)
     }
 }
 
@@ -80,8 +81,14 @@ extension DSTheme {
     /// A glyph to put between words. `label` is read for it.
     func glyphImage(_ glyph: DSGlyph, side: CGFloat, color: Color, label: String? = nil) -> Image {
         let scale = side / DSGlyphDrawing.grid
-        let path = library.glyphs[glyph]?.path.applying(CGAffineTransform(scaleX: scale, y: scale)) ?? Path()
-        let stroke = StrokeStyle(lineWidth: iconStrokeWidth * scale, lineCap: .round, lineJoin: .round)
-        return Image(size: CGSize(width: side, height: side), label: label.map { Text(verbatim: $0) }) { $0.stroke(path, with: .color(color), style: stroke) }
+        let drawing = library.drawing(of: glyph)
+        let path = (drawing?.isShape == true ? drawing?.solidPath : drawing?.path)?.applying(CGAffineTransform(scaleX: scale, y: scale)) ?? Path()
+        return Image(size: CGSize(width: side, height: side), label: label.map { Text(verbatim: $0) }) {
+            if drawing?.isShape == true {
+                $0.fill(path, with: .color(color), style: FillStyle(eoFill: true))
+            } else {
+                $0.stroke(path, with: .color(color), style: DSGlyphDrawing.stroke(iconStrokeWidth * scale))
+            }
+        }
     }
 }

@@ -9,6 +9,7 @@ public struct DSChips<Value: Hashable>: View {
     private let selection: Selection
     private let selected: Set<Value>
     private let layout: Layout
+    private let look: DSChipsLook?
     private let label: String
     private let leading: AnyView?
     private let onTap: (Value) -> Void
@@ -19,45 +20,46 @@ public struct DSChips<Value: Hashable>: View {
     /// Exactly one chip selected, or none yet. `leading` is one component before the first chip, such as a small Avatar.
     /// It scrolls and wraps with the chips and is not one of the choices.
     public init(
-        _ items: [DSInputOption<Value>], selection: Binding<Value?>, layout: Layout = .scroll, accessibilityLabel: String,
+        _ items: [DSInputOption<Value>], selection: Binding<Value?>, layout: Layout = .scroll, look: DSChipsLook? = nil, accessibilityLabel: String,
         @ViewBuilder leading: () -> some View = { EmptyView() }
     ) {
-        self.init(items, .single, selection.wrappedValue.map { [$0] } ?? [], layout, accessibilityLabel, leading()) { selection.wrappedValue = $0 }
+        self.init(items, .single, selection.wrappedValue.map { [$0] } ?? [], layout, look, accessibilityLabel, leading()) { selection.wrappedValue = $0 }
     }
 
     /// Any number of chips selected.
     public init(
-        _ items: [DSInputOption<Value>], selection: Binding<Set<Value>>, layout: Layout = .scroll, accessibilityLabel: String,
+        _ items: [DSInputOption<Value>], selection: Binding<Set<Value>>, layout: Layout = .scroll, look: DSChipsLook? = nil, accessibilityLabel: String,
         @ViewBuilder leading: () -> some View = { EmptyView() }
     ) {
-        self.init(items, .multiple, selection.wrappedValue, layout, accessibilityLabel, leading()) {
+        self.init(items, .multiple, selection.wrappedValue, layout, look, accessibilityLabel, leading()) {
             selection.wrappedValue.formSymmetricDifference([$0])
         }
     }
 
     /// Chips that start an action.
     public init(
-        _ items: [DSInputOption<Value>], layout: Layout = .scroll, accessibilityLabel: String, action: @escaping (Value) -> Void,
+        _ items: [DSInputOption<Value>], layout: Layout = .scroll, look: DSChipsLook? = nil, accessibilityLabel: String, action: @escaping (Value) -> Void,
         @ViewBuilder leading: () -> some View = { EmptyView() }
     ) {
-        self.init(items, .none, [], layout, accessibilityLabel, leading(), action)
+        self.init(items, .none, [], layout, look, accessibilityLabel, leading(), action)
     }
 
     private init(
         _ items: [DSInputOption<Value>], _ selection: Selection, _ selected: Set<Value>,
-        _ layout: Layout, _ label: String, _ leading: some View, _ onTap: @escaping (Value) -> Void
+        _ layout: Layout, _ look: DSChipsLook?, _ label: String, _ leading: some View, _ onTap: @escaping (Value) -> Void
     ) {
         self.items = items
         self.selection = selection
         self.selected = selected
         self.layout = layout
+        self.look = look
         self.label = label
         self.leading = leading is EmptyView ? nil : AnyView(leading)
         self.onTap = onTap
     }
 
     public var body: some View {
-        let style = theme.component("chips")
+        let style = theme.component("chips", look: look)
         let gap = style.space("gap")
         Group {
             switch layout {

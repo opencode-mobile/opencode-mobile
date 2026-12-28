@@ -9,6 +9,7 @@ public struct DSModal<Content: View, Action: View>: View {
     private let title: String
     private let leading: Leading
     private let leadingLabel: String
+    private let look: DSModalLook?
     private let barAction: DSBarAction?
     private let actions: [DSOverlayAction]
     private let onDismiss: () -> Void
@@ -26,6 +27,7 @@ public struct DSModal<Content: View, Action: View>: View {
         _ title: String,
         leading: Leading = .close,
         leadingLabel: String,
+        look: DSModalLook? = nil,
         barAction: DSBarAction? = nil,
         actions: [DSOverlayAction] = [],
         onDismiss: @escaping () -> Void = {},
@@ -35,6 +37,7 @@ public struct DSModal<Content: View, Action: View>: View {
         self.title = title
         self.leading = leading
         self.leadingLabel = leadingLabel
+        self.look = look
         self.barAction = barAction
         self.actions = actions
         self.onDismiss = onDismiss
@@ -43,7 +46,7 @@ public struct DSModal<Content: View, Action: View>: View {
     }
 
     public var body: some View {
-        let style = theme.grounds.component("modal")
+        let style = theme.grounds.component("modal", look: look)
         let isCard = style.option("cover", as: Cover.self) == .card
         let fill = style.color("fill")
         GeometryReader { area in
@@ -117,6 +120,7 @@ public extension View {
         title: String,
         leading: DSModalLeading = .close,
         leadingLabel: String,
+        look: DSModalLook? = nil,
         barAction: DSBarAction? = nil,
         actions: [DSOverlayAction] = [],
         @ViewBuilder action: @escaping () -> some View = { EmptyView() },
@@ -124,7 +128,7 @@ public extension View {
     ) -> some View {
         modifier(DSOverlayPresenter(isPresented: isPresented, speed: .slow, isInstantWhenReduced: true) {
             DSModal(
-                title, leading: leading, leadingLabel: leadingLabel, barAction: barAction, actions: actions,
+                title, leading: leading, leadingLabel: leadingLabel, look: look, barAction: barAction, actions: actions,
                 onDismiss: { isPresented.wrappedValue = false }, action: action, content: content
             )
         })

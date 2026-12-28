@@ -17,9 +17,11 @@ public struct DSStyle: Decodable, Sendable, Identifiable {
     public let state: DSStateStyle
     /// Setting overrides per component id, `renderer` included.
     public internal(set) var components: [String: [String: String]]
+    /// The named looks per component id: the settings each changes.
+    public internal(set) var looks: [String: [String: [String: String]]]
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, blurb, themes, typography, shape, spacing, size, stroke, icon, elevation, motion, state, components
+        case id, name, blurb, themes, typography, shape, spacing, size, stroke, icon, elevation, motion, state, components, looks
     }
 
     public init(from decoder: any Decoder) throws {
@@ -41,6 +43,7 @@ public struct DSStyle: Decodable, Sendable, Identifiable {
         motion = try container.decode(DSMotion.self, forKey: .motion)
         state = try container.decode(DSStateStyle.self, forKey: .state)
         components = try container.decodeIfPresent([String: DSOverrides].self, forKey: .components)?.mapValues(\.values) ?? [:]
+        looks = try container.decodeIfPresent([String: [String: DSOverrides]].self, forKey: .looks)?.mapValues { $0.mapValues(\.values) } ?? [:]
     }
 }
 
