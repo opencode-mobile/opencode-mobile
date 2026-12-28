@@ -62,7 +62,8 @@ enum DataPages {
                 ExtraItem("120 units", isWide: true) { CarouselSample(kind: .peek, itemWidth: .units(120)) },
                 ExtraItem("88%", isWide: true) { CarouselSample(kind: .peek, itemWidth: .share(0.88)) }
             ),
-        ]) { CarouselSample(kind: $0.variant("kind"), itemWidth: .units(160)) },
+            ExtraBlock("dots on the picture", ExtraItem("paged, over", isWide: true) { CarouselSample(kind: .paged, itemWidth: .share(1), indicator: .over, hasWords: false) }),
+        ]) { CarouselSample(kind: $0.variant("kind"), itemWidth: .units(160), indicator: $0.variant("indicator"), hasWords: $0["indicator"] != "over") },
         "pageIndicator": SpecimenPage(extra: [ExtraBlock("position", position(1), position(3), position(5))]) { _ in dots(2) },
         "codeSnippet": SpecimenPage(isWide: { $0["kind"] == "block" }, extra: [
             ExtraBlock("tones", ExtraItem(isWide: true) {
@@ -158,6 +159,8 @@ enum DataPages {
 private struct CarouselSample: View {
     let kind: DSCarouselKind
     let itemWidth: DSCarouselItemWidth
+    var indicator = DSCarouselIndicator.below
+    var hasWords = true
     var hasButton = false
     @SpecimenValue private var current = 0
     @Environment(\.dsTheme) private var theme
@@ -168,12 +171,12 @@ private struct CarouselSample: View {
 
     var body: some View {
         DSCarousel(
-            kind: kind, itemWidth: itemWidth, count: Self.places.count, current: $current, accessibilityLabel: "Places to stay",
+            kind: kind, itemWidth: itemWidth, indicator: indicator, count: Self.places.count, current: $current, accessibilityLabel: "Places to stay",
             positionLabel: { "Page \($0 + 1) of \(Self.places.count)" }
         ) { index in
             VStack(alignment: .leading, spacing: theme.space.sm) {
                 DSImage(.sample(Self.places[index].picture), ratio: kind == .paged ? .wide : .square, accessibilityLabel: Self.places[index].name)
-                DSText(Self.places[index].name, role: .bodyStrong)
+                if hasWords { DSText(Self.places[index].name, role: .bodyStrong) }
                 if hasButton { DSButton("See \(Self.places[index].name.lowercased())", emphasis: .secondary) {} }
             }
         }

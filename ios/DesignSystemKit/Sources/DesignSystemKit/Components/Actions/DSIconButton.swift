@@ -35,6 +35,7 @@ public struct DSIconButton: View {
     @Environment(\.dsEndsRow) private var endsRow
     @Environment(\.dsFillsCell) private var fillsCell
     @Environment(\.dsTouchReach) private var touchReach
+    @Environment(\.dsOver) private var over
     @DSIconScale private var iconScale
     @DSTextScale private var lineHeight
 
@@ -88,13 +89,13 @@ public struct DSIconButton: View {
         }
     }
 
-    private var style: DSComponentStyle { theme.component("iconButton", look: look) }
+    private var style: DSComponentStyle { theme.component("iconButton", look: look ?? (over == .picture ? .onPicture : nil)) }
     /// In a Top Bar a look of its own takes the place of the bar's settings, all but the sizes. In any other bar the bar decides.
     private var hasOwnLook: Bool { barGlyph != nil && theme.defines(look, of: "iconButton") }
 
     private var plain: some View {
         let style = style
-        let (length, grows) = side(style), box = box(style), side = grows ? length * iconScale : length
+        let (length, grows) = side(style), box = settledBox(style), side = grows ? length * iconScale : length
         let button = Button(action: press) {
             face.frame(width: side, height: side)
                 .overlay { if let badgeOffset { DSBadge().offset(badgeOffset).allowsHitTesting(false) } }
@@ -119,7 +120,7 @@ public struct DSIconButton: View {
         case .muted: theme.colors.textMuted
         case .accent: theme.colors.accentText
         }
-        let (length, grows) = side(style), box = box(style), side = grows ? length * iconScale : length
+        let (length, grows) = side(style), box = settledBox(style), side = grows ? length * iconScale : length
         return Button(action: press) { DSSquareInPlace(side: side) { face } }
             .buttonStyle(DSLabelledShapeStyle(
                 box: box, mark: mark(box, side: side), gap: style.space("labelGap"),
@@ -161,6 +162,13 @@ public struct DSIconButton: View {
         ZStack {
             if isLoading { DSSpinner(size: glyphSize == .small ? .small : .medium) } else { DSIcon(glyph, size: glyphSize, fill: glyphFill).sized(isMini ? DSIcon.miniSide : nil) }
         }
+    }
+
+    private func settledBox(_ style: DSComponentStyle) -> DSBox {
+        var box = box(style)
+        box.isBare = emphasis == .tertiary || emphasis == .danger
+        // A badge goes by what is drawn.
+        return over == .picture ? box.over(.picture, in: theme) : box
     }
 
     private func box(_ style: DSComponentStyle) -> DSBox {

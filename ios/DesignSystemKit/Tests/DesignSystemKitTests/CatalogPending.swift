@@ -3,7 +3,6 @@
 /// still owes. The web and Android have lists of their own.
 enum CatalogPending {
     static let components: Set<String> = [
-        "pictureOverlay",
         "mediaHeader",
     ]
     static let options: Set<String> = [
@@ -16,8 +15,6 @@ enum CatalogPending {
         "listItem.tone: danger",
         "listItem.toneOf: title",
         "listItem.toneOf: row",
-        "carousel.indicator: below",
-        "carousel.indicator: over",
         "bottomSheet.edge: attached",
         "bottomSheet.edge: floating",
         "bottomSheet.edge: aboveBar",

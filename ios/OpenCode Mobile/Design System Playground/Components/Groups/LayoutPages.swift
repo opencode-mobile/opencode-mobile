@@ -8,6 +8,7 @@ enum LayoutPages {
         "screenScaffold": .wide(extra: [
             ExtraBlock("wash", ExtraItem(isWide: true) { SampleScaffold(wash: DSSamplePicture.two.sky) }),
         ]) { SampleScaffold(placement: $0.variant("placement")) },
+        "pageSection": pageSection,
         "edgeToEdge": .wide { EdgeSample(kind: $0.variant("kind"), flush: $0.variant("flush")) },
         "readableColumn": .wide { props in DSReadableColumn(width: props.variant("width")) { DSText(shore) } },
         "flowLayout": .wide { _ in

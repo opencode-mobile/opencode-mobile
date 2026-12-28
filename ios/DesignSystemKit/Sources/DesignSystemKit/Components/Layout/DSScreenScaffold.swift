@@ -177,6 +177,7 @@ public struct DSScreenScaffold<
             if hasSide { besideTabBar.modifier(DSFloatingPart { sideHeight = $0 }) }
         }
         .environment(\.dsIsInFloatingSlot, true)
+        .environment(\.dsOver, .page)
         // Or a control that stands alone would take the frame of the whole slot.
         .accessibilityElement(children: .contain)
         // Any control, the app's own too. The lowest one decides.

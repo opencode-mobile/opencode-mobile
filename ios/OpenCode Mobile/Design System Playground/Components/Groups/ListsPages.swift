@@ -15,7 +15,9 @@ enum ListsPages {
                 }
             }),
         ]) { _ in TripGroup() },
-        "sectionHeader": .wide { DSSectionHeader("This week", action: $0.variant("action"), actionContent: "See all") {} },
+        "sectionHeader": .wide(settings: [
+            ExtraBlock("band: sunken", ExtraItem("over the page's edges", isWide: true) { SectionSample(hasBand: true) }),
+        ]) { DSSectionHeader("This week", action: $0.variant("action"), actionContent: "See all") {} },
         "keyValueRow": .wide(extra: [ExtraBlock("long value", longValue(.inline), longValue(.stacked))]) {
             DSKeyValueRow("Departure", value: "Friday 9:40", layout: $0.variant("layout"))
         },

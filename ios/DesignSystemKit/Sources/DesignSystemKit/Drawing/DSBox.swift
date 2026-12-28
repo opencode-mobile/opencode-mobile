@@ -24,8 +24,10 @@ public struct DSBox: Sendable {
     private(set) var glassFill: DSGlassFill?
     /// How far the fill stays inside the edges.
     var fillInset: CGFloat = 0
-    /// Lies under the fill inside glass, so that nothing of the glass shows through.
-    private(set) var ground: Color?
+    /// Lies under the fill inside glass, so that nothing of the glass shows through, and over a page or a picture.
+    fileprivate(set) var ground: Color?
+    /// A quiet button, which has no fill over a page either. See `DSOver`.
+    var isBare = false
 
     public init(_ fill: DSFillStyle, radius: CGFloat, elevation: DSElevation = .none, clipsContent: Bool = false, takesTaps: Bool = true) {
         self.fill = fill
@@ -97,10 +99,11 @@ struct DSBoxModifier: ViewModifier {
     /// It lies over the box's own line, and is part of its glass, which would cover it.
     var mark: DSCornerMark?
     @Environment(\.dsTheme) private var theme
+    @Environment(\.dsOver) private var over
 
     func body(content: Content) -> some View {
         let shape = DSBoxShape(radius: box.radius, squareEdges: box.squareEdges, corners: box.corners)
-        let box = theme.settled(box), rest = theme.inside(box)
+        let box = theme.settled(over.map { box.over($0, in: theme) } ?? box), rest = theme.inside(box)
         let elevation = theme.isWash(box.fill.background) ? .none : box.elevation
         let sinks = isPressed && theme.state.press == .sink && !elevation.isNone
         content
@@ -108,6 +111,7 @@ struct DSBoxModifier: ViewModifier {
             .foregroundStyle(box.fill.content)
             .environment(\.dsContentColor, box.fill.content)
             .dsStands(in: box, isPressed: isPressed)
+            .environment(\.dsOver, nil)
             .background {
                 ZStack {
                     if let ground = box.ground { shape.fill(ground) }
@@ -133,6 +137,30 @@ struct DSBoxModifier: ViewModifier {
             .dsShadow(sinks ? .none : elevation, shape)
             .offset(x: sinks ? elevation.x : 0, y: sinks ? elevation.y : 0)
             .scaleEffect(isPressed && scales ? theme.pressScale : 1)
+    }
+}
+
+/// What something lies over that must not show through it. What stands in it is on its own fill, and no longer over anything.
+enum DSOver { case page, picture }
+
+extension EnvironmentValues {
+    /// Set in a floating place of a Screen Scaffold and on a picture.
+    @Entry var dsOver: DSOver?
+}
+
+extension DSBox {
+    /// The same box with a fill that hides what it lies over. Glass stays glass. Over a page a quiet button stays bare; on a
+    /// picture nothing does.
+    func over(_ over: DSOver, in theme: DSTheme) -> DSBox {
+        guard !isGlass, ground == nil else { return self }
+        let colors = theme.offGlass.grounds.colors
+        guard let background = fill.background else {
+            return over == .picture ? filled(colors.surface) : isBare ? self : filled(colors.bg)
+        }
+        guard background.resolve(in: EnvironmentValues()).opacity < 1 else { return self }
+        var box = self
+        box.ground = colors.bg
+        return box
     }
 }
 

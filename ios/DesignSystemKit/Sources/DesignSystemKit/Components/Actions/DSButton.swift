@@ -61,8 +61,10 @@ public struct DSButton: View {
         }
     }
 
+    @Environment(\.dsOver) private var over
+
     public var body: some View {
-        let style = theme.component("button", look: look)
+        let style = theme.component("button", look: look ?? (over == .picture ? .onPicture : nil))
         let isMini = size == .mini
         let iconSize: DSIcon.Size = size == .regular || size == .medium ? .medium : .small
         let text = isMini ? theme.type.labelSmall : style.text("text")
@@ -134,6 +136,7 @@ public struct DSButton: View {
         }
         var box = DSBox(fill, radius: style.radius("radius"), elevation: style.elevation("elevation"))
         box.squareEdges = squareEdges
+        box.isBare = emphasis == .tertiary
         return box
     }
 }

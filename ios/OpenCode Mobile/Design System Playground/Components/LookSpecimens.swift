@@ -105,6 +105,10 @@ enum LookSamples {
                 DSTag("Late", tone: .danger, look: name.map(DSTagLook.own))
             }
         },
+        "chatMessage": LookSample(isWide: true) { name, _ in
+            DSChatMessage(text: "The ferry leaves at ten past nine", time: "9:41", look: name.map(DSChatMessageLook.own))
+        },
+        "pageSection": LookSample(isWide: true) { name, _ in SectionSample(look: name.map(DSPageSectionLook.own)) },
         "topBar": LookSample(isWide: true) { name, _ in
             DSTopBar(
                 "Weekend trip", subtitle: "Two days", leading: .back, leadingLabel: "Back", look: name.map(DSTopBarLook.own),

@@ -6,6 +6,7 @@ extension DataPages {
     /// The components of the `data` group that draw a set of values or a text.
     static let documents: [String: SpecimenPage] = [
         "charts": charts, "renderedMarkdown": renderedMarkdown, "chatMessage": chatMessage, "chatThread": chatThread,
+        "pictureOverlay": pictureOverlay, "clampedContent": clampedContent,
     ]
 
     // MARK: Charts

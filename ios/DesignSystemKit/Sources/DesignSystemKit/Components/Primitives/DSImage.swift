@@ -47,6 +47,7 @@ public struct DSImage: View {
                 radius: isCardMedia ? 0 : radius(style),
                 clipsContent: true
             ))
+            .preference(key: DSPictureRadius.self, value: isCardMedia ? 0 : radius(style))
             .frame(width: leadsRow ? theme.size.controlLg : nil)
             // VoiceOver outlines what shows, not what `cover` cuts off.
             .contentShape(.accessibility, Rectangle())

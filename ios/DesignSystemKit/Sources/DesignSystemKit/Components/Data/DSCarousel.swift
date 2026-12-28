@@ -4,13 +4,15 @@ import SwiftUI
 ///
 /// Inside a scrolling Edge to Edge it runs to both edges of the screen while its first item starts on the page's text edge.
 public struct DSCarousel<Page: View>: View {
-    /// `paged` shows one item across the whole width with a Page Indicator under it. In `peek` the next item shows
+    /// `paged` shows one item across the whole width with a Page Indicator. In `peek` the next item shows
     /// at the edge, and `current` tells which one is first.
     public typealias Kind = DSCarouselKind
     public typealias ItemWidth = DSCarouselItemWidth
+    public typealias Indicator = DSCarouselIndicator
 
     private let kind: Kind
     private let itemWidth: ItemWidth
+    private let indicator: Indicator
     private let count: Int
     private let label: String
     private let positionLabel: (Int) -> String
@@ -31,11 +33,13 @@ public struct DSCarousel<Page: View>: View {
 
     /// - Parameters:
     ///   - itemWidth: For `peek`.
+    ///   - indicator: Whether the Page Indicator of `paged` stands under the row, or on its pictures.
     ///   - current: The place of the first item in view, from 0. The last item counts as first at the end of the row.
     ///   - positionLabel: Says a place in words for the indicator of `paged`, such as "Page 2 of 5".
     public init(
         kind: Kind = .paged,
         itemWidth: ItemWidth = .share(0.88),
+        indicator: Indicator = .below,
         count: Int,
         current: Binding<Int>? = nil,
         accessibilityLabel: String,
@@ -44,6 +48,7 @@ public struct DSCarousel<Page: View>: View {
     ) {
         self.kind = kind
         self.itemWidth = itemWidth
+        self.indicator = indicator
         self.count = count
         outerCurrent = current
         label = accessibilityLabel
@@ -52,10 +57,20 @@ public struct DSCarousel<Page: View>: View {
     }
 
     public var body: some View {
-        VStack(spacing: theme.space.md) {
-            items
-            if kind == .paged { DSPageIndicator(count: count, current: current.wrappedValue + 1, accessibilityLabel: positionLabel(current.wrappedValue)) }
+        if kind == .paged, indicator == .over {
+            items.overlay(alignment: .bottom) {
+                dots.dsPicturePill().modifier(DSOnPicture(isDark: true)).padding(.bottom, theme.space.sm).allowsHitTesting(false)
+            }
+        } else {
+            VStack(spacing: theme.space.md) {
+                items
+                if kind == .paged { dots }
+            }
         }
+    }
+
+    private var dots: DSPageIndicator {
+        DSPageIndicator(count: count, current: current.wrappedValue + 1, accessibilityLabel: positionLabel(current.wrappedValue))
     }
 
     private var current: Binding<Int> { outerCurrent ?? $ownCurrent }
@@ -128,6 +143,7 @@ public struct DSCarousel<Page: View>: View {
 }
 
 public enum DSCarouselKind: String, CaseIterable, Sendable { case paged, peek }
+public enum DSCarouselIndicator: String, CaseIterable, Sendable { case below, over }
 
 /// A number of units, or a share of the width of the page's content. An item is never wider than that content: at rest its end
 /// would be off the screen, with what is on it.
