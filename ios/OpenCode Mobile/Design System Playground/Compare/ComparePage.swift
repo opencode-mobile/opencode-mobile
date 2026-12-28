@@ -34,14 +34,12 @@ private struct CompareControls: View {
                     .toolLine(.top)
             } else {
                 Group {
-                    if textSize.isAccessibilitySize {
-                        // One line that scrolls, or they would leave little room for what is compared.
-                        ScrollView(.horizontal, showsIndicators: false) { HStack(spacing: 12) { selects }.padding(.vertical, 6) }
-                            .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-                            .padding(.vertical, -6)
-                    } else {
-                        WrapLayout(spacing: 12, lines: 8) { selects }
-                    }
+                    // One line that scrolls: with a second one for a long name, the buttons that go through the styles would
+                    // move away under the finger.
+                    ScrollView(.horizontal, showsIndicators: false) { HStack(spacing: 12) { selects }.padding(.vertical, 6) }
+                        .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+                        .scrollClipDisabled()
+                        .padding(.vertical, -6)
                     switcher
                 }
                 .toolMargins()
