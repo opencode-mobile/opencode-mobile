@@ -635,7 +635,7 @@ View in `reddit`, dark. Drawn on the web only. Follows the layout of the home fe
 
 Screen Scaffold with Top Bar (leading `menu`, `search` with placeholder "Find a topic", no actions, `below`: Tabs, width `scroll`, "This morning" selected, "Nearby"); Tab Bar (Home `home` selected, Write `plus`, News `bell`, Me `user`).
 
-Five posts, `sm` apart with an Edge to Edge Divider between them. Each post, `sm` apart: a byline (Split Row, `glyphEdge` `end`: Avatar tiny, Text labelSmall with the group, Text caption muted with the age; at the end a compact Icon Button tertiary `moreVertical`), Text bodyStrong with the title, what the post holds, and the actions (Split Row: Button secondary compact `chevronUp` with the votes and Icon Button secondary compact `chevronDown` "Vote down", `xs` apart, then Button secondary compact `note` with the replies; at the end Icon Buttons secondary compact `refresh` "Post again" and `share` "Share").
+Five posts, `sm` apart with an Edge to Edge Divider between them. Each post, `sm` apart: a byline (Split Row, `glyphEdge` `end`: Avatar tiny, Text labelSmall with the group, Text caption muted with the age; at the end a compact Icon Button tertiary `moreVertical`, which keeps its place at large text while the age goes under the name), Text bodyStrong with the title, what the post holds, and the actions (Split Row: Button secondary compact `chevronUp` with the votes and Icon Button secondary compact `chevronDown` "Vote down", `xs` apart, then Button secondary compact `note` with the replies; at the end Icon Buttons secondary compact `refresh` "Post again" and `share` "Share").
 
 What the posts hold: a `paged` Carousel of two Images, ratio `tall`, with a Button primary compact "Add" in the byline before `moreVertical`; Text body muted; a `paged` Carousel of four Images; a plain List Group with one List Item for a link; three Meters and a Text caption for a poll.
 
@@ -652,7 +652,7 @@ Screen Scaffold with Top Bar (leading `close`, title "g/lamps", actions `search`
 
 View in `reddit`, light. Drawn on the web only. Follows the layout of the search results of the Reddit mobile app.
 
-Screen Scaffold with Top Bar (leading `back`, `search`: tone `quiet`, with a value and icon `none`, action Button tertiary compact `bolt` "Sum up") and the Tab Bar of `refRedditFeed`.
+Screen Scaffold with Top Bar (leading `back`, `search`: tone `quiet`, with a value and icon `none`, action `bolt` "Sum up") and the Tab Bar of `refRedditFeed`.
 
 1. Edge to Edge, `scroll`: Tabs: "Everything" selected, "This week", "With pictures", "Answered".
 2. Icon `bolt` with Text heading; an Avatar Group with Text body muted; Rendered Markdown with two list items; Button secondary, `fill`, "Read the rest".

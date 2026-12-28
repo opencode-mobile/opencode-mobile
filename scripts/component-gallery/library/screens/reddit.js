@@ -4,7 +4,7 @@
 
   const pill = (ctx, label, leadingIcon) => ctx.render("button", { size: "compact", emphasis: "secondary", label, leadingIcon });
   /** Who posted, where and when, over a post or a comment. `look` is an Avatar's content; `end` stands before the last button. */
-  const byline = (ctx, name, when, look, more = {}) => split(ctx, [ctx.render("avatar", { size: more.size ?? "tiny", accessibilityLabel: "", ...look }), text(ctx, "labelSmall", name), ...(more.tag ? [ctx.render("tag", { label: more.tag })] : []), text(ctx, "caption", when, "muted")], [...(more.end ?? []), quick(ctx, more.glyph ?? "moreVertical", `${more.does ?? "More"} for ${name}`)], { glyphEdge: "end" });
+  const byline = (ctx, name, when, look, more = {}) => `<div class="screen-reddit-byline">${split(ctx, [ctx.render("avatar", { size: more.size ?? "tiny", accessibilityLabel: "", ...look }), text(ctx, "labelSmall", name), ...(more.tag ? [ctx.render("tag", { label: more.tag })] : []), text(ctx, "caption", when, "muted")], [...(more.end ?? []), quick(ctx, more.glyph ?? "moreVertical", `${more.does ?? "More"} for ${name}`)], { glyphEdge: "end" })}</div>`;
   /** The nearest to one pill with an up vote, the count and a down vote: a Button and an Icon Button, close together. */
   const postActions = (ctx, votes, replies) => split(ctx, [row(ctx, [pill(ctx, votes, "chevronUp"), quick(ctx, "chevronDown", "Vote down", "secondary")], "xs"), pill(ctx, replies, "note")], [quick(ctx, "refresh", "Post again", "secondary"), quick(ctx, "share", "Share", "secondary")]);
   const photo = (source) => ({ content: "image", source, initials: "" });
@@ -135,7 +135,7 @@
       const found = (name, when, look, title, counts) => group(ctx, [byline(ctx, name, when, look), text(ctx, "label", title), text(ctx, "caption", counts, "muted")]);
       const place = (title, subtitle, look, joined) => ({ title, subtitle, pressable: true, lines: "two", leadingSlot: ctx.render("avatar", { size: "medium", accessibilityLabel: "", ...look }), trailing: "control", trailingContent: ctx.render("button", { size: "compact", emphasis: joined ? "secondary" : "primary", label: joined ? "Added" : "Add" }) });
       return screen(ctx, {
-        topBar: ctx.render("topBar", { leading: "back", title: "", search: { tone: "quiet", state: "filled", icon: "none", value: "slow bread" }, actions: [ctx.render("button", { size: "compact", emphasis: "tertiary", leadingIcon: "bolt", label: "Sum up" })] }),
+        topBar: ctx.render("topBar", { leading: "back", title: "", search: { tone: "quiet", state: "filled", icon: "none", value: "slow bread" }, actions: [{ glyph: "bolt", label: "Sum up" }] }),
         bottomBar: forumTabs(ctx, 0),
         content: column(ctx, [
           scrolling(ctx, "tabs", { width: "scroll", selected: 0, accessibilityLabel: "Kinds of result", items: ["Everything", "This week", "With pictures", "Answered"].map((label) => ({ label })) }),

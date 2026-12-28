@@ -7,3 +7,6 @@
 .screen-reddit-figures > .ds-divider { min-block-size: 0; }
 /* A picture at the end of a row, where an Image has no size of its own. */
 .screen-reddit-thumb { inline-size: calc(var(--ds-size-controlSm) * 1.25); }
+/* At large text the age goes under the name, and the buttons at the end keep their place beside it. */
+.screen-reddit-byline > .ds-splitRow { flex-wrap: nowrap; }
+.screen-reddit-byline > .ds-splitRow > .ds-splitRow-end { flex: none; }
