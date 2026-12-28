@@ -237,7 +237,7 @@ first and is the reference for anything not listed here.
 | Top Bar | `status` is one of Status Label's tones. Its dot, `sm` wide and pulsing for `working`, stands `sm` before the title, and the title draws in the tone's colour as Status Label's dot does: `textMuted` for `neutral`, `accentText` for `working`. A style whose Status Label has `marker: pill` gets the dot, since a title has no pill round it; `marker: none` gets the colour alone. The large title gets both as well; the subtitle does not change |
 | Top Bar | A regular title with a `status` takes a second line when it does not fit on one, and is cut short with an ellipsis only after that. The bar grows with it, and the dot stays on the first line. A regular title without a `status` stays on one line |
 | Top Bar | A `primary` or `secondary` Icon Button at the bar's end stands with its shape on the page's text edge. A `tertiary` or `danger` one has no shape at rest and stands there with its glyph, unless `actionFill: tonal` gives it the circle |
-| Top Bar | `below` is one part under the bar's row, on the bar's own fill, such as Chips under a Search Field. It is as wide as the bar, `sm` under the row and `sm` above the bar's bottom edge, starts at the page's `padX`, and a row that scrolls sideways runs to both edges as in an Edge to Edge with `scroll`. It stays while the page scrolls. The reading and focus order is the row, then `below` |
+| Top Bar | `below` is one part under the bar's row, on the bar's own fill, such as Chips under a Search Field. It is as wide as the bar, `sm` under the row and `sm` above the bar's bottom edge, starts at the page's `padX`, and stands after the large title when the bar has one. A row that scrolls sideways runs to both edges: the caller puts it in an Edge to Edge with `scroll`, as in the page; the web also does it by itself for Chips, a Button Group and Tabs. It stays while the page scrolls. The reading and focus order is the row, then `below` |
 | Top Bar | `searchFill: raised` fills the bar, `below` and the status bar's area with `surfaceRaised` while it has a `search` |
 | Top Bar | `actionStroke` lies inside the shape, so sizes stay the same, and only with `actionFill: tonal`: a `ghost` action has no shape to line. It goes round the leading button too, and not round a `primary` action |
 | Top Bar | The leading slot and the actions also take compact Buttons with a label. Such a Button keeps its own emphasis and fill: `actionFill`, `actionStroke` and `actionGroup` are for Icon Buttons only. With `actionFill: tonal` it is `actionSize` tall, so it stands level with the circles. Buttons are `sm` apart and lie on the page's text edge. When they do not all fit, as with large text, the trailing ones wrap to a line of their own |
@@ -467,7 +467,7 @@ is its fallback:
    `text`. A Toolbar has the placement `bottom`.
 3. It is not inside another glass surface.
 4. The person has not asked for less transparency or more contrast.
-5. The platform can draw it.
+5. The platform can draw it. On Android it always can, so there is nothing to test there.
 
 This is one function on each platform, with a test for each line.
 
@@ -490,7 +490,9 @@ style that sets glass when `text`, `textMuted` or `accentText` is under it there
   `textMuted` and `accentText` at about 4.2 to 1 and `text` above 8. A style is
   not held to 4.5 on glass, since what lies under it can be anything.
 - **The rim** is a `hairline` in `text` at 10%, inside the shape. It takes the
-  place of the component's `stroke`, also when that is `none`.
+  place of the component's `stroke`, also when that is `none`. An edge that lies on
+  the screen's edge has none: a docked Tab Bar or Toolbar has its rim at the top only, a
+  Bottom Sheet has none at the bottom.
 - **No tint.** Glass has no colour setting. A button that needs a colour is solid.
 - **Text and icons** have the colours they have on the fallback.
 - **No glass on glass.** Whatever stands inside a glass surface is drawn on it as a
@@ -500,6 +502,8 @@ style that sets glass when `text`, `textMuted` or `accentText` is under it there
   `soft` fills, `accentSoft`, status colours and pictures stay as they are. Inside a fallback everything
   has its usual fill. Something that opens over a glass surface, such as a Menu
   over a Tab Bar, is not inside it and may be glass.
+- **Lines inside glass.** An outlined or filled field, an empty Checkbox and an empty Radio keep
+  their own line, since it shows where they are; only their fill becomes the wash.
 - **Press and focus** are the style's own, on the whole shape. The system's
   interactive glass is not used.
 - **Disabled.** A disabled glass surface keeps its fill, blur, rim and shadow at full
