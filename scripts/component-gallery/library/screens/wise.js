@@ -140,7 +140,7 @@
       bottomBar: moneyTabs(ctx, 3),
       content: column(ctx, [
         ctx.render("chips", { look: "wise.ways", selection: "single", layout: "wrap", selected: [0], accessibilityLabel: "How often", items: ["Weekly", "Now and then", "Once"].map((label) => ({ label })) }),
-        ...[["users", "Picnic pot", "Everyone who walked puts in the same for bread and cheese."], ["coins", "Saturday coins", "A little something for the children, every week."], ["banknote", "Mooring", "Settle with the harbour when the boat is in."], ["music", "Choir box", "Five euros aside after each rehearsal."], ["sun", "Lantern club", "Stay a member from one autumn to the next."], ["gift", "Surprises", "Hidden from the others until the day."]].map(offer(ctx)),
+        ...[["users", "Picnic pot", "Everyone who walked puts in the same for bread and cheese."], ["coins", "Saturday coins", "A little something for the children, every week."], ["music", "Choir box", "Five euros aside after each rehearsal."], ["banknote", "Mooring", "Settle with the harbour when the boat is in."], ["sun", "Lantern club", "Stay a member from one autumn to the next."], ["gift", "Surprises", "Hidden from the others until the day."]].map(offer(ctx)),
       ]),
     }),
   });
