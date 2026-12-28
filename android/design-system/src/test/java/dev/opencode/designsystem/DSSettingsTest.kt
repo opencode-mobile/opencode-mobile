@@ -4,6 +4,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.draw.DSTone
 import dev.opencode.designsystem.draw.fill
+import dev.opencode.designsystem.spec.DSButtonLook
+import dev.opencode.designsystem.spec.DSLook
 import dev.opencode.designsystem.spec.DSSettingSource
 import dev.opencode.designsystem.spec.DSSolidBorder
 import dev.opencode.designsystem.theme.DSComponentStyle
@@ -107,6 +109,38 @@ class DSSettingsTest {
         assertEquals(listOf("quiet", "x.own"), looked.looks("area").keys.toList())
         assertEquals(mapOf("height" to "row", "stroke" to "none"), looked.looks("area").getValue("quiet"))
         assertEquals(looked.looks("area"), looked.withSettings(mapOf("area" to mapOf("pad" to "sm"))).looks("area"))
+    }
+
+    @Test
+    fun `a style may give a control a size between two steps, and a look one of its own`() {
+        val looked =
+            libraryWith(
+                """
+                { "groups": [], "components": [
+                  { "id": "field", "title": "Field", "group": "inputs", "between": { "height": ["controlSm", 64], "words": ["labelSmall", "label"] } },
+                  { "id": "area", "title": "Area", "group": "inputs", "extends": "field", "between": { "height": ["controlSm", 64] } } ] }
+                """.trimIndent(),
+                """{}, "looks": { "field": { "low": {} } },
+                "between": { "field": { "height": 47, "words": 13, "low": { "height": 35.5 }, "undefined": { "height": 40 } } }""",
+            ).defaultStyle
+
+        fun component(
+            id: String,
+            look: DSLook? = null,
+        ) = DSComponentStyle(id, looked, looked.themes.first().light, look = look)
+        assertEquals(47.dp, component("field").sizeBetween("height"))
+        assertEquals(35.5.dp, component("field", DSButtonLook.own("low")).sizeBetween("height"))
+        // A look the style does not define changes nothing, and neither does a parent's size.
+        assertEquals(47.dp, component("field", DSButtonLook.own("undefined")).sizeBetween("height"))
+        assertNull(component("area").sizeBetween("height"))
+        val (small, large) = looked.type.labelSmall to looked.type.label
+        val words = requireNotNull(component("field").textBetween("words"))
+        val part = (13f - small.text.fontSize.value) / (large.text.fontSize.value - small.text.fontSize.value)
+        assertEquals(13f, words.text.fontSize.value)
+        assertEquals(small.text.fontWeight to small.family, words.text.fontWeight to words.family)
+        val line = small.text.lineHeight.value + (large.text.lineHeight.value - small.text.lineHeight.value) * part
+        assertEquals(line, words.text.lineHeight.value, 0.001f)
+        assertThrows(IllegalStateException::class.java) { component("field").sizeBetween("width") }
     }
 
     @Test

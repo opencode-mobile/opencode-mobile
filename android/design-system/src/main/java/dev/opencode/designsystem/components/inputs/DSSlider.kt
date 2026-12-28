@@ -174,9 +174,13 @@ internal fun DSComponentStyle.sliderTrackColor(): Color =
 /** The thumb's box. A bar is as wide as a slim track is thick, plus its lines, in both sizes. */
 @Composable
 internal fun DSComponentStyle.sliderThumbSize(): DpSize {
-    val side = if (option("thumbSize") == "small") THUMB_SMALL else DSTheme.size.iconLg
+    val side = sizeBetween("thumb") ?: if (option("thumbSize") == "small") THUMB_SMALL else DSTheme.size.iconLg
     return DpSize(if (option("thumb") == "bar") TRACK_SLIM + stroke("stroke") * 2 else side, side)
 }
+
+/** The gap in the page's colour round a thumb without a line. Round one under the small size it would be nearly as large as the thumb. */
+@Composable
+internal fun sliderGap(thumb: Dp): Dp = if (thumb < THUMB_SMALL) DSTheme.space.none else DSTheme.space.xxs
 
 /** Turns values into fractions of the way along the track and back, on the steps when there are any. */
 private class SliderScale(
@@ -273,7 +277,7 @@ private fun DefaultSlider(
     val colors = DSTheme.colors
     val lined = config.stroke > 0.dp
     val tickWidth = DSTheme.stroke.thick
-    val gap = DSTheme.space.xxs
+    val gap = sliderGap(config.thumbHeight)
     val thumbHeight = config.thumbHeight
     val corner =
         when (config.thumb) {
@@ -299,7 +303,7 @@ private fun DefaultSlider(
                 .drawBehind {
                     val radius = minOf(corner.toPx(), size.minDimension / 2)
                     val held = config.press.fraction
-                    if (!lined) {
+                    if (!lined && gap > 0.dp) {
                         // Without a line, a gap in the page colour keeps the thumb apart from its track.
                         val grow = gap.toPx()
                         drawRoundRect(

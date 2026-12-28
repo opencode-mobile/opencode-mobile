@@ -7,15 +7,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.actions.DSButtonEmphasis
+import dev.opencode.designsystem.components.actions.DSButtonSize
 import dev.opencode.designsystem.components.actions.DSIconButtonEmphasis
 import dev.opencode.designsystem.components.actions.LocalDSFieldInk
 import dev.opencode.designsystem.components.actions.LocalDSInMessage
 import dev.opencode.designsystem.components.actions.LocalDSOnBar
 import dev.opencode.designsystem.components.actions.buttonFill
 import dev.opencode.designsystem.components.actions.fabFill
+import dev.opencode.designsystem.components.actions.height
 import dev.opencode.designsystem.components.actions.iconButtonFill
 import dev.opencode.designsystem.components.actions.iconButtonLabelColor
 import dev.opencode.designsystem.components.actions.inField
+import dev.opencode.designsystem.components.actions.miniGlyph
 import dev.opencode.designsystem.components.actions.secondaryButtonFill
 import dev.opencode.designsystem.components.data.DSMediaTileShape
 import dev.opencode.designsystem.components.data.DSTagTone
@@ -34,6 +37,7 @@ import dev.opencode.designsystem.components.inputs.ink
 import dev.opencode.designsystem.components.inputs.restingLine
 import dev.opencode.designsystem.components.inputs.restingLineColor
 import dev.opencode.designsystem.components.inputs.searchLook
+import dev.opencode.designsystem.components.inputs.sliderGap
 import dev.opencode.designsystem.components.inputs.sliderThumbSize
 import dev.opencode.designsystem.components.inputs.sliderTrackColor
 import dev.opencode.designsystem.components.inputs.thumbColor
@@ -68,7 +72,9 @@ import dev.opencode.designsystem.draw.DSTone
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.fill
 import dev.opencode.designsystem.draw.tone
+import dev.opencode.designsystem.spec.DSButtonLook
 import dev.opencode.designsystem.spec.DSGlyph
+import dev.opencode.designsystem.spec.DSLook
 import dev.opencode.designsystem.spec.DSSolidBorder
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
@@ -527,6 +533,42 @@ class SettingLooksTest {
     fun `a split row's gaps are its two settings or nothing`() {
         val gaps = look("splitRow", "gap" to "md", "gapTight" to "xs") { row -> DSSplitRowGap.entries.map { row.gap(it) } }
         assertEquals(listOf(style.space.md, style.space.xs, 0.dp), gaps)
+    }
+
+    @Test
+    fun `a size between two steps reaches the control it names`() {
+        fun <T> on(
+            id: String,
+            component: String,
+            look: DSLook? = null,
+            read: @Composable (DSComponentStyle) -> T,
+        ): T {
+            val results = mutableListOf<T>()
+            compose { DSTheme(bundledLibrary().style(id), dark = true) { results += read(DSTheme.component(component, look)) } }
+            return results.single()
+        }
+        assertEquals(DpSize(9.dp, 9.dp), on("spotify", "slider") { it.sliderThumbSize() })
+        assertEquals(
+            listOf(0.dp, style.space.xxs, style.space.xxs),
+            look("slider") { listOf(sliderGap(9.dp), sliderGap(14.dp), sliderGap(24.dp)) },
+        )
+        assertEquals(36.dp, on("reddit", "button", DSButtonLook.own("reddit.filter")) { it.height(DSButtonSize.compact) })
+        val reddit = bundledLibrary().style("reddit")
+        val compact = on("reddit", "button") { button -> button.height(DSButtonSize.compact) to button.size("heightCompact") }
+        assertEquals(compact.second, compact.first)
+        assertNotEquals(36.dp, compact.first)
+        assertEquals(reddit.size.iconLg, on("reddit", "button", DSButtonLook.own("reddit.filter")) { it.height(DSButtonSize.mini) })
+        assertEquals(
+            14.5f,
+            on("linear", "button") {
+                it
+                    .textBetween("textMini")
+                    ?.text
+                    ?.fontSize
+                    ?.value
+            },
+        )
+        assertEquals(listOf(15.dp, 12.dp), listOf("linear", "opencode").map { id -> on(id, "button") { it.miniGlyph() } })
     }
 
     /** What [read] gives for [component] in the sample style with these [settings]. */

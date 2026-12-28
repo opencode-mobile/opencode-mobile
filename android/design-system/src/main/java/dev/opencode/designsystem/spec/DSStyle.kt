@@ -1,6 +1,10 @@
 package dev.opencode.designsystem.spec
 
 import androidx.compose.runtime.Immutable
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.float
 
 /** One look: a style file, plus the catalogue and icons it draws with. Load it with [DSLibrary]. */
 @Immutable
@@ -22,6 +26,7 @@ class DSStyle internal constructor(
     internal val icons: Map<String, DSIconSpec>,
     private val components: Map<String, Map<String, String>>,
     private val looks: Map<String, Map<String, Map<String, String>>>,
+    private val between: Map<String, Map<String, JsonElement>>,
     private val glass: DSGlassFile,
 ) {
     /** The theme with this id, or the style's first one. */
@@ -73,6 +78,20 @@ class DSStyle internal constructor(
             .associateWith { name -> named.asReversed().fold(emptyMap()) { all, looks -> all + looks[name].orEmpty() } }
     }
 
+    /**
+     * The size between two steps that this style gives the control [key] of [componentId], in units, or null when it gives none. That of
+     * the [look] comes first. It is not inherited.
+     */
+    fun between(
+        componentId: String,
+        key: String,
+        look: String? = null,
+    ): Float? {
+        val sizes = between[componentId].orEmpty()
+        val own = look?.takeIf { it in looks(componentId) }?.let { sizes[it] as? JsonObject }
+        return ((own?.get(key) ?: sizes[key]) as? JsonPrimitive)?.float
+    }
+
     /** This style with some component settings changed, by component id and key. For galleries and tests, not for app code. */
     fun withSettings(changes: Map<String, Map<String, String>>): DSStyle =
         DSStyle(
@@ -93,6 +112,7 @@ class DSStyle internal constructor(
             icons = icons,
             components = components + changes.mapValues { (component, settings) -> components[component].orEmpty() + settings },
             looks = looks,
+            between = between,
             glass = glass,
         )
 

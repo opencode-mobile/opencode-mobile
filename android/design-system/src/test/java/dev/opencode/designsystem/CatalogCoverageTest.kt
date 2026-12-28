@@ -54,6 +54,18 @@ class CatalogCoverageTest {
     }
 
     @Test
+    fun `every size between two steps is asked for`() {
+        val missing =
+            built.flatMap { component ->
+                val code = sources.readers(component, sharedReaders[component.id].orEmpty())
+                component.between.keys
+                    .filter { "Between(\"$it\")" !in code }
+                    .map { "${component.id}.$it" }
+            }
+        assertOwed("no code asks for it", missing, CatalogPending.between)
+    }
+
+    @Test
     fun `every common look has a constant, and what has looks takes one`() {
         val missing =
             built.filter { it.looks.isNotEmpty() }.flatMap { component ->

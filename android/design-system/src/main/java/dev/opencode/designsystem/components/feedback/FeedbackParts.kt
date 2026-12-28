@@ -27,6 +27,7 @@ import dev.opencode.designsystem.components.actions.DSButton
 import dev.opencode.designsystem.components.actions.DSButtonEmphasis
 import dev.opencode.designsystem.components.actions.DSButtonSize
 import dev.opencode.designsystem.components.actions.LocalDSInMessage
+import dev.opencode.designsystem.components.actions.height
 import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
@@ -98,7 +99,7 @@ internal fun MessageButton(
         Box(
             modifier =
                 Modifier
-                    .defaultMinSize(minHeight = style.size("heightCompact"))
+                    .defaultMinSize(minHeight = style.height(DSButtonSize.compact))
                     .padding(horizontal = padX, vertical = DSTheme.space.xs),
             contentAlignment = Alignment.Center,
         ) {

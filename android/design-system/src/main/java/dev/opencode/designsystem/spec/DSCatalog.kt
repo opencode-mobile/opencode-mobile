@@ -2,6 +2,7 @@ package dev.opencode.designsystem.spec
 
 import androidx.compose.runtime.Immutable
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonPrimitive
 
 /** `catalog.json`: every component with its variants, states and style settings. */
 @Immutable
@@ -47,6 +48,8 @@ class DSComponentSpec(
     /** The common names of its looks. A style may define any of them, and names of its own. */
     val looks: List<String> = emptyList(),
     val style: Map<String, DSSettingSpec> = emptyMap(),
+    /** The controls a style may give a size between two steps, each with its two ends: a step, or a number of units. */
+    internal val between: Map<String, List<JsonPrimitive>> = emptyMap(),
 )
 
 /** One style setting: a step of the token scale [type], or one of [options]. [needs] are the values of other settings it works with. */

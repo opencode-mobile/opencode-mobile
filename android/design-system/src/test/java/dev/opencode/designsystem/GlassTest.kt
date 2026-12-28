@@ -98,7 +98,13 @@ class GlassTest {
 
     @Test
     fun `4 - it is the fallback where it cannot be read`() {
-        val wise = bundledLibrary().style("wise").withSettings(mapOf("menu" to mapOf(glass), "floatingDock" to mapOf(glass, "fill" to "surface", "labels" to "none")))
+        val wise =
+            bundledLibrary().style("wise").withSettings(
+                mapOf(
+                    "menu" to mapOf(glass),
+                    "floatingDock" to mapOf(glass, "fill" to "surface", "labels" to "none"),
+                ),
+            )
 
         fun made(
             component: String,

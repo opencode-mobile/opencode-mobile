@@ -5,6 +5,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
+import androidx.compose.ui.unit.sp
 import dev.opencode.designsystem.BuildConfig
 import dev.opencode.designsystem.spec.DSColors
 import dev.opencode.designsystem.spec.DSElevation
@@ -24,7 +27,7 @@ class DSComponentStyle internal constructor(
     private val style: DSStyle,
     private val colors: DSColors,
     internal val refusesGlass: Boolean = false,
-    look: DSLook? = null,
+    private val look: DSLook? = null,
 ) {
     private val settings = style.settings(id, look?.name).associateBy { it.key }
 
@@ -49,6 +52,47 @@ class DSComponentStyle internal constructor(
     fun size(key: String): Dp = token(key, "size", style.size) ?: style.size.controlSm
 
     fun text(key: String): DSTypeRole = token(key, "text", style.type) ?: style.type.body
+
+    /** The size between two steps that the style gives the control [key], or null when it leaves it to its usual one. */
+    fun sizeBetween(key: String): Dp? = between(key)?.dp
+
+    /**
+     * Words of a size between two roles, or null when the style leaves them to their usual one. Line height and tracking lie as far between
+     * the two roles; family and weight are those of the smaller one.
+     */
+    fun textBetween(key: String): DSTypeRole? {
+        val size = between(key) ?: return null
+        val (from, to) =
+            style.catalog
+                .component(id)
+                ?.between
+                ?.get(key)
+                .orEmpty()
+                .mapNotNull { style.type[it.content] }
+                .takeIf { it.size == 2 } ?: return fail("$id.$key does not lie between two text roles")
+        val part = (size - from.text.fontSize.value) / (to.text.fontSize.value - from.text.fontSize.value)
+        return DSTypeRole(
+            text =
+                from.text.copy(
+                    fontSize = size.sp,
+                    lineHeight = lerp(from.text.lineHeight, to.text.lineHeight, part),
+                    letterSpacing = lerp(from.text.letterSpacing, to.text.letterSpacing, part),
+                ),
+            family = from.family,
+            uppercase = from.uppercase,
+        )
+    }
+
+    private fun between(key: String): Float? {
+        if (style.catalog
+                .component(id)
+                ?.between
+                ?.containsKey(key) != true
+        ) {
+            return fail("$id has no size \"$key\" between two steps")
+        }
+        return style.between(id, key, look?.name)
+    }
 
     /** A colour setting, or an option that is a colour role's name, such as the button's `primaryColor`. */
     fun color(key: String): Color {

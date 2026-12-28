@@ -17,6 +17,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.constrainWidth
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import dev.opencode.designsystem.components.feedback.DSSpinner
 import dev.opencode.designsystem.components.feedback.DSSpinnerSize
@@ -38,6 +39,7 @@ import dev.opencode.designsystem.spec.DSButtonLook
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
+import kotlin.math.roundToInt
 
 enum class DSButtonEmphasis { primary, secondary, tertiary, danger }
 
@@ -152,11 +154,11 @@ internal fun ButtonBody(
     val space = DSTheme.space
     val iconSize =
         when {
-            mini -> DSFixedSize.glyph
+            mini -> style.miniGlyph()
             small -> DSTheme.size.iconSm
             else -> DSTheme.size.iconMd
         }
-    val height = (spot?.height ?: ownHeight ?: style.size(shown.heightSetting)).atMost(spot?.most)
+    val height = (spot?.height ?: ownHeight ?: style.height(shown)).atMost(spot?.most)
     val inField = spot?.isField == true
     // In a field the words, or the glyph alone, may have to line up with the field's own.
     val room = if (inField) GlyphRoom(if (mini) space.sm else style.space("padX"), fill.isBare, (height - iconSize) / 2) else Modifier
@@ -195,7 +197,7 @@ internal fun ButtonBody(
                 leadingIcon?.let { DSGlyphMark(it, iconSize) }
                 DSLabel(
                     text = label,
-                    type = if (mini) DSTheme.type.labelSmall else style.text("text"),
+                    type = if (mini) style.textBetween("textMini") ?: DSTheme.type.labelSmall else style.text("text"),
                     modifier = Modifier.weight(1f, fill = false),
                     underline = fill.underline,
                     align = TextAlign.Center,
@@ -217,6 +219,21 @@ internal fun ButtonBody(
         }
         if (loading) DSSpinner(size = if (small) DSSpinnerSize.small else DSSpinnerSize.medium)
     }
+}
+
+/** The least height of a button of this [size]. */
+internal fun DSComponentStyle.height(size: DSButtonSize): Dp =
+    sizeBetween("heightCompact").takeIf { size == DSButtonSize.compact } ?: size(size.heightSetting)
+
+/** The glyph of a `mini` button, which grows with words that a style makes larger. */
+@Composable
+internal fun DSComponentStyle.miniGlyph(): Dp {
+    val words = textBetween("textMini") ?: return DSFixedSize.glyph
+    val usual = DSTheme.type.labelSmall
+    return DSFixedSize.glyph.value
+        .times(words.text.fontSize.value / usual.text.fontSize.value)
+        .roundToInt()
+        .dp
 }
 
 private val DSButtonSize.heightSetting: String

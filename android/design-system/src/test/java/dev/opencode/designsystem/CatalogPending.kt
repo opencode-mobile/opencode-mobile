@@ -123,6 +123,9 @@ internal object CatalogPending {
     /** Owed too, but no test can see it. Whoever draws it takes it off by hand. */
     val byHand = setOf("surface.fill", "miniPlayer.actions.tone")
 
+    /** Sizes between two steps that no component asks for yet. */
+    val between = setOf("fab.size", "mediaHeader.height")
+
     /** What has looks and does not take one yet. */
     val looks =
         setOf(

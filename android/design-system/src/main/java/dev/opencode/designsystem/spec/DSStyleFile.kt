@@ -9,6 +9,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
 
 /** The JSON shape of `styles/<id>.json`, turned into a [DSStyle] by [toStyle]. */
 @Serializable
@@ -28,6 +29,8 @@ internal class DSStyleFile(
     val state: State,
     val components: Map<String, Map<String, String>> = emptyMap(),
     val looks: Map<String, Map<String, Map<String, String>>> = emptyMap(),
+    /** By component: a size, or under the name of a look the sizes that count with it. */
+    val between: Map<String, Map<String, JsonElement>> = emptyMap(),
 ) {
     @Serializable
     class Theme(
@@ -110,6 +113,7 @@ internal class DSStyleFile(
             icons = icons,
             components = components,
             looks = looks,
+            between = between,
             glass = glass,
         )
 
