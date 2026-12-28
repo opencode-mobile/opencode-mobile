@@ -187,7 +187,7 @@
     title: "Three days away",
     summary: "Made for Wise, dark. A picture with a title on it, and the page rising over its foot with an amount, three actions and advice.",
     render(ctx) {
-      const action = ([glyph, accessibilityLabel, emphasis = "secondary"]) => ctx.render("iconButton", { emphasis, label: "below", glyph, accessibilityLabel });
+      const action = ([glyph, accessibilityLabel, emphasis = "secondary"]) => ctx.render("iconButton", { emphasis, look: emphasis === "secondary" ? "wise.soft" : "", label: "below", glyph, accessibilityLabel });
       return screen(ctx, {
         content: ctx.stack([
           ctx.stack([ctx.render("mediaHeader", { leading: "back", title: "Heron Isle", subtitle: "Three days on", avatar: { size: "xl", content: "image", source: "sample:5", initials: "", accessibilityLabel: "" }, picture: ctx.render("image", { source: "sample:2", ratio: "free", accessibilityLabel: "The island at dusk" }) }), middle(group(ctx, [
