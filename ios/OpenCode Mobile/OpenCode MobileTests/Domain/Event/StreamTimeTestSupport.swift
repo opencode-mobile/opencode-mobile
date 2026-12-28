@@ -12,17 +12,27 @@ extension StreamTime {
         )
     }
 
-    /// Polls `predicate` until it holds or `timeout` of this stream time passes.
-    @MainActor
-    func waitUntil(
-        timeout: Duration,
-        predicate: @MainActor () -> Bool
-    ) async -> Bool {
-        let deadline = now() + timeout
-        while now() < deadline {
-            if predicate() { return true }
-            try? await Task.sleep(for: .milliseconds(5))
-        }
-        return predicate()
+    /// This time, noting each wait the stream asks for. Tests check the asked-for wait; how long
+    /// it really took depends on how busy the machine is.
+    nonisolated func recording(into waits: Locked<[Duration]>) -> StreamTime {
+        StreamTime(
+            now: now,
+            sleep: { duration in
+                waits.mutate { $0.append(duration) }
+                try await sleep(duration)
+            }
+        )
+    }
+
+    /// Notes each wait the stream asks for and never ends one, so whatever the stream does
+    /// next can only come from skipping a wait.
+    nonisolated static func held(recording waits: Locked<[Duration]>) -> StreamTime {
+        StreamTime(
+            now: { ContinuousClock.now },
+            sleep: { duration in
+                waits.mutate { $0.append(duration) }
+                try await Task.sleep(for: .seconds(600))
+            }
+        )
     }
 }

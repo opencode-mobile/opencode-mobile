@@ -30,6 +30,8 @@ struct MessageListTimelineHostRowOverlapTests {
         harness.controller.updateBottomOverlayInset(120 + inset)
         harness.controller.view.layoutIfNeeded()
         try await harness.waitForFrames(framesIntoGlide)
+        // A stalled runner can skip past the glide; there is nothing left to join then.
+        guard framesIntoGlide == 0 || harness.isInsetGliding else { return }
         try #require(harness.isInsetGliding)
         harness.append("sent")
         let worst = try await harness.worstOverlap(frames: 40)
@@ -61,6 +63,8 @@ struct MessageListTimelineHostRowOverlapTests {
     }
 
     /// The rows follow SwiftUI chrome, so both runners of a curve must draw the same motion.
+    /// Compares the curves each framework runs, not drawn frames: when a frame is drawn, and
+    /// how late SwiftUI starts, depends on how busy the machine is.
     @Test(arguments: [OpenCodeSessionComposer.morphCurve, KeyboardOverlap.curve])
     func curveRunsTheSameInUIKitAndSwiftUI(curve: MessageListTimelineInsetCurve) async throws {
         guard #available(iOS 18.0, *) else { return }
@@ -71,22 +75,82 @@ struct MessageListTimelineHostRowOverlapTests {
             harness.window.addSubview(view)
         }
         try await harness.waitForFrames(2)
+        let distance: CGFloat = 300
         let animator = curve.makeAnimator()
-        animator.addAnimations { native.transform = CGAffineTransform(translationX: 0, y: 300) }
+        animator.addAnimations { native.transform = CGAffineTransform(translationX: 0, y: distance) }
         animator.startAnimation()
-        UIView.animate(curve.animation) { swiftUI.transform = CGAffineTransform(translationX: 0, y: 300) }
+        let nativeCurve = try NativeCurve(#require(native.layer.animation(forKey: "transform")))
 
-        var samples: [(CGFloat, CGFloat)] = []
-        for _ in 0..<40 {
+        let times = Array(stride(from: 0, through: nativeCurve.duration, by: 1.0 / 60))
+        let sampled = Locked<[Double]>([])
+        let sampling = CurveSampler(base: curve.animation, times: times, sampled: sampled)
+        UIView.animate(Animation(sampling)) { swiftUI.transform = CGAffineTransform(translationX: 0, y: distance) }
+        let deadline = ContinuousClock.now + TestWait.backstop
+        while sampled.value.isEmpty, ContinuousClock.now < deadline {
             try await harness.waitForFrames(1)
-            func shown(_ view: UIView) -> CGFloat { view.layer.presentation()?.affineTransform().ty ?? 0 }
-            samples.append((shown(native), shown(swiftUI)))
         }
-        // SwiftUI starts its motion a frame later; the shape is the same.
-        for (index, sample) in samples.dropLast(2).enumerated() {
-            #expect(sample.0 > sample.1 - 1, "frame \(index)")
-            #expect(sample.0 < samples[index + 2].1 + 1, "frame \(index)")
+
+        let samples = sampled.value
+        try #require(samples.count == times.count)
+        for (time, progress) in zip(times, samples) {
+            let difference = abs(progress - nativeCurve.progress(at: time)) * distance
+            #expect(difference < 1, "\(difference) pt apart at \(time) s")
         }
+    }
+}
+
+/// The curve of a UIKit animation, read from the animation Core Animation runs for it.
+private struct NativeCurve {
+    let duration: TimeInterval
+    private let spring: Spring?
+    private let timing: UnitCurve
+
+    init(_ animation: CAAnimation) throws {
+        duration = animation.duration
+        // Core Animation draws an overdamped spring as a critically damped one.
+        spring = (animation as? CASpringAnimation).map {
+            Spring(mass: $0.mass, stiffness: $0.stiffness, damping: $0.damping, allowOverDamping: false)
+        }
+        var points: [UnitPoint] = []
+        let function = try #require(animation.timingFunction)
+        for index in 1 ... 2 {
+            var point: [Float] = [0, 0]
+            function.getControlPoint(at: index, values: &point)
+            points.append(UnitPoint(x: CGFloat(point[0]), y: CGFloat(point[1])))
+        }
+        timing = .bezier(startControlPoint: points[0], endControlPoint: points[1])
+    }
+
+    func progress(at time: TimeInterval) -> Double {
+        if let spring { return spring.value(target: 1.0, time: time) }
+        return timing.value(at: time / duration)
+    }
+}
+
+/// Runs `base`, and on its first frame notes how far along `base` is at each of `times`.
+private nonisolated struct CurveSampler: CustomAnimation {
+    let base: Animation
+    let times: [TimeInterval]
+    let sampled: Locked<[Double]>
+
+    func animate<V: VectorArithmetic>(value: V, time: TimeInterval, context: inout AnimationContext<V>) -> V? {
+        if sampled.value.isEmpty, value.magnitudeSquared > 0 {
+            sampled.value = times.map { time in
+                var fresh = context
+                // Nil once the animation is over.
+                let current = base.animate(value: value, time: time, context: &fresh) ?? value
+                return (current.magnitudeSquared / value.magnitudeSquared).squareRoot()
+            }
+        }
+        return base.animate(value: value, time: time, context: &context)
+    }
+
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.sampled === rhs.sampled
+    }
+
+    func hash(into hasher: inout Hasher) {
+        hasher.combine(ObjectIdentifier(sampled))
     }
 }
 

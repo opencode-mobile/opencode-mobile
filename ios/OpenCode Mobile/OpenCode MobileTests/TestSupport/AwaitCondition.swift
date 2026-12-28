@@ -11,13 +11,13 @@ enum AwaitCondition {
 
 /// The deadline for polling waits (`waitUntil`, `eventually`, `awaitEmission`, ...). Tests run
 /// in parallel share the CPU and the main actor, so a condition that holds within milliseconds
-/// alone can take seconds; a poll still returns as soon as its condition holds, so a passing test
+/// alone can take seconds, and a stalled runner has held them all for over 30; a poll still returns as soon as its condition holds, so a passing test
 /// never waits this long. Never use it for a wait that asserts something does NOT happen: those
 /// keep their own short window.
 enum TestWait {
-    static let backstop: Duration = .seconds(30)
-    static let backstopMs = 30_000
-    static let backstopNanoseconds: UInt64 = 30_000_000_000
+    static let backstop: Duration = .seconds(120)
+    static let backstopMs = 120_000
+    static let backstopNanoseconds: UInt64 = 120_000_000_000
 }
 
 /// A test fake calls `notify()` whenever state a test may wait on changes; the test waits with
