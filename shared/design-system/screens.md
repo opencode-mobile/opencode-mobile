@@ -685,7 +685,7 @@ View in `reddit`, dark. Drawn on the web only. Follows the layout of the page of
 
 Screen Scaffold with Top Bar (leading `menu` with an accent dot, title "News", actions `moreVertical` "More", `mailOpen` "Mark all as read", `below`: Tabs, look `reddit.page`, width `scroll`, "Unread" selected, "Everything") and the Tab Bar of `refRedditFeed` with News selected. The parts stand against each other without a gap. A band is a Page Section.
 
-1. A band, ground `sunken`, with a Card: Text labelSmall "Quiet after ten?" with Icon Button `close` "Put this away" at its end, Text caption muted "What comes in at night can wait in a pile and be there with your morning coffee.", and at the end of a Split Row Button tertiary "Leave it" and Button primary "Hold it", compact, look `reddit.count`.
+1. A band, ground `sunken`, with a Card, look `quiet`: Text labelSmall "Quiet after ten?" with Icon Button `close` "Put this away" at its end, Text caption muted "What comes in at night can wait in a pile and be there with your morning coffee.", and at the end of a Split Row Button tertiary "Leave it" and Button primary "Hold it", compact, look `reddit.count`.
 2. A band, ground `raised`, look `reddit.list` (`padY` `none`), with a plain List Group of four List Items, three lines, each with a leading Avatar small and all but the last with a trailing Image, look `small`, ratio `square`, 40 units wide. The age closes the second text, after a dot.
 3. Split Row, `glyphEdge` `end`: Text bodyStrong "From further away"; Icon Button tertiary compact `chevronUp` "Hide what is further away".
 4. A band as in 2, with two rows. The button of 3 hides it.

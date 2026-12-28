@@ -120,7 +120,7 @@
       topBar: ctx.render("topBar", { leading: "menu", leadingAction: { badge: { kind: "dot", tone: "accent", accessibilityLabel: "Something new" } }, title: "News", actions: [{ glyph: "moreVertical", label: "More" }, { glyph: "mailOpen", label: "Mark all as read" }], below: ctx.render("tabs", { look: "reddit.page", width: "scroll", selected: 0, accessibilityLabel: "News", items: [{ label: "Unread" }, { label: "Everything" }] }) }),
       bottomBar: forumTabs(ctx, 2),
       content: ctx.stack([
-        ...(state.answered ? [] : [`<div class="screen-reddit-prompt">${band(ctx, "sunken", ctx.render("card", { title: "", body: "", content: column(ctx, [
+        ...(state.answered ? [] : [`<div class="screen-reddit-prompt">${band(ctx, "sunken", ctx.render("card", { look: "quiet", title: "", body: "", content: column(ctx, [
           group(ctx, [split(ctx, [text(ctx, "labelSmall", "Quiet after ten?")], [quick(ctx, "close", "Put this away")], { glyphEdge: "end" }), text(ctx, "caption", "What comes in at night can wait in a pile and be there with your morning coffee.", "muted")]),
           split(ctx, [], [ctx.render("button", { look: "reddit.count", size: "compact", emphasis: "tertiary", label: "Leave it" }), ctx.render("button", { look: "reddit.count", size: "compact", label: "Hold it" })]),
         ]), actions: [] }))}</div>`]),
