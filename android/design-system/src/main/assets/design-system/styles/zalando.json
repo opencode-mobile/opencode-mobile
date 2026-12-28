@@ -11,9 +11,9 @@
     }
   ],
   "typography": {
-    "display": { "family": "sans", "size": 26, "weight": 520, "lineHeight": 30, "tracking": -0.006, "case": "none" },
-    "title": { "family": "sans", "size": 22, "weight": 520, "lineHeight": 26, "tracking": -0.003, "case": "none" },
-    "heading": { "family": "sans", "size": 18, "weight": 520, "lineHeight": 22, "tracking": 0, "case": "none" },
+    "display": { "family": "sans", "size": 26, "weight": 500, "lineHeight": 30, "tracking": -0.006, "case": "none" },
+    "title": { "family": "sans", "size": 22, "weight": 500, "lineHeight": 26, "tracking": -0.003, "case": "none" },
+    "heading": { "family": "sans", "size": 18, "weight": 500, "lineHeight": 22, "tracking": 0, "case": "none" },
     "body": { "family": "sans", "size": 16, "weight": 400, "lineHeight": 24, "tracking": 0, "case": "none" },
     "bodyStrong": { "family": "sans", "size": 16, "weight": 650, "lineHeight": 24, "tracking": 0, "case": "none" },
     "label": { "family": "sans", "size": 14, "weight": 650, "lineHeight": 20, "tracking": 0, "case": "none" },
@@ -24,7 +24,7 @@
   },
   "shape": { "none": 0, "xs": 4, "sm": 8, "md": 12, "lg": 16, "xl": 20, "full": 999 },
   "spacing": { "none": 0, "xxs": 2, "xs": 4, "sm": 8, "md": 12, "lg": 16, "xl": 24, "xxl": 36, "screen": 16 },
-  "size": { "controlSm": 36, "controlMd": 40, "controlLg": 48, "touch": 48, "row": 56, "iconSm": 16, "iconMd": 20, "iconLg": 24 },
+  "size": { "controlSm": 32, "controlMd": 40, "controlLg": 48, "touch": 48, "row": 56, "iconSm": 16, "iconMd": 20, "iconLg": 24 },
   "icon": { "strokeWidth": 1.5 },
   "stroke": { "none": 0, "hairline": 1, "thin": 1, "thick": 2 },
   "elevation": {
@@ -38,7 +38,7 @@
   "components": {
     "surface": { "radius": "sm", "stroke": "none", "elevation": "none" },
     "divider": { "stroke": "hairline", "line": "solid", "color": "border" },
-    "image": { "radius": "md", "stroke": "none" },
+    "image": { "radius": "sm", "stroke": "none" },
     "avatar": { "radius": "full", "fill": "tonal", "stroke": "none", "text": "labelSmall" },
     "skeleton": { "radius": "md", "animation": "shimmer" },
     "button": { "radius": "full", "height": "controlLg", "heightCompact": "controlSm", "padX": "xl", "text": "bodyStrong", "primaryFill": "solid", "primaryColor": "accent", "secondaryFill": "outline", "tertiaryFill": "ghost", "dangerFill": "solid", "stroke": "hairline", "elevation": "none" },
@@ -80,7 +80,7 @@
     "card": { "radius": "sm", "stroke": "none", "elevation": "none", "pad": "md" },
     "selectableCard": { "elevation": "none", "selected": "outline", "selectedStroke": "thick" },
     "tag": { "radius": "xs", "fill": "tonal", "stroke": "none", "text": "labelSmall" },
-    "badge": { "radius": "full", "stroke": "none", "text": "labelSmall" },
+    "badge": { "radius": "full", "stroke": "none", "text": "overline" },
     "statTile": { "elevation": "none", "valueText": "title", "labelText": "caption", "stroke": "none", "radius": "none", "pad": "none" },
     "charts": { "color": "text", "restColor": "border", "radius": "full", "barEnds": "both", "gap": "xs", "stroke": "thick", "line": "straight", "track": "regular", "parts": "tints", "labelText": "caption" },
     "meter": { "radius": "full", "track": "chunky", "stroke": "none", "color": "accent", "trackColor": "sunken" },
@@ -99,7 +99,7 @@
     "statusStack": { "gap": "sm", "collapsed": "list" },
     "statusLabel": { "marker": "none", "text": "caption" },
     "topBar": { "titleAlign": "start", "titleText": "bodyStrong", "largeTitleText": "display", "fill": "bg", "rule": "none", "ruleAlways": "false", "actionGlyph": "iconLg" },
-    "tabBar": { "fill": "bg", "indicator": "none", "container": "docked", "radius": "none", "stroke": "none", "elevation": "none", "text": "labelSmall", "selectedColor": "text", "selectedGlyph": "solid", "glyphSize": "iconLg", "badgeTone": "accent" },
+    "tabBar": { "fill": "bg", "indicator": "none", "container": "docked", "radius": "none", "stroke": "none", "elevation": "none", "text": "labelSmall", "selectedColor": "text", "selectedGlyph": "solid", "glyphSize": "iconLg", "badgeTone": "accent", "restColor": "text" },
     "navigationRail": { "indicator": "bar", "barColor": "accent", "radius": "xs", "itemHeight": "touch", "gap": "none", "text": "label", "selectedColor": "text", "selectedGlyph": "solid", "fill": "surface", "stroke": "none" },
     "navigationDrawer": { "radius": "none", "stroke": "none", "elevation": "high" },
     "splitPane": { "stroke": "none", "handle": "bar", "activeColor": "text" },
@@ -133,7 +133,16 @@
     },
     "button": {
       "quiet": { "secondaryFill": "tonal" },
-      "onPicture": { "secondaryFill": "surface" }
+      "onPicture": { "secondaryFill": "surface" },
+      "zalando.plain": { "text": "body" },
+      "zalando.link": { "text": "label", "padX": "xs" },
+      "zalando.block": { "text": "caption", "radius": "sm" }
+    },
+    "divider": {
+      "zalando.between": { "inset": "none" }
+    },
+    "surface": {
+      "tight": { "pad": "xs" }
     },
     "tag": {
       "plain": { "fill": "outline", "stroke": "hairline" },
