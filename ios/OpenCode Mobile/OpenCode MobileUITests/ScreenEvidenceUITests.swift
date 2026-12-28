@@ -118,7 +118,7 @@ final class ScreenEvidenceUITests: XCTestCase {
                 return
             }
             switch step.action {
-            // A drag that starts on the keyboard moves nothing; one above it scrolls and closes it.
+            // A drag that starts on the keyboard moves nothing; one above it scrolls the page.
             case .scroll where app.keyboards.firstMatch.exists: drag(in: app, from: 0.55, to: 0.25)
             case .scroll: drag(in: app, from: 0.8, to: 0.4)
             case .scrollUp: drag(in: app, from: 0.4, to: 0.8)
