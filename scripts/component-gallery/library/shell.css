@@ -316,7 +316,7 @@ body { margin: 0; }
 .lib-phone, .lib-bare-screen { --ds-safe-top: 54px; }
 /* Alone in the window it stands in for a phone of today: as much room at the top, and the home indicator at the foot. */
 .lib-bare-screen:not(.lib-bare-wide) { --ds-safe-top: 62px; --ds-safe-bottom: 34px; position: relative; }
-.lib-bare-screen:not(.lib-bare-wide, [data-full])::after { content: ""; position: absolute; z-index: 9; inset: auto 0 8px; inline-size: 139px; block-size: 5px; margin-inline: auto; border-radius: 3px; background: var(--ds-color-text); pointer-events: none; }
+.lib-bare-screen:not(.lib-bare-wide, [data-full])::after { content: ""; position: absolute; z-index: 9; inset: auto 0 8px; inline-size: 106px; block-size: 5px; margin-inline: auto; border-radius: 3px; background: var(--ds-color-text); pointer-events: none; }
 .lib-status { position: absolute; inset: 0 0 auto; display: flex; align-items: center; justify-content: space-between; height: var(--ds-safe-top); padding-inline: 40px 30px; background: var(--ds-color-bg); color: var(--ds-color-text); font: 600 16px/1 system-ui, sans-serif; pointer-events: none; }
 .ds-screenScaffold[data-set-fill="bgSubtle"]:not(:has(> .ds-screenScaffold-topBar > .ds-topBar[data-set-fill="bg"])) + .lib-status { background: var(--ds-color-bgSubtle); }
 .ds-screenScaffold:has(> .ds-screenScaffold-topBar > .ds-topBar[data-set-fill="surface"]) + .lib-status { background: var(--ds-color-surface); }

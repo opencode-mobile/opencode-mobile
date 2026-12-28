@@ -3,6 +3,7 @@
 /// still owes. The web and Android have lists of their own.
 enum CatalogPending {
     static let components: Set<String> = [
+        "fieldGroup",
     ]
     static let options: Set<String> = [
         "text.tone: soft",
@@ -64,6 +65,7 @@ enum CatalogPending {
         "mediaTile.pictureHeight",
         "codeInput.dotColor",
         "tabBar.selectedGlyphColor",
+        "textInput.focusColor",
     ]
     /// New words of a setting that is read already.
     static let settingValues: Set<String> = [

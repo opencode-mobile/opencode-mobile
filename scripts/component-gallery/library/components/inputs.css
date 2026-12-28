@@ -60,7 +60,7 @@
 .ds-field[data-state="readOnly"] { background-color: transparent; --line: var(--ds-color-textSubtle); --width: var(--ds-stroke-thin); }
 .ds-field[data-state="readOnly"]::after { border-style: dashed; }
 .ds-field:is([data-state="error"], [aria-invalid="true"]) { --line: var(--ds-color-danger); --width: max(var(--ds-field-stroke), var(--ds-stroke-thin)); }
-.ds-field:is([data-state="focused"], [aria-expanded="true"], :has(> .ds-field-control:focus)) { --line: var(--ds-color-focus); --width: var(--ds-field-focus, var(--ds-stroke-thick)); }
+.ds-field:is([data-state="focused"], [aria-expanded="true"], :has(> .ds-field-control:focus)) { --line: var(--in-use, var(--ds-color-focus)); --width: var(--ds-field-focus, var(--ds-stroke-thick)); }
 .ds-field:is([data-state="error"], [aria-invalid="true"]):is([aria-expanded="true"], :has(> .ds-field-control:focus)) { --line: var(--ds-color-danger); }
 
 /* `trailing`: one part inside the field, at its end. What is pressed there is never taller than the field less a small step at both ends. */
@@ -111,6 +111,50 @@
 .ds-textArea[data-growth="fixed"] .ds-field-control { height: 3lh; overflow-y: auto; }
 .ds-textArea[data-growth="auto"] .ds-field-control { field-sizing: content; overflow: hidden; }
 .ds-textArea-counter { align-self: flex-end; color: var(--ds-ink-textMuted); font-variant-numeric: tabular-nums; }
+
+/* The line of a field in use, where the style has a colour of its own for it. */
+.ds-field[data-set-focus-color="accent"], .ds-select[data-set-focus-color="accent"] > .ds-field, .ds-fieldGroup[data-set-focus-color="accent"] { --in-use: var(--ds-color-accent); }
+
+/* Field Group: one box and one line for all its rows. A row is a Text Input or a Select without its own. */
+.ds-fieldGroup { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ds-formField-gap); min-inline-size: 0; margin-inline: calc(var(--ds-fieldGroup-outset) * -1); }
+.ds-fieldGroup-box { position: relative; border-radius: min(var(--ds-field-radius), calc(var(--ds-field-height) / 2)); background: var(--ds-color-surface); --line: var(--ds-color-borderControl); --width: max(var(--ds-field-stroke), var(--ds-stroke-thin)); }
+.ds-fieldGroup-box::after { content: ""; position: absolute; inset: 0; border: var(--width) solid var(--line); border-radius: inherit; pointer-events: none; }
+.ds-fieldGroup[data-set-field="filled"] > .ds-fieldGroup-box { background: var(--ds-color-surfaceSunken); --line: var(--ds-color-border); --width: var(--ds-field-stroke); }
+.ds-fieldGroup[data-set-field-fill="surface"] > .ds-fieldGroup-box { background: var(--ds-color-surface); }
+.ds-fieldGroup[data-set-field-fill="bg"] > .ds-fieldGroup-box { background: var(--ds-color-bg); }
+.ds-fieldGroup[data-set-field-fill="deep"] > .ds-fieldGroup-box { background: var(--ds-color-bgDeep); }
+.ds-fieldGroup[data-set-field="underlined"] > .ds-fieldGroup-box { border-radius: 0; background: none; }
+.ds-fieldGroup[data-set-field="underlined"] > .ds-fieldGroup-box::after { border-width: 0 0 var(--width); }
+.ds-fieldGroup > .ds-fieldGroup-box:has(> [data-wrong]) { --line: var(--ds-color-danger); --width: max(var(--ds-field-stroke), var(--ds-stroke-thin)); }
+.ds-fieldGroup > .ds-fieldGroup-box:has(.ds-field-control:focus, .ds-field[data-state="focused"], .ds-field[aria-expanded="true"]) { --line: var(--in-use, var(--ds-color-focus)); --width: var(--ds-field-focus); }
+.ds-fieldGroup > .ds-fieldGroup-box:has(> [data-wrong] :is(.ds-field-control:focus, .ds-field[aria-expanded="true"])) { --line: var(--ds-color-danger); }
+.ds-fieldGroup-row { --pad: var(--ds-field-pad); position: relative; display: flex; align-items: stretch; }
+.ds-fieldGroup[data-set-field="underlined"] .ds-fieldGroup-row { --pad: 0px; }
+.ds-fieldGroup-row > :is(.ds-textInput, .ds-select) { flex: 1; min-inline-size: 0; }
+.ds-root .ds-fieldGroup .ds-fieldGroup-row .ds-field { background: none; border-radius: 0; padding-inline: var(--pad); }
+/* A field names Text Input's measures on itself. In a group they are the group's. */
+.ds-fieldGroup-row .ds-field { --ds-field-height: var(--ds-fieldGroup-height) !important; --ds-field-pad: var(--ds-fieldGroup-padX) !important; --ds-field-rule: var(--ds-fieldGroup-trailingRule) !important; }
+.ds-fieldGroup .ds-fieldGroup-row .ds-field::after { content: none; }
+.ds-fieldGroup-row > .ds-select > .ds-field { block-size: 100%; }
+/* Large words keep room above and below. */
+.ds-fieldGroup-row :is(.ds-field-control, .ds-select-value) { padding-block: var(--ds-space-sm); }
+/* The group is faded as a whole. */
+.ds-root .ds-fieldGroup[data-state="disabled"] [aria-disabled="true"] { opacity: 1; }
+/* A row with no caret to show where typing goes has the keyboard's ring inside itself. */
+.ds-root .ds-fieldGroup-row :is(.ds-select-trigger:focus-visible, .ds-field-control:read-only:focus-visible) { outline: var(--ds-focus-width) solid var(--ds-focusRing-color); outline-offset: calc(var(--ds-focus-width) * -1); border-radius: var(--ds-radius-xs); }
+.ds-fieldGroup-rail { position: relative; flex: none; display: grid; align-items: center; margin-inline-start: var(--pad); }
+.ds-fieldGroup-rail > i { box-sizing: border-box; inline-size: var(--ds-size-iconSm); block-size: var(--ds-size-iconSm); border: calc(var(--ds-size-iconSm) * 0.34) solid var(--mark, var(--ds-color-text)); border-radius: var(--ds-radius-full); }
+.ds-fieldGroup[data-set-start-mark="accent"] .ds-fieldGroup-row:first-child { --mark: var(--ds-ink-accentText); }
+.ds-fieldGroup-rail::before, .ds-fieldGroup-rail::after { content: ""; position: absolute; inset-inline-start: calc(50% - var(--ds-stroke-thin) / 2); border-inline-start: var(--ds-stroke-thin) solid var(--ds-color-text); }
+.ds-fieldGroup-rail::before { inset-block: 0 calc(50% + var(--ds-size-iconSm) / 2); }
+.ds-fieldGroup-rail::after { inset-block: calc(50% + var(--ds-size-iconSm) / 2) 0; }
+.ds-fieldGroup-row:first-child > .ds-fieldGroup-rail::before, .ds-fieldGroup-row:last-child > .ds-fieldGroup-rail::after { content: none; }
+.ds-fieldGroup-row + .ds-fieldGroup-row::before { content: ""; position: absolute; inset-block-start: 0; inset-inline: var(--pad); border-block-start: var(--ds-stroke-hairline) solid var(--ds-color-border); }
+.ds-fieldGroup[data-rail="marks"] .ds-fieldGroup-row + .ds-fieldGroup-row::before { inset-inline-start: calc(var(--pad) * 2 + var(--ds-size-iconSm)); }
+.ds-fieldGroup.ds-fieldGroup[data-set-divider="full"] .ds-fieldGroup-row + .ds-fieldGroup-row::before { inset-inline: 0; }
+.ds-fieldGroup[data-set-divider="none"] .ds-fieldGroup-row + .ds-fieldGroup-row::before { content: none; }
+.ds-fieldGroup-note { display: flex; align-items: flex-start; gap: var(--ds-space-xs); margin-inline: var(--ds-fieldGroup-outset); color: var(--ds-ink-dangerText); }
+.ds-fieldGroup-note > .ds-glyph { block-size: 1lh; }
 
 /* Select */
 .ds-select { position: relative; display: block; min-width: 0; }

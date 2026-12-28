@@ -200,6 +200,7 @@ export function faintLines(style, styled) {
       const ink = (id) => ({ accent: "accentText" }[styled(id, "onColor")] ?? styled(id, "onColor"));
       if (styled("checkbox", "mark") === "fill") hold("checkbox, checked, ", ink("checkbox"), ground);
       hold("radioGroup, chosen, ", styled("radioGroup", "mark") === "fill" ? styled("radioGroup", "onColor") : ink("radioGroup"), ground);
+      for (const id of ["textInput", "textArea", "select", "fieldGroup"]) if (styled(id, "focusColor") === "accent") { hold("the line of a field in use, ", "accent", ground); break; }
       // A digit typed is told from one that is not by the disc alone.
       if (styled("codeInput", "field") === "dots") hold("codeInput, a dot that is filled, ", styled("codeInput", "dotColor"), ground);
     }

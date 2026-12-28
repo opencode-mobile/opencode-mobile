@@ -243,6 +243,7 @@
         "padX": { "type": "space", "default": "md" },
         "text": { "type": "text", "default": "body" },
         "trailingRule": { "type": "stroke", "default": "none", "note": "A line between the field's text and `trailing`" },
+        "focusColor": { "options": ["focus", "accent"], "default": "focus", "note": "The line of the field that is in use. The keyboard's focus ring stays in `focus`" },
         "fieldFill": { "options": ["auto", "surface", "bg", "deep"], "default": "auto", "note": "`auto` is `surfaceSunken` for a `filled` field and `surface` for an `outlined` one. `deep` is `bgDeep`" }
       } },
     { "id": "textArea", "title": "Text Area", "group": "inputs", "wave": 2,
@@ -277,6 +278,17 @@
         "labelText": { "type": "text", "default": "label" },
         "helperText": { "type": "text", "default": "caption" },
         "gap": { "type": "space", "default": "xs" }
+      } },
+    { "id": "fieldGroup", "title": "Field Group", "group": "inputs", "wave": 2,
+      "summary": "Two or more fields that belong together, joined in one box.",
+      "extends": "textInput",
+      "variants": { "rail": ["none", "marks"] },
+      "states": ["enabled", "error", "disabled"],
+      "content": ["fields", "accessibilityLabel"],
+      "style": {
+        "divider": { "options": ["inset", "full", "none"], "default": "inset", "note": "The line between two rows. `inset` starts where the words do and ends at the padding" },
+        "startMark": { "options": ["text", "accent"], "default": "text", "note": "The colour of the first mark of the rail. The others are in `text`" },
+        "outset": { "type": "space", "default": "none", "note": "How far the box reaches past the text edge at both sides" }
       } },
     { "id": "switch", "title": "Switch", "group": "inputs", "wave": 1,
       "summary": "Turns one setting on or off at once.",

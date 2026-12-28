@@ -78,7 +78,7 @@
     sample: { accessibilityLabel: "Text" },
     compare: [{ state: "empty", adornment: "leadingIcon", kind: "email" }, { state: "filled", adornment: "clear" }, { state: "focused" }, { state: "error", kind: "email", value: "hello@example" }],
     extra: trailingRows("Name this list", { glyph: "camera", accessibilityLabel: "Read it from a photo" }, { label: "Suggest", leadingIcon: "bolt" }),
-    settings: [{ key: "fieldFill" }, { key: "trailingRule", make: (ctx) => ({ state: "empty", trailing: ctx.render("button", { size: "compact", emphasis: "tertiary", label: "Suggest" }) }) }],
+    settings: [{ key: "focusColor", props: { state: "focused" } }, { key: "fieldFill" }, { key: "trailingRule", make: (ctx) => ({ state: "empty", trailing: ctx.render("button", { size: "compact", emphasis: "tertiary", label: "Suggest" }) }) }],
     render(p, ctx) {
       const s = ctx.settings("textInput"), kind = SAMPLES[p.kind];
       const value = p.state === "empty" && p.adornment !== "clear" ? "" : p.value ?? kind.value;
@@ -125,6 +125,41 @@
     // The quiet tone is the filled field, whatever the style draws otherwise.
     render: (p, ctx) => `<div ${withVars(ownState((p.tone === "quiet" ? ctx.withSettings("searchField", { field: "filled" }) : ctx).attrs("searchField", p, { class: "ds-field" }), p), `${fieldVars("searchField")};--ds-field-rule:var(--ds-searchField-trailingRule)` + (p.tone === "quiet" ? ";--ds-field-radius:var(--ds-searchField-quietRadius);--ds-field-height:var(--ds-searchField-quietHeight)" : ""))} role="search">${p.icon === "none" ? "" : ctx.icon("search")}<input class="ds-field-control" data-ds-text="body" type="search" enterkeyhint="search" value="${p.state === "empty" ? "" : esc(p.value)}" placeholder="${esc(p.placeholder)}" aria-label="${esc(p.accessibilityLabel)}" autocomplete="off"${flags({ disabled: p.state === "disabled" })}>${clearButton(ctx, ctx.settings("searchField").clear === "filled")}${trailingPart(p.trailing)}</div>`,
     attach: attachField,
+  });
+
+  /* ---------- Field Group ---------- */
+  const SIGN_IN = [{ kind: "email", state: "filled", accessibilityLabel: "Email" }, { kind: "secure", state: "empty", accessibilityLabel: "Password" }];
+  define({
+    id: "fieldGroup",
+    wide: true,
+    sample: { fields: [{ state: "filled", value: "Mill Lane 4", accessibilityLabel: "From" }, { state: "empty", placeholder: "Where to?", accessibilityLabel: "To" }], accessibilityLabel: "Trip", problem: "Choose where the trip ends." },
+    settings: [{ key: "startMark", props: { rail: "marks" } }],
+    compare: [{ rail: "marks" }, { state: "error" }],
+    extra: [
+      { title: "in use", items: [{ label: "the second row, with a part at its end", make: (ctx) => ({ rail: "marks", fields: [{ state: "filled", value: "Mill Lane 4", accessibilityLabel: "From" }, { state: "focused", value: "", placeholder: "Where to?", accessibilityLabel: "To", trailing: ctx.render("iconButton", { emphasis: "secondary", size: "compact", glyph: "map", accessibilityLabel: "Choose it on the map" }) }] }) }] },
+      { title: "other pairs", items: [{ label: "sign in", props: { fields: SIGN_IN, accessibilityLabel: "Sign in" } }, { label: "two Selects", props: { accessibilityLabel: "Dates", fields: [{ control: "select", state: "filled", value: "Friday 3 May", options: ["Friday 3 May", "Saturday 4 May"], accessibilityLabel: "First day" }, { control: "select", state: "empty", placeholder: "Last day", options: ["Sunday 5 May", "Monday 6 May"], accessibilityLabel: "Last day" }] } }] },
+      { title: "three stops", items: [{ label: "", props: { rail: "marks", fields: [{ state: "filled", value: "Mill Lane 4", accessibilityLabel: "From" }, { state: "filled", value: "Harbour bandstand", accessibilityLabel: "Stop" }, { state: "filled", value: "Upper lock", accessibilityLabel: "To" }] } }] },
+    ],
+    // `fields` are the props of a Text Input, or with `control: "select"` of a Select. One with an `error` says so in words under the box.
+    // In the state `error` the last field that has none of its own takes `problem`.
+    render(p, ctx) {
+      const s = ctx.settings("fieldGroup"), id = uid("group"), caption = ctx.settings("formField").helperText;
+      const row = { height: s.height, padX: s.padX, text: s.text, trailingRule: s.trailingRule }, inside = ctx.withSettings("textInput", row).withSettings("select", row);
+      const fields = p.fields.map((f, i) => (p.state === "disabled" ? { ...f, state: "disabled", value: f.state === "empty" ? "" : f.value } : p.state === "error" && i === p.fields.length - 1 && !f.error ? { ...f, error: p.problem } : f));
+      const rows = fields.map(({ control = "textInput", error, ...f }, i) => `<div class="ds-fieldGroup-row"${error ? ` data-wrong="${id}-${i}"` : ""}>`
+        + (p.rail === "marks" ? '<span class="ds-fieldGroup-rail" aria-hidden="true"><i></i></span>' : "")
+        + `${inside.render(control, error && control === "textInput" ? { ...f, state: "error", value: f.value ?? "" } : f)}</div>`).join("");
+      const notes = fields.map(({ error }, i) => (error ? `<div class="ds-fieldGroup-note" id="${id}-${i}" data-ds-text="${caption}">${ctx.icon("error", "small")}<span>${esc(error)}</span></div>` : "")).join("");
+      return `<div ${withVars(ctx.attrs("fieldGroup", p), inputVars("fieldGroup"))} role="group" aria-label="${esc(p.accessibilityLabel)}"><div class="ds-fieldGroup-box">${rows}</div>${notes}</div>`;
+    },
+    // Each field is tied to its own error.
+    attach(el) {
+      for (const row of el.querySelectorAll(".ds-fieldGroup-row[data-wrong]")) {
+        const control = row.querySelector(".ds-field-control, [role=combobox]");
+        control.setAttribute("aria-describedby", row.dataset.wrong);
+        control.setAttribute("aria-invalid", "true");
+      }
+    },
   });
 
   define({
@@ -209,6 +244,15 @@
     },
     // Ties the label and the note to whichever control is in the slot.
     attach(el) {
+      // Joined fields have labels of their own. This one is the group's.
+      const joined = el.querySelector(".ds-formField-input > .ds-fieldGroup"), about = el.querySelector(".ds-formField-note");
+      if (joined) {
+        el.querySelector("label").id = `${el.dataset.id}-label`;
+        joined.removeAttribute("aria-label");
+        joined.setAttribute("aria-labelledby", `${el.dataset.id}-label`);
+        if (about) joined.setAttribute("aria-describedby", about.id);
+        return;
+      }
       const control = el.querySelector(".ds-formField-input .ds-field-control") ?? el.querySelector(".ds-formField-input :is(input, textarea, select, button)"), note = el.querySelector(".ds-formField-note");
       if (!control) return;
       control.id ||= `${el.dataset.id}-input`;

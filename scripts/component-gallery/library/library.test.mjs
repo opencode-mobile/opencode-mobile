@@ -830,3 +830,14 @@ test("a Section Header is a band only where the style says so, and a Page Sectio
   assert.match(ctx().render("pageSection", { header: { title: "Hours & prices" }, content: "x" }), /role="group" aria-label="Hours &amp; prices"/);
   assert.doesNotMatch(ctx().render("pageSection", { content: "x" }), /role="group"/);
 });
+
+test("joined fields keep their own labels and errors, and one box", () => {
+  const html = ctx("bolt").render("fieldGroup", { rail: "marks", accessibilityLabel: "Trip", fields: [{ state: "filled", value: "Mill Lane 4", accessibilityLabel: "From" }, { state: "empty", placeholder: "Where to?", accessibilityLabel: "To", error: "Choose <a> place." }] });
+  assert.match(html, /role="group" aria-label="Trip"/);
+  assert.deepEqual([...html.matchAll(/<input[^>]*aria-label="([^"]*)"/g)].map((m) => m[1]), ["From", "To"]);
+  const wrong = html.match(/data-wrong="([^"]*)"/)[1];
+  assert.ok(html.includes(`id="${wrong}"`) && html.includes("Choose &lt;a&gt; place."));
+  assert.equal(html.match(/aria-invalid="true"/g).length, 1);
+  assert.equal(html.match(/class="ds-fieldGroup-rail" aria-hidden="true"/g).length, 2);
+  assert.ok(!ctx("bolt").render("fieldGroup", { state: "disabled" }).includes("Weekend trip"));
+});

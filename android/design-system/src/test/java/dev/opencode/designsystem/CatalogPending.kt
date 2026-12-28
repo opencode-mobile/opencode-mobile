@@ -6,7 +6,7 @@ package dev.opencode.designsystem
  * Android still owes. The web and iOS have lists of their own.
  */
 internal object CatalogPending {
-    val components = emptySet<String>()
+    val components = setOf("fieldGroup")
 
     val options =
         setOf(
@@ -74,6 +74,7 @@ internal object CatalogPending {
             "mediaTile.pictureHeight",
             "codeInput.dotColor",
             "tabBar.selectedGlyphColor",
+            "textInput.focusColor",
         )
 
     /** New words of a setting that is read already. No test here sees them: whoever draws one takes it off by hand. */
