@@ -78,9 +78,16 @@ capture() {
           echo "capture-ios: ${page} in ${style} ${mode} did not draw within 30 seconds" >&2
           exit 1
         fi
-        # The system's launch animation ends a little after the first frame.
+        # The system's launch animation ends after the first frame, and late on a busy machine: wait until two pictures are the
+        # same. Something on the page may never stand still, so not for ever.
         sleep 0.7
-        xcrun simctl io "${SIMULATOR_UDID}" screenshot "${file}" >/dev/null 2>&1
+        for _ in $(seq 10); do
+          xcrun simctl io "${SIMULATOR_UDID}" screenshot "${file}" >/dev/null 2>&1
+          cmp -s "${file}" "${work}/before.png" && break
+          cp "${file}" "${work}/before.png"
+          sleep 0.3
+        done
+        rm -f "${work}/before.png"
         if [[ "${size}" == "wide" ]] && ! sips -g pixelWidth -g pixelHeight "${file}" |
           awk '/pixelWidth/ { w = $2 } /pixelHeight/ { h = $2 } END { exit !(w > h) }'; then
           echo "capture-ios: the iPad did not turn on its side for ${page}" >&2
