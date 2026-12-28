@@ -481,7 +481,8 @@ struct SessionChatView: View {
                     case nil:
                         break
                     }
-                }
+                },
+                bottomMargin: SessionChatCornerSlotsLayout.gapAboveComposer
             )
             // Covers the pills and the last row for a moment; the timeline never moves for it.
             // Sit just above the measured composer, like Android; 168 only

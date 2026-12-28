@@ -27,6 +27,7 @@ final class ScreenEvidenceUITests: XCTestCase {
     }
 
     private static let stepTimeout: TimeInterval = 20
+    private static let restyleTimeout: TimeInterval = 3
 
     @MainActor
     func testCapture() throws {
@@ -63,15 +64,27 @@ final class ScreenEvidenceUITests: XCTestCase {
             // A seeded app reads as an existing install, which would get the What's new sheet.
             "-whatsNew.lastSeenVersion", "9999.0.0",
         ]
+        try open(screen, in: app)
+        try settledScreenshot().write(to: out.appendingPathComponent("ios-\(screen.name)-light.png"))
+        try setAppearance("dark", in: out)
+        // A snackbar can be gone by the time the appearance has changed.
+        if let ready = screen.steps.last {
+            do {
+                try perform(ready, timeout: Self.restyleTimeout, in: app)
+            } catch is StepFailure {
+                try open(screen, in: app)
+            }
+        }
+        try settledScreenshot().write(to: out.appendingPathComponent("ios-\(screen.name)-dark.png"))
+    }
+
+    @MainActor
+    private func open(_ screen: Screen, in app: XCUIApplication) throws {
         app.launch()
         for (index, step) in screen.steps.enumerated() {
             let isLastAction = index == screen.steps.count - 2
             try perform(step, before: isLastAction ? screen.steps.last?.target : nil, in: app)
         }
-        try settledScreenshot().write(to: out.appendingPathComponent("ios-\(screen.name)-light.png"))
-        try setAppearance("dark", in: out)
-        if let ready = screen.steps.last { try perform(ready, in: app) }
-        try settledScreenshot().write(to: out.appendingPathComponent("ios-\(screen.name)-dark.png"))
     }
 
     /// `XCUIDevice.appearance` has no effect on the iOS 27 simulator, so capture-ios.sh switches
@@ -89,8 +102,8 @@ final class ScreenEvidenceUITests: XCTestCase {
 
     /// `ready` is the text that shows the next screen is up, so it must not be on this one.
     @MainActor
-    private func perform(_ step: Step, before ready: String? = nil, in app: XCUIApplication) throws {
-        let deadline = Date().addingTimeInterval(Self.stepTimeout)
+    private func perform(_ step: Step, before ready: String? = nil, timeout: TimeInterval = Self.stepTimeout, in app: XCUIApplication) throws {
+        let deadline = Date().addingTimeInterval(timeout)
         while Date() < deadline {
             if let element = find(step.target, in: app, hittable: step.action != .wait) {
                 guard step.action == .tap else { return }

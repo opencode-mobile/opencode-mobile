@@ -36,7 +36,6 @@ private enum OpenCodeSnackbarMetrics {
     static let paddingHorizontal: CGFloat = 16
     static let paddingVertical: CGFloat = 12
     static let screenMarginHorizontal: CGFloat = 16
-    static let screenMarginBottom: CGFloat = 16
     static let autoDismissNanoseconds: UInt64 = 4_000_000_000
     static let actionSpacing: CGFloat = 12
 }
@@ -48,6 +47,8 @@ struct OpenCodeSnackbarHost: View {
     let message: OpenCodeSnackbarMessage?
     let onDismissed: () -> Void
     var onAction: (OpenCodeSnackbarMessage) -> Void = { _ in }
+    /// Gap under the card.
+    var bottomMargin: CGFloat = 16
 
     @State private var presented: OpenCodeSnackbarMessage?
     @State private var dismissTask: Task<Void, Never>?
@@ -58,7 +59,7 @@ struct OpenCodeSnackbarHost: View {
             if let presented {
                 snackbarBody(presented)
                     .padding(.horizontal, OpenCodeSnackbarMetrics.screenMarginHorizontal)
-                    .padding(.bottom, OpenCodeSnackbarMetrics.screenMarginBottom)
+                    .padding(.bottom, bottomMargin)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }

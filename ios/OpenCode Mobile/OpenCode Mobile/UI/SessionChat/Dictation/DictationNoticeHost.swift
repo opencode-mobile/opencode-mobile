@@ -16,7 +16,8 @@ struct DictationNoticeHost: View {
             onAction: { message in
                 guard message.id == notice.map({ UInt64($0.id) }) else { return }
                 onUndo()
-            }
+            },
+            bottomMargin: SessionChatCornerSlotsLayout.gapAboveComposer
         )
         .onChange(of: notice?.id) { _, _ in
             guard let notice else { return }

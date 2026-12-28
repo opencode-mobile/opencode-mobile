@@ -182,6 +182,7 @@ import dev.opencode.mobile.ui.sessionchat.view.NewSessionDraftSheets
 import dev.opencode.mobile.ui.sessionchat.view.NewSessionDraftTags
 import dev.opencode.mobile.ui.sessionchat.view.RunSessionInCard
 import dev.opencode.mobile.ui.sessionchat.view.SessionChatBackgroundWorkSheet
+import dev.opencode.mobile.ui.sessionchat.view.SessionChatCornerSlotsLayout
 import dev.opencode.mobile.ui.sessionchat.view.SessionChatGoalSheet
 import dev.opencode.mobile.ui.sessionchat.view.SessionChatMcpServersSheetContent
 import dev.opencode.mobile.ui.sessionchat.view.SessionChatMessageActionsSheet
@@ -1262,6 +1263,7 @@ private fun SessionChatScreenBody(
                             .align(Alignment.BottomCenter)
                             .padding(bottom = composerOverlayHeight),
                     onHeightChange = { snackbarOverlayHeight = it },
+                    bottomMargin = SessionChatCornerSlotsLayout.GapAboveComposer,
                 )
                 // Dictation notices have their own snackbar, stacked above the other one, so Undo never
                 // waits behind another message and no other message replaces it.
@@ -1273,6 +1275,7 @@ private fun SessionChatScreenBody(
                         Modifier
                             .align(Alignment.BottomCenter)
                             .padding(bottom = composerOverlayHeight + snackbarOverlayHeight),
+                    bottomMargin = SessionChatCornerSlotsLayout.GapAboveComposer,
                 )
 
                 Column(

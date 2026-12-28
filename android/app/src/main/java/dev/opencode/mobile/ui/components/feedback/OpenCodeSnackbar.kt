@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
@@ -63,7 +64,7 @@ data class OpenCodeSnackbarMessage(
  *
  * [onHeightChange] reports how far the shown snackbar reaches above the host's
  * bottom edge (card plus its bottom margin), or 0 when none is shown, so
- * another snackbar can stack above it.
+ * another snackbar can stack above it. [bottomMargin] is the gap under the card.
  */
 @Composable
 fun OpenCodeSnackbarHost(
@@ -72,16 +73,17 @@ fun OpenCodeSnackbarHost(
     modifier: Modifier = Modifier,
     onAction: (OpenCodeSnackbarMessage) -> Unit = {},
     onHeightChange: (Dp) -> Unit = {},
+    bottomMargin: Dp = OpenCodeSnackbarScreenMarginBottom,
 ) {
     val hostState = remember { SnackbarHostState() }
     val density = LocalDensity.current
     var measuredHeightPx by remember { mutableIntStateOf(0) }
     val shown = hostState.currentSnackbarData != null
-    LaunchedEffect(shown, measuredHeightPx) {
+    LaunchedEffect(shown, measuredHeightPx, bottomMargin) {
         onHeightChange(
             if (shown && measuredHeightPx > 0) {
                 // The measured box includes Material's outer inset on both edges.
-                with(density) { measuredHeightPx.toDp() } + OpenCodeSnackbarScreenMarginBottom -
+                with(density) { measuredHeightPx.toDp() } + bottomMargin -
                     OpenCodeSnackbarMaterialOuterInset * 2
             } else {
                 0.dp
@@ -109,8 +111,9 @@ fun OpenCodeSnackbarHost(
                 .fillMaxWidth()
                 .padding(
                     horizontal = OpenCodeSnackbarScreenMarginHorizontal - OpenCodeSnackbarMaterialOuterInset,
-                ).padding(
-                    bottom = OpenCodeSnackbarScreenMarginBottom - OpenCodeSnackbarMaterialOuterInset,
+                ).offset(
+                    // Material's inset is part of the card's box, so a smaller margin moves the box down.
+                    y = OpenCodeSnackbarMaterialOuterInset - bottomMargin,
                 ),
     ) { data ->
         Box(modifier = Modifier.onSizeChanged { measuredHeightPx = it.height }) {
