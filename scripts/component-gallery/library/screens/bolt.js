@@ -94,7 +94,7 @@
         content: group(ctx, [
           `<div class="screen-bolt-ends">${ctx.render("fieldGroup", { rail: "marks", accessibilityLabel: "The trip", fields: [
             { state: "filled", value: "Mill Hill 27", accessibilityLabel: "First pier" },
-            { state: "focused", value: "", placeholder: "And then?", accessibilityLabel: "Last pier", trailing: ctx.render("iconButton", { size: "compact", emphasis: "secondary", glyph: "map", accessibilityLabel: "Point at it on the map" }) },
+            { state: "focused", value: "", placeholder: "Then?", accessibilityLabel: "Last pier", trailing: ctx.render("iconButton", { size: "compact", emphasis: "secondary", glyph: "map", accessibilityLabel: "Point at it on the map" }) },
           ] })}<div class="screen-bolt-beside">${beside("plus", "Add a stop")}${beside("swap", "Turn the trip around")}</div></div>`,
           lined(ctx, [place("bookmark", "Lantern Museum", "4 Cooper Lane", "1.2 km"), place("music", "Harbour bandstand", "Pier 9, east side", "3.5 km"), place("gift", "Aunt Vera", "Mill Hill 31", "80 m"), place("pin", "Upper lock", "By the towpath", "5.1 km"), place("plane", "Balloon field", "Behind the orchard", "11 km"), place("music", "Choir hall", "Tanner Street 6", "2.7 km"), place("pin", "Night ferry", "Gate C, after ten", "8.4 km")]),
         ], "sm"),

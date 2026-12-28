@@ -20,7 +20,7 @@
 .screen-zalando-choice { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-space-sm); }
 /* A list that starts right under the bar, at the page's edge. */
 .screen-zalando-index { padding-inline: var(--ds-screenScaffold-padX); }
-.screen-zalando-links { display: flex; gap: var(--ds-space-md); overflow: hidden; margin-inline-end: calc(var(--ds-space-lg) * -1); }
+.screen-zalando-links { display: flex; gap: var(--ds-space-md); overflow-x: auto; scrollbar-width: none; margin-inline-end: calc(var(--ds-space-lg) * -1); }
 .screen-zalando-links > * { flex: none; }
 .screen-zalando-wide, .screen-zalando-tall { display: grid; aspect-ratio: 25 / 12; min-block-size: 0; }
 .screen-zalando-tall { aspect-ratio: 5 / 7; }

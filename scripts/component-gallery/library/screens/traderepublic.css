@@ -6,7 +6,8 @@
 .ds-listItem:has(.screen-traderepublic-line) { container-type: inline-size; }
 .ds-listItem-trailing > .screen-traderepublic-line { --spare: calc((100cqi - var(--ds-size-touch) * 7) * 99); overflow: hidden; inline-size: clamp(0px, var(--spare), var(--ds-size-controlMd)); margin-inline-end: clamp(calc(var(--ds-space-sm) * -1), var(--spare), 0px); }
 .screen-traderepublic-blocks { display: block; inline-size: 100%; }
-.screen-traderepublic-blocks text { font: var(--ds-text-overline-font); letter-spacing: 0; }
+.screen-traderepublic-blocks { font: var(--ds-text-overline-font); }
+.screen-traderepublic-blocks text { font-size: min(100%, var(--ds-size-iconSm)); letter-spacing: 0; }
 .screen-traderepublic-blocks :is(text, path) { fill: var(--ds-color-text); }
 .screen-traderepublic-map { display: grid; gap: var(--ds-space-sm); position: relative; }
 /* For a screen reader only. */
