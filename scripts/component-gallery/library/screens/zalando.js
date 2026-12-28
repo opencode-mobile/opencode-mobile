@@ -55,6 +55,7 @@
         look: "tight",
         bottomBar: shopTabs(ctx, 0),
         floatingEdge: "attached",
+        startPlace: "side",
         floatingStart: ctx.render("fab", { size: "small", glyph: "sparkles", labelContent: "Ask for advice" }),
         content: higher(ctx.stack([
           group(ctx, [
@@ -65,7 +66,7 @@
           group(ctx, [
             group(ctx, [row(ctx, [text(ctx, "caption", "Lindqvist Bags"), ctx.render("button", { size: "compact", emphasis: "tertiary", look: "zalando.link", leadingIcon: "plus", label: "Get news" })], "none"), noted(ctx, "Paid for by the maker", true)], "none"),
             group(ctx, [`<div class="screen-zalando-wide">${story("free", rail("#e4dcd0", "#b9a88f", "#7a4b2c", "#e9e2d2", "#a8641c"), "Three brown coats on a rail")}</div>`,
-            spaced(ctx, "xs", "md", (own) => own.render("carousel", { kind: "peek", itemWidth: 105, accessibilityLabel: "From Lindqvist Bags", pages: [WARES[4], WARES[2], WARES[1], WARES[5], WARES[3]].map(small) }))], "xs"),
+            ctx.render("carousel", { look: "tight", kind: "peek", itemWidth: 105, accessibilityLabel: "From Lindqvist Bags", pages: [WARES[4], WARES[2], WARES[1], WARES[5], WARES[3]].map(small) })], "xs"),
             split(ctx, [group(ctx, [text(ctx, "body", "Lindqvist Bags"), text(ctx, "bodyStrong", "Carry less, further")], "none")], [quiet(ctx, "more", "More about this")], { glyphEdge: "end" }),
           ]),
           ctx.render("surface", { level: "sunken", content: `<div class="screen-zalando-fan">${[WARES[2], WARES[1], WARES[4]].map(({ art, name }, i) => (i === 1 ? pictured(ctx, drawn(ctx, art, name), heart(ctx, name, true)) : drawn(ctx, art, name))).join("")}</div>` }),

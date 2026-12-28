@@ -817,11 +817,11 @@ Screen Scaffold without bars, placement `spread`.
 View in `zalando`, light. Follows the layout of the first tab in the Zalando mobile app. Drawn on the web only. Parts 1 and 2 follow a picture of the page as it is; the two columns follow an older public picture, and their place here is unverified.
 
 1. `sm` apart: a Split Row with Text title, a secondary `mini` Button `star` and a `bell` button; a muted overline with an `info` glyph; a Surface, `inverse`, with two lines of Text heading and, in the other mode, a row of Links that is cut off at its end. The app draws it in two shades of its orange.
-2. A maker with a tertiary Button, look `zalando.link`, a muted overline, an Image 25 to 12, a Carousel, `peek`, 105 wide, its `gap` set to `xs` for this screen, that ends at the page's edge, of Picture Overlays, mode `theme`, each an Image 5 to 7 with a compact heart Icon Button, look `onPicture`, at `topEnd`, and a Split Row with two Texts and a `more` button.
+2. A maker with a tertiary Button, look `zalando.link`, a muted overline, an Image 25 to 12, a Carousel, `peek`, 105 wide, look `tight`, that ends at the page's edge, of Picture Overlays, mode `theme`, each an Image 5 to 7 with a compact heart Icon Button, look `onPicture`, at `topEnd`, and a Split Row with two Texts and a `more` button.
 3. A Surface, `sunken`, with three tall Images held like cards, the middle one in front, laid out by the screen.
 4. Two columns of uneven height, laid out by the screen: Images with an Avatar and a caption or a Text label under them, and a tonal Card that holds an Image.
 
-Screen Scaffold, look `tight`, `floatingEdge` `attached`; the page starts `md` higher than the scaffold puts it. In `floatingStart` a Floating Action Button, `small`, `sparkles`. Tab Bar without labels: `home`, `search`, `heart` with a count, `bag`, `user`.
+Screen Scaffold, look `tight`, `floatingEdge` `attached`, `startPlace` `side`; the page starts `md` higher than the scaffold puts it. In `floatingStart` a Floating Action Button, `small`, `sparkles`. Tab Bar without labels: `home`, `search`, `heart` with a count, `bag`, `user`.
 
 ### `refZalandoFind`: Where to look
 
