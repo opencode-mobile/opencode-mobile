@@ -131,11 +131,11 @@
       content: group(ctx, [
         group(ctx, [ctx.render("pageHeader", { eyebrow: "", glyph: "", title: "Round the harbour", subtitle: "" }), scrolling(ctx, "chips", { selection: "single", selected: [0], layout: "scroll", accessibilityLabel: "What to see", items: ["Harbour", "Hills", "Odd ones"].map((label) => ({ label })) })], "xl"),
         carousel(ctx, grown(140), "Indexes", [["Harbour 30", "4,118.20", true, "0.26%"], ["Upland 60", "912.75", false, "0.41%"], ["Isles 12", "2,046.10", true, "0.08%"]].map(([name, value, up, by]) => group(ctx, [text(ctx, "caption", name, "muted"), row(ctx, [text(ctx, "caption", value), change(ctx, up, by)], "xs")], "xs"))),
-        section(ctx, "Heard on the pier", [carousel(ctx, grown(108), "Heard on the pier", [["Kestrel", KITE, true, "6.02%"], ["Oddfellow", LOAF, false, "1.37%"], ["Tidewater", WAVE, true, "0.48%"], ["Old Tile", TILE, true, "2.90%"]].map(([name, source, up, by], i) => ctx.render("card", { emphasis: "tonal", title: "", body: "", content: group(ctx, [logo(ctx, source, "mini"), smallLine(ctx, 51 + i, up), text(ctx, "labelSmall", name), change(ctx, up, by)], "none") })))]),
+        section(ctx, "Heard on the pier", [carousel(ctx, grown(108), "Heard on the pier", [["Kestrel", KITE, true, "6.02%"], ["Oddfellow", LOAF, false, "1.37%"], ["Tidewater", WAVE, true, "0.48%"], ["Old Tile", TILE, true, "2.90%"]].map(([name, source, up, by], i) => ctx.render("card", { look: "traderepublic.tile", emphasis: "plain", title: "", body: "", content: group(ctx, [logo(ctx, source, "mini"), smallLine(ctx, 51 + i, up), text(ctx, "labelSmall", name), change(ctx, up, by)], "none") })))]),
         section(ctx, "Workshops and boats", [blocks(ctx, "Workshops and boats")]),
         section(ctx, "Odd ones", [carousel(ctx, grown(264), "Odd ones", [["Kestrel Kites", KITE, true, "64%", "36%"], ["Oddfellow Bakeries", LOAF, false, "28%", "72%"]].map(([name, source, up, more, less], i) => ctx.render("card", { emphasis: "tonal", title: "", body: "", content: group(ctx, [split(ctx, [logo(ctx, source), text(ctx, "bodyStrong", name)], [smallLine(ctx, 71 + i, up)]), split(ctx, [text(ctx, "caption", "Rain", "muted"), text(ctx, "caption", less)], [text(ctx, "caption", more), text(ctx, "caption", "Sun", "muted")])], "lg") })))]),
       ], "xxl") + ctx.render("bottomFade"),
-      floatingBar: ctx.render("searchField", { state: "empty", placeholder: "Try soup", accessibilityLabel: "Search" }) + ctx.render("iconButton", { look: "traderepublic.foot", emphasis: "secondary", glyph: "filter", accessibilityLabel: "Filter" }),
+      floatingBar: ctx.render("searchField", { state: "empty", placeholder: "Try soup", accessibilityLabel: "Search" }) + ctx.render("iconButton", { look: "traderepublic.filter", emphasis: "secondary", glyph: "filter", accessibilityLabel: "Filter" }),
     }),
   });
 
@@ -145,8 +145,8 @@
     title: "Odile at home",
     summary: "Made for Trade Republic, dark. A name, three small cards in a row, and a short list of odds and ends.",
     render: (ctx) => {
-      const small = (label, content) => ctx.render("card", { emphasis: "tonal", title: "", body: "", content: group(ctx, [text(ctx, "bodyStrong", label, "muted"), content], "xs") });
-      const service = (leadingContent, title, subtitle, tone = "default") => ({ look: "disc", lines: "two", tone, toneOf: "row", title, subtitle, leading: "icon", leadingContent });
+      const small = (label, content) => ctx.render("card", { look: "traderepublic.tile", emphasis: "plain", title: "", body: "", content: group(ctx, [text(ctx, "bodyStrong", label, "muted"), content], "xs") });
+      const service = (glyph, title, subtitle, tone = "default") => ({ look: "traderepublic.entry", lines: "two", tone, toneOf: "row", title, subtitle, leadingSlot: ctx.render("avatar", { size: "tiny", content: "icon", glyph, accessibilityLabel: "" }) });
       return screen(ctx, {
         content: group(ctx, [
           notice(ctx),
@@ -155,9 +155,9 @@
           carousel(ctx, grown(132), "Yours", [
             small("Rowing with", ctx.render("avatarGroup", { size: "small", avatars: [{ initials: "O", name: "Odile" }, { content: "icon", glyph: "plus", name: "Add someone" }] })),
             small("Next supper", text(ctx, "bodyStrong", "Pea soup")),
-            small("Postcards", ctx.render("icon", { glyph: "mail", tone: "muted", size: "large" })),
+            small("Postcards", ctx.render("avatar", { size: "tiny", content: "icon", glyph: "mail", accessibilityLabel: "" })),
           ]),
-          section(ctx, "In the back room", [rows(ctx, [service("phone", "Harbour desk", "Odd questions welcome", "accent"), service("file", "Recipes", "Soup, bread and one cake"), service("folder", "Old maps", "Drawn before the bridge"), service("settings", "Workshop", "Clamps, glue and string")])]),
+          section(ctx, "In the back room", [rows(ctx, [service("phone", "Harbour desk", "Odd questions welcome", "link"), service("file", "Recipes", "Soup, bread and one cake"), service("folder", "Old maps", "Drawn before the bridge"), service("settings", "Workshop", "Clamps, glue and string")])]),
         ], "xl"),
         floatingBar: lookAndMove(ctx),
       });

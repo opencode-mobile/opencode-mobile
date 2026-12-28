@@ -41,7 +41,7 @@
     "surface": { "radius": "lg", "stroke": "none", "elevation": "low" },
     "divider": { "stroke": "hairline", "line": "solid", "color": "border" },
     "image": { "radius": "sm", "stroke": "none" },
-    "avatar": { "radius": "full", "fill": "tonal", "stroke": "none", "text": "labelSmall" },
+    "avatar": { "radius": "full", "fill": "solid", "stroke": "none", "text": "labelSmall" },
     "skeleton": { "radius": "sm", "animation": "shimmer" },
     "button": { "radius": "md", "height": "controlLg", "heightCompact": "controlSm", "padX": "lg", "text": "label", "primaryFill": "solid", "primaryColor": "primary", "secondaryFill": "tonal", "tertiaryFill": "ghost", "dangerFill": "solid", "stroke": "none", "elevation": "mid" },
     "iconButton": { "radius": "full", "size": "controlMd", "sizeCompact": "controlSm", "primaryColor": "primary", "secondaryFill": "tonal", "stroke": "none", "elevation": "none", "sizeLabelled": "controlMd", "labelText": "caption" },
@@ -125,7 +125,8 @@
   },
   "looks": {
     "card": {
-      "quiet": { "fill": "subtle", "elevation": "none", "outset": "sm" }
+      "quiet": { "fill": "subtle", "elevation": "none", "outset": "sm" },
+      "traderepublic.tile": { "fill": "subtle", "elevation": "none" }
     },
     "surface": {
       "tight": { "fill": "subtle", "elevation": "none", "outset": "sm", "pad": "sm" }
@@ -136,7 +137,8 @@
     },
     "iconButton": {
       "quiet": { "secondaryFill": "subtle", "tertiaryColor": "textFaint" },
-      "traderepublic.foot": { "radius": "md", "size": "controlLg", "secondaryFill": "subtle" }
+      "traderepublic.foot": { "radius": "md", "size": "controlLg", "secondaryFill": "subtle" },
+      "traderepublic.filter": { "radius": "md", "size": "controlLg" }
     },
     "listItem": {
       "disc": { "iconContainer": "solid" },
