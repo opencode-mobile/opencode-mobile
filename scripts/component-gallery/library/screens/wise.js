@@ -194,8 +194,10 @@
         content: ctx.stack([
           ctx.stack([ctx.render("mediaHeader", { leading: "back", title: "Heron Isle", subtitle: "Three days on", avatar: { size: "xl", content: "image", source: "sample:5", initials: "", accessibilityLabel: "" }, picture: ctx.render("image", { source: "sample:2", ratio: "free", accessibilityLabel: "The island at dusk" }) }), middle(group(ctx, [
             ctx.render("select", { shape: "chip", state: "filled", value: "Walking money", options: ["Walking money", "Boat fund"], accessibilityLabel: "Pay from" }),
-            row(ctx, [text(ctx, "body", "Left for the trip", "muted"), ctx.render("iconButton", { emphasis: "tertiary", size: "compact", glyph: "info", accessibilityLabel: "About this amount" })], "none"),
-            text(ctx, "title", "64 EUR"),
+            middle(group(ctx, [
+              row(ctx, [text(ctx, "body", "Left for the trip", "muted"), ctx.render("iconButton", { emphasis: "tertiary", size: "compact", glyph: "help", accessibilityLabel: "About this amount" })], "none"),
+              text(ctx, "title", "64 EUR"),
+            ], "xs")),
           ]))], { gap: "none" }),
           ctx.stack([ctx.render("grid", { columns: "three", items: [["pin", "Huts near by"], ["plus", "Put some in", "primary"], ["users", "Share a bill"]].map(action) }), ctx.render("divider", { look: "strong" })], { gap: "xl" }),
           ctx.stack([features(ctx, [["moon", "Pack a torch", "The north path has no lamps, and it is dark by six."]]),

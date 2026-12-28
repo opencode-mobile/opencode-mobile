@@ -620,7 +620,7 @@ View in `wise`, dark. Follows the layout of a page in the Wise mobile app that i
 View in `wise`, dark. Follows the layout of a travel page in the Wise mobile app. Drawn on the web only. The end of the page is cut off in the picture and unverified.
 
 1. Media Header, height `regular`, `titlePlace` `over`: `sample:2`, leading `back`, an Avatar, `xl`, with a picture, title "Heron Isle", subtitle "Three days on". The style puts the three in the middle, the subtitle over the title, and its `pageRadius` rounds the page over the foot of the picture.
-2. The page itself: a Select, `chip`; a muted line with an `info` button; Text title with the amount; a Grid of three Icon Buttons with labels, the middle one primary; a Divider, look `strong`; two Feature Items and a Link. `xxl` stands before the Grid and after the Divider.
+2. The page itself: a Select, `chip`; a muted line with a `help` button and, `xs` below it, Text title with the amount; a Grid of three Icon Buttons with labels, the middle one primary; a Divider, look `strong`; two Feature Items and a Link. `xxl` stands before the Grid and after the Divider.
 
 `back` leaves the screen.
 
