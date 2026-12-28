@@ -3,7 +3,7 @@
   const { screen, column, group, row, text, section, scrolling, wide, split, rows, shutOnly, drawing } = screenParts;
 
   /* ---------- Zalando ---------- */
-  // Seven screens of a fashion shop: a feed, where to look, what was kept as boards and as a list, the account, one thing and a grid of things. The garments are drawn, on nothing.
+  // Seven screens of a fashion shop: a feed, where to look, what was kept as bundles and as a list, the account, one thing and a grid of things. The garments are drawn, on nothing.
   const garment = (body) => drawing(60, 80, body);
   const coat = (a, b) => garment(`<path d="M22 14l8 5 8-5 11 7 5 30-7 2-4-17 1 34H16l1-34-4 17-7-2 5-30z" fill="${a}"/><path d="M22 14l8 5 8-5-3 14-5 6-5-6z" fill="${b}"/><path d="M30 34v36" stroke="${b}" stroke-width="1.2"/><circle cx="33" cy="42" r="1.2" fill="${b}"/><circle cx="33" cy="51" r="1.2" fill="${b}"/>`);
   const jumper = (a, b) => garment(`<path d="M22 20q8 5 16 0l11 6 6 28-7 2-5-15v23H17V41l-5 15-7-2 6-28z" fill="${a}"/><path d="M17 44h26v5H17zM17 54h26v3H17z" fill="${b}"/><path d="M22 20q8 5 16 0" fill="none" stroke="${b}" stroke-width="2"/>`);
@@ -50,7 +50,7 @@
             scrolling(ctx, "buttonGroup", { layout: "scroll", accessibilityLabel: "Wool week", buttons: ["Jumpers", "Coats", "Scarves", "Socks", "Blankets"].map((label) => ({ label, emphasis: "secondary" })) }),
           ]),
           group(ctx, [
-            group(ctx, [row(ctx, [text(ctx, "body", "Lindqvist Bags"), ctx.render("button", { size: "compact", emphasis: "tertiary", leadingIcon: "plus", label: "Follow" })], "none"), noted(ctx, "Paid for by the maker")], "none"),
+            group(ctx, [row(ctx, [text(ctx, "body", "Lindqvist Bags"), ctx.render("button", { size: "compact", emphasis: "tertiary", leadingIcon: "plus", label: "Keep up" })], "none"), noted(ctx, "Paid for by the maker")], "none"),
             story("wide", rail("#e4dcd0", "#b9a88f", "#7a4b2c", "#e9e2d2", "#a8641c"), "Three brown coats on a rail"),
             scrolling(ctx, "carousel", { kind: "peek", itemWidth: 108, accessibilityLabel: "From Lindqvist Bags", pages: [WARES[4], WARES[2], WARES[1], WARES[5], WARES[3]].map(small) }),
             split(ctx, [group(ctx, [text(ctx, "body", "Lindqvist Bags"), text(ctx, "heading", "Carry less, further")], "none")], [quiet(ctx, "more", "More about this")], { glyphEdge: "end" }),
@@ -64,11 +64,11 @@
   defineScreen({
     id: "refZalandoFind",
     title: "Where to look",
-    summary: "Made for Zalando, light. A search field, three departments and a long list of places to look.",
+    summary: "Made for Zalando, light. A search field, three ways to look and a long list of moments to dress for.",
     render: (ctx) => screen(ctx, {
-      topBar: ctx.render("topBar", { title: "", search: { state: "empty", placeholder: "Name it, or describe it" }, actions: [{ glyph: "compose", label: "Ask for advice", emphasis: "secondary" }], below: ctx.render("tabs", { width: "fill", selected: 1, accessibilityLabel: "Department", items: ["Teens", "Adults", "Babies"].map((label) => ({ label })) }) }),
+      topBar: ctx.render("topBar", { title: "", search: { state: "empty", placeholder: "Name it" }, actions: [{ glyph: "compose", label: "Ask for advice", emphasis: "secondary" }], below: ctx.render("tabs", { width: "fill", selected: 1, accessibilityLabel: "Look by", items: ["Hue", "Event", "Cloth"].map((label) => ({ label })) }) }),
       bottomBar: shopTabs(ctx, 1),
-      content: rows(ctx, ["Just hung up", "Coats and layers", "Things for feet", "Rain and mud", "Bags", "Makers A to Z", "Mending kits", "Evenings out", "Vouchers", "Last chances", "For the hallway", "Worn before"].map((title) => ({ title, pressable: true, trailing: "chevron" }))),
+      content: rows(ctx, ["First day somewhere", "A long walk", "Wet platforms", "Dinner with parents", "Moving house", "Night trains", "A wedding by the sea", "Cold offices", "Sunday market", "On the ice", "Digging potatoes", "Nothing at all"].map((title) => ({ title, pressable: true, trailing: "chevron" }))),
     }),
   });
 
@@ -80,14 +80,14 @@
   defineScreen({
     id: "refZalandoBoards",
     title: "Kept and sorted",
-    summary: "Made for Zalando, light. What was kept as one large picture and four small ones, a board, and boards by others on a grey ground.",
+    summary: "Made for Zalando, light. What was kept as one large picture and four small ones, a bundle, and bundles by neighbours on a grey ground.",
     render: (ctx) => screen(ctx, {
       bottomBar: shopTabs(ctx, 2),
-      floating: ctx.render("fab", { size: "small", label: "extended", glyph: "grid", labelContent: "Start a board" }),
+      floating: ctx.render("fab", { size: "small", label: "extended", glyph: "grid", labelContent: "Tie a bundle" }),
       content: ctx.stack([
         group(ctx, [split(ctx, [group(ctx, [text(ctx, "title", "Kept"), text(ctx, "caption", "14 things", "muted")], "none")], [quiet(ctx, "chevronRight", "All that you kept")], { glyphEdge: "end" }), mosaic(ctx, [WARES[0], WARES[1], WARES[2], WARES[4], WARES[3]], "kept")]),
-        section(ctx, "Boards", [ctx.render("grid", { columns: "two", items: [board(ctx, [WARES[3], WARES[2], WARES[4], WARES[1]], "For the ferry", "9 things")] })]),
-        ground(ctx, group(ctx, [text(ctx, "title", "Boards by others"), text(ctx, "body", "What people pack this week"), scrolling(ctx, "carousel", { kind: "peek", itemWidth: 176, accessibilityLabel: "Boards by others", pages: [[[WARES[5], WARES[2], WARES[1], WARES[4]], "Mushroom season", "21 things"], [[WARES[4], WARES[0], WARES[3], WARES[2]], "Opera, back row", "6 things"], [[WARES[1], WARES[3], WARES[2], WARES[0]], "First boat out", "12 things"]].map((x) => board(ctx, ...x)) })])),
+        section(ctx, "Tied together", [ctx.render("grid", { columns: "two", items: [board(ctx, [WARES[3], WARES[2], WARES[4], WARES[1]], "For the ferry", "9 things")] })]),
+        ground(ctx, group(ctx, [text(ctx, "title", "What the neighbours tied"), text(ctx, "body", "Borrow an idea for the weekend"), scrolling(ctx, "carousel", { kind: "peek", itemWidth: 176, accessibilityLabel: "What the neighbours tied", pages: [[[WARES[5], WARES[2], WARES[1], WARES[4]], "Mushroom season", "21 things"], [[WARES[4], WARES[0], WARES[3], WARES[2]], "Opera, back row", "6 things"], [[WARES[1], WARES[3], WARES[2], WARES[0]], "First boat out", "12 things"]].map((x) => board(ctx, ...x)) })])),
       ], { gap: "xl" }),
     }),
   });
@@ -109,10 +109,10 @@
       return screen(ctx, {
         topBar: ctx.render("topBar", { leading: "back", title: "Kept", actions: [] }),
         content: column(ctx, [
-          ctx.render("chips", { selection: "single", layout: "wrap", selected: [0], accessibilityLabel: "Kind", items: ["To wear", "To carry", "Whole looks"].map((label) => ({ label })) }),
-          list([{ ...WARES[0], size: "Size 38" }, { ...WARES[3], size: "Size 40" }]),
-          ctx.render("inlineNotice", { tone: "neutral", dismissible: true, media: "sample:5", title: "", body: "Hang things that go together on one board.", action: "link", actionLabel: "Start a board" }),
-          list([{ ...WARES[4], size: "One size", gone: true }, { ...WARES[1], size: "Size M" }]),
+          ctx.render("chips", { selection: "single", layout: "wrap", selected: [0], accessibilityLabel: "When", items: ["This winter", "For spring", "Someday"].map((label) => ({ label })) }),
+          list([{ ...WARES[0], size: "Waiting in 38" }, { ...WARES[3], size: "Waiting in 40" }]),
+          ctx.render("inlineNotice", { tone: "neutral", dismissible: true, media: "sample:5", title: "", body: "A coat, its boots and a bag make a good bundle.", action: "link", actionLabel: "Tie one" }),
+          list([{ ...WARES[4], size: "Fits every shoulder", gone: true }, { ...WARES[1], size: "Waiting in M" }]),
         ]),
       });
     },
@@ -120,7 +120,7 @@
 
   defineScreen({
     id: "refZalandoAccount",
-    title: "All about you",
+    title: "What hangs here",
     summary: "Made for Zalando, light. A card with a level, a loud title, three chips beside a button, and rows under a grey band.",
     render(ctx) {
       const tagged = (label) => ctx.render("tag", { label }) + ctx.render("icon", { glyph: "chevronRight", size: "small", tone: "muted" });
@@ -128,17 +128,17 @@
         bottomBar: shopTabs(ctx, 4),
         content: column(ctx, [
           ctx.render("card", { emphasis: "tonal", title: "", body: "", content: split(ctx, [group(ctx, [row(ctx, [text(ctx, "bodyStrong", "You are a"), ctx.render("tag", { leadingIcon: "star", label: "Regular" })]), text(ctx, "heading", "Three coats mended"), text(ctx, "caption", "Two more and the next one is on us.")], "sm")], [quiet(ctx, "chevronRight", "What a regular gets")], { glyphEdge: "end" }) }),
-          text(ctx, "display", "All about you"),
-          `<div class="screen-zalando-choice">${ctx.render("chips", { selection: "single", layout: "wrap", selected: [1], accessibilityLabel: "Department", items: ["Teens", "Mine", "Babies"].map((label) => ({ label })) })}${ctx.render("divider", { axis: "vertical" })}${ctx.render("button", { size: "compact", emphasis: "secondary", label: "Lend" })}</div>`,
-          group(ctx, [ground(ctx, ctx.render("sectionHeader", { title: "At a glance" }), "band"), rows(ctx, [["star", "Your level"], ["bell", "News for you"], ["refresh", "Mend it again", "Fresh"], ["inbox", "On its way"], ["arrowLeft", "Sent back"], ["download", "Hand it on"], ["user", "Name and address"]].map(([leadingContent, title, label]) => ({ leading: "icon", leadingContent, title, ...(label ? { trailingSlot: tagged(label) } : { trailing: "chevron" }) })))], "none"),
+          text(ctx, "display", "What hangs here"),
+          `<div class="screen-zalando-choice">${ctx.render("chips", { selection: "single", layout: "wrap", selected: [1], accessibilityLabel: "Which one", items: ["Town", "Cabin", "Boat"].map((label) => ({ label })) })}${ctx.render("divider", { axis: "vertical" })}${ctx.render("button", { size: "compact", emphasis: "secondary", label: "Pack" })}</div>`,
+          group(ctx, [ground(ctx, ctx.render("sectionHeader", { title: "Behind the doors" }), "band"), rows(ctx, [["palette", "Colours that suit you"], ["sliders", "Measurements"], ["refresh", "At the tailor", "Two"], ["calendar", "Airing days"], ["users", "Who may borrow"], ["map", "Packing lists"], ["edit", "Notes on wool"]].map(([leadingContent, title, label]) => ({ leading: "icon", leadingContent, title, ...(label ? { trailingSlot: tagged(label) } : { trailing: "chevron" }) })))], "none"),
         ]),
       });
     },
   });
 
-  const SIZES = [["34", "Sold out"], ["36", ""], ["38", "Your usual size"], ["40", "Two left"], ["42", "Sold out"], ["44", ""]];
+  const SIZES = [["34", "None left"], ["36", ""], ["38", "Your usual size"], ["40", "Two left"], ["42", "None left"], ["44", ""]];
   const LOOKS = [["Chestnut", "#7a4b2c", "#4c2c18"], ["Moss", "#56663f", "#333f24"], ["Night", "#2f3440", "#171a21"], ["Brick", "#a23b2a", "#6d2419"]];
-  const sizeSheet = (ctx) => ctx.render("bottomSheet", { state: "open", framed: false, title: "Pick a size", content: ctx.render("picker", { accessibilityLabel: "Size", value: 2, options: SIZES.map(([label, detail]) => ({ label, detail, disabled: detail === "Sold out" })) }), actions: [{ label: "Take 38" }] });
+  const sizeSheet = (ctx) => ctx.render("bottomSheet", { state: "open", framed: false, title: "Pick a size", content: ctx.render("picker", { accessibilityLabel: "Size", value: 2, options: SIZES.map(([label, detail]) => ({ label, detail, disabled: detail === "None left" })) }), actions: [{ label: "Take 38" }] });
   const pictureViewer = (ctx) => ctx.render("imageViewer", { state: "open", framed: false, title: "Long coat", current: 1, pictures: LOOKS.slice(0, 3).map(([name, a, b]) => ({ source: coat(a, b), label: `Long coat, ${name}` })) });
   defineScreen({
     id: "refZalandoItem",
@@ -147,7 +147,7 @@
     on: { "Add to bag": (screen) => screen.open("sizes"), "See it larger": (screen) => screen.open("viewer") },
     overlays: { sizes: { draw: sizeSheet, on: { "Take 38": (screen) => { screen.close(); screen.say("In your bag"); } } }, viewer: { draw: pictureViewer } },
     render: (ctx) => screen(ctx, {
-      topBar: ctx.render("topBar", { leading: "back", title: "", actions: [{ glyph: "share", label: "Share" }, { glyph: "inbox", label: "Bag", badge: true }] }),
+      topBar: ctx.render("topBar", { leading: "back", title: "", actions: [{ glyph: "share", label: "Share" }, { glyph: "inbox", label: "Bag" }] }),
       bottomBar: ctx.render("toolbar", { accessibilityLabel: "Buy", content: `<div class="screen-buy">${ctx.render("button", { width: "fill", label: "Add to bag" })}${ctx.render("iconButton", { emphasis: "tertiary", glyph: "heart", accessibilityLabel: "Keep Long coat" })}</div>` }),
       content: column(ctx, [
         wide(ctx, pictured(ctx.withSettings("image", { radius: "none" }).render("carousel", { kind: "paged", accessibilityLabel: "Pictures of the coat", pages: LOOKS.slice(0, 3).map(([name, a, b]) => ctx.withSettings("image", { radius: "none" }).render("image", { source: coat(a, b), ratio: "square", fit: "contain", accessibilityLabel: `Long coat, ${name}` })) }), ctx.render("iconButton", { emphasis: "secondary", glyph: "zoomIn", accessibilityLabel: "See it larger" })), { flush: "top" }),
@@ -177,7 +177,7 @@
     on: { "All filters": (screen) => screen.open("filters") },
     overlays: { filters: { draw: filterSheet, on: { "Show 48 things": shutOnly, "Start over": shutOnly } } },
     render: (ctx) => screen(ctx, {
-      topBar: ctx.render("topBar", { leading: "back", title: "Coats and layers", subtitle: "312 things", actions: [{ glyph: "sliders", label: "All filters" }, { glyph: "search", label: "Search" }] }),
+      topBar: ctx.render("topBar", { leading: "back", title: "Layers", subtitle: "312 things", actions: [{ glyph: "sliders", label: "All filters" }, { glyph: "search", label: "Search" }] }),
       bottomBar: shopTabs(ctx, 1),
       content: column(ctx, [
         scrolling(ctx, "chips", { selection: "multiple", layout: "scroll", selected: [0], accessibilityLabel: "Filters", items: ["Reduced", "Size", "Colour", "Maker", "Price"].map((label) => ({ label })) }),

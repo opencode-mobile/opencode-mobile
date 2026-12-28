@@ -583,15 +583,15 @@ Screen Scaffold with Top Bar (leading `back`, no title, action Icon Button `info
 4. List Group of Key Value Rows: "Rate today" / "2.14%"; "Paid out" / "Every month".
 5. The scaffold's `foot`: Button primary, width `fill`, "Add money".
 
-### `refWisePayments`: Ways to pay
+### `refWisePayments`: Chip in
 
-View in `wise`, dark. Follows the layout of the Payments tab in the Wise mobile app. Drawn on the web only.
+View in `wise`, dark. Follows the layout of a tab in the Wise mobile app. Drawn on the web only.
 
 1. Top Bar, `large`, without buttons.
 2. Chips, `single`, three, the first chosen.
 3. Six Cards, `plain`, each around one List Item of three lines with a chevron. Its leading Avatar, large, holds a glyph and an accent dot. The app has a dashed outline, a ring round the glyph and a small plus in place of the dot.
 
-The Tab Bar of the other Wise screens, Payments selected.
+A Tab Bar of its own, with four tabs: `sun`, `map`, `users` and `transfer`, the last selected.
 
 ### `refWiseConsent`: Ask before counting
 
@@ -603,16 +603,16 @@ View in `wise`, dark. Follows the layout of a consent question in the Wise mobil
 
 ### `refWiseIntro`: Before the first lantern
 
-View in `wise`, dark. Follows the layout of the page that introduces money requests in the Wise mobile app. Drawn on the web only.
+View in `wise`, dark. Follows the layout of a page in the Wise mobile app that introduces something new. Drawn on the web only.
 
 1. Top Bar with `back` and no title.
 2. A drawing on nothing, `wide`; Text display, centred.
 3. Four Feature Items without a body, `xl` apart.
 4. Toolbar with a Button Group, `fill`, of one primary Button.
 
-### `refWiseGuide`: Island guide
+### `refWiseGuide`: Three days away
 
-View in `wise`, dark. Follows the layout of a spending guide in the Wise mobile app. Drawn on the web only. The end of the page is cut off in the picture and unverified.
+View in `wise`, dark. Follows the layout of a travel page in the Wise mobile app. Drawn on the web only. The end of the page is cut off in the picture and unverified.
 
 1. A square Image up to the top edge of the screen, laid out by the screen. On it a round `back` button in the light colours and, in the dark colours, an Avatar with a picture, Text heading and Text display.
 2. The page itself, with round top corners, over the foot of the picture, laid out by the screen: a Select, `chip`; a muted line with an `info` button; Text title with the amount; a Grid of three Icon Buttons with labels, the middle one primary; a Divider; two Feature Items and a Link.
@@ -621,7 +621,7 @@ View in `wise`, dark. Follows the layout of a spending guide in the Wise mobile 
 
 ### `refWiseAccount`: Boat fund
 
-View in `wise`, dark. Follows the layout of an account page in the Wise mobile app. Drawn on the web only. What is under the dock is cut off in the picture and unverified.
+View in `wise`, dark. Follows the layout of a page about one pot of money in the Wise mobile app. Drawn on the web only. What is under the dock is cut off in the picture and unverified.
 
 1. Top Bar with `back` and a primary compact Button with a trailing `plus`, on a `wash`.
 2. A pressable Surface, `sunken`, with a label and `plusCircle`, tucked behind the page, which has round top corners as on `refWiseGuide`.
@@ -810,7 +810,7 @@ Screen Scaffold without bars, placement `spread`.
 
 ### `refZalandoHome`: Shop feed
 
-View in `zalando`, light. Follows the layout of the Home tab in the Zalando mobile app. Drawn on the web only. Parts 1 and 2 follow a picture of the page as it is; the two columns follow an older public picture, and their place here is unverified.
+View in `zalando`, light. Follows the layout of the first tab in the Zalando mobile app. Drawn on the web only. Parts 1 and 2 follow a picture of the page as it is; the two columns follow an older public picture, and their place here is unverified.
 
 1. `sm` apart: a Split Row with Text title, a secondary compact Button `star` and a `bell` button; a muted line with an `info` glyph; an Inline Notice, `neutral` and `solid`; Edge to Edge, `scroll`, a Button Group, `scroll`, of secondary Buttons. The app has one block in two shades of its orange here, with the links inside it.
 2. A maker with a tertiary Button, a muted line, a wide Image, a Carousel, `peek`, 108 wide, of tall Images with a heart Icon Button over each, laid out by the screen, and a Split Row with two Texts and a `more` button.
@@ -820,34 +820,34 @@ Floating Action Button, `small`, `compose`. Tab Bar without labels: `home`, `sea
 
 ### `refZalandoFind`: Where to look
 
-View in `zalando`, light. Follows the layout of the search tab in the Zalando mobile app. Drawn on the web only.
+View in `zalando`, light. Follows the layout of the second tab in the Zalando mobile app. Drawn on the web only.
 
-1. Top Bar with a Search Field and a secondary `compose` button; `below` it Tabs, `fill`, with three departments, the second selected.
+1. Top Bar with a Search Field and a secondary `compose` button; `below` it Tabs, `fill`, with three ways to look, the second selected.
 2. A plain List Group of twelve rows with a chevron. The app has the tenth in red.
 
 ### `refZalandoList`: Kept things
 
-View in `zalando`, light. Follows the layout of the list of favourites in the Zalando mobile app. Drawn on the web only.
+View in `zalando`, light. Follows the layout of a list under the third tab in the Zalando mobile app. Drawn on the web only.
 
 1. Top Bar with `back` and a title.
 2. Chips, `single`, three, the first chosen.
 3. Edge to Edge, a plain List Group of two things, each laid out by the screen: a tall Image, Texts for maker, name, price, old price, size and delivery, and at the end Icon Buttons `more`, `bell` and, primary, `inbox`.
 4. Inline Notice, `neutral`, dismissible, with a picture and a link.
-5. Two more things. The first is sold out: a Tag, `danger`, and no `inbox` button.
+5. Two more things. Of the first there is none left: a Tag, `danger`, and no `inbox` button.
 
 ### `refZalandoBoards`: Kept and sorted
 
-View in `zalando`, light. Follows the layout of the overview of favourites in the Zalando mobile app. Drawn on the web only. The end of the last part is cut off in the picture and unverified.
+View in `zalando`, light. Follows the layout of the third tab in the Zalando mobile app. Drawn on the web only. The end of the last part is cut off in the picture and unverified.
 
 1. Split Row with Text title, a muted caption and a `chevronRight` button; under it one large Image and four small ones, laid out by the screen.
-2. Section Header; Grid of two with one board: a tonal Card around one large Image and three small ones, laid out by the screen, with Text label and caption under it.
-3. A grey ground from edge to edge, laid out by the screen: Text title, Text body, and a Carousel, `peek`, 176 wide, of three boards.
+2. Section Header; Grid of two with one bundle: a tonal Card around one large Image and three small ones, laid out by the screen, with Text label and caption under it.
+3. A grey ground from edge to edge, laid out by the screen: Text title, Text body, and a Carousel, `peek`, 176 wide, of three bundles.
 
 Floating Action Button, `small`, `extended`, `grid`. The same Tab Bar, `heart` selected.
 
-### `refZalandoAccount`: All about you
+### `refZalandoAccount`: What hangs here
 
-View in `zalando`, light. Follows the layout of the account tab in the Zalando mobile app. Drawn on the web only.
+View in `zalando`, light. Follows the layout of the last tab in the Zalando mobile app. Drawn on the web only.
 
 1. Tonal Card with a line of Text and a Tag, Text heading, Text caption, and a `chevronRight` button. The app fills this card with a gradient of its orange.
 2. Text display.
@@ -866,7 +866,7 @@ View in `zalando`, light. Drawn on the web only. No picture except of the size f
 4. Inline Notice, neutral; Select, `field`, empty; a List Item about delivery; Accordion, `multiple`, with three parts; a Carousel of things that go with it.
 5. Toolbar with Button `fill` "Add to bag" and an Icon Button `heart`.
 
-Overlay `sizes`: a Bottom Sheet with a Picker, `list`, in which the sizes that are sold out are disabled.
+Overlay `sizes`: a Bottom Sheet with a Picker, `list`, in which the sizes of which none are left are disabled.
 
 ### `refZalandoGrid`: Things to buy
 

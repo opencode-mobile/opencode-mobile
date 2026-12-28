@@ -34,10 +34,10 @@
     { "id": "refWiseHome", "title": "Money home", "group": "wise", "mode": "dark" },
     { "id": "refWiseCurrency", "title": "Choose a currency", "group": "wise", "mode": "light" },
     { "id": "refWiseInterest", "title": "Interest", "group": "wise", "mode": "light" },
-    { "id": "refWisePayments", "title": "Ways to pay", "group": "wise", "mode": "dark", "webOnly": true },
+    { "id": "refWisePayments", "title": "Chip in", "group": "wise", "mode": "dark", "webOnly": true },
     { "id": "refWiseConsent", "title": "Ask before counting", "group": "wise", "mode": "dark", "webOnly": true },
     { "id": "refWiseIntro", "title": "Before the first lantern", "group": "wise", "mode": "dark", "webOnly": true },
-    { "id": "refWiseGuide", "title": "Island guide", "group": "wise", "mode": "dark", "webOnly": true },
+    { "id": "refWiseGuide", "title": "Three days away", "group": "wise", "mode": "dark", "webOnly": true },
     { "id": "refWiseAccount", "title": "Boat fund", "group": "wise", "mode": "dark", "webOnly": true },
     { "id": "refRedditFeed", "title": "Discussion feed", "group": "reddit", "mode": "dark", "webOnly": true },
     { "id": "refRedditThread", "title": "Post and replies", "group": "reddit", "mode": "dark", "webOnly": true },
@@ -60,7 +60,7 @@
     { "id": "refZalandoFind", "title": "Where to look", "group": "zalando", "mode": "light", "webOnly": true },
     { "id": "refZalandoList", "title": "Kept things", "group": "zalando", "mode": "light", "webOnly": true },
     { "id": "refZalandoBoards", "title": "Kept and sorted", "group": "zalando", "mode": "light", "webOnly": true },
-    { "id": "refZalandoAccount", "title": "All about you", "group": "zalando", "mode": "light", "webOnly": true },
+    { "id": "refZalandoAccount", "title": "What hangs here", "group": "zalando", "mode": "light", "webOnly": true },
     { "id": "refZalandoItem", "title": "One coat", "group": "zalando", "mode": "light", "webOnly": true },
     { "id": "refZalandoGrid", "title": "Things to buy", "group": "zalando", "mode": "light", "webOnly": true }
   ]
