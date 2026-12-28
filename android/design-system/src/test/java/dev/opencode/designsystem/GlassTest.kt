@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.actions.DSIconButtonEmphasis
 import dev.opencode.designsystem.components.actions.iconButtonFill
+import dev.opencode.designsystem.components.actions.labelledIconButtonFill
 import dev.opencode.designsystem.components.inputs.choiceFill
 import dev.opencode.designsystem.components.navigation.circleFill
 import dev.opencode.designsystem.components.navigation.selectedColors
@@ -146,25 +147,22 @@ class GlassTest {
     }
 
     @Test
-    fun `a danger icon button is text on glass, by itself, in a dock and in a top bar`() {
-        val red =
-            listOf<@Composable () -> DSFill>(
-                { DSTheme.component("iconButton").iconButtonFill(DSIconButtonEmphasis.danger) },
-                { dsFill("ghost").forDanger() },
-                { circleFill(DSIconButtonEmphasis.danger, 1.dp) },
-            )
-        red.forEach { fill ->
-            val glyph =
-                inside {
-                    var result = Color.Unspecified
-                    OnFill(fill()) { result = inkOnGlass(LocalDSContentColor.current, DSMark.glyph) }
-                    result
-                }
-            assertEquals(colors.text, glyph)
-        }
-        // Off glass it is red.
-        val plain = look("iconButton") { it.iconButtonFill(DSIconButtonEmphasis.danger) }
-        assertEquals(colors.dangerText, plain.content)
+    fun `a danger icon button is text on glass, by itself, in a dock and in a top bar, and red with its label below`() {
+        fun glyph(fill: @Composable () -> DSFill): Color =
+            inside {
+                var result = Color.Unspecified
+                OnFill(fill()) { result = inkOnGlass(LocalDSContentColor.current, DSMark.glyph) }
+                result
+            }
+        val danger = DSIconButtonEmphasis.danger
+        assertEquals(colors.text, glyph { DSTheme.component("iconButton").iconButtonFill(danger) })
+        assertEquals(colors.text, glyph { dsFill("ghost").forDanger() })
+        assertEquals(colors.text, glyph { circleFill(danger, 1.dp) })
+        assertEquals(colors.dangerText, glyph { DSTheme.component("iconButton").labelledIconButtonFill(danger) })
+        assertEquals(colors.text, glyph { DSTheme.component("iconButton").labelledIconButtonFill(DSIconButtonEmphasis.tertiary) })
+        // Off glass both are red.
+        val plain = look("iconButton") { listOf(it.iconButtonFill(danger), it.labelledIconButtonFill(danger)) }
+        assertEquals(listOf(colors.dangerText, colors.dangerText), plain.map { it.content })
     }
 
     @Test

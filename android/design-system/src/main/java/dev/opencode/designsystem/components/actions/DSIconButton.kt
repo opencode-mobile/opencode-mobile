@@ -75,7 +75,7 @@ fun DSIconButton(
         LabelledIconButton(
             label = accessibilityLabel,
             onClick = onClick,
-            fill = style.iconButtonFill(emphasis),
+            fill = style.labelledIconButtonFill(emphasis),
             side = style.size(if (size == DSIconButtonSize.compact) "sizeCompact" else "sizeLabelled"),
             press = rememberDSPress(enabled = enabled, loading = loading),
             modifier = modifier,
@@ -143,6 +143,11 @@ internal fun DSComponentStyle.iconButtonFill(emphasis: DSIconButtonEmphasis): DS
         }
         DSIconButtonEmphasis.danger -> dsFill("ghost").forDanger()
     }
+
+/** With its label below, a danger button has the word beside its glyph, which so stays red on glass. */
+@Composable
+internal fun DSComponentStyle.labelledIconButtonFill(emphasis: DSIconButtonEmphasis): DSFill =
+    iconButtonFill(emphasis).copy(destructive = emphasis == DSIconButtonEmphasis.danger)
 
 @Composable
 internal fun DSComponentStyle.iconButtonLabelColor(): Color =
