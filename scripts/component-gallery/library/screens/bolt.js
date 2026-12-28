@@ -8,7 +8,8 @@
   const SLEDGE = drawing(64, 40, '<path d="M8 16h40M16 16v12M40 16v12" stroke="#8b5426" stroke-width="4" stroke-linecap="round"/><path d="M6 30h44q8 0 8-10" fill="none" stroke="#5966f3" stroke-width="3.5" stroke-linecap="round"/>');
   /** Streets, water and a route, drawn in the colours of the style. The library has no map. */
   const streets = (ctx, name) => `<div class="screen-map" role="img" aria-label="${name}"><svg viewBox="0 0 400 480" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><path class="water" d="M-10 330q90-70 180-30t240-60v260H-10z"/><path class="park" d="M205 100l62 4-4 36-60 2z"/><path class="street" d="M-10 78l420 24M112-10l16 330M200-10l-10 330M276-10l-20 330M-10 150l420-14M-10 30l420-24M-10 214l420 10"/><path class="route" d="M119 146l-3-61 154 9"/><circle class="start" cx="119" cy="146" r="5"/><rect class="end" x="265" y="89" width="10" height="10" rx="2"/></svg></div>`;
-  /** A panel at rest over a page that stays live. Bottom Sheet always covers the page with a scrim. */
+  /** A panel at rest over a page that stays live. Bottom Sheet always covers the page with a scrim.
+      It and the card at the top scroll as one over the map, so neither can cover the other when the words are large or the window low. */
   const restingSheet = (ctx, content) => `<div class="screen-resting">${ctx.render("surface", { level: "raised", corner: "lg", content: `<i class="screen-grabber"></i>${content}` })}</div>`;
   const placeRow = (glyph, title, subtitle) => ({ lines: "two", leading: "icon", leadingContent: glyph, title, subtitle });
   const BALLOON = drawing(64, 40, '<path d="M20 14a12 12 0 0 1 24 0q0 7-8 14h-8q-8-7-8-14z" fill="#2b8659"/><path d="M28 28q-5-7-4-20 3-5 8-6 5 1 8 6 1 13-4 20z" fill="#dfe4e2"/><path d="M29 28l1 4M35 28l-1 4" stroke="#26302c" stroke-width="1"/><rect x="28" y="32" width="8" height="6" rx="1.5" fill="#8b5426"/>');
@@ -21,14 +22,14 @@
   defineScreen({
     id: "refBoltHome",
     title: "Travel home",
-    summary: "Made for Bolt, light. News, four ways to travel, a place to type where to, and the last places.",
+    summary: "Made for Bolt, light. News, four ways to travel, a place to type a pier, and the last places.",
     render: (ctx) => screen(ctx, {
       bottomBar: places(ctx, 0),
       content: column(ctx, [
         carousel(ctx, 340, "News", [["bell", "The north quay is open again", "Boats leave from both sides"], ["gift", "A lantern for every tenth trip", "Fetch it at any pier"]].map(([glyph, title, body]) => ctx.render("inlineNotice", { tone: "info", glyph, title, body, action: "dismiss" }))),
         text(ctx, "title", "Out before the rain?"),
-        ctx.render("grid", { columns: "two", items: [["Cars", "With a driver", vehicle("#dfe4e2")], ["Boats", "Row it yourself", ROWBOAT], ["Sledges", "From December", SLEDGE], ["Balloons", "On calm mornings", BALLOON]].map(([title, caption, source]) => `<div class="screen-bolt-way">${ctx.render("surface", { level: "sunken", corner: "sm", content: ctx.render("mediaTile", { shape: "wide", align: "center", title, caption, source }) })}</div>`) }),
-        ctx.render("actionTile", { layout: "inline", glyph: "search", label: "Pick a place to go", caption: "" }),
+        ctx.render("grid", { columns: "two", items: [["Cars", "With a driver", vehicle("#dfe4e2")], ["Boats", "Row it yourself", ROWBOAT], ["Sledges", "In the snow", SLEDGE], ["Balloons", "On calm mornings", BALLOON]].map(([title, caption, source]) => `<div class="screen-bolt-way">${ctx.render("surface", { level: "sunken", corner: "sm", content: ctx.render("mediaTile", { shape: "wide", align: "center", title, caption, source }) })}</div>`) }),
+        ctx.render("actionTile", { layout: "inline", glyph: "search", label: "Which pier?", caption: "" }),
         rows(ctx, [placeRow("bookmark", "Lantern Museum", "4 Cooper Lane"), placeRow("music", "Harbour bandstand", "Pier 9, east side"), placeRow("gift", "Aunt Vera", "Mill Hill 27")]),
       ]),
     }),
@@ -67,10 +68,10 @@
         topBar: ctx.render("topBar", { size: "large", title: "Me", actions: [] }),
         bottomBar: places(ctx, 2),
         content: column(ctx, [
-          split(ctx, [group(ctx, [text(ctx, "heading", "Odile Marsh"), row(ctx, [ctx.render("icon", { glyph: "star", fill: "solid", tone: "accent" }), text(ctx, "label", "4.8 of 5"), ctx.render("icon", { glyph: "info", tone: "muted" })], "xs")], "xs")], [ctx.render("avatar", { size: "large", content: "icon", glyph: "camera", accessibilityLabel: "Add a picture" })]),
-          lined(ctx, [more("user", "About me"), more("card", "How I pay"), more("compose", "Ask for help"), more("shield", "Staying safe"), more("pin", "My places"), more("settings", "Preferences")]),
+          split(ctx, [group(ctx, [text(ctx, "heading", "Odile Marsh"), row(ctx, [ctx.render("icon", { glyph: "star", fill: "solid", tone: "accent" }), text(ctx, "label", "4.8 of 5"), ctx.render("icon", { glyph: "info", tone: "muted" })], "xs")], "xs")], [ctx.render("avatar", { size: "large", content: "icon", glyph: "camera", accessibilityLabel: "Show your face" })]),
+          lined(ctx, [more("user", "Crew and guests"), more("card", "The blue card"), more("compose", "Logbook"), more("shield", "Life jackets"), more("pin", "Moorings"), more("settings", "Oars and lamps")]),
           wide(ctx, '<div class="screen-bolt-band"></div>'),
-          lined(ctx, [offer("heart", "Friends of the harbour", "Quieter boats, softer seats"), offer("bookmark", "Season tickets", "Row all summer for one price", 2), offer("gift", "Presents", "Vouchers and lanterns")]),
+          lined(ctx, [offer("heart", "Friends of the harbour", "Quieter boats, softer seats"), offer("bookmark", "Found on board", "One glove and an umbrella", 2), offer("gift", "Lantern night", "First Friday, bring a jar")]),
         ]),
       });
     },
@@ -78,17 +79,17 @@
 
   defineScreen({
     id: "refBoltRoute",
-    title: "Where from, where to",
+    title: "Over the water",
     summary: "Made for Bolt, light. Two fields for the ends of a trip, the second one in use, and places with how far they are.",
     render: (ctx) => {
       const end = (field, glyph, name) => `<div class="screen-bolt-end">${ctx.render("textInput", { adornment: "leadingIcon", ...field })}${ctx.render("iconButton", { emphasis: "tertiary", glyph, accessibilityLabel: name })}</div>`;
       const place = (glyph, title, subtitle, far) => ({ lines: "two", title, subtitle, leadingSlot: bare(ctx, glyph), trailing: "value", trailingContent: far });
       return screen(ctx, {
-        topBar: ctx.render("topBar", { leading: "close", title: "A trip for later", actions: [] }),
+        topBar: ctx.render("topBar", { leading: "close", title: "Over the water", actions: [] }),
         content: column(ctx, [
           group(ctx, [
-            end({ state: "filled", leadingIcon: "circle", value: "Mill Hill 27", accessibilityLabel: "Where from" }, "plus", "Add a stop"),
-            end({ state: "focused", leadingIcon: "pin", value: "", placeholder: "And then?", accessibilityLabel: "Where to" }, "transfer", "Turn the trip around"),
+            end({ state: "filled", leadingIcon: "circle", value: "Mill Hill 27", accessibilityLabel: "First pier" }, "plus", "Add a stop"),
+            end({ state: "focused", leadingIcon: "pin", value: "", placeholder: "And then?", accessibilityLabel: "Last pier" }, "transfer", "Turn the trip around"),
           ]),
           lined(ctx, [place("bookmark", "Lantern Museum", "4 Cooper Lane", "1.2 km"), place("music", "Harbour bandstand", "Pier 9, east side", "3.5 km"), place("gift", "Aunt Vera", "Mill Hill 31", "80 m"), place("pin", "Upper lock", "By the towpath", "5.1 km"), place("send", "Balloon field", "Behind the orchard", "11 km"), place("music", "Choir hall", "Tanner Street 6", "2.7 km"), place("pin", "Night ferry", "Gate C, after ten", "8.4 km")]),
         ]),
@@ -116,7 +117,7 @@
     id: "refBoltRide",
     title: "Car on its way",
     summary: "Made for Bolt, light. A map, and a panel over it with the car, the driver, what you can do and the stops.",
-    render: (ctx) => screen(ctx, { placement: "fill", content: `${streets(ctx, "Map with the car two streets away")}<div class="screen-overMap">${ctx.render("surface", { level: "raised", content: split(ctx, [ctx.render("statusLabel", { tone: "success", label: "Mill Hill 27" }), ctx.render("icon", { glyph: "arrowRight", size: "small", tone: "muted" }), text(ctx, "caption", "Lantern Museum")], [quick(ctx, "plus", "Add a stop")], { glyphEdge: "end" }) })}</div>${restingSheet(ctx, column(ctx, [
+    render: (ctx) => screen(ctx, { placement: "fill", content: `${streets(ctx, "Map with the car two streets away")}<div class="screen-bolt-ride" role="region" tabindex="0" aria-label="The trip, over the map"><div class="screen-overMap">${ctx.render("surface", { level: "raised", content: split(ctx, [ctx.render("statusLabel", { tone: "success", label: "Mill Hill 27" }), ctx.render("icon", { glyph: "arrowRight", size: "small", tone: "muted" }), text(ctx, "caption", "Lantern Museum")], [quick(ctx, "plus", "Add a stop")], { glyphEdge: "end" }) })}</div>${restingSheet(ctx, column(ctx, [
       split(ctx, [group(ctx, [text(ctx, "display", "Here in 4 min"), text(ctx, "caption", "Wait by the green gate", "muted")], "xs")], [`<div class="screen-car">${ctx.render("image", { source: vehicle("#dfe4e2"), ratio: "wide", fit: "contain", accessibilityLabel: "A pale grey car" })}</div>`]),
       ctx.render("listItem", { lines: "two", title: "Odile", titleIcon: "star", titleIconLabel: "Well liked", subtitle: "Grey Wren, 4.9 of 5", leadingSlot: ctx.render("avatar", { size: "large", content: "image", source: "sample:5", initials: "", accessibilityLabel: "" }), trailingSlot: ctx.render("tag", { label: "FJ 204 K" }) }),
       ctx.render("grid", { columns: "three", items: [["phone", "Call"], ["send", "Write"], ["shield", "Safety"]].map(([glyph, accessibilityLabel]) => ctx.render("iconButton", { label: "below", emphasis: "secondary", glyph, accessibilityLabel })) }),
@@ -125,6 +126,6 @@
       wide(ctx, ctx.render("divider")),
       ctx.render("listItem", { lines: "two", leading: "icon", leadingContent: "card", title: "Blue card", subtitle: "For the choir", trailingSlot: text(ctx, "heading", "€ 7.40") }),
       ctx.render("button", { width: "fill", emphasis: "secondary", label: "Cancel the car" }),
-    ]))}` }),
+    ]))}</div>` }),
   });
 })();

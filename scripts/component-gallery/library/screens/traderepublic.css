@@ -7,7 +7,10 @@
 .screen-traderepublic-line { flex: none; inline-size: var(--ds-size-controlMd); }
 .screen-traderepublic-blocks { display: block; inline-size: 100%; }
 .screen-traderepublic-blocks text { font: var(--ds-text-overline-font); letter-spacing: 0; }
-.screen-traderepublic-blocks text { fill: var(--ds-color-text); }
+.screen-traderepublic-blocks :is(text, path) { fill: var(--ds-color-text); }
+.screen-traderepublic-map { display: grid; gap: var(--ds-space-sm); position: relative; }
+/* For a screen reader only. */
+.screen-traderepublic-values { position: absolute; inset: 0; overflow: hidden; margin: 0; padding: 0; list-style: none; opacity: 0; pointer-events: none; }
 .screen-traderepublic-blocks .up > rect { fill: color-mix(in srgb, var(--ds-color-success) 60%, var(--ds-color-bg)); }
 .screen-traderepublic-blocks .down > rect { fill: color-mix(in srgb, var(--ds-color-danger) 60%, var(--ds-color-bg)); }
 /* The code in the middle, and the glyph of the last key under the digits. */

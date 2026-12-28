@@ -310,7 +310,7 @@ These screens do more than the tap notice; one that is not listed does not:
 | `refSpotifyCreate` | The sheet is open from the start. A tap beside it closes it, and so does a row, with the tap notice. "Make" in the Tab Bar opens it again |
 | `refRedditActivity` | "Leave it" removes the question. "Hide what is further away" folds the last section and becomes "Show what is further away", and back |
 | `refLinearHome` | A row with rows under it opens and closes; any other shows the tap notice |
-| `refLinearIssue` | "Add a property" opens the Bottom Sheet of `refLinearProperties`; a tap outside closes it, and a tap on anything in it closes it and shows the tap notice |
+| `refLinearIssue` | "Note something else" opens the Bottom Sheet of `refLinearProperties`; a tap outside closes it, and a tap on anything in it closes it and shows the tap notice |
 | `refTradeRepublicHome` | A range changes the line. "This year" becomes "Today" and back, and with it the changes in the list |
 | `refTradeRepublicPin` | The keys type into the Code Input and take its last digit away; the fourth digit shows a Snackbar, tone `success`, "Unlocked" |
 | `refWiseInterest` | "6 months" and "Year" change the chart |
@@ -544,29 +544,29 @@ The Top Bar and the bottom bar of `refLinearReviews`, with the title "Teams" and
 
 View in `linear`, dark. Drawn on the web only. Follows the layout of an issue in the Linear mobile app.
 
-Screen Scaffold with Top Bar (leading `back`, no title, action Icon Button `more` "More"). In its `floating` slot, as wide as the content, `md` apart: Floating Action Button `focus`, icon only; Floating Action Button, extended, `fill`, no glyph, "Write a comment"; Floating Action Button `compose`, icon only. A Bottom Fade lies on the end of the page under them.
+Screen Scaffold with Top Bar (leading `back`, no title, action Icon Button `more` "More"). In its `floating` slot, as wide as the content, `md` apart: Floating Action Button `focus`, icon only; Floating Action Button, extended, `fill`, no glyph, "Say what you think"; Floating Action Button `compose`, icon only. A Bottom Fade lies on the end of the page under them.
 
 1. Page Header: eyebrow "TR-84" and a title of two lines.
 2. List Item, one line: Text body muted "Part of" and an Icon `verified` accent before the title.
-3. Surface, `sunken`, with Buttons, compact, secondary, each with a leading icon. Split Row: "Todo" `circle`, "High" `priority`; at the end an Icon Button `plus`, compact, secondary. Then a Flow Layout: "Odile" `user`, "3 labels" `bookmark`, "Trail watch" `devices`.
+3. Surface, `sunken`, with Buttons, compact, secondary, each with a leading icon. Split Row: "Next up" `circle`, "Soon" `priority`; at the end an Icon Button `plus`, compact, secondary. Then a Flow Layout: "Odile" `user`, "Rain +2" `bookmark`, "Trail watch" `devices`.
 4. Rendered Markdown: two paragraphs with inline code, then two strong lines, each with a list under it.
 
-### `refLinearProperties`: Properties of an issue
+### `refLinearProperties`: An issue at a glance
 
-View in `linear`, dark. Drawn on the web only. Follows the layout of the properties of an issue in the Linear mobile app, where the sheet stands clear of every edge and has a close button.
+View in `linear`, dark. Drawn on the web only. Follows the layout of the sheet over an issue in the Linear mobile app, where the sheet stands clear of every edge and has a close button.
 
-`refLinearIssue` under an open Bottom Sheet, detent `content`, title "Properties", no actions. Its content, `lg` apart:
+`refLinearIssue` under an open Bottom Sheet, detent `content`, title "At a glance", no actions. Its content, `lg` apart:
 
-1. A plain List Group of four List Items, one line, with a leading Icon: "Todo" `circle`, "High" `priority`, "Odile" with a tiny Avatar, "Set a due date" `calendar`, muted.
-2. Section Header "Labels", `sm` over a Flow Layout of three Buttons, compact, secondary, `circle`, and an Icon Button `plus`, compact, secondary.
-3. Section Header "Project" with no gap to its rows: "Trail watch" `devices` accent, with an Icon Button `chevronRight`, compact, secondary, at the end; "Choose a milestone" `circleDashed`, muted.
-4. Section Header "Relations", same rows: "Link another issue" `plus`, muted.
+1. A plain List Group of four List Items, one line, with a leading Icon: "Next up" `circle`, "Soon" `priority`, "Odile" with a tiny Avatar, "No day picked yet" `calendar`, muted.
+2. Section Header "What it touches", `sm` over a Flow Layout of three Buttons, compact, secondary, `circle`, and an Icon Button `plus`, compact, secondary.
+3. Section Header "Where it belongs" with no gap to its rows: "Trail watch" `devices` accent, with an Icon Button `chevronRight`, compact, secondary, at the end; "Not in a season yet" `circleDashed`, muted.
+4. Section Header "Goes with", same rows: "Tie it to another page" `plus`, muted.
 
 ### `refLinearChat`: Ask the assistant
 
 View in `linear`, dark. Drawn on the web only. Follows the layout of the assistant in the Linear mobile app, which is a card over the page with a field of glass.
 
-Screen Scaffold with Top Bar (leading `close`, title "Rain on Sunday", actions Icon Button `clock` "Earlier talks", Icon Button `plus` "New talk"). At the bottom an empty Text Input, placeholder "Ask something else".
+Screen Scaffold with Top Bar (leading `close`, title "Rain", actions Icon Button `clock` "Earlier talks", Icon Button `plus` "New talk"). At the bottom an empty Text Input, placeholder "And then?".
 
 1. Split Row with, at its end, a Surface, `sunken`, corner `xl`, holding Text body with what was asked.
 2. `sm` apart: Text body with the answer; a Split Row, `startGap` `none`, `glyphEdge` `start`, of Icon Buttons, tertiary, compact, `success`, `failed` and `copy`.
@@ -694,7 +694,7 @@ Screen Scaffold with the Tab Bar (Start `home` selected, Trips `note`, Me `user`
 1. Edge to Edge, `scroll`: Carousel, `peek`, items 340 wide, of two Inline Notices, info, `bell` and `gift`, each with a dismiss button.
 2. Text title "Out before the rain?".
 3. Grid of two: four sunken Surfaces, corner `sm`, each round a Media Tile, `wide`, `center`, with a drawn vehicle.
-4. Action Tile, `inline`, `search`, "Pick a place to go", no caption.
+4. Action Tile, `inline`, `search`, "Which pier?", no caption.
 5. A plain List Group of three List Items, two lines, with leading icons.
 
 ### `refBoltChoose`: Choose a car
@@ -710,7 +710,7 @@ A drawn map fills a Screen Scaffold, placement `fill`. Over it an open Bottom Sh
 
 View in `bolt`, light. Drawn on the web only. Follows the parts of the ride in progress of the Bolt mobile app; no picture of it was seen.
 
-The map of `refBoltChoose`. At its top a raised Surface with a Split Row: Status Label, Icon `arrowRight`, Text caption; at the end an Icon Button `plus`. At its bottom a raised Surface with a grabber, drawn by the screen, that stays over the map without a scrim:
+The map of `refBoltChoose`. At its top a raised Surface with a Split Row: Status Label, Icon `arrowRight`, Text caption; at the end an Icon Button `plus`. At its bottom a raised Surface with a grabber, drawn by the screen, that stays over the map without a scrim. The two scroll as one over the map, a region named "The trip, over the map", when they do not both fit:
 
 1. Split Row: Text display "Here in 4 min" over Text caption; at the end a wide Image of the car.
 2. List Item with the driver: Avatar large, title icon `star`, subtitle, Tag with the plate.
@@ -728,7 +728,7 @@ Screen Scaffold with a large Top Bar, "Trips", action `sliders`, and the Tab Bar
 
 ### `refBoltAccount`: Me
 
-View in `bolt`, light. Drawn on the web only. Follows a picture of the account page of the Bolt mobile app; the rows after the ninth were not seen.
+View in `bolt`, light. Drawn on the web only. Follows a picture of the page about the person in the Bolt mobile app; the rows after the ninth were not seen.
 
 Screen Scaffold with a large Top Bar, "Me", without actions, and the Tab Bar of `refBoltHome` with Me selected.
 
@@ -737,24 +737,24 @@ Screen Scaffold with a large Top Bar, "Me", without actions, and the Tab Bar of 
 3. A band from edge to edge, `sm` high, drawn by the screen.
 4. Three List Items, two lines, `heart`, `bookmark`, `gift`; the second has a Badge, count 2, accent, before its chevron.
 
-### `refBoltRoute`: Where from, where to
+### `refBoltRoute`: Over the water
 
 View in `bolt`, light. Drawn on the web only. Follows a picture of the route entry of the Bolt mobile app.
 
-Screen Scaffold with a Top Bar, leading `close`, "A trip for later".
+Screen Scaffold with a Top Bar, leading `close`, "Over the water".
 
 1. Two Text Inputs, leading icons `circle` and `pin`, the first filled, the second focused and empty; after each an Icon Button, tertiary: `plus` "Add a stop", `transfer` "Turn the trip around".
 2. Seven List Items, two lines, with a large Icon, muted, and a trailing value that says how far it is. A Divider between each two.
 
 ### `refTradeRepublicHome`: What you own
 
-View in `traderepublic`, dark. Drawn on the web only. Follows a picture of the wealth home of the Trade Republic mobile app, from the top to the first rows of the list.
+View in `traderepublic`, dark. Drawn on the web only. Follows a picture of the first page of the Trade Republic mobile app, from the top to the first rows of the list.
 
-Screen Scaffold without bars. In its `floating` slot a Button Group, `fill`, as wide as the content: "Look around" `search`, "Move" `chevronsUpDown`. The parts are `xl` apart.
+Screen Scaffold without bars. In its `floating` slot a Button Group, `fill`, as wide as the content: "Find a shop" `search`, "Swap jars" `chevronsUpDown`. The parts are `xl` apart.
 
 1. In the middle a Button, compact, secondary, `gift`, with a piece of news.
 2. Split Row: Text title "Shelf" and Text title muted "Purse"; at the end a small Avatar.
-3. Stat Tile, trend `up`. Tabs with five ranges. Charts `sparkline`, 200 tall, which follows the chosen range.
+3. Stat Tile, trend `up`. Tabs with five ranges, "Week" to "Ever", "Year" selected. Charts `sparkline`, 200 tall, which follows the chosen range.
 4. Edge to Edge, `scroll`: Carousel, `peek`, items 184 wide: Text caption muted over a tiny Avatar, Text caption and a change.
 5. Status Stack, collapsed, of three neutral Inline Notices, `gift`, each with a dismiss button.
 6. Split Row: Text bodyStrong; at the end a Button, compact, tertiary, "This year" with `chevronDown`.
@@ -777,27 +777,27 @@ View in `traderepublic`, light. Drawn on the web only. Follows the layout of an 
 2. A plain List Group: a List Item with a Status Label, success, and three Key Value Rows.
 3. Section Header "Drops", action "All"; List Items, two lines, with a large Icon and Text bodyStrong with the amount, muted while it is still to come.
 
-### `refTradeRepublicBrowse`: Look around
+### `refTradeRepublicBrowse`: Round the harbour
 
-View in `traderepublic`, dark. Drawn on the web only. Follows a picture of the browse page of the Trade Republic mobile app; what the last cards hold is partly covered there and unverified.
+View in `traderepublic`, dark. Drawn on the web only. Follows a picture of the page for finding things in the Trade Republic mobile app; what the last cards hold is partly covered there and unverified.
 
-Screen Scaffold without bars. In its `floating` slot, as wide as the content, a Search Field, "Shops, boats, jars", and an Icon Button `filter`, secondary, over a Bottom Fade.
+Screen Scaffold without bars. In its `floating` slot, as wide as the content, a Search Field, "Try soup", and an Icon Button `filter`, secondary, over a Bottom Fade.
 
-1. Page Header with a title only. Edge to Edge, `scroll`: Chips, single selection, scrolling: "Today" selected, "Weather", "Bold".
+1. Page Header with a title only. Edge to Edge, `scroll`: Chips, single selection, scrolling: "Harbour" selected, "Hills", "Odd ones".
 2. Edge to Edge, `scroll`: Carousel, `peek`, items 140 wide: Text caption muted over Text caption and a change.
-3. Section "Much talked about": a Carousel, `peek`, items 112 wide, of Cards, `tonal`, each with a tiny Avatar, a small Charts `sparkline`, Text bodyStrong and a change.
-4. Section "Workshops and boats": nine blocks sized by worth and coloured by their change, drawn by the screen.
-5. Section "Bold": a Carousel, `peek`, items 264 wide, of Cards, `tonal`, with two Split Rows.
+3. Section "Heard on the pier": a Carousel, `peek`, items 112 wide, of Cards, `tonal`, each with a tiny Avatar, a small Charts `sparkline`, Text bodyStrong and a change.
+4. Section "Workshops and boats": an illustration, drawn by the screen: nine blocks sized by worth and coloured by their change, each with an arrow up or down. Its label counts the blocks that are up and down and names the largest. After it, for a screen reader, a list with the nine names and signed changes; under it Text caption muted.
+5. Section "Odd ones": a Carousel, `peek`, items 264 wide, of Cards, `tonal`, with two Split Rows.
 
-### `refTradeRepublicProfile`: You and your papers
+### `refTradeRepublicProfile`: Odile at home
 
-View in `traderepublic`, dark. Drawn on the web only. Follows a picture of the profile of the Trade Republic mobile app.
+View in `traderepublic`, dark. Drawn on the web only. Follows a picture of the page about the person in the Trade Republic mobile app.
 
 The scaffold, the buttons and items 1 and 2 of `refTradeRepublicHome`, with both page names muted.
 
 1. Page Header: eyebrow "Just you", title "Odile Marsh".
 2. Edge to Edge, `scroll`: Carousel, `peek`, items 132 wide, of three Cards, `tonal`: Text bodyStrong muted over an Avatar Group, Text bodyStrong, or a large Icon `mail`, muted.
-3. Section "Papers and help": a plain List Group of four List Items, two lines, with a large Icon, `solid` where the glyph can be: `phone` info, `file`, `folder`, `settings`.
+3. Section "In the back room": a plain List Group of four List Items, two lines, with a large Icon, `solid` where the glyph can be: `phone` info, `file`, `folder`, `settings`.
 
 ### `refTradeRepublicPin`: Unlock with a code
 
@@ -805,8 +805,8 @@ View in `traderepublic`, dark. Drawn on the web only. Follows a picture of the c
 
 Screen Scaffold without bars, placement `spread`.
 
-1. Page Header with a title only. `xxl` under it, in the middle, a Code Input, `four`, `secure`, two digits filled, and a Link, standalone, quiet, "Use your long password" `chevronRight`.
-2. At the bottom edge, `lg` apart: Text caption muted with an inline Link "help you in"; a Grid of three with ten Buttons, tertiary, `fill`, and an Icon Button `arrowLeft`, tertiary, "Take back the last digit"; an Icon Button `chevronLeft`, secondary, "Back".
+1. Page Header with a title only. `xxl` under it, in the middle, a Code Input, `four`, `secure`, two digits filled, and a Link, standalone, quiet, "Answer the riddle" `chevronRight`.
+2. At the bottom edge, `lg` apart: Text caption muted with an inline Link "Pick another"; a Grid of three with ten Buttons, tertiary, `fill`, and an Icon Button `arrowLeft`, tertiary, "Take back the last digit"; an Icon Button `chevronLeft`, secondary, "Back".
 
 ### `refZalandoHome`: Shop feed
 
