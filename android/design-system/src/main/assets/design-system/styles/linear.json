@@ -124,7 +124,7 @@
     "statusStack": { "gap": "sm", "collapsed": "pile" },
     "statusLabel": { "marker": "dot", "text": "caption" },
     "topBar": { "titleAlign": "start", "titleText": "title", "largeTitleText": "title", "fill": "bg", "rule": "none", "ruleAlways": "false", "actionFill": "tonal", "actionStroke": "hairline", "actionSize": "touch", "actionGlyph": "iconMd", "actionGroup": "joined", "actionMaterial": "glass", "backGlyph": "chevron" },
-    "pageHeader": { "iconSize": "iconMd", "eyebrowText": "body" },
+    "pageHeader": { "iconSize": "iconMd", "eyebrowText": "body", "gap": "xs" },
     "tabBar": { "indicator": "pill", "container": "floating", "behind": "fade", "radius": "full", "stroke": "hairline", "elevation": "mid", "text": "labelSmall", "selectedColor": "text", "selectedGlyph": "outline", "fill": "surface", "material": "glass", "inset": "xxl", "besideGap": "md", "glyphSize": "iconLg", "restColor": "text", "badgeTone": "info" },
     "navigationRail": { "indicator": "pill", "radius": "full", "itemHeight": "touch", "gap": "none", "text": "label", "restColor": "text", "selectedColor": "text", "fill": "surface", "stroke": "none", "badgeTone": "accent" },
     "navigationDrawer": { "radius": "xl", "stroke": "hairline", "elevation": "high" },
