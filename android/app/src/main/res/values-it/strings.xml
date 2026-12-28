@@ -941,6 +941,47 @@
     <string name="timeline_step_skill_named">Skill %1$s</string>
     <string name="timeline_step_thought_duration">Ragionamento · %1$s</string>
     <string name="timeline_step_tool_named">%1$s %2$s</string>
+    <string name="timeline_minimal_edited_named">Modificato %1$s</string>
+    <plurals name="timeline_minimal_edited_count">
+        <item quantity="one">%1$d file modificato</item>
+        <item quantity="many">%1$d di file modificati</item>
+        <item quantity="other">%1$d file modificati</item>
+    </plurals>
+    <plurals name="timeline_minimal_ran_count">
+        <item quantity="one">%1$d comando eseguito</item>
+        <item quantity="many">%1$d di comandi eseguiti</item>
+        <item quantity="other">%1$d comandi eseguiti</item>
+    </plurals>
+    <string name="timeline_minimal_used_named">Usato %1$s</string>
+    <plurals name="timeline_minimal_used_agents_count">
+        <item quantity="one">%1$d agente usato</item>
+        <item quantity="many">%1$d di agenti usati</item>
+        <item quantity="other">%1$d agenti usati</item>
+    </plurals>
+    <string name="timeline_minimal_read_named">Letto %1$s</string>
+    <plurals name="timeline_minimal_read_count">
+        <item quantity="one">%1$d file letto</item>
+        <item quantity="many">%1$d di file letti</item>
+        <item quantity="other">%1$d file letti</item>
+    </plurals>
+    <string name="timeline_minimal_searched_named">Cercato %1$s</string>
+    <plurals name="timeline_minimal_searched_count">
+        <item quantity="one">%1$d ricerca eseguita</item>
+        <item quantity="many">%1$d di ricerche eseguite</item>
+        <item quantity="other">%1$d ricerche eseguite</item>
+    </plurals>
+    <string name="timeline_minimal_fetched_named">Recuperato %1$s</string>
+    <plurals name="timeline_minimal_fetched_count">
+        <item quantity="one">%1$d pagina recuperata</item>
+        <item quantity="many">%1$d di pagine recuperate</item>
+        <item quantity="other">%1$d pagine recuperate</item>
+    </plurals>
+    <plurals name="timeline_minimal_used_tools_count">
+        <item quantity="one">%1$d strumento usato</item>
+        <item quantity="many">%1$d di strumenti usati</item>
+        <item quantity="other">%1$d strumenti usati</item>
+    </plurals>
+    <string name="timeline_minimal_child_running">%1$s: %2$s</string>
     <string name="timeline_explore_title">Esplorato — %1$s</string>
     <string name="timeline_list_separator">%1$s · %2$s</string>
     <string name="timeline_role_you">Tu</string>
@@ -1187,6 +1228,8 @@
     <string name="session_chat_sheet_timeline_style_picker_step_rail_subtitle">Una riga per passaggio su un binario, in tempo reale mentre l\'agente lavora</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_title">Scheda attività</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_subtitle">I passaggi in corso su un\'unica scheda dal vivo che si riduce in un riepilogo</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_title">Minimale</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_subtitle">Una riga discreta per ogni serie di passaggi, con i dettagli a un tocco</string>
     <string name="session_chat_sheet_picker_model">Modello</string>
     <string name="session_chat_sheet_picker_agent_mode">Modalità agente</string>
     <string name="session_chat_sheet_picker_back_to_providers">Torna ai provider</string>
@@ -1362,6 +1405,8 @@
     <string name="settings_timeline_style_step_rail_subtitle">Una riga per passaggio su un binario, in tempo reale mentre l\'agente lavora</string>
     <string name="settings_timeline_style_activity_card_title">Scheda attività</string>
     <string name="settings_timeline_style_activity_card_subtitle">I passaggi in corso su un\'unica scheda dal vivo che si riduce in un riepilogo</string>
+    <string name="settings_timeline_style_minimal_title">Minimale</string>
+    <string name="settings_timeline_style_minimal_subtitle">Una riga discreta per ogni serie di passaggi, con i dettagli a un tocco</string>
     <string name="settings_follow_up_title">Invio durante il lavoro</string>
     <string name="settings_follow_up_steer">Indirizza</string>
     <string name="settings_follow_up_queue">Coda</string>
@@ -1802,6 +1847,11 @@
     <string name="component_composer_model_effort">Modello %1$s, ragionamento %2$s</string>
     <string name="component_activity_card_working">In lavorazione</string>
     <string name="component_activity_card_opens_activity">%1$s, apre l\'attività</string>
+    <plurals name="component_activity_line_failed_count">
+        <item quantity="one">%1$d non riuscito</item>
+        <item quantity="many">%1$d non riusciti</item>
+        <item quantity="other">%1$d non riusciti</item>
+    </plurals>
     <string name="component_image_loading_label">%1$s, in caricamento</string>
     <string name="session_list_dock_new_session">Nuova sessione</string>
     <string name="component_composer_always_allows">Consente sempre: %1$s</string>

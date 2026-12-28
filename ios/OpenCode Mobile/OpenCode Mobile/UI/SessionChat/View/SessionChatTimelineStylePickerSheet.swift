@@ -7,6 +7,7 @@ extension SessionChatTimelineStyle {
         case .standard: .timelineStandard
         case .stepRail: .timelineStepRail
         case .activityCard: .timelineActivityCard
+        case .minimal: .timelineMinimal
         }
     }
 
@@ -17,6 +18,7 @@ extension SessionChatTimelineStyle {
         case .stepRail: LocalizedStringResource("session_chat_sheet.timeline_style_picker.step_rail.title", defaultValue: "Step Rail")
         case .activityCard:
             LocalizedStringResource("session_chat_sheet.timeline_style_picker.activity_card.title", defaultValue: "Activity Card")
+        case .minimal: LocalizedStringResource("session_chat_sheet.timeline_style_picker.minimal.title", defaultValue: "Minimal")
         }
     }
 
@@ -26,6 +28,7 @@ extension SessionChatTimelineStyle {
         case .standard: "session_chat_sheet.timeline_style_picker.standard.subtitle"
         case .stepRail: "session_chat_sheet.timeline_style_picker.step_rail.subtitle"
         case .activityCard: "session_chat_sheet.timeline_style_picker.activity_card.subtitle"
+        case .minimal: "session_chat_sheet.timeline_style_picker.minimal.subtitle"
         }
     }
 }

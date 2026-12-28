@@ -9,6 +9,8 @@ nonisolated enum SessionChatTimelineStyle: String, CaseIterable, Sendable {
     case stepRail = "step_rail"
     /// Running steps on one live card per segment that settles into a summary line.
     case activityCard = "activity_card"
+    /// Each run of steps as one muted line that opens the activity sheet (#1403).
+    case minimal
 
     var wireValue: String { rawValue }
 
@@ -76,9 +78,10 @@ nonisolated final class SessionChatDisplayPreferences {
         timelineStyle == .stepRail
     }
 
-    /// When true, Session Chat shows each run of steps as one activity card (#779).
+    /// When true, Session Chat builds each run of steps as one activity card (#779);
+    /// Minimal draws the same card as one line (#1403).
     var activityCardTimeline: Bool {
-        timelineStyle == .activityCard
+        timelineStyle == .activityCard || timelineStyle == .minimal
     }
 
     /// One-time Timeline Style picker (#805): nil until this version settles it,

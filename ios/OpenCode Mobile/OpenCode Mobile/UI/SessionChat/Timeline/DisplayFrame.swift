@@ -68,6 +68,7 @@ nonisolated enum DisplayFrameBuilder {
         collapseConsecutiveToolCalls: Bool = false,
         stepRail: Bool = false,
         activityCard: Bool = false,
+        activityCardStyle: SessionChatActivityCardStyle = .card,
         childSessions: [SessionChatChildSessionCandidate] = [],
         derivesChangeNotices: Bool = false
     ) -> DisplayFrame {
@@ -85,7 +86,8 @@ nonisolated enum DisplayFrameBuilder {
                 catalog: commandCatalog,
                 collapseConsecutiveToolCalls: collapseConsecutiveToolCalls,
                 stepRail: stepRail,
-                activityCard: activityCard
+                activityCard: activityCard,
+                activityCardStyle: activityCardStyle
             )
             blocks = SessionChatTimelineBlocks.ensureLiveRow(
                 message: message,
@@ -114,7 +116,8 @@ nonisolated enum DisplayFrameBuilder {
             bodies,
             collapseConsecutiveToolCalls: collapseConsecutiveToolCalls,
             stepRail: stepRail,
-            activityCard: activityCard
+            activityCard: activityCard,
+            activityCardStyle: activityCardStyle
         )
         if stepRail || activityCard {
             // Merged runs rebuilt their paragraphs; pick up text-run documents and per-block

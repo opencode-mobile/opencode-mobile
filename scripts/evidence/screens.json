@@ -205,5 +205,105 @@
     "about": "The Project sheet of a New session draft",
     "steps": [{ "tap": "New session" }, { "tap": "Project" }],
     "ready": "Choose project"
+  },
+  "timeline-style": {
+    "about": "The Timeline Style sheet, in the Session Chat Playground",
+    "steps": [
+      { "tap": "More options" },
+      { "tap": "Settings" },
+      { "scroll": "About" },
+      { "tap": "About" },
+      { "tap": "Developer Tools" },
+      { "tap": "Session Chat Playground" },
+      { "tap": "Minimise playground controls" },
+      { "tap": "More options" },
+      { "tap": "Timeline Style" }
+    ],
+    "ready": "Step Rail"
+  },
+  "timeline-minimal": {
+    "about": "The Minimal timeline with a step running, in the Session Chat Playground",
+    "steps": [
+      { "tap": "More options" },
+      { "tap": "Settings" },
+      { "scroll": "About" },
+      { "tap": "About" },
+      { "tap": "Developer Tools" },
+      { "tap": "Session Chat Playground" },
+      { "tap": "Minimise playground controls" },
+      { "tap": "More options" },
+      { "tap": "Timeline Style" },
+      { "tap": "Minimal" },
+      { "tap": "More options" },
+      { "tap": "Scenarios" },
+      { "scroll": "P3 Running + queued" },
+      { "tap": "P3 Running + queued" }
+    ],
+    "ready": "Running npm run test -- coupon"
+  },
+  "timeline-minimal-agents": {
+    "about": "The Minimal timeline with subagents running, in the Session Chat Playground",
+    "steps": [
+      { "tap": "More options" },
+      { "tap": "Settings" },
+      { "scroll": "About" },
+      { "tap": "About" },
+      { "tap": "Developer Tools" },
+      { "tap": "Session Chat Playground" },
+      { "tap": "Minimise playground controls" },
+      { "tap": "More options" },
+      { "tap": "Timeline Style" },
+      { "tap": "Minimal" },
+      { "tap": "More options" },
+      { "tap": "Scenarios" },
+      { "scroll": "P4 Background work" },
+      { "tap": "P4 Background work" }
+    ],
+    "ready": "Explore: Running npm run test -- checkout"
+  },
+  "timeline-minimal-finished": {
+    "about": "Finished runs in the Minimal timeline, one with a failed step, in the Session Chat Playground",
+    "steps": [
+      { "tap": "More options" },
+      { "tap": "Settings" },
+      { "scroll": "About" },
+      { "tap": "About" },
+      { "tap": "Developer Tools" },
+      { "tap": "Session Chat Playground" },
+      { "tap": "Minimise playground controls" },
+      { "tap": "More options" },
+      { "tap": "Timeline Style" },
+      { "tap": "Minimal" },
+      {
+        "scrollUp": {
+          "ios": "Edited totals.ts · Ran 2 commands",
+          "android": "Check the totals, then plan the remaining work."
+        }
+      }
+    ],
+    "ready": "Edited totals.ts · Ran 2 commands"
+  },
+  "timeline-minimal-sheet": {
+    "about": "The activity sheet a Minimal line opens, in the Session Chat Playground",
+    "steps": [
+      { "tap": "More options" },
+      { "tap": "Settings" },
+      { "scroll": "About" },
+      { "tap": "About" },
+      { "tap": "Developer Tools" },
+      { "tap": "Session Chat Playground" },
+      { "tap": "Minimise playground controls" },
+      { "tap": "More options" },
+      { "tap": "Timeline Style" },
+      { "tap": "Minimal" },
+      {
+        "scrollUp": {
+          "ios": "Edited totals.ts · Ran 2 commands",
+          "android": "Check the totals, then plan the remaining work."
+        }
+      },
+      { "tap": "Edited totals.ts · Ran 2 commands" }
+    ],
+    "ready": "Ran npm run lint"
   }
 }

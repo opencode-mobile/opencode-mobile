@@ -7,7 +7,7 @@ extension ComponentCaptureRegistry {
             attachmentEntry, imageGalleryEntry, messageListEntry, outgoingMessageEntry, truncationRowEntry,
             assistantMessageEntry, renderedMarkdownEntry, toolCallCardEntry, messageNoteEntry, linkCardsEntry,
             timelineNoticeEntry, childSessionRowEntry, taskRowEntry, shellRowEntry, stepRailEntry, activityCardEntry,
-            workingIndicatorEntry, reasoningRowEntry, imageViewerEntry,
+            activityLineEntry, workingIndicatorEntry, reasoningRowEntry, imageViewerEntry,
         ]
     }
 }
@@ -571,6 +571,25 @@ private extension ComponentCaptureRegistry {
             ComponentCaptureState("settled-stopped") { card(.settledStopped) },
             ComponentCaptureState("with-tool-images", note: toolImagesNote) {
                 CaptureWithToolImages(count: 4) { card(.settled) }
+            },
+        ])
+    }
+
+    static func line(_ sample: ActivityLineGalleryView.Sample) -> some View {
+        ActivityLineGalleryView.lines(for: sample, startMs: captureNowMs)
+    }
+
+    static var activityLineEntry: ComponentCaptureEntry {
+        ComponentCaptureEntry(componentID: "activity-line", states: [
+            ComponentCaptureState("running") { line(.running) },
+            ComponentCaptureState("running-with-agent") { line(.runningWithAgent) },
+            ComponentCaptureState("finished") { line(.finished) },
+            ComponentCaptureState("finished-failed") { line(.finishedFailed) },
+            ComponentCaptureState("long-failed") { line(.longFailed) },
+            ComponentCaptureState("thought") { line(.thought) },
+            ComponentCaptureState("between-messages") { line(.betweenMessages) },
+            ComponentCaptureState("with-tool-images", note: toolImagesNote) {
+                CaptureWithToolImages(count: 2) { line(.finished) }
             },
         ])
     }
