@@ -74,7 +74,7 @@
   });
 
   /** One number of a person's page over what it counts. */
-  const figure = (ctx, value, label) => ctx.stack([text(ctx, "bodyStrong", value), text(ctx, "caption", label, "muted")], { gap: "none" });
+  const figure = (ctx, value, label) => ctx.stack([text(ctx, "bodyStrong", value), text(ctx, "micro", label, "muted")], { gap: "none" });
   defineScreen({
     id: "refRedditProfile",
     title: "Your page",

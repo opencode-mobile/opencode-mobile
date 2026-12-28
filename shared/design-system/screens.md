@@ -673,7 +673,7 @@ Screen Scaffold with Top Bar (Button tertiary compact "robin_oakes", trailing ic
 1. Split Row, align `top`. Start: Avatar `xxl`, picture `sample:5`. End: Button secondary `medium` "Edit", Button primary `medium` "Invite", both look `reddit.snug` (`padX` `md`).
 2. `xxs` apart: Text title "Robin of the Quay"; Text caption muted "On the north quay since spring".
 3. A row, `lg` apart, of Links standalone, trailing icon `chevronRight`: "Opening hours", "Lamp list".
-4. Four numbers spread over the width with vertical Dividers between them, each Text bodyStrong over Text caption muted: "212" / "Lamps"; "14" / "Quays"; "38" / "Walks"; "3" / "Boats". They wrap when they do not fit.
+4. Four numbers spread over the width with vertical Dividers between them, each Text bodyStrong over Text micro muted: "212" / "Lamps"; "14" / "Quays"; "38" / "Walks"; "3" / "Boats". They wrap when they do not fit.
 5. Edge to Edge: Tabs, look `reddit.page` (`text` `bodyStrong`), width `fill`: "Diary" selected, "Maps", "Songs", "Notes".
 6. Button secondary compact, look `quiet`, `sliders` "Only with pictures".
 7. `lg` under it, a pressable Surface, `raised`, look `reddit.row` (`radius` `md`, `pad` `md`, no elevation), with a Split Row: Icon `eye` and Text body "Guests can read this page from May"; Icon small `chevronRight`. An Edge to Edge Divider.
