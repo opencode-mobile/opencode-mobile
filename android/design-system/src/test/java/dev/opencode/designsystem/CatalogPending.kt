@@ -13,8 +13,6 @@ internal object CatalogPending {
             "screenScaffold.washReach: regular",
             "screenScaffold.washReach: short",
             "screenScaffold.washReach: page",
-            "button.words: shown",
-            "button.words: hidden",
             "listItem.tone: faint",
             "listItem.tone: link",
             "screenScaffold.startPlace: corner",
@@ -26,8 +24,6 @@ internal object CatalogPending {
         setOf(
             "miniPlayer.tint",
             "mediaHeader.tint",
-            "button.leadingDot",
-            "chips.leadingDot",
             "select.leading",
             "bottomSheet.accessibilityLabel",
             "listItem.meta",
@@ -36,20 +32,15 @@ internal object CatalogPending {
     val settings =
         setOf(
             "mediaHeader.actionGlyph",
-            "chips.glyphSize",
-            "chips.glyphGap",
             "listItem.textGap",
             "topBar.textGap",
             "topBar.subtitleColor",
             "topBar.actionGap",
             "topBar.leadingGap",
-            "iconButton.secondaryStrength",
             "tabBar.height",
             "tabs.indicatorWidth",
             "tabs.edge",
             "tabs.itemHeight",
-            "button.outlineColor",
-            "iconButton.outlineColor",
             "textInput.fieldFill",
             "searchField.align",
             "screenScaffold.pageRadius",
@@ -69,7 +60,6 @@ internal object CatalogPending {
             "textInput.focusColor",
             "select.indicatorColor",
             "screenScaffold.statusFill",
-            "chips.selectedStroke",
             "topBar.topGap",
             "topBar.belowFoot",
             "tabBar.itemPlace",
@@ -80,23 +70,12 @@ internal object CatalogPending {
     val settingValues =
         setOf(
             "tabs.indicator: none",
-            "button.primaryColor: selection",
             "listItem.leadingColor: textFaint",
             "listItem.chevronColor: textFaint",
-            "iconButton.tertiaryColor: textFaint",
-            "iconButton.secondaryFill: subtle",
             "floatingDock.fill: primary",
             "codeInput.field: dots",
             "listItem.chevronSize: iconXl",
             "topBar.actionGlyph: iconXl",
-            "chips.fill: soft",
-            "iconButton.secondaryFill: soft",
-            "iconButton.secondaryFill: inverse",
-            "iconButton.tertiaryColor: link",
-            "button.outlineColor: control",
-            "button.outlineColor: label",
-            "iconButton.outlineColor: control",
-            "iconButton.outlineColor: label",
         )
 
     /** Owed too, but no test can see it. Whoever draws it takes it off by hand. */
@@ -108,7 +87,6 @@ internal object CatalogPending {
     /** What has looks and does not take one yet. */
     val looks =
         setOf(
-            "buttonGroup",
             "textInput",
         )
 

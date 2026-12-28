@@ -1,8 +1,10 @@
 package dev.opencode.designsystem.draw
 
 import android.util.Log
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -67,6 +69,10 @@ internal fun DSGlyphMark(
         },
     )
 }
+
+/** The dot of its own colour before the label of a Button or a chip. The words beside it say the same, so nothing reads it out. */
+@Composable
+internal fun DSDot(color: Color) = Spacer(Modifier.size(DSFixedSize.dot).background(color, CircleShape))
 
 /** A disc of [color] as wide as the [glyph], which is cut out of it so that what is behind shows through. */
 @Composable

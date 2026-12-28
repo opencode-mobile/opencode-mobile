@@ -129,6 +129,7 @@ val InputsPages: PageMap =
         "chips" to
             ComponentSample(wide, extra = {
                 LedChips()
+                DottedChips()
                 MiniChips()
             }, settings = { ChipsSettings() }) {
                 val selection = it.variant<DSChipsSelection>("selection")
@@ -289,8 +290,18 @@ private fun SliderSettings() {
 private fun ChipsSettings() {
     SettingSection("chips", "fill") { SampleChips() }
     SettingSection("chips", "selectedFill") { SampleChips() }
+    SettingSection("chips", "selectedStroke", with = mapOf("selectedFill" to "outline")) { SampleChips() }
+    SettingSection("chips", "glyphSize") { SampleChips() }
+    SettingSection("chips", "glyphGap", values = listOf("xs", "sm", "md")) { SampleChips() }
     SettingSection("chips", "leadingGap", values = listOf("xs", "md", "xl")) { SampleChips(leading = { SamplePerson() }) }
 }
+
+@Composable
+private fun DottedChips() =
+    Block("leadingDot") {
+        val chips = sampleDots.zip(listOf("Coast", "Harbour", "River")).map { (dot, label) -> DSChip(label, leadingDot = dot) }
+        DSChips(chips, selected = setOf(1), accessibilityLabel = "Colours")
+    }
 
 @Composable
 private fun LedChips() =

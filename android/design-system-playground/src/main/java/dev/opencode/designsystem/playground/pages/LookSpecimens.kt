@@ -7,6 +7,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import dev.opencode.designsystem.components.actions.DSButton
 import dev.opencode.designsystem.components.actions.DSButtonEmphasis
+import dev.opencode.designsystem.components.actions.DSButtonGroup
+import dev.opencode.designsystem.components.actions.DSButtonGroupItem
 import dev.opencode.designsystem.components.actions.DSIconButton
 import dev.opencode.designsystem.components.actions.DSIconButtonEmphasis
 import dev.opencode.designsystem.components.actions.DSSplitButton
@@ -38,6 +40,7 @@ import dev.opencode.designsystem.components.primitives.DSText
 import dev.opencode.designsystem.playground.SpecimenRow
 import dev.opencode.designsystem.spec.DSAvatarLook
 import dev.opencode.designsystem.spec.DSBottomSheetLook
+import dev.opencode.designsystem.spec.DSButtonGroupLook
 import dev.opencode.designsystem.spec.DSButtonLook
 import dev.opencode.designsystem.spec.DSCardLook
 import dev.opencode.designsystem.spec.DSCarouselLook
@@ -90,6 +93,11 @@ val lookSpecimens: Map<String, LookSpecimen> =
                         DSButton("Continue", {}, emphasis = it, look = look?.let(DSButtonLook::own))
                     }
                 }
+            },
+        "buttonGroup" to
+            { look, _ ->
+                val days = listOf("Day", "Week", "Month").map { DSButtonGroupItem(it, {}, DSButtonEmphasis.secondary) }
+                DSButtonGroup(days, look = look?.let(DSButtonGroupLook::own))
             },
         "splitButton" to
             { look, sets ->

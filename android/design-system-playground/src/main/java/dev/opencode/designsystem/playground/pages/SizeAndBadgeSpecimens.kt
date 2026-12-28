@@ -118,12 +118,17 @@ internal fun ButtonSizes() =
     }
 
 @Composable
-internal fun ButtonColors() =
+internal fun ButtonColors() {
+    SettingSection("button", "primaryColor") { DSButton("Filter", {}) }
+    SettingSection("button", "outlineColor", with = mapOf("secondaryFill" to "outline")) {
+        DSButton("Filter", {}, emphasis = DSButtonEmphasis.secondary, leadingIcon = DSGlyph.settings)
+    }
     listOf("secondaryColor" to DSButtonEmphasis.secondary, "tertiaryColor" to DSButtonEmphasis.tertiary).forEach { (key, emphasis) ->
         // `soft` has a colour of its own.
         val with = if (key == "secondaryColor") mapOf("secondaryFill" to "outline") else emptyMap()
         SettingSection("button", key, with = with) { DSButton("Filter", {}, emphasis = emphasis, leadingIcon = DSGlyph.settings) }
     }
+}
 
 @Composable
 internal fun IconButtonSizes() {

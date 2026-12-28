@@ -7,6 +7,9 @@ internal object DSFixedSize {
     /** The glyph of a `mini` control and of a Badge. */
     val glyph = 12.dp
     val mini = 16.dp
+
+    /** A dot of its own colour before a label. */
+    val dot = 10.dp
     val xl = 64.dp
     val wide = 80.dp
     val xxl = 88.dp

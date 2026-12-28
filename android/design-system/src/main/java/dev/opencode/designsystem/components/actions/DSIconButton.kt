@@ -34,11 +34,14 @@ import dev.opencode.designsystem.components.primitives.DSIconFill
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSFixedSize
+import dev.opencode.designsystem.draw.DSGlassPlace
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.DSPress
 import dev.opencode.designsystem.draw.DSPressable
 import dev.opencode.designsystem.draw.DSTone
+import dev.opencode.designsystem.draw.LocalDSGlassPlace
+import dev.opencode.designsystem.draw.LocalDSOverPage
 import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsFocusRing
@@ -258,8 +261,11 @@ internal fun DSComponentStyle.iconButtonFill(emphasis: DSIconButtonEmphasis): DS
     when (emphasis) {
         DSIconButtonEmphasis.primary -> dsFill("solid", DSTone.of(option("primaryColor")), stroke("stroke"))
         DSIconButtonEmphasis.secondary -> {
-            val fill = dsFill(option("secondaryFill"), DSTone.neutral, stroke("stroke"))
-            if (option("secondaryColor") == "accent") fill.copy(content = DSTheme.colors.accentText) else fill
+            val word = option("secondaryFill")
+            val fill = dsFill(word, DSTone.neutral, stroke("stroke"))
+            val inked =
+                if (option("secondaryColor") == "accent" && word != "inverse") fill.copy(content = DSTheme.colors.accentText) else fill
+            if (word == "outline") inked.outlinedIn(option("outlineColor")) else inked
         }
         DSIconButtonEmphasis.tertiary -> {
             val content =
@@ -271,7 +277,20 @@ internal fun DSComponentStyle.iconButtonFill(emphasis: DSIconButtonEmphasis): DS
             dsFill("ghost").copy(content = content)
         }
         DSIconButtonEmphasis.danger -> dsFill("ghost").forDanger()
-    }.let { if (emphasis == DSIconButtonEmphasis.secondary) it.filledOverPage() else it }.onPicture(stroke("stroke"))
+    }.let { if (emphasis == DSIconButtonEmphasis.secondary) it.filledOverPage() else it }
+        .onPicture(stroke("stroke"))
+        .let { if (emphasis == DSIconButtonEmphasis.secondary && option("secondaryStrength") == "half") it.half() else it }
+
+/** This fill with what is behind showing through. What floats over a page that scrolls stays whole, and so does what stands on glass. */
+@Composable
+private fun DSFill.half(): DSFill =
+    if (LocalDSOverPage.current || LocalDSGlassPlace.current != DSGlassPlace.outside) {
+        this
+    } else {
+        copy(background = background.copy(alpha = background.alpha * HALF))
+    }
+
+private const val HALF = 0.5f
 
 /** With its label below, a danger button has the word beside its glyph, which so stays red on glass. */
 @Composable

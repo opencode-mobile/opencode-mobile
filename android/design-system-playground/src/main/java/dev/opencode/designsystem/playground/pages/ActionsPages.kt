@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import dev.opencode.designsystem.components.actions.DSActionTile
 import dev.opencode.designsystem.components.actions.DSActionTileLayout
 import dev.opencode.designsystem.components.actions.DSButton
@@ -17,6 +18,7 @@ import dev.opencode.designsystem.components.actions.DSButtonGroupDistribution
 import dev.opencode.designsystem.components.actions.DSButtonGroupItem
 import dev.opencode.designsystem.components.actions.DSButtonGroupLayout
 import dev.opencode.designsystem.components.actions.DSButtonSize
+import dev.opencode.designsystem.components.actions.DSButtonWords
 import dev.opencode.designsystem.components.actions.DSFloatingActionButton
 import dev.opencode.designsystem.components.actions.DSFloatingActionButtonLabel
 import dev.opencode.designsystem.components.actions.DSFloatingActionButtonSize
@@ -42,6 +44,7 @@ import dev.opencode.designsystem.playground.SettingSection
 import dev.opencode.designsystem.playground.Specimen
 import dev.opencode.designsystem.playground.SpecimenRow
 import dev.opencode.designsystem.playground.WideSpecimen
+import dev.opencode.designsystem.spec.DSButtonGroupLook
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSTheme
 
@@ -50,6 +53,7 @@ val ActionsPages: PageMap =
         "button" to
             ComponentSample(wide = { it["width"] == "fill" }, extra = {
                 ButtonIcons()
+                ButtonDots()
                 ButtonSizes()
             }, settings = { ButtonColors() }) {
                 DSButton(
@@ -60,6 +64,9 @@ val ActionsPages: PageMap =
                     width = it.variant("width"),
                     enabled = it.enabled,
                     loading = it.state == "loading",
+                    // Hidden words need a glyph to stand for them.
+                    words = it.variant("words"),
+                    leadingIcon = DSGlyph.send.takeIf { _ -> it["words"] == "hidden" },
                 )
             },
         "iconButton" to
@@ -133,6 +140,19 @@ private fun ButtonIcons() =
     }
 
 @Composable
+private fun ButtonDots() =
+    Block("leadingDot") {
+        SpecimenRow {
+            sampleDots.zip(listOf("Coast", "Harbour", "River")).forEach { (dot, label) ->
+                DSButton(label, {}, emphasis = DSButtonEmphasis.secondary, size = DSButtonSize.compact, leadingDot = dot)
+            }
+        }
+    }
+
+/** Colours that the labels beside them have of their own. */
+internal val sampleDots = listOf(Color(0xFFB588FF), Color(0xFF71D98C), Color(0xFF439CFF))
+
+@Composable
 private fun IconButtons() {
     Block("label: below") {
         SpecimenRow {
@@ -169,6 +189,15 @@ private fun IconButtonSettings() {
         "iconButton",
         "secondaryColor",
     ) { DSIconButton(DSGlyph.heart, "Favourite", {}, emphasis = DSIconButtonEmphasis.secondary) }
+    SettingSection("iconButton", "secondaryFill") {
+        DSIconButton(DSGlyph.heart, "Favourite", {}, emphasis = DSIconButtonEmphasis.secondary)
+    }
+    SettingSection("iconButton", "secondaryStrength") {
+        DSIconButton(DSGlyph.heart, "Favourite", {}, emphasis = DSIconButtonEmphasis.secondary)
+    }
+    SettingSection("iconButton", "outlineColor", with = mapOf("secondaryFill" to "outline")) {
+        DSIconButton(DSGlyph.heart, "Favourite", {}, emphasis = DSIconButtonEmphasis.secondary)
+    }
     SettingSection("iconButton", "tertiaryColor") { DSIconButton(DSGlyph.heart, "Favourite", {}, emphasis = DSIconButtonEmphasis.tertiary) }
 }
 
@@ -194,6 +223,20 @@ private fun ButtonGroups() {
             listOf("Day", "Week", "Month").map { DSButtonGroupItem(it, {}, DSButtonEmphasis.secondary) },
             size = DSButtonSize.compact,
         )
+    }
+    Block("a number, and one without words") {
+        val votes =
+            listOf(
+                DSButtonGroupItem("214", {}, DSButtonEmphasis.secondary, leadingIcon = DSGlyph.chevronUp),
+                DSButtonGroupItem(
+                    "Vote down",
+                    {},
+                    DSButtonEmphasis.secondary,
+                    leadingIcon = DSGlyph.chevronDown,
+                    words = DSButtonWords.hidden,
+                ),
+            )
+        DSButtonGroup(votes, size = DSButtonSize.compact, accessibilityLabel = "Votes", look = DSButtonGroupLook.joined)
     }
     Block("stack, fill") {
         DSButtonGroup(saveOrDiscard, axis = DSButtonGroupAxis.stack, distribution = DSButtonGroupDistribution.fill)

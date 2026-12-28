@@ -33,6 +33,7 @@ import dev.opencode.designsystem.components.inputs.DSSearchFieldTone
 import dev.opencode.designsystem.components.inputs.FieldLook
 import dev.opencode.designsystem.components.inputs.background
 import dev.opencode.designsystem.components.inputs.chipFill
+import dev.opencode.designsystem.components.inputs.chipGlyph
 import dev.opencode.designsystem.components.inputs.choiceFill
 import dev.opencode.designsystem.components.inputs.discColor
 import dev.opencode.designsystem.components.inputs.ink
@@ -76,6 +77,7 @@ import dev.opencode.designsystem.draw.DSCarouselItem
 import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSFillMaterial
 import dev.opencode.designsystem.draw.DSTone
+import dev.opencode.designsystem.draw.LocalDSOverPage
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.fill
 import dev.opencode.designsystem.draw.ground
@@ -236,6 +238,67 @@ class SettingLooksTest {
         assertEquals(colors.border, fill("fill" to "outline", "outlineColor" to "faint").border)
         val sizes = listOf("iconMd", "iconLg").map { step -> look("avatar", "sizeTiny" to step) { DSAvatarSize.tiny.side(it) } }
         assertEquals(listOf(style.size.iconMd, style.size.iconLg), sizes)
+    }
+
+    @Test
+    fun `the line of an outlined button is the one its style names`() {
+        val lines = mapOf("strong" to colors.borderStrong, "faint" to colors.border, "control" to colors.borderControl)
+
+        fun settings(word: String) = arrayOf("secondaryFill" to "outline", "secondaryColor" to "accent", "outlineColor" to word)
+
+        fun button(word: String) = look("button", *settings(word)) { it.buttonFill(DSButtonEmphasis.secondary) }.border
+
+        fun icon(word: String) = look("iconButton", *settings(word)) { it.iconButtonFill(DSIconButtonEmphasis.secondary) }.border
+        assertEquals(lines, lines.mapValues { (word, _) -> button(word) })
+        assertEquals(lines, lines.mapValues { (word, _) -> icon(word) })
+        assertEquals(listOf(colors.accentText, colors.accentText), listOf(button("label"), icon("label")))
+        // Another fill has its own line.
+        val tonal = look("button", "secondaryFill" to "tonal", "outlineColor" to "label") { it.buttonFill(DSButtonEmphasis.secondary) }
+        assertEquals(colors.border, tonal.border)
+        val chosen = look("button", "primaryFill" to "solid", "primaryColor" to "selection") { it.buttonFill(DSButtonEmphasis.primary) }
+        assertEquals(listOf(colors.selection, colors.onSelection), listOf(chosen.background, chosen.content))
+    }
+
+    @Test
+    fun `an icon button is subtle, soft or inverse, and half as strong where nothing scrolls under it`() {
+        fun fill(vararg settings: Pair<String, String>) =
+            look("iconButton", *settings) { it.iconButtonFill(DSIconButtonEmphasis.secondary) }.run { listOf(background, content) }
+        val accent = "secondaryColor" to "accent"
+        assertEquals(listOf(colors.bgSubtle, colors.accentText), fill("secondaryFill" to "subtle", accent))
+        assertEquals(listOf(colors.accentSoft, colors.onAccentSoft), fill("secondaryFill" to "soft"))
+        assertEquals(listOf(colors.surfaceInverse, colors.textInverse), fill("secondaryFill" to "inverse", accent))
+        val half = arrayOf("secondaryFill" to "tonal", "secondaryStrength" to "half")
+        assertEquals(colors.surfaceSunken.copy(alpha = 0.5f), fill(*half).first())
+        var floating: DSFill? = null
+        look("iconButton", *half) {
+            CompositionLocalProvider(LocalDSOverPage provides true) { floating = it.iconButtonFill(DSIconButtonEmphasis.secondary) }
+        }
+        assertEquals(1f, floating?.background?.alpha)
+        val quiet =
+            listOf("textFaint", "link").map { word ->
+                look("iconButton", "tertiaryColor" to word) { it.iconButtonFill(DSIconButtonEmphasis.tertiary) }.content
+            }
+        assertEquals(listOf(colors.textFaint, colors.link), quiet)
+    }
+
+    @Test
+    fun `a chip is soft, has a larger glyph and a stronger line once chosen`() {
+        assertEquals(
+            listOf(colors.accentSoft, colors.onAccentSoft),
+            look("chips", "fill" to "soft") {
+                it.chipFill(false)
+            }.run { listOf(background, content) },
+        )
+        val sizes = listOf("iconSm", "between", "iconMd").map { word -> look("chips", "glyphSize" to word) { it.chipGlyph() } }
+        assertEquals(listOf(style.size.iconSm, (style.size.iconSm + style.size.iconMd) / 2, style.size.iconMd), sizes)
+        val wide = arrayOf("selectedFill" to "outline", "stroke" to "thin", "selectedStroke" to "thick")
+        assertEquals(
+            listOf(strokes.thick, strokes.thin),
+            listOf(true, false).map { chosen ->
+                look("chips", *wide) { it.chipFill(chosen) }.borderWidth
+            },
+        )
+        assertEquals(0.dp, look("chips", "selectedFill" to "neutral", "selectedStroke" to "thick") { it.chipFill(true) }.borderWidth)
     }
 
     @Test

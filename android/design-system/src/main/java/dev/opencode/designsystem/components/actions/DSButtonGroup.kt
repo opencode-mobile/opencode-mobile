@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.isTraversalGroup
@@ -28,6 +29,7 @@ import dev.opencode.designsystem.components.layout.FillsRow
 import dev.opencode.designsystem.components.layout.LocalDSEdgeInset
 import dev.opencode.designsystem.draw.focusRingRoom
 import dev.opencode.designsystem.draw.scrollWithRoom
+import dev.opencode.designsystem.spec.DSButtonGroupLook
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSTheme
 
@@ -47,10 +49,12 @@ class DSButtonGroupItem(
     val trailingIcon: DSGlyph? = null,
     val enabled: Boolean = true,
     val loading: Boolean = false,
+    val words: DSButtonWords = DSButtonWords.shown,
+    val leadingDot: Color? = null,
 )
 
 /**
- * Buttons that belong together. A style may join them into one shape. A `row` with [layout] `scroll` keeps them on one line that
+ * Buttons that belong together. A style may join them into one shape, all of them or those with the [look] `joined`. A `row` with [layout] `scroll` keeps them on one line that
  * scrolls sideways, all drawn `compact`, and ignores [distribution] and [size]. In a `DSEdgeToEdge` it scrolls from edge to edge.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -63,8 +67,9 @@ fun DSButtonGroup(
     size: DSButtonSize = DSButtonSize.regular,
     layout: DSButtonGroupLayout = DSButtonGroupLayout.wrap,
     accessibilityLabel: String? = null,
+    look: DSButtonGroupLook? = null,
 ) {
-    val style = DSTheme.component("buttonGroup")
+    val style = DSTheme.component("buttonGroup", look)
     val attached = style.option("join") == "attached"
     // Joined buttons share one border.
     val gap = if (attached) -DSTheme.component("button").stroke("stroke") else style.space("gap")
@@ -137,6 +142,8 @@ private fun GroupButton(
         joined = attached,
         tight = true,
         ownHeight = height,
+        words = item.words,
+        leadingDot = item.leadingDot,
     )
 }
 

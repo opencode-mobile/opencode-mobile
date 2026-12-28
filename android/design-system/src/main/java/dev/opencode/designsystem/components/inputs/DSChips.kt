@@ -17,6 +17,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.AlignmentLine
 import androidx.compose.ui.layout.HorizontalAlignmentLine
 import androidx.compose.ui.layout.Layout
@@ -34,6 +35,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.layout.FillsRow
 import dev.opencode.designsystem.components.layout.LocalDSEdgeInset
+import dev.opencode.designsystem.draw.DSDot
 import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSFillMaterial
 import dev.opencode.designsystem.draw.DSFixedSize
@@ -64,6 +66,8 @@ enum class DSChipsSize { regular, mini }
 data class DSChip(
     val label: String,
     val leadingIcon: DSGlyph? = null,
+    /** A dot of a colour of its own in place of the icon, for a label that has one. */
+    val leadingDot: Color? = null,
 )
 
 /**
@@ -222,15 +226,38 @@ private fun Chip(
         modifier = state,
         style = style,
         mini = mini,
+        gap = if (mini) DSTheme.space.xs else style.space("glyphGap"),
     ) {
         val solid = isSelected && style.option("selectedFill") == "outline" && losesItsInk()
-        chip.leadingIcon?.let { DSGlyphMark(it, if (mini) DSFixedSize.glyph else DSTheme.size.iconSm, solid = solid) }
+        val dot = chip.leadingDot
+        if (dot != null) {
+            DSDot(dot)
+        } else {
+            chip.leadingIcon?.let { DSGlyphMark(it, if (mini) DSFixedSize.glyph else style.chipGlyph(), solid = solid) }
+        }
         DSLabel(chip.label, if (mini) DSTheme.type.labelSmall else style.text("text"), Modifier.weight(1f, fill = false), maxLines = 1)
     }
 }
 
+/** The glyph of a chip that is not `mini`. */
+@Composable
+internal fun DSComponentStyle.chipGlyph(): Dp =
+    when (option("glyphSize")) {
+        "between" -> (DSTheme.size.iconSm + DSTheme.size.iconMd) / 2
+        "iconMd" -> DSTheme.size.iconMd
+        else -> DSTheme.size.iconSm
+    }
+
+/** What a chip is filled with. The line round a [selected] one is at least `selectedStroke` wide; `neutral` and `ghost` have none. */
 @Composable
 internal fun DSComponentStyle.chipFill(selected: Boolean): DSFill {
+    val fill = restingOrSelectedFill(selected)
+    val bare = option(if (selected) "selectedFill" else "fill") in setOf("neutral", "ghost")
+    return if (selected && !bare) fill.copy(borderWidth = maxOf(fill.borderWidth, stroke("selectedStroke"))) else fill
+}
+
+@Composable
+private fun DSComponentStyle.restingOrSelectedFill(selected: Boolean): DSFill {
     val stroke = stroke("stroke")
     val word = option(if (selected) "selectedFill" else "fill")
     return when {
@@ -256,6 +283,7 @@ internal fun ChipFrame(
     isError: Boolean = false,
     style: DSComponentStyle = DSTheme.component("chips"),
     mini: Boolean = false,
+    gap: Dp = DSTheme.space.xs,
     content: @Composable RowScope.(DSComponentStyle) -> Unit,
 ) {
     val stroke = style.stroke("stroke")
@@ -276,7 +304,7 @@ internal fun ChipFrame(
                     .dsNaturalWidth()
                     .defaultMinSize(minHeight = style.size(if (mini) "heightMini" else "height"))
                     .padding(horizontal = if (mini) DSTheme.space.sm else DSTheme.space.md, vertical = DSTheme.space.xxs),
-            horizontalArrangement = Arrangement.spacedBy(DSTheme.space.xs),
+            horizontalArrangement = Arrangement.spacedBy(gap),
             verticalAlignment = Alignment.CenterVertically,
         ) { content(style) }
     }

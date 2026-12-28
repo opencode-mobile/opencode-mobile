@@ -13,6 +13,8 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -22,6 +24,7 @@ import androidx.compose.ui.unit.offset
 import dev.opencode.designsystem.components.feedback.DSSpinner
 import dev.opencode.designsystem.components.feedback.DSSpinnerSize
 import dev.opencode.designsystem.components.layout.FillsRow
+import dev.opencode.designsystem.draw.DSDot
 import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSFixedSize
 import dev.opencode.designsystem.draw.DSGlyphMark
@@ -47,6 +50,8 @@ enum class DSButtonSize { regular, compact, medium, mini }
 
 enum class DSButtonWidth { hug, fill }
 
+enum class DSButtonWords { shown, hidden }
+
 /**
  * True for the action of an Inline Notice or a Banner. A `soft` button would clash with the message's own colour, so it is
  * `tonal` there.
@@ -68,6 +73,16 @@ internal fun DSComponentStyle.buttonInk(setting: String): Color? =
         else -> null
     }
 
+/** This fill of an outlined `secondary` button with its line in the [color] that `outlineColor` names, in place of `borderStrong`. */
+@Composable
+internal fun DSFill.outlinedIn(color: String): DSFill =
+    when (color) {
+        "faint" -> copy(border = DSTheme.colors.border)
+        "control" -> copy(border = DSTheme.colors.borderControl)
+        "label" -> copy(border = content)
+        else -> this
+    }
+
 /** What a button of the [emphasis] is filled with. `soft` has a colour of its own, the other fills take the style's. */
 @Composable
 internal fun DSComponentStyle.buttonFill(emphasis: DSButtonEmphasis): DSFill {
@@ -77,7 +92,11 @@ internal fun DSComponentStyle.buttonFill(emphasis: DSButtonEmphasis): DSFill {
         DSButtonEmphasis.secondary -> {
             val word = secondaryButtonFill(LocalDSInMessage.current)
             val fill = dsFill(word, DSTone.neutral, stroke)
-            if (word == "soft") fill else fill.copy(content = buttonInk("secondaryColor") ?: fill.content)
+            when (word) {
+                "soft" -> fill
+                "outline" -> fill.copy(content = buttonInk("secondaryColor") ?: fill.content).outlinedIn(option("outlineColor"))
+                else -> fill.copy(content = buttonInk("secondaryColor") ?: fill.content)
+            }
         }
         DSButtonEmphasis.tertiary -> {
             val fill = dsFill(option("tertiaryFill"), DSTone.neutral, stroke)
@@ -87,7 +106,11 @@ internal fun DSComponentStyle.buttonFill(emphasis: DSButtonEmphasis): DSFill {
     }
 }
 
-/** Starts an action. A long [label] takes more lines, broken between words. While [loading] it keeps its width, shows a spinner and takes no input. */
+/**
+ * Starts an action. A long [label] takes more lines, broken between words. While [loading] it keeps its width, shows a spinner and takes no
+ * input. With [words] `hidden` its [leadingIcon] stands alone and the label is what a screen reader says; it is for a button that stands
+ * with others. [leadingDot] is a dot of a colour of its own in place of the [leadingIcon], for a label that has one.
+ */
 @Composable
 fun DSButton(
     label: String,
@@ -101,6 +124,8 @@ fun DSButton(
     enabled: Boolean = true,
     loading: Boolean = false,
     look: DSButtonLook? = null,
+    words: DSButtonWords = DSButtonWords.shown,
+    leadingDot: Color? = null,
 ) {
     ButtonBody(
         label = label,
@@ -115,6 +140,8 @@ fun DSButton(
         enabled = enabled,
         loading = loading,
         look = look,
+        words = words,
+        leadingDot = leadingDot,
     )
 }
 
@@ -140,6 +167,8 @@ internal fun ButtonBody(
     tight: Boolean = false,
     ownHeight: Dp? = null,
     look: DSButtonLook? = null,
+    words: DSButtonWords = DSButtonWords.shown,
+    leadingDot: Color? = null,
 ) {
     val style = DSTheme.component("button", look.here())
     val spot = LocalDSBarSpot.current
@@ -163,13 +192,15 @@ internal fun ButtonBody(
     // In a field the words, or the glyph alone, may have to line up with the field's own.
     val room = if (inField) GlyphRoom(if (mini) space.sm else style.space("padX"), fill.isBare, (height - iconSize) / 2) else Modifier
     val side = if (mini) space.sm else style.space("padX")
+    val glyphAlone = words == DSButtonWords.hidden && leadingIcon != null && leadingDot == null
+    val named = if (glyphAlone) Modifier.semantics { contentDescription = label } else Modifier
     val fillWidth = if (width == DSButtonWidth.fill) FillsRow.fillMaxWidth() else Modifier
 
     DSPressable(
         onClick = onClick,
         fill = fill,
         shape = shape,
-        modifier = modifier.then(fillWidth).then(room),
+        modifier = modifier.then(fillWidth).then(room).then(named),
         elevation = style.elevation("elevation"),
         press = rememberDSPress(enabled = enabled, loading = loading),
         joined = joined || inField,
@@ -194,14 +225,16 @@ internal fun ButtonBody(
                 horizontalArrangement = Arrangement.spacedBy(if (mini) space.xs else space.sm, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                leadingIcon?.let { DSGlyphMark(it, iconSize) }
-                DSLabel(
-                    text = label,
-                    type = if (mini) style.textBetween("textMini") ?: DSTheme.type.labelSmall else style.text("text"),
-                    modifier = Modifier.weight(1f, fill = false),
-                    underline = fill.underline,
-                    align = TextAlign.Center,
-                )
+                if (leadingDot != null) DSDot(leadingDot) else leadingIcon?.let { DSGlyphMark(it, iconSize) }
+                if (!glyphAlone) {
+                    DSLabel(
+                        text = label,
+                        type = if (mini) style.textBetween("textMini") ?: DSTheme.type.labelSmall else style.text("text"),
+                        modifier = Modifier.weight(1f, fill = false),
+                        underline = fill.underline,
+                        align = TextAlign.Center,
+                    )
+                }
                 trailingIcon?.let { DSGlyphMark(it, iconSize) }
             }
         }
