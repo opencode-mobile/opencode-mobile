@@ -47,6 +47,20 @@ class V1AgentShellRemoteTest {
         }
 
     @Test
+    fun saysNothingBeforeTheMessagesLoad() =
+        runTest {
+            val loaded = messages.value
+            messages.value = emptyList()
+            val answers = mutableListOf<List<AgentShell>>()
+            val job = launch { remote.shells(session).take(1).toList(answers) }
+            yield()
+            messages.value = loaded
+            job.join()
+
+            assertEquals(1, answers.single().size)
+        }
+
+    @Test
     fun outputFollowsMetadataUntilThePartCompletes() =
         runTest {
             val shell = remote.shells(session).first().single()

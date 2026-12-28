@@ -481,6 +481,18 @@ struct SessionChatPillSlotsTests {
         #expect(items().isEmpty)
     }
 
+    /// The row under the messages stays when the finished turn's pill hands it to the suggestion.
+    @Test func tryDictationTakesOverFromATurnPillOnItsWayOut() {
+        var state = SessionChatUiState.initial(sessionID: "ses-1", sessionTitle: "Session")
+        state.workingIndicatorLabel = .idle
+        func items() -> [SessionChatActivityItem] {
+            SessionChatPillSlots.screenActivityItems(uiState: state, composerKind: .prompt, dictation: .invite)
+        }
+        #expect(items().isEmpty)
+        state.workingIndicatorFading = true
+        #expect(items() == [.dictation(.invite)])
+    }
+
     @Test func tryDictationShowsOnlyAloneAtTheEndWithTheKeyboardDown() {
         let invite = SessionChatActivityItem.dictation(.invite)
         #expect(SessionChatPillSlots.activity(items: [invite], keyboardVisible: false).primary == invite)

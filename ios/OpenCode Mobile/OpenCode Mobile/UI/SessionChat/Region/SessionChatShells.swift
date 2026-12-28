@@ -49,6 +49,8 @@ final class SessionChatShells {
         self.worktree = worktree
         self.repository = repository
         self.nowMs = nowMs
+        // Known from the first frame, so its pill does not push the messages up mid-open.
+        state.shells = repository.lastSeenRunning(sessionID: sessionID)
     }
 
     func start() {
@@ -80,7 +82,7 @@ final class SessionChatShells {
         guard sessionID != self.sessionID else { return }
         stop()
         self.sessionID = sessionID
-        state = SessionChatShellsRegionState()
+        state = SessionChatShellsRegionState(shells: repository.lastSeenRunning(sessionID: sessionID))
         onChange?()
     }
 
@@ -151,6 +153,7 @@ final class SessionChatShells {
     }
 
     private func apply(_ shells: [AgentShell]) {
+        repository.noteSeen(shells, sessionID: sessionID)
         var next = state
         next.shells = shells
         if var output = next.output {

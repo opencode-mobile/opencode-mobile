@@ -13,7 +13,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
@@ -72,6 +74,8 @@ internal class V1AgentShellRemote(
 ) : AgentShellRemote {
     override fun shells(session: AgentShellSession): Flow<List<AgentShell>> =
         session.messages
+            // Not loaded yet: no answer, rather than "no shells".
+            .dropWhile { it.isEmpty() }
             .map { adapter.shellsFromMessages(it, session.sessionId) }
             .distinctUntilChanged()
 
@@ -131,7 +135,8 @@ internal class V2AgentShellRemote(
                 }
             }
             launch { refresh(known, session) }
-            known.collect { send(it.shells) }
+            // Nothing until the first answer: an empty list here would say "no shells".
+            known.filter { it.isKnown }.collect { send(it.shells) }
         }.distinctUntilChanged()
 
     private suspend fun refresh(
@@ -139,7 +144,7 @@ internal class V2AgentShellRemote(
         session: AgentShellSession,
     ) {
         if (!supported()) {
-            known.value = V2ShellList()
+            known.value = V2ShellList(isKnown = true)
             return
         }
         known.update { it.startRefresh() }
@@ -207,6 +212,8 @@ internal data class V2ShellList(
     val createdDuringRefresh: Set<String> = emptySet(),
     /** List requests in flight. */
     val refreshes: Int = 0,
+    /** The server answered, has no shell routes, or an event told of a shell. */
+    val isKnown: Boolean = false,
 ) {
     val shells: List<AgentShell>
         get() = byId.values.toList()
@@ -224,6 +231,7 @@ internal data class V2ShellList(
                     val shell = adapter.fromInfo(event.info, canStop = true)
                     copy(
                         byId = byId + (shell.id to shell),
+                        isKnown = true,
                         createdDuringRefresh = if (refreshes > 0) createdDuringRefresh + shell.id else createdDuringRefresh,
                     )
                 }
@@ -270,6 +278,6 @@ internal data class V2ShellList(
             if (merged[shell.id]?.isRunning == false) continue
             merged[shell.id] = shell
         }
-        return copy(byId = merged).endRefresh()
+        return copy(byId = merged, isKnown = true).endRefresh()
     }
 }

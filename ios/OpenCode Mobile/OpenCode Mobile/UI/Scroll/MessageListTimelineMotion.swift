@@ -19,6 +19,8 @@ enum MessageListTimelineMotion {
     static let followGlideMaxViewports: CGFloat = 1.5
 
     static let arrivalDuration: TimeInterval = 0.26
+    /// How long the rows above a growing row take to make room for it.
+    static let rowEaseDuration: TimeInterval = 0.28
     /// How far an arriving row rises while it fades in. Android uses the same 12 dp.
     static let arrivalRise: CGFloat = 12
     /// Only the newest rows can arrive: the last message and the turn indicator below it.

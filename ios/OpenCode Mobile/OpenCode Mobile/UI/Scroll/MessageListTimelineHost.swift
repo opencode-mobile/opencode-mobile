@@ -130,6 +130,10 @@ where Item.ID == String {
     private var hasCompletedInitialScroll = false
     private var isRestoringOlderPrepend = false
     private var isSettlingInitialLoad = true
+    /// The rows of the first scroll to the end have been drawn: from here on an inset change
+    /// is seen, so it glides even while the open is still settling.
+    private var hasDrawnInitialRows = false
+    private var initialRowsLink: CADisplayLink?
     private var initialLoadSettlingTask: Task<Void, Never>?
     /// How long heights settle after open before growth may glide; tests shorten it.
     var initialLoadSettlingDuration: Duration = .milliseconds(MessageListTimelineDefaults.initialLoadSettlingMilliseconds)
@@ -149,10 +153,20 @@ where Item.ID == String {
     private var repinOnAdjustedInsetGeneration = 0
     private var isCoveredByNavigation = false
     private var lastLaidOutWidth: CGFloat = 0
-    /// Set when the width changes while the list follows the end, until the list next scrolls
-    /// for another reason. See `holdEndAfterWidthChange`.
-    private var isHoldingEndForWidth = false
-    private var widthHoldCorrections = 0
+    /// Rows on screen before the update or layout pass in progress. See `holdPlaceAfterLayout`.
+    private var heldRows: HeldRows? {
+        didSet { easedShifts = [:] }
+    }
+    /// How far each row was already eased since `heldRows` was captured.
+    private var easedShifts: [String: CGFloat] = [:]
+    /// Keeps `heldRows` from before a snapshot update through every layout pass that settles it.
+    private var isSettlingUpdate = false
+    /// Offset corrections in a row that still found the rows out of place.
+    private var holdCorrections = 0
+    /// `restLine` as of the last layout pass with rows; nil before the first.
+    private var laidOutRestLine: CGFloat?
+    /// UIKit is animating the offset to the end (the scroll-to-end pill).
+    private var isAnimatingScrollToEnd = false
     private var userScrollEndTask: Task<Void, Never>?
     /// User must drag toward oldest after the first paint before older pages load.
     private var pendingOlderLoadFromUserScroll = false
@@ -300,7 +314,6 @@ where Item.ID == String {
         repinAndGlideForInsetChange()
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
-            defer { self.pendingGlide = nil }
             guard wasPinned || self.scrollController?.isPinnedToEnd == true else { return }
             self.repinAndGlideForInsetChange()
         }
@@ -372,7 +385,7 @@ where Item.ID == String {
     /// Each visible row's frame in the collection view's viewport, keyed by item, not cell:
     /// the inset change can hand a cell to another item.
     private func visibleRowOffsets() -> [GlideRow]? {
-        guard hasCompletedInitialScroll, !isSettlingInitialLoad,
+        guard hasCompletedInitialScroll, hasDrawnInitialRows,
               !UIAccessibility.isReduceMotionEnabled,
               collectionView.bounds.height > 1
         else { return nil }
@@ -720,9 +733,9 @@ where Item.ID == String {
                 && !isSettlingInitialLoad
                 && scrollController?.isPinnedToEnd != true
                 && scrollController?.isProgrammaticScrolling != true
-                && !layoutAffecting.isEmpty
+                && (!layoutAffecting.isEmpty || newOrderedIDs != previousOrderedIDs)
             )
-        let visibleAnchor = shouldCaptureUnarmedAnchor ? captureVisibleAnchor() : nil
+        let visibleAnchor = shouldCaptureUnarmedAnchor ? captureVisibleAnchor(surviving: Set(newOrderedIDs)) : nil
         if isOlderPrepend {
             isRestoringOlderPrepend = true
         }
@@ -771,14 +784,6 @@ where Item.ID == String {
             guard let self else { return }
             self.dataSource.apply(snapshot, animatingDifferences: false) { [weak self] in
                 guard let self else { return }
-
-                if let visibleAnchor {
-                    if isOlderPrepend {
-                        self.settleOlderPrependAnchor(visibleAnchor)
-                    } else {
-                        self.restoreVisibleAnchor(visibleAnchor)
-                    }
-                }
 
                 let holdingUserPlace = self.isHoldingUserScrollPlace
                 let shouldStayPinned =
@@ -848,7 +853,18 @@ where Item.ID == String {
         diffableSnapshotApplyCount += 1
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        UIView.performWithoutAnimation(applySnapshot)
+        UIView.performWithoutAnimation {
+            heldRows = captureHeldRows()
+            isSettlingUpdate = true
+            applySnapshot()
+            // Both before this frame draws: the completion above runs on a later turn.
+            if let visibleAnchor, heldRows?.followsEnd != true {
+                settleVisibleAnchor(visibleAnchor)
+            } else {
+                settleAppliedUpdate()
+            }
+            isSettlingUpdate = false
+        }
         CATransaction.commit()
     }
 
@@ -859,7 +875,8 @@ where Item.ID == String {
         let offsetFromViewportTop: CGFloat
     }
 
-    private func captureVisibleAnchor() -> VisibleAnchor? {
+    /// The first visible row that is still there after the update.
+    private func captureVisibleAnchor(surviving ids: Set<String>) -> VisibleAnchor? {
         guard let collectionView, !orderedIDs.isEmpty else { return nil }
         let visible = collectionView.indexPathsForVisibleItems.sorted {
             $0.item < $1.item
@@ -869,7 +886,7 @@ where Item.ID == String {
             y: collectionView.contentOffset.y + collectionView.adjustedContentInset.top + 1
         )
         let indexPath =
-            visible.first
+            visible.first { $0.item < orderedIDs.count && ids.contains(orderedIDs[$0.item]) }
             ?? collectionView.indexPathForItem(at: probe)
             ?? IndexPath(item: 0, section: 0)
         guard indexPath.item < orderedIDs.count else { return nil }
@@ -907,12 +924,12 @@ where Item.ID == String {
         reportGeometry()
     }
 
-    /// Older rows enter at the layout's estimated height. Those that land in the
+    /// Rows enter at the layout's estimated height. Those that land in the
     /// viewport — e.g. in the rubber-band gap while the user is pulled past the
     /// oldest row — self-size on the next pass, and a single restore then drifts
     /// by their estimate error (the list "snapped back" about one turn). Lay out
     /// the visible region and re-anchor until the anchor row holds still.
-    private func settleOlderPrependAnchor(_ anchor: VisibleAnchor) {
+    private func settleVisibleAnchor(_ anchor: VisibleAnchor) {
         // Only a fling inside the content keeps its momentum. Pulled past the old
         // top edge, the in-flight motion is the bounce back to that edge (it
         // keeps adding its delta and would slide the rows the older page just
@@ -1023,7 +1040,7 @@ where Item.ID == String {
 
         if allowAnimation {
             stopFollowGlide()
-            isHoldingEndForWidth = false
+            isAnimatingScrollToEnd = remaining > 0.5
             // Animated scrolls must not sit inside performWithoutAnimation /
             // CATransaction.disableActions or UIKit cancels the animation.
             collectionView.setContentOffset(CGPoint(x: 0, y: bottomOffset), animated: true)
@@ -1031,6 +1048,7 @@ where Item.ID == String {
             // Following growth: the glide reaches the end over a few frames.
             return
         } else {
+            isAnimatingScrollToEnd = false
             CATransaction.begin()
             CATransaction.setDisableActions(true)
             UIView.performWithoutAnimation {
@@ -1111,55 +1129,161 @@ where Item.ID == String {
         }
     }
 
-    /// A new width (the iPad sidebar, rotation, a resized window) wraps every row again. Rows
-    /// resize over several layout passes, and UIKit moves the offset with the rows above. A
-    /// wider list only shrinks, so no content growth brings it back to the end (#1206): put it
-    /// back in the pass that moved it, before that frame draws.
-    private func holdEndAfterWidthChange() {
-        guard let collectionView, !isCoveredByNavigation else { return }
-        let width = collectionView.bounds.width
-        let widthChanged = abs(width - lastLaidOutWidth) > 0.5
-        if widthChanged {
-            isHoldingEndForWidth = lastLaidOutWidth > 0 && hasCompletedInitialScroll
-            widthHoldCorrections = 0
-            lastLaidOutWidth = width
+    // MARK: - Holding rows in place
+
+    /// Where the rows on screen were drawn, top to bottom, and what the viewport was then.
+    private struct HeldRows {
+        struct Row {
+            let id: String
+            let minY: CGFloat
+            let height: CGFloat
         }
-        guard isHoldingEndForWidth else { return }
-        guard scrollController?.isFollowingEnd == true,
-              !isHoldingUserScrollPlace,
-              pendingRevealID == nil,
-              !isRestoringOlderPrepend,
-              !collectionView.isDragging,
-              !collectionView.isDecelerating
-        else {
-            isHoldingEndForWidth = false
+
+        let rows: [Row]
+        /// Bottom of the area the list rests on, above the composer.
+        let restLine: CGFloat
+        /// The list was following the end, so it rests there rather than at the reader's place.
+        let followsEnd: Bool
+    }
+
+    private var restLine: CGFloat {
+        collectionView.bounds.height - collectionView.adjustedContentInset.bottom
+    }
+
+    /// The list rests at the end and nothing else is moving it.
+    private var isRestingAtEnd: Bool {
+        scrollController?.isFollowingEnd == true
+            && !isHoldingUserScrollPlace
+            && pendingRevealID == nil
+            && !isAnimatingScrollToEnd
+            && !collectionView.isDragging
+            && !collectionView.isDecelerating
+    }
+
+    /// Whether the last layout pass left the list at the end, or gliding there. Something else
+    /// that moved it since (a status bar tap, VoiceOver, a reveal) is not layout's to undo. The
+    /// rest line may have moved since too, with or without the offset following yet.
+    private var wasLeftAtEnd: Bool {
+        guard let laidOutRestLine, !isFollowGliding else { return true }
+        let gap = collectionView.contentSize.height - collectionView.contentOffset.y
+            - max(restLine, laidOutRestLine)
+        return gap <= 1
+    }
+
+    private func captureHeldRows() -> HeldRows? {
+        guard let collectionView, collectionView.bounds.height > 1 else { return nil }
+        // The cells themselves, not layout attributes: those may already be the new ones.
+        let viewport = collectionView.bounds
+        let rows = collectionView.subviews.compactMap { view -> HeldRows.Row? in
+            guard let cell = view as? MessageListTimelineHostCell, !cell.isHidden, let id = cell.itemID,
+                  cell.frame.maxY > viewport.minY, cell.frame.minY < viewport.maxY
+            else { return nil }
+            return HeldRows.Row(id: id, minY: cell.frame.minY - viewport.minY, height: cell.frame.height)
+        }
+        return HeldRows(
+            rows: rows.sorted { $0.minY < $1.minY },
+            restLine: restLine,
+            followsEnd: isRestingAtEnd && wasLeftAtEnd
+        )
+    }
+
+    private func holdPlaceBeforeLayout() {
+        guard !isSettlingUpdate else { return }
+        heldRows = captureHeldRows()
+    }
+
+    /// The one rule for where the list rests after an update or a layout pass, applied before
+    /// that frame draws. Following the end, the rows on screen move only by what grew below them.
+    /// History loading in above, a turn re-keyed when its earlier half joins it, a row resolving
+    /// its estimate or a new width leave the newest rows exactly where they were. Going by the
+    /// distance to the end instead took all of those for growth at the end: the list dropped by
+    /// their height and glided back.
+    private func holdPlaceAfterLayout() {
+        guard let collectionView, !isCoveredByNavigation, !orderedIDs.isEmpty else { return }
+        let width = collectionView.bounds.width
+        let widthChanged = lastLaidOutWidth > 0 && abs(width - lastLaidOutWidth) > 0.5
+        lastLaidOutWidth = width
+        defer { laidOutRestLine = restLine }
+        guard let held = heldRows, held.followsEnd, isRestingAtEnd, collectionView.bounds.height > 1 else {
+            holdCorrections = 0
             return
         }
-        if isFollowGliding {
-            // Growth at a settled width keeps its glide. A new width moves the end on every
-            // frame, and the glide would trail behind it with the newest row under the composer.
-            guard widthChanged else { return }
+        defer { if !widthChanged { easeRowsAboveGrowth(held) } }
+        updateBottomAlignmentInset()
+        let end = bottomContentOffsetY()
+        // A new width wraps every row again: nothing grew, whatever the rows' heights say.
+        let growth = widthChanged ? 0 : growthBelow(held, end: end)
+        var target = end
+        if growth > 0.5, canGlide(over: growth) {
+            target = end - growth
+            startFollowGlide(gap: growth)
+        } else {
+            // Nothing left to close, or too far to be worth animating.
             stopFollowGlide()
         }
-        let end = bottomContentOffsetY()
-        guard abs(collectionView.contentOffset.y - end) > 0.5 else {
-            widthHoldCorrections = 0
+        guard abs(collectionView.contentOffset.y - target) > 0.5 else {
+            holdCorrections = 0
             return
         }
-        // Each correction can bring in rows that still have to resize, so it may take a few
-        // passes. The limit only stops a layout that never settles.
-        guard widthHoldCorrections < MessageListTimelineDefaults.widthHoldCorrectionLimit else {
-            isHoldingEndForWidth = false
-            return
-        }
-        widthHoldCorrections += 1
+        // A correction can bring in rows that still have to resize, so it may take a few passes.
+        // The limit only stops a layout that never settles.
+        guard holdCorrections < MessageListTimelineDefaults.holdCorrectionLimit else { return }
+        holdCorrections += 1
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         UIView.performWithoutAnimation {
-            collectionView.setContentOffset(CGPoint(x: 0, y: end), animated: false)
+            collectionView.setContentOffset(CGPoint(x: 0, y: target), animated: false)
         }
         CATransaction.commit()
         reportGeometry()
+    }
+
+    /// Something grew or shrank between rows on screen: a reply streaming above a message that was
+    /// just sent, a notice inserted there. The newest row holds its place, so the rows above it
+    /// make the whole move, and they ease into it instead of stepping up by a line at a time.
+    private func easeRowsAboveGrowth(_ held: HeldRows) {
+        guard hasCompletedInitialScroll, !isSettlingInitialLoad, !UIAccessibility.isReduceMotionEnabled else { return }
+        var newestShift: CGFloat?
+        for row in held.rows.reversed() {
+            guard let indexPath = dataSource.indexPath(for: row.id),
+                  let attributes = collectionView.layoutAttributesForItem(at: indexPath)
+            else { continue }
+            let shift = row.minY - (attributes.frame.minY - collectionView.contentOffset.y)
+            guard let newestShift else {
+                newestShift = shift
+                continue
+            }
+            let distance = shift - newestShift - (easedShifts[row.id] ?? 0)
+            guard abs(distance) > 0.5, abs(distance) < collectionView.bounds.height / 2,
+                  let cell = collectionView.cellForItem(at: indexPath) as? MessageListTimelineHostCell
+            else { continue }
+            easedShifts[row.id, default: 0] += distance
+            cell.easeIn(from: distance, clipped: attributes.frame.height > row.height + 0.5)
+        }
+    }
+
+    /// How far resting at `end` would lift the lowest row that is still there: what grew below
+    /// its top. Zero when no row survived, so there is nothing on screen to move. A moved
+    /// composer or keyboard lifts the rows too, but that is the inset glide's motion.
+    private func growthBelow(_ held: HeldRows, end: CGFloat) -> CGFloat {
+        for row in held.rows.reversed() {
+            guard let indexPath = dataSource.indexPath(for: row.id),
+                  let attributes = collectionView.layoutAttributesForItem(at: indexPath)
+            else { continue }
+            return row.minY - (attributes.frame.minY - end) - (held.restLine - restLine)
+        }
+        return 0
+    }
+
+    /// Lays out an applied snapshot now, with the rows held in place. Diffable runs its completion
+    /// on a later turn, and a frame drawn before that showed the list wherever UIKit had left it.
+    private func settleAppliedUpdate() {
+        guard heldRows != nil, view.window != nil else { return }
+        for _ in 0..<MessageListTimelineDefaults.holdCorrectionLimit {
+            let offset = collectionView.contentOffset.y
+            collectionView.layoutIfNeeded()
+            guard abs(collectionView.contentOffset.y - offset) > 0.5 else { return }
+        }
     }
 
     private func armRepinOnAdjustedInsetChange() {
@@ -1169,6 +1293,7 @@ where Item.ID == String {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
             guard let self, self.repinOnAdjustedInsetGeneration == generation else { return }
             self.repinOnAdjustedInsetChange = false
+            self.pendingGlide = nil
         }
     }
 
@@ -1232,9 +1357,10 @@ where Item.ID == String {
         didFireOlderLoadThisGesture = false
         lastUserScrollOffsetY = scrollView.contentOffset.y
         repinOnAdjustedInsetChange = false
+        pendingGlide = nil
         // The user took over before the reveal landed: no flash.
         pendingRevealID = nil
-        isHoldingEndForWidth = false
+        isAnimatingScrollToEnd = false
     }
 
     func scrollViewDidEndDragging(_ scrollView: UIScrollView, willDecelerate decelerate: Bool) {
@@ -1263,6 +1389,7 @@ where Item.ID == String {
     }
 
     func scrollViewDidEndScrollingAnimation(_ scrollView: UIScrollView) {
+        isAnimatingScrollToEnd = false
         reportGeometry()
         finishPendingReveal()
     }
@@ -1290,7 +1417,8 @@ where Item.ID == String {
         }
 
         let collectionView = MessageListTimelineCollectionView(frame: view.bounds, collectionViewLayout: layout)
-        collectionView.onDidLayout = { [weak self] in self?.holdEndAfterWidthChange() }
+        collectionView.onWillLayout = { [weak self] in self?.holdPlaceBeforeLayout() }
+        collectionView.onDidLayout = { [weak self] in self?.holdPlaceAfterLayout() }
         collectionView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         collectionView.backgroundColor = .clear
         collectionView.alwaysBounceVertical = true
@@ -1400,7 +1528,8 @@ where Item.ID == String {
             return
         }
         updateBottomAlignmentInset()
-        if grewBy > 0.5 {
+        // `holdPlaceAfterLayout` places a list that rests at the end once the pass is done.
+        if grewBy > 0.5, heldRows?.followsEnd != true || !isRestingAtEnd {
             // Anchor as soon as we have items, including before the first
             // scroll-to-end completion callback runs.
             if hasCompletedInitialScroll
@@ -1581,6 +1710,17 @@ where Item.ID == String {
             if distance > limit { stopFollowGlide() }
             return isFollowGliding && distance > 0.5
         }
+        startFollowGlide(gap: distance)
+        return true
+    }
+
+    private func canGlide(over distance: CGFloat) -> Bool {
+        canFollowGlide && distance <= collectionView.bounds.height * MessageListTimelineMotion.followGlideMaxViewports
+    }
+
+    private func startFollowGlide(gap: CGFloat) {
+        followGlideGap = gap
+        isAnimatingScrollToEnd = false
         if followGlideLink == nil {
             let proxy = MessageListTimelineDisplayLinkProxy(owner: self) { owner, link in
                 owner.stepFollowGlide(link)
@@ -1594,10 +1734,8 @@ where Item.ID == String {
             followGlideVelocity = 0
             link.add(to: .main, forMode: .common)
             followGlideLink = link
+            reportGeometry()
         }
-        followGlideGap = distance
-        reportGeometry()
-        return true
     }
 
     private func stepFollowGlide(_ link: CADisplayLink) {
@@ -1704,8 +1842,28 @@ where Item.ID == String {
         }
     }
 
+    /// Waits until the rows have been on screen for a frame: insets still being measured for
+    /// that first frame (the composer) are applied at once.
+    private func noteInitialRowsDrawn() {
+        hasDrawnInitialRows = false
+        initialRowsLink?.invalidate()
+        var frames = 0
+        let proxy = MessageListTimelineDisplayLinkProxy(owner: self) { owner, link in
+            guard owner.viewIfLoaded?.window != nil else { return }
+            frames += 1
+            guard frames >= MessageListTimelineDefaults.initialRowsDrawnFrames else { return }
+            owner.hasDrawnInitialRows = true
+            owner.initialRowsLink = nil
+            link.invalidate()
+        }
+        let link = CADisplayLink(target: proxy, selector: #selector(MessageListTimelineDisplayLinkProxy.step(_:)))
+        link.add(to: .main, forMode: .common)
+        initialRowsLink = link
+    }
+
     private func beginInitialLoadSettling() {
         isSettlingInitialLoad = true
+        noteInitialRowsDrawn()
         initialLoadSettlingTask?.cancel()
         initialLoadSettlingTask = Task { @MainActor in
             try? await Task.sleep(for: self.initialLoadSettlingDuration)

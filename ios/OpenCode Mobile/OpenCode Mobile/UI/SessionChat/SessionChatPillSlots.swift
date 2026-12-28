@@ -215,9 +215,11 @@ enum SessionChatPillSlots {
         return items
     }
 
-    /// No turn or draft under way, so a suggestion doesn't get in the way.
+    /// No turn or draft under way, so a suggestion doesn't get in the way. A turn pill
+    /// on its way out counts as gone: the suggestion takes its row over, instead of the row
+    /// closing and opening again under the messages.
     private static func isQuietForSuggestion(_ uiState: SessionChatUiState) -> Bool {
-        uiState.workingIndicatorLabel == nil
+        (uiState.workingIndicatorLabel == nil || uiState.workingIndicatorFading)
             && uiState.sessionStatusLabel == nil
             && uiState.composer.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             && uiState.composer.attachments.isEmpty

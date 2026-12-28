@@ -2435,10 +2435,14 @@ internal fun sessionChatActivityItems(
         }
     }
 
-/** No turn, dictation or draft under way, so a suggestion doesn't get in the way. */
+/**
+ * No turn, dictation or draft under way, so a suggestion doesn't get in the way.
+ * A turn pill on its way out counts as gone: the suggestion takes its row over, instead of the
+ * row closing and opening again under the messages.
+ */
 private val SessionChatUiState.isQuietForSuggestion: Boolean
     get() =
-        workingIndicatorLabel == null &&
+        (workingIndicatorLabel == null || workingIndicatorFading) &&
             sessionStatusLabel == null &&
             dictation == null &&
             composer.text.isBlank() &&
