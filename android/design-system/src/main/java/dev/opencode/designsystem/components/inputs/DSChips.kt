@@ -46,6 +46,7 @@ import dev.opencode.designsystem.draw.losesItsInk
 import dev.opencode.designsystem.draw.scrollWithRoom
 import dev.opencode.designsystem.draw.selected
 import dev.opencode.designsystem.draw.selectedOnGlass
+import dev.opencode.designsystem.spec.DSChipsLook
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
@@ -80,8 +81,9 @@ fun DSChips(
     accessibilityLabel: String? = null,
     leading: (@Composable () -> Unit)? = null,
     scrollInset: Dp = LocalDSEdgeInset.current,
+    look: DSChipsLook? = null,
 ) {
-    val style = DSTheme.component("chips")
+    val style = DSTheme.component("chips", look)
     val gap = style.space("gap")
     val group =
         Modifier
@@ -90,7 +92,7 @@ fun DSChips(
     val chips: @Composable () -> Unit = {
         items.forEachIndexed { index, chip ->
             ForcedStateFor(index == 0) {
-                Chip(chip, index in selected, selection, enabled) {
+                Chip(chip, index in selected, selection, enabled, style) {
                     onPress(index)
                     when (selection) {
                         DSChipsSelection.single -> onSelectedChange(setOf(index))
@@ -183,6 +185,7 @@ private fun Chip(
     isSelected: Boolean,
     selection: DSChipsSelection,
     enabled: Boolean,
+    style: DSComponentStyle,
     onClick: () -> Unit,
 ) {
     val state =
@@ -202,7 +205,8 @@ private fun Chip(
                 DSChipsSelection.none -> Role.Button
             },
         modifier = state,
-    ) { style ->
+        style = style,
+    ) {
         val solid = isSelected && style.option("selectedFill") == "outline" && losesItsInk()
         chip.leadingIcon?.let { DSGlyphMark(it, DSTheme.size.iconSm, solid = solid) }
         DSLabel(chip.label, style.text("text"), Modifier.weight(1f, fill = false), maxLines = 1)
@@ -234,9 +238,9 @@ internal fun ChipFrame(
     role: Role,
     modifier: Modifier = Modifier,
     isError: Boolean = false,
+    style: DSComponentStyle = DSTheme.component("chips"),
     content: @Composable RowScope.(DSComponentStyle) -> Unit,
 ) {
-    val style = DSTheme.component("chips")
     val stroke = style.stroke("stroke")
     val usual = style.chipFill(filled)
     val fill =

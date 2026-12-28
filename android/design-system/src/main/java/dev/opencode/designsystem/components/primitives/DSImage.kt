@@ -25,6 +25,7 @@ import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.spec.DSGlyph
+import dev.opencode.designsystem.spec.DSImageLook
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.dsShape
 
@@ -62,8 +63,9 @@ fun DSImage(
     ratio: DSImageRatio = DSImageRatio.square,
     state: DSImageState = if (source == null) DSImageState.loading else DSImageState.loaded,
     placeholder: DSGlyph = DSGlyph.image,
+    look: DSImageLook? = null,
 ) {
-    val style = DSTheme.component("image")
+    val style = DSTheme.component("image", look)
     val bare = LocalDSBareImage.current
     val thumbnail = LocalDSThumbnail.current
     val radius = style.radius("radius")

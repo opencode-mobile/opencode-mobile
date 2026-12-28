@@ -90,6 +90,7 @@ internal fun ComponentPage(
                     VariantsSection(spec, sample, Modifier.starts(tabs, 0))
                     StatesSection(spec, sample, Modifier.starts(tabs, 1))
                     PageSection(SECTIONS[2], Modifier.starts(tabs, 2)) {
+                        LooksRow(spec)
                         SettingsTable(spec)
                         sample.settings?.invoke()
                     }
@@ -234,6 +235,7 @@ private fun SettingRow(
 ) {
     val source =
         when (setting.source) {
+            DSSettingSource.Look -> "set by the look"
             DSSettingSource.Style -> "set by the style"
             DSSettingSource.ParentStyle -> "set by the style, on the parent"
             DSSettingSource.CatalogDefault -> "default"

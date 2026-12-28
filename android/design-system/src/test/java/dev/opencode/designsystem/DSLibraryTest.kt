@@ -1,6 +1,7 @@
 package dev.opencode.designsystem
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -100,6 +101,44 @@ class DSLibraryTest {
     }
 
     @Test
+    fun `every path of a glyph can be read`() {
+        library.defaultStyle.icons.values.forEach { icon ->
+            icon.paths.forEach { assertTrue(icon.id, PathParser().parsePathString(it).toNodes().size > 1) }
+        }
+    }
+
+    @Test
+    fun `an app's own glyph is found by its name once it is registered`() {
+        assertThrows(IllegalArgumentException::class.java) { DSGlyph.register("scooter", listOf("M4 18h16")) }
+        assertThrows(
+            IllegalArgumentException::class.java,
+        ) { DSGlyph.register("app.scooter", listOf("M4 18h16"), solid = true, filled = listOf(1)) }
+        assertNull(DSGlyph.registered("app.scooter"))
+        DSGlyph.register("app.scooter", listOf("M4 18h16", "M6 6h4v4H6Z"), solid = true)
+        assertEquals(DSGlyph.own("app.scooter"), DSGlyph.own("app.scooter"))
+        assertEquals(listOf(0, 1), DSGlyph.registered("app.scooter")?.filled)
+        assertFalse(DSGlyph.own("app.scooter") in DSGlyph.entries)
+        DSGlyph.register("app.scooter", listOf("M4 4h16v16H4Z"), shape = true)
+        assertTrue(DSGlyph.registered("app.scooter")?.shape == true)
+    }
+
+    @Test
+    fun `every look of a style is one of the catalogue's names or its own`() {
+        library.styles.forEach { style ->
+            library.catalog.components.forEach { component ->
+                style.looks(component.id).keys.filter { it !in component.looks }.forEach { name ->
+                    val inherited =
+                        component.extends
+                            ?.let { library.catalog.component(it) }
+                            ?.looks
+                            .orEmpty()
+                    assertTrue("${style.id} ${component.id} $name", name in inherited || name.startsWith("${style.id}."))
+                }
+            }
+        }
+    }
+
+    @Test
     fun `only glyphs that read filled in have a solid form`() {
         val icons = library.defaultStyle.icons
         listOf("home", "bell", "play", "bookmark").forEach { assertTrue(it, icons.getValue(it).solid) }
@@ -165,7 +204,13 @@ class DSLibraryTest {
         entries: EnumEntries<*>,
     ) = assertEquals(
         "$component.$variant",
-        CatalogPending.drawn(library.catalog.component(component)?.variants?.get(variant), "$component.$variant"),
+        CatalogPending.drawn(
+            library.catalog
+                .component(component)
+                ?.variants
+                ?.get(variant),
+            "$component.$variant",
+        ),
         entries.map { it.name },
     )
 }

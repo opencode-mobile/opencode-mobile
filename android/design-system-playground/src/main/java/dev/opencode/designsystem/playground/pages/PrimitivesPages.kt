@@ -27,6 +27,7 @@ import dev.opencode.designsystem.components.primitives.DSFocusRing
 import dev.opencode.designsystem.components.primitives.DSIcon
 import dev.opencode.designsystem.components.primitives.DSIconFill
 import dev.opencode.designsystem.components.primitives.DSIconSize
+import dev.opencode.designsystem.components.primitives.DSIconTone
 import dev.opencode.designsystem.components.primitives.DSImage
 import dev.opencode.designsystem.components.primitives.DSImageFit
 import dev.opencode.designsystem.components.primitives.DSImageRatio
@@ -48,7 +49,10 @@ val PrimitivesPages: PageMap =
         "text" to
             ComponentSample { DSText("The quick brown fox", role = it.variant("role"), tone = it.variant("tone"), enabled = it.enabled) },
         "icon" to
-            ComponentSample(extra = { SolidIcons() }) {
+            ComponentSample(extra = {
+                SolidIcons()
+                OwnIcons()
+            }) {
                 DSIcon(DSGlyph.check, size = it.variant("size"), tone = it.variant("tone"), fill = it.variant("fill"), enabled = it.enabled)
             },
         "surface" to
@@ -76,6 +80,29 @@ private fun SolidIcons() =
         SpecimenRow {
             listOf(DSGlyph.home, DSGlyph.bell, DSGlyph.pin, DSGlyph.lock, DSGlyph.play).forEach { glyph ->
                 Specimen(glyph.name) { DSIcon(glyph, size = DSIconSize.large, fill = DSIconFill.solid) }
+            }
+        }
+    }
+
+/** Two that this app brings: one of lines, which can be solid, and one made of filled areas. */
+private val ownGlyphs: List<DSGlyph> by lazy {
+    val kite = listOf("M12 2.5 19 10l-7 8-7-8Z", "M12 18c0 2-3 1.5-3 3.5")
+    DSGlyph.register("app.kite", kite, mirror = true, solid = true, filled = listOf(0))
+    DSGlyph.register("app.tiles", listOf("M3 3h8v8H3Z", "M13 3h8v8h-8Z", "M3 13h8v8H3Z", "M13 13h8v8h-8ZM16 16v2h2v-2Z"), shape = true)
+    listOf(DSGlyph.own("app.kite"), DSGlyph.own("app.tiles"))
+}
+
+@Composable
+private fun OwnIcons() =
+    Block("a glyph of the app's own, beside a library one") {
+        (listOf(DSGlyph.pin) + ownGlyphs).forEach { glyph ->
+            Specimen(glyph.name) {
+                Row(horizontalArrangement = Arrangement.spacedBy(DSTheme.space.lg), verticalAlignment = Alignment.CenterVertically) {
+                    DSIconSize.entries.forEach { DSIcon(glyph, size = it) }
+                    DSIcon(glyph, tone = DSIconTone.muted)
+                    DSIcon(glyph, tone = DSIconTone.accent)
+                    DSIcon(glyph, size = DSIconSize.large, fill = DSIconFill.solid)
+                }
             }
         }
     }

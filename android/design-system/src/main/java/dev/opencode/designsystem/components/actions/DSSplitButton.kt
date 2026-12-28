@@ -47,6 +47,7 @@ import dev.opencode.designsystem.draw.dsPressMotion
 import dev.opencode.designsystem.draw.focusRingRoom
 import dev.opencode.designsystem.draw.focusShape
 import dev.opencode.designsystem.draw.rememberDSPress
+import dev.opencode.designsystem.spec.DSButtonLook
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.LocalDSContentColor
@@ -68,8 +69,9 @@ fun DSSplitButton(
     menuGlyph: DSGlyph = DSGlyph.chevronDown,
     menuOpen: Boolean = false,
     enabled: Boolean = true,
+    look: DSButtonLook? = null,
 ) {
-    val style = DSTheme.component("splitButton")
+    val style = DSTheme.component("splitButton", look)
     val stroke = style.stroke("stroke")
     val fill =
         when (emphasis) {

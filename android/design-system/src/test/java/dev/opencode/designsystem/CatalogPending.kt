@@ -110,11 +110,10 @@ internal object CatalogPending {
         )
 
     /** Owed too, but no test can see it. Whoever draws it takes it off by hand. */
-    val byHand =
-        setOf(
-            "looks",
-            "a glyph of the app's own",
-        )
+    val byHand = emptySet<String>()
+
+    /** What has looks and does not take one yet. */
+    val looks = setOf("topBar", "tabs", "bottomSheet", "modal", "screenScaffold")
 
     /** The options of a variant that are drawn: `drawn(options, "badge.kind")`. */
     fun drawn(

@@ -26,6 +26,7 @@ import dev.opencode.designsystem.draw.DSTone
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsNaturalWidth
 import dev.opencode.designsystem.draw.rememberDSPress
+import dev.opencode.designsystem.spec.DSButtonLook
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
@@ -59,11 +60,12 @@ fun DSButton(
     trailingIcon: DSGlyph? = null,
     enabled: Boolean = true,
     loading: Boolean = false,
+    look: DSButtonLook? = null,
 ) {
     ButtonBody(
         label = label,
         onClick = onClick,
-        shape = DSTheme.component("button").shape("radius"),
+        shape = DSTheme.component("button", look).shape("radius"),
         modifier = modifier,
         emphasis = emphasis,
         size = size,
@@ -72,6 +74,7 @@ fun DSButton(
         trailingIcon = trailingIcon,
         enabled = enabled,
         loading = loading,
+        look = look,
     )
 }
 
@@ -96,8 +99,9 @@ internal fun ButtonBody(
     joined: Boolean = false,
     tight: Boolean = false,
     ownHeight: Dp? = null,
+    look: DSButtonLook? = null,
 ) {
-    val style = DSTheme.component("button")
+    val style = DSTheme.component("button", look)
     val inMessage = LocalDSInMessage.current
     val spot = LocalDSBarSpot.current
     LocalDSRowButtons.current?.Note()

@@ -1,5 +1,6 @@
 package dev.opencode.designsystem.draw
 
+import android.util.Log
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -20,7 +21,9 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
+import dev.opencode.designsystem.BuildConfig
 import dev.opencode.designsystem.spec.DSGlyph
+import dev.opencode.designsystem.spec.DSIconSpec
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.LocalDSContentColor
 
@@ -37,8 +40,8 @@ internal fun DSGlyphMark(
     /** The width of the line as a share of the size, where it is not the style's. */
     lineWidth: Float? = null,
 ) {
-    val spec = DSTheme.style.icons.getValue(glyph.name)
-    val filled = solid && spec.solid
+    val spec = glyph.drawing()
+    val filled = spec != null && (spec.shape || solid && spec.solid)
     val ink = inkOnGlass(color, DSMark.glyph)
     val stroke = Stroke(lineWidth?.times(GRID) ?: DSTheme.iconStrokeWidth, cap = StrokeCap.Round, join = StrokeJoin.Round)
     val label =
@@ -52,12 +55,13 @@ internal fun DSGlyphMark(
         }
     Spacer(
         modifier.then(label).size(size).drawBehind {
+            if (spec == null) return@drawBehind
             val unit = this.size.minDimension / GRID
             val flip = if (spec.mirror && layoutDirection == LayoutDirection.Rtl) -1f else 1f
             scale(scaleX = flip, scaleY = 1f) {
                 scale(unit, pivot = Offset.Zero) {
                     if (filled) drawPath(spec.solidPath, ink)
-                    drawPath(spec.path, ink, style = stroke)
+                    if (!spec.shape) drawPath(spec.path, ink, style = stroke)
                 }
             }
         },
@@ -71,18 +75,30 @@ internal fun DSGlyphDisc(
     size: Dp,
     color: Color,
 ) {
-    val spec = DSTheme.style.icons.getValue(glyph.name)
+    val spec = glyph.drawing()
     val stroke = Stroke(DSTheme.iconStrokeWidth, cap = StrokeCap.Round, join = StrokeJoin.Round)
     val ink = inkOnGlass(color, DSMark.glyph)
     Spacer(
         // The cut must reach only the disc, so the two are drawn apart from the rest.
         Modifier.size(size).graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawBehind {
             drawCircle(ink)
+            if (spec == null) return@drawBehind
             scale(this.size.minDimension / GRID, pivot = Offset.Zero) {
                 drawPath(spec.path, Color.Black, style = stroke, blendMode = BlendMode.Clear)
             }
         },
     )
+}
+
+/** What is drawn for this glyph. Null for a name nobody registered. */
+@Composable
+private fun DSGlyph.drawing(): DSIconSpec? {
+    val spec = DSTheme.style.icons[name] ?: DSGlyph.registered(name)
+    if (spec == null) {
+        if (BuildConfig.DEBUG) error("Design system: no glyph is called \"$name\". An app's own needs DSGlyph.register first")
+        Log.e("DesignSystem", "no glyph is called \"$name\"")
+    }
+    return spec
 }
 
 private const val GRID = 24f

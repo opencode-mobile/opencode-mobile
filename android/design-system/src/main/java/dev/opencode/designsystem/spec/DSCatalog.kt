@@ -42,6 +42,8 @@ class DSComponentSpec(
     val variants: Map<String, List<String>> = emptyMap(),
     val states: List<String> = emptyList(),
     val content: List<String> = emptyList(),
+    /** The common names of its looks. A style may define any of them, and names of its own. */
+    val looks: List<String> = emptyList(),
     val style: Map<String, DSSettingSpec> = emptyMap(),
 )
 

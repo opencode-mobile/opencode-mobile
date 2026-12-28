@@ -42,6 +42,7 @@ import dev.opencode.designsystem.draw.outset
 import dev.opencode.designsystem.draw.rememberDSPress
 import dev.opencode.designsystem.spec.DSElevation
 import dev.opencode.designsystem.spec.DSGlyph
+import dev.opencode.designsystem.spec.DSIconButtonLook
 import dev.opencode.designsystem.spec.DSPressStyle
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
@@ -68,11 +69,13 @@ fun DSIconButton(
     loading: Boolean = false,
     glyphFill: DSIconFill = DSIconFill.outline,
     label: DSIconButtonLabel = DSIconButtonLabel.hidden,
+    look: DSIconButtonLook? = null,
 ) {
     val glyphSize = if (size == DSIconButtonSize.compact) DSTheme.size.iconSm else DSTheme.size.iconMd
     if (label == DSIconButtonLabel.below) {
-        val style = DSTheme.component("iconButton")
+        val style = DSTheme.component("iconButton", look)
         LabelledIconButton(
+            style = style,
             label = accessibilityLabel,
             onClick = onClick,
             fill = style.labelledIconButtonFill(emphasis),
@@ -82,7 +85,7 @@ fun DSIconButton(
         ) { IconButtonMark(glyph, glyphSize, size, loading, glyphFill) }
         return
     }
-    SizedIconButton(glyph, glyphSize, accessibilityLabel, onClick, modifier, emphasis, size, enabled, loading, glyphFill)
+    SizedIconButton(glyph, glyphSize, accessibilityLabel, onClick, modifier, emphasis, size, enabled, loading, glyphFill, look)
 }
 
 /** A [DSIconButton] whose glyph has a size of its own, as in a Top Bar with `actionGlyph`. */
@@ -98,8 +101,9 @@ internal fun SizedIconButton(
     enabled: Boolean = true,
     loading: Boolean = false,
     glyphFill: DSIconFill = DSIconFill.outline,
+    look: DSIconButtonLook? = null,
 ) {
-    val style = DSTheme.component("iconButton")
+    val style = DSTheme.component("iconButton", look)
     val side = style.size(if (size == DSIconButtonSize.compact) "sizeCompact" else "size")
     val hangs = LocalDSRowEnd.current && (emphasis == DSIconButtonEmphasis.tertiary || emphasis == DSIconButtonEmphasis.danger)
 
@@ -163,6 +167,7 @@ internal fun DSComponentStyle.iconButtonLabelColor(): Color =
  */
 @Composable
 private fun LabelledIconButton(
+    style: DSComponentStyle,
     label: String,
     onClick: () -> Unit,
     fill: DSFill,
@@ -171,7 +176,6 @@ private fun LabelledIconButton(
     modifier: Modifier,
     mark: @Composable () -> Unit,
 ) {
-    val style = DSTheme.component("iconButton")
     val shape = style.shape("radius")
     val elevation = style.elevation("elevation")
     // Scaling shrinks the two together. Sinking moves the shape alone, onto its shadow.

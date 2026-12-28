@@ -21,6 +21,7 @@ class DSStyle internal constructor(
     val catalog: DSCatalog,
     internal val icons: Map<String, DSIconSpec>,
     private val components: Map<String, Map<String, String>>,
+    private val looks: Map<String, Map<String, Map<String, String>>>,
     private val glass: DSGlassFile,
 ) {
     /** The theme with this id, or the style's first one. */
@@ -28,11 +29,16 @@ class DSStyle internal constructor(
 
     /**
      * Every setting [componentId] reads, its parent's included, with the value this style gives it. The order is the
-     * spec's: style override, the parent's style override, catalogue default, the parent's catalogue default.
+     * spec's: the [look] when the style defines it, the parent's look of that name, style override, the parent's style override,
+     * catalogue default, the parent's catalogue default.
      */
-    fun settings(componentId: String): List<DSSetting> {
+    fun settings(
+        componentId: String,
+        look: String? = null,
+    ): List<DSSetting> {
         val lineage = catalog.lineage(componentId)
         val keys = lineage.flatMap { it.style.keys }.distinct()
+        val changed = look?.let { looks(componentId)[it] }.orEmpty()
         return keys.map { key ->
             val declaring = lineage.first { key in it.style }
             val overriding = lineage.firstOrNull { components[it.id]?.containsKey(key) == true }
@@ -40,9 +46,10 @@ class DSStyle internal constructor(
             DSSetting(
                 key = key,
                 spec = spec,
-                value = overriding?.let { components.getValue(it.id).getValue(key) } ?: spec.default,
+                value = changed[key] ?: overriding?.let { components.getValue(it.id).getValue(key) } ?: spec.default,
                 source =
                     when {
+                        key in changed -> DSSettingSource.Look
                         overriding == null && declaring.id == componentId -> DSSettingSource.CatalogDefault
                         overriding == null -> DSSettingSource.ParentDefault
                         overriding.id == componentId -> DSSettingSource.Style
@@ -50,6 +57,20 @@ class DSStyle internal constructor(
                     },
             )
         }
+    }
+
+    /**
+     * The looks this style defines for [componentId], its parent's included, with the settings each changes: the common names in the
+     * catalogue's order, then the style's own.
+     */
+    fun looks(componentId: String): Map<String, Map<String, String>> {
+        val lineage = catalog.lineage(componentId)
+        val named = lineage.map { looks[it.id].orEmpty() }
+        val common = lineage.flatMap { it.looks }.distinct()
+        val names = named.flatMap { it.keys }.distinct()
+        // What the component says itself comes over what its parent does.
+        return (common.filter { it in names } + (names - common.toSet()))
+            .associateWith { name -> named.asReversed().fold(emptyMap()) { all, looks -> all + looks[name].orEmpty() } }
     }
 
     /** This style with some component settings changed, by component id and key. For galleries and tests, not for app code. */
@@ -71,6 +92,7 @@ class DSStyle internal constructor(
             catalog = catalog,
             icons = icons,
             components = components + changes.mapValues { (component, settings) -> components[component].orEmpty() + settings },
+            looks = looks,
             glass = glass,
         )
 
@@ -101,7 +123,7 @@ class DSColorTheme internal constructor(
 }
 
 /** Where a resolved setting's value came from, in the order they are tried. */
-enum class DSSettingSource { Style, ParentStyle, CatalogDefault, ParentDefault }
+enum class DSSettingSource { Look, Style, ParentStyle, CatalogDefault, ParentDefault }
 
 /** One resolved setting: [value] is a step name or one of the options. */
 @Immutable

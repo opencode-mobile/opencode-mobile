@@ -53,6 +53,17 @@ class CatalogCoverageTest {
         assertOwed("no code reads it", missing, CatalogPending.settings)
     }
 
+    @Test
+    fun `every common look has a constant, and what has looks takes one`() {
+        val missing =
+            built.filter { it.looks.isNotEmpty() }.flatMap { component ->
+                val constants = sources.constants("DS${component.typeName}Look")
+                assertEquals(component.id, component.looks, constants)
+                listOf(component.id).filter { "look" !in sources.parameters(component) }
+            }
+        assertOwed("takes no look", missing, CatalogPending.looks)
+    }
+
     /** What is missing against what is known to be: a new name fails, and so does one on the list that is drawn after all. */
     private fun assertOwed(
         what: String,
@@ -137,6 +148,12 @@ private class Sources {
             .filter { it.isNotEmpty() }
     }
 
+    /** The public constants of the class called [name]. */
+    fun constants(name: String): List<String> {
+        val body = files.values.firstNotNullOfOrNull { Regex("""(?s)value class $name .*?companion object \{(.*?)fun own""").find(it) }
+        return Regex("""val (\w+) =""").findAll(body?.groupValues?.get(1).orEmpty()).map { it.groupValues[1] }.toList()
+    }
+
     /** What the public functions and classes in the component's file take. */
     fun parameters(component: DSComponentSpec): Set<String> {
         val code = files["DS${component.typeName}"].orEmpty()
@@ -163,7 +180,7 @@ private class Sources {
         also: List<String>,
     ): String =
         files
-            .filter { (name, code) -> name == "DS${component.typeName}" || name in also || "component(\"${component.id}\")" in code }
+            .filter { (name, code) -> name == "DS${component.typeName}" || name in also || "component(\"${component.id}\"" in code }
             .values
             .joinToString("\n")
 }

@@ -8,6 +8,7 @@ import androidx.compose.ui.unit.Dp
 import dev.opencode.designsystem.BuildConfig
 import dev.opencode.designsystem.spec.DSColors
 import dev.opencode.designsystem.spec.DSElevation
+import dev.opencode.designsystem.spec.DSLook
 import dev.opencode.designsystem.spec.DSScale
 import dev.opencode.designsystem.spec.DSStyle
 import dev.opencode.designsystem.spec.DSTypeRole
@@ -23,8 +24,9 @@ class DSComponentStyle internal constructor(
     private val style: DSStyle,
     private val colors: DSColors,
     internal val refusesGlass: Boolean = false,
+    look: DSLook? = null,
 ) {
-    private val settings = style.settings(id).associateBy { it.key }
+    private val settings = style.settings(id, look?.name).associateBy { it.key }
 
     /** Key of the custom drawing this style names, for `DSRendered`. */
     val renderer: String? = style.renderer(id)

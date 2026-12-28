@@ -56,6 +56,7 @@ import dev.opencode.designsystem.draw.outset
 import dev.opencode.designsystem.draw.rememberDSPress
 import dev.opencode.designsystem.draw.selectedOnGlass
 import dev.opencode.designsystem.spec.DSGlyph
+import dev.opencode.designsystem.spec.DSListItemLook
 import dev.opencode.designsystem.spec.DSTypeRole
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
@@ -100,13 +101,14 @@ fun DSListItem(
     onClick: (() -> Unit)? = null,
     titleIcon: DSGlyph? = null,
     titleIconLabel: String? = null,
+    look: DSListItemLook? = null,
 ) {
-    val style = DSTheme.component("listItem")
+    val style = DSTheme.component("listItem", look)
     val mark = style.option("selected").takeIf { selected }
     val fill = style.rowFill(mark)
     val washed = fill.material == DSFillMaterial.wash
     val shape = if (LocalDSInBlock.current) LocalDSRowShape.current else style.shape("selectedRadius")
-    val inset = rowInset()
+    val inset = rowInset(style)
     val placed = modifier.focusShape(isControl = false, isChosen = selected).outset(start = inset.outset, end = inset.outset)
     // The control dims itself, so the row dims only what is around it.
     val holdsControl = leading == DSListItemLeading.control || trailing == DSListItemTrailing.control

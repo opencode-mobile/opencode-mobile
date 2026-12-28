@@ -78,7 +78,9 @@ import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsFocusRing
 import dev.opencode.designsystem.draw.rememberDSPress
+import dev.opencode.designsystem.spec.DSChipsLook
 import dev.opencode.designsystem.spec.DSGlyph
+import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
 import androidx.compose.runtime.key as keyed
 
@@ -100,9 +102,10 @@ fun DSInputChips(
     enabled: Boolean = true,
     error: Boolean = false,
     accessibilityLabel: String? = null,
+    look: DSChipsLook? = null,
 ) {
-    val look = DSTheme.component("textInput").inputLook()
-    val style = DSTheme.component("inputChips")
+    val frame = DSTheme.component("textInput").inputLook()
+    val style = DSTheme.component("inputChips", look)
     val space = DSTheme.space
     val height = style.size("height")
     val press = rememberInputPress(enabled)
@@ -141,14 +144,14 @@ fun DSInputChips(
         if (new.isNotEmpty()) onTokensChange(tokens + new.map { DSChip(it) })
         return typed.isNotBlank()
     }
-    val pad = maxOf(space.xs, (look.height - height) / 2)
-    val sides = if (look.underlined) 0.dp else look.padX
+    val pad = maxOf(space.xs, (frame.height - height) / 2)
+    val sides = if (frame.underlined) 0.dp else frame.padX
     Box(
         modifier
             .fillMaxWidth()
             .dsDisabled(!press.enabled)
-            .fieldFrame(look, press.focused || hasFocus, wrong, isGround = true)
-            .defaultMinSize(minHeight = look.height)
+            .fieldFrame(frame, press.focused || hasFocus, wrong, isGround = true)
+            .defaultMinSize(minHeight = frame.height)
             .semantics {
                 label?.let { contentDescription = it }
                 collectionInfo = CollectionInfo(rowCount = tokens.size, columnCount = 1)
@@ -165,6 +168,7 @@ fun DSInputChips(
                         ForcedStateFor(false) {
                             Token(
                                 token = token,
+                                style = style,
                                 removeLabel = removeLabel(token.label),
                                 enabled = press.takesInput,
                                 chosen = index == chosen,
@@ -187,7 +191,7 @@ fun DSInputChips(
                     value = value,
                     onValueChange = { if (',' in it) add(it) else onValueChange(it) },
                     placeholder = placeholder,
-                    look = look,
+                    look = frame,
                     press = press,
                     label = label,
                     error = if (wrong) form?.error.orEmpty() else null,
@@ -323,6 +327,7 @@ private fun TypedText(
 @Composable
 private fun Token(
     token: DSChip,
+    style: DSComponentStyle,
     removeLabel: String,
     enabled: Boolean,
     chosen: Boolean,
@@ -331,7 +336,6 @@ private fun Token(
     onKey: (Key) -> Boolean,
     onRemove: () -> Unit,
 ) {
-    val style = DSTheme.component("inputChips")
     val space = DSTheme.space
     // Chips' own `ghost` has no shape to close.
     val word = style.option("fill").let { if (it == "ghost") "tonal" else it }

@@ -30,6 +30,7 @@ import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.asGround
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.spec.DSElevation
+import dev.opencode.designsystem.spec.DSListGroupLook
 import dev.opencode.designsystem.theme.DSTheme
 
 /** Collects the rows of a [DSListGroup]. */
@@ -56,9 +57,10 @@ fun DSListGroup(
     modifier: Modifier = Modifier,
     header: String? = null,
     footer: String? = null,
+    look: DSListGroupLook? = null,
     rows: DSListGroupScope.() -> Unit,
 ) {
-    val style = DSTheme.component("listGroup")
+    val style = DSTheme.component("listGroup", look)
     val list = DSListGroupScope().apply(rows).rows
     val separator = style.option("separator")
     val container = style.option("container")

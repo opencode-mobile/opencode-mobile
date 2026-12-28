@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.Color
 import dev.opencode.designsystem.spec.DSColorTheme
 import dev.opencode.designsystem.spec.DSColors
 import dev.opencode.designsystem.spec.DSElevations
+import dev.opencode.designsystem.spec.DSLook
 import dev.opencode.designsystem.spec.DSMotion
 import dev.opencode.designsystem.spec.DSShapes
 import dev.opencode.designsystem.spec.DSSizes
@@ -106,12 +107,15 @@ object DSTheme {
         @Composable @ReadOnlyComposable
         get() = style.iconStrokeWidth
 
-    /** The settings of the catalogue component [id], resolved for the current style. */
+    /** The settings of the catalogue component [id], resolved for the current style and the [look] an instance asks for. */
     @Composable
-    fun component(id: String): DSComponentStyle {
+    fun component(
+        id: String,
+        look: DSLook? = null,
+    ): DSComponentStyle {
         val values = LocalDSTheme.current
-        return remember(values, id) {
-            DSComponentStyle(id, values.style, values.colors, values.style.refusesGlass(id, values.colorTheme.id, values.dark))
+        return remember(values, id, look) {
+            DSComponentStyle(id, values.style, values.colors, values.style.refusesGlass(id, values.colorTheme.id, values.dark), look)
         }
     }
 }

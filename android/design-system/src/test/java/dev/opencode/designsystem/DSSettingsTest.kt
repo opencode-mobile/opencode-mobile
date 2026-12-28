@@ -79,6 +79,37 @@ class DSSettingsTest {
     }
 
     @Test
+    fun `a look comes before everything the style and its parent say`() {
+        val looked =
+            libraryWith(
+                catalog,
+                """{ "field": { "radius": "lg", "stroke": "thick" }, "area": { "radius": "xl" } },
+                "looks": { "field": { "quiet": { "stroke": "none", "height": "touch" }, "x.own": { "ink": "accent" } },
+                "area": { "quiet": { "height": "row" } } }""",
+            ).defaultStyle
+
+        fun value(
+            id: String,
+            key: String,
+            look: String?,
+        ) = looked.settings(id, look).first { it.key == key }.let { it.value to it.source }
+        assertEquals("none" to DSSettingSource.Look, value("field", "stroke", "quiet"))
+        assertEquals("lg" to DSSettingSource.Style, value("field", "radius", "quiet"))
+        // The component's own look, then its parent's of the same name.
+        assertEquals("row" to DSSettingSource.Look, value("area", "height", "quiet"))
+        assertEquals("none" to DSSettingSource.Look, value("area", "stroke", "quiet"))
+        assertEquals("xl" to DSSettingSource.Style, value("area", "radius", "quiet"))
+        assertEquals("accent", value("area", "ink", "x.own").first)
+        // A name the style does not define is no mistake.
+        listOf("field", "area").forEach { id ->
+            assertEquals(looked.settings(id).map { it.value }, looked.settings(id, "strong").map { it.value })
+        }
+        assertEquals(listOf("quiet", "x.own"), looked.looks("area").keys.toList())
+        assertEquals(mapOf("height" to "row", "stroke" to "none"), looked.looks("area").getValue("quiet"))
+        assertEquals(looked.looks("area"), looked.withSettings(mapOf("area" to mapOf("pad" to "sm"))).looks("area"))
+    }
+
+    @Test
     fun `an option that names a colour role reads as a colour`() {
         assertEquals(
             style.themes

@@ -12,6 +12,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
+import dev.opencode.designsystem.spec.DSDividerLook
 import dev.opencode.designsystem.theme.DSTheme
 
 enum class DSDividerAxis { horizontal, vertical }
@@ -24,8 +25,9 @@ fun DSDivider(
     modifier: Modifier = Modifier,
     axis: DSDividerAxis = DSDividerAxis.horizontal,
     inset: DSDividerInset = DSDividerInset.none,
+    look: DSDividerLook? = null,
 ) {
-    val style = DSTheme.component("divider")
+    val style = DSTheme.component("divider", look)
     val color = style.color("color")
     val line = style.option("line")
     val thickness = style.stroke("stroke")

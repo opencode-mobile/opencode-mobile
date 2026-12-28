@@ -21,6 +21,7 @@ import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsNaturalWidth
 import dev.opencode.designsystem.draw.lineHeight
 import dev.opencode.designsystem.spec.DSGlyph
+import dev.opencode.designsystem.spec.DSTagLook
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
 
@@ -33,8 +34,9 @@ fun DSTag(
     modifier: Modifier = Modifier,
     tone: DSTagTone = DSTagTone.neutral,
     leadingIcon: DSGlyph? = null,
+    look: DSTagLook? = null,
 ) {
-    val style = DSTheme.component("tag")
+    val style = DSTheme.component("tag", look)
     val fill = style.tagFill(tone)
     val type = style.text("text")
     DSContainer(fill, style.shape("radius"), modifier) {
@@ -61,8 +63,9 @@ fun DSTag(
     accessibilityLabel: String,
     modifier: Modifier = Modifier,
     tone: DSTagTone = DSTagTone.neutral,
+    look: DSTagLook? = null,
 ) {
-    val style = DSTheme.component("tag")
+    val style = DSTheme.component("tag", look)
     val line = style.text("text").lineHeight()
     DSContainer(
         fill = style.tagFill(tone),

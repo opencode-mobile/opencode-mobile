@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
 
 /** The shape a List Group gives the row at this place, so its fill and focus ring follow the group's corners. */
@@ -49,12 +50,12 @@ internal class DSRowInset(
  * where it cannot, the content moves in.
  */
 @Composable
-internal fun rowInset(): DSRowInset =
+internal fun rowInset(item: DSComponentStyle = DSTheme.component("listItem")): DSRowInset =
     if (LocalDSBareRow.current) {
         DSRowInset(0.dp, 0.dp)
     } else {
         rowInset(
-            padX = DSTheme.component("listItem").space("padX"),
+            padX = item.space("padX"),
             clear = DSTheme.space.sm,
             inBlock = LocalDSInBlock.current || LocalDSWideRow.current,
             flush = LocalDSFlushRows.current && !LocalDSInListGroup.current,

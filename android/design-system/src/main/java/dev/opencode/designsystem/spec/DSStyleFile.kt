@@ -27,6 +27,7 @@ internal class DSStyleFile(
     val motion: Motion,
     val state: State,
     val components: Map<String, Map<String, String>> = emptyMap(),
+    val looks: Map<String, Map<String, Map<String, String>>> = emptyMap(),
 ) {
     @Serializable
     class Theme(
@@ -108,6 +109,7 @@ internal class DSStyleFile(
             catalog = catalog,
             icons = icons,
             components = components,
+            looks = looks,
             glass = glass,
         )
 

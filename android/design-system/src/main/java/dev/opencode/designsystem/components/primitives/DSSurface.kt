@@ -8,6 +8,7 @@ import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSPressable
 import dev.opencode.designsystem.draw.asGround
 import dev.opencode.designsystem.draw.dsFill
+import dev.opencode.designsystem.spec.DSSurfaceLook
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.dsShape
 
@@ -23,9 +24,10 @@ fun DSSurface(
     level: DSSurfaceLevel = DSSurfaceLevel.base,
     corner: DSSurfaceCorner = DSSurfaceCorner.style,
     onClick: (() -> Unit)? = null,
+    look: DSSurfaceLook? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val style = DSTheme.component("surface")
+    val style = DSTheme.component("surface", look)
     val stroke = style.stroke("stroke")
     val fill =
         when (level) {
